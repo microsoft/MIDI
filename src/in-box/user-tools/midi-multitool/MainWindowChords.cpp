@@ -447,6 +447,29 @@ namespace winrt::midimultitool::implementation
             card.Body.Children().Append(m_keyChords);
             card.Body.Children().Append(ui::MakeHelp(res::GetString(L"KeyChordsHelp")));
 
+            // the same key on the circle of fifths, which shows major and minor keys only
+            controls::HyperlinkButton showOnWheel{};
+            showOnWheel.Content(winrt::box_value(res::GetString(L"KeyShowOnFifths")));
+            showOnWheel.Padding(xaml::ThicknessHelper::FromLengths(0, 4, 0, 0));
+            showOnWheel.Click([weak = get_weak()](auto&&, auto&&)
+                {
+                    auto s = weak.get();
+
+                    if (!s || s->m_keyRoot.SelectedIndex() < 0 || s->m_keyScale.SelectedIndex() < 0)
+                    {
+                        return;
+                    }
+
+                    auto const scale = static_cast<theory::ScaleKind>(s->m_keyScale.SelectedIndex());
+                    auto const minor = scale == theory::ScaleKind::NaturalMinor || scale == theory::ScaleKind::Dorian ||
+                        scale == theory::ScaleKind::Phrygian || scale == theory::ScaleKind::HarmonicMinor ||
+                        scale == theory::ScaleKind::MinorPentatonic || scale == theory::ScaleKind::Blues;
+
+                    s->m_fifthsKey = theory::MusicKey{ static_cast<uint8_t>(s->m_keyRoot.SelectedIndex() % 12), minor ? theory::ScaleKind::NaturalMinor : theory::ScaleKind::Major };
+                    s->UpdateFifths();
+                    s->ShowPage(native::MultitoolPage::Fifths);
+                });
+            card.Body.Children().Append(showOnWheel);
             auto update = [weak = get_weak()](auto&&, auto&&) { if (auto s = weak.get()) s->UpdateKeyChords(); };
             m_keyRoot.SelectionChanged(update);
             m_keyScale.SelectionChanged(update);

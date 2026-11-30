@@ -2030,4 +2030,7 @@
   <data name="CompactExit" xml:space="preserve">
     <value>Back to the full window (Ctrl+Shift+O)</value>
   </data>
+  <data name="KeyShowOnFifths" xml:space="preserve">
+    <value>Show this key on the circle of fifths</value>
+  </data>
 </root>
