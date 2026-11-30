@@ -12,7 +12,7 @@
 // WinRT, so the unit tests compile it unchanged.
 //
 // Moved here from the Windows MIDI Sequencer's Key and chords row (Harmony.cpp), so the Sequencer
-// and the Windows MIDI Calculator spell, read and voice a chord the same way. A chord typed in one
+// and the Windows MIDI Multitool spell, read and voice a chord the same way. A chord typed in one
 // can be typed in the other.
 
 #include <sal.h>

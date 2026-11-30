@@ -12,7 +12,7 @@
 // the sequence file. No XAML here, so the tests compile it unchanged.
 //
 // The music itself (names, numerals, voicing) is in midi-app-shared\ChordTheory.h, shared with the
-// Windows MIDI Calculator. These take the row's own chords and keys and pass them on.
+// Windows MIDI Multitool. These take the row's own chords and keys and pass them on.
 
 #include <sal.h>
 

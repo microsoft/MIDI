@@ -66,9 +66,9 @@
                   Name="MIDI Sequencer"
                   Target="[#midisequencerExe]"
                   WorkingDirectory="TOOLSROOT_INSTALLFOLDER" />
-        <Shortcut Id="Shortcut_midicalculator"
-                  Name="MIDI Calculator"
-                  Target="[#midicalculatorExe]"
+        <Shortcut Id="Shortcut_midimultitool"
+                  Name="MIDI Multitool"
+                  Target="[#midimultitoolExe]"
                   WorkingDirectory="TOOLSROOT_INSTALLFOLDER" />
         <Shortcut Id="Shortcut_midisoundmodule"
                   Name="MIDI Sound Module"

@@ -248,7 +248,7 @@ $GuiTools = @(
     [pscustomobject]@{ Name = 'midipatchbay';       Display = 'MIDI Patchbay' }
     [pscustomobject]@{ Name = 'midiglass';          Display = 'MIDI Glass' }
     [pscustomobject]@{ Name = 'midisequencer';      Display = 'MIDI Sequencer' }
-    [pscustomobject]@{ Name = 'midicalculator';     Display = 'MIDI Calculator' }
+    [pscustomobject]@{ Name = 'midimultitool';     Display = 'MIDI Multitool' }
     [pscustomobject]@{ Name = 'midisoundmodule';    Display = 'MIDI Sound Module' }
     [pscustomobject]@{ Name = 'miditroubleshooter'; Display = 'MIDI Troubleshooting and Repair' }
     # Aumid: the notification platform will not accept a toast from an unpackaged app unless the

@@ -842,7 +842,7 @@ namespace midisequencer
     // ---- key and chords (#1326 follow-up, Pete's proposal of November 1 2026) ----
 
     // A chord's name is its root, spelled in the key, then the suffix for its type. The chord types
-    // and scales live in midi-app-shared\ChordTheory.h, so the Windows MIDI Calculator spells,
+    // and scales live in midi-app-shared\ChordTheory.h, so the Windows MIDI Multitool spells,
     // reads and voices a chord the same way.
     using ChordType = midiapp::ChordType;
 

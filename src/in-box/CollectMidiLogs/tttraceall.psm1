@@ -13,7 +13,7 @@ $InBoxClientProcessNames = @(
     "midi1rtmonitor",
     "midi2monitor",
     "midibluetoothsetup",
-    "midicalculator",
+    "midimultitool",
     "midiclock",
     "mididiag",
     "midiglass",
