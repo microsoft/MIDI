@@ -28,6 +28,13 @@ namespace midiscratchpad
 
         std::optional<ScratchPadMode> Mode{};
 
+        // Text to put in the editor at startup, from --messages. A backslash followed by n is a
+        // line break. Never sent until the customer presses Send.
+        std::wstring Messages{};
+
+        // the longest --messages text accepted, in characters
+        static constexpr size_t MaximumMessagesLength = 16384;
+
         static CommandLineOptions Parse(std::vector<std::wstring> const& arguments) noexcept;
         static CommandLineOptions ParseProcessCommandLine() noexcept;
     };

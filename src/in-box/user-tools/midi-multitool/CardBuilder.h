@@ -137,6 +137,9 @@ namespace midimultitool::ui
         int32_t Selected() const noexcept { return m_selected; }
         void Changed(_In_ std::function<void(int32_t)> const& handler) { m_changed = handler; }
 
+        // Chooses one without calling the handler.
+        void Select(_In_ int32_t index);
+
     private:
         controls::StackPanel m_panel{ nullptr };
         std::vector<controls::Primitives::ToggleButton> m_buttons{};

@@ -9,6 +9,7 @@
 
 #include "MidiAppSettings.h"
 
+#include "CalcMessages.h"
 #include "CalcPitch.h"
 #include "CalcTempo.h"
 #include "CalcTimecode.h"
@@ -87,6 +88,24 @@ namespace midimultitool
         MultitoolPage LastPage() const noexcept { return m_lastPage; }
         void LastPage(MultitoolPage value) noexcept;
 
+        // ---- MIDI messages ----
+
+        // how every message panel shows messages
+        midicalc::MessageFormat MessageFormat() const noexcept { return m_messageFormat; }
+        void MessageFormat(midicalc::MessageFormat value) noexcept;
+
+        // where Play sends: an endpoint device id (empty for none), and the group and channel,
+        // counted from 0
+        std::wstring const& OutputEndpointId() const noexcept { return m_outputEndpointId; }
+        void OutputEndpointId(_In_ std::wstring const& value) noexcept;
+
+        midicalc::MessageAddress OutputAddress() const noexcept { return m_outputAddress; }
+        void OutputAddress(midicalc::MessageAddress value) noexcept;
+
+        // MIDI 1.0's 1 to 127, for the notes Play sends and the messages show
+        uint8_t Velocity() const noexcept { return m_velocity; }
+        void Velocity(uint8_t value) noexcept;
+
         static constexpr double DefaultTempo = 120.0;
         static constexpr double DefaultSampleRate = 48000.0;
         static constexpr double MinimumSampleRate = 1000.0;
@@ -115,5 +134,10 @@ namespace midimultitool
 
         uint32_t m_ticksPerQuarterNote{ DefaultTicksPerQuarterNote };
         MultitoolPage m_lastPage{ MultitoolPage::Tempo };
+
+        midicalc::MessageFormat m_messageFormat{ midicalc::MessageFormat::Midi2 };
+        std::wstring m_outputEndpointId{};
+        midicalc::MessageAddress m_outputAddress{};
+        uint8_t m_velocity{ 100 };
     };
 }

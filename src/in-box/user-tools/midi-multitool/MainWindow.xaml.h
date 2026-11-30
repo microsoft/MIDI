@@ -12,6 +12,7 @@
 #include "AppSettings.h"
 #include "CardBuilder.h"
 #include "ChordTheory.h"
+#include "MessagePanel.h"
 #include "TapTempo.h"
 
 namespace winrt::midimultitool::implementation
@@ -112,6 +113,14 @@ namespace winrt::midimultitool::implementation
         void BuildHistoryPage();
         void RefreshHistory() noexcept;
 
+        // ---- MIDI messages under the answers (MainWindowMessages.cpp) ----
+        std::shared_ptr<::midimultitool::ui::MessagePanel> MakeMessagePanel(_In_ winrt::hstring const& page, _In_ winrt::hstring const& name);
+        // notes going on then off, low to high, after the chord's Set Chord Name when there is one
+        std::vector<::midicalc::MidiMessage> NoteMessages(_In_ std::vector<uint8_t> const& notes, _In_ std::optional<::midiapp::ChordSymbol> const& chord);
+        // one note on then off; with exactNote, a MIDI 2.0 Note On carries it as Pitch 7.9
+        std::vector<::midicalc::MidiMessage> PitchedNoteMessages(_In_ uint8_t note, _In_ std::optional<double> exactNote);
+        void MessageFormatChanged() noexcept;
+
         midiapp::WindowChrome m_chrome{};
         winrt::Microsoft::UI::Dispatching::DispatcherQueue m_dispatcherQueue{ nullptr };
 
@@ -204,6 +213,12 @@ namespace winrt::midimultitool::implementation
         std::shared_ptr<::midimultitool::ui::PianoKeyboard> m_nameKeys{};
         std::vector<uint8_t> m_heldNotes{};
         controls::StackPanel m_nameResults{ nullptr };
+
+        std::shared_ptr<::midimultitool::ui::MessagePanel> m_chordMessages{};
+        std::shared_ptr<::midimultitool::ui::MessagePanel> m_nameMessages{};
+        std::shared_ptr<::midimultitool::ui::MessagePanel> m_pitchMessages{};
+        std::shared_ptr<::midimultitool::ui::MessagePanel> m_frequencyMessages{};
+        std::vector<std::weak_ptr<::midimultitool::ui::MessagePanel>> m_messagePanels{};
 
         controls::ComboBox m_keyRoot{ nullptr };
         controls::ComboBox m_keyScale{ nullptr };

@@ -1,0 +1,210 @@
+// Copyright (c) Microsoft Corporation and Contributors.
+// Licensed under the MIT License
+// ============================================================================
+// This is part of Windows MIDI Services
+// Further information: https://aka.ms/midi
+// ============================================================================
+
+#include "pch.h"
+#include "MessagePanel.h"
+#include "AppSettings.h"
+#include "MonitorLauncher.h"
+#include "StringResources.h"
+#include "ThemeBrushes.h"
+
+namespace res = ::midimultitool::resources;
+namespace automation = ::winrt::Microsoft::UI::Xaml::Automation;
+
+namespace midimultitool::ui
+{
+    namespace
+    {
+        media::Brush Brush(_In_ wchar_t const* key)
+        {
+            return ::midiapp::ThemeBrushes::Current().Get(key);
+        }
+    }
+
+    _Use_decl_annotations_
+    MessagePanel::MessagePanel(winrt::hstring const& name, CopyHandler const& copy, std::function<void()> const& formatChanged) :
+        m_copyHandler(copy),
+        m_formatChanged(formatChanged)
+    {
+        m_root = controls::StackPanel{};
+        m_root.Spacing(8);
+        automation::AutomationProperties::SetName(m_root, name);
+
+        // "MIDI messages" with the format choice beside it
+        controls::Grid header{};
+        header.ColumnSpacing(10);
+        {
+            controls::ColumnDefinition words{};
+            words.Width(xaml::GridLengthHelper::FromValueAndType(1, xaml::GridUnitType::Star));
+            header.ColumnDefinitions().Append(words);
+            header.ColumnDefinitions().Append(controls::ColumnDefinition{});
+        }
+
+        auto title = MakeFieldHeader(res::GetString(L"MessagesHeader"));
+        title.VerticalAlignment(xaml::VerticalAlignment::Center);
+        header.Children().Append(title);
+
+        m_format = std::make_shared<Segmented>(
+            std::vector<winrt::hstring>{ res::GetString(L"MessageFormatMidi2"), res::GetString(L"MessageFormatMidi1Ump"), res::GetString(L"MessageFormatMidi1Bytes") },
+            static_cast<int32_t>(AppSettings::Current().MessageFormat()),
+            res::GetString(L"MessagesFormatName"));
+        controls::Grid::SetColumn(m_format->Root(), 1);
+        header.Children().Append(m_format->Root());
+
+        m_format->Changed([this](int32_t index)
+            {
+                AppSettings::Current().MessageFormat(static_cast<midicalc::MessageFormat>(index));
+
+                if (m_formatChanged)
+                {
+                    m_formatChanged();
+                }
+            });
+
+        m_root.Children().Append(header);
+
+        // the messages: label, then the words or bytes, which can be selected
+        m_list = controls::Grid{};
+        m_list.ColumnSpacing(12);
+        m_list.RowSpacing(2);
+        {
+            controls::ColumnDefinition label{};
+            label.Width(xaml::GridLengthHelper::Auto());
+            controls::ColumnDefinition data{};
+            data.Width(xaml::GridLengthHelper::FromValueAndType(1, xaml::GridUnitType::Star));
+            m_list.ColumnDefinitions().Append(label);
+            m_list.ColumnDefinitions().Append(data);
+        }
+
+        automation::AutomationProperties::SetName(m_list, name);
+        m_root.Children().Append(m_list);
+
+        m_empty = MakeHelp(res::GetString(L"MessagesNone"));
+        m_empty.Visibility(xaml::Visibility::Collapsed);
+        m_root.Children().Append(m_empty);
+
+        // Play, Copy and Open in Scratch Pad, on the right
+        controls::StackPanel buttons{};
+        buttons.Orientation(controls::Orientation::Horizontal);
+        buttons.Spacing(6);
+        buttons.HorizontalAlignment(xaml::HorizontalAlignment::Right);
+
+        m_play = MakeSmallButton(res::GetString(L"MessagesPlay"), L"\uE768", false, false);
+        m_play.Visibility(xaml::Visibility::Collapsed);
+        m_play.Click([this](auto&&, auto&&)
+            {
+                if (m_playHandler)
+                {
+                    m_playHandler();
+                }
+            });
+        buttons.Children().Append(m_play);
+
+        m_copy = MakeSmallButton(res::GetString(L"MessagesCopy"), L"\uE8C8", false, false);
+        m_copy.Click([this](auto&&, auto&&)
+            {
+                auto const text = midicalc::ScratchPadText(m_messages, Format());
+
+                if (!text.empty() && m_copyHandler)
+                {
+                    m_copyHandler(m_copyLabel, winrt::hstring{ text });
+                }
+            });
+        buttons.Children().Append(m_copy);
+
+        m_scratchPad = MakeSmallButton(res::GetString(L"MessagesOpenScratchPad"), L"\uE70F", false, false);
+        m_scratchPad.Click([this](auto&&, auto&&)
+            {
+                auto const format = Format();
+                auto const text = midicalc::ScratchPadText(m_messages, format);
+
+                if (!text.empty() && !::midiapp::LaunchScratchPadWithMessages(text, format != midicalc::MessageFormat::Midi1Bytes))
+                {
+                    m_empty.Text(res::GetString(L"MessagesScratchPadFailed"));
+                    m_empty.Visibility(xaml::Visibility::Visible);
+                }
+            });
+        buttons.Children().Append(m_scratchPad);
+
+        m_root.Children().Append(buttons);
+    }
+
+    midicalc::MessageFormat MessagePanel::Format() const noexcept
+    {
+        return static_cast<midicalc::MessageFormat>(m_format->Selected());
+    }
+
+    void MessagePanel::SyncFormat()
+    {
+        m_format->Select(static_cast<int32_t>(AppSettings::Current().MessageFormat()));
+    }
+
+    _Use_decl_annotations_
+    void MessagePanel::SetPlay(std::function<void()> const& play)
+    {
+        m_playHandler = play;
+        m_play.Visibility(play ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
+    }
+
+    _Use_decl_annotations_
+    void MessagePanel::Show(std::vector<midicalc::MidiMessage> const& messages, winrt::hstring const& copyLabel)
+    {
+        m_messages = messages;
+        m_copyLabel = copyLabel;
+
+        m_list.Children().Clear();
+        m_list.RowDefinitions().Clear();
+
+        auto const format = Format();
+        int32_t row{ 0 };
+
+        for (auto const& message : m_messages)
+        {
+            auto const data = format == midicalc::MessageFormat::Midi1Bytes
+                ? midicalc::FormatBytes(message.Bytes)
+                : midicalc::FormatWords(message.Words);
+
+            if (data.empty())
+            {
+                continue;
+            }
+
+            controls::RowDefinition definition{};
+            definition.Height(xaml::GridLengthHelper::Auto());
+            m_list.RowDefinitions().Append(definition);
+
+            controls::TextBlock label{};
+            label.Text(message.Label);
+            label.FontSize(12);
+            label.Foreground(Brush(L"TextFillColorSecondaryBrush"));
+            label.VerticalAlignment(xaml::VerticalAlignment::Center);
+            controls::Grid::SetRow(label, row);
+
+            controls::TextBlock value{};
+            value.Text(data);
+            value.FontSize(13);
+            value.FontFamily(media::FontFamily{ L"Cascadia Mono, Consolas" });
+            value.IsTextSelectionEnabled(true);
+            value.TextWrapping(xaml::TextWrapping::Wrap);
+            value.VerticalAlignment(xaml::VerticalAlignment::Center);
+            automation::AutomationProperties::SetName(value, res::FormatString(L"MessageAccessibleName", message.Label, data));
+            controls::Grid::SetRow(value, row);
+            controls::Grid::SetColumn(value, 1);
+
+            m_list.Children().Append(label);
+            m_list.Children().Append(value);
+            ++row;
+        }
+
+        auto const any = row > 0;
+        m_empty.Text(res::GetString(m_messages.empty() ? L"MessagesNothing" : L"MessagesNone"));
+        m_empty.Visibility(any ? xaml::Visibility::Collapsed : xaml::Visibility::Visible);
+        m_copy.IsEnabled(any);
+        m_scratchPad.IsEnabled(any && ::midiapp::IsScratchPadAvailable());
+        m_play.IsEnabled(any);
+    }
+}

@@ -142,6 +142,9 @@
     <ClInclude Include="CalcText.h" />
     <ClInclude Include="CalcHistory.h" />
     <ClInclude Include="CardBuilder.h" />
+    <ClInclude Include="MessagePanel.h" />
+    <ClInclude Include="CalcMessages.h" />
+    <ClInclude Include="..\midi-app-shared\MonitorLauncher.h" />
     <ClInclude Include="App.xaml.h">
       <DependentUpon>App.xaml</DependentUpon>
     </ClInclude>
@@ -176,6 +179,8 @@
     <ClCompile Include="CalcText.cpp" />
     <ClCompile Include="CalcHistory.cpp" />
     <ClCompile Include="CardBuilder.cpp" />
+    <ClCompile Include="MessagePanel.cpp" />
+    <ClCompile Include="..\midi-app-shared\MonitorLauncher.cpp" />
     <!-- the math is plain C++ and also compiled by Midi2.MidiMultitool.unittests -->
     <ClCompile Include="CalcTempo.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
@@ -192,6 +197,13 @@
     <ClCompile Include="CalcTimecode.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
+    <ClCompile Include="CalcMessages.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="..\midi-app-shared\ChannelVoiceWords.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClInclude Include="..\midi-app-shared\ChannelVoiceWords.h" />
     <ClCompile Include="App.xaml.cpp">
       <DependentUpon>App.xaml</DependentUpon>
     </ClCompile>
@@ -220,6 +232,9 @@
       <DependentUpon>MainWindow.xaml</DependentUpon>
     </ClCompile>
     <ClCompile Include="MainWindowHistory.cpp">
+      <DependentUpon>MainWindow.xaml</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="MainWindowMessages.cpp">
       <DependentUpon>MainWindow.xaml</DependentUpon>
     </ClCompile>
     <ClCompile Include="..\midi-app-shared\NamedChoice.cpp" />

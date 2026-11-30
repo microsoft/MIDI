@@ -91,6 +91,7 @@
     <ClInclude Include="..\..\..\user-tools\midi-multitool\CalcMidi2.h" />
     <ClInclude Include="..\..\..\user-tools\midi-multitool\CalcTime.h" />
     <ClInclude Include="..\..\..\user-tools\midi-multitool\CalcTimecode.h" />
+    <ClInclude Include="..\..\..\user-tools\midi-multitool\CalcMessages.h" />
     <ClInclude Include="..\..\..\user-tools\midi-app-shared\MidiTimeCode.h" />
     <ClInclude Include="..\..\..\user-tools\midi-app-shared\ChordTheory.h" />
     <ClInclude Include="..\..\..\user-tools\midi-app-shared\TapTempo.h" />
@@ -103,6 +104,11 @@
     <ClCompile Include="..\..\..\user-tools\midi-multitool\CalcMidi2.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-multitool\CalcTime.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-multitool\CalcTimecode.cpp" />
+    <ClCompile Include="..\..\..\user-tools\midi-multitool\CalcMessages.cpp" />
+    <ClCompile Include="..\..\..\user-tools\midi-app-shared\ChannelVoiceWords.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClInclude Include="..\..\..\user-tools\midi-app-shared\ChannelVoiceWords.h" />
     <ClCompile Include="..\..\..\user-tools\midi-app-shared\MidiTimeCode.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-app-shared\ChordTheory.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-app-shared\TapTempo.cpp" />

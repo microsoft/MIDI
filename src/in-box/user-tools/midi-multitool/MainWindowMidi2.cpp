@@ -13,6 +13,7 @@
 #include "pch.h"
 #include "ThemeBrushes.h"
 #include "MainWindow.xaml.h"
+#include "MonitorLauncher.h"
 
 #include "CalcMidi2.h"
 #include "CalcPitch.h"
@@ -364,7 +365,21 @@ namespace winrt::midimultitool::implementation
                     }
                 });
 
-            card.Body.Children().Append(ui::MakeFieldRow({ m_umpWords, paste }));
+            auto openInScratchPad = ui::MakeButton(res::GetString(L"MessagesOpenScratchPad"), L"\uE70F", false);
+            openInScratchPad.Click([weak = get_weak()](auto&&, auto&&)
+                {
+                    if (auto s = weak.get())
+                    {
+                        std::wstring const words{ s->m_umpWords.Text() };
+
+                        if (!words.empty() && !::midiapp::LaunchScratchPadWithMessages(words, true))
+                        {
+                            s->ShowStatus(res::GetString(L"MessagesScratchPadFailed"));
+                        }
+                    }
+                });
+
+            card.Body.Children().Append(ui::MakeFieldRow({ m_umpWords, paste, openInScratchPad }));
 
             m_umpBits = ui::MakeBitDiagram();
             card.Body.Children().Append(m_umpBits);

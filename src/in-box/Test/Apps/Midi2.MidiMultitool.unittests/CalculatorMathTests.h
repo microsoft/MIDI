@@ -77,4 +77,5 @@ public:
     TEST_METHOD(ChordsInAKey);
     TEST_METHOD(ChordsFromIssue1353);
     TEST_METHOD(ChordsAsSetChordName);
+    TEST_METHOD(NoteMessagesInEachFormat);
 };

@@ -17,10 +17,25 @@ namespace midiapp
     namespace
     {
         constexpr wchar_t MonitorExecutableName[] = L"midi2monitor.exe";
+        constexpr wchar_t ScratchPadExecutableName[] = L"midiscratchpad.exe";
 
-        // %ProgramFiles%\Windows MIDI Services\Tools\Monitor, where earlier previews installed it.
-        // The installers now put every tool in Tools itself, which the sibling lookup finds.
-        constexpr wchar_t MonitorInstalledFolder[] = L"Monitor";
+        // The folder under %ProgramFiles%\Windows MIDI Services\Tools where earlier previews
+        // installed a tool. The installers now put every tool in Tools itself, which the sibling
+        // lookup finds.
+        std::wstring_view LegacyInstalledFolder(_In_ std::wstring_view executableName) noexcept
+        {
+            if (executableName == MonitorExecutableName)
+            {
+                return L"Monitor";
+            }
+
+            if (executableName == ScratchPadExecutableName)
+            {
+                return L"ScratchPad";
+            }
+
+            return {};
+        }
 
         bool FileExists(std::wstring const& path) noexcept
         {
@@ -49,10 +64,17 @@ namespace midiapp
             return {};
         }
 
-        std::wstring GetInstalledPath() noexcept
+        std::wstring GetInstalledPath(_In_ std::wstring_view executableName) noexcept
         {
             try
             {
+                auto const legacy = LegacyInstalledFolder(executableName);
+
+                if (legacy.empty())
+                {
+                    return {};
+                }
+
                 wil::unique_cotaskmem_string folder;
 
                 // KF_FLAG_DEFAULT gives the native Program Files for this process bitness
@@ -62,7 +84,7 @@ namespace midiapp
                 }
 
                 return std::wstring{ folder.get() } + LR"(\Windows MIDI Services\Tools\)" +
-                    MonitorInstalledFolder + L"\\" + MonitorExecutableName;
+                    std::wstring{ legacy } + L"\\" + std::wstring{ executableName };
             }
             catch (...)
             {
@@ -74,7 +96,7 @@ namespace midiapp
         // Development layout: every tool builds to
         // vsfiles-sdk\out\<tool>\<platform>\<configuration>\<tool>.exe, so a sibling tool is
         // this app's own path with the tool name swapped in.
-        std::wstring GetBuildOutputSiblingPath() noexcept
+        std::wstring GetBuildOutputSiblingPath(_In_ std::wstring_view executableName) noexcept
         {
             try
             {
@@ -96,9 +118,9 @@ namespace midiapp
                     return {};
                 }
 
-                auto const toolName = std::filesystem::path{ MonitorExecutableName }.stem();
+                auto const toolName = std::filesystem::path{ executableName }.stem();
 
-                return (outRoot / toolName / platform / configuration / MonitorExecutableName).wstring();
+                return (outRoot / toolName / platform / configuration / executableName).wstring();
             }
             catch (...)
             {
@@ -107,9 +129,9 @@ namespace midiapp
             return {};
         }
 
-        std::wstring ResolveMonitor() noexcept
+        std::wstring ResolveTool(_In_ std::wstring_view executableName) noexcept
         {
-            auto const installed = GetInstalledPath();
+            auto const installed = GetInstalledPath(executableName);
 
             if (FileExists(installed))
             {
@@ -120,7 +142,7 @@ namespace midiapp
 
             if (!folder.empty())
             {
-                auto const sibling = folder + L"\\" + MonitorExecutableName;
+                auto const sibling = folder + L"\\" + std::wstring{ executableName };
 
                 if (FileExists(sibling))
                 {
@@ -128,7 +150,7 @@ namespace midiapp
                 }
             }
 
-            auto const buildOutput = GetBuildOutputSiblingPath();
+            auto const buildOutput = GetBuildOutputSiblingPath(executableName);
 
             if (FileExists(buildOutput))
             {
@@ -197,7 +219,7 @@ namespace midiapp
     {
         // Deliberately re-resolved every time, so installing the tools while this app is open
         // does not need a restart to make the button work.
-        return !ResolveMonitor().empty();
+        return !ResolveTool(MonitorExecutableName).empty();
     }
 
     _Use_decl_annotations_
@@ -209,6 +231,86 @@ namespace midiapp
         }
 
         // The monitor takes the endpoint device id as its one positional argument.
-        return StartProcess(ResolveMonitor(), L"\"" + std::wstring{ endpointDeviceId } + L"\"");
+        return StartProcess(ResolveTool(MonitorExecutableName), L"\"" + std::wstring{ endpointDeviceId } + L"\"");
+    }
+
+    namespace
+    {
+        // One argument quoted the way CommandLineToArgvW reads it back: backslashes are doubled
+        // only before a quote, and a quote is escaped.
+        std::wstring QuoteArgument(_In_ std::wstring_view argument)
+        {
+            std::wstring quoted{ L"\"" };
+            size_t backslashes{ 0 };
+
+            for (auto const c : argument)
+            {
+                if (c == L'\\')
+                {
+                    ++backslashes;
+                    continue;
+                }
+
+                if (c == L'"')
+                {
+                    quoted.append(backslashes * 2 + 1, L'\\');
+                }
+                else
+                {
+                    quoted.append(backslashes, L'\\');
+                }
+
+                backslashes = 0;
+                quoted.push_back(c);
+            }
+
+            quoted.append(backslashes * 2, L'\\');
+            quoted.push_back(L'"');
+            return quoted;
+        }
+    }
+
+    bool IsScratchPadAvailable() noexcept
+    {
+        return !ResolveTool(ScratchPadExecutableName).empty();
+    }
+
+    _Use_decl_annotations_
+    bool LaunchScratchPadWithMessages(std::wstring_view messages, bool umpWords) noexcept
+    {
+        try
+        {
+            // the Scratch Pad reads "\n" as a line break
+            std::wstring text{};
+            text.reserve(messages.size() + 16);
+
+            for (auto const c : messages)
+            {
+                if (c == L'\r')
+                {
+                    continue;
+                }
+
+                if (c == L'\n')
+                {
+                    text += L"\\n";
+                }
+                else
+                {
+                    text.push_back(c);
+                }
+            }
+
+            if (text.size() > MaximumScratchPadMessagesLength)
+            {
+                return false;
+            }
+
+            auto const arguments = std::wstring{ L"--mode " } + (umpWords ? L"ump" : L"bytes") + L" --messages " + QuoteArgument(text);
+            return StartProcess(ResolveTool(ScratchPadExecutableName), arguments);
+        }
+        CATCH_LOG()
+
+        return false;
     }
 }

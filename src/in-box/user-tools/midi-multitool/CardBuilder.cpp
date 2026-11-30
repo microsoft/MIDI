@@ -863,6 +863,25 @@ namespace midimultitool::ui
     }
 
     _Use_decl_annotations_
+    void Segmented::Select(int32_t index)
+    {
+        if (index < 0 || index >= static_cast<int32_t>(m_buttons.size()) || index == m_selected)
+        {
+            return;
+        }
+
+        m_updating = true;
+        m_selected = index;
+
+        for (int32_t i = 0; i < static_cast<int32_t>(m_buttons.size()); ++i)
+        {
+            m_buttons[i].IsChecked(i == index);
+        }
+
+        m_updating = false;
+    }
+
+    _Use_decl_annotations_
     void CopyText(winrt::hstring const& text) noexcept
     {
         try

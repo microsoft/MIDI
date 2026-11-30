@@ -26,6 +26,11 @@ namespace midimultitool
         constexpr wchar_t ValueMiddleCOctave[] = L"MiddleCOctave";
         constexpr wchar_t ValueTicksPerQuarterNote[] = L"TicksPerQuarterNote";
         constexpr wchar_t ValueLastPage[] = L"LastPage";
+        constexpr wchar_t ValueMessageFormat[] = L"MessageFormat";
+        constexpr wchar_t ValueOutputEndpoint[] = L"OutputEndpoint";
+        constexpr wchar_t ValueOutputGroup[] = L"OutputGroup";
+        constexpr wchar_t ValueOutputChannel[] = L"OutputChannel";
+        constexpr wchar_t ValueVelocity[] = L"Velocity";
     }
 
     AppSettings::AppSettings() noexcept :
@@ -156,6 +161,51 @@ namespace midimultitool
         m_lastPage = page <= static_cast<uint32_t>(LastMultitoolPage)
             ? static_cast<MultitoolPage>(page)
             : MultitoolPage::Tempo;
+
+        auto const format = ReadDword(ValueMessageFormat, 0);
+        m_messageFormat = format < static_cast<uint32_t>(midicalc::MessageFormatCount)
+            ? static_cast<midicalc::MessageFormat>(format)
+            : midicalc::MessageFormat::Midi2;
+
+        m_outputEndpointId = ReadString(ValueOutputEndpoint, L"");
+        m_outputAddress.Group = static_cast<uint8_t>(ReadDword(ValueOutputGroup, 0) & 0xF);
+        m_outputAddress.Channel = static_cast<uint8_t>(ReadDword(ValueOutputChannel, 0) & 0xF);
+
+        auto const velocity = ReadDword(ValueVelocity, 100);
+        m_velocity = (velocity >= 1 && velocity <= 127) ? static_cast<uint8_t>(velocity) : uint8_t{ 100 };
+    }
+
+    _Use_decl_annotations_
+    void AppSettings::MessageFormat(midicalc::MessageFormat value) noexcept
+    {
+        m_messageFormat = value;
+        WriteDword(ValueMessageFormat, static_cast<uint32_t>(value));
+    }
+
+    _Use_decl_annotations_
+    void AppSettings::OutputEndpointId(std::wstring const& value) noexcept
+    {
+        try
+        {
+            m_outputEndpointId = value;
+            WriteString(ValueOutputEndpoint, value);
+        }
+        CATCH_LOG()
+    }
+
+    _Use_decl_annotations_
+    void AppSettings::OutputAddress(midicalc::MessageAddress value) noexcept
+    {
+        m_outputAddress = { static_cast<uint8_t>(value.Group & 0xF), static_cast<uint8_t>(value.Channel & 0xF) };
+        WriteDword(ValueOutputGroup, m_outputAddress.Group);
+        WriteDword(ValueOutputChannel, m_outputAddress.Channel);
+    }
+
+    _Use_decl_annotations_
+    void AppSettings::Velocity(uint8_t value) noexcept
+    {
+        m_velocity = std::clamp<uint8_t>(value, 1, 127);
+        WriteDword(ValueVelocity, m_velocity);
     }
 
     _Use_decl_annotations_

@@ -13,6 +13,7 @@
 #include <cmath>
 
 #include "CalcMidi2.h"
+#include "CalcMessages.h"
 #include "ChordTheory.h"
 #include "CalcPitch.h"
 #include "CalcTempo.h"
@@ -867,4 +868,45 @@ void CalculatorMathTests::ChordsAsSetChordName()
 
     uint32_t const keySignature[4]{ 0xD0000005, 0x03000000, 0, 0 };
     VERIFY_IS_FALSE(midiapp::ChordFromSetChordName(keySignature).has_value());
+}
+void CalculatorMathTests::NoteMessagesInEachFormat()
+{
+    // M2-115 min-center-max: the center and the top land exactly
+    VERIFY_ARE_EQUAL(uint16_t{ 0x8000 }, midicalc::Velocity16(64));
+    VERIFY_ARE_EQUAL(uint16_t{ 0xFFFF }, midicalc::Velocity16(127));
+    VERIFY_ARE_EQUAL(uint16_t{ 0x0000 }, midicalc::Velocity16(0));
+
+    // M2-104-UM: MIDI 2.0 Note On is type 4 with the attribute type in the first word's low byte
+    auto const on = midicalc::Midi2NoteOn({ 0, 0 }, 60, 0x8000);
+    VERIFY_ARE_EQUAL(0x40903C00u, on[0]);
+    VERIFY_ARE_EQUAL(0x80000000u, on[1]);
+
+    auto const pitched = midicalc::Midi2NoteOn({ 2, 5 }, 69, 0xFFFF, midicalc::NoteAttributePitch79, 0x8AC7);
+    VERIFY_ARE_EQUAL(0x42954503u, pitched[0]);
+    VERIFY_ARE_EQUAL(0xFFFF8AC7u, pitched[1]);
+
+    auto const off = midicalc::Midi2NoteOff({ 0, 0 }, 60, 0);
+    VERIFY_ARE_EQUAL(0x40803C00u, off[0]);
+
+    // MIDI 1.0 in UMP is type 2, carrying the bytes; group 2, channel 3
+    auto const word = midicalc::Midi1UmpNoteOn({ 1, 2 }, 60, 100);
+    VERIFY_ARE_EQUAL(0x21923C64u, word);
+    VERIFY_IS_TRUE((std::vector<uint8_t>{ 0x92, 0x3C, 0x64 }) == midicalc::Midi1BytesOfUmp(word));
+    VERIFY_IS_TRUE((std::vector<uint8_t>{ 0xC0, 0x05 }) == midicalc::Midi1BytesOfUmp(0x20C00500));
+    VERIFY_IS_TRUE(midicalc::Midi1BytesOfUmp(0x40903C00).empty());
+
+    // the same note in each format, and as the Scratch Pad reads it
+    std::vector<midicalc::MidiMessage> messages{
+        midicalc::NoteOnMessage(midicalc::MessageFormat::Midi1Bytes, { 0, 0 }, 60, 100, std::nullopt, L"Note On C3 (60)"),
+        midicalc::NoteOffMessage(midicalc::MessageFormat::Midi1Bytes, { 0, 0 }, 60, L"Note Off C3 (60)") };
+
+    VERIFY_ARE_EQUAL(std::wstring{ L"# Note On C3 (60)\n90 3C 64\n# Note Off C3 (60)\n80 3C 00\n" },
+        midicalc::ScratchPadText(messages, midicalc::MessageFormat::Midi1Bytes));
+
+    auto const midi2 = midicalc::NoteOnMessage(midicalc::MessageFormat::Midi2, { 0, 0 }, 60, 64, std::nullopt, L"");
+    VERIFY_ARE_EQUAL(std::wstring{ L"40903C00 80000000" }, midicalc::FormatWords(midi2.Words));
+
+    // a message with nothing in the format, such as a chord name as bytes, is left out
+    midicalc::MidiMessage chordName{ L"Chord name C", { 0xD0000006, 0x03010000, 0, 0x80000000 }, {} };
+    VERIFY_ARE_EQUAL(std::wstring{}, midicalc::ScratchPadText(std::span<midicalc::MidiMessage const>{ &chordName, 1 }, midicalc::MessageFormat::Midi1Bytes));
 }

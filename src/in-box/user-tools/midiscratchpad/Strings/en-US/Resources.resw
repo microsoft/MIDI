@@ -457,6 +457,9 @@
   <data name="CommandLineErrorGeneral" xml:space="preserve">
     <value>The command line could not be read</value>
   </data>
+  <data name="CommandLineErrorMessagesTooLong" xml:space="preserve">
+    <value>The messages given with --messages are too long. Copy them and paste them in instead.</value>
+  </data>
   <data name="MidiServiceUnavailableTitle" xml:space="preserve">
     <value>Windows MIDI Services isn't available</value>
   </data>

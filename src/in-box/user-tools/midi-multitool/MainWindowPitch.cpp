@@ -90,6 +90,9 @@ namespace winrt::midimultitool::implementation
             m_pitchOtherNames = results.Add(res::GetString(L"PitchOtherNames"), copy);
             card.Body.Children().Append(results.Root());
 
+            m_pitchMessages = MakeMessagePanel(page, res::GetString(L"PitchMessagesName"));
+            card.Body.Children().Append(m_pitchMessages->Root());
+
             auto update = [weak = get_weak()](auto&&, auto&&) { if (auto s = weak.get()) s->UpdatePitchPage(); };
             m_pitchNote.TextChanged(update);
             m_pitchCents.ValueChanged(update);
@@ -186,6 +189,9 @@ namespace winrt::midimultitool::implementation
                     s->ShowPage(native::MultitoolPage::Midi2);
                 });
             card.Body.Children().Append(m_frequencyLink);
+
+            m_frequencyMessages = MakeMessagePanel(page, res::GetString(L"FrequencyMessagesName"));
+            card.Body.Children().Append(m_frequencyMessages->Root());
 
             m_frequency.ValueChanged([weak = get_weak()](auto&&, auto&&) { if (auto s = weak.get()) s->UpdatePitchPage(); });
 
@@ -393,9 +399,22 @@ namespace winrt::midimultitool::implementation
                 // the same note in the other common numbering: C4 if this PC calls middle C C3, and the other way round
                 auto const other = static_cast<uint8_t>(middleC == 4 ? 3 : 4);
                 m_pitchOtherNames.Text(res::FormatString(L"PitchOtherNamesValue", ::midicalc::NoteName(*note, other, false), other));
+
+                if (m_pitchMessages)
+                {
+                    auto const cents = NumberOr(m_pitchCents, 0);
+                    auto const exact = *note + cents / 100.0;
+                    auto const key = static_cast<uint8_t>(std::clamp(std::lround(exact), 0l, 127l));
+                    m_pitchMessages->Show(PitchedNoteMessages(key, cents != 0.0 ? std::optional<double>{ exact } : std::nullopt),
+                        res::FormatString(L"NoteMessagesCopyLabel", ::midicalc::NoteName(*note, middleC, false)));
+                }
             }
             else
             {
+                if (m_pitchMessages)
+                {
+                    m_pitchMessages->Show({}, {});
+                }
                 ::midimultitool::ui::SetBigText(m_pitchFrequency.Value, std::wstring_view{ winrt::hstring{ L"\u2014" } });
                 m_pitchFrequency.Detail.Text(res::GetString(L"PitchNoteInvalid"));
 
@@ -428,9 +447,24 @@ namespace winrt::midimultitool::implementation
                     ? res::FormatString(L"FrequencyPitch79Value", text::Hex(::midicalc::Pitch79FromNote(fractional), 4))
                     : winrt::hstring{ L"\u2014" });
                 m_frequencyLink.Visibility(fractional >= 0.0 && fractional < 128.0 ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
+
+                if (m_frequencyMessages && nearest->Note >= 0 && nearest->Note <= 127)
+                {
+                    auto const exact = fractional >= 0.0 && fractional < 128.0 ? std::optional<double>{ fractional } : std::nullopt;
+                    m_frequencyMessages->Show(PitchedNoteMessages(static_cast<uint8_t>(nearest->Note), exact),
+                        res::FormatString(L"FrequencyMessagesCopyLabel", text::Number(hertz, 3, true)));
+                }
+                else if (m_frequencyMessages)
+                {
+                    m_frequencyMessages->Show({}, {});
+                }
             }
             else
             {
+                if (m_frequencyMessages)
+                {
+                    m_frequencyMessages->Show({}, {});
+                }
                 ::midimultitool::ui::SetBigText(m_frequencyNote.Value, std::wstring_view{ winrt::hstring{ L"\u2014" } });
                 m_frequencyNote.Detail.Text(res::GetString(L"FrequencyOutOfRange"));
                 m_frequencyFraction.Text(L"\u2014");

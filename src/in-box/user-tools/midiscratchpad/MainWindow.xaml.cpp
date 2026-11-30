@@ -317,6 +317,12 @@ namespace winrt::midiscratchpad::implementation
                 native::AppSettings::BaseEditorFontSize * (settings.EditorFontPercent() / 100.0));
 
             ApplyModeToLayout();
+
+            // messages another app handed over, ready to check and send
+            if (!options.HasError && !options.Messages.empty())
+            {
+                EditorTextBox().Text(winrt::hstring{ options.Messages });
+            }
         }
         MIDI_SCRATCHPAD_CATCH_AND_LOG(L"Unable to apply the saved settings.")
     }

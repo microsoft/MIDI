@@ -1514,4 +1514,76 @@
   <data name="ScaleName10" xml:space="preserve">
     <value>Chromatic</value>
   </data>
+  <data name="MessagesHeader" xml:space="preserve">
+    <value>MIDI messages</value>
+  </data>
+  <data name="MessagesFormatName" xml:space="preserve">
+    <value>Message format</value>
+  </data>
+  <data name="MessageFormatMidi2" xml:space="preserve">
+    <value>MIDI 2.0</value>
+  </data>
+  <data name="MessageFormatMidi1Ump" xml:space="preserve">
+    <value>MIDI 1.0 UMP</value>
+  </data>
+  <data name="MessageFormatMidi1Bytes" xml:space="preserve">
+    <value>MIDI 1.0 bytes</value>
+  </data>
+  <data name="MessagesCopy" xml:space="preserve">
+    <value>Copy messages</value>
+  </data>
+  <data name="MessagesOpenScratchPad" xml:space="preserve">
+    <value>Open in Scratch Pad</value>
+  </data>
+  <data name="MessagesPlay" xml:space="preserve">
+    <value>Play</value>
+  </data>
+  <data name="MessagesNone" xml:space="preserve">
+    <value>MIDI 1.0 bytes can&apos;t carry these messages. Choose MIDI 2.0 or MIDI 1.0 UMP to see them.</value>
+  </data>
+  <data name="MessagesNothing" xml:space="preserve">
+    <value>There are no messages to show yet.</value>
+  </data>
+  <data name="MessagesScratchPadFailed" xml:space="preserve">
+    <value>MIDI Scratch Pad didn&apos;t open. Copy the messages instead.</value>
+  </data>
+  <data name="MessageAccessibleName" xml:space="preserve">
+    <value>{0}, {1}</value>
+  </data>
+  <data name="MessageLabelChordName" xml:space="preserve">
+    <value>Chord name {0}</value>
+  </data>
+  <data name="MessageLabelNoteOn" xml:space="preserve">
+    <value>Note On {0} ({1})</value>
+  </data>
+  <data name="MessageLabelNoteOff" xml:space="preserve">
+    <value>Note Off {0} ({1})</value>
+  </data>
+  <data name="ChordMessagesName" xml:space="preserve">
+    <value>MIDI messages for the chord</value>
+  </data>
+  <data name="NameChordMessagesName" xml:space="preserve">
+    <value>MIDI messages for the notes</value>
+  </data>
+  <data name="ChordMessagesCopyLabel" xml:space="preserve">
+    <value>Messages for {0}</value>
+  </data>
+  <data name="NotesMessagesCopyLabel" xml:space="preserve">
+    <value>Messages for the notes</value>
+  </data>
+  <data name="PitchMessagesName" xml:space="preserve">
+    <value>MIDI messages for the note</value>
+  </data>
+  <data name="FrequencyMessagesName" xml:space="preserve">
+    <value>MIDI messages for the frequency</value>
+  </data>
+  <data name="NoteMessagesCopyLabel" xml:space="preserve">
+    <value>Messages for {0}</value>
+  </data>
+  <data name="FrequencyMessagesCopyLabel" xml:space="preserve">
+    <value>Messages for {0} Hz</value>
+  </data>
+  <data name="MessageLabelNoteOnPitch" xml:space="preserve">
+    <value>Note On {0} ({1}), pitch {2}</value>
+  </data>
 </root>

@@ -244,6 +244,9 @@ namespace winrt::midimultitool::implementation
                 });
             card.Body.Children().Append(m_chordCopy);
 
+            m_chordMessages = MakeMessagePanel(page, res::GetString(L"ChordMessagesName"));
+            card.Body.Children().Append(m_chordMessages->Root());
+
             m_chordText.TextChanged([weak = get_weak()](auto&&, auto&&)
                 {
                     if (auto s = weak.get(); s && !s->m_suppressChord)
@@ -339,6 +342,9 @@ namespace winrt::midimultitool::implementation
             m_nameResults.Spacing(6);
             winrt::Microsoft::UI::Xaml::Automation::AutomationProperties::SetName(m_nameResults, res::GetString(L"NameChordResultsName"));
             card.Body.Children().Append(m_nameResults);
+
+            m_nameMessages = MakeMessagePanel(page, res::GetString(L"NameChordMessagesName"));
+            card.Body.Children().Append(m_nameMessages->Root());
 
             // the comp's example: C E G A with C lowest
             m_heldNotes = { 60, 64, 67, 69 };
@@ -493,6 +499,11 @@ namespace winrt::midimultitool::implementation
 
                 m_chordProblem.Visibility(m_chordText.Text().empty() ? xaml::Visibility::Collapsed : xaml::Visibility::Visible);
                 m_chordCopy.IsEnabled(false);
+                if (m_chordMessages)
+                {
+                    m_chordMessages->Show({}, {});
+                }
+
                 HighlightKeyChord();
                 return;
             }
@@ -512,6 +523,11 @@ namespace winrt::midimultitool::implementation
             // the bass is lit orange; it's the chord's root an octave down unless the chord has
             // its own bass
             m_chordKeys->Show(notes, bassNote);
+
+            if (m_chordMessages)
+            {
+                m_chordMessages->Show(NoteMessages(notes, chord), res::FormatString(L"ChordMessagesCopyLabel", theory::ChordName(chord, nullptr)));
+            }
 
             for (auto const note : notes)
             {
@@ -588,6 +604,25 @@ namespace winrt::midimultitool::implementation
             m_nameResults.Children().Clear();
 
             auto const names = theory::NameChords(m_heldNotes);
+
+            {
+                auto sorted = m_heldNotes;
+                std::sort(sorted.begin(), sorted.end());
+
+                std::optional<theory::ChordSymbol> named{};
+
+                if (!names.empty())
+                {
+                    named = names.front();
+                }
+
+                if (m_nameMessages)
+                {
+                    m_nameMessages->Show(NoteMessages(sorted, named), named
+                        ? res::FormatString(L"ChordMessagesCopyLabel", theory::ChordName(*named, nullptr))
+                        : res::GetString(L"NotesMessagesCopyLabel"));
+                }
+            }
 
             if (names.empty())
             {
