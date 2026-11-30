@@ -132,28 +132,29 @@ namespace winrt::midimultitool::implementation
             return res::GetString(std::format(L"ScaleName{}", static_cast<int32_t>(scale)));
         }
 
-        // The chord type list, a family at a time: triads, sixths and added notes, sevenths,
-        // then ninths and up.
-        constexpr theory::ChordType TypeOrder[]{
-            theory::ChordType::Major, theory::ChordType::Minor, theory::ChordType::Diminished, theory::ChordType::Augmented,
-            theory::ChordType::Sus2, theory::ChordType::Sus4, theory::ChordType::MajorFlat5, theory::ChordType::Power,
-            theory::ChordType::Sixth, theory::ChordType::Minor6, theory::ChordType::SixNine, theory::ChordType::MinorSixNine,
-            theory::ChordType::Add9, theory::ChordType::MinorAdd9,
-            theory::ChordType::Seventh, theory::ChordType::Major7, theory::ChordType::Minor7, theory::ChordType::MinorMajor7,
-            theory::ChordType::Diminished7, theory::ChordType::HalfDiminished, theory::ChordType::DiminishedMajor7,
-            theory::ChordType::Augmented7, theory::ChordType::AugmentedMajor7, theory::ChordType::SeventhFlat5,
-            theory::ChordType::Major7Flat5, theory::ChordType::SeventhSus4, theory::ChordType::SeventhSus2,
-            theory::ChordType::Ninth, theory::ChordType::Major9, theory::ChordType::Minor9, theory::ChordType::MinorMajor9,
-            theory::ChordType::Eleventh, theory::ChordType::Major11, theory::ChordType::Minor11,
-            theory::ChordType::Thirteenth, theory::ChordType::Major13, theory::ChordType::Minor13,
-        };
-
-        static_assert(std::size(TypeOrder) == theory::ChordTypeCount, "every chord type is in the list once");
-
-        int32_t TypeIndex(theory::ChordType type) noexcept
+        // The chord type list, a family at a time, as midiapp::ChordFamilies has them.
+        std::vector<theory::ChordType> const& TypeOrder()
         {
-            auto const found = std::find(std::begin(TypeOrder), std::end(TypeOrder), type);
-            return found == std::end(TypeOrder) ? 0 : static_cast<int32_t>(found - std::begin(TypeOrder));
+            static std::vector<theory::ChordType> const order = []()
+                {
+                    std::vector<theory::ChordType> types{};
+
+                    for (auto const& family : theory::ChordFamilies())
+                    {
+                        types.insert(types.end(), family.Types.begin(), family.Types.end());
+                    }
+
+                    return types;
+                }();
+
+            return order;
+        }
+
+        int32_t TypeIndex(theory::ChordType type)
+        {
+            auto const& order = TypeOrder();
+            auto const found = std::find(order.begin(), order.end(), type);
+            return found == order.end() ? 0 : static_cast<int32_t>(found - order.begin());
         }
     }
 
@@ -186,7 +187,7 @@ namespace winrt::midimultitool::implementation
 
             std::vector<winrt::hstring> types{};
 
-            for (auto const type : TypeOrder)
+            for (auto const type : TypeOrder())
             {
                 auto const suffix = theory::ChordTypeSuffix(type);
                 types.push_back(suffix.empty() ? res::GetString(L"ChordTypeMajor") : winrt::hstring{ suffix });
@@ -273,7 +274,7 @@ namespace winrt::midimultitool::implementation
 
                     theory::ChordSymbol chord{};
                     chord.Root = static_cast<uint8_t>(s->m_chordRoot.SelectedIndex());
-                    chord.Type = TypeOrder[(std::min<size_t>)(static_cast<size_t>(s->m_chordType.SelectedIndex()), std::size(TypeOrder) - 1)];
+                    chord.Type = TypeOrder()[(std::min<size_t>)(static_cast<size_t>(s->m_chordType.SelectedIndex()), TypeOrder().size() - 1)];
 
                     if (auto const bass = s->m_chordBass.SelectedIndex(); bass > 0 && bass - 1 != chord.Root)
                     {
@@ -475,6 +476,12 @@ namespace winrt::midimultitool::implementation
         UpdateChordToNotes();
         UpdateNamedChord();
         UpdateKeyChords();
+    }
+
+    _Use_decl_annotations_
+    std::wstring MainWindow::ChordPitchClassNames(theory::ChordSymbol const& chord)
+    {
+        return PitchClassList(chord);
     }
 
     _Use_decl_annotations_

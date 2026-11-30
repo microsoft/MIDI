@@ -36,9 +36,10 @@ namespace midimultitool
         Translate = 7,
         Fifths = 8,
         Strings = 9,
+        ChordChart = 10,
     };
 
-    inline constexpr MultitoolPage LastMultitoolPage = MultitoolPage::Strings;
+    inline constexpr MultitoolPage LastMultitoolPage = MultitoolPage::ChordChart;
 
     class AppSettings : public midiapp::MidiAppSettings
     {

@@ -85,6 +85,8 @@ namespace winrt::midimultitool::implementation
         void HighlightKeyChord() noexcept;
         // "G♭3", spelled the way the chord's own notes are, or with the usual names without one
         std::wstring ChordNoteName(_In_ uint8_t note, _In_ std::optional<::midiapp::ChordSymbol> const& chord);
+        // "A C E G", the chord's notes spelled the way the chord spells them
+        std::wstring ChordPitchClassNames(_In_ ::midiapp::ChordSymbol const& chord);
 
         // ---- Timecode and samples (MainWindowTimecode.cpp) ----
         void BuildTimecodePage();
@@ -102,6 +104,10 @@ namespace winrt::midimultitool::implementation
         void UpdateScaling() noexcept;
         void UpdateUmpTiming() noexcept;
         void UpdateDecoder() noexcept;
+
+        // ---- Chord chart (MainWindowChart.cpp) ----
+        void BuildChordChartPage();
+        void UpdateChordChart() noexcept;
 
         // ---- Guitar and strings (MainWindowStrings.cpp) ----
         void BuildStringsPage();
@@ -275,6 +281,12 @@ namespace winrt::midimultitool::implementation
         controls::TextBlock m_keyNotes{ nullptr };
         controls::Grid m_keyChords{ nullptr };
         std::vector<::midiapp::ChordSymbol> m_keyChordList{};
+
+        // ---- Chord chart ----
+        controls::ComboBox m_chartRoot{ nullptr };
+        controls::ComboBox m_chartTuning{ nullptr };
+        controls::StackPanel m_chartFamilies{ nullptr };
+        bool m_chartStale{ true };
 
         // ---- Guitar and strings ----
         controls::ComboBox m_stringTuning{ nullptr };

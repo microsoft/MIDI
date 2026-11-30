@@ -1949,4 +1949,43 @@
   <data name="StringsFretValue" xml:space="preserve">
     <value>{0} mm from the nut ({1} in), {2} mm from the fret before</value>
   </data>
+  <data name="NavChordChart.Content" xml:space="preserve">
+    <value>Chord chart</value>
+  </data>
+  <data name="PageChordChart" xml:space="preserve">
+    <value>Chord chart</value>
+  </data>
+  <data name="ChartTitle" xml:space="preserve">
+    <value>Every chord on one root</value>
+  </data>
+  <data name="ChartHelp" xml:space="preserve">
+    <value>Each chord shows its notes on a keyboard and its easiest shape for the instrument you choose. Select a chord to see it on the Chords and scales page.</value>
+  </data>
+  <data name="ChartRootLabel" xml:space="preserve">
+    <value>Root</value>
+  </data>
+  <data name="ChartTuningLabel" xml:space="preserve">
+    <value>Shapes for</value>
+  </data>
+  <data name="ChartNoShape" xml:space="preserve">
+    <value>No shape within four frets</value>
+  </data>
+  <data name="ChartKeysName" xml:space="preserve">
+    <value>The keys of {0}</value>
+  </data>
+  <data name="ChartTileName" xml:space="preserve">
+    <value>{0}, {1}</value>
+  </data>
+  <data name="ChordFamilyTriads" xml:space="preserve">
+    <value>Triads and power chords</value>
+  </data>
+  <data name="ChordFamilySixths" xml:space="preserve">
+    <value>Sixths and added ninths</value>
+  </data>
+  <data name="ChordFamilySevenths" xml:space="preserve">
+    <value>Sevenths</value>
+  </data>
+  <data name="ChordFamilyExtended" xml:space="preserve">
+    <value>Ninths, elevenths and thirteenths</value>
+  </data>
 </root>

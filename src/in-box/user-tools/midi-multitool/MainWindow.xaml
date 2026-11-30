@@ -167,6 +167,11 @@
                         <FontIcon Glyph="&#xEC4F;" />
                     </NavigationViewItem.Icon>
                 </NavigationViewItem>
+                <NavigationViewItem x:Name="NavChordChart" x:Uid="NavChordChart" Tag="10">
+                    <NavigationViewItem.Icon>
+                        <FontIcon Glyph="&#xE80A;" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
                 <NavigationViewItem x:Name="NavFifths" x:Uid="NavFifths" Tag="8">
                     <NavigationViewItem.Icon>
                         <FontIcon Glyph="&#xE7F7;" />
@@ -351,6 +356,7 @@
                         <Grid x:Name="TranslatePage" Visibility="Collapsed" />
                         <Grid x:Name="FifthsPage" Visibility="Collapsed" />
                         <Grid x:Name="StringsPage" Visibility="Collapsed" />
+                        <Grid x:Name="ChordChartPage" Visibility="Collapsed" />
                         <Grid x:Name="WindowsTimePage" Visibility="Collapsed" />
                         <Grid x:Name="HistoryPage" Visibility="Collapsed" />
                     </Grid>

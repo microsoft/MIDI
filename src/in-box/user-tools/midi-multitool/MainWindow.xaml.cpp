@@ -66,6 +66,7 @@ namespace winrt::midimultitool::implementation
             try { BuildTranslatePage(); } MIDI_MULTITOOL_CATCH_AND_LOG(L"Unable to build the Translation page.")
             try { BuildFifthsPage(); } MIDI_MULTITOOL_CATCH_AND_LOG(L"Unable to build the Circle of fifths page.")
             try { BuildStringsPage(); } MIDI_MULTITOOL_CATCH_AND_LOG(L"Unable to build the Guitar and strings page.")
+            try { BuildChordChartPage(); } MIDI_MULTITOOL_CATCH_AND_LOG(L"Unable to build the Chord chart page.")
             try { BuildTimePage(); } MIDI_MULTITOOL_CATCH_AND_LOG(L"Unable to build the Windows timestamps page.")
             try { BuildHistoryPage(); } MIDI_MULTITOOL_CATCH_AND_LOG(L"Unable to build the History page.")
 
@@ -177,6 +178,12 @@ namespace winrt::midimultitool::implementation
             TranslatePage().Visibility(page == native::MultitoolPage::Translate ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
             FifthsPage().Visibility(page == native::MultitoolPage::Fifths ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
             StringsPage().Visibility(page == native::MultitoolPage::Strings ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
+            ChordChartPage().Visibility(page == native::MultitoolPage::ChordChart ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
+
+            if (page == native::MultitoolPage::ChordChart && m_chartStale)
+            {
+                UpdateChordChart();
+            }
             WindowsTimePage().Visibility(page == native::MultitoolPage::WindowsTime ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
             HistoryPage().Visibility(page == native::MultitoolPage::History ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
 
@@ -197,6 +204,7 @@ namespace winrt::midimultitool::implementation
             case native::MultitoolPage::Translate: item = NavTranslate(); title = res::GetString(L"PageTranslate"); break;
             case native::MultitoolPage::Fifths: item = NavFifths(); title = res::GetString(L"PageFifths"); break;
             case native::MultitoolPage::Strings: item = NavStrings(); title = res::GetString(L"PageStrings"); break;
+            case native::MultitoolPage::ChordChart: item = NavChordChart(); title = res::GetString(L"PageChordChart"); break;
             case native::MultitoolPage::WindowsTime: item = NavWindowsTime(); title = res::GetString(L"PageWindowsTime"); break;
             case native::MultitoolPage::History: item = NavHistory(); title = res::GetString(L"PageHistory"); break;
             default: item = NavTempo(); title = res::GetString(L"PageTempo"); break;

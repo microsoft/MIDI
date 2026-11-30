@@ -20,6 +20,7 @@
 #include <array>
 #include <cstdint>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -227,4 +228,17 @@ namespace midiapp
         _In_ MusicKey const& key,
         _In_ uint8_t group,
         _In_ std::optional<uint8_t> channel);
+
+    // ---- families ----
+
+    // The chord types a family at a time, for a list or a chart: triads, sixths and added notes,
+    // sevenths, then ninths and up. Every type is in exactly one family. NameKey is the
+    // resource key for the family's name.
+    struct ChordFamily
+    {
+        std::wstring_view NameKey{};
+        std::span<ChordType const> Types{};
+    };
+
+    std::span<ChordFamily const> ChordFamilies() noexcept;
 }

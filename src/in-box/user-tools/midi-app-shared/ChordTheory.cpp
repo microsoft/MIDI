@@ -1113,4 +1113,41 @@ namespace midiapp
         words[1] = (static_cast<uint32_t>(sharpsFlats) << 28) | (static_cast<uint32_t>(letter) << 24);
         return words;
     }
+
+    namespace
+    {
+        constexpr ChordType Triads[]{
+            ChordType::Major, ChordType::Minor, ChordType::Diminished, ChordType::Augmented,
+            ChordType::Sus2, ChordType::Sus4, ChordType::MajorFlat5, ChordType::Power };
+
+        constexpr ChordType Sixths[]{
+            ChordType::Sixth, ChordType::Minor6, ChordType::SixNine, ChordType::MinorSixNine,
+            ChordType::Add9, ChordType::MinorAdd9 };
+
+        constexpr ChordType Sevenths[]{
+            ChordType::Seventh, ChordType::Major7, ChordType::Minor7, ChordType::MinorMajor7,
+            ChordType::Diminished7, ChordType::HalfDiminished, ChordType::DiminishedMajor7,
+            ChordType::Augmented7, ChordType::AugmentedMajor7, ChordType::SeventhFlat5,
+            ChordType::Major7Flat5, ChordType::SeventhSus4, ChordType::SeventhSus2 };
+
+        constexpr ChordType Extended[]{
+            ChordType::Ninth, ChordType::Major9, ChordType::Minor9, ChordType::MinorMajor9,
+            ChordType::Eleventh, ChordType::Major11, ChordType::Minor11,
+            ChordType::Thirteenth, ChordType::Major13, ChordType::Minor13 };
+
+        static_assert(std::size(Triads) + std::size(Sixths) + std::size(Sevenths) + std::size(Extended) == ChordTypeCount,
+            "every chord type is in a family");
+
+        constexpr std::array<ChordFamily, 4> Families{ {
+            { L"ChordFamilyTriads", Triads },
+            { L"ChordFamilySixths", Sixths },
+            { L"ChordFamilySevenths", Sevenths },
+            { L"ChordFamilyExtended", Extended },
+        } };
+    }
+
+    std::span<ChordFamily const> ChordFamilies() noexcept
+    {
+        return Families;
+    }
 }

@@ -263,6 +263,9 @@ namespace winrt::midimultitool::implementation
 
             m_fretboard->SetTuning(CurrentTuning(), settings.Capo(), settings.MiddleCOctave());
 
+            // the chord chart draws its shapes for the same instrument
+            UpdateChordChart();
+
             // the first shape of the chord in Chord shapes, so the neck isn't empty
             UpdateShapes();
             UpdateFretboard();
