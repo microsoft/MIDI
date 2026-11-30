@@ -329,4 +329,58 @@ namespace midicalc
 
         return parsed;
     }
+
+    _Use_decl_annotations_
+    std::optional<InputMessage> ReadInputMessage(uint32_t firstWord) noexcept
+    {
+        auto const type = firstWord >> 28;
+        auto const status = (firstWord >> 16) & 0xFF;
+        auto const note = static_cast<uint8_t>((firstWord >> 8) & 0x7F);
+
+        // system real time, message type 1
+        if (type == 0x1)
+        {
+            switch (status)
+            {
+            case 0xF8: return InputMessage{ InputKind::Clock, 0 };
+            case 0xFA: return InputMessage{ InputKind::Start, 0 };
+            case 0xFB: return InputMessage{ InputKind::Start, 0 };
+            case 0xFC: return InputMessage{ InputKind::Stop, 0 };
+            default: return std::nullopt;
+            }
+        }
+
+        if (type == Midi1ChannelVoice)
+        {
+            auto const velocity = firstWord & 0x7F;
+
+            if ((status & 0xF0) == 0x90)
+            {
+                return InputMessage{ velocity == 0 ? InputKind::NoteOff : InputKind::NoteOn, note };
+            }
+
+            if ((status & 0xF0) == 0x80)
+            {
+                return InputMessage{ InputKind::NoteOff, note };
+            }
+
+            return std::nullopt;
+        }
+
+        // MIDI 2.0 channel voice: a Note On is on whatever its velocity
+        if (type == 0x4)
+        {
+            if ((status & 0xF0) == 0x90)
+            {
+                return InputMessage{ InputKind::NoteOn, note };
+            }
+
+            if ((status & 0xF0) == 0x80)
+            {
+                return InputMessage{ InputKind::NoteOff, note };
+            }
+        }
+
+        return std::nullopt;
+    }
 }

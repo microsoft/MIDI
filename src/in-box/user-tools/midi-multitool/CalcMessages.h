@@ -121,4 +121,27 @@ namespace midicalc
 
     ParsedHex ParseHexBytes(_In_ std::wstring_view text);
     ParsedHex ParseHexWords(_In_ std::wstring_view text);
+
+    // ---- what comes in ----
+
+    // The incoming messages the Multitool listens for: notes, for naming a chord and tapping a
+    // tempo, and MIDI Clock, for measuring one.
+    enum class InputKind : int32_t
+    {
+        NoteOn = 0,
+        NoteOff = 1,
+        Clock = 2,
+        Start = 3,
+        Stop = 4,
+    };
+
+    struct InputMessage
+    {
+        InputKind Kind{ InputKind::NoteOn };
+        uint8_t Note{ 0 };
+    };
+
+    // A UMP's first word read as one of those, in either protocol: a MIDI 1.0 Note On with velocity 0 is a
+    // Note Off, as MIDI 1.0 says. Nothing for any other message.
+    std::optional<InputMessage> ReadInputMessage(_In_ uint32_t firstWord) noexcept;
 }

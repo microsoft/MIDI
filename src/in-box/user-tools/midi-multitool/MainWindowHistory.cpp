@@ -89,6 +89,33 @@ namespace winrt::midimultitool::implementation
             controls::ToolTipService::SetToolTip(button, winrt::box_value(name));
             return button;
         }
+
+        // The page an entry came from: History keeps the page's name as it was shown.
+        std::optional<native::MultitoolPage> PageNamed(_In_ std::wstring_view name)
+        {
+            static constexpr std::pair<native::MultitoolPage, wchar_t const*> Pages[]{
+                { native::MultitoolPage::Tempo, L"PageTempo" },
+                { native::MultitoolPage::Pitch, L"PagePitch" },
+                { native::MultitoolPage::Chords, L"PageChords" },
+                { native::MultitoolPage::ChordChart, L"PageChordChart" },
+                { native::MultitoolPage::Fifths, L"PageFifths" },
+                { native::MultitoolPage::Strings, L"PageStrings" },
+                { native::MultitoolPage::Timecode, L"PageTimecode" },
+                { native::MultitoolPage::Midi2, L"PageMidi2" },
+                { native::MultitoolPage::Translate, L"PageTranslate" },
+                { native::MultitoolPage::WindowsTime, L"PageWindowsTime" },
+            };
+
+            for (auto const& [page, key] : Pages)
+            {
+                if (name == std::wstring_view{ res::GetString(key) })
+                {
+                    return page;
+                }
+            }
+
+            return std::nullopt;
+        }
     }
 
     void MainWindow::BuildHistoryPage()
@@ -245,7 +272,7 @@ namespace winrt::midimultitool::implementation
                     words.Width(xaml::GridLengthHelper::FromValueAndType(1, xaml::GridUnitType::Star));
                     row.ColumnDefinitions().Append(words);
 
-                    for (int i = 0; i < 2; ++i)
+                    for (int i = 0; i < 3; ++i)
                     {
                         controls::ColumnDefinition button{};
                         button.Width(xaml::GridLengthHelper::Auto());
@@ -297,6 +324,21 @@ namespace winrt::midimultitool::implementation
                     pin.Click([index](auto&&, auto&&) { native::History::Current().TogglePin(index); });
                     controls::Grid::SetColumn(pin, 2);
                     row.Children().Append(pin);
+
+                    // back to the page the answer came from, when it's still one of them
+                    if (auto const from = PageNamed(entry.Page))
+                    {
+                        auto open = IconButton(L"\uE8A7", res::FormatString(L"HistoryOpenPage", std::wstring_view{ entry.Page }));
+                        open.Click([weak = get_weak(), page = *from](auto&&, auto&&)
+                            {
+                                if (auto s = weak.get())
+                                {
+                                    s->ShowPage(page);
+                                }
+                            });
+                        controls::Grid::SetColumn(open, 3);
+                        row.Children().Append(open);
+                    }
 
                     card.Body.Children().Append(row);
                 }

@@ -18,9 +18,10 @@ namespace automation = ::winrt::Microsoft::UI::Xaml::Automation;
 namespace midimultitool::ui
 {
     _Use_decl_annotations_
-    OutputPicker::OutputPicker(std::shared_ptr<MidiOutput> const& output, std::function<void()> const& changed) :
+    OutputPicker::OutputPicker(std::shared_ptr<MidiOutput> const& output, std::function<void()> const& changed, bool forInput) :
         m_output(output),
-        m_changed(changed)
+        m_changed(changed),
+        m_forInput(forInput)
     {
         auto const& settings = AppSettings::Current();
 
@@ -31,12 +32,12 @@ namespace midimultitool::ui
             numbers.push_back(winrt::to_hstring(i));
         }
 
-        m_device = MakeComboBox(res::GetString(L"OutputDeviceLabel"), {}, -1, 230);
+        m_device = MakeComboBox(res::GetString(forInput ? L"InputDeviceLabel" : L"OutputDeviceLabel"), {}, -1, 230);
         m_group = MakeComboBox(res::GetString(L"OutputGroupLabel"), numbers, settings.OutputAddress().Group, 70);
         m_channel = MakeComboBox(res::GetString(L"OutputChannelLabel"), numbers, settings.OutputAddress().Channel, 70);
         m_velocity = MakeNumberBox(res::GetString(L"OutputVelocityLabel"), settings.Velocity(), 1, 127, 90);
 
-        m_root = MakeFieldRow({ m_device, m_group, m_channel, m_velocity });
+        m_root = forInput ? MakeFieldRow({ m_device }) : MakeFieldRow({ m_device, m_group, m_channel, m_velocity });
 
         // the service is only asked for the list once someone wants it
         m_device.DropDownOpened([this](auto&&, auto&&)
@@ -51,14 +52,35 @@ namespace midimultitool::ui
             {
                 auto const index = m_device.SelectedIndex();
 
-                if (m_updating || index < 0 || index >= static_cast<int32_t>(m_deviceIds.size()) || m_deviceIds[index].empty())
+                if (m_updating || index < 0 || index >= static_cast<int32_t>(m_deviceIds.size()))
                 {
                     return;
                 }
 
                 auto& settings = AppSettings::Current();
-                settings.OutputEndpointId(m_deviceIds[index]);
-                settings.OutputEndpointName(std::wstring{ winrt::unbox_value_or<winrt::hstring>(m_device.SelectedItem(), L"") });
+                std::wstring const name{ winrt::unbox_value_or<winrt::hstring>(m_device.SelectedItem(), L"") };
+
+                if (m_forInput)
+                {
+                    // the first choice is not listening, with no id
+                    settings.InputEndpointId(m_deviceIds[index]);
+                    settings.InputEndpointName(m_deviceIds[index].empty() ? std::wstring{} : name);
+
+                    if (m_output)
+                    {
+                        m_output->ListenTo(m_deviceIds[index]);
+                    }
+                }
+                else
+                {
+                    if (m_deviceIds[index].empty())
+                    {
+                        return;
+                    }
+
+                    settings.OutputEndpointId(m_deviceIds[index]);
+                    settings.OutputEndpointName(name);
+                }
 
                 if (m_changed)
                 {
@@ -110,7 +132,8 @@ namespace midimultitool::ui
     void OutputPicker::FillDevices()
     {
         auto const& settings = AppSettings::Current();
-        auto const& savedId = settings.OutputEndpointId();
+        auto const& savedId = m_forInput ? settings.InputEndpointId() : settings.OutputEndpointId();
+        auto const& savedName = m_forInput ? settings.InputEndpointName() : settings.OutputEndpointName();
 
         m_updating = true;
 
@@ -119,6 +142,14 @@ namespace midimultitool::ui
 
         auto const state = m_output ? m_output->CurrentState() : MidiOutput::State::NotStarted;
         int32_t selected{ -1 };
+
+        // a device to listen to can be none at all
+        if (m_forInput)
+        {
+            m_device.Items().Append(winrt::box_value(res::GetString(L"InputDeviceNone")));
+            m_deviceIds.emplace_back();
+            selected = savedId.empty() ? 0 : -1;
+        }
 
         if (state == MidiOutput::State::Ready)
         {
@@ -133,12 +164,12 @@ namespace midimultitool::ui
                 m_deviceIds.emplace_back(endpoint.Id);
             }
         }
-        else if (!savedId.empty() && !settings.OutputEndpointName().empty())
+        else if (!savedId.empty() && !savedName.empty())
         {
             // before the list is read, the saved device by the name it had
-            m_device.Items().Append(winrt::box_value(winrt::hstring{ settings.OutputEndpointName() }));
+            selected = static_cast<int32_t>(m_deviceIds.size());
+            m_device.Items().Append(winrt::box_value(winrt::hstring{ savedName }));
             m_deviceIds.push_back(savedId);
-            selected = 0;
         }
 
         switch (state)
@@ -175,7 +206,7 @@ namespace midimultitool::ui
         auto const index = m_device.SelectedIndex();
         auto const showing = index >= 0 && index < static_cast<int32_t>(m_deviceIds.size()) ? m_deviceIds[index] : std::wstring{};
 
-        if (!midiapp::EndpointIdsMatch(winrt::hstring{ showing }, winrt::hstring{ settings.OutputEndpointId() }))
+        if (!midiapp::EndpointIdsMatch(winrt::hstring{ showing }, winrt::hstring{ m_forInput ? settings.InputEndpointId() : settings.OutputEndpointId() }))
         {
             FillDevices();
         }

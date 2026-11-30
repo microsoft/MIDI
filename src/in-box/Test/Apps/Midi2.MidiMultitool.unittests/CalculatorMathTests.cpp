@@ -1092,3 +1092,51 @@ void CalculatorMathTests::TabWrittenAndRead()
     VERIFY_ARE_EQUAL(size_t{ 2 }, midiapp::ParseTab(L"e|--0--|\nB|--1--|\n", guitar).WrongStringCount);
     VERIFY_IS_FALSE(midiapp::ParseTab(L"just words", guitar).Succeeded());
 }
+void CalculatorMathTests::MeasuresMidiClock()
+{
+    midicalc::MidiClockTempo clock{};
+
+    // 24 clocks a quarter note at 120 BPM is one every 1/48 second
+    std::optional<double> tempo{};
+
+    for (int i = 0; i < 30; ++i)
+    {
+        tempo = clock.Clock(10.0 + i / 48.0);
+    }
+
+    VERIFY_IS_TRUE(tempo.has_value());
+    VERIFY_IS_TRUE(std::abs(*tempo - 120.0) < 1e-6);
+    VERIFY_ARE_EQUAL(size_t{ 25 }, clock.ClockCount());
+
+    // a gap of over a second starts again
+    VERIFY_IS_FALSE(clock.Clock(20.0).has_value());
+    VERIFY_ARE_EQUAL(size_t{ 1 }, clock.ClockCount());
+
+    // too few clocks for a tempo yet
+    clock.Reset();
+    VERIFY_IS_FALSE(clock.Clock(1.0).has_value());
+    VERIFY_IS_FALSE(clock.Clock(1.0 + 1.0 / 48.0).has_value());
+}
+
+void CalculatorMathTests::ReadsIncomingNotesAndClock()
+{
+    auto on = midicalc::ReadInputMessage(0x20903C64);
+    VERIFY_IS_TRUE(on->Kind == midicalc::InputKind::NoteOn);
+    VERIFY_ARE_EQUAL(uint8_t{ 60 }, on->Note);
+
+    // MIDI 1.0: a Note On with velocity 0 is a Note Off
+    VERIFY_IS_TRUE(midicalc::ReadInputMessage(0x20903C00)->Kind == midicalc::InputKind::NoteOff);
+    VERIFY_IS_TRUE(midicalc::ReadInputMessage(0x20803C40)->Kind == midicalc::InputKind::NoteOff);
+
+    // MIDI 2.0
+    VERIFY_IS_TRUE(midicalc::ReadInputMessage(0x40904500)->Kind == midicalc::InputKind::NoteOn);
+    VERIFY_IS_TRUE(midicalc::ReadInputMessage(0x40804500)->Kind == midicalc::InputKind::NoteOff);
+
+    // system real time
+    VERIFY_IS_TRUE(midicalc::ReadInputMessage(0x10F80000)->Kind == midicalc::InputKind::Clock);
+    VERIFY_IS_TRUE(midicalc::ReadInputMessage(0x10FA0000)->Kind == midicalc::InputKind::Start);
+    VERIFY_IS_TRUE(midicalc::ReadInputMessage(0x10FC0000)->Kind == midicalc::InputKind::Stop);
+
+    VERIFY_IS_FALSE(midicalc::ReadInputMessage(0x20B00100).has_value());
+    VERIFY_IS_FALSE(midicalc::ReadInputMessage(0xD0000006).has_value());
+}

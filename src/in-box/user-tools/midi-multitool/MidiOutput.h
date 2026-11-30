@@ -8,8 +8,11 @@
 #pragma once
 
 // Where Play sends: the list of MIDI endpoints, and one open connection to the endpoint the
-// customer chose. Nothing here touches the MIDI service until the customer opens a device list
-// or presses Play, so a Multitool used only for arithmetic never starts it.
+// customer chose. Also what the Multitool listens to, for notes and MIDI Clock. Nothing here
+// touches the MIDI service until the customer opens a device list, presses Play or chooses a
+// device to listen to, so a Multitool used only for arithmetic never starts it.
+
+#include "CalcMessages.h"
 
 namespace midimultitool
 {
@@ -63,6 +66,16 @@ namespace midimultitool
         // Closes the connection and stops watching, before the window goes.
         void Close() noexcept;
 
+        // ---- listening ----
+
+        // Listens to this endpoint, or stops when it's empty. Notes and MIDI Clock come to every
+        // input listener on the UI thread, with when they arrived in seconds.
+        void ListenTo(_In_ std::wstring const& endpointId) noexcept;
+        std::wstring const& ListeningTo() const noexcept { return m_inputEndpointId; }
+
+        using InputHandler = std::function<void(::midicalc::InputMessage const& message, double seconds)>;
+        std::shared_ptr<InputHandler> ListenForInput(_In_ InputHandler const& handler);
+
     private:
         void RefreshEndpoints() noexcept;
         void Notify() noexcept;
@@ -81,5 +94,14 @@ namespace midimultitool
         midi2::MidiSession m_session{ nullptr };
         midi2::MidiEndpointConnection m_connection{ nullptr };
         std::wstring m_connectionEndpointId{};
+
+        midi2::MidiEndpointConnection m_input{ nullptr };
+        winrt::event_token m_inputToken{};
+        std::wstring m_inputEndpointId{};
+        std::vector<std::weak_ptr<InputHandler>> m_inputHandlers{};
+
+        bool EnsureSession() noexcept;
+        void StopListening() noexcept;
+        void Deliver(_In_ ::midicalc::InputMessage const& message, _In_ double seconds) noexcept;
     };
 }

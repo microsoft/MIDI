@@ -346,6 +346,9 @@ namespace winrt::midimultitool::implementation
                 });
             card.Body.Children().Append(m_nameKeys->Root());
 
+            // or play the notes on a MIDI keyboard
+            card.Body.Children().Append(MakeInputPicker()->Root());
+
             m_nameResults = controls::StackPanel{};
             m_nameResults.Spacing(6);
             winrt::Microsoft::UI::Xaml::Automation::AutomationProperties::SetName(m_nameResults, res::GetString(L"NameChordResultsName"));

@@ -273,6 +273,9 @@
     </ClCompile>
     <ClCompile Include="FifthsWheel.cpp" />
     <ClCompile Include="FretboardView.cpp" />
+    <ClCompile Include="MainWindowListen.cpp">
+      <DependentUpon>MainWindow.xaml</DependentUpon>
+    </ClCompile>
     <ClCompile Include="MainWindowChart.cpp">
       <DependentUpon>MainWindow.xaml</DependentUpon>
     </ClCompile>

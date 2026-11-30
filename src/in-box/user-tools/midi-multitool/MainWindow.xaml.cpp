@@ -70,6 +70,20 @@ namespace winrt::midimultitool::implementation
             try { BuildTimePage(); } MIDI_MULTITOOL_CATCH_AND_LOG(L"Unable to build the Windows timestamps page.")
             try { BuildHistoryPage(); } MIDI_MULTITOOL_CATCH_AND_LOG(L"Unable to build the History page.")
 
+            // notes and MIDI Clock from the device the customer listens to
+            m_inputHandler = m_output->ListenForInput([weak = get_weak()](::midicalc::InputMessage const& message, double seconds)
+                {
+                    if (auto strong = weak.get())
+                    {
+                        strong->OnMidiInput(message, seconds);
+                    }
+                });
+
+            if (!native::AppSettings::Current().InputEndpointId().empty())
+            {
+                m_output->ListenTo(native::AppSettings::Current().InputEndpointId());
+            }
+
             native::History::Current().Changed([weak = get_weak()]()
                 {
                     if (auto strong = weak.get())

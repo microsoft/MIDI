@@ -84,4 +84,6 @@ public:
     TEST_METHOD(FretsAndTunings);
     TEST_METHOD(ChordShapesOnTheNeck);
     TEST_METHOD(TabWrittenAndRead);
+    TEST_METHOD(MeasuresMidiClock);
+    TEST_METHOD(ReadsIncomingNotesAndClock);
 };

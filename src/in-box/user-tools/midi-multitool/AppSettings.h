@@ -111,6 +111,12 @@ namespace midimultitool
         midicalc::MessageAddress OutputAddress() const noexcept { return m_outputAddress; }
         void OutputAddress(midicalc::MessageAddress value) noexcept;
 
+        // what the Multitool listens to for notes and MIDI Clock, and its name when it was picked
+        std::wstring const& InputEndpointId() const noexcept { return m_inputEndpointId; }
+        void InputEndpointId(_In_ std::wstring const& value) noexcept;
+        std::wstring const& InputEndpointName() const noexcept { return m_inputEndpointName; }
+        void InputEndpointName(_In_ std::wstring const& value) noexcept;
+
         // ---- guitar and strings ----
 
         int32_t StringTuning() const noexcept { return m_stringTuning; }
@@ -160,6 +166,8 @@ namespace midimultitool
         midicalc::MessageFormat m_messageFormat{ midicalc::MessageFormat::Midi2 };
         std::wstring m_outputEndpointId{};
         std::wstring m_outputEndpointName{};
+        std::wstring m_inputEndpointId{};
+        std::wstring m_inputEndpointName{};
         midicalc::MessageAddress m_outputAddress{};
         uint8_t m_velocity{ 100 };
         int32_t m_stringTuning{ 0 };

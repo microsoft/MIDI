@@ -17,8 +17,9 @@ namespace midimultitool::ui
     class OutputPicker
     {
     public:
-        // changed is called after the customer picks something, so the shown messages can follow
-        OutputPicker(_In_ std::shared_ptr<MidiOutput> const& output, _In_ std::function<void()> const& changed);
+        // changed is called after the customer picks something, so the shown messages can follow.
+        // With forInput, it's only a device to listen to, with a first choice of not listening.
+        OutputPicker(_In_ std::shared_ptr<MidiOutput> const& output, _In_ std::function<void()> const& changed, _In_ bool forInput = false);
         OutputPicker(OutputPicker const&) = delete;
         OutputPicker& operator=(OutputPicker const&) = delete;
 
@@ -43,5 +44,6 @@ namespace midimultitool::ui
         // the endpoint ids behind the device list's items, in order
         std::vector<std::wstring> m_deviceIds{};
         bool m_updating{ false };
+        bool m_forInput{ false };
     };
 }

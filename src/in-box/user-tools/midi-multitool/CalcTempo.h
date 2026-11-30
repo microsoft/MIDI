@@ -18,6 +18,7 @@
 
 #include <cstdint>
 #include <optional>
+#include <vector>
 
 namespace midicalc
 {
@@ -98,4 +99,26 @@ namespace midicalc
 
     // The new tempo for a change of percent. Empty when it lands out of range.
     std::optional<double> TempoAfterPercent(_In_ double fromBeatsPerMinute, _In_ double percent) noexcept;
+
+    // ---- measuring MIDI Clock ----
+
+    // The tempo of incoming MIDI Clock (0xF8, 24 a quarter note), from when each one arrived.
+    // The tempo is the average over the last 24 clocks, so it settles within a beat and holds
+    // steady through a little jitter. A gap of over a second, or a Start, begins again.
+    class MidiClockTempo
+    {
+    public:
+        static constexpr size_t ClocksPerQuarterNote = 24;
+
+        // A clock arrived at this many seconds. The tempo, once there are enough clocks.
+        std::optional<double> Clock(_In_ double seconds);
+
+        void Reset() noexcept;
+
+        // how many clocks the tempo is measured over now
+        size_t ClockCount() const noexcept { return m_times.size(); }
+
+    private:
+        std::vector<double> m_times{};
+    };
 }

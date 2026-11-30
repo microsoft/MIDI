@@ -1425,7 +1425,7 @@
     <value>Name a chord</value>
   </data>
   <data name="NameChordHelp" xml:space="preserve">
-    <value>Click keys to choose notes. The lowest one is the bass.</value>
+    <value>Click keys, or play them on the MIDI keyboard you listen to. The lowest one is the bass.</value>
   </data>
   <data name="NameChordClear" xml:space="preserve">
     <value>Clear</value>
@@ -1987,5 +1987,41 @@
   </data>
   <data name="ChordFamilyExtended" xml:space="preserve">
     <value>Ninths, elevenths and thirteenths</value>
+  </data>
+  <data name="InputDeviceLabel" xml:space="preserve">
+    <value>Listen to</value>
+  </data>
+  <data name="InputDeviceNone" xml:space="preserve">
+    <value>Don&apos;t listen</value>
+  </data>
+  <data name="ClockTitle" xml:space="preserve">
+    <value>Measure MIDI Clock</value>
+  </data>
+  <data name="ClockHelp" xml:space="preserve">
+    <value>Listen to a device that sends MIDI Clock, such as a drum machine or a music app, to measure its tempo. Notes from it can tap the tempo too.</value>
+  </data>
+  <data name="ClockResultName" xml:space="preserve">
+    <value>Measured tempo</value>
+  </data>
+  <data name="ClockUseAsSession" xml:space="preserve">
+    <value>Use as session tempo</value>
+  </data>
+  <data name="ClockQuestion" xml:space="preserve">
+    <value>Tempo of the incoming MIDI Clock</value>
+  </data>
+  <data name="ClockTapFromNotes" xml:space="preserve">
+    <value>Tap the tempo with notes</value>
+  </data>
+  <data name="ClockDetail" xml:space="preserve">
+    <value>Measured over the last {0} clocks</value>
+  </data>
+  <data name="ClockChooseDevice" xml:space="preserve">
+    <value>Choose a device to listen to.</value>
+  </data>
+  <data name="ClockWaiting" xml:space="preserve">
+    <value>Waiting for MIDI Clock</value>
+  </data>
+  <data name="HistoryOpenPage" xml:space="preserve">
+    <value>Open {0}</value>
   </data>
 </root>

@@ -219,14 +219,9 @@ namespace midimultitool
                 m_connectionEndpointId.clear();
             }
 
-            if (m_session == nullptr)
+            if (!EnsureSession())
             {
-                m_session = midi2::MidiSession::Create(res::GetString(L"AppTitle"));
-
-                if (m_session == nullptr)
-                {
-                    return L"PlayErrorNoSession";
-                }
+                return L"PlayErrorNoSession";
             }
 
             if (m_connection == nullptr)
@@ -278,10 +273,146 @@ namespace midimultitool
         }
     }
 
+    bool MidiOutput::EnsureSession() noexcept
+    {
+        try
+        {
+            if (m_session == nullptr)
+            {
+                m_session = midi2::MidiSession::Create(res::GetString(L"AppTitle"));
+            }
+
+            return m_session != nullptr;
+        }
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+            return false;
+        }
+    }
+
+    _Use_decl_annotations_
+    void MidiOutput::ListenTo(std::wstring const& endpointId) noexcept
+    {
+        try
+        {
+            if (midiapp::EndpointIdsMatch(winrt::hstring{ endpointId }, winrt::hstring{ m_inputEndpointId }) && (m_input != nullptr || endpointId.empty()))
+            {
+                return;
+            }
+
+            StopListening();
+
+            if (endpointId.empty() || !EnsureSession())
+            {
+                return;
+            }
+
+            auto connection = m_session.CreateEndpointConnection(endpointId);
+
+            if (connection == nullptr)
+            {
+                return;
+            }
+
+            auto const frequency = static_cast<double>(midi2::MidiClock::TimestampFrequency());
+
+            // the service calls from its own thread: read the word there, and hand it to the UI
+            // thread without waiting
+            m_inputToken = connection.MessageReceived(
+                [weak = weak_from_this(), queue = m_queue, frequency](auto&&, midi2::MidiMessageReceivedEventArgs const& args)
+                {
+                    try
+                    {
+                        auto const message = ::midicalc::ReadInputMessage(args.PeekFirstWord());
+
+                        if (!message)
+                        {
+                            return;
+                        }
+
+                        auto const seconds = frequency > 0.0 ? static_cast<double>(args.Timestamp()) / frequency : 0.0;
+
+                        queue.TryEnqueue([weak, value = *message, seconds]()
+                            {
+                                if (auto output = weak.lock())
+                                {
+                                    output->Deliver(value, seconds);
+                                }
+                            });
+                    }
+                    CATCH_LOG()
+                });
+
+            if (!connection.Open())
+            {
+                connection.MessageReceived(m_inputToken);
+                m_session.DisconnectEndpointConnection(connection.ConnectionId());
+                return;
+            }
+
+            m_input = connection;
+            m_inputEndpointId = endpointId;
+        }
+        CATCH_LOG()
+    }
+
+    void MidiOutput::StopListening() noexcept
+    {
+        try
+        {
+            if (m_input != nullptr)
+            {
+                m_input.MessageReceived(m_inputToken);
+
+                if (m_session != nullptr)
+                {
+                    m_session.DisconnectEndpointConnection(m_input.ConnectionId());
+                }
+
+                m_input = nullptr;
+            }
+
+            m_inputEndpointId.clear();
+        }
+        CATCH_LOG()
+    }
+
+    _Use_decl_annotations_
+    std::shared_ptr<MidiOutput::InputHandler> MidiOutput::ListenForInput(InputHandler const& handler)
+    {
+        auto token = std::make_shared<InputHandler>(handler);
+        m_inputHandlers.push_back(token);
+        return token;
+    }
+
+    _Use_decl_annotations_
+    void MidiOutput::Deliver(::midicalc::InputMessage const& message, double seconds) noexcept
+    {
+        try
+        {
+            m_inputHandlers.erase(std::remove_if(m_inputHandlers.begin(), m_inputHandlers.end(),
+                [](auto const& handler) { return handler.expired(); }), m_inputHandlers.end());
+
+            auto const handlers = m_inputHandlers;
+
+            for (auto const& weak : handlers)
+            {
+                if (auto handler = weak.lock(); handler && *handler)
+                {
+                    (*handler)(message, seconds);
+                }
+            }
+        }
+        CATCH_LOG()
+    }
+
     void MidiOutput::Close() noexcept
     {
         try
         {
+            StopListening();
+
             if (m_watcher != nullptr)
             {
                 m_watcher.Added(m_added);

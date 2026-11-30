@@ -146,6 +146,12 @@ namespace winrt::midimultitool::implementation
         void BuildHistoryPage();
         void RefreshHistory() noexcept;
 
+        // ---- listening to MIDI (MainWindowListen.cpp) ----
+        std::shared_ptr<::midimultitool::ui::OutputPicker> MakeInputPicker();
+        ::midimultitool::ui::Card BuildMidiClockCard(_In_ winrt::hstring const& page);
+        void ShowMeasuredTempo(_In_ std::optional<double> tempo) noexcept;
+        void OnMidiInput(_In_ ::midicalc::InputMessage const& message, _In_ double seconds) noexcept;
+
         // ---- MIDI messages under the answers (MainWindowMessages.cpp) ----
         using MessageBuilder = std::function<std::vector<::midicalc::MidiMessage>(::midicalc::MessageFormat format)>;
 
@@ -274,6 +280,16 @@ namespace winrt::midimultitool::implementation
         std::vector<std::weak_ptr<::midimultitool::ui::MessagePanel>> m_messagePanels{};
         std::shared_ptr<::midimultitool::MidiOutput> m_output{};
         std::vector<std::shared_ptr<::midimultitool::ui::OutputPicker>> m_outputPickers{};
+        std::shared_ptr<::midimultitool::MidiOutput::InputHandler> m_inputHandler{};
+
+        // ---- listening ----
+        ::midicalc::MidiClockTempo m_clockTempo{};
+        ::midimultitool::ui::BigResult m_clockResult{};
+        controls::ToggleSwitch m_tapFromNotes{ nullptr };
+        std::optional<double> m_measuredTempo{};
+        uint32_t m_clocksShown{ 0 };
+        std::vector<uint8_t> m_pressedNotes{};
+        double m_lastNoteOnSeconds{ -100.0 };
 
         controls::ComboBox m_keyRoot{ nullptr };
         controls::ComboBox m_keyScale{ nullptr };

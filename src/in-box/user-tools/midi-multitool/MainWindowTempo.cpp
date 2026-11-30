@@ -427,6 +427,9 @@ namespace winrt::midimultitool::implementation
             columns->Add(card, 1);
         }
 
+        // measuring MIDI Clock, and tapping with notes, under the note lengths
+        columns->Add(BuildMidiClockCard(page), 1);
+
         TempoPage().Children().Append(columns->Root());
         m_columns.push_back(columns);
 

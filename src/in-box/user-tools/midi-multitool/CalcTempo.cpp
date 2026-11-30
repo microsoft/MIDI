@@ -190,4 +190,42 @@ namespace midicalc
 
         return tempo;
     }
+
+    _Use_decl_annotations_
+    std::optional<double> MidiClockTempo::Clock(double seconds)
+    {
+        if (!m_times.empty() && (seconds - m_times.back() > 1.0 || seconds < m_times.back()))
+        {
+            m_times.clear();
+        }
+
+        m_times.push_back(seconds);
+
+        // one more time than intervals: 24 intervals is a quarter note
+        if (m_times.size() > ClocksPerQuarterNote + 1)
+        {
+            m_times.erase(m_times.begin());
+        }
+
+        if (m_times.size() < 7)
+        {
+            return std::nullopt;
+        }
+
+        auto const intervals = static_cast<double>(m_times.size() - 1);
+        auto const perClock = (m_times.back() - m_times.front()) / intervals;
+
+        if (perClock <= 0.0)
+        {
+            return std::nullopt;
+        }
+
+        auto const tempo = 60.0 / (perClock * ClocksPerQuarterNote);
+        return tempo >= MinimumTempo && tempo <= MaximumTempo ? std::optional<double>{ tempo } : std::nullopt;
+    }
+
+    void MidiClockTempo::Reset() noexcept
+    {
+        m_times.clear();
+    }
 }
