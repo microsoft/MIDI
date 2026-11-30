@@ -470,7 +470,16 @@ namespace midimultitool::ui
     void CardColumns::Add(Card const& card, int32_t column, bool fullWidth)
     {
         card.Root.VerticalAlignment(xaml::VerticalAlignment::Top);
-        m_cards.push_back({ card.Root, column == 0 ? 0 : 1, fullWidth });
+        m_cards.push_back({ card.Root, column == 0 ? 0 : 1, fullWidth, false });
+        m_columns = 0;
+        Layout(m_grid.ActualWidth());
+    }
+
+    _Use_decl_annotations_
+    void CardColumns::AddAbove(Card const& card)
+    {
+        card.Root.VerticalAlignment(xaml::VerticalAlignment::Top);
+        m_cards.push_back({ card.Root, 0, true, true });
         m_columns = 0;
         Layout(m_grid.ActualWidth());
     }
@@ -512,7 +521,7 @@ namespace midimultitool::ui
             m_grid.ColumnDefinitions().Append(definition);
         }
 
-        for (int32_t r = 0; r < 2; ++r)
+        for (int32_t r = 0; r < 3; ++r)
         {
             controls::RowDefinition definition{};
             definition.Height(xaml::GridLengthHelper::Auto());
@@ -526,12 +535,18 @@ namespace midimultitool::ui
             stacks[c] = controls::StackPanel{};
             stacks[c].Spacing(CardSpacing);
             controls::Grid::SetColumn(stacks[c], c);
+            controls::Grid::SetRow(stacks[c], 1);
             m_grid.Children().Append(stacks[c]);
         }
 
+        controls::StackPanel above{};
+        above.Spacing(CardSpacing);
+        controls::Grid::SetColumnSpan(above, columns);
+        m_grid.Children().Append(above);
+
         controls::StackPanel below{};
         below.Spacing(CardSpacing);
-        controls::Grid::SetRow(below, 1);
+        controls::Grid::SetRow(below, 2);
         controls::Grid::SetColumnSpan(below, columns);
         m_grid.Children().Append(below);
 
@@ -539,7 +554,7 @@ namespace midimultitool::ui
         {
             if (entry.FullWidth && columns > 1)
             {
-                below.Children().Append(entry.Card);
+                (entry.Above ? above : below).Children().Append(entry.Card);
             }
             else
             {

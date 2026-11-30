@@ -437,19 +437,15 @@ namespace midiapp
 
         while (start <= text.size())
         {
-            auto end = text.find(L'\n', start);
+            // a XAML TextBox ends its lines with \r alone, a file with \n or \r\n
+            auto end = text.find_first_of(L"\r\n", start);
 
             if (end == std::wstring_view::npos)
             {
                 end = text.size();
             }
 
-            auto line = text.substr(start, end - start);
-
-            if (!line.empty() && line.back() == L'\r')
-            {
-                line.remove_suffix(1);
-            }
+            auto const line = text.substr(start, end - start);
 
             if (auto const body = TabBodyStart(line))
             {
@@ -457,6 +453,11 @@ namespace midiapp
             }
 
             start = end + 1;
+
+            if (end < text.size() && text[end] == L'\r' && start < text.size() && text[start] == L'\n')
+            {
+                ++start;
+            }
         }
 
         if (lines.empty())

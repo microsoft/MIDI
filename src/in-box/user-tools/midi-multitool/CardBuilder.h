@@ -100,7 +100,7 @@ namespace midimultitool::ui
     };
 
     // Cards in the two columns the comps put them in, when there's room; one column, in the order
-    // they were added, when there isn't. Full-width cards go under both columns.
+    // they were added, when there isn't. Full-width cards go under both columns, or over them with AddAbove.
     class CardColumns
     {
     public:
@@ -109,6 +109,7 @@ namespace midimultitool::ui
         controls::Grid Root() const noexcept { return m_grid; }
 
         void Add(_In_ Card const& card, _In_ int32_t column, _In_ bool fullWidth = false);
+        void AddAbove(_In_ Card const& card);
         void Layout(_In_ double width);
 
     private:
@@ -117,6 +118,7 @@ namespace midimultitool::ui
             controls::Border Card{ nullptr };
             int32_t Column{ 0 };
             bool FullWidth{ false };
+            bool Above{ false };
         };
 
         controls::Grid m_grid{ nullptr };

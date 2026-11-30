@@ -144,7 +144,7 @@ namespace winrt::midimultitool::implementation
             m_stringTuning.SelectionChanged(changed);
             m_stringCapo.ValueChanged(changed);
 
-            columns->Add(card, 0, true);
+            columns->AddAbove(card);
         }
 
         // ---- chord shapes (left) ----
@@ -175,7 +175,6 @@ namespace winrt::midimultitool::implementation
 
             m_tabInput = controls::TextBox{};
             m_tabInput.Header(ui::MakeFieldHeader(res::GetString(L"StringsTabInputLabel")));
-            winrt::Microsoft::UI::Xaml::Automation::AutomationProperties::SetName(m_tabInput, res::GetString(L"StringsTabInputLabel"));
             m_tabInput.AcceptsReturn(true);
             m_tabInput.IsSpellCheckEnabled(false);
             m_tabInput.FontFamily(media::FontFamily{ L"Cascadia Mono, Consolas" });

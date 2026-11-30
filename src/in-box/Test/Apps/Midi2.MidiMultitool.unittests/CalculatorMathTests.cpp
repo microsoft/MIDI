@@ -1089,6 +1089,11 @@ void CalculatorMathTests::TabWrittenAndRead()
     VERIFY_IS_TRUE(again.Succeeded());
     VERIFY_IS_TRUE(midiapp::VoicingNotes(guitar, c) == again.Columns.front());
 
+    // a XAML TextBox ends its lines with \r alone
+    auto const fromTextBox = midiapp::ParseTab(L"e|-0-|\rB|-1-|\rG|-0-|\rD|-2-|\rA|-3-|\rE|---|", guitar);
+    VERIFY_IS_TRUE(fromTextBox.Succeeded());
+    VERIFY_IS_TRUE((std::vector<uint8_t>{ 48, 52, 55, 60, 64 }) == fromTextBox.Columns.front());
+
     VERIFY_ARE_EQUAL(size_t{ 2 }, midiapp::ParseTab(L"e|--0--|\nB|--1--|\n", guitar).WrongStringCount);
     VERIFY_IS_FALSE(midiapp::ParseTab(L"just words", guitar).Succeeded());
 }

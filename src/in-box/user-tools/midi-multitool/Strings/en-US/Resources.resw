@@ -1680,10 +1680,10 @@
     <value>These words don&apos;t end on a whole UMP message.</value>
   </data>
   <data name="TrBytesDone" xml:space="preserve">
-    <value>{0} bytes make {1} UMP words.</value>
+    <value>Bytes: {0}. UMP words: {1}.</value>
   </data>
   <data name="TrWordsDone" xml:space="preserve">
-    <value>{0} UMP words make {1} bytes.</value>
+    <value>UMP words: {0}. Bytes: {1}.</value>
   </data>
   <data name="TrManyGroups" xml:space="preserve">
     <value>These words use more than one group. MIDI 1.0 bytes have no group, so translate one group at a time.</value>
@@ -1692,13 +1692,13 @@
     <value>{0} messages have no MIDI 1.0 bytes and are left out.</value>
   </data>
   <data name="TrUpgradeDone" xml:space="preserve">
-    <value>{0} MIDI 1.0 messages make {1} MIDI 2.0 messages.</value>
+    <value>MIDI 1.0 messages: {0}. MIDI 2.0 messages: {1}.</value>
   </data>
   <data name="TrUpgradeNote" xml:space="preserve">
     <value>Bank selects and RPN or NRPN controllers join the message they belong to.</value>
   </data>
   <data name="TrDowngradeDone" xml:space="preserve">
-    <value>{0} MIDI 2.0 messages make {1} MIDI 1.0 messages.</value>
+    <value>MIDI 2.0 messages: {0}. MIDI 1.0 messages: {1}.</value>
   </data>
   <data name="TrDropped" xml:space="preserve">
     <value>{0} messages have no MIDI 1.0 form and are left out.</value>

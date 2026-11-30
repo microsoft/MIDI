@@ -287,6 +287,7 @@ namespace winrt::midimultitool::implementation
         ::midicalc::MidiClockTempo m_clockTempo{};
         ::midimultitool::ui::BigResult m_clockResult{};
         controls::ToggleSwitch m_tapFromNotes{ nullptr };
+        controls::Button m_clockUse{ nullptr };
         std::optional<double> m_measuredTempo{};
         uint32_t m_clocksShown{ 0 };
         std::vector<uint8_t> m_pressedNotes{};

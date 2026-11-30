@@ -69,6 +69,7 @@ namespace winrt::midimultitool::implementation
                 }
             });
         m_clockResult.Actions.Children().Append(use);
+        m_clockUse = use;
 
         m_tapFromNotes = controls::ToggleSwitch{};
         m_tapFromNotes.Header(ui::MakeFieldHeader(res::GetString(L"ClockTapFromNotes")));
@@ -90,6 +91,11 @@ namespace winrt::midimultitool::implementation
             }
 
             m_measuredTempo = tempo;
+
+            if (m_clockUse)
+            {
+                m_clockUse.IsEnabled(tempo.has_value());
+            }
 
             if (tempo)
             {

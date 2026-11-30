@@ -26,6 +26,21 @@ namespace winrt::midimultitool::implementation
 {
     namespace
     {
+        // TextChanged is raised later, after a translation has finished, so a box remembers the text
+        // the app put in it, and that change isn't translated back into the box the customer typed in.
+        // The box changes \n to \r, so what's remembered is the text it reads back.
+        void SetTranslatedText(_In_ controls::TextBox const& box, _In_ std::wstring_view text)
+        {
+            box.Text(winrt::hstring{ text });
+            box.Tag(winrt::box_value(box.Text()));
+        }
+
+        bool IsTranslatedText(_In_ controls::TextBox const& box)
+        {
+            auto const tag = box.Tag();
+            return tag != nullptr && winrt::unbox_value_or<winrt::hstring>(tag, L"") == box.Text();
+        }
+
         media::Brush Brush(_In_ wchar_t const* key)
         {
             return ::midiapp::ThemeBrushes::Current().Get(key);
@@ -169,8 +184,8 @@ namespace winrt::midimultitool::implementation
             winrt::Microsoft::UI::Xaml::Automation::AutomationProperties::SetLiveSetting(m_trBytesStatus, winrt::Microsoft::UI::Xaml::Automation::Peers::AutomationLiveSetting::Polite);
             card.Body.Children().Append(m_trBytesStatus);
 
-            m_trBytes.TextChanged([weak = get_weak()](auto&&, auto&&) { if (auto s = weak.get(); s && !s->m_translating) s->TranslateBytes(true); });
-            m_trMidi1.TextChanged([weak = get_weak()](auto&&, auto&&) { if (auto s = weak.get(); s && !s->m_translating) s->TranslateBytes(false); });
+            m_trBytes.TextChanged([weak = get_weak()](auto&&, auto&&) { if (auto s = weak.get(); s && !s->m_translating && !IsTranslatedText(s->m_trBytes)) s->TranslateBytes(true); });
+            m_trMidi1.TextChanged([weak = get_weak()](auto&&, auto&&) { if (auto s = weak.get(); s && !s->m_translating && !IsTranslatedText(s->m_trMidi1)) s->TranslateBytes(false); });
             m_trGroup.SelectionChanged([weak = get_weak()](auto&&, auto&&) { if (auto s = weak.get(); s && !s->m_translating) s->TranslateBytes(true); });
 
             columns->Add(card, 0, true);
@@ -189,8 +204,8 @@ namespace winrt::midimultitool::implementation
             winrt::Microsoft::UI::Xaml::Automation::AutomationProperties::SetLiveSetting(m_trProtocolStatus, winrt::Microsoft::UI::Xaml::Automation::Peers::AutomationLiveSetting::Polite);
             card.Body.Children().Append(m_trProtocolStatus);
 
-            m_trProtocol1.TextChanged([weak = get_weak()](auto&&, auto&&) { if (auto s = weak.get(); s && !s->m_translating) s->TranslateProtocol(true); });
-            m_trProtocol2.TextChanged([weak = get_weak()](auto&&, auto&&) { if (auto s = weak.get(); s && !s->m_translating) s->TranslateProtocol(false); });
+            m_trProtocol1.TextChanged([weak = get_weak()](auto&&, auto&&) { if (auto s = weak.get(); s && !s->m_translating && !IsTranslatedText(s->m_trProtocol1)) s->TranslateProtocol(true); });
+            m_trProtocol2.TextChanged([weak = get_weak()](auto&&, auto&&) { if (auto s = weak.get(); s && !s->m_translating && !IsTranslatedText(s->m_trProtocol2)) s->TranslateProtocol(false); });
 
             columns->Add(card, 0, true);
         }
@@ -223,7 +238,7 @@ namespace winrt::midimultitool::implementation
 
                 if (parsed.Values.empty())
                 {
-                    m_trMidi1.Text(L"");
+                    SetTranslatedText(m_trMidi1, L"");
                     SetStatus(m_trBytesStatus, L"", false);
                     return;
                 }
@@ -251,12 +266,12 @@ namespace winrt::midimultitool::implementation
 
                 if (list.empty() || !messages)
                 {
-                    m_trMidi1.Text(L"");
+                    SetTranslatedText(m_trMidi1, L"");
                     SetStatus(m_trBytesStatus, res::GetString(L"TrBytesIncomplete"), true);
                     return;
                 }
 
-                m_trMidi1.Text(WordLines(*messages));
+                SetTranslatedText(m_trMidi1, WordLines(*messages));
                 SetStatus(m_trBytesStatus, res::FormatString(L"TrBytesDone", parsed.Values.size(), list.size()), false);
                 return;
             }
@@ -271,7 +286,7 @@ namespace winrt::midimultitool::implementation
 
             if (parsed.Values.empty())
             {
-                m_trBytes.Text(L"");
+                SetTranslatedText(m_trBytes, L"");
                 SetStatus(m_trBytesStatus, L"", false);
                 return;
             }
@@ -355,7 +370,7 @@ namespace winrt::midimultitool::implementation
                 text += line + L"\r\n";
             }
 
-            m_trBytes.Text(text);
+            SetTranslatedText(m_trBytes, text);
 
             if (group)
             {
@@ -395,7 +410,7 @@ namespace winrt::midimultitool::implementation
 
             if (parsed.Values.empty())
             {
-                target.Text(L"");
+                SetTranslatedText(target, L"");
                 SetStatus(m_trProtocolStatus, L"", false);
                 return;
             }
@@ -414,7 +429,7 @@ namespace winrt::midimultitool::implementation
             {
                 ::midiapp::Midi2ProtocolUpgrade upgrade{};
                 upgrade.Upgrade(*split);
-                target.Text(WordLines(*split));
+                SetTranslatedText(target, WordLines(*split));
 
                 auto status = std::wstring{ res::FormatString(L"TrUpgradeDone", before, split->size()) };
 
@@ -429,7 +444,7 @@ namespace winrt::midimultitool::implementation
 
             size_t dropped{ 0 };
             auto const downgraded = ::midiapp::DowngradeToMidi1(*split, dropped);
-            target.Text(WordLines(downgraded));
+            SetTranslatedText(target, WordLines(downgraded));
 
             auto status = std::wstring{ res::FormatString(L"TrDowngradeDone", before, downgraded.size()) };
 
