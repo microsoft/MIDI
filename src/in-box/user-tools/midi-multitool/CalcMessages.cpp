@@ -194,4 +194,139 @@ namespace midicalc
 
         return text;
     }
+
+    namespace
+    {
+        // The tokens of hex text, with comments and separators gone.
+        std::vector<std::wstring> HexTokens(_In_ std::wstring_view text)
+        {
+            std::vector<std::wstring> tokens{};
+            std::wstring current{};
+
+            auto const finish = [&]()
+                {
+                    if (!current.empty())
+                    {
+                        tokens.push_back(current);
+                        current.clear();
+                    }
+                };
+
+            for (size_t i = 0; i < text.size(); ++i)
+            {
+                auto const c = text[i];
+
+                if (c == L'#' || (c == L'/' && i + 1 < text.size() && text[i + 1] == L'/'))
+                {
+                    finish();
+
+                    while (i < text.size() && text[i] != L'\n' && text[i] != L'\r')
+                    {
+                        ++i;
+                    }
+
+                    continue;
+                }
+
+                if (c == L' ' || c == L'\t' || c == L'\r' || c == L'\n' || c == L',' || c == L';' || c == L'\u00A0')
+                {
+                    finish();
+                    continue;
+                }
+
+                current.push_back(c);
+            }
+
+            finish();
+            return tokens;
+        }
+
+        std::optional<uint32_t> HexValue(_In_ std::wstring_view digits) noexcept
+        {
+            if (digits.empty() || digits.size() > 8)
+            {
+                return std::nullopt;
+            }
+
+            uint32_t value{ 0 };
+
+            for (auto const c : digits)
+            {
+                uint32_t digit{ 0 };
+
+                if (c >= L'0' && c <= L'9') { digit = static_cast<uint32_t>(c - L'0'); }
+                else if (c >= L'a' && c <= L'f') { digit = static_cast<uint32_t>(c - L'a' + 10); }
+                else if (c >= L'A' && c <= L'F') { digit = static_cast<uint32_t>(c - L'A' + 10); }
+                else { return std::nullopt; }
+
+                value = (value << 4) | digit;
+            }
+
+            return value;
+        }
+
+        std::wstring_view WithoutPrefix(_In_ std::wstring_view token) noexcept
+        {
+            if (token.size() > 2 && token[0] == L'0' && (token[1] == L'x' || token[1] == L'X'))
+            {
+                token.remove_prefix(2);
+            }
+
+            return token;
+        }
+    }
+
+    _Use_decl_annotations_
+    ParsedHex ParseHexBytes(std::wstring_view text)
+    {
+        ParsedHex parsed{};
+
+        for (auto const& token : HexTokens(text))
+        {
+            auto const digits = WithoutPrefix(token);
+
+            // one or two digits is a byte; a longer even run is several, two digits each
+            if (digits.size() > 2 && digits.size() % 2 != 0)
+            {
+                parsed.BadToken = token;
+                return parsed;
+            }
+
+            for (size_t i = 0; i < digits.size(); i += 2)
+            {
+                auto const value = HexValue(digits.substr(i, (std::min)(size_t{ 2 }, digits.size() - i)));
+
+                if (!value)
+                {
+                    parsed.BadToken = token;
+                    return parsed;
+                }
+
+                parsed.Values.push_back(*value);
+            }
+        }
+
+        return parsed;
+    }
+
+    _Use_decl_annotations_
+    ParsedHex ParseHexWords(std::wstring_view text)
+    {
+        ParsedHex parsed{};
+
+        for (auto const& token : HexTokens(text))
+        {
+            auto const value = HexValue(WithoutPrefix(token));
+
+            if (!value)
+            {
+                parsed.BadToken = token;
+                return parsed;
+            }
+
+            parsed.Values.push_back(*value);
+        }
+
+        return parsed;
+    }
 }

@@ -78,4 +78,6 @@ public:
     TEST_METHOD(ChordsFromIssue1353);
     TEST_METHOD(ChordsAsSetChordName);
     TEST_METHOD(NoteMessagesInEachFormat);
+    TEST_METHOD(ReadsHexTheWayTheScratchPadDoes);
+    TEST_METHOD(TranslatesBetweenProtocols);
 };

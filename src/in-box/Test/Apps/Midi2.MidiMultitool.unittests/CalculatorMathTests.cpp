@@ -21,6 +21,7 @@
 #include "CalcTimecode.h"
 #include "MidiTimeCode.h"
 #include "TapTempo.h"
+#include "UmpProtocolTranslation.h"
 
 using namespace midicalc;
 
@@ -909,4 +910,59 @@ void CalculatorMathTests::NoteMessagesInEachFormat()
     // a message with nothing in the format, such as a chord name as bytes, is left out
     midicalc::MidiMessage chordName{ L"Chord name C", { 0xD0000006, 0x03010000, 0, 0x80000000 }, {} };
     VERIFY_ARE_EQUAL(std::wstring{}, midicalc::ScratchPadText(std::span<midicalc::MidiMessage const>{ &chordName, 1 }, midicalc::MessageFormat::Midi1Bytes));
+}
+void CalculatorMathTests::ReadsHexTheWayTheScratchPadDoes()
+{
+    auto bytes = midicalc::ParseHexBytes(L"90 3C 64 # middle C\n0x80,3c,00 // off\n903C64");
+    VERIFY_IS_TRUE(bytes.Succeeded());
+    VERIFY_IS_TRUE((std::vector<uint32_t>{ 0x90, 0x3C, 0x64, 0x80, 0x3C, 0x00, 0x90, 0x3C, 0x64 }) == bytes.Values);
+
+    VERIFY_ARE_EQUAL(std::wstring{ L"9G" }, midicalc::ParseHexBytes(L"90 9G").BadToken);
+    VERIFY_ARE_EQUAL(std::wstring{ L"903" }, midicalc::ParseHexBytes(L"903").BadToken);
+
+    auto words = midicalc::ParseHexWords(L"40903C00 0xC9240000\n# a comment\n20903C64");
+    VERIFY_IS_TRUE(words.Succeeded());
+    VERIFY_IS_TRUE((std::vector<uint32_t>{ 0x40903C00, 0xC9240000, 0x20903C64 }) == words.Values);
+    VERIFY_ARE_EQUAL(std::wstring{ L"123456789" }, midicalc::ParseHexWords(L"123456789").BadToken);
+}
+
+void CalculatorMathTests::TranslatesBetweenProtocols()
+{
+    // M2-104-UM 2.1.4: words in a message by message type
+    VERIFY_ARE_EQUAL(uint8_t{ 1 }, midiapp::UmpWordCount(0x20903C64));
+    VERIFY_ARE_EQUAL(uint8_t{ 2 }, midiapp::UmpWordCount(0x40903C00));
+    VERIFY_ARE_EQUAL(uint8_t{ 4 }, midiapp::UmpWordCount(0xD0000006));
+    VERIFY_IS_FALSE(midiapp::SplitUmpMessages(std::vector<uint32_t>{ 0x40903C00 }).has_value());
+
+    // a MIDI 1.0 note and an RPN 0 (pitch bend range 2 semitones) to MIDI 2.0 and back
+    std::vector<uint32_t> const midi1{ 0x20B06500, 0x20B06400, 0x20B00602, 0x20B02600, 0x20903C64 };
+    auto events = *midiapp::SplitUmpMessages(midi1);
+
+    midiapp::Midi2ProtocolUpgrade upgrade{};
+    upgrade.Upgrade(events);
+
+    VERIFY_ARE_EQUAL(size_t{ 2 }, events.size());
+    VERIFY_ARE_EQUAL(0x40200000u, events[0].Words[0]);
+    VERIFY_ARE_EQUAL(0x04000000u, events[0].Words[1]);
+    VERIFY_ARE_EQUAL(0x40903C00u, events[1].Words[0]);
+    VERIFY_ARE_EQUAL(0xC9240000u, events[1].Words[1]);
+
+    size_t dropped{ 99 };
+    auto const back = midiapp::DowngradeToMidi1(events, dropped);
+    VERIFY_ARE_EQUAL(size_t{ 0 }, dropped);
+    VERIFY_ARE_EQUAL(size_t{ 5 }, back.size());
+    VERIFY_ARE_EQUAL(0x20B06500u, back[0].Words[0]);
+    VERIFY_ARE_EQUAL(0x20B06400u, back[1].Words[0]);
+    VERIFY_ARE_EQUAL(0x20B00602u, back[2].Words[0]);
+    VERIFY_ARE_EQUAL(0x20B02600u, back[3].Words[0]);
+    VERIFY_ARE_EQUAL(0x20903C64u, back[4].Words[0]);
+
+    // per-note pitch bend has no MIDI 1.0 form; a chord name passes through
+    std::vector<midiapp::TimedUmp> const other{
+        { 0, { 0x40603C00, 0x80000000, 0, 0 }, 2 },
+        { 0, { 0xD0000006, 0x03010000, 0, 0x80000000 }, 4 } };
+    auto const kept = midiapp::DowngradeToMidi1(other, dropped);
+    VERIFY_ARE_EQUAL(size_t{ 1 }, dropped);
+    VERIFY_ARE_EQUAL(size_t{ 1 }, kept.size());
+    VERIFY_ARE_EQUAL(0xD0000006u, kept[0].Words[0]);
 }

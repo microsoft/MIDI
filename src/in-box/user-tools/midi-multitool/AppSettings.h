@@ -31,10 +31,11 @@ namespace midimultitool
         WindowsTime = 3,
         History = 4,
         Timecode = 5,
-        Chords = 6
+        Chords = 6,
+        Translate = 7,
     };
 
-    inline constexpr MultitoolPage LastMultitoolPage = MultitoolPage::Chords;
+    inline constexpr MultitoolPage LastMultitoolPage = MultitoolPage::Translate;
 
     class AppSettings : public midiapp::MidiAppSettings
     {

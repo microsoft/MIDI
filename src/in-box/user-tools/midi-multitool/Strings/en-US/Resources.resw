@@ -1631,4 +1631,76 @@
   <data name="PlaySent" xml:space="preserve">
     <value>Played on {0}</value>
   </data>
+  <data name="NavTranslate.Content" xml:space="preserve">
+    <value>Translation</value>
+  </data>
+  <data name="PageTranslate" xml:space="preserve">
+    <value>Translation</value>
+  </data>
+  <data name="TrBytesTitle" xml:space="preserve">
+    <value>MIDI 1.0 bytes and UMP</value>
+  </data>
+  <data name="TrBytesHelp" xml:space="preserve">
+    <value>Type or paste either side and the other side follows. MIDI 1.0 bytes don&apos;t say which group they&apos;re on, so choose the group for the UMP.</value>
+  </data>
+  <data name="TrGroupLabel" xml:space="preserve">
+    <value>Group</value>
+  </data>
+  <data name="TrBytesLabel" xml:space="preserve">
+    <value>MIDI 1.0 bytes</value>
+  </data>
+  <data name="TrMidi1Label" xml:space="preserve">
+    <value>MIDI 1.0 UMP words</value>
+  </data>
+  <data name="TrProtocolTitle" xml:space="preserve">
+    <value>MIDI 1.0 and MIDI 2.0 Protocol</value>
+  </data>
+  <data name="TrProtocolHelp" xml:space="preserve">
+    <value>Type or paste either side and the other side follows. The translation is the default one in the MIDI 2.0 specification. A bank select joins the program change after it, and an RPN or NRPN becomes one MIDI 2.0 message.</value>
+  </data>
+  <data name="TrProtocol1Label" xml:space="preserve">
+    <value>MIDI 1.0 Protocol UMP words</value>
+  </data>
+  <data name="TrProtocol2Label" xml:space="preserve">
+    <value>MIDI 2.0 Protocol UMP words</value>
+  </data>
+  <data name="TrCopy" xml:space="preserve">
+    <value>Copy</value>
+  </data>
+  <data name="TrBadByte" xml:space="preserve">
+    <value>&quot;{0}&quot; isn&apos;t a hex byte.</value>
+  </data>
+  <data name="TrBadWord" xml:space="preserve">
+    <value>&quot;{0}&quot; isn&apos;t a hex word of up to eight digits.</value>
+  </data>
+  <data name="TrBytesIncomplete" xml:space="preserve">
+    <value>These bytes don&apos;t make whole MIDI 1.0 messages.</value>
+  </data>
+  <data name="TrWordsIncomplete" xml:space="preserve">
+    <value>These words don&apos;t end on a whole UMP message.</value>
+  </data>
+  <data name="TrBytesDone" xml:space="preserve">
+    <value>{0} bytes make {1} UMP words.</value>
+  </data>
+  <data name="TrWordsDone" xml:space="preserve">
+    <value>{0} UMP words make {1} bytes.</value>
+  </data>
+  <data name="TrManyGroups" xml:space="preserve">
+    <value>These words use more than one group. MIDI 1.0 bytes have no group, so translate one group at a time.</value>
+  </data>
+  <data name="TrSkipped" xml:space="preserve">
+    <value>{0} messages have no MIDI 1.0 bytes and are left out.</value>
+  </data>
+  <data name="TrUpgradeDone" xml:space="preserve">
+    <value>{0} MIDI 1.0 messages make {1} MIDI 2.0 messages.</value>
+  </data>
+  <data name="TrUpgradeNote" xml:space="preserve">
+    <value>Bank selects and RPN or NRPN controllers join the message they belong to.</value>
+  </data>
+  <data name="TrDowngradeDone" xml:space="preserve">
+    <value>{0} MIDI 2.0 messages make {1} MIDI 1.0 messages.</value>
+  </data>
+  <data name="TrDropped" xml:space="preserve">
+    <value>{0} messages have no MIDI 1.0 form and are left out.</value>
+  </data>
 </root>

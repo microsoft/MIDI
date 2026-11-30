@@ -63,6 +63,7 @@ namespace winrt::midimultitool::implementation
             try { BuildChordsPage(); } MIDI_MULTITOOL_CATCH_AND_LOG(L"Unable to build the Chords and scales page.")
             try { BuildTimecodePage(); } MIDI_MULTITOOL_CATCH_AND_LOG(L"Unable to build the Timecode and samples page.")
             try { BuildMidi2Page(); } MIDI_MULTITOOL_CATCH_AND_LOG(L"Unable to build the MIDI 2.0 values page.")
+            try { BuildTranslatePage(); } MIDI_MULTITOOL_CATCH_AND_LOG(L"Unable to build the Translation page.")
             try { BuildTimePage(); } MIDI_MULTITOOL_CATCH_AND_LOG(L"Unable to build the Windows timestamps page.")
             try { BuildHistoryPage(); } MIDI_MULTITOOL_CATCH_AND_LOG(L"Unable to build the History page.")
 
@@ -171,6 +172,7 @@ namespace winrt::midimultitool::implementation
             ChordsPage().Visibility(page == native::MultitoolPage::Chords ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
             TimecodePage().Visibility(page == native::MultitoolPage::Timecode ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
             Midi2Page().Visibility(page == native::MultitoolPage::Midi2 ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
+            TranslatePage().Visibility(page == native::MultitoolPage::Translate ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
             WindowsTimePage().Visibility(page == native::MultitoolPage::WindowsTime ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
             HistoryPage().Visibility(page == native::MultitoolPage::History ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
 
@@ -188,6 +190,7 @@ namespace winrt::midimultitool::implementation
             case native::MultitoolPage::Chords: item = NavChords(); title = res::GetString(L"PageChords"); break;
             case native::MultitoolPage::Timecode: item = NavTimecode(); title = res::GetString(L"PageTimecode"); break;
             case native::MultitoolPage::Midi2: item = NavMidi2(); title = res::GetString(L"PageMidi2"); break;
+            case native::MultitoolPage::Translate: item = NavTranslate(); title = res::GetString(L"PageTranslate"); break;
             case native::MultitoolPage::WindowsTime: item = NavWindowsTime(); title = res::GetString(L"PageWindowsTime"); break;
             case native::MultitoolPage::History: item = NavHistory(); title = res::GetString(L"PageHistory"); break;
             default: item = NavTempo(); title = res::GetString(L"PageTempo"); break;

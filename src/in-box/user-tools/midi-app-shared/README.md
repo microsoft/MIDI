@@ -20,6 +20,8 @@ The generators are shared too. `BeatClockGenerator` and `TimeCodeGenerator` take
 
 `MonitorLauncher` finds and starts another tool, installed or in a development build. `LaunchMonitorForEndpoint` opens MIDI Monitor on one endpoint, and `LaunchScratchPadWithMessages` opens a new MIDI Scratch Pad with messages in its editor, through its `--messages` option. Windows MIDI Multitool uses it for **Open in Scratch Pad**.
 
+`UmpProtocolTranslation` is plain C++ too, but it uses vcpkg's `libmidi2`, so a project that takes it has a vcpkg manifest. It moves UMP between the MIDI 1.0 and MIDI 2.0 Protocols with the specification's default translation, and cuts words into whole messages. The Windows MIDI Sequencer upgrades clips with it for MIDI Clip Files, and Windows MIDI Multitool's Translation page goes both ways with it.
+
 `TapTempo` is plain C++ as well. It turns taps into a tempo, starting over when a gap doesn't fit the tempo being tapped, and says how evenly the taps were spaced. Windows MIDI Clock and Windows MIDI Multitool both use it.
 
 `ChordTheory` is plain C++ too. It names, reads and voices chords, gives Roman numerals and the chords in a key, and names the chords that fit a set of notes. The Windows MIDI Sequencer's Key and chords row and Windows MIDI Multitool both use it, so a chord is spelled and read the same way in both. Its scale and chord type numbers are saved in Sequencer files, so only add to them.

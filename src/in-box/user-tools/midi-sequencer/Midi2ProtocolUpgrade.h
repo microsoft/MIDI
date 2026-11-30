@@ -8,8 +8,9 @@
 #pragma once
 
 // MIDI 1.0 channel voice messages (UMP type 2) as MIDI 2.0 ones (type 4), for files that must hold
-// only MIDI 2.0 Protocol messages, such as MIDI Clip Files. The translation is libmidi2's, which
-// follows the default translation in M2-104-UM appendix D.3:
+// only MIDI 2.0 Protocol messages, such as MIDI Clip Files. The work is done by
+// midiapp::Midi2ProtocolUpgrade in midi-app-shared\UmpProtocolTranslation.h, with libmidi2's
+// translation, which follows the default translation in M2-104-UM appendix D.3:
 //
 //   - Bank select (CC 0 and CC 32) goes into the program change after it, with the bank valid bit
 //     set. libmidi2 sets it only when both bank controllers came first.

@@ -176,6 +176,11 @@
                         <FontIcon Glyph="&#xE943;" />
                     </NavigationViewItem.Icon>
                 </NavigationViewItem>
+                <NavigationViewItem x:Name="NavTranslate" x:Uid="NavTranslate" Tag="7">
+                    <NavigationViewItem.Icon>
+                        <FontIcon Glyph="&#xE8AB;" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
                 <NavigationViewItem x:Name="NavWindowsTime" x:Uid="NavWindowsTime" Tag="3">
                     <NavigationViewItem.Icon>
                         <FontIcon Glyph="&#xE770;" />
@@ -332,6 +337,7 @@
                         <Grid x:Name="ChordsPage" Visibility="Collapsed" />
                         <Grid x:Name="TimecodePage" Visibility="Collapsed" />
                         <Grid x:Name="Midi2Page" Visibility="Collapsed" />
+                        <Grid x:Name="TranslatePage" Visibility="Collapsed" />
                         <Grid x:Name="WindowsTimePage" Visibility="Collapsed" />
                         <Grid x:Name="HistoryPage" Visibility="Collapsed" />
                     </Grid>

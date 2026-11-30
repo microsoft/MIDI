@@ -101,6 +101,11 @@ namespace winrt::midimultitool::implementation
         void UpdateUmpTiming() noexcept;
         void UpdateDecoder() noexcept;
 
+        // ---- Translation (MainWindowTranslate.cpp) ----
+        void BuildTranslatePage();
+        void TranslateBytes(_In_ bool fromBytes) noexcept;
+        void TranslateProtocol(_In_ bool fromMidi1) noexcept;
+
         // ---- Windows timestamps (MainWindowTime.cpp) ----
         void BuildTimePage();
         void UpdateTimePage() noexcept;
@@ -250,6 +255,16 @@ namespace winrt::midimultitool::implementation
         controls::TextBlock m_keyNotes{ nullptr };
         controls::Grid m_keyChords{ nullptr };
         std::vector<::midiapp::ChordSymbol> m_keyChordList{};
+
+        // ---- Translation ----
+        controls::TextBox m_trBytes{ nullptr };
+        controls::TextBox m_trMidi1{ nullptr };
+        controls::ComboBox m_trGroup{ nullptr };
+        controls::TextBlock m_trBytesStatus{ nullptr };
+        controls::TextBox m_trProtocol1{ nullptr };
+        controls::TextBox m_trProtocol2{ nullptr };
+        controls::TextBlock m_trProtocolStatus{ nullptr };
+        bool m_translating{ false };
 
         // ---- Timecode and samples ----
         controls::ComboBox m_tcRate{ nullptr };

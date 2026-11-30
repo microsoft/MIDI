@@ -101,4 +101,20 @@ namespace midicalc
     // The messages as the Scratch Pad's editor takes them: each label as a # comment, then the
     // words or bytes on their own line. Messages with nothing in the format are left out.
     std::wstring ScratchPadText(_In_ std::span<MidiMessage const> messages, _In_ MessageFormat format);
+
+    // Hex typed or pasted the way the Scratch Pad takes it: values separated by spaces, commas or
+    // line breaks, each with or without 0x, and # or // starting a comment that runs to the end
+    // of the line. For bytes, a run of digits without spaces is read two at a time ("903C64").
+    struct ParsedHex
+    {
+        std::vector<uint32_t> Values{};
+
+        // the first piece that isn't hex, or is too long; empty when everything was read
+        std::wstring BadToken{};
+
+        bool Succeeded() const noexcept { return BadToken.empty(); }
+    };
+
+    ParsedHex ParseHexBytes(_In_ std::wstring_view text);
+    ParsedHex ParseHexWords(_In_ std::wstring_view text);
 }

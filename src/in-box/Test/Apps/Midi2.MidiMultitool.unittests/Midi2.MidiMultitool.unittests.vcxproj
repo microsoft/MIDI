@@ -48,6 +48,16 @@
     <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
   </ImportGroup>
   <PropertyGroup Label="UserMacros" />
+  <!-- libmidi2 translates between the MIDI 1.0 and MIDI 2.0 Protocols on the Translation page -->
+  <PropertyGroup Label="Vcpkg">
+    <VcpkgEnableManifest>true</VcpkgEnableManifest>
+  </PropertyGroup>
+  <PropertyGroup Label="Vcpkg" Condition="'$(Platform)'=='x64'">
+    <VcpkgTriplet>x64-windows</VcpkgTriplet>
+  </PropertyGroup>
+  <PropertyGroup Label="Vcpkg" Condition="'$(Platform)'=='ARM64'">
+    <VcpkgTriplet>arm64-windows</VcpkgTriplet>
+  </PropertyGroup>
   <PropertyGroup>
     <OutDir>$(SolutionDir)vsfiles-sdk\out\tests\$(Platform)\$(Configuration)\</OutDir>
     <IntDir>$(SolutionDir)vsfiles-sdk\intermediate\$(ProjectName)\$(Platform)\$(Configuration)\</IntDir>
@@ -105,6 +115,12 @@
     <ClCompile Include="..\..\..\user-tools\midi-multitool\CalcTime.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-multitool\CalcTimecode.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-multitool\CalcMessages.cpp" />
+    <ClCompile Include="..\..\..\user-tools\midi-app-shared\UmpProtocolTranslation.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClInclude Include="..\..\..\user-tools\midi-app-shared\UmpProtocolTranslation.h" />
+    <None Include="vcpkg.json" />
+    <None Include="vcpkg-configuration.json" />
     <ClCompile Include="..\..\..\user-tools\midi-app-shared\ChannelVoiceWords.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
