@@ -1787,4 +1787,166 @@
   <data name="MessageLabelKeySignature" xml:space="preserve">
     <value>Key signature {0}</value>
   </data>
+  <data name="NavStrings.Content" xml:space="preserve">
+    <value>Guitar and strings</value>
+  </data>
+  <data name="PageStrings" xml:space="preserve">
+    <value>Guitar and strings</value>
+  </data>
+  <data name="TuningGuitarStandard" xml:space="preserve">
+    <value>Guitar, standard (E A D G B E)</value>
+  </data>
+  <data name="TuningGuitarDropD" xml:space="preserve">
+    <value>Guitar, drop D (D A D G B E)</value>
+  </data>
+  <data name="TuningGuitarHalfStepDown" xml:space="preserve">
+    <value>Guitar, half step down</value>
+  </data>
+  <data name="TuningGuitarWholeStepDown" xml:space="preserve">
+    <value>Guitar, whole step down</value>
+  </data>
+  <data name="TuningGuitarDadgad" xml:space="preserve">
+    <value>Guitar, DADGAD</value>
+  </data>
+  <data name="TuningGuitarOpenG" xml:space="preserve">
+    <value>Guitar, open G (D G D G B D)</value>
+  </data>
+  <data name="TuningGuitarOpenD" xml:space="preserve">
+    <value>Guitar, open D (D A D F♯ A D)</value>
+  </data>
+  <data name="TuningGuitarOpenE" xml:space="preserve">
+    <value>Guitar, open E (E B E G♯ B E)</value>
+  </data>
+  <data name="TuningGuitarSevenString" xml:space="preserve">
+    <value>Seven-string guitar</value>
+  </data>
+  <data name="TuningBass" xml:space="preserve">
+    <value>Bass (E A D G)</value>
+  </data>
+  <data name="TuningBassFiveString" xml:space="preserve">
+    <value>Five-string bass (B E A D G)</value>
+  </data>
+  <data name="TuningUkulele" xml:space="preserve">
+    <value>Ukulele (G C E A)</value>
+  </data>
+  <data name="TuningUkuleleBaritone" xml:space="preserve">
+    <value>Baritone ukulele (D G B E)</value>
+  </data>
+  <data name="TuningMandolin" xml:space="preserve">
+    <value>Mandolin (G D A E)</value>
+  </data>
+  <data name="TuningBanjo" xml:space="preserve">
+    <value>Banjo, open G</value>
+  </data>
+  <data name="TuningViolin" xml:space="preserve">
+    <value>Violin (G D A E)</value>
+  </data>
+  <data name="TuningViola" xml:space="preserve">
+    <value>Viola (C G D A)</value>
+  </data>
+  <data name="TuningCello" xml:space="preserve">
+    <value>Cello (C G D A)</value>
+  </data>
+  <data name="StringsBoardTitle" xml:space="preserve">
+    <value>Name a chord on the fretboard</value>
+  </data>
+  <data name="StringsBoardHelp" xml:space="preserve">
+    <value>Select a place on each string you want to play. The top line is the highest string, as in tab. Select it again to take the finger off.</value>
+  </data>
+  <data name="StringsTuningLabel" xml:space="preserve">
+    <value>Instrument and tuning</value>
+  </data>
+  <data name="StringsCapoLabel" xml:space="preserve">
+    <value>Capo</value>
+  </data>
+  <data name="StringsBoardName" xml:space="preserve">
+    <value>Fretboard</value>
+  </data>
+  <data name="StringsNamesLabel" xml:space="preserve">
+    <value>Chord</value>
+  </data>
+  <data name="StringsNotesLabel" xml:space="preserve">
+    <value>Notes</value>
+  </data>
+  <data name="StringsShapeLabel" xml:space="preserve">
+    <value>Shape</value>
+  </data>
+  <data name="StringsTabName" xml:space="preserve">
+    <value>The shape as tab</value>
+  </data>
+  <data name="StringsBoardMessagesName" xml:space="preserve">
+    <value>MIDI messages for the fretboard</value>
+  </data>
+  <data name="FretOpenName" xml:space="preserve">
+    <value>{0} string, open, {1}</value>
+  </data>
+  <data name="FretPlaceName" xml:space="preserve">
+    <value>{0} string, fret {1}, {2}</value>
+  </data>
+  <data name="StringsShapesTitle" xml:space="preserve">
+    <value>Chord shapes</value>
+  </data>
+  <data name="StringsShapesHelp" xml:space="preserve">
+    <value>The shapes are for the instrument and capo chosen above, easiest first. Select one to put it on the fretboard.</value>
+  </data>
+  <data name="StringsShapeName" xml:space="preserve">
+    <value>{0}, {1}</value>
+  </data>
+  <data name="StringsNoShapes" xml:space="preserve">
+    <value>There&apos;s no shape for {0} within four frets on this instrument.</value>
+  </data>
+  <data name="StringsTabTitle" xml:space="preserve">
+    <value>Tab to notes</value>
+  </data>
+  <data name="StringsTabHelp" xml:space="preserve">
+    <value>Paste guitar tab for the instrument above, a line for each string with the highest first. Each column with a fret number is played in turn.</value>
+  </data>
+  <data name="StringsTabInputLabel" xml:space="preserve">
+    <value>Tab</value>
+  </data>
+  <data name="StringsTabNone" xml:space="preserve">
+    <value>Paste tab here. Each string&apos;s line has dashes and fret numbers, like e|--0--3--|.</value>
+  </data>
+  <data name="StringsTabWrongCount" xml:space="preserve">
+    <value>The tab has {0} string lines, but this instrument has {1} strings.</value>
+  </data>
+  <data name="StringsTabColumn" xml:space="preserve">
+    <value>{0}. {1}</value>
+  </data>
+  <data name="StringsTabColumnChord" xml:space="preserve">
+    <value>{0}. {1} ({2})</value>
+  </data>
+  <data name="StringsTabNoteOn" xml:space="preserve">
+    <value>{0}. Note On {1} ({2})</value>
+  </data>
+  <data name="StringsTabNoteOff" xml:space="preserve">
+    <value>{0}. Note Off {1} ({2})</value>
+  </data>
+  <data name="StringsTabMessagesName" xml:space="preserve">
+    <value>MIDI messages for the tab</value>
+  </data>
+  <data name="StringsTabCopyLabel" xml:space="preserve">
+    <value>Messages for the tab</value>
+  </data>
+  <data name="StringsCapoTitle" xml:space="preserve">
+    <value>Capo and frets</value>
+  </data>
+  <data name="StringsCapoHelp" xml:space="preserve">
+    <value>A capo moves every shape up. Choose the key of the shapes you play to see the key you hear. The frets are spaced for equal temperament.</value>
+  </data>
+  <data name="StringsCapoShapesLabel" xml:space="preserve">
+    <value>Shapes in</value>
+  </data>
+  <data name="StringsCapoResult" xml:space="preserve">
+    <value>With a capo at fret {0}, they sound in {1}.</value>
+  </data>
+  <data name="StringsScaleLabel" xml:space="preserve">
+    <value>Scale length (mm)</value>
+  </data>
+  <data name="StringsFretLabel" xml:space="preserve">
+    <value>Fret {0}</value>
+  </data>
+  <data name="StringsFretValue" xml:space="preserve">
+    <value>{0} mm from the nut ({1} in), {2} mm from the fret before</value>
+  </data>
 </root>

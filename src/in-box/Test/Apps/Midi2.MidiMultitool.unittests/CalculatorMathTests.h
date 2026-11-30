@@ -81,4 +81,7 @@ public:
     TEST_METHOD(ReadsHexTheWayTheScratchPadDoes);
     TEST_METHOD(TranslatesBetweenProtocols);
     TEST_METHOD(KeySignatures);
+    TEST_METHOD(FretsAndTunings);
+    TEST_METHOD(ChordShapesOnTheNeck);
+    TEST_METHOD(TabWrittenAndRead);
 };

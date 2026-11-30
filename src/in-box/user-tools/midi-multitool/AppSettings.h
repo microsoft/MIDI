@@ -13,6 +13,7 @@
 #include "CalcPitch.h"
 #include "CalcTempo.h"
 #include "CalcTimecode.h"
+#include "StringInstruments.h"
 
 namespace midimultitool
 {
@@ -34,9 +35,10 @@ namespace midimultitool
         Chords = 6,
         Translate = 7,
         Fifths = 8,
+        Strings = 9,
     };
 
-    inline constexpr MultitoolPage LastMultitoolPage = MultitoolPage::Fifths;
+    inline constexpr MultitoolPage LastMultitoolPage = MultitoolPage::Strings;
 
     class AppSettings : public midiapp::MidiAppSettings
     {
@@ -108,11 +110,24 @@ namespace midimultitool
         midicalc::MessageAddress OutputAddress() const noexcept { return m_outputAddress; }
         void OutputAddress(midicalc::MessageAddress value) noexcept;
 
+        // ---- guitar and strings ----
+
+        int32_t StringTuning() const noexcept { return m_stringTuning; }
+        void StringTuning(_In_ int32_t value) noexcept;
+
+        int32_t Capo() const noexcept { return m_capo; }
+        void Capo(_In_ int32_t value) noexcept;
+
+        // the nut to the bridge, in millimeters
+        double ScaleLength() const noexcept { return m_scaleLength; }
+        void ScaleLength(_In_ double value) noexcept;
+
         // MIDI 1.0's 1 to 127, for the notes Play sends and the messages show
         uint8_t Velocity() const noexcept { return m_velocity; }
         void Velocity(uint8_t value) noexcept;
 
         static constexpr double DefaultTempo = 120.0;
+        static constexpr double DefaultScaleLength = 648.0;
         static constexpr double DefaultSampleRate = 48000.0;
         static constexpr double MinimumSampleRate = 1000.0;
         static constexpr double MaximumSampleRate = 1536000.0;
@@ -146,5 +161,8 @@ namespace midimultitool
         std::wstring m_outputEndpointName{};
         midicalc::MessageAddress m_outputAddress{};
         uint8_t m_velocity{ 100 };
+        int32_t m_stringTuning{ 0 };
+        int32_t m_capo{ 0 };
+        double m_scaleLength{ DefaultScaleLength };
     };
 }

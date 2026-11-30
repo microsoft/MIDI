@@ -78,6 +78,10 @@ namespace midicalc
 
         // Ends what the others start, such as a Note Off. Play sends it after holding the notes.
         bool Release{ false };
+
+        // When Play sends it, in milliseconds after the first; for notes played one after another,
+        // such as tab. Without it, Play sends it at once, or after the hold when it's a Release.
+        std::optional<uint32_t> AtMilliseconds{};
     };
 
     // A note going on, then off, in the chosen format. velocity is MIDI 1.0's 1 to 127. A

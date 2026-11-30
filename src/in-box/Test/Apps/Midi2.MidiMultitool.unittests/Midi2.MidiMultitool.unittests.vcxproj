@@ -115,6 +115,10 @@
     <ClCompile Include="..\..\..\user-tools\midi-multitool\CalcTime.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-multitool\CalcTimecode.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-multitool\CalcMessages.cpp" />
+    <ClCompile Include="..\..\..\user-tools\midi-app-shared\StringInstruments.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClInclude Include="..\..\..\user-tools\midi-app-shared\StringInstruments.h" />
     <ClCompile Include="..\..\..\user-tools\midi-app-shared\UmpProtocolTranslation.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>

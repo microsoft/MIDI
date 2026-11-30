@@ -154,6 +154,9 @@
     <ClInclude Include="CardBuilder.h" />
     <ClInclude Include="MessagePanel.h" />
     <ClInclude Include="FifthsWheel.h" />
+    <ClInclude Include="FretboardView.h" />
+    <ClInclude Include="ChordPictures.h" />
+    <ClInclude Include="..\midi-app-shared\StringInstruments.h" />
     <ClInclude Include="MidiOutput.h" />
     <ClInclude Include="OutputPicker.h" />
     <ClInclude Include="..\midi-app-shared\MidiEndpointHelpers.h" />
@@ -269,6 +272,14 @@
       <DependentUpon>MainWindow.xaml</DependentUpon>
     </ClCompile>
     <ClCompile Include="FifthsWheel.cpp" />
+    <ClCompile Include="FretboardView.cpp" />
+    <ClCompile Include="ChordPictures.cpp" />
+    <ClCompile Include="MainWindowStrings.cpp">
+      <DependentUpon>MainWindow.xaml</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="..\midi-app-shared\StringInstruments.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="..\midi-app-shared\NamedChoice.cpp" />
     <ClCompile Include="..\midi-app-shared\EndpointChoice.cpp" />
     <ClCompile Include="..\midi-app-shared\MidiAppSettings.cpp" />

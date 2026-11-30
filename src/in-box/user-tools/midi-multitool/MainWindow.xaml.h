@@ -13,6 +13,7 @@
 #include "CardBuilder.h"
 #include "ChordTheory.h"
 #include "FifthsWheel.h"
+#include "FretboardView.h"
 #include "MessagePanel.h"
 #include "TapTempo.h"
 
@@ -101,6 +102,16 @@ namespace winrt::midimultitool::implementation
         void UpdateScaling() noexcept;
         void UpdateUmpTiming() noexcept;
         void UpdateDecoder() noexcept;
+
+        // ---- Guitar and strings (MainWindowStrings.cpp) ----
+        void BuildStringsPage();
+        void StringsTuningChanged() noexcept;
+        void UpdateFretboard() noexcept;
+        void UpdateShapes() noexcept;
+        void UpdateTab() noexcept;
+        void UpdateCapo() noexcept;
+        // the tab's columns one after another
+        std::vector<::midicalc::MidiMessage> TabMessages(_In_ std::optional<::midicalc::MessageFormat> format);
 
         // ---- Circle of fifths (MainWindowFifths.cpp) ----
         void BuildFifthsPage();
@@ -264,6 +275,26 @@ namespace winrt::midimultitool::implementation
         controls::TextBlock m_keyNotes{ nullptr };
         controls::Grid m_keyChords{ nullptr };
         std::vector<::midiapp::ChordSymbol> m_keyChordList{};
+
+        // ---- Guitar and strings ----
+        controls::ComboBox m_stringTuning{ nullptr };
+        controls::NumberBox m_stringCapo{ nullptr };
+        std::shared_ptr<::midimultitool::ui::FretboardView> m_fretboard{};
+        controls::TextBlock m_fretboardNames{ nullptr };
+        controls::TextBlock m_fretboardNotes{ nullptr };
+        controls::TextBlock m_fretboardShape{ nullptr };
+        controls::TextBlock m_fretboardTab{ nullptr };
+        std::shared_ptr<::midimultitool::ui::MessagePanel> m_fretboardMessages{};
+        controls::TextBox m_shapeChord{ nullptr };
+        controls::VariableSizedWrapGrid m_shapeList{ nullptr };
+        controls::TextBlock m_shapeProblem{ nullptr };
+        controls::TextBox m_tabInput{ nullptr };
+        controls::TextBlock m_tabResult{ nullptr };
+        std::shared_ptr<::midimultitool::ui::MessagePanel> m_tabMessages{};
+        controls::ComboBox m_capoShapes{ nullptr };
+        controls::TextBlock m_capoResult{ nullptr };
+        controls::NumberBox m_scaleLength{ nullptr };
+        std::array<controls::TextBlock, 12> m_fretDistances{};
 
         // ---- Circle of fifths ----
         std::shared_ptr<::midimultitool::ui::FifthsWheel> m_fifths{};

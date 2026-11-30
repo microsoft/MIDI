@@ -191,6 +191,22 @@ namespace midimultitool
     {
         try
         {
+            return SendSchedule(endpointId, { { 0u, now }, { holdMilliseconds, later } });
+        }
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+            return L"PlayErrorSendFailed";
+        }
+    }
+
+    _Use_decl_annotations_
+    std::optional<std::wstring> MidiOutput::SendSchedule(
+        std::wstring const& endpointId,
+        std::vector<std::pair<uint32_t, std::vector<uint32_t>>> const& schedule) noexcept
+    {
+        try
+        {
             if (endpointId.empty())
             {
                 return L"PlayErrorNoDevice";
@@ -231,20 +247,21 @@ namespace midimultitool
                 m_connectionEndpointId = endpointId;
             }
 
-            if (!now.empty())
-            {
-                auto const result = m_connection.SendMultipleMessagesWordList(midi2::MidiClock::TimestampConstantSendImmediately(), now);
+            // one start time for the whole schedule, so the gaps between are exact
+            auto const start = midi2::MidiClock::Now();
 
-                if (!midi2::MidiEndpointConnection::SendMessageSucceeded(result))
+            for (auto const& [at, words] : schedule)
+            {
+                if (words.empty())
                 {
-                    return L"PlayErrorSendFailed";
+                    continue;
                 }
-            }
 
-            if (!later.empty())
-            {
-                auto const when = midi2::MidiClock::OffsetTimestampByMilliseconds(midi2::MidiClock::Now(), holdMilliseconds);
-                auto const result = m_connection.SendMultipleMessagesWordList(when, later);
+                auto const when = at == 0
+                    ? midi2::MidiClock::TimestampConstantSendImmediately()
+                    : midi2::MidiClock::OffsetTimestampByMilliseconds(start, at);
+
+                auto const result = m_connection.SendMultipleMessagesWordList(when, words);
 
                 if (!midi2::MidiEndpointConnection::SendMessageSucceeded(result))
                 {

@@ -10,6 +10,7 @@
 
 #include "CalculatorMathTests.h"
 
+#include <algorithm>
 #include <cmath>
 
 #include "CalcMidi2.h"
@@ -22,6 +23,7 @@
 #include "MidiTimeCode.h"
 #include "TapTempo.h"
 #include "UmpProtocolTranslation.h"
+#include "StringInstruments.h"
 
 using namespace midicalc;
 
@@ -993,4 +995,100 @@ void CalculatorMathTests::KeySignatures()
     // E minor is one sharp with E the tonic; the chromatic scale is unknown
     VERIFY_ARE_EQUAL(0x15000000u, midiapp::SetKeySignatureMessage({ 4, ScaleKind::NaturalMinor }, 0, uint8_t{ 0 })[1]);
     VERIFY_ARE_EQUAL(0x83000000u, midiapp::SetKeySignatureMessage({ 0, ScaleKind::Chromatic }, 0, uint8_t{ 0 })[1]);
+}
+void CalculatorMathTests::FretsAndTunings()
+{
+    auto const& guitar = midiapp::TuningInfo(midiapp::StringTuning::GuitarStandard);
+    VERIFY_ARE_EQUAL(uint8_t{ 6 }, guitar.Count);
+    VERIFY_ARE_EQUAL(uint8_t{ 40 }, *midiapp::FretNote(guitar, 5, 0));
+    VERIFY_ARE_EQUAL(uint8_t{ 43 }, *midiapp::FretNote(guitar, 5, 3));
+    VERIFY_ARE_EQUAL(uint8_t{ 64 }, *midiapp::FretNote(guitar, 0, 0));
+    VERIFY_ARE_EQUAL(uint8_t{ 42 }, *midiapp::FretNote(guitar, 5, 0, 2));
+    VERIFY_IS_FALSE(midiapp::FretNote(guitar, 6, 0).has_value());
+
+    // a banjo's short fifth string starts at the fifth fret
+    auto const& banjo = midiapp::TuningInfo(midiapp::StringTuning::Banjo);
+    VERIFY_ARE_EQUAL(uint8_t{ 67 }, *midiapp::FretNote(banjo, 4, 0));
+    VERIFY_IS_FALSE(midiapp::FretNote(banjo, 4, 3).has_value());
+    VERIFY_ARE_EQUAL(uint8_t{ 69 }, *midiapp::FretNote(banjo, 4, 7));
+
+    VERIFY_IS_FALSE(midiapp::TuningInfo(midiapp::StringTuning::Violin).Fretted);
+    VERIFY_ARE_EQUAL(uint8_t{ 55 }, *midiapp::FretNote(midiapp::TuningInfo(midiapp::StringTuning::Violin), 3, 0));
+
+    // the twelfth fret is halfway along the string
+    VERIFY_IS_TRUE(std::abs(midiapp::FretDistance(648.0, 12) - 324.0) < 1e-9);
+    VERIFY_IS_TRUE(std::abs(midiapp::FretDistance(648.0, 1) - 36.3699) < 1e-3);
+}
+
+void CalculatorMathTests::ChordShapesOnTheNeck()
+{
+    auto const& guitar = midiapp::TuningInfo(midiapp::StringTuning::GuitarStandard);
+
+    auto const shapes = [&](wchar_t const* name)
+        {
+            auto const chord = midiapp::ParseChordName(name)->Chord;
+            auto const pitchClasses = midiapp::ChordPitchClasses(chord);
+            return midiapp::ChordVoicings(guitar, pitchClasses, chord.Bass.value_or(chord.Root));
+        };
+
+    auto const has = [](std::vector<midiapp::Voicing> const& list, std::array<int8_t, 6> frets)
+        {
+            return std::any_of(list.begin(), list.end(), [&](midiapp::Voicing const& v)
+                {
+                    return std::equal(frets.begin(), frets.end(), v.Frets.begin());
+                });
+        };
+
+    // the open shapes every guitarist knows, top string first
+    auto const e = shapes(L"E");
+    VERIFY_IS_TRUE(has(e, { 0, 0, 1, 2, 2, 0 }));
+    VERIFY_IS_TRUE(has(shapes(L"C"), { 0, 1, 0, 2, 3, -1 }));
+    VERIFY_IS_TRUE(has(shapes(L"G"), { 3, 0, 0, 0, 2, 3 }));
+    VERIFY_IS_TRUE(has(shapes(L"Am"), { 0, 1, 2, 2, 0, -1 }));
+    VERIFY_IS_TRUE(has(shapes(L"D"), { 2, 3, 2, 0, -1, -1 }));
+
+    // every shape plays the chord with its bass lowest
+    for (auto const& voicing : shapes(L"C/E"))
+    {
+        auto const notes = midiapp::VoicingNotes(guitar, voicing);
+        VERIFY_ARE_EQUAL(4, notes.front() % 12);
+    }
+
+    // the easiest comes first: E major is the open shape
+    VERIFY_IS_TRUE((std::array<int8_t, 6>{ 0, 0, 1, 2, 2, 0 }) == (std::array<int8_t, 6>{ e[0].Frets[0], e[0].Frets[1], e[0].Frets[2], e[0].Frets[3], e[0].Frets[4], e[0].Frets[5] }));
+}
+
+void CalculatorMathTests::TabWrittenAndRead()
+{
+    auto const& guitar = midiapp::TuningInfo(midiapp::StringTuning::GuitarStandard);
+
+    midiapp::Voicing c{};
+    c.Count = 6;
+    c.Frets = { 0, 1, 0, 2, 3, -1 };
+
+    auto const tab = midiapp::VoicingTab(guitar, c);
+    VERIFY_ARE_EQUAL(std::wstring{ L"e|---0--|\nB|---1--|\nG|---0--|\nD|---2--|\nA|---3--|\nE|---x--|\n" }, tab);
+
+    // reading tab: a C chord, then a G on the top string with a two-digit fret below it
+    auto const parsed = midiapp::ParseTab(
+        L"e|---0---3---|\r\n"
+        L"B|---1-------|\r\n"
+        L"G|---0-------|\r\n"
+        L"D|---2-------|\r\n"
+        L"A|---3---10--|\r\n"
+        L"E|-----------|\r\n",
+        guitar);
+
+    VERIFY_IS_TRUE(parsed.Succeeded());
+    VERIFY_ARE_EQUAL(size_t{ 2 }, parsed.Columns.size());
+    VERIFY_IS_TRUE((std::vector<uint8_t>{ 48, 52, 55, 60, 64 }) == parsed.Columns[0]);
+    VERIFY_IS_TRUE((std::vector<uint8_t>{ 55, 67 }) == parsed.Columns[1]);
+
+    // its own tab reads back as the same notes
+    auto const again = midiapp::ParseTab(tab, guitar);
+    VERIFY_IS_TRUE(again.Succeeded());
+    VERIFY_IS_TRUE(midiapp::VoicingNotes(guitar, c) == again.Columns.front());
+
+    VERIFY_ARE_EQUAL(size_t{ 2 }, midiapp::ParseTab(L"e|--0--|\nB|--1--|\n", guitar).WrongStringCount);
+    VERIFY_IS_FALSE(midiapp::ParseTab(L"just words", guitar).Succeeded());
 }

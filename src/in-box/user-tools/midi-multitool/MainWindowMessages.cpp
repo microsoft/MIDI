@@ -13,6 +13,8 @@
 #include "CalcMessages.h"
 #include "CalcMidi2.h"
 #include "CalcPitch.h"
+
+#include <map>
 #include "ChordTheory.h"
 #include "StringResources.h"
 
@@ -82,16 +84,17 @@ namespace winrt::midimultitool::implementation
                 ? ::midicalc::MessageFormat::Midi2
                 : ::midicalc::MessageFormat::Midi1Ump;
 
-            std::vector<uint32_t> now{};
-            std::vector<uint32_t> later{};
+            // each message at its own time, or now, or after the hold when it ends the notes
+            std::map<uint32_t, std::vector<uint32_t>> times{};
 
             for (auto const& message : build(format))
             {
-                auto& into = message.Release ? later : now;
+                auto const at = message.AtMilliseconds.value_or(message.Release ? PlayHoldMilliseconds : 0u);
+                auto& into = times[at];
                 into.insert(into.end(), message.Words.begin(), message.Words.end());
             }
 
-            if (now.empty() && later.empty())
+            if (times.empty())
             {
                 return;
             }
@@ -102,7 +105,9 @@ namespace winrt::midimultitool::implementation
                 return;
             }
 
-            if (auto const problem = m_output->Send(settings.OutputEndpointId(), now, later, PlayHoldMilliseconds))
+            std::vector<std::pair<uint32_t, std::vector<uint32_t>>> schedule(times.begin(), times.end());
+
+            if (auto const problem = m_output->SendSchedule(settings.OutputEndpointId(), schedule))
             {
                 ShowStatus(res::GetString(*problem));
                 return;
@@ -196,6 +201,8 @@ namespace winrt::midimultitool::implementation
             UpdateNamedChord();
             UpdatePitchPage();
             UpdateFifths();
+            UpdateFretboard();
+            UpdateTab();
         }
         CATCH_LOG()
     }

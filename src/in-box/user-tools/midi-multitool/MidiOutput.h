@@ -55,6 +55,11 @@ namespace midimultitool
             _In_ std::vector<uint32_t> const& later,
             _In_ uint32_t holdMilliseconds) noexcept;
 
+        // Sends each set of words that many milliseconds from now, by timestamp.
+        std::optional<std::wstring> SendSchedule(
+            _In_ std::wstring const& endpointId,
+            _In_ std::vector<std::pair<uint32_t, std::vector<uint32_t>>> const& schedule) noexcept;
+
         // Closes the connection and stops watching, before the window goes.
         void Close() noexcept;
 

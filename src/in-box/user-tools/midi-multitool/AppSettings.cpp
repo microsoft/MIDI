@@ -32,6 +32,9 @@ namespace midimultitool
         constexpr wchar_t ValueOutputGroup[] = L"OutputGroup";
         constexpr wchar_t ValueOutputChannel[] = L"OutputChannel";
         constexpr wchar_t ValueVelocity[] = L"Velocity";
+        constexpr wchar_t ValueStringTuning[] = L"StringTuning";
+        constexpr wchar_t ValueCapo[] = L"Capo";
+        constexpr wchar_t ValueScaleLength[] = L"ScaleLength";
     }
 
     AppSettings::AppSettings() noexcept :
@@ -175,6 +178,11 @@ namespace midimultitool
 
         auto const velocity = ReadDword(ValueVelocity, 100);
         m_velocity = (velocity >= 1 && velocity <= 127) ? static_cast<uint8_t>(velocity) : uint8_t{ 100 };
+
+        auto const tuning = ReadDword(ValueStringTuning, 0);
+        m_stringTuning = tuning < static_cast<uint32_t>(::midiapp::StringTuningCount) ? static_cast<int32_t>(tuning) : 0;
+        m_capo = static_cast<int32_t>((std::min)(ReadDword(ValueCapo, 0), 12u));
+        m_scaleLength = ReadDouble(ValueScaleLength, DefaultScaleLength, 100.0, 2000.0);
     }
 
     _Use_decl_annotations_
@@ -212,6 +220,27 @@ namespace midimultitool
         m_outputAddress = { static_cast<uint8_t>(value.Group & 0xF), static_cast<uint8_t>(value.Channel & 0xF) };
         WriteDword(ValueOutputGroup, m_outputAddress.Group);
         WriteDword(ValueOutputChannel, m_outputAddress.Channel);
+    }
+
+    _Use_decl_annotations_
+    void AppSettings::StringTuning(int32_t value) noexcept
+    {
+        m_stringTuning = value >= 0 && value < ::midiapp::StringTuningCount ? value : 0;
+        WriteDword(ValueStringTuning, static_cast<uint32_t>(m_stringTuning));
+    }
+
+    _Use_decl_annotations_
+    void AppSettings::Capo(int32_t value) noexcept
+    {
+        m_capo = std::clamp(value, 0, 12);
+        WriteDword(ValueCapo, static_cast<uint32_t>(m_capo));
+    }
+
+    _Use_decl_annotations_
+    void AppSettings::ScaleLength(double value) noexcept
+    {
+        m_scaleLength = std::clamp(value, 100.0, 2000.0);
+        WriteDouble(ValueScaleLength, m_scaleLength);
     }
 
     _Use_decl_annotations_
