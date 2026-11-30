@@ -16,6 +16,8 @@
 #include "ThemeBrushes.h"
 #include "resource.h"
 
+#include <sstream>
+
 namespace native = ::midimultitool;
 namespace res = ::midimultitool::resources;
 
@@ -500,6 +502,35 @@ namespace winrt::midimultitool::implementation
                 break;
             case native::MultitoolPage::Midi2:
                 m_umpWords.Text(value);
+                break;
+            case native::MultitoolPage::Translate:
+            {
+                // MIDI 1.0 bytes are two hex digits each; anything longer is UMP words
+                std::wistringstream tokens{ options.Value };
+                std::wstring token{};
+                bool bytes{ true };
+
+                while (tokens >> token)
+                {
+                    bytes = bytes && token.size() <= 2;
+                }
+
+                if (bytes)
+                {
+                    m_trBytes.Text(value);
+                }
+                else if (options.Value.front() == L'4')
+                {
+                    m_trProtocol2.Text(value);
+                }
+                else
+                {
+                    m_trProtocol1.Text(value);
+                }
+                break;
+            }
+            case native::MultitoolPage::Strings:
+                m_tabInput.Text(value);
                 break;
             case native::MultitoolPage::WindowsTime:
                 m_timestamp.Text(value);

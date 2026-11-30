@@ -33,6 +33,10 @@ namespace midimultitool
             if (name == L"timecode" || name == L"smpte" || name == L"samples") return MultitoolPage::Timecode;
             if (name == L"midi2" || name == L"ump") return MultitoolPage::Midi2;
             if (name == L"time" || name == L"timestamp" || name == L"windows") return MultitoolPage::WindowsTime;
+            if (name == L"translate" || name == L"translation" || name == L"convert") return MultitoolPage::Translate;
+            if (name == L"fifths" || name == L"circle" || name == L"keys") return MultitoolPage::Fifths;
+            if (name == L"strings" || name == L"guitar" || name == L"fretboard" || name == L"tab") return MultitoolPage::Strings;
+            if (name == L"chart" || name == L"chordchart") return MultitoolPage::ChordChart;
             if (name == L"history") return MultitoolPage::History;
             return std::nullopt;
         }

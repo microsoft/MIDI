@@ -2,7 +2,7 @@
 layout: tools_page
 title: Windows MIDI Multitool
 tool: midimultitool
-description: Tempo, note lengths, pitch, chords, timecode, MIDI 2.0 values and Windows timestamps, worked out for you
+description: Tempo, note lengths, pitch, chords, guitar shapes, timecode, MIDI 2.0 values, message translation and Windows timestamps, worked out for you
 icon: /assets/images/midimultitool.png
 categories:
   - General Purpose MIDI Tools
@@ -27,6 +27,18 @@ Keep it open next to your music app. Every answer can be copied with one click, 
 
 The session values are saved, so they're the same the next time you open the Multitool.
 
+## MIDI messages under the answers
+
+Answers that are notes, chords or keys show the MIDI messages for them underneath. Choose how to see them: MIDI 2.0, MIDI 1.0 in a Universal MIDI Packet (UMP), or MIDI 1.0 bytes. For a chord, the MIDI 2.0 messages include a Set Chord Name message, which tells another device or app the name of the chord, not just its notes.
+
+- **Copy messages** copies them as text.
+- **Play** sends them to a MIDI device. Use the arrow beside it to choose the device, group and channel. The Multitool doesn't connect to the MIDI service until you choose a device or play something.
+- **Open in Scratch Pad** opens the [Windows MIDI Scratch Pad]({{ site.baseurl }}/tools/midiscratchpad/) with the messages already in it, so you can change them and send them.
+
+## Compact view
+
+The compact view button in the title bar, or **Ctrl+Shift+O**, shows just the page you're on in a small window that stays on top of your music app. Press it again to go back to the full window.
+
 ## Tempo and beats
 
 This is the page in the quick start.
@@ -35,6 +47,7 @@ This is the page in the quick start.
 - **Beat calculator** works out one of three things from the other two: the tempo, the length, or the number of bars. Use it when you know a drum loop is 8 bars long and lasts 15.6 seconds and you want its tempo. Lengths can be typed as minutes and seconds (`0:15.600`) or as samples at the session sample rate.
 - **Note lengths** shows how long each note value lasts at the session tempo: straight, dotted and triplet, in milliseconds, hertz (for an LFO or a delay synced to the beat), samples or ticks. Under the table are one bar, 16 bars, and a pre-delay that ends on a 1/64 note.
 - **Tempo change** shows what happens when you go from one tempo to another: how much faster it is, how long a part becomes, and how far the pitch moves if you speed up audio without time-stretching it.
+- **Measure MIDI Clock** listens to a device or app that sends MIDI Clock, such as a drum machine, and shows its tempo. Turn on **Tap the tempo with notes** to tap the tempo by playing notes on a MIDI keyboard instead.
 
 ## Notes and pitch
 
@@ -50,10 +63,32 @@ This is the page in the quick start.
 ![The Chords and scales page]({{ site.baseurl }}/assets/images/midimultitool-chords.png)
 
 - **Chord to notes.** Type a chord, such as `Dm7/G`, `B♭maj7`, `F#m7b5` or `C/E`, or choose its root, type and bass from the lists. The keyboard and the boxes under it show its notes, voiced the way the Windows MIDI Sequencer plays a chord: close together from middle C up, with the bass an octave lower. **Copy notes** copies their names.
-- **Name a chord** works the other way. Click keys on the keyboard and you get every chord name those notes make, best first. The lowest key you choose is the bass, so C, E, G and A with C lowest is C6, and the same notes with A lowest are Am7.
-- **Chords in a key** lists the chord built on each note of a key, with its Roman numeral. Choose triads or sevenths. Select a chord to see its notes in Chord to notes. **Scale notes** lists the key's notes, and for a mode, which major key has the same notes.
+- **Name a chord** works the other way. Click keys on the keyboard, or choose a MIDI keyboard under **Listen to** and play the notes on it, and you get every chord name those notes make, best first. The lowest key is the bass, so C, E, G and A with C lowest is C6, and the same notes with A lowest are Am7. **Play on** sends the chord to a MIDI device.
+- **Chords in a key** lists the chord built on each note of a key, with its Roman numeral. Choose triads or sevenths. Select a chord to see its notes in Chord to notes. **Scale notes** lists the key's notes, and for a mode, which major key has the same notes. **Show this key on the circle of fifths** opens it there.
+
+The Multitool knows 37 chord types, from triads and power chords to 13ths, including 6/9, m(maj7), 7♭5 and aug7. You can type a flat as `b` or `♭` and a sharp as `#` or `♯`. Note names are spelled the way the chord is written, so B♭maj7 shows D and F, not C♯ and E♯. Each one can be sent in a MIDI 2.0 Set Chord Name message.
 
 The Multitool and the Windows MIDI Sequencer read and name chords with the same code, so any chord named here can be typed on the Sequencer's Key and chords row.
+
+## Chord chart
+
+**Every chord on one root** shows each chord type on a root you choose, grouped into families such as major, minor, seventh and suspended. Each chord shows its notes on a keyboard and its easiest shape on the instrument you choose. Select a chord to see it on the Chords and scales page.
+
+## Circle of fifths
+
+Select a key on the circle. The keys beside it share all but one of its notes, and the key just inside or outside it is its relative, with the same notes. **In this key** shows the key signature, the notes, the neighboring keys and the chord on each note. Select a chord to see its notes on the Chords and scales page. Under it are the MIDI 2.0 Set Key Signature message and the messages for the key's home chord, so **Play** lets you hear the key.
+
+With the keyboard, the left and right arrow keys go around the circle. Up chooses the major key and down the minor key.
+
+## Guitar and strings
+
+Choose the instrument and tuning at the top of the page: guitar in standard and several alternate tunings, seven-string guitar, bass, five-string bass, ukulele, baritone ukulele, mandolin, banjo, violin, viola or cello.
+
+- **Name a chord on the fretboard.** Select a place on each string you want to play. The top line is the highest string, as in tab. You get the chord name, the notes, the MIDI note numbers and the MIDI messages.
+- **Chord shapes** lists ways to play a chord on the instrument, easiest first. Select one to put it on the fretboard.
+- **Tab to notes.** Paste guitar tab, a line for each string with the highest first. Each column with a fret number becomes notes, with their names and MIDI note numbers, and the MIDI messages to play them in turn. This helps when you're moving a part from tab to a keyboard or a sequencer.
+- **Capo and frets** shows the key you hear when you play shapes in one key with a capo, and how far each fret is from the nut for a scale length you choose.
+
 
 ## Timecode and samples
 
@@ -77,6 +112,13 @@ Drop frame skips frame numbers at the start of every minute except each tenth mi
 - **UMP timing** turns a JR Timestamp into time, and Delta Clockstamp ticks into time at a tempo.
 - **Decode UMP words** names a message you paste as hexadecimal words, such as a row from the Windows MIDI Monitor, shows its fields, and gives the MIDI 1.0 bytes when it has them.
 - **Manufacturer ID** turns a manufacturer's System Exclusive ID between its MIDI 1.0 bytes and its MIDI 2.0 form, such as `0xA06B`.
+
+## Translation
+
+Type or paste messages on either side and the other side follows.
+
+- **MIDI 1.0 bytes and UMP** turns MIDI 1.0 bytes, such as `90 3C 64`, into MIDI 1.0 UMP words, and back. MIDI 1.0 bytes don't say which group they're on, so choose the group for the UMP.
+- **MIDI 1.0 and MIDI 2.0 Protocol** turns MIDI 1.0 UMP words into MIDI 2.0 UMP words, and back. It uses the default translation in the MIDI 2.0 specification. A bank select joins the program change after it, and an RPN or NRPN becomes one MIDI 2.0 message.
 
 ## Windows timestamps
 
@@ -104,12 +146,13 @@ Middle C is MIDI note 60. the Multitool calls it C3, the same as the Windows MID
 ```
 midimultitool.exe [page] [value]
 
-  [page]    Optional. The page to open: tempo, pitch, chords, timecode,
-            midi2, time or history.
+  [page]    Optional. The page to open: tempo, pitch, chords, chart,
+            fifths, strings, timecode, midi2, translate, time or history.
 
   [value]   Optional. Something to fill in on that page: the session tempo
-            on tempo, a note on pitch, a chord on chords, a timecode on
-            timecode, UMP words on midi2, or a MIDI timestamp on time.
+            on tempo, a note on pitch, a chord on chords, guitar tab on
+            strings, a timecode on timecode, UMP words on midi2, MIDI 1.0
+            bytes or UMP words on translate, or a MIDI timestamp on time.
 ```
 
 For example, `midimultitool.exe midi2 40904503 C9248AC7` opens the MIDI 2.0 values page and decodes those two words. Without a page, the Multitool opens on the page you used last.
@@ -119,6 +162,7 @@ For example, `midimultitool.exe midi2 40904503 C9248AC7` opens the MIDI 2.0 valu
 - [The Universal MIDI Packet (UMP) data format primer]({{ site.baseurl }}/kb/ump-data-format-primer/) explains the MIDI 2.0 messages and values the Multitool works out
 - [Windows MIDI Monitor]({{ site.baseurl }}/tools/midi2monitor/) shows the timestamps and UMP words you can paste into the Multitool
 - [Windows MIDI Sequencer]({{ site.baseurl }}/tools/midisequencer/) uses the same chord names as Chords and scales
+- [Windows MIDI Scratch Pad]({{ site.baseurl }}/tools/midiscratchpad/) opens with the messages from any answer, ready to send
 
 ## App provenance
 
