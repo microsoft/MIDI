@@ -32,6 +32,7 @@ namespace winrt::midimultitool::implementation
 
         void OnAlwaysOnTopChanged(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args);
         void OnSettingsClick(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args);
+        void OnCompactClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
 
         void OnSessionTempoChanged(controls::NumberBox const& sender, controls::NumberBoxValueChangedEventArgs const& args);
         void OnSessionSampleRateChanged(controls::NumberBox const& sender, controls::NumberBoxValueChangedEventArgs const& args);
@@ -303,6 +304,11 @@ namespace winrt::midimultitool::implementation
         controls::ComboBox m_chartTuning{ nullptr };
         controls::StackPanel m_chartFamilies{ nullptr };
         bool m_chartStale{ true };
+
+        // ---- compact view ----
+        void SetCompact(_In_ bool compact) noexcept;
+        void ShowCompactButtonState() noexcept;
+        bool m_compact{ false };
 
         // ---- Guitar and strings ----
         controls::ComboBox m_stringTuning{ nullptr };

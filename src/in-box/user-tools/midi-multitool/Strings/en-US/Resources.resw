@@ -2024,4 +2024,10 @@
   <data name="HistoryOpenPage" xml:space="preserve">
     <value>Open {0}</value>
   </data>
+  <data name="CompactEnter" xml:space="preserve">
+    <value>Compact view (Ctrl+Shift+O)</value>
+  </data>
+  <data name="CompactExit" xml:space="preserve">
+    <value>Back to the full window (Ctrl+Shift+O)</value>
+  </data>
 </root>

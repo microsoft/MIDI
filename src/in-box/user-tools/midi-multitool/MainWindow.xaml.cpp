@@ -104,7 +104,12 @@ namespace winrt::midimultitool::implementation
                         }
 
                         native::History::Current().Changed(nullptr);
-                        strong->m_chrome.SavePlacement();
+
+                        // the placement was saved on the way into the compact view; this one is the small window
+                        if (!strong->m_compact)
+                        {
+                            strong->m_chrome.SavePlacement();
+                        }
                         ::midiapp::ThemeBrushes::Current().RemoveSource(strong->ThemeBrushSource());
                         strong->m_chrome.Shutdown();
                     }
@@ -134,6 +139,22 @@ namespace winrt::midimultitool::implementation
                     strong->Tap();
                     args.Handled(true);
                 });
+
+            // Ctrl+Shift+O switches to and from the compact view
+            xaml::Input::KeyboardAccelerator compact{};
+            compact.Key(winrt::Windows::System::VirtualKey::O);
+            compact.Modifiers(winrt::Windows::System::VirtualKeyModifiers::Control | winrt::Windows::System::VirtualKeyModifiers::Shift);
+            compact.Invoked([weak = get_weak()](auto&&, xaml::Input::KeyboardAcceleratorInvokedEventArgs const& args)
+                {
+                    if (auto strong = weak.get())
+                    {
+                        strong->SetCompact(!strong->m_compact);
+                        args.Handled(true);
+                    }
+                });
+            RootGrid().KeyboardAcceleratorPlacementMode(xaml::Input::KeyboardAcceleratorPlacementMode::Hidden);
+            RootGrid().KeyboardAccelerators().Append(compact);
+            ShowCompactButtonState();
 
             m_initialized = true;
 
@@ -489,4 +510,67 @@ namespace winrt::midimultitool::implementation
         }
         MIDI_MULTITOOL_CATCH_AND_LOG(L"Unable to apply the command line.")
     }
-}
+
+    _Use_decl_annotations_
+    void MainWindow::OnCompactClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
+    {
+        SetCompact(!m_compact);
+    }
+
+    _Use_decl_annotations_
+    void MainWindow::SetCompact(bool compact) noexcept
+    {
+        try
+        {
+            if (compact == m_compact)
+            {
+                return;
+            }
+
+            namespace windowing = winrt::Microsoft::UI::Windowing;
+
+            if (compact)
+            {
+                // so closing from the compact view reopens the full window where it was
+                m_chrome.SavePlacement();
+
+                auto presenter = windowing::CompactOverlayPresenter::Create();
+                presenter.InitialSize(windowing::CompactOverlaySize::Large);
+                AppWindow().SetPresenter(presenter);
+            }
+            else
+            {
+                AppWindow().SetPresenter(windowing::AppWindowPresenterKind::Overlapped);
+                m_chrome.ApplyAlwaysOnTop();
+            }
+
+            m_compact = compact;
+
+            // just the page: no navigation, title or session values, and none of the window's
+            // other buttons, which don't apply to a window that's always on top anyway
+            Navigation().IsPaneVisible(!compact);
+            PageTitleText().Visibility(compact ? xaml::Visibility::Collapsed : xaml::Visibility::Visible);
+            AppTitleTextBlock().Visibility(compact ? xaml::Visibility::Collapsed : xaml::Visibility::Visible);
+            SettingsButton().Visibility(compact ? xaml::Visibility::Collapsed : xaml::Visibility::Visible);
+            AlwaysOnTopToggle().Visibility(compact ? xaml::Visibility::Collapsed : xaml::Visibility::Visible);
+
+            ShowPage(m_page);
+            ShowCompactButtonState();
+            m_chrome.UpdateTitleBarInsets();
+        }
+        MIDI_MULTITOOL_CATCH_AND_LOG(L"Unable to change the compact view.")
+    }
+
+    void MainWindow::ShowCompactButtonState() noexcept
+    {
+        try
+        {
+            auto const text = res::GetString(m_compact ? L"CompactExit" : L"CompactEnter");
+
+            // back to the full window, or into the small one
+            CompactIcon().Glyph(m_compact ? L"\xEE47" : L"\xEE49");
+            controls::ToolTipService::SetToolTip(CompactButton(), winrt::box_value(text));
+            xaml::Automation::AutomationProperties::SetName(CompactButton(), text);
+        }
+        MIDI_MULTITOOL_CATCH_AND_LOG(L"Unable to update the compact view button.")
+    }}
