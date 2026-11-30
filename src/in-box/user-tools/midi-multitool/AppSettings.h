@@ -33,9 +33,10 @@ namespace midimultitool
         Timecode = 5,
         Chords = 6,
         Translate = 7,
+        Fifths = 8,
     };
 
-    inline constexpr MultitoolPage LastMultitoolPage = MultitoolPage::Translate;
+    inline constexpr MultitoolPage LastMultitoolPage = MultitoolPage::Fifths;
 
     class AppSettings : public midiapp::MidiAppSettings
     {

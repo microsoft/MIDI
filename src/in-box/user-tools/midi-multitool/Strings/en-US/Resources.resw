@@ -1703,4 +1703,88 @@
   <data name="TrDropped" xml:space="preserve">
     <value>{0} messages have no MIDI 1.0 form and are left out.</value>
   </data>
+  <data name="NavFifths.Content" xml:space="preserve">
+    <value>Circle of fifths</value>
+  </data>
+  <data name="PageFifths" xml:space="preserve">
+    <value>Circle of fifths</value>
+  </data>
+  <data name="FifthsWheelTitle" xml:space="preserve">
+    <value>Circle of fifths</value>
+  </data>
+  <data name="FifthsWheelHelp" xml:space="preserve">
+    <value>Select a key. The keys beside it on the circle share all but one of its notes. The key just inside or outside it is its relative, with the same notes.</value>
+  </data>
+  <data name="FifthsWheelName" xml:space="preserve">
+    <value>Circle of fifths</value>
+  </data>
+  <data name="FifthsWheelKeysHelp" xml:space="preserve">
+    <value>The left and right arrow keys go around the circle. Up chooses the major key and down the minor key.</value>
+  </data>
+  <data name="FifthsWheelStatus" xml:space="preserve">
+    <value>{0}, {1}</value>
+  </data>
+  <data name="FifthsKeyMajor" xml:space="preserve">
+    <value>{0} major</value>
+  </data>
+  <data name="FifthsKeyMinor" xml:space="preserve">
+    <value>{0} minor</value>
+  </data>
+  <data name="FifthsNoAccidentals" xml:space="preserve">
+    <value>No sharps or flats</value>
+  </data>
+  <data name="FifthsOneSharp" xml:space="preserve">
+    <value>1 sharp</value>
+  </data>
+  <data name="FifthsSharps" xml:space="preserve">
+    <value>{0} sharps</value>
+  </data>
+  <data name="FifthsOneFlat" xml:space="preserve">
+    <value>1 flat</value>
+  </data>
+  <data name="FifthsFlats" xml:space="preserve">
+    <value>{0} flats</value>
+  </data>
+  <data name="FifthsSixEither" xml:space="preserve">
+    <value>6 sharps or 6 flats</value>
+  </data>
+  <data name="FifthsInfoTitle" xml:space="preserve">
+    <value>In this key</value>
+  </data>
+  <data name="FifthsSignatureLabel" xml:space="preserve">
+    <value>Key signature</value>
+  </data>
+  <data name="FifthsSignatureNone" xml:space="preserve">
+    <value>None</value>
+  </data>
+  <data name="FifthsRelativeLabel" xml:space="preserve">
+    <value>Relative key</value>
+  </data>
+  <data name="FifthsNotesLabel" xml:space="preserve">
+    <value>Notes</value>
+  </data>
+  <data name="FifthsNeighborsLabel" xml:space="preserve">
+    <value>Keys beside it</value>
+  </data>
+  <data name="FifthsNeighborsValue" xml:space="preserve">
+    <value>{0} and {1}</value>
+  </data>
+  <data name="FifthsChordsLabel" xml:space="preserve">
+    <value>Chords in this key</value>
+  </data>
+  <data name="FifthsChordsHelp" xml:space="preserve">
+    <value>Select a chord to see its notes on the Chords and scales page.</value>
+  </data>
+  <data name="FifthsOpenInChords" xml:space="preserve">
+    <value>Open in Chords and scales</value>
+  </data>
+  <data name="FifthsMessagesName" xml:space="preserve">
+    <value>MIDI messages for the key</value>
+  </data>
+  <data name="FifthsMessagesCopyLabel" xml:space="preserve">
+    <value>Messages for {0}</value>
+  </data>
+  <data name="MessageLabelKeySignature" xml:space="preserve">
+    <value>Key signature {0}</value>
+  </data>
 </root>

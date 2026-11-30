@@ -153,6 +153,7 @@
     <ClInclude Include="CalcHistory.h" />
     <ClInclude Include="CardBuilder.h" />
     <ClInclude Include="MessagePanel.h" />
+    <ClInclude Include="FifthsWheel.h" />
     <ClInclude Include="MidiOutput.h" />
     <ClInclude Include="OutputPicker.h" />
     <ClInclude Include="..\midi-app-shared\MidiEndpointHelpers.h" />
@@ -264,6 +265,10 @@
     <ClCompile Include="MainWindowTranslate.cpp">
       <DependentUpon>MainWindow.xaml</DependentUpon>
     </ClCompile>
+    <ClCompile Include="MainWindowFifths.cpp">
+      <DependentUpon>MainWindow.xaml</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="FifthsWheel.cpp" />
     <ClCompile Include="..\midi-app-shared\NamedChoice.cpp" />
     <ClCompile Include="..\midi-app-shared\EndpointChoice.cpp" />
     <ClCompile Include="..\midi-app-shared\MidiAppSettings.cpp" />

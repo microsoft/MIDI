@@ -1073,4 +1073,44 @@ namespace midiapp
 
         return std::nullopt;
     }
+
+    _Use_decl_annotations_
+    std::optional<int32_t> KeySignatureAccidentals(MusicKey const& key) noexcept
+    {
+        if (key.Scale == ScaleKind::Chromatic)
+        {
+            return std::nullopt;
+        }
+
+        // around the circle of fifths from C: sharps one way, flats the other
+        static constexpr std::array<int32_t, 12> Sharps{ 0, 7, 2, -3, 4, -1, 6, 1, -4, 3, -2, 5 };
+        static constexpr std::array<int32_t, 12> Flats{ 0, -5, 2, -3, 4, -1, -6, 1, -4, 3, -2, 5 };
+
+        auto const parent = ParentMajorRoot(key);
+        auto const flats = KeyUsesFlats(key.Root, key.Scale);
+
+        // the black-key majors go by KeyUsesFlats: D♭ rather than C♯, G♭ for F♯ when it says flats
+        return (flats ? Flats : Sharps)[parent % 12];
+    }
+
+    _Use_decl_annotations_
+    std::array<uint32_t, 4> SetKeySignatureMessage(MusicKey const& key, uint8_t group, std::optional<uint8_t> channel)
+    {
+        constexpr uint32_t Status = 0x05;
+        constexpr uint8_t Unknown = 0x8;
+
+        auto const accidentals = KeySignatureAccidentals(key);
+        auto const sharpsFlats = accidentals ? static_cast<uint8_t>(*accidentals & 0xF) : Unknown;
+
+        // the tonic's letter; its sharp or flat comes from the key signature
+        auto const letter = SpelledNote(NoteNameInKey(key.Root, &key)).first;
+
+        uint32_t const address = channel ? 0u : 1u;
+
+        std::array<uint32_t, 4> words{};
+        words[0] = (ump::MessageType << 28) | (static_cast<uint32_t>(group & 0xF) << 24) | (address << 20) |
+            (static_cast<uint32_t>(channel.value_or(0) & 0xF) << 16) | (ump::StatusBank << 8) | Status;
+        words[1] = (static_cast<uint32_t>(sharpsFlats) << 28) | (static_cast<uint32_t>(letter) << 24);
+        return words;
+    }
 }

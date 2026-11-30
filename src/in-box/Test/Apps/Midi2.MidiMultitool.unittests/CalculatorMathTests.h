@@ -80,4 +80,5 @@ public:
     TEST_METHOD(NoteMessagesInEachFormat);
     TEST_METHOD(ReadsHexTheWayTheScratchPadDoes);
     TEST_METHOD(TranslatesBetweenProtocols);
+    TEST_METHOD(KeySignatures);
 };

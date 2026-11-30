@@ -48,6 +48,7 @@
             <Border x:Name="TextFillColorPrimaryBrush" Background="{ThemeResource TextFillColorPrimaryBrush}" />
             <Border x:Name="TextFillColorSecondaryBrush" Background="{ThemeResource TextFillColorSecondaryBrush}" />
             <Border x:Name="TextFillColorTertiaryBrush" Background="{ThemeResource TextFillColorTertiaryBrush}" />
+            <Border x:Name="TextOnAccentFillColorPrimaryBrush" Background="{ThemeResource TextOnAccentFillColorPrimaryBrush}" />
         </Grid>
 
         <!-- ============================ Title bar drag region ============================ -->
@@ -164,6 +165,11 @@
                 <NavigationViewItem x:Name="NavChords" x:Uid="NavChords" Tag="6">
                     <NavigationViewItem.Icon>
                         <FontIcon Glyph="&#xEC4F;" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem x:Name="NavFifths" x:Uid="NavFifths" Tag="8">
+                    <NavigationViewItem.Icon>
+                        <FontIcon Glyph="&#xE7F7;" />
                     </NavigationViewItem.Icon>
                 </NavigationViewItem>
                 <NavigationViewItem x:Name="NavTimecode" x:Uid="NavTimecode" Tag="5">
@@ -338,6 +344,7 @@
                         <Grid x:Name="TimecodePage" Visibility="Collapsed" />
                         <Grid x:Name="Midi2Page" Visibility="Collapsed" />
                         <Grid x:Name="TranslatePage" Visibility="Collapsed" />
+                        <Grid x:Name="FifthsPage" Visibility="Collapsed" />
                         <Grid x:Name="WindowsTimePage" Visibility="Collapsed" />
                         <Grid x:Name="HistoryPage" Visibility="Collapsed" />
                     </Grid>

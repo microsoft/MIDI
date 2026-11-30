@@ -214,4 +214,17 @@ namespace midiapp
     // spec's Clear Chord. A chord type and alterations that don't add up to one of ChordType come
     // back as nothing too.
     std::optional<ParsedChordSymbol> ChordFromSetChordName(_In_reads_(4) uint32_t const* words) noexcept;
+
+    // The key signature's sharps (positive) or flats (negative), 0 to 7 either way: the sharps or
+    // flats of the major key with the same notes, so A minor has none and G♯ minor five sharps.
+    // Nothing for the chromatic scale, which has no key signature.
+    std::optional<int32_t> KeySignatureAccidentals(_In_ MusicKey const& key) noexcept;
+
+    // The key as a UMP Flex Data Set Key Signature message (M2-104-UM 7.5.7): the sharps or
+    // flats, and the tonic's letter, whose sharp or flat the key signature implies. The chromatic
+    // scale is sent as unknown. Group and channel count from 0; no channel is the whole group.
+    std::array<uint32_t, 4> SetKeySignatureMessage(
+        _In_ MusicKey const& key,
+        _In_ uint8_t group,
+        _In_ std::optional<uint8_t> channel);
 }

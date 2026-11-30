@@ -195,6 +195,7 @@ namespace winrt::midimultitool::implementation
             UpdateChordToNotes();
             UpdateNamedChord();
             UpdatePitchPage();
+            UpdateFifths();
         }
         CATCH_LOG()
     }

@@ -966,3 +966,31 @@ void CalculatorMathTests::TranslatesBetweenProtocols()
     VERIFY_ARE_EQUAL(size_t{ 1 }, kept.size());
     VERIFY_ARE_EQUAL(0xD0000006u, kept[0].Words[0]);
 }
+void CalculatorMathTests::KeySignatures()
+{
+    using midiapp::ScaleKind;
+
+    VERIFY_ARE_EQUAL(0, *midiapp::KeySignatureAccidentals({ 0, ScaleKind::Major }));
+    VERIFY_ARE_EQUAL(0, *midiapp::KeySignatureAccidentals({ 9, ScaleKind::NaturalMinor }));
+    VERIFY_ARE_EQUAL(1, *midiapp::KeySignatureAccidentals({ 7, ScaleKind::Major }));
+    VERIFY_ARE_EQUAL(1, *midiapp::KeySignatureAccidentals({ 4, ScaleKind::NaturalMinor }));
+    VERIFY_ARE_EQUAL(-1, *midiapp::KeySignatureAccidentals({ 5, ScaleKind::Major }));
+    VERIFY_ARE_EQUAL(-2, *midiapp::KeySignatureAccidentals({ 10, ScaleKind::Major }));
+    VERIFY_ARE_EQUAL(-5, *midiapp::KeySignatureAccidentals({ 1, ScaleKind::Major }));
+    VERIFY_ARE_EQUAL(5, *midiapp::KeySignatureAccidentals({ 8, ScaleKind::NaturalMinor }));
+    VERIFY_ARE_EQUAL(0, *midiapp::KeySignatureAccidentals({ 2, ScaleKind::Dorian }));
+    VERIFY_IS_FALSE(midiapp::KeySignatureAccidentals({ 0, ScaleKind::Chromatic }).has_value());
+
+    // M2-104-UM 7.5.7: sharps or flats, then the tonic's letter
+    auto words = midiapp::SetKeySignatureMessage({ 7, ScaleKind::Major }, 0, uint8_t{ 0 });
+    VERIFY_ARE_EQUAL(0xD0000005u, words[0]);
+    VERIFY_ARE_EQUAL(0x17000000u, words[1]);
+
+    words = midiapp::SetKeySignatureMessage({ 5, ScaleKind::Major }, 2, std::nullopt);
+    VERIFY_ARE_EQUAL(0xD2100005u, words[0]);
+    VERIFY_ARE_EQUAL(0xF6000000u, words[1]);
+
+    // E minor is one sharp with E the tonic; the chromatic scale is unknown
+    VERIFY_ARE_EQUAL(0x15000000u, midiapp::SetKeySignatureMessage({ 4, ScaleKind::NaturalMinor }, 0, uint8_t{ 0 })[1]);
+    VERIFY_ARE_EQUAL(0x83000000u, midiapp::SetKeySignatureMessage({ 0, ScaleKind::Chromatic }, 0, uint8_t{ 0 })[1]);
+}

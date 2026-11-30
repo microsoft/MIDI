@@ -12,6 +12,7 @@
 #include "AppSettings.h"
 #include "CardBuilder.h"
 #include "ChordTheory.h"
+#include "FifthsWheel.h"
 #include "MessagePanel.h"
 #include "TapTempo.h"
 
@@ -100,6 +101,14 @@ namespace winrt::midimultitool::implementation
         void UpdateScaling() noexcept;
         void UpdateUmpTiming() noexcept;
         void UpdateDecoder() noexcept;
+
+        // ---- Circle of fifths (MainWindowFifths.cpp) ----
+        void BuildFifthsPage();
+        void UpdateFifths() noexcept;
+        // the key signature, then the tonic chord
+        std::vector<::midicalc::MidiMessage> KeyMessages(_In_ ::midiapp::MusicKey const& key, _In_ std::optional<::midicalc::MessageFormat> format);
+        // Chooses the key in Chords in a key and, with a chord, puts it in Chord to notes.
+        void ShowKeyOnChordsPage(_In_ ::midiapp::MusicKey const& key, _In_ std::optional<::midiapp::ChordSymbol> const& chord) noexcept;
 
         // ---- Translation (MainWindowTranslate.cpp) ----
         void BuildTranslatePage();
@@ -255,6 +264,17 @@ namespace winrt::midimultitool::implementation
         controls::TextBlock m_keyNotes{ nullptr };
         controls::Grid m_keyChords{ nullptr };
         std::vector<::midiapp::ChordSymbol> m_keyChordList{};
+
+        // ---- Circle of fifths ----
+        std::shared_ptr<::midimultitool::ui::FifthsWheel> m_fifths{};
+        ::midiapp::MusicKey m_fifthsKey{ 0, ::midiapp::ScaleKind::Major };
+        controls::TextBlock m_fifthsName{ nullptr };
+        controls::TextBlock m_fifthsSignature{ nullptr };
+        controls::TextBlock m_fifthsRelative{ nullptr };
+        controls::TextBlock m_fifthsNotes{ nullptr };
+        controls::TextBlock m_fifthsNeighbors{ nullptr };
+        controls::VariableSizedWrapGrid m_fifthsChords{ nullptr };
+        std::shared_ptr<::midimultitool::ui::MessagePanel> m_fifthsMessages{};
 
         // ---- Translation ----
         controls::TextBox m_trBytes{ nullptr };
