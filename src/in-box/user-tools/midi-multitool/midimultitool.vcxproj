@@ -143,6 +143,10 @@
     <ClInclude Include="CalcHistory.h" />
     <ClInclude Include="CardBuilder.h" />
     <ClInclude Include="MessagePanel.h" />
+    <ClInclude Include="MidiOutput.h" />
+    <ClInclude Include="OutputPicker.h" />
+    <ClInclude Include="..\midi-app-shared\MidiEndpointHelpers.h" />
+    <ClInclude Include="..\midi-app-shared\MidiServiceAvailability.h" />
     <ClInclude Include="CalcMessages.h" />
     <ClInclude Include="..\midi-app-shared\MonitorLauncher.h" />
     <ClInclude Include="App.xaml.h">
@@ -180,6 +184,10 @@
     <ClCompile Include="CalcHistory.cpp" />
     <ClCompile Include="CardBuilder.cpp" />
     <ClCompile Include="MessagePanel.cpp" />
+    <ClCompile Include="MidiOutput.cpp" />
+    <ClCompile Include="OutputPicker.cpp" />
+    <ClCompile Include="..\midi-app-shared\MidiEndpointHelpers.cpp" />
+    <ClCompile Include="..\midi-app-shared\MidiServiceAvailability.cpp" />
     <ClCompile Include="..\midi-app-shared\MonitorLauncher.cpp" />
     <!-- the math is plain C++ and also compiled by Midi2.MidiMultitool.unittests -->
     <ClCompile Include="CalcTempo.cpp">

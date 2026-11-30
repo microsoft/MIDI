@@ -51,6 +51,8 @@ namespace winrt::midimultitool::implementation
 
             ::midimultitool::ui::SetCopyNameFormat(res::GetString(L"CopyNameFormat"));
 
+            m_output = std::make_shared<native::MidiOutput>(winrt::Microsoft::UI::Dispatching::DispatcherQueue::GetForCurrentThread());
+
             native::History::Current().Load();
 
             LoadSessionControls();
@@ -77,6 +79,12 @@ namespace winrt::midimultitool::implementation
                     if (auto strong = weak.get())
                     {
                         strong->StopLiveClock();
+
+                        if (strong->m_output)
+                        {
+                            strong->m_output->Close();
+                        }
+
                         native::History::Current().Changed(nullptr);
                         strong->m_chrome.SavePlacement();
                         ::midiapp::ThemeBrushes::Current().RemoveSource(strong->ThemeBrushSource());

@@ -99,6 +99,10 @@ namespace midimultitool
         std::wstring const& OutputEndpointId() const noexcept { return m_outputEndpointId; }
         void OutputEndpointId(_In_ std::wstring const& value) noexcept;
 
+        // the device's name when it was picked, to show before the device list has been read
+        std::wstring const& OutputEndpointName() const noexcept { return m_outputEndpointName; }
+        void OutputEndpointName(_In_ std::wstring const& value) noexcept;
+
         midicalc::MessageAddress OutputAddress() const noexcept { return m_outputAddress; }
         void OutputAddress(midicalc::MessageAddress value) noexcept;
 
@@ -137,6 +141,7 @@ namespace midimultitool
 
         midicalc::MessageFormat m_messageFormat{ midicalc::MessageFormat::Midi2 };
         std::wstring m_outputEndpointId{};
+        std::wstring m_outputEndpointName{};
         midicalc::MessageAddress m_outputAddress{};
         uint8_t m_velocity{ 100 };
     };

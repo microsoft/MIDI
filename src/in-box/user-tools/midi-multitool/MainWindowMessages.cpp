@@ -22,8 +22,13 @@ namespace ui = ::midimultitool::ui;
 
 namespace winrt::midimultitool::implementation
 {
+    namespace
+    {
+        // how long Play holds the notes before their Note Offs
+        constexpr uint32_t PlayHoldMilliseconds = 1200;
+    }
     _Use_decl_annotations_
-    std::shared_ptr<ui::MessagePanel> MainWindow::MakeMessagePanel(winrt::hstring const& page, winrt::hstring const& name)
+    std::shared_ptr<ui::MessagePanel> MainWindow::MakeMessagePanel(winrt::hstring const& page, winrt::hstring const& name, MessageBuilder const& build)
     {
         auto panel = std::make_shared<ui::MessagePanel>(name, CopyFor(page),
             [weak = get_weak()]()
@@ -34,17 +39,86 @@ namespace winrt::midimultitool::implementation
                 }
             });
 
+        if (build)
+        {
+            panel->SetPlay([weak = get_weak(), build]()
+                {
+                    if (auto s = weak.get())
+                    {
+                        s->Play(build);
+                    }
+                }, MakeOutputPicker());
+        }
+
         m_messagePanels.push_back(panel);
         return panel;
     }
 
+    std::shared_ptr<ui::OutputPicker> MainWindow::MakeOutputPicker()
+    {
+        auto picker = std::make_shared<ui::OutputPicker>(m_output,
+            [weak = get_weak()]()
+            {
+                if (auto s = weak.get())
+                {
+                    // the group, channel and velocity are in the messages showing
+                    s->MessageFormatChanged();
+                }
+            });
+
+        m_outputPickers.push_back(picker);
+        return picker;
+    }
+
     _Use_decl_annotations_
-    std::vector<::midicalc::MidiMessage> MainWindow::NoteMessages(std::vector<uint8_t> const& notes, std::optional<::midiapp::ChordSymbol> const& chord)
+    void MainWindow::Play(MessageBuilder const& build) noexcept
+    {
+        try
+        {
+            auto const& settings = native::AppSettings::Current();
+
+            // MIDI 1.0 bytes go out as the MIDI 1.0 UMP that carries them
+            auto const format = settings.MessageFormat() == ::midicalc::MessageFormat::Midi2
+                ? ::midicalc::MessageFormat::Midi2
+                : ::midicalc::MessageFormat::Midi1Ump;
+
+            std::vector<uint32_t> now{};
+            std::vector<uint32_t> later{};
+
+            for (auto const& message : build(format))
+            {
+                auto& into = message.Release ? later : now;
+                into.insert(into.end(), message.Words.begin(), message.Words.end());
+            }
+
+            if (now.empty() && later.empty())
+            {
+                return;
+            }
+
+            if (settings.OutputEndpointId().empty())
+            {
+                ShowStatus(res::GetString(L"PlayErrorNoDevice"));
+                return;
+            }
+
+            if (auto const problem = m_output->Send(settings.OutputEndpointId(), now, later, PlayHoldMilliseconds))
+            {
+                ShowStatus(res::GetString(*problem));
+                return;
+            }
+
+            ShowStatus(res::FormatString(L"PlaySent", settings.OutputEndpointName()));
+        }
+        MIDI_MULTITOOL_CATCH_AND_LOG(L"Unable to play the notes.")
+    }
+
+    _Use_decl_annotations_
+    std::vector<::midicalc::MidiMessage> MainWindow::NoteMessages(std::vector<uint8_t> const& notes, std::optional<::midiapp::ChordSymbol> const& chord, std::optional<::midicalc::MessageFormat> formatOverride)
     {
         auto const& settings = native::AppSettings::Current();
-        auto const format = settings.MessageFormat();
+        auto const format = formatOverride.value_or(settings.MessageFormat());
         auto const address = settings.OutputAddress();
-        auto const middleC = settings.MiddleCOctave();
 
         std::vector<::midicalc::MidiMessage> messages{};
 
@@ -60,7 +134,7 @@ namespace winrt::midimultitool::implementation
 
         auto const label = [&](wchar_t const* key, uint8_t note)
             {
-                return std::wstring{ res::FormatString(key, ::midicalc::NoteName(note, middleC, false), note) };
+                return std::wstring{ res::FormatString(key, ChordNoteName(note, chord), note) };
             };
 
         for (auto const note : notes)
@@ -77,10 +151,10 @@ namespace winrt::midimultitool::implementation
     }
 
     _Use_decl_annotations_
-    std::vector<::midicalc::MidiMessage> MainWindow::PitchedNoteMessages(uint8_t note, std::optional<double> exactNote)
+    std::vector<::midicalc::MidiMessage> MainWindow::PitchedNoteMessages(uint8_t note, std::optional<double> exactNote, std::optional<::midicalc::MessageFormat> formatOverride)
     {
         auto const& settings = native::AppSettings::Current();
-        auto const format = settings.MessageFormat();
+        auto const format = formatOverride.value_or(settings.MessageFormat());
         auto const address = settings.OutputAddress();
         auto const name = ::midicalc::NoteName(note, settings.MiddleCOctave(), false);
 
@@ -111,6 +185,11 @@ namespace winrt::midimultitool::implementation
                 {
                     panel->SyncFormat();
                 }
+            }
+
+            for (auto const& picker : m_outputPickers)
+            {
+                picker->Sync();
             }
 
             UpdateChordToNotes();

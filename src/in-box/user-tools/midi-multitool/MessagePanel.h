@@ -13,6 +13,7 @@
 
 #include "CalcMessages.h"
 #include "CardBuilder.h"
+#include "OutputPicker.h"
 
 namespace midimultitool::ui
 {
@@ -32,8 +33,9 @@ namespace midimultitool::ui
 
         void Show(_In_ std::vector<midicalc::MidiMessage> const& messages, _In_ winrt::hstring const& copyLabel);
 
-        // Shows Play, which calls play with the messages showing. Without it there's no Play.
-        void SetPlay(_In_ std::function<void()> const& play);
+        // Shows Play, which calls play. Its drop-down holds picker, to choose where Play sends.
+        // Without it there's no Play.
+        void SetPlay(_In_ std::function<void()> const& play, _In_ std::shared_ptr<OutputPicker> const& picker);
 
         // After another panel changed the format, or the session changed.
         void SyncFormat();
@@ -44,7 +46,8 @@ namespace midimultitool::ui
         controls::TextBlock m_empty{ nullptr };
         controls::Button m_copy{ nullptr };
         controls::Button m_scratchPad{ nullptr };
-        controls::Button m_play{ nullptr };
+        controls::SplitButton m_play{ nullptr };
+        std::shared_ptr<OutputPicker> m_picker{};
         std::shared_ptr<Segmented> m_format{};
         std::vector<midicalc::MidiMessage> m_messages{};
         winrt::hstring m_copyLabel{};

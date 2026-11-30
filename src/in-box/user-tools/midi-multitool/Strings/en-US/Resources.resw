@@ -1586,4 +1586,49 @@
   <data name="MessageLabelNoteOnPitch" xml:space="preserve">
     <value>Note On {0} ({1}), pitch {2}</value>
   </data>
+  <data name="OutputDeviceLabel" xml:space="preserve">
+    <value>MIDI device</value>
+  </data>
+  <data name="OutputGroupLabel" xml:space="preserve">
+    <value>Group</value>
+  </data>
+  <data name="OutputChannelLabel" xml:space="preserve">
+    <value>Channel</value>
+  </data>
+  <data name="OutputVelocityLabel" xml:space="preserve">
+    <value>Velocity</value>
+  </data>
+  <data name="OutputDeviceLoading" xml:space="preserve">
+    <value>Looking for MIDI devices...</value>
+  </data>
+  <data name="OutputDeviceNoService" xml:space="preserve">
+    <value>The MIDI service isn&apos;t available</value>
+  </data>
+  <data name="OutputDeviceLegacyMode" xml:space="preserve">
+    <value>This PC uses Legacy API mode</value>
+  </data>
+  <data name="OutputDeviceChoose" xml:space="preserve">
+    <value>Choose a device</value>
+  </data>
+  <data name="OutputPlayOn" xml:space="preserve">
+    <value>Play on</value>
+  </data>
+  <data name="MessagesPlayTip" xml:space="preserve">
+    <value>Play these notes on a MIDI device. Use the arrow to choose the device, group and channel.</value>
+  </data>
+  <data name="PlayErrorNoDevice" xml:space="preserve">
+    <value>Choose a MIDI device to play on. Use the arrow beside Play.</value>
+  </data>
+  <data name="PlayErrorNoSession" xml:space="preserve">
+    <value>The Multitool couldn&apos;t start a MIDI session.</value>
+  </data>
+  <data name="PlayErrorOpenFailed" xml:space="preserve">
+    <value>The Multitool couldn&apos;t open the MIDI device.</value>
+  </data>
+  <data name="PlayErrorSendFailed" xml:space="preserve">
+    <value>The Multitool couldn&apos;t send to the MIDI device.</value>
+  </data>
+  <data name="PlaySent" xml:space="preserve">
+    <value>Played on {0}</value>
+  </data>
 </root>

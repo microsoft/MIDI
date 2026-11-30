@@ -116,6 +116,7 @@ namespace midicalc
     {
         MidiMessage message{};
         message.Label = std::move(label);
+        message.Release = true;
 
         if (format == MessageFormat::Midi2)
         {

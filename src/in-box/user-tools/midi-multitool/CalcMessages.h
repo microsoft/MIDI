@@ -75,6 +75,9 @@ namespace midicalc
         std::wstring Label{};
         std::vector<uint32_t> Words{};
         std::vector<uint8_t> Bytes{};
+
+        // Ends what the others start, such as a Note Off. Play sends it after holding the notes.
+        bool Release{ false };
     };
 
     // A note going on, then off, in the chosen format. velocity is MIDI 1.0's 1 to 127. A

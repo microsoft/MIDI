@@ -28,6 +28,7 @@ namespace midimultitool
         constexpr wchar_t ValueLastPage[] = L"LastPage";
         constexpr wchar_t ValueMessageFormat[] = L"MessageFormat";
         constexpr wchar_t ValueOutputEndpoint[] = L"OutputEndpoint";
+        constexpr wchar_t ValueOutputEndpointName[] = L"OutputEndpointName";
         constexpr wchar_t ValueOutputGroup[] = L"OutputGroup";
         constexpr wchar_t ValueOutputChannel[] = L"OutputChannel";
         constexpr wchar_t ValueVelocity[] = L"Velocity";
@@ -168,6 +169,7 @@ namespace midimultitool
             : midicalc::MessageFormat::Midi2;
 
         m_outputEndpointId = ReadString(ValueOutputEndpoint, L"");
+        m_outputEndpointName = ReadString(ValueOutputEndpointName, L"");
         m_outputAddress.Group = static_cast<uint8_t>(ReadDword(ValueOutputGroup, 0) & 0xF);
         m_outputAddress.Channel = static_cast<uint8_t>(ReadDword(ValueOutputChannel, 0) & 0xF);
 
@@ -189,6 +191,17 @@ namespace midimultitool
         {
             m_outputEndpointId = value;
             WriteString(ValueOutputEndpoint, value);
+        }
+        CATCH_LOG()
+    }
+
+    _Use_decl_annotations_
+    void AppSettings::OutputEndpointName(std::wstring const& value) noexcept
+    {
+        try
+        {
+            m_outputEndpointName = value;
+            WriteString(ValueOutputEndpointName, value);
         }
         CATCH_LOG()
     }

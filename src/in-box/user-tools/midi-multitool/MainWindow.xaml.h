@@ -81,6 +81,8 @@ namespace winrt::midimultitool::implementation
         void UpdateKeyChords() noexcept;
         void ShowChordInPickers(_In_ ::midiapp::ChordSymbol const& chord) noexcept;
         void HighlightKeyChord() noexcept;
+        // "G♭3", spelled the way the chord's own notes are, or with the usual names without one
+        std::wstring ChordNoteName(_In_ uint8_t note, _In_ std::optional<::midiapp::ChordSymbol> const& chord);
 
         // ---- Timecode and samples (MainWindowTimecode.cpp) ----
         void BuildTimecodePage();
@@ -114,11 +116,27 @@ namespace winrt::midimultitool::implementation
         void RefreshHistory() noexcept;
 
         // ---- MIDI messages under the answers (MainWindowMessages.cpp) ----
-        std::shared_ptr<::midimultitool::ui::MessagePanel> MakeMessagePanel(_In_ winrt::hstring const& page, _In_ winrt::hstring const& name);
-        // notes going on then off, low to high, after the chord's Set Chord Name when there is one
-        std::vector<::midicalc::MidiMessage> NoteMessages(_In_ std::vector<uint8_t> const& notes, _In_ std::optional<::midiapp::ChordSymbol> const& chord);
+        using MessageBuilder = std::function<std::vector<::midicalc::MidiMessage>(::midicalc::MessageFormat format)>;
+
+        // With build, the panel has Play, which sends what build gives for the format Play uses.
+        std::shared_ptr<::midimultitool::ui::MessagePanel> MakeMessagePanel(
+            _In_ winrt::hstring const& page,
+            _In_ winrt::hstring const& name,
+            _In_ MessageBuilder const& build = {});
+        std::shared_ptr<::midimultitool::ui::OutputPicker> MakeOutputPicker();
+        void Play(_In_ MessageBuilder const& build) noexcept;
+
+        // notes going on then off, low to high, after the chord's Set Chord Name when there is one,
+        // in the format chosen, or this one
+        std::vector<::midicalc::MidiMessage> NoteMessages(
+            _In_ std::vector<uint8_t> const& notes,
+            _In_ std::optional<::midiapp::ChordSymbol> const& chord,
+            _In_ std::optional<::midicalc::MessageFormat> format = std::nullopt);
         // one note on then off; with exactNote, a MIDI 2.0 Note On carries it as Pitch 7.9
-        std::vector<::midicalc::MidiMessage> PitchedNoteMessages(_In_ uint8_t note, _In_ std::optional<double> exactNote);
+        std::vector<::midicalc::MidiMessage> PitchedNoteMessages(
+            _In_ uint8_t note,
+            _In_ std::optional<double> exactNote,
+            _In_ std::optional<::midicalc::MessageFormat> format = std::nullopt);
         void MessageFormatChanged() noexcept;
 
         midiapp::WindowChrome m_chrome{};
@@ -218,7 +236,13 @@ namespace winrt::midimultitool::implementation
         std::shared_ptr<::midimultitool::ui::MessagePanel> m_nameMessages{};
         std::shared_ptr<::midimultitool::ui::MessagePanel> m_pitchMessages{};
         std::shared_ptr<::midimultitool::ui::MessagePanel> m_frequencyMessages{};
+
+        // what the pitch cards' Play sends: a key, and the exact note when it's between keys
+        std::optional<std::pair<uint8_t, std::optional<double>>> m_pitchPlay{};
+        std::optional<std::pair<uint8_t, std::optional<double>>> m_frequencyPlay{};
         std::vector<std::weak_ptr<::midimultitool::ui::MessagePanel>> m_messagePanels{};
+        std::shared_ptr<::midimultitool::MidiOutput> m_output{};
+        std::vector<std::shared_ptr<::midimultitool::ui::OutputPicker>> m_outputPickers{};
 
         controls::ComboBox m_keyRoot{ nullptr };
         controls::ComboBox m_keyScale{ nullptr };

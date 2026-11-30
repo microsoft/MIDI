@@ -90,7 +90,12 @@ namespace winrt::midimultitool::implementation
             m_pitchOtherNames = results.Add(res::GetString(L"PitchOtherNames"), copy);
             card.Body.Children().Append(results.Root());
 
-            m_pitchMessages = MakeMessagePanel(page, res::GetString(L"PitchMessagesName"));
+            m_pitchMessages = MakeMessagePanel(page, res::GetString(L"PitchMessagesName"),
+                [weak = get_weak()](::midicalc::MessageFormat format)
+                {
+                    auto s = weak.get();
+                    return s && s->m_pitchPlay ? s->PitchedNoteMessages(s->m_pitchPlay->first, s->m_pitchPlay->second, format) : std::vector<::midicalc::MidiMessage>{};
+                });
             card.Body.Children().Append(m_pitchMessages->Root());
 
             auto update = [weak = get_weak()](auto&&, auto&&) { if (auto s = weak.get()) s->UpdatePitchPage(); };
@@ -190,7 +195,12 @@ namespace winrt::midimultitool::implementation
                 });
             card.Body.Children().Append(m_frequencyLink);
 
-            m_frequencyMessages = MakeMessagePanel(page, res::GetString(L"FrequencyMessagesName"));
+            m_frequencyMessages = MakeMessagePanel(page, res::GetString(L"FrequencyMessagesName"),
+                [weak = get_weak()](::midicalc::MessageFormat format)
+                {
+                    auto s = weak.get();
+                    return s && s->m_frequencyPlay ? s->PitchedNoteMessages(s->m_frequencyPlay->first, s->m_frequencyPlay->second, format) : std::vector<::midicalc::MidiMessage>{};
+                });
             card.Body.Children().Append(m_frequencyMessages->Root());
 
             m_frequency.ValueChanged([weak = get_weak()](auto&&, auto&&) { if (auto s = weak.get()) s->UpdatePitchPage(); });
@@ -405,12 +415,15 @@ namespace winrt::midimultitool::implementation
                     auto const cents = NumberOr(m_pitchCents, 0);
                     auto const exact = *note + cents / 100.0;
                     auto const key = static_cast<uint8_t>(std::clamp(std::lround(exact), 0l, 127l));
-                    m_pitchMessages->Show(PitchedNoteMessages(key, cents != 0.0 ? std::optional<double>{ exact } : std::nullopt),
+                    m_pitchPlay = std::pair{ key, cents != 0.0 ? std::optional<double>{ exact } : std::nullopt };
+                    m_pitchMessages->Show(PitchedNoteMessages(m_pitchPlay->first, m_pitchPlay->second),
                         res::FormatString(L"NoteMessagesCopyLabel", ::midicalc::NoteName(*note, middleC, false)));
                 }
             }
             else
             {
+                m_pitchPlay.reset();
+
                 if (m_pitchMessages)
                 {
                     m_pitchMessages->Show({}, {});
@@ -451,16 +464,20 @@ namespace winrt::midimultitool::implementation
                 if (m_frequencyMessages && nearest->Note >= 0 && nearest->Note <= 127)
                 {
                     auto const exact = fractional >= 0.0 && fractional < 128.0 ? std::optional<double>{ fractional } : std::nullopt;
-                    m_frequencyMessages->Show(PitchedNoteMessages(static_cast<uint8_t>(nearest->Note), exact),
+                    m_frequencyPlay = std::pair{ static_cast<uint8_t>(nearest->Note), exact };
+                    m_frequencyMessages->Show(PitchedNoteMessages(m_frequencyPlay->first, m_frequencyPlay->second),
                         res::FormatString(L"FrequencyMessagesCopyLabel", text::Number(hertz, 3, true)));
                 }
                 else if (m_frequencyMessages)
                 {
+                    m_frequencyPlay.reset();
                     m_frequencyMessages->Show({}, {});
                 }
             }
             else
             {
+                m_frequencyPlay.reset();
+
                 if (m_frequencyMessages)
                 {
                     m_frequencyMessages->Show({}, {});

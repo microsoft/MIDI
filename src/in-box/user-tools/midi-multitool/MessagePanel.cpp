@@ -34,26 +34,14 @@ namespace midimultitool::ui
         m_root.Spacing(8);
         automation::AutomationProperties::SetName(m_root, name);
 
-        // "MIDI messages" with the format choice beside it
-        controls::Grid header{};
-        header.ColumnSpacing(10);
-        {
-            controls::ColumnDefinition words{};
-            words.Width(xaml::GridLengthHelper::FromValueAndType(1, xaml::GridUnitType::Star));
-            header.ColumnDefinitions().Append(words);
-            header.ColumnDefinitions().Append(controls::ColumnDefinition{});
-        }
-
-        auto title = MakeFieldHeader(res::GetString(L"MessagesHeader"));
-        title.VerticalAlignment(xaml::VerticalAlignment::Center);
-        header.Children().Append(title);
+        // "MIDI messages", with the format choice on its own line under it so it never runs past
+        // the card's edge
+        m_root.Children().Append(MakeFieldHeader(res::GetString(L"MessagesHeader")));
 
         m_format = std::make_shared<Segmented>(
             std::vector<winrt::hstring>{ res::GetString(L"MessageFormatMidi2"), res::GetString(L"MessageFormatMidi1Ump"), res::GetString(L"MessageFormatMidi1Bytes") },
             static_cast<int32_t>(AppSettings::Current().MessageFormat()),
             res::GetString(L"MessagesFormatName"));
-        controls::Grid::SetColumn(m_format->Root(), 1);
-        header.Children().Append(m_format->Root());
 
         m_format->Changed([this](int32_t index)
             {
@@ -65,7 +53,7 @@ namespace midimultitool::ui
                 }
             });
 
-        m_root.Children().Append(header);
+        m_root.Children().Append(m_format->Root());
 
         // the messages: label, then the words or bytes, which can be selected
         m_list = controls::Grid{};
@@ -93,8 +81,29 @@ namespace midimultitool::ui
         buttons.Spacing(6);
         buttons.HorizontalAlignment(xaml::HorizontalAlignment::Right);
 
-        m_play = MakeSmallButton(res::GetString(L"MessagesPlay"), L"\uE768", false, false);
+        m_play = controls::SplitButton{};
+        {
+            controls::StackPanel content{};
+            content.Orientation(controls::Orientation::Horizontal);
+            content.Spacing(6);
+
+            controls::FontIcon icon{};
+            icon.Glyph(L"\uE768");
+            icon.FontSize(12);
+            content.Children().Append(icon);
+
+            controls::TextBlock label{};
+            label.Text(res::GetString(L"MessagesPlay"));
+            label.FontSize(12);
+            content.Children().Append(label);
+
+            m_play.Content(content);
+        }
+        m_play.MinHeight(28);
+        m_play.Padding(xaml::Thickness{ 10, 4, 10, 5 });
         m_play.Visibility(xaml::Visibility::Collapsed);
+        automation::AutomationProperties::SetName(m_play, res::GetString(L"MessagesPlay"));
+        controls::ToolTipService::SetToolTip(m_play, winrt::box_value(res::GetString(L"MessagesPlayTip")));
         m_play.Click([this](auto&&, auto&&)
             {
                 if (m_playHandler)
@@ -144,10 +153,25 @@ namespace midimultitool::ui
     }
 
     _Use_decl_annotations_
-    void MessagePanel::SetPlay(std::function<void()> const& play)
+    void MessagePanel::SetPlay(std::function<void()> const& play, std::shared_ptr<OutputPicker> const& picker)
     {
         m_playHandler = play;
+        m_picker = picker;
         m_play.Visibility(play ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
+
+        if (m_picker)
+        {
+            controls::Flyout flyout{};
+            flyout.Content(m_picker->Root());
+            flyout.Opening([weak = std::weak_ptr<OutputPicker>{ m_picker }](auto&&, auto&&)
+                {
+                    if (auto picker = weak.lock())
+                    {
+                        picker->Sync();
+                    }
+                });
+            m_play.Flyout(flyout);
+        }
     }
 
     _Use_decl_annotations_

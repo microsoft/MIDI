@@ -244,7 +244,14 @@ namespace winrt::midimultitool::implementation
                 });
             card.Body.Children().Append(m_chordCopy);
 
-            m_chordMessages = MakeMessagePanel(page, res::GetString(L"ChordMessagesName"));
+            m_chordMessages = MakeMessagePanel(page, res::GetString(L"ChordMessagesName"),
+                [weak = get_weak()](::midicalc::MessageFormat format)
+                {
+                    auto s = weak.get();
+                    return s && s->m_chord
+                        ? s->NoteMessages(theory::ChordNotes(*s->m_chord), s->m_chord, format)
+                        : std::vector<::midicalc::MidiMessage>{};
+                });
             card.Body.Children().Append(m_chordMessages->Root());
 
             m_chordText.TextChanged([weak = get_weak()](auto&&, auto&&)
@@ -343,7 +350,26 @@ namespace winrt::midimultitool::implementation
             winrt::Microsoft::UI::Xaml::Automation::AutomationProperties::SetName(m_nameResults, res::GetString(L"NameChordResultsName"));
             card.Body.Children().Append(m_nameResults);
 
-            m_nameMessages = MakeMessagePanel(page, res::GetString(L"NameChordMessagesName"));
+            // where Play sends, shared with every other Play button
+            card.Body.Children().Append(HeaderOver(res::GetString(L"OutputPlayOn"), MakeOutputPicker()->Root()));
+
+            m_nameMessages = MakeMessagePanel(page, res::GetString(L"NameChordMessagesName"),
+                [weak = get_weak()](::midicalc::MessageFormat format)
+                {
+                    auto s = weak.get();
+
+                    if (!s || s->m_heldNotes.empty())
+                    {
+                        return std::vector<::midicalc::MidiMessage>{};
+                    }
+
+                    auto sorted = s->m_heldNotes;
+                    std::sort(sorted.begin(), sorted.end());
+
+                    auto const names = theory::NameChords(sorted);
+                    auto const named = names.empty() ? std::optional<theory::ChordSymbol>{} : std::optional<theory::ChordSymbol>{ names.front() };
+                    return s->NoteMessages(sorted, named, format);
+                });
             card.Body.Children().Append(m_nameMessages->Root());
 
             // the comp's example: C E G A with C lowest
@@ -449,6 +475,18 @@ namespace winrt::midimultitool::implementation
         UpdateChordToNotes();
         UpdateNamedChord();
         UpdateKeyChords();
+    }
+
+    _Use_decl_annotations_
+    std::wstring MainWindow::ChordNoteName(uint8_t note, std::optional<theory::ChordSymbol> const& chord)
+    {
+        if (chord)
+        {
+            auto const key = SpellingKey(*chord);
+            return NoteWithOctave(note, &key);
+        }
+
+        return NoteWithOctave(note, nullptr);
     }
 
     _Use_decl_annotations_
