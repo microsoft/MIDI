@@ -33,6 +33,17 @@ namespace winrt::midimultitool::implementation
             grouped.FractionDigits(0);
             SessionSampleRateBox().NumberFormatter(grouped);
 
+            // a tapped or worked-out tempo can have many decimals; show at most three
+            winrt::Windows::Globalization::NumberFormatting::IncrementNumberRounder thousandths{};
+            thousandths.Increment(0.001);
+            thousandths.RoundingAlgorithm(winrt::Windows::Globalization::NumberFormatting::RoundingAlgorithm::RoundHalfUp);
+
+            winrt::Windows::Globalization::NumberFormatting::DecimalFormatter tempoFormat{};
+            tempoFormat.IsGrouped(false);
+            tempoFormat.FractionDigits(0);
+            tempoFormat.NumberRounder(thousandths);
+            SessionTempoBox().NumberFormatter(tempoFormat);
+
             m_suppressSession = true;
             SessionTempoBox().Value(settings.Tempo());
             SessionSampleRateBox().Value(settings.SampleRate());

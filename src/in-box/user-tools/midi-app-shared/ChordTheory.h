@@ -17,6 +17,7 @@
 
 #include <sal.h>
 
+#include <array>
 #include <cstdint>
 #include <optional>
 #include <string>
@@ -67,9 +68,26 @@ namespace midiapp
         SeventhSus4 = 17,   // C7sus4
         Eleventh = 18,      // C11
         Thirteenth = 19,    // C13
+        SeventhSus2 = 20,   // C7sus2
+        MinorAdd9 = 21,     // Cmadd9
+        SeventhFlat5 = 22,  // C7♭5
+        MinorMajor7 = 23,   // Cm(maj7)
+        MajorFlat5 = 24,    // C(♭5)
+        DiminishedMajor7 = 25, // Cdim(maj7)
+        Major7Flat5 = 26,   // Cmaj7♭5
+        Augmented7 = 27,    // Caug7
+        AugmentedMajor7 = 28, // Caug(maj7)
+        SixNine = 29,       // C6/9
+        MinorSixNine = 30,  // Cm6/9
+        MinorMajor9 = 31,   // Cm(maj9)
+        Major11 = 32,       // Cmaj11
+        Major13 = 33,       // Cmaj13
+        Minor11 = 34,       // Cm11
+        Minor13 = 35,       // Cm13
+        Power = 36,         // C5
     };
 
-    inline constexpr size_t ChordTypeCount = static_cast<size_t>(ChordType::Thirteenth) + 1;
+    inline constexpr size_t ChordTypeCount = static_cast<size_t>(ChordType::Power) + 1;
 
     // A chord without a place in time: a root, a type, and a bass when it isn't the root (C/E).
     struct ChordSymbol
@@ -106,16 +124,22 @@ namespace midiapp
     std::wstring NoteNameInKey(_In_ uint8_t pitchClass, _In_opt_ MusicKey const* key);
 
     // What follows the root in a chord's name: "" for major, "m", "7", "maj7", "m7", "dim", "sus4",
-    // "sus2", "6", "m6", "9", "maj9", "m9", "add9", "aug", "dim7", "m7♭5", "7sus4", "11", "13".
+    // "sus2", "6", "m6", "9", "maj9", "m9", "add9", "aug", "dim7", "m7♭5", "7sus4", "11", "13",
+    // "7sus2", "madd9", "7♭5", "m(maj7)", "(♭5)", "dim(maj7)", "maj7♭5", "aug7", "aug(maj7)", "6/9",
+    // "m6/9", "m(maj9)", "maj11", "maj13", "m11", "m13", "5". A change to a plain triad goes in
+    // parentheses, so C(♭5) can't be read as C♭5.
     std::wstring ChordTypeSuffix(_In_ ChordType type);
 
     // "Dm7", "C/E", "B♭maj7", spelled in the key, or as NoteNameInKey spells it with no key.
     std::wstring ChordName(_In_ ChordSymbol const& chord, _In_opt_ MusicKey const* key);
 
     // A chord typed or pasted as text: a root (A to G, then ♯, ♭, # or b), a suffix as above
-    // (also "maj" for major, "min" or "-" for minor, "M7" for maj7, "°" for dim, "ø" or "m7b5" for
-    // m7♭5, "+" for aug), then optionally "/" and a bass note. "N.C." is no chord. Spaces around
-    // it are fine.
+    // (also "maj" for major, "min" or "-" for minor, "M7" or "Δ7" for maj7, "°" for dim, "ø" or
+    // "m7b5" for m7♭5, "+" for aug, "mM7" for m(maj7), "69" for 6/9 and other common spellings),
+    // then optionally "/" and a bass note. In the suffix, b and # are the same as ♭ and ♯, and
+    // parentheses can be left out or added: "C7(b5)", "C7b5" and "C7♭5" are the same chord. A
+    // flat right after the root belongs to the root, so "Cb5" is a C♭ power chord; write C(♭5)
+    // for C with a flat fifth. "N.C." is no chord. Spaces around it are fine.
     struct ParsedChordSymbol
     {
         bool NoChord{ false };
@@ -163,9 +187,8 @@ namespace midiapp
     std::vector<uint8_t> ScalePitchClasses(_In_ MusicKey const& key);
 
     // A chord built on each degree of the key, stacking every other scale note: triads, or with
-    // sevenths a four-note chord where one of the known types fits (harmonic minor's i and III
-    // have none, so they stay triads). Pentatonic, blues and chromatic keys use the major or
-    // natural minor scale they sound like.
+    // sevenths a four-note chord where one of the known types fits. Pentatonic, blues and
+    // chromatic keys use the major or natural minor scale they sound like.
     std::vector<ChordSymbol> ChordsInKey(_In_ MusicKey const& key, _In_ bool sevenths);
 
     // Every name that fits a set of notes (MIDI note numbers, any order, repeats fine), best
@@ -174,4 +197,21 @@ namespace midiapp
     // bass, then fewer notes before more, then the order of ChordType. Nothing for fewer than
     // two different pitch classes.
     std::vector<ChordSymbol> NameChords(_In_ std::vector<uint8_t> const& notes);
+
+    // ---- MIDI 2.0 ----
+
+    // The chord as a UMP Flex Data Set Chord Name message (M2-104-UM 7.5.8): the root and bass
+    // spelled the way ChordName spells them, and the chord type as the spec's closest type plus
+    // the alterations that make it this one, so C(♭5) is Major with the 5th lowered. Sent to
+    // one channel, or to the whole group when there's no channel. Group and channel count from 0.
+    std::array<uint32_t, 4> SetChordNameMessage(
+        _In_ ChordSymbol const& chord,
+        _In_opt_ MusicKey const* key,
+        _In_ uint8_t group,
+        _In_ std::optional<uint8_t> channel);
+
+    // A Set Chord Name message read back: nothing when the words aren't one, and NoChord for the
+    // spec's Clear Chord. A chord type and alterations that don't add up to one of ChordType come
+    // back as nothing too.
+    std::optional<ParsedChordSymbol> ChordFromSetChordName(_In_reads_(4) uint32_t const* words) noexcept;
 }

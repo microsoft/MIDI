@@ -44,6 +44,7 @@
             <Border x:Name="DividerStrokeColorDefaultBrush" Background="{ThemeResource DividerStrokeColorDefaultBrush}" />
             <Border x:Name="LayerFillColorDefaultBrush" Background="{ThemeResource LayerFillColorDefaultBrush}" />
             <Border x:Name="SolidBackgroundFillColorBaseBrush" Background="{ThemeResource SolidBackgroundFillColorBaseBrush}" />
+            <Border x:Name="SystemFillColorCriticalBrush" Background="{ThemeResource SystemFillColorCriticalBrush}" />
             <Border x:Name="TextFillColorPrimaryBrush" Background="{ThemeResource TextFillColorPrimaryBrush}" />
             <Border x:Name="TextFillColorSecondaryBrush" Background="{ThemeResource TextFillColorSecondaryBrush}" />
             <Border x:Name="TextFillColorTertiaryBrush" Background="{ThemeResource TextFillColorTertiaryBrush}" />
@@ -241,7 +242,7 @@
                             <TextBlock x:Uid="SessionTempoLabel" Text="Tempo" VerticalAlignment="Top" Margin="0,4.5,0,0" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                             <NumberBox FontSize="13" x:Name="SessionTempoBox"
                                        x:Uid="SessionTempoBox"
-                                       Width="60"
+                                       Width="72"
                                        Minimum="1"
                                        Maximum="1000"
                                        SpinButtonPlacementMode="Hidden"

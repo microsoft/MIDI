@@ -1416,7 +1416,7 @@
     <value>Notes of {0}</value>
   </data>
   <data name="ChordNotUnderstood" xml:space="preserve">
-    <value>Specify a chord using the root and optionally a bass note. Examples: Dm7/G, B♭maj7, F#m7b5 or C/E.</value>
+    <value>The Multitool doesn&apos;t know the chord &quot;{0}&quot;. Type a root note, then the chord type, then a slash and a bass note if you want one. For example, Dm7/G, B♭maj7, F♯m7♭5, C(♭5) or C/E.</value>
   </data>
   <data name="ChordNoChord" xml:space="preserve">
     <value>&quot;N.C.&quot; means no chord.</value>

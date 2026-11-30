@@ -135,7 +135,17 @@ $scales = 'major', 'naturalMinor', 'dorian', 'phrygian', 'lydian', 'mixolydian',
 $types = @(
     '', 'maj', 'M', 'm', 'min', '-', '7', 'maj7', 'M7', 'm7', 'min7', '-7', 'dim', "`u{00B0}", 'sus4', 'sus', 'sus2',
     '6', 'm6', 'min6', '-6', '9', 'maj9', 'M9', 'm9', 'min9', '-9', 'add9', 'aug', '+', 'dim7', "`u{00B0}7",
-    "m7${flat}5", 'm7b5', 'min7b5', '-7b5', "`u{00F8}", "`u{00F8}7", '7sus4', '7sus', '11', '13')
+    "m7${flat}5", 'm7b5', 'min7b5', '-7b5', "`u{00F8}", "`u{00F8}7", '7sus4', '7sus', '11', '13',
+    'M6', 'maj6', 'mM6', 'mmaj6', 'Madd9', 'majadd9', "`u{0394}", "`u{0394}7", "`u{0394}9",
+    '7sus2', 'madd9', 'minadd9', '-add9', '7b5', '7-5', 'mmaj7', 'mM7', 'minmaj7', '-maj7', "m`u{0394}7", "-`u{0394}7",
+    'b5', 'majb5', 'Mb5', 'dimmaj7', 'dimM7', "`u{00B0}maj7", "`u{00B0}M7", 'maj7b5', 'M7b5', "`u{0394}7b5", 'maj7-5',
+    'aug7', '+7', '7#5', '7+5', 'augmaj7', 'augM7', '+maj7', '+M7', 'maj7#5', 'M7#5', 'maj7+5', "`u{0394}7#5",
+    '6/9', '69', '6add9', 'M69', 'maj69', 'M6/9', 'maj6/9', 'm6/9', 'm69', 'min69', 'min6/9', '-69', '-6/9', 'm6add9', 'mM69', 'mmaj69',
+    'mmaj9', 'mM9', 'minmaj9', '-maj9', "m`u{0394}9", 'maj11', 'M11', "`u{0394}11", 'maj13', 'M13', "`u{0394}13",
+    'm11', 'min11', '-11', 'm13', 'min13', '-13', '5')
+
+# In a type, ♭ and ♯ are the same as b and #, and parentheses and spaces don't count.
+function Get-PlainType([string]$type) { return ($type -creplace '[() ]', '').Replace($flat, 'b').Replace($sharp, '#') }
 
 function Get-Whole($value) {
     if ($value -is [long] -or $value -is [int]) { return [long]$value }
@@ -156,12 +166,14 @@ function Read-Chord([string]$chord) {
     $parts = [regex]::Match($chord, "(?s)^[A-G][#b$sharp$flat]?(.*)$")
     if (-not $parts.Success) { return $null }
     $suffix = $parts.Groups[1].Value
-    $slash = $suffix.IndexOf('/')
-    if ($slash -ge 0) {
-        if ($suffix.Substring($slash + 1).Trim($spaces) -cnotmatch $notePattern) { return $null }
-        $suffix = $suffix.Substring(0, $slash)
+    # The bass is after a slash and a note. A slash and a number, as in 6/9, is part of the type.
+    $bass = [regex]::Match($suffix, "/(?![\s`u{00A0}]*[0-9])")
+    if ($bass.Success) {
+        if ($suffix.Substring($bass.Index + 1).Trim($spaces) -cnotmatch $notePattern) { return $null }
+        $suffix = $suffix.Substring(0, $bass.Index)
     }
-    if ($types -ccontains $suffix.Trim($spaces)) { return 'chord' }
+    $plain = Get-PlainType $suffix.Trim($spaces)
+    foreach ($type in $types) { if ((Get-PlainType $type) -ceq $plain) { return 'chord' } }
     return $null
 }
 
@@ -430,18 +442,37 @@ Write the type right after the root note. Use the names in the first column. The
 | Seventh, suspended fourth | C7sus4 | `7sus4` | `7sus` |
 | Eleventh | C11 | `11` | |
 | Thirteenth | C13 | `13` | |
+| Seventh, suspended second | C7sus2 | `7sus2` | |
+| Minor, added ninth | Cmadd9 | `madd9` | `m(add9)`, `minadd9`, `-add9` |
+| Seventh, flat fifth | C7♭5 | `7♭5` or `7b5` | `7(b5)`, `7-5` |
+| Minor-major seventh | Cm(maj7) | `m(maj7)` | `mMaj7`, `mM7`, `mmaj7`, `minmaj7`, `-maj7`, `mΔ7` |
+| Major, flat fifth | C(♭5) | `(♭5)` or `(b5)` | `majb5`, `Mb5` |
+| Diminished-major seventh | Cdim(maj7) | `dim(maj7)` | `dimMaj7`, `dimM7`, `°maj7`, `°M7` |
+| Major seventh, flat fifth | Cmaj7♭5 | `maj7♭5` or `maj7b5` | `M7b5`, `Δ7b5`, `maj7-5` |
+| Augmented seventh | Caug7 | `aug7` | `+7`, `7#5`, `7+5` |
+| Augmented-major seventh | Caug(maj7) | `aug(maj7)` | `augMaj7`, `augM7`, `+maj7`, `+M7`, `maj7#5`, `M7#5`, `maj7+5`, `Δ7#5` |
+| Six-nine | C6/9 | `6/9` | `69`, `6add9`, `M69`, `maj69`, `M6/9`, `maj6/9` |
+| Minor six-nine | Cm6/9 | `m6/9` | `m69`, `min69`, `min6/9`, `-69`, `-6/9`, `m6add9`, `mM69`, `mmaj69` |
+| Minor-major ninth | Cm(maj9) | `m(maj9)` | `mMaj9`, `mM9`, `mmaj9`, `minmaj9`, `-maj9`, `mΔ9` |
+| Major eleventh | Cmaj11 | `maj11` | `M11`, `Δ11` |
+| Major thirteenth | Cmaj13 | `maj13` | `M13`, `Δ13` |
+| Minor eleventh | Cm11 | `m11` | `min11`, `-11` |
+| Minor thirteenth | Cm13 | `m13` | `min13`, `-13` |
+| Power chord (root and fifth) | C5 | `5` | |
 
-Capital letters matter: `M7` is a major seventh, and `m7` is a minor seventh. Any other type is refused, such as `7#9`, `13b9`, `mMaj7`, `5`, or `maj7#11`. Use the nearest type on the list:
+The app also reads `M6` and `maj6` as `6`, `mM6` and `mmaj6` as `m6`, `Madd9` and `majadd9` as `add9`, and `Δ`, `Δ7` and `Δ9` as `maj7` and `maj9`.
+
+In a type, `b` and `#` are the same as `♭` and `♯`, and parentheses can be left out or added, so `7(b5)`, `7b5` and `7♭5` are the same. A flat right after the root note belongs to the root, so `Cb5` is a C♭ power chord. Write `C(b5)` for C with a flat fifth. `6/9` is a type, not a bass note, so `C6/9/E` is C6/9 over E.
+
+Capital letters matter: `M7` is a major seventh, and `m7` is a minor seventh. Any other type is refused, such as `7#9`, `13b9`, `9sus4` or `maj7#11`. Use the nearest type on the list:
 
 | Instead of | Write |
 | --- | --- |
-| `7#9`, `7b9`, `7#5`, `7alt` | `7` |
+| `7#9`, `7b9`, `7alt` | `7` |
 | `13b9`, `13#11` | `13` |
-| `maj7#11`, `maj13` | `maj7` or `maj9` |
-| `mMaj7`, `m(maj7)` | `m` |
-| `5` (a power chord) | nothing, for a major chord |
-| `m11`, `m13` | `m9` |
-| `6/9` | `6` |
+| `maj7#11` | `maj7` or `maj9` |
+| `9sus4` | `7sus4` |
+| `add11`, `madd11` | nothing or `m` |
 
 "N.C." means no chord. The app also reads `N.C` and `NC`. It isn't counted as a chord in the summary.
 

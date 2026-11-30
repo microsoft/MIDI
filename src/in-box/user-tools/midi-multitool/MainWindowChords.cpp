@@ -131,6 +131,30 @@ namespace winrt::midimultitool::implementation
         {
             return res::GetString(std::format(L"ScaleName{}", static_cast<int32_t>(scale)));
         }
+
+        // The chord type list, a family at a time: triads, sixths and added notes, sevenths,
+        // then ninths and up.
+        constexpr theory::ChordType TypeOrder[]{
+            theory::ChordType::Major, theory::ChordType::Minor, theory::ChordType::Diminished, theory::ChordType::Augmented,
+            theory::ChordType::Sus2, theory::ChordType::Sus4, theory::ChordType::MajorFlat5, theory::ChordType::Power,
+            theory::ChordType::Sixth, theory::ChordType::Minor6, theory::ChordType::SixNine, theory::ChordType::MinorSixNine,
+            theory::ChordType::Add9, theory::ChordType::MinorAdd9,
+            theory::ChordType::Seventh, theory::ChordType::Major7, theory::ChordType::Minor7, theory::ChordType::MinorMajor7,
+            theory::ChordType::Diminished7, theory::ChordType::HalfDiminished, theory::ChordType::DiminishedMajor7,
+            theory::ChordType::Augmented7, theory::ChordType::AugmentedMajor7, theory::ChordType::SeventhFlat5,
+            theory::ChordType::Major7Flat5, theory::ChordType::SeventhSus4, theory::ChordType::SeventhSus2,
+            theory::ChordType::Ninth, theory::ChordType::Major9, theory::ChordType::Minor9, theory::ChordType::MinorMajor9,
+            theory::ChordType::Eleventh, theory::ChordType::Major11, theory::ChordType::Minor11,
+            theory::ChordType::Thirteenth, theory::ChordType::Major13, theory::ChordType::Minor13,
+        };
+
+        static_assert(std::size(TypeOrder) == theory::ChordTypeCount, "every chord type is in the list once");
+
+        int32_t TypeIndex(theory::ChordType type) noexcept
+        {
+            auto const found = std::find(std::begin(TypeOrder), std::end(TypeOrder), type);
+            return found == std::end(TypeOrder) ? 0 : static_cast<int32_t>(found - std::begin(TypeOrder));
+        }
     }
 
     void MainWindow::BuildChordsPage()
@@ -162,14 +186,14 @@ namespace winrt::midimultitool::implementation
 
             std::vector<winrt::hstring> types{};
 
-            for (size_t i = 0; i < theory::ChordTypeCount; ++i)
+            for (auto const type : TypeOrder)
             {
-                auto const suffix = theory::ChordTypeSuffix(static_cast<theory::ChordType>(i));
+                auto const suffix = theory::ChordTypeSuffix(type);
                 types.push_back(suffix.empty() ? res::GetString(L"ChordTypeMajor") : winrt::hstring{ suffix });
             }
 
             m_chordRoot = ui::MakeComboBox(res::GetString(L"ChordRootName"), roots, 2, 70);
-            m_chordType = ui::MakeComboBox(res::GetString(L"ChordTypeName"), types, static_cast<int32_t>(theory::ChordType::Minor7), 100);
+            m_chordType = ui::MakeComboBox(res::GetString(L"ChordTypeName"), types, TypeIndex(theory::ChordType::Minor7), 110);
             m_chordBass = ui::MakeComboBox(res::GetString(L"ChordBassName"), basses, 8, 110);
 
             // one header over the three lists, as in the comp
@@ -239,7 +263,7 @@ namespace winrt::midimultitool::implementation
 
                     theory::ChordSymbol chord{};
                     chord.Root = static_cast<uint8_t>(s->m_chordRoot.SelectedIndex());
-                    chord.Type = static_cast<theory::ChordType>(s->m_chordType.SelectedIndex());
+                    chord.Type = TypeOrder[(std::min<size_t>)(static_cast<size_t>(s->m_chordType.SelectedIndex()), std::size(TypeOrder) - 1)];
 
                     if (auto const bass = s->m_chordBass.SelectedIndex(); bass > 0 && bass - 1 != chord.Root)
                     {
@@ -428,7 +452,7 @@ namespace winrt::midimultitool::implementation
         {
             m_suppressChord = true;
             m_chordRoot.SelectedIndex(chord.Root % 12);
-            m_chordType.SelectedIndex(static_cast<int32_t>(chord.Type));
+            m_chordType.SelectedIndex(TypeIndex(chord.Type));
             m_chordBass.SelectedIndex(chord.Bass.has_value() ? *chord.Bass % 12 + 1 : 0);
             m_suppressChord = false;
         }
@@ -455,8 +479,19 @@ namespace winrt::midimultitool::implementation
             {
                 m_chord.reset();
                 m_chordKeys->Show({}, std::nullopt);
-                m_chordProblem.Text(res::GetString(parsed.has_value() ? L"ChordNoChord" : L"ChordNotUnderstood"));
-                m_chordProblem.Visibility(xaml::Visibility::Visible);
+
+                if (parsed.has_value())
+                {
+                    m_chordProblem.Text(res::GetString(L"ChordNoChord"));
+                    m_chordProblem.Foreground(Brush(L"TextFillColorSecondaryBrush"));
+                }
+                else
+                {
+                    m_chordProblem.Text(res::FormatString(L"ChordNotUnderstood", std::wstring_view{ m_chordText.Text() }));
+                    m_chordProblem.Foreground(Brush(L"SystemFillColorCriticalBrush"));
+                }
+
+                m_chordProblem.Visibility(m_chordText.Text().empty() ? xaml::Visibility::Collapsed : xaml::Visibility::Visible);
                 m_chordCopy.IsEnabled(false);
                 HighlightKeyChord();
                 return;

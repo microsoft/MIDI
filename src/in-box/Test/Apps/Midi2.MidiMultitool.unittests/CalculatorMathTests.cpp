@@ -741,12 +741,130 @@ void CalculatorMathTests::ChordsInAKey()
         VERIFY_ARE_EQUAL(seventhNames[i], midiapp::ChordName(sevenths[i], nullptr));
     }
 
-    // harmonic minor's i has no seventh type here, so it stays a triad; V gets its 7
+    // harmonic minor's i is m(maj7) and its III aug(maj7); V gets its 7
     auto const harmonic = midiapp::ChordsInKey({ 9, midiapp::ScaleKind::HarmonicMinor }, true);
-    VERIFY_IS_TRUE(harmonic[0].Type == midiapp::ChordType::Minor);
+    VERIFY_IS_TRUE(harmonic[0].Type == midiapp::ChordType::MinorMajor7);
+    VERIFY_IS_TRUE(harmonic[2].Type == midiapp::ChordType::AugmentedMajor7);
     VERIFY_IS_TRUE(harmonic[4].Type == midiapp::ChordType::Seventh);
+    VERIFY_ARE_EQUAL(std::wstring{ L"i(maj7)" }, midiapp::RomanNumeral(harmonic[0], { 9, midiapp::ScaleKind::HarmonicMinor }));
 
     VERIFY_IS_TRUE((std::vector<uint8_t>{ 9, 11, 0, 2, 4, 5, 7 }) == midiapp::ScalePitchClasses(aMinor));
     VERIFY_ARE_EQUAL(uint8_t{ 0 }, midiapp::ParentMajorRoot(aMinor));
     VERIFY_ARE_EQUAL(std::wstring{ L"G\u266F" }, midiapp::NoteNameInKey(8, &aMinor));
+}
+void CalculatorMathTests::ChordsFromIssue1353()
+{
+    // the chords a customer asked for, typed the ways their keyboard's chart and lead sheets write
+    // them, with the notes each one stacks above C
+    struct Case
+    {
+        wchar_t const* Text;
+        std::wstring Name;
+        std::vector<uint8_t> Intervals;
+    };
+
+    std::vector<Case> const cases{
+        { L"C7sus2", L"C7sus2", { 0, 2, 7, 10 } },
+        { L"Cmadd9", L"Cmadd9", { 0, 3, 7, 14 } },
+        { L"Cm(add9)", L"Cmadd9", { 0, 3, 7, 14 } },
+        { L"C7b5", L"C7\u266D5", { 0, 4, 6, 10 } },
+        { L"C7(\u266D5)", L"C7\u266D5", { 0, 4, 6, 10 } },
+        { L"CmM7", L"Cm(maj7)", { 0, 3, 7, 11 } },
+        { L"Cmmaj7", L"Cm(maj7)", { 0, 3, 7, 11 } },
+        { L"C(b5)", L"C(\u266D5)", { 0, 4, 6 } },
+        { L"CdimM7", L"Cdim(maj7)", { 0, 3, 6, 11 } },
+        { L"CM7b5", L"Cmaj7\u266D5", { 0, 4, 6, 11 } },
+        { L"Caug7", L"Caug7", { 0, 4, 8, 10 } },
+        { L"C7#5", L"Caug7", { 0, 4, 8, 10 } },
+        { L"CaugM7", L"Caug(maj7)", { 0, 4, 8, 11 } },
+        { L"CMadd9", L"Cadd9", { 0, 4, 7, 14 } },
+        { L"C69", L"C6/9", { 0, 4, 7, 9, 14 } },
+        { L"C6/9", L"C6/9", { 0, 4, 7, 9, 14 } },
+        { L"Cm69", L"Cm6/9", { 0, 3, 7, 9, 14 } },
+        { L"CM6", L"C6", { 0, 4, 7, 9 } },
+        { L"CM69", L"C6/9", { 0, 4, 7, 9, 14 } },
+        { L"CmM6", L"Cm6", { 0, 3, 7, 9 } },
+        { L"CmM9", L"Cm(maj9)", { 0, 3, 7, 11, 14 } },
+        { L"CmM69", L"Cm6/9", { 0, 3, 7, 9, 14 } },
+        { L"C5", L"C5", { 0, 7 } },
+    };
+
+    for (auto const& item : cases)
+    {
+        auto const parsed = midiapp::ParseChordName(item.Text);
+        VERIFY_IS_TRUE(parsed.has_value(), item.Text);
+        VERIFY_ARE_EQUAL(uint8_t{ 0 }, parsed->Chord.Root, item.Text);
+        VERIFY_IS_FALSE(parsed->Chord.Bass.has_value(), item.Text);
+        VERIFY_ARE_EQUAL(item.Name, midiapp::ChordName(parsed->Chord, nullptr), item.Text);
+        VERIFY_IS_TRUE(item.Intervals == midiapp::ChordIntervals(parsed->Chord.Type), item.Text);
+    }
+
+    // a flat after the root is the root's: C♭ power chord, not C with a flat fifth
+    auto const cFlat5 = midiapp::ParseChordName(L"Cb5");
+    VERIFY_ARE_EQUAL(uint8_t{ 11 }, cFlat5->Chord.Root);
+    VERIFY_IS_TRUE(cFlat5->Chord.Type == midiapp::ChordType::Power);
+
+    // 6/9 over a bass, and a slash that isn't a bass or a 6/9
+    auto const sixNineOverE = midiapp::ParseChordName(L"C6/9/E");
+    VERIFY_IS_TRUE(sixNineOverE->Chord.Type == midiapp::ChordType::SixNine);
+    VERIFY_ARE_EQUAL(uint8_t{ 4 }, *sixNineOverE->Chord.Bass);
+    VERIFY_IS_FALSE(midiapp::ParseChordName(L"C6/").has_value());
+
+    // a two-note power chord gets a name; C7♭5 has the same notes as F♯7♭5
+    auto const power = midiapp::NameChords({ 48, 55 });
+    VERIFY_ARE_EQUAL(std::wstring{ L"C5" }, midiapp::ChordName(power.front(), nullptr));
+
+    auto const tritone = midiapp::NameChords({ 60, 64, 66, 70 });
+    VERIFY_ARE_EQUAL(std::wstring{ L"C7\u266D5" }, midiapp::ChordName(tritone[0], nullptr));
+    VERIFY_ARE_EQUAL(std::wstring{ L"F\u266F7\u266D5/C" }, midiapp::ChordName(tritone[1], nullptr));
+}
+
+void CalculatorMathTests::ChordsAsSetChordName()
+{
+    // M2-104-UM 7.5.8: C(♭5) is Major with the 5th lowered, on channel 1 of group 1
+    auto const cFlat5 = midiapp::ParseChordName(L"C(b5)")->Chord;
+    auto words = midiapp::SetChordNameMessage(cFlat5, nullptr, 0, uint8_t{ 0 });
+    VERIFY_ARE_EQUAL(0xD0000006u, words[0]);
+    VERIFY_ARE_EQUAL(0x03014500u, words[1]);
+    VERIFY_ARE_EQUAL(0x00000000u, words[2]);
+    VERIFY_ARE_EQUAL(0x80000000u, words[3]);
+
+    // B♭m7/F to the whole of group 2: B with one flat, minor 7th, bass F natural
+    auto const bFlatMinor7 = midiapp::ParseChordName(L"Bbm7/F")->Chord;
+    words = midiapp::SetChordNameMessage(bFlatMinor7, nullptr, 1, std::nullopt);
+    VERIFY_ARE_EQUAL(0xD1100006u, words[0]);
+    VERIFY_ARE_EQUAL(0xF2090000u, words[1]);
+    VERIFY_ARE_EQUAL(0x06000000u, words[3]);
+
+    // spelled in the key: in B major the same root is A♯
+    midiapp::MusicKey const bMajor{ 11, midiapp::ScaleKind::Major };
+    words = midiapp::SetChordNameMessage(bFlatMinor7, &bMajor, 0, uint8_t{ 0 });
+    VERIFY_ARE_EQUAL(0x11u, words[1] >> 24);
+
+    // every type, on every root, over a bass or not, reads back as the same chord
+    for (size_t type = 0; type < midiapp::ChordTypeCount; ++type)
+    {
+        for (uint8_t root = 0; root < 12; ++root)
+        {
+            midiapp::ChordSymbol chord{ root, static_cast<midiapp::ChordType>(type), std::nullopt };
+
+            for (int bass = -1; bass < 12; bass += 4)
+            {
+                chord.Bass = bass >= 0 && bass != root ? std::optional<uint8_t>{ static_cast<uint8_t>(bass) } : std::nullopt;
+
+                auto const message = midiapp::SetChordNameMessage(chord, nullptr, 3, uint8_t{ 9 });
+                auto const back = midiapp::ChordFromSetChordName(message.data());
+                VERIFY_IS_TRUE(back.has_value());
+                VERIFY_IS_FALSE(back->NoChord);
+                VERIFY_IS_TRUE(back->Chord == chord);
+            }
+        }
+    }
+
+    // Clear Chord, and words that aren't a Set Chord Name
+    uint32_t const clear[4]{ 0xD0000006, 0, 0, 0 };
+    VERIFY_IS_TRUE(midiapp::ChordFromSetChordName(clear)->NoChord);
+
+    uint32_t const keySignature[4]{ 0xD0000005, 0x03000000, 0, 0 };
+    VERIFY_IS_FALSE(midiapp::ChordFromSetChordName(keySignature).has_value());
 }

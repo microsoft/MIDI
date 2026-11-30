@@ -75,4 +75,6 @@ public:
     TEST_METHOD(ChordToNotesVoicesLikeTheSequencer);
     TEST_METHOD(NamesChordsFromNotes);
     TEST_METHOD(ChordsInAKey);
+    TEST_METHOD(ChordsFromIssue1353);
+    TEST_METHOD(ChordsAsSetChordName);
 };
