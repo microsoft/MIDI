@@ -238,6 +238,11 @@ namespace midisequencer
         constexpr wchar_t KeyOnChordChange[] = L"onChordChange";
         constexpr wchar_t KeyHold[] = L"hold";
         constexpr wchar_t KeyTranspose[] = L"transpose";
+
+        // Humanize, on a pattern's or a generator's settings (SequenceHumanize.h).
+        constexpr wchar_t KeyHumanizeMs[] = L"humanizeMs";
+        constexpr wchar_t KeyHumanizeVelocity[] = L"humanizeVelocity";
+        constexpr wchar_t KeyHumanizeTighter[] = L"humanizeTighterOnBeat";
         constexpr std::array<wchar_t const*, 5> BlockRhythmNames{ L"chordChange", L"beat", L"bar", L"step", L"pattern" };
         constexpr std::array<wchar_t const*, 10> BlockPlayNames{
             L"fullChord", L"root", L"highest", L"lowest", L"random", L"rootAndFifth", L"bass", L"third", L"withoutRoot", L"eachInTurn" };
@@ -967,6 +972,15 @@ namespace midisequencer
             return true;
         }
 
+        HumanizeAmount ReadHumanize(_In_ mjson::JsonObject const& object)
+        {
+            HumanizeAmount amount{};
+            amount.TimingMs = static_cast<uint8_t>(ReadInteger(object, KeyHumanizeMs, 0, 0, MaximumHumanizeMs));
+            amount.VelocityPercent = static_cast<uint8_t>(ReadInteger(object, KeyHumanizeVelocity, 0, 0, MaximumHumanizeVelocity));
+            amount.TighterOnBeat = ReadBool(object, KeyHumanizeTighter, true);
+            return amount;
+        }
+
         PatternSettings ReadPattern(_Inout_ ReadContext& context, _In_ mjson::JsonObject const& object)
         {
             PatternSettings pattern{};
@@ -987,6 +1001,7 @@ namespace midisequencer
             pattern.Swing = static_cast<uint8_t>(ReadInteger(object, KeySwing, 50, MinimumSwing, MaximumSwing));
             pattern.LanesKeepLength = ReadBool(object, KeyLanesKeepLength, true);
             pattern.Channel = static_cast<uint8_t>(ReadInteger(object, KeyChannel, pattern.Mode == PatternMode::Drums ? 9 : 0, 0, 15));
+            pattern.Humanize = ReadHumanize(object);
 
             if (auto const lanes = ReadArray(object, KeyLanes); lanes != nullptr)
             {
@@ -1029,7 +1044,8 @@ namespace midisequencer
                 }
             }
 
-            pattern.Unknown = UnknownKeys(object, { KeyMode, KeyStepCount, KeyStepTicks, KeySwing, KeyLanesKeepLength, KeyChannel, KeyLanes });
+            pattern.Unknown = UnknownKeys(object, { KeyMode, KeyStepCount, KeyStepTicks, KeySwing, KeyLanesKeepLength, KeyChannel, KeyLanes,
+                KeyHumanizeMs, KeyHumanizeVelocity, KeyHumanizeTighter });
             return pattern;
         }
 
@@ -1320,6 +1336,7 @@ namespace midisequencer
                 generator.Transpose = static_cast<int8_t>(ReadInteger(object, KeyTranspose, 0, MinimumTranspose, MaximumTranspose));
             }
             ReadSectionTwentyEight(context, object, generator);
+            generator.Humanize = ReadHumanize(object);
 
             generator.Unknown = UnknownKeys(object, {
                 KeyType, KeyStepTicks, KeyEachPass, KeyChannel, KeyNoteLength, KeyRings, KeyScale, KeyRoot, KeyLow, KeyHigh, KeyBusy, KeyKeep, KeyVelocity,
@@ -1329,7 +1346,8 @@ namespace midisequencer
                 KeyAxiom, KeyGrammar, KeyAngle, KeyBells, KeyMethod, KeyHandstrokeGap, KeyVelocityBy, KeyListen, KeyListenId, KeyKeepListening,
                 KeyInstrument, KeyStrumPattern, KeySpreadMs, KeySpreadTicks, KeySpreadIn, KeyCurve, KeyBend, KeyLands, KeyKeepBass, KeyRing, KeyTilt, KeyHand,
                 KeyBurst, KeyBurstCurve, KeyMuted, KeyMuteKey, KeyOpenKey, KeyCapo, KeyPosition,
-                KeyRhythm, KeyHits, KeyPlay, KeyVoicing, KeyOnChordChange, KeyHold, KeyTranspose });
+                KeyRhythm, KeyHits, KeyPlay, KeyVoicing, KeyOnChordChange, KeyHold, KeyTranspose,
+                KeyHumanizeMs, KeyHumanizeVelocity, KeyHumanizeTighter });
 
             return generator;
         }
@@ -2141,6 +2159,25 @@ namespace midisequencer
             return text;
         }
 
+        // Only what isn't the default, so a file without Humanize is written as it was.
+        void WriteHumanize(_Inout_ Members& members, _In_ HumanizeAmount const& amount)
+        {
+            if (amount.TimingMs != 0)
+            {
+                members.Integer(KeyHumanizeMs, amount.TimingMs);
+            }
+
+            if (amount.VelocityPercent != 0)
+            {
+                members.Integer(KeyHumanizeVelocity, amount.VelocityPercent);
+            }
+
+            if (!amount.TighterOnBeat)
+            {
+                members.Bool(KeyHumanizeTighter, false);
+            }
+        }
+
         // depth is the indent of the line the "settings" key is on.
         void WritePattern(_Inout_ std::wstring& out, _In_ PatternSettings const& pattern, _In_ int32_t depth)
         {
@@ -2153,6 +2190,7 @@ namespace midisequencer
             members.Integer(KeySwing, pattern.Swing);
             members.Bool(KeyLanesKeepLength, pattern.LanesKeepLength);
             members.Integer(KeyChannel, pattern.Channel);
+            WriteHumanize(members, pattern.Humanize);
             members.Key(KeyLanes);
             out += L"[";
 
@@ -2551,6 +2589,7 @@ namespace midisequencer
                 WriteSectionTwentyEight(members, generator, keyAndRange);
             }
 
+            WriteHumanize(members, generator.Humanize);
             members.Unknown(generator.Unknown);
             members.Close();
         }

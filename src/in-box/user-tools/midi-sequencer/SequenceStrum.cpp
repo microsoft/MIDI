@@ -11,6 +11,7 @@
 #include "SequenceArpeggiator.h"
 #include "SequenceBlockChords.h"
 #include "SequenceGenerator.h"
+#include "SequenceHumanize.h"
 
 #include <algorithm>
 #include <array>
@@ -659,9 +660,21 @@ namespace midisequencer
                 : std::max<int64_t>(0, ticksForMs(tick, std::min(generator.StrumSpreadMs, MaximumStrumSpreadMs)));
         };
 
+        // Humanize moves each stroke a little. Keys held live are played as they come, so they get
+        // only the velocity part.
+        auto amount = generator.Humanize;
+
+        if (held)
+        {
+            amount.TimingMs = 0;
+        }
+
+        HumanizeContext const humanize{ &sequence, songTick, nullptr };
+        Humanizer const human{ amount, clip.Seed, generator.ChangesEachPass ? pass : 0, passStart, passEnd, &humanize };
+
         // A stroke reaches back by its spread when its last note lands on the beat, and forward by
         // its spread and a step for a burst, so the steps either side of the window are looked at.
-        auto const reach = (spreadAt(windowStart) * 2 + stepTicks) / stepTicks + 1;
+        auto const reach = (spreadAt(windowStart) * 2 + stepTicks + human.Reach()) / stepTicks + 1;
         auto const firstStep = std::max<int64_t>(0, (windowStart - passStart) / stepTicks - reach);
         auto const lastStep = std::min<int64_t>(steps - 1, (windowEnd - 1 - passStart) / stepTicks + reach);
 
@@ -942,6 +955,10 @@ namespace midisequencer
                 // The next stroke in a burst stops what this one started.
                 auto const burstNext = si + 1 < strokes.size() ? std::optional<int64_t>{ strokeTick + strokes[si + 1].At } : std::nullopt;
 
+                // Humanize moves the whole stroke, as a hand would.
+                auto const strokeKey = static_cast<uint64_t>(step) * 64 + si;
+                auto const nudge = human.Offset(strokeTick + stroke.At, strokeKey);
+
                 for (size_t j = 0; j < which.size(); ++j)
                 {
                     auto const index = which[j];
@@ -954,7 +971,7 @@ namespace midisequencer
                     auto const drift = std::llround(Drift(clip.Seed, rollPass, purpose) * hand * static_cast<double>(ticksForMs(strokeTick, DriftMs)));
                     auto const offset = bassNote ? 0 : std::llround(strokeSpread * StrumCurve(shape, x, bend)) + shift;
 
-                    auto start = strokeTick + stroke.At + offset + drift;
+                    auto start = strokeTick + stroke.At + offset + drift + nudge;
                     start = std::max(start, passStart);
 
                     if (start >= passEnd)
@@ -988,7 +1005,7 @@ namespace midisequencer
                     note.Length = length;
                     note.Channel = channel;
                     note.Number = string.Number;
-                    note.Velocity = static_cast<uint16_t>(std::clamp(std::round(velocity), QuietestVelocity, 65535.0));
+                    note.Velocity = human.Velocity(static_cast<uint16_t>(std::clamp(std::round(velocity), QuietestVelocity, 65535.0)), strokeKey);
                     note.ReleaseVelocity = 0x8000;
                     played.push_back(note);
                 }

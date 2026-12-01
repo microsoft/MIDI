@@ -10,6 +10,7 @@
 #include "Harmony.h"
 #include "SequenceArpeggiator.h"
 #include "SequenceGenerator.h"
+#include "SequenceHumanize.h"
 
 #include <algorithm>
 #include <array>
@@ -515,10 +516,18 @@ namespace midisequencer
             bool Soft{ false };
         };
 
-        // Hits from where the chord at the window's start began, so Each in turn counts from there,
-        // to the first past the window, so a held note knows where it stops.
-        auto const first = chordAt(windowStart);
-        auto const from = first.has_value() ? first->Start : windowStart;
+        // Hits from where the chord a little before the window's start began, so Each in turn counts
+        // from there, to the first past the window, so a held note knows where it stops. Humanize
+        // can move a hit into the window from a little either side of it.
+        HumanizeContext const humanize{ &sequence, songTick, nullptr };
+        Humanizer const human{ generator.Humanize, clip.Seed, rollPass, passStart, passEnd, &humanize };
+        auto const reach = human.Reach();
+        auto const lookFrom = std::max(passStart, windowStart - reach);
+        auto const lookTo = windowEnd + reach;
+        auto const hitKey = [passStart](int64_t tick) { return static_cast<uint64_t>(tick - passStart); };
+
+        auto const first = chordAt(lookFrom);
+        auto const from = first.has_value() ? first->Start : lookFrom;
         std::vector<Hit> hits{};
 
         auto const collect = [&](auto const& next, bool fromPattern)
@@ -537,7 +546,7 @@ namespace midisequencer
                 auto const soft = fromPattern && pattern[static_cast<size_t>((at - passStart) / stepTicks) % pattern.size()] == L'x';
                 hits.push_back({ at, soft });
 
-                if (at >= windowEnd)
+                if (at >= lookTo)
                 {
                     break;
                 }
@@ -580,7 +589,9 @@ namespace midisequencer
                 ++turn;
             }
 
-            if (hit.Tick < windowStart || hit.Tick >= windowEnd)
+            auto const placed = human.Place(hit.Tick, hitKey(hit.Tick));
+
+            if (placed < windowStart || placed >= windowEnd)
             {
                 continue;
             }
@@ -604,7 +615,8 @@ namespace midisequencer
 
             if (generator.BlockHold)
             {
-                end = i + 1 < hits.size() ? hits[i + 1].Tick : passEnd;
+                // Until the next hit, where it lands.
+                end = i + 1 < hits.size() ? human.Place(hits[i + 1].Tick, hitKey(hits[i + 1].Tick)) : passEnd;
             }
             else
             {
@@ -614,20 +626,22 @@ namespace midisequencer
                     generator.BlockHits == BlockRhythm::Beat ? TicksPerBeat(MeterAtTick(sequence.Meter, std::max<int64_t>(0, song))) :
                     generator.BlockHits == BlockRhythm::Bar ? TicksPerBar(MeterAtTick(sequence.Meter, std::max<int64_t>(0, song))) :
                     stepTicks;
-                end = hit.Tick + std::max<int64_t>(1, unit * generator.NoteLength / 100);
+
+                // A moved hit keeps its length.
+                end = placed + std::max<int64_t>(1, unit * generator.NoteLength / 100);
             }
 
-            end = std::min({ end, chord->End, passEnd });
-            auto const length = std::max<int64_t>(1, end - hit.Tick);
+            end = std::min({ end, std::max(chord->End, placed + 1), passEnd });
+            auto const length = std::max<int64_t>(1, end - placed);
 
             for (auto const number : notes)
             {
                 Note note{};
-                note.Tick = hit.Tick;
+                note.Tick = placed;
                 note.Length = length;
                 note.Channel = channel;
                 note.Number = number;
-                note.Velocity = std::max<uint16_t>(512, hit.Soft ? generator.VelocityLow : generator.VelocityHigh);
+                note.Velocity = human.Velocity(std::max<uint16_t>(512, hit.Soft ? generator.VelocityLow : generator.VelocityHigh), hitKey(hit.Tick));
                 note.ReleaseVelocity = 0x8000;
                 add(note);
             }

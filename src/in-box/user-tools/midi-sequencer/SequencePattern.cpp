@@ -6,6 +6,7 @@
 // ============================================================================
 
 #include "SequencePattern.h"
+#include "SequenceHumanize.h"
 
 #include <algorithm>
 #include <cmath>
@@ -143,6 +144,8 @@ namespace midisequencer
         pattern.StepTicks = std::clamp<int64_t>(pattern.StepTicks, 1, TicksPerQuarterNote * 4);
         pattern.Swing = std::clamp(pattern.Swing, MinimumSwing, MaximumSwing);
         pattern.Channel &= 0x0F;
+        pattern.Humanize.TimingMs = std::min(pattern.Humanize.TimingMs, MaximumHumanizeMs);
+        pattern.Humanize.VelocityPercent = std::min(pattern.Humanize.VelocityPercent, MaximumHumanizeVelocity);
 
         if (pattern.Lanes.size() > MaximumPatternLanes)
         {
@@ -354,7 +357,8 @@ namespace midisequencer
         int64_t fromTick,
         int64_t toTick,
         bool applyChance,
-        std::function<void(Note const&)> const& add)
+        std::function<void(Note const&)> const& add,
+        HumanizeContext const* humanize)
     {
         if (!clip.Pattern.has_value())
         {
@@ -376,10 +380,15 @@ namespace midisequencer
         auto const swing = static_cast<int64_t>(std::llround(static_cast<double>(stepTicks) *
             static_cast<double>(std::clamp(pattern.Swing, MinimumSwing, MaximumSwing) - 50) / 50.0));
 
+        // Humanize moves each note a little, differently each pass.
+        Humanizer const human{ pattern.Humanize, clip.Seed, pass, passStart, passEnd, humanize };
+
         // A step's notes start at most half a step early (a nudge) and less than two steps late
-        // (swing, a nudge and its last ratchet), so only the steps near the window can matter.
-        auto const firstStep = std::max<int64_t>(0, (windowStart - passStart) / stepTicks - 3);
-        auto const lastStep = std::min<int64_t>(stepCount - 1, (windowEnd - passStart) / stepTicks + 3);
+        // (swing, a nudge and its last ratchet), and Humanize can move them a little further, so
+        // only the steps near the window can matter.
+        auto const around = 3 + (human.Reach() + stepTicks - 1) / stepTicks;
+        auto const firstStep = std::max<int64_t>(0, (windowStart - passStart) / stepTicks - around);
+        auto const lastStep = std::min<int64_t>(stepCount - 1, (windowEnd - passStart) / stepTicks + around);
 
         auto const anySolo = std::any_of(pattern.Lanes.begin(), pattern.Lanes.end(), [](PatternLane const& lane) { return lane.Soloed; });
         auto const melodic = pattern.Mode == PatternMode::Melodic;
@@ -433,6 +442,7 @@ namespace midisequencer
                 }
 
                 auto const velocity = melodic && step->Accent ? uint16_t{ 0xFFFF } : step->Velocity;
+                auto const laneKey = HashText(lane.Id);
 
                 for (uint8_t repeat = 0; repeat < count; ++repeat)
                 {
@@ -443,7 +453,7 @@ namespace midisequencer
                         break;
                     }
 
-                    if (on < windowStart || on >= windowEnd)
+                    if (!human.Moves() && (on < windowStart || on >= windowEnd))
                     {
                         continue;
                     }
@@ -457,7 +467,14 @@ namespace midisequencer
                     note.ReleaseVelocity = 0x8000;
                     note.Chance = applyChance ? uint8_t{ 100 } : step->Chance;
 
-                    add(note);
+                    auto const played = human.Apply(note, laneKey ^ ((static_cast<uint64_t>(local) << 4) | repeat));
+
+                    if (played.Tick < windowStart || played.Tick >= windowEnd)
+                    {
+                        continue;
+                    }
+
+                    add(played);
                 }
             }
         }
@@ -527,7 +544,7 @@ namespace midisequencer
     }
 
     _Use_decl_annotations_
-    Clip MakeNotesFromPattern(Clip const& pattern, int64_t maximumTicks)
+    Clip MakeNotesFromPattern(Clip const& pattern, int64_t maximumTicks, HumanizeContext const* humanize)
     {
         Clip notes{};
         notes.Id = NewId(L"c");
@@ -575,7 +592,7 @@ namespace midisequencer
             auto const start = static_cast<int64_t>(pass) * passLength;
 
             ForEachPatternNote(pattern, start, start + passLength, pass, start, start + passLength, false,
-                [&notes](Note const& note) { notes.Notes.push_back(note); });
+                [&notes](Note const& note) { notes.Notes.push_back(note); }, humanize);
 
             for (auto event : pattern.Events)
             {

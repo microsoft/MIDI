@@ -6,6 +6,7 @@
 // ============================================================================
 
 #include "NoteTools.h"
+#include "SequenceHumanize.h"
 #include "SequenceStrum.h"
 
 #include <algorithm>
@@ -333,12 +334,11 @@ namespace midisequencer
             auto const velocity = Wobble(random);
             auto const length = Wobble(random);
 
-            auto const tighter = settings.TighterOnBeat && IsOnBeat(context, note.Tick) ? 0.35 : 1.0;
-            auto const ms = timing * std::max(0.0, settings.TimingMs) * tighter;
+            auto const tighter = settings.TighterOnBeat && IsOnBeat(context, note.Tick);
+            auto const ms = HumanizeMs(timing, settings.TimingMs, tighter);
             note.Tick = std::max<int64_t>(0, note.Tick + TicksForMs(context, note.Tick, ms));
 
-            auto const velocityChange = velocity * std::max(0.0, settings.VelocityPercent) / 100.0;
-            note.Velocity = ClampVelocity(static_cast<double>(note.Velocity) * (1.0 + velocityChange));
+            note.Velocity = HumanizeVelocity(note.Velocity, velocity, settings.VelocityPercent);
 
             auto const lengthChange = length * std::max(0.0, settings.LengthPercent) / 100.0;
             note.Length = std::max<int64_t>(1, std::llround(static_cast<double>(note.Length) * (1.0 + lengthChange)));

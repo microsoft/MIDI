@@ -12,6 +12,7 @@
 #include "SequenceArpeggiator.h"
 #include "GeneratorListen.h"
 #include "SequenceGenerator.h"
+#include "SequenceHumanize.h"
 #include "SequenceStrum.h"
 #include "SequenceBlockChords.h"
 #include "SequencePattern.h"
@@ -266,14 +267,18 @@ namespace midisequencer
             // Whether this clip plays anything differently for the row, so the rest skip the work.
             auto const follows = ClipFollowsKey(clip) || (generated && clip.Generator->ChordTones);
 
-            auto const addPlayed = [&](Note const& note)
+            // A pattern's or a generator's notes follow the row where they're written, then Humanize
+            // moves them (SequenceHumanize.h).
+            std::function<Note(Note const&)> const prepare = [&](Note const& note)
             {
-                addNote(follows ? AsPlayed(sequence, clip, note, songTick(note.Tick)) : note);
+                return AsPlayed(sequence, clip, note, songTick(note.Tick));
             };
+
+            HumanizeContext const humanize{ &sequence, options.SongTick, follows ? &prepare : nullptr };
 
             if (fromSteps)
             {
-                ForEachPatternNote(clip, passStart, passEnd, pass, windowStart, windowEnd, true, addPlayed);
+                ForEachPatternNote(clip, passStart, passEnd, pass, windowStart, windowEnd, true, addNote, &humanize);
             }
             else if (generated && clip.Generator->Type == GeneratorType::Arpeggiator)
             {
@@ -313,10 +318,10 @@ namespace midisequencer
                 // A generator that listens hears its sources through this same path.
                 ListenContext const listen{ &sequence, options.HearTrack, options.HearEpoch };
 
-                // Song key plays the pass in the key where it starts. Chord tones (in addPlayed)
-                // moves the notes that start a beat to the chord playing then.
+                // Song key plays the pass in the key where it starts. Chord tones (in prepare) moves
+                // the notes that start a beat to the chord playing then.
                 auto const inKey = ClipInSongKey(sequence, clip, songTick(passStart));
-                ForEachGeneratorNote(inKey ? *inKey : clip, passStart, passEnd, pass, windowStart, windowEnd, true, addPlayed, &listen);
+                ForEachGeneratorNote(inKey ? *inKey : clip, passStart, passEnd, pass, windowStart, windowEnd, true, addNote, &listen, &humanize);
             }
 
             // A note comes out with its end, even when the end is past the window. The engine holds

@@ -225,6 +225,25 @@ namespace midisequencer
         winrt::Windows::Data::Json::JsonObject Unknown{ nullptr };
     };
 
+    // ---- humanize ----
+
+    // How loose a pattern's or a generator's notes are (Pete, November 28 2026: "This controls how
+    // sloppy the generated notes timings are"). Each note moves by up to TimingMs either way and
+    // plays up to VelocityPercent louder or softer, the same way every time for the same seed and
+    // pass (SequenceHumanize.h).
+    inline constexpr uint8_t MaximumHumanizeMs = 50;
+    inline constexpr uint8_t MaximumHumanizeVelocity = 50;
+
+    struct HumanizeAmount
+    {
+        uint8_t TimingMs{ 0 };              // 0 is off
+        uint8_t VelocityPercent{ 0 };       // of the note's own velocity, 0 is off
+        bool TighterOnBeat{ true };         // notes on a beat move about a third as much
+
+        bool operator==(HumanizeAmount const&) const noexcept = default;
+        bool Any() const noexcept { return TimingMs > 0 || VelocityPercent > 0; }
+    };
+
     struct PatternSettings
     {
         PatternMode Mode{ PatternMode::Drums };
@@ -242,6 +261,8 @@ namespace midisequencer
 
         // 0 to 15. A destination that sets a channel overrides it, as it does for notes.
         uint8_t Channel{ 9 };
+
+        HumanizeAmount Humanize{};
 
         std::vector<PatternLane> Lanes{};
 
@@ -637,6 +658,9 @@ namespace midisequencer
         // Strum and Block chords: semitones, -48 to 48, after the voicing. A note pushed past 0 or
         // 127 comes back by octaves.
         int8_t Transpose{ 0 };
+
+        // Every type: how loose its timing and velocity are.
+        HumanizeAmount Humanize{};
 
         // Keys this version doesn't know, kept as written.
         winrt::Windows::Data::Json::JsonObject Unknown{ nullptr };

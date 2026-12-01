@@ -291,6 +291,9 @@ namespace winrt::midisequencer::implementation
             // The type list: each type's symbol, with what it does under its name, in groups.
             BuildGeneratorTypePicker();
 
+            // Humanize, in the pattern's header and the generator's.
+            AddHumanizeButtons();
+
             // The rings drawing follows the editor's height, and what it plays the editor's width.
             GeneratorPanel().SizeChanged([weak = get_weak()](auto&&, auto&&)
             {
@@ -346,6 +349,7 @@ namespace winrt::midisequencer::implementation
             GeneratorStepSizeCombo().SelectedIndex(sizeIndex);
             GeneratorSameToggle().IsChecked(!generator.ChangesEachPass);
             GeneratorChangesToggle().IsChecked(generator.ChangesEachPass);
+            UpdateHumanizeButtons();
 
             // The seed as words when it was typed as words, or as its number. It shows only when it
             // changes what the generator plays: an arpeggiator's random order, say, but not words.

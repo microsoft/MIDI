@@ -6685,4 +6685,43 @@ Other events it plays: {2}</value>
   <data name="BlockChordsPreviewEmpty" xml:space="preserve">
     <value>Nothing to play here yet. Add chords to the Key and chords row, or pick a track that plays chords.</value>
   </data>
+  <data name="HumanizeTitle" xml:space="preserve">
+    <value>Humanize</value>
+  </data>
+  <data name="HumanizeButtonOff" xml:space="preserve">
+    <value>Humanize: off</value>
+  </data>
+  <data name="HumanizeButtonFormat" xml:space="preserve">
+    <value>Humanize: {0} ms</value>
+  </data>
+  <data name="HumanizeButtonVelocityFormat" xml:space="preserve">
+    <value>Humanize: {0}% velocity</value>
+  </data>
+  <data name="HumanizeButtonHelp" xml:space="preserve">
+    <value>How loose the timing and the velocity are, so the notes sound played rather than on a grid. Opens the settings.</value>
+  </data>
+  <data name="UndoHumanize" xml:space="preserve">
+    <value>Change humanize</value>
+  </data>
+  <data name="HumanizeHelp" xml:space="preserve">
+    <value>Plays each note a little early or late, and a little louder or softer, the way a person would. It comes from the seed, so it plays the same way every time, and Make notes and export match what you hear.</value>
+  </data>
+  <data name="HumanizeTimingHelp" xml:space="preserve">
+    <value>How far each note can move early or late, in milliseconds. 0 turns it off. About 5 to 15 ms feels relaxed. 30 ms or more sounds sloppy.</value>
+  </data>
+  <data name="HumanizeVelocityHelp" xml:space="preserve">
+    <value>How much louder or softer each note can play, as a percent of its own velocity. 0 turns it off.</value>
+  </data>
+  <data name="HumanizeTighterHelp" xml:space="preserve">
+    <value>Notes on a beat move only about a third as much, so the beat stays steady while the notes between beats loosen up.</value>
+  </data>
+  <data name="HumanizeEachPassPattern" xml:space="preserve">
+    <value>Each pass of the pattern moves a little differently.</value>
+  </data>
+  <data name="HumanizeEachPassGenerator" xml:space="preserve">
+    <value>When each pass changes, each pass moves a little differently. When each pass is the same, so is the timing.</value>
+  </data>
+  <data name="HumanizeHeldKeys" xml:space="preserve">
+    <value>Keys held live change only in velocity, since a note can't play before you press its key.</value>
+  </data>
 </root>

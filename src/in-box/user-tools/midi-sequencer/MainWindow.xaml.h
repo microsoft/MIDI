@@ -827,6 +827,14 @@ namespace winrt::midisequencer::implementation
         // ---- Block chords, and the transpose it shares with a Strum (MainWindowBlockChords.cpp) ----
         void AddBlockChordsSettings(_In_ controls::StackPanel const& body, _In_ seq::Clip const& clip, _In_ std::function<void(std::function<void(seq::GeneratorSettings&)>)> const& edit);
         controls::StackPanel MakeTransposeRow(_In_ int8_t transpose, _In_ std::function<void(std::function<void(seq::GeneratorSettings&)>)> const& edit);
+
+        // ---- Humanize on patterns and generators (MainWindowHumanize.cpp, design section 38) ----
+        void AddHumanizeButtons() noexcept;
+        void UpdateHumanizeButtons() noexcept;
+        void EditHumanize(_In_ std::wstring const& clipId, _In_ std::function<void(seq::HumanizeAmount&)> const& change) noexcept;
+        controls::Button m_patternHumanizeButton{ nullptr };
+        controls::Button m_generatorHumanizeButton{ nullptr };
+
         void MakeNotesFromArpeggiator() noexcept;
         void UpdateArpeggiatorRoutes() noexcept;
         std::vector<std::wstring> FeedArpeggiators(_In_ std::wstring const& endpointId, _In_reads_(wordCount) uint32_t const* words, _In_ uint8_t wordCount) noexcept;

@@ -6,6 +6,7 @@
 // ============================================================================
 
 #include "SequenceGenerator.h"
+#include "SequenceHumanize.h"
 #include "SequenceStrum.h"
 #include "SequenceBlockChords.h"
 #include "GeneratorKinds.h"
@@ -304,6 +305,8 @@ namespace midisequencer
         if (generator.BlockVoice > BlockVoicing::Drop2) { generator.BlockVoice = BlockVoicing::AsWritten; }
         generator.BlockPattern = CleanBlockPattern(generator.BlockPattern);
         generator.Transpose = std::clamp(generator.Transpose, MinimumTranspose, MaximumTranspose);
+        generator.Humanize.TimingMs = std::min(generator.Humanize.TimingMs, MaximumHumanizeMs);
+        generator.Humanize.VelocityPercent = std::min(generator.Humanize.VelocityPercent, MaximumHumanizeVelocity);
 
         if (generator.Type == GeneratorType::BlockChords && generator.ArpSource == ArpeggiatorSource::Held)
         {
@@ -370,7 +373,8 @@ namespace midisequencer
         int64_t toTick,
         bool applyChance,
         std::function<void(Note const&)> const& add,
-        ListenContext const* listen)
+        ListenContext const* listen,
+        HumanizeContext const* humanize)
     {
         if (!clip.Generator.has_value())
         {
@@ -389,11 +393,16 @@ namespace midisequencer
             return;
         }
 
-        auto const firstStep = std::max<int64_t>(0, (windowStart - passStart + stepTicks - 1) / stepTicks);
-        auto const lastStep = std::min<int64_t>(steps - 1, (windowEnd - 1 - passStart) / stepTicks);
+        // A note Humanize moves can land in the window from a step either side of it.
+        Humanizer const human{ generator.Humanize, clip.Seed, generator.ChangesEachPass ? pass : 0, passStart, passEnd, humanize };
+        auto const reach = human.Reach();
+
+        auto const firstStep = std::max<int64_t>(0, (windowStart - reach - passStart + stepTicks - 1) / stepTicks);
+        auto const lastStep = std::min<int64_t>(steps - 1, (windowEnd - 1 + reach - passStart) / stepTicks);
         auto const length = std::max<int64_t>(1, stepTicks * generator.NoteLength / 100);
 
-        auto const emit = [&](int64_t step, uint8_t number, uint16_t velocity, uint8_t chance, int64_t noteLength = 0)
+        // lane tells apart the notes of one step: a ring, or a note number.
+        auto const emit = [&](int64_t step, uint8_t number, uint16_t velocity, uint8_t chance, int64_t noteLength, uint64_t lane)
         {
             Note note{};
             note.Tick = passStart + step * stepTicks;
@@ -403,7 +412,13 @@ namespace midisequencer
             note.Velocity = std::max<uint16_t>(1, velocity);
             note.ReleaseVelocity = 0x8000;
             note.Chance = chance;
-            add(note);
+
+            auto const played = human.Apply(note, (static_cast<uint64_t>(step) << 8) | (lane & 0xFF));
+
+            if (played.Tick >= windowStart && played.Tick < windowEnd)
+            {
+                add(played);
+            }
         };
 
         switch (generator.Type)
@@ -444,7 +459,7 @@ namespace midisequencer
                         }
                     }
 
-                    emit(step, ring.Note, ring.Velocity, applyChance ? uint8_t{ 100 } : ring.Chance);
+                    emit(step, ring.Note, ring.Velocity, applyChance ? uint8_t{ 100 } : ring.Chance, 0, r);
                 }
             }
 
@@ -474,7 +489,7 @@ namespace midisequencer
             {
                 if (note.Step >= firstStep && note.Step <= lastStep)
                 {
-                    emit(note.Step, note.Number, note.Velocity, 100);
+                    emit(note.Step, note.Number, note.Velocity, 100, 0, note.Number);
                 }
             }
 
@@ -517,7 +532,7 @@ namespace midisequencer
                     if (note.Step >= firstStep && note.Step <= lastStep)
                     {
                         // A held note lasts its steps, less what the note length takes off the last.
-                        emit(note.Step, note.Number, note.Velocity, 100, (note.Steps - 1) * stepTicks + length);
+                        emit(note.Step, note.Number, note.Velocity, 100, (note.Steps - 1) * stepTicks + length, note.Number);
                     }
                 }
             }
@@ -546,7 +561,7 @@ namespace midisequencer
     }
 
     _Use_decl_annotations_
-    Clip MakeNotesFromGenerator(Clip const& generator, uint32_t passes, int64_t maximumTicks, ListenContext const* listen)
+    Clip MakeNotesFromGenerator(Clip const& generator, uint32_t passes, int64_t maximumTicks, ListenContext const* listen, HumanizeContext const* humanize)
     {
         Clip notes{};
         notes.Id = NewId(L"c");
@@ -611,7 +626,7 @@ namespace midisequencer
         {
             auto const start = static_cast<int64_t>(pass) * passLength;
             ForEachGeneratorNote(generator, start, start + passLength, pass, start, start + passLength, true,
-                [&notes](Note const& note) { notes.Notes.push_back(note); }, listen);
+                [&notes](Note const& note) { notes.Notes.push_back(note); }, listen, humanize);
         }
 
         for (auto const& lane : generator.Lanes)

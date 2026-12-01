@@ -164,9 +164,11 @@ namespace winrt::midisequencer::implementation
                     {
                         if (replace)
                         {
-                            // Settings this version doesn't know stay with the pattern.
+                            // Settings this version doesn't know stay with the pattern, and so
+                            // does its Humanize.
                             auto replaced = *made;
                             replaced.Unknown = pattern.Unknown;
+                            replaced.Humanize = pattern.Humanize;
                             pattern = std::move(replaced);
                         }
                         else

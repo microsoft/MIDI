@@ -9,6 +9,7 @@
 #include "MainWindow.xaml.h"
 
 #include "GeneratorListen.h"
+#include "SequenceHumanize.h"
 #include "SequencePattern.h"
 #include "SequenceStrum.h"
 #include "StringResources.h"
@@ -106,7 +107,7 @@ namespace winrt::midisequencer::implementation
         bool SamePattern(seq::PatternSettings const& a, seq::PatternSettings const& b) noexcept
         {
             return a.Mode == b.Mode && a.StepCount == b.StepCount && a.StepTicks == b.StepTicks && a.Swing == b.Swing &&
-                a.LanesKeepLength == b.LanesKeepLength && a.Channel == b.Channel && SameSteps(a.Lanes, b.Lanes);
+                a.LanesKeepLength == b.LanesKeepLength && a.Channel == b.Channel && a.Humanize == b.Humanize && SameSteps(a.Lanes, b.Lanes);
         }
 
         controls::TextBlock SmallText(winrt::hstring const& text, media::Brush const& brush)
@@ -232,6 +233,7 @@ namespace winrt::midisequencer::implementation
             PatternKeepLengthToggle().IsChecked(pattern.LanesKeepLength);
             PatternKeepLengthToggle().Visibility(pattern.Mode == seq::PatternMode::Melodic ? xaml::Visibility::Collapsed : xaml::Visibility::Visible);
             PatternHearToggle().IsChecked(seq::AppSettings::Current().HearPatternSteps());
+            UpdateHumanizeButtons();
 
             m_updatingPatternUi = false;
         }
@@ -958,7 +960,19 @@ namespace winrt::midisequencer::implementation
             auto const& meter = m_doc.Meter.empty() ? seq::MeterChange{} : m_doc.Meter.front();
             auto const ceiling = seq::TicksPerBar(meter) * MakeNotesMaximumBars;
             seq::ListenContext const listen{ &m_doc, nullptr };
-            auto notes = clip->Generator.has_value() ? seq::MakeNotesFromGenerator(*clip, 4, ceiling, &listen) : seq::MakeNotesFromPattern(*clip, ceiling);
+
+            // Humanize goes by the tempo and the beats where the clip first plays.
+            int64_t firstPlays{ 0 };
+
+            if (auto const track = seq::FindTrack(m_doc, trackId); track != nullptr)
+            {
+                auto const placed = std::find_if(track->Timeline.begin(), track->Timeline.end(), [&patternId](seq::Placement const& p) { return p.ClipId == patternId; });
+                firstPlays = placed != track->Timeline.end() ? placed->Tick : 0;
+            }
+
+            std::function<int64_t(int64_t)> const songTick = [firstPlays](int64_t tick) { return firstPlays + tick; };
+            seq::HumanizeContext const humanize{ &m_doc, &songTick, nullptr };
+            auto notes = clip->Generator.has_value() ? seq::MakeNotesFromGenerator(*clip, 4, ceiling, &listen, &humanize) : seq::MakeNotesFromPattern(*clip, ceiling, &humanize);
             auto const notesId = notes.Id;
 
             auto const before = m_doc.Tracks;

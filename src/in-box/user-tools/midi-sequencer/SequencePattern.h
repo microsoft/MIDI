@@ -24,6 +24,9 @@
 
 namespace midisequencer
 {
+    // Where humanized notes play (SequenceHumanize.h).
+    struct HumanizeContext;
+
     inline constexpr uint16_t MaximumPatternSteps = 64;
     inline constexpr size_t MaximumPatternLanes = 64;
     inline constexpr uint8_t MaximumRatchet = 8;
@@ -76,7 +79,9 @@ namespace midisequencer
     // Each note one pass of a pattern plays that starts inside [fromTick, toTick), in step order.
     // The pass starts at passStart and is cut off at passEnd. With applyChance off, every step
     // that could play does, with its chance kept on the note, which is what drawing and Make
-    // notes want. Conditions always apply.
+    // notes want. Conditions always apply. Humanize moves each note where it lands, by the tempo
+    // and the beats in humanize (120 BPM in 4/4 without), and humanize's Prepare sees each note
+    // before it moves.
     void ForEachPatternNote(
         _In_ Clip const& clip,
         _In_ int64_t passStart,
@@ -85,7 +90,8 @@ namespace midisequencer
         _In_ int64_t fromTick,
         _In_ int64_t toTick,
         _In_ bool applyChance,
-        _In_ std::function<void(Note const&)> const& add);
+        _In_ std::function<void(Note const&)> const& add,
+        _In_opt_ HumanizeContext const* humanize = nullptr);
 
     // After a pattern changes: its length, and the notes it draws (the first pass).
     void RefreshPatternPreview(_Inout_ Clip& clip);
@@ -96,6 +102,7 @@ namespace midisequencer
 
     // An ordinary notes clip that plays what the pattern plays, for as many passes as it takes for
     // the lanes to line up again (at most maximumTicks). A step's chance stays on its note. The
-    // pattern is left alone.
-    Clip MakeNotesFromPattern(_In_ Clip const& pattern, _In_ int64_t maximumTicks);
+    // pattern is left alone. Humanize gives the tempo and the beats, with the clip's tick 0 where
+    // humanize's SongTick puts it.
+    Clip MakeNotesFromPattern(_In_ Clip const& pattern, _In_ int64_t maximumTicks, _In_opt_ HumanizeContext const* humanize = nullptr);
 }
