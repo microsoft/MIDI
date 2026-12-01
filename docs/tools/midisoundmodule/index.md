@@ -3,6 +3,7 @@ layout: tools_page
 title: Windows MIDI Sound Module
 tool: midisoundmodule
 description: Turn SoundFont 2 sound banks into synths that any MIDI app on your PC can play
+icon: /assets/images/midisoundmodule.png
 categories:
   - General Purpose MIDI Tools
 ---
@@ -23,12 +24,17 @@ A sound module is an instrument with no keys: MIDI goes in, and sound comes out.
 
 ## Quick start
 
-1. **Choose Add synth** and pick a `.sf2` file anywhere on your PC. You can also drag one or more `.sf2` files onto the window, and the app makes a synth from each one.
-2. **Wait for the card to say Ready for apps to use.** Big banks take a moment to load.
-3. **Open the app you want to play from**, and choose the synth from its list of MIDI devices. The synth has the same name as its card.
-4. **Play.** The card says **In use by an app** while an app has the synth open.
+![The Windows MIDI Sound Module window with three synths, and numbered callouts on the Add synth button, a synth card, a card's status, a card's volume and on and off switch, the audio line, the Silence all button, and the settings button]({{ site.baseurl }}/assets/images/midisoundmodule-quick-start.png)
 
-If you don't hear anything, check the line at the bottom of the window. It shows which audio device the synths are playing through, or why they can't.
+1. **Add synth** makes a synth from a `.sf2` file anywhere on your PC. You can also drag one or more `.sf2` files onto the window, and the app makes a synth from each one.
+2. **Each card is a synth.** Apps show the card's name in their list of MIDI devices.
+3. **The status** says **Ready for apps to use** once the bank has loaded, and **In use by an app** while an app has the synth open. Big banks take a moment to load.
+4. **The volume and the on and off switch** belong to that synth only.
+5. **The audio line** shows which audio device the synths play through, or why they can't. If you don't hear anything, look here first.
+6. **Silence all** stops every note on every synth.
+7. **Settings** holds the audio output and app options.
+
+Once a card says it's ready, open the app you want to play from, choose the synth from its list of MIDI devices, and play.
 
 ## Your synths
 
@@ -36,7 +42,7 @@ Each synth gets a card in the window. From top to bottom, a card shows:
 
 - **The name.** Apps show this name in their list of MIDI devices. It starts as the name of the bank's file.
 - **The bank file.** Point at it to see the full path.
-- **How many programs and drum kits** the bank has.
+- **How many programs and drum kits** the bank has, and the name the bank gives itself.
 - **What the synth is doing.** It's loading, ready, in use by an app, or there's a problem with the bank. A warning icon means some of the bank couldn't be used, but the rest still plays.
 - **The volume** for this synth, from -60 dB to +12 dB. Use it to even out banks that are louder or quieter than each other.
 - **The on and off switch**, and how many notes are playing right now. Turning a synth off takes its MIDI device out of Windows until you turn it on again.
