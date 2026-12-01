@@ -6724,4 +6724,265 @@ Other events it plays: {2}</value>
   <data name="HumanizeHeldKeys" xml:space="preserve">
     <value>Keys held live change only in velocity, since a note can't play before you press its key.</value>
   </data>
+  <data name="PatternTimingTitle" xml:space="preserve">
+    <value>Timing</value>
+  </data>
+  <data name="PatternTimingButtonHelp" xml:space="preserve">
+    <value>Swing, grooves, and flam and drag settings for this pattern. Opens the settings.</value>
+  </data>
+  <data name="PatternTimingButtonFormat" xml:space="preserve">
+    <value>Timing: {0}</value>
+  </data>
+  <data name="PatternTimingHelp" xml:space="preserve">
+    <value>How the pattern sits against the beat. None of this changes the steps, and Make notes and export play it just as you hear it.</value>
+  </data>
+  <data name="PatternSwingEvery" xml:space="preserve">
+    <value>Swing on</value>
+  </data>
+  <data name="PatternSwingEveryHelp" xml:space="preserve">
+    <value>Which steps the Swing % in the header moves later. Every second step is how patterns have always swung. Eighth notes or sixteenth notes swing the same notes whatever the step size.</value>
+  </data>
+  <data name="PatternSwingEverySteps" xml:space="preserve">
+    <value>Every second step</value>
+  </data>
+  <data name="PatternSwingEveryEighths" xml:space="preserve">
+    <value>Eighth notes</value>
+  </data>
+  <data name="PatternSwingEverySixteenths" xml:space="preserve">
+    <value>Sixteenth notes</value>
+  </data>
+  <data name="PatternGroove" xml:space="preserve">
+    <value>Groove</value>
+  </data>
+  <data name="PatternGrooveHelp" xml:space="preserve">
+    <value>A feel played over the steps as the pattern plays. The sixteenth swings use the amounts drum machines use. From another clip copies the timing and accents of a clip you pick.</value>
+  </data>
+  <data name="PatternGroove0" xml:space="preserve">
+    <value>None</value>
+  </data>
+  <data name="PatternGroove1" xml:space="preserve">
+    <value>Swing 54% (sixteenths)</value>
+  </data>
+  <data name="PatternGroove2" xml:space="preserve">
+    <value>Swing 58% (sixteenths)</value>
+  </data>
+  <data name="PatternGroove3" xml:space="preserve">
+    <value>Swing 62% (sixteenths)</value>
+  </data>
+  <data name="PatternGroove4" xml:space="preserve">
+    <value>Swing 66% (sixteenths)</value>
+  </data>
+  <data name="PatternGroove5" xml:space="preserve">
+    <value>Swing 71% (sixteenths)</value>
+  </data>
+  <data name="PatternGroove6" xml:space="preserve">
+    <value>Triplet shuffle</value>
+  </data>
+  <data name="PatternGroove7" xml:space="preserve">
+    <value>Laid back (beats 2 and 4 late)</value>
+  </data>
+  <data name="PatternGroove8" xml:space="preserve">
+    <value>Pushed (notes between the beats early)</value>
+  </data>
+  <data name="PatternGroove9" xml:space="preserve">
+    <value>From another clip</value>
+  </data>
+  <data name="PatternGrooveShort1" xml:space="preserve">
+    <value>Swing 54%</value>
+  </data>
+  <data name="PatternGrooveShort2" xml:space="preserve">
+    <value>Swing 58%</value>
+  </data>
+  <data name="PatternGrooveShort3" xml:space="preserve">
+    <value>Swing 62%</value>
+  </data>
+  <data name="PatternGrooveShort4" xml:space="preserve">
+    <value>Swing 66%</value>
+  </data>
+  <data name="PatternGrooveShort5" xml:space="preserve">
+    <value>Swing 71%</value>
+  </data>
+  <data name="PatternGrooveShort6" xml:space="preserve">
+    <value>Shuffle</value>
+  </data>
+  <data name="PatternGrooveShort7" xml:space="preserve">
+    <value>Laid back</value>
+  </data>
+  <data name="PatternGrooveShort8" xml:space="preserve">
+    <value>Pushed</value>
+  </data>
+  <data name="PatternGrooveShort9" xml:space="preserve">
+    <value>Clip groove</value>
+  </data>
+  <data name="PatternGrooveClip" xml:space="preserve">
+    <value>Clip to take the feel from</value>
+  </data>
+  <data name="PatternGrooveClipHelp" xml:space="preserve">
+    <value>The feel is measured from the start of the clip, one 4/4 bar at a time, on this pattern&apos;s step size. Hits that aren&apos;t on that grid, like triplets, are left alone.</value>
+  </data>
+  <data name="PatternGrooveNoClips" xml:space="preserve">
+    <value>No other clips have notes yet.</value>
+  </data>
+  <data name="PatternGrooveClipFormat" xml:space="preserve">
+    <value>{0} (on {1})</value>
+  </data>
+  <data name="PatternGrooveAmount" xml:space="preserve">
+    <value>Groove amount (%)</value>
+  </data>
+  <data name="PatternGrooveAmountHelp" xml:space="preserve">
+    <value>How much of the groove to use. 100 is all of it. 50 is halfway between straight and the groove.</value>
+  </data>
+  <data name="PatternGraceMs" xml:space="preserve">
+    <value>Flam and drag spacing (ms)</value>
+  </data>
+  <data name="PatternGraceMsHelp" xml:space="preserve">
+    <value>How far before the step a flam&apos;s grace hit plays, in milliseconds. A drag&apos;s two grace hits are this far apart too. 20 to 40 ms sounds like a drummer.</value>
+  </data>
+  <data name="PatternGraceVelocity" xml:space="preserve">
+    <value>Grace hit velocity (%)</value>
+  </data>
+  <data name="PatternGraceVelocityHelp" xml:space="preserve">
+    <value>How loud grace hits are, as a percent of the step&apos;s own velocity.</value>
+  </data>
+  <data name="PatternTimingWhere" xml:space="preserve">
+    <value>Turn on a flam or a drag for a step in the step settings. To push, pull or swing one lane, or give it a step size of its own, click the box next to M and S in its header, or pick Lane timing in its menu.</value>
+  </data>
+  <data name="UndoPatternTiming" xml:space="preserve">
+    <value>Change pattern timing</value>
+  </data>
+  <data name="UndoLaneTiming" xml:space="preserve">
+    <value>Change lane timing</value>
+  </data>
+  <data name="UndoNudge" xml:space="preserve">
+    <value>Nudge step</value>
+  </data>
+  <data name="LaneTimingTitleFormat" xml:space="preserve">
+    <value>Lane timing: {0}</value>
+  </data>
+  <data name="LaneTimingHelp" xml:space="preserve">
+    <value>Moves this whole lane, so a hi-hat can sit ahead of the beat or a snare can lay back behind it.</value>
+  </data>
+  <data name="LaneTimingPushMs" xml:space="preserve">
+    <value>Push or pull (ms)</value>
+  </data>
+  <data name="LaneTimingPushTicks" xml:space="preserve">
+    <value>Push or pull (ticks)</value>
+  </data>
+  <data name="LaneTimingPushHelp" xml:space="preserve">
+    <value>Negative numbers play the lane early, positive numbers play it late. About 5 to 20 ms gives a feel. Much more sounds like a mistake.</value>
+  </data>
+  <data name="LaneTimingUnit" xml:space="preserve">
+    <value>Measured in</value>
+  </data>
+  <data name="LaneTimingUnitHelp" xml:space="preserve">
+    <value>Milliseconds stay the same at any tempo. Ticks are parts of a beat (960 to a quarter note), so they get longer as the tempo slows.</value>
+  </data>
+  <data name="LaneTimingUnitMs" xml:space="preserve">
+    <value>Milliseconds</value>
+  </data>
+  <data name="LaneTimingUnitTicks" xml:space="preserve">
+    <value>Ticks</value>
+  </data>
+  <data name="LaneTimingOwnSwing" xml:space="preserve">
+    <value>Swing of its own</value>
+  </data>
+  <data name="LaneTimingOwnSwingHelp" xml:space="preserve">
+    <value>Off, the lane follows the pattern&apos;s Swing %. On, it uses the amount below, so the hi-hat can swing while the kick stays straight.</value>
+  </data>
+  <data name="LaneTimingSwing" xml:space="preserve">
+    <value>Lane swing (%)</value>
+  </data>
+  <data name="LaneTimingSwingHelp" xml:space="preserve">
+    <value>50 is straight. Higher numbers play the swung steps later, up to 75.</value>
+  </data>
+  <data name="LaneTimingStepSize" xml:space="preserve">
+    <value>Step size</value>
+  </data>
+  <data name="LaneTimingStepSizeHelp" xml:space="preserve">
+    <value>A step size of its own, like triplet hi-hats over a straight kick. The lane&apos;s cells are drawn by time, so they line up with the other lanes. A lane that filled the pattern still fills it.</value>
+  </data>
+  <data name="LaneTimingStepSizeFollowFormat" xml:space="preserve">
+    <value>Same as the pattern ({0})</value>
+  </data>
+  <data name="MenuPatternLaneTiming" xml:space="preserve">
+    <value>Lane timing…</value>
+  </data>
+  <data name="PatternPushChipMsFormat" xml:space="preserve">
+    <value>{0} ms</value>
+  </data>
+  <data name="PatternPushChipTicksFormat" xml:space="preserve">
+    <value>{0} tk</value>
+  </data>
+  <data name="PatternNudgeValueFormat" xml:space="preserve">
+    <value>Nudge: {0} ticks</value>
+  </data>
+  <data name="PatternLaneDetailOwnSizeFormat" xml:space="preserve">
+    <value>{0} · {1} × {2}</value>
+  </data>
+  <data name="PatternStepShort120" xml:space="preserve">
+    <value>1/32</value>
+  </data>
+  <data name="PatternStepShort160" xml:space="preserve">
+    <value>1/16T</value>
+  </data>
+  <data name="PatternStepShort240" xml:space="preserve">
+    <value>1/16</value>
+  </data>
+  <data name="PatternStepShort320" xml:space="preserve">
+    <value>1/8T</value>
+  </data>
+  <data name="PatternStepShort480" xml:space="preserve">
+    <value>1/8</value>
+  </data>
+  <data name="PatternStepShort640" xml:space="preserve">
+    <value>1/4T</value>
+  </data>
+  <data name="PatternStepShort960" xml:space="preserve">
+    <value>1/4</value>
+  </data>
+  <data name="PatternStepShort1280" xml:space="preserve">
+    <value>1/2T</value>
+  </data>
+  <data name="PatternStepShort1920" xml:space="preserve">
+    <value>1/2</value>
+  </data>
+  <data name="PatternStepShort2560" xml:space="preserve">
+    <value>1T</value>
+  </data>
+  <data name="PatternStepShort3840" xml:space="preserve">
+    <value>1</value>
+  </data>
+  <data name="PatternRatchetTiming" xml:space="preserve">
+    <value>Ratchet timing</value>
+  </data>
+  <data name="PatternRatchetTimingHelp" xml:space="preserve">
+    <value>When the repeats play: evenly, closer together as they go (speeding up), or further apart (slowing down). Ratchet shape sets how loud they are.</value>
+  </data>
+  <data name="PatternRatchetTimingEven" xml:space="preserve">
+    <value>Even</value>
+  </data>
+  <data name="PatternRatchetTimingSpeedingUp" xml:space="preserve">
+    <value>Speeding up</value>
+  </data>
+  <data name="PatternRatchetTimingSlowingDown" xml:space="preserve">
+    <value>Slowing down</value>
+  </data>
+  <data name="PatternGrace" xml:space="preserve">
+    <value>Flam or drag</value>
+  </data>
+  <data name="PatternGraceHelp" xml:space="preserve">
+    <value>Softer hits just before the step, the way a drummer plays a flam (one) or a drag (two). Their spacing and how loud they are are in Timing in the header.</value>
+  </data>
+  <data name="PatternGraceNone" xml:space="preserve">
+    <value>None</value>
+  </data>
+  <data name="PatternGraceFlam" xml:space="preserve">
+    <value>Flam (one grace hit)</value>
+  </data>
+  <data name="PatternGraceDrag" xml:space="preserve">
+    <value>Drag (two grace hits)</value>
+  </data>
+  <data name="PatternNudgeHelp" xml:space="preserve">
+    <value>Ticks early (negative) or late, at most half a step. You can also hold Ctrl and drag the step left or right, or press Ctrl+Left or Ctrl+Right (add Shift for one tick at a time).</value>
+  </data>
 </root>

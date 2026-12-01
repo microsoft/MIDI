@@ -8,6 +8,7 @@
 #include "pch.h"
 #include "PatternEditor.h"
 #include "NoteSpelling.h"
+#include "SequencePatternTiming.h"
 
 using winrt::Windows::Foundation::Point;
 using winrt::Windows::Foundation::Rect;
@@ -130,7 +131,10 @@ namespace midisequencer
 
         for (auto const& lane : pattern.Lanes)
         {
-            columns = std::max(columns, LaneStepCount(pattern, lane));
+            // A lane with a step size of its own takes as many of the pattern's columns as its
+            // steps last.
+            auto const own = std::ceil(static_cast<double>(LaneStepCount(pattern, lane)) * LaneColumns(lane) - 0.001);
+            columns = std::max(columns, static_cast<uint16_t>(std::clamp(own, 1.0, 256.0)));
         }
 
         return columns;
@@ -259,8 +263,8 @@ namespace midisequencer
         // The selected step too, when the grid is wider than the editor.
         if (HasSelection())
         {
-            auto const left = ColumnX(m_selectedStep);
-            auto const right = left + m_cellWidth;
+            auto const left = StepLeft(m_selectedLane, m_selectedStep);
+            auto const right = left + StepWidth(m_selectedLane, m_selectedStep);
 
             if (left < LaneHeaderWidth)
             {
@@ -321,7 +325,8 @@ namespace midisequencer
         auto const& pattern = *m_clip->Pattern;
         auto const lane = static_cast<size_t>(std::clamp<int64_t>(static_cast<int64_t>(m_selectedLane) + lanes, 0, static_cast<int64_t>(pattern.Lanes.size()) - 1));
         auto const laneSteps = LaneStepCount(pattern, pattern.Lanes[lane]);
-        auto const step = static_cast<uint16_t>(std::clamp<int32_t>(static_cast<int32_t>(m_selectedStep) + steps, 0, laneSteps - 1));
+        auto const from = lane != m_selectedLane ? StepAtSameTime(m_selectedLane, lane, m_selectedStep) : m_selectedStep;
+        auto const step = static_cast<uint16_t>(std::clamp<int32_t>(static_cast<int32_t>(from) + steps, 0, laneSteps - 1));
 
         if (lane == m_selectedLane && step == m_selectedStep)
         {
@@ -463,6 +468,13 @@ namespace midisequencer
                     }
 
                     auto const playing = global == UINT64_MAX ? -1 : static_cast<int32_t>(global % laneSteps);
+
+                    if (LaneHasOwnStepSize(pattern, lane))
+                    {
+                        DrawOwnSizeLane(ds, i, top);
+                        continue;
+                    }
+
                     auto cells = CellsLayer(ds);
 
                     for (uint16_t column = 0; column < m_columns; ++column)
@@ -499,6 +511,9 @@ namespace midisequencer
             layer.Close();
         }
 
+        // A nudge being dragged shows its value.
+        DrawNudgeValue(ds);
+
         // The status line.
         auto const footerTop = height - FooterHeight;
         ds.FillRectangle(0, footerTop, width, 1.0f, colors.Divider);
@@ -528,7 +543,7 @@ namespace midisequencer
         ds.FillRoundedRectangle(left + 5.0f, top + 6.0f, 3.0f, std::max(2.0f, height - 12.0f), 1.5f, 1.5f, bar);
 
         auto const textLeft = left + 15.0f;
-        auto const textRight = lane != nullptr ? right - 52.0f : right - 8.0f;
+        auto const textRight = lane != nullptr ? right - 90.0f : right - 8.0f;
         auto const textWidth = std::max(1.0f, textRight - textLeft);
 
         if (detail.empty())
@@ -545,6 +560,9 @@ namespace midisequencer
         {
             return;
         }
+
+        // The lane's push or pull, which a click changes.
+        DrawLanePush(ds, top, height, *lane);
 
         // M and S, the way the track headers draw them.
         for (int32_t i = 0; i < 2; ++i)
@@ -647,23 +665,9 @@ namespace midisequencer
                 ds.DrawText(condition, x + 2.0f, y + (label.empty() && step->Chance < 100 ? 13.0f : 2.0f), std::max(1.0f, w - 5.0f), 12.0f, ink, m_badgeRight);
             }
 
-            // Along the bottom: a dash for each ratchet repeat.
-            if (step->Ratchet > 1)
-            {
-                auto const count = static_cast<float>(step->Ratchet);
-                auto const share = std::max(2.0f, (w - 10.0f) / count);
-
-                for (uint8_t r = 0; r < step->Ratchet; ++r)
-                {
-                    ds.FillRectangle(x + 5.0f + static_cast<float>(r) * share + 1.0f, y + h - 6.0f, std::max(1.0f, share - 2.0f), 2.0f, ink);
-                }
-            }
-
-            // Bottom left: nudged early or late.
-            if (step->Nudge != 0)
-            {
-                ds.DrawText(step->Nudge < 0 ? L"\u25C2" : L"\u25B8", x + 2.0f, y + h - (step->Ratchet > 1 ? 20.0f : 15.0f), 10.0f, 12.0f, ink, m_badgeText);
-            }
+            // Along the bottom, ratchet repeats where they play; bottom left, grace hits; and a
+            // mark where a nudge moves the step.
+            DrawTimingMarks(ds, x, y, w, h, *step, selected, ink);
         }
 
         if (playing)
@@ -769,6 +773,12 @@ namespace midisequencer
                 auto const right = LaneHeaderWidth - 12.0f;
                 auto const y = top + (height - 18.0f) / 2.0f;
 
+                if (HitsLanePush(point, top, height))
+                {
+                    hit.Target = PatternTarget::LanePush;
+                    return hit;
+                }
+
                 if (point.Y >= y && point.Y < y + 18.0f)
                 {
                     if (point.X >= right - 46.0f && point.X < right - 28.0f)
@@ -793,6 +803,18 @@ namespace midisequencer
             // A step scrolled away under the lanes' names isn't there to click.
             if (point.X < LaneHeaderWidth - CellGap / 2.0f)
             {
+                return hit;
+            }
+
+            // A lane with a step size of its own has cells sized by time.
+            if (!melodic && LaneHasOwnStepSize(pattern, pattern.Lanes[lane]))
+            {
+                if (auto const step = OwnSizeStepAt(lane, point.X); step.has_value())
+                {
+                    hit.Step = *step;
+                    hit.Target = PatternTarget::Step;
+                }
+
                 return hit;
             }
 
@@ -872,6 +894,11 @@ namespace midisequencer
     _Use_decl_annotations_
     bool PatternEditor::PointerMoved(Point point)
     {
+        if (m_gesture == Gesture::Nudge)
+        {
+            return MoveNudge(point);
+        }
+
         if (m_gesture == Gesture::LanePress || m_gesture == Gesture::LaneMove)
         {
             if (m_clip == nullptr || (m_gesture == Gesture::LanePress && std::abs(point.Y - m_pressPoint.Y) < 4.0f))
@@ -930,6 +957,11 @@ namespace midisequencer
     _Use_decl_annotations_
     std::optional<PatternEdit> PatternEditor::PointerReleased(Point)
     {
+        if (m_gesture == Gesture::Nudge)
+        {
+            return FinishNudge();
+        }
+
         auto const gesture = m_gesture;
         auto const dropBefore = m_dropBefore;
         m_gesture = Gesture::None;

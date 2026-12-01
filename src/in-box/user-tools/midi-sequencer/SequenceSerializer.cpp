@@ -12,6 +12,7 @@
 #include "Lyrics.h"
 #include "SequenceGenerator.h"
 #include "SequencePattern.h"
+#include "SequencePatternTiming.h"
 #include "SequenceStrum.h"
 #include "SequenceBlockChords.h"
 #include "TrackSound.h"
@@ -243,6 +244,23 @@ namespace midisequencer
         constexpr wchar_t KeyHumanizeMs[] = L"humanizeMs";
         constexpr wchar_t KeyHumanizeVelocity[] = L"humanizeVelocity";
         constexpr wchar_t KeyHumanizeTighter[] = L"humanizeTighterOnBeat";
+
+        // Pattern timing (SequencePatternTiming.h). Only what isn't the default is written.
+        constexpr wchar_t KeySwingEvery[] = L"swingEvery";
+        constexpr wchar_t KeyGraceMs[] = L"graceMs";
+        constexpr wchar_t KeyGraceVelocity[] = L"graceVelocity";
+        constexpr wchar_t KeyGroove[] = L"groove";
+        constexpr wchar_t KeyGrooveAmount[] = L"grooveAmount";
+        constexpr wchar_t KeyGrooveClip[] = L"grooveClip";
+        constexpr wchar_t KeyPush[] = L"push";
+        constexpr wchar_t KeyPushUnit[] = L"pushUnit";
+        constexpr wchar_t KeyGrace[] = L"grace";
+        constexpr wchar_t KeyRatchetTiming[] = L"ratchetTiming";
+        constexpr std::array<wchar_t const*, 3> SwingEveryNames{ L"steps", L"8ths", L"16ths" };
+        constexpr std::array<wchar_t const*, 3> GraceNames{ L"none", L"flam", L"drag" };
+        constexpr std::array<wchar_t const*, 3> RatchetTimingNames{ L"even", L"speedingUp", L"slowingDown" };
+        constexpr std::array<wchar_t const*, 10> GrooveNames{
+            L"none", L"swing54", L"swing58", L"swing62", L"swing66", L"swing71", L"tripletShuffle", L"laidBack", L"pushed", L"clip" };
         constexpr std::array<wchar_t const*, 5> BlockRhythmNames{ L"chordChange", L"beat", L"bar", L"step", L"pattern" };
         constexpr std::array<wchar_t const*, 10> BlockPlayNames{
             L"fullChord", L"root", L"highest", L"lowest", L"random", L"rootAndFifth", L"bass", L"third", L"withoutRoot", L"eachInTurn" };
@@ -967,6 +985,8 @@ namespace midisequencer
                 step.Note = static_cast<uint8_t>(ReadInteger(options, KeyNote, laneNote, 0, 127));
                 step.Accent = ReadBool(options, KeyAccent, false);
                 step.Slide = ReadBool(options, KeySlide, false);
+                step.Grace = static_cast<StepGrace>(NameIndex(GraceNames, ReadRawString(options, KeyGrace), 0));
+                step.Timing = static_cast<RatchetTiming>(NameIndex(RatchetTimingNames, ReadRawString(options, KeyRatchetTiming), 0));
             }
 
             return true;
@@ -1002,6 +1022,12 @@ namespace midisequencer
             pattern.LanesKeepLength = ReadBool(object, KeyLanesKeepLength, true);
             pattern.Channel = static_cast<uint8_t>(ReadInteger(object, KeyChannel, pattern.Mode == PatternMode::Drums ? 9 : 0, 0, 15));
             pattern.Humanize = ReadHumanize(object);
+            pattern.SwingEvery = static_cast<SwingGrid>(NameIndex(SwingEveryNames, ReadRawString(object, KeySwingEvery), 0));
+            pattern.GraceMs = static_cast<uint8_t>(ReadInteger(object, KeyGraceMs, 30, MinimumGraceMs, MaximumGraceMs));
+            pattern.GraceVelocity = static_cast<uint8_t>(ReadInteger(object, KeyGraceVelocity, 50, MinimumGraceVelocity, MaximumGraceVelocity));
+            pattern.Groove = static_cast<GrooveKind>(NameIndex(GrooveNames, ReadRawString(object, KeyGroove), 0));
+            pattern.GrooveAmount = static_cast<uint8_t>(ReadInteger(object, KeyGrooveAmount, 100, 0, 100));
+            pattern.GrooveClipId = ReadText(object, KeyGrooveClip, 128);
 
             if (auto const lanes = ReadArray(object, KeyLanes); lanes != nullptr)
             {
@@ -1022,6 +1048,21 @@ namespace midisequencer
                     lane.StepCount = static_cast<uint16_t>(ReadInteger(laneObject, KeyStepCount, pattern.StepCount, 1, MaximumPatternSteps));
                     lane.Muted = ReadBool(laneObject, KeyMute, false);
                     lane.Soloed = ReadBool(laneObject, KeySolo, false);
+                    lane.PushInTicks = ReadRawString(laneObject, KeyPushUnit).value_or(L"") == ValueTicks;
+
+                    if (auto const push = ReadNumber(laneObject, KeyPush); push.has_value())
+                    {
+                        auto const most = static_cast<double>(lane.PushInTicks ? MaximumLanePushTicks : MaximumLanePushMs);
+                        auto const scaled = lane.PushInTicks ? *push * context.TickScale : *push;
+                        lane.Push = static_cast<int16_t>(std::clamp(std::round(scaled), -most, most));
+                    }
+
+                    lane.Swing = static_cast<uint8_t>(ReadInteger(laneObject, KeySwing, 0, 0, MaximumSwing));
+
+                    if (auto const ticks = ReadNumber(laneObject, KeyStepTicks); ticks.has_value())
+                    {
+                        lane.StepTicks = std::clamp<int64_t>(ScaleTick(context, *ticks), 0, TicksPerQuarterNote * 4);
+                    }
 
                     if (auto const steps = ReadArray(laneObject, KeySteps); steps != nullptr)
                     {
@@ -1039,13 +1080,15 @@ namespace midisequencer
                         }
                     }
 
-                    lane.Unknown = UnknownKeys(laneObject, { KeyId, KeyName, KeyNote, KeyStepCount, KeyMute, KeySolo, KeySteps });
+                    lane.Unknown = UnknownKeys(laneObject, { KeyId, KeyName, KeyNote, KeyStepCount, KeyMute, KeySolo, KeySteps,
+                        KeyPush, KeyPushUnit, KeySwing, KeyStepTicks });
                     pattern.Lanes.push_back(std::move(lane));
                 }
             }
 
             pattern.Unknown = UnknownKeys(object, { KeyMode, KeyStepCount, KeyStepTicks, KeySwing, KeyLanesKeepLength, KeyChannel, KeyLanes,
-                KeyHumanizeMs, KeyHumanizeVelocity, KeyHumanizeTighter });
+                KeyHumanizeMs, KeyHumanizeVelocity, KeyHumanizeTighter, KeySwingEvery, KeyGraceMs, KeyGraceVelocity, KeyGroove, KeyGrooveAmount,
+                KeyGrooveClip });
             return pattern;
         }
 
@@ -2146,6 +2189,8 @@ namespace midisequencer
             if (mode == PatternMode::Melodic && step.Note != laneNote) members.Integer(KeyNote, step.Note);
             if (step.Accent) members.Bool(KeyAccent, true);
             if (step.Slide) members.Bool(KeySlide, true);
+            if (step.Grace != StepGrace::None) members.Text(KeyGrace, GraceNames[std::min<size_t>(static_cast<size_t>(step.Grace), GraceNames.size() - 1)]);
+            if (step.Timing != RatchetTiming::Even) members.Text(KeyRatchetTiming, RatchetTimingNames[std::min<size_t>(static_cast<size_t>(step.Timing), RatchetTimingNames.size() - 1)]);
 
             members.Close();
 
@@ -2191,6 +2236,14 @@ namespace midisequencer
             members.Bool(KeyLanesKeepLength, pattern.LanesKeepLength);
             members.Integer(KeyChannel, pattern.Channel);
             WriteHumanize(members, pattern.Humanize);
+
+            if (pattern.SwingEvery != SwingGrid::Steps) members.Text(KeySwingEvery, SwingEveryNames[std::min<size_t>(static_cast<size_t>(pattern.SwingEvery), SwingEveryNames.size() - 1)]);
+            if (pattern.GraceMs != 30) members.Integer(KeyGraceMs, pattern.GraceMs);
+            if (pattern.GraceVelocity != 50) members.Integer(KeyGraceVelocity, pattern.GraceVelocity);
+            if (pattern.Groove != GrooveKind::None) members.Text(KeyGroove, GrooveNames[std::min<size_t>(static_cast<size_t>(pattern.Groove), GrooveNames.size() - 1)]);
+            if (pattern.GrooveAmount != 100) members.Integer(KeyGrooveAmount, pattern.GrooveAmount);
+            if (!pattern.GrooveClipId.empty()) members.Text(KeyGrooveClip, pattern.GrooveClipId);
+
             members.Key(KeyLanes);
             out += L"[";
 
@@ -2215,6 +2268,10 @@ namespace midisequencer
 
                 if (lane.Muted) laneMembers.Bool(KeyMute, true);
                 if (lane.Soloed) laneMembers.Bool(KeySolo, true);
+                if (lane.Push != 0) laneMembers.Integer(KeyPush, lane.Push);
+                if (lane.PushInTicks) laneMembers.Text(KeyPushUnit, ValueTicks);
+                if (lane.Swing != 0) laneMembers.Integer(KeySwing, lane.Swing);
+                if (lane.StepTicks > 0) laneMembers.Integer(KeyStepTicks, lane.StepTicks);
 
                 std::wstring steps{ L"[" };
 

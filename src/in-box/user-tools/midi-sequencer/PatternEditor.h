@@ -28,6 +28,7 @@ namespace midisequencer
         LaneMute = 5,
         LaneSolo = 6,
         AddLane = 7,
+        LanePush = 8,       // the lane's push or pull, in its header
     };
 
     struct PatternHit
@@ -66,6 +67,12 @@ namespace midisequencer
         std::function<std::wstring(PatternLane const&)> LaneName{};
         std::function<std::wstring(PatternLane const&, uint16_t)> LaneDetail{};
         std::function<std::wstring(uint64_t, uint64_t)> Playing{};
+
+        // Timing (PatternEditorTiming.cpp): the push in a lane's header ("-12 ms"), a nudge as it's
+        // dragged ("Nudge: +12 ticks"), and the nudge's undo name.
+        std::function<std::wstring(PatternLane const&)> LanePush{};
+        std::function<std::wstring(int32_t)> NudgeValue{};
+        winrt::hstring UndoNudge{};
     };
 
     // A scroll bar's numbers, in pixels.
@@ -82,7 +89,7 @@ namespace midisequencer
         static constexpr float TitleHeight = 30.0f;
         static constexpr float NumbersHeight = 18.0f;
         static constexpr float FooterHeight = 26.0f;
-        static constexpr float LaneHeaderWidth = 188.0f;
+        static constexpr float LaneHeaderWidth = 220.0f;
         static constexpr float LaneHeight = 44.0f;
         static constexpr float SmallRowHeight = 30.0f;
         static constexpr float RowGap = 6.0f;
@@ -137,6 +144,13 @@ namespace midisequencer
         uint8_t NextNote() const noexcept { return m_nextNote; }
         void SetNextNote(_In_ uint8_t note) noexcept { m_nextNote = static_cast<uint8_t>(note & 0x7F); }
 
+        // Ctrl+drag across a step that's on nudges it early or late (PatternEditorTiming.cpp).
+        // False when there's no step there to nudge.
+        bool BeginNudge(_In_ foundation::Point point);
+
+        // Where a lane's menu opens from the keyboard: over its name.
+        foundation::Point LaneMenuPoint(_In_ size_t lane) const noexcept;
+
     private:
         enum class Gesture : uint8_t
         {
@@ -146,6 +160,7 @@ namespace midisequencer
             Flag,
             LanePress,
             LaneMove,
+            Nudge,
         };
 
         bool Melodic() const noexcept;
@@ -170,6 +185,24 @@ namespace midisequencer
             _In_opt_ PatternStep const* step, _In_ bool pastEnd, _In_ bool selected, _In_ bool playing, _In_ std::wstring const& label);
         void DrawFlagCell(_In_ canvas::CanvasDrawingSession const& ds, _In_ float x, _In_ float y, _In_ float w, _In_ float h,
             _In_ bool on, _In_ Color color, _In_ bool selected, _In_ bool playing);
+
+        // Timing (PatternEditorTiming.cpp). A lane with a step size of its own draws its cells by
+        // time, so they line up with the other lanes.
+        float XAtColumn(_In_ double column) const noexcept;
+        double LaneColumns(_In_ PatternLane const& lane) const noexcept;
+        float StepLeft(_In_ size_t lane, _In_ uint16_t step) const noexcept;
+        float StepWidth(_In_ size_t lane, _In_ uint16_t step) const noexcept;
+        std::optional<uint16_t> OwnSizeStepAt(_In_ size_t lane, _In_ float x) const noexcept;
+        int32_t PlayingStep(_In_ PatternLane const& lane) const noexcept;
+        uint16_t StepAtSameTime(_In_ size_t fromLane, _In_ size_t toLane, _In_ uint16_t step) const noexcept;
+        void DrawOwnSizeLane(_In_ canvas::CanvasDrawingSession const& ds, _In_ size_t lane, _In_ float top);
+        void DrawTimingMarks(_In_ canvas::CanvasDrawingSession const& ds, _In_ float x, _In_ float y, _In_ float w, _In_ float h,
+            _In_ PatternStep const& step, _In_ bool selected, _In_ Color ink);
+        void DrawLanePush(_In_ canvas::CanvasDrawingSession const& ds, _In_ float top, _In_ float height, _In_ PatternLane const& lane);
+        void DrawNudgeValue(_In_ canvas::CanvasDrawingSession const& ds);
+        bool HitsLanePush(_In_ foundation::Point point, _In_ float top, _In_ float height) const noexcept;
+        bool MoveNudge(_In_ foundation::Point point) noexcept;
+        std::optional<PatternEdit> FinishNudge();
 
         void EnsureFormats();
 
@@ -204,6 +237,14 @@ namespace midisequencer
         uint16_t m_startVelocity{ 0 };
         uint16_t m_dragVelocity{ 0 };
         bool m_pressedOn{ false };
+
+        // A nudge being dragged, in ticks, and how long the dragged step is.
+        int32_t m_startNudge{ 0 };
+        int32_t m_dragNudge{ 0 };
+        int64_t m_nudgeStepTicks{ 1 };
+
+        // While a lane with its own step size draws, how long its steps are. 0 is the pattern's.
+        int64_t m_cellStepTicks{ 0 };
 
         // Where a dragged lane would go: before this lane, or last when it's the lane count.
         size_t m_dropBefore{ SIZE_MAX };

@@ -16,6 +16,7 @@
 
 #include "NoteSpelling.h"
 #include "PatternTemplates.h"
+#include "SequencePatternTiming.h"
 #include "StringResources.h"
 
 namespace res = ::midisequencer::resources;
@@ -165,10 +166,11 @@ namespace winrt::midisequencer::implementation
                         if (replace)
                         {
                             // Settings this version doesn't know stay with the pattern, and so
-                            // does its Humanize.
+                            // do its Humanize and its timing.
                             auto replaced = *made;
                             replaced.Unknown = pattern.Unknown;
                             replaced.Humanize = pattern.Humanize;
+                            seq::KeepPatternTiming(pattern, replaced);
                             pattern = std::move(replaced);
                         }
                         else

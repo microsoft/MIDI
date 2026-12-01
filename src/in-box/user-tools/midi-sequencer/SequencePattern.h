@@ -51,7 +51,8 @@ namespace midisequencer
     // exactly one lane in melodic mode.
     void NormalizePattern(_Inout_ PatternSettings& pattern);
 
-    // How many steps a lane runs before it starts again.
+    // How many steps a lane runs before it starts again. A lane with a step size of its own
+    // (SequencePatternTiming.h) always keeps its own number of steps.
     uint16_t LaneStepCount(_In_ PatternSettings const& pattern, _In_ PatternLane const& lane) noexcept;
 
     // A new number of steps for the pattern. Lanes that ran the old number follow it, and so does

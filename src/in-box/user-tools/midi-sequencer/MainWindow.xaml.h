@@ -835,6 +835,20 @@ namespace winrt::midisequencer::implementation
         controls::Button m_patternHumanizeButton{ nullptr };
         controls::Button m_generatorHumanizeButton{ nullptr };
 
+        // ---- drum pattern timing (MainWindowPatternTiming.cpp, design section 39) ----
+        void AddPatternTimingButton() noexcept;
+        void UpdatePatternTimingButton() noexcept;
+        void SetPatternTimingStrings(_Inout_ seq::PatternStrings& strings);
+        void ShowLaneTimingFlyout(_In_ size_t lane, _In_ foundation::Point point) noexcept;
+        void EditLaneTiming(_In_ std::wstring const& clipId, _In_ std::wstring const& laneId, _In_ std::function<void(seq::PatternSettings&, size_t)> const& change) noexcept;
+        void AddStepTimingSettings(
+            _In_ seq::PatternStep const& step,
+            _In_ std::function<void(xaml::UIElement const&, double)> const& section,
+            _In_ std::function<void(std::wstring, std::function<void(seq::PatternStep&)>)> const& stepEdit);
+        bool BeginPatternNudge(_In_ input::PointerRoutedEventArgs const& args, _In_ foundation::Point position) noexcept;
+        bool OnPatternTimingKey(_In_ winrt::Windows::System::VirtualKey key, _In_ bool shift) noexcept;
+        controls::Button m_patternTimingButton{ nullptr };
+
         void MakeNotesFromArpeggiator() noexcept;
         void UpdateArpeggiatorRoutes() noexcept;
         std::vector<std::wstring> FeedArpeggiators(_In_ std::wstring const& endpointId, _In_reads_(wordCount) uint32_t const* words, _In_ uint8_t wordCount) noexcept;

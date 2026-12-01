@@ -11,6 +11,7 @@
 #include "GeneratorListen.h"
 #include "SequenceHumanize.h"
 #include "SequencePattern.h"
+#include "SequencePatternTiming.h"
 #include "SequenceStrum.h"
 #include "StringResources.h"
 
@@ -95,7 +96,7 @@ namespace winrt::midisequencer::implementation
             for (size_t i = 0; i < a.size(); ++i)
             {
                 if (a[i].Id != b[i].Id || a[i].Name != b[i].Name || a[i].Note != b[i].Note || a[i].StepCount != b[i].StepCount ||
-                    a[i].Muted != b[i].Muted || a[i].Soloed != b[i].Soloed || !(a[i].Steps == b[i].Steps))
+                    a[i].Muted != b[i].Muted || a[i].Soloed != b[i].Soloed || !seq::SameLaneTiming(a[i], b[i]) || !(a[i].Steps == b[i].Steps))
                 {
                     return false;
                 }
@@ -107,7 +108,7 @@ namespace winrt::midisequencer::implementation
         bool SamePattern(seq::PatternSettings const& a, seq::PatternSettings const& b) noexcept
         {
             return a.Mode == b.Mode && a.StepCount == b.StepCount && a.StepTicks == b.StepTicks && a.Swing == b.Swing &&
-                a.LanesKeepLength == b.LanesKeepLength && a.Channel == b.Channel && a.Humanize == b.Humanize && SameSteps(a.Lanes, b.Lanes);
+                a.LanesKeepLength == b.LanesKeepLength && a.Channel == b.Channel && a.Humanize == b.Humanize && seq::SamePatternTiming(a, b) && SameSteps(a.Lanes, b.Lanes);
         }
 
         controls::TextBlock SmallText(winrt::hstring const& text, media::Brush const& brush)
@@ -166,6 +167,9 @@ namespace winrt::midisequencer::implementation
             {
                 return std::wstring{ res::FormatString(L"PatternPlayingFormat", pass, step) };
             };
+
+            // The push in a lane's header, a nudge as it's dragged, and a lane's own step size.
+            SetPatternTimingStrings(strings);
 
             m_pattern.SetStrings(std::move(strings));
 
@@ -234,6 +238,7 @@ namespace winrt::midisequencer::implementation
             PatternKeepLengthToggle().Visibility(pattern.Mode == seq::PatternMode::Melodic ? xaml::Visibility::Collapsed : xaml::Visibility::Visible);
             PatternHearToggle().IsChecked(seq::AppSettings::Current().HearPatternSteps());
             UpdateHumanizeButtons();
+            UpdatePatternTimingButton();
 
             m_updatingPatternUi = false;
         }
@@ -531,6 +536,9 @@ namespace winrt::midisequencer::implementation
             });
             section(shape, 6);
 
+            // When the repeats play, and a flam or a drag (MainWindowPatternTiming.cpp).
+            AddStepTimingSettings(*step, section, stepEdit);
+
             // When it plays.
             auto const choices = ConditionChoices(*step);
 
@@ -568,12 +576,15 @@ namespace winrt::midisequencer::implementation
             section(condition);
 
             // Nudge and length.
-            auto const reach = static_cast<double>(pattern.StepTicks / 2);
+            auto const reach = static_cast<double>(seq::LaneStepTicks(pattern, lane) / 2);
 
-            numberBox(res::GetString(L"PatternNudge"), -reach, reach, step->Nudge, 10, [](seq::PatternStep& edited, double value)
+            auto nudge = numberBox(res::GetString(L"PatternNudge"), -reach, reach, step->Nudge, 10, [](seq::PatternStep& edited, double value)
             {
                 edited.Nudge = static_cast<int16_t>(std::clamp(std::lround(value), -32768L, 32767L));
             });
+
+            automation::AutomationProperties::SetHelpText(nudge, res::GetString(L"PatternNudgeHelp"));
+            controls::ToolTipService::SetToolTip(nudge, winrt::box_value(res::GetString(L"PatternNudgeHelp")));
 
             numberBox(res::GetString(L"PatternLength"), 1, seq::MaximumStepLength, step->Length, 10, [](seq::PatternStep& edited, double value)
             {
@@ -844,6 +855,22 @@ namespace winrt::midisequencer::implementation
             }
         });
 
+        // Push or pull, swing and step size for this lane (MainWindowPatternTiming.cpp).
+        add(res::GetString(L"MenuPatternLaneTiming"), L"\uE823", [weak, laneIndex, point]()
+        {
+            if (auto strong = weak.get())
+            {
+                // Once the menu has closed.
+                strong->DispatcherQueue().TryEnqueue([weak, laneIndex, point]()
+                {
+                    if (auto again = weak.get())
+                    {
+                        again->ShowLaneTimingFlyout(laneIndex, point);
+                    }
+                });
+            }
+        });
+
         if (pattern.Mode == seq::PatternMode::Drums)
         {
             // A length of its own. Picking one turns on lanes keeping their own length.
@@ -1082,8 +1109,20 @@ namespace winrt::midisequencer::implementation
             args.Handled(true);
             return;
 
+        case seq::PatternTarget::LanePush:
+            ShowLaneTimingFlyout(hit.Lane, position);
+            args.Handled(true);
+            return;
+
         default:
             break;
+        }
+
+        // Ctrl+drag across a step that's on nudges it (MainWindowPatternTiming.cpp).
+        if (!right && hit.Target == seq::PatternTarget::Step && BeginPatternNudge(args, position))
+        {
+            args.Handled(true);
+            return;
         }
 
         // A step about to go on plays now, so its sound is heard as it's added.
@@ -1192,6 +1231,12 @@ namespace winrt::midisequencer::implementation
             auto const lane = m_pattern.SelectedLane();
             auto const index = m_pattern.SelectedStep();
             auto const step = seq::FindStep(clip->Pattern->Lanes[lane], index);
+
+            // Ctrl+Left and Ctrl+Right nudge, and the menu key opens the lane's menu.
+            if (OnPatternTimingKey(key, shift))
+            {
+                return moved();
+            }
 
             switch (key)
             {
@@ -1321,7 +1366,7 @@ namespace winrt::midisequencer::implementation
         }
 
         auto const ticks = seq::PatternStepSizes[static_cast<size_t>(index)];
-        EditPattern(std::wstring{ res::GetString(L"UndoPatternSettings") }, [ticks](seq::PatternSettings& pattern) { pattern.StepTicks = ticks; });
+        EditPattern(std::wstring{ res::GetString(L"UndoPatternSettings") }, [ticks](seq::PatternSettings& pattern) { seq::SetPatternStepTicks(pattern, ticks); });
     }
 
     _Use_decl_annotations_
