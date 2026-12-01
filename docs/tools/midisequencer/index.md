@@ -22,10 +22,10 @@ It doesn't record or play audio. To play sounds, it uses a synth or a device: th
 
 ![The Windows MIDI Sequencer main window with the sample sequence open, and numbered callouts on the File menu button, the transport buttons, the position and tempo display, the Launch, Snap, Capture and Panic controls, Undo and Redo, the track list, the clip launcher, the timeline, the editor, and the status bar]({{ site.baseurl }}/assets/images/midisequencer-quick-start.png)
 
-1. **The File menu** has New sequence, Open, Open recent, Save, Import and Export, and a sample sequence to look around in. It also has **Lyrics…**, **Sequence details…**, **Studio setup…**, and **Remote control…**.
+1. **The File menu** has New sequence, Open, Open recent, Save, Save as, Import and Export, and a sample sequence to look around in. It also has **Lyrics…**, **Event list**, **Sequence details…**, **Studio setup…**, and **Remote control…**.
 2. **The transport buttons** go to the start, play, stop, record, loop and play the metronome. Space plays and stops. To set where the loop goes, drag along the ruler above the timeline.
 3. **The position and tempo display** shows where the playhead is, in bars and in time, and the tempo and meter. Select the tempo to change it. **Internal clock** opens **Clock and sync**, where the sequence can follow another device's clock or send MIDI Time Code.
-4. **Launch** sets when a clip you launch starts playing, such as at the next bar. **Snap** sets the grid that clips and notes snap to. **Capture** makes a clip from what you just played on the armed tracks, even if you weren't recording. **Panic**, in red, stops playback and every note on every device. It's a one-time action, not a mute switch.
+4. **Launch** sets when a clip you launch starts playing, such as at the next bar. **Snap** sets the grid that clips, notes, chords and keys snap to. It goes from 1/64 to 4 bars, with triplets too. To place a clip, a chord or a key off the grid, hold Alt while you drag it. **Capture** makes a clip from what you just played on the armed tracks, even if you weren't recording. **Panic**, in red, stops playback and every note on every device. It's a one-time action, not a mute switch.
 5. **Undo** and **Redo** go back and forward through your changes. The chip at the end says whether the sequence is saved.
 6. **The tracks.** Each track plays to one device. Select a track to set it up. **M**, **S** and **R** mute it, solo it, and arm it to record. Folders hold tracks, and the **Tempo and meter** track at the top holds tempo changes and tags that mark parts of the song.
 7. **The clip launcher** plays clips live. Each column is a scene. Select the triangle at a clip's top left to start it on its track, or a scene at the top to start every clip in its column at once. When there are more scenes than fit, scroll over the scene names, or hold Shift and scroll over the clips, to see the rest.
@@ -53,6 +53,8 @@ Devices show the picture and description you gave them in MIDI Settings, in the 
 
 To see what Windows MIDI Services knows about a device, select **ⓘ** next to it in **Track setup** or in **Studio setup**. That shows its groups and whether each one speaks MIDI 2.0 or MIDI 1.0, how early the sequencer sends to it, how often automation goes to it, and what in the sequence uses it. To change a device's name, picture, description, offset or automation interval, use MIDI Settings.
 
+To see how much a track holds, point at its name. The tooltip says how many clips are on its timeline, and how many notes and other events they play. A clip that loops is counted each time it plays.
+
 Folders keep tracks together. Muting or soloing a folder mutes or solos everything in it. Right-click a track for more, such as **Pin**, which keeps a track above everything that scrolls.
 
 To move a track, drag it by its name. Drop it on a folder to put it inside, or between two rows to put it there. To work on several tracks at once, hold Ctrl and select each one, or hold Shift and select the last one to get every track in between. Drag any of them and they all move, in the same order.
@@ -73,6 +75,10 @@ Most synths have many sounds, such as a piano, strings or a drum kit. A track ca
 
 The track sends its sound as a program change, with its bank when you chose one, before anything else it sends when playback starts. **Start-up messages** lists anything else the track sends, in words.
 
+<!-- screenshot needed: a track header whose second line shows the device and the sound, such as "General MIDI Synth · 1 Acoustic Grand Piano" -->
+
+Once a track has a sound, the second line of its header shows it after the device, such as **General MIDI Synth · 1 Acoustic Grand Piano**. It isn't shown while the track is armed to record.
+
 ### Make room for what you're working on
 
 - **The track names.** Drag the edge between the track names and the timeline to make the names wider or narrower.
@@ -91,6 +97,7 @@ The bar under the timeline shows the whole sequence: a line for each track where
 - **To zoom**, drag either end of the frame. You can also press Ctrl and turn the mouse wheel, or pinch on a touchpad or a touch screen, to zoom where you point. Dragging the frame up or down zooms too.
 - **The keys at the bar's right end** zoom out, zoom in, and fit the whole sequence. On the timeline, Ctrl+plus and Ctrl+minus zoom, Ctrl+0 fits the sequence, and Ctrl+Shift+0 fits the selected clip.
 - **Double-click the frame** to see the whole sequence, and again to go back.
+- **Keys.** Home goes to the start of the song, and End goes to the end, where the last clip stops. Page Up and Page Down go to the bar line before or after the playhead, following the meter.
 
 The switch at the bar's left end changes it to a plain scroll bar. Right-click the bar to choose that, or to put it above the ruler instead. Both choices are also under **Appearance**.
 
@@ -110,8 +117,8 @@ If you pick a window color of your own, Tactile, Aluminum and Vellum take it int
 There are three kinds of clips:
 
 - **Notes clips** hold notes you draw, type, record or import. The piano roll edits them. **B** turns on drawing, and **Q** moves notes onto the grid. Hold Shift while you drag notes to move them in time without changing their pitch. Select **Other tracks** to see, faintly in their own colors, the notes the other unmuted tracks are playing at the same time. Solo doesn't hide them.
-- **Pattern clips** are step sequences, for drums or for melodies. Each lane has its own number of steps, so lanes can drift against each other and come back together. Steps can have a chance, or play only on some passes. **Swing** pushes every second step later. To change the order of the lanes, drag a lane by its name. **Make notes** turns a pattern into a notes clip that plays the same thing.
-- **Generator clips** make their notes as they play. A **Euclidean rhythm** spreads hits as evenly as it can over a number of steps. A **Chance melody** picks notes from a scale. An **Arpeggiator** plays the notes you hold, or another track's notes, one after another. A **Strum** strums the chords on the Key and chords row, or another track's, the way a guitar, a ukulele or a piano plays them. Eight more grow, learn, and spell their notes: **Life**, **Life drums**, **Learn**, **Words**, **Evolve**, the **Infinity series**, **L-system**, and **Change ringing**.
+- **Pattern clips** are step sequences, for drums or for melodies. Each lane has its own number of steps, so lanes can drift against each other and come back together. Steps can have a chance, or play only on some passes. **Swing** pushes every second step later. A step can be as short as 1/32 or as long as a whole note, with triplets in between. To change the order of the lanes, drag a lane by its name. **Make notes** turns a pattern into a notes clip that plays the same thing.
+- **Generator clips** make their notes as they play. A **Euclidean rhythm** spreads hits as evenly as it can over a number of steps. A **Chance melody** picks notes from a scale. An **Arpeggiator** plays the notes you hold, or another track's notes, one after another. A **Strum** strums the chords on the Key and chords row, or another track's, the way a guitar, a ukulele or a piano plays them. **Block chords** plays those chords as they are, on a rhythm you pick. Eight more grow, learn, and spell their notes: **Life**, **Life drums**, **Learn**, **Words**, **Evolve**, the **Infinity series**, **L-system**, and **Change ringing**.
 
 Right-click the timeline or an empty launcher slot to make any of them. The generators are under **New generator**.
 
@@ -121,6 +128,42 @@ To cut a clip in two, select the razor (the scissors above the tracks), then sel
 
 To make a clip longer or shorter, drag its right end. What happens depends on whether the clip loops. A **Linear** clip gets longer, with empty bars to draw in, or shorter. A clip set to **Loop** repeats to fill the space you drag out. To choose, right-click the clip and select **Loop** or **Linear**. You can also select the length (like **4 bars**) at the top of the clip editor, which has the Loop switch and lets you type an exact length in bars and beats. New notes clips on the timeline start out linear, and clips you make in the launcher start out looping. If a linear clip plays in more than one place, the sequencer asks whether to change only the one you dragged or every place it plays. Changing only one makes it a separate copy, with "(copy)" added to its name. It loses the link mark that shared clips show, so changing it no longer changes the others.
 
+### Zoom and scroll the piano roll
+
+<!-- screenshot needed: the bar above the piano roll with Zoom out, the zoom slider, Zoom in, Show the whole clip, the Rows buttons and Follow, and the scroll bars under and beside the roll -->
+
+The piano roll has a scroll bar under it, and one beside it when the note rows don't fit. The bar above the roll has buttons for the view:
+
+- **Zoom out**, the zoom slider and **Zoom in** change how much of the clip you see. **Show the whole clip** fits all of it.
+- **Rows** has buttons for shorter and taller note rows. Shorter rows show more notes at once. Taller rows make each note easier to see.
+- **Follow** turns the page when the playhead leaves the view while the sequence plays. It starts off, and the app remembers your choice.
+
+The keyboard, mouse and touch work too, while the piano roll has focus:
+
+- Ctrl+plus and Ctrl+minus zoom in and out around the playhead, or the middle of the view. Ctrl+0 shows the whole clip.
+- Ctrl and the mouse wheel, or a pinch, zoom where you point.
+- Shift and the mouse wheel, or a two-finger swipe sideways, scroll through the clip. You can also drag along the ruler.
+- Ctrl+Shift or Alt with the mouse wheel makes the note rows shorter or taller.
+
+A clip longer than 8 bars opens with about 4 bars in view, so the notes aren't too small to work with. It opens at the playhead's bar when the playhead is in the clip, and at the first note when it isn't. Shorter clips open to fit.
+
+The pattern editor gets a scroll bar too when its steps don't fit, and Shift and the mouse wheel scroll it.
+
+### Cut, copy and paste notes
+
+Select notes in the piano roll, then press Ctrl+C to copy them or Ctrl+X to cut them. Press Ctrl+V to paste. The **Edit** menu at the start of the bar above the roll has **Cut**, **Copy** and **Paste** too, and so does the top of the roll's right-click menu.
+
+- **Where the notes land.** A paste goes at the playhead when you can see it in the roll, or at the start of the view when you can't. **Paste** on the right-click menu puts them where you right-clicked, on the grid. The clip gets longer if it needs to.
+- **The pasted notes are selected**, so you can drag them where you want them.
+- **To copy by dragging**, hold Ctrl and drag a selected note. The selected notes are copied to where you let go.
+- **To make a new clip**, select a track and press Ctrl+V when the piano roll doesn't have focus. The notes go in a new notes clip at the playhead.
+
+Each cut or paste is one step to undo.
+
+Copied notes go on the clipboard in forms other apps can read, with their full MIDI 2.0 detail. You can paste notes from apps that use the same forms, and messages copied in Windows MIDI Monitor. If you make MIDI software, see [MIDI clipboard formats for copy and paste]({{ site.baseurl }}/kb/midi-clipboard-formats/).
+
+**From Hooktheory.** Copy a melody, chords or both in Hooktheory, then press Ctrl+V in the sequencer. The melody goes into the open clip when the piano roll has focus, or into a new notes clip on the selected track at the playhead. The chords and keys go on the Key and chords row, in place of the chords already there. The status line says if anything was left out, or changed to the nearest chord or key the sequencer has. Tempo and meter don't come with it. You can't copy from the sequencer back to Hooktheory.
+
 ### Change many notes at once
 
 The bar above the piano roll has tools that change notes for you. They change the notes you selected. If you didn't select any, they change the whole clip. The bar says how many notes are selected, so you always know which it will be. Right-click empty space in the piano roll, or a selected note, to get the same tools there. Right-clicking a note that isn't selected still deletes it.
@@ -128,7 +171,7 @@ The bar above the piano roll has tools that change notes for you. They change th
 Tools with settings open a small panel on the right. The piano roll shows what the tool will do as you change the settings, and nothing changes until you select **Apply**. Every tool is one step to undo.
 
 - **Select** picks notes for the other tools: the top note of each chord (usually the melody), the bottom note (usually the bass), every second note, notes on or off the beat, notes in a range of velocities, or notes outside the song's key. **Move to a new track** puts the selected notes in a new clip on a new track that plays to the same device, so you can split a piano part into melody and chords.
-- **Timing** has **Quantize**, with a strength setting that tightens the timing but keeps some of the feel, and swing. **Humanize** adds small changes so a part drawn on the grid sounds played. It changes notes on the beat less than notes between beats. **Groove from another clip** copies the timing and accents of one clip onto another. **Speed up or slow down** pushes notes closer together or further apart as they go. **Ratchet** turns each note into fast repeats, for drum rolls.
+- **Timing** has **Quantize**, with a strength setting that tightens the timing but keeps some of the feel, and swing. **Humanize** adds small changes so a part drawn on the grid sounds played. It changes notes on the beat less than notes between beats. **Groove from another clip** copies the timing and accents of one clip onto another. **Speed up or slow down** pushes notes closer together or further apart as they go. **Ratchet** turns each note into fast repeats, for drum rolls. **Trill** turns each note into a fast back and forth between it and a note above it, such as the next note in the key. Pick how fast it goes, which note it starts on, and whether it ends on the main note. A note too short for a trill stays as it is.
 - **Length** has **Legato**, which makes each note last until the next one starts, plus a fixed length and a percent of each note's length. **Clean up** fixes notes that overlap the same note, removes duplicates, and removes very short notes.
 - **Pitch** has semitone and octave steps, and steps by notes of the song's key, so a melody stays in key. **Fit to the chords** moves notes that clash with the chord on the Key and chords row. **Voicing** changes chords: inversions, close and open voicings, drop 2 and drop 3, an extra octave below, and **Smooth voice leading**, which picks the inversion of each chord that moves the least from the one before. **Mirror** turns a melody upside down, and **Reverse** plays it backward.
 - **Velocity** sets, raises, ramps, accents or randomizes velocity. The same panel works for release velocity and for each note's chance of playing.
@@ -158,14 +201,74 @@ To hear each step as you add it, leave **Hear steps** (the speaker button at the
 
 To change a number such as **Steps** or **Swing**, type it, or click in the box and then scroll or use the up and down arrow keys. With touch or a pen, up and down buttons appear beside the box when you tap it.
 
+### Drum timing
+
+<!-- screenshot needed: a drum pattern with the Timing pop-up open, a lane's push or pull box next to M and S, a step with a nudge line, and a lane with its own step size -->
+
+A drummer doesn't play every hit right on the grid. These settings change when the hits play, without changing the steps.
+
+Select **Timing** at the top of the pattern for the whole pattern:
+
+- **Swing on** picks what swing moves: **Every second step** (as before), **Eighth notes** or **Sixteenth notes**.
+- **Groove** gives the pattern a feel, such as **Swing 62% (sixteenths)**, **Triplet shuffle**, **Laid back (beats 2 and 4 late)** or **Pushed (notes between the beats early)**. **From another clip** takes the feel of a clip you pick. **Groove amount (%)** sets how much of it you get.
+- **Flam and drag spacing (ms)** and **Grace hit velocity (%)** set how far apart and how loud the extra hits of a flam or a drag are.
+
+Each lane can have timing of its own. Select the box next to **M** and **S** in the lane's header, or select **Lane timing…** in the lane's menu:
+
+- **Push or pull** plays the whole lane a little early or late, up to 50 ms either way. A snare played a touch late sounds relaxed. Set **Measured in** to **Ticks** to count in ticks instead.
+- **Swing of its own** gives the lane its own **Lane swing (%)**.
+- **Step size** gives a drum lane steps of their own length, like triplet hi-hats over a straight kick. The lane's cells are drawn by time, so they line up with the other lanes.
+
+And each step:
+
+- **To nudge a step**, hold Ctrl and drag across it. A line in the cell shows how far it moved. With a step selected, Ctrl+Left and Ctrl+Right nudge it too. Add Shift to move it one tick at a time.
+- **Flam or drag**, in the step settings, plays one or two softer hits just before the step.
+- **Ratchet timing**, in the step settings, makes a ratchet's repeats **Even**, **Speeding up** or **Slowing down**.
+
+### Accents, ghost notes and fills
+
+<!-- screenshot needed: a drum pattern with accented and ghost steps, the Accent row under the lanes, the velocity bars, a Fill step, and the Dynamics pop-up open -->
+
+A plain click still turns a step on or off. To change how hard a step hits, Shift+click it. Each Shift+click goes to the next level: **Accent**, then **Ghost**, then **Normal**. From the keyboard, press Shift+Space. The step settings have a **Level** box too. Accents are drawn bold with an amber edge. Ghost notes are faint, with a dashed edge.
+
+- **The Accent row**, under the drum lanes, makes every lane louder on the steps you mark. Click a cell in it, or select a step and press A.
+- **Velocity bars**, at the top of the pattern, shows a bar for each step of the selected lane. Drag across the bars to draw the velocities. Ctrl+Up and Ctrl+Down change a step's velocity. Add Shift for a smaller change.
+- **Fill** and **Not fill** are step conditions. A Fill step plays only on the last pass of every few passes, and a Not fill step plays on the others. Use them for a drum fill at the end of each phrase.
+- **Dynamics**, at the top of the pattern, sets how soft ghost notes are (**Ghost velocity (%)**), how loud accents are (**Accent amount (%)** and **Accent row amount (%)**), and how often fills come (**Fill every (passes)**).
+
+### Lane tools
+
+Select or right-click a lane's name to open its menu. With a step selected, Shift+F10 opens it too. It has tools that change the lane's steps:
+
+- **Shift steps left** and **Shift steps right** (Alt+Left and Alt+Right) move every step one place. A step pushed off one end comes back at the other.
+- **Reverse steps** plays the lane backward.
+- **Random fill** turns on steps at random, as many as you pick. They're new each time, and stay as they are after that.
+- **Clear steps** turns every step off.
+- **Copy steps** (Ctrl+C) and **Paste steps** (Ctrl+V) copy a lane's steps onto the selected lane, in this pattern or another. **Paste as a new lane** (Ctrl+Shift+V) adds them to a drum pattern as a new lane.
+
+Copy steps also puts a text picture of the lane on the clipboard, which you can paste into a message. The sequencer doesn't read that text back.
+
+### Humanize patterns and generators
+
+<!-- screenshot needed: the Humanize button at the top of a pattern, with its pop-up open -->
+
+Every pattern and generator has a **Humanize** button at the top. It plays each note a little early or late, and a little louder or softer, the way a person would, so a part doesn't sound like a machine.
+
+- **Timing (ms)** is how far each note can move. 0 turns it off. About 5 to 15 ms feels relaxed. 30 ms or more sounds sloppy.
+- **Velocity (%)** is how much louder or softer each note can play. 0 turns it off.
+- **Tighter on the beat**, on to start with, moves the notes on a beat less, so the beat stays steady.
+
+It comes from the clip's seed, so it plays the same way every time, and **Make notes** and export match what you hear. A pattern moves a little differently each pass. A generator does too when **Each pass** is set to **Changes**.
+
 ### Generators
 
-A generator shows all of its settings in the editor. Select **Type** to change what kind of generator it is.
+A generator shows all of its settings in the editor. Select **Type** to change what kind of generator it is. Where a generator has steps, **Each step** sets how long they are, from 1/32 up to a whole note, with triplets in between. The arpeggiator and Strum have the same choices.
 
 - **A Euclidean rhythm** draws its rings. Each dot is a step, and the lit dots are the hits. Drag around a ring to turn it, so its hits start later. Scroll over a ring to add or take away hits. The table next to it sets each ring's note, hits (**Pulses**), steps, turn (**Rotate**), velocity and chance. **Preview (2 bars)** shows two bars of the result.
 - **A chance melody** shows its first four passes, with new notes outlined, so you can see how much changes each time round.
 - **An arpeggiator** sets where its notes come from (notes you hold, another track, or the chords on the Key and chords row), the order it plays them in, how fast it goes (**Rate**), and how many octaves it climbs.
 - **A Strum** is described in [Strum](#strum) below.
+- **Block chords** is described in [Block chords](#block-chords) below.
 - **Life** plays the Game of Life on a board with a column for each step and a row for each note of the key. Draw the first pass's cells on the board, or start with a scatter or a shape such as a glider. Each pass is the next generation: a cell with two or three neighbors lives on, and an empty cell with three is born. The edges wrap, so a glider that walks off the end of the bar comes back in at the start. Select any pass under the board to see it, and **Set as start** to begin there.
 - **Life drums** does the same with a row for each drum. Select a drum's name on the board to change it.
 - **Learn** learns which note tends to follow which (a Markov chain) from a tune, a clip you pick, or words you type, then makes up new melodies in that style, in the key you choose. **Memory** sets how many notes back it remembers. The drawing shows the moves it learned, with this pass's lit. It learns only from what you give it.
@@ -195,7 +298,25 @@ A Strum generator plays chords the way a player strums them. Make one from **New
 - **Feel.** **Louder first strings** leans each strum louder at one end. **Loose hand** adds small changes from stroke to stroke, so it doesn't sound like a machine. **Let strings ring** keeps each string sounding until something stops it. **Keep the bass on the beat** strums everything but the lowest note.
 - **Muted strokes** play short and quiet, which works on any instrument. If your instrument has a muted sound on a key switch, pick **Key switch** and enter its keys. The Strum plays the mute key before a muted stroke and the open key before the next open one. On an instrument without them, those keys play as notes.
 
+- **Transpose (semitones)** moves every note up or down after the chord is shaped, as far as 48 semitones either way. **Octave down** and **Octave up** move it 12 at a time. A note pushed past the top or bottom of the MIDI range comes back by an octave.
+
 **Make notes** turns the Strum into ordinary notes you can edit, one clip for each place it plays. A Strum that plays the keys you hold has nothing to keep until you play; **Record** or **Capture** keeps what it plays.
+
+### Block chords
+
+<!-- screenshot needed: a Block chords generator's settings, with Chords from, What to play, Voicing, Transpose, Plays set to A pattern, and What one pass plays -->
+
+A Block chords generator plays chords as they are, with every note at once, on a rhythm you pick. It's good for piano or pad parts. Make one from **New generator**. It's in the **Plays along** group, with Strum.
+
+- **Chords from.** It plays the chord on the **Key and chords row** at each moment, or the chord another track is playing.
+- **What to play.** **The full chord**, or one part of it: **Just the root**, **Just the highest note**, **Just the lowest note**, **A random note of the chord**, **The root and fifth**, **The bass note** (the E of C/E), **Just the third**, **The chord without its root**, or **One note at a time, in turn**, which climbs the chord a hit at a time.
+- **Voicing.** **As written**, **Close**, **Open** or **Drop 2**.
+- **Transpose (semitones)** moves every note up or down, with **Octave down** and **Octave up** buttons, the same as on a Strum.
+- **Plays.** **As each chord starts**, **Every beat**, **Every bar**, **Every step** (set **Step length**), or **A pattern**. A pattern has one character for each step: **X** plays the chord, **x** plays it softer, and **-** plays nothing new. Turn on **Also play each new chord as it starts** so a chord that starts between hits plays right away.
+- **Note length (%)** sets how long each hit sounds. **Hold until the next chord** holds each hit until the next hit or the next chord, whichever comes first.
+- **Velocity (%)** sets how loud the hits are, and **Soft hits (%)** sets how loud the **x** hits are.
+
+**What one pass plays** shows the notes it makes. A random note comes from the seed, so playback, jumping back, **Make notes** and export all play the same notes.
 
 ## Recording
 
@@ -264,9 +385,21 @@ A sequence can have a **Key and chords** row, for writing down the song's key an
 
 - **Keys** run along the top of the row, each one until the next. Double-click a key to change its root and scale. To change key part way through the song, right-click the row and select **Add key change**. When you change a key's root, turn on **Transpose chords** to move the chords in that key along with it.
 - **Chords** sit under the keys. Double-click an empty spot to add a chord there, a bar long, on the key's root. Double-click a chord to change its root, its type and its bass note. More types are under **More**. For a chord like C/E, pick the bass note under **Bass**.
-- **Chords work like clips.** Drag one to move it, and drag its right end to make it longer or shorter. A chord dropped over others shortens them, or splits one it lands inside. Press Delete to remove the selected chord or key. Everything can be undone.
+- **Chords work like clips.** Drag one to move it, and drag its right end to make it longer or shorter. Chords and keys snap to the **Snap** grid. Hold Alt as you drag to place one off the grid. A chord dropped over others shortens them, or splits one it lands inside. Press Delete to remove the selected chord or key. Everything can be undone.
+- **To pick several chords**, Shift+click to pick every chord from the first one to the one you click, or Ctrl+click to add or remove one. You can also drag along empty space on the row to pick every chord you drag across. Left and Right move the pick, Shift+Left and Shift+Right add to it, and Escape lets go. Drag any picked chord to move them all, or press Delete to remove them all.
 - **Under each chord's name** is its place in the key, as a Roman numeral, like ii7 or V7, when there's room. A chord with notes from outside the key has a star and a warm outline. That isn't a mistake, just something worth seeing. To hide the numerals, right-click the row and turn off **Roman numerals**, or turn it off in Settings.
+- **Note names**, in Settings, picks how note, chord and key names are written everywhere in the sequencer. **Follow the key**, the starting choice, writes them the way the key does, so it's F♯ in D major and G♭ in D♭ major. **Sharps (C♯)** and **Flats (D♭)** always use that one.
 - **To hide the row**, right-click it and select **Hide**. The keys and chords stay in the sequence, and come back when you show the row again.
+
+### Cut, copy and paste chords
+
+Click the Key and chords row, pick the chords you want, and press Ctrl+C to copy them or Ctrl+X to cut them. Press Ctrl+V to paste them at the playhead. The row's right-click menu has **Cut**, **Copy** and **Paste here**, which pastes where you right-clicked, on the **Snap** grid.
+
+- Pasted chords keep their spacing, and replace the chords already in the time they cover. They're picked after the paste, so you can drag them.
+- Key changes aren't copied, and a paste doesn't move them.
+- Each cut or paste is one step to undo.
+
+Copied chords go on the clipboard as chord names, such as "Am | F | C | G", and in a MIDI 2.0 form other apps can read. You can paste chord names like that from a message, too. A chord the sequencer doesn't have becomes the nearest one it does, and the status line says how many changed. For the details, see [MIDI clipboard formats for copy and paste]({{ site.baseurl }}/kb/midi-clipboard-formats/).
 
 ### Help picking chords
 
@@ -293,6 +426,7 @@ Generators and clips can follow the song's key, so a key change carries the whol
 - **Chord tones.** Turn this on in a generator's key settings, and the notes that start on a beat move to the nearest note of the chord playing then. The rest stay in the scale, so the melody fits the chords without sounding stiff.
 - **The arpeggiator** can play the chords on the row. Under where its notes come from, pick **Key and chords row**.
 - **A Strum** plays the chords on the row unless you pick another track. Change a chord on the row and the strummed part changes with it.
+- **Block chords** works the same way.
 - **Notes clips and melodic patterns.** Turn on **Follow key** in the clip editor's header. The notes are taken as written in the key where the clip is first placed. Wherever the song is in a different key, they move by scale steps to fit it: E in C major plays as F♯ in D major, and as E♭ in C minor. Notes never change to fit chords. New melodic patterns follow the key when the sequence has one. Notes clips don't, until you turn it on.
 - **Drum patterns, Euclidean rhythms and Life drums never follow.** Drums don't have a key.
 
@@ -376,11 +510,42 @@ Windows MIDI Keyboard is different. When it opens on a device, it asks the devic
 - A **MIDI 2.0 clip file** (`.midi2`).
 - A **DAWproject file** (`.dawproject`), which many DAWs can save. You pick a device for each of its instrument tracks.
 - A **capture** from Windows MIDI Monitor or the `midi` console (`.csv`), with a track for each group.
+- A **MusicXML score** (`.musicxml`, `.xml`, or compressed `.mxl`), which most notation apps can save. See [MusicXML scores](#musicxml-scores) below.
 - **Messages copied in Windows MIDI Monitor.** Ctrl+V pastes them as a clip on the selected track.
 
 **File**, then **Export**, writes a Standard MIDI File, a MIDI 2.0 clip file for each track, a DAWproject file, or the lyrics as an LRC file. Each format has room for some things and not others. For example, DAWproject has no place for lyrics, and a Standard MIDI File carries MIDI 1.0. The sequence file always keeps everything.
 
 Notes and chords you copy go on the clipboard in forms other apps can read, including MIDI 2.0 notes. If you make MIDI software, see [MIDI clipboard formats for copy and paste]({{ site.baseurl }}/kb/midi-clipboard-formats/).
+
+### MusicXML scores
+
+<!-- screenshot needed: the list of what was changed or left out after a MusicXML import -->
+
+Select **File**, then **Import**, then **MusicXML score…**. You can also open a score with **Open…**, or drop it on the window.
+
+- Each part that plays becomes a track with one clip. The track gets the part's sound, channel, volume and pan, when the score has them.
+- The notes come in with their dynamics. Ties, grace notes, and instruments that are written in another key, such as a clarinet, are played the way they sound.
+- Repeats and endings are written out, so the clip plays in the order you'd hear it. One D.C. or D.S. is followed too.
+- Tempo and meter come in when the sequence still has its starting 120 BPM and 4/4. Lyrics come in when the sequence has none, and keys and chord symbols when the Key and chords row has none.
+- When something was changed or left out, such as a quarter tone or a chord the sequencer doesn't have, a list says what.
+
+It's one step to undo. A score's look, such as its layout, slurs and articulations, isn't brought in.
+
+## The event list
+
+<!-- screenshot needed: the Event list window beside the sequence, with Show events of, the filters, Follow, and the edit boxes under the list -->
+
+The event list shows every event in the sequence, one row each, like a tracker. Select **File**, then **Event list**, or press Ctrl+E. It opens in its own window, which stays in front of the sequencer and remembers its size and place.
+
+- **Show events of** picks **Whole song** or **Selected tracks**.
+- Each row has the time, track, group, channel, type, details and length. The button beside **Find** shows times as **Bar:beat** or **Min:sec**.
+- To see fewer rows, pick a track, a channel, or **Types**, or type in **Find** (Ctrl+F).
+- **Follow** marks the row playback has reached and keeps it in view. Scrolling the list pauses it.
+- Press Enter, or double-click a row, to move the playhead there.
+
+The whole song includes tempo, meter, keys, chords and lyrics. Pattern and generator clips are listed as they play, marked "generated". You can't change those rows here. Change the clip's settings instead, or use **Make notes**.
+
+To change an event, pick its row, change it in the boxes under the list, and press Enter or select **Apply**. F2 goes to the boxes, and Esc puts them back. You can change a note's time, channel, note, velocity and length, a controller's, program change's, pressure's or pitch bend's time, channel and values, and a tempo. To remove events, pick their rows and press Delete. Each change is one step to undo. Undo and Redo work from the main window, not from the event list.
 
 ## About this sequence
 
@@ -412,6 +577,8 @@ This preview doesn't have everything. These are known gaps:
 - Pattern steps can't change a controller or other settings yet, only notes.
 - Lyrics don't have ruby (the small reading text used with Japanese), or two languages at once. Lyrics in an imported MIDI 2.0 clip file play, but they don't show in the Lyrics row.
 - DAWproject export leaves out per-note expressions and polyphonic pressure.
+- MusicXML export. Scores can come in, but not go out.
+- In the event list, you change an event in boxes under the list, not by typing in its row.
 - The clip editor and a generator's drawing show the notes as written. Where a clip follows the song's key, it plays them moved to fit, which the editor doesn't show yet.
 
 ## Learn more
