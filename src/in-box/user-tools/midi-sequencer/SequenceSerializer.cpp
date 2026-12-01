@@ -13,6 +13,7 @@
 #include "SequenceGenerator.h"
 #include "SequencePattern.h"
 #include "SequenceStrum.h"
+#include "SequenceBlockChords.h"
 #include "TrackSound.h"
 
 #include <algorithm>
@@ -144,9 +145,9 @@ namespace midisequencer
             L"majorPentatonic", L"minorPentatonic", L"blues", L"chromatic" };
 
         // The generators of design section 28, and their settings, as written in the file.
-        constexpr std::array<wchar_t const*, 12> GeneratorTypeNames{
+        constexpr std::array<wchar_t const*, 13> GeneratorTypeNames{
             L"euclidean", L"chanceMelody", L"arpeggiator", L"life", L"lifeDrums", L"learn", L"words",
-            L"evolve", L"infinity", L"lSystem", L"changeRinging", L"strum" };
+            L"evolve", L"infinity", L"lSystem", L"changeRinging", L"strum", L"blockChords" };
 
         constexpr std::array<wchar_t const*, 3> LifeRuleNames{ L"life", L"highLife", L"seeds" };
         constexpr std::array<wchar_t const*, 3> LifeVoiceNames{ L"lowest", L"highest", L"all" };
@@ -228,6 +229,19 @@ namespace midisequencer
         constexpr std::array<wchar_t const*, 5> StrumShapeNames{ L"even", L"speedingUp", L"slowingDown", L"ease", L"rake" };
         constexpr std::array<wchar_t const*, 3> StrumLandsNames{ L"first", L"middle", L"last" };
         constexpr std::array<wchar_t const*, 2> StrumMutingNames{ L"short", L"keySwitch" };
+
+        // Block chords (SequenceBlockChords.h), and the transpose it shares with a Strum.
+        constexpr wchar_t KeyRhythm[] = L"rhythm";
+        constexpr wchar_t KeyHits[] = L"hits";
+        constexpr wchar_t KeyPlay[] = L"play";
+        constexpr wchar_t KeyVoicing[] = L"voicing";
+        constexpr wchar_t KeyOnChordChange[] = L"onChordChange";
+        constexpr wchar_t KeyHold[] = L"hold";
+        constexpr wchar_t KeyTranspose[] = L"transpose";
+        constexpr std::array<wchar_t const*, 5> BlockRhythmNames{ L"chordChange", L"beat", L"bar", L"step", L"pattern" };
+        constexpr std::array<wchar_t const*, 10> BlockPlayNames{
+            L"fullChord", L"root", L"highest", L"lowest", L"random", L"rootAndFifth", L"bass", L"third", L"withoutRoot", L"eachInTurn" };
+        constexpr std::array<wchar_t const*, 4> BlockVoicingNames{ L"asWritten", L"close", L"open", L"drop2" };
         constexpr wchar_t KeySeedWords[] = L"seedWords";
         constexpr wchar_t ValueScatter[] = L"scatter";
         constexpr wchar_t ValueCells[] = L"cells";
@@ -1285,6 +1299,26 @@ namespace midisequencer
                 generator.StrumCapo = static_cast<uint8_t>(ReadInteger(object, KeyCapo, 0, 0, 9));
                 generator.StrumPosition = static_cast<uint8_t>(ReadInteger(object, KeyPosition, 0, 0, 9));
             }
+
+            if (generator.Type == GeneratorType::BlockChords)
+            {
+                if (generator.ArpSource == ArpeggiatorSource::Held)
+                {
+                    generator.ArpSource = ArpeggiatorSource::Chords;
+                }
+
+                generator.BlockHits = static_cast<BlockRhythm>(NameIndex(BlockRhythmNames, ReadRawString(object, KeyRhythm), 0));
+                generator.BlockPattern = CleanBlockPattern(ReadRawString(object, KeyHits).value_or(generator.BlockPattern));
+                generator.BlockNotes = static_cast<BlockPlay>(NameIndex(BlockPlayNames, ReadRawString(object, KeyPlay), 0));
+                generator.BlockVoice = static_cast<BlockVoicing>(NameIndex(BlockVoicingNames, ReadRawString(object, KeyVoicing), 0));
+                generator.BlockOnChange = ReadBool(object, KeyOnChordChange, false);
+                generator.BlockHold = ReadBool(object, KeyHold, false);
+            }
+
+            if (generator.Type == GeneratorType::Strum || generator.Type == GeneratorType::BlockChords)
+            {
+                generator.Transpose = static_cast<int8_t>(ReadInteger(object, KeyTranspose, 0, MinimumTranspose, MaximumTranspose));
+            }
             ReadSectionTwentyEight(context, object, generator);
 
             generator.Unknown = UnknownKeys(object, {
@@ -1294,7 +1328,8 @@ namespace midisequencer
                 KeyFrom, KeyTune, KeyMemory, KeyLearned, KeyLearnedFrom, KeyText, KeyWeights, KeyMutations, KeySoundsLike, KeyInterval, KeyVoices,
                 KeyAxiom, KeyGrammar, KeyAngle, KeyBells, KeyMethod, KeyHandstrokeGap, KeyVelocityBy, KeyListen, KeyListenId, KeyKeepListening,
                 KeyInstrument, KeyStrumPattern, KeySpreadMs, KeySpreadTicks, KeySpreadIn, KeyCurve, KeyBend, KeyLands, KeyKeepBass, KeyRing, KeyTilt, KeyHand,
-                KeyBurst, KeyBurstCurve, KeyMuted, KeyMuteKey, KeyOpenKey, KeyCapo, KeyPosition });
+                KeyBurst, KeyBurstCurve, KeyMuted, KeyMuteKey, KeyOpenKey, KeyCapo, KeyPosition,
+                KeyRhythm, KeyHits, KeyPlay, KeyVoicing, KeyOnChordChange, KeyHold, KeyTranspose });
 
             return generator;
         }
@@ -2482,6 +2517,33 @@ namespace midisequencer
                     members.Text(KeyMuted, StrumMutingNames[1]);
                     members.Integer(KeyMuteKey, generator.StrumMuteKey);
                     members.Integer(KeyOpenKey, generator.StrumOpenKey);
+                }
+
+                if (generator.Transpose != 0)
+                {
+                    members.Integer(KeyTranspose, generator.Transpose);
+                }
+            }
+            else if (generator.Type == GeneratorType::BlockChords)
+            {
+                members.Text(KeySource, generator.ArpSource == ArpeggiatorSource::Track ? ValueTrack : ValueChordsSource);
+
+                if (generator.ArpSource == ArpeggiatorSource::Track)
+                {
+                    members.Text(KeyArpTrack, generator.ArpTrackId);
+                }
+
+                members.Text(KeyRhythm, BlockRhythmNames[std::min<size_t>(static_cast<size_t>(generator.BlockHits), BlockRhythmNames.size() - 1)]);
+                members.Text(KeyHits, generator.BlockPattern);
+                members.Text(KeyPlay, BlockPlayNames[std::min<size_t>(static_cast<size_t>(generator.BlockNotes), BlockPlayNames.size() - 1)]);
+                members.Text(KeyVoicing, BlockVoicingNames[std::min<size_t>(static_cast<size_t>(generator.BlockVoice), BlockVoicingNames.size() - 1)]);
+                members.Bool(KeyOnChordChange, generator.BlockOnChange);
+                members.Bool(KeyHold, generator.BlockHold);
+                members.Raw(KeyVelocity, std::format(L"[{}, {}]", generator.VelocityLow, generator.VelocityHigh));
+
+                if (generator.Transpose != 0)
+                {
+                    members.Integer(KeyTranspose, generator.Transpose);
                 }
             }
             else

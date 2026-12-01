@@ -37,6 +37,7 @@ namespace midisequencer
         LSystem = 12,           // a branching stem
         ChangeRinging = 13,     // a bell
         Strum = 14,             // strings and a stroke across them
+        BlockChords = 15,       // two chords as stacks of blocks
     };
 
     ClipIcon IconFor(_In_ Clip const& clip) noexcept;

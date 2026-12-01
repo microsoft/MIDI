@@ -539,6 +539,9 @@ namespace winrt::midisequencer::implementation
         });
         form.Children().Append(step);
 
+        // ---- up or down, after the shape is voiced
+        form.Children().Append(MakeTransposeRow(generator.Transpose, edit));
+
         // ---- the strum's shape, and the curve to drag
 
         play.Children().Append(Text(res::GetString(L"StrumShape"), secondary));

@@ -120,7 +120,7 @@ namespace midisequencer
     bool IsStrum(_In_ Clip const& clip) noexcept;
 
     // Generators that play notes they're given, from the Key and chords row or another track: the
-    // arpeggiator and the Strum. A track they follow leaves them out, so two can't follow each
-    // other round.
+    // arpeggiator, the Strum and Block chords. A track they follow leaves them out, so two can't
+    // follow each other round.
     bool PlaysAlong(_In_ Clip const& clip) noexcept;
 }

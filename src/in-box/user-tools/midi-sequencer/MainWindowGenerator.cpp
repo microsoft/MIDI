@@ -353,7 +353,8 @@ namespace winrt::midisequencer::implementation
             // unless its order is random.
             GeneratorSeedBox().Text(clip->SeedWords.empty() ? winrt::hstring{ std::format(L"{:04X}", clip->Seed) } : winrt::hstring{ clip->SeedWords });
             GeneratorSeedPart().Visibility(seq::GeneratorUsesSeed(generator) ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
-            GeneratorSeedTools().Visibility(generator.Type != seq::GeneratorType::Arpeggiator || generator.ArpOrder == seq::ArpeggiatorOrder::Random
+            GeneratorSeedTools().Visibility((generator.Type != seq::GeneratorType::Arpeggiator || generator.ArpOrder == seq::ArpeggiatorOrder::Random) &&
+                (generator.Type != seq::GeneratorType::BlockChords || seq::GeneratorUsesSeed(generator))
                 ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
 
             m_updatingPatternUi = false;
@@ -482,6 +483,10 @@ namespace winrt::midisequencer::implementation
                 AddStrumSettings(body, generator, edit);
                 break;
 
+            case seq::GeneratorType::BlockChords:
+                AddBlockChordsSettings(body, *clip, edit);
+                break;
+
             case seq::GeneratorType::Life:
             case seq::GeneratorType::LifeDrums:
                 AddLifeSettings(body, *clip, edit);
@@ -560,6 +565,7 @@ namespace winrt::midisequencer::implementation
                     generator.ArpSource == seq::ArpeggiatorSource::Chords ? L"ArpChordsNote" : L"ArpTrackNote") :
                 generator.Type == seq::GeneratorType::Strum ? (generator.ArpSource == seq::ArpeggiatorSource::Track ? L"StrumTrackNote" :
                     generator.ArpSource == seq::ArpeggiatorSource::Held ? L"StrumHeldNote" : L"StrumChordsNote") :
+                generator.Type == seq::GeneratorType::BlockChords ? (generator.ArpSource == seq::ArpeggiatorSource::Track ? L"BlockChordsTrackNote" : L"BlockChordsChordsNote") :
                 generator.Type == seq::GeneratorType::Euclidean ? (generator.ChangesEachPass ? L"GeneratorChangesHint" : L"GeneratorSameHint") :
                 L"GeneratorRepeatable";
 
@@ -1585,6 +1591,13 @@ namespace winrt::midisequencer::implementation
             {
                 generator.Channel = 9;
                 generator.Voice = seq::LifeVoice::All;
+            }
+
+            // Block chords starts with each chord held as long as it lasts.
+            if (type == seq::GeneratorType::BlockChords && from != seq::GeneratorType::BlockChords)
+            {
+                generator.NoteLength = 100;
+                generator.ArpSource = generator.ArpSource == seq::ArpeggiatorSource::Track ? seq::ArpeggiatorSource::Track : seq::ArpeggiatorSource::Chords;
             }
 
             seq::PrepareGenerator(generator);

@@ -7,6 +7,7 @@
 
 #include "SequenceGenerator.h"
 #include "SequenceStrum.h"
+#include "SequenceBlockChords.h"
 #include "GeneratorKinds.h"
 #include "GeneratorListen.h"
 #include "HarmonyFollow.h"
@@ -254,7 +255,7 @@ namespace midisequencer
     _Use_decl_annotations_
     void NormalizeGenerator(GeneratorSettings& generator)
     {
-        if (generator.Type > GeneratorType::Strum)
+        if (generator.Type > GeneratorType::BlockChords)
         {
             generator.Type = GeneratorType::Euclidean;
         }
@@ -295,6 +296,19 @@ namespace midisequencer
         generator.StrumOpenKey &= 0x7F;
         generator.StrumCapo = std::min<uint8_t>(generator.StrumCapo, 9);
         generator.StrumPosition = std::min<uint8_t>(generator.StrumPosition, 9);
+
+        // Block chords, and the transpose it shares with a Strum. Block chords plays from the row
+        // or another track, never from held keys.
+        if (generator.BlockHits > BlockRhythm::Pattern) { generator.BlockHits = BlockRhythm::ChordChange; }
+        if (generator.BlockNotes > BlockPlay::EachInTurn) { generator.BlockNotes = BlockPlay::FullChord; }
+        if (generator.BlockVoice > BlockVoicing::Drop2) { generator.BlockVoice = BlockVoicing::AsWritten; }
+        generator.BlockPattern = CleanBlockPattern(generator.BlockPattern);
+        generator.Transpose = std::clamp(generator.Transpose, MinimumTranspose, MaximumTranspose);
+
+        if (generator.Type == GeneratorType::BlockChords && generator.ArpSource == ArpeggiatorSource::Held)
+        {
+            generator.ArpSource = ArpeggiatorSource::Chords;
+        }
 
         if (generator.ArpTrackId.size() > 128)
         {
@@ -469,7 +483,8 @@ namespace midisequencer
 
         case GeneratorType::Arpeggiator:
         case GeneratorType::Strum:
-            // They play notes they're given (SequenceArpeggiator.h, SequenceStrum.h).
+        case GeneratorType::BlockChords:
+            // They play notes they're given (SequenceArpeggiator.h, SequenceStrum.h, SequenceBlockChords.h).
             break;
 
         default:

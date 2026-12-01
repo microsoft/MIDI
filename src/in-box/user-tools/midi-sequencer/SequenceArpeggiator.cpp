@@ -10,6 +10,7 @@
 #include "HarmonyFollow.h"
 #include "SequenceGenerator.h"
 #include "SequenceStrum.h"
+#include "SequenceBlockChords.h"
 #include "SequencePattern.h"
 
 #include <algorithm>
@@ -469,6 +470,10 @@ namespace midisequencer
             if (IsStrum(arpeggiator))
             {
                 ForEachStrumNote(sequence, arpeggiator, passStart, passEnd, static_cast<uint64_t>(pass), passStart, passEnd, keep);
+            }
+            else if (IsBlockChords(arpeggiator))
+            {
+                ForEachBlockChordNote(sequence, arpeggiator, passStart, passEnd, static_cast<uint64_t>(pass), passStart, passEnd, keep);
             }
             else
             {

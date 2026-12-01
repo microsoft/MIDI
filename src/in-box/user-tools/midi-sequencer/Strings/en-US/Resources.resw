@@ -6511,4 +6511,178 @@ Other events it plays: {2}</value>
   <data name="PatternDownBarName" xml:space="preserve">
     <value>Scroll through the lanes</value>
   </data>
+  <data name="GeneratorTypeBlockChords" xml:space="preserve">
+    <value>Block chords</value>
+  </data>
+  <data name="GeneratorAboutBlockChords" xml:space="preserve">
+    <value>Plays the chords on the Key and chords row, or another track's, as they are: the whole chord or one part of it, on a rhythm you pick.</value>
+  </data>
+  <data name="DefaultBlockChordsName" xml:space="preserve">
+    <value>Chords</value>
+  </data>
+  <data name="BlockChordsChordsNote" xml:space="preserve">
+    <value>It follows the Key and chords row, so jumping back replays the same chords, and an export writes what you heard.</value>
+  </data>
+  <data name="BlockChordsTrackNote" xml:space="preserve">
+    <value>It plays what the other track plays, so jumping back replays the same chords, and an export writes what you heard.</value>
+  </data>
+  <data name="BlockChordsNothingPlaced" xml:space="preserve">
+    <value>Make notes works where this Block chords clip is on this track's timeline, and it isn't on it.</value>
+  </data>
+  <data name="BlockChordsFromChordsHelp" xml:space="preserve">
+    <value>Each hit plays the chord on the row at that moment. Change a chord there and the part changes with it.</value>
+  </data>
+  <data name="BlockChordsFromChordsNone" xml:space="preserve">
+    <value>Each hit plays the chord on the Key and chords row then. There aren't any chords there yet.</value>
+  </data>
+  <data name="BlockChordsFromTrackHelp" xml:space="preserve">
+    <value>Each hit plays the chord that track is playing then.</value>
+  </data>
+  <data name="BlockChordsPlay" xml:space="preserve">
+    <value>What to play</value>
+  </data>
+  <data name="BlockChordsPlayHelp" xml:space="preserve">
+    <value>Highest and lowest are picked after the voicing and the transpose. The bass note is a slash chord's bass, like the E of C/E, or the root when there's no slash. One note at a time climbs the chord a hit at a time and starts again with each new chord. A random note comes from the seed, so playback repeats.</value>
+  </data>
+  <data name="BlockPlayFullChord" xml:space="preserve">
+    <value>The full chord</value>
+  </data>
+  <data name="BlockPlayRoot" xml:space="preserve">
+    <value>Just the root</value>
+  </data>
+  <data name="BlockPlayHighest" xml:space="preserve">
+    <value>Just the highest note</value>
+  </data>
+  <data name="BlockPlayLowest" xml:space="preserve">
+    <value>Just the lowest note</value>
+  </data>
+  <data name="BlockPlayRandom" xml:space="preserve">
+    <value>A random note of the chord</value>
+  </data>
+  <data name="BlockPlayRootAndFifth" xml:space="preserve">
+    <value>The root and fifth</value>
+  </data>
+  <data name="BlockPlayBass" xml:space="preserve">
+    <value>The bass note</value>
+  </data>
+  <data name="BlockPlayThird" xml:space="preserve">
+    <value>Just the third</value>
+  </data>
+  <data name="BlockPlayWithoutRoot" xml:space="preserve">
+    <value>The chord without its root</value>
+  </data>
+  <data name="BlockPlayEachInTurn" xml:space="preserve">
+    <value>One note at a time, in turn</value>
+  </data>
+  <data name="BlockChordsVoicing" xml:space="preserve">
+    <value>Voicing</value>
+  </data>
+  <data name="BlockVoicingAsWritten" xml:space="preserve">
+    <value>As written</value>
+  </data>
+  <data name="BlockVoicingAsWrittenHelp" xml:space="preserve">
+    <value>As the Key and chords row plays it: close together from middle C, with the bass an octave below. From another track, its notes as they are.</value>
+  </data>
+  <data name="BlockVoicingClose" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="BlockVoicingCloseHelp" xml:space="preserve">
+    <value>The chord's notes stacked as tightly as they go, from middle C up. A slash chord's bass goes underneath.</value>
+  </data>
+  <data name="BlockVoicingOpen" xml:space="preserve">
+    <value>Open</value>
+  </data>
+  <data name="BlockVoicingOpenHelp" xml:space="preserve">
+    <value>Every other note of the close chord goes up an octave, for a wider sound.</value>
+  </data>
+  <data name="BlockVoicingDrop2" xml:space="preserve">
+    <value>Drop 2</value>
+  </data>
+  <data name="BlockVoicingDrop2Help" xml:space="preserve">
+    <value>The second note from the top of the close chord goes down an octave, the way many jazz players voice chords.</value>
+  </data>
+  <data name="GeneratorTranspose" xml:space="preserve">
+    <value>Transpose (semitones)</value>
+  </data>
+  <data name="GeneratorTransposeHelp" xml:space="preserve">
+    <value>Moves every note up or down after the chord is voiced. 12 is an octave. A note pushed past the top or bottom of the MIDI range comes back by an octave.</value>
+  </data>
+  <data name="GeneratorOctaveDown" xml:space="preserve">
+    <value>Octave down</value>
+  </data>
+  <data name="GeneratorOctaveUp" xml:space="preserve">
+    <value>Octave up</value>
+  </data>
+  <data name="BlockChordsRhythm" xml:space="preserve">
+    <value>Plays</value>
+  </data>
+  <data name="BlockRhythmChordChange" xml:space="preserve">
+    <value>As each chord starts</value>
+  </data>
+  <data name="BlockRhythmChordChangeHelp" xml:space="preserve">
+    <value>Once for each chord on the row, when it starts.</value>
+  </data>
+  <data name="BlockRhythmBeat" xml:space="preserve">
+    <value>Every beat</value>
+  </data>
+  <data name="BlockRhythmBeatHelp" xml:space="preserve">
+    <value>On every beat of the song's meter.</value>
+  </data>
+  <data name="BlockRhythmBar" xml:space="preserve">
+    <value>Every bar</value>
+  </data>
+  <data name="BlockRhythmBarHelp" xml:space="preserve">
+    <value>At the start of every bar of the song's meter.</value>
+  </data>
+  <data name="BlockRhythmStep" xml:space="preserve">
+    <value>Every step</value>
+  </data>
+  <data name="BlockRhythmStepHelp" xml:space="preserve">
+    <value>On every step, as long as the step length says.</value>
+  </data>
+  <data name="BlockRhythmPattern" xml:space="preserve">
+    <value>A pattern</value>
+  </data>
+  <data name="BlockRhythmPatternHelp" xml:space="preserve">
+    <value>On the steps the pattern says to play.</value>
+  </data>
+  <data name="BlockChordsStep" xml:space="preserve">
+    <value>Step length</value>
+  </data>
+  <data name="BlockChordsPattern" xml:space="preserve">
+    <value>Pattern</value>
+  </data>
+  <data name="BlockChordsPatternHelp" xml:space="preserve">
+    <value>One character a step: X plays the chord, x plays it softer, and - plays nothing new.</value>
+  </data>
+  <data name="BlockChordsOnChange" xml:space="preserve">
+    <value>Also play each new chord as it starts</value>
+  </data>
+  <data name="BlockChordsOnChangeHelp" xml:space="preserve">
+    <value>A chord that starts between hits plays right away, instead of waiting for the next hit.</value>
+  </data>
+  <data name="BlockChordsHold" xml:space="preserve">
+    <value>Hold until the next chord</value>
+  </data>
+  <data name="BlockChordsHoldHelp" xml:space="preserve">
+    <value>Each hit holds until the next hit or the next chord, whichever comes first.</value>
+  </data>
+  <data name="BlockChordsLengthHelp" xml:space="preserve">
+    <value>How long each hit sounds, as a percent of a step, a beat, a bar, or the chord, for the rhythm picked. A note never sounds past the end of its chord.</value>
+  </data>
+  <data name="BlockChordsVelocity" xml:space="preserve">
+    <value>Velocity (%)</value>
+  </data>
+  <data name="BlockChordsSoftVelocity" xml:space="preserve">
+    <value>Soft hits (%)</value>
+  </data>
+  <data name="BlockChordsPreviewName" xml:space="preserve">
+    <value>What one pass plays</value>
+  </data>
+  <data name="BlockChordsPreviewHelp" xml:space="preserve">
+    <value>The notes of one pass, where the clip first plays on this track.</value>
+  </data>
+  <data name="BlockChordsPreviewEmpty" xml:space="preserve">
+    <value>Nothing to play here yet. Add chords to the Key and chords row, or pick a track that plays chords.</value>
+  </data>
 </root>

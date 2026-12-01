@@ -105,7 +105,7 @@ namespace midisequencer
     bool TrackHasHeldKeysArpeggiator(_In_ Sequence const& sequence, _In_ Track const& track);
 
     // An ordinary notes clip holding what an arpeggiator that plays another track's notes or the
-    // Key and chords row, or a Strum (SequenceStrum.h), plays in one placement, from the
-    // placement's start. Nothing for an arpeggiator that plays held keys.
+    // Key and chords row, a Strum (SequenceStrum.h) or Block chords (SequenceBlockChords.h), plays
+    // in one placement, from the placement's start. Nothing for an arpeggiator that plays held keys.
     Clip MakeNotesFromArpeggiator(_In_ Sequence const& sequence, _In_ Clip const& arpeggiator, _In_ Placement const& placement);
 }

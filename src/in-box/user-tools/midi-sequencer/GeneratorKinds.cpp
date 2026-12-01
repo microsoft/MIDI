@@ -224,6 +224,9 @@ namespace midisequencer
             // Only the hand's drift is random.
             return generator.StrumHand > 0;
 
+        case GeneratorType::BlockChords:
+            return generator.BlockNotes == BlockPlay::Random;
+
         case GeneratorType::Life:
         case GeneratorType::LifeDrums:
             // A drawn start plays the same whatever the seed, until cells are added.
@@ -481,7 +484,9 @@ namespace midisequencer
             a.StrumSpreadTicks == b.StrumSpreadTicks && a.StrumCurve == b.StrumCurve && a.StrumBend == b.StrumBend && a.StrumLand == b.StrumLand &&
             a.StrumKeepBass == b.StrumKeepBass && a.StrumRing == b.StrumRing && a.StrumTilt == b.StrumTilt && a.StrumHand == b.StrumHand &&
             a.StrumBurst == b.StrumBurst && a.StrumBurstCurve == b.StrumBurstCurve && a.StrumMute == b.StrumMute &&
-            a.StrumMuteKey == b.StrumMuteKey && a.StrumOpenKey == b.StrumOpenKey && a.StrumCapo == b.StrumCapo && a.StrumPosition == b.StrumPosition;
+            a.StrumMuteKey == b.StrumMuteKey && a.StrumOpenKey == b.StrumOpenKey && a.StrumCapo == b.StrumCapo && a.StrumPosition == b.StrumPosition &&
+            a.BlockHits == b.BlockHits && a.BlockPattern == b.BlockPattern && a.BlockNotes == b.BlockNotes && a.BlockVoice == b.BlockVoice &&
+            a.BlockOnChange == b.BlockOnChange && a.BlockHold == b.BlockHold && a.Transpose == b.Transpose;
     }
 
     _Use_decl_annotations_
@@ -576,6 +581,11 @@ namespace midisequencer
             (static_cast<uint64_t>(generator.StrumBurstCurve) << 8) | (generator.StrumKeepBass ? 2u : 0u) | (generator.StrumRing ? 1u : 0u));
         print.Add((static_cast<uint64_t>(generator.StrumCapo) << 32) | (static_cast<uint64_t>(generator.StrumPosition) << 24) |
             (static_cast<uint64_t>(generator.StrumMute) << 16) | (static_cast<uint64_t>(generator.StrumMuteKey) << 8) | generator.StrumOpenKey);
+
+        // Block chords' settings, and the transpose.
+        print.Add(generator.BlockPattern);
+        print.Add((static_cast<uint64_t>(generator.BlockHits) << 40) | (static_cast<uint64_t>(generator.BlockNotes) << 32) | (static_cast<uint64_t>(generator.BlockVoice) << 24) |
+            (static_cast<uint64_t>(static_cast<uint8_t>(generator.Transpose)) << 8) | (generator.BlockOnChange ? 2u : 0u) | (generator.BlockHold ? 1u : 0u));
         return print.Value;
     }
 

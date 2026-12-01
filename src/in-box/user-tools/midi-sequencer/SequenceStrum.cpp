@@ -9,6 +9,7 @@
 #include "Harmony.h"
 #include "HarmonyFollow.h"
 #include "SequenceArpeggiator.h"
+#include "SequenceBlockChords.h"
 #include "SequenceGenerator.h"
 
 #include <algorithm>
@@ -738,6 +739,13 @@ namespace midisequencer
             }
 
             voiced.Strings = VoiceChord(generator.Instrument, classes, bass, numbers, generator.StrumCapo, generator.StrumPosition);
+
+            // Transpose moves the shape as it is, after it's voiced.
+            for (auto& string : voiced.Strings)
+            {
+                string.Number = TransposeInRange(string.Number, std::clamp(generator.Transpose, MinimumTranspose, MaximumTranspose));
+            }
+
             return voiced;
         };
 
@@ -1051,6 +1059,6 @@ namespace midisequencer
     _Use_decl_annotations_
     bool PlaysAlong(Clip const& clip) noexcept
     {
-        return IsStrum(clip) || IsArpeggiator(clip);
+        return IsStrum(clip) || IsArpeggiator(clip) || IsBlockChords(clip);
     }
 }

@@ -14,6 +14,7 @@
 
 #include "SequenceArpeggiator.h"
 #include "SequenceStrum.h"
+#include "SequenceBlockChords.h"
 #include "StringResources.h"
 
 namespace res = ::midisequencer::resources;
@@ -367,7 +368,7 @@ namespace winrt::midisequencer::implementation
 
             if (made.empty())
             {
-                ShowMessage(res::GetString(seq::IsStrum(arpeggiator) ? L"StrumNothingPlaced" : L"ArpNothingPlaced"));
+                ShowMessage(res::GetString(seq::IsStrum(arpeggiator) ? L"StrumNothingPlaced" : seq::IsBlockChords(arpeggiator) ? L"BlockChordsNothingPlaced" : L"ArpNothingPlaced"));
                 return;
             }
 

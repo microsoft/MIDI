@@ -242,7 +242,8 @@ namespace winrt::midisequencer::implementation
 
             // A generator has its seed on the right with its own new seed button (comp 4), and its
             // length is in the header already. An arpeggiator only uses a seed for a random order.
-            auto const seeded = generator && (clip->Generator->Type != seq::GeneratorType::Arpeggiator || clip->Generator->ArpOrder == seq::ArpeggiatorOrder::Random);
+            auto const seeded = generator && (clip->Generator->Type != seq::GeneratorType::Arpeggiator || clip->Generator->ArpOrder == seq::ArpeggiatorOrder::Random) &&
+                (clip->Generator->Type != seq::GeneratorType::BlockChords || seq::GeneratorUsesSeed(*clip->Generator));
             GeneratorSeedTools().Visibility(visible(seeded));
             PatternVaryButton().Visibility(visible(pattern));
             PatternTemplatesButton().Visibility(visible(pattern));
@@ -252,8 +253,9 @@ namespace winrt::midisequencer::implementation
             EditorLengthButton().IsEnabled(!pattern);
 
             // An arpeggiator's rate sits with its octaves and note length instead (comp 4), and a
-            // Strum's with its pattern.
-            auto const arpeggiator = generator && (clip->Generator->Type == seq::GeneratorType::Arpeggiator || clip->Generator->Type == seq::GeneratorType::Strum);
+            // Strum's and Block chords' with their patterns.
+            auto const arpeggiator = generator && (clip->Generator->Type == seq::GeneratorType::Arpeggiator || clip->Generator->Type == seq::GeneratorType::Strum ||
+                clip->Generator->Type == seq::GeneratorType::BlockChords);
             GeneratorStepSizeText().Visibility(visible(!arpeggiator));
             GeneratorStepSizeCombo().Visibility(visible(!arpeggiator));
 

@@ -10,8 +10,8 @@
 #include "SequenceArpeggiator.h"
 #include "SequenceGenerator.h"
 #include "SequenceStrum.h"
+#include "SequenceBlockChords.h"
 #include "SequencePattern.h"
-
 #include <algorithm>
 #include <cmath>
 #include <format>
@@ -841,7 +841,8 @@ namespace midisequencer
         clip.Generator = IsSectionTwentyEightGenerator(type) ? MakeSectionTwentyEightGenerator(type) :
             type == GeneratorType::ChanceMelody ? MakeChanceMelodyGenerator() :
             type == GeneratorType::Arpeggiator ? MakeArpeggiatorGenerator() :
-            type == GeneratorType::Strum ? MakeStrumGenerator() : MakeEuclideanGenerator();
+            type == GeneratorType::Strum ? MakeStrumGenerator() :
+            type == GeneratorType::BlockChords ? MakeBlockChordsGenerator() : MakeEuclideanGenerator();
         clip.Generator->Type = type;
         RefreshGeneratorPreview(clip);
         return clip;

@@ -269,6 +269,10 @@ namespace midisequencer
         // Strum (Pete, November 5 2026): the chords on the Key and chords row, or another track's,
         // voiced for an instrument and played on a pattern of strokes.
         Strum = 11,
+
+        // Block chords (Pete, November 27 2026): the chords on the Key and chords row, or another
+        // track's, played as they are on a rhythm, whole or a note at a time.
+        BlockChords = 12,
     };
 
     // Which cells are born and which stay, as a Life rule's neighbor counts.
@@ -408,6 +412,42 @@ namespace midisequencer
     {
         Short = 0,
         KeySwitch = 1,
+    };
+
+    // When a Block chords generator plays.
+    enum class BlockRhythm : uint8_t
+    {
+        ChordChange = 0,    // once as each chord starts
+        Beat = 1,
+        Bar = 2,
+        Step = 3,           // every step
+        Pattern = 4,        // BlockPattern, a character a step
+    };
+
+    // What a Block chords generator plays of each chord. Highest and lowest are taken after the
+    // voicing and the transpose.
+    enum class BlockPlay : uint8_t
+    {
+        FullChord = 0,
+        Root = 1,
+        Highest = 2,
+        Lowest = 3,
+        Random = 4,         // one note, picked from the seed
+        RootAndFifth = 5,
+        Bass = 6,           // a slash chord's bass, or the root
+        Third = 7,
+        WithoutRoot = 8,
+        EachInTurn = 9,     // one note a hit, low to high, starting again with each chord
+    };
+
+    // How a Block chords generator stacks a chord's notes. As written is how the Key and chords
+    // row plays it (close from middle C, the bass an octave below), or the other track's notes.
+    enum class BlockVoicing : uint8_t
+    {
+        AsWritten = 0,
+        Close = 1,
+        Open = 2,           // every other note of the close stack up an octave
+        Drop2 = 3,          // the second note from the top down an octave
     };
 
     // A ring of a Euclidean rhythm: Pulses spread as evenly as they go over Steps, turned by
@@ -582,6 +622,21 @@ namespace midisequencer
         uint8_t StrumOpenKey{ 26 };
         uint8_t StrumCapo{ 0 };             // frets, 0 to 9, for a guitar or a ukulele
         uint8_t StrumPosition{ 0 };         // the fret shapes stay near, 0 for as low as they go
+
+        // Block chords (SequenceBlockChords.h): chords from the Key and chords row or another track
+        // (ArpSource and ArpTrackId), on a rhythm. Hits play at VelocityHigh, soft ones (x in a
+        // pattern) at VelocityLow. Notes last NoteLength percent of a hit, or with BlockHold until
+        // the next hit or the next chord.
+        BlockRhythm BlockHits{ BlockRhythm::ChordChange };
+        std::wstring BlockPattern{ L"X-x-" };
+        BlockPlay BlockNotes{ BlockPlay::FullChord };
+        BlockVoicing BlockVoice{ BlockVoicing::AsWritten };
+        bool BlockOnChange{ false };        // a new chord also plays as it starts, between hits
+        bool BlockHold{ false };
+
+        // Strum and Block chords: semitones, -48 to 48, after the voicing. A note pushed past 0 or
+        // 127 comes back by octaves.
+        int8_t Transpose{ 0 };
 
         // Keys this version doesn't know, kept as written.
         winrt::Windows::Data::Json::JsonObject Unknown{ nullptr };

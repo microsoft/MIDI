@@ -13,8 +13,8 @@
 #include "GeneratorListen.h"
 #include "SequenceGenerator.h"
 #include "SequenceStrum.h"
+#include "SequenceBlockChords.h"
 #include "SequencePattern.h"
-
 #include <algorithm>
 #include <cmath>
 #include <optional>
@@ -303,6 +303,10 @@ namespace midisequencer
                         messages[i].Arpeggiated = true;
                     }
                 }, options.SongTick, options.Arpeggiator);
+            }
+            else if (generated && clip.Generator->Type == GeneratorType::BlockChords)
+            {
+                ForEachBlockChordNote(sequence, clip, passStart, passEnd, pass, windowStart, windowEnd, addNote, options.SongTick);
             }
             else if (generated)
             {
