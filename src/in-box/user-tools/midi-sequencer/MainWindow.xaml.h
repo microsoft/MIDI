@@ -937,7 +937,7 @@ namespace winrt::midisequencer::implementation
             bool OnRightEdge{ false };      // a chord's end, to change its length
         };
 
-        enum class HarmonyDragKind : uint8_t { None, MoveChord, ResizeChord, MoveKey };
+        enum class HarmonyDragKind : uint8_t { None, MoveChord, ResizeChord, MoveKey, SweepChords };
 
         struct HarmonyDrag
         {
@@ -949,7 +949,42 @@ namespace winrt::midisequencer::implementation
             int64_t OriginalTick{ 0 };
             int64_t OriginalLength{ 0 };
             std::optional<seq::HarmonyTrack> Before{};
+
+            // Several selected chords moving together, and how far.
+            std::vector<size_t> Group{};
+            int64_t GroupTicks{ 0 };
+
+            // A drag along empty space picks the chords it touches.
+            int64_t SweepFrom{ 0 };
+            int64_t SweepTo{ 0 };
         };
+
+        // ---- several chords, and chords on the clipboard (MainWindowChordClipboard.cpp, design section 42) ----
+        // The selection is m_selectedChord plus the chords starting at m_chordSelectionTicks, while
+        // m_selectedChord is still the chord at m_chordSelectionAnchorTick. Anything that picks
+        // one chord or none by setting m_selectedChord leaves the rest behind that way.
+        std::vector<size_t> SelectedChordIndices() const;
+        bool IsChordSelected(_In_ size_t index) const;
+        void SetChordSelection(_In_ std::vector<size_t> const& indices, _In_ size_t primary) noexcept;
+        void ClearChordSelection() noexcept;
+        bool OnChordRowPressed(_In_ bool pinned, _In_ HarmonyHit const& hit, _In_ foundation::Point position, _In_ input::PointerRoutedEventArgs const& args);
+        std::vector<size_t> ChordDragGroup(_In_ HarmonyHit const& hit);
+        void DragChordRow(_Inout_ HarmonyDrag& drag, _In_ int64_t ticks, _In_ int64_t grid);
+        bool FinishChordRowDrag(_Inout_ HarmonyDrag& drag);
+        void SelectChordForMenu(_In_ size_t index);
+        bool ChordRowTakesClipboard() const noexcept;
+        bool OnChordClipboardKey(_In_ winrt::Windows::System::VirtualKey key) noexcept;
+        bool OnChordRowKey(_In_ winrt::Windows::System::VirtualKey key) noexcept;
+        void DeleteSelectedChords() noexcept;
+        winrt::fire_and_forget CopySelectedChordsAsync(_In_ bool cut);
+        winrt::fire_and_forget PasteChordsAsync(_In_ int64_t tick);
+        void AddChordClipboardMenuItems(_In_ controls::MenuFlyout const& menu, _In_ int64_t tick);
+
+        std::vector<int64_t> m_chordSelectionTicks{};
+        int64_t m_chordSelectionAnchorTick{ -1 };
+
+        // The Key and chords row was clicked last, so Ctrl+C, Ctrl+X and Ctrl+V are for it.
+        bool m_harmonyRowActive{ false };
 
         HarmonyHit HitTestHarmony(_In_ seq::ArrangeRow const& row, _In_ float top, _In_ foundation::Point point) const;
         xaml::UIElement MakeHarmonyHeader(_In_ seq::ArrangeRow const& row);

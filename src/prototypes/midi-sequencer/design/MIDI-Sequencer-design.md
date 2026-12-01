@@ -1328,5 +1328,83 @@ Reading text (the paste messages reader, section 10): words in hex with or witho
 ### Not done yet
 
 - Public documentation with C++ and Rust samples, written from this section.
-- Chords on the clipboard (Flex Data Set Chord Name in the clip file, and chord text), and reading Hooktheory's clipboard text.
+- Reading Hooktheory's clipboard text. (Chords on the clipboard: section 42.)
 - Not seen on screen: the Edit menu, the right-click items, Ctrl+drag drawing, and pasting between this app and other apps were checked only by the unit tests and a script that put the formats on the clipboard and read them back.
+
+## 42. Update, December 1: pick several chords, and chords on the clipboard
+
+Pete: "Also the ability to select multiple chords from the chord track and then paste them at the playhead".
+
+### What the app does
+
+- **Picking chords** on the Key and chords row. A click picks one chord. Shift+click picks every chord from the one picked first to the one clicked (Ctrl+Shift+click adds that range to what's picked). Ctrl+click adds a chord, or takes it out if it was picked. A drag along empty space under the keys picks every chord the dragged span touches, drawn as a see-through band while dragging. Picked chords have the selection outline.
+- **Keys** (once the row was clicked, the timeline takes the keys): Left and Right pick the chord before the first picked one or after the last; Shift+Left and Shift+Right add it. The status line reads out the chord's name and how many are picked. Escape lets go of them all. Delete takes them all out.
+- **Moving.** Dragging any picked chord moves them all together, the dragged one on the Snap grid and the rest keeping their spacing, no further left than the start. Where they land, the chords there are cut short, split or taken out, as when one chord moves. Changing a chord's length still works on one chord, and a click on a picked chord without dragging picks just that one.
+- **Cut, copy and paste.** Ctrl+C, Ctrl+X and Ctrl+V work on the row after it was clicked last (a click on any other row, or in the piano roll, gives them back to notes). The row's right-click menu has **Cut**, **Copy** and **Paste here** at the top, and its Delete item says "Delete chords" when several are picked. A right-click on a picked chord keeps the selection.
+- **Where a paste lands.** Ctrl+V: at the playhead, as it is. Paste here: where the menu was opened, on the Snap grid. The chords keep their spacing from the first one. Every chord already in the time the paste covers (from the paste point to the end of the last pasted chord, gaps included) is cut short, split or taken out. Key changes don't move and aren't copied. The pasted chords become the picked ones.
+- **Undo.** Moving, deleting, cutting and pasting several chords are each one undo step: "Move chords", "Delete chords", "Cut chords", "Paste chords".
+- **Where Ctrl+V goes** now: the pattern editor's copied steps, then the open notes clip when the roll has focus, then the Key and chords row when it was clicked last, then a new notes clip (section 41). A paste of copied chords into the roll says the clipboard has chords, not notes.
+- Code: ChordClipboard.h/.cpp (formats and the edits for several chords, no XAML), MainWindowChordClipboard.cpp (picking, keys, menu, the Windows clipboard); 7 tests in ChordClipboardTests.
+
+### The clipboard formats
+
+Copy puts two formats on the clipboard. Paste reads the clip file first, then the text.
+
+| Clipboard format | What it holds | Timing |
+| --- | --- | --- |
+| `MIDI 2.0 Clip File` (registered name, the same one notes use) | A MIDI Clip File (M2-116-U) of Flex Data Set Chord Name messages (M2-104-UM 7.5.8) | Yes, 960 ticks per quarter note |
+| `CF_UNICODETEXT` | The chord names, like `Am \| F \| C \| G` | No |
+
+There's no `Standard MIDI File` for chords: Standard MIDI Files have no chord event.
+
+#### `MIDI 2.0 Clip File` with chords
+
+The same layout as for notes (section 41): "SMF2CLIP", DCS 0 and DCTPQ 960, the Clip Configuration Header with Set Tempo and Set Time Signature where the copy starts, DCS 0 and Start of Clip, the messages, then End of Clip at the end of the last chord. Time 0 is the start of the first copied chord. A clip file can hold notes and chords together; this app writes chords only, and its notes copy writes notes only.
+
+- **Set Chord Name** for each chord at its start: `D g 1 0 00 06` (Flex Data, group g, address 1 so the whole group, status bank 0, status 6), then `s t TT A1 A2` (tonic sharps or flats s as a 4-bit signed number, tonic letter t with A = 1 to G = 7, chord type TT, two alterations), then `A3 A4 00 00` (zero), then `bs bn 00 00 00` (bass sharps or flats and bass letter; `8` and `0` when the bass is the root). The app writes group 1 (0 in the bytes). Roots and basses are spelled in the key at the chord's place, the same way the row and the sequence file spell them; the Settings choice of sharps or flats changes only the text.
+- **Clear Chord** (`D g 1 0 00 06`, then three zero words) where a chord ends when there's a gap before the next one. A chord otherwise lasts until the next Set Chord Name, and the last one until End of Clip.
+
+Example: Am and F, a bar each, 120 BPM 4/4, in C major:
+
+```
+53 4D 46 32 43 4C 49 50                          SMF2CLIP
+00 40 00 00  00 30 03 C0                         DCS 0, DCTPQ 960
+00 40 00 00  D0 10 00 00 02 FA F0 80 00..00       DCS 0, Set Tempo
+00 40 00 00  D0 10 00 01 04 02 08 00 00..00       DCS 0, Set Time Signature 4/4
+00 40 00 00  F0 20 00 00 00..00                   DCS 0, Start of Clip
+00 40 00 00  D0 10 00 06 01 07 00 00 00 00 00 00 80 00 00 00   DCS 0, Set Chord Name A minor
+00 40 0F 00  D0 10 00 06 06 01 00 00 00 00 00 00 80 00 00 00   DCS 3840, Set Chord Name F major
+00 40 0F 00  F0 21 00 00 00..00                   DCS 3840, End of Clip
+```
+
+**Chord types.** Each of the app's 37 chord types is written as the spec's chord type plus the alterations that make it (M2-104-UM Table 14; alteration types 1 add, 2 subtract, 3 raise, 4 lower, then the degree), so each reads back as itself:
+
+| App | Spec type and alterations |
+| --- | --- |
+| C, Cm, C7, Cmaj7, Cm7, Cdim, Csus4, Csus2, C6, Cm6, C9, Cmaj9, Cm9 | Major, Minor, Dominant, Major 7th, Minor 7th, Diminished, Suspended 4th, Suspended 2nd, Major 6th, Minor 6th, Dominant ninth, Major 9th, Minor 9th |
+| Caug, Cdim7, Cm7♭5, C7sus4, C11, C13 | Augmented, Diminished seventh, Half diminished, 7 Suspended 4th, Dominant 11th, Dominant 13th |
+| Cm(maj7), Caug7, Cmaj11, Cmaj13, Cm11, Cm13, C5 | Major-minor, Augmented seventh, Major 11th, Major 13th, Minor 11th, Minor 13th, Power |
+| Cadd9, Cmadd9 | Major add 9, Minor add 9 |
+| C7sus2 | Dominant, subtract 3, add 2 |
+| C7♭5, C(♭5), Cmaj7♭5 | Dominant, Major, Major 7th, each lower 5 |
+| Cdim(maj7) | Major-minor, lower 5 |
+| Caug(maj7) | Major 7th, raise 5 |
+| C6/9, Cm6/9, Cm(maj9) | Major 6th, Minor 6th, Major-minor, each add 9 |
+
+What doesn't fit, both ways:
+
+- Written by this app: nothing is lost. Every chord type, root and bass goes out exactly; a chord's length becomes the time to the next message.
+- Read from another app: a chord type with alterations this app has no type for (for example Dominant with a raised 9th) becomes the plain chord type (C7), and is counted as changed. A bass chord (a polychord, the bass chord type and its alterations in the last word) is dropped and the bass note kept, also counted as changed. **Pedal** (type `17`), reserved types, and a tonic or sharps and flats outside the spec's values (more than two either way) can't be read, so that chord is left out and counted; it still ends the chord before it. Clear Chord leaves a gap.
+- Reading takes Set Chord Name on any group, and on a channel as well as the whole group. Two at the same time: the later one wins. A chord with no End of Clip after it lasts a 4/4 bar.
+- Limits: 16 MB of data, 4,000,000 messages, 10,000 chords. Data that ends early keeps the chords read so far.
+
+#### Text
+
+The chord names the row shows, spelled the way Settings says (follow the key, sharps or flats), with ♯ and ♭, joined by ` | `: `Am | F | C | G`. A gap between copied chords is `N.C.`. There are no lengths.
+
+Reading text: words are split at spaces, tabs, commas, semicolons and new lines, and each is read the way the chord picker reads a typed name (`Bb`, `F#m7b5`, `C/E`, `Cmaj7`, `CΔ7`, `C-7` and so on). With a `|` anywhere in the text, each part between bars is one bar of the meter at the paste point, and its chords share it equally (`| Am F | C G |` is two chords a bar). With no `|`, each chord is a bar. `N.C.` is a bar (or a share) with no chord, `%` repeats the chord before it, and repeat signs (`|:` and `:|`) are ignored. A word that isn't a chord is left out, takes no time, and is counted. Text where fewer than half the words are chords isn't read as chords at all, so ordinary text and the notes copy's UMP word text don't paste as chords. Limits: 1,000,000 characters and 10,000 chords.
+
+### Not done yet
+
+- Not seen on screen: picking, the sweep band, moving several chords, the menu items and pasting were checked only by the unit tests and builds. Pasting between this app and other apps wasn't tried.
+- Ctrl+A for every chord on the row, and a way to reach the row by keyboard alone (Tab goes to the timeline, but Up and Down pick tracks, not the row).

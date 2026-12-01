@@ -362,6 +362,16 @@ namespace winrt::midisequencer::implementation
 
             ClearAutomationSelection();
             m_selectedPlacement = SIZE_MAX;
+
+            // Shift, Ctrl and a drag along empty space pick several chords (MainWindowChordClipboard.cpp).
+            if (OnChordRowPressed(pinned, hit, position, args))
+            {
+                InvalidateArrange();
+                args.Handled(true);
+                return;
+            }
+
+            auto group = ChordDragGroup(hit);
             m_selectedChord = SIZE_MAX;
             m_selectedKey = SIZE_MAX;
 
@@ -386,6 +396,13 @@ namespace winrt::midisequencer::implementation
                     drag.Kind = hit.OnRightEdge ? HarmonyDragKind::ResizeChord : HarmonyDragKind::MoveChord;
                     drag.OriginalTick = chord.Tick;
                     drag.OriginalLength = chord.Length;
+
+                    // A chord in a selection of several takes them all with it.
+                    if (!group.empty())
+                    {
+                        SetChordSelection(group, hit.Index);
+                        drag.Group = std::move(group);
+                    }
                 }
 
                 m_harmonyDrag = std::move(drag);
@@ -429,7 +446,12 @@ namespace winrt::midisequencer::implementation
             switch (drag.Kind)
             {
             case HarmonyDragKind::MoveChord:
-                if (drag.Index < harmony.Chords.size())
+            case HarmonyDragKind::SweepChords:
+                if (!drag.Group.empty() || drag.Kind == HarmonyDragKind::SweepChords)
+                {
+                    DragChordRow(drag, ticks, grid);
+                }
+                else if (drag.Index < harmony.Chords.size())
                 {
                     harmony.Chords[drag.Index].Tick = std::max<int64_t>(0, seq::SnapTick(drag.OriginalTick + ticks, grid));
                 }
@@ -465,6 +487,12 @@ namespace winrt::midisequencer::implementation
         {
             // Finished first: letting go of the capture comes straight back here.
             auto drag = std::exchange(m_harmonyDrag, HarmonyDrag{});
+
+            // Several chords, or a drag along empty space (MainWindowChordClipboard.cpp).
+            if (FinishChordRowDrag(drag))
+            {
+                return;
+            }
 
             if (!drag.Moved || !m_doc.Harmony || !drag.Before)
             {
@@ -653,6 +681,12 @@ namespace winrt::midisequencer::implementation
                 return;
             }
 
+            if (SelectedChordIndices().size() > 1)
+            {
+                DeleteSelectedChords();
+                return;
+            }
+
             if (m_selectedChord < m_doc.Harmony->Chords.size())
             {
                 auto const index = std::exchange(m_selectedChord, SIZE_MAX);
@@ -699,6 +733,19 @@ namespace winrt::midisequencer::implementation
             menu.Items().Append(item);
         };
 
+        m_harmonyRowActive = true;
+
+        if (!hit.KeyBand)
+        {
+            if (hit.Index != SIZE_MAX)
+            {
+                SelectChordForMenu(hit.Index);
+            }
+
+            // Cut, Copy and Paste here (MainWindowChordClipboard.cpp).
+            AddChordClipboardMenuItems(menu, tick);
+        }
+
         if (hit.KeyBand && hit.Index != SIZE_MAX)
         {
             m_selectedKey = hit.Index;
@@ -709,11 +756,10 @@ namespace winrt::midisequencer::implementation
         }
         else if (!hit.KeyBand && hit.Index != SIZE_MAX)
         {
-            m_selectedChord = hit.Index;
             m_selectedKey = SIZE_MAX;
             auto const index = hit.Index;
             add(res::GetString(L"MenuEditChord"), L"\uE70F", [weak, index, canvas, point]() { if (auto s = weak.get()) { s->ShowChordPicker(index, canvas, point); } });
-            add(res::GetString(L"MenuDeleteChord"), L"\uE74D", [weak]() { if (auto s = weak.get()) { s->DeleteSelectedHarmony(); } });
+            add(res::GetString(SelectedChordIndices().size() > 1 ? L"MenuDeleteChords" : L"MenuDeleteChord"), L"\uE74D", [weak]() { if (auto s = weak.get()) { s->DeleteSelectedHarmony(); } });
         }
         else
         {

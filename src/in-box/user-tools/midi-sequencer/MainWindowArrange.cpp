@@ -637,6 +637,13 @@ namespace winrt::midisequencer::implementation
         context.SelectedTempoPoint = m_selectedTempoPoint;
 
         context.SelectedChord = m_selectedChord;
+        context.SelectedChords = SelectedChordIndices();
+
+        if (m_harmonyDrag.Kind == HarmonyDragKind::SweepChords && m_harmonyDrag.Moved)
+        {
+            context.ChordSweep = std::pair{ m_harmonyDrag.SweepFrom, m_harmonyDrag.SweepTo };
+        }
+
         context.SelectedKey = m_selectedKey;
         context.SelectedMeter = m_selectedMeter;
         context.DraggedMeter = m_meterDrag.Active && m_meterDrag.Moved ? m_meterDrag.Index : SIZE_MAX;
@@ -2501,6 +2508,7 @@ namespace winrt::midisequencer::implementation
             }
 
             auto const hit = HitTestLane(pinned, point.Position());
+            m_harmonyRowActive = hit.Row != nullptr && hit.Row->Kind == seq::ArrangeRowKind::Harmony;
 
             if (hit.Row == nullptr)
             {

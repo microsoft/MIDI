@@ -187,6 +187,7 @@
     <ClInclude Include="NoteTools.h" />
     <ClInclude Include="SequenceStrum.h" />
     <ClInclude Include="NoteClipboard.h" />
+    <ClInclude Include="ChordClipboard.h" />
     <ClInclude Include="SequenceBlockChords.h" />
     <ClInclude Include="SequenceHumanize.h" />
     <ClInclude Include="SequencePatternTiming.h" />
@@ -392,6 +393,10 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="MainWindowNoteClipboard.cpp" />
+    <ClCompile Include="ChordClipboard.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="MainWindowChordClipboard.cpp" />
     <ClCompile Include="SequenceBlockChords.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>

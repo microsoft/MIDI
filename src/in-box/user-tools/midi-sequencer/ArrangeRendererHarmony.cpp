@@ -105,7 +105,7 @@ namespace midisequencer
             auto const blockWidth = std::max(2.0f, x1 - x0);
             auto const key = KeyAt(harmony, chord.Tick);
             auto const outside = key != nullptr && !ChordIsInKey(chord, *key);
-            auto const selected = i == context.SelectedChord;
+            auto const selected = i == context.SelectedChord || std::binary_search(context.SelectedChords.begin(), context.SelectedChords.end(), i);
 
             auto const fill = WithAlpha(outside ? colors.Caution : colors.Accent, colors.Light ? 0.12 : 0.18);
             auto const stroke = selected ? colors.SelectionStroke : outside ? colors.Caution : WithAlpha(colors.Accent, 0.6);
@@ -132,6 +132,16 @@ namespace midisequencer
 
                 ds.DrawText(winrt::hstring{ numeral }, x0 + BlockInset, blockTop + 20.0f, textWidth, 14.0f, outside ? colors.Caution : colors.Text2, m_chordNumeral);
             }
+        }
+
+        // The span a drag along the row has swept, over the chords it picks.
+        if (context.ChordSweep)
+        {
+            auto const x0 = std::clamp(static_cast<float>(context.View.XAtTick(std::min(context.ChordSweep->first, context.ChordSweep->second))), -1.0f, width + 1.0f);
+            auto const x1 = std::clamp(static_cast<float>(context.View.XAtTick(std::max(context.ChordSweep->first, context.ChordSweep->second))), -1.0f, width + 1.0f);
+
+            ds.FillRectangle(x0, blockTop, std::max(1.0f, x1 - x0), blockHeight, WithAlpha(colors.SelectionStroke, 0.15));
+            ds.DrawRectangle(x0 + 0.5f, blockTop + 0.5f, std::max(1.0f, x1 - x0 - 1.0f), blockHeight - 1.0f, colors.SelectionStroke, 1.0f);
         }
     }
 }

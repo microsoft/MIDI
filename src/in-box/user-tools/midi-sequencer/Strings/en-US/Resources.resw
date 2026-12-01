@@ -7310,4 +7310,51 @@ Other events it plays: {2}</value>
   <data name="PatternPasteLaneNoRoom" xml:space="preserve">
     <value>There's no room for another lane in this pattern.</value>
   </data>
+  <data name="MenuDeleteChords" xml:space="preserve">
+    <value>Delete chords</value>
+  </data>
+  <data name="MenuPasteChordsHere" xml:space="preserve">
+    <value>Paste here</value>
+  </data>
+  <data name="UndoMoveChords" xml:space="preserve">
+    <value>Move chords</value>
+  </data>
+  <data name="UndoDeleteChords" xml:space="preserve">
+    <value>Delete chords</value>
+  </data>
+  <data name="UndoCutChords" xml:space="preserve">
+    <value>Cut chords</value>
+  </data>
+  <data name="UndoPasteChords" xml:space="preserve">
+    <value>Paste chords</value>
+  </data>
+  <data name="ChordsNoneSelected" xml:space="preserve">
+    <value>Pick one or more chords on the Key and chords row first.</value>
+  </data>
+  <data name="ChordSelectionFormat" xml:space="preserve">
+    <value>{0}. Chords picked: {1}.</value>
+    <comment>{0} is a chord's name, such as Am7. {1} is how many chords are picked.</comment>
+  </data>
+  <data name="ChordsCopiedFormat" xml:space="preserve">
+    <value>Chords copied: {0}.</value>
+  </data>
+  <data name="ChordsCutFormat" xml:space="preserve">
+    <value>Chords cut: {0}.</value>
+  </data>
+  <data name="ChordsPastedFormat" xml:space="preserve">
+    <value>Chords pasted: {0}.</value>
+  </data>
+  <data name="ChordsPastedSkippedFormat" xml:space="preserve">
+    <value>Chords pasted: {0}. Left out: {1}, because this app can't read them, there were too many, or what was copied ended early. Changed to the nearest chord this app has: {2}.</value>
+    <comment>{0}, {1} and {2} are numbers of chords.</comment>
+  </data>
+  <data name="PasteNoChords" xml:space="preserve">
+    <value>There are no chords on the clipboard. Copy chords from the Key and chords row, or copy chord names as text, like Am | F | C | G.</value>
+  </data>
+  <data name="PasteChordsTooLarge" xml:space="preserve">
+    <value>What's on the clipboard is too big to paste as chords.</value>
+  </data>
+  <data name="PasteChordsNotNotes" xml:space="preserve">
+    <value>The clipboard has chords, not notes. To paste them, click the Key and chords row, then press Ctrl+V.</value>
+  </data>
 </root>

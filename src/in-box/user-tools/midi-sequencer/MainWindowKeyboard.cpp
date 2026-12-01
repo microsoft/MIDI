@@ -249,6 +249,13 @@ namespace winrt::midisequencer::implementation
 
             auto const rows = KeyboardRows(false);
 
+            // Left, Right and Escape on the Key and chords row's chords (MainWindowChordClipboard.cpp).
+            if (OnChordRowKey(key))
+            {
+                args.Handled(true);
+                return;
+            }
+
             if (rows.empty())
             {
                 return;

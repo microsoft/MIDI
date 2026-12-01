@@ -12,7 +12,8 @@
 // - Copy puts the selected notes on the Windows clipboard three ways (NoteClipboard.h): a MIDI 2.0
 //   Clip File, a Standard MIDI File and UMP word text.
 // - Ctrl+V goes, in order, to the pattern editor's copied steps (MainWindowPatternDynamics.cpp),
-//   then into the open notes clip when the roll has focus, then a new notes clip on the selected
+//   then into the open notes clip when the roll has focus, then the Key and chords row when it
+//   was clicked last (MainWindowChordClipboard.cpp), then a new notes clip on the selected
 //   track at the playhead. Text with no notes in it, and any text pasted outside the roll, opens
 //   the paste messages dialog as before (MainWindowImport.cpp).
 // - Paste in the roll lands at the playhead when it's in view, at the start of the view when it
@@ -21,6 +22,7 @@
 #include "pch.h"
 #include "MainWindow.xaml.h"
 
+#include "ChordClipboard.h"
 #include "NoteClipboard.h"
 #include "StringResources.h"
 
@@ -159,6 +161,12 @@ namespace winrt::midisequencer::implementation
             if (EditorShowsPattern() && RollHasFocus() && (key != VirtualKey::V || m_patternLaneClipboard.has_value()))
             {
                 return false;
+            }
+
+            // The Key and chords row, when it was clicked last (MainWindowChordClipboard.cpp).
+            if (ChordRowTakesClipboard())
+            {
+                return OnChordClipboardKey(key);
             }
 
             if (key == VirtualKey::C || key == VirtualKey::X)
@@ -331,6 +339,13 @@ namespace winrt::midisequencer::implementation
                 if (pasted.HasNotes() && !m_copiedNotes.empty() && bytes == m_copiedClipFile)
                 {
                     pasted.Notes = m_copiedNotes;
+                }
+
+                // Chords copied from the Key and chords row go back there, not into a clip.
+                if (!pasted.HasNotes() && seq::ReadChordsClipFile(bytes).HasChords())
+                {
+                    ShowMessage(res::GetString(L"PasteChordsNotNotes"));
+                    co_return;
                 }
             }
 
