@@ -260,13 +260,25 @@ Every pattern and generator has a **Humanize** button at the top. It plays each 
 
 It comes from the clip's seed, so it plays the same way every time, and **Make notes** and export match what you hear. A pattern moves a little differently each pass. A generator does too when **Each pass** is set to **Changes**.
 
+### Enter a note
+
+<!-- screenshot needed: a note field showing "E2 52", with its keyboard picker open below it, and a drum note field with its drum list open -->
+
+Every place you enter a note number works the same way. That's a Euclidean ring's note, a pattern lane's note (**Change note…** in the lane's menu), a melodic step's note, a Life drums row (right-click a row and select **Choose the drum…**), a generator's lowest and highest note, the Strum's mute and open keys, the metronome's note, and the **Mirror** note in the note tools.
+
+- **What it shows.** The note's name and number, such as "E2 52". For drums it shows the General MIDI drum name instead, such as "Side stick 37". Middle C is C3, and names use sharps or flats as **Note names** in Settings says.
+- **Typing.** Type a number, or a name such as C#3 or Db3. In a drum field you can also type the start of a drum's name, such as "snare". Enter keeps what you typed, and Esc puts the old note back.
+- **Keys.** Up and Down move a semitone. Page Up and Page Down move an octave.
+- **The keyboard button** opens two octaves of keys to click, with arrows to change the octave. In a drum field it opens a list of drums instead, with a **Find a drum** box. Shift+click a key or a drum to hear it without picking it. From the keyboard, Left and Right move a semitone, Up and Down an octave, Enter picks the key and Space plays it.
+- **Listen** picks the next key you play on the track's source, or on any input when the track has none. It shows "Play a key…" while it waits. It stops after 10 seconds, or when you press Esc.
+
 ### Generators
 
 A generator shows all of its settings in the editor. Select **Type** to change what kind of generator it is. Where a generator has steps, **Each step** sets how long they are, from 1/32 up to a whole note, with triplets in between. The arpeggiator and Strum have the same choices.
 
 - **A Euclidean rhythm** draws its rings. Each dot is a step, and the lit dots are the hits. Drag around a ring to turn it, so its hits start later. Scroll over a ring to add or take away hits. The table next to it sets each ring's note, hits (**Pulses**), steps, turn (**Rotate**), velocity and chance. **Preview (2 bars)** shows two bars of the result.
 - **A chance melody** shows its first four passes, with new notes outlined, so you can see how much changes each time round.
-- **An arpeggiator** sets where its notes come from (notes you hold, another track, or the chords on the Key and chords row), the order it plays them in, how fast it goes (**Rate**), and how many octaves it climbs.
+- **An arpeggiator** is described in [Arpeggiator](#arpeggiator) below.
 - **A Strum** is described in [Strum](#strum) below.
 - **Block chords** is described in [Block chords](#block-chords) below.
 - **Life** plays the Game of Life on a board with a column for each step and a row for each note of the key. Draw the first pass's cells on the board, or start with a scatter or a shape such as a glider. Each pass is the next generation: a cell with two or three neighbors lives on, and an empty cell with three is born. The edges wrap, so a glider that walks off the end of the bar comes back in at the start. Select any pass under the board to see it, and **Set as start** to begin there.
@@ -286,37 +298,78 @@ Learn, Life, Life drums, Evolve, and change ringing can **Listen to** another cl
 
 A generator plays the same notes on every pass, unless you set **Each pass** to **Changes**. The ones that grow, learn, and spell start out changing. The **Seed** is where its chances start. The same seed always plays the same way. You can type words as the seed, such as "Midnight drive," and the same words play the same way on any PC. To hear something different, select the button next to the seed to pick a new one.
 
+### Parts the chord generators share
+
+The Arpeggiator, the Strum and Block chords are laid out the same way. Where the chords come from is always at the top of the first column, and **Transpose** is at the bottom. On a narrow window, the right column moves under the rhythm.
+
+- **Chords from** (the Arpeggiator says **Notes from**) has three tiles, always in this order: **Chords row** plays the chords on the Key and chords row, **Another track** plays what another track is playing, and **Keys you hold** plays the keys you hold on the track's source. A choice a generator can't make is dimmed, with a tooltip that says why. Under the tiles you see the next five chords on the row, the track to follow, or where the keys come from. **Latch** keeps playing the last keys you held after you let go. Tab reaches the chosen tile, and the arrow keys move between them.
+- **Transpose** moves every note up or down, as far as 48 semitones either way. The card says what it does now, such as "+12 semitones, 1 octave up". **Octave down** and **Octave up** move it 12 at a time, and **−** and **+** move it a semitone. The keyboard under them lights the chord it plays: the chord at the playhead while it plays, or its first chord. Drag the lit keys along the keyboard to transpose by semitones. A note pushed past the top or bottom of the MIDI range comes back by an octave.
+
+### Arpeggiator
+
+<!-- screenshot needed: an Arpeggiator's settings, with Rate next to Length in the header, Notes from, Octaves with its keyboard, What it plays, Order, and Transpose -->
+
+An arpeggiator plays the notes of a chord one after another. Make one from **New generator**. It's in the **Plays along** group, with Strum and Block chords.
+
+- **Rate** sets how long each step is. It's at the top of the editor, next to **Length**.
+- **Notes from** is the shared card. It can play the **Chords row**, **Another track**, or the **Keys you hold**, with **Latch**.
+- **Octaves** climbs 1 to 4 octaves: the notes, then the same notes an octave up, and so on. The keyboard lights the notes it plays. The card's title says which notes they are and where they come from, such as "C E G held, 2 octaves".
+- **What it plays** draws one pass, a note a step. It uses the keys you hold now. With none held, it uses the chord at the playhead. With neither, it shows a C major chord, and the title says it's an example. Drag the end of a note, or use **Each note sounds**, to set how long every note sounds.
+- **Order** has five pictures: **Up**, **Down**, **Up/Down**, **As held** and **Random**. Point at one to see what it does.
+- **Transpose** is the shared card. It moves every note the arpeggiator plays, held keys included.
+
 ### Strum
+
+<!-- screenshot needed: a Strum generator's settings, with Chords from, Voiced for set to Guitar with the neck, the pattern lane with its Paint chips and Sounds row, The strum curve, and Transpose -->
 
 A Strum generator plays chords the way a player strums them. Make one from **New generator**. It's in the **Plays along** group, with the arpeggiator.
 
-- **Chords from.** It plays the chord on the **Key and chords row** at each moment, the chord another track is playing, or the keys you hold on the track's source as you play. With **Latch**, it keeps strumming the last keys you held.
-- **Instrument.** It turns each chord into a shape a real instrument plays. **Guitar** uses standard tuning and the lowest shape on the neck a hand can hold, with strings it can't use muted below the bass, so C is the open C chord and F is the barre chord. **Ukulele** uses all four strings, and a down stroke starts on the high G string, as on a real ukulele. **Piano** puts the bass in the left hand and the chord in the right. **Harp** plays every note of the chord over about three octaves, as a harp with its pedals set to the chord. **As written** plays the chord's notes as they are. For a guitar or a ukulele, **Capo** plays the shapes as if a capo were on that fret, and **Neck position** keeps the shapes near a fret, so higher numbers give barre chords up the neck.
-- **Pattern.** A letter for each step: **D** strums down and **U** up (the top strings only, as a real up stroke does), **d** and **u** are softer, **x** is a muted stroke, **R** is a flamenco rasgueado (fingers flicked down one after another), **T** is tremolo (fast strokes that fill the step), **B** plucks the bass with the thumb (between the two lowest strings by turns, as in Travis picking), **1** to **4** pluck a string counted from the top, **P** plucks the bass and the top string together, **G** and **g** are a glissando up and down every string, and **-** lets the strings ring. **Start from a style** fills in a pattern: folk, pop, ballad, muted chucks, reggae, funk, tremolo, rasgueado, a build-up, Travis picking, a fingerpicked arpeggio, and a harp glissando.
-- **Strum shape.** How the time between the notes of a strum changes. **Speeding up** sounds most like a hand. Drag the curve sideways to change how long a strum takes; the shape stays the same. The time is in milliseconds, so a strum sounds the same at any tempo. Pick **Ticks** if you want strums to get shorter as the tempo goes up.
-- **On the beat.** Players start a strum a little early so its middle lands on the beat. Pick **First note**, **Middle of the strum**, or **Last note**.
-- **Feel.** **Louder first strings** leans each strum louder at one end. **Loose hand** adds small changes from stroke to stroke, so it doesn't sound like a machine. **Let strings ring** keeps each string sounding until something stops it. **Keep the bass on the beat** strums everything but the lowest note.
-- **Muted strokes** play short and quiet, which works on any instrument. If your instrument has a muted sound on a key switch, pick **Key switch** and enter its keys. The Strum plays the mute key before a muted stroke and the open key before the next open one. On an instrument without them, those keys play as notes.
+- **Chords from** is the shared card. It can play the **Chords row**, **Another track**, or the **Keys you hold**, with **Latch**.
+- **Voiced for** turns each chord into a shape a real instrument plays. Pick a tile. **Guitar** uses standard tuning and the lowest shape a hand can hold, with strings it can't use muted, so C is the open C chord and F is the barre chord. **Ukulele** uses all four strings, and a down stroke starts on the high G string, as on a real ukulele. **Piano** puts the bass in the left hand and the chord in the right. **Harp** plays every note of the chord over about three octaves. **Written** plays the chord's notes as they are. The title shows the chord and its shape, such as "F, shape at fret 1".
+- **The neck.** For a guitar or a ukulele, the card shows the neck with the chord's shape on it. Drag the capo to play the shapes as if a capo were on that fret. Drag the shaded frets to keep the shapes near them, so higher frets give barre chords up the neck. The **Capo** and **Shapes near** lists under the neck do the same. With the neck selected, Left and Right move the shaded frets, and Up and Down move the capo. Piano, Harp and Written show the chord on a keyboard instead.
+- **Pattern** is a lane with one cell for each step. Each cell shows its stroke, and a bar under it shows how loud it plays. Click a cell to go **Down**, **Up**, then **Ring on**. To put one stroke on many steps, pick a **Paint** chip, then click or drag across the cells. Click the chip again to go back to clicking. Right-click a cell for every stroke, and to add or remove a step. **Start from** fills in a style: folk, pop, ballad, muted chucks, reggae, funk, tremolo, rasgueado, a build-up, Travis picking, a fingerpicked arpeggio, or a harp glissando. **Each step** sets how long a step is.
+- **The strokes.** **Down** strums every string and **Up** the top strings only, as a real up stroke does. **Soft down** and **Soft up** are quieter. **Muted** is a muted stroke. **Rasgueado** is a flamenco strum, with the fingers flicked down one after another. **Tremolo** is fast strokes that fill the step. **Bass** plucks the bass with the thumb, between the two lowest strings by turns, as in Travis picking. **String** plucks one string, 1 to 4, counted from the top. **Pinch** plucks the bass and the top string together. **Glissando up** and **Glissando down** sweep every string. **Ring on** lets the strings ring.
+- **Loudness.** Two dashed lines on the lane are the **Strokes** and **Soft** levels. Drag their handles at the left to set how loud strokes and soft strokes play.
+- **Sounds** is the row under the lane. It shows how long each stroke rings. With **Let strings ring** on, a stroke rings until the next one. With it off, drag the handle at the end of the first bar, or type the note length, to set how long each note sounds.
+- **Edit as text** swaps the lane for a box where you type the pattern as letters, one for each step.
+- **Rasgueado and tremolo** shows only when the pattern has a rasgueado or a tremolo. **Strokes in a step** sets how many strokes fit in the step. **R speed** picks how a rasgueado's strokes speed up or slow down inside its step.
+- **Muted strokes** shows only when the pattern has a muted stroke. **Play them** picks **Short and quiet**, which works on any instrument, or **Key switch**, for an instrument with a muted sound on a key switch. With Key switch, set the **Mute key** and **Open key** note fields (see [Enter a note](#enter-a-note)). The Strum plays the mute key before a muted stroke, and the open key before the next open one. On an instrument without them, those keys play as notes.
+- **The strum** shows how a strum spreads across the strings. Pick **Milliseconds**, so a strum sounds the same at any tempo, or **Ticks**, so strums get shorter as the tempo goes up. The shape chips set how the time between the notes changes: **Even**, **Speeding up** (most like a hand), **Slowing down**, **Ease** and **Rake**. In the curve, drag the end dot to change how long a strum takes, and drag the diamond to bend it. The green beat line shows which note lands on the beat. Pick it with **On the beat**: the first note, the middle of the strum, or the last note. Players start a strum a little early so its middle lands on the beat. **Bass on the beat** keeps the lowest note on the beat. The slider at the right sets **Louder first strings**, and the dots grow to match. **Loose hand** adds small changes from stroke to stroke, so it doesn't sound like a machine. The faint extra strums in the curve show how far it wanders.
+- **Transpose** is the shared card. It moves every note after the chord is shaped.
 
-- **Transpose (semitones)** moves every note up or down after the chord is shaped, as far as 48 semitones either way. **Octave down** and **Octave up** move it 12 at a time. A note pushed past the top or bottom of the MIDI range comes back by an octave.
+Keys in the pattern lane, once it has focus:
+
+- Arrow keys, Home and End move between steps.
+- D, U, d, u, x, R, T, B, P, G, g, 1 to 4 and - type a stroke and move on. Delete lets a step ring.
+- Enter or Space clicks a step. Insert adds a step, and Backspace removes one.
+- Page Up and Page Down set the Strokes level. Add Shift for the Soft level.
+- The Menu key opens the right-click menu.
+
+Keys in the strum curve: Left and Right change how long a strum takes, and Shift moves it by ten. Up and Down change the bend.
 
 **Make notes** turns the Strum into ordinary notes you can edit, one clip for each place it plays. A Strum that plays the keys you hold has nothing to keep until you play; **Record** or **Capture** keeps what it plays.
 
 ### Block chords
 
-<!-- screenshot needed: a Block chords generator's settings, with Chords from, What to play, Voicing, Transpose, Plays set to A pattern, and What one pass plays -->
+<!-- screenshot needed: a Block chords generator's settings, with Chords from, the What to play and Voicing tiles, the Plays card set to A pattern with its hit lane, What one pass plays, and Transpose -->
 
 A Block chords generator plays chords as they are, with every note at once, on a rhythm you pick. It's good for piano or pad parts. Make one from **New generator**. It's in the **Plays along** group, with Strum.
 
-- **Chords from.** It plays the chord on the **Key and chords row** at each moment, or the chord another track is playing.
-- **What to play.** **The full chord**, or one part of it: **Just the root**, **Just the highest note**, **Just the lowest note**, **A random note of the chord**, **The root and fifth**, **The bass note** (the E of C/E), **Just the third**, **The chord without its root**, or **One note at a time, in turn**, which climbs the chord a hit at a time.
-- **Voicing.** **As written**, **Close**, **Open** or **Drop 2**.
-- **Transpose (semitones)** moves every note up or down, with **Octave down** and **Octave up** buttons, the same as on a Strum.
-- **Plays.** **As each chord starts**, **Every beat**, **Every bar**, **Every step** (set **Step length**), or **A pattern**. A pattern has one character for each step: **X** plays the chord, **x** plays it softer, and **-** plays nothing new. Turn on **Also play each new chord as it starts** so a chord that starts between hits plays right away.
-- **Note length (%)** sets how long each hit sounds. **Hold until the next chord** holds each hit until the next hit or the next chord, whichever comes first.
-- **Velocity (%)** sets how loud the hits are, and **Soft hits (%)** sets how loud the **x** hits are.
+- **Chords from** is the shared card. It can play the **Chords row** or **Another track**. **Keys you hold** is dimmed, because Block chords can't play them yet.
+- **What to play** has ten picture tiles. Each one shows the root, third, fifth and top of a chord, from the bottom, with the notes it plays lit. **Full chord** plays every note. **Root**, **Highest**, **Lowest** and **Third** play just that note. **Random** plays a random note of the chord. **Power** plays the root and fifth. **Bass note** plays the bass, such as the E of C/E. **No root** plays the chord without its root. **In turn** climbs the chord one note a hit. Point at a tile to see what it does.
+- **Voicing** has four more tiles: **As written**, **Close**, **Open** and **Drop 2**.
+- **Plays** sets the rhythm: **As each chord starts**, **Every beat**, **Every bar**, **Every step** or **A pattern**. **Each step** sets how long a step is.
+- **The hit lane**, under the rhythm, works like the Strum's pattern lane. A filled square is a **Hit**, a fainter one is a **Soft hit**, and an empty cell is **Nothing new**. With **A pattern**, click a cell to go Hit, Soft hit, then Nothing new, or pick a **Paint** chip and click or drag across the cells. Right-click a cell for each choice, and to add or remove a step. **Edit as text** swaps the lane for a box of letters. With the other rhythms, the lane shows the hits that rhythm plays, and you can't change them there.
+- **Loudness.** The **Hits** and **Soft** lines set how loud the hits and the soft hits play. Drag their handles at the left.
+- **Sounds** is the row under the lane. Drag a note's end, or use **Each hit sounds**, to set how long each hit sounds. **Hold until the next chord** holds each hit until the next hit or the next chord, whichever comes first. **New chords** plays each new chord as it starts, even between hits.
+- **What one pass plays** shows the notes it makes, with the chord names along the top and a line for each beat and bar.
+- **Transpose** is the shared card.
 
-**What one pass plays** shows the notes it makes. A random note comes from the seed, so playback, jumping back, **Make notes** and export all play the same notes.
+Keys in the hit lane, once it has focus: arrow keys move between steps. X or H types a hit, x or S a soft hit, and - or . nothing new. Delete clears a step. Insert adds a step, and Backspace removes one. Page Up and Page Down set the Hits level, with Shift for the Soft level.
+
+The picture tiles work from the keyboard too. Left and Right move along a row, and Up and Down move to the other row.
+
+A random note comes from the seed, so playback, jumping back, **Make notes** and export all play the same notes.
 
 ## Recording
 
@@ -424,8 +477,8 @@ Generators and clips can follow the song's key, so a key change carries the whol
 
 - **Generators.** In a generator's **Key and range**, pick **Song key** at the top of the key list. It plays in the key on the Key and chords row, and takes the scale from there too, wherever the key changes. New generators start on **Song key** when the sequence has a key. Where the row has no key, a generator plays in the key it had before.
 - **Chord tones.** Turn this on in a generator's key settings, and the notes that start on a beat move to the nearest note of the chord playing then. The rest stay in the scale, so the melody fits the chords without sounding stiff.
-- **The arpeggiator** can play the chords on the row. Under where its notes come from, pick **Key and chords row**.
-- **A Strum** plays the chords on the row unless you pick another track. Change a chord on the row and the strummed part changes with it.
+- **The arpeggiator** can play the chords on the row. In its **Notes from** card, pick the **Chords row** tile.
+- **A Strum** plays the chords on the row when its **Chords from** card is set to **Chords row**. Change a chord on the row and the strummed part changes with it.
 - **Block chords** works the same way.
 - **Notes clips and melodic patterns.** Turn on **Follow key** in the clip editor's header. The notes are taken as written in the key where the clip is first placed. Wherever the song is in a different key, they move by scale steps to fit it: E in C major plays as F♯ in D major, and as E♭ in C minor. Notes never change to fit chords. New melodic patterns follow the key when the sequence has one. Notes clips don't, until you turn it on.
 - **Drum patterns, Euclidean rhythms and Life drums never follow.** Drums don't have a key.

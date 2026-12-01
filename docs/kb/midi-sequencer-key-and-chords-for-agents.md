@@ -301,7 +301,7 @@ Then tell them what they can do next, since the plan has no notes:
 - Right-click the row and turn on **Play chords** to hear the chords.
 - Right-click the row and select **Copy chords to new track** to turn the chords into notes they can edit.
 - Set a generator's key to **Song key**, so its melody follows the key, wherever it changes.
-- Set an arpeggiator's notes to come from the **Key and chords row**.
+- In an arpeggiator's **Notes from** card, pick the **Chords row** tile, so it plays the chords on the Key and chords row.
 - Add a **Strum** generator, which strums the chords on the row like a guitar, a ukulele or a piano, on a pattern they pick.
 - Add a **Block chords** generator, which plays the chords on the row as they are, all the notes at once, on a rhythm they pick.
 
