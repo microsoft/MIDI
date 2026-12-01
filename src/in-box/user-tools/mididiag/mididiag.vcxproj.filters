@@ -30,6 +30,9 @@
     <ClInclude Include="mididiag_sections.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="mididiag_system_checks.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="resource.h">
       <Filter>Resource Files</Filter>
     </ClInclude>
@@ -48,6 +51,12 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="mididiag_system.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="mididiag_system_checks.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="mididiag_system_settings.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="mididiag_transports.cpp">

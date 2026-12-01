@@ -109,7 +109,7 @@ The notes at the bottom say what limited the check. For example, when no audio a
 - at the top, the findings: only the things that need a look, in plain sentences. When nothing does, the list is empty.
 - every driver that ran a DPC or an interrupt, or held a processor outside of one, how many times, the longest and the total
 - for each driver: the file, company, version, devices, the processors it ran on, its routines, and which code was running inside them
-- each time audio was held up, which thread, on which processor, and what ran instead
+- each time audio was held up, which thread, on which processor, and what ran instead. When that was a Windows service host (`svchost.exe`), the report also names the service it runs, such as `AudioEndpointBuilder`. A host that runs several services lists all of them. A report made from a saved trace file can only name the service group of such a host, because Windows doesn't record its services in the trace.
 - the audio threads it found, the processors, the test thread's timing and details about the recording
 
 The report includes the names of the programs and drivers that were running on your PC. Read it before you post it anywhere public.

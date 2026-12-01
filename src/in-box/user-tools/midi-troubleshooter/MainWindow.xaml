@@ -393,6 +393,12 @@
                         <FontIcon Glyph="&#xE916;" />
                     </NavigationViewItem.Icon>
                 </NavigationViewItem>
+                <NavigationViewItem x:Name="UsbTestNavigationItem" x:Uid="UsbTestNavigationItem"
+                                    Content="USB device test" Tag="usbtest">
+                    <NavigationViewItem.Icon>
+                        <FontIcon Glyph="&#xE88E;" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
                 <NavigationViewItem x:Name="CrashDumpsNavigationItem" x:Uid="CrashDumpsNavigationItem"
                                     Content="Crash dumps" Tag="crashdumps">
                     <NavigationViewItem.Icon>
@@ -435,6 +441,12 @@
                                     Content="Drivers" Tag="drivers">
                     <NavigationViewItem.Icon>
                         <FontIcon Glyph="&#xE977;" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem x:Name="SystemSettingsNavigationItem" x:Uid="SystemSettingsNavigationItem"
+                                    Content="System settings" Tag="system">
+                    <NavigationViewItem.Icon>
+                        <FontIcon Glyph="&#xE713;" />
                     </NavigationViewItem.Icon>
                 </NavigationViewItem>
             </NavigationView.MenuItems>
@@ -789,6 +801,12 @@
                 <!-- ================================ Crash dumps ================================ -->
                 <!-- a control of its own, in CrashDumpsPanel.xaml -->
                 <local:CrashDumpsPanel x:Name="CrashDumpsPagePanel" Grid.Row="1" Visibility="Collapsed" />
+
+                <!-- a control of its own, in SystemSettingsPanel.xaml -->
+                <local:SystemSettingsPanel x:Name="SystemSettingsPagePanel" Grid.Row="1" Visibility="Collapsed" />
+
+                <!-- a control of its own, in UsbTestPanel.xaml -->
+                <local:UsbTestPanel x:Name="UsbTestPagePanel" Grid.Row="1" Visibility="Collapsed" />
 
                 <!-- ============================= Active sessions ============================= -->
                 <ScrollViewer x:Name="SessionsPanel" Grid.Row="1" Padding="{StaticResource PageContentPadding}" Visibility="Collapsed">
@@ -1402,6 +1420,36 @@
                                                 Grid.Column="3" VerticalAlignment="Center" MinWidth="100"
                                                 Content="Uninstall" IsEnabled="False"
                                                 Click="OnRemoveKorgBleDriverClick" />
+                                    </Grid>
+                                </Border>
+
+                                <Border Style="{StaticResource CardStyle}">
+                                    <Grid ColumnSpacing="16">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+
+                                        <Border Style="{StaticResource LeadIconBoxStyle}">
+                                            <FontIcon Glyph="&#xE8D6;" Style="{StaticResource LeadIconGlyphStyle}" />
+                                        </Border>
+
+                                        <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                            <TextBlock x:Uid="InMusicDriverTitle" Text="Old Akai, M-Audio, Numark, Alesis, RANE and Denon DJ drivers" Style="{StaticResource RowTitleStyle}" />
+                                            <TextBlock x:Uid="InMusicDriverDescription"
+                                                       Text="Drivers from these brands dated before 2026 can make the MIDI service or your apps stop responding when a device is unplugged or closed. Get the current driver from the maker, or uninstall the old one if your device works with the in-box class driver."
+                                                       Style="{StaticResource RowDetailStyle}" />
+                                            <TextBlock x:Name="InMusicDriverStatusText" Style="{StaticResource RowDetailStyle}" />
+                                        </StackPanel>
+
+                                        <local:StatusPill x:Name="InMusicPill" Grid.Column="2" />
+
+                                        <Button x:Name="RemoveInMusicDriverButton" x:Uid="RemoveInMusicDriverButton"
+                                                Grid.Column="3" VerticalAlignment="Center" MinWidth="100"
+                                                Content="Uninstall" IsEnabled="False"
+                                                Click="OnRemoveInMusicDriverClick" />
                                     </Grid>
                                 </Border>
                             </StackPanel>

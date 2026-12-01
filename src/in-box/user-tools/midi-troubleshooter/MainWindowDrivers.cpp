@@ -134,6 +134,63 @@ namespace winrt::miditroubleshooter::implementation
             MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to show a driver package card.")
         }
 
+        void ApplyInMusicPackageCard(
+            _In_ std::vector<native::DriverPackageInfo> const& packages,
+            _In_ controls::Button const& button,
+            _In_ controls::TextBlock const& status,
+            _In_ miditroubleshooter::StatusPill const& pill,
+            _In_ bool const elevated) noexcept
+        {
+            try
+            {
+                auto const crashes = std::any_of(packages.begin(), packages.end(),
+                    [](native::DriverPackageInfo const& package) { return package.KnownToCrash; });
+
+                button.IsEnabled(!packages.empty() && elevated);
+
+                pill.Severity(packages.empty() ? 0 : crashes ? 2 : 1);
+                pill.Text(res::GetString(packages.empty() ? L"KorgPillNotInstalled" : L"KorgPillInstalled"));
+
+                auto const styleKey = winrt::box_value(packages.empty() ? L"DefaultButtonStyle" : L"AccentButtonStyle");
+
+                if (auto const style = xaml::Application::Current().Resources().TryLookup(styleKey))
+                {
+                    button.Style(style.as<xaml::Style>());
+                }
+
+                if (packages.empty())
+                {
+                    status.Text(res::GetString(L"InMusicDriverNotInstalled"));
+                    return;
+                }
+
+                std::wstring names{};
+
+                for (auto const& package : packages)
+                {
+                    auto const item = std::wstring{ res::FormatString(L"InMusicDriverPackageFormat",
+                        package.PublishedName,
+                        package.DisplayName.empty() ? package.Provider : package.DisplayName,
+                        package.DriverYear) };
+
+                    names = names.empty() ?
+                        item :
+                        std::wstring{ res::FormatString(L"KorgDriverPackageListFormat", names, item) };
+                }
+
+                std::wstring text{ res::FormatString(L"KorgDriverFoundFormat", static_cast<uint32_t>(packages.size()), winrt::hstring{ names }) };
+
+                if (crashes)
+                {
+                    text += L" ";
+                    text += res::GetString(L"InMusicDriverKnownToCrash");
+                }
+
+                status.Text(winrt::hstring{ text });
+            }
+            MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to show the inMusic driver package card.")
+        }
+
         // Both Windows MIDI Services SDK applications and WinMM applications register a session:
         // wdmaud2.drv runs in the application's own process, so the service records the real
         // process. The session name is what tells the two apart. Blocking, so it runs on a
@@ -396,7 +453,8 @@ namespace winrt::miditroubleshooter::implementation
     void MainWindow::ApplyDriverDevices(
         std::vector<native::HardwareDeviceInfo> const& devices,
         std::vector<native::DriverPackageInfo> const& korgUsbPackages,
-        std::vector<native::DriverPackageInfo> const& korgBlePackages) noexcept
+        std::vector<native::DriverPackageInfo> const& korgBlePackages,
+        std::vector<native::DriverPackageInfo> const& inMusicPackages) noexcept
     {
         try
         {
@@ -458,11 +516,16 @@ namespace winrt::miditroubleshooter::implementation
                 korgBlePackages, RemoveKorgBleDriverButton(), KorgBleDriverStatusText(), KorgBlePill(),
                 L"KorgBleDriverNotInstalled", m_elevated);
 
+            m_inMusicPackages = inMusicPackages;
+
+            ApplyInMusicPackageCard(
+                inMusicPackages, RemoveInMusicDriverButton(), InMusicDriverStatusText(), InMusicPill(), m_elevated);
+
             DriversStatusText().Text(devices.empty() ?
                 res::GetString(L"DriversNoDevices") :
                 res::FormatString(L"DriversDeviceCountFormat", static_cast<uint32_t>(devices.size())));
 
-            SummarizeDevicesForOverview(devices, !korgUsbPackages.empty(), !korgBlePackages.empty());
+            SummarizeDevicesForOverview(devices, !korgUsbPackages.empty(), !korgBlePackages.empty(), inMusicPackages);
             UpdateOverview();
         }
         MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to show the driver devices.")
@@ -472,7 +535,8 @@ namespace winrt::miditroubleshooter::implementation
     void MainWindow::SummarizeDevicesForOverview(
         std::vector<native::HardwareDeviceInfo> const& devices,
         bool const korgUsbInstalled,
-        bool const korgBleInstalled) noexcept
+        bool const korgBleInstalled,
+        std::vector<native::DriverPackageInfo> const& inMusicPackages) noexcept
     {
         auto& summary = m_overview.DeviceCounts;
 
@@ -481,6 +545,9 @@ namespace winrt::miditroubleshooter::implementation
         summary.Total = static_cast<uint32_t>(devices.size());
         summary.KorgUsbInstalled = korgUsbInstalled;
         summary.KorgBleInstalled = korgBleInstalled;
+        summary.OldInMusicPackages = static_cast<uint32_t>(inMusicPackages.size());
+        summary.InMusicKnownToCrash = std::any_of(inMusicPackages.begin(), inMusicPackages.end(),
+            [](native::DriverPackageInfo const& package) { return package.KnownToCrash; });
 
         for (auto const& device : devices)
         {
@@ -529,12 +596,14 @@ namespace winrt::miditroubleshooter::implementation
             std::vector<native::HardwareDeviceInfo> devices{};
             std::vector<native::DriverPackageInfo> korgUsbPackages{};
             std::vector<native::DriverPackageInfo> korgBlePackages{};
+            std::vector<native::DriverPackageInfo> inMusicPackages{};
 
-            co_await native::RunOnBackgroundAsync([&devices, &korgUsbPackages, &korgBlePackages]()
+            co_await native::RunOnBackgroundAsync([&devices, &korgUsbPackages, &korgBlePackages, &inMusicPackages]()
                 {
                     devices = native::EnumerateMidiHardwareDevices();
                     korgUsbPackages = native::FindKorgDriverPackages(native::KorgDriverKind::UsbMidi);
                     korgBlePackages = native::FindKorgDriverPackages(native::KorgDriverKind::BleMidi);
+                    inMusicPackages = native::FindOldInMusicDriverPackages();
                 });
 
             if (m_closing)
@@ -542,7 +611,7 @@ namespace winrt::miditroubleshooter::implementation
                 co_return;
             }
 
-            ApplyDriverDevices(devices, korgUsbPackages, korgBlePackages);
+            ApplyDriverDevices(devices, korgUsbPackages, korgBlePackages, inMusicPackages);
         }
         MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to enumerate the devices.")
     }
@@ -710,7 +779,7 @@ namespace winrt::miditroubleshooter::implementation
     {
         auto lifetime = get_strong();
 
-        co_await RemoveKorgPackagesAsync(native::KorgDriverKind::UsbMidi);
+        co_await RemoveOldDriverPackagesAsync(OldDriverSet::KorgUsb);
     }
 
     _Use_decl_annotations_
@@ -718,15 +787,23 @@ namespace winrt::miditroubleshooter::implementation
     {
         auto lifetime = get_strong();
 
-        co_await RemoveKorgPackagesAsync(native::KorgDriverKind::BleMidi);
+        co_await RemoveOldDriverPackagesAsync(OldDriverSet::KorgBle);
     }
 
     _Use_decl_annotations_
-    foundation::IAsyncAction MainWindow::RemoveKorgPackagesAsync(native::KorgDriverKind const kind)
+    winrt::fire_and_forget MainWindow::OnRemoveInMusicDriverClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
     {
         auto lifetime = get_strong();
 
-        auto const isBle = kind == native::KorgDriverKind::BleMidi;
+        co_await RemoveOldDriverPackagesAsync(OldDriverSet::InMusic);
+    }
+
+    _Use_decl_annotations_
+    foundation::IAsyncAction MainWindow::RemoveOldDriverPackagesAsync(OldDriverSet const set)
+    {
+        auto lifetime = get_strong();
+
+        auto const isInMusic = set == OldDriverSet::InMusic;
 
         try
         {
@@ -735,7 +812,10 @@ namespace winrt::miditroubleshooter::implementation
                 co_return;
             }
 
-            auto const packages = isBle ? m_korgBlePackages : m_korgUsbPackages;
+            auto const packages =
+                set == OldDriverSet::KorgBle ? m_korgBlePackages :
+                isInMusic ? m_inMusicPackages :
+                m_korgUsbPackages;
 
             if (packages.empty())
             {
@@ -754,12 +834,13 @@ namespace winrt::miditroubleshooter::implementation
 
             message += L"\r\n\r\n";
 
-            message += isBle ?
-                res::GetString(L"KorgBleRemoveConfirmOutro") :
+            message +=
+                set == OldDriverSet::KorgBle ? res::GetString(L"KorgBleRemoveConfirmOutro") :
+                isInMusic ? res::GetString(L"InMusicRemoveConfirmOutro") :
                 res::GetString(L"KorgRemoveConfirmOutro");
 
             auto const confirmed = co_await ConfirmAsync(
-                res::GetString(L"KorgRemoveConfirmTitle"), winrt::hstring{ message });
+                res::GetString(isInMusic ? L"InMusicRemoveConfirmTitle" : L"KorgRemoveConfirmTitle"), winrt::hstring{ message });
 
             if (!confirmed)
             {
@@ -768,8 +849,9 @@ namespace winrt::miditroubleshooter::implementation
 
             RemoveKorgDriverButton().IsEnabled(false);
             RemoveKorgBleDriverButton().IsEnabled(false);
+            RemoveInMusicDriverButton().IsEnabled(false);
             DriversProgressRing().IsActive(true);
-            DriversStatusText().Text(res::GetString(L"KorgRemoving"));
+            DriversStatusText().Text(res::GetString(isInMusic ? L"InMusicRemoving" : L"KorgRemoving"));
 
             // The buttons are put back by the refresh below, which reads what is still
             // installed. Only the ring has to be unwound by hand.
@@ -813,9 +895,9 @@ namespace winrt::miditroubleshooter::implementation
 
             if (result.FollowUp == native::DriverChangeFollowUp::RestartWindows)
             {
-                co_await OfferRestartAsync(res::GetString(L"KorgRemoveRestartMessage"));
+                co_await OfferRestartAsync(res::GetString(isInMusic ? L"InMusicRemoveRestartMessage" : L"KorgRemoveRestartMessage"));
             }
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to remove the KORG driver package.")
+        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to remove an old driver package.")
     }
 }

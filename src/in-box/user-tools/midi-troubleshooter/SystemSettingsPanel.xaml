@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="miditroubleshooter.SystemSettingsPanel"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:miditroubleshooter"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    mc:Ignorable="d">
+
+    <UserControl.Resources>
+        <Style x:Key="PowerLabelStyle" TargetType="TextBlock" BasedOn="{StaticResource BodyTextBlockStyle}">
+            <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+
+        <Style x:Key="PowerValueStyle" TargetType="TextBlock" BasedOn="{StaticResource BodyTextBlockStyle}">
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="IsTextSelectionEnabled" Value="True" />
+        </Style>
+    </UserControl.Resources>
+
+    <ScrollViewer Padding="{StaticResource PageContentPadding}">
+        <StackPanel Spacing="24">
+            <Grid ColumnSpacing="16">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Spacing="4">
+                    <TextBlock x:Uid="SystemSettingsPageTitle" Text="System settings" Style="{StaticResource PageTitleStyle}" />
+                    <TextBlock x:Uid="SystemSettingsPageDescription"
+                               Text="Windows settings that tweak guides and tools often change. Some of them break MIDI or audio, and some keep MIDI fixes from reaching this PC."
+                               Style="{StaticResource PageDescriptionStyle}" />
+                </StackPanel>
+
+                <Button x:Name="RefreshButton" x:Uid="SystemSettingsRefreshButton" Grid.Column="1"
+                        VerticalAlignment="Top" Click="OnRefreshClick">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <FontIcon Glyph="&#xE72C;" Style="{StaticResource ButtonGlyphStyle}" />
+                        <TextBlock x:Uid="RefreshButtonText" Text="Refresh" />
+                    </StackPanel>
+                </Button>
+            </Grid>
+
+            <!-- ================================== Findings ================================== -->
+            <StackPanel Spacing="8">
+                <Grid ColumnSpacing="12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock x:Uid="SystemSettingsFindingsTitle" Text="What was found" Style="{StaticResource SectionTitleStyle}"
+                               AutomationProperties.HeadingLevel="Level2" />
+                    <TextBlock x:Name="StatusText" Grid.Column="1" Margin="0,8,0,0" VerticalAlignment="Center"
+                               TextWrapping="Wrap" Style="{StaticResource RowDetailStyle}" />
+                    <ProgressRing x:Name="BusyRing" x:Uid="SystemSettingsBusyRing" Grid.Column="2"
+                                  IsActive="False" Width="20" Height="20" />
+                </Grid>
+
+                <!-- one card for each finding, worst first, built from code -->
+                <StackPanel x:Name="FindingsList" Spacing="4" />
+            </StackPanel>
+
+            <!-- ==================================== Power =================================== -->
+            <StackPanel Spacing="8">
+                <TextBlock x:Uid="SystemSettingsPowerTitle" Text="Power" Style="{StaticResource SectionTitleStyle}"
+                           AutomationProperties.HeadingLevel="Level2" />
+
+                <Border Style="{StaticResource CardStyle}">
+                    <Grid ColumnSpacing="24" RowSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <TextBlock x:Uid="SystemSettingsPowerPlanLabel" Text="Power plan" Style="{StaticResource PowerLabelStyle}" />
+                        <TextBlock x:Name="PowerPlanValue" Grid.Column="1" Style="{StaticResource PowerValueStyle}" />
+
+                        <TextBlock x:Uid="SystemSettingsPowerModeLabel" Grid.Row="1" Text="Power mode" Style="{StaticResource PowerLabelStyle}" />
+                        <TextBlock x:Name="PowerModeValue" Grid.Row="1" Grid.Column="1" Style="{StaticResource PowerValueStyle}" />
+
+                        <TextBlock x:Uid="SystemSettingsPowerSourceLabel" Grid.Row="2" Text="Power source" Style="{StaticResource PowerLabelStyle}" />
+                        <TextBlock x:Name="PowerSourceValue" Grid.Row="2" Grid.Column="1" Style="{StaticResource PowerValueStyle}" />
+
+                        <TextBlock x:Uid="SystemSettingsUsbSuspendLabel" Grid.Row="3" Text="USB selective suspend" Style="{StaticResource PowerLabelStyle}" />
+                        <TextBlock x:Name="UsbSuspendValue" Grid.Row="3" Grid.Column="1" Style="{StaticResource PowerValueStyle}" />
+
+                        <TextBlock x:Uid="SystemSettingsProcessorLabel" Grid.Row="4" Text="Processor limit" Style="{StaticResource PowerLabelStyle}" />
+                        <TextBlock x:Name="ProcessorValue" Grid.Row="4" Grid.Column="1" Style="{StaticResource PowerValueStyle}" />
+                    </Grid>
+                </Border>
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

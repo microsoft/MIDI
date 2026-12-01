@@ -1,0 +1,17 @@
+// Copyright (c) Microsoft Corporation and Contributors.
+// Licensed under the MIT License
+// ============================================================================
+// This is part of Windows MIDI Services
+// Further information: https://aka.ms/midi
+// ============================================================================
+
+namespace miditroubleshooter
+{
+    // The USB device test page: what happens when a USB MIDI device is unplugged or turned off
+    // while it's open. A control of its own, so the main window only hosts it.
+    [default_interface]
+    runtimeclass UsbTestPanel : Microsoft.UI.Xaml.Controls.UserControl
+    {
+        UsbTestPanel();
+    }
+}

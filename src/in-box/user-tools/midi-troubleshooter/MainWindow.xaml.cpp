@@ -13,6 +13,8 @@
 #include "Elevation.h"
 #include "LatencyCheckPanel.xaml.h"
 #include "CrashDumpsPanel.xaml.h"
+#include "SystemSettingsPanel.xaml.h"
+#include "UsbTestPanel.xaml.h"
 #include "PopupBackdrop.h"
 #include "SpinButtons.h"
 #include "ReportViewerWindow.xaml.h"
@@ -179,6 +181,56 @@ namespace winrt::miditroubleshooter::implementation
             // the Crash dumps page, in MainWindowCrashDumps.cpp
             InitializeCrashDumpsPage();
 
+            // the System settings page reports what it finds to the Overview
+            {
+                SystemSettingsPanel::Host host{};
+
+                host.Checked = [weak = get_weak()](SystemSettingsPanel::Summary const& summary)
+                    {
+                        if (auto strong = weak.get())
+                        {
+                            strong->SummarizeSystemSettingsForOverview(summary);
+                        }
+                    };
+
+                winrt::get_self<SystemSettingsPanel>(SystemSettingsPagePanel())->Initialize(std::move(host));
+            }
+
+            // the USB device test page
+            {
+                UsbTestPanel::Host host{};
+
+                host.Elevated = m_elevated;
+
+                host.Confirm = [weak = get_weak()](winrt::hstring const& title, winrt::hstring const& message) -> foundation::IAsyncOperation<bool>
+                    {
+                        if (auto strong = weak.get())
+                        {
+                            co_return co_await strong->ConfirmAsync(title, message);
+                        }
+
+                        co_return false;
+                    };
+
+                host.OfferServiceRestart = [weak = get_weak()](winrt::hstring const& message, controls::TextBlock const& status, controls::ProgressRing const& ring) -> foundation::IAsyncAction
+                    {
+                        if (auto strong = weak.get())
+                        {
+                            co_await strong->OfferServiceRestartAsync(message, status, ring);
+                        }
+                    };
+
+                host.KnownCrashDriverInstalled = [weak = get_weak()]()
+                    {
+                        auto strong = weak.get();
+
+                        return strong != nullptr && std::any_of(strong->m_inMusicPackages.begin(), strong->m_inMusicPackages.end(),
+                            [](native::DriverPackageInfo const& package) { return package.KnownToCrash; });
+                    };
+
+                winrt::get_self<UsbTestPanel>(UsbTestPagePanel())->Initialize(std::move(host));
+            }
+
             // the Overview page, in MainWindowOverview.cpp
             InitializeOverviewPage();
 
@@ -201,6 +253,19 @@ namespace winrt::miditroubleshooter::implementation
                             winrt::get_self<CrashDumpsPanel>(strong->CrashDumpsPagePanel())->Shutdown();
                         }
                         MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to stop the crash dumps page.")
+
+                        try
+                        {
+                            winrt::get_self<SystemSettingsPanel>(strong->SystemSettingsPagePanel())->Shutdown();
+                        }
+                        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to stop the system settings page.")
+
+                        // its trace session would keep going until Windows restarts
+                        try
+                        {
+                            winrt::get_self<UsbTestPanel>(strong->UsbTestPagePanel())->Shutdown();
+                        }
+                        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to stop the USB device test.")
 
                         strong->m_chrome.SavePlacement();
                         strong->m_chrome.Shutdown();
@@ -363,6 +428,8 @@ namespace winrt::miditroubleshooter::implementation
         if (tag == L"drivers")      return native::AppSettings::PageIndexDrivers;
         if (tag == L"dpclatency")   return native::AppSettings::PageIndexLatencyCheck;
         if (tag == L"crashdumps")   return native::AppSettings::PageIndexCrashDumps;
+        if (tag == L"system")       return native::AppSettings::PageIndexSystemSettings;
+        if (tag == L"usbtest")      return native::AppSettings::PageIndexUsbTest;
 
         return native::AppSettings::PageIndexOverview;
     }
@@ -383,6 +450,8 @@ namespace winrt::miditroubleshooter::implementation
             case native::AppSettings::PageIndexDrivers:     return DriversNavigationItem();
             case native::AppSettings::PageIndexLatencyCheck: return LatencyCheckNavigationItem();
             case native::AppSettings::PageIndexCrashDumps:  return CrashDumpsNavigationItem();
+            case native::AppSettings::PageIndexSystemSettings: return SystemSettingsNavigationItem();
+            case native::AppSettings::PageIndexUsbTest:     return UsbTestNavigationItem();
             case native::AppSettings::PageIndexApiMode:     return ApiModeNavigationItem();
             default:                                        return OverviewNavigationItem();
             }
@@ -439,6 +508,13 @@ namespace winrt::miditroubleshooter::implementation
             DriversPanel().Visibility(visibility(native::AppSettings::PageIndexDrivers));
             LatencyPanel().Visibility(visibility(native::AppSettings::PageIndexLatencyCheck));
             CrashDumpsPagePanel().Visibility(visibility(native::AppSettings::PageIndexCrashDumps));
+            SystemSettingsPagePanel().Visibility(visibility(native::AppSettings::PageIndexSystemSettings));
+            UsbTestPagePanel().Visibility(visibility(native::AppSettings::PageIndexUsbTest));
+
+            if (pageIndex == native::AppSettings::PageIndexUsbTest)
+            {
+                winrt::get_self<UsbTestPanel>(UsbTestPagePanel())->OnShown();
+            }
 
             if (pageIndex == native::AppSettings::PageIndexApiMode)
             {

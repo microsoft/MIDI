@@ -36,6 +36,10 @@ bool DoSectionMdns();
 bool DoSectionNetworkHistory();
 bool IsMidiServiceRunning();
 
+// mididiag_system_settings.cpp: the power plan, and Windows settings that tweak guides and tools
+// change. Doesn't call the MIDI service either.
+bool DoSectionSystemSettings();
+
 // 0 when the service is not installed or cannot be queried
 DWORD MidiServiceState();
 uint32_t MidiServiceProcessId();

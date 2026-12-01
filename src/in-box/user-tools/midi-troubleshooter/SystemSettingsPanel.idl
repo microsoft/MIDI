@@ -1,0 +1,17 @@
+// Copyright (c) Microsoft Corporation and Contributors.
+// Licensed under the MIT License
+// ============================================================================
+// This is part of Windows MIDI Services
+// Further information: https://aka.ms/midi
+// ============================================================================
+
+namespace miditroubleshooter
+{
+    // The System settings page: Windows settings that tweak guides and tools change, from the
+    // same checks mididiag runs. A control of its own, so the main window only hosts it.
+    [default_interface]
+    runtimeclass SystemSettingsPanel : Microsoft.UI.Xaml.Controls.UserControl
+    {
+        SystemSettingsPanel();
+    }
+}

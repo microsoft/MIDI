@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="miditroubleshooter.UsbTestPanel"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:miditroubleshooter"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    mc:Ignorable="d">
+
+    <ScrollViewer Padding="{StaticResource PageContentPadding}">
+        <StackPanel Spacing="24">
+            <StackPanel Spacing="4">
+                <TextBlock x:Uid="UsbTestPageTitle" Text="USB device test" Style="{StaticResource PageTitleStyle}" />
+                <TextBlock x:Uid="UsbTestPageDescription"
+                           Text="Checks what happens when a USB MIDI device is unplugged or turned off while an app is using it. Some drivers don't let go of the device, which can leave the MIDI service or your apps stuck until you restart."
+                           Style="{StaticResource PageDescriptionStyle}" />
+            </StackPanel>
+
+            <InfoBar x:Name="RiskBar" x:Uid="UsbTestRiskBar" IsOpen="True" IsClosable="False" Severity="Warning"
+                     Title="Close your music apps first"
+                     Message="If the driver has this problem, the test can leave the MIDI service stuck until it restarts, or until Windows restarts. That's what the test is looking for. Save your work before you start." />
+
+            <!-- ================================== Device ================================== -->
+            <StackPanel Spacing="8">
+                <TextBlock x:Uid="UsbTestDeviceTitle" Text="Device" Style="{StaticResource SectionTitleStyle}"
+                           AutomationProperties.HeadingLevel="Level2" />
+
+                <Border Style="{StaticResource CardStyle}">
+                    <StackPanel Spacing="12">
+                        <Grid ColumnSpacing="8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+
+                            <ComboBox x:Name="DeviceCombo" x:Uid="UsbTestDeviceCombo" HorizontalAlignment="Stretch"
+                                      Header="USB MIDI device to test" PlaceholderText="Choose a device" />
+
+                            <Button x:Name="RefreshDevicesButton" x:Uid="UsbTestRefreshDevicesButton" Grid.Column="1"
+                                    VerticalAlignment="Bottom" Click="OnRefreshDevicesClick">
+                                <FontIcon Glyph="&#xE72C;" Style="{StaticResource ButtonGlyphStyle}" />
+                            </Button>
+                        </Grid>
+
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Button x:Name="StartButton" x:Uid="UsbTestStartButton" Content="Start the test"
+                                    Style="{StaticResource AccentButtonStyle}" Click="OnStartClick" />
+                            <Button x:Name="CancelButton" x:Uid="UsbTestCancelButton" Content="Stop" IsEnabled="False"
+                                    Click="OnCancelClick" />
+                        </StackPanel>
+
+                        <TextBlock x:Name="DeviceStatusText" Style="{StaticResource RowDetailStyle}" />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+
+            <!-- ============================== What to do now ============================== -->
+            <Border x:Name="InstructionCard" Style="{StaticResource CardStyle}" Visibility="Collapsed">
+                <Grid ColumnSpacing="16">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <ProgressRing x:Name="BusyRing" x:Uid="UsbTestBusyRing" IsActive="False" Width="28" Height="28" />
+
+                    <TextBlock x:Name="InstructionText" Grid.Column="1" VerticalAlignment="Center" TextWrapping="Wrap"
+                               Style="{StaticResource SubtitleTextBlockStyle}" />
+                </Grid>
+            </Border>
+
+            <!-- ================================== Results ================================= -->
+            <StackPanel x:Name="ResultsSection" Spacing="8" Visibility="Collapsed">
+                <TextBlock x:Uid="UsbTestResultsTitle" Text="Results" Style="{StaticResource SectionTitleStyle}"
+                           AutomationProperties.HeadingLevel="Level2" />
+
+                <InfoBar x:Name="VerdictBar" IsOpen="False" IsClosable="False">
+                    <InfoBar.Content>
+                        <Button x:Name="RestartServiceButton" x:Uid="UsbTestRestartServiceButton"
+                                Content="Restart the MIDI service" Margin="0,0,0,12" Visibility="Collapsed"
+                                Click="OnRestartServiceClick" />
+                    </InfoBar.Content>
+                </InfoBar>
+
+                <!-- one row for each step, built from code -->
+                <StackPanel x:Name="StepsList" Spacing="4" />
+
+                <TextBlock x:Name="ServiceStatusText" Style="{StaticResource RowDetailStyle}" />
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

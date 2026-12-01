@@ -7,11 +7,16 @@
 
 #include "LatencyCheck.h"
 #include "LatencyDriverInfo.h"
+#include "LatencyDriverNames.h"
 
 #include <windows.h>
 
+#include <algorithm>
 #include <chrono>
 #include <cwchar>
+#include <memory>
+#include <type_traits>
+#include <utility>
 #include <vector>
 
 namespace miditroubleshooter::latency
@@ -86,6 +91,106 @@ namespace miditroubleshooter::latency
             catch (...)
             {
                 // the report just leaves them out
+            }
+        }
+
+        // Every service running in each service host the check mentions. Only for a live check:
+        // a host that runs several services has no service name in its command line, and the
+        // Service Control Manager is the only place that knows them.
+        void AddRunningServices(_Inout_ Results& results) noexcept
+        {
+            try
+            {
+                std::unique_ptr<std::remove_pointer_t<SC_HANDLE>, decltype(&CloseServiceHandle)> manager{
+                    OpenSCManagerW(nullptr, nullptr, SC_MANAGER_ENUMERATE_SERVICE), &CloseServiceHandle };
+
+                if (!manager)
+                {
+                    return;
+                }
+
+                std::vector<BYTE> buffer{};
+                DWORD needed{ 0 };
+                DWORD count{ 0 };
+                DWORD resume{ 0 };
+                std::vector<std::pair<uint32_t, std::wstring>> running{};
+
+                for (;;)
+                {
+                    auto const ok = EnumServicesStatusExW(manager.get(), SC_ENUM_PROCESS_INFO, SERVICE_WIN32, SERVICE_ACTIVE,
+                        buffer.empty() ? nullptr : buffer.data(), static_cast<DWORD>(buffer.size()), &needed, &count, &resume, nullptr);
+
+                    auto const error = ok ? ERROR_SUCCESS : GetLastError();
+
+                    if (!ok && error != ERROR_MORE_DATA)
+                    {
+                        return;
+                    }
+
+                    auto const* const services = reinterpret_cast<ENUM_SERVICE_STATUS_PROCESSW const*>(buffer.data());
+
+                    for (DWORD index = 0; index < count; index++)
+                    {
+                        if (services[index].ServiceStatusProcess.dwProcessId != 0 && services[index].lpServiceName != nullptr)
+                        {
+                            running.emplace_back(services[index].ServiceStatusProcess.dwProcessId, services[index].lpServiceName);
+                        }
+                    }
+
+                    if (ok)
+                    {
+                        break;
+                    }
+
+                    // more to come: make room for at least what Windows asked for
+                    if (needed == 0 || buffer.size() > 4 * 1024 * 1024)
+                    {
+                        return;
+                    }
+
+                    buffer.resize(buffer.size() + needed);
+                }
+
+                for (auto& process : results.Processes)
+                {
+                    if (!names::EqualsNoCase(process.Name, L"svchost.exe"))
+                    {
+                        continue;
+                    }
+
+                    std::vector<std::wstring> services{};
+
+                    for (auto const& [processId, name] : running)
+                    {
+                        if (processId == process.ProcessId)
+                        {
+                            services.push_back(name);
+                        }
+                    }
+
+                    // If the trace names a service that isn't in this host now, the process id
+                    // has been used again since, and the trace is the one to believe.
+                    if (services.empty() ||
+                        (!process.Services.empty() &&
+                            std::none_of(services.begin(), services.end(), [&process](std::wstring const& name)
+                                {
+                                    return names::EqualsNoCase(name, process.Services.front());
+                                })))
+                    {
+                        continue;
+                    }
+
+                    std::sort(services.begin(), services.end(), [](std::wstring const& left, std::wstring const& right)
+                        {
+                            return _wcsicmp(left.c_str(), right.c_str()) < 0;
+                        });
+
+                    process.Services = std::move(services);
+                }
+            }
+            catch (...)
+            {
+                // the report keeps what the trace said
             }
         }
     }
@@ -281,6 +386,7 @@ namespace miditroubleshooter::latency
             results.Probe = m_probe.Results();
 
             AddEfficiencyClasses(results);
+            AddRunningServices(results);
             AddDriverDetails(results);
 
             outcome.Summary = Assess(results);

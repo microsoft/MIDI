@@ -129,6 +129,10 @@ namespace mididiag::report
 
         // A sentence for a person, in the language the report was written in.
         std::wstring Text{};
+
+        // "problem", "review" or "info". Empty for findings that don't say, which includes
+        // every finding in a report from before severities were added.
+        std::wstring Severity{};
     };
 
     enum class Outcome

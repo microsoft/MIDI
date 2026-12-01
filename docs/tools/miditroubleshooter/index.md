@@ -109,6 +109,32 @@ Choose how long to check, select **Start check**, and use your PC the way you do
 
 The check changes nothing on your PC, installs no driver, and works on x64 and Arm64. There's much more about what it measures and what to do about it in [Find what makes audio late on your PC (DPC latency)]({{ site.baseurl }}/kb/dpc-latency/).
 
+## USB device test
+
+Some USB MIDI drivers don't let go of a device when it's unplugged or turned off while an app is using it. The MIDI service, or your music apps, can then stay stuck until the service restarts, and sometimes until Windows restarts. This page checks whether a device and its driver have that problem.
+
+Choose the device and select **Start the test**. The page then tells you what to do, one step at a time:
+
+1. Play a few notes or move a control, so the page knows MIDI is arriving.
+2. Unplug the device, or turn it off, while it's still open.
+3. Plug it back in, or turn it back on, and play a few notes again.
+
+While you do that, it checks that Windows sees the device leave, that closing the device finishes instead of hanging in the driver, that the MIDI service still answers, and that the device works again when it comes back. With administrator rights, it also watches the MIDI service's own log for the times it had to give up waiting for a driver. Each step gets a tag, and a summary at the end says what it means.
+
+Close your music apps and save your work before you start. If the driver has the problem, the test can leave the MIDI service stuck, which is exactly what it's looking for. The page then offers to restart the MIDI service. If that doesn't clear it, restart Windows. Don't test a device that uses the old Akai MPC Renaissance driver: it can stop Windows with a blue screen, and the page warns you if it's installed.
+
+## System settings
+
+Tweak guides, "optimizer" apps and "debloat" tools change a lot of Windows settings, and some of those changes break MIDI or audio, or keep MIDI fixes from reaching your PC. This page lists the ones it knows about, worst first. Each line says what was changed and what to do, with a tag:
+
+- **Problem** (red): known to break MIDI or audio. For example, a service the MIDI service needs is turned off, a MIDI device is turned off in Device Manager, or apps can't get MMCSS priority for their audio.
+- **Review** (yellow): breaks one feature, keeps MIDI fixes from arriving, or often causes problems that are hard to find. For example, the Bluetooth or Windows Update services are turned off, the PC runs a Long-Term Servicing Channel (LTSC) edition, which doesn't get the monthly Windows MIDI Services updates, an organization manages updates in a way that keeps new features off, or USB selective suspend is on while a USB MIDI device is connected.
+- **Info** (blue): worth knowing, but not a problem by itself, such as a custom power plan or a sign that a tweak tool was used.
+
+The **Power** card shows the power plan and, for the Balanced plan, the power mode from Settings. Windows only uses the power mode with the Balanced plan. It also shows whether USB selective suspend is on and whether the plan limits the processor.
+
+The page changes nothing. The problems and settings to review also show up on the Overview. mididiag runs the same checks, so a report someone sends you has them too.
+
 ## Crash dumps
 
 When a Windows MIDI Services app stops unexpectedly, Windows saves a crash dump. It's a snapshot of the app's memory at the moment it crashed, and it shows the developers what went wrong. This page lists the dumps on your PC and helps you share them.
@@ -188,6 +214,8 @@ Two jobs on this page.
 Windows MIDI Services replaced the reasons most people installed a vendor MIDI driver. The KORG USB MIDI driver and the KORG BLE-MIDI driver each have an entry here, showing whether the package is installed and offering to remove it along with any device using it.
 
 Bluetooth LE MIDI is now built into Windows MIDI Services, so the KORG BLE-MIDI driver is no longer needed and can conflict with the in-box support. Bluetooth LE devices are set up in the Windows MIDI Bluetooth Setup app afterwards.
+
+A third entry covers old drivers from Akai Professional, M-Audio, Numark, Alesis, RANE and Denon DJ. These brands released new drivers in 2026. Their older drivers are a common reason the MIDI service or a music app stops responding when a device is unplugged or closed, so any driver from these brands dated before 2026 shows up here. Drivers from 2026 or later are left alone. The best fix is the current driver from the maker's website. If your device works without a special driver, you can also uninstall the old one here, and the device then uses the in-box class driver. Some products, such as RANE and Denon DJ controllers and MPC units, need their own driver, so get the new one rather than just removing the old one. If the old Akai MPC Renaissance driver is installed, the entry turns red, because it can stop Windows with a blue screen when the device is unplugged.
 
 ### Switching between the MIDI class drivers
 

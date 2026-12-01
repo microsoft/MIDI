@@ -2872,6 +2872,7 @@ int __cdecl wmain(_In_ int argc, _In_reads_(argc) wchar_t* argv[])
         DoSectionNetwork();
         DoSectionMdns();
         DoSectionNetworkHistory();
+        DoSectionSystemSettings();
 
         if (context.IncludeWinRTMidi1)
         {

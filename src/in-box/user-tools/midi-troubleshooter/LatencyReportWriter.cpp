@@ -251,11 +251,30 @@ namespace miditroubleshooter::latency
             return std::format(L"{:.3f}", static_cast<double>(time - results.Trace.StartTime) / static_cast<double>(results.Trace.Frequency));
         }
 
-        std::wstring ProcessName(_In_ Results const& results, _In_ uint32_t const processId)
+        // The process, its id and, for a service host, the services it runs.
+        Pairs& AddProcess(_Inout_ Pairs& pairs, _In_ Results const& results, _In_ uint32_t const processId)
         {
             auto const* const process = results.Process(processId);
 
-            return process != nullptr ? process->Name : std::wstring{};
+            std::wstring services{};
+
+            if (process != nullptr)
+            {
+                for (auto const& service : process->Services)
+                {
+                    if (!services.empty())
+                    {
+                        services += L',';
+                    }
+
+                    services += service;
+                }
+            }
+
+            return pairs.Add(L"process", process != nullptr ? process->Name : std::wstring{})
+                .Number(L"pid", processId)
+                .AddIfNotEmpty(L"services", services)
+                .AddIfNotEmpty(L"service_group", process != nullptr && process->Services.empty() ? process->ServiceGroup : std::wstring{});
         }
 
         std::wstring_view InterruptKindName(_In_ InterruptKind const kind) noexcept
@@ -617,11 +636,12 @@ namespace miditroubleshooter::latency
                     }
                 }
 
-                report.Fields(L"thread", Pairs{}
-                    .Add(L"process", ProcessName(results, moment.ProcessId))
-                    .Number(L"pid", moment.ProcessId)
+                Pairs thread{};
+                AddProcess(thread, results, moment.ProcessId)
                     .Number(L"tid", moment.ThreadId)
-                    .Add(L"kind", ThreadKindName(threadKind)));
+                    .Add(L"kind", ThreadKindName(threadKind));
+
+                report.Fields(L"thread", thread);
 
                 for (auto const& cause : moment.Causes)
                 {
@@ -639,16 +659,14 @@ namespace miditroubleshooter::latency
                     }
                     else if (cause.Kind == CauseKind::Thread)
                     {
-                        pairs.Add(L"process", ProcessName(results, cause.ProcessId))
-                            .Number(L"pid", cause.ProcessId)
+                        AddProcess(pairs, results, cause.ProcessId)
                             .Number(L"tid", cause.ThreadId)
                             .Number(L"priority", static_cast<uint64_t>((std::max)(cause.Priority, 0)));
                     }
                     else if (cause.Kind == CauseKind::RaisedIrql)
                     {
-                        pairs.Add(L"driver", ModuleName(results, cause.Driver))
-                            .Add(L"process", ProcessName(results, cause.ProcessId))
-                            .Number(L"pid", cause.ProcessId)
+                        pairs.Add(L"driver", ModuleName(results, cause.Driver));
+                        AddProcess(pairs, results, cause.ProcessId)
                             .Number(L"tid", cause.ThreadId);
                     }
                     else if (cause.Kind == CauseKind::ProcessorIdle)
@@ -665,8 +683,7 @@ namespace miditroubleshooter::latency
         {
             Pairs pairs{};
 
-            pairs.Add(L"process", ProcessName(results, audio.ProcessId))
-                .Number(L"pid", audio.ProcessId)
+            AddProcess(pairs, results, audio.ProcessId)
                 .Number(L"tid", audio.ThreadId)
                 .AddIfNotEmpty(L"name", audio.ThreadName)
                 .Add(L"kind", ThreadKindName(audio.Kind))

@@ -112,6 +112,18 @@ This PC answers for its own hosts, so the check shows whether a host is still be
 
 The `network_history` section lists when networks connected and disconnected, and when the PC slept, woke and restarted, over the last 3 days. Lining those times up with when the problem started often explains it.
 
+## Windows settings that tweak tools change
+
+Tweak guides, "debloat" tools and custom Windows builds change a lot of Windows settings. Some of them break MIDI or audio. Others keep MIDI fixes from reaching the PC. The `system_settings` section lists the ones the report knows about, each as a `setting` line with an `id`, a `severity`, and what it's about. Each one is also in the findings, with a `severity` key:
+
+- `problem`: known to break MIDI or audio. For example, a service the MIDI service needs is turned off, a MIDI device is turned off in Device Manager, or apps can't get MMCSS priority for their audio.
+- `review`: breaks one feature, keeps MIDI fixes from arriving, or often causes problems that are hard to find. For example, Bluetooth or Windows Update services are turned off, the PC runs a Long-Term Servicing Channel (LTSC) edition, an organization manages its updates in a way that keeps new features off, or USB selective suspend is on while a USB MIDI device is connected.
+- `info`: worth knowing, but not a problem by itself, such as a custom power plan or a sign that a tweak tool was used.
+
+The `power` section lists the power plan and, for the Balanced plan, the power mode from Settings (Best power efficiency, Balanced or Best performance). Windows only uses the power mode with the Balanced plan, so with any other plan the report says `not_used`. The section also has the processor limits, USB selective suspend and PCI Express power saving from the plan, and whether the PC is on battery.
+
+The same checks are on the **System settings** page of MIDI Troubleshooting and Repair.
+
 ## Privacy
 
 The report leaves out the things that identify you:
@@ -134,7 +146,7 @@ The report is plain text with a few simple rules, so a script can read it withou
 - Some values hold several parts as `key=value` pairs separated by spaces, for example `flow=out number=3 group=1 name="Port 1"`. A value that's empty or holds a space, an equals sign or a double quote is put in double quotes, and a double quote inside it is written twice, the same way a CSV file does it.
 - Section names, labels and keys are never translated. Finding texts and error messages can be.
 - The `header` section has a `report_format_version` field. It goes up only when a change could break a script that follows these rules, such as a label that's renamed or removed. New sections, labels and keys don't change it, so have your script skip anything it doesn't recognize. Don't rely on the order of sections, fields or keys either.
-- Near the end, the `findings` section has one `finding` line for each thing the report noticed. Its `id` is the same in every language, so match on that rather than on the text.
+- Near the end, the `findings` section has one `finding` line for each thing the report noticed. Its `id` is the same in every language, so match on that rather than on the text. Findings from the system settings checks also have a `severity` of `problem`, `review` or `info`.
 - The `section_timing` section says how long each section took.
 - The report ends with a `successful_run` or `aborted_run` section, and then `end_of_file`. A report without `end_of_file` was cut short.
 

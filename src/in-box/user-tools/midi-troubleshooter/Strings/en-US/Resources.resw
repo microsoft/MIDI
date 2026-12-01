@@ -1540,6 +1540,44 @@ Every application using MIDI loses its connections when the service restarts, so
   <data name="KorgRemoveRestartMessage" xml:space="preserve">
     <value>The KORG driver package was removed. Restart Windows to finish. Save your work in other applications first.</value>
   </data>
+  <data name="InMusicDriverTitle.Text" xml:space="preserve">
+    <value>Old Akai, M-Audio, Numark, Alesis, RANE and Denon DJ drivers</value>
+  </data>
+  <data name="InMusicDriverDescription.Text" xml:space="preserve">
+    <value>Drivers from these brands dated before 2026 can make the MIDI service or your apps stop responding when a device is unplugged or closed. Get the current driver from the maker, or uninstall the old one if your device works with the in-box class driver.</value>
+  </data>
+  <data name="RemoveInMusicDriverButton.Content" xml:space="preserve">
+    <value>Uninstall</value>
+  </data>
+  <data name="InMusicDriverNotInstalled" xml:space="preserve">
+    <value>No MIDI driver from these brands dated before 2026 is installed on this PC.</value>
+  </data>
+  <data name="InMusicDriverPackageFormat" xml:space="preserve">
+    <value>{0} ({1}, {2})</value>
+    <comment>{0} is the package file name, such as oem14.inf. {1} is the driver's name or its maker. {2} is the year the driver is dated.</comment>
+  </data>
+  <data name="InMusicDriverKnownToCrash" xml:space="preserve">
+    <value>One of them is the Akai MPC Renaissance driver, which can stop Windows with a blue screen when the device is unplugged.</value>
+  </data>
+  <data name="InMusicRemoveConfirmTitle" xml:space="preserve">
+    <value>Uninstall the old drivers?</value>
+  </data>
+  <data name="InMusicRemoveConfirmOutro" xml:space="preserve">
+    <value>Close your MIDI applications first. Devices that work without a special driver then use the in-box class driver. Some products, such as RANE and Denon DJ controllers and MPC units, need their own driver. For those, install the current driver from the maker's website instead, or switch to Legacy MIDI on the API mode page.</value>
+  </data>
+  <data name="InMusicRemoving" xml:space="preserve">
+    <value>Removing the old driver packages...</value>
+  </data>
+  <data name="InMusicRemoveRestartMessage" xml:space="preserve">
+    <value>The old driver packages were removed. Restart Windows to finish. Save your work in other applications first.</value>
+  </data>
+  <data name="OverviewIssueInMusicFormat" xml:space="preserve">
+    <value>Old Akai, M-Audio, Numark, Alesis, RANE or Denon DJ drivers are installed ({0}).</value>
+    <comment>{0} is how many driver packages were found.</comment>
+  </data>
+  <data name="OverviewIssueInMusicCrash" xml:space="preserve">
+    <value>The old Akai MPC Renaissance driver is installed. It can stop Windows with a blue screen.</value>
+  </data>
 
   <!-- Dialogs -->
   <data name="ConfirmDialog.PrimaryButtonText" xml:space="preserve">
@@ -2870,5 +2908,491 @@ Every application using MIDI loses its connections when the service restarts, so
   </data>
   <data name="LegacyModeChangeApiModeButton.Content" xml:space="preserve">
     <value>Change the API mode</value>
+  </data>
+  <data name="SystemSettingsNavigationItem.Content" xml:space="preserve">
+    <value>System settings</value>
+  </data>
+  <data name="SystemSettingsPageTitle.Text" xml:space="preserve">
+    <value>System settings</value>
+  </data>
+  <data name="SystemSettingsPageDescription.Text" xml:space="preserve">
+    <value>Windows settings that tweak guides and tools often change. Some of them break MIDI or audio, and some keep MIDI fixes from reaching this PC. Nothing here is changed for you: each line says what to change and where.</value>
+  </data>
+  <data name="SystemSettingsRefreshButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Refresh</value>
+  </data>
+  <data name="SystemSettingsFindingsTitle.Text" xml:space="preserve">
+    <value>What was found</value>
+  </data>
+  <data name="SystemSettingsBusyRing.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Checking the system settings</value>
+  </data>
+  <data name="SystemSettingsPowerTitle.Text" xml:space="preserve">
+    <value>Power</value>
+  </data>
+  <data name="SystemSettingsPowerPlanLabel.Text" xml:space="preserve">
+    <value>Power plan</value>
+  </data>
+  <data name="SystemSettingsPowerModeLabel.Text" xml:space="preserve">
+    <value>Power mode</value>
+  </data>
+  <data name="SystemSettingsPowerSourceLabel.Text" xml:space="preserve">
+    <value>Power source</value>
+  </data>
+  <data name="SystemSettingsUsbSuspendLabel.Text" xml:space="preserve">
+    <value>USB selective suspend</value>
+  </data>
+  <data name="SystemSettingsProcessorLabel.Text" xml:space="preserve">
+    <value>Processor limit</value>
+  </data>
+  <data name="SystemSettingsChecking" xml:space="preserve">
+    <value>Checking...</value>
+  </data>
+  <data name="SystemSettingsNothingFound" xml:space="preserve">
+    <value>Nothing to report. None of the settings this page knows about have been changed.</value>
+  </data>
+  <data name="SystemSettingsCountsFormat" xml:space="preserve">
+    <value>Problems: {0}. To review: {1}. For your information: {2}.</value>
+    <comment>{0}, {1} and {2} are counts.</comment>
+  </data>
+  <data name="SystemSettingsPillProblem" xml:space="preserve">
+    <value>Problem</value>
+  </data>
+  <data name="SystemSettingsPillReview" xml:space="preserve">
+    <value>Review</value>
+  </data>
+  <data name="SystemSettingsPillInfo" xml:space="preserve">
+    <value>Info</value>
+  </data>
+  <data name="SystemSettingsFindingAccessibleFormat" xml:space="preserve">
+    <value>{0}: {1}</value>
+    <comment>{0} is Problem, Review or Info. {1} is the finding.</comment>
+  </data>
+  <data name="SystemSettingsCustomPlanFormat" xml:space="preserve">
+    <value>{0} (not a Windows plan)</value>
+    <comment>{0} is the power plan&apos;s name.</comment>
+  </data>
+  <data name="SystemSettingsPowerModeNotUsed" xml:space="preserve">
+    <value>Not used. Windows only uses the power mode from Settings with the Balanced plan.</value>
+  </data>
+  <data name="SystemSettingsPowerModeFormat" xml:space="preserve">
+    <value>{0} when plugged in, {1} on battery</value>
+    <comment>{0} and {1} are power modes, such as Best performance.</comment>
+  </data>
+  <data name="SystemSettingsPowerModeBestEfficiency" xml:space="preserve">
+    <value>Best power efficiency</value>
+  </data>
+  <data name="SystemSettingsPowerModeBalanced" xml:space="preserve">
+    <value>Balanced</value>
+  </data>
+  <data name="SystemSettingsPowerModeBestPerformance" xml:space="preserve">
+    <value>Best performance</value>
+  </data>
+  <data name="SystemSettingsPluggedIn" xml:space="preserve">
+    <value>Plugged in</value>
+  </data>
+  <data name="SystemSettingsOnBattery" xml:space="preserve">
+    <value>On battery</value>
+  </data>
+  <data name="SystemSettingsOn" xml:space="preserve">
+    <value>On</value>
+  </data>
+  <data name="SystemSettingsOff" xml:space="preserve">
+    <value>Off</value>
+  </data>
+  <data name="SystemSettingsPluggedInOnBatteryFormat" xml:space="preserve">
+    <value>{0} when plugged in, {1} on battery</value>
+    <comment>{0} and {1} are values, such as On or 100%.</comment>
+  </data>
+  <data name="SystemSettingsPercentFormat" xml:space="preserve">
+    <value>{0}%</value>
+    <comment>{0} is a number from 0 to 100.</comment>
+  </data>
+  <data name="OverviewIssueLinkSystemSettings" xml:space="preserve">
+    <value>Go to System settings</value>
+  </data>
+  <data name="OverviewIssueSystemSettingsFormat" xml:space="preserve">
+    <value>Windows settings that can affect MIDI have been changed ({0}).</value>
+    <comment>{0} is a count.</comment>
+  </data>
+  <data name="SystemSetting_required_service_disabled" xml:space="preserve">
+    <value>The {0} service is turned off. The MIDI service, or the audio it depends on, can&apos;t work without it. Set it back to its default startup type.</value>
+    <comment>{0} is what the finding is about, such as a service or a device. {1} is the value found.</comment>
+  </data>
+  <data name="SystemSetting_bluetooth_service_disabled" xml:space="preserve">
+    <value>The {0} service is turned off, so Bluetooth LE MIDI devices can&apos;t be found or connected.</value>
+    <comment>{0} is what the finding is about, such as a service or a device. {1} is the value found.</comment>
+  </data>
+  <data name="SystemSetting_app_service_disabled" xml:space="preserve">
+    <value>The {0} service is turned off. Packaged apps, including MIDI Settings and the Windows App SDK runtime, may not start or install.</value>
+    <comment>{0} is what the finding is about, such as a service or a device. {1} is the value found.</comment>
+  </data>
+  <data name="SystemSetting_device_service_disabled" xml:space="preserve">
+    <value>The {0} service is turned off. New MIDI devices and the MIDI service&apos;s endpoints may not be set up, and apps may not see devices arrive.</value>
+    <comment>{0} is what the finding is about, such as a service or a device. {1} is the value found.</comment>
+  </data>
+  <data name="SystemSetting_update_service_disabled" xml:space="preserve">
+    <value>The {0} service is turned off. Windows MIDI Services fixes arrive through Windows Update, so this PC may not get them.</value>
+    <comment>{0} is what the finding is about, such as a service or a device. {1} is the value found.</comment>
+  </data>
+  <data name="SystemSetting_eventlog_disabled" xml:space="preserve">
+    <value>The Windows Event Log service is turned off. MIDI keeps working, but crashes and service problems aren&apos;t recorded, so they&apos;re harder to track down.</value>
+    <comment>{0} is what the finding is about, such as a service or a device. {1} is the value found.</comment>
+  </data>
+  <data name="SystemSetting_dns_client_disabled" xml:space="preserve">
+    <value>The DNS Client service is turned off, so Network MIDI 2.0 can&apos;t find devices or announce this PC.</value>
+    <comment>{0} is what the finding is about, such as a service or a device. {1} is the value found.</comment>
+  </data>
+  <data name="SystemSetting_optional_service_disabled" xml:space="preserve">
+    <value>The {0} service is turned off. That doesn&apos;t affect MIDI, but it&apos;s a sign that a tweak tool or guide was used.</value>
+    <comment>{0} is what the finding is about, such as a service or a device. {1} is the value found.</comment>
+  </data>
+  <data name="SystemSetting_midi_device_disabled" xml:space="preserve">
+    <value>The MIDI device &quot;{0}&quot; is turned off in Device Manager. Apps can&apos;t use it until it&apos;s turned back on.</value>
+    <comment>{0} is what the finding is about, such as a service or a device. {1} is the value found.</comment>
+  </data>
+  <data name="SystemSetting_composite_bus_disabled" xml:space="preserve">
+    <value>The Composite Bus Enumerator is turned off in Device Manager. Some tweak tools do this. Turn it back on if any audio or MIDI device is missing.</value>
+    <comment>{0} is what the finding is about, such as a service or a device. {1} is the value found.</comment>
+  </data>
+  <data name="SystemSetting_timer_device_disabled" xml:space="preserve">
+    <value>The device &quot;{0}&quot; is turned off in Device Manager. Some tweak guides do this. It isn&apos;t known to break MIDI.</value>
+    <comment>{0} is what the finding is about, such as a service or a device. {1} is the value found.</comment>
+  </data>
+  <data name="SystemSetting_media_device_disabled" xml:space="preserve">
+    <value>The sound, video and game controller device &quot;{0}&quot; is turned off in Device Manager. If it&apos;s a MIDI or audio device, apps can&apos;t use it or its MIDI ports.</value>
+    <comment>{0} is what the finding is about, such as a service or a device. {1} is the value found.</comment>
+  </data>
+  <data name="SystemSetting_ifeo_debugger_on_audio_program" xml:space="preserve">
+    <value>Windows is set to start &quot;{1}&quot; instead of {0}, so {0} can&apos;t run. Remove the Debugger value for it under Image File Execution Options in the registry.</value>
+    <comment>{0} is what the finding is about, such as a service or a device. {1} is the value found.</comment>
+  </data>
+  <data name="SystemSetting_ifeo_priority_on_audio_program" xml:space="preserve">
+    <value>{0} has its processor or disk priority forced in the registry ({1}). This can hold up other audio and MIDI work.</value>
+    <comment>{0} is what the finding is about, such as a service or a device. {1} is the value found.</comment>
+  </data>
+  <data name="SystemSetting_ifeo_priority" xml:space="preserve">
+    <value>{0} has its processor or disk priority forced in the registry ({1}).</value>
+    <comment>{0} is what the finding is about, such as a service or a device. {1} is the value found.</comment>
+  </data>
+  <data name="SystemSetting_ifeo_segment_heap" xml:space="preserve">
+    <value>{0} is set to use a different memory heap (FrontEndHeapDebugOptions {1}). Some plug-ins crash with this setting.</value>
+    <comment>{0} is what the finding is about, such as a service or a device. {1} is the value found.</comment>
+  </data>
+  <data name="SystemSetting_mmcss_task_fails" xml:space="preserve">
+    <value>Apps can&apos;t get the MMCSS &quot;{0}&quot; priority for their audio threads (error {1}). The task&apos;s settings in the registry are probably wrong. The Registry page can put them back.</value>
+    <comment>{0} is what the finding is about, such as a service or a device. {1} is the value found.</comment>
+  </data>
+  <data name="SystemSetting_mmcss_affinity_set" xml:space="preserve">
+    <value>The MMCSS &quot;{0}&quot; task is limited to some processors (Affinity {1}). Every audio thread that uses it is held to those processors.</value>
+    <comment>{0} is what the finding is about, such as a service or a device. {1} is the value found.</comment>
+  </data>
+  <data name="SystemSetting_system_responsiveness_changed" xml:space="preserve">
+    <value>MMCSS SystemResponsiveness is set to {1} instead of 20. Windows treats values under 10 as 20, so this usually does nothing.</value>
+    <comment>{0} is what the finding is about, such as a service or a device. {1} is the value found.</comment>
+  </data>
+  <data name="SystemSetting_network_throttling_changed" xml:space="preserve">
+    <value>MMCSS NetworkThrottlingIndex is set to {1} instead of 10.</value>
+    <comment>{0} is what the finding is about, such as a service or a device. {1} is the value found.</comment>
+  </data>
+  <data name="SystemSetting_priority_separation_changed" xml:space="preserve">
+    <value>Win32PrioritySeparation is set to {1} instead of 0x00000002. This changes how Windows shares the processor between apps.</value>
+    <comment>{0} is what the finding is about, such as a service or a device. {1} is the value found.</comment>
+  </data>
+  <data name="SystemSetting_global_timer_resolution" xml:space="preserve">
+    <value>GlobalTimerResolutionRequests is on, so one app&apos;s timer resolution request applies to the whole PC. This uses more power.</value>
+    <comment>{0} is what the finding is about, such as a service or a device. {1} is the value found.</comment>
+  </data>
+  <data name="SystemSetting_power_throttling_off" xml:space="preserve">
+    <value>Power throttling is turned off for the whole PC.</value>
+    <comment>{0} is what the finding is about, such as a service or a device. {1} is the value found.</comment>
+  </data>
+  <data name="SystemSetting_qpc_frequency_unusual" xml:space="preserve">
+    <value>The high-resolution timer runs at {1} Hz instead of the usual 10 MHz. This usually means the boot setting useplatformclock is on, which makes every timestamp slower to read.</value>
+    <comment>{0} is what the finding is about, such as a service or a device. {1} is the value found.</comment>
+  </data>
+  <data name="SystemSetting_segment_heap_system_wide" xml:space="preserve">
+    <value>The segment heap is turned on for every program. Some audio plug-ins and drivers crash or slow down with it.</value>
+    <comment>{0} is what the finding is about, such as a service or a device. {1} is the value found.</comment>
+  </data>
+  <data name="SystemSetting_fault_tolerant_heap_off" xml:space="preserve">
+    <value>The Fault Tolerant Heap is turned off, so programs that crash often won&apos;t get its automatic fixes.</value>
+    <comment>{0} is what the finding is about, such as a service or a device. {1} is the value found.</comment>
+  </data>
+  <data name="SystemSetting_ltsc_edition" xml:space="preserve">
+    <value>This PC runs a Long-Term Servicing Channel edition of Windows ({1}). It doesn&apos;t get the monthly Windows MIDI Services updates.</value>
+    <comment>{0} is what the finding is about, such as a service or a device. {1} is the value found.</comment>
+  </data>
+  <data name="SystemSetting_updates_managed_features_off" xml:space="preserve">
+    <value>An organization manages Windows updates on this PC, and features that monthly updates bring stay off. MIDI fixes may not turn on until the yearly feature update. An admin can turn on the policy &quot;Enable features introduced via servicing that are off by default&quot;.</value>
+    <comment>{0} is what the finding is about, such as a service or a device. {1} is the value found.</comment>
+  </data>
+  <data name="SystemSetting_automatic_updates_off" xml:space="preserve">
+    <value>Automatic updates are turned off by policy, so MIDI fixes may not arrive.</value>
+    <comment>{0} is what the finding is about, such as a service or a device. {1} is the value found.</comment>
+  </data>
+  <data name="SystemSetting_updates_paused_long" xml:space="preserve">
+    <value>Windows updates are paused until {1}, so MIDI fixes won&apos;t arrive until then.</value>
+    <comment>{0} is what the finding is about, such as a service or a device. {1} is the value found.</comment>
+  </data>
+  <data name="SystemSetting_updates_paused" xml:space="preserve">
+    <value>Windows updates are paused until {1}.</value>
+    <comment>{0} is what the finding is about, such as a service or a device. {1} is the value found.</comment>
+  </data>
+  <data name="SystemSetting_driver_updates_blocked" xml:space="preserve">
+    <value>Windows Update is set not to install drivers, so updated MIDI device drivers won&apos;t arrive.</value>
+    <comment>{0} is what the finding is about, such as a service or a device. {1} is the value found.</comment>
+  </data>
+  <data name="SystemSetting_domain_joined" xml:space="preserve">
+    <value>This PC is joined to a domain. Its updates and features may be managed by group policy.</value>
+    <comment>{0} is what the finding is about, such as a service or a device. {1} is the value found.</comment>
+  </data>
+  <data name="SystemSetting_device_install_blocks_midi" xml:space="preserve">
+    <value>A device installation policy blocks MIDI devices, or the software devices the MIDI service makes. MIDI endpoints can&apos;t appear until the policy changes.</value>
+    <comment>{0} is what the finding is about, such as a service or a device. {1} is the value found.</comment>
+  </data>
+  <data name="SystemSetting_device_install_restricted" xml:space="preserve">
+    <value>A device installation policy limits which devices can be installed.</value>
+    <comment>{0} is what the finding is about, such as a service or a device. {1} is the value found.</comment>
+  </data>
+  <data name="SystemSetting_ipv6_disabled" xml:space="preserve">
+    <value>IPv6 is turned off ({1}). Microsoft doesn&apos;t recommend this, and it can slow down startup.</value>
+    <comment>{0} is what the finding is about, such as a service or a device. {1} is the value found.</comment>
+  </data>
+  <data name="SystemSetting_llmnr_off" xml:space="preserve">
+    <value>LLMNR is turned off by policy. Network MIDI 2.0 uses mDNS, not LLMNR, so this doesn&apos;t affect MIDI.</value>
+    <comment>{0} is what the finding is about, such as a service or a device. {1} is the value found.</comment>
+  </data>
+  <data name="SystemSetting_controlled_folder_access_on" xml:space="preserve">
+    <value>Controlled folder access is on. Music apps that aren&apos;t allowed through can&apos;t save into Documents and other protected folders.</value>
+    <comment>{0} is what the finding is about, such as a service or a device. {1} is the value found.</comment>
+  </data>
+  <data name="SystemSetting_arm_power_saving" xml:space="preserve">
+    <value>This Arm PC is set to save power. Its processors run much slower like this, which can cause audio dropouts and late MIDI. In Settings, under Power, choose Best performance.</value>
+    <comment>{0} is what the finding is about, such as a service or a device. {1} is the value found.</comment>
+  </data>
+  <data name="SystemSetting_power_saving_plugged_in" xml:space="preserve">
+    <value>This PC is set to save power even while it&apos;s plugged in, which can cause audio dropouts and late MIDI.</value>
+    <comment>{0} is what the finding is about, such as a service or a device. {1} is the value found.</comment>
+  </data>
+  <data name="SystemSetting_custom_power_plan" xml:space="preserve">
+    <value>This PC uses the power plan &quot;{0}&quot;, which doesn&apos;t come with Windows. Tweak guides and tools often add their own plans.</value>
+    <comment>{0} is what the finding is about, such as a service or a device. {1} is the value found.</comment>
+  </data>
+  <data name="SystemSetting_processor_maximum_below_100" xml:space="preserve">
+    <value>The power plan &quot;{0}&quot; limits the processor to {1}% while plugged in.</value>
+    <comment>{0} is what the finding is about, such as a service or a device. {1} is the value found.</comment>
+  </data>
+  <data name="SystemSetting_usb_selective_suspend_on" xml:space="preserve">
+    <value>USB selective suspend is on in the power plan &quot;{0}&quot;, and a USB MIDI device is connected. Many USB MIDI devices don&apos;t wake up cleanly from it, and then drop off or stop sending MIDI. Turn it off in the plan&apos;s advanced settings, under USB settings.</value>
+    <comment>{0} is what the finding is about, such as a service or a device. {1} is the value found.</comment>
+  </data>
+  <data name="SystemSetting_tweak_tool_found" xml:space="preserve">
+    <value>{0} has been used on this PC. It changes many Windows settings.</value>
+    <comment>{0} is what the finding is about, such as a service or a device. {1} is the value found.</comment>
+  </data>
+  <data name="UsbTestNavigationItem.Content" xml:space="preserve">
+    <value>USB device test</value>
+  </data>
+  <data name="UsbTestPageTitle.Text" xml:space="preserve">
+    <value>USB device test</value>
+  </data>
+  <data name="UsbTestPageDescription.Text" xml:space="preserve">
+    <value>Checks what happens when a USB MIDI device is unplugged or turned off while an app is using it. Some drivers don&apos;t let go of the device, which can leave the MIDI service or your apps stuck until you restart.</value>
+  </data>
+  <data name="UsbTestRiskBar.Title" xml:space="preserve">
+    <value>Close your music apps first</value>
+  </data>
+  <data name="UsbTestRiskBar.Message" xml:space="preserve">
+    <value>If the driver has this problem, the test can leave the MIDI service stuck until it restarts, or until Windows restarts. That&apos;s what the test is looking for. Save your work before you start.</value>
+  </data>
+  <data name="UsbTestDeviceTitle.Text" xml:space="preserve">
+    <value>Device</value>
+  </data>
+  <data name="UsbTestDeviceCombo.Header" xml:space="preserve">
+    <value>USB MIDI device to test</value>
+  </data>
+  <data name="UsbTestDeviceCombo.PlaceholderText" xml:space="preserve">
+    <value>Choose a device</value>
+  </data>
+  <data name="UsbTestRefreshDevicesButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Refresh the device list</value>
+  </data>
+  <data name="UsbTestStartButton.Content" xml:space="preserve">
+    <value>Start the test</value>
+  </data>
+  <data name="UsbTestCancelButton.Content" xml:space="preserve">
+    <value>Stop</value>
+  </data>
+  <data name="UsbTestBusyRing.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Waiting</value>
+  </data>
+  <data name="UsbTestResultsTitle.Text" xml:space="preserve">
+    <value>Results</value>
+  </data>
+  <data name="UsbTestRestartServiceButton.Content" xml:space="preserve">
+    <value>Restart the MIDI service</value>
+  </data>
+  <data name="UsbTestFindingDevices" xml:space="preserve">
+    <value>Looking for USB MIDI devices...</value>
+  </data>
+  <data name="UsbTestNoDevices" xml:space="preserve">
+    <value>No USB MIDI devices are connected. Plug one in, then select Refresh.</value>
+  </data>
+  <data name="UsbTestDeviceCountFormat" xml:space="preserve">
+    <value>USB MIDI endpoints found: {0}.</value>
+    <comment>{0} is a count.</comment>
+  </data>
+  <data name="UsbTestSessionName" xml:space="preserve">
+    <value>MIDI Troubleshooting and Repair USB device test</value>
+  </data>
+  <data name="UsbTestConfirmTitle" xml:space="preserve">
+    <value>Start the USB device test?</value>
+  </data>
+  <data name="UsbTestConfirmFormat" xml:space="preserve">
+    <value>The test opens &quot;{0}&quot;, asks you to play a few notes, and then asks you to unplug it or turn it off while it&apos;s still open. If its driver doesn&apos;t let go, the MIDI service or your MIDI apps can stay stuck until the service restarts, or until Windows restarts. Close your music apps and save your work first.</value>
+    <comment>{0} is the device&apos;s name.</comment>
+  </data>
+  <data name="UsbTestConfirmKnownCrash" xml:space="preserve">
+    <value>The old Akai MPC Renaissance driver is installed on this PC. If you test a device that uses it, Windows itself can stop with a blue screen. Don&apos;t test that device.</value>
+  </data>
+  <data name="UsbTestOpening" xml:space="preserve">
+    <value>Opening the device...</value>
+  </data>
+  <data name="UsbTestPlayNotes" xml:space="preserve">
+    <value>Play a few notes or move a control on the device.</value>
+  </data>
+  <data name="UsbTestUnplugNow" xml:space="preserve">
+    <value>Now unplug the device, or turn it off. Leave it unplugged until this page asks you to plug it back in.</value>
+  </data>
+  <data name="UsbTestClosing" xml:space="preserve">
+    <value>Closing the device and checking the MIDI service. This can take up to half a minute.</value>
+  </data>
+  <data name="UsbTestPlugBackIn" xml:space="preserve">
+    <value>Plug the device back in, or turn it on.</value>
+  </data>
+  <data name="UsbTestPlayNotesAgain" xml:space="preserve">
+    <value>Play a few notes or move a control on the device again.</value>
+  </data>
+  <data name="UsbTestFinishing" xml:space="preserve">
+    <value>Finishing...</value>
+  </data>
+  <data name="UsbTestStopped" xml:space="preserve">
+    <value>The test was stopped.</value>
+  </data>
+  <data name="UsbTestPillPassed" xml:space="preserve">
+    <value>Passed</value>
+  </data>
+  <data name="UsbTestPillCheck" xml:space="preserve">
+    <value>Check</value>
+  </data>
+  <data name="UsbTestPillFailed" xml:space="preserve">
+    <value>Failed</value>
+  </data>
+  <data name="UsbTestPillInfo" xml:space="preserve">
+    <value>Info</value>
+  </data>
+  <data name="UsbTestPillSkipped" xml:space="preserve">
+    <value>Skipped</value>
+  </data>
+  <data name="UsbTestStepAccessibleFormat" xml:space="preserve">
+    <value>{0}: {1}</value>
+    <comment>{0} is Passed, Check, Failed, Info or Skipped. {1} is the step.</comment>
+  </data>
+  <data name="UsbTestStepOpen" xml:space="preserve">
+    <value>The device opened.</value>
+  </data>
+  <data name="UsbTestStepDataPassed" xml:space="preserve">
+    <value>MIDI arrived from the device.</value>
+  </data>
+  <data name="UsbTestStepDataNone" xml:space="preserve">
+    <value>No MIDI arrived from the device in time. The rest of the test still runs.</value>
+  </data>
+  <data name="UsbTestStepRemovedPassed" xml:space="preserve">
+    <value>Windows saw the device leave.</value>
+  </data>
+  <data name="UsbTestStepRemovedFailed" xml:space="preserve">
+    <value>Windows didn&apos;t report the device as removed in time.</value>
+  </data>
+  <data name="UsbTestStepClosedPassed" xml:space="preserve">
+    <value>The connection to the device closed.</value>
+  </data>
+  <data name="UsbTestStepClosedFailed" xml:space="preserve">
+    <value>Closing the connection to the device didn&apos;t finish. The driver is holding on to the device.</value>
+  </data>
+  <data name="UsbTestStepServicePassed" xml:space="preserve">
+    <value>The MIDI service still answers.</value>
+  </data>
+  <data name="UsbTestStepServiceFailed" xml:space="preserve">
+    <value>The MIDI service didn&apos;t answer.</value>
+  </data>
+  <data name="UsbTestStepBackPassed" xml:space="preserve">
+    <value>The device came back when it was plugged in again.</value>
+  </data>
+  <data name="UsbTestStepBackFailed" xml:space="preserve">
+    <value>The device didn&apos;t come back in time after it was plugged in again.</value>
+  </data>
+  <data name="UsbTestStepBackSkipped" xml:space="preserve">
+    <value>Plugging the device back in wasn&apos;t tested, because an earlier step didn&apos;t finish.</value>
+  </data>
+  <data name="UsbTestStepDataAgainPassed" xml:space="preserve">
+    <value>MIDI arrived again after the device came back.</value>
+  </data>
+  <data name="UsbTestStepDataAgainFailed" xml:space="preserve">
+    <value>No MIDI arrived after the device came back.</value>
+  </data>
+  <data name="UsbTestStepLogNotChecked" xml:space="preserve">
+    <value>The MIDI service&apos;s log wasn&apos;t checked. That needs administrator rights.</value>
+  </data>
+  <data name="UsbTestStepLogAbandonedFormat" xml:space="preserve">
+    <value>The MIDI service had to give up waiting for the driver {0} times, and left work behind that only a restart clears.</value>
+    <comment>{0} is a count.</comment>
+  </data>
+  <data name="UsbTestStepLogErrorsFormat" xml:space="preserve">
+    <value>Errors the MIDI service logged during the test: {0}.</value>
+    <comment>{0} is a count.</comment>
+  </data>
+  <data name="UsbTestStepThreadsFormat" xml:space="preserve">
+    <value>MIDI service threads: {0} before the test, {1} after. More after can mean work was left behind.</value>
+    <comment>{0} and {1} are counts.</comment>
+  </data>
+  <data name="UsbTestVerdictOpenFailedTitle" xml:space="preserve">
+    <value>The device didn&apos;t open</value>
+  </data>
+  <data name="UsbTestVerdictOpenFailedMessage" xml:space="preserve">
+    <value>Check that the device is connected and that no app is using it in a way that blocks others, then try again.</value>
+  </data>
+  <data name="UsbTestVerdictStuckTitle" xml:space="preserve">
+    <value>The driver didn&apos;t let go of the device</value>
+  </data>
+  <data name="UsbTestVerdictStuckMessage" xml:space="preserve">
+    <value>When the device left, its driver didn&apos;t finish what it was doing. The MIDI service or your apps may stay stuck until the service restarts, and sometimes until Windows restarts. If the device uses a driver from its maker, look for a newer one. If it works with the in-box class driver, the Drivers page can switch it.</value>
+  </data>
+  <data name="UsbTestVerdictNotRemovedTitle" xml:space="preserve">
+    <value>Windows didn&apos;t see the device leave</value>
+  </data>
+  <data name="UsbTestVerdictNotRemovedMessage" xml:space="preserve">
+    <value>Either the device wasn&apos;t unplugged in time, or Windows didn&apos;t finish removing it. If you did unplug it, its driver may be stuck. Restarting Windows clears that.</value>
+  </data>
+  <data name="UsbTestVerdictNotBackTitle" xml:space="preserve">
+    <value>The device didn&apos;t come back</value>
+  </data>
+  <data name="UsbTestVerdictNotBackMessage" xml:space="preserve">
+    <value>Windows didn&apos;t bring the device back after it was plugged in again. A driver that didn&apos;t finish removing the device can cause this. Restarting Windows usually clears it.</value>
+  </data>
+  <data name="UsbTestVerdictNoDataAgainTitle" xml:space="preserve">
+    <value>No MIDI after the device came back</value>
+  </data>
+  <data name="UsbTestVerdictNoDataAgainMessage" xml:space="preserve">
+    <value>The device came back, but no MIDI arrived from it. Some drivers need the device unplugged and plugged in again, or Windows restarted, before it works again.</value>
+  </data>
+  <data name="UsbTestVerdictPassedTitle" xml:space="preserve">
+    <value>The device handled being unplugged</value>
+  </data>
+  <data name="UsbTestVerdictPassedMessage" xml:space="preserve">
+    <value>The device and its driver let go cleanly when it was unplugged, and it worked again when it came back.</value>
+  </data>
+  <data name="UsbTestRestartServiceMessage" xml:space="preserve">
+    <value>Restart the MIDI service to clear what the driver left behind? Apps using MIDI lose their connections.</value>
   </data>
 </root>
