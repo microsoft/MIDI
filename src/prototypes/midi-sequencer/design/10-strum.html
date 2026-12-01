@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en-us">
+<head>
+<meta charset="utf-8">
+<title>Windows MIDI Sequencer - 10 - Strum, redesigned</title>
+<link rel="stylesheet" href="seq.css">
+<link rel="stylesheet" href="gen.css">
+<script src="seq.js" defer></script>
+<script src="gen.js" defer></script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="k-gen" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.6" fill="none" stroke="currentColor" stroke-width="1.2"/><circle cx="8" cy="2.4" r="2" fill="currentColor"/><circle cx="13.3" cy="9.7" r="2" fill="currentColor"/><circle cx="4" cy="12" r="2" fill="currentColor"/></symbol>
+  <symbol id="appicon" viewBox="0 0 16 16"><rect x=".5" y=".5" width="15" height="15" rx="3.5" fill="#25303D" stroke="#60CDFF" stroke-width=".8"/><rect x="3" y="3.6" width="7" height="2.2" rx="1" fill="#FF8A65"/><rect x="6" y="6.9" width="7" height="2.2" rx="1" fill="#60CDFF"/><rect x="3" y="10.2" width="5" height="2.2" rx="1" fill="#6CCB5F"/></symbol>
+</svg>
+
+<div class="page gp">
+
+<div class="caption-above"><b>10. Strum, redesigned for a 1920 &times; 1080 window.</b> Today Strum is two columns of 27 boxes and lists. Here most settings are things you see and drag: the pattern is a lane of strokes, how loud and how long they are is drawn on the lane, the instrument is a picture with its neck, and the strum curve you already have also shows the beat, the loudness across the strings and how loose the hand is. Boxes that are left are lined up in short rows. Settings that only matter for some patterns (rasgueado, muted strokes) show only when the pattern uses them.</div>
+
+<div class="window gp-window">
+
+  <div class="titlebar">
+    <svg class="appicon"><use href="#appicon"/></svg>
+    <div class="title">Strum &mdash; Night Drive Sketch &mdash; Windows MIDI Sequencer</div>
+    <div class="preview-chiclet">PREVIEW</div>
+    <div class="spacer"></div>
+    <div class="sys-btns"><div>&#xE921;</div><div>&#xE922;</div><div>&#xE8BB;</div></div>
+  </div>
+
+  <div class="etoolbar" style="height:44px">
+    <div class="btn small icon" style="width:32px"><span class="gl">&#xE768;</span></div>
+    <div class="btn small icon" style="width:32px"><span class="gl">&#xE71A;</span></div>
+    <div class="field small mono" style="width:120px">12.3.1</div>
+    <div class="field small mono" style="width:100px">96.00 BPM</div>
+    <div class="spacer"></div>
+    <span class="tlabel">Snap</span><div class="field small combo" style="width:90px">1/16<span class="spacer"></span><span class="gl">&#xE70D;</span></div>
+  </div>
+
+  <div class="gp-arrange">
+    <div class="heads">
+      <div class="head"><span class="sw" style="background:#FF8A65"></span><span>Drums<span class="sub">General MIDI Synth &middot; Standard Kit</span></span></div>
+      <div class="head"><span class="sw" style="background:#60CDFF"></span><span>Bass<span class="sub">General MIDI Synth &middot; 34 Electric Bass (finger)</span></span></div>
+      <div class="head"><span class="sw" style="background:#6CCB5F"></span><span>Guitar<span class="sub">General MIDI Synth &middot; 26 Acoustic Guitar (steel)</span></span></div>
+      <div class="head"><span class="sw" style="background:#C39BFF"></span><span>Lead<span class="sub">General MIDI Synth &middot; 81 Lead 1 (square)</span></span></div>
+      <div class="head" style="color:var(--text3)">Key and chords</div>
+    </div>
+    <div class="tl">
+      <div class="lane"><div class="clipbox" style="left:0;width:820px;background:#FF8A65">Beat A</div></div>
+      <div class="lane"><div class="clipbox" style="left:0;width:820px;background:#60CDFF">Bass line</div></div>
+      <div class="lane"><div class="clipbox sel" style="left:205px;width:615px;background:#6CCB5F">Strum</div></div>
+      <div class="lane"><div class="clipbox" style="left:410px;width:410px;background:#C39BFF">Hook</div></div>
+      <div class="lane" style="color:var(--text2);font-size:12px;padding:14px 8px">C &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; Am &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; F &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; G &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; C</div>
+    </div>
+  </div>
+  <div class="gp-splitter"></div>
+
+  <div class="etoolbar" style="height:40px">
+    <svg class="kindmark" style="color:#6CCB5F"><use href="#k-gen"/></svg>
+    <div class="chip">Generator clip</div>
+    <div class="sep"></div>
+    <span class="tlabel">Type</span><div class="field small combo" style="width:150px">Strum<span class="spacer"></span><span class="gl">&#xE70D;</span></div>
+    <span class="tlabel">Length</span><div class="field small combo" style="width:80px">2 bars<span class="spacer"></span><span class="gl">&#xE70D;</span></div>
+    <div class="btn small">Humanize: off</div>
+    <div class="spacer"></div>
+    <span class="tlabel">Seed</span><div class="field small mono" style="width:64px">2D7E</div>
+    <span class="tlabel">Each pass</span>
+    <div class="seg"><div class="sel">Same</div><div>Changes</div></div>
+    <div class="btn small">Make notes</div>
+  </div>
+
+  <div class="gp-panel">
+
+    <!-- 1: where the chords come from, the same card in the same place on every chord generator -->
+    <div class="gp-col" style="width:340px">
+      <div class="gp-card gp-rel">
+        <div class="gp-pin" style="left:-8px;top:-8px">1</div>
+        <div class="gp-title">Chords from</div>
+        <div class="gp-tiles" style="grid-template-columns:repeat(3,1fr)">
+          <div class="gp-tile sel">Chords row</div>
+          <div class="gp-tile">Another track</div>
+          <div class="gp-tile">Keys you hold</div>
+        </div>
+        <div class="gp-row" style="gap:6px">
+          <div class="chip">C</div><div class="chip">Am</div><div class="chip">F</div><div class="chip">G</div><div class="chip">C</div>
+          <span class="gp-help">and 7 more</span>
+        </div>
+        <div class="gp-help">Each stroke plays the chord on the row at that moment. Change a chord there and the part follows.</div>
+      </div>
+
+      <!-- 2: the instrument, as a picture, and its neck -->
+      <div class="gp-card gp-rel" style="flex:1">
+        <div class="gp-pin" style="left:-8px;top:-8px">2</div>
+        <div class="gp-title">Voiced for<span class="when">C major, open shape</span></div>
+        <div class="gp-tiles" style="grid-template-columns:repeat(5,1fr)">
+          <div class="gp-tile sel"><div data-gen="pic" data-kind="guitar" data-width="48" data-height="28"></div>Guitar</div>
+          <div class="gp-tile"><div data-gen="pic" data-kind="ukulele" data-width="48" data-height="28"></div>Ukulele</div>
+          <div class="gp-tile"><div data-gen="pic" data-kind="piano" data-width="48" data-height="28"></div>Piano</div>
+          <div class="gp-tile"><div data-gen="pic" data-kind="harp" data-width="48" data-height="28"></div>Harp</div>
+          <div class="gp-tile"><div data-gen="pic" data-kind="written" data-width="48" data-height="28"></div>Written</div>
+        </div>
+        <div data-gen="neck" data-width="310" data-height="118" data-strings="6" data-frets="9" data-capo="2" data-position="0" data-shape="x32010"></div>
+        <div class="gp-form">
+          <div class="l">Capo</div><div class="v"><div class="field small" style="width:96px">Fret 2<span class="spacer"></span><span class="gl">&#xE70D;</span></div></div>
+          <div class="l">Shapes near</div><div class="v"><div class="field small" style="width:96px">Open<span class="spacer"></span><span class="gl">&#xE70D;</span></div></div>
+        </div>
+        <div class="gp-help">Drag the capo or the shaded frets on the neck. Real guitar shapes in standard tuning; strings a shape can't use are muted.</div>
+      </div>
+    </div>
+
+    <!-- 3: the pattern, as a lane of strokes -->
+    <div class="gp-col" style="width:820px">
+      <div class="gp-card gp-rel">
+        <div class="gp-pin" style="left:-8px;top:-8px">3</div>
+        <div class="gp-row">
+          <div class="gp-title">Pattern</div>
+          <div class="field small combo" style="width:170px">Start from: Folk<span class="spacer"></span><span class="gl">&#xE70D;</span></div>
+          <span class="tlabel">Each step</span><div class="field small combo" style="width:84px">1/8<span class="spacer"></span><span class="gl">&#xE70D;</span></div>
+          <div class="gp-spacer"></div>
+          <span class="gp-help">2 bars &middot; 16 steps</span>
+          <div class="btn small">Edit as text</div>
+        </div>
+        <div data-gen="lane" data-width="790" data-height="214" data-pattern="D-DU-UDUD-xU-RdU" data-steps-per-beat="2" data-levels="80,50" data-ring="ring" data-selected="10"></div>
+        <div class="gp-row wrap" style="gap:6px">
+          <span class="tlabel">Paint</span>
+          <div class="chip" style="border-color:var(--accent)">&#x2193; Down</div><div class="chip">&#x2191; Up</div><div class="chip">&#x2193; Soft</div><div class="chip">&#x2191; Soft</div>
+          <div class="chip">&#x00D7; Muted</div><div class="chip">R Rasgueado</div><div class="chip">T Tremolo</div><div class="chip">B Bass</div><div class="chip">P Pinch</div>
+          <div class="chip">1&ndash;4 String</div><div class="chip">G Glissando</div><div class="chip">&ndash; Ring on</div>
+        </div>
+        <div class="gp-row">
+          <div class="toggle-sw on"></div><span style="font-size:12px">Let strings ring</span>
+          <span class="gp-help">&nbsp; Off: each note sounds</span><div class="field small" style="width:70px;opacity:.5">50%</div><span class="gp-help">of a step. Drag a bar's end in the Sounds row.</span>
+        </div>
+      </div>
+
+      <div class="gp-row" style="align-items:stretch;gap:14px">
+        <!-- 4: only when the pattern has R or T -->
+        <div class="gp-card slim only-when gp-rel" style="width:403px">
+          <div class="gp-pin" style="left:-8px;top:-8px">4</div>
+          <div class="gp-title">Rasgueado and tremolo<span class="when">Shown because the pattern has R</span></div>
+          <div class="gp-form">
+            <div class="l">Strokes in a step</div><div class="v"><div class="btn small icon" style="width:28px">&minus;</div><span class="gp-value">5</span><div class="btn small icon" style="width:28px">+</div></div>
+            <div class="l">R speeds</div><div class="v"><div class="gp-seg"><div>Even</div><div class="sel">Speeding up</div><div>Slowing</div></div></div>
+          </div>
+        </div>
+        <!-- 5: only when the pattern has x -->
+        <div class="gp-card slim only-when gp-rel" style="width:403px">
+          <div class="gp-pin" style="left:-8px;top:-8px">5</div>
+          <div class="gp-title">Muted strokes<span class="when">Shown because the pattern has &times;</span></div>
+          <div class="gp-form">
+            <div class="l">Play them</div><div class="v"><div class="gp-seg"><div>Short and quiet</div><div class="sel">Key switch</div></div></div>
+            <div class="l">Mute key</div><div class="v"><div class="gp-note"><span class="t">C0 <span class="n">24</span></span><span class="b">&#xE765;</span><span class="b">&#xE720;</span></div></div>
+            <div class="l">Open key</div><div class="v"><div class="gp-note"><span class="t">C&#x266F;0 <span class="n">25</span></span><span class="b">&#xE765;</span><span class="b">&#xE720;</span></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 6: the strum itself -->
+    <div class="gp-col" style="flex:1">
+      <div class="gp-card gp-rel">
+        <div class="gp-pin" style="left:-8px;top:-8px">6</div>
+        <div class="gp-row">
+          <div class="gp-title">The strum</div>
+          <div class="gp-spacer"></div>
+          <div class="gp-seg"><div class="sel">Milliseconds</div><div>Ticks</div></div>
+        </div>
+        <div class="gp-row" style="gap:6px">
+          <div class="chip">Even</div><div class="chip" style="border-color:var(--accent);color:var(--accent)">Speeding up</div><div class="chip">Slowing down</div><div class="chip">Ease</div><div class="chip">Rake</div>
+        </div>
+        <div data-gen="curve" data-width="664" data-height="212" data-strings="6" data-spread="35" data-most="150" data-bend=".5" data-lands="first" data-tilt="15" data-loose="35" data-bass="off" data-shape="speedingup"></div>
+        <div class="gp-form" style="grid-template-columns:96px 1fr 96px 1fr">
+          <div class="l">On the beat</div><div class="v"><div class="gp-seg"><div class="sel">First note</div><div>Middle</div><div>Last</div></div></div>
+          <div class="l">Bass</div><div class="v"><div class="toggle-sw off"></div><span style="font-size:12px">On the beat</span></div>
+          <div class="l">Loose hand</div><div class="v"><span class="gp-help">Tight</span><div class="valuebar" style="width:130px"></div><span class="gp-help">Loose</span><span class="gp-value">35%</span></div>
+          <div class="l"></div><div class="v gp-help">Drag the end dot for time, the diamond to bend, the right slider for louder first strings.</div>
+        </div>
+      </div>
+
+      <!-- 7: transpose on a keyboard -->
+      <div class="gp-card gp-rel" style="flex:1">
+        <div class="gp-pin" style="left:-8px;top:-8px">7</div>
+        <div class="gp-row">
+          <div class="gp-title">Transpose</div>
+          <span class="gp-value">+12 <span class="u">semitones, 1 octave up</span></span>
+          <div class="gp-spacer"></div>
+          <div class="btn small">Octave down</div>
+          <div class="btn small icon" style="width:28px">&minus;</div>
+          <div class="btn small icon" style="width:28px">+</div>
+          <div class="btn small">Octave up</div>
+        </div>
+        <div data-gen="keys" data-width="664" data-height="52" data-low="24" data-high="108" data-notes="60,67,72,76,79" data-from="60" data-to="79"></div>
+        <div class="gp-help">The lit keys are the C chord as the guitar plays it, an octave up. Drag them along the keyboard to move by semitones.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="statusbar"><span>Strum on Guitar, bars 3 to 8</span></div>
+</div>
+
+<div class="gp-notes">
+  <div><span class="num">1</span><b>Chords from</b> is the same card, in the same place, on every generator that plays chords (Arpeggiator, Strum, Block chords). Three tiles in the same order everywhere. The line under it shows what's chosen: the next chords on the row, the track list, or the device and Latch. Comp 11 shows all three.</div>
+  <div><span class="num">2</span><b>Voiced for</b>: the instruments are pictures. Guitar and ukulele show their neck with the capo and the frets the shapes stay near, and the chord being played right now. Both are dragged on the neck; the two lists under it do the same for the keyboard.</div>
+  <div><span class="num">3</span><b>Pattern</b> is a lane, a cell for each step, instead of a text box. Click cycles Down, Up and Ring on; the Paint chips and right-click give every stroke. The tinted bars show how loud each stroke is, and the two dashed lines with handles at the left set Strokes and Soft strokes. The Sounds row shows how long each stroke rings. Edit as text keeps today's letters for anyone who likes typing them.</div>
+  <div><span class="num">4</span><b>Rasgueado and tremolo</b> shows only when the pattern has R or T, so most people never see it. A dashed edge marks cards like this in the comps only.</div>
+  <div><span class="num">5</span><b>Muted strokes</b> shows only when the pattern has a muted stroke. The keys use the shared note field (comp 11): the name and number, a keyboard picker, and Listen, which takes the next key you play.</div>
+  <div><span class="num">6</span><b>The strum</b> keeps the shape chips and the curve. New on the curve: the green beat line (On the beat moves it to the first, middle or last note), dot sizes for louder first strings with a slider at the right, a diamond to drag the bend, and faint extra strums that show how far a loose hand wanders. Bass on the beat pins the lowest dot to the line.</div>
+  <div><span class="num">7</span><b>Transpose</b> shows where the voiced chord lands on a keyboard. Octave buttons for the common case, &minus; and + for semitones, or drag the lit keys.</div>
+  <div><b>Everything from today's panel is here:</b> chords from, latch, instrument, capo, neck position, style, pattern, step, transpose, shape, strum time and its unit, bend, on the beat, louder first strings, loose hand, ring, note length, bass on the beat, stroke and soft stroke levels, strokes in R and T, R speed, muted strokes and both keys. Humanize stays in the header with the other generators.</div>
+  <div><b>Keyboard and screen readers:</b> every drawing has the same values as plain controls behind it (arrow keys move the focused handle or step, and each one has a name such as "Strum time, 35 milliseconds"), so nothing is drag-only.</div>
+</div>
+
+</div>
+</body>
+</html>
