@@ -1087,6 +1087,7 @@ namespace winrt::midisequencer::implementation
         // The launcher's state from the engine, and what waits for MIDI to start
         // (MainWindowLaunchState.cpp). WaitForMidi is true when it kept the action for later.
         void RefreshLaunchViews() noexcept;
+        void ForgetPlaybackState() noexcept;
         bool WaitForMidi(_In_ std::function<void()> action) noexcept;
         void RunWaitingForMidi() noexcept;
         std::vector<std::function<void()>> m_waitingForMidi{};

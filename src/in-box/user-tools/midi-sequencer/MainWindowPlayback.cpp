@@ -176,6 +176,7 @@ namespace winrt::midisequencer::implementation
             m_engine = std::make_unique<seq::PlaybackEngine>(*m_output, clock);
             m_engine->SetDestinationLookup([directory](seq::EndpointRef const& endpoint, uint8_t group) { return directory->Lookup(endpoint, group); });
             m_engine->SetSequence(PlayableSequence());
+            m_engine->Locate(m_position);
             ApplyEngineSettings();
             m_engine->StartThread();
 
@@ -742,6 +743,12 @@ namespace winrt::midisequencer::implementation
             if (m_engine != nullptr && m_engine->IsPlaying())
             {
                 m_engine->Play(m_position);
+            }
+            else if (m_engine != nullptr)
+            {
+                // Stopped, the engine keeps where playback starts next, which launching a clip
+                // uses. Without this it starts where playback last stopped, not at the playhead.
+                m_engine->Locate(m_position);
             }
 
             UpdateDisplays(m_position);

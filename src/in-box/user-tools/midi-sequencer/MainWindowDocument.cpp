@@ -359,6 +359,7 @@ namespace winrt::midisequencer::implementation
             if (m_engine != nullptr)
             {
                 m_engine->Stop();
+                ForgetPlaybackState();
             }
 
             m_position = 0;
@@ -574,6 +575,7 @@ namespace winrt::midisequencer::implementation
             if (m_engine != nullptr)
             {
                 m_engine->Stop();
+                ForgetPlaybackState();
             }
 
             if (doc.Name.empty())

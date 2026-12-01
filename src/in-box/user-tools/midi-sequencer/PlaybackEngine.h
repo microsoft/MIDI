@@ -225,6 +225,10 @@ namespace midisequencer
         // used, now and again one look-ahead later, for the notes already handed over.
         void Stop();
 
+        // Where playback starts next while stopped, so it follows the playhead. A clip launched
+        // while stopped starts from here too. Does nothing while playing or following a clock.
+        void Locate(_In_ int64_t tick);
+
         bool IsPlaying() const;
         int64_t PositionTick() const;
 

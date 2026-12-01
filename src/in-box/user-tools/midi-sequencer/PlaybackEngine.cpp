@@ -678,6 +678,23 @@ namespace midisequencer
         }
     }
 
+    _Use_decl_annotations_
+    void PlaybackEngine::Locate(int64_t tick)
+    {
+        std::scoped_lock guard{ m_lock };
+
+        // Following, the other device says where playback is.
+        if (m_playing || m_following)
+        {
+            return;
+        }
+
+        m_segment.StartTick = std::max<int64_t>(0, tick);
+        m_segment.StartSeconds = m_tempo.SecondsAtTick(m_segment.StartTick);
+        m_segment.UnwrappedStart = m_segment.StartTick;
+        m_history.clear();
+    }
+
     bool PlaybackEngine::IsPlaying() const
     {
         std::scoped_lock guard{ m_lock };
