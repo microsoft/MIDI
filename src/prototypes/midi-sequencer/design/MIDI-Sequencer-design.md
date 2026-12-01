@@ -1529,3 +1529,33 @@ Pete: "Include a floating tracker-like event list pane. Share this with the MIDI
 - Not seen on screen: the window, its layout, Follow, the edit boxes and the Player's button were checked only by the unit tests and the builds.
 - Editing happens in boxes under the list, not by typing into a cell.
 - Undo and redo work from the main window, not from the event list window.
+
+## 46. Update, December 1: parts the generator panels share
+
+Pete approved comps 10 to 12 (Strum, the parts every generator shares, Block chords and Arpeggiator): "I approve these designs. Please implement." His first ask: "The "Chords from" section should be presented the same way on the same part of the generator screen. Any note entry should work the same way." This round builds the shared parts of comp 11. Redoing the Strum, Block chords and Arpeggiator panels around them comes next.
+
+### The note field (comp 11, part B)
+
+- One control for every note number: Euclidean ring notes, the Strum's mute and open keys, a pattern lane's note (the lane menu's **Change note…** opens it in a flyout), a melodic step's note, a Life drum row (right-click a row, **Choose the drum…**; the menu keeps **Remove drum**), a generator's lowest and highest note under the range keyboard, the metronome's note, and the note tools' **Mirror** note. Each change is one undo step, as before. The saved settings didn't change.
+- It shows the name and the number: "E2 52". On a drum channel (channel 10), in a drum pattern's lanes and in Life drums it shows the General MIDI drum name: "Side stick 37". Names follow **Note names** in Settings (sharps or flats), and middle C is C3, as everywhere in the app.
+- Typing: a number, a name in any case ("C#3", "Db3", "c#3"), what the field shows, or on a drum field the start of a drum's name or of one of its words ("side", "snare"). Up and Down move a semitone, Page Up and Page Down an octave. Enter keeps what's typed; Esc puts it back.
+- The keyboard button opens two octaves to click, with arrows for the octave. On a drum field it opens the drum list instead: a Find box and every General MIDI drum, grouped as kicks and snares, hi-hats, toms, cymbals and percussion. Shift+click plays the note on the track's destination first, without choosing it. From the keyboard: arrows move, Enter chooses, Space plays.
+- **Listen** waits for the next key played on the track's source (its group and channels), or on any input when the track has none. It shows "Play a key…", gives up after 10 seconds or on Esc, and a screen reader hears when it starts, what it heard, and when it stopped. The key still plays and records as usual.
+- Code: `NoteFieldText.h/.cpp` (the text, reading it back, the drum search, the note-on Listen waits for, and where the picker's keys are; no XAML), `NoteField.h` and `MainWindowNoteField.cpp` (`MakeNoteField`, the pickers, Listen). Tests: `NoteFieldTests`.
+
+### Chords from (comp 11, part A)
+
+- One card, at the top of the first column, in the Arpeggiator, Strum and Block chords: "Chords from" (the Arpeggiator says "Notes from"), then three tiles in this order: **Chords row**, **Another track**, **Keys you hold**. A choice the generator can't make is dimmed with a tooltip, never hidden: Block chords dims Keys you hold. The tiles are one radio group: Tab reaches the chosen one and the arrow keys move.
+- Under the tiles, the chosen one's detail: the next five chords on the row where the clip first plays, as chips, with "and N more"; or the track to follow; or where the keys come from, with **Latch**. The Arpeggiator's Latch moved here from its right column.
+
+### Areas, cards and Transpose (comp 11, part C)
+
+- `MakeGeneratorAreas` lays a panel out in four areas: Source and What it plays (340 wide), The rhythm (820), and How it plays with Output in the rest. Below 1500 pixels wide the right column goes under the rhythm. `MakeGeneratorCard` draws the cards. The panels start using them in the next round.
+- The Transpose card replaces the Transpose box in the Strum and Block chords: the title, what it does now ("+12 semitones, 1 octave up"), **Octave down**, **−**, **+** and **Octave up**, and a keyboard from C0 to C7 with the chord it plays lit under a bracket: the chord at the playhead while it plays, otherwise its first. Dragging the lit keys moves the transpose by semitones, as one undo step.
+- Code: `GeneratorParts.h/.cpp` (which sources a generator offers, the chords ahead, the chord to light; tests in `GeneratorPartsTests`) and `MainWindowGeneratorParts.cpp`.
+
+### Not done yet
+
+- Not seen on screen: none of this was looked at running. The builds and the unit tests are all that checked it.
+- The field shows "E2 52" in one color; the comp shows the number dimmer.
+- The rest of each panel is as it was until the Strum, Block chords and Arpeggiator panels are redone.

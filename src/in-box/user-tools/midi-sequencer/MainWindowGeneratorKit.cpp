@@ -740,23 +740,14 @@ namespace winrt::midisequencer::implementation
 
         section.Children().Append(keyboard);
 
-        // The same ends as boxes, for the keyboard and a screen reader.
-        auto const noteBox = [&](wchar_t const* nameKey, double value, std::function<void(seq::GeneratorSettings&, uint8_t)> apply)
+        // The same ends as note fields, for the keyboard and a screen reader (comp 11).
+        auto const noteBox = [&](wchar_t const* nameKey, uint8_t value, std::function<void(seq::GeneratorSettings&, uint8_t)> apply)
         {
-            auto box = MakeGeneratorNumberBox(res::GetString(nameKey), 0, 127, value, true);
-            box.Width(110);
-            box.ValueChanged([edit, apply](controls::NumberBox const&, controls::NumberBoxValueChangedEventArgs const& args)
-            {
-                auto const newValue = args.NewValue();
-
-                if (std::isfinite(newValue) && newValue != args.OldValue())
-                {
-                    auto const note = static_cast<uint8_t>(std::clamp(std::lround(newValue), 0L, 127L));
-                    edit([apply, note](seq::GeneratorSettings& edited) { apply(edited, note); });
-                }
-            });
-
-            return box;
+            return MakeNoteField(NoteFieldSpec{
+                .Label = res::GetString(nameKey),
+                .Value = value,
+                .Width = 150,
+                .Changed = [edit, apply](uint8_t note) { edit([apply, note](seq::GeneratorSettings& edited) { apply(edited, note); }); } });
         };
 
         controls::StackPanel ends{};

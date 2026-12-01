@@ -201,27 +201,73 @@ namespace winrt::midisequencer::implementation
                     menu.Items().Append(controls::MenuFlyoutSeparator{});
                 }
 
-                for (auto note = FirstDrumName; note <= LastDrumName; ++note)
-                {
-                    controls::ToggleMenuFlyoutItem item{};
-                    item.Text(winrt::hstring{ DrumName(note) });
-                    item.IsChecked(note == current);
-                    item.Click([weak, index, note](auto&&, auto&&)
-                    {
-                        if (auto window = weak.get())
-                        {
-                            window->EditGenerator(std::wstring{ res::GetString(L"UndoGeneratorSettings") }, [index, note](seq::GeneratorSettings& edited)
-                            {
-                                if (index < edited.DrumRows.size())
-                                {
-                                    edited.DrumRows[index] = note;
-                                }
-                            });
-                        }
-                    });
+                // The drum itself, with the note field every note number uses (comp 11), in a
+                // flyout where the menu was.
+                controls::MenuFlyoutItem choose{};
+                choose.Text(res::GetString(L"LifeChooseDrum"));
 
-                    menu.Items().Append(item);
-                }
+                controls::FontIcon chooseIcon{};
+                chooseIcon.Glyph(L"\uE8D6");
+                choose.Icon(chooseIcon);
+
+                auto const at = point.Position();
+                auto const canvasRef = winrt::make_weak(canvas);
+
+                choose.Click([weak, index, current, at, canvasRef](auto&&, auto&&)
+                {
+                    auto window = weak.get();
+
+                    if (!window)
+                    {
+                        return;
+                    }
+
+                    // Once the menu has closed.
+                    window->DispatcherQueue().TryEnqueue([weak, index, current, at, canvasRef]()
+                    {
+                        try
+                        {
+                            auto again = weak.get();
+                            auto const anchor = canvasRef.get();
+
+                            if (!again || anchor == nullptr)
+                            {
+                                return;
+                            }
+
+                            auto const field = again->MakeNoteField(NoteFieldSpec{
+                                .Label = res::FormatString(L"LifeRowDrumFormat", index + 1),
+                                .Header = true,
+                                .Value = current,
+                                .Drums = true,
+                                .Width = 220,
+                                .FocusFirst = true,
+                                .Changed = [weak, index](uint8_t note)
+                                {
+                                    if (auto edited = weak.get())
+                                    {
+                                        edited->EditGenerator(std::wstring{ res::GetString(L"UndoGeneratorSettings") }, [index, note](seq::GeneratorSettings& settings)
+                                        {
+                                            if (index < settings.DrumRows.size())
+                                            {
+                                                settings.DrumRows[index] = note;
+                                            }
+                                        });
+                                    }
+                                } });
+
+                            controls::Flyout flyout{};
+                            flyout.Content(field);
+
+                            primitives::FlyoutShowOptions options{};
+                            options.Position(at);
+                            flyout.ShowAt(anchor, options);
+                        }
+                        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show the drum.")
+                    });
+                });
+
+                menu.Items().Append(choose);
 
                 primitives::FlyoutShowOptions options{};
                 options.Position(point.Position());

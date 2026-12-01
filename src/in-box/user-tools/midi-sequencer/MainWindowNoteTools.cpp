@@ -1327,18 +1327,20 @@ namespace winrt::midisequencer::implementation
 
             case NoteTool::Mirror:
             {
-                controls::TextBlock name{};
-                name.FontSize(12);
-                name.VerticalAlignment(xaml::VerticalAlignment::Bottom);
-                name.Margin(xaml::Thickness{ 0, 0, 0, 6 });
-                name.Text(winrt::hstring{ seq::NoteLabel(static_cast<uint8_t>(std::clamp(m_noteTools.MirrorAround, 0, 127))) });
-
-                number(L"NoteToolMirrorAround", 0, 127, m_noteTools.MirrorAround, 1, [name](NoteToolSettings& s, double v)
-                {
-                    s.MirrorAround = std::clamp(static_cast<int32_t>(std::lround(v)), 0, 127);
-                    name.Text(winrt::hstring{ seq::NoteLabel(static_cast<uint8_t>(s.MirrorAround)) });
-                });
-                place(name, false);
+                // The note field every note number uses (comp 11).
+                place(MakeNoteField(NoteFieldSpec{
+                    .Label = res::GetString(L"NoteToolMirrorAround"),
+                    .Header = true,
+                    .Value = static_cast<uint8_t>(std::clamp(m_noteTools.MirrorAround, 0, 127)),
+                    .Width = 200,
+                    .Changed = [weak, refresh](uint8_t note)
+                    {
+                        if (auto strong = weak.get())
+                        {
+                            strong->m_noteTools.MirrorAround = note;
+                            refresh();
+                        }
+                    } }), true);
 
                 check(L"NoteToolMirrorInKey", m_noteTools.MirrorInKey, [](NoteToolSettings& s, bool v) { s.MirrorInKey = v; });
                 break;

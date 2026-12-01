@@ -6,8 +6,8 @@
 // ============================================================================
 
 // The Block chords generator's settings where the piano roll goes (Pete, November 27 2026: "a way
-// to simply play the chords from the chord track"), and the Transpose row it shares with the Strum
-// ("My main usecase is wanting to transpose up or down a couple octaves").
+// to simply play the chords from the chord track"). Its source and Transpose cards are shared with the
+// Strum (MainWindowGeneratorParts.cpp).
 
 #include "pch.h"
 #include "MainWindow.xaml.h"
@@ -42,25 +42,6 @@ namespace winrt::midisequencer::implementation
             block.TextWrapping(xaml::TextWrapping::Wrap);
             block.Foreground(brush);
             return block;
-        }
-
-        controls::RadioButton Choice(winrt::hstring const& name, controls::TextBlock const& detail)
-        {
-            controls::TextBlock label{};
-            label.Text(name);
-            label.FontSize(14);
-            label.TextWrapping(xaml::TextWrapping::Wrap);
-
-            controls::StackPanel content{};
-            content.Children().Append(label);
-            content.Children().Append(detail);
-
-            controls::RadioButton button{};
-            button.GroupName(L"BlockChordsSource");
-            button.Content(content);
-            automation::AutomationProperties::SetName(button, name);
-            automation::AutomationProperties::SetHelpText(button, detail.Text());
-            return button;
         }
 
         controls::StackPanel Row(double spacing = 18)
@@ -169,51 +150,6 @@ namespace winrt::midisequencer::implementation
         }
     }
 
-    // ---------------------------------------------------------------- Transpose
-
-    _Use_decl_annotations_
-    controls::StackPanel MainWindow::MakeTransposeRow(int8_t transpose, std::function<void(std::function<void(seq::GeneratorSettings&)>)> const& edit)
-    {
-        auto row = Row(8);
-
-        auto box = Number(L"GeneratorTranspose", seq::MinimumTranspose, seq::MaximumTranspose, transpose, 170);
-        Explain(box, L"GeneratorTransposeHelp");
-        box.ValueChanged([edit](controls::NumberBox const&, controls::NumberBoxValueChangedEventArgs const& args)
-        {
-            auto const value = args.NewValue();
-
-            if (std::isfinite(value) && value != args.OldValue())
-            {
-                auto const semitones = static_cast<int8_t>(std::clamp(std::lround(value), static_cast<long>(seq::MinimumTranspose), static_cast<long>(seq::MaximumTranspose)));
-                edit([semitones](seq::GeneratorSettings& edited) { edited.Transpose = semitones; });
-            }
-        });
-        row.Children().Append(box);
-
-        // A step of an octave, the move people make most.
-        auto const octave = [&edit, transpose](wchar_t const* key, int32_t by)
-        {
-            controls::Button button{};
-            button.Content(winrt::box_value(res::GetString(key)));
-            button.VerticalAlignment(xaml::VerticalAlignment::Bottom);
-            automation::AutomationProperties::SetName(button, res::GetString(key));
-            Explain(button, L"GeneratorTransposeHelp");
-            button.IsEnabled(by < 0 ? transpose - 12 >= seq::MinimumTranspose : transpose + 12 <= seq::MaximumTranspose);
-            button.Click([edit, by](auto&&, auto&&)
-            {
-                edit([by](seq::GeneratorSettings& edited)
-                {
-                    edited.Transpose = static_cast<int8_t>(std::clamp<int32_t>(edited.Transpose + by, seq::MinimumTranspose, seq::MaximumTranspose));
-                });
-            });
-            return button;
-        };
-
-        row.Children().Append(octave(L"GeneratorOctaveDown", -12));
-        row.Children().Append(octave(L"GeneratorOctaveUp", 12));
-        return row;
-    }
-
     // ---------------------------------------------------------------- the generator's settings
 
     _Use_decl_annotations_
@@ -237,72 +173,8 @@ namespace winrt::midisequencer::implementation
 
         // ---- where the chords come from
 
-        form.Children().Append(Text(res::GetString(L"StrumChordsFrom"), secondary));
-
-        auto const hasChords = m_doc.Harmony.has_value() && !m_doc.Harmony->Chords.empty();
-        auto fromChords = Choice(res::GetString(L"StrumFromChords"), Text(res::GetString(hasChords ? L"BlockChordsFromChordsHelp" : L"BlockChordsFromChordsNone"), secondary));
-        fromChords.IsChecked(generator.ArpSource != seq::ArpeggiatorSource::Track);
-        form.Children().Append(fromChords);
-
-        auto fromTrack = Choice(res::GetString(L"StrumFromTrack"), Text(res::GetString(L"BlockChordsFromTrackHelp"), secondary));
-        fromTrack.IsChecked(generator.ArpSource == seq::ArpeggiatorSource::Track);
-        form.Children().Append(fromTrack);
-
-        std::vector<std::wstring> trackIds{};
-        std::vector<winrt::hstring> trackNames{};
-        int32_t followed{ -1 };
-
-        seq::ForEachTrack(m_doc, [&](seq::Track const& candidate, size_t)
-        {
-            if (!candidate.IsFolder && candidate.Id != m_editorTrackId)
-            {
-                if (candidate.Id == generator.ArpTrackId)
-                {
-                    followed = static_cast<int32_t>(trackIds.size());
-                }
-
-                trackIds.push_back(candidate.Id);
-                trackNames.emplace_back(candidate.Name);
-            }
-
-            return true;
-        });
-
-        auto follow = Combo(L"ArpTrackName", trackNames, followed);
-        follow.Margin(xaml::Thickness{ 28, -4, 0, 0 });
-        follow.IsEnabled(generator.ArpSource == seq::ArpeggiatorSource::Track && !trackIds.empty());
-        form.Children().Append(follow);
-
-        fromChords.Checked([edit](auto&&, auto&&)
-        {
-            edit([](seq::GeneratorSettings& edited) { edited.ArpSource = seq::ArpeggiatorSource::Chords; });
-        });
-
-        auto const firstTrack = trackIds.empty() ? std::wstring{} : trackIds.front();
-
-        fromTrack.Checked([edit, firstTrack](auto&&, auto&&)
-        {
-            edit([firstTrack](seq::GeneratorSettings& edited)
-            {
-                edited.ArpSource = seq::ArpeggiatorSource::Track;
-
-                if (edited.ArpTrackId.empty())
-                {
-                    edited.ArpTrackId = firstTrack;
-                }
-            });
-        });
-
-        follow.SelectionChanged([edit, trackIds](foundation::IInspectable const& sender, auto&&)
-        {
-            auto const index = sender.as<controls::ComboBox>().SelectedIndex();
-
-            if (index >= 0 && static_cast<size_t>(index) < trackIds.size())
-            {
-                auto const id = trackIds[static_cast<size_t>(index)];
-                edit([id](seq::GeneratorSettings& edited) { edited.ArpTrackId = id; });
-            }
-        });
+        // The card the Arpeggiator and Strum share (comp 11). Keys you hold is dimmed here.
+        form.Children().Append(MakeSourceCard(generator, GeneratorSourceText{ L"StrumChordsFrom", L"BlockChordsFromChordsHelp", L"BlockChordsFromChordsNone", L"BlockChordsFromTrackHelp", nullptr }, edit));
 
         // ---- what to play of each chord
 
@@ -337,8 +209,6 @@ namespace winrt::midisequencer::implementation
             edit([i](seq::GeneratorSettings& edited) { edited.BlockVoice = static_cast<seq::BlockVoicing>(i); });
         }));
         form.Children().Append(Text(res::GetString(std::wstring{ VoicingKeys[voicing] } + L"Help"), secondary, 11));
-
-        form.Children().Append(MakeTransposeRow(generator.Transpose, edit));
 
         // ---- when it plays
 
@@ -549,6 +419,13 @@ namespace winrt::midisequencer::implementation
         Explain(preview, L"BlockChordsPreviewHelp");
         play.Children().Append(Text(res::GetString(L"BlockChordsPreviewName"), secondary));
         play.Children().Append(preview);
+
+        // ---- up or down, after the chord is voiced, on a keyboard (comp 11)
+        play.Children().Append(MakeTransposeCard(generator.Transpose, [weak, clipId]()
+        {
+            auto s = weak.get();
+            return s ? s->PlayingChordNotes(clipId) : std::vector<uint8_t>{};
+        }, edit));
 
         controls::StackPanel columns{};
         columns.Orientation(controls::Orientation::Horizontal);

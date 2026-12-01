@@ -42,6 +42,8 @@
 #include "SequenceUndo.h"
 #include "SessionEngineOutput.h"
 #include "SourceMonitor.h"
+#include "NoteField.h"
+#include "NoteFieldText.h"
 #include "ThemePalette.h"
 #include "ThemeXaml.h"
 #include "TimelineBar.h"
@@ -871,9 +873,63 @@ namespace winrt::midisequencer::implementation
         canvasXaml::CanvasControl MakeStrumCurve(_In_ std::shared_ptr<StrumCurveState> const& state, _In_ std::function<void(double)> const& changed, _In_ std::function<void(double)> const& committed);
         void AddStrumSettings(_In_ controls::StackPanel const& body, _In_ seq::GeneratorSettings const& generator, _In_ std::function<void(std::function<void(seq::GeneratorSettings&)>)> const& edit);
 
-        // ---- Block chords, and the transpose it shares with a Strum (MainWindowBlockChords.cpp) ----
+        // ---- Block chords (MainWindowBlockChords.cpp) ----
         void AddBlockChordsSettings(_In_ controls::StackPanel const& body, _In_ seq::Clip const& clip, _In_ std::function<void(std::function<void(seq::GeneratorSettings&)>)> const& edit);
-        controls::StackPanel MakeTransposeRow(_In_ int8_t transpose, _In_ std::function<void(std::function<void(seq::GeneratorSettings&)>)> const& edit);
+
+        // ---- the parts generator panels share (MainWindowGeneratorParts.cpp, comp 11 parts A and C) ----
+        // A card with a title, and "when" at its right, such as why it's shown.
+        controls::Border MakeGeneratorCard(_In_ winrt::hstring const& title, _In_ xaml::UIElement const& content, _In_ winrt::hstring const& when = {});
+
+        // The four areas every generator panel has: Source and What it plays on the left (340
+        // wide), The rhythm in the middle (820), How it plays and Output on the right. Below
+        // about 1500 pixels the right column goes under the rhythm. Any area can be left out.
+        struct GeneratorAreas
+        {
+            xaml::FrameworkElement Source{ nullptr };
+            xaml::FrameworkElement WhatItPlays{ nullptr };
+            xaml::FrameworkElement Rhythm{ nullptr };
+            xaml::FrameworkElement HowItPlays{ nullptr };
+            xaml::FrameworkElement Output{ nullptr };
+        };
+
+        controls::Grid MakeGeneratorAreas(_In_ GeneratorAreas const& areas);
+
+        // "Chords from" or "Notes from": the three sources as tiles, then the chosen one's detail.
+        struct GeneratorSourceText
+        {
+            wchar_t const* Title{ L"StrumChordsFrom" };
+            wchar_t const* ChordsHelp{ nullptr };
+            wchar_t const* ChordsNone{ nullptr };
+            wchar_t const* TrackHelp{ nullptr };
+            wchar_t const* HeldHelp{ nullptr };
+        };
+
+        controls::Border MakeSourceCard(_In_ seq::GeneratorSettings const& generator, _In_ GeneratorSourceText const& text, _In_ GeneratorEdit const& edit);
+
+        // Transpose on a keyboard. playing gives the notes it plays now, transposed as saved; the
+        // card lights them, and dragging them moves the transpose by semitones.
+        controls::Border MakeTransposeCard(_In_ int8_t transpose, _In_ std::function<std::vector<uint8_t>()> const& playing, _In_ GeneratorEdit const& edit);
+
+        // The chord a Strum or Block chords plays at the playhead, or its first, as it sounds.
+        std::vector<uint8_t> PlayingChordNotes(_In_ std::wstring const& clipId) const;
+
+        // ---- the note field (MainWindowNoteField.cpp, comp 11 part B) ----
+        xaml::FrameworkElement MakeNoteField(_In_ NoteFieldSpec const& spec);
+        bool EditorPlaysDrums() const noexcept;
+        std::vector<seq::DrumName> const& DrumNames();
+        void PreviewNote(_In_ uint8_t note) noexcept;
+
+        // Listen: the next note-on from the editor track's source, or from any source when it has
+        // none. One at a time; starting another ends the one before.
+        void StartNoteListen(_In_ std::function<void(uint8_t)> heard, _In_ std::function<void()> ended) noexcept;
+        void StopNoteListen() noexcept;
+        void NoteListenHeard(_In_ uint64_t token, _In_ uint8_t note) noexcept;
+        void HearNoteListen(_In_ std::wstring const& endpointId, _In_reads_(wordCount) uint32_t const* words, _In_ uint8_t wordCount) noexcept;
+        std::vector<std::wstring> NoteListenSources();
+
+        // A control a rebuilt panel gives the focus back to, by name, for a short while.
+        void AskToRefocus(_In_ std::wstring const& key) noexcept;
+        void RefocusIfAsked(_In_ controls::Control const& control, _In_ std::wstring const& key) noexcept;
 
         // ---- Humanize on patterns and generators (MainWindowHumanize.cpp, design section 38) ----
         void AddHumanizeButtons() noexcept;
@@ -1827,6 +1883,21 @@ namespace winrt::midisequencer::implementation
 
         std::mutex m_inputLock{};
         std::vector<EchoRoute> m_echoRoutes{};
+
+        // The note field's Listen (MainWindowNoteField.cpp). The sources it waits on and its
+        // token are read on the service's thread under m_inputLock; the rest is the UI thread's.
+        std::vector<std::wstring> m_noteListenIds{};
+        int8_t m_noteListenGroup{ -1 };
+        uint16_t m_noteListenChannels{ 0xFFFF };
+        uint64_t m_noteListenToken{ 0 };
+        std::function<void(uint8_t)> m_noteListenHeard{};
+        std::function<void()> m_noteListenEnded{};
+        winrt::Microsoft::UI::Dispatching::DispatcherQueueTimer m_noteListenTimer{ nullptr };
+        std::vector<seq::DrumName> m_drumNames{};
+        winrt::Microsoft::UI::Dispatching::DispatcherQueueTimer m_previewTimer{ nullptr };
+        int32_t m_previewNote{ -1 };
+        std::wstring m_refocusKey{};
+        std::chrono::steady_clock::time_point m_refocusAsked{};
 
         // Notes echoed and not let go yet, under m_inputLock: by track, then by group, channel and
         // note, each with the note-off that ends it. When a track stops echoing a key that's held,

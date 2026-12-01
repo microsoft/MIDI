@@ -2704,12 +2704,6 @@
   <data name="PromptPatternLaneName" xml:space="preserve">
     <value>Lane name</value>
   </data>
-  <data name="PromptPatternLaneNote" xml:space="preserve">
-    <value>Note (0–127)</value>
-  </data>
-  <data name="PatternNoteInvalid" xml:space="preserve">
-    <value>Type a note number from 0 to 127.</value>
-  </data>
   <data name="UndoEditSteps" xml:space="preserve">
     <value>Edit steps</value>
   </data>
@@ -3190,14 +3184,8 @@
   <data name="ArpNotesFrom" xml:space="preserve">
     <value>Notes from</value>
   </data>
-  <data name="ArpFromHeld" xml:space="preserve">
-    <value>Held notes</value>
-  </data>
   <data name="ArpNoSource" xml:space="preserve">
     <value>This track has no source yet. Choose one in the track's setup.</value>
-  </data>
-  <data name="ArpFromTrack" xml:space="preserve">
-    <value>Track</value>
   </data>
   <data name="ArpFromTrackHelp" xml:space="preserve">
     <value>For example, the chords on another track. Each step plays from what that track's timeline is playing then.</value>
@@ -5198,9 +5186,6 @@
   <data name="GeneratorChordTonesNoChords" xml:space="preserve">
     <value>Notes that start on a beat move to the nearest note of the chord playing then. Add chords to the Key and chords row to hear it.</value>
   </data>
-  <data name="ArpFromChords" xml:space="preserve">
-    <value>Key and chords row</value>
-  </data>
   <data name="ArpFromChordsHelp" xml:space="preserve">
     <value>Each step plays from the chord on the Key and chords row then.</value>
   </data>
@@ -6266,14 +6251,8 @@
   <data name="StrumChordsFrom" xml:space="preserve">
     <value>Chords from</value>
   </data>
-  <data name="StrumFromChords" xml:space="preserve">
-    <value>The Key and chords row</value>
-  </data>
   <data name="StrumFromChordsHelp" xml:space="preserve">
     <value>Each stroke plays the chord on the row at that moment. Change a chord there and the part changes with it.</value>
-  </data>
-  <data name="StrumFromTrack" xml:space="preserve">
-    <value>Another track</value>
   </data>
   <data name="StrumFromTrackHelp" xml:space="preserve">
     <value>Each stroke plays the chord that track is playing then.</value>
@@ -6598,9 +6577,6 @@
   </data>
   <data name="UndoNoteRemoveBends" xml:space="preserve">
     <value>Remove glide and vibrato</value>
-  </data>
-  <data name="StrumFromHeld" xml:space="preserve">
-    <value>Keys you hold</value>
   </data>
   <data name="StrumLatchHelp" xml:space="preserve">
     <value>On, it keeps strumming the last keys you held after you let go, until you play new ones.</value>
@@ -7792,5 +7768,173 @@ Other events it plays: {2}</value>
   </data>
   <data name="EventListNothingDeleted" xml:space="preserve">
     <value>None of these can be deleted from the list. Generated notes, start-up messages, automation points, meters, keys, chords, lyrics and the first tempo stay.</value>
+  </data>
+  <data name="NoteFieldNameFormat" xml:space="preserve">
+    <value>{0}, {1}</value>
+  </data>
+  <data name="NoteFieldHelp" xml:space="preserve">
+    <value>Type a number, or a name such as C#3 or Db3. Up and Down move a semitone. Page Up and Page Down move an octave.</value>
+  </data>
+  <data name="NoteFieldDrumHelp" xml:space="preserve">
+    <value>Type a number, a name such as C#3, or the start of a drum&apos;s name. Up and Down move a semitone. Page Up and Page Down move an octave.</value>
+  </data>
+  <data name="NoteFieldNotANote" xml:space="preserve">
+    <value>That isn&apos;t a note. Type a number from 0 to 127, or a name such as C#3.</value>
+  </data>
+  <data name="NoteFieldNotADrum" xml:space="preserve">
+    <value>That isn&apos;t a note or a drum. Type a number from 0 to 127, a name such as C#3, or a drum&apos;s name.</value>
+  </data>
+  <data name="NoteFieldKeyboardFormat" xml:space="preserve">
+    <value>{0}: pick on a keyboard</value>
+  </data>
+  <data name="NoteFieldDrumListFormat" xml:space="preserve">
+    <value>{0}: pick from the drums</value>
+  </data>
+  <data name="NoteFieldListenFormat" xml:space="preserve">
+    <value>{0}: listen for a key</value>
+  </data>
+  <data name="NoteFieldListenHelp" xml:space="preserve">
+    <value>Listen: play a key on the track&apos;s source, or on any input when the track has none. It stops after 10 seconds, or when you press Esc.</value>
+  </data>
+  <data name="NoteFieldListening" xml:space="preserve">
+    <value>Play a key…</value>
+  </data>
+  <data name="NoteFieldListeningAnnounce" xml:space="preserve">
+    <value>Listening. Play a key, or press Esc to stop.</value>
+  </data>
+  <data name="NoteFieldHeardFormat" xml:space="preserve">
+    <value>Heard {0}</value>
+  </data>
+  <data name="NoteFieldListenStopped" xml:space="preserve">
+    <value>Stopped listening.</value>
+  </data>
+  <data name="NoteFieldOctavesFormat" xml:space="preserve">
+    <value>Octave {0} to {1}</value>
+  </data>
+  <data name="NoteFieldOctaveDown" xml:space="preserve">
+    <value>Lower octave</value>
+  </data>
+  <data name="NoteFieldOctaveUp" xml:space="preserve">
+    <value>Higher octave</value>
+  </data>
+  <data name="NoteFieldPickerHelp" xml:space="preserve">
+    <value>Click a key. Shift+click hears it first.</value>
+  </data>
+  <data name="NoteFieldPickerKeysHelp" xml:space="preserve">
+    <value>Left and Right move a semitone, Up and Down an octave. Enter chooses the key, and Space plays it.</value>
+  </data>
+  <data name="NoteFieldPickerNameFormat" xml:space="preserve">
+    <value>Keyboard, {0}</value>
+  </data>
+  <data name="NoteFieldFindDrum" xml:space="preserve">
+    <value>Find a drum</value>
+  </data>
+  <data name="NoteFieldDrumList" xml:space="preserve">
+    <value>Drums</value>
+  </data>
+  <data name="NoteFieldDrumsPickerHelp" xml:space="preserve">
+    <value>Click a drum. Shift+click hears it first.</value>
+  </data>
+  <data name="NoteFieldNoDrums" xml:space="preserve">
+    <value>No drum has that name.</value>
+  </data>
+  <data name="NoteFieldDrumsKicks" xml:space="preserve">
+    <value>Kicks and snares</value>
+  </data>
+  <data name="NoteFieldDrumsHats" xml:space="preserve">
+    <value>Hi-hats</value>
+  </data>
+  <data name="NoteFieldDrumsToms" xml:space="preserve">
+    <value>Toms</value>
+  </data>
+  <data name="NoteFieldDrumsCymbals" xml:space="preserve">
+    <value>Cymbals</value>
+  </data>
+  <data name="NoteFieldDrumsPercussion" xml:space="preserve">
+    <value>Percussion</value>
+  </data>
+  <data name="SourceChordsRow" xml:space="preserve">
+    <value>Chords row</value>
+  </data>
+  <data name="SourceAnotherTrack" xml:space="preserve">
+    <value>Another track</value>
+  </data>
+  <data name="SourceKeysYouHold" xml:space="preserve">
+    <value>Keys you hold</value>
+  </data>
+  <data name="SourceNotOffered" xml:space="preserve">
+    <value>This generator can&apos;t play keys you hold yet.</value>
+  </data>
+  <data name="SourceMoreFormat" xml:space="preserve">
+    <value>and {0} more</value>
+  </data>
+  <data name="SourceTrack" xml:space="preserve">
+    <value>Track</value>
+  </data>
+  <data name="SourceFrom" xml:space="preserve">
+    <value>From</value>
+  </data>
+  <data name="SourceLatchHelp" xml:space="preserve">
+    <value>Keeps playing after you let go</value>
+  </data>
+  <data name="SourceNoTracks" xml:space="preserve">
+    <value>There are no other tracks yet.</value>
+  </data>
+  <data name="TransposeTitle" xml:space="preserve">
+    <value>Transpose</value>
+  </data>
+  <data name="TransposeNone" xml:space="preserve">
+    <value>No change</value>
+  </data>
+  <data name="TransposeSemitoneFormat" xml:space="preserve">
+    <value>{0} semitone</value>
+  </data>
+  <data name="TransposeSemitonesFormat" xml:space="preserve">
+    <value>{0} semitones</value>
+  </data>
+  <data name="TransposeOctaveUp" xml:space="preserve">
+    <value>1 octave up</value>
+  </data>
+  <data name="TransposeOctaveDown" xml:space="preserve">
+    <value>1 octave down</value>
+  </data>
+  <data name="TransposeOctavesUpFormat" xml:space="preserve">
+    <value>{0} octaves up</value>
+  </data>
+  <data name="TransposeOctavesDownFormat" xml:space="preserve">
+    <value>{0} octaves down</value>
+  </data>
+  <data name="TransposeJoinFormat" xml:space="preserve">
+    <value>{0}, {1}</value>
+  </data>
+  <data name="TransposeLowerText" xml:space="preserve">
+    <value>−</value>
+  </data>
+  <data name="TransposeHigherText" xml:space="preserve">
+    <value>+</value>
+  </data>
+  <data name="TransposeLower" xml:space="preserve">
+    <value>Down a semitone</value>
+  </data>
+  <data name="TransposeHigher" xml:space="preserve">
+    <value>Up a semitone</value>
+  </data>
+  <data name="TransposeKeyboardName" xml:space="preserve">
+    <value>Transpose keyboard</value>
+  </data>
+  <data name="TransposeKeyboardHelp" xml:space="preserve">
+    <value>The lit keys are the notes it plays now. Drag them along the keyboard to move them by semitones.</value>
+  </data>
+  <data name="TransposeNothingLit" xml:space="preserve">
+    <value>The keys light up with the chord it plays at the playhead, or its first chord, once there&apos;s one to play.</value>
+  </data>
+  <data name="PatternLaneNoteTitleFormat" xml:space="preserve">
+    <value>Note for {0}</value>
+  </data>
+  <data name="LifeChooseDrum" xml:space="preserve">
+    <value>Choose the drum…</value>
+  </data>
+  <data name="LifeRowDrumFormat" xml:space="preserve">
+    <value>Row {0} drum</value>
   </data>
 </root>

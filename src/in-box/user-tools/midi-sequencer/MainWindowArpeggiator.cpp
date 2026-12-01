@@ -68,26 +68,6 @@ namespace winrt::midisequencer::implementation
             block.Foreground(brush);
             return block;
         }
-
-        // A radio button with a second, quieter line under its name, like comp 4.
-        controls::RadioButton Choice(winrt::hstring const& name, controls::TextBlock const& detail)
-        {
-            controls::TextBlock label{};
-            label.Text(name);
-            label.FontSize(14);
-            label.TextWrapping(xaml::TextWrapping::Wrap);
-
-            controls::StackPanel content{};
-            content.Children().Append(label);
-            content.Children().Append(detail);
-
-            controls::RadioButton button{};
-            button.GroupName(L"ArpeggiatorSource");
-            button.Content(content);
-            automation::AutomationProperties::SetName(button, name);
-            automation::AutomationProperties::SetHelpText(button, detail.Text());
-            return button;
-        }
     }
 
     // ---------------------------------------------------------------- settings
@@ -99,8 +79,6 @@ namespace winrt::midisequencer::implementation
         std::function<void(std::function<void(seq::GeneratorSettings&)>)> const& edit)
     {
         auto const secondary = BrushFor(m_palette.Text3);
-        auto const held = generator.ArpSource == seq::ArpeggiatorSource::Held;
-        auto const track = EditorTrack();
 
         // Where the notes come from on the left, and how they're played on the right.
         controls::StackPanel form{};
@@ -112,94 +90,8 @@ namespace winrt::midisequencer::implementation
         play.Spacing(12);
         play.MaxWidth(560);
 
-        form.Children().Append(Text(res::GetString(L"ArpNotesFrom"), secondary));
-
-        auto const sourceText = track != nullptr && !track->Source.Endpoint.IsEmpty()
-            ? winrt::hstring{ DescribeSource(*track) }
-            : res::GetString(L"ArpNoSource");
-
-        auto fromHeld = Choice(res::GetString(L"ArpFromHeld"), Text(sourceText, secondary));
-        fromHeld.IsChecked(held);
-        form.Children().Append(fromHeld);
-
-        auto fromTrack = Choice(res::GetString(L"ArpFromTrack"), Text(res::GetString(L"ArpFromTrackHelp"), secondary));
-        fromTrack.IsChecked(generator.ArpSource == seq::ArpeggiatorSource::Track);
-        form.Children().Append(fromTrack);
-
-        // The tracks it can follow: any track that plays notes, other than its own.
-        std::vector<std::wstring> trackIds{};
-        controls::ComboBox follow{};
-        follow.Header(winrt::box_value(res::GetString(L"ArpTrackName")));
-        follow.MinWidth(240);
-        follow.Margin(xaml::Thickness{ 28, -4, 0, 0 });
-        automation::AutomationProperties::SetName(follow, res::GetString(L"ArpTrackName"));
-
-        int32_t followed{ -1 };
-
-        seq::ForEachTrack(m_doc, [&](seq::Track const& candidate, size_t)
-        {
-            if (!candidate.IsFolder && candidate.Id != m_editorTrackId)
-            {
-                if (candidate.Id == generator.ArpTrackId)
-                {
-                    followed = static_cast<int32_t>(trackIds.size());
-                }
-
-                trackIds.push_back(candidate.Id);
-                follow.Items().Append(winrt::box_value(winrt::hstring{ candidate.Name }));
-            }
-
-            return true;
-        });
-
-        follow.SelectedIndex(followed);
-        follow.IsEnabled(generator.ArpSource == seq::ArpeggiatorSource::Track && !trackIds.empty());
-        form.Children().Append(follow);
-
-        // The chords on the Key and chords row (MainWindowChordFollow.cpp has the rest of what
-        // follows the row).
-        auto const hasChords = m_doc.Harmony.has_value() && !m_doc.Harmony->Chords.empty();
-        auto fromChords = Choice(res::GetString(L"ArpFromChords"),
-            Text(res::GetString(hasChords ? L"ArpFromChordsHelp" : L"ArpFromChordsNone"), secondary));
-        fromChords.IsChecked(generator.ArpSource == seq::ArpeggiatorSource::Chords);
-        form.Children().Append(fromChords);
-
-        fromChords.Checked([edit](auto&&, auto&&)
-        {
-            edit([](seq::GeneratorSettings& edited) { edited.ArpSource = seq::ArpeggiatorSource::Chords; });
-        });
-
-        fromHeld.Checked([edit](auto&&, auto&&)
-        {
-            edit([](seq::GeneratorSettings& edited) { edited.ArpSource = seq::ArpeggiatorSource::Held; });
-        });
-
-        // Following another track starts with the first one when none was chosen.
-        auto const firstTrack = trackIds.empty() ? std::wstring{} : trackIds.front();
-
-        fromTrack.Checked([edit, firstTrack](auto&&, auto&&)
-        {
-            edit([firstTrack](seq::GeneratorSettings& edited)
-            {
-                edited.ArpSource = seq::ArpeggiatorSource::Track;
-
-                if (edited.ArpTrackId.empty())
-                {
-                    edited.ArpTrackId = firstTrack;
-                }
-            });
-        });
-
-        follow.SelectionChanged([edit, trackIds](foundation::IInspectable const& sender, auto&&)
-        {
-            auto const index = sender.as<controls::ComboBox>().SelectedIndex();
-
-            if (index >= 0 && static_cast<size_t>(index) < trackIds.size())
-            {
-                auto const id = trackIds[static_cast<size_t>(index)];
-                edit([id](seq::GeneratorSettings& edited) { edited.ArpTrackId = id; });
-            }
-        });
+        // Where the notes come from, the card the Strum and Block chords share (comp 11).
+        form.Children().Append(MakeSourceCard(generator, GeneratorSourceText{ L"ArpNotesFrom", L"ArpFromChordsHelp", L"ArpFromChordsNone", L"ArpFromTrackHelp", L"ArpLatchHelp" }, edit));
 
         // The order, as a row of chips like the comp's segments.
         play.Children().Append(Text(res::GetString(L"ArpOrder"), secondary));
@@ -299,24 +191,6 @@ namespace winrt::midisequencer::implementation
             [](seq::GeneratorSettings& edited, double value) { edited.NoteLength = static_cast<uint16_t>(std::clamp(std::lround(value), 1L, 1600L)); });
 
         play.Children().Append(numbers);
-
-        // Latch, which only means something for keys that are held.
-        controls::ToggleSwitch latch{};
-        latch.Header(winrt::box_value(res::GetString(L"ArpLatch")));
-        latch.IsOn(generator.ArpLatch);
-        latch.IsEnabled(held);
-        automation::AutomationProperties::SetName(latch, res::GetString(L"ArpLatch"));
-        automation::AutomationProperties::SetHelpText(latch, res::GetString(L"ArpLatchHelp"));
-        latch.Toggled([edit](foundation::IInspectable const& sender, auto&&)
-        {
-            auto const on = sender.as<controls::ToggleSwitch>().IsOn();
-            edit([on](seq::GeneratorSettings& edited) { edited.ArpLatch = on; });
-        });
-        play.Children().Append(latch);
-
-        auto latchHelp = Text(res::GetString(L"ArpLatchHelp"), secondary);
-        latchHelp.Margin(xaml::Thickness{ 0, -8, 0, 0 });
-        play.Children().Append(latchHelp);
 
         play.Children().Append(Text(res::GetString(L"ArpKeepsWhatItPlayed"), secondary, 11));
 

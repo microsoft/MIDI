@@ -415,6 +415,17 @@ namespace winrt::midisequencer::implementation
                     return true;
                 });
 
+                // What a note field's Listen waits on, on every group.
+                for (auto const& id : NoteListenSources())
+                {
+                    if (std::find(sources.begin(), sources.end(), id) == sources.end())
+                    {
+                        sources.push_back(id);
+                    }
+
+                    listensTo[id] = 0xFFFF;
+                }
+
                 // The Key and chords row's own chords, when Play chords is on (MainWindowHarmony.cpp).
                 if (auto const chords = ChordsDestination(); !chords.IsEmpty())
                 {
@@ -1306,6 +1317,9 @@ namespace winrt::midisequencer::implementation
                 }
             }
 
+            // A note field waiting for a key (MainWindowNoteField.cpp). The key still plays on.
+            HearNoteListen(endpointId, words, wordCount);
+
             // Keys for arpeggiators go to the engine. A track whose arpeggiator is playing them
             // doesn't echo or record them: it plays, and records, the arpeggiator's notes.
             std::vector<std::wstring> arpeggiated{};
@@ -1920,21 +1934,28 @@ namespace winrt::midisequencer::implementation
 
         panel.Children().Append(row);
 
-        controls::NumberBox note{};
-        note.Header(winrt::box_value(res::GetString(L"MetronomeNote")));
-        note.Minimum(0);
-        note.Maximum(127);
-        note.Value(settings.MetronomeNote());
-        note.SpinButtonPlacementMode(controls::NumberBoxSpinButtonPlacementMode::Inline);
-        note.Description(winrt::box_value(winrt::hstring{ seq::NoteLabel(settings.MetronomeNote()) }));
-        panel.Children().Append(note);
+        auto weak = get_weak();
+
+        // The note field every note number uses (comp 11). It names drums on channel 10.
+        panel.Children().Append(MakeNoteField(NoteFieldSpec{
+            .Label = res::GetString(L"MetronomeNote"),
+            .Header = true,
+            .Value = settings.MetronomeNote(),
+            .Drums = settings.MetronomeChannel() == 9,
+            .Width = 200,
+            .Changed = [weak](uint8_t number)
+            {
+                if (auto strong = weak.get())
+                {
+                    seq::AppSettings::Current().MetronomeNote(number);
+                    strong->ApplyEngineSettings();
+                }
+            } }));
 
         controls::CheckBox onlyRecording{};
         onlyRecording.Content(winrt::box_value(res::GetString(L"MetronomeOnlyRecording")));
         onlyRecording.IsChecked(settings.MetronomeOnlyWhileRecording());
         panel.Children().Append(onlyRecording);
-
-        auto weak = get_weak();
 
         endpoint.SelectionChanged([weak, endpoint, group](auto&&, auto&&)
         {
@@ -1974,22 +1995,6 @@ namespace winrt::midisequencer::implementation
                 seq::AppSettings::Current().MetronomeChannel(static_cast<uint8_t>(std::clamp(choice.Value(), 0, 15)));
                 strong->ApplyEngineSettings();
             }
-        });
-
-        note.ValueChanged([weak](controls::NumberBox const& sender, auto&&)
-        {
-            auto strong = weak.get();
-            auto const value = sender.Value();
-
-            if (!strong || std::isnan(value))
-            {
-                return;
-            }
-
-            auto const number = static_cast<uint8_t>(std::clamp(static_cast<int32_t>(std::lround(value)), 0, 127));
-            seq::AppSettings::Current().MetronomeNote(number);
-            sender.Description(winrt::box_value(winrt::hstring{ seq::NoteLabel(number) }));
-            strong->ApplyEngineSettings();
         });
 
         onlyRecording.Click([weak, onlyRecording](auto&&, auto&&)

@@ -43,25 +43,6 @@ namespace winrt::midisequencer::implementation
             return block;
         }
 
-        controls::RadioButton Choice(winrt::hstring const& name, controls::TextBlock const& detail)
-        {
-            controls::TextBlock label{};
-            label.Text(name);
-            label.FontSize(14);
-            label.TextWrapping(xaml::TextWrapping::Wrap);
-
-            controls::StackPanel content{};
-            content.Children().Append(label);
-            content.Children().Append(detail);
-
-            controls::RadioButton button{};
-            button.GroupName(L"StrumSource");
-            button.Content(content);
-            automation::AutomationProperties::SetName(button, name);
-            automation::AutomationProperties::SetHelpText(button, detail.Text());
-            return button;
-        }
-
         controls::StackPanel Row(double spacing = 18)
         {
             controls::StackPanel row{};
@@ -291,99 +272,8 @@ namespace winrt::midisequencer::implementation
 
         // ---- where the chords come from
 
-        form.Children().Append(Text(res::GetString(L"StrumChordsFrom"), secondary));
-
-        auto const hasChords = m_doc.Harmony.has_value() && !m_doc.Harmony->Chords.empty();
-        auto fromChords = Choice(res::GetString(L"StrumFromChords"), Text(res::GetString(hasChords ? L"StrumFromChordsHelp" : L"ArpFromChordsNone"), secondary));
-        fromChords.IsChecked(generator.ArpSource == seq::ArpeggiatorSource::Chords);
-        form.Children().Append(fromChords);
-
-        auto fromTrack = Choice(res::GetString(L"StrumFromTrack"), Text(res::GetString(L"StrumFromTrackHelp"), secondary));
-        fromTrack.IsChecked(generator.ArpSource == seq::ArpeggiatorSource::Track);
-        form.Children().Append(fromTrack);
-
-        std::vector<std::wstring> trackIds{};
-        std::vector<winrt::hstring> trackNames{};
-        int32_t followed{ -1 };
-
-        seq::ForEachTrack(m_doc, [&](seq::Track const& candidate, size_t)
-        {
-            if (!candidate.IsFolder && candidate.Id != m_editorTrackId)
-            {
-                if (candidate.Id == generator.ArpTrackId)
-                {
-                    followed = static_cast<int32_t>(trackIds.size());
-                }
-
-                trackIds.push_back(candidate.Id);
-                trackNames.emplace_back(candidate.Name);
-            }
-
-            return true;
-        });
-
-        auto follow = Combo(L"ArpTrackName", trackNames, followed, 240);
-        follow.Margin(xaml::Thickness{ 28, -4, 0, 0 });
-        follow.IsEnabled(generator.ArpSource == seq::ArpeggiatorSource::Track && !trackIds.empty());
-        form.Children().Append(follow);
-
-        // The keys held on the track's source, as the arpeggiator can play them.
-        auto const track = EditorTrack();
-        auto const sourceText = track != nullptr && !track->Source.Endpoint.IsEmpty() ? winrt::hstring{ DescribeSource(*track) } : res::GetString(L"ArpNoSource");
-        auto fromHeld = Choice(res::GetString(L"StrumFromHeld"), Text(sourceText, secondary));
-        fromHeld.IsChecked(generator.ArpSource == seq::ArpeggiatorSource::Held);
-        form.Children().Append(fromHeld);
-
-        fromHeld.Checked([edit](auto&&, auto&&)
-        {
-            edit([](seq::GeneratorSettings& edited) { edited.ArpSource = seq::ArpeggiatorSource::Held; });
-        });
-
-        controls::ToggleSwitch latch{};
-        latch.Header(winrt::box_value(res::GetString(L"ArpLatch")));
-        latch.IsOn(generator.ArpLatch);
-        latch.IsEnabled(generator.ArpSource == seq::ArpeggiatorSource::Held);
-        latch.Margin(xaml::Thickness{ 28, -4, 0, 0 });
-        automation::AutomationProperties::SetName(latch, res::GetString(L"ArpLatch"));
-        automation::AutomationProperties::SetHelpText(latch, res::GetString(L"StrumLatchHelp"));
-        controls::ToolTipService::SetToolTip(latch, winrt::box_value(res::GetString(L"StrumLatchHelp")));
-        latch.Toggled([edit](foundation::IInspectable const& sender, auto&&)
-        {
-            auto const on = sender.as<controls::ToggleSwitch>().IsOn();
-            edit([on](seq::GeneratorSettings& edited) { edited.ArpLatch = on; });
-        });
-        form.Children().Append(latch);
-
-        fromChords.Checked([edit](auto&&, auto&&)
-        {
-            edit([](seq::GeneratorSettings& edited) { edited.ArpSource = seq::ArpeggiatorSource::Chords; });
-        });
-
-        auto const firstTrack = trackIds.empty() ? std::wstring{} : trackIds.front();
-
-        fromTrack.Checked([edit, firstTrack](auto&&, auto&&)
-        {
-            edit([firstTrack](seq::GeneratorSettings& edited)
-            {
-                edited.ArpSource = seq::ArpeggiatorSource::Track;
-
-                if (edited.ArpTrackId.empty())
-                {
-                    edited.ArpTrackId = firstTrack;
-                }
-            });
-        });
-
-        follow.SelectionChanged([edit, trackIds](foundation::IInspectable const& sender, auto&&)
-        {
-            auto const index = sender.as<controls::ComboBox>().SelectedIndex();
-
-            if (index >= 0 && static_cast<size_t>(index) < trackIds.size())
-            {
-                auto const id = trackIds[static_cast<size_t>(index)];
-                edit([id](seq::GeneratorSettings& edited) { edited.ArpTrackId = id; });
-            }
-        });
+        // The card the Arpeggiator and Block chords share (comp 11).
+        form.Children().Append(MakeSourceCard(generator, GeneratorSourceText{ L"StrumChordsFrom", L"StrumFromChordsHelp", L"ArpFromChordsNone", L"StrumFromTrackHelp", L"StrumLatchHelp" }, edit));
 
         // ---- the instrument it voices the chords for
 
@@ -538,9 +428,6 @@ namespace winrt::midisequencer::implementation
             }
         });
         form.Children().Append(step);
-
-        // ---- up or down, after the shape is voiced
-        form.Children().Append(MakeTransposeRow(generator.Transpose, edit));
 
         // ---- the strum's shape, and the curve to drag
 
@@ -741,19 +628,34 @@ namespace winrt::midisequencer::implementation
         });
         muteRow.Children().Append(muting);
 
-        auto muteKey = Number(L"StrumMuteKey", 0, 127, generator.StrumMuteKey, 120);
-        muteKey.IsEnabled(keySwitch);
-        muteKey.Description(winrt::box_value(winrt::hstring{ seq::NoteLabel(generator.StrumMuteKey) }));
-        numberEdit(muteKey, [](seq::GeneratorSettings& edited, double value) { edited.StrumMuteKey = static_cast<uint8_t>(std::clamp(std::lround(value), 0L, 127L)); });
+        // The keys use the note field every generator shares (comp 11).
+        auto const keyField = [&](wchar_t const* labelKey, uint8_t value, std::function<void(seq::GeneratorSettings&, uint8_t)> apply)
+        {
+            return MakeNoteField(NoteFieldSpec{
+                .Label = res::GetString(labelKey),
+                .Header = true,
+                .Value = value,
+                .Enabled = keySwitch,
+                .Width = 140,
+                .Changed = [edit, apply](uint8_t note) { edit([apply, note](seq::GeneratorSettings& edited) { apply(edited, note); }); } });
+        };
+
+        auto muteKey = keyField(L"StrumMuteKey", generator.StrumMuteKey, [](seq::GeneratorSettings& edited, uint8_t note) { edited.StrumMuteKey = note; });
+        muteKey.VerticalAlignment(xaml::VerticalAlignment::Bottom);
         muteRow.Children().Append(muteKey);
 
-        auto openKey = Number(L"StrumOpenKey", 0, 127, generator.StrumOpenKey, 120);
-        openKey.IsEnabled(keySwitch);
-        openKey.Description(winrt::box_value(winrt::hstring{ seq::NoteLabel(generator.StrumOpenKey) }));
-        numberEdit(openKey, [](seq::GeneratorSettings& edited, double value) { edited.StrumOpenKey = static_cast<uint8_t>(std::clamp(std::lround(value), 0L, 127L)); });
+        auto openKey = keyField(L"StrumOpenKey", generator.StrumOpenKey, [](seq::GeneratorSettings& edited, uint8_t note) { edited.StrumOpenKey = note; });
+        openKey.VerticalAlignment(xaml::VerticalAlignment::Bottom);
         muteRow.Children().Append(openKey);
         play.Children().Append(muteRow);
         play.Children().Append(Text(res::GetString(keySwitch ? L"StrumMutedKeySwitchHelp" : L"StrumMutedShortHelp"), secondary, 11));
+
+        // ---- up or down, after the shape is voiced, on a keyboard (comp 11)
+        play.Children().Append(MakeTransposeCard(generator.Transpose, [weak = get_weak(), clipId = m_editorClipId]()
+        {
+            auto s = weak.get();
+            return s ? s->PlayingChordNotes(clipId) : std::vector<uint8_t>{};
+        }, edit));
 
         controls::StackPanel columns{};
         columns.Orientation(controls::Orientation::Horizontal);

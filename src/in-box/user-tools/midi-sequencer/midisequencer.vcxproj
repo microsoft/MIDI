@@ -199,6 +199,9 @@
     <ClInclude Include="SequencePatternTiming.h" />
     <ClInclude Include="SequencePatternDynamics.h" />
     <ClInclude Include="NoteSpelling.h" />
+    <ClInclude Include="NoteFieldText.h" />
+    <ClInclude Include="GeneratorParts.h" />
+    <ClInclude Include="NoteField.h" />
     <ClInclude Include="SequenceCounts.h" />
     <ClInclude Include="TransportSteps.h" />
     <ClInclude Include="NoteExpression.h" />
@@ -441,6 +444,14 @@
     <ClCompile Include="NoteSpelling.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
+    <ClCompile Include="NoteFieldText.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GeneratorParts.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="MainWindowNoteField.cpp" />
+    <ClCompile Include="MainWindowGeneratorParts.cpp" />
     <ClCompile Include="SequenceCounts.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>

@@ -39,7 +39,7 @@ namespace winrt::midisequencer::implementation
 
         // The rings table's columns: the dot, the number, note, pulses, steps, rotate, velocity,
         // chance and remove. Its rows are a little shorter than a standard number box.
-        constexpr std::array<double, 9> RingColumnWidths{ 10, 34, 112, 80, 80, 80, 84, 84, 28 };
+        constexpr std::array<double, 9> RingColumnWidths{ 10, 34, 170, 80, 80, 80, 84, 84, 28 };
         constexpr double RingColumnSpacing = 8.0;
         constexpr double RingRowHeight = 28.0;
         constexpr double RingsTableWidth = []()
@@ -689,6 +689,7 @@ namespace winrt::midisequencer::implementation
         }
 
         auto const color = ClipColor(clip);
+        auto const drums = EditorPlaysDrums();
 
         for (size_t i = 0; i < generator.Rings.size(); ++i)
         {
@@ -745,7 +746,31 @@ namespace winrt::midisequencer::implementation
                 Place(table, box, row, at);
             };
 
-            ringBox(L"GeneratorRingNoteFormat", 0, 127, ring.Note, true, 2, [](seq::EuclidRing& edited, double value) { edited.Note = static_cast<uint8_t>(std::lround(value)); });
+            // The note uses the note field every generator shares (comp 11).
+            Place(table, MakeNoteField(NoteFieldSpec{
+                .Label = res::FormatString(L"GeneratorRingNoteFormat", number),
+                .Value = ring.Note,
+                .Drums = drums,
+                .Width = RingColumnWidths[2],
+                .Changed = [edit, i](uint8_t note)
+                {
+                    edit([i, note](seq::GeneratorSettings& edited)
+                    {
+                        if (i < edited.Rings.size())
+                        {
+                            edited.Rings[i].Note = note;
+                        }
+                    });
+                },
+                .Focused = [weak, i]()
+                {
+                    if (auto s = weak.get())
+                    {
+                        s->m_selectedRing = i;
+                        s->RefreshRingRows();
+                    }
+                } }), row, 2);
+
             ringBox(L"GeneratorRingPulsesFormat", 0, ring.Steps, ring.Pulses, std::nullopt, 3, [](seq::EuclidRing& edited, double value) { edited.Pulses = static_cast<uint8_t>(std::lround(value)); });
             ringBox(L"GeneratorRingStepsFormat", 1, seq::MaximumRingSteps, ring.Steps, std::nullopt, 4, [](seq::EuclidRing& edited, double value) { edited.Steps = static_cast<uint8_t>(std::lround(value)); });
             ringBox(L"GeneratorRingRotateFormat", 0, std::max(0, ring.Steps - 1), ring.Rotate, std::nullopt, 5, [](seq::EuclidRing& edited, double value) { edited.Rotate = static_cast<uint8_t>(std::lround(value)); });

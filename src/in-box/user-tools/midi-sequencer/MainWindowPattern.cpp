@@ -606,12 +606,18 @@ namespace winrt::midisequencer::implementation
             // A melodic step's note, accent and slide. The grid has them too, but not for a keyboard.
             if (melodic)
             {
-                auto box = numberBox(res::GetString(L"PatternNote"), 0, 127, step->Note, 1, [](seq::PatternStep& edited, double value)
-                {
-                    edited.Note = static_cast<uint8_t>(std::clamp(std::lround(value), 0L, 127L));
-                });
+                // The note field every note number uses (comp 11).
+                auto const noteHeader = res::GetString(L"PatternNote");
 
-                box.Description(winrt::box_value(winrt::hstring{ seq::NoteLabel(step->Note) }));
+                section(MakeNoteField(NoteFieldSpec{
+                    .Label = noteHeader,
+                    .Header = true,
+                    .Value = step->Note,
+                    .Width = 170,
+                    .Changed = [stepEdit, noteHeader](uint8_t value)
+                    {
+                        stepEdit(std::wstring{ noteHeader }, [value](seq::PatternStep& edited) { edited.Note = value; });
+                    } }));
 
                 // The accent is in Level, above.
                 controls::CheckBox slide{};
@@ -831,32 +837,45 @@ namespace winrt::midisequencer::implementation
         });
 
         auto const currentNote = lane.Note;
+        auto const drumLane = pattern.Mode == seq::PatternMode::Drums;
 
-        add(res::GetString(L"MenuPatternLaneNote"), L"\uE8D6", [weak, edit, currentNote]()
+        // The note field every note number uses (comp 11), in a flyout where the menu was.
+        add(res::GetString(L"MenuPatternLaneNote"), L"\uE8D6", [weak, edit, currentNote, drumLane, currentName, point]()
         {
             if (auto strong = weak.get())
             {
-                strong->ShowTextPrompt(res::GetString(L"PromptPatternLaneNote"), winrt::hstring{ std::to_wstring(currentNote) }, [weak, edit](std::wstring const& text)
+                // Once the menu has closed.
+                strong->DispatcherQueue().TryEnqueue([weak, edit, currentNote, drumLane, currentName, point]()
                 {
                     try
                     {
-                        size_t used{ 0 };
-                        auto const value = std::stoi(text, &used);
+                        auto again = weak.get();
 
-                        if (used > 0 && value >= 0 && value <= 127)
+                        if (!again)
                         {
-                            edit(L"UndoPatternLane", [value](seq::PatternSettings& edited, size_t index) { edited.Lanes[index].Note = static_cast<uint8_t>(value); });
                             return;
                         }
-                    }
-                    catch (...)
-                    {
-                    }
 
-                    if (auto again = weak.get())
-                    {
-                        again->ShowMessage(res::GetString(L"PatternNoteInvalid"));
+                        auto const field = again->MakeNoteField(NoteFieldSpec{
+                            .Label = res::FormatString(L"PatternLaneNoteTitleFormat", currentName),
+                            .Header = true,
+                            .Value = currentNote,
+                            .Drums = drumLane,
+                            .Width = 220,
+                            .FocusFirst = true,
+                            .Changed = [edit](uint8_t value)
+                            {
+                                edit(L"UndoPatternLane", [value](seq::PatternSettings& edited, size_t index) { edited.Lanes[index].Note = value; });
+                            } });
+
+                        controls::Flyout flyout{};
+                        flyout.Content(field);
+
+                        primitives::FlyoutShowOptions options{};
+                        options.Position(point);
+                        flyout.ShowAt(again->m_editorCanvas, options);
                     }
+                    MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show the lane's note.")
                 });
             }
         });
