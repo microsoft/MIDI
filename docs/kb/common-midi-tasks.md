@@ -60,7 +60,7 @@ Use the General MIDI synthesizer that comes with Windows MIDI Services. It plays
 
 Turn it on or off, and change how it sounds, under **Global MIDI Settings** in [Windows MIDI Settings]({{ site.baseurl }}/tools/settings/#global-midi-settings), or with `midi synth` in the [MIDI Console]({{ site.baseurl }}/tools/console/#synth). [How the built-in General MIDI synthesizer works]({{ site.baseurl }}/kb/in-box-general-midi-synth/) has the details.
 
-For other sounds, load a SoundFont 2 bank into [Windows MIDI Sound Module]({{ site.baseurl }}/tools/midisoundmodule/). See [Play a SoundFont from my MIDI keyboard](#play-a-soundfont-from-a-keyboard).
+For other sounds, use [Windows MIDI Sound Module]({{ site.baseurl }}/tools/midisoundmodule/). It turns SoundFont 2 (`.sf2`) banks into synths that show up as MIDI devices, so the same apps can play them, and you can pick the audio device they play through. You supply the banks yourself, and Microsoft doesn't endorse any source or bank. See [Play a SoundFont from my MIDI keyboard](#play-a-soundfont-from-a-keyboard).
 
 </details>
 
