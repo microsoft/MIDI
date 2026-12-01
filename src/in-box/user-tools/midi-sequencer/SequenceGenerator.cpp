@@ -298,7 +298,7 @@ namespace midisequencer
         generator.StrumCapo = std::min<uint8_t>(generator.StrumCapo, 9);
         generator.StrumPosition = std::min<uint8_t>(generator.StrumPosition, 9);
 
-        // Block chords, and the transpose it shares with a Strum. Block chords plays from the row
+        // Block chords, and the transpose it shares with a Strum and the Arpeggiator. Block chords plays from the row
         // or another track, never from held keys.
         if (generator.BlockHits > BlockRhythm::Pattern) { generator.BlockHits = BlockRhythm::ChordChange; }
         if (generator.BlockNotes > BlockPlay::EachInTurn) { generator.BlockNotes = BlockPlay::FullChord; }

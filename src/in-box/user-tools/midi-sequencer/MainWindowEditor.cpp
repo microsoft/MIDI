@@ -252,12 +252,14 @@ namespace winrt::midisequencer::implementation
             // A pattern's length comes from its steps, so only a notes clip's opens to change.
             EditorLengthButton().IsEnabled(!pattern);
 
-            // An arpeggiator's rate sits with its octaves and note length instead (comp 4), and a
-            // Strum's and Block chords' with their patterns.
-            auto const arpeggiator = generator && (clip->Generator->Type == seq::GeneratorType::Arpeggiator || clip->Generator->Type == seq::GeneratorType::Strum ||
-                clip->Generator->Type == seq::GeneratorType::BlockChords);
-            GeneratorStepSizeText().Visibility(visible(!arpeggiator));
-            GeneratorStepSizeCombo().Visibility(visible(!arpeggiator));
+            // A Strum's and Block chords' step sits with their patterns. An arpeggiator's is its
+            // rate, here in the header next to the length (comp 12).
+            auto const arpeggiator = generator && clip->Generator->Type == seq::GeneratorType::Arpeggiator;
+            auto const ownStep = generator && (clip->Generator->Type == seq::GeneratorType::Strum || clip->Generator->Type == seq::GeneratorType::BlockChords);
+            GeneratorStepSizeText().Visibility(visible(!ownStep));
+            GeneratorStepSizeCombo().Visibility(visible(!ownStep));
+            GeneratorStepSizeText().Text(res::GetString(arpeggiator ? L"ArpRate" : L"GeneratorEachStep"));
+            automation::AutomationProperties::SetName(GeneratorStepSizeCombo(), res::GetString(arpeggiator ? L"ArpRateName" : L"GeneratorEachStepName"));
 
             // A generator's settings take the canvas's place. The panel's background lets the
             // canvas show through, so the canvas goes away rather than sitting under it.

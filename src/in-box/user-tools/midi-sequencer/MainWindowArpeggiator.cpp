@@ -5,7 +5,7 @@
 // Further information: https://aka.ms/midi
 // ============================================================================
 
-// The arpeggiator (design section 4, comp 4): its settings where the piano roll goes, Make notes,
+// The arpeggiator (design section 4; its panel is comp 12): its settings where the piano roll goes, Make notes,
 // and the keys played on the source of a track whose arpeggiator plays what's held. Those keys go
 // to the engine. While the arpeggiator plays them, they aren't echoed or recorded; its notes are.
 
@@ -23,8 +23,6 @@ namespace winrt::midisequencer::implementation
 {
     namespace
     {
-        constexpr std::array<wchar_t const*, 5> OrderKeys{ L"ArpOrderUp", L"ArpOrderDown", L"ArpOrderUpAndDown", L"ArpOrderAsHeld", L"ArpOrderRandom" };
-
         // No more notes than this wait for the window to record them.
         constexpr size_t MaximumWaitingNotes = 8192;
 
@@ -58,148 +56,36 @@ namespace winrt::midisequencer::implementation
             filter.SystemExclusive = false;
             return filter;
         }
-
-        controls::TextBlock Text(winrt::hstring const& text, media::Brush const& brush, double size = 12)
-        {
-            controls::TextBlock block{};
-            block.Text(text);
-            block.FontSize(size);
-            block.TextWrapping(xaml::TextWrapping::Wrap);
-            block.Foreground(brush);
-            return block;
-        }
     }
 
     // ---------------------------------------------------------------- settings
 
+    // Comp 12, in the four generator areas: Notes from and Octaves on the left, what it plays from
+    // the keys held now in the middle, and Order and Transpose on the right. The rate is the
+    // header's step, labeled Rate (MainWindowEditor.cpp). The cards are in MainWindowArpeggiatorCards.cpp.
     _Use_decl_annotations_
     void MainWindow::AddArpeggiatorSettings(
         controls::StackPanel const& body,
         seq::GeneratorSettings const& generator,
         std::function<void(std::function<void(seq::GeneratorSettings&)>)> const& edit)
     {
-        auto const secondary = BrushFor(m_palette.Text3);
+        GeneratorAreas areas{};
 
-        // Where the notes come from on the left, and how they're played on the right.
-        controls::StackPanel form{};
-        form.Spacing(12);
-        form.Width(400);
+        // Where the notes come from, the card the Strum and Block chords share (comp 11), with Latch.
+        areas.Source = MakeSourceCard(generator, GeneratorSourceText{ L"ArpNotesFrom", L"ArpFromChordsHelp", L"ArpFromChordsNone", L"ArpFromTrackHelp", L"ArpLatchHelp" }, edit);
+        areas.WhatItPlays = MakeArpOctavesCard(generator, edit);
+        areas.Rhythm = MakeArpPreviewCard(generator, edit);
+        areas.HowItPlays = MakeArpOrderCard(generator, edit);
 
-        // Wide enough for the rate, the octaves and the note length side by side.
-        controls::StackPanel play{};
-        play.Spacing(12);
-        play.MaxWidth(560);
-
-        // Where the notes come from, the card the Strum and Block chords share (comp 11).
-        form.Children().Append(MakeSourceCard(generator, GeneratorSourceText{ L"ArpNotesFrom", L"ArpFromChordsHelp", L"ArpFromChordsNone", L"ArpFromTrackHelp", L"ArpLatchHelp" }, edit));
-
-        // The order, as a row of chips like the comp's segments.
-        play.Children().Append(Text(res::GetString(L"ArpOrder"), secondary));
-
-        controls::StackPanel orders{};
-        orders.Orientation(controls::Orientation::Horizontal);
-        orders.Spacing(6);
-
-        auto const chipStyle = RootGrid().Resources().Lookup(winrt::box_value(L"ChipToggleStyle")).as<xaml::Style>();
-
-        for (size_t i = 0; i < OrderKeys.size(); ++i)
+        // Up or down, after the order and the octaves, whatever the notes come from.
+        areas.Output = MakeTransposeCard(generator.Transpose, [weak = get_weak(), clipId = m_editorClipId]()
         {
-            primitives::ToggleButton chip{};
-            chip.Style(chipStyle);
-            chip.Content(winrt::box_value(res::GetString(OrderKeys[i])));
-            chip.IsChecked(static_cast<size_t>(generator.ArpOrder) == i);
-            automation::AutomationProperties::SetName(chip, res::GetString(OrderKeys[i]));
-            automation::AutomationProperties::SetHelpText(chip, res::GetString(L"ArpOrder"));
-            automation::AutomationProperties::SetPositionInSet(chip, static_cast<int32_t>(i) + 1);
-            automation::AutomationProperties::SetSizeOfSet(chip, static_cast<int32_t>(OrderKeys.size()));
+            auto s = weak.get();
+            auto const clip = s ? seq::FindClip(s->m_doc, clipId) : nullptr;
+            return clip != nullptr ? s->ArpeggiatorPlaysNow(*clip, true) : std::vector<uint8_t>{};
+        }, edit);
 
-            // The panel is built again after the edit, which sets each chip's state.
-            chip.Click([edit, i](auto&&, auto&&)
-            {
-                edit([i](seq::GeneratorSettings& edited) { edited.ArpOrder = static_cast<seq::ArpeggiatorOrder>(i); });
-            });
-
-            orders.Children().Append(chip);
-        }
-
-        play.Children().Append(orders);
-
-        // How fast it plays, then octaves and how long each note lasts, together as in comp 4.
-        controls::StackPanel numbers{};
-        numbers.Orientation(controls::Orientation::Horizontal);
-        numbers.Spacing(18);
-
-        controls::ComboBox rate{};
-        rate.Header(winrt::box_value(res::GetString(L"ArpRate")));
-        rate.Width(190);
-        automation::AutomationProperties::SetName(rate, res::GetString(L"ArpRate"));
-
-        int32_t rateIndex{ -1 };
-
-        for (size_t i = 0; i < std::size(seq::PatternStepSizes); ++i)
-        {
-            rate.Items().Append(winrt::box_value(res::GetString(L"PatternStepSize" + std::to_wstring(seq::PatternStepSizes[i]))));
-
-            if (seq::PatternStepSizes[i] == generator.StepTicks)
-            {
-                rateIndex = static_cast<int32_t>(i);
-            }
-        }
-
-        rate.SelectedIndex(rateIndex);
-        rate.SelectionChanged([edit](foundation::IInspectable const& sender, auto&&)
-        {
-            auto const index = sender.as<controls::ComboBox>().SelectedIndex();
-
-            if (index >= 0 && static_cast<size_t>(index) < std::size(seq::PatternStepSizes))
-            {
-                auto const ticks = seq::PatternStepSizes[static_cast<size_t>(index)];
-                edit([ticks](seq::GeneratorSettings& edited) { edited.StepTicks = ticks; });
-            }
-        });
-
-        numbers.Children().Append(rate);
-
-        auto const numberBox = [&](wchar_t const* headerKey, double minimum, double maximum, double value, std::function<void(seq::GeneratorSettings&, double)> apply)
-        {
-            controls::NumberBox box{};
-            box.Header(winrt::box_value(res::GetString(headerKey)));
-            automation::AutomationProperties::SetName(box, res::GetString(headerKey));
-            box.Minimum(minimum);
-            box.Maximum(maximum);
-            box.SmallChange(1);
-            box.LargeChange(10);
-            box.Value(value);
-            box.Width(170);
-            midiapp::UseTouchSpinButtons(box);
-            box.ValueChanged([edit, apply](controls::NumberBox const&, controls::NumberBoxValueChangedEventArgs const& args)
-            {
-                auto const newValue = args.NewValue();
-
-                if (std::isfinite(newValue) && newValue != args.OldValue())
-                {
-                    edit([apply, newValue](seq::GeneratorSettings& edited) { apply(edited, newValue); });
-                }
-            });
-            numbers.Children().Append(box);
-        };
-
-        numberBox(L"ArpOctaves", 1, seq::MaximumArpeggiatorOctaves, generator.ArpOctaves,
-            [](seq::GeneratorSettings& edited, double value) { edited.ArpOctaves = static_cast<uint8_t>(std::clamp(std::lround(value), 1L, static_cast<long>(seq::MaximumArpeggiatorOctaves))); });
-
-        numberBox(L"GeneratorNoteLength", 1, 1600, generator.NoteLength,
-            [](seq::GeneratorSettings& edited, double value) { edited.NoteLength = static_cast<uint16_t>(std::clamp(std::lround(value), 1L, 1600L)); });
-
-        play.Children().Append(numbers);
-
-        play.Children().Append(Text(res::GetString(L"ArpKeepsWhatItPlayed"), secondary, 11));
-
-        controls::StackPanel columns{};
-        columns.Orientation(controls::Orientation::Horizontal);
-        columns.Spacing(40);
-        columns.Children().Append(form);
-        columns.Children().Append(play);
-        body.Children().Append(columns);
+        body.Children().Append(MakeGeneratorAreas(areas));
     }
 
     // ---------------------------------------------------------------- Make notes

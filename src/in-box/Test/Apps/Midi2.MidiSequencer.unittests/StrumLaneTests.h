@@ -29,4 +29,5 @@ public:
     TEST_METHOD(TheCapoAndShadedFretsFollowThePointer);
     TEST_METHOD(TheNeckShowsTheVoicedShape);
     TEST_METHOD(TheTimeDotSetsTheStrumTimeForEachBeatChoice);
+    TEST_METHOD(TheLaneShowsBlockChordsHits);
 };

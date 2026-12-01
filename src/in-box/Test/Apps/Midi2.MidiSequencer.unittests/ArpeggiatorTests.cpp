@@ -455,3 +455,52 @@ void ArpeggiatorTests::TheEngineArpeggiatesKeysAsTheyArePlayed()
 
     engine.ForgetKeys(L"t-arp");
 }
+
+void ArpeggiatorTests::TransposeMovesEveryNoteItPlays()
+{
+    // Held keys: after the order and the octaves, an octave and a fifth up.
+    auto sequence = ArpeggiatorSequenceWith(ArpeggiatorSource::Held, Sixteenth);
+    sequence.Clips[0].Generator->ArpOctaves = 2;
+    sequence.Clips[0].Generator->Transpose = 19;
+
+    ArpeggiatorInput keys{};
+    keys.Press(64, 0xC000);
+    keys.Press(60, 0xC000);
+    VerifyNumbers(Render(sequence, 0, Bar / 4, &keys), { 79, 83, 91, 95 });
+
+    // Another track's notes move the same way.
+    auto fromTrack = ArpeggiatorSequenceWith(ArpeggiatorSource::Track, Sixteenth);
+    fromTrack.Clips[0].Generator->Transpose = -12;
+    VerifyNumbers(Render(fromTrack, 0, Sixteenth * 4, nullptr), { 48, 52, 55, 48 });
+
+    // A note pushed past 127 comes back by octaves, so it keeps its name.
+    sequence.Clips[0].Generator->Transpose = 48;
+    keys.Restart();
+    keys.Release(60);
+    keys.Release(64);
+    keys.Press(100, 0xC000);
+    auto const high = Render(sequence, 0, Sixteenth * 2, &keys);
+    VERIFY_ARE_EQUAL(size_t{ 2 }, high.size());
+    VERIFY_ARE_EQUAL(uint8_t{ 124 }, high[0].Number);
+    VERIFY_ARE_EQUAL(uint8_t{ 124 }, high[1].Number);
+
+    // The panel's preview plays what the arpeggiator plays.
+    std::vector<HeldNote> const chord{ HeldNote{ 60, 0xC000 }, HeldNote{ 64, 0xC000 } };
+    auto preview = *sequence.Clips[0].Generator;
+    preview.Transpose = 19;
+    VERIFY_IS_TRUE(ArpeggiatorPreview(chord, preview, 7, 5) == (std::vector<uint8_t>{ 79, 83, 91, 95, 79 }));
+
+    // The file keeps it, and an arpeggiator without one writes none.
+    auto original = ArpeggiatorSequenceWith(ArpeggiatorSource::Chords, Beat / 2);
+    original.Clips[0].Generator->Transpose = -7;
+    NormalizeSequence(original);
+    auto const text = WriteSequenceJson(original);
+
+    Sequence read{};
+    VERIFY_IS_TRUE(ReadSequenceJson(text, read).Succeeded());
+    VERIFY_ARE_EQUAL(-7, static_cast<int>(FindClip(read, L"c-arp")->Generator->Transpose));
+    VERIFY_IS_TRUE(FindClip(read, L"c-arp")->Generator->Unknown == nullptr || !FindClip(read, L"c-arp")->Generator->Unknown.HasKey(L"transpose"));
+
+    original.Clips[0].Generator->Transpose = 0;
+    VERIFY_IS_TRUE(WriteSequenceJson(original).find(L"\"transpose\"") == std::wstring::npos);
+}

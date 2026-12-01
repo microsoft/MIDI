@@ -5,13 +5,19 @@
 // Further information: https://aka.ms/midi
 // ============================================================================
 
-// The Block chords generator's settings where the piano roll goes (Pete, November 27 2026: "a way
-// to simply play the chords from the chord track"). Its source and Transpose cards are shared with the
-// Strum (MainWindowGeneratorParts.cpp).
+// The Block chords generator's panel (comp 12; Pete, December 1 2026: "I approve these designs.
+// Please implement."), in the four generator areas: Chords from and What to play on the left, the
+// Plays card with its lane of hits in the middle (MainWindowBlockChordsPlays.cpp), and what one
+// pass plays over Transpose on the right. Those two line up with the Plays card's bottom while
+// they're beside it.
 
 #include "pch.h"
 #include "MainWindow.xaml.h"
 
+#include "GeneratorParts.h"
+#include "Harmony.h"
+#include "MainWindowGeneratorPictures.h"
+#include "MainWindowStrumParts.h"
 #include "SequenceBlockChords.h"
 #include "StringResources.h"
 
@@ -21,102 +27,64 @@ namespace winrt::midisequencer::implementation
 {
     namespace
     {
-        constexpr float PreviewWidth = 520.0f;
-        constexpr float PreviewHeight = 120.0f;
-        constexpr float PreviewPad = 8.0f;
+        constexpr double PreviewHeight = 230.0;
+        constexpr double ColumnGap = 14.0;
+        constexpr size_t MostNotesDrawn = 4096;
 
-        constexpr std::array<wchar_t const*, 10> PlayKeys{
-            L"BlockPlayFullChord", L"BlockPlayRoot", L"BlockPlayHighest", L"BlockPlayLowest", L"BlockPlayRandom",
-            L"BlockPlayRootAndFifth", L"BlockPlayBass", L"BlockPlayThird", L"BlockPlayWithoutRoot", L"BlockPlayEachInTurn" };
-
-        constexpr std::array<wchar_t const*, 4> VoicingKeys{ L"BlockVoicingAsWritten", L"BlockVoicingClose", L"BlockVoicingOpen", L"BlockVoicingDrop2" };
-
-        constexpr std::array<wchar_t const*, 5> RhythmKeys{
-            L"BlockRhythmChordChange", L"BlockRhythmBeat", L"BlockRhythmBar", L"BlockRhythmStep", L"BlockRhythmPattern" };
-
-        controls::TextBlock Text(winrt::hstring const& text, media::Brush const& brush, double size = 12)
+        // What to play, in BlockPlay's order: a ladder of root, third, fifth and top with the
+        // notes it plays lit, or a rising contour for one note at a time.
+        struct PlayTile
         {
-            controls::TextBlock block{};
-            block.Text(text);
-            block.FontSize(size);
-            block.TextWrapping(xaml::TextWrapping::Wrap);
-            block.Foreground(brush);
-            return block;
-        }
+            wchar_t const* NameKey;
+            wchar_t const* HelpKey;
+            std::array<int8_t, 4> Lit;      // -1 ends the list
+            wchar_t const* MarkKey;
+            bool Contour;
+        };
 
-        controls::StackPanel Row(double spacing = 18)
+        constexpr std::array<PlayTile, 10> PlayTiles{ {
+            { L"BlockTileFullChord", L"BlockPlayFullChord", { 0, 1, 2, 3 }, nullptr, false },
+            { L"BlockTileRoot", L"BlockPlayRoot", { 0, -1, -1, -1 }, nullptr, false },
+            { L"BlockTileHighest", L"BlockPlayHighest", { 3, -1, -1, -1 }, nullptr, false },
+            { L"BlockTileLowest", L"BlockPlayLowest", { 0, -1, -1, -1 }, L"BlockTileLowestMark", false },
+            { L"BlockTileRandom", L"BlockPlayRandom", { 2, -1, -1, -1 }, L"BlockTileRandomMark", false },
+            { L"BlockTilePower", L"BlockPlayRootAndFifth", { 0, 2, -1, -1 }, nullptr, false },
+            { L"BlockTileBass", L"BlockPlayBass", { 0, -1, -1, -1 }, L"BlockTileBassMark", false },
+            { L"BlockTileThird", L"BlockPlayThird", { 1, -1, -1, -1 }, nullptr, false },
+            { L"BlockTileNoRoot", L"BlockPlayWithoutRoot", { 1, 2, 3, -1 }, nullptr, false },
+            { L"BlockTileInTurn", L"BlockPlayEachInTurn", { 0, 1, 2, 3 }, nullptr, true },
+        } };
+
+        // The voicings, in BlockVoicing's order, on a ladder of six rungs.
+        struct VoicingTile
         {
-            controls::StackPanel row{};
-            row.Orientation(controls::Orientation::Horizontal);
-            row.Spacing(spacing);
-            return row;
-        }
+            wchar_t const* NameKey;
+            std::array<int8_t, 3> Lit;
+        };
 
-        controls::NumberBox Number(wchar_t const* headerKey, double minimum, double maximum, double value, double width = 150)
-        {
-            controls::NumberBox box{};
-            box.Header(winrt::box_value(res::GetString(headerKey)));
-            automation::AutomationProperties::SetName(box, res::GetString(headerKey));
-            box.Minimum(minimum);
-            box.Maximum(maximum);
-            box.SmallChange(1);
-            box.LargeChange(12);
-            box.Value(value);
-            box.Width(width);
-            midiapp::UseTouchSpinButtons(box);
-            return box;
-        }
+        constexpr std::array<VoicingTile, 4> VoicingTiles{ {
+            { L"BlockVoicingAsWritten", { 0, 1, 2 } },
+            { L"BlockVoicingClose", { 1, 2, 3 } },
+            { L"BlockVoicingOpen", { 0, 2, 4 } },
+            { L"BlockVoicingDrop2", { 0, 2, 3 } },
+        } };
 
-        controls::ComboBox Combo(wchar_t const* headerKey, std::vector<winrt::hstring> const& items, int32_t selected, double width = 240)
-        {
-            controls::ComboBox box{};
-            box.Header(winrt::box_value(res::GetString(headerKey)));
-            automation::AutomationProperties::SetName(box, res::GetString(headerKey));
-            box.Width(width);
-
-            for (auto const& item : items)
-            {
-                box.Items().Append(winrt::box_value(item));
-            }
-
-            box.SelectedIndex(selected);
-            return box;
-        }
-
-        void Explain(_In_ xaml::UIElement const& element, _In_ wchar_t const* helpKey)
-        {
-            automation::AutomationProperties::SetHelpText(element, res::GetString(helpKey));
-            controls::ToolTipService::SetToolTip(element, winrt::box_value(res::GetString(helpKey)));
-        }
-
-        // A row of chips that pick one of some choices. Each chip's help is its key with "Help".
         template <size_t N>
-        controls::StackPanel Chips(
-            _In_ xaml::Style const& style,
-            _In_ std::array<wchar_t const*, N> const& keys,
-            _In_ size_t chosen,
-            _In_ std::function<void(size_t)> const& pick)
+        std::vector<int32_t> Rungs(_In_ std::array<int8_t, N> const& lit)
         {
-            auto row = Row(6);
+            std::vector<int32_t> rungs{};
 
-            for (size_t i = 0; i < keys.size(); ++i)
+            for (auto const rung : lit)
             {
-                primitives::ToggleButton chip{};
-                chip.Style(style);
-                chip.Content(winrt::box_value(res::GetString(keys[i])));
-                chip.IsChecked(chosen == i);
-                automation::AutomationProperties::SetName(chip, res::GetString(keys[i]));
-                automation::AutomationProperties::SetPositionInSet(chip, static_cast<int32_t>(i) + 1);
-                automation::AutomationProperties::SetSizeOfSet(chip, static_cast<int32_t>(keys.size()));
-                Explain(chip, (std::wstring{ keys[i] } + L"Help").c_str());
-                chip.Click([pick, i](auto&&, auto&&) { pick(i); });
-                row.Children().Append(chip);
+                if (rung >= 0)
+                {
+                    rungs.push_back(rung);
+                }
             }
 
-            return row;
+            return rungs;
         }
 
-        // Where the clip first plays on the track, or on any track, for the drawing.
         std::optional<seq::Placement> FirstPlacement(_In_ seq::Sequence const& sequence, _In_ std::wstring const& trackId, _In_ std::wstring const& clipId)
         {
             std::optional<seq::Placement> found{};
@@ -148,6 +116,74 @@ namespace winrt::midisequencer::implementation
 
             return found;
         }
+
+        // Column 3's two cards end where the Plays card ends, while they're beside it. Each sets
+        // only the first card's MinHeight, so the sizes don't feed back.
+        void LineUpWithPlays(_In_ controls::Border const& plays, _In_ controls::Border const& preview, _In_ controls::Border const& transpose)
+        {
+            auto const fit = [a = winrt::make_weak(plays), b = winrt::make_weak(preview), c = winrt::make_weak(transpose)](auto&&, auto&&)
+            {
+                try
+                {
+                    auto const playsCard = a.get();
+                    auto const previewCard = b.get();
+                    auto const transposeCard = c.get();
+
+                    if (playsCard == nullptr || previewCard == nullptr || transposeCard == nullptr)
+                    {
+                        return;
+                    }
+
+                    auto const at = previewCard.TransformToVisual(playsCard).TransformPoint(foundation::Point{ 0, 0 });
+                    auto const beside = std::abs(at.Y) < 1.0f && at.X > 0.0f;
+                    auto const height = beside ? std::max(0.0, playsCard.ActualHeight() - ColumnGap - transposeCard.ActualHeight()) : 0.0;
+
+                    if (std::abs(previewCard.MinHeight() - height) > 0.5)
+                    {
+                        previewCard.MinHeight(height);
+                    }
+                }
+                MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to line up the Block chords cards.")
+            };
+
+            plays.SizeChanged(fit);
+            transpose.SizeChanged(fit);
+        }
+    }
+
+    // ---------------------------------------------------------------- one pass
+
+    _Use_decl_annotations_
+    std::vector<seq::Note> MainWindow::BlockPassNotes(seq::Clip const& clip, bool humanize) const
+    {
+        std::vector<seq::Note> notes{};
+
+        if (!seq::IsBlockChords(clip))
+        {
+            return notes;
+        }
+
+        auto played = clip;
+
+        if (!humanize)
+        {
+            played.Generator->Humanize = {};
+        }
+
+        auto const start = FirstPlacement(m_doc, m_editorTrackId, clip.Id).value_or(seq::Placement{ clip.Id, 0, 0 }).Tick;
+        auto const length = std::max<int64_t>(1, clip.Length);
+
+        seq::ForEachBlockChordNote(m_doc, played, start, start + length, 0, start, start + length, [&notes, start](seq::Note const& note)
+        {
+            if (notes.size() < MostNotesDrawn)
+            {
+                auto moved = note;
+                moved.Tick -= start;
+                notes.push_back(moved);
+            }
+        });
+
+        return notes;
     }
 
     // ---------------------------------------------------------------- the generator's settings
@@ -158,200 +194,99 @@ namespace winrt::midisequencer::implementation
         seq::Clip const& clip,
         std::function<void(std::function<void(seq::GeneratorSettings&)>)> const& edit)
     {
+        using namespace strumparts;
+
         auto const& generator = *clip.Generator;
-        auto const secondary = BrushFor(m_palette.Text3);
-        auto const chipStyle = RootGrid().Resources().Lookup(winrt::box_value(L"ChipToggleStyle")).as<xaml::Style>();
-
-        // What it plays on the left, and when on the right.
-        controls::StackPanel form{};
-        form.Spacing(12);
-        form.Width(400);
-
-        controls::StackPanel play{};
-        play.Spacing(12);
-        play.MaxWidth(560);
-
-        // ---- where the chords come from
-
-        // The card the Arpeggiator and Strum share (comp 11). Keys you hold is dimmed here.
-        form.Children().Append(MakeSourceCard(generator, GeneratorSourceText{ L"StrumChordsFrom", L"BlockChordsFromChordsHelp", L"BlockChordsFromChordsNone", L"BlockChordsFromTrackHelp", nullptr }, edit));
-
-        // ---- what to play of each chord
-
-        std::vector<winrt::hstring> playNames{};
-
-        for (auto const key : PlayKeys)
-        {
-            playNames.push_back(res::GetString(key));
-        }
-
-        auto what = Combo(L"BlockChordsPlay", playNames, static_cast<int32_t>(std::min<size_t>(static_cast<size_t>(generator.BlockNotes), PlayKeys.size() - 1)), 280);
-        Explain(what, L"BlockChordsPlayHelp");
-        what.SelectionChanged([edit](foundation::IInspectable const& sender, auto&&)
-        {
-            auto const index = sender.as<controls::ComboBox>().SelectedIndex();
-
-            if (index >= 0)
-            {
-                edit([index](seq::GeneratorSettings& edited) { edited.BlockNotes = static_cast<seq::BlockPlay>(index); });
-            }
-        });
-        form.Children().Append(what);
-        form.Children().Append(Text(res::GetString(L"BlockChordsPlayHelp"), secondary, 11));
-
-        // ---- how the chord is stacked, and moved
-
-        form.Children().Append(Text(res::GetString(L"BlockChordsVoicing"), secondary));
-
-        auto const voicing = std::min<size_t>(static_cast<size_t>(generator.BlockVoice), VoicingKeys.size() - 1);
-        form.Children().Append(Chips(chipStyle, VoicingKeys, voicing, [edit](size_t i)
-        {
-            edit([i](seq::GeneratorSettings& edited) { edited.BlockVoice = static_cast<seq::BlockVoicing>(i); });
-        }));
-        form.Children().Append(Text(res::GetString(std::wstring{ VoicingKeys[voicing] } + L"Help"), secondary, 11));
-
-        // ---- when it plays
-
-        play.Children().Append(Text(res::GetString(L"BlockChordsRhythm"), secondary));
-
-        auto const rhythm = generator.BlockHits;
-        play.Children().Append(Chips(chipStyle, RhythmKeys, std::min<size_t>(static_cast<size_t>(rhythm), RhythmKeys.size() - 1), [edit](size_t i)
-        {
-            edit([i](seq::GeneratorSettings& edited) { edited.BlockHits = static_cast<seq::BlockRhythm>(i); });
-        }));
-
-        auto const stepped = rhythm == seq::BlockRhythm::Step || rhythm == seq::BlockRhythm::Pattern;
-        auto const patterned = rhythm == seq::BlockRhythm::Pattern;
-        auto stepRow = Row();
-
-        std::vector<winrt::hstring> stepNames{};
-        int32_t stepIndex{ -1 };
-
-        for (size_t i = 0; i < std::size(seq::PatternStepSizes); ++i)
-        {
-            stepNames.push_back(res::GetString(L"PatternStepSize" + std::to_wstring(seq::PatternStepSizes[i])));
-
-            if (seq::PatternStepSizes[i] == generator.StepTicks)
-            {
-                stepIndex = static_cast<int32_t>(i);
-            }
-        }
-
-        auto step = Combo(L"BlockChordsStep", stepNames, stepIndex, 200);
-        step.IsEnabled(stepped);
-        step.SelectionChanged([edit](foundation::IInspectable const& sender, auto&&)
-        {
-            auto const index = sender.as<controls::ComboBox>().SelectedIndex();
-
-            if (index >= 0 && static_cast<size_t>(index) < std::size(seq::PatternStepSizes))
-            {
-                auto const ticks = seq::PatternStepSizes[static_cast<size_t>(index)];
-                edit([ticks](seq::GeneratorSettings& edited) { edited.StepTicks = ticks; });
-            }
-        });
-        stepRow.Children().Append(step);
-
-        controls::TextBox pattern{};
-        pattern.Header(winrt::box_value(res::GetString(L"BlockChordsPattern")));
-        automation::AutomationProperties::SetName(pattern, res::GetString(L"BlockChordsPattern"));
-        Explain(pattern, L"BlockChordsPatternHelp");
-        pattern.Text(winrt::hstring{ generator.BlockPattern });
-        pattern.MaxLength(static_cast<int32_t>(seq::MaximumBlockPattern));
-        pattern.FontFamily(media::FontFamily{ L"Cascadia Mono,Consolas" });
-        pattern.Width(240);
-        pattern.IsEnabled(patterned);
-
-        auto const commitPattern = [edit](controls::TextBox const& box)
-        {
-            auto const text = seq::CleanBlockPattern(std::wstring_view{ box.Text() });
-
-            if (!text.empty())
-            {
-                edit([text](seq::GeneratorSettings& edited) { edited.BlockPattern = text; });
-            }
-        };
-
-        pattern.LostFocus([commitPattern](foundation::IInspectable const& sender, auto&&)
-        {
-            commitPattern(sender.as<controls::TextBox>());
-        });
-
-        pattern.KeyDown([commitPattern](foundation::IInspectable const& sender, input::KeyRoutedEventArgs const& args)
-        {
-            if (args.Key() == winrt::Windows::System::VirtualKey::Enter)
-            {
-                commitPattern(sender.as<controls::TextBox>());
-                args.Handled(true);
-            }
-        });
-
-        stepRow.Children().Append(pattern);
-        play.Children().Append(stepRow);
-        play.Children().Append(Text(res::GetString(L"BlockChordsPatternHelp"), secondary, 11));
-
-        controls::CheckBox onChange{};
-        onChange.Content(winrt::box_value(res::GetString(L"BlockChordsOnChange")));
-        onChange.IsChecked(generator.BlockOnChange);
-        onChange.IsEnabled(rhythm != seq::BlockRhythm::ChordChange);
-        Explain(onChange, L"BlockChordsOnChangeHelp");
-        onChange.Click([edit](foundation::IInspectable const& sender, auto&&)
-        {
-            auto const checked = sender.as<controls::CheckBox>().IsChecked();
-            auto const on = checked != nullptr && checked.Value();
-            edit([on](seq::GeneratorSettings& edited) { edited.BlockOnChange = on; });
-        });
-        play.Children().Append(onChange);
-
-        // ---- how long and how loud
-
-        auto const numberEdit = [&edit](controls::NumberBox const& box, std::function<void(seq::GeneratorSettings&, double)> apply)
-        {
-            box.ValueChanged([edit, apply](controls::NumberBox const&, controls::NumberBoxValueChangedEventArgs const& args)
-            {
-                auto const value = args.NewValue();
-
-                if (std::isfinite(value) && value != args.OldValue())
-                {
-                    edit([apply, value](seq::GeneratorSettings& edited) { apply(edited, value); });
-                }
-            });
-        };
-
-        auto lengthRow = Row();
-        auto length = Number(L"GeneratorNoteLength", 1, 1600, generator.NoteLength);
-        length.IsEnabled(!generator.BlockHold);
-        Explain(length, L"BlockChordsLengthHelp");
-        numberEdit(length, [](seq::GeneratorSettings& edited, double value) { edited.NoteLength = static_cast<uint16_t>(std::clamp(std::lround(value), 1L, 1600L)); });
-        lengthRow.Children().Append(length);
-
-        controls::ToggleSwitch hold{};
-        hold.Header(winrt::box_value(res::GetString(L"BlockChordsHold")));
-        hold.IsOn(generator.BlockHold);
-        automation::AutomationProperties::SetName(hold, res::GetString(L"BlockChordsHold"));
-        Explain(hold, L"BlockChordsHoldHelp");
-        hold.Toggled([edit](foundation::IInspectable const& sender, auto&&)
-        {
-            auto const on = sender.as<controls::ToggleSwitch>().IsOn();
-            edit([on](seq::GeneratorSettings& edited) { edited.BlockHold = on; });
-        });
-        lengthRow.Children().Append(hold);
-        play.Children().Append(lengthRow);
-
-        auto loudRow = Row();
-        auto normal = Number(L"BlockChordsVelocity", 1, 100, std::round(generator.VelocityHigh / 655.35));
-        numberEdit(normal, [](seq::GeneratorSettings& edited, double value) { edited.VelocityHigh = static_cast<uint16_t>(std::clamp(std::lround(value * 655.35), 512L, 65535L)); });
-        loudRow.Children().Append(normal);
-
-        auto soft = Number(L"BlockChordsSoftVelocity", 1, 100, std::round(generator.VelocityLow / 655.35));
-        soft.IsEnabled(patterned);
-        numberEdit(soft, [](seq::GeneratorSettings& edited, double value) { edited.VelocityLow = static_cast<uint16_t>(std::clamp(std::lround(value * 655.35), 512L, 65535L)); });
-        loudRow.Children().Append(soft);
-        play.Children().Append(loudRow);
-
-        // ---- what one pass plays, where the clip first plays
-
         auto const weak = get_weak();
         auto const clipId = clip.Id;
+        auto const label = BrushFor(m_palette.Text2);
+        auto const secondary = BrushFor(m_palette.Text3);
+
+        GeneratorAreas areas{};
+
+        // ---- 1: where the chords come from, the card the chord generators share (comp 11). Keys you hold is dimmed here.
+        areas.Source = MakeSourceCard(generator, GeneratorSourceText{ L"StrumChordsFrom", L"BlockChordsFromChordsHelp", L"BlockChordsFromChordsNone", L"BlockChordsFromTrackHelp", nullptr }, edit);
+
+        // ---- 2: what to play of each chord, and how it's stacked, as pictures
+
+        controls::StackPanel what{};
+        what.Spacing(10);
+
+        controls::Grid top{};
+        top.ColumnSpacing(12);
+        AddColumns(top, { xaml::GridLengthHelper::Auto(), Star() });
+
+        auto heading = Heading(res::GetString(L"BlockChordsPlay"), label);
+        heading.TextWrapping(xaml::TextWrapping::Wrap);
+        heading.MaxWidth(64);
+        heading.VerticalAlignment(xaml::VerticalAlignment::Top);
+        top.Children().Append(heading);
+
+        auto detail = Text(res::GetString(L"BlockChordsPlayDetail"), secondary, 11);
+        detail.VerticalAlignment(xaml::VerticalAlignment::Top);
+        controls::Grid::SetColumn(detail, 1);
+        top.Children().Append(detail);
+        what.Children().Append(top);
+
+        std::vector<PictureTile> plays{};
+
+        for (auto const& tile : PlayTiles)
+        {
+            auto const lit = Rungs(tile.Lit);
+            auto const mark = tile.MarkKey != nullptr ? res::GetString(tile.MarkKey) : winrt::hstring{};
+            auto const contour = tile.Contour;
+
+            plays.push_back(PictureTile{ res::GetString(tile.NameKey), res::GetString(tile.HelpKey),
+                [lit, mark, contour](canvas::CanvasDrawingSession const& ds, seq::Palette const& colors, float width, float height, bool chosen)
+                {
+                    if (contour)
+                    {
+                        genpictures::DrawContour(ds, colors, width, height, chosen, lit);
+                    }
+                    else
+                    {
+                        genpictures::DrawLadder(ds, colors, width, height, chosen, 4, lit, mark);
+                    }
+                } });
+        }
+
+        auto const play = std::min<size_t>(static_cast<size_t>(generator.BlockNotes), PlayTiles.size() - 1);
+        what.Children().Append(MakePictureTiles(res::GetString(L"BlockChordsPlay"), plays, 5, play, foundation::Size{ 44, 26 }, L"block:play", [edit](size_t chosen)
+        {
+            edit([chosen](seq::GeneratorSettings& edited) { edited.BlockNotes = static_cast<seq::BlockPlay>(chosen); });
+        }));
+
+        auto voicingHeading = Heading(res::GetString(L"BlockChordsVoicing"), label);
+        voicingHeading.Margin(xaml::Thickness{ 0, 4, 0, 0 });
+        what.Children().Append(voicingHeading);
+
+        std::vector<PictureTile> voicings{};
+
+        for (auto const& tile : VoicingTiles)
+        {
+            auto const lit = Rungs(tile.Lit);
+
+            voicings.push_back(PictureTile{ res::GetString(tile.NameKey), res::GetString(std::wstring{ tile.NameKey } + L"Help"),
+                [lit](canvas::CanvasDrawingSession const& ds, seq::Palette const& colors, float width, float height, bool chosen)
+                {
+                    genpictures::DrawLadder(ds, colors, width, height, chosen, 6, lit, winrt::hstring{});
+                } });
+        }
+
+        auto const voicing = std::min<size_t>(static_cast<size_t>(generator.BlockVoice), VoicingTiles.size() - 1);
+        what.Children().Append(MakePictureTiles(res::GetString(L"BlockChordsVoicing"), voicings, 4, voicing, foundation::Size{ 44, 32 }, L"block:voicing", [edit](size_t chosen)
+        {
+            edit([chosen](seq::GeneratorSettings& edited) { edited.BlockVoice = static_cast<seq::BlockVoicing>(chosen); });
+        }));
+
+        areas.WhatItPlays = MakeGeneratorCard(winrt::hstring{}, what);
+
+        // ---- 3: when it plays, the lane of hits and how long and how loud
+        auto playsCard = MakeBlockPlaysCard(clip, edit);
+        areas.Rhythm = playsCard;
+
+        // ---- 4: what one pass plays, where the clip first plays
+
         auto const emptyText = res::GetString(L"BlockChordsPreviewEmpty");
 
         auto preview = MakeGeneratorCanvas([weak, clipId, emptyText](canvas::CanvasDrawingSession const& ds, float width, float height)
@@ -359,79 +294,69 @@ namespace winrt::midisequencer::implementation
             auto s = weak.get();
             auto const drawn = s ? seq::FindClip(s->m_doc, clipId) : nullptr;
 
-            if (drawn == nullptr || !seq::IsBlockChords(*drawn) || width <= PreviewPad * 2 || height <= PreviewPad * 2)
+            if (drawn == nullptr || !seq::IsBlockChords(*drawn) || width <= 16.0f || height <= 16.0f)
             {
                 return;
             }
 
             auto const& colors = s->m_palette;
-            ds.FillRoundedRectangle(0, 0, width, height, 6.0f, 6.0f, colors.RollBackground);
-
+            auto const notes = s->BlockPassNotes(*drawn, true);
             auto const start = FirstPlacement(s->m_doc, s->m_editorTrackId, clipId).value_or(seq::Placement{ clipId, 0, 0 }).Tick;
             auto const length = std::max<int64_t>(1, drawn->Length);
-            std::vector<seq::Note> notes{};
-
-            seq::ForEachBlockChordNote(s->m_doc, *drawn, start, start + length, 0, start, start + length, [&notes](seq::Note const& note)
-            {
-                if (notes.size() < 4096)
-                {
-                    notes.push_back(note);
-                }
-            });
+            auto const meter = seq::MeterAtTick(s->m_doc.Meter, start);
 
             if (notes.empty())
             {
-                canvasText::CanvasTextFormat format{};
-                format.FontFamily(L"Segoe UI Variable Text");
-                format.FontSize(12.0f);
+                ds.FillRoundedRectangle(0, 0, width, height, 6.0f, 6.0f, colors.RollBackground);
+                auto format = CanvasFormat(12);
                 format.WordWrapping(canvasText::CanvasWordWrapping::Wrap);
-                ds.DrawText(emptyText, PreviewPad, PreviewPad, width - PreviewPad * 2, height - PreviewPad * 2, colors.Text3, format);
+                ds.DrawText(emptyText, 8.0f, 8.0f, width - 16.0f, height - 16.0f, colors.Text3, format);
                 return;
             }
 
-            auto low = notes.front().Number;
-            auto high = notes.front().Number;
+            std::vector<genpictures::RollNote> roll{};
 
             for (auto const& note : notes)
             {
-                low = std::min(low, note.Number);
-                high = std::max(high, note.Number);
+                roll.push_back(genpictures::RollNote{ note.Tick, note.Length, note.Number, note.Velocity / 65535.0 });
             }
 
-            auto const rows = static_cast<float>(high - low + 1);
-            auto const rowHeight = std::min(10.0f, (height - PreviewPad * 2) / rows);
-            auto const top = (height - rowHeight * rows) / 2.0f;
-            auto const usable = width - PreviewPad * 2;
+            // The chord names along the top, from the row.
+            std::vector<genpictures::RollLabel> labels{};
 
-            for (auto const& note : notes)
+            if (drawn->Generator->ArpSource == seq::ArpeggiatorSource::Chords && s->m_doc.Harmony.has_value())
             {
-                auto const x = PreviewPad + static_cast<float>(note.Tick - start) / static_cast<float>(length) * usable;
-                auto const w = std::max(2.0f, static_cast<float>(note.Length) / static_cast<float>(length) * usable - 1.0f);
-                auto const y = top + static_cast<float>(high - note.Number) * rowHeight;
-                ds.FillRoundedRectangle(x, y + 0.5f, w, std::max(1.5f, rowHeight - 1.0f), 1.5f, 1.5f, seq::WithAlpha(colors.Accent, 0.5 + 0.5 * note.Velocity / 65535.0));
+                for (auto const& chord : seq::ChordsBetween(&*s->m_doc.Harmony, start, start + length, 32).Shown)
+                {
+                    labels.push_back(genpictures::RollLabel{ std::max<int64_t>(0, chord.Tick - start), seq::ChordName(chord, seq::KeyAt(*s->m_doc.Harmony, chord.Tick)) });
+                }
             }
+
+            genpictures::DrawPassRoll(ds, colors, width, height, roll, length, seq::TicksPerBeat(meter), seq::TicksPerBar(meter), labels);
         });
 
-        preview.Width(PreviewWidth);
         preview.Height(PreviewHeight);
-        preview.HorizontalAlignment(xaml::HorizontalAlignment::Left);
+        preview.HorizontalAlignment(xaml::HorizontalAlignment::Stretch);
         automation::AutomationProperties::SetName(preview, res::GetString(L"BlockChordsPreviewName"));
-        Explain(preview, L"BlockChordsPreviewHelp");
-        play.Children().Append(Text(res::GetString(L"BlockChordsPreviewName"), secondary));
-        play.Children().Append(preview);
+        automation::AutomationProperties::SetHelpText(preview, res::GetString(L"BlockChordsPreviewHelp"));
 
-        // ---- up or down, after the chord is voiced, on a keyboard (comp 11)
-        play.Children().Append(MakeTransposeCard(generator.Transpose, [weak, clipId]()
+        controls::StackPanel previewContent{};
+        previewContent.Spacing(10);
+        previewContent.Children().Append(preview);
+        previewContent.Children().Append(Text(res::GetString(L"BlockChordsPreviewHelp"), secondary, 11));
+
+        auto previewCard = MakeGeneratorCard(res::GetString(L"BlockChordsPreviewName"), previewContent);
+        areas.HowItPlays = previewCard;
+
+        // ---- 5: up or down, after the chord is voiced, on a keyboard (comp 11)
+        auto transposeCard = MakeTransposeCard(generator.Transpose, [weak, clipId]()
         {
             auto s = weak.get();
             return s ? s->PlayingChordNotes(clipId) : std::vector<uint8_t>{};
-        }, edit));
+        }, edit);
+        areas.Output = transposeCard;
 
-        controls::StackPanel columns{};
-        columns.Orientation(controls::Orientation::Horizontal);
-        columns.Spacing(40);
-        columns.Children().Append(form);
-        columns.Children().Append(play);
-        body.Children().Append(columns);
+        body.Children().Append(MakeGeneratorAreas(areas));
+        LineUpWithPlays(playsCard, previewCard, transposeCard);
     }
 }

@@ -1415,7 +1415,7 @@ namespace midisequencer
                 generator.BlockHold = ReadBool(object, KeyHold, false);
             }
 
-            if (generator.Type == GeneratorType::Strum || generator.Type == GeneratorType::BlockChords)
+            if (generator.Type == GeneratorType::Strum || generator.Type == GeneratorType::BlockChords || generator.Type == GeneratorType::Arpeggiator)
             {
                 generator.Transpose = static_cast<int8_t>(ReadInteger(object, KeyTranspose, 0, MinimumTranspose, MaximumTranspose));
             }
@@ -2625,6 +2625,11 @@ namespace midisequencer
                 if (generator.ArpLatch)
                 {
                     members.Bool(KeyLatch, true);
+                }
+
+                if (generator.Transpose != 0)
+                {
+                    members.Integer(KeyTranspose, generator.Transpose);
                 }
             }
             else if (generator.Type == GeneratorType::Strum)

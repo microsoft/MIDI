@@ -897,8 +897,93 @@ namespace winrt::midisequencer::implementation
         // arrows move. focusKey brings the focus back after the panel is built again.
         xaml::FrameworkElement MakeSegmented(_In_ winrt::hstring const& name, _In_ std::vector<winrt::hstring> const& labels, _In_ size_t selected, _In_ std::wstring const& focusKey, _In_ std::function<void(size_t)> const& choose);
 
-        // ---- Block chords (MainWindowBlockChords.cpp) ----
+        // The lane of steps the Strum's pattern and Block chords' hits share (MainWindowStrokeLane.cpp,
+        // comps 10 and 12). Each commit is one edit. A lane that isn't Editable shows what a rhythm
+        // plays: only its levels and its Sounds row change.
+        struct StrokeLaneSpec
+        {
+            bool Hits{ false };
+            std::wstring Pattern{};
+            int64_t StepTicks{ seq::TicksPerQuarterNote / 2 };
+            uint16_t High{ 52000 };
+            uint16_t Low{ 30000 };
+            bool Ring{ true };              // strings ring, or hits hold to the next
+            uint16_t NoteLength{ 50 };
+            double UnitSteps{ 1.0 };        // hits: the steps a 100 percent note lasts; 0 for the gap to the next hit
+            bool Editable{ true };
+            StrumPanelState MainWindow::* Panel{ nullptr };
+            std::wstring FocusKey{};
+            std::function<void(std::wstring const&)> CommitPattern{};
+            std::function<void(bool, uint16_t)> CommitLevel{};     // true for the louder level
+            std::function<void(uint16_t)> CommitLength{};
+        };
+
+        canvasXaml::CanvasControl MakeStrokeLane(_In_ StrokeLaneSpec const& spec);
+        xaml::FrameworkElement MakeLanePaint(_In_ bool hits, _In_ StrumPanelState MainWindow::* panel, _In_ bool enabled);
+
+        // A radio group of picture tiles in rows (MainWindowGeneratorPictures.cpp, comp 12): Tab
+        // reaches the chosen one, Left and Right move, Up and Down move a row.
+        struct PictureTile
+        {
+            winrt::hstring Name{};
+            winrt::hstring Help{};
+            std::function<void(canvas::CanvasDrawingSession const&, ::midisequencer::Palette const&, float, float, bool)> Draw{};
+        };
+
+        xaml::FrameworkElement MakePictureTiles(
+            _In_ winrt::hstring const& name,
+            _In_ std::vector<PictureTile> const& tiles,
+            _In_ size_t columns,
+            _In_ size_t selected,
+            _In_ foundation::Size picture,
+            _In_ std::wstring const& focusKey,
+            _In_ std::function<void(size_t)> const& choose);
+
+        // ---- Block chords (MainWindowBlockChords.cpp, the Plays card in MainWindowBlockChordsPlays.cpp, comp 12) ----
         void AddBlockChordsSettings(_In_ controls::StackPanel const& body, _In_ seq::Clip const& clip, _In_ std::function<void(std::function<void(seq::GeneratorSettings&)>)> const& edit);
+        controls::Border MakeBlockPlaysCard(_In_ seq::Clip const& clip, _In_ GeneratorEdit const& edit);
+
+        // One pass where the clip first plays, ticks from the pass's start. Without Humanize,
+        // for the hits the lane shows.
+        std::vector<seq::Note> BlockPassNotes(_In_ seq::Clip const& clip, _In_ bool humanize) const;
+
+        // ---- the Arpeggiator's cards (MainWindowArpeggiatorCards.cpp, comp 12) ----
+        // What the preview plays from: the keys held, the chord at the playhead, or an example.
+    public:
+        enum class ArpNotesKind : uint8_t
+        {
+            Held,
+            Chord,
+            Track,
+            Example,
+        };
+
+        struct ArpNotesNow
+        {
+            ArpNotesKind Kind{ ArpNotesKind::Example };
+            std::vector<seq::HeldNote> Notes{};
+        };
+
+    private:
+
+        ArpNotesNow ArpeggiatorNotesNow(_In_ seq::Clip const& clip) const;
+        controls::Border MakeArpOctavesCard(_In_ seq::GeneratorSettings const& generator, _In_ GeneratorEdit const& edit);
+        controls::Border MakeArpPreviewCard(_In_ seq::GeneratorSettings const& generator, _In_ GeneratorEdit const& edit);
+        controls::Border MakeArpOrderCard(_In_ seq::GeneratorSettings const& generator, _In_ GeneratorEdit const& edit);
+        std::vector<uint8_t> ArpeggiatorPlaysNow(_In_ seq::Clip const& clip, _In_ bool transposed) const;
+
+        // Each frame: the texts that say what the preview plays from follow the keys and the playhead.
+        void RefreshArpeggiatorPanel() noexcept;
+
+        struct ArpPanelState
+        {
+            ArpNotesNow Shown{};
+            winrt::weak_ref<controls::TextBlock> Title{};
+            winrt::weak_ref<controls::TextBlock> Detail{};
+            winrt::weak_ref<xaml::UIElement> Preview{};
+        };
+
+        ArpPanelState m_arpPanel{};
 
         // ---- the parts generator panels share (MainWindowGeneratorParts.cpp, comp 11 parts A and C) ----
         // A card with a title, and "when" at its right, such as why it's shown.
@@ -1923,6 +2008,7 @@ namespace winrt::midisequencer::implementation
         std::wstring m_refocusKey{};
         std::chrono::steady_clock::time_point m_refocusAsked{};
         StrumPanelState m_strumPanel{};
+        StrumPanelState m_blockPanel{};
 
         // Notes echoed and not let go yet, under m_inputLock: by track, then by group, channel and
         // note, each with the note-off that ends it. When a track stops echoing a key that's held,

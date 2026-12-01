@@ -809,6 +809,7 @@ namespace winrt::midisequencer::implementation
             UpdatePlayhead();
             UpdateDisplays(m_position);
             RecordArpeggiatedNotes();
+            RefreshArpeggiatorPanel();
             RecordPlayedNotes();
             UpdateSlotRecording();
 

@@ -242,3 +242,50 @@ void StrumLaneTests::TheTimeDotSetsTheStrumTimeForEachBeatChoice()
     // Past the most the curve shows, the time stops there.
     VERIFY_ARE_EQUAL(Most, SpreadForTimeDot(StrumShape::Even, 0.5, StrumLands::First, 500.0, Most));
 }
+
+void StrumLaneTests::TheLaneShowsBlockChordsHits()
+{
+    // A click goes Hit, Soft hit, Nothing new; typing takes the pattern's letters and h and s.
+    VERIFY_ARE_EQUAL(static_cast<int32_t>(L'x'), static_cast<int32_t>(NextStepOnClick(LaneMode::Hits, L'X')));
+    VERIFY_ARE_EQUAL(static_cast<int32_t>(L'-'), static_cast<int32_t>(NextStepOnClick(LaneMode::Hits, L'x')));
+    VERIFY_ARE_EQUAL(static_cast<int32_t>(L'X'), static_cast<int32_t>(NextStepOnClick(LaneMode::Hits, L'-')));
+    VERIFY_ARE_EQUAL(static_cast<int32_t>(L'U'), static_cast<int32_t>(NextStepOnClick(LaneMode::Strokes, L'D')));
+    VERIFY_ARE_EQUAL(static_cast<int32_t>(L'X'), static_cast<int32_t>(StepForTyped(LaneMode::Hits, L'h').value_or(0)));
+    VERIFY_ARE_EQUAL(static_cast<int32_t>(L'x'), static_cast<int32_t>(StepForTyped(LaneMode::Hits, L's').value_or(0)));
+    VERIFY_ARE_EQUAL(static_cast<int32_t>(L'-'), static_cast<int32_t>(StepForTyped(LaneMode::Hits, L'.').value_or(0)));
+    VERIFY_IS_FALSE(StepForTyped(LaneMode::Hits, L'D').has_value());
+
+    // An x is a soft hit here, not a muted stroke, and plays at the Soft level.
+    VERIFY_ARE_EQUAL(static_cast<int>(StrokeGlyph::Hit), static_cast<int>(LookOfStep(LaneMode::Hits, L'x').Glyph));
+    VERIFY_IS_TRUE(LookOfStep(LaneMode::Hits, L'x').Soft);
+    VERIFY_ARE_EQUAL(static_cast<int>(StrokeGlyph::Muted), static_cast<int>(LookOfStep(LaneMode::Strokes, L'x').Glyph));
+    VERIFY_ARE_EQUAL(30000.0, StepVelocity(LaneMode::Hits, L'x', 52000, 30000));
+    VERIFY_ARE_EQUAL(52000.0, StepVelocity(LaneMode::Hits, L'X', 52000, 30000));
+    VERIFY_ARE_EQUAL(0.0, StepVelocity(LaneMode::Hits, L'-', 52000, 30000));
+
+    // Another rhythm's hits, from where they start; one past the steps is left out.
+    VERIFY_ARE_EQUAL(std::wstring{ L"X---X---" }, HitsFromStarts({ 0, 960, 1920 }, 240, 8));
+    VERIFY_ARE_EQUAL(std::wstring{ L"X-X-" }, HitsFromStarts({ 0, 500, -10 }, 240, 4));
+
+    // Held, a hit sounds to the next; otherwise its length of a beat (2 steps), or of the gap to
+    // the next hit for a chord as each one starts.
+    auto sounds = HitSounds(L"X-x---X-", true, 50, 2.0);
+    VERIFY_ARE_EQUAL(size_t{ 3 }, sounds.size());
+    VERIFY_ARE_EQUAL(2.0, sounds[0].Steps);
+    VERIFY_ARE_EQUAL(4.0, sounds[1].Steps);
+    VERIFY_ARE_EQUAL(2.0, sounds[2].Steps);
+
+    sounds = HitSounds(L"X-x---X-", false, 50, 2.0);
+    VERIFY_ARE_EQUAL(1.0, sounds[1].Steps);
+    VERIFY_ARE_EQUAL(2.0, sounds[1].Unit);
+
+    sounds = HitSounds(L"X---X-", false, 50, 0.0);
+    VERIFY_ARE_EQUAL(2.0, sounds[0].Steps);
+    VERIFY_ARE_EQUAL(1.0, sounds[1].Steps);
+
+    // Dragging a bar's end sets the length in percent of its unit.
+    auto const lane = MakeStrokeLaneLayout(46.0f + 8 * 40.0f, 200.0f, 8);
+    auto const end = StepLeft(lane, 0) + 4.0f + 2.0f * 40.0f - 8.0f;
+    VERIFY_ARE_EQUAL(uint16_t{ 100 }, NoteLengthAt(lane, 0, end, 2.0));
+    VERIFY_ARE_EQUAL(uint16_t{ 200 }, NoteLengthAt(lane, 0, end));
+}

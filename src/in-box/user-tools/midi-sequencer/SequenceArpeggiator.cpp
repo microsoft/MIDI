@@ -172,6 +172,42 @@ namespace midisequencer
     }
 
     _Use_decl_annotations_
+    HeldNote PickArpeggiatorStep(std::vector<HeldNote> const& order, ArpeggiatorOrder arpOrder, uint32_t seed, uint64_t pass, uint64_t index)
+    {
+        if (order.empty())
+        {
+            return {};
+        }
+
+        return arpOrder == ArpeggiatorOrder::Random
+            ? order[static_cast<size_t>(Roll(seed, pass, index) % order.size())]
+            : order[static_cast<size_t>(index % order.size())];
+    }
+
+    _Use_decl_annotations_
+    std::vector<uint8_t> ArpeggiatorPreview(std::vector<HeldNote> const& chord, GeneratorSettings const& generator, uint32_t seed, size_t steps)
+    {
+        std::vector<uint8_t> numbers{};
+        auto const order = ArpeggiatorSequence(chord, generator.ArpOrder, generator.ArpOctaves);
+
+        if (order.empty())
+        {
+            return numbers;
+        }
+
+        auto const transpose = std::clamp(generator.Transpose, MinimumTranspose, MaximumTranspose);
+        steps = std::min(steps, MaximumPreviewSteps);
+        numbers.reserve(steps);
+
+        for (size_t step = 0; step < steps; ++step)
+        {
+            numbers.push_back(TransposeInRange(PickArpeggiatorStep(order, generator.ArpOrder, seed, 0, step).Number, transpose));
+        }
+
+        return numbers;
+    }
+
+    _Use_decl_annotations_
     SoundingChord NotesSoundingAt(Sequence const& sequence, Track const& track, int64_t tick)
     {
         // Each note with where it started, from every placement playing at the tick.
@@ -423,15 +459,13 @@ namespace midisequencer
                 continue;
             }
 
-            auto const pick = generator.ArpOrder == ArpeggiatorOrder::Random
-                ? order[static_cast<size_t>(Roll(clip.Seed, generator.ChangesEachPass ? pass : 0, index) % order.size())]
-                : order[static_cast<size_t>(index % order.size())];
+            auto const pick = PickArpeggiatorStep(order, generator.ArpOrder, clip.Seed, generator.ChangesEachPass ? pass : 0, index);
 
             Note note{};
             note.Tick = at;
             note.Length = length;
             note.Channel = static_cast<uint8_t>(generator.Channel & 0x0F);
-            note.Number = pick.Number;
+            note.Number = TransposeInRange(pick.Number, std::clamp(generator.Transpose, MinimumTranspose, MaximumTranspose));
             note.Velocity = human.Velocity(std::max<uint16_t>(1, pick.Velocity), static_cast<uint64_t>(step));
             note.ReleaseVelocity = 0x8000;
             add(note);

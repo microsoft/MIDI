@@ -11,7 +11,8 @@
 // the lane of strokes, what a click, a paint or a typed letter does to the pattern, the two
 // loudness levels, how long each stroke sounds, the guitar or ukulele neck with its capo and the
 // frets the shapes stay near, and the dots on the strum curve. The pattern string is still the
-// model (GeneratorSettings::StrumPattern); everything here reads it or makes a new one.
+// model (GeneratorSettings::StrumPattern); everything here reads it or makes a new one. Block
+// chords' hit pattern uses the same lane (comp 12), in its hits mode.
 
 #include <sal.h>
 
@@ -41,6 +42,7 @@ namespace midisequencer
         GlissandoUp,
         GlissandoDown,
         String,
+        Hit,                // Block chords: the chord, all at once
     };
 
     struct StrokeLook
@@ -74,6 +76,33 @@ namespace midisequencer
 
     // Whether the pattern has any of these strokes, for the cards that show only then.
     bool PatternUses(_In_ std::wstring_view pattern, _In_ std::wstring_view strokes) noexcept;
+
+    // ---------------------------------------------------------------- the lane's two kinds of step
+
+    // The same lane shows a Strum's strokes or Block chords' hits (comp 12): X a hit, x a softer
+    // one, - nothing new. Each function here answers for either; the stroke ones above are the
+    // Strokes answers.
+    enum class LaneMode : uint8_t
+    {
+        Strokes = 0,
+        Hits,
+    };
+
+    // Every hit the panel offers, in the order of its menu and its Paint chips.
+    inline constexpr std::wstring_view PaintHits{ L"Xx-" };
+
+    StrokeLook LookOfStep(_In_ LaneMode mode, _In_ wchar_t step) noexcept;
+    double StepVelocity(_In_ LaneMode mode, _In_ wchar_t step, _In_ uint16_t normal, _In_ uint16_t soft) noexcept;
+
+    // A click on a hit goes Hit, Soft hit, Nothing new, and round again.
+    wchar_t NextStepOnClick(_In_ LaneMode mode, _In_ wchar_t step) noexcept;
+
+    // For hits: X, x and -, with h as X, s as x, and . or space as -.
+    std::optional<wchar_t> StepForTyped(_In_ LaneMode mode, _In_ wchar_t typed) noexcept;
+
+    // The hits a rhythm other than a pattern plays, as a lane: X on each step one starts in.
+    // starts are ticks from the start of the pass; any outside the steps are left out.
+    std::wstring HitsFromStarts(_In_ std::vector<int64_t> const& starts, _In_ int64_t stepTicks, _In_ size_t steps);
 
     // ---------------------------------------------------------------- loudness levels
 
@@ -114,14 +143,22 @@ namespace midisequencer
         size_t Step{ 0 };
         double Steps{ 0.0 };
         bool Muted{ false };
+        double Unit{ 1.0 };     // the steps a note length of 100 percent lasts
     };
 
     std::vector<StrokeSound> StrokeSounds(_In_ std::wstring_view pattern, _In_ bool ring, _In_ uint16_t noteLength);
+
+    // How long each hit sounds: to the next hit when held, or the note length in percent of
+    // unitSteps steps (a beat or a bar of them, say), or of the gap to the next hit when
+    // unitSteps is 0, as a chord played as each one starts lasts until the next.
+    std::vector<StrokeSound> HitSounds(_In_ std::wstring_view hits, _In_ bool hold, _In_ uint16_t noteLength, _In_ double unitSteps);
+
     float SoundLeft(_In_ StrokeLaneLayout const& lane, _In_ StrokeSound const& sound) noexcept;
     float SoundRight(_In_ StrokeLaneLayout const& lane, _In_ StrokeSound const& sound) noexcept;
 
-    // The note length, in percent of a step, that puts the end of the bar for step at x.
-    uint16_t NoteLengthAt(_In_ StrokeLaneLayout const& lane, _In_ size_t step, _In_ float x) noexcept;
+    // The note length, in percent of a step (or of unitSteps steps), that puts the end of the
+    // bar for step at x.
+    uint16_t NoteLengthAt(_In_ StrokeLaneLayout const& lane, _In_ size_t step, _In_ float x, _In_ double unitSteps = 1.0) noexcept;
 
     enum class LanePart : uint8_t
     {

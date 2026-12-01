@@ -10,7 +10,8 @@
 // Arpeggiator clips (design section 4): one note a step from a set of notes, in an order, over
 // some octaves. The notes are the keys held on the track's source, as they're played, or the
 // notes another track's timeline plays at each step. The second is worked out from the sequence
-// like any other clip, so exports have it. The first can only be played live.
+// like any other clip, so exports have it. The first can only be played live. Transpose moves
+// every note it plays, after the order and the octaves, whatever the notes come from.
 // Free of pch.h and XAML like the rest of the model, so the unit tests use the same code.
 
 #include <sal.h>
@@ -64,6 +65,16 @@ namespace midisequencer
     // above 127. Random gives them lowest first, and each step picks one. The chord comes in the
     // order its keys went down or its notes started, which As held keeps.
     std::vector<HeldNote> ArpeggiatorSequence(_In_ std::vector<HeldNote> const& chord, _In_ ArpeggiatorOrder order, _In_ uint8_t octaves);
+
+    // The note a step plays from an order: the index-th, round and round, or one picked at
+    // random from the seed, pass and index for Random. Nothing from an empty order.
+    HeldNote PickArpeggiatorStep(_In_ std::vector<HeldNote> const& order, _In_ ArpeggiatorOrder arpOrder, _In_ uint32_t seed, _In_ uint64_t pass, _In_ uint64_t index);
+
+    // What steps of an arpeggiator play from a chord, a note number a step, from the start of
+    // its order as held keys are: after the order, the octaves and the transpose, as it plays
+    // them. The panel's preview draws it. At most MaximumPreviewSteps.
+    inline constexpr size_t MaximumPreviewSteps = 256;
+    std::vector<uint8_t> ArpeggiatorPreview(_In_ std::vector<HeldNote> const& chord, _In_ GeneratorSettings const& generator, _In_ uint32_t seed, _In_ size_t steps);
 
     // The notes sounding on a track's timeline at a tick.
     struct SoundingChord

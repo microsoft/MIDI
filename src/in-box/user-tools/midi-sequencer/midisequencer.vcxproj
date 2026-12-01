@@ -203,6 +203,7 @@
     <ClInclude Include="GeneratorParts.h" />
     <ClInclude Include="StrumLane.h" />
     <ClInclude Include="MainWindowStrumParts.h" />
+    <ClInclude Include="MainWindowGeneratorPictures.h" />
     <ClInclude Include="NoteField.h" />
     <ClInclude Include="SequenceCounts.h" />
     <ClInclude Include="TransportSteps.h" />
@@ -460,6 +461,10 @@
     <ClCompile Include="MainWindowStrumLane.cpp" />
     <ClCompile Include="MainWindowStrumNeck.cpp" />
     <ClCompile Include="MainWindowStrumCurve.cpp" />
+    <ClCompile Include="MainWindowStrokeLane.cpp" />
+    <ClCompile Include="MainWindowGeneratorPictures.cpp" />
+    <ClCompile Include="MainWindowBlockChordsPlays.cpp" />
+    <ClCompile Include="MainWindowArpeggiatorCards.cpp" />
     <ClCompile Include="SequenceCounts.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>

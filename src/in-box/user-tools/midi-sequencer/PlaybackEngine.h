@@ -285,6 +285,10 @@ namespace midisequencer
         // For a track that stopped listening, so a key that went up unheard doesn't stay down.
         void ForgetKeys(_In_ std::wstring const& trackId);
 
+        // The keys held down on a track's source now, in the order they went down, or the ones
+        // latched (kept after they went up). The arpeggiator's panel draws them. Any thread.
+        std::vector<HeldNote> KeysHeld(_In_ std::wstring const& trackId, _In_ bool latched) const;
+
         // Whether an arpeggiator that plays held keys was playing on the track at the last sweep,
         // so what's played on its source goes to the arpeggiator, not straight out. Any thread.
         bool IsArpeggiating(_In_ std::wstring const& trackId) const;

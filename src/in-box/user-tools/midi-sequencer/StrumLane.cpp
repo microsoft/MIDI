@@ -148,6 +148,103 @@ namespace midisequencer
         return pattern.find_first_of(strokes) != std::wstring_view::npos;
     }
 
+    // ---------------------------------------------------------------- the lane's two kinds of step
+
+    _Use_decl_annotations_
+    StrokeLook LookOfStep(LaneMode mode, wchar_t step) noexcept
+    {
+        if (mode == LaneMode::Strokes)
+        {
+            return LookOfStroke(step);
+        }
+
+        switch (step)
+        {
+        case L'X': return { StrokeGlyph::Hit, false, 0 };
+        case L'x': return { StrokeGlyph::Hit, true, 0 };
+        default: return {};
+        }
+    }
+
+    _Use_decl_annotations_
+    double StepVelocity(LaneMode mode, wchar_t step, uint16_t normal, uint16_t soft) noexcept
+    {
+        if (mode == LaneMode::Strokes)
+        {
+            return StrokeVelocity(step, normal, soft);
+        }
+
+        // As Block chords plays them.
+        switch (step)
+        {
+        case L'X': return static_cast<double>(normal);
+        case L'x': return static_cast<double>(soft);
+        default: return 0.0;
+        }
+    }
+
+    _Use_decl_annotations_
+    wchar_t NextStepOnClick(LaneMode mode, wchar_t step) noexcept
+    {
+        if (mode == LaneMode::Strokes)
+        {
+            return NextStrokeOnClick(step);
+        }
+
+        switch (step)
+        {
+        case L'X': return L'x';
+        case L'x': return L'-';
+        default: return L'X';
+        }
+    }
+
+    _Use_decl_annotations_
+    std::optional<wchar_t> StepForTyped(LaneMode mode, wchar_t typed) noexcept
+    {
+        if (mode == LaneMode::Strokes)
+        {
+            return StrokeForTyped(typed);
+        }
+
+        switch (typed)
+        {
+        case L'X': case L'H': case L'h': return L'X';
+        case L'x': case L'S': case L's': return L'x';
+        case L'-': case L'.': return L'-';
+        default: return std::nullopt;
+        }
+    }
+
+    _Use_decl_annotations_
+    std::wstring HitsFromStarts(std::vector<int64_t> const& starts, int64_t stepTicks, size_t steps)
+    {
+        steps = std::clamp<size_t>(steps, 1, MaximumStrumPattern);
+        std::wstring hits(steps, L'-');
+
+        if (stepTicks <= 0)
+        {
+            return hits;
+        }
+
+        for (auto const start : starts)
+        {
+            if (start < 0)
+            {
+                continue;
+            }
+
+            auto const step = static_cast<size_t>(start / stepTicks);
+
+            if (step < steps)
+            {
+                hits[step] = L'X';
+            }
+        }
+
+        return hits;
+    }
+
     // ---------------------------------------------------------------- loudness levels
 
     _Use_decl_annotations_
@@ -254,6 +351,38 @@ namespace midisequencer
     }
 
     _Use_decl_annotations_
+    std::vector<StrokeSound> HitSounds(std::wstring_view hits, bool hold, uint16_t noteLength, double unitSteps)
+    {
+        auto const steps = std::min(hits.size(), MaximumStrumPattern);
+        std::vector<size_t> starts{};
+
+        for (size_t i = 0; i < steps; ++i)
+        {
+            if (LookOfStep(LaneMode::Hits, hits[i]).Glyph == StrokeGlyph::Hit)
+            {
+                starts.push_back(i);
+            }
+        }
+
+        auto const length = static_cast<double>(std::clamp(noteLength, LeastNoteLength, MostNoteLength)) / 100.0;
+        std::vector<StrokeSound> sounds{};
+
+        for (size_t n = 0; n < starts.size(); ++n)
+        {
+            auto const step = starts[n];
+            auto const gap = static_cast<double>((n + 1 < starts.size() ? starts[n + 1] : steps) - step);
+
+            StrokeSound sound{};
+            sound.Step = step;
+            sound.Unit = std::isfinite(unitSteps) && unitSteps > 0.0 ? unitSteps : gap;
+            sound.Steps = hold ? gap : length * sound.Unit;
+            sounds.push_back(sound);
+        }
+
+        return sounds;
+    }
+
+    _Use_decl_annotations_
     float SoundLeft(StrokeLaneLayout const& lane, StrokeSound const& sound) noexcept
     {
         return StepLeft(lane, sound.Step) + 4.0f;
@@ -266,10 +395,11 @@ namespace midisequencer
     }
 
     _Use_decl_annotations_
-    uint16_t NoteLengthAt(StrokeLaneLayout const& lane, size_t step, float x) noexcept
+    uint16_t NoteLengthAt(StrokeLaneLayout const& lane, size_t step, float x, double unitSteps) noexcept
     {
         auto const left = StepLeft(lane, step) + 4.0f;
-        auto const percent = (x - left + 8.0f) / std::max(1.0f, lane.Cell) * 100.0f;
+        auto const unit = std::isfinite(unitSteps) && unitSteps > 0.0 ? static_cast<float>(unitSteps) : 1.0f;
+        auto const percent = (x - left + 8.0f) / std::max(1.0f, lane.Cell * unit) * 100.0f;
         return static_cast<uint16_t>(std::clamp(std::lround(percent), static_cast<long>(LeastNoteLength), static_cast<long>(MostNoteLength)));
     }
 

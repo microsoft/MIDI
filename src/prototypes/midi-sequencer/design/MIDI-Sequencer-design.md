@@ -1590,3 +1590,39 @@ The pattern card and the strum card share a top and a bottom while they're side 
 - The neck shows 12 frets so the shaded frets fit above a high capo; the comp shows 9.
 - R speeds has all five shapes on a line under its label; the comp shows three beside it.
 - The Paint chips have Glissando up and Glissando down; the comp shows one Glissando chip.
+
+## 48. Update, December 1: Block chords and the Arpeggiator, redesigned
+
+Pete approved comp 12: "I approve these designs. Please implement." Both panels now use the four generator areas of section 46, like the Strum (section 47). Every setting from the old panels is still there, and each change is one undo step.
+
+### Block chords
+
+- **Chords from**: the shared card. Keys you hold is dimmed.
+- **What to play**: ten picture tiles in two rows of five: Full chord, Root, Highest, Lowest, Random, Power, Bass note, Third, No root and In turn. Each is a small ladder of root, third, fifth and top from the bottom, with the notes it plays lit (Lowest is marked "low", Random "?", Bass note "/B"); In turn is a rising line of dots. The old help is in each tile's tooltip. **Voicing** has four more tiles: As written, Close, Open and Drop 2.
+- **Plays**: one tall card. The rhythm is one strip (As each chord starts, Every beat, Every bar, Every step, A pattern), with **Each step** at the right. Under it is the lane the Strum uses, in its hits mode: a filled square for a hit, a fainter one for a soft hit, and nothing for nothing new, with **Hits** and **Soft** levels to drag and the **Sounds** row. With A pattern the lane is the pattern: a click goes Hit, Soft hit, Nothing new; the **Paint** chips (Hit, Soft hit, Nothing new) paint across steps; right-click has each choice and adding or removing a step; X or H, x or S, and - or . type a step. **Edit as text** swaps the lane for the letters box. With any other rhythm the lane shows the hits that rhythm plays on the steps, worked out from one pass without Humanize, and only the level handles and the Sounds row change. Under the lane: **Each hit sounds** (percent of a step, a beat, a bar or the chord, for the rhythm), **Hold until the next chord**, and **New chords** (play each new chord as it starts, even between hits).
+- **What one pass plays**: the old preview, drawn larger, with a line each beat, a stronger one each bar, and the chord names along the top. While it's beside the Plays card, its card grows so it and the Transpose card end where the Plays card ends.
+- **Transpose**: the shared card.
+
+The old Velocity and Soft hits boxes are the lane's two levels now (Page Up and Page Down, with Shift for the soft level). The step list no longer goes dim for the rhythms that don't play on steps, because the lane is laid out on the steps.
+
+### The Arpeggiator
+
+- **Rate** is the header's step list, next to Length, labeled Rate for an arpeggiator. The panel's own Rate list is gone.
+- **Notes from**: the shared card, with Latch.
+- **Octaves**: a 1 to 4 strip, and a keyboard with the notes it plays over its octaves lit under a bracket. At the right of the title: the notes and where they come from ("C E G held, 2 octaves").
+- **What it plays**: a roll of one pass, a note a step, from the keys held on the track's source now; with none held, from the chord at the playhead (the Key and chords row, or the other track for Another track); with neither, from a C major chord, and the title says it's an example. It follows the keys and the playhead as they change. Drag the end of a note, or use **Each note sounds**, for how long every note sounds.
+- **Order**: Up, Down, Up/Down, As held and Random as five pictures of their shapes.
+- **Transpose**: the shared card. The comp showed it as "Suggested"; it's built now. Transpose moves every note an arpeggiator plays, after the order and the octaves, whatever the notes come from, held keys included. A note pushed past 0 or 127 comes back by octaves, as it does for the Strum and Block chords. It's saved as `transpose` on the arpeggiator's generator, only when it isn't 0, as the Strum and Block chords already save it, so older files read the same.
+
+### Code
+
+- The Strum's lane moved to `MainWindowStrokeLane.cpp` (`MakeStrokeLane`, `MakeLanePaint`); the Strum's pattern card and Block chords' Plays card (`MainWindowBlockChordsPlays.cpp`) both use it. Its hits mode, `HitsFromStarts` and `HitSounds` are in `StrumLane.h/.cpp`, tested in `StrumLaneTests`.
+- `MainWindowGeneratorPictures.cpp`: picture tiles (`MakePictureTiles`, a radio group in rows: Left and Right move, Up and Down move a row), ladders, contours and the pass roll.
+- `MainWindowArpeggiatorCards.cpp`: the Arpeggiator's cards. `ArpeggiatorPreview` and `PickArpeggiatorStep` in SequenceArpeggiator.h give the preview the same notes playback gives. `PlaybackEngine::KeysHeld` reads the keys held. Tests: `ArpeggiatorTests::TransposeMovesEveryNoteItPlays`.
+
+### Differences from the comp, and what wasn't checked
+
+- Not seen on screen: nothing here was looked at running. The builds and the unit tests are all that checked it.
+- The lane shows at most 64 steps; a long clip with short steps shows its first 64 when the rhythm isn't a pattern.
+- The Order tiles have tooltips with what each order does; the comp has none.
+- The Arpeggiator's Transpose card has the shared card's semitone buttons as well as Octave down and Octave up.

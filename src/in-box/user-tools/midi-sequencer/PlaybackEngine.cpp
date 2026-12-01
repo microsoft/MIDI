@@ -2107,6 +2107,19 @@ namespace midisequencer
     }
 
     _Use_decl_annotations_
+    std::vector<HeldNote> PlaybackEngine::KeysHeld(std::wstring const& trackId, bool latched) const
+    {
+        std::scoped_lock guard{ m_lock };
+
+        if (auto const found = m_keys.find(trackId); found != m_keys.end())
+        {
+            return latched ? found->second.Latched : found->second.Held;
+        }
+
+        return {};
+    }
+
+    _Use_decl_annotations_
     bool PlaybackEngine::IsArpeggiating(std::wstring const& trackId) const
     {
         std::scoped_lock guard{ m_lock };
