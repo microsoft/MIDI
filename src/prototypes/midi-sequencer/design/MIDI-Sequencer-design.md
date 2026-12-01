@@ -1495,3 +1495,37 @@ Pete asked whether the MIDI part of MusicXML could come in and go out, then deci
 - Not seen on screen: the menu item, the picker filter, dropping a file and the dialog were checked only by the unit tests and the builds. No real-world score from a notation app was tried.
 - Export to MusicXML (Pete: "export is out for now").
 - Key and chords row: keys only come from one part, so a score whose parts change key at different times keeps the first part's.
+
+## 45. Update, December 1: the event list
+
+Pete: "Include a floating tracker-like event list pane. Share this with the MIDI FIle Player as well, so it can have a pop-up floating window showing all MIDI events going through". Issue #1352 asked for an event list too, where an event's time, channel, key, velocity, duration, value and tempo can be changed. Pete left the docking windows library out, so the list is a window of its own.
+
+### What the app does
+
+- **File > Event list** (Ctrl+E) opens the event list beside the sequence. It belongs to the main window: it stays above it, isn't on the taskbar on its own, keeps its size and place, and closes with the app. Opening it again brings it forward.
+- **Show events of:** Whole song (the default), or Selected tracks (a folder brings its tracks). The choice is kept.
+- Columns: Time, Track, Group, Channel, Type, Details and Length. Time shows bar:beat:tick, or minutes and seconds (the toggle beside Find). Details are the words MIDI Monitor uses for a message. Numbers are in a fixed-width font.
+- **Filters:** a track, a channel, the **Types** list (notes, controllers, program changes, pitch bend, pressure, system exclusive, "tempo, meter, key and text", and other messages), and **Find** (Ctrl+F), which matches the type, the details and the track name. The types picked, Follow and the time format are kept.
+- **Follow** marks the row playback has reached and keeps it a third of the way down, ten times a second. Scrolling by hand (wheel, scroll bar, touch, or the arrow and page keys) pauses it; turning it back on, Enter on a row, or playback jumping picks it up again.
+- **Enter** or a double-click on a row moves the playhead to it. Picking a note whose clip is open in the piano roll picks it there too.
+- What's listed: each note of a notes clip with its length, once for each pass of a looping clip and cut where the pass or the placement ends, as playback cuts it; the clip's other messages; start-up messages at tick 0; automation points of track and clip lanes; and, for the whole song, tempo changes, meter changes, keys, chords and lyrics. Pattern and generator clips are listed as they play: the same render playback and export use (`RenderTrack`), with each note on and its note off made one row. Those rows say "generated".
+- **Editing:** pick one row and change it in the boxes under the list, then press Enter or Apply. Notes: time, channel, note, velocity (1 to 127; the same number keeps the note's 16-bit velocity) and length in ticks. Controllers, program changes, pressure and pitch bend in a notes clip: time, channel, and their numbers and values (a MIDI 2.0 value is typed in MIDI 1.0 units and keeps its full resolution when it isn't changed). Tempo changes: the tempo. Time is typed as bar:beat:tick and has to stay inside the clip, since a note or message belongs to its clip. Each Apply is one undo step, "Edit event". F2 goes to the boxes, Esc puts them back.
+- **Delete** removes the picked rows as one undo step, "Delete events". A note a looping clip plays many times is deleted once. Generated notes, start-up messages, automation points, meters, keys, chords, lyrics and the first tempo can't be deleted here, and the status line says so.
+- Rows that can't be edited say where to change them instead (the clip's settings or Make notes, the track's sound, the lane, the rows at the top, the Lyrics editor).
+- The list builds again 300 ms after the sequence or the selected tracks stop changing, and at once after an edit made from the list. An edit made from a list older than the sequence is refused, and the list catches up.
+- Code: `SequenceEventList.h/.cpp` (rows, edits and deletes, no XAML), `MainWindowEventList.cpp` (the window's callbacks), and the shared window in `midi-app-shared\EventListWindow.h/.cpp` and `EventListRows.h/.cpp`; 8 tests in `EventListTests`.
+
+### Windows MIDI Player
+
+- The list button beside the title (Ctrl+E) opens the same window for the current file, read only. It lists the file as stored: each note on and its note off as one row with the note's length in the file's ticks, other messages, system exclusive (its length and first bytes), tempo, time and key signatures, and text events. The window says that speed and transpose aren't applied. It follows the engine's position while that file is the one loaded, and Enter jumps playback to a row. A file that isn't loaded yet is read again away from the window, the way About reads it. The playback engine isn't touched.
+
+### Limits
+
+- At most 1,000,000 rows; a longer list stops there and says so. A row's text is made only while it's on screen, and Find runs away from the window.
+- Notes clips that follow the key are listed as written, not as moved into the song's key. Channels are the clips' own; a track's destination can change them.
+
+### Not done yet
+
+- Not seen on screen: the window, its layout, Follow, the edit boxes and the Player's button were checked only by the unit tests and the builds.
+- Editing happens in boxes under the list, not by typing into a cell.
+- Undo and redo work from the main window, not from the event list window.

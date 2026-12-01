@@ -55,6 +55,9 @@ namespace winrt::midisequencer::implementation
     // What the Sound dialog shows (MainWindowSound.cpp).
     struct SoundDialogState;
 
+    // The event list window and what it was built from (MainWindowEventList.cpp).
+    struct EventListState;
+
     struct MainWindow : MainWindowT<MainWindow>
     {
         MainWindow();
@@ -88,6 +91,13 @@ namespace winrt::midisequencer::implementation
         void OnLyricsClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnKeyAndChordsClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnSequenceInfoClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
+
+        // The event list window (MainWindowEventList.cpp).
+        void OnEventListClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
+        void ShowEventList() noexcept;
+        void RefreshEventList() noexcept;
+        void CloseEventList() noexcept;
+        std::shared_ptr<EventListState> m_eventList{};
         void OnRemoteControlClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnStudioSetupClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnCloseWindowClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);

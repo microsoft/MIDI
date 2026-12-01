@@ -493,6 +493,10 @@
                             <MenuFlyoutItem x:Uid="MenuSequenceInfo" Click="OnSequenceInfoClick">
                                 <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE946;" /></MenuFlyoutItem.Icon>
                             </MenuFlyoutItem>
+                            <MenuFlyoutItem x:Uid="MenuEventList" Click="OnEventListClick">
+                                <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE8FD;" /></MenuFlyoutItem.Icon>
+                                <MenuFlyoutItem.KeyboardAccelerators><KeyboardAccelerator Modifiers="Control" Key="E" /></MenuFlyoutItem.KeyboardAccelerators>
+                            </MenuFlyoutItem>
                             <MenuFlyoutSeparator />
                             <MenuFlyoutItem x:Uid="MenuStudioSetup" Click="OnStudioSetupClick">
                                 <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE772;" /></MenuFlyoutItem.Icon>

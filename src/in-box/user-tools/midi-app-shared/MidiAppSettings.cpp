@@ -97,6 +97,52 @@ namespace midiapp
         WriteDword(ValueWindowMaximized, value.Maximized ? 1u : 0u);
     }
 
+    WindowPlacementInfo MidiAppSettings::ReadNamedPlacement(std::wstring_view prefix) const noexcept
+    {
+        WindowPlacementInfo placement{};
+
+        try
+        {
+            std::wstring const name{ prefix };
+
+            placement.X = static_cast<int32_t>(ReadDword(name + ValueWindowX, 0));
+            placement.Y = static_cast<int32_t>(ReadDword(name + ValueWindowY, 0));
+            placement.Width = static_cast<int32_t>(ReadDword(name + ValueWindowWidth, 0));
+            placement.Height = static_cast<int32_t>(ReadDword(name + ValueWindowHeight, 0));
+            placement.Maximized = ReadDword(name + ValueWindowMaximized, 0) != 0;
+            placement.Valid = placement.Width >= MinimumNamedWindowWidth && placement.Height >= MinimumNamedWindowHeight;
+        }
+        catch (...)
+        {
+            placement = {};
+        }
+
+        return placement;
+    }
+
+    void MidiAppSettings::WriteNamedPlacement(std::wstring_view prefix, WindowPlacementInfo const& value) const noexcept
+    {
+        // a collapsed or zero sized window is not worth restoring to
+        if (value.Width < MinimumNamedWindowWidth || value.Height < MinimumNamedWindowHeight)
+        {
+            return;
+        }
+
+        try
+        {
+            std::wstring const name{ prefix };
+
+            WriteDword(name + ValueWindowX, static_cast<uint32_t>(value.X));
+            WriteDword(name + ValueWindowY, static_cast<uint32_t>(value.Y));
+            WriteDword(name + ValueWindowWidth, static_cast<uint32_t>(value.Width));
+            WriteDword(name + ValueWindowHeight, static_cast<uint32_t>(value.Height));
+            WriteDword(name + ValueWindowMaximized, value.Maximized ? 1u : 0u);
+        }
+        catch (...)
+        {
+        }
+    }
+
     void MidiAppSettings::WriteDword(std::wstring_view valueName, uint32_t value) const noexcept
     {
         HKEY raw{ nullptr };

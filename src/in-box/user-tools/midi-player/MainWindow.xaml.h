@@ -18,6 +18,11 @@
 #include "QueueItem.h"
 #include "TrackItem.h"
 
+namespace midiapp
+{
+    class EventListWindow;
+}
+
 namespace winrt::midiplayer::implementation
 {
     struct MainWindow : MainWindowT<MainWindow>
@@ -102,6 +107,17 @@ namespace winrt::midiplayer::implementation
         std::shared_ptr<midifile::MidiSequence const> SongInfoSequence();
         std::shared_ptr<midifile::MidiSequence const> m_songInfoSequence{};
         std::wstring m_songInfoSequenceId{};
+
+        // The event list window, in MainWindowEventList.cpp.
+        void OnEventListClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
+        void OnEventListShortcut(_In_ input::KeyboardAccelerator const& sender, _In_ input::KeyboardAcceleratorInvokedEventArgs const& args);
+        void ShowEventList() noexcept;
+        winrt::fire_and_forget RefreshEventListAsync();
+        void CloseEventList() noexcept;
+        std::shared_ptr<::midiapp::EventListWindow> m_eventListWindow{};
+        std::shared_ptr<midifile::MidiSequence const> m_eventListSequence{};
+        std::wstring m_eventListSequenceId{};
+        uint64_t m_eventListGeneration{ 0 };
 
         void OnEndpointSelectionChanged(foundation::IInspectable const& sender, controls::SelectionChangedEventArgs const& args);
         void OnGroupSelectionChanged(foundation::IInspectable const& sender, controls::SelectionChangedEventArgs const& args);

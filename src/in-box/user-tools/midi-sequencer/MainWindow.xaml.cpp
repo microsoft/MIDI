@@ -962,6 +962,9 @@ namespace winrt::midisequencer::implementation
 
         m_closing = true;
 
+        // The event list belongs to this window, and goes with it.
+        CloseEventList();
+
         try
         {
             StopFrames();

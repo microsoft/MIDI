@@ -145,6 +145,7 @@ namespace winrt::midiplayer::implementation
                 {
                     if (auto strong = weak.get())
                     {
+                        strong->CloseEventList();
                         strong->StopPositionTimer();
                         strong->StopEndpointWatcher();
 

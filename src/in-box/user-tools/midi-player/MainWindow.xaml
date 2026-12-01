@@ -315,6 +315,7 @@
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
 
                         <TextBlock x:Name="NowPlayingTitleText"
@@ -364,6 +365,24 @@
                                     </ScrollViewer>
                                 </Flyout>
                             </Button.Flyout>
+                        </Button>
+
+                        <!-- Every event in the file, in a window of its own (MainWindowEventList.cpp). -->
+                        <Button x:Name="EventListButton"
+                                x:Uid="EventListButton"
+                                Grid.Column="2"
+                                AutomationProperties.AutomationId="EventListButton"
+                                Visibility="Collapsed"
+                                VerticalAlignment="Center"
+                                HorizontalAlignment="Left"
+                                Width="32" Height="32" Padding="0"
+                                Background="Transparent"
+                                BorderThickness="0"
+                                Click="OnEventListClick">
+                            <Button.KeyboardAccelerators>
+                                <KeyboardAccelerator Modifiers="Control" Key="E" Invoked="OnEventListShortcut" />
+                            </Button.KeyboardAccelerators>
+                            <FontIcon Glyph="&#xE8FD;" FontSize="16" />
                         </Button>
                     </Grid>
 

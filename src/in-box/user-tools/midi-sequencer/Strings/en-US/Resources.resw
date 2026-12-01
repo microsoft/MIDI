@@ -7445,4 +7445,352 @@ Other events it plays: {2}</value>
   <data name="PasteChordsNotNotes" xml:space="preserve">
     <value>The clipboard has chords, not notes. To paste them, click the Key and chords row, then press Ctrl+V.</value>
   </data>
+  <data name="EventListTitle" xml:space="preserve">
+    <value>Event list</value>
+  </data>
+  <data name="EventListListName" xml:space="preserve">
+    <value>Events</value>
+  </data>
+  <data name="EventListColumnTime" xml:space="preserve">
+    <value>Time</value>
+  </data>
+  <data name="EventListColumnTrack" xml:space="preserve">
+    <value>Track</value>
+  </data>
+  <data name="EventListColumnGroup" xml:space="preserve">
+    <value>Group</value>
+  </data>
+  <data name="EventListColumnChannel" xml:space="preserve">
+    <value>Channel</value>
+  </data>
+  <data name="EventListColumnType" xml:space="preserve">
+    <value>Type</value>
+  </data>
+  <data name="EventListColumnDetails" xml:space="preserve">
+    <value>Details</value>
+  </data>
+  <data name="EventListColumnLength" xml:space="preserve">
+    <value>Length</value>
+  </data>
+  <data name="EventListScopeName" xml:space="preserve">
+    <value>Show events of</value>
+  </data>
+  <data name="EventListTrackFilterName" xml:space="preserve">
+    <value>Track</value>
+  </data>
+  <data name="EventListTrackAll" xml:space="preserve">
+    <value>All tracks</value>
+  </data>
+  <data name="EventListChannelFilterName" xml:space="preserve">
+    <value>Channel</value>
+  </data>
+  <data name="EventListChannelAll" xml:space="preserve">
+    <value>All channels</value>
+  </data>
+  <data name="EventListKindsButton" xml:space="preserve">
+    <value>Types</value>
+  </data>
+  <data name="EventListKindsAll" xml:space="preserve">
+    <value>Show every type</value>
+  </data>
+  <data name="EventListKindNotes" xml:space="preserve">
+    <value>Notes</value>
+  </data>
+  <data name="EventListKindControllers" xml:space="preserve">
+    <value>Controllers</value>
+  </data>
+  <data name="EventListKindPrograms" xml:space="preserve">
+    <value>Program changes</value>
+  </data>
+  <data name="EventListKindPitchBend" xml:space="preserve">
+    <value>Pitch bend</value>
+  </data>
+  <data name="EventListKindPressure" xml:space="preserve">
+    <value>Pressure</value>
+  </data>
+  <data name="EventListKindSystemExclusive" xml:space="preserve">
+    <value>System exclusive</value>
+  </data>
+  <data name="EventListKindMeta" xml:space="preserve">
+    <value>Tempo, meter, key and text</value>
+  </data>
+  <data name="EventListKindOther" xml:space="preserve">
+    <value>Other messages</value>
+  </data>
+  <data name="EventListFindPlaceholder" xml:space="preserve">
+    <value>Find</value>
+  </data>
+  <data name="EventListFindName" xml:space="preserve">
+    <value>Find events</value>
+  </data>
+  <data name="EventListTimeBars" xml:space="preserve">
+    <value>Bar:beat</value>
+  </data>
+  <data name="EventListTimeClock" xml:space="preserve">
+    <value>Min:sec</value>
+  </data>
+  <data name="EventListTimeTip" xml:space="preserve">
+    <value>Show times in bars and beats, or in minutes and seconds</value>
+  </data>
+  <data name="EventListFollow" xml:space="preserve">
+    <value>Follow</value>
+  </data>
+  <data name="EventListFollowTip" xml:space="preserve">
+    <value>Follow playback. Scrolling the list pauses it, and jumping playback picks it up again.</value>
+  </data>
+  <data name="EventListCountFormat" xml:space="preserve">
+    <value>{0} events</value>
+  </data>
+  <data name="EventListCountFilteredFormat" xml:space="preserve">
+    <value>{0} of {1} events</value>
+  </data>
+  <data name="EventListTruncatedFormat" xml:space="preserve">
+    <value>Only the first {0} events are listed.</value>
+  </data>
+  <data name="EventListSearching" xml:space="preserve">
+    <value>Finding…</value>
+  </data>
+  <data name="EventListEmpty" xml:space="preserve">
+    <value>No events match.</value>
+  </data>
+  <data name="EventListChannelNameFormat" xml:space="preserve">
+    <value>channel {0}</value>
+  </data>
+  <data name="EventListGroupNameFormat" xml:space="preserve">
+    <value>group {0}</value>
+  </data>
+  <data name="EventListLengthNameFormat" xml:space="preserve">
+    <value>length {0}</value>
+  </data>
+  <data name="EventListGenerated" xml:space="preserve">
+    <value>generated</value>
+  </data>
+  <data name="EventListEditHeading" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="EventListApply" xml:space="preserve">
+    <value>Apply</value>
+  </data>
+  <data name="EventListApplyTip" xml:space="preserve">
+    <value>Change the event (Enter). Esc puts the boxes back.</value>
+  </data>
+  <data name="EventListEditPickOne" xml:space="preserve">
+    <value>Pick an event to edit it. Enter jumps playback to it, F2 edits it, and Delete removes it.</value>
+  </data>
+  <data name="EventListEditPickedMany" xml:space="preserve">
+    <value>Several events are picked. Delete removes them all. Pick one to edit it.</value>
+  </data>
+  <data name="DecodeLabelNote" xml:space="preserve">
+    <value>Note</value>
+  </data>
+  <data name="DecodeLabelVelocity" xml:space="preserve">
+    <value>Velocity</value>
+  </data>
+  <data name="DecodeLabelPressure" xml:space="preserve">
+    <value>Pressure</value>
+  </data>
+  <data name="DecodeLabelController" xml:space="preserve">
+    <value>Controller</value>
+  </data>
+  <data name="DecodeLabelValue" xml:space="preserve">
+    <value>Value</value>
+  </data>
+  <data name="DecodeLabelProgram" xml:space="preserve">
+    <value>Program</value>
+  </data>
+  <data name="DecodeLabelBank" xml:space="preserve">
+    <value>Bank</value>
+  </data>
+  <data name="DecodeLabelBend" xml:space="preserve">
+    <value>Bend</value>
+  </data>
+  <data name="DecodeLabelIndex" xml:space="preserve">
+    <value>Index</value>
+  </data>
+  <data name="DecodeLabelBytes" xml:space="preserve">
+    <value>Bytes</value>
+  </data>
+  <data name="DecodeLabelStatus" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="DecodeLabelSong" xml:space="preserve">
+    <value>Song</value>
+  </data>
+  <data name="DecodeLabelPosition" xml:space="preserve">
+    <value>Position</value>
+  </data>
+  <data name="DecodeLabelFrame" xml:space="preserve">
+    <value>Frame</value>
+  </data>
+  <data name="DecodeLabelAttribute" xml:space="preserve">
+    <value>Attribute</value>
+  </data>
+  <data name="DecodeLabelText" xml:space="preserve">
+    <value>Text</value>
+  </data>
+  <data name="DecodeLabelName" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="DecodeLabelTicks" xml:space="preserve">
+    <value>Ticks</value>
+  </data>
+  <data name="DecodeLabelTempo" xml:space="preserve">
+    <value>Tempo</value>
+  </data>
+  <data name="DecodeLabelStreamId" xml:space="preserve">
+    <value>Stream</value>
+  </data>
+  <data name="DecodeLabelFunctionBlock" xml:space="preserve">
+    <value>Function block</value>
+  </data>
+  <data name="DecodeLabelForm" xml:space="preserve">
+    <value>Form</value>
+  </data>
+  <data name="DecodeLabelTimeSignature" xml:space="preserve">
+    <value>Time signature</value>
+  </data>
+  <data name="DecodeTimeSignatureNonStandardFormat" xml:space="preserve">
+    <value>{0} beats, non-standard denominator</value>
+  </data>
+  <data name="DecodeLabelKeySignature" xml:space="preserve">
+    <value>Key signature</value>
+  </data>
+  <data name="DecodeLabelPerNote" xml:space="preserve">
+    <value>Per note</value>
+  </data>
+  <data name="DecodeLabelOptions" xml:space="preserve">
+    <value>Options</value>
+  </data>
+  <data name="DecodeLabelNoteOffValue" xml:space="preserve">
+    <value>Note off value</value>
+  </data>
+  <data name="MenuEventList.Text" xml:space="preserve">
+    <value>Event list</value>
+  </data>
+  <data name="EventListScopeSong" xml:space="preserve">
+    <value>Whole song</value>
+  </data>
+  <data name="EventListScopeTracks" xml:space="preserve">
+    <value>Selected tracks</value>
+  </data>
+  <data name="EventListTempoRow" xml:space="preserve">
+    <value>Tempo and meter</value>
+  </data>
+  <data name="EventListHarmonyRow" xml:space="preserve">
+    <value>Key and chords</value>
+  </data>
+  <data name="EventListLyricsRow" xml:space="preserve">
+    <value>Lyrics</value>
+  </data>
+  <data name="EventListTypeTempo" xml:space="preserve">
+    <value>Tempo</value>
+  </data>
+  <data name="EventListTypeMeter" xml:space="preserve">
+    <value>Meter</value>
+  </data>
+  <data name="EventListTypeKey" xml:space="preserve">
+    <value>Key</value>
+  </data>
+  <data name="EventListTypeChord" xml:space="preserve">
+    <value>Chord</value>
+  </data>
+  <data name="EventListTypeLyric" xml:space="preserve">
+    <value>Lyric</value>
+  </data>
+  <data name="EventListTypeAutomation" xml:space="preserve">
+    <value>Automation</value>
+  </data>
+  <data name="EventListTempoFormat" xml:space="preserve">
+    <value>{0} BPM</value>
+  </data>
+  <data name="EventListTempoRampFormat" xml:space="preserve">
+    <value>{0} BPM, ramps to the next tempo</value>
+  </data>
+  <data name="EventListStartup" xml:space="preserve">
+    <value>(start-up message)</value>
+  </data>
+  <data name="EventListAutomationFormat" xml:space="preserve">
+    <value>{0}: {1}</value>
+  </data>
+  <data name="EventListSequencerNote" xml:space="preserve">
+    <value>Notes and messages as written in their clips, once for each pass of a looping clip. Channels are the clips&apos; own; a track&apos;s destination can change them. Pattern and generator clips show what they play.</value>
+  </data>
+  <data name="EventListFieldTime" xml:space="preserve">
+    <value>Time (bar:beat:tick)</value>
+  </data>
+  <data name="EventListFieldChannel" xml:space="preserve">
+    <value>Channel</value>
+  </data>
+  <data name="EventListFieldNote" xml:space="preserve">
+    <value>Note</value>
+  </data>
+  <data name="EventListFieldController" xml:space="preserve">
+    <value>Controller</value>
+  </data>
+  <data name="EventListFieldProgram" xml:space="preserve">
+    <value>Program</value>
+  </data>
+  <data name="EventListFieldVelocity" xml:space="preserve">
+    <value>Velocity (1 to 127)</value>
+  </data>
+  <data name="EventListFieldValue" xml:space="preserve">
+    <value>Value</value>
+  </data>
+  <data name="EventListFieldLength" xml:space="preserve">
+    <value>Length (ticks)</value>
+  </data>
+  <data name="EventListFieldTempo" xml:space="preserve">
+    <value>Tempo (BPM)</value>
+  </data>
+  <data name="EventListProblemReadOnly" xml:space="preserve">
+    <value>That can&apos;t be changed from the event list.</value>
+  </data>
+  <data name="EventListProblemGone" xml:space="preserve">
+    <value>That event changed since the list was made. The list is up to date now, so try again.</value>
+  </data>
+  <data name="EventListProblemNotANumberFormat" xml:space="preserve">
+    <value>{0}: type a number.</value>
+  </data>
+  <data name="EventListProblemTime" xml:space="preserve">
+    <value>Type the time as bar:beat:tick, such as 3:1:000.</value>
+  </data>
+  <data name="EventListProblemOutOfRangeFormat" xml:space="preserve">
+    <value>{0} is out of range.</value>
+  </data>
+  <data name="EventListProblemOutsideClip" xml:space="preserve">
+    <value>That time is outside the clip. A note or message stays inside its clip, so move the clip to move it further.</value>
+  </data>
+  <data name="EventListReadOnlyGenerated" xml:space="preserve">
+    <value>A pattern or generator clip worked this out, so it can&apos;t be edited here. Change the clip&apos;s settings, or use Make notes to turn it into notes you can edit.</value>
+  </data>
+  <data name="EventListReadOnlyStartup" xml:space="preserve">
+    <value>Start-up messages are changed in the track&apos;s sound settings.</value>
+  </data>
+  <data name="EventListReadOnlyAutomation" xml:space="preserve">
+    <value>Automation points are changed on their lane.</value>
+  </data>
+  <data name="EventListReadOnlyRow" xml:space="preserve">
+    <value>Meters, keys and chords are changed on their rows at the top of the timeline.</value>
+  </data>
+  <data name="EventListReadOnlyLyric" xml:space="preserve">
+    <value>Lyrics are changed in the Lyrics editor.</value>
+  </data>
+  <data name="EventListReadOnlyStale" xml:space="preserve">
+    <value>The list is catching up with a change. Pick the event again in a moment.</value>
+  </data>
+  <data name="UndoEditEvent" xml:space="preserve">
+    <value>Edit event</value>
+  </data>
+  <data name="UndoDeleteEvents" xml:space="preserve">
+    <value>Delete events</value>
+  </data>
+  <data name="EventListDeletedFormat" xml:space="preserve">
+    <value>Deleted {0}.</value>
+  </data>
+  <data name="EventListDeletedSkippedFormat" xml:space="preserve">
+    <value>Deleted {0}. {1} can&apos;t be deleted from the list.</value>
+  </data>
+  <data name="EventListNothingDeleted" xml:space="preserve">
+    <value>None of these can be deleted from the list. Generated notes, start-up messages, automation points, meters, keys, chords, lyrics and the first tempo stay.</value>
+  </data>
 </root>

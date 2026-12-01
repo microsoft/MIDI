@@ -61,10 +61,29 @@ namespace midiapp
         WindowPlacementInfo const& WindowPlacement() const noexcept { return m_windowPlacement; }
         void WindowPlacement(WindowPlacementInfo const& value) noexcept;
 
+        // For a shared window's own settings, such as the event list's: a number, or a window's
+        // placement, kept under the tool's key with a name of the window's choosing.
+        uint32_t ReadNamedValue(_In_ std::wstring_view name, _In_ uint32_t defaultValue) const noexcept
+        {
+            return ReadDword(name, defaultValue);
+        }
+
+        void WriteNamedValue(_In_ std::wstring_view name, _In_ uint32_t value) const noexcept
+        {
+            WriteDword(name, value);
+        }
+
+        WindowPlacementInfo ReadNamedPlacement(_In_ std::wstring_view prefix) const noexcept;
+        void WriteNamedPlacement(_In_ std::wstring_view prefix, _In_ WindowPlacementInfo const& value) const noexcept;
+
         static constexpr uint32_t DefaultBackgroundColorArgb = 0xFF202020;
 
         static constexpr int32_t MinimumWindowWidth = 640;
         static constexpr int32_t MinimumWindowHeight = 400;
+
+        // A smaller window of a tool's own, such as the event list, can be this small.
+        static constexpr int32_t MinimumNamedWindowWidth = 320;
+        static constexpr int32_t MinimumNamedWindowHeight = 240;
 
     protected:
         // full HKCU path for this tool, for example
