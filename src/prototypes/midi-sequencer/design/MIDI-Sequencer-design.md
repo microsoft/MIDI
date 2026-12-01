@@ -1408,3 +1408,50 @@ Reading text: words are split at spaces, tabs, commas, semicolons and new lines,
 
 - Not seen on screen: picking, the sweep band, moving several chords, the menu items and pasting were checked only by the unit tests and builds. Pasting between this app and other apps wasn't tried.
 - Ctrl+A for every chord on the row, and a way to reach the row by keyboard alone (Tab goes to the timeline, but Up and Down pick tracks, not the row).
+
+## 43. Update, December 1: paste what Hooktheory copies
+
+Pete: "Another paste format: whatever Hooktheory uses when you copy a melody, chords, or both. It appears to be a json format."
+
+### What the app does
+
+- When you copy a melody, chords or both in Hooktheory, it puts JSON text on the clipboard. Ctrl+V and the Paste menu items read the clipboard text with this reader first, wherever they paste. When the text is Hooktheory's, that wins over reading text as UMP words or chord names.
+- **Melody:** into the open notes clip at the roll's paste point when the roll has focus (section 41), otherwise into a new notes clip on the selected track at the playhead. The new clip is whole bars long and named like other pasted clips; its origin says "Pasted from Hooktheory". Every note gets velocity 96 (MIDI 1.0 terms), on channel 1. Rests take no note.
+- **Chords:** onto the Key and chords row at the same place (the playhead, or where the clip's paste lands in the song), replacing the chords in the time the paste covers, as a chord paste does (section 42). The pasted chords become the picked ones.
+- **Keys:** onto the row too, when the paste has chords or the row is already showing. Keys already in the time the paste covers are taken out, and the key that was in force where the paste ends starts again there, so the rest of the song keeps its key. A key that only repeats the one before it is left out.
+- If the row was hidden or not there, a paste with chords shows it. A melody-only paste doesn't add the row.
+- Copy All pastes everything as one undo step, "Paste from Hooktheory". The status line says how many notes, chords and keys were pasted, and, when there were any, how many were left out, how many became the nearest chord or key this app has, and how many tempo, meter and other changes weren't pasted.
+- This app only reads Hooktheory's text. It never writes it, so you can't copy from here to Hooktheory.
+- Code: HooktheoryPaste.h/.cpp (the reader and placing keys, no XAML), MainWindowHooktheory.cpp (the paste); 7 tests in HooktheoryPasteTests, with small made-up songs.
+
+### What's read
+
+Hooktheory's clipboard text isn't documented, and it's Hooktheory's, not ours. This is only what this app reads from it, as seen in copies; it isn't a definition of the format.
+
+- The text is one JSON object. It can hold the song twice: an older layout at the top level (`notes`, `chords`, `keys`, times as `beat` and `duration` in quarter notes, the first beat being 1) and a `modern` object with a `version` and a `payload` (`notes`, `chords`, `keys`, times as `startTick` and `durationTicks` at 480 ticks per quarter note, and `baseTick`). The modern one is read when `version` is `hooktheory-clipboard-v1`. Otherwise the older one is read; when there's no older one, a modern one with another `hooktheory-clipboard` version is read as if it were v1.
+- When every start in the modern payload is at or after `baseTick`, times count from `baseTick`.
+- **Keys:** `tonic` (a letter with `b` or `#`) and `scale`. Major, minor, Dorian, Phrygian, Lydian, Mixolydian and harmonic minor become those keys. Locrian, melodic minor, Phrygian dominant and Lydian dominant place notes and chords by their own steps, and the row shows the scale that shares the most notes with them (Phrygian, Dorian, Phrygian and Lydian), counted as changed. An unknown scale name is read as major, or natural minor when its name has "minor" in it, also counted. The first key starts at time 0.
+- **Melody notes:** `sd` is a scale degree, `1` to `7`, with `b` or `#` in front to lower or raise it a semitone, in the key at the note's time; `octave` moves it by octaves. Degree 1 at octave 0 is the tonic nearest middle C: C to F♯ from middle C up (MIDI 60 to 66), G to B below it (55 to 59). `isRest` notes are skipped but count toward where the paste ends.
+- **Chords:** `root` is a scale degree and `type` is 5 for a triad, 7 for a seventh (9, 11 and 13 stack further), built from the key's scale. Then:
+  - `inversion` 1, 2 or 3 puts the third, fifth or seventh in the bass (a slash chord).
+  - `applied` makes a secondary chord, like V/V. The older layout has the target degree in `root` and the secondary degree in `applied`; the modern layout has them the other way around, so the same chord reads the same from both. The chord is built on the target's major scale. A vii seventh before a minor chord is a diminished seventh (as in its harmonic minor); before a major one it's half diminished.
+  - `suspensions` `[4]` or `[2]` turn the third into a perfect fourth or a major second.
+  - `adds` `9` (or `2`), `11` (or `4`) and `13` (or `6`) add that scale note; `omits` `3` or `5` take the third or fifth out. A chord without its fifth keeps its name (G7 without the fifth is still G7).
+  - `alterations` `b5`, `#5`, `b9`, `#9`, `#11` and `b13` change or add those notes.
+  - `borrowed` is a mode name (the scales above), which changes the scale the chord is built from, or a list of seven semitone counts from the tonic, one for each degree (they can be below 0, for a lowered tonic).
+  - `pedal` is a scale degree in the key, put in the bass.
+  - Elevenths and thirteenths follow this app's spelling: an eleventh leaves out a major third, and a thirteenth leaves out the eleventh.
+- What the chord ends up holding is matched to the app's 37 chord types. When no type holds exactly those notes, the nearest one is used (keeping the most notes, adding none if it can) and counted as changed. Also counted as changed: `substitutions`, other `type` values, unreadable alterations or borrowed scales, and an inversion whose note was left out.
+- Not pasted, but counted: `tempos`, `meters`, `swings`, `sections`, `breaks` and `audioClips`. Also not read: `fp`, `id`, `voice`.
+
+### Limits and bad text
+
+- Text over 4 MB (4,194,304 characters) isn't read as Hooktheory's at all (it goes to the paste it would have gone to before).
+- 100,000 notes, 10,000 chords and 1,000 keys; past those, the rest are left out and counted.
+- A value of the wrong kind (a degree that isn't one, a time that isn't a number, a note outside 0 to 127, a length of 0 or less, a time past the end of a sequence) leaves that note, chord or key out and counts it. Text that isn't JSON, or JSON that doesn't look like Hooktheory's, is pasted as before.
+
+### Not done yet
+
+- Not seen on screen: the paste was checked only by the unit tests, the builds and a run of the reader over one real Hooktheory copy (not committed; it's someone's song). Pasting from Hooktheory itself in a running app wasn't tried.
+- Tempo, meter and swing aren't applied. A future change could apply them when pasting into an empty song.
+- Velocity, voices and note spelling aren't in the copy, so they aren't kept.

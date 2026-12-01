@@ -662,6 +662,13 @@ namespace winrt::midisequencer::implementation
             if (!pasted.HasChords() && pasted.Status != seq::PastedChordsStatus::TooLarge && content.Contains(transfer::StandardDataFormats::Text()))
             {
                 auto const text = co_await content.GetTextAsync();
+
+                // Hooktheory's JSON text wins over chord names (MainWindowHooktheory.cpp).
+                if (m_closing || PasteHooktheoryText(std::wstring_view{ text }, std::nullopt, at))
+                {
+                    co_return;
+                }
+
                 auto const bar = seq::TicksPerBar(m_doc.Meter.empty() ? seq::MeterChange{} : seq::MeterAtTick(m_doc.Meter, at));
                 auto fromText = seq::ReadChordsText(std::wstring_view{ text }, bar);
 

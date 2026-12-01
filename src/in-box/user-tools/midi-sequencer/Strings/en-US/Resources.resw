@@ -7328,6 +7328,23 @@ Other events it plays: {2}</value>
   <data name="UndoPasteChords" xml:space="preserve">
     <value>Paste chords</value>
   </data>
+  <data name="UndoPasteHooktheory" xml:space="preserve">
+    <value>Paste from Hooktheory</value>
+  </data>
+  <data name="HooktheoryOriginDetail" xml:space="preserve">
+    <value>Pasted from Hooktheory</value>
+  </data>
+  <data name="HooktheoryNothingToPaste" xml:space="preserve">
+    <value>The clipboard has a copy from Hooktheory, but there are no notes or chords in it to paste.</value>
+  </data>
+  <data name="HooktheoryPastedFormat" xml:space="preserve">
+    <value>Pasted from Hooktheory: {0} notes, {1} chords and {2} keys.</value>
+    <comment>{0}, {1} and {2} are numbers.</comment>
+  </data>
+  <data name="HooktheoryPastedDetailsFormat" xml:space="preserve">
+    <value>Pasted from Hooktheory: {0} notes, {1} chords and {2} keys. Left out: {3}, because this app can't read them, there were too many, or there was no track to paste into. Changed to the nearest chord or key this app has: {4}. Tempo, meter, swing and other changes not pasted: {5}.</value>
+    <comment>{0} to {5} are numbers.</comment>
+  </data>
   <data name="ChordsNoneSelected" xml:space="preserve">
     <value>Pick one or more chords on the Key and chords row first.</value>
   </data>

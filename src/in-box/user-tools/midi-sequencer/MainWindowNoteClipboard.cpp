@@ -16,6 +16,8 @@
 //   was clicked last (MainWindowChordClipboard.cpp), then a new notes clip on the selected
 //   track at the playhead. Text with no notes in it, and any text pasted outside the roll, opens
 //   the paste messages dialog as before (MainWindowImport.cpp).
+// - Hooktheory's JSON text is checked before any other text, and pastes as a melody, chords and
+//   keys (MainWindowHooktheory.cpp, design section 43).
 // - Paste in the roll lands at the playhead when it's in view, at the start of the view when it
 //   isn't, or where the menu was opened. The pasted notes are selected. Each is one undo step.
 
@@ -362,6 +364,14 @@ namespace winrt::midisequencer::implementation
 
             if (!pasted.HasNotes() && pasted.Status != seq::PastedNotesStatus::TooLarge && content.Contains(transfer::StandardDataFormats::Text()))
             {
+                auto const text = co_await content.GetTextAsync();
+
+                // Hooktheory's JSON text wins over the other kinds of text (MainWindowHooktheory.cpp).
+                if (m_closing || PasteHooktheoryText(std::wstring_view{ text }, clipTick, clipTick.has_value() ? EditorClipSongTick() + *clipTick : m_position))
+                {
+                    co_return;
+                }
+
                 // Text is MIDI Monitor's kind of paste. Outside the roll, the paste messages
                 // dialog lays it out, as it always has.
                 if (!clipTick.has_value())
@@ -370,7 +380,6 @@ namespace winrt::midisequencer::implementation
                     co_return;
                 }
 
-                auto const text = co_await content.GetTextAsync();
                 pasted = seq::ReadNotesText(std::wstring_view{ text }, std::max<int64_t>(SnapGrid(), seq::TicksPerQuarterNote / 4));
                 fromText = true;
             }

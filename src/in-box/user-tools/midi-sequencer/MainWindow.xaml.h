@@ -635,6 +635,12 @@ namespace winrt::midisequencer::implementation
         winrt::fire_and_forget PasteNotesAsync(_In_ std::optional<int64_t> clipTick);
         void PasteNotesIntoRoll(_In_ std::vector<seq::Note> notes, _In_ int64_t clipTick) noexcept;
         void PasteNotesAsNewClip(_In_ std::vector<seq::Note> notes, _In_ int64_t length) noexcept;
+
+        // Hooktheory's JSON text (MainWindowHooktheory.cpp, design section 43): the melody into
+        // the open clip at clipTick or as a new clip at songTick, the chords and keys on the Key
+        // and chords row at songTick, as one undo step. False when the text isn't Hooktheory's.
+        bool PasteHooktheoryText(_In_ std::wstring_view text, _In_ std::optional<int64_t> clipTick, _In_ int64_t songTick) noexcept;
+        int64_t EditorClipSongTick() const noexcept;
         void AppendNoteClipboardItems(_In_ winrt::Windows::Foundation::Collections::IVector<controls::MenuFlyoutItemBase> const& items, _In_ std::optional<int64_t> clipTick);
 
         // The last notes this app copied, with Chance and Strum offset, and the clip file made

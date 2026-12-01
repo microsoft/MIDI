@@ -188,6 +188,7 @@
     <ClInclude Include="SequenceStrum.h" />
     <ClInclude Include="NoteClipboard.h" />
     <ClInclude Include="ChordClipboard.h" />
+    <ClInclude Include="HooktheoryPaste.h" />
     <ClInclude Include="SequenceBlockChords.h" />
     <ClInclude Include="SequenceHumanize.h" />
     <ClInclude Include="SequencePatternTiming.h" />
@@ -397,6 +398,10 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="MainWindowChordClipboard.cpp" />
+    <ClCompile Include="HooktheoryPaste.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="MainWindowHooktheory.cpp" />
     <ClCompile Include="SequenceBlockChords.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
