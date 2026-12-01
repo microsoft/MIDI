@@ -220,6 +220,141 @@ void NoteToolsTests::RatchetRepeatsInsideTheNote()
     VERIFY_ARE_EQUAL(uint16_t{ 20000 }, result.Added.back().Velocity);
 }
 
+void NoteToolsTests::TrillUsesTheKeyOrAWholeStep()
+{
+    std::vector<Note> notes{ MakeNote(0, 960, 60), MakeNote(960, 960, 64), MakeNote(1920, 960, 66) };
+
+    TrillSettings settings{};
+    settings.Step = 240;
+    settings.EndOnMain = false;
+
+    NoteToolContext context{};
+    context.InKey = CMajor;
+    auto const inKey = Applied(notes, Trill(notes, context, settings));
+
+    // C to D, E to F, and F sharp (outside the key) to G.
+    VERIFY_IS_TRUE((Numbers(inKey) == std::vector<int32_t>{ 60, 62, 60, 62, 64, 65, 64, 65, 66, 67, 66, 67 }));
+
+    auto const noKey = Applied(notes, Trill(notes, NoteToolContext{}, settings));
+    VERIFY_IS_TRUE((Numbers(noKey) == std::vector<int32_t>{ 60, 62, 60, 62, 64, 66, 64, 66, 66, 68, 66, 68 }));
+
+    settings.Interval = TrillInterval::MinorThird;
+    VERIFY_ARE_EQUAL(int32_t{ 63 }, static_cast<int32_t>(Trill({ notes[0] }, context, settings).Added[1].Number));
+
+    settings.Interval = TrillInterval::Custom;
+    settings.CustomSemitones = 5;
+    VERIFY_ARE_EQUAL(int32_t{ 65 }, static_cast<int32_t>(Trill({ notes[0] }, context, settings).Added[1].Number));
+}
+
+void NoteToolsTests::TrillStartsAndEndsWhereAsked()
+{
+    std::vector<Note> notes{ MakeNote(0, 960, 60, 40000) };
+
+    TrillSettings settings{};
+    settings.Interval = TrillInterval::WholeStep;
+    settings.Step = 240;
+    settings.Gate = 1.0;
+    settings.UpperVelocity = 0.5;
+
+    // Four steps would end on the upper note, so the last main note is held for two.
+    auto ends = Applied(notes, Trill(notes, NoteToolContext{}, settings));
+    VERIFY_IS_TRUE((Numbers(ends) == std::vector<int32_t>{ 60, 62, 60 }));
+    VERIFY_ARE_EQUAL(int64_t{ 480 }, ends[2].Tick);
+    VERIFY_ARE_EQUAL(int64_t{ 480 }, ends[2].Length);
+    VERIFY_ARE_EQUAL(uint16_t{ 40000 }, ends[0].Velocity);
+    VERIFY_ARE_EQUAL(uint16_t{ 20000 }, ends[1].Velocity);
+
+    settings.EndOnMain = false;
+    VERIFY_IS_TRUE((Numbers(Applied(notes, Trill(notes, NoteToolContext{}, settings))) == std::vector<int32_t>{ 60, 62, 60, 62 }));
+
+    settings.StartOnUpper = true;
+    VERIFY_IS_TRUE((Numbers(Applied(notes, Trill(notes, NoteToolContext{}, settings))) == std::vector<int32_t>{ 62, 60, 62, 60 }));
+
+    settings.EndOnMain = true;
+    VERIFY_IS_TRUE((Numbers(Applied(notes, Trill(notes, NoteToolContext{}, settings))) == std::vector<int32_t>{ 62, 60, 62, 60 }));
+}
+
+void NoteToolsTests::TrillSpeedsAndShortNotes()
+{
+    std::vector<Note> notes{ MakeNote(0, 960, 60) };
+
+    TrillSettings settings{};
+    settings.EndOnMain = false;
+
+    for (auto const& [step, count] : std::vector<std::pair<int64_t, size_t>>{ { 240, 4 }, { 120, 8 }, { 160, 6 }, { 80, 12 }, { 60, 16 } })
+    {
+        settings.Step = step;
+        auto const result = Trill(notes, NoteToolContext{}, settings);
+        VERIFY_ARE_EQUAL(count, result.Added.size());
+        VERIFY_ARE_EQUAL(step, result.Added[1].Tick);
+    }
+
+    settings.ByCount = true;
+    settings.Count = 5;
+    auto const counted = Trill(notes, NoteToolContext{}, settings);
+    VERIFY_ARE_EQUAL(size_t{ 5 }, counted.Added.size());
+    VERIFY_ARE_EQUAL(int64_t{ 192 }, counted.Added[1].Tick);
+
+    // Speeding up: the gaps get shorter.
+    settings.ByCount = false;
+    settings.Step = 120;
+    settings.Spacing = CurveShape::FastFirst;
+    auto const faster = Applied(notes, Trill(notes, NoteToolContext{}, settings));
+    VERIFY_IS_GREATER_THAN(faster[1].Tick - faster[0].Tick, faster[7].Tick - faster[6].Tick);
+
+    // Loose timing is the same for the same seed, and keeps the notes in order.
+    settings.Spacing = CurveShape::Straight;
+    settings.Loose = 1.0;
+    auto const loose = Trill(notes, NoteToolContext{}, settings);
+    VERIFY_IS_TRUE(loose.Added == Trill(notes, NoteToolContext{}, settings).Added);
+    auto reseeded = settings;
+    ++reseeded.Seed;
+    VERIFY_IS_FALSE(loose.Added == Trill(notes, NoteToolContext{}, reseeded).Added);
+
+    for (size_t i = 1; i < loose.Added.size(); ++i)
+    {
+        VERIFY_IS_GREATER_THAN(loose.Added[i].Tick, loose.Added[i - 1].Tick);
+    }
+
+    // Too short for two notes of the trill, or with an upper note past 127: left alone.
+    settings.Loose = 0.0;
+    settings.Step = 240;
+    std::vector<Note> mixed{ MakeNote(0, 400, 60), MakeNote(0, 960, 126), MakeNote(960, 960, 64) };
+    settings.Interval = TrillInterval::WholeStep;
+    auto const some = Trill(mixed, NoteToolContext{}, settings);
+    VERIFY_ARE_EQUAL(size_t{ 1 }, some.Removed.size());
+    VERIFY_ARE_EQUAL(int32_t{ 64 }, static_cast<int32_t>(some.Removed[0].Number));
+}
+
+void NoteToolsTests::TrillKeepsTheNotesOtherValues()
+{
+    auto note = MakeNote(480, 960, 60, 30000, 5);
+    note.ReleaseVelocity = 1234;
+    note.Chance = 70;
+    note.AttributeType = 3;
+    note.AttributeData = static_cast<uint16_t>((60 << 9) | 5);
+    note.StrumOffset = 10;
+
+    TrillSettings settings{};
+    settings.Interval = TrillInterval::WholeStep;
+    auto const result = Trill({ note }, NoteToolContext{}, settings);
+    VERIFY_IS_GREATER_THAN(result.Added.size(), size_t{ 2 });
+
+    for (auto const& part : result.Added)
+    {
+        VERIFY_ARE_EQUAL(uint8_t{ 5 }, part.Channel);
+        VERIFY_ARE_EQUAL(uint16_t{ 1234 }, part.ReleaseVelocity);
+        VERIFY_ARE_EQUAL(uint8_t{ 70 }, part.Chance);
+        VERIFY_ARE_EQUAL(uint8_t{ 3 }, part.AttributeType);
+        VERIFY_ARE_EQUAL(int32_t{ 0 }, part.StrumOffset);
+        VERIFY_IS_TRUE(part.Tick >= 480 && part.Tick + part.Length <= 1440);
+    }
+
+    // The Pitch 7.9 attribute moves with the upper note.
+    VERIFY_ARE_EQUAL(static_cast<uint16_t>((60 << 9) | 5), result.Added[0].AttributeData);
+    VERIFY_ARE_EQUAL(static_cast<uint16_t>((62 << 9) | 5), result.Added[1].AttributeData);
+}
+
 void NoteToolsTests::LegatoFixedAndPercentLengths()
 {
     std::vector<Note> notes{ MakeNote(0, 100, 60), MakeNote(0, 100, 64), MakeNote(480, 100, 67) };

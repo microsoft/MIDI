@@ -5386,7 +5386,7 @@
     <value>Timing tools</value>
   </data>
   <data name="NoteTimingButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
-    <value>Quantize, humanize, groove, speed up or slow down, and ratchet</value>
+    <value>Quantize, humanize, groove, speed up or slow down, ratchet and trill</value>
   </data>
   <data name="NoteTimingText.Text" xml:space="preserve">
     <value>Timing</value>
@@ -5532,6 +5532,9 @@
   <data name="NoteMenuRatchet" xml:space="preserve">
     <value>Ratchet...</value>
   </data>
+  <data name="NoteMenuTrill" xml:space="preserve">
+    <value>Trill...</value>
+  </data>
   <data name="NoteMenuLegato" xml:space="preserve">
     <value>Legato...</value>
   </data>
@@ -5648,6 +5651,81 @@
   </data>
   <data name="NoteToolRatchetHelp" xml:space="preserve">
     <value>Turns each note into fast repeats inside its own length. Good for drum rolls and fast hi-hats.</value>
+  </data>
+  <data name="NoteToolTrillTitle" xml:space="preserve">
+    <value>Trill</value>
+  </data>
+  <data name="NoteToolTrillHelp" xml:space="preserve">
+    <value>Turns each note into a fast back and forth between itself and a note above it, inside its own length. Notes too short for two notes of the trill stay as they are.</value>
+  </data>
+  <data name="NoteToolTrillNoKey" xml:space="preserve">
+    <value>The song has no key here, so Next note in the key goes up a whole step.</value>
+  </data>
+  <data name="NoteToolTrillInterval" xml:space="preserve">
+    <value>Upper note</value>
+  </data>
+  <data name="NoteToolTrillInKey" xml:space="preserve">
+    <value>Next note in the key</value>
+  </data>
+  <data name="NoteToolTrillHalfStep" xml:space="preserve">
+    <value>Half step</value>
+  </data>
+  <data name="NoteToolTrillWholeStep" xml:space="preserve">
+    <value>Whole step</value>
+  </data>
+  <data name="NoteToolTrillMinorThird" xml:space="preserve">
+    <value>Minor third</value>
+  </data>
+  <data name="NoteToolTrillCustom" xml:space="preserve">
+    <value>Semitones</value>
+  </data>
+  <data name="NoteToolTrillSemitones" xml:space="preserve">
+    <value>Semitones up</value>
+  </data>
+  <data name="NoteToolTrillUpperVelocity" xml:space="preserve">
+    <value>Upper note velocity (%)</value>
+  </data>
+  <data name="NoteToolTrillSpeed" xml:space="preserve">
+    <value>Speed</value>
+  </data>
+  <data name="NoteToolTrillThirtySecondTriplet" xml:space="preserve">
+    <value>1/32 triplet</value>
+  </data>
+  <data name="NoteToolTrillByCount" xml:space="preserve">
+    <value>A number of notes</value>
+  </data>
+  <data name="NoteToolTrillCount" xml:space="preserve">
+    <value>Notes in each trill</value>
+  </data>
+  <data name="NoteToolTrillGate" xml:space="preserve">
+    <value>Each note sounds (%)</value>
+  </data>
+  <data name="NoteToolTrillStartOn" xml:space="preserve">
+    <value>Start on</value>
+  </data>
+  <data name="NoteToolTrillStartMain" xml:space="preserve">
+    <value>The main note</value>
+  </data>
+  <data name="NoteToolTrillStartUpper" xml:space="preserve">
+    <value>The upper note</value>
+  </data>
+  <data name="NoteToolTrillEndOnMain" xml:space="preserve">
+    <value>End on the main note</value>
+  </data>
+  <data name="NoteToolTrillCurve" xml:space="preserve">
+    <value>Speed curve</value>
+  </data>
+  <data name="NoteToolTrillStraight" xml:space="preserve">
+    <value>Straight</value>
+  </data>
+  <data name="NoteToolTrillSpeedingUp" xml:space="preserve">
+    <value>Speeding up</value>
+  </data>
+  <data name="NoteToolTrillSlowingDown" xml:space="preserve">
+    <value>Slowing down</value>
+  </data>
+  <data name="NoteToolTrillLoose" xml:space="preserve">
+    <value>Loose timing (%)</value>
   </data>
   <data name="NoteToolLegatoTitle" xml:space="preserve">
     <value>Legato</value>
@@ -5987,6 +6065,9 @@
   </data>
   <data name="UndoNoteRatchet" xml:space="preserve">
     <value>Ratchet</value>
+  </data>
+  <data name="UndoNoteTrill" xml:space="preserve">
+    <value>Trill</value>
   </data>
   <data name="UndoNoteLength" xml:space="preserve">
     <value>Change note lengths</value>

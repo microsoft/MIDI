@@ -193,6 +193,7 @@ namespace winrt::midisequencer::implementation
             Strum,
             Glide,
             Vibrato,
+            Trill,
         };
 
         enum class NoteMenu : uint8_t
@@ -630,6 +631,7 @@ namespace winrt::midisequencer::implementation
             seq::GrooveSettings Groove{};
             seq::TimeFeelSettings TimeFeel{};
             seq::RatchetSettings Ratchet{};
+            seq::TrillSettings Trill{};
             int64_t LegatoGap{ 0 };
             int64_t FixedLength{ 240 };
             double LengthPercent{ 50.0 };

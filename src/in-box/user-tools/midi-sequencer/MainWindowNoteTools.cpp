@@ -126,6 +126,7 @@ namespace winrt::midisequencer::implementation
             case Tool::Groove: return L"UndoNoteGroove";
             case Tool::TimeFeel: return L"UndoNoteTimeFeel";
             case Tool::Ratchet: return L"UndoNoteRatchet";
+            case Tool::Trill: return L"UndoNoteTrill";
             case Tool::Legato:
             case Tool::FixedLength:
             case Tool::PercentLength: return L"UndoNoteLength";
@@ -156,6 +157,7 @@ namespace winrt::midisequencer::implementation
             case Tool::Groove: return { L"NoteToolGrooveTitle", L"NoteToolGrooveHelp" };
             case Tool::TimeFeel: return { L"NoteToolTimeFeelTitle", L"NoteToolTimeFeelHelp" };
             case Tool::Ratchet: return { L"NoteToolRatchetTitle", L"NoteToolRatchetHelp" };
+            case Tool::Trill: return { L"NoteToolTrillTitle", L"NoteToolTrillHelp" };
             case Tool::Legato: return { L"NoteToolLegatoTitle", L"NoteToolLegatoHelp" };
             case Tool::FixedLength: return { L"NoteToolFixedLengthTitle", L"NoteToolFixedLengthHelp" };
             case Tool::PercentLength: return { L"NoteToolPercentLengthTitle", L"NoteToolPercentLengthHelp" };
@@ -395,6 +397,7 @@ namespace winrt::midisequencer::implementation
             add(items, L"NoteMenuGroove", hasNotes, tool(NoteTool::Groove));
             add(items, L"NoteMenuTimeFeel", hasNotes, tool(NoteTool::TimeFeel));
             add(items, L"NoteMenuRatchet", hasNotes, tool(NoteTool::Ratchet));
+            add(items, L"NoteMenuTrill", hasNotes, tool(NoteTool::Trill));
             items.Append(controls::MenuFlyoutSeparator{});
             add(items, L"NoteMenuStrum", hasNotes, tool(NoteTool::Strum));
             add(items, L"NoteMenuRemoveStrum", seq::CountStrummed(NoteToolTargets()) > 0, now(L"UndoNoteRemoveStrum", [](MainWindow&, std::vector<seq::Note> const& notes, seq::NoteToolContext const&)
@@ -627,6 +630,9 @@ namespace winrt::midisequencer::implementation
 
         case NoteTool::Ratchet:
             return seq::Ratchet(notes, settings.Ratchet);
+
+        case NoteTool::Trill:
+            return seq::Trill(notes, context, settings.Trill);
 
         case NoteTool::Legato:
             return seq::SetLengths(notes, seq::LengthSettings{ seq::LengthMode::Legato, settings.LegatoGap, 100.0 });
@@ -1219,6 +1225,53 @@ namespace winrt::midisequencer::implementation
                     [](NoteToolSettings& s, int32_t i) { s.Ratchet.Spacing = i == 1 ? seq::CurveShape::FastFirst : i == 2 ? seq::CurveShape::SlowFirst : seq::CurveShape::Straight; });
                 number(L"NoteToolAmount", 0, 100, ratchet.SpacingAmount * 100.0, 5, [](NoteToolSettings& s, double v) { s.Ratchet.SpacingAmount = v / 100.0; });
                 number(L"NoteToolLastVelocity", 0, 200, ratchet.EndVelocity * 100.0, 5, [](NoteToolSettings& s, double v) { s.Ratchet.EndVelocity = v / 100.0; });
+                break;
+            }
+
+            case NoteTool::Trill:
+            {
+                auto const& trill = m_noteTools.Trill;
+                constexpr std::array<int64_t, 5> speeds{ 240, 120, 160, 80, 60 };
+                auto const semitonesBox = std::make_shared<controls::NumberBox>(nullptr);
+                auto const countBox = std::make_shared<controls::NumberBox>(nullptr);
+
+                if (!m_roll.Scale().has_value())
+                {
+                    addText(res::GetString(L"NoteToolTrillNoKey"));
+                }
+
+                choice(L"NoteToolTrillInterval", { L"NoteToolTrillInKey", L"NoteToolTrillHalfStep", L"NoteToolTrillWholeStep", L"NoteToolTrillMinorThird", L"NoteToolTrillCustom" },
+                    static_cast<int32_t>(trill.Interval), [semitonesBox](NoteToolSettings& s, int32_t i)
+                    {
+                        s.Trill.Interval = static_cast<seq::TrillInterval>(i);
+                        if (*semitonesBox != nullptr) { (*semitonesBox).IsEnabled(s.Trill.Interval == seq::TrillInterval::Custom); }
+                    });
+                *semitonesBox = number(L"NoteToolTrillSemitones", 1, 12, trill.CustomSemitones, 1, [](NoteToolSettings& s, double v) { s.Trill.CustomSemitones = static_cast<int32_t>(std::lround(v)); });
+                (*semitonesBox).IsEnabled(trill.Interval == seq::TrillInterval::Custom);
+                number(L"NoteToolTrillUpperVelocity", 0, 200, trill.UpperVelocity * 100.0, 5, [](NoteToolSettings& s, double v) { s.Trill.UpperVelocity = v / 100.0; });
+
+                auto const speedIndex = trill.ByCount ? static_cast<int32_t>(speeds.size())
+                    : static_cast<int32_t>(std::distance(speeds.begin(), std::find(speeds.begin(), speeds.end(), trill.Step)));
+                choice(L"NoteToolTrillSpeed", { L"NoteToolGridSixteenth", L"NoteToolGridThirtySecond", L"NoteToolGridSixteenthTriplet", L"NoteToolTrillThirtySecondTriplet", L"NoteToolLengthSixtyFourth", L"NoteToolTrillByCount" },
+                    speedIndex, [speeds, countBox](NoteToolSettings& s, int32_t i)
+                    {
+                        s.Trill.ByCount = static_cast<size_t>(i) >= speeds.size();
+                        if (!s.Trill.ByCount) { s.Trill.Step = speeds[static_cast<size_t>(i)]; }
+                        if (*countBox != nullptr) { (*countBox).IsEnabled(s.Trill.ByCount); }
+                    });
+                *countBox = number(L"NoteToolTrillCount", 2, 128, trill.Count, 1, [](NoteToolSettings& s, double v) { s.Trill.Count = static_cast<uint32_t>(std::lround(v)); });
+                (*countBox).IsEnabled(trill.ByCount);
+                number(L"NoteToolTrillGate", 5, 100, trill.Gate * 100.0, 5, [](NoteToolSettings& s, double v) { s.Trill.Gate = v / 100.0; });
+
+                choice(L"NoteToolTrillStartOn", { L"NoteToolTrillStartMain", L"NoteToolTrillStartUpper" }, trill.StartOnUpper ? 1 : 0,
+                    [](NoteToolSettings& s, int32_t i) { s.Trill.StartOnUpper = i == 1; });
+                check(L"NoteToolTrillEndOnMain", trill.EndOnMain, [](NoteToolSettings& s, bool v) { s.Trill.EndOnMain = v; });
+                choice(L"NoteToolTrillCurve", { L"NoteToolTrillStraight", L"NoteToolTrillSpeedingUp", L"NoteToolTrillSlowingDown" },
+                    trill.Spacing == seq::CurveShape::FastFirst ? 1 : trill.Spacing == seq::CurveShape::SlowFirst ? 2 : 0,
+                    [](NoteToolSettings& s, int32_t i) { s.Trill.Spacing = i == 1 ? seq::CurveShape::FastFirst : i == 2 ? seq::CurveShape::SlowFirst : seq::CurveShape::Straight; });
+                number(L"NoteToolAmount", 0, 100, trill.SpacingAmount * 100.0, 5, [](NoteToolSettings& s, double v) { s.Trill.SpacingAmount = v / 100.0; });
+                number(L"NoteToolTrillLoose", 0, 100, trill.Loose * 100.0, 5, [](NoteToolSettings& s, double v) { s.Trill.Loose = v / 100.0; });
+                reroll([](NoteToolSettings& s) { ++s.Trill.Seed; });
                 break;
             }
 

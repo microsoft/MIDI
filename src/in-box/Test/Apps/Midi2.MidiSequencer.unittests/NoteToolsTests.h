@@ -27,6 +27,10 @@ public:
     TEST_METHOD(GrooveFromAnotherClip);
     TEST_METHOD(TimeFeelKeepsTheFirstStartAndLastEnd);
     TEST_METHOD(RatchetRepeatsInsideTheNote);
+    TEST_METHOD(TrillUsesTheKeyOrAWholeStep);
+    TEST_METHOD(TrillStartsAndEndsWhereAsked);
+    TEST_METHOD(TrillSpeedsAndShortNotes);
+    TEST_METHOD(TrillKeepsTheNotesOtherValues);
     TEST_METHOD(LegatoFixedAndPercentLengths);
     TEST_METHOD(CleanUpFixesOverlapsDuplicatesAndShortNotes);
     TEST_METHOD(TransposeInKeyStaysInTheKey);
