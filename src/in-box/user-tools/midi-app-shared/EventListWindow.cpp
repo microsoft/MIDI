@@ -64,7 +64,7 @@ namespace midiapp
     <RowDefinition Height="Auto" />
   </Grid.RowDefinitions>
 
-  <Grid x:Name="Fill" Grid.RowSpan="6" />
+  <Border x:Name="Fill" Grid.RowSpan="6" Background="{ThemeResource ApplicationPageBackgroundThemeBrush}" />
   <Border x:Name="Tint" Grid.RowSpan="6" Visibility="Collapsed" IsHitTestVisible="False" />
 
   <Border x:Name="ValueBrushSource" Width="0" Height="0" Background="{ThemeResource AccentTextFillColorPrimaryBrush}" />
