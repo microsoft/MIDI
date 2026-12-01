@@ -1342,7 +1342,7 @@
     <value>Added a point to {0}.</value>
   </data>
   <data name="EditorCanvasHelp" xml:space="preserve">
-    <value>The arrow keys move the selected notes. Alt and the arrow keys pick a point on one of the clip's lanes, and then the arrow keys move it or change its value. Shift+F10 opens the menu for the lane or the point.</value>
+    <value>The arrow keys move the selected notes. Alt and the arrow keys pick a point on one of the clip's lanes, and then the arrow keys move it or change its value. Shift+F10 opens the menu for the lane or the point. Ctrl+plus and Ctrl+minus zoom, Ctrl+0 shows the whole clip, and a drag along the ruler scrolls.</value>
   </data>
   <data name="EditorAutomationText.Text" xml:space="preserve">
     <value>Automation</value>
@@ -6450,5 +6450,65 @@ Other events it plays: {2}</value>
   </data>
   <data name="NoteNamesHelp" xml:space="preserve">
     <value>How note, chord and key names are written. Follow the key spells them the way the song's key does. Sharps or Flats always uses that one, even where the key would use the other.</value>
+  </data>
+  <data name="RollZoomOutName" xml:space="preserve">
+    <value>Zoom out</value>
+  </data>
+  <data name="RollZoomOutTip" xml:space="preserve">
+    <value>Zoom out (Ctrl+minus). Ctrl + mouse wheel, or a pinch, zooms where you point.</value>
+  </data>
+  <data name="RollZoomInName" xml:space="preserve">
+    <value>Zoom in</value>
+  </data>
+  <data name="RollZoomInTip" xml:space="preserve">
+    <value>Zoom in (Ctrl+plus). Ctrl + mouse wheel, or a pinch, zooms where you point.</value>
+  </data>
+  <data name="RollZoomSliderName" xml:space="preserve">
+    <value>Zoom</value>
+  </data>
+  <data name="RollZoomSliderTip" xml:space="preserve">
+    <value>How close in the notes are. Ctrl + mouse wheel zooms where you point, and Shift + mouse wheel scrolls.</value>
+  </data>
+  <data name="RollFitName" xml:space="preserve">
+    <value>Show the whole clip</value>
+  </data>
+  <data name="RollFitTip" xml:space="preserve">
+    <value>Show the whole clip (Ctrl+0)</value>
+  </data>
+  <data name="RollRowsLabel" xml:space="preserve">
+    <value>Rows</value>
+  </data>
+  <data name="RollRowsShorterName" xml:space="preserve">
+    <value>Shorter note rows</value>
+  </data>
+  <data name="RollRowsShorterTip" xml:space="preserve">
+    <value>Shorter note rows, to see more notes at once. Ctrl+Shift or Alt with the mouse wheel changes them too.</value>
+  </data>
+  <data name="RollRowsTallerName" xml:space="preserve">
+    <value>Taller note rows</value>
+  </data>
+  <data name="RollRowsTallerTip" xml:space="preserve">
+    <value>Taller note rows, to see each note better. Ctrl+Shift or Alt with the mouse wheel changes them too.</value>
+  </data>
+  <data name="RollFollowText" xml:space="preserve">
+    <value>Follow</value>
+  </data>
+  <data name="RollFollowName" xml:space="preserve">
+    <value>Follow the playhead</value>
+  </data>
+  <data name="RollFollowTip" xml:space="preserve">
+    <value>While the sequence plays, turn the page when the playhead leaves the view</value>
+  </data>
+  <data name="RollAcrossBarName" xml:space="preserve">
+    <value>Scroll through the clip</value>
+  </data>
+  <data name="RollDownBarName" xml:space="preserve">
+    <value>Scroll through the notes</value>
+  </data>
+  <data name="PatternAcrossBarName" xml:space="preserve">
+    <value>Scroll through the steps</value>
+  </data>
+  <data name="PatternDownBarName" xml:space="preserve">
+    <value>Scroll through the lanes</value>
   </data>
 </root>

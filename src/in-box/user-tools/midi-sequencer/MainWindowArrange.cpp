@@ -504,15 +504,16 @@ namespace winrt::midisequencer::implementation
 
         HookArrangeKeyboard();
         SetUpTimelineBar();
+        SetUpRollView();
 
         m_editorCanvas.SizeChanged([weak](auto&&, xaml::SizeChangedEventArgs const& args)
         {
             if (auto strong = weak.get())
             {
-                // The first time the editor has a size, show the whole clip.
+                // The first time the editor has a size, show the clip as it opens.
                 if (args.PreviousSize().Height <= 1 && strong->m_roll.HasClip())
                 {
-                    strong->m_roll.FitToClip(static_cast<float>(args.NewSize().Width), strong->NotesEditorRollHeight());
+                    strong->OpenRollView();
                 }
 
                 strong->InvalidateEditor();

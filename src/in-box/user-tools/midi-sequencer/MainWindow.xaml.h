@@ -568,6 +568,23 @@ namespace winrt::midisequencer::implementation
         void InvalidateEditor() noexcept;
         seq::Track const* EditorTrack() const noexcept;
 
+        // Scrolling and zooming the piano roll, and the pattern editor's scroll bars
+        // (MainWindowRollView.cpp).
+        void SetUpRollView();
+        void OpenRollView() noexcept;
+        void UpdateRollViewBars() noexcept;
+        void FollowRollPlayhead(_In_ int64_t playhead) noexcept;
+        bool OnRollViewWheel(_In_ input::PointerRoutedEventArgs const& args);
+        bool OnRollViewKeyDown(_In_ winrt::Windows::System::VirtualKey key, _In_ bool control, _In_ bool shift);
+        void ZoomRoll(_In_ double factor) noexcept;
+        void ZoomRollRows(_In_ double factor) noexcept;
+        void FitRoll() noexcept;
+        primitives::ScrollBar m_editorAcrossBar{ nullptr };
+        primitives::ScrollBar m_editorDownBar{ nullptr };
+        controls::Slider m_rollZoomSlider{ nullptr };
+        bool m_updatingRollBars{ false };
+        bool m_rollBarsQueued{ false };
+
         // A notes clip's own automation, in lanes under the piano roll (MainWindowClipLanes.cpp).
         void DrawNotesEditor(_In_ canvas::CanvasDrawingSession const& ds, _In_ float width, _In_ float height);
 

@@ -68,6 +68,14 @@ namespace midisequencer
         std::function<std::wstring(uint64_t, uint64_t)> Playing{};
     };
 
+    // A scroll bar's numbers, in pixels.
+    struct PatternScroll
+    {
+        float Value{ 0 };
+        float Maximum{ 0 };
+        float Viewport{ 1 };
+    };
+
     class PatternEditor
     {
     public:
@@ -100,6 +108,13 @@ namespace midisequencer
         bool PointerMoved(_In_ foundation::Point point);
         std::optional<PatternEdit> PointerReleased(_In_ foundation::Point point);
         bool Wheel(_In_ int32_t delta);
+        bool WheelAcross(_In_ int32_t delta);
+
+        // The editor's scroll bars (MainWindowRollView.cpp). The steps shrink to fit the width
+        // until they reach their smallest, and only then scroll across.
+        PatternScroll Across() const noexcept;
+        PatternScroll Down() const noexcept;
+        bool ScrollTo(_In_ float x, _In_ float y) noexcept;
 
         // A drag under way, whose change is kept when it's let go.
         bool InGesture() const noexcept { return m_gesture != Gesture::None; }
@@ -142,6 +157,8 @@ namespace midisequencer
         float GridBottom() const noexcept { return std::max(GridTop(), m_height - FooterHeight); }
         float ContentHeight() const noexcept;
         float ColumnX(_In_ uint16_t column) const noexcept;
+        float ContentWidth() const noexcept;
+        canvas::CanvasActiveLayer CellsLayer(_In_ canvas::CanvasDrawingSession const& ds) const;
         void ComputeColumns() noexcept;
         void ClampScroll() noexcept;
         void EnsureVisible(_In_ size_t row) noexcept;
@@ -173,6 +190,7 @@ namespace midisequencer
         float m_width{ 0 };
         float m_height{ 0 };
         float m_scrollY{ 0 };
+        float m_scrollX{ 0 };
         float m_cellWidth{ 24 };
         uint16_t m_columns{ 16 };
 

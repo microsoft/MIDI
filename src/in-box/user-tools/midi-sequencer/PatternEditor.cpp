@@ -88,6 +88,7 @@ namespace midisequencer
             m_selectedLane = SIZE_MAX;
             m_gesture = Gesture::None;
             m_scrollY = 0;
+            m_scrollX = 0;
             m_playTick = -1;
         }
 
@@ -202,13 +203,42 @@ namespace midisequencer
     _Use_decl_annotations_
     float PatternEditor::ColumnX(uint16_t column) const noexcept
     {
-        return LaneHeaderWidth + static_cast<float>(column) * (m_cellWidth + CellGap) + static_cast<float>(column / 4) * (GroupGap - CellGap);
+        return LaneHeaderWidth - m_scrollX + static_cast<float>(column) * (m_cellWidth + CellGap) + static_cast<float>(column / 4) * (GroupGap - CellGap);
+    }
+
+    float PatternEditor::ContentWidth() const noexcept
+    {
+        // Cells shrink to fit the width until they reach their smallest. Past that, the grid
+        // scrolls across.
+        return ColumnX(static_cast<uint16_t>(m_columns - 1)) + m_scrollX + m_cellWidth + 14.0f;
     }
 
     void PatternEditor::ClampScroll() noexcept
     {
         auto const visible = GridBottom() - GridTop();
         m_scrollY = std::clamp(m_scrollY, 0.0f, std::max(0.0f, ContentHeight() - visible));
+        m_scrollX = std::clamp(m_scrollX, 0.0f, std::max(0.0f, ContentWidth() - m_width));
+    }
+
+    PatternScroll PatternEditor::Across() const noexcept
+    {
+        return PatternScroll{ m_scrollX, std::max(0.0f, ContentWidth() - m_width), std::max(1.0f, m_width - LaneHeaderWidth) };
+    }
+
+    PatternScroll PatternEditor::Down() const noexcept
+    {
+        auto const visible = std::max(1.0f, GridBottom() - GridTop());
+        return PatternScroll{ m_scrollY, std::max(0.0f, ContentHeight() - visible), visible };
+    }
+
+    _Use_decl_annotations_
+    bool PatternEditor::ScrollTo(float x, float y) noexcept
+    {
+        auto const before = std::make_pair(m_scrollX, m_scrollY);
+        m_scrollX = x;
+        m_scrollY = y;
+        ClampScroll();
+        return before != std::make_pair(m_scrollX, m_scrollY);
     }
 
     _Use_decl_annotations_
@@ -224,6 +254,22 @@ namespace midisequencer
         else if (bottom > GridBottom())
         {
             m_scrollY += bottom - GridBottom() + 4.0f;
+        }
+
+        // The selected step too, when the grid is wider than the editor.
+        if (HasSelection())
+        {
+            auto const left = ColumnX(m_selectedStep);
+            auto const right = left + m_cellWidth;
+
+            if (left < LaneHeaderWidth)
+            {
+                m_scrollX -= LaneHeaderWidth - left + 4.0f;
+            }
+            else if (right > m_width - 14.0f)
+            {
+                m_scrollX += right - (m_width - 14.0f) + 4.0f;
+            }
         }
 
         ClampScroll();
@@ -328,11 +374,18 @@ namespace midisequencer
                 LaneHeaderWidth, 0, std::max(1.0f, width - LaneHeaderWidth - 14.0f), TitleHeight, colors.Text3, m_footerRightText);
         }
 
-        // Step numbers. Steps past the clip's own length (in a longer lane) are dimmer.
-        for (uint16_t column = 0; column < m_columns; ++column)
+        // Step numbers. Steps past the clip's own length (in a longer lane) are dimmer. Steps
+        // scrolled away to the left stay out of the lanes' names.
         {
-            ds.DrawText(winrt::hstring{ std::to_wstring(column + 1) }, ColumnX(column), TitleHeight, m_cellWidth, NumbersHeight,
-                column < stepCount ? colors.Text3 : WithAlpha(colors.Text3, 0.45), m_numberText);
+            auto numbers = ds.CreateLayer(1.0f, Rect{ LaneHeaderWidth, TitleHeight, std::max(0.0f, width - LaneHeaderWidth), NumbersHeight });
+
+            for (uint16_t column = 0; column < m_columns; ++column)
+            {
+                ds.DrawText(winrt::hstring{ std::to_wstring(column + 1) }, ColumnX(column), TitleHeight, m_cellWidth, NumbersHeight,
+                    column < stepCount ? colors.Text3 : WithAlpha(colors.Text3, 0.45), m_numberText);
+            }
+
+            numbers.Close();
         }
 
         {
@@ -348,6 +401,8 @@ namespace midisequencer
                 auto top = RowTop(0);
                 DrawLaneHeader(ds, top, LaneHeight, m_color, std::wstring{ m_strings.NoteRow }, std::wstring{ m_strings.NoteRowHint }, nullptr);
 
+                auto cells = CellsLayer(ds);
+
                 for (uint16_t column = 0; column < m_columns; ++column)
                 {
                     auto const step = column < laneSteps ? FindStep(lane, column) : nullptr;
@@ -355,11 +410,15 @@ namespace midisequencer
                         step != nullptr ? ShortNoteName(step->Note) : std::wstring{});
                 }
 
+                cells.Close();
+
                 for (size_t row = 1; row <= 2; ++row)
                 {
                     auto const color = row == 1 ? AccentColor : SlideColor;
                     top = RowTop(row);
                     DrawLaneHeader(ds, top, SmallRowHeight, color, std::wstring{ row == 1 ? m_strings.AccentRow : m_strings.SlideRow }, {}, nullptr);
+
+                    auto flags = CellsLayer(ds);
 
                     for (uint16_t column = 0; column < m_columns; ++column)
                     {
@@ -375,6 +434,8 @@ namespace midisequencer
                             DrawFlagCell(ds, ColumnX(column), top, m_cellWidth, SmallRowHeight, on, color, false, playing == column);
                         }
                     }
+
+                    flags.Close();
                 }
             }
             else
@@ -402,6 +463,7 @@ namespace midisequencer
                     }
 
                     auto const playing = global == UINT64_MAX ? -1 : static_cast<int32_t>(global % laneSteps);
+                    auto cells = CellsLayer(ds);
 
                     for (uint16_t column = 0; column < m_columns; ++column)
                     {
@@ -409,6 +471,8 @@ namespace midisequencer
                         auto const selected = m_selectedLane == i && m_selectedStep == column;
                         DrawCell(ds, ColumnX(column), top, m_cellWidth, LaneHeight, step, column >= laneSteps, selected, playing == column, {});
                     }
+
+                    cells.Close();
                 }
 
                 // Add a lane.
@@ -726,6 +790,12 @@ namespace midisequencer
 
             auto const laneSteps = LaneStepCount(pattern, pattern.Lanes[lane]);
 
+            // A step scrolled away under the lanes' names isn't there to click.
+            if (point.X < LaneHeaderWidth - CellGap / 2.0f)
+            {
+                return hit;
+            }
+
             for (uint16_t column = 0; column < m_columns; ++column)
             {
                 auto const x = ColumnX(column);
@@ -963,5 +1033,22 @@ namespace midisequencer
         m_scrollY -= static_cast<float>(delta) * 0.5f;
         ClampScroll();
         return m_scrollY != before;
+    }
+
+    _Use_decl_annotations_
+    bool PatternEditor::WheelAcross(int32_t delta)
+    {
+        auto const before = m_scrollX;
+        m_scrollX += static_cast<float>(delta) * 0.5f;
+        ClampScroll();
+        return m_scrollX != before;
+    }
+
+    _Use_decl_annotations_
+    canvas::CanvasActiveLayer PatternEditor::CellsLayer(canvas::CanvasDrawingSession const& ds) const
+    {
+        // A little to the left of the first step, so its outline isn't cut.
+        auto const left = LaneHeaderWidth - 6.0f;
+        return ds.CreateLayer(1.0f, Rect{ left, GridTop(), std::max(0.0f, m_width - left), std::max(0.0f, GridBottom() - GridTop()) });
     }
 }

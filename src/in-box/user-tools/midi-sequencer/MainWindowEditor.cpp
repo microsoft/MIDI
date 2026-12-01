@@ -77,7 +77,7 @@ namespace winrt::midisequencer::implementation
 
             if (changed && m_editorCanvas != nullptr && m_editorCanvas.ActualHeight() > 1)
             {
-                m_roll.FitToClip(static_cast<float>(m_editorCanvas.ActualWidth()), NotesEditorRollHeight());
+                OpenRollView();
             }
 
             InvalidateEditor();
@@ -500,6 +500,7 @@ namespace winrt::midisequencer::implementation
             }
 
             m_roll.SetPlayhead(playhead);
+            FollowRollPlayhead(playhead);
 
             // The pattern editor marks the playing step only while it plays.
             m_pattern.SetPlayhead(m_engine != nullptr && m_engine->IsPlaying() ? playhead : -1, pass);
@@ -680,9 +681,10 @@ namespace winrt::midisequencer::implementation
                 return;
             }
 
-            // A press there with Ctrl selects instead.
+            // A press there with Ctrl selects instead. Along the ruler, a drag scrolls.
             auto const control = (args.KeyModifiers() & winrt::Windows::System::VirtualKeyModifiers::Control) == winrt::Windows::System::VirtualKeyModifiers::Control;
-            ShowEditorSizing(!control && m_roll.IsOverNoteEdge(position));
+            auto const overRuler = m_roll.HasClip() && position.Y < seq::PianoRoll::RulerHeight && position.X >= seq::PianoRoll::KeysWidth;
+            ShowEditorSizing(overRuler || (!control && m_roll.IsOverNoteEdge(position)));
         }
         MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to handle a drag in the editor.")
     }
@@ -773,33 +775,11 @@ namespace winrt::midisequencer::implementation
     {
         try
         {
-            using winrt::Windows::System::VirtualKeyModifiers;
-
-            auto const point = args.GetCurrentPoint(m_editorCanvas);
-
-            if (EditorShowsPattern())
+            // MainWindowRollView.cpp.
+            if (OnRollViewWheel(args))
             {
-                if (m_pattern.Wheel(point.Properties().MouseWheelDelta()))
-                {
-                    InvalidateEditor();
-                }
-
                 args.Handled(true);
-                return;
             }
-
-            auto const modifiers = args.KeyModifiers();
-            auto const shift = (modifiers & VirtualKeyModifiers::Shift) == VirtualKeyModifiers::Shift ||
-                point.Properties().IsHorizontalMouseWheel();
-            auto const control = (modifiers & VirtualKeyModifiers::Control) == VirtualKeyModifiers::Control;
-
-            if (m_roll.Wheel(point.Position(), point.Properties().MouseWheelDelta(), shift, control,
-                static_cast<float>(m_editorCanvas.ActualWidth()), NotesEditorRollHeight()))
-            {
-                InvalidateEditor();
-            }
-
-            args.Handled(true);
         }
         MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to scroll the editor.")
     }
@@ -830,6 +810,13 @@ namespace winrt::midisequencer::implementation
             auto const shift = (shiftState & winrt::Windows::UI::Core::CoreVirtualKeyStates::Down) == winrt::Windows::UI::Core::CoreVirtualKeyStates::Down;
             auto const altState = winrt::Microsoft::UI::Input::InputKeyboardSource::GetKeyStateForCurrentThread(VirtualKey::Menu);
             auto const alt = (altState & winrt::Windows::UI::Core::CoreVirtualKeyStates::Down) == winrt::Windows::UI::Core::CoreVirtualKeyStates::Down;
+
+            // Ctrl+plus, Ctrl+minus and Ctrl+0 zoom (MainWindowRollView.cpp).
+            if (OnRollViewKeyDown(args.Key(), control, shift))
+            {
+                args.Handled(true);
+                return;
+            }
 
             if (OnClipLanesKeyDown(args.Key(), shift, alt))
             {

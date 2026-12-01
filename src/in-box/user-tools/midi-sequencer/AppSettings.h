@@ -166,6 +166,11 @@ namespace midisequencer
         bool GhostNotes() const noexcept { return m_ghostNotes; }
         void GhostNotes(bool value) noexcept;
 
+        // The piano roll turns the page to keep the playhead in view while it plays. Off by
+        // default, so the view stays where it's put.
+        bool RollFollowPlayhead() const noexcept { return m_rollFollowPlayhead; }
+        void RollFollowPlayhead(_In_ bool value) noexcept;
+
         // Pixels for one bar on the timeline, at 100% scaling.
         double BarWidth() const noexcept { return m_barWidth; }
         void BarWidth(double value) noexcept;
@@ -282,6 +287,7 @@ namespace midisequencer
         bool m_timelineBarAtTop{ false };
         bool m_autoSave{ true };
         bool m_ghostNotes{ false };
+        bool m_rollFollowPlayhead{ false };
         double m_barWidth{ DefaultBarWidth };
         uint32_t m_snapTicks{ 240 };
         uint32_t m_launchQuantizeTicks{ 3840 };

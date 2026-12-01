@@ -209,6 +209,7 @@
     <ClInclude Include="TimelineBar.h" />
     <ClInclude Include="TimelineBarHost.h" />
     <ClInclude Include="TimelineView.h" />
+    <ClInclude Include="RollView.h" />
     <!-- the theme engine, which other apps take too; see theme-engine\README.md -->
     <ClInclude Include="..\theme-engine\ThemeColor.h" />
     <ClInclude Include="..\theme-engine\ThemeSyntax.h" />
@@ -394,6 +395,10 @@
     <ClCompile Include="MainWindowTransportKeys.cpp" />
     <ClCompile Include="MainWindowCounts.cpp" />
     <ClCompile Include="MainWindowNoteNames.cpp" />
+    <ClCompile Include="MainWindowRollView.cpp" />
+    <ClCompile Include="RollView.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="NoteExpression.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
