@@ -873,6 +873,30 @@ namespace winrt::midisequencer::implementation
         canvasXaml::CanvasControl MakeStrumCurve(_In_ std::shared_ptr<StrumCurveState> const& state, _In_ std::function<void(double)> const& changed, _In_ std::function<void(double)> const& committed);
         void AddStrumSettings(_In_ controls::StackPanel const& body, _In_ seq::GeneratorSettings const& generator, _In_ std::function<void(std::function<void(seq::GeneratorSettings&)>)> const& edit);
 
+        // The Strum panel's cards (comp 10): Voiced for with its neck (MainWindowStrumNeck.cpp),
+        // the pattern lane (MainWindowStrumLane.cpp), and the strum curve with what lands on the
+        // beat (MainWindowStrumCurve.cpp). An edit builds the panel again, so the panel keeps the
+        // step with the focus, the stroke being painted, and whether the pattern shows as text.
+        struct StrumPanelState
+        {
+            size_t LaneStep{ 0 };
+            wchar_t Paint{ 0 };
+            bool PatternAsText{ false };
+
+            // Which drawing has the keyboard focus, so it draws its own outline.
+            bool LaneFocused{ false };
+            bool NeckFocused{ false };
+            bool CurveFocused{ false };
+        };
+
+        controls::Border MakeStrumVoicedCard(_In_ seq::GeneratorSettings const& generator, _In_ GeneratorEdit const& edit);
+        controls::Border MakeStrumPatternCard(_In_ seq::GeneratorSettings const& generator, _In_ GeneratorEdit const& edit);
+        controls::Border MakeStrumCurveCard(_In_ seq::GeneratorSettings const& generator, _In_ GeneratorEdit const& edit);
+
+        // A row of choices joined in one strip, a radio group: Tab reaches the chosen one and the
+        // arrows move. focusKey brings the focus back after the panel is built again.
+        xaml::FrameworkElement MakeSegmented(_In_ winrt::hstring const& name, _In_ std::vector<winrt::hstring> const& labels, _In_ size_t selected, _In_ std::wstring const& focusKey, _In_ std::function<void(size_t)> const& choose);
+
         // ---- Block chords (MainWindowBlockChords.cpp) ----
         void AddBlockChordsSettings(_In_ controls::StackPanel const& body, _In_ seq::Clip const& clip, _In_ std::function<void(std::function<void(seq::GeneratorSettings&)>)> const& edit);
 
@@ -1898,6 +1922,7 @@ namespace winrt::midisequencer::implementation
         int32_t m_previewNote{ -1 };
         std::wstring m_refocusKey{};
         std::chrono::steady_clock::time_point m_refocusAsked{};
+        StrumPanelState m_strumPanel{};
 
         // Notes echoed and not let go yet, under m_inputLock: by track, then by group, channel and
         // note, each with the note-off that ends it. When a track stops echoing a key that's held,

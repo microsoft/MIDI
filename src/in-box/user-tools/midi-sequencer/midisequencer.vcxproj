@@ -201,6 +201,8 @@
     <ClInclude Include="NoteSpelling.h" />
     <ClInclude Include="NoteFieldText.h" />
     <ClInclude Include="GeneratorParts.h" />
+    <ClInclude Include="StrumLane.h" />
+    <ClInclude Include="MainWindowStrumParts.h" />
     <ClInclude Include="NoteField.h" />
     <ClInclude Include="SequenceCounts.h" />
     <ClInclude Include="TransportSteps.h" />
@@ -452,6 +454,12 @@
     </ClCompile>
     <ClCompile Include="MainWindowNoteField.cpp" />
     <ClCompile Include="MainWindowGeneratorParts.cpp" />
+    <ClCompile Include="StrumLane.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="MainWindowStrumLane.cpp" />
+    <ClCompile Include="MainWindowStrumNeck.cpp" />
+    <ClCompile Include="MainWindowStrumCurve.cpp" />
     <ClCompile Include="SequenceCounts.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>

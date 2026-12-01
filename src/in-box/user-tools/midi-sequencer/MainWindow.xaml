@@ -321,6 +321,55 @@
                     </Setter>
                 </Style>
 
+                <!-- One choice of a segmented row (comp 10): segments side by side in a framed strip, the chosen one lit. -->
+                <Style x:Key="SegmentStyle" TargetType="RadioButton">
+                    <Setter Property="Height" Value="24" />
+                    <Setter Property="MinWidth" Value="0" />
+                    <Setter Property="MinHeight" Value="0" />
+                    <Setter Property="Padding" Value="10,0,10,1" />
+                    <Setter Property="FontSize" Value="12" />
+                    <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
+                    <Setter Property="UseSystemFocusVisuals" Value="True" />
+                    <Setter Property="Template">
+                        <Setter.Value>
+                            <ControlTemplate TargetType="RadioButton">
+                                <Grid x:Name="Root" Background="Transparent">
+                                    <Rectangle x:Name="Plate" RadiusX="4" RadiusY="4" Fill="Transparent" />
+                                    <ContentPresenter x:Name="Presenter" Margin="{TemplateBinding Padding}" VerticalAlignment="Center" HorizontalAlignment="Center"
+                                                      Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
+                                                      Foreground="{TemplateBinding Foreground}" FontSize="{TemplateBinding FontSize}" />
+                                    <VisualStateManager.VisualStateGroups>
+                                        <VisualStateGroup x:Name="CommonStates">
+                                            <VisualState x:Name="Normal" />
+                                            <VisualState x:Name="PointerOver">
+                                                <VisualState.Setters>
+                                                    <Setter Target="Presenter.Foreground" Value="{ThemeResource TextFillColorPrimaryBrush}" />
+                                                </VisualState.Setters>
+                                            </VisualState>
+                                            <VisualState x:Name="Pressed" />
+                                            <VisualState x:Name="Disabled">
+                                                <VisualState.Setters>
+                                                    <Setter Target="Root.Opacity" Value="0.45" />
+                                                </VisualState.Setters>
+                                            </VisualState>
+                                        </VisualStateGroup>
+                                        <VisualStateGroup x:Name="CheckStates">
+                                            <VisualState x:Name="Checked">
+                                                <VisualState.Setters>
+                                                    <Setter Target="Plate.Fill" Value="{ThemeResource SeqChipSelectedBrush}" />
+                                                    <Setter Target="Presenter.Foreground" Value="{ThemeResource SeqAccentTextBrush}" />
+                                                </VisualState.Setters>
+                                            </VisualState>
+                                            <VisualState x:Name="Unchecked" />
+                                            <VisualState x:Name="Indeterminate" />
+                                        </VisualStateGroup>
+                                    </VisualStateManager.VisualStateGroups>
+                                </Grid>
+                            </ControlTemplate>
+                        </Setter.Value>
+                    </Setter>
+                </Style>
+
                 <Style x:Key="TransportLabelStyle" TargetType="TextBlock">
                     <Setter Property="FontSize" Value="11" />
                     <Setter Property="Foreground" Value="{ThemeResource TextFillColorTertiaryBrush}" />

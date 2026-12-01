@@ -78,6 +78,9 @@ namespace midisequencer
 
     // How many strings the instrument has, and how many from the top an up stroke hits.
     uint8_t InstrumentStrings(_In_ StrumInstrument instrument) noexcept;
+
+    // An open string's note without a capo, for a guitar or a ukulele; 0 for anything else.
+    uint8_t OpenStringNote(_In_ StrumInstrument instrument, _In_ uint8_t string) noexcept;
     bool UpStrokeHits(_In_ StrumInstrument instrument, _In_ uint8_t string, _In_ size_t voicedStrings) noexcept;
 
     // Starts on the Key and chords row, with a folk pattern on 1/8 steps for a guitar.

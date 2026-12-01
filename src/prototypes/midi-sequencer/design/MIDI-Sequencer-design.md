@@ -1559,3 +1559,34 @@ Pete approved comps 10 to 12 (Strum, the parts every generator shares, Block cho
 - Not seen on screen: none of this was looked at running. The builds and the unit tests are all that checked it.
 - The field shows "E2 52" in one color; the comp shows the number dimmer.
 - The rest of each panel is as it was until the Strum, Block chords and Arpeggiator panels are redone.
+
+## 47. Update, December 1: the Strum panel, redesigned
+
+Pete approved comp 10: "I love the new Strum page. Please align height of boxes 3 and 6 so the layout looks more intentional. I approve these designs. Please implement." The Strum's settings are now seven cards in the generator areas of section 46. Every setting from the old panel is still there. The saved settings and the file format didn't change, and each change is one undo step.
+
+### The cards
+
+- **1, Chords from**: the card every chord generator shares (section 46).
+- **2, Voiced for**: Guitar, Ukulele, Piano, Harp and Written as picture tiles (a radio group; the old help is the tooltip). At the right of the title: the chord at the playhead while the clip plays, otherwise its first, and for a guitar or ukulele its shape ("C, open shape" or "F, shape at fret 1"). A guitar or ukulele shows its neck: frets 0 to 12, the capo, the four shaded frets the shapes stay near, and the chord's shape (dots, open strings as rings, muted strings as ×). Drag the capo or the shaded frets; with the neck focused, Left and Right move the shaded frets and Up and Down move the capo. **Capo** and **Shapes near** lists under it do the same. Shapes near counts from the capo, as the voicing always did, and the list shows the fret from the nut. Piano, Harp and Written show the voiced chord on a keyboard instead.
+- **3, Pattern**: **Start from** (the styles), **Each step**, how long the pattern is ("1 bar · 8 steps", in the meter where the clip starts), and **Edit as text**, which swaps the lane for the old letters box. The lane has a cell a step with beat numbers and "&" above, a picture of each stroke (soft ones fainter, muted ones in the mute color), a bar for how loud each stroke plays, and two dashed lines for the **Strokes** and **Soft** levels with handles on the axis to drag. The **Sounds** row shows how long each stroke rings: to the next stroke when strings ring, or the note length, with a handle at the end of the first bar to drag. A click goes Down, Up, Ring on. A **Paint** chip (every stroke; the four strings share one chip with a menu) paints its stroke over every cell clicked or dragged across, as one undo step; click the chip again to go back to clicking through. Right-click a cell for every stroke, **Add a step here** and **Remove this step**. Keys: arrows, Home and End move; D U d u x R T B P G g 1 to 4 and - type a stroke and move on; Delete lets a step ring; Enter or Space clicks it; Insert adds a step and Backspace removes one; Page Up and Page Down set the Strokes level, with Shift the Soft level; the menu key opens the menu. Under the lane: **Let strings ring**, and the note length when they don't.
+- **4, Rasgueado and tremolo**, only when the pattern has R or T: **Strokes in a step** (−, the count, +) and **R speeds** (the five shapes, one strip).
+- **5, Muted strokes**, only when the pattern has x: **Play them** (Short and quiet, Key switch), and the **Mute key** and **Open key** note fields (off for Short).
+- **6, The strum**: **Milliseconds** or **Ticks**, the shape chips, and the curve. The curve shows the time along the bottom, the strings by name, the green beat line where **On the beat** puts the first, middle or last note, dot sizes for **Louder first strings** (the slider at the right), the bend diamond, and faint extra strums for a **Loose hand**. **Bass on the beat** pins the lowest dot to the beat. Drag the end dot (or anywhere) for the strum time and the diamond for the bend; with the curve focused, Left and Right change the time (Shift by ten, up to 500 ms or 960 ticks) and Up and Down the bend. Under it: On the beat, Bass on the beat and Loose hand.
+- **7, Transpose**: the card from section 46.
+
+The pattern card and the strum card share a top and a bottom while they're side by side. Below about 1500 pixels the strum card goes under the pattern, as section 46 says, and each card keeps its own height.
+
+### Code
+
+- `StrumLane.h/.cpp` (no XAML): stroke pictures and loudness, the click cycle, typed letters, painting, adding and removing steps, the level mapping, the Sounds row, hit testing, the neck's capo and shaded frets and the shape a voicing makes, and the curve's dots, span and handles. Tests: `StrumLaneTests`.
+- `MainWindowStrum.cpp` lays out the panel and cards 4 and 5; `MainWindowStrumNeck.cpp`, `MainWindowStrumLane.cpp` and `MainWindowStrumCurve.cpp` build cards 2, 3 and 6. `MakeSegmented` and the `SegmentStyle` in MainWindow.xaml draw the segmented choices. `OpenStringNote` in SequenceStrum.h gives the tunings the neck needs.
+- A drawing that takes letters, arrows and Page keys of its own is tagged so the window's one-key shortcuts (R, Delete, Space, Home, End, Page Up, Page Down) leave those keys to it. Ctrl shortcuts still work there.
+
+### Differences from the comp, and what wasn't checked
+
+- Not seen on screen: nothing here was looked at running. The builds and the unit tests are all that checked it.
+- **Start from** is a label and a list; the comp shows "Start from: Folk" inside the list.
+- Segmented choices use the chip's selected color rather than a solid accent fill.
+- The neck shows 12 frets so the shaded frets fit above a high capo; the comp shows 9.
+- R speeds has all five shapes on a line under its label; the comp shows three beside it.
+- The Paint chips have Glissando up and Glissando down; the comp shows one Glissando chip.

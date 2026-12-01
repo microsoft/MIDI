@@ -479,6 +479,17 @@ namespace midisequencer
     }
 
     _Use_decl_annotations_
+    uint8_t OpenStringNote(StrumInstrument instrument, uint8_t string) noexcept
+    {
+        switch (instrument)
+        {
+        case StrumInstrument::Guitar: return string < GuitarTuning.size() ? GuitarTuning[string] : 0;
+        case StrumInstrument::Ukulele: return string < UkuleleTuning.size() ? UkuleleTuning[string] : 0;
+        default: return 0;
+        }
+    }
+
+    _Use_decl_annotations_
     bool UpStrokeHits(StrumInstrument instrument, uint8_t string, size_t voicedStrings) noexcept
     {
         switch (instrument)

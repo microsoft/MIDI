@@ -48,6 +48,26 @@ namespace winrt::midisequencer::implementation
                 return false;
             }
         }
+
+        // A drawing that takes letters, arrows and Page keys of its own, such as the Strum's lane of
+        // strokes (MainWindowStrumParts.h, TakeOwnKeys).
+        bool FocusTakesOwnKeys(_In_ xaml::XamlRoot const& root) noexcept
+        {
+            try
+            {
+                if (root == nullptr)
+                {
+                    return false;
+                }
+
+                auto const focused = input::FocusManager::GetFocusedElement(root).try_as<xaml::FrameworkElement>();
+                return focused != nullptr && winrt::unbox_value_or<winrt::hstring>(focused.Tag(), L"") == L"TakesOwnKeys";
+            }
+            catch (...)
+            {
+                return false;
+            }
+        }
     }
 
     MainWindow::MainWindow()
@@ -416,6 +436,13 @@ namespace winrt::midisequencer::implementation
 
             // Typing in a box is typing, not a command.
             if (FocusIsInText(Content().XamlRoot()))
+            {
+                args.Handled(false);
+                return;
+            }
+
+            // So is a key a drawing takes for itself; Ctrl shortcuts such as Undo still work there.
+            if (sender.Modifiers() == VirtualKeyModifiers::None && FocusTakesOwnKeys(Content().XamlRoot()))
             {
                 args.Handled(false);
                 return;
