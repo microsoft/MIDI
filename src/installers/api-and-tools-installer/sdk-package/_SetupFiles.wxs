@@ -38,12 +38,6 @@
       <Component Id="cF864DE8313397783" Guid="b7b98b6e-16ec-5016-895b-5abd588b3923" Bitness="always64" Directory="TOOLSROOT_INSTALLFOLDER"> <!-- midibluetoothsetup.pri -->
         <File Id="fF864DE8313397783" Source="$(StagingSourceRootFolder)\app-sdk\$(var.Platform)\midibluetoothsetup.pri" Vital="true" />
       </Component>
-      <Component Id="c58D6BCE248DCD619" Guid="19da4e8c-9d75-5163-9415-a68097dbdfb2" Bitness="always64" Directory="TOOLSROOT_INSTALLFOLDER"> <!-- midicalculator.exe -->
-        <File Id="midicalculatorExe" Source="$(StagingSourceRootFolder)\app-sdk\$(var.Platform)\midicalculator.exe" Vital="true" />
-      </Component>
-      <Component Id="cB71555D67A5B4C4F" Guid="b2308874-aa3a-5d8f-b72d-207cb3c40ab8" Bitness="always64" Directory="TOOLSROOT_INSTALLFOLDER"> <!-- midicalculator.pri -->
-        <File Id="fB71555D67A5B4C4F" Source="$(StagingSourceRootFolder)\app-sdk\$(var.Platform)\midicalculator.pri" Vital="true" />
-      </Component>
       <Component Id="cA7FBAA28DA9B8426" Guid="ab88a013-ff5d-51ba-a375-e4be26ae06fd" Bitness="always64" Directory="TOOLSROOT_INSTALLFOLDER"> <!-- midiclock.exe -->
         <File Id="midiclockExe" Source="$(StagingSourceRootFolder)\app-sdk\$(var.Platform)\midiclock.exe" Vital="true" />
       </Component>
@@ -76,6 +70,12 @@
       </Component>
       <Component Id="c244B868E75467402" Guid="a3847d26-deb5-5f72-9075-10bbfe636cf1" Bitness="always64" Directory="TOOLSROOT_INSTALLFOLDER"> <!-- midiloopbacksetup.pri -->
         <File Id="f244B868E75467402" Source="$(StagingSourceRootFolder)\app-sdk\$(var.Platform)\midiloopbacksetup.pri" Vital="true" />
+      </Component>
+      <Component Id="cB9B7C06994C9957E" Guid="a4b88903-acf2-59b2-aa81-2007d486ca0e" Bitness="always64" Directory="TOOLSROOT_INSTALLFOLDER"> <!-- midimultitool.exe -->
+        <File Id="midimultitoolExe" Source="$(StagingSourceRootFolder)\app-sdk\$(var.Platform)\midimultitool.exe" Vital="true" />
+      </Component>
+      <Component Id="c966EBE116DD37507" Guid="234b48a3-7044-5ba5-b449-66fafdc1c103" Bitness="always64" Directory="TOOLSROOT_INSTALLFOLDER"> <!-- midimultitool.pri -->
+        <File Id="f966EBE116DD37507" Source="$(StagingSourceRootFolder)\app-sdk\$(var.Platform)\midimultitool.pri" Vital="true" />
       </Component>
       <Component Id="c2B1DA80FC8FAED9A" Guid="d54aa58a-8228-5816-ba12-410884a9536a" Bitness="always64" Directory="TOOLSROOT_INSTALLFOLDER"> <!-- midinetworksetup.exe -->
         <File Id="midinetworksetupExe" Source="$(StagingSourceRootFolder)\app-sdk\$(var.Platform)\midinetworksetup.exe" Vital="true" />

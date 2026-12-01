@@ -35,7 +35,7 @@ namespace
     std::wstring const SharpSign{ L"\u266F" };
     std::wstring const FlatSign{ L"\u266D" };
 
-    constexpr size_t TypeCount = static_cast<size_t>(ChordType::Thirteenth) + 1;
+    constexpr size_t TypeCount = static_cast<size_t>(ChordType::Power) + 1;
 
     ChordEvent Chord(uint8_t root, ChordType type, std::optional<uint8_t> bass = std::nullopt, int64_t tick = 0, int64_t length = Bar)
     {
@@ -117,7 +117,10 @@ void HarmonyTests::EveryTypeHasItsSuffix()
 {
     std::vector<std::wstring> const expected{
         L"", L"m", L"7", L"maj7", L"m7", L"dim", L"sus4", L"sus2", L"6", L"m6",
-        L"9", L"maj9", L"m9", L"add9", L"aug", L"dim7", L"m7" + FlatSign + L"5", L"7sus4", L"11", L"13" };
+        L"9", L"maj9", L"m9", L"add9", L"aug", L"dim7", L"m7" + FlatSign + L"5", L"7sus4", L"11", L"13",
+        L"7sus2", L"madd9", L"7" + FlatSign + L"5", L"m(maj7)", L"(" + FlatSign + L"5)", L"dim(maj7)",
+        L"maj7" + FlatSign + L"5", L"aug7", L"aug(maj7)", L"6/9", L"m6/9", L"m(maj9)", L"maj11", L"maj13",
+        L"m11", L"m13", L"5" };
 
     VERIFY_ARE_EQUAL(TypeCount, expected.size());
 
@@ -171,6 +174,17 @@ void HarmonyTests::TypedChordsAndAliases()
     VerifyParsed(L"C+", C, ChordType::Augmented);
     VerifyParsed(L"Csus", C, ChordType::Sus4);
     VerifyParsed(L"CM9", C, ChordType::Major9);
+
+    // Parentheses, and ♭ and ♯ in the suffix, typed either way.
+    VerifyParsed(L"C7(b5)", C, ChordType::SeventhFlat5);
+    VerifyParsed(L"C7\u266D5", C, ChordType::SeventhFlat5);
+    VerifyParsed(L"C(\u266D5)", C, ChordType::MajorFlat5);
+    VerifyParsed(L"Cm(maj7)", C, ChordType::MinorMajor7);
+    VerifyParsed(L"C+7", C, ChordType::Augmented7);
+    VerifyParsed(L"C\u0394", C, ChordType::Major7);
+    VerifyParsed(L"C6/9", C, ChordType::SixNine);
+    VerifyParsed(L"C6/9/G", C, ChordType::SixNine, G);
+    VerifyParsed(L"Cb5", B, ChordType::Power);
 
     // Sharps and flats typed either way.
     VerifyParsed(L"F#m", 6, ChordType::Minor);

@@ -400,6 +400,10 @@
     <ClCompile Include="Midi2ProtocolUpgrade.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
+    <ClCompile Include="..\midi-app-shared\UmpProtocolTranslation.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClInclude Include="..\midi-app-shared\UmpProtocolTranslation.h" />
     <ClCompile Include="MidiClipFile.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>

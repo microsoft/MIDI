@@ -153,6 +153,42 @@ namespace midiscratchpad
                     continue;
                 }
 
+                if (name == L"messages" || name == L"t")
+                {
+                    if (i + 1 >= arguments.size())
+                    {
+                        return MakeError(L"CommandLineErrorMissingValue", argument);
+                    }
+
+                    auto const& value = arguments[++i];
+
+                    if (value.size() > MaximumMessagesLength)
+                    {
+                        return MakeError(L"CommandLineErrorMessagesTooLong", L"");
+                    }
+
+                    // another app wrote this, so keep only text: "\n" becomes a line break, and
+                    // any other control character is dropped
+                    std::wstring text{};
+                    text.reserve(value.size());
+
+                    for (size_t c = 0; c < value.size(); c++)
+                    {
+                        if (value[c] == L'\\' && c + 1 < value.size() && value[c + 1] == L'n')
+                        {
+                            text += L"\r\n";
+                            c++;
+                        }
+                        else if (value[c] >= L' ' || value[c] == L'\t')
+                        {
+                            text.push_back(value[c]);
+                        }
+                    }
+
+                    options.Messages = std::move(text);
+                    continue;
+                }
+
                 return MakeError(L"CommandLineErrorUnknownOption", argument);
             }
 

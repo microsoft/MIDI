@@ -212,6 +212,10 @@
     <ClCompile Include="SequenceMergeTests.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\MessageTranslation.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\Midi2ProtocolUpgrade.cpp" />
+    <ClCompile Include="..\..\..\user-tools\midi-app-shared\UmpProtocolTranslation.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClInclude Include="..\..\..\user-tools\midi-app-shared\UmpProtocolTranslation.h" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\PlaybackEngine.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\SessionEngineOutput.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\SequenceModel.cpp" />

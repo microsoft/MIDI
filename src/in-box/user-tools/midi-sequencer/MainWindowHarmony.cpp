@@ -42,10 +42,22 @@ namespace winrt::midisequencer::implementation
             seq::ChordType::Minor7, seq::ChordType::Diminished, seq::ChordType::Sus4, seq::ChordType::Sus2,
         };
 
+        // The rest, under More, a family at a time with a separator between families.
+        constexpr seq::ChordType Sep = static_cast<seq::ChordType>(0xFF);
+
         constexpr seq::ChordType MoreTypes[]{
-            seq::ChordType::Sixth, seq::ChordType::Minor6, seq::ChordType::Ninth, seq::ChordType::Major9, seq::ChordType::Minor9,
-            seq::ChordType::Add9, seq::ChordType::Augmented, seq::ChordType::Diminished7, seq::ChordType::HalfDiminished,
-            seq::ChordType::SeventhSus4, seq::ChordType::Eleventh, seq::ChordType::Thirteenth,
+            seq::ChordType::Sixth, seq::ChordType::Minor6, seq::ChordType::SixNine, seq::ChordType::MinorSixNine,
+            seq::ChordType::Add9, seq::ChordType::MinorAdd9,
+            Sep,
+            seq::ChordType::Diminished7, seq::ChordType::HalfDiminished, seq::ChordType::SeventhSus4, seq::ChordType::SeventhSus2,
+            seq::ChordType::MinorMajor7, seq::ChordType::Augmented7, seq::ChordType::AugmentedMajor7, seq::ChordType::SeventhFlat5,
+            seq::ChordType::Major7Flat5, seq::ChordType::DiminishedMajor7,
+            Sep,
+            seq::ChordType::Ninth, seq::ChordType::Major9, seq::ChordType::Minor9, seq::ChordType::MinorMajor9,
+            seq::ChordType::Eleventh, seq::ChordType::Major11, seq::ChordType::Minor11,
+            seq::ChordType::Thirteenth, seq::ChordType::Major13, seq::ChordType::Minor13,
+            Sep,
+            seq::ChordType::Augmented, seq::ChordType::MajorFlat5, seq::ChordType::Power,
         };
 
         double PixelsPerTick(double barWidth) noexcept
@@ -956,6 +968,12 @@ namespace winrt::midisequencer::implementation
 
         for (auto const type : MoreTypes)
         {
+            if (type == Sep)
+            {
+                moreMenu.Items().Append(controls::MenuFlyoutSeparator{});
+                continue;
+            }
+
             controls::MenuFlyoutItem item{};
             item.Text(winrt::hstring{ seq::NoteName(rootAtOpen, keyFlats()) + seq::ChordTypeSuffix(type) });
             item.Click([change, type](auto&&, auto&&) { change([type](seq::ChordEvent& chord) { chord.Type = type; }); });

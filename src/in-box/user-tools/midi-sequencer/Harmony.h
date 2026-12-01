@@ -12,7 +12,7 @@
 // the sequence file. No XAML here, so the tests compile it unchanged.
 //
 // The music itself (names, numerals, voicing) is in midi-app-shared\ChordTheory.h, shared with the
-// Windows MIDI Calculator. These take the row's own chords and keys and pass them on.
+// Windows MIDI Multitool. These take the row's own chords and keys and pass them on.
 
 #include <sal.h>
 
@@ -67,10 +67,9 @@ namespace midisequencer
     // for F♯ and C♯ when there's no key.
     std::wstring ChordName(_In_ ChordEvent const& chord, _In_opt_ KeyChange const* key);
 
-    // A chord typed or pasted as text: a root (A to G, then ♯, ♭, # or b), a suffix as above
-    // (also "maj" for major, "min" or "-" for minor, "M7" for maj7, "°" for dim, "ø" or "m7b5" for
-    // m7♭5, "+" for aug), then optionally "/" and a bass note. "N.C." is no chord. Spaces around
-    // it are fine. Tick and length are left at their defaults.
+    // A chord typed or pasted as text, read the way midiapp::ParseChordName in ChordTheory.h reads
+    // it: a root, a suffix in any of the spellings listed there, then optionally "/" and a bass
+    // note. "N.C." is no chord. Tick and length are left at their defaults.
     struct ParsedChord
     {
         bool NoChord{ false };

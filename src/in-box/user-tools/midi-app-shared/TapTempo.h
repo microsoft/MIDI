@@ -7,7 +7,7 @@
 
 #pragma once
 
-// Tempo from the spacing of repeated taps, shared by the MIDI Clock app and the MIDI Calculator.
+// Tempo from the spacing of repeated taps, shared by the MIDI Clock app and the MIDI Multitool.
 // Deliberately free of pch.h, WinRT and XAML, so the unit tests compile it unchanged.
 
 #include <sal.h>

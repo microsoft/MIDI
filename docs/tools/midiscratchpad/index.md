@@ -144,6 +144,10 @@ midiscratchpad.exe [endpoint device id] [options]
 
   --mode, -m   bytes     Optional. Open in MIDI 1.0 bytes mode.
   --mode, -m   ump       Optional. Open in UMP words mode.
+
+  --messages, -t text    Optional. Put this text in the editor, ready to check
+                         and send. Write \n for a line break. Nothing is sent
+                         until you press Send. At most 16,384 characters.
 ```
 
 For example:
@@ -151,6 +155,14 @@ For example:
 ```
 midiscratchpad.exe "\\?\swd#midisrv#midiu_bloop_basic_def#{e7cce071-3c03-423f-88d3-f1045d02552b}" --group 1
 ```
+
+This opens UMP words mode with a MIDI 2.0 Note On and Note Off for middle C in the editor:
+
+```
+midiscratchpad.exe --mode ump --messages "# Middle C\n40903C00 FFFF0000\n40803C00 00000000"
+```
+
+Windows MIDI Multitool opens the Scratch Pad this way when you select **Open in Scratch Pad** under any MIDI messages it shows.
 
 You can find the endpoint device id for a device using the [MIDI Console]({{ site.baseurl }}/tools/console/) or the [MIDI Settings app]({{ site.baseurl }}/tools/settings/).
 

@@ -12,6 +12,7 @@
 #include <algorithm>
 #include <array>
 #include <cstdlib>
+#include <tuple>
 #include <utility>
 
 namespace midiapp
@@ -80,6 +81,24 @@ namespace midiapp
             // An eleventh leaves out the third, which clashes with the eleventh.
             { { 0, 7, 10, 14, 17 }, 5, L"11", L"11", false },
             { { 0, 4, 7, 10, 14, 21 }, 6, L"13", L"13", false },
+            { { 0, 2, 7, 10 }, 4, L"7sus2", L"7sus2", false },
+            { { 0, 3, 7, 14 }, 4, L"madd9", L"add9", true },
+            { { 0, 4, 6, 10 }, 4, L"7\u266D5", L"7\u266D5", false },
+            { { 0, 3, 7, 11 }, 4, L"m(maj7)", L"(maj7)", true },
+            { { 0, 4, 6 }, 3, L"(\u266D5)", L"(\u266D5)", false },
+            { { 0, 3, 6, 11 }, 4, L"dim(maj7)", L"\u00B0(maj7)", true },
+            { { 0, 4, 6, 11 }, 4, L"maj7\u266D5", L"maj7\u266D5", false },
+            { { 0, 4, 8, 10 }, 4, L"aug7", L"+7", false },
+            { { 0, 4, 8, 11 }, 4, L"aug(maj7)", L"+(maj7)", false },
+            { { 0, 4, 7, 9, 14 }, 5, L"6/9", L"6/9", false },
+            { { 0, 3, 7, 9, 14 }, 5, L"m6/9", L"6/9", true },
+            { { 0, 3, 7, 11, 14 }, 5, L"m(maj9)", L"(maj9)", true },
+            // Like the thirteenth, the major and minor thirteenths leave out the eleventh.
+            { { 0, 4, 7, 11, 14, 17 }, 6, L"maj11", L"maj11", false },
+            { { 0, 4, 7, 11, 14, 21 }, 6, L"maj13", L"maj13", false },
+            { { 0, 3, 7, 10, 14, 17 }, 6, L"m11", L"11", true },
+            { { 0, 3, 7, 10, 14, 21 }, 6, L"m13", L"13", true },
+            { { 0, 7 }, 2, L"5", L"5", false },
         } };
 
         // Everything a chord's suffix can be typed as, the names it's written with included.
@@ -132,6 +151,85 @@ namespace midiapp
             SuffixAlias{ L"7sus", ChordType::SeventhSus4 },
             SuffixAlias{ L"11", ChordType::Eleventh },
             SuffixAlias{ L"13", ChordType::Thirteenth },
+            SuffixAlias{ L"M6", ChordType::Sixth },
+            SuffixAlias{ L"maj6", ChordType::Sixth },
+            SuffixAlias{ L"mM6", ChordType::Minor6 },
+            SuffixAlias{ L"mmaj6", ChordType::Minor6 },
+            SuffixAlias{ L"Madd9", ChordType::Add9 },
+            SuffixAlias{ L"majadd9", ChordType::Add9 },
+            SuffixAlias{ L"\u0394", ChordType::Major7 },
+            SuffixAlias{ L"\u03947", ChordType::Major7 },
+            SuffixAlias{ L"\u03949", ChordType::Major9 },
+            SuffixAlias{ L"7sus2", ChordType::SeventhSus2 },
+            SuffixAlias{ L"madd9", ChordType::MinorAdd9 },
+            SuffixAlias{ L"minadd9", ChordType::MinorAdd9 },
+            SuffixAlias{ L"-add9", ChordType::MinorAdd9 },
+            SuffixAlias{ L"7b5", ChordType::SeventhFlat5 },
+            SuffixAlias{ L"7-5", ChordType::SeventhFlat5 },
+            SuffixAlias{ L"mmaj7", ChordType::MinorMajor7 },
+            SuffixAlias{ L"mM7", ChordType::MinorMajor7 },
+            SuffixAlias{ L"minmaj7", ChordType::MinorMajor7 },
+            SuffixAlias{ L"-maj7", ChordType::MinorMajor7 },
+            SuffixAlias{ L"m\u03947", ChordType::MinorMajor7 },
+            SuffixAlias{ L"-\u03947", ChordType::MinorMajor7 },
+            SuffixAlias{ L"b5", ChordType::MajorFlat5 },
+            SuffixAlias{ L"majb5", ChordType::MajorFlat5 },
+            SuffixAlias{ L"Mb5", ChordType::MajorFlat5 },
+            SuffixAlias{ L"dimmaj7", ChordType::DiminishedMajor7 },
+            SuffixAlias{ L"dimM7", ChordType::DiminishedMajor7 },
+            SuffixAlias{ L"\u00B0maj7", ChordType::DiminishedMajor7 },
+            SuffixAlias{ L"\u00B0M7", ChordType::DiminishedMajor7 },
+            SuffixAlias{ L"maj7b5", ChordType::Major7Flat5 },
+            SuffixAlias{ L"M7b5", ChordType::Major7Flat5 },
+            SuffixAlias{ L"\u03947b5", ChordType::Major7Flat5 },
+            SuffixAlias{ L"maj7-5", ChordType::Major7Flat5 },
+            SuffixAlias{ L"aug7", ChordType::Augmented7 },
+            SuffixAlias{ L"+7", ChordType::Augmented7 },
+            SuffixAlias{ L"7#5", ChordType::Augmented7 },
+            SuffixAlias{ L"7+5", ChordType::Augmented7 },
+            SuffixAlias{ L"augmaj7", ChordType::AugmentedMajor7 },
+            SuffixAlias{ L"augM7", ChordType::AugmentedMajor7 },
+            SuffixAlias{ L"+maj7", ChordType::AugmentedMajor7 },
+            SuffixAlias{ L"+M7", ChordType::AugmentedMajor7 },
+            SuffixAlias{ L"maj7#5", ChordType::AugmentedMajor7 },
+            SuffixAlias{ L"M7#5", ChordType::AugmentedMajor7 },
+            SuffixAlias{ L"maj7+5", ChordType::AugmentedMajor7 },
+            SuffixAlias{ L"\u03947#5", ChordType::AugmentedMajor7 },
+            SuffixAlias{ L"6/9", ChordType::SixNine },
+            SuffixAlias{ L"69", ChordType::SixNine },
+            SuffixAlias{ L"6add9", ChordType::SixNine },
+            SuffixAlias{ L"M69", ChordType::SixNine },
+            SuffixAlias{ L"maj69", ChordType::SixNine },
+            SuffixAlias{ L"M6/9", ChordType::SixNine },
+            SuffixAlias{ L"maj6/9", ChordType::SixNine },
+            SuffixAlias{ L"m6/9", ChordType::MinorSixNine },
+            SuffixAlias{ L"m69", ChordType::MinorSixNine },
+            SuffixAlias{ L"min69", ChordType::MinorSixNine },
+            SuffixAlias{ L"min6/9", ChordType::MinorSixNine },
+            SuffixAlias{ L"-69", ChordType::MinorSixNine },
+            SuffixAlias{ L"-6/9", ChordType::MinorSixNine },
+            SuffixAlias{ L"m6add9", ChordType::MinorSixNine },
+            // the sixth of a minor sixth chord is already a major sixth
+            SuffixAlias{ L"mM69", ChordType::MinorSixNine },
+            SuffixAlias{ L"mmaj69", ChordType::MinorSixNine },
+            SuffixAlias{ L"mmaj9", ChordType::MinorMajor9 },
+            SuffixAlias{ L"mM9", ChordType::MinorMajor9 },
+            SuffixAlias{ L"minmaj9", ChordType::MinorMajor9 },
+            SuffixAlias{ L"-maj9", ChordType::MinorMajor9 },
+            SuffixAlias{ L"m\u03949", ChordType::MinorMajor9 },
+            SuffixAlias{ L"maj11", ChordType::Major11 },
+            SuffixAlias{ L"M11", ChordType::Major11 },
+            SuffixAlias{ L"\u039411", ChordType::Major11 },
+            SuffixAlias{ L"maj13", ChordType::Major13 },
+            SuffixAlias{ L"M13", ChordType::Major13 },
+            SuffixAlias{ L"\u039413", ChordType::Major13 },
+            SuffixAlias{ L"m11", ChordType::Minor11 },
+            SuffixAlias{ L"min11", ChordType::Minor11 },
+            SuffixAlias{ L"-11", ChordType::Minor11 },
+            SuffixAlias{ L"m13", ChordType::Minor13 },
+            SuffixAlias{ L"min13", ChordType::Minor13 },
+            SuffixAlias{ L"-13", ChordType::Minor13 },
+            SuffixAlias{ L"5", ChordType::Power },
         };
 
         constexpr std::array<std::wstring_view, 7> Numerals{ L"I", L"II", L"III", L"IV", L"V", L"VI", L"VII" };
@@ -210,11 +308,33 @@ namespace midiapp
             return static_cast<uint8_t>(pitch % 12);
         }
 
-        std::optional<ChordType> ParseSuffix(_In_ std::wstring_view text) noexcept
+        // A suffix the way the alias list compares it: ♭ and ♯ as b and #, without parentheses or
+        // spaces, so "7(♭5)" and "7b5" are the same.
+        std::wstring NormalizedSuffix(_In_ std::wstring_view text)
         {
+            std::wstring normalized{};
+            normalized.reserve(text.size());
+
+            for (auto const c : text)
+            {
+                if (c == L'(' || c == L')' || c == L' ')
+                {
+                    continue;
+                }
+
+                normalized.push_back(c == Flat ? L'b' : (c == Sharp ? L'#' : c));
+            }
+
+            return normalized;
+        }
+
+        std::optional<ChordType> ParseSuffix(_In_ std::wstring_view text)
+        {
+            auto const wanted = NormalizedSuffix(text);
+
             for (auto const& alias : SuffixAliases)
             {
-                if (alias.Text == text)
+                if (NormalizedSuffix(alias.Text) == wanted)
                 {
                     return alias.Type;
                 }
@@ -419,7 +539,30 @@ namespace midiapp
         std::wstring_view suffix{ text };
         std::optional<uint8_t> bass{};
 
-        if (auto const slash = text.find(L'/'); slash != std::wstring_view::npos)
+        // The bass is after a slash followed by a note name. A slash followed by a number is
+        // part of the suffix, as in C6/9.
+        size_t slash = text.find(L'/');
+
+        while (slash != std::wstring_view::npos)
+        {
+            auto const after = Trim(text.substr(slash + 1));
+
+            if (!after.empty() && after.front() >= L'A' && after.front() <= L'G')
+            {
+                break;
+            }
+
+            if (!after.empty() && after.front() >= L'0' && after.front() <= L'9')
+            {
+                slash = text.find(L'/', slash + 1);
+                continue;
+            }
+
+            // a slash followed by anything else is a bass that isn't a note
+            return std::nullopt;
+        }
+
+        if (slash != std::wstring_view::npos)
         {
             suffix = text.substr(0, slash);
             bass = ParseNoteName(text.substr(slash + 1));
@@ -713,5 +856,298 @@ namespace midiapp
         }
 
         return chords;
+    }
+
+    // ---- MIDI 2.0 ----
+
+    namespace
+    {
+        // M2-104-UM 7.5.8, Table 14 and the alteration fields.
+        namespace ump
+        {
+            constexpr uint8_t Major = 0x01, Major6 = 0x02, Major7 = 0x03, Major9 = 0x04, Major11 = 0x05, Major13 = 0x06;
+            constexpr uint8_t Minor = 0x07, Minor6 = 0x08, Minor7 = 0x09, Minor9 = 0x0A, Minor11 = 0x0B, Minor13 = 0x0C;
+            constexpr uint8_t Dominant = 0x0D, Dominant9 = 0x0E, Dominant11 = 0x0F, Dominant13 = 0x10;
+            constexpr uint8_t Augmented = 0x11, Augmented7 = 0x12, Diminished = 0x13, Diminished7 = 0x14;
+            constexpr uint8_t HalfDiminished = 0x15, MinorMajor7 = 0x16, Power = 0x18;
+            constexpr uint8_t Sus2 = 0x19, Sus4 = 0x1A, SeventhSus4 = 0x1B;
+
+            // an alteration is its type in the high four bits and the degree in the low four
+            constexpr uint8_t Add(uint8_t degree) { return static_cast<uint8_t>(0x10 | degree); }
+            constexpr uint8_t Subtract(uint8_t degree) { return static_cast<uint8_t>(0x20 | degree); }
+            constexpr uint8_t Raise(uint8_t degree) { return static_cast<uint8_t>(0x30 | degree); }
+            constexpr uint8_t Lower(uint8_t degree) { return static_cast<uint8_t>(0x40 | degree); }
+
+            constexpr uint32_t MessageType = 0xD;
+            constexpr uint32_t StatusBank = 0x00;
+            constexpr uint32_t Status = 0x06;
+
+            // the bass sharps and flats value for "the bass is the chord's root"
+            constexpr uint8_t SameAsTonic = 0x8;
+        }
+
+        struct UmpChordType
+        {
+            uint8_t Type{ 0 };
+            std::array<uint8_t, 2> Alterations{};
+        };
+
+        // In ChordType order.
+        constexpr std::array<UmpChordType, ChordTypeCount> UmpChordTypes{ {
+            { ump::Major },
+            { ump::Minor },
+            { ump::Dominant },
+            { ump::Major7 },
+            { ump::Minor7 },
+            { ump::Diminished },
+            { ump::Sus4 },
+            { ump::Sus2 },
+            { ump::Major6 },
+            { ump::Minor6 },
+            { ump::Dominant9 },
+            { ump::Major9 },
+            { ump::Minor9 },
+            { ump::Major, { ump::Add(9) } },
+            { ump::Augmented },
+            { ump::Diminished7 },
+            { ump::HalfDiminished },
+            { ump::SeventhSus4 },
+            { ump::Dominant11 },
+            { ump::Dominant13 },
+            { ump::Dominant, { ump::Subtract(3), ump::Add(2) } },
+            { ump::Minor, { ump::Add(9) } },
+            { ump::Dominant, { ump::Lower(5) } },
+            { ump::MinorMajor7 },
+            { ump::Major, { ump::Lower(5) } },
+            { ump::MinorMajor7, { ump::Lower(5) } },
+            { ump::Major7, { ump::Lower(5) } },
+            { ump::Augmented7 },
+            { ump::Major7, { ump::Raise(5) } },
+            { ump::Major6, { ump::Add(9) } },
+            { ump::Minor6, { ump::Add(9) } },
+            { ump::MinorMajor7, { ump::Add(9) } },
+            { ump::Major11 },
+            { ump::Major13 },
+            { ump::Minor11 },
+            { ump::Minor13 },
+            { ump::Power },
+        } };
+
+        // A spelled note as the message carries it: the letter, A = 1 to G = 7, and the sharps
+        // (positive) or flats (negative) as a four-bit two's complement value.
+        std::pair<uint8_t, uint8_t> SpelledNote(_In_ std::wstring const& name) noexcept
+        {
+            if (name.empty() || name.front() < L'A' || name.front() > L'G')
+            {
+                return { uint8_t{ 0 }, uint8_t{ 0 } };
+            }
+
+            int accidentals{ 0 };
+
+            for (size_t i = 1; i < name.size(); ++i)
+            {
+                accidentals += name[i] == Sharp ? 1 : (name[i] == Flat ? -1 : 0);
+            }
+
+            return { static_cast<uint8_t>(name.front() - L'A' + 1), static_cast<uint8_t>(accidentals & 0xF) };
+        }
+
+        std::optional<uint8_t> NoteFromMessage(_In_ uint8_t letter, _In_ uint8_t sharpsFlats) noexcept
+        {
+            static constexpr std::array<int, 7> Letters{ 9, 11, 0, 2, 4, 5, 7 };
+
+            if (letter < 1 || letter > 7)
+            {
+                return std::nullopt;
+            }
+
+            // four-bit two's complement
+            auto const accidentals = sharpsFlats >= 8 ? static_cast<int>(sharpsFlats) - 16 : static_cast<int>(sharpsFlats);
+
+            if (accidentals < -2 || accidentals > 2)
+            {
+                return std::nullopt;
+            }
+
+            return static_cast<uint8_t>((Letters[letter - 1] + accidentals + 12) % 12);
+        }
+    }
+
+    _Use_decl_annotations_
+    std::array<uint32_t, 4> SetChordNameMessage(ChordSymbol const& chord, MusicKey const* key, uint8_t group, std::optional<uint8_t> channel)
+    {
+        auto const index = static_cast<size_t>(chord.Type) < ChordTypeCount ? static_cast<size_t>(chord.Type) : 0;
+        auto const& type = UmpChordTypes[index];
+
+        auto const [tonic, tonicSharpsFlats] = SpelledNote(NoteNameInKey(chord.Root, key));
+
+        uint8_t bassNote{ 0 };
+        uint8_t bassSharpsFlats{ ump::SameAsTonic };
+
+        if (chord.Bass && *chord.Bass % 12 != chord.Root % 12)
+        {
+            std::tie(bassNote, bassSharpsFlats) = SpelledNote(NoteNameInKey(*chord.Bass, key));
+        }
+
+        // address 0 is one channel, 1 is the whole group
+        uint32_t const address = channel ? 0u : 1u;
+
+        std::array<uint32_t, 4> words{};
+        words[0] = (ump::MessageType << 28) | (static_cast<uint32_t>(group & 0xF) << 24) | (address << 20) |
+            (static_cast<uint32_t>(channel.value_or(0) & 0xF) << 16) | (ump::StatusBank << 8) | ump::Status;
+        words[1] = (static_cast<uint32_t>(tonicSharpsFlats) << 28) | (static_cast<uint32_t>(tonic) << 24) |
+            (static_cast<uint32_t>(type.Type) << 16) | (static_cast<uint32_t>(type.Alterations[0]) << 8) | type.Alterations[1];
+        words[2] = 0;
+        words[3] = (static_cast<uint32_t>(bassSharpsFlats) << 28) | (static_cast<uint32_t>(bassNote) << 24);
+
+        return words;
+    }
+
+    _Use_decl_annotations_
+    std::optional<ParsedChordSymbol> ChordFromSetChordName(uint32_t const* words) noexcept
+    {
+        if (words == nullptr ||
+            (words[0] >> 28) != ump::MessageType ||
+            ((words[0] >> 22) & 0x3) != 0 ||
+            ((words[0] >> 8) & 0xFF) != ump::StatusBank ||
+            (words[0] & 0xFF) != ump::Status)
+        {
+            return std::nullopt;
+        }
+
+        auto const typeValue = static_cast<uint8_t>((words[1] >> 16) & 0xFF);
+
+        if (typeValue == 0)
+        {
+            return ParsedChordSymbol{ true, ChordSymbol{} };
+        }
+
+        auto const root = NoteFromMessage(static_cast<uint8_t>((words[1] >> 24) & 0xF), static_cast<uint8_t>(words[1] >> 28));
+
+        if (!root)
+        {
+            return std::nullopt;
+        }
+
+        // the alterations in any order, the empty ones left out
+        std::array<uint8_t, 4> alterations{
+            static_cast<uint8_t>((words[1] >> 8) & 0xFF), static_cast<uint8_t>(words[1] & 0xFF),
+            static_cast<uint8_t>(words[2] >> 24), static_cast<uint8_t>((words[2] >> 16) & 0xFF) };
+
+        auto const sorted = [](std::array<uint8_t, 4> values)
+            {
+                std::sort(values.begin(), values.end());
+                return values;
+            };
+
+        auto const wanted = sorted(alterations);
+
+        for (size_t i = 0; i < ChordTypeCount; ++i)
+        {
+            auto const& candidate = UmpChordTypes[i];
+
+            if (candidate.Type != typeValue ||
+                sorted({ candidate.Alterations[0], candidate.Alterations[1], 0, 0 }) != wanted)
+            {
+                continue;
+            }
+
+            ParsedChordSymbol parsed{};
+            parsed.Chord.Root = *root;
+            parsed.Chord.Type = static_cast<ChordType>(i);
+
+            auto const bassSharpsFlats = static_cast<uint8_t>(words[3] >> 28);
+
+            if (bassSharpsFlats != ump::SameAsTonic)
+            {
+                auto const bass = NoteFromMessage(static_cast<uint8_t>((words[3] >> 24) & 0xF), bassSharpsFlats);
+
+                if (bass && *bass != *root)
+                {
+                    parsed.Chord.Bass = bass;
+                }
+            }
+
+            return parsed;
+        }
+
+        return std::nullopt;
+    }
+
+    _Use_decl_annotations_
+    std::optional<int32_t> KeySignatureAccidentals(MusicKey const& key) noexcept
+    {
+        if (key.Scale == ScaleKind::Chromatic)
+        {
+            return std::nullopt;
+        }
+
+        // around the circle of fifths from C: sharps one way, flats the other
+        static constexpr std::array<int32_t, 12> Sharps{ 0, 7, 2, -3, 4, -1, 6, 1, -4, 3, -2, 5 };
+        static constexpr std::array<int32_t, 12> Flats{ 0, -5, 2, -3, 4, -1, -6, 1, -4, 3, -2, 5 };
+
+        auto const parent = ParentMajorRoot(key);
+        auto const flats = KeyUsesFlats(key.Root, key.Scale);
+
+        // the black-key majors go by KeyUsesFlats: D♭ rather than C♯, G♭ for F♯ when it says flats
+        return (flats ? Flats : Sharps)[parent % 12];
+    }
+
+    _Use_decl_annotations_
+    std::array<uint32_t, 4> SetKeySignatureMessage(MusicKey const& key, uint8_t group, std::optional<uint8_t> channel)
+    {
+        constexpr uint32_t Status = 0x05;
+        constexpr uint8_t Unknown = 0x8;
+
+        auto const accidentals = KeySignatureAccidentals(key);
+        auto const sharpsFlats = accidentals ? static_cast<uint8_t>(*accidentals & 0xF) : Unknown;
+
+        // the tonic's letter; its sharp or flat comes from the key signature
+        auto const letter = SpelledNote(NoteNameInKey(key.Root, &key)).first;
+
+        uint32_t const address = channel ? 0u : 1u;
+
+        std::array<uint32_t, 4> words{};
+        words[0] = (ump::MessageType << 28) | (static_cast<uint32_t>(group & 0xF) << 24) | (address << 20) |
+            (static_cast<uint32_t>(channel.value_or(0) & 0xF) << 16) | (ump::StatusBank << 8) | Status;
+        words[1] = (static_cast<uint32_t>(sharpsFlats) << 28) | (static_cast<uint32_t>(letter) << 24);
+        return words;
+    }
+
+    namespace
+    {
+        constexpr ChordType Triads[]{
+            ChordType::Major, ChordType::Minor, ChordType::Diminished, ChordType::Augmented,
+            ChordType::Sus2, ChordType::Sus4, ChordType::MajorFlat5, ChordType::Power };
+
+        constexpr ChordType Sixths[]{
+            ChordType::Sixth, ChordType::Minor6, ChordType::SixNine, ChordType::MinorSixNine,
+            ChordType::Add9, ChordType::MinorAdd9 };
+
+        constexpr ChordType Sevenths[]{
+            ChordType::Seventh, ChordType::Major7, ChordType::Minor7, ChordType::MinorMajor7,
+            ChordType::Diminished7, ChordType::HalfDiminished, ChordType::DiminishedMajor7,
+            ChordType::Augmented7, ChordType::AugmentedMajor7, ChordType::SeventhFlat5,
+            ChordType::Major7Flat5, ChordType::SeventhSus4, ChordType::SeventhSus2 };
+
+        constexpr ChordType Extended[]{
+            ChordType::Ninth, ChordType::Major9, ChordType::Minor9, ChordType::MinorMajor9,
+            ChordType::Eleventh, ChordType::Major11, ChordType::Minor11,
+            ChordType::Thirteenth, ChordType::Major13, ChordType::Minor13 };
+
+        static_assert(std::size(Triads) + std::size(Sixths) + std::size(Sevenths) + std::size(Extended) == ChordTypeCount,
+            "every chord type is in a family");
+
+        constexpr std::array<ChordFamily, 4> Families{ {
+            { L"ChordFamilyTriads", Triads },
+            { L"ChordFamilySixths", Sixths },
+            { L"ChordFamilySevenths", Sevenths },
+            { L"ChordFamilyExtended", Extended },
+        } };
+    }
+
+    std::span<ChordFamily const> ChordFamilies() noexcept
+    {
+        return Families;
     }
 }
