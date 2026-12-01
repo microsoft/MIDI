@@ -1626,3 +1626,14 @@ The old Velocity and Soft hits boxes are the lane's two levels now (Page Up and 
 - The lane shows at most 64 steps; a long clip with short steps shows its first 64 when the rhythm isn't a pattern.
 - The Order tiles have tooltips with what each order does; the comp has none.
 - The Arpeggiator's Transpose card has the shared card's semitone buttons as well as Octave down and Octave up.
+
+## 49. Update, December 1: when there are no chords, and the arpeggiator's passes
+
+From Pete's review of section 48: "the Plays control in the middle here doesn't seem to do anything unless it is in Pattern mode", and "When "changes" is active for the random arpeggiator, I would expect "What it plays from the chord at the playhead" to change on each iteration so it always shows the pattern being played."
+
+- **Block chords with no chords to play.** When the Key and chords row has no chord where the clip plays, or the chosen track plays nothing there, the Plays card shows the same message as the preview ("Nothing to play here yet...") in place of the lane for every rhythm but A pattern. A pattern keeps its lane, with a short line above it that it won't sound until there are chords. The Paint chips and the line about the Sounds row only show with the lane, and "Each hit sounds" then says just "% of a beat" (or a bar, a step, the chord).
+- **The read-only lane.** Clicking a hit in a rhythm other than A pattern no longer moves the orange box. A small tip says "Choose A pattern to change single hits." The box shows only while the keyboard is in the lane; arrows, the level handles, Page Up and Page Down, and the Sounds row work as before.
+- **The Strum** has the same line above its pattern when it has no chords to play. Its pattern, levels and Sounds row can still be changed.
+- **The Arpeggiator's preview follows the pass.** With Changes each pass on, "What it plays" shows the pass that's playing, the same notes playback picks for Random, and changes as each pass starts. A chord that started in an earlier pass carries on through its order, as playback does, for every order. A line marks the playhead while it plays. When stopped it shows the pass picked in the panel, or the first.
+- Code: `HasChordsToPlay` (SequenceBlockChords.h) answers whether a chord generator has anything to play in a pass; `ArpeggiatorPreview` takes the pass and where the chord's order starts (`ArpeggiatorOrderStep`); `DrawPassRoll` can draw a playhead.
+- Not seen on screen. Checked by the builds and unit tests only.

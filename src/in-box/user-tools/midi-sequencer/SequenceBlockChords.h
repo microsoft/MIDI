@@ -82,4 +82,9 @@ namespace midisequencer
         _In_opt_ std::function<int64_t(int64_t)> const* songTick = nullptr);
 
     bool IsBlockChords(_In_ Clip const& clip) noexcept;
+
+    // Whether a chord generator (Block chords or a Strum) has a chord to play anywhere in one
+    // pass at [passStart, passEnd): one on the Key and chords row, or notes on the track it
+    // follows. Keys you hold come live, so they count as there.
+    bool HasChordsToPlay(_In_ Sequence const& sequence, _In_ Clip const& clip, _In_ int64_t passStart, _In_ int64_t passEnd);
 }

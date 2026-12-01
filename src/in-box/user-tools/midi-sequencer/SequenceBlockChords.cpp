@@ -653,4 +653,33 @@ namespace midisequencer
     {
         return clip.Kind == ClipKind::Generator && clip.Generator.has_value() && clip.Generator->Type == GeneratorType::BlockChords;
     }
+
+    _Use_decl_annotations_
+    bool HasChordsToPlay(Sequence const& sequence, Clip const& clip, int64_t passStart, int64_t passEnd)
+    {
+        if (clip.Kind != ClipKind::Generator || !clip.Generator.has_value())
+        {
+            return false;
+        }
+
+        auto const& generator = *clip.Generator;
+
+        if (generator.ArpSource == ArpeggiatorSource::Held)
+        {
+            return true;
+        }
+
+        // Block chords hitting the whole chord every step plays something wherever there's a chord.
+        auto probe = clip;
+        probe.Generator = MakeBlockChordsGenerator();
+        probe.Generator->ArpSource = generator.ArpSource;
+        probe.Generator->ArpTrackId = generator.ArpTrackId;
+        probe.Generator->StepTicks = generator.StepTicks;
+        probe.Generator->BlockHits = BlockRhythm::Step;
+        probe.Generator->BlockNotes = BlockPlay::FullChord;
+
+        auto found = false;
+        ForEachBlockChordNote(sequence, probe, passStart, passEnd, 0, passStart, passEnd, [&found](Note const&) { found = true; });
+        return found;
+    }
 }

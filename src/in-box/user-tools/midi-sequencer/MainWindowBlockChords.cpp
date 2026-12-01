@@ -186,6 +186,13 @@ namespace winrt::midisequencer::implementation
         return notes;
     }
 
+    _Use_decl_annotations_
+    bool MainWindow::ChordsToPlay(seq::Clip const& clip) const
+    {
+        auto const start = FirstPlacement(m_doc, m_editorTrackId, clip.Id).value_or(seq::Placement{ clip.Id, 0, 0 }).Tick;
+        return seq::HasChordsToPlay(m_doc, clip, start, start + std::max<int64_t>(1, clip.Length));
+    }
+
     // ---------------------------------------------------------------- the generator's settings
 
     _Use_decl_annotations_

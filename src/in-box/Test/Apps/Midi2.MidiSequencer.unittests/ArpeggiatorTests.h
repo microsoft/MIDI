@@ -27,4 +27,5 @@ public:
     TEST_METHOD(ArpeggiatorSettingsSurviveTheFile);
     TEST_METHOD(TheEngineArpeggiatesKeysAsTheyArePlayed);
     TEST_METHOD(TransposeMovesEveryNoteItPlays);
+    TEST_METHOD(PreviewShowsThePassThatPlays);
 };

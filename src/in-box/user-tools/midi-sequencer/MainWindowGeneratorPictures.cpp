@@ -112,7 +112,8 @@ namespace winrt::midisequencer::implementation::genpictures
         int64_t length,
         int64_t beatTicks,
         int64_t barTicks,
-        std::vector<RollLabel> const& labels)
+        std::vector<RollLabel> const& labels,
+        int64_t playhead)
     {
         ds.FillRoundedRectangle(0, 0, width, height, 6.0f, 6.0f, colors.RollBackground);
 
@@ -156,6 +157,11 @@ namespace winrt::midisequencer::implementation::genpictures
         for (auto const& label : labels)
         {
             ds.DrawText(winrt::hstring{ label.Text }, xOf(label.Tick) + 4.0f, 3.0f, colors.Text2, format);
+        }
+
+        if (playhead >= 0 && playhead < length)
+        {
+            ds.DrawLine(xOf(playhead), 0, xOf(playhead), height, colors.Playhead, 2.0f);
         }
     }
 }

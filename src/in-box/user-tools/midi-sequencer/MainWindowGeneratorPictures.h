@@ -51,7 +51,7 @@ namespace winrt::midisequencer::implementation::genpictures
     };
 
     // The notes over length ticks, with a line each beat and a stronger one each bar, and labels
-    // (chord names) along the top.
+    // (chord names) along the top. A playhead at 0 or later draws a line where it is.
     void DrawPassRoll(
         _In_ canvas::CanvasDrawingSession const& ds,
         _In_ ::midisequencer::Palette const& colors,
@@ -61,7 +61,8 @@ namespace winrt::midisequencer::implementation::genpictures
         _In_ int64_t length,
         _In_ int64_t beatTicks,
         _In_ int64_t barTicks,
-        _In_ std::vector<RollLabel> const& labels);
+        _In_ std::vector<RollLabel> const& labels,
+        _In_ int64_t playhead = -1);
 
     // Where DrawPassRoll puts the middle of a note, for notes from low to high.
     float PassRollY(_In_ float height, _In_ bool labeled, _In_ uint8_t low, _In_ uint8_t high, _In_ uint8_t number) noexcept;

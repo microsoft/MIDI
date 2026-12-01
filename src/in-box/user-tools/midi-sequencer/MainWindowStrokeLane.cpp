@@ -357,8 +357,9 @@ namespace winrt::midisequencer::implementation
                 DrawStroke(ds, look, x + lane.Cell / 2, lane.LaneTop + lane.LaneHeight / 2 - 4, std::min(lane.Cell * 0.55f, 30.0f), color);
             }
 
-            // The step the keyboard is on.
-            if (focus < pattern.size())
+            // The step the keyboard is on. A lane that only shows what the rhythm plays marks it
+            // only while the keyboard is in it, since a click there picks nothing.
+            if (focus < pattern.size() && (state->Editable || focused))
             {
                 auto const x = seq::StepLeft(lane, focus);
                 ds.DrawRoundedRectangle(x + 2, lane.LaneTop, lane.Cell - 4, lane.LaneHeight, 5, 5,
@@ -580,6 +581,24 @@ namespace winrt::midisequencer::implementation
 
                 args.Handled(true);
 
+                // A lane that only shows what the rhythm plays says how to change a hit, and that's all.
+                if (hit.Part == seq::LanePart::Step && !state->Editable)
+                {
+                    controls::TextBlock text{};
+                    text.Text(res::GetString(L"BlockLaneReadOnlyTip"));
+                    text.TextWrapping(xaml::TextWrapping::Wrap);
+                    text.MaxWidth(260);
+
+                    controls::Flyout tip{};
+                    tip.Content(text);
+
+                    primitives::FlyoutShowOptions options{};
+                    options.Position(at);
+                    options.ShowMode(primitives::FlyoutShowMode::Transient);
+                    tip.ShowAt(canvas, options);
+                    return;
+                }
+
                 if (point.Properties().IsRightButtonPressed())
                 {
                     if (hit.Part == seq::LanePart::Step)
@@ -594,15 +613,6 @@ namespace winrt::midisequencer::implementation
 
                 if (!point.Properties().IsLeftButtonPressed())
                 {
-                    return;
-                }
-
-                // A lane that only shows what the rhythm plays moves its focus, and that's all.
-                if (hit.Part == seq::LanePart::Step && !state->Editable)
-                {
-                    ((*s).*panel).LaneStep = hit.Step;
-                    automation::AutomationProperties::SetName(canvas, say(hit.Step));
-                    canvas.Invalidate();
                     return;
                 }
 

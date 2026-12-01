@@ -190,6 +190,14 @@ namespace winrt::midisequencer::implementation
 
         content.Children().Append(top);
 
+        // Without a chord where the clip plays, the pattern can be changed but nothing sounds.
+        if (auto const clip = seq::FindClip(m_doc, m_editorClipId); clip != nullptr && !ChordsToPlay(*clip))
+        {
+            auto quiet = Text(res::GetString(L"GeneratorLaneNoChords"), secondary, 11);
+            quiet.TextWrapping(xaml::TextWrapping::Wrap);
+            content.Children().Append(quiet);
+        }
+
         if (asText)
         {
             // ---- the letters, as before the lane

@@ -72,9 +72,16 @@ namespace midisequencer
 
     // What steps of an arpeggiator play from a chord, a note number a step, from the start of
     // its order as held keys are: after the order, the octaves and the transpose, as it plays
-    // them. The panel's preview draws it. At most MaximumPreviewSteps.
+    // them. The panel's preview draws it. pass is the pass it shows: with Random and Changes each
+    // pass, each pass picks its own notes, as playback does. orderStep is the step, from the
+    // pass's start, where the chord's order starts (ArpeggiatorOrderStep); a chord that started
+    // before the pass is part way through its order. At most MaximumPreviewSteps.
     inline constexpr size_t MaximumPreviewSteps = 256;
-    std::vector<uint8_t> ArpeggiatorPreview(_In_ std::vector<HeldNote> const& chord, _In_ GeneratorSettings const& generator, _In_ uint32_t seed, _In_ size_t steps);
+    std::vector<uint8_t> ArpeggiatorPreview(_In_ std::vector<HeldNote> const& chord, _In_ GeneratorSettings const& generator, _In_ uint32_t seed, _In_ size_t steps, _In_ uint64_t pass = 0, _In_ int64_t orderStep = 0);
+
+    // The step, counted from passStart, where a chord that started at chordStart starts its
+    // order, as playback counts it: the first step at or after the chord, negative before the pass.
+    int64_t ArpeggiatorOrderStep(_In_ int64_t chordStart, _In_ int64_t passStart, _In_ int64_t stepTicks) noexcept;
 
     // The notes sounding on a track's timeline at a tick.
     struct SoundingChord

@@ -185,7 +185,13 @@ namespace midisequencer
     }
 
     _Use_decl_annotations_
-    std::vector<uint8_t> ArpeggiatorPreview(std::vector<HeldNote> const& chord, GeneratorSettings const& generator, uint32_t seed, size_t steps)
+    int64_t ArpeggiatorOrderStep(int64_t chordStart, int64_t passStart, int64_t stepTicks) noexcept
+    {
+        return StepAtOrAfter(chordStart, passStart, std::max<int64_t>(1, stepTicks));
+    }
+
+    _Use_decl_annotations_
+    std::vector<uint8_t> ArpeggiatorPreview(std::vector<HeldNote> const& chord, GeneratorSettings const& generator, uint32_t seed, size_t steps, uint64_t pass, int64_t orderStep)
     {
         std::vector<uint8_t> numbers{};
         auto const order = ArpeggiatorSequence(chord, generator.ArpOrder, generator.ArpOctaves);
@@ -196,12 +202,15 @@ namespace midisequencer
         }
 
         auto const transpose = std::clamp(generator.Transpose, MinimumTranspose, MaximumTranspose);
+        auto const rollPass = generator.ChangesEachPass ? pass : 0;
         steps = std::min(steps, MaximumPreviewSteps);
         numbers.reserve(steps);
 
         for (size_t step = 0; step < steps; ++step)
         {
-            numbers.push_back(TransposeInRange(PickArpeggiatorStep(order, generator.ArpOrder, seed, 0, step).Number, transpose));
+            // As playback counts it: from where the chord's order starts, never before it.
+            auto const index = static_cast<uint64_t>(std::max<int64_t>(0, static_cast<int64_t>(step) - orderStep));
+            numbers.push_back(TransposeInRange(PickArpeggiatorStep(order, generator.ArpOrder, seed, rollPass, index).Number, transpose));
         }
 
         return numbers;

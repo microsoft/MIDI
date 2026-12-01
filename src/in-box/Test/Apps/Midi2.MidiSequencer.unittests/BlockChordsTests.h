@@ -32,4 +32,5 @@ public:
     TEST_METHOD(MakeNotesBakesTheChords);
     TEST_METHOD(SettingsRoundTrip);
     TEST_METHOD(StrumTransposes);
+    TEST_METHOD(KnowsWhenThereAreNoChords);
 };

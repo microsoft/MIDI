@@ -484,3 +484,40 @@ void BlockChordsTests::StrumTransposes()
     std::sort(expected.begin(), expected.end());
     Same(play(), expected);
 }
+
+void BlockChordsTests::KnowsWhenThereAreNoChords()
+{
+    auto sequence = SongWithChords();
+
+    // A pattern that's all rests still has chords to play: the lane can say why it's quiet.
+    auto clip = BlockClip(BlockPlay::FullChord, BlockRhythm::Pattern);
+    clip.Generator->BlockPattern = L"----";
+    VERIFY_IS_TRUE(Play(sequence, clip).empty());
+    VERIFY_IS_TRUE(HasChordsToPlay(sequence, clip, 0, clip.Length));
+
+    // A chord only after the pass ends doesn't count.
+    sequence.Harmony->Chords = { ChordEvent{ Bar * 2, Bar, 0, ChordType::Major } };
+    VERIFY_IS_FALSE(HasChordsToPlay(sequence, clip, 0, clip.Length));
+    VERIFY_IS_TRUE(HasChordsToPlay(sequence, clip, Bar * 2, Bar * 4));
+
+    // No chords on the row, and a track that isn't there.
+    sequence.Harmony->Chords.clear();
+    VERIFY_IS_FALSE(HasChordsToPlay(sequence, clip, 0, clip.Length));
+    clip.Generator->ArpSource = ArpeggiatorSource::Track;
+    clip.Generator->ArpTrackId = L"missing";
+    VERIFY_IS_FALSE(HasChordsToPlay(sequence, clip, 0, clip.Length));
+
+    // A Strum asks the same, and keys held come live.
+    Clip strum{};
+    strum.Id = L"strum";
+    strum.Kind = ClipKind::Generator;
+    strum.Length = Bar;
+    strum.Generator = MakeStrumGenerator();
+    strum.Generator->ArpSource = ArpeggiatorSource::Chords;
+    VERIFY_IS_FALSE(HasChordsToPlay(sequence, strum, 0, strum.Length));
+    sequence.Harmony->Chords = { ChordEvent{ 0, Bar, 7, ChordType::Major } };
+    VERIFY_IS_TRUE(HasChordsToPlay(sequence, strum, 0, strum.Length));
+    sequence.Harmony->Chords.clear();
+    strum.Generator->ArpSource = ArpeggiatorSource::Held;
+    VERIFY_IS_TRUE(HasChordsToPlay(sequence, strum, 0, strum.Length));
+}

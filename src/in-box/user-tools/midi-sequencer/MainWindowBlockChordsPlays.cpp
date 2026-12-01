@@ -8,7 +8,8 @@
 // Block chords' Plays card (comp 12): the rhythm as one strip, the step, and the hits as a lane,
 // the same lane the Strum's pattern uses, in its hits mode (MainWindowStrokeLane.cpp). With A
 // pattern the lane is the pattern and can be clicked, painted and typed; with any other rhythm it
-// shows the hits that rhythm plays, and only the loudness handles and the Sounds row change. Under
+// shows the hits that rhythm plays, and only the loudness handles and the Sounds row change. With
+// no chord where the clip plays, a rhythm shows why nothing sounds instead of an empty lane. Under
 // it, how long each hit sounds, Hold until the next chord, and New chords.
 
 #include "pch.h"
@@ -31,6 +32,13 @@ namespace winrt::midisequencer::implementation
         // What "Each hit sounds" is a percent of, in RhythmKeys' order.
         constexpr std::array<wchar_t const*, 5> SoundsOfKeys{
             L"BlockSoundsOfChord", L"BlockSoundsOfBeat", L"BlockSoundsOfBar", L"BlockSoundsOfStep", L"BlockSoundsOfStep" };
+
+        // The same, for when there's no lane, so no Sounds row to drag in.
+        constexpr std::array<wchar_t const*, 5> PlainSoundsOfKeys{
+            L"BlockSoundsOfChordPlain", L"BlockSoundsOfBeatPlain", L"BlockSoundsOfBarPlain", L"BlockSoundsAfterText", L"BlockSoundsAfterText" };
+
+        // As tall as the lane (MainWindowStrokeLane.cpp), so the card keeps its size.
+        constexpr double EmptyLaneHeight = 214.0;
 
         int64_t ClipStart(_In_ ::midisequencer::Sequence const& sequence, _In_ std::wstring const& clipId)
         {
@@ -67,6 +75,11 @@ namespace winrt::midisequencer::implementation
         auto const patterned = generator.BlockHits == seq::BlockRhythm::Pattern;
         auto const asText = patterned && m_blockPanel.PatternAsText;
         auto const stepTicks = std::max<int64_t>(1, generator.StepTicks);
+
+        // With no chord where the clip plays, nothing sounds: a rhythm's hits are a message
+        // instead of an empty lane, and a pattern says it won't sound yet.
+        auto const hasChords = ChordsToPlay(clip);
+        auto const showsLane = !asText && (patterned || hasChords);
 
         controls::StackPanel content{};
         content.Spacing(10);
@@ -187,6 +200,13 @@ namespace winrt::midisequencer::implementation
             hits = L"X";
         }
 
+        if (patterned && !hasChords)
+        {
+            auto quiet = Text(res::GetString(L"GeneratorLaneNoChords"), secondary, 11);
+            quiet.TextWrapping(xaml::TextWrapping::Wrap);
+            content.Children().Append(quiet);
+        }
+
         if (asText)
         {
             controls::TextBox box{};
@@ -224,6 +244,20 @@ namespace winrt::midisequencer::implementation
             content.Children().Append(box);
             content.Children().Append(Text(res::GetString(L"BlockChordsPatternHelp"), secondary, 11));
         }
+        else if (!showsLane)
+        {
+            auto message = Text(res::GetString(L"BlockChordsPreviewEmpty"), secondary, 12);
+            message.TextWrapping(xaml::TextWrapping::Wrap);
+            message.VerticalAlignment(xaml::VerticalAlignment::Center);
+
+            controls::Border empty{};
+            empty.Background(BrushFor(m_palette.RollBackground));
+            empty.CornerRadius(xaml::CornerRadius{ 6, 6, 6, 6 });
+            empty.Padding(xaml::Thickness{ 12, 8, 12, 8 });
+            empty.MinHeight(EmptyLaneHeight);
+            empty.Child(message);
+            content.Children().Append(empty);
+        }
         else
         {
             StrokeLaneSpec spec{};
@@ -250,7 +284,7 @@ namespace winrt::midisequencer::implementation
         paintRow.ColumnSpacing(8);
         AddColumns(paintRow, { Star(), xaml::GridLengthHelper::Auto() });
 
-        if (!asText)
+        if (showsLane)
         {
             paintRow.Children().Append(MakeLanePaint(true, &MainWindow::m_blockPanel, patterned));
         }
@@ -304,7 +338,7 @@ namespace winrt::midisequencer::implementation
             }
         });
         lengthRow.Children().Append(length);
-        lengthRow.Children().Append(Text(res::GetString(asText ? L"BlockSoundsAfterText" : SoundsOfKeys[rhythm]), secondary, 11));
+        lengthRow.Children().Append(Text(res::GetString(showsLane ? SoundsOfKeys[rhythm] : asText ? L"BlockSoundsAfterText" : PlainSoundsOfKeys[rhythm]), secondary, 11));
         AddFormRow(form, res::GetString(L"BlockEachHitSounds"), label, lengthRow);
 
         controls::ToggleSwitch hold{};
@@ -355,7 +389,11 @@ namespace winrt::midisequencer::implementation
         AddFormRow(form, res::GetString(L"BlockChordsNewChords"), label, newChords);
 
         content.Children().Append(form);
-        content.Children().Append(Text(res::GetString(L"BlockLaneReadOnlyNote"), secondary, 11));
+
+        if (showsLane)
+        {
+            content.Children().Append(Text(res::GetString(L"BlockLaneReadOnlyNote"), secondary, 11));
+        }
 
         return MakeGeneratorCard(winrt::hstring{}, content);
     }

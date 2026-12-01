@@ -8291,6 +8291,21 @@ Other events it plays: {2}</value>
   <data name="BlockLaneReadOnlyNote" xml:space="preserve">
     <value>With As each chord starts, Every beat, Every bar or Every step, the lane shows the hits it will play, and only the loudness handles and the Sounds row can be changed.</value>
   </data>
+  <data name="BlockLaneReadOnlyTip" xml:space="preserve">
+    <value>Choose A pattern to change single hits.</value>
+  </data>
+  <data name="GeneratorLaneNoChords" xml:space="preserve">
+    <value>This pattern won't sound until there are chords where the clip plays. Add chords to the Key and chords row, or pick a track that plays chords.</value>
+  </data>
+  <data name="BlockSoundsOfBeatPlain" xml:space="preserve">
+    <value>% of a beat</value>
+  </data>
+  <data name="BlockSoundsOfBarPlain" xml:space="preserve">
+    <value>% of a bar</value>
+  </data>
+  <data name="BlockSoundsOfChordPlain" xml:space="preserve">
+    <value>% of the chord</value>
+  </data>
   <data name="BlockLaneSaysFormat" xml:space="preserve">
     <value>Hits, step {0} of {1}: {2}. Hits {3}%, soft hits {4}%.</value>
   </data>

@@ -171,7 +171,12 @@ namespace winrt::midisequencer::implementation
         }
 
         auto const playing = m_engine != nullptr && m_engine->IsPlaying() && m_editorPlayhead >= 0 && m_editorClipId == clip.Id;
-        auto const tick = FirstPlacementTick(m_doc, m_editorTrackId, clip.Id) + (playing ? m_editorPlayhead : 0);
+        auto const stepTicks = std::max<int64_t>(1, generator.StepTicks);
+
+        // The pass playing, or the one the panel shows when stopped, on the timeline.
+        auto const pass = playing ? m_editorPass : ShownGeneratorPass(clip);
+        auto const passStart = FirstPlacementTick(m_doc, m_editorTrackId, clip.Id) + static_cast<int64_t>(std::min<uint64_t>(pass, seq::MaximumSteppedPasses)) * std::max<int64_t>(1, clip.Length);
+        auto const tick = passStart + (playing ? m_editorPlayhead : 0);
 
         if (generator.ArpSource == seq::ArpeggiatorSource::Track)
         {
@@ -181,6 +186,7 @@ namespace winrt::midisequencer::implementation
                 {
                     now.Kind = ArpNotesKind::Track;
                     now.Notes = std::move(sounding.Notes);
+                    now.OrderStep = seq::ArpeggiatorOrderStep(sounding.StartTick, passStart, stepTicks);
                     return now;
                 }
             }
@@ -215,6 +221,7 @@ namespace winrt::midisequencer::implementation
             if (!now.Notes.empty())
             {
                 now.Kind = ArpNotesKind::Chord;
+                now.OrderStep = seq::ArpeggiatorOrderStep(found->Tick, passStart, stepTicks);
                 return now;
             }
         }
@@ -264,13 +271,15 @@ namespace winrt::midisequencer::implementation
             }
 
             auto now = ArpeggiatorNotesNow(*clip);
+            auto const pass = ShownGeneratorPass(*clip);
 
-            if (now.Kind == m_arpPanel.Shown.Kind && now.Notes == m_arpPanel.Shown.Notes)
+            if (now.Kind == m_arpPanel.Shown.Kind && now.Notes == m_arpPanel.Shown.Notes && now.OrderStep == m_arpPanel.Shown.OrderStep && pass == m_arpPanel.ShownPass)
             {
                 return;
             }
 
             m_arpPanel.Shown = std::move(now);
+            m_arpPanel.ShownPass = pass;
 
             if (auto const title = m_arpPanel.Title.get())
             {
@@ -286,7 +295,7 @@ namespace winrt::midisequencer::implementation
             {
                 auto const steps = std::min<size_t>(static_cast<size_t>(std::max<int64_t>(1, seq::GeneratorStepCount(*clip))), MostPreviewSteps);
                 automation::AutomationProperties::SetName(preview, winrt::hstring{ PreviewSays(m_arpPanel.Shown.Kind,
-                    seq::ArpeggiatorPreview(m_arpPanel.Shown.Notes, *clip->Generator, clip->Seed, steps)) });
+                    seq::ArpeggiatorPreview(m_arpPanel.Shown.Notes, *clip->Generator, clip->Seed, steps, pass, m_arpPanel.Shown.OrderStep)) });
             }
 
             for (auto const& canvas : m_generatorCanvases)
@@ -424,6 +433,7 @@ namespace winrt::midisequencer::implementation
         drag->Length = generator.NoteLength;
         drag->Start = generator.NoteLength;
         m_arpPanel.Shown = now;
+        m_arpPanel.ShownPass = clip != nullptr ? ShownGeneratorPass(*clip) : 0;
 
         controls::StackPanel content{};
         content.Spacing(10);
@@ -439,6 +449,7 @@ namespace winrt::midisequencer::implementation
             std::vector<uint8_t> Numbers{};
             int64_t StepTicks{ 1 };
             int64_t Length{ 1 };
+            int64_t Playhead{ -1 };
             uint8_t Low{ 60 };
             uint8_t High{ 60 };
         };
@@ -456,8 +467,12 @@ namespace winrt::midisequencer::implementation
             Layout layout{};
             layout.StepTicks = std::max<int64_t>(1, drawn->Generator->StepTicks);
             auto const steps = std::min<size_t>(static_cast<size_t>(std::max<int64_t>(1, seq::GeneratorStepCount(*drawn))), MostPreviewSteps);
-            layout.Numbers = seq::ArpeggiatorPreview(s->ArpeggiatorNotesNow(*drawn).Notes, *drawn->Generator, drawn->Seed, steps);
+            auto const notesNow = s->ArpeggiatorNotesNow(*drawn);
+            layout.Numbers = seq::ArpeggiatorPreview(notesNow.Notes, *drawn->Generator, drawn->Seed, steps, s->ShownGeneratorPass(*drawn), notesNow.OrderStep);
             layout.Length = static_cast<int64_t>(steps) * layout.StepTicks;
+
+            // Where the pass is, while it plays.
+            layout.Playhead = s->PlayingGeneratorStep(*drawn) >= 0 && s->m_editorClipId == clipId ? s->m_editorPlayhead : -1;
 
             if (!layout.Numbers.empty())
             {
@@ -488,7 +503,7 @@ namespace winrt::midisequencer::implementation
             }
 
             auto const meter = seq::MeterAtTick(s->m_doc.Meter, FirstPlacementTick(s->m_doc, s->m_editorTrackId, clipId));
-            genpictures::DrawPassRoll(ds, s->m_palette, width, height, roll, layout->Length, seq::TicksPerBeat(meter), seq::TicksPerBar(meter), {});
+            genpictures::DrawPassRoll(ds, s->m_palette, width, height, roll, layout->Length, seq::TicksPerBeat(meter), seq::TicksPerBar(meter), {}, layout->Playhead);
         });
 
         preview.Height(PreviewHeight);

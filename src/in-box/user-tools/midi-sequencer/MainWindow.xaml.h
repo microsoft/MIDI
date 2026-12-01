@@ -947,6 +947,9 @@ namespace winrt::midisequencer::implementation
         // for the hits the lane shows.
         std::vector<seq::Note> BlockPassNotes(_In_ seq::Clip const& clip, _In_ bool humanize) const;
 
+        // Whether a Block chords or Strum clip has a chord to play where it first plays.
+        bool ChordsToPlay(_In_ seq::Clip const& clip) const;
+
         // ---- the Arpeggiator's cards (MainWindowArpeggiatorCards.cpp, comp 12) ----
         // What the preview plays from: the keys held, the chord at the playhead, or an example.
     public:
@@ -962,6 +965,9 @@ namespace winrt::midisequencer::implementation
         {
             ArpNotesKind Kind{ ArpNotesKind::Example };
             std::vector<seq::HeldNote> Notes{};
+
+            // Where the chord's order starts, in steps from the shown pass's start, as playback counts it.
+            int64_t OrderStep{ 0 };
         };
 
     private:
@@ -978,6 +984,7 @@ namespace winrt::midisequencer::implementation
         struct ArpPanelState
         {
             ArpNotesNow Shown{};
+            uint64_t ShownPass{ 0 };
             winrt::weak_ref<controls::TextBlock> Title{};
             winrt::weak_ref<controls::TextBlock> Detail{};
             winrt::weak_ref<xaml::UIElement> Preview{};
