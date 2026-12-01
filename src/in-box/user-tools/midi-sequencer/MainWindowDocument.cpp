@@ -483,6 +483,7 @@ namespace winrt::midisequencer::implementation
                 { std::wstring{ res::GetString(L"FileTypeSequence") }, L"*.midisequence" },
                 { std::wstring{ res::GetString(L"FileTypeAllMidi") }, L"*.midisequence;*.mid;*.midi;*.kar;*.rmi;*.smf;*.midi2" },
                 { std::wstring{ res::GetString(L"FileTypeDawProject") }, L"*.dawproject" },
+                { std::wstring{ res::GetString(L"FileTypeMusicXml") }, L"*.musicxml;*.mxl;*.xml" },
                 { std::wstring{ res::GetString(L"FileTypeCapture") }, L"*.csv" } });
 
             if (path.empty())

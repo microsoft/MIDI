@@ -21,6 +21,7 @@
 #include "EndpointDirectory.h"
 #include "FrameTicker.h"
 #include "DawProject.h"
+#include "MusicXmlImport.h"
 #include "GeneratorKinds.h"
 #include "GeneratorView.h"
 #include "HarmonySong.h"
@@ -77,6 +78,7 @@ namespace winrt::midisequencer::implementation
         void OnImportStandardMidiFileClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnImportClipFileClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnImportDawProjectClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
+        void OnImportMusicXmlClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnImportCaptureClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnImportPasteClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnExportClipFilesClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
@@ -277,11 +279,16 @@ namespace winrt::midisequencer::implementation
         void ImportClipFile(_In_ std::wstring const& path) noexcept;
 
         // A file that isn't a sequence, by its extension: a clip file, a DAWproject file, a
-        // capture from MIDI Monitor or the console, or a Standard MIDI File.
+        // MusicXML score, a capture from MIDI Monitor or the console, or a Standard MIDI File.
         void ImportFile(_In_ std::wstring const& path) noexcept;
         void PlayOnSynth(_Inout_ seq::Track& track) noexcept;
         winrt::fire_and_forget ImportDawProjectAsync(std::wstring path);
         void AddDawProject(_In_ seq::ImportedDawProject imported, _In_ std::wstring const& path) noexcept;
+
+        // MusicXML scores, compressed or not (MainWindowMusicXml.cpp). Adding one returns the
+        // lines that say what it changed or left out.
+        winrt::fire_and_forget ImportMusicXmlAsync(std::wstring path);
+        std::vector<winrt::hstring> AddMusicXml(_In_ seq::ImportedMusicXml imported, _In_ std::wstring const& path) noexcept;
         winrt::fire_and_forget ImportCaptureAsync(std::wstring path);
 
         // Messages copied in MIDI Monitor, as a new clip on the selected track at the playhead.

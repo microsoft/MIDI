@@ -474,6 +474,7 @@
                                 <MenuFlyoutItem x:Uid="MenuImportStandardMidiFile" Click="OnImportStandardMidiFileClick" />
                                 <MenuFlyoutItem x:Uid="MenuImportClipFile" Click="OnImportClipFileClick" />
                                 <MenuFlyoutItem x:Uid="MenuImportDawProject" Click="OnImportDawProjectClick" />
+                                <MenuFlyoutItem x:Uid="MenuImportMusicXml" Click="OnImportMusicXmlClick" />
                                 <MenuFlyoutItem x:Uid="MenuImportCapture" Click="OnImportCaptureClick" />
                                 <MenuFlyoutItem x:Uid="MenuImportPaste" Click="OnImportPasteClick" />
                             </MenuFlyoutSubItem>

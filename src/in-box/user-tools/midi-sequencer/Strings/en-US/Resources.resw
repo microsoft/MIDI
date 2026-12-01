@@ -160,6 +160,10 @@
   <data name="MenuImportCapture.Text" xml:space="preserve">
     <value>MIDI Monitor capture (CSV)…</value>
   </data>
+  <data name="MenuImportMusicXml.Text" xml:space="preserve">
+    <value>MusicXML score…</value>
+    <comment>MusicXML is the name of a file format for sheet music. Don't translate it.</comment>
+  </data>
   <data name="MenuImportPaste.Text" xml:space="preserve">
     <value>Paste from MIDI Monitor…</value>
   </data>
@@ -312,6 +316,10 @@
   </data>
   <data name="FileTypeDawProject" xml:space="preserve">
     <value>DAWproject file</value>
+  </data>
+  <data name="FileTypeMusicXml" xml:space="preserve">
+    <value>MusicXML score</value>
+    <comment>MusicXML is the name of a file format for sheet music. Don't translate it.</comment>
   </data>
   <data name="FileTypeCapture" xml:space="preserve">
     <value>MIDI Monitor capture (CSV)</value>
@@ -729,6 +737,69 @@
   </data>
   <data name="DawProjectTooLargeFormat" xml:space="preserve">
     <value>{0} is larger than the sequencer can import.</value>
+  </data>
+  <data name="MusicXmlNotAScoreFormat" xml:space="preserve">
+    <value>{0} isn't a MusicXML score, so it couldn't be imported.</value>
+  </data>
+  <data name="MusicXmlPartNameFormat" xml:space="preserve">
+    <value>Part {0}</value>
+    <comment>The name of an imported track whose part in the score has no name. {0} is its number, counting from 1.</comment>
+  </data>
+  <data name="MusicXmlSummaryTitle" xml:space="preserve">
+    <value>MusicXML import</value>
+  </data>
+  <data name="MusicXmlSummaryIntroFormat" xml:space="preserve">
+    <value>{0} was imported. A sequence plays the notes in a score, not how it looks, so some of it was changed or left out:</value>
+  </data>
+  <data name="MusicXmlGraceNotesFormat" xml:space="preserve">
+    <value>Grace notes played as short notes just before the note they lead to: {0}</value>
+  </data>
+  <data name="MusicXmlCueNotesFormat" xml:space="preserve">
+    <value>Cue notes left out: {0}</value>
+  </data>
+  <data name="MusicXmlMicrotonesFormat" xml:space="preserve">
+    <value>Quarter tones rounded to the nearest semitone: {0}</value>
+  </data>
+  <data name="MusicXmlOutOfRangeFormat" xml:space="preserve">
+    <value>Notes too high or too low for MIDI, left out: {0}</value>
+  </data>
+  <data name="MusicXmlNotesOverLimitFormat" xml:space="preserve">
+    <value>Notes past the most an import takes, left out: {0}</value>
+  </data>
+  <data name="MusicXmlPartsOverLimitFormat" xml:space="preserve">
+    <value>Parts past the most an import takes, left out: {0}</value>
+  </data>
+  <data name="MusicXmlCutShort" xml:space="preserve">
+    <value>The score plays longer than an import takes, so its end was left out.</value>
+  </data>
+  <data name="MusicXmlRepeatsFormat" xml:space="preserve">
+    <value>Repeats written out: {0}. D.C. and D.S. jumps written out: {1}.</value>
+    <comment>D.C. (da capo) and D.S. (dal segno) are the usual names for these jumps in sheet music.</comment>
+  </data>
+  <data name="MusicXmlJumpsSkippedFormat" xml:space="preserve">
+    <value>D.C. and D.S. jumps not followed, because only one is written out: {0}</value>
+    <comment>D.C. (da capo) and D.S. (dal segno) are the usual names for these jumps in sheet music.</comment>
+  </data>
+  <data name="MusicXmlChordsApproximatedFormat" xml:space="preserve">
+    <value>Chord symbols changed to the nearest chord this app has: {0}</value>
+  </data>
+  <data name="MusicXmlChordsSkippedFormat" xml:space="preserve">
+    <value>Chord symbols left out (no root note, a pedal note, or a Roman numeral): {0}</value>
+  </data>
+  <data name="MusicXmlKeysChangedFormat" xml:space="preserve">
+    <value>Keys changed or left out, because this app doesn't have that mode or key: {0}</value>
+  </data>
+  <data name="MusicXmlMetersSkippedFormat" xml:space="preserve">
+    <value>Meters this app can't show, left out (the bars still play): {0}</value>
+  </data>
+  <data name="MusicXmlLyricsLeftOutFormat" xml:space="preserve">
+    <value>Lyrics of other verses or other parts, left out: {0}</value>
+  </data>
+  <data name="MusicXmlLyricsKept" xml:space="preserve">
+    <value>The sequence already has lyrics, so the score's lyrics weren't added.</value>
+  </data>
+  <data name="MusicXmlHarmonyKept" xml:space="preserve">
+    <value>The sequence already has keys or chords, so the score's weren't added.</value>
   </data>
   <data name="DawProjectDialogTitle" xml:space="preserve">
     <value>Import a DAWproject file</value>
