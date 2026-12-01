@@ -2100,14 +2100,13 @@ namespace winrt::midisequencer::implementation
     _Use_decl_annotations_
     void MainWindow::OnSnapChanged(foundation::IInspectable const&, controls::SelectionChangedEventArgs const&)
     {
-        static constexpr std::array<uint32_t, 7> choices{ 0, 120, 240, 480, 960, 1920, 3840 };
-
         auto const index = SnapCombo().SelectedIndex();
 
-        if (index >= 0 && static_cast<size_t>(index) < choices.size())
+        if (index >= 0 && static_cast<size_t>(index) < std::size(seq::SnapChoices))
         {
-            seq::AppSettings::Current().SnapTicks(choices[static_cast<size_t>(index)]);
-            m_roll.SetSnap(choices[static_cast<size_t>(index)]);
+            auto const ticks = static_cast<uint32_t>(seq::SnapChoices[static_cast<size_t>(index)].Ticks);
+            seq::AppSettings::Current().SnapTicks(ticks);
+            m_roll.SetSnap(ticks);
 
             if (!m_editorClipId.empty())
             {

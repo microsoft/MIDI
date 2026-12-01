@@ -540,6 +540,9 @@ namespace winrt::midisequencer::implementation
         void ReleaseMixerControls() noexcept;
         void UpdateLeds() noexcept;
         int64_t SnapGrid() const noexcept;
+
+        // The Snap grid for dragging clips and chords, or 0 (free) while Alt is held.
+        int64_t DragSnapGrid() const noexcept;
         std::wstring NextClipName(_In_ wchar_t const* stemKey = L"DefaultClipName") const;
         media::SolidColorBrush BrushFor(_In_ seq::Color color) const;
         media::SolidColorBrush HeaderBackground(_In_ seq::ArrangeRow const& row) const;

@@ -125,17 +125,13 @@ namespace winrt::midisequencer::implementation
 
                 LaunchCombo().SelectedIndex(selected);
 
-                std::vector<std::pair<int64_t, std::wstring_view>> const snapChoices{
-                    { 0, L"GridOff" }, { 120, L"GridThirtySecond" }, { 240, L"GridSixteenth" }, { 480, L"GridEighth" },
-                    { 960, L"GridQuarter" }, { 1920, L"GridHalf" }, { 3840, L"GridOneBar" } };
+                selected = 5;
 
-                selected = 2;
-
-                for (size_t i = 0; i < snapChoices.size(); ++i)
+                for (size_t i = 0; i < std::size(seq::SnapChoices); ++i)
                 {
-                    SnapCombo().Items().Append(winrt::box_value(res::GetString(snapChoices[i].second)));
+                    SnapCombo().Items().Append(winrt::box_value(res::GetString(seq::SnapChoices[i].Name)));
 
-                    if (static_cast<uint32_t>(snapChoices[i].first) == settings.SnapTicks())
+                    if (static_cast<uint32_t>(seq::SnapChoices[i].Ticks) == settings.SnapTicks())
                     {
                         selected = static_cast<int32_t>(i);
                     }

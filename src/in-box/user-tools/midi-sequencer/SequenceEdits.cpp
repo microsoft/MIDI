@@ -931,6 +931,17 @@ namespace midisequencer
         return tick - below >= grid / 2 ? below + grid : below;
     }
 
+    _Use_decl_annotations_
+    int64_t SnapLength(int64_t length, int64_t grid) noexcept
+    {
+        if (grid <= 0)
+        {
+            return std::max<int64_t>(TicksPerQuarterNote / 16, length);
+        }
+
+        return std::max<int64_t>(grid, SnapTick(length, grid));
+    }
+
     // ---- automation ----
 
     _Use_decl_annotations_

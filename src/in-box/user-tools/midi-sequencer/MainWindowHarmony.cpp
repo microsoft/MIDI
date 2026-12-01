@@ -421,7 +421,8 @@ namespace winrt::midisequencer::implementation
 
             drag.Moved = true;
 
-            auto const grid = std::max<int64_t>(SnapGrid(), seq::TicksPerQuarterNote);
+            // On the Snap grid, or free with Snap off or Alt held.
+            auto const grid = DragSnapGrid();
             auto const ticks = static_cast<int64_t>(std::llround(dx / PixelsPerTick(m_barWidth)));
             auto& harmony = *m_doc.Harmony;
 
@@ -437,7 +438,7 @@ namespace winrt::midisequencer::implementation
             case HarmonyDragKind::ResizeChord:
                 if (drag.Index < harmony.Chords.size())
                 {
-                    harmony.Chords[drag.Index].Length = std::max<int64_t>(grid, seq::SnapTick(drag.OriginalLength + ticks, grid));
+                    harmony.Chords[drag.Index].Length = seq::SnapLength(drag.OriginalLength + ticks, grid);
                 }
                 break;
 
@@ -616,7 +617,7 @@ namespace winrt::midisequencer::implementation
                 return;
             }
 
-            auto const grid = std::max<int64_t>(SnapGrid(), seq::TicksPerQuarterNote);
+            auto const grid = SnapGrid();
             seq::KeyChange key{};
             key.Tick = m_doc.Harmony->Keys.empty() ? 0 : std::max<int64_t>(0, seq::SnapTick(tick, grid));
 

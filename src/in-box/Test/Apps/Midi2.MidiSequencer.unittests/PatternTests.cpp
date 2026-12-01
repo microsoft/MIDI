@@ -697,3 +697,33 @@ void PatternTests::DraggedLanesMoveInPlace()
     VERIFY_ARE_EQUAL(size_t{ 1 }, pattern.Lanes[0].Steps.size());
     VERIFY_IS_TRUE(pattern.Lanes[2].Steps.empty());
 }
+
+void PatternTests::WholeNoteAndTripletStepsLandOnTheirTicks()
+{
+    // Four whole-note steps: hits on the first and third are two bars apart.
+    auto whole = MakeDrumPattern();
+    whole.StepTicks = TicksPerQuarterNote * 4;
+    SetPatternStepCount(whole, 4);
+    whole.Lanes[0].Steps = { On(0), On(2) };
+
+    auto const wholeSequence = PatternSequence(whole, 4);
+    VERIFY_ARE_EQUAL(4 * Bar, wholeSequence.Clips[0].Length);
+    VERIFY_ARE_EQUAL(TicksPerQuarterNote * 4, wholeSequence.Clips[0].Pattern->StepTicks);
+    VERIFY_IS_TRUE((std::vector<int64_t>{ 0, 2 * Bar }) == Ticks(NoteOns(wholeSequence, 0, 4 * Bar)));
+
+    // Each hit still lasts half a step: half a bar.
+    auto const all = RenderAll(wholeSequence, 0, 4 * Bar);
+    auto const firstOff = std::find_if(all.begin(), all.end(), [](RenderedMessage const& message) { return message.Kind == RenderedKind::NoteOff; });
+    VERIFY_IS_TRUE(firstOff != all.end());
+    VERIFY_ARE_EQUAL(Bar / 2, firstOff->Tick);
+
+    // Half-note triplets: three steps to the bar.
+    auto triplets = MakeDrumPattern();
+    triplets.StepTicks = TicksPerQuarterNote * 4 / 3;
+    SetPatternStepCount(triplets, 3);
+    triplets.Lanes[1].Steps = { On(0), On(1), On(2) };
+
+    auto const tripletSequence = PatternSequence(triplets, 2);
+    VERIFY_ARE_EQUAL(Bar, tripletSequence.Clips[0].Length);
+    VERIFY_IS_TRUE((std::vector<int64_t>{ 0, 1280, 2560, Bar, Bar + 1280, Bar + 2560 }) == Ticks(NoteOns(tripletSequence, 0, 2 * Bar)));
+}

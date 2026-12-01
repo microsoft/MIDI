@@ -492,3 +492,25 @@ void GeneratorTests::GeneratorEditsUndo()
     VERIFY_ARE_EQUAL(size_t{ 3 }, made.Generator->Rings.size());
     VERIFY_ARE_EQUAL(size_t{ 15 }, made.Notes.size());
 }
+
+void GeneratorTests::WholeNoteAndTripletStepsLandOnTheirTicks()
+{
+    // Whole-note steps in a four-bar clip: one step a bar.
+    GeneratorSettings generator{};
+    generator.Type = GeneratorType::Euclidean;
+    generator.StepTicks = TicksPerQuarterNote * 4;
+    generator.Rings = { Ring(50, 2, 4) };
+
+    auto const whole = GeneratorSequence(generator, 4 * Bar, 4);
+    VERIFY_ARE_EQUAL(TicksPerQuarterNote * 4, whole.Clips[0].Generator->StepTicks);
+    VERIFY_ARE_EQUAL(int64_t{ 4 }, GeneratorStepCount(whole.Clips[0]));
+    VERIFY_IS_TRUE((std::vector<int64_t>{ 0, 2 * Bar }) == Ticks(NoteOns(whole, 0, 4 * Bar)));
+
+    // Whole-note triplets in a two-bar clip: three steps, and the clip comes round again.
+    generator.StepTicks = TicksPerQuarterNote * 8 / 3;
+    generator.Rings = { Ring(50, 3, 3) };
+
+    auto const triplets = GeneratorSequence(generator, 2 * Bar, 4);
+    VERIFY_ARE_EQUAL(int64_t{ 3 }, GeneratorStepCount(triplets.Clips[0]));
+    VERIFY_IS_TRUE((std::vector<int64_t>{ 0, 2560, 5120, 2 * Bar, 2 * Bar + 2560, 2 * Bar + 5120 }) == Ticks(NoteOns(triplets, 0, 4 * Bar)));
+}

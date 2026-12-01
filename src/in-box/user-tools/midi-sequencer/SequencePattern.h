@@ -31,8 +31,10 @@ namespace midisequencer
     inline constexpr uint8_t MinimumSwing = 50;
     inline constexpr uint8_t MaximumSwing = 75;
 
-    // The step sizes offered, in ticks: 1/32, 1/16 triplet, 1/16, 1/8 triplet, 1/8, 1/4.
-    inline constexpr int64_t PatternStepSizes[]{ 120, 160, 240, 320, 480, 960 };
+    // The step sizes offered to patterns and generators, in ticks, shortest first: 1/32,
+    // 1/16 triplet, 1/16, 1/8 triplet, 1/8, 1/4 triplet, 1/4, 1/2 triplet, 1/2, whole note triplet
+    // and whole note. Validation keeps a step at a whole note or less.
+    inline constexpr int64_t PatternStepSizes[]{ 120, 160, 240, 320, 480, 640, 960, 1280, 1920, 2560, 3840 };
 
     // A drum pattern with kick, snare, closed and open hi-hat lanes and nothing on yet.
     PatternSettings MakeDrumPattern();

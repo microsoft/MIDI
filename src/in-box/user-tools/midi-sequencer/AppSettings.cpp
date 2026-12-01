@@ -329,7 +329,7 @@ namespace midisequencer
             switch (ticks)
             {
             case 0: case 60: case 80: case 120: case 160: case 240: case 320: case 480: case 640:
-            case 960: case 1920: case 3840: case 7680: case 15360:
+            case 960: case 1280: case 1920: case 3840: case 7680: case 15360:
                 return true;
             default:
                 return false;

@@ -612,6 +612,24 @@
   <data name="GridOneBar" xml:space="preserve">
     <value>1 bar</value>
   </data>
+  <data name="GridSixtyFourth" xml:space="preserve">
+    <value>1/64</value>
+  </data>
+  <data name="GridThirtySecondTriplet" xml:space="preserve">
+    <value>1/32 triplet</value>
+  </data>
+  <data name="GridSixteenthTriplet" xml:space="preserve">
+    <value>1/16 triplet</value>
+  </data>
+  <data name="GridEighthTriplet" xml:space="preserve">
+    <value>1/8 triplet</value>
+  </data>
+  <data name="GridQuarterTriplet" xml:space="preserve">
+    <value>1/4 triplet</value>
+  </data>
+  <data name="GridHalfTriplet" xml:space="preserve">
+    <value>1/2 triplet</value>
+  </data>
   <data name="GridTwoBars" xml:space="preserve">
     <value>2 bars</value>
   </data>
@@ -2438,8 +2456,23 @@
   <data name="PatternStepSize480" xml:space="preserve">
     <value>1/8</value>
   </data>
+  <data name="PatternStepSize640" xml:space="preserve">
+    <value>1/4 triplet</value>
+  </data>
   <data name="PatternStepSize960" xml:space="preserve">
     <value>1/4</value>
+  </data>
+  <data name="PatternStepSize1280" xml:space="preserve">
+    <value>1/2 triplet</value>
+  </data>
+  <data name="PatternStepSize1920" xml:space="preserve">
+    <value>1/2</value>
+  </data>
+  <data name="PatternStepSize2560" xml:space="preserve">
+    <value>Whole note triplet</value>
+  </data>
+  <data name="PatternStepSize3840" xml:space="preserve">
+    <value>Whole note</value>
   </data>
   <data name="PatternDrumLanes" xml:space="preserve">
     <value>Drum lanes</value>

@@ -1290,7 +1290,7 @@ namespace winrt::midisequencer::implementation
 
                     if (lane.has_value())
                     {
-                        auto const grid = std::max<int64_t>(SnapGrid(), seq::TicksPerQuarterNote);
+                        auto const grid = DragSnapGrid();
 
                         view.ToTrackId = track->Id;
                         view.ToTick = std::max<int64_t>(0, seq::SnapTick(TickAtLaneX(*lane) - m_clipDrag.GrabOffset, grid));
@@ -1325,8 +1325,8 @@ namespace winrt::midisequencer::implementation
 
                 if (hit.Row != nullptr && hit.Row->Kind == seq::ArrangeRowKind::Track)
                 {
-                    // Clips move by whole beats unless snap is coarser, so they stay on the grid.
-                    auto const grid = std::max<int64_t>(SnapGrid(), seq::TicksPerQuarterNote);
+                    // Clips move on the Snap grid, or freely with Snap off or Alt held.
+                    auto const grid = DragSnapGrid();
 
                     view.ToTrackId = hit.Row->TrackId;
                     view.ToTick = std::max<int64_t>(0, seq::SnapTick(hit.Tick - m_clipDrag.GrabOffset, grid));

@@ -109,6 +109,26 @@ namespace winrt::midisequencer::implementation
         return static_cast<int64_t>(seq::AppSettings::Current().SnapTicks());
     }
 
+    int64_t MainWindow::DragSnapGrid() const noexcept
+    {
+        try
+        {
+            using winrt::Windows::UI::Core::CoreVirtualKeyStates;
+
+            auto const alt = winrt::Microsoft::UI::Input::InputKeyboardSource::GetKeyStateForCurrentThread(winrt::Windows::System::VirtualKey::Menu);
+
+            if ((alt & CoreVirtualKeyStates::Down) == CoreVirtualKeyStates::Down)
+            {
+                return 0;
+            }
+        }
+        catch (...)
+        {
+        }
+
+        return SnapGrid();
+    }
+
     _Use_decl_annotations_
     media::SolidColorBrush MainWindow::HeaderBackground(seq::ArrangeRow const& row) const
     {
@@ -2751,8 +2771,8 @@ namespace winrt::midisequencer::implementation
 
             auto const ticks = static_cast<int64_t>(std::llround(dx / (m_barWidth / TicksPerFourFourBar)));
 
-            // Lengths change by whole beats unless snap is finer, so clips stay on the grid.
-            auto const grid = std::max<int64_t>(SnapGrid(), seq::TicksPerQuarterNote);
+            // Lengths change on the Snap grid, or freely with Snap off or Alt held.
+            auto const grid = DragSnapGrid();
             auto const track = seq::FindTrack(m_doc, m_selectedTrackId);
 
             if (track == nullptr || m_selectedPlacement >= track->Timeline.size())
@@ -2761,7 +2781,7 @@ namespace winrt::midisequencer::implementation
             }
 
             auto& placement = track->Timeline[m_selectedPlacement];
-            m_dragLength = std::max<int64_t>(grid, seq::SnapTick(m_dragOriginalLength + ticks, grid));
+            m_dragLength = seq::SnapLength(m_dragOriginalLength + ticks, grid);
             placement.Length = m_dragLength;
 
             InvalidateArrange();

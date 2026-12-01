@@ -238,7 +238,7 @@ namespace winrt::midisequencer::implementation
 
         controls::ComboBox rate{};
         rate.Header(winrt::box_value(res::GetString(L"ArpRate")));
-        rate.Width(170);
+        rate.Width(190);
         automation::AutomationProperties::SetName(rate, res::GetString(L"ArpRate"));
 
         int32_t rateIndex{ -1 };

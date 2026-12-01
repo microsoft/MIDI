@@ -34,4 +34,5 @@ public:
     TEST_METHOD(MakeNotesPlaysWhatThePatternPlays);
     TEST_METHOD(PatternEditsUndo);
     TEST_METHOD(DraggedLanesMoveInPlace);
+    TEST_METHOD(WholeNoteAndTripletStepsLandOnTheirTicks);
 };

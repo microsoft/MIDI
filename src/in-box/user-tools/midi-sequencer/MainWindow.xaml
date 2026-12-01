@@ -683,7 +683,7 @@
                 <ComboBox x:Name="SnapCombo"
                           x:Uid="SnapCombo"
                           Style="{StaticResource SmallComboStyle}"
-                          Width="80"
+                          Width="112"
                           SelectionChanged="OnSnapChanged" />
 
                 <Button x:Name="CaptureButton" x:Uid="CaptureButton" Style="{StaticResource SmallButtonStyle}" Click="OnCaptureClick">
@@ -1240,7 +1240,7 @@
                         <NumberBox x:Name="PatternStepsBox" x:Uid="PatternStepsBox" Style="{StaticResource SmallNumberBoxStyle}" Width="92" Minimum="1" Maximum="64" SmallChange="1" LargeChange="4"
                                    SpinButtonPlacementMode="Hidden" ValueChanged="OnPatternStepsChanged" />
                         <TextBlock x:Uid="PatternStepSizeLabel" Style="{StaticResource TransportLabelStyle}" />
-                        <ComboBox x:Name="PatternStepSizeCombo" x:Uid="PatternStepSizeCombo" Style="{StaticResource SmallComboStyle}" Width="118" SelectionChanged="OnPatternStepSizeChanged" />
+                        <ComboBox x:Name="PatternStepSizeCombo" x:Uid="PatternStepSizeCombo" Style="{StaticResource SmallComboStyle}" Width="150" SelectionChanged="OnPatternStepSizeChanged" />
                         <TextBlock x:Uid="PatternSwingLabel" Style="{StaticResource TransportLabelStyle}" />
                         <NumberBox x:Name="PatternSwingBox" x:Uid="PatternSwingBox" Style="{StaticResource SmallNumberBoxStyle}" Width="92" Minimum="50" Maximum="75" SmallChange="1" LargeChange="5"
                                    SpinButtonPlacementMode="Hidden" ValueChanged="OnPatternSwingChanged" />
@@ -1283,7 +1283,7 @@
                         <NumberBox x:Name="GeneratorBarsBox" x:Uid="GeneratorBarsBox" Style="{StaticResource SmallNumberBoxStyle}" Width="92" Minimum="1" Maximum="16" SmallChange="1" LargeChange="4"
                                    SpinButtonPlacementMode="Hidden" ValueChanged="OnGeneratorBarsChanged" />
                         <TextBlock x:Name="GeneratorStepSizeText" x:Uid="GeneratorStepSizeLabel" Style="{StaticResource TransportLabelStyle}" />
-                        <ComboBox x:Name="GeneratorStepSizeCombo" x:Uid="GeneratorStepSizeCombo" Style="{StaticResource SmallComboStyle}" Width="118" SelectionChanged="OnGeneratorStepSizeChanged" />
+                        <ComboBox x:Name="GeneratorStepSizeCombo" x:Uid="GeneratorStepSizeCombo" Style="{StaticResource SmallComboStyle}" Width="150" SelectionChanged="OnGeneratorStepSizeChanged" />
                     </StackPanel>
                 </StackPanel>
 
