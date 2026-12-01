@@ -27,6 +27,8 @@ public:
     TEST_METHOD(NormalizingFixesWhatItCan);
     TEST_METHOD(ATrackIsFoundInsideFolders);
     TEST_METHOD(TextSurvivesUtf8);
+    TEST_METHOD(BarStepsFollowTheMeter);
+    TEST_METHOD(EventCountsFollowLoopsAndCuts);
 };
 
 class SequenceSerializerTests : public WEX::TestClass<SequenceSerializerTests>

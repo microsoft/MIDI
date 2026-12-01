@@ -1116,6 +1116,11 @@ namespace winrt::midisequencer::implementation
 
         info.Children().Append(name);
 
+        if (track != nullptr && !track->IsFolder && row.Kind != seq::ArrangeRowKind::Tempo)
+        {
+            SetTrackCountsToolTip(name, track->Id);
+        }
+
         if (!oneLine && (row.Kind == seq::ArrangeRowKind::Tempo || (track != nullptr && !track->IsFolder)))
         {
             controls::TextBlock sub{};
@@ -1150,10 +1155,10 @@ namespace winrt::midisequencer::implementation
                 sub.Inlines().Append(glyph);
 
                 documents::Run text{};
-                text.Text(winrt::hstring{ m_armed.contains(track->Id) ? DescribeSource(*track) : DescribeDestination(*track) });
+                text.Text(winrt::hstring{ m_armed.contains(track->Id) ? DescribeSource(*track) : HeaderDestinationText(*track) });
                 sub.Inlines().Append(text);
 
-                SetDeviceToolTip(sub, m_armed.contains(track->Id) ? track->Source.Endpoint : track->Destination.Endpoint);
+                SetHeaderSubToolTip(sub, *track, m_armed.contains(track->Id));
 
                 if (missing)
                 {

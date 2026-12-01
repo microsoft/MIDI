@@ -7,6 +7,7 @@
 
 #include "pch.h"
 #include "PianoRoll.h"
+#include "NoteSpelling.h"
 #include "PixelSnap.h"
 
 using winrt::Windows::Foundation::Point;
@@ -65,8 +66,7 @@ namespace midisequencer
     _Use_decl_annotations_
     std::wstring NoteLabel(uint8_t number)
     {
-        static constexpr std::array<wchar_t const*, 12> Names{ L"C", L"C#", L"D", L"D#", L"E", L"F", L"F#", L"G", L"G#", L"A", L"A#", L"B" };
-        return std::format(L"{}{} ({})", Names[number % 12], static_cast<int32_t>(number / 12) - 2, number);
+        return std::format(L"{}{} ({})", PlainNoteName(number % 12), static_cast<int32_t>(number / 12) - 2, number);
     }
 
     _Use_decl_annotations_

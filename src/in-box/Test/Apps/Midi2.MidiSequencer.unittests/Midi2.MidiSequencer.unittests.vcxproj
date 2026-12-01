@@ -129,6 +129,7 @@
     <ClInclude Include="PatternTemplatesTests.h" />
     <ClInclude Include="NoteToolsTests.h" />
     <ClInclude Include="StrumTests.h" />
+    <ClInclude Include="NoteSpellingTests.h" />
     <ClInclude Include="NoteExpressionTests.h" />
     <ClInclude Include="GeneratorKindsTests.h" />
     <ClInclude Include="GeneratorListenTests.h" />
@@ -164,6 +165,9 @@
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\PatternTemplates.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\NoteTools.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\SequenceStrum.h" />
+    <ClInclude Include="..\..\..\user-tools\midi-sequencer\NoteSpelling.h" />
+    <ClInclude Include="..\..\..\user-tools\midi-sequencer\SequenceCounts.h" />
+    <ClInclude Include="..\..\..\user-tools\midi-sequencer\TransportSteps.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\NoteExpression.h" />
     <ClInclude Include="..\..\..\user-tools\midi-app-shared\ContentProvenance.h" />
     <ClInclude Include="..\..\..\user-tools\midi-app-shared\ClockFollower.h" />
@@ -204,6 +208,7 @@
     <ClCompile Include="PatternTemplatesTests.cpp" />
     <ClCompile Include="NoteToolsTests.cpp" />
     <ClCompile Include="StrumTests.cpp" />
+    <ClCompile Include="NoteSpellingTests.cpp" />
     <ClCompile Include="NoteExpressionTests.cpp" />
     <ClCompile Include="GeneratorKindsTests.cpp" />
     <ClCompile Include="GeneratorListenTests.cpp" />
@@ -256,6 +261,9 @@
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\PatternTemplates.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\NoteTools.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\SequenceStrum.cpp" />
+    <ClCompile Include="..\..\..\user-tools\midi-sequencer\NoteSpelling.cpp" />
+    <ClCompile Include="..\..\..\user-tools\midi-sequencer\SequenceCounts.cpp" />
+    <ClCompile Include="..\..\..\user-tools\midi-sequencer\TransportSteps.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\NoteExpression.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\ThemePalette.cpp" />
     <ClCompile Include="..\..\..\user-tools\theme-engine\ThemeColor.cpp" />

@@ -307,6 +307,9 @@ namespace winrt::midisequencer::implementation
         // Roman numerals on the Key and chords row (MainWindowHarmony.cpp).
         panel.Children().Append(MakeRomanNumeralsSetting());
 
+        // Sharps or flats in note, chord and key names (MainWindowNoteNames.cpp).
+        panel.Children().Append(MakeNoteNamesSetting());
+
         // Where the Key and chords row plays (MainWindowChordPlayback.cpp).
         panel.Children().Append(MakeDefaultOutputSetting());
 

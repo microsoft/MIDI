@@ -23,6 +23,7 @@
 #include <string_view>
 #include <vector>
 
+#include "NoteSpelling.h"
 #include "SequenceModel.h"
 #include "SequenceUndo.h"
 
@@ -64,7 +65,9 @@ namespace midisequencer
     KeyChange KeyFromSignature(_In_ KeySignature signature, _In_ int64_t tick) noexcept;
 
     // "Dm7", "C/E", "B♭maj7", spelled in the key, or with flats for E♭, A♭ and B♭ and sharps
-    // for F♯ and C♯ when there's no key.
+    // for F♯ and C♯ when there's no key. Sharps or Flats from Settings win (NoteSpelling.h); the
+    // file always follows the key.
+    std::wstring ChordName(_In_ ChordEvent const& chord, _In_opt_ KeyChange const* key, _In_ NoteSpelling spelling);
     std::wstring ChordName(_In_ ChordEvent const& chord, _In_opt_ KeyChange const* key);
 
     // A chord typed or pasted as text, read the way midiapp::ParseChordName in ChordTheory.h reads

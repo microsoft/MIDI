@@ -7,6 +7,7 @@
 
 #include "pch.h"
 #include "PatternEditor.h"
+#include "NoteSpelling.h"
 
 using winrt::Windows::Foundation::Point;
 using winrt::Windows::Foundation::Rect;
@@ -45,8 +46,7 @@ namespace midisequencer
         // "E1", with C3 = 60 like the rest of the family. The number is in the inspector.
         std::wstring ShortNoteName(uint8_t number)
         {
-            static constexpr std::array<wchar_t const*, 12> Names{ L"C", L"C#", L"D", L"D#", L"E", L"F", L"F#", L"G", L"G#", L"A", L"A#", L"B" };
-            return std::format(L"{}{}", Names[number % 12], static_cast<int32_t>(number / 12) - 2);
+            return std::format(L"{}{}", PlainNoteName(number % 12), static_cast<int32_t>(number / 12) - 2);
         }
     }
 

@@ -159,15 +159,23 @@ namespace midisequencer
     }
 
     _Use_decl_annotations_
-    std::wstring ChordName(ChordEvent const& chord, KeyChange const* key)
+    std::wstring ChordName(ChordEvent const& chord, KeyChange const* key, NoteSpelling spelling)
     {
-        if (key == nullptr)
+        auto name = SpellPitchClass(chord.Root, key, spelling) + ChordTypeSuffix(chord.Type);
+
+        if (chord.Bass && *chord.Bass % 12 != chord.Root % 12)
         {
-            return midiapp::ChordName(ChordSymbolOf(chord), nullptr);
+            name += L"/";
+            name += SpellPitchClass(*chord.Bass, key, spelling);
         }
 
-        auto const musicKey = MusicKeyOf(*key);
-        return midiapp::ChordName(ChordSymbolOf(chord), &musicKey);
+        return name;
+    }
+
+    _Use_decl_annotations_
+    std::wstring ChordName(ChordEvent const& chord, KeyChange const* key)
+    {
+        return ChordName(chord, key, CurrentNoteSpelling());
     }
 
     _Use_decl_annotations_
@@ -469,7 +477,7 @@ namespace midisequencer
             out += std::format(L"{{ {}: {}, {}: {}, {}: {} }}",
                 Quote(KeyTick), chord.Tick,
                 Quote(KeyLength), chord.Length,
-                Quote(KeyChord), Quote(ChordName(chord, KeyAt(harmony, chord.Tick))));
+                Quote(KeyChord), Quote(ChordName(chord, KeyAt(harmony, chord.Tick), NoteSpelling::FollowKey)));
         }
 
         out += harmony.Chords.empty() ? L"]" : L"\n    ]";

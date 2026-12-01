@@ -6426,4 +6426,29 @@
   <data name="StrumStyleGlissando" xml:space="preserve">
     <value>Harp glissando</value>
   </data>
+  <data name="TrackCountsFormat" xml:space="preserve">
+    <value>Clips on the timeline: {0}
+Notes it plays: {1}
+Other events it plays: {2}</value>
+    <comment>Tooltip on a track's name, under the name. {0} is how many clips are placed on the track's timeline, {1} how many notes they play (a looped clip counts each time round), {2} how many other messages they play.</comment>
+  </data>
+  <data name="ClipCountsFormat" xml:space="preserve">
+    <value>Notes in this clip: {0}. Other events: {1}.</value>
+    <comment>In the piano roll's inspector when no note is selected. {1} counts messages that aren't notes, such as controllers.</comment>
+  </data>
+  <data name="NoteNamesHeader" xml:space="preserve">
+    <value>Note names</value>
+  </data>
+  <data name="NoteNamesFollowKey" xml:space="preserve">
+    <value>Follow the key</value>
+  </data>
+  <data name="NoteNamesSharps" xml:space="preserve">
+    <value>Sharps (C♯)</value>
+  </data>
+  <data name="NoteNamesFlats" xml:space="preserve">
+    <value>Flats (D♭)</value>
+  </data>
+  <data name="NoteNamesHelp" xml:space="preserve">
+    <value>How note, chord and key names are written. Follow the key spells them the way the song's key does. Sharps or Flats always uses that one, even where the key would use the other.</value>
+  </data>
 </root>

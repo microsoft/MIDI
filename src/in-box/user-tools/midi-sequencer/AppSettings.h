@@ -8,6 +8,7 @@
 #pragma once
 
 #include "MidiAppSettings.h"
+#include "NoteSpelling.h"
 
 #include <string>
 #include <vector>
@@ -200,6 +201,11 @@ namespace midisequencer
         ValueDisplay ValuesAs() const noexcept { return m_valuesAs; }
         void ValuesAs(ValueDisplay value) noexcept;
 
+        // How note, chord and key names are spelled: follow the key (the default), always sharps
+        // or always flats. Setting it also tells NoteSpelling.h, so every name follows at once.
+        NoteSpelling NoteNames() const noexcept { return m_noteNames; }
+        void NoteNames(_In_ NoteSpelling value) noexcept;
+
         std::wstring const& LastFolder() const noexcept { return m_lastFolder; }
         void LastFolder(_In_ std::wstring const& value) noexcept;
 
@@ -284,6 +290,7 @@ namespace midisequencer
         double m_headerWidth{ DefaultHeaderWidth };
         double m_launcherWidth{ DefaultLauncherWidth };
         ValueDisplay m_valuesAs{ ValueDisplay::Midi2 };
+        NoteSpelling m_noteNames{ NoteSpelling::FollowKey };
         std::wstring m_lastFolder{};
         bool m_applyDeviceOffsets{ true };
         bool m_hearPatternSteps{ true };

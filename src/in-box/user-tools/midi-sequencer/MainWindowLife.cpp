@@ -13,6 +13,7 @@
 
 #include "GeneratorDrawings.h"
 #include "GeneratorKinds.h"
+#include "NoteSpelling.h"
 #include "PianoRoll.h"
 #include "SequenceGenerator.h"
 #include "StringResources.h"
@@ -28,8 +29,6 @@ namespace winrt::midisequencer::implementation
         constexpr uint8_t LastDrumName = 81;
 
         constexpr std::array<uint16_t, 5> RestartChoices{ 0, 4, 8, 16, 32 };
-
-        constexpr std::array<wchar_t const*, 12> ShortNames{ L"C", L"C#", L"D", L"D#", L"E", L"F", L"F#", L"G", L"G#", L"A", L"A#", L"B" };
 
         controls::TextBlock Text(winrt::hstring const& text, media::Brush const& brush, double size = 12)
         {
@@ -100,7 +99,7 @@ namespace winrt::midisequencer::implementation
         for (auto const note : rowNotes)
         {
             // A row's name is short, such as A3, so it fits beside the board.
-            names->push_back(drums ? DrumName(note) : std::wstring{ ShortNames[note % 12] } + std::to_wstring(note / 12 - 2));
+            names->push_back(drums ? DrumName(note) : seq::PlainNoteName(static_cast<uint8_t>(note % 12)) + std::to_wstring(note / 12 - 2));
             roots->push_back(!drums && note % 12 == generator.ScaleRoot % 12);
         }
 

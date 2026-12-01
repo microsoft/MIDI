@@ -68,7 +68,7 @@ namespace midisequencer
                 ds.DrawRectangle(x0 + 0.5f, top + 1.5f, std::max(1.0f, x1 - x0 - 1.0f), bandHeight - 2.0f, colors.SelectionStroke, 1.5f);
             }
 
-            std::wstring label = NoteName(key.Root, KeyUsesFlats(key.Root, key.Scale));
+            std::wstring label = SpellKeyRoot(key.Root, key.Scale);
             auto const scaleIndex = static_cast<size_t>(key.Scale);
 
             if (context.ScaleNames != nullptr && scaleIndex < context.ScaleNames->size())

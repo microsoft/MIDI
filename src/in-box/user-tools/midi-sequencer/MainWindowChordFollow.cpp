@@ -22,8 +22,6 @@ namespace winrt::midisequencer::implementation
 {
     namespace
     {
-        constexpr wchar_t const* RootNames[]{ L"C", L"C#", L"D", L"D#", L"E", L"F", L"F#", L"G", L"G#", L"A", L"A#", L"B" };
-
         constexpr wchar_t const* ScaleNameKeys[]{
             L"ScaleMajor", L"ScaleMinor", L"ScaleDorian", L"ScalePhrygian", L"ScaleLydian", L"ScaleMixolydian",
             L"ScaleHarmonicMinor", L"ScaleMajorPentatonic", L"ScaleMinorPentatonic", L"ScaleBlues", L"ScaleChromatic",
@@ -68,9 +66,9 @@ namespace winrt::midisequencer::implementation
 
         key.Items().Append(winrt::box_value(res::GetString(L"GeneratorSongKey")));
 
-        for (auto const name : RootNames)
+        for (uint8_t i = 0; i < 12; ++i)
         {
-            key.Items().Append(winrt::box_value(winrt::hstring{ name }));
+            key.Items().Append(winrt::box_value(winrt::hstring{ seq::PlainNoteName(i) }));
         }
 
         for (auto const name : ScaleNameKeys)

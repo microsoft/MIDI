@@ -805,17 +805,20 @@ namespace winrt::midisequencer::implementation
             return std::nullopt;
         };
 
-        auto const keyFlats = [weak, tick]()
+        // Names spelled the way the row spells this chord (NoteSpelling.h).
+        auto const spell = [weak, tick](uint8_t pitchClass)
         {
+            std::optional<seq::KeyChange> key{};
+
             if (auto s = weak.get(); s && s->m_doc.Harmony)
             {
-                if (auto const key = seq::KeyAt(*s->m_doc.Harmony, tick); key != nullptr)
+                if (auto const found = seq::KeyAt(*s->m_doc.Harmony, tick); found != nullptr)
                 {
-                    return seq::KeyUsesFlats(key->Root, key->Scale);
+                    key = *found;
                 }
             }
 
-            return false;
+            return seq::SpellPitchClass(pitchClass, key ? &*key : nullptr);
         };
 
         controls::StackPanel panel{};
@@ -883,7 +886,7 @@ namespace winrt::midisequencer::implementation
 
         // Every control shows the chord as it is now, named in its key.
         auto refresh = std::make_shared<std::function<void()>>();
-        *refresh = [current, keyFlats, roots, types, bass, more]()
+        *refresh = [current, spell, roots, types, bass, more]()
         {
             auto const chord = current();
 
@@ -899,12 +902,12 @@ namespace winrt::midisequencer::implementation
 
             for (auto const& [type, button] : *types)
             {
-                button.Content(winrt::box_value(winrt::hstring{ seq::NoteName(chord->Root, keyFlats()) + seq::ChordTypeSuffix(type) }));
+                button.Content(winrt::box_value(winrt::hstring{ spell(chord->Root) + seq::ChordTypeSuffix(type) }));
                 button.IsChecked(chord->Type == type);
             }
 
             auto const isMore = std::find(std::begin(MoreTypes), std::end(MoreTypes), chord->Type) != std::end(MoreTypes);
-            more.Content(winrt::box_value(isMore ? winrt::hstring{ seq::NoteName(chord->Root, keyFlats()) + seq::ChordTypeSuffix(chord->Type) } : res::GetString(L"ChordPickerMore")));
+            more.Content(winrt::box_value(isMore ? winrt::hstring{ spell(chord->Root) + seq::ChordTypeSuffix(chord->Type) } : res::GetString(L"ChordPickerMore")));
 
             bass.SelectedIndex(chord->Bass ? static_cast<int32_t>(*chord->Bass) + 1 : 0);
         };
@@ -937,7 +940,7 @@ namespace winrt::midisequencer::implementation
 
         for (uint8_t i = 0; i < 12; ++i)
         {
-            auto button = smallButton(winrt::hstring{ seq::NoteName(i, keyFlats()) });
+            auto button = smallButton(winrt::hstring{ spell(i) });
             button.Margin(xaml::Thickness{ 0, 0, 4, 4 });
             button.Click([change, i](auto&&, auto&&) { change([i](seq::ChordEvent& chord) { chord.Root = i; }); });
             roots->push_back(button);
@@ -976,7 +979,7 @@ namespace winrt::midisequencer::implementation
             }
 
             controls::MenuFlyoutItem item{};
-            item.Text(winrt::hstring{ seq::NoteName(rootAtOpen, keyFlats()) + seq::ChordTypeSuffix(type) });
+            item.Text(winrt::hstring{ spell(rootAtOpen) + seq::ChordTypeSuffix(type) });
             item.Click([change, type](auto&&, auto&&) { change([type](seq::ChordEvent& chord) { chord.Type = type; }); });
             moreMenu.Items().Append(item);
         }
@@ -993,7 +996,7 @@ namespace winrt::midisequencer::implementation
 
         for (uint8_t i = 0; i < 12; ++i)
         {
-            bass.Items().Append(winrt::box_value(winrt::hstring{ seq::NoteName(i, keyFlats()) }));
+            bass.Items().Append(winrt::box_value(winrt::hstring{ spell(i) }));
         }
 
         panel.Children().Append(bass);
@@ -1057,7 +1060,7 @@ namespace winrt::midisequencer::implementation
 
         for (uint8_t i = 0; i < 12; ++i)
         {
-            root.Items().Append(winrt::box_value(winrt::hstring{ seq::NoteName(i, seq::KeyUsesFlats(i, original.Scale)) }));
+            root.Items().Append(winrt::box_value(winrt::hstring{ seq::SpellKeyRoot(i, original.Scale) }));
         }
 
         root.SelectedIndex(original.Root);

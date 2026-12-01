@@ -219,6 +219,7 @@ namespace winrt::midisequencer::implementation
         xaml::UIElement MakeTimelineBarSettings();
         xaml::UIElement MakeAutoSaveSetting();
         xaml::UIElement MakeRomanNumeralsSetting();
+        xaml::UIElement MakeNoteNamesSetting();
         xaml::UIElement MakeStylePreview(_In_ themeengine::ThemeDefinition const& definition, _In_ bool dark, _In_ std::optional<themeengine::Color> tint);
         void ApplyStrips() noexcept;
         void ColorDialogs() noexcept;
@@ -985,6 +986,12 @@ namespace winrt::midisequencer::implementation
         void Stop() noexcept;
         void Silence() noexcept;
         void SetPosition(_In_ int64_t tick) noexcept;
+
+        // End, Page Up and Page Down (MainWindowTransportKeys.cpp).
+        bool FocusTakesPageKeys() noexcept;
+        void GoToTick(_In_ int64_t tick) noexcept;
+        void GoToSongEnd() noexcept;
+        void StepBar(_In_ bool forward) noexcept;
         void UpdateTransport() noexcept;
         void UpdateDisplays(_In_ int64_t tick) noexcept;
         void StartRecording() noexcept;
@@ -1061,6 +1068,15 @@ namespace winrt::midisequencer::implementation
 
         // The track's sound by name, or empty when it doesn't choose one.
         std::wstring SoundDisplayName(_In_ seq::Track const& track) const;
+
+        // The track header's second line when it isn't armed: where it plays, then its sound
+        // when it picks one. Its tooltip and name say the same in full.
+        std::wstring HeaderDestinationText(_In_ seq::Track const& track) const;
+        void SetHeaderSubToolTip(_In_ xaml::DependencyObject const& sub, _In_ seq::Track const& track, _In_ bool armed) const;
+
+        // How many clips and events a track plays and a clip holds (MainWindowCounts.cpp).
+        void SetTrackCountsToolTip(_In_ xaml::DependencyObject const& element, _In_ std::wstring const& trackId);
+        winrt::hstring ClipCountsText(_In_ seq::Clip const& clip) const;
         void UpdateSoundSection() noexcept;
         void ShowSoundDialog();
         void FillSoundList(_Inout_ SoundDialogState& state);

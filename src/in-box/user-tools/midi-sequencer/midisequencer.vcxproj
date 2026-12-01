@@ -186,6 +186,9 @@
     <ClInclude Include="PatternTemplates.h" />
     <ClInclude Include="NoteTools.h" />
     <ClInclude Include="SequenceStrum.h" />
+    <ClInclude Include="NoteSpelling.h" />
+    <ClInclude Include="SequenceCounts.h" />
+    <ClInclude Include="TransportSteps.h" />
     <ClInclude Include="NoteExpression.h" />
     <ClInclude Include="DawProject.h" />
     <ClInclude Include="CaptureImport.h" />
@@ -379,6 +382,18 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="MainWindowStrum.cpp" />
+    <ClCompile Include="NoteSpelling.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="SequenceCounts.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="TransportSteps.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="MainWindowTransportKeys.cpp" />
+    <ClCompile Include="MainWindowCounts.cpp" />
+    <ClCompile Include="MainWindowNoteNames.cpp" />
     <ClCompile Include="NoteExpression.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>

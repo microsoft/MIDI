@@ -369,6 +369,12 @@ namespace winrt::midisequencer::implementation
             {
                 NoteInspectorTitle().Text(res::GetString(L"NoteInspectorNone"));
                 addNote(res::GetString(L"NoteInspectorHint"));
+
+                if (auto const clip = seq::FindClip(m_doc, m_editorClipId); clip != nullptr)
+                {
+                    addNote(ClipCountsText(*clip));
+                }
+
                 return;
             }
 

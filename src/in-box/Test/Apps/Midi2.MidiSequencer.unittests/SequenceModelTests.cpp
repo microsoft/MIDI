@@ -9,6 +9,8 @@
 #include "SequenceTestData.h"
 
 #include "SequenceModel.h"
+#include "SequenceCounts.h"
+#include "TransportSteps.h"
 
 #include <cmath>
 
@@ -247,4 +249,54 @@ void SequenceModelTests::TextSurvivesUtf8()
     // A lone continuation byte and a cut-off sequence become replacement characters.
     std::string const broken{ "A\x80" "B\xE2\x99" };
     VERIFY_ARE_EQUAL(std::wstring{ L"A\uFFFDB\uFFFD\uFFFD" }, FromUtf8(broken));
+}
+
+void SequenceModelTests::BarStepsFollowTheMeter()
+{
+    // Two bars of 4/4, then 3/4.
+    std::vector<MeterChange> const meter{ MeterChange{ 0, 4, 4 }, MeterChange{ Bar * 2, 3, 4 } };
+    auto const threeFour = TicksPerQuarterNote * 3;
+
+    VERIFY_ARE_EQUAL(Bar, NextBarTick(meter, 0));
+    VERIFY_ARE_EQUAL(Bar * 2 + threeFour, NextBarTick(meter, Bar * 2));
+    VERIFY_ARE_EQUAL(Bar * 2 + threeFour, NextBarTick(meter, Bar * 2 + 10));
+
+    // Inside a bar goes to its start; on a bar line goes to the bar before, by that bar's meter.
+    VERIFY_ARE_EQUAL(Bar * 2, PreviousBarTick(meter, Bar * 2 + 10));
+    VERIFY_ARE_EQUAL(Bar * 2, PreviousBarTick(meter, Bar * 2 + threeFour));
+    VERIFY_ARE_EQUAL(Bar, PreviousBarTick(meter, Bar * 2));
+    VERIFY_ARE_EQUAL(int64_t{ 0 }, PreviousBarTick(meter, 0));
+    VERIFY_ARE_EQUAL(int64_t{ 0 }, PreviousBarTick({}, 10));
+}
+
+void SequenceModelTests::EventCountsFollowLoopsAndCuts()
+{
+    Sequence sequence{};
+
+    Clip clip{};
+    clip.Id = L"c";
+    clip.Length = Bar;
+    clip.Loop = true;
+    clip.Notes = { testdata::MakeNote(0, 120, 60), testdata::MakeNote(Bar / 2, 120, 62) };
+    clip.Events = { testdata::MakeEvent(Bar / 4, 0x20B00740) };
+    sequence.Clips.push_back(clip);
+
+    Track track{};
+    track.Id = L"t";
+
+    // Once through, looped twice and a half, and cut short before the second note.
+    track.Timeline = { Placement{ L"c", 0, 0 }, Placement{ L"c", Bar * 4, Bar * 5 / 2 }, Placement{ L"c", Bar * 8, Bar / 2 }, Placement{ L"missing", 0, 0 } };
+
+    auto const clipCounts = CountClipEvents(clip);
+    VERIFY_ARE_EQUAL(size_t{ 2 }, clipCounts.Notes);
+    VERIFY_ARE_EQUAL(size_t{ 1 }, clipCounts.OtherEvents);
+
+    auto const counts = CountTrackEvents(sequence, track);
+    VERIFY_ARE_EQUAL(size_t{ 4 }, counts.Placements);
+    VERIFY_ARE_EQUAL(size_t{ 2 + 5 + 1 }, counts.Played.Notes);
+    VERIFY_ARE_EQUAL(size_t{ 1 + 3 + 1 }, counts.Played.OtherEvents);
+
+    // A clip that doesn't loop plays once, however long its placement.
+    sequence.Clips.front().Loop = false;
+    VERIFY_ARE_EQUAL(size_t{ 2 + 2 + 1 }, CountTrackEvents(sequence, track).Played.Notes);
 }

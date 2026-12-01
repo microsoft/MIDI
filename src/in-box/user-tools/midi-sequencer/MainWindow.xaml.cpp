@@ -389,6 +389,9 @@ namespace winrt::midisequencer::implementation
             add(VirtualKey::Delete, VirtualKeyModifiers::None);
             add(VirtualKey::D, VirtualKeyModifiers::Control);
             add(VirtualKey::Home, VirtualKeyModifiers::None);
+            add(VirtualKey::End, VirtualKeyModifiers::None);
+            add(VirtualKey::PageUp, VirtualKeyModifiers::None);
+            add(VirtualKey::PageDown, VirtualKeyModifiers::None);
             add(VirtualKey::L, VirtualKeyModifiers::None);
             add(VirtualKey::R, VirtualKeyModifiers::None);
             add(VirtualKey::T, VirtualKeyModifiers::Control);
@@ -475,6 +478,24 @@ namespace winrt::midisequencer::implementation
 
             case VirtualKey::Home:
                 SetPosition(0);
+                break;
+
+            case VirtualKey::End:
+            case VirtualKey::PageUp:
+            case VirtualKey::PageDown:
+                // MainWindowTransportKeys.cpp
+                if (FocusTakesPageKeys())
+                {
+                    args.Handled(false);
+                }
+                else if (sender.Key() == VirtualKey::End)
+                {
+                    GoToSongEnd();
+                }
+                else
+                {
+                    StepBar(sender.Key() == VirtualKey::PageDown);
+                }
                 break;
 
             case VirtualKey::L:
