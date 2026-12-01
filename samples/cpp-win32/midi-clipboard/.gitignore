@@ -1,0 +1,3 @@
+bin/
+intermediate/
+*.vcxproj.user

@@ -1272,7 +1272,7 @@ Exactly the bytes of a `.midi2` file, big endian, in this order. Every message a
 6. The notes: for each note a MIDI 2.0 Note On `4g9c nn tt` `vvvv aaaa` (g group, c channel, nn note number, tt attribute type, vvvv velocity, aaaa attribute data) at its start, and a MIDI 2.0 Note Off `4g8c nn 00` `rrrr 0000` (rrrr release velocity) at its end. In time order; at the same time, note offs come before note ons, so a note that starts where the same note ends pairs up right. A note on with velocity 0 is a real note on (MIDI 2.0 has no velocity 0 note off). A gap longer than 1,048,575 ticks is a full DCS, a NOOP, then the rest (M2-116-U 3.2.2).
 7. DCS to the end of the last note, then End of Clip (`F0210000 00000000 00000000 00000000`). Nothing follows it.
 
-Example, one middle C (note 60) a half note long at velocity `C000`, release `8000`, group 1 and channel 1 (both 0 in the bytes), 120 BPM 4/4, clip name "Riff":
+Example, one middle C (note 60) an eighth note long (480 ticks) at velocity `C000`, release `8000`, group 1 and channel 1 (both 0 in the bytes), 120 BPM 4/4, clip name "Riff":
 
 ```
 53 4D 46 32 43 4C 49 50                          SMF2CLIP
@@ -1327,7 +1327,7 @@ Reading text (the paste messages reader, section 10): words in hex with or witho
 
 ### Not done yet
 
-- Public documentation with C++ and Rust samples, written from this section.
+- Public documentation: done, `docs/kb/midi-clipboard-formats.md` (notes, chords, text, Hooktheory as read-only), with C++ and Rust samples in `samples/cpp-win32/midi-clipboard` and `samples/rust/midi-clipboard` that write the same bytes as this section.
 - Reading Hooktheory's clipboard text. (Chords on the clipboard: section 42.)
 - Not seen on screen: the Edit menu, the right-click items, Ctrl+drag drawing, and pasting between this app and other apps were checked only by the unit tests and a script that put the formats on the clipboard and read them back.
 
