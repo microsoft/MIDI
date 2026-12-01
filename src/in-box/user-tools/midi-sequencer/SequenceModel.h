@@ -175,6 +175,8 @@ namespace midisequencer
         Every = 1,          // pass Of of every Every passes: 1 of 2 is the first of each two
         FirstPass = 2,
         NotFirstPass = 3,
+        Fill = 4,           // the last pass of every FillEvery passes of the clip
+        NotFill = 5,        // every pass but those
     };
 
     enum class RatchetShape : uint8_t
@@ -242,6 +244,7 @@ namespace midisequencer
         bool Slide{ false };                // melodic mode: runs on into the next step
         StepGrace Grace{ StepGrace::None };
         RatchetTiming Timing{ RatchetTiming::Even };
+        bool Ghost{ false };                // plays softly (SequencePatternDynamics.h). Never with Accent.
 
         bool operator==(PatternStep const&) const = default;
     };
@@ -326,6 +329,14 @@ namespace midisequencer
         GrooveKind Groove{ GrooveKind::None };
         uint8_t GrooveAmount{ 100 };        // percent
         std::wstring GrooveClipId{};        // the clip whose feel FromClip plays
+
+        // Dynamics (SequencePatternDynamics.h): how soft a ghost step plays, how much louder an
+        // accent and the accent row make a step, and how many passes make a fill cycle.
+        uint8_t GhostVelocity{ 25 };        // percent of the step's own velocity
+        uint8_t AccentAmount{ 100 };        // percent of the way from the step's velocity to full
+        uint8_t AccentRowAmount{ 50 };      // the same, for every drum lane on a marked step
+        uint8_t FillEvery{ 4 };             // 2 to 16
+        std::vector<uint16_t> AccentRow{};  // drum patterns: the marked steps, sorted
 
         std::vector<PatternLane> Lanes{};
 

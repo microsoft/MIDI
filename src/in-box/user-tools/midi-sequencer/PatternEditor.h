@@ -29,6 +29,7 @@ namespace midisequencer
         LaneSolo = 6,
         AddLane = 7,
         LanePush = 8,       // the lane's push or pull, in its header
+        AccentRow = 9,      // a step of the drum pattern's accent row
     };
 
     struct PatternHit
@@ -73,6 +74,15 @@ namespace midisequencer
         std::function<std::wstring(PatternLane const&)> LanePush{};
         std::function<std::wstring(int32_t)> NudgeValue{};
         winrt::hstring UndoNudge{};
+
+        // Dynamics (PatternEditorDynamics.cpp): badges for Fill and Not fill, the velocity strip's
+        // title ("Velocity: Snare") and hint, and the undo names.
+        winrt::hstring BadgeFill{};
+        winrt::hstring BadgeNotFill{};
+        std::function<std::wstring(PatternLane const&)> VelocityTitle{};
+        winrt::hstring VelocityHint{};
+        winrt::hstring UndoAccentRow{};
+        winrt::hstring UndoDrawVelocity{};
     };
 
     // A scroll bar's numbers, in pixels.
@@ -151,6 +161,14 @@ namespace midisequencer
         // Where a lane's menu opens from the keyboard: over its name.
         foundation::Point LaneMenuPoint(_In_ size_t lane) const noexcept;
 
+        // The velocity strip under the steps (PatternEditorDynamics.cpp), for the selected lane.
+        // Dragging across it draws each step's velocity.
+        void ShowVelocityStrip(_In_ bool show) noexcept { m_showVelocity = show; }
+        bool VelocityStripShown() const noexcept { return m_showVelocity; }
+
+        // The pattern's step a lane's step starts in, which is where the accent row marks it.
+        uint16_t PatternStepAt(_In_ size_t lane, _In_ uint16_t step) const noexcept;
+
     private:
         enum class Gesture : uint8_t
         {
@@ -161,6 +179,8 @@ namespace midisequencer
             LanePress,
             LaneMove,
             Nudge,
+            AccentRow,
+            DrawVelocity,
         };
 
         bool Melodic() const noexcept;
@@ -169,7 +189,7 @@ namespace midisequencer
         float RowHeight(_In_ size_t row) const noexcept;
         float RowTop(_In_ size_t row) const noexcept;
         float GridTop() const noexcept { return TitleHeight + NumbersHeight; }
-        float GridBottom() const noexcept { return std::max(GridTop(), m_height - FooterHeight); }
+        float GridBottom() const noexcept { return std::max(GridTop(), m_height - FooterHeight - VelocityStripHeight()); }
         float ContentHeight() const noexcept;
         float ColumnX(_In_ uint16_t column) const noexcept;
         float ContentWidth() const noexcept;
@@ -203,6 +223,21 @@ namespace midisequencer
         bool HitsLanePush(_In_ foundation::Point point, _In_ float top, _In_ float height) const noexcept;
         bool MoveNudge(_In_ foundation::Point point) noexcept;
         std::optional<PatternEdit> FinishNudge();
+
+        // Dynamics (PatternEditorDynamics.cpp): how a step's level looks, the accent row, and the
+        // velocity strip.
+        void DrawStepBody(_In_ canvas::CanvasDrawingSession const& ds, _In_ float x, _In_ float y, _In_ float w, _In_ float h,
+            _In_ PatternStep const& step, _In_ float barTop);
+        void DrawAccentRow(_In_ canvas::CanvasDrawingSession const& ds, _In_ float top, _In_ uint64_t global);
+        void DrawVelocityStrip(_In_ canvas::CanvasDrawingSession const& ds);
+        float VelocityStripHeight() const noexcept;
+        float VelocityStripTop() const noexcept;
+        size_t StripLane() const noexcept;
+        PatternHit AccentRowHit(_In_ foundation::Point point) const noexcept;
+        winrt::hstring FillBadge(_In_ PatternStep const& step) const;
+        std::optional<bool> PressDynamics(_In_ foundation::Point point, _In_ PatternHit const& hit, _In_ bool rightButton);
+        bool MoveVelocityDraw(_In_ foundation::Point point);
+        std::optional<PatternEdit> FinishDynamics();
 
         void EnsureFormats();
 
@@ -245,6 +280,12 @@ namespace midisequencer
 
         // While a lane with its own step size draws, how long its steps are. 0 is the pattern's.
         int64_t m_cellStepTicks{ 0 };
+
+        // The velocity strip, and the velocities a drag across it has drawn so far, by step.
+        bool m_showVelocity{ false };
+        size_t m_stripLane{ 0 };
+        std::vector<std::pair<uint16_t, uint16_t>> m_drawnVelocities{};
+        foundation::Point m_lastDraw{};
 
         // Where a dragged lane would go: before this lane, or last when it's the lane count.
         size_t m_dropBefore{ SIZE_MAX };

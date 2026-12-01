@@ -12,6 +12,7 @@
 #include "Lyrics.h"
 #include "SequenceGenerator.h"
 #include "SequencePattern.h"
+#include "SequencePatternDynamics.h"
 #include "SequencePatternTiming.h"
 #include "SequenceStrum.h"
 #include "SequenceBlockChords.h"
@@ -114,6 +115,8 @@ namespace midisequencer
         constexpr wchar_t ValueLouder[] = L"louder";
         constexpr wchar_t ValueFirstPass[] = L"firstPass";
         constexpr wchar_t ValueNotFirstPass[] = L"notFirstPass";
+        constexpr wchar_t ValueFill[] = L"fill";
+        constexpr wchar_t ValueNotFill[] = L"notFill";
 
         constexpr wchar_t KeyType[] = L"type";
         constexpr wchar_t KeyEachPass[] = L"eachPass";
@@ -256,6 +259,14 @@ namespace midisequencer
         constexpr wchar_t KeyPushUnit[] = L"pushUnit";
         constexpr wchar_t KeyGrace[] = L"grace";
         constexpr wchar_t KeyRatchetTiming[] = L"ratchetTiming";
+
+        // Pattern dynamics (SequencePatternDynamics.h). Only what isn't the default is written.
+        constexpr wchar_t KeyGhost[] = L"ghost";
+        constexpr wchar_t KeyGhostVelocity[] = L"ghostVelocity";
+        constexpr wchar_t KeyAccentAmount[] = L"accentAmount";
+        constexpr wchar_t KeyAccentRowAmount[] = L"accentRowAmount";
+        constexpr wchar_t KeyFillEvery[] = L"fillEvery";
+        constexpr wchar_t KeyAccentRow[] = L"accentRow";
         constexpr std::array<wchar_t const*, 3> SwingEveryNames{ L"steps", L"8ths", L"16ths" };
         constexpr std::array<wchar_t const*, 3> GraceNames{ L"none", L"flam", L"drag" };
         constexpr std::array<wchar_t const*, 3> RatchetTimingNames{ L"even", L"speedingUp", L"slowingDown" };
@@ -900,6 +911,12 @@ namespace midisequencer
                 return;
             }
 
+            if (text == ValueFill || text == ValueNotFill)
+            {
+                step.Condition = text == ValueFill ? StepCondition::Fill : StepCondition::NotFill;
+                return;
+            }
+
             auto const colon = text.find(L':');
 
             if (colon == std::wstring_view::npos || colon == 0 || colon + 1 >= text.size() || text.size() > 8)
@@ -987,6 +1004,7 @@ namespace midisequencer
                 step.Slide = ReadBool(options, KeySlide, false);
                 step.Grace = static_cast<StepGrace>(NameIndex(GraceNames, ReadRawString(options, KeyGrace), 0));
                 step.Timing = static_cast<RatchetTiming>(NameIndex(RatchetTimingNames, ReadRawString(options, KeyRatchetTiming), 0));
+                step.Ghost = ReadBool(options, KeyGhost, false) && !step.Accent;
             }
 
             return true;
@@ -1028,6 +1046,29 @@ namespace midisequencer
             pattern.Groove = static_cast<GrooveKind>(NameIndex(GrooveNames, ReadRawString(object, KeyGroove), 0));
             pattern.GrooveAmount = static_cast<uint8_t>(ReadInteger(object, KeyGrooveAmount, 100, 0, 100));
             pattern.GrooveClipId = ReadText(object, KeyGrooveClip, 128);
+            pattern.GhostVelocity = static_cast<uint8_t>(ReadInteger(object, KeyGhostVelocity, DefaultGhostVelocity, MinimumGhostVelocity, MaximumGhostVelocity));
+            pattern.AccentAmount = static_cast<uint8_t>(ReadInteger(object, KeyAccentAmount, DefaultAccentAmount, 0, 100));
+            pattern.AccentRowAmount = static_cast<uint8_t>(ReadInteger(object, KeyAccentRowAmount, DefaultAccentRowAmount, 0, 100));
+            pattern.FillEvery = static_cast<uint8_t>(ReadInteger(object, KeyFillEvery, DefaultFillEvery, MinimumFillEvery, MaximumFillEvery));
+
+            // Step numbers, at most one per step. Anything else is skipped.
+            if (auto const marks = ReadArray(object, KeyAccentRow); marks != nullptr)
+            {
+                for (uint32_t i = 0; i < marks.Size() && i < MaximumPatternSteps * 4u; ++i)
+                {
+                    auto const mark = marks.GetAt(i);
+
+                    if (IsType(mark, mjson::JsonValueType::Number))
+                    {
+                        auto const step = mark.GetNumber();
+
+                        if (std::isfinite(step) && step >= 0 && step < MaximumPatternSteps)
+                        {
+                            pattern.AccentRow.push_back(static_cast<uint16_t>(step));
+                        }
+                    }
+                }
+            }
 
             if (auto const lanes = ReadArray(object, KeyLanes); lanes != nullptr)
             {
@@ -1088,7 +1129,7 @@ namespace midisequencer
 
             pattern.Unknown = UnknownKeys(object, { KeyMode, KeyStepCount, KeyStepTicks, KeySwing, KeyLanesKeepLength, KeyChannel, KeyLanes,
                 KeyHumanizeMs, KeyHumanizeVelocity, KeyHumanizeTighter, KeySwingEvery, KeyGraceMs, KeyGraceVelocity, KeyGroove, KeyGrooveAmount,
-                KeyGrooveClip });
+                KeyGrooveClip, KeyGhostVelocity, KeyAccentAmount, KeyAccentRowAmount, KeyFillEvery, KeyAccentRow });
             return pattern;
         }
 
@@ -2164,6 +2205,8 @@ namespace midisequencer
             case StepCondition::Every: return std::format(L"{}:{}", step.Of, step.Every);
             case StepCondition::FirstPass: return ValueFirstPass;
             case StepCondition::NotFirstPass: return ValueNotFirstPass;
+            case StepCondition::Fill: return ValueFill;
+            case StepCondition::NotFill: return ValueNotFill;
             default: return {};
             }
         }
@@ -2191,6 +2234,7 @@ namespace midisequencer
             if (step.Slide) members.Bool(KeySlide, true);
             if (step.Grace != StepGrace::None) members.Text(KeyGrace, GraceNames[std::min<size_t>(static_cast<size_t>(step.Grace), GraceNames.size() - 1)]);
             if (step.Timing != RatchetTiming::Even) members.Text(KeyRatchetTiming, RatchetTimingNames[std::min<size_t>(static_cast<size_t>(step.Timing), RatchetTimingNames.size() - 1)]);
+            if (step.Ghost && !step.Accent) members.Bool(KeyGhost, true);
 
             members.Close();
 
@@ -2243,6 +2287,24 @@ namespace midisequencer
             if (pattern.Groove != GrooveKind::None) members.Text(KeyGroove, GrooveNames[std::min<size_t>(static_cast<size_t>(pattern.Groove), GrooveNames.size() - 1)]);
             if (pattern.GrooveAmount != 100) members.Integer(KeyGrooveAmount, pattern.GrooveAmount);
             if (!pattern.GrooveClipId.empty()) members.Text(KeyGrooveClip, pattern.GrooveClipId);
+            if (pattern.GhostVelocity != DefaultGhostVelocity) members.Integer(KeyGhostVelocity, pattern.GhostVelocity);
+            if (pattern.AccentAmount != DefaultAccentAmount) members.Integer(KeyAccentAmount, pattern.AccentAmount);
+            if (pattern.AccentRowAmount != DefaultAccentRowAmount) members.Integer(KeyAccentRowAmount, pattern.AccentRowAmount);
+            if (pattern.FillEvery != DefaultFillEvery) members.Integer(KeyFillEvery, pattern.FillEvery);
+
+            if (!pattern.AccentRow.empty())
+            {
+                std::wstring marks{ L"[" };
+
+                for (size_t i = 0; i < pattern.AccentRow.size(); ++i)
+                {
+                    marks += i == 0 ? L" " : L", ";
+                    AppendInteger(marks, pattern.AccentRow[i]);
+                }
+
+                marks += L" ]";
+                members.Raw(KeyAccentRow, marks);
+            }
 
             members.Key(KeyLanes);
             out += L"[";

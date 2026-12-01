@@ -147,8 +147,9 @@ namespace midisequencer
             return 0;
         }
 
-        // Drums: a row for each lane, and the row that adds one. Melodic: note, accent, slide.
-        return Melodic() ? 3 : m_clip->Pattern->Lanes.size() + 1;
+        // Drums: a row for each lane, the accent row, and the row that adds a lane. Melodic: note,
+        // accent, slide.
+        return Melodic() ? 3 : m_clip->Pattern->Lanes.size() + 2;
     }
 
     _Use_decl_annotations_
@@ -487,8 +488,10 @@ namespace midisequencer
                     cells.Close();
                 }
 
-                // Add a lane.
-                auto const addTop = RowTop(pattern.Lanes.size());
+                // The accent row (PatternEditorDynamics.cpp), then Add a lane.
+                DrawAccentRow(ds, RowTop(pattern.Lanes.size()), global);
+
+                auto const addTop = RowTop(pattern.Lanes.size() + 1);
 
                 if (pattern.Lanes.size() < MaximumPatternLanes)
                 {
@@ -513,6 +516,9 @@ namespace midisequencer
 
         // A nudge being dragged shows its value.
         DrawNudgeValue(ds);
+
+        // The velocity strip, when it's shown.
+        DrawVelocityStrip(ds);
 
         // The status line.
         auto const footerTop = height - FooterHeight;
@@ -626,17 +632,9 @@ namespace midisequencer
             auto const velocity = m_gesture == Gesture::Velocity && selected ? m_dragVelocity : step->Velocity;
             auto const fraction = std::clamp(static_cast<float>(velocity) / 65535.0f, 0.04f, 1.0f);
             auto const barTop = y + h * (1.0f - fraction);
-            auto const base = colors.Light ? FromRgb(0xFFFFFF) : colors.RollBackground;
 
-            ds.FillRoundedRectangle(x, y, w, h, Radius, Radius, Mix(m_color, 0.42, base));
-
-            {
-                auto layer = ds.CreateLayer(1.0f, Rect{ x, barTop, w, y + h - barTop });
-                ds.FillRoundedRectangle(x, y, w, h, Radius, Radius, Mix(m_color, 0.85, base));
-                layer.Close();
-            }
-
-            ds.DrawRoundedRectangle(x + 0.5f, y + 0.5f, w - 1.0f, h - 1.0f, Radius, Radius, WithAlpha(m_color, 0.9), 1.0f);
+            // A ghost is faint and an accent bold (PatternEditorDynamics.cpp).
+            DrawStepBody(ds, x, y, w, h, *step, barTop);
 
             auto const ink = colors.Light ? FromRgb(0x1A1A1A) : Rgba(255, 255, 255);
 
@@ -659,6 +657,8 @@ namespace midisequencer
                 {
                 case StepCondition::Every: condition = winrt::hstring{ std::format(L"{}:{}", step->Of, step->Every) }; break;
                 case StepCondition::FirstPass: condition = m_strings.BadgeFirst; break;
+                case StepCondition::Fill:
+                case StepCondition::NotFill: condition = FillBadge(*step); break;
                 default: condition = m_strings.BadgeNotFirst; break;
                 }
 
@@ -745,6 +745,11 @@ namespace midisequencer
             }
 
             if (!melodic && row == pattern.Lanes.size())
+            {
+                return AccentRowHit(point);
+            }
+
+            if (!melodic && row > pattern.Lanes.size())
             {
                 if (point.X >= 12.0f && point.X < LaneHeaderWidth - 12.0f && pattern.Lanes.size() < MaximumPatternLanes)
                 {
@@ -850,6 +855,12 @@ namespace midisequencer
 
         auto const hit = HitTest(point);
 
+        // The accent row and the velocity strip (PatternEditorDynamics.cpp).
+        if (auto const handled = PressDynamics(point, hit, rightButton); handled.has_value())
+        {
+            return *handled;
+        }
+
         // A drum lane's name: let go where it was pressed, it's a click, and dragged up or down,
         // the lane moves.
         if (hit.Target == PatternTarget::LaneName && !rightButton && !Melodic())
@@ -897,6 +908,11 @@ namespace midisequencer
         if (m_gesture == Gesture::Nudge)
         {
             return MoveNudge(point);
+        }
+
+        if (m_gesture == Gesture::DrawVelocity)
+        {
+            return MoveVelocityDraw(point);
         }
 
         if (m_gesture == Gesture::LanePress || m_gesture == Gesture::LaneMove)
@@ -960,6 +976,11 @@ namespace midisequencer
         if (m_gesture == Gesture::Nudge)
         {
             return FinishNudge();
+        }
+
+        if (m_gesture == Gesture::AccentRow || m_gesture == Gesture::DrawVelocity)
+        {
+            return FinishDynamics();
         }
 
         auto const gesture = m_gesture;

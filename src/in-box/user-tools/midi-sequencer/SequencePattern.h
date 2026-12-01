@@ -70,12 +70,15 @@ namespace midisequencer
     PatternStep* SetStepOn(_Inout_ PatternLane& lane, _In_ uint16_t index, _In_ bool on, _In_ uint8_t note);
 
     // Whether a step plays on a pass through its lane: its condition first, then its chance,
-    // worked out from the clip's seed, the lane and the pass.
+    // worked out from the clip's seed, the lane and the pass. Fill and Not fill count pass, the
+    // clip's own pass, in cycles of fillEvery (SequencePatternDynamics.h).
     bool StepPlaysOnPass(
         _In_ PatternStep const& step,
         _In_ uint32_t clipSeed,
         _In_ std::wstring_view laneId,
-        _In_ uint64_t lanePass) noexcept;
+        _In_ uint64_t lanePass,
+        _In_ uint64_t pass = 0,
+        _In_ uint8_t fillEvery = 4) noexcept;
 
     // Each note one pass of a pattern plays that starts inside [fromTick, toTick), in step order.
     // The pass starts at passStart and is cut off at passEnd. With applyChance off, every step

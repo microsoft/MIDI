@@ -297,6 +297,9 @@ namespace winrt::midisequencer::implementation
             // A pattern's timing: swing, grooves, flams and drags (MainWindowPatternTiming.cpp).
             AddPatternTimingButton();
 
+            // Dynamics and the velocity strip (MainWindowPatternDynamics.cpp).
+            AddPatternDynamicsButtons();
+
             // The rings drawing follows the editor's height, and what it plays the editor's width.
             GeneratorPanel().SizeChanged([weak = get_weak()](auto&&, auto&&)
             {

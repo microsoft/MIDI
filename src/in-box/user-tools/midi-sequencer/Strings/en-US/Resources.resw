@@ -6985,4 +6985,188 @@ Other events it plays: {2}</value>
   <data name="PatternNudgeHelp" xml:space="preserve">
     <value>Ticks early (negative) or late, at most half a step. You can also hold Ctrl and drag the step left or right, or press Ctrl+Left or Ctrl+Right (add Shift for one tick at a time).</value>
   </data>
+  <data name="PatternBadgeFill" xml:space="preserve">
+    <value>Fill</value>
+    <comment>On a step that plays only on fill passes. Very little room.</comment>
+  </data>
+  <data name="PatternBadgeNotFill" xml:space="preserve">
+    <value>No fill</value>
+    <comment>On a step that plays on every pass but fill passes. Very little room.</comment>
+  </data>
+  <data name="ConditionFillFormat" xml:space="preserve">
+    <value>Fill (last of every {0} passes)</value>
+    <comment>{0} is the pattern's Fill every setting, a number of passes.</comment>
+  </data>
+  <data name="ConditionNotFillFormat" xml:space="preserve">
+    <value>Not fill (all but the last of every {0} passes)</value>
+    <comment>{0} is the pattern's Fill every setting, a number of passes.</comment>
+  </data>
+  <data name="PatternVelocityTitleFormat" xml:space="preserve">
+    <value>Velocity: {0}</value>
+    <comment>{0} is the name of the lane whose velocities the strip shows.</comment>
+  </data>
+  <data name="PatternVelocityHint" xml:space="preserve">
+    <value>Drag across to draw</value>
+  </data>
+  <data name="UndoAccentRow" xml:space="preserve">
+    <value>Accent row</value>
+  </data>
+  <data name="UndoDrawVelocity" xml:space="preserve">
+    <value>Draw velocities</value>
+  </data>
+  <data name="UndoStepLevel" xml:space="preserve">
+    <value>Step level</value>
+  </data>
+  <data name="UndoPatternDynamics" xml:space="preserve">
+    <value>Pattern dynamics</value>
+  </data>
+  <data name="UndoShiftLane" xml:space="preserve">
+    <value>Shift lane</value>
+  </data>
+  <data name="UndoReverseLane" xml:space="preserve">
+    <value>Reverse lane</value>
+  </data>
+  <data name="UndoRandomFill" xml:space="preserve">
+    <value>Random fill</value>
+  </data>
+  <data name="UndoClearPatternLane" xml:space="preserve">
+    <value>Clear lane</value>
+  </data>
+  <data name="UndoPasteSteps" xml:space="preserve">
+    <value>Paste steps</value>
+  </data>
+  <data name="UndoPasteLane" xml:space="preserve">
+    <value>Paste lane</value>
+  </data>
+  <data name="PatternLevel" xml:space="preserve">
+    <value>Level</value>
+  </data>
+  <data name="PatternLevelHelp" xml:space="preserve">
+    <value>How loud this step plays. Accent plays louder, by the pattern's Accent amount. Ghost plays softly, at the pattern's Ghost velocity. Shift+click a step, or press Shift+Space, to go through Normal, Accent and Ghost.</value>
+  </data>
+  <data name="PatternLevelNormal" xml:space="preserve">
+    <value>Normal</value>
+  </data>
+  <data name="PatternLevelGhost" xml:space="preserve">
+    <value>Ghost</value>
+    <comment>A soft drum hit, often called a ghost note.</comment>
+  </data>
+  <data name="PatternDynamicsTitle" xml:space="preserve">
+    <value>Dynamics</value>
+  </data>
+  <data name="PatternDynamicsButtonHelp" xml:space="preserve">
+    <value>How soft ghost steps play, how much louder accents play, and how often fills play. Opens the settings.</value>
+  </data>
+  <data name="PatternDynamicsHelp" xml:space="preserve">
+    <value>These settings are for the whole pattern. They change how loud steps play, not the steps themselves.</value>
+  </data>
+  <data name="PatternGhostVelocity" xml:space="preserve">
+    <value>Ghost velocity (%)</value>
+  </data>
+  <data name="PatternGhostVelocityHelp" xml:space="preserve">
+    <value>How loud a ghost step plays, as a percent of its own velocity. About 25% sounds like a drummer's ghost note.</value>
+  </data>
+  <data name="PatternAccentAmount" xml:space="preserve">
+    <value>Accent amount (%)</value>
+  </data>
+  <data name="PatternAccentAmountHelp" xml:space="preserve">
+    <value>How much louder an accented step plays: the part of the way from its own velocity up to full velocity. At 100%, accents play at full velocity.</value>
+  </data>
+  <data name="PatternAccentRowAmount" xml:space="preserve">
+    <value>Accent row amount (%)</value>
+  </data>
+  <data name="PatternAccentRowAmountHelp" xml:space="preserve">
+    <value>How much louder every drum lane plays on a step that's marked in the Accent row under the lanes. Click a step in that row, or select a step and press A, to mark it.</value>
+  </data>
+  <data name="PatternFillEvery" xml:space="preserve">
+    <value>Fill every (passes)</value>
+  </data>
+  <data name="PatternFillEveryHelp" xml:space="preserve">
+    <value>Steps set to Fill play only on the last pass of every this many passes of the clip. Steps set to Not fill play on the others. With a one-bar pattern, 4 plays the fill in every fourth bar.</value>
+  </data>
+  <data name="PatternDynamicsKeys" xml:space="preserve">
+    <value>Keys: Shift+Space goes through a step's levels. Ctrl+Up and Ctrl+Down change its velocity. A marks the accent row.</value>
+  </data>
+  <data name="PatternVelocityBars" xml:space="preserve">
+    <value>Velocity bars</value>
+  </data>
+  <data name="PatternVelocityBarsHelp" xml:space="preserve">
+    <value>Shows a strip under the steps with the selected lane's velocities. Drag across it to draw them. Ctrl+Up and Ctrl+Down change the selected step's velocity (add Shift for small changes).</value>
+  </data>
+  <data name="MenuPatternShiftLeft" xml:space="preserve">
+    <value>Shift steps left</value>
+  </data>
+  <data name="MenuPatternShiftRight" xml:space="preserve">
+    <value>Shift steps right</value>
+  </data>
+  <data name="MenuPatternShiftHelp" xml:space="preserve">
+    <value>Moves every step of this lane by one step. A step that goes off one end comes back at the other.</value>
+  </data>
+  <data name="MenuPatternShiftLeftKeys" xml:space="preserve">
+    <value>Alt+Left</value>
+    <comment>Shown in the menu next to the item.</comment>
+  </data>
+  <data name="MenuPatternShiftRightKeys" xml:space="preserve">
+    <value>Alt+Right</value>
+    <comment>Shown in the menu next to the item.</comment>
+  </data>
+  <data name="MenuPatternReverse" xml:space="preserve">
+    <value>Reverse steps</value>
+  </data>
+  <data name="MenuPatternReverseHelp" xml:space="preserve">
+    <value>Plays this lane's steps back to front.</value>
+  </data>
+  <data name="MenuPatternRandomFill" xml:space="preserve">
+    <value>Random fill</value>
+  </data>
+  <data name="MenuPatternRandomFillHelp" xml:space="preserve">
+    <value>Replaces this lane's steps with steps picked at random. Pick it again for a different fill. Undo brings back the steps you had.</value>
+  </data>
+  <data name="MenuPatternRandomFillFormat" xml:space="preserve">
+    <value>{0}% of steps</value>
+    <comment>{0} is how many of the lane's steps random fill turns on, in percent.</comment>
+  </data>
+  <data name="MenuPatternClearLane" xml:space="preserve">
+    <value>Clear steps</value>
+  </data>
+  <data name="MenuPatternClearLaneHelp" xml:space="preserve">
+    <value>Turns off every step in this lane.</value>
+  </data>
+  <data name="MenuPatternCopySteps" xml:space="preserve">
+    <value>Copy steps</value>
+  </data>
+  <data name="MenuPatternCopyHelp" xml:space="preserve">
+    <value>Copies this lane's steps so you can paste them into another lane or another pattern. A text picture of the lane goes on the Windows clipboard too.</value>
+  </data>
+  <data name="MenuPatternCopyKeys" xml:space="preserve">
+    <value>Ctrl+C</value>
+    <comment>Shown in the menu next to the item.</comment>
+  </data>
+  <data name="MenuPatternPasteSteps" xml:space="preserve">
+    <value>Paste steps</value>
+  </data>
+  <data name="MenuPatternPasteHelp" xml:space="preserve">
+    <value>Puts the steps you copied in place of this lane's steps.</value>
+  </data>
+  <data name="MenuPatternPasteKeys" xml:space="preserve">
+    <value>Ctrl+V</value>
+    <comment>Shown in the menu next to the item.</comment>
+  </data>
+  <data name="MenuPatternPasteLane" xml:space="preserve">
+    <value>Paste as a new lane</value>
+  </data>
+  <data name="MenuPatternPasteLaneHelp" xml:space="preserve">
+    <value>Adds the lane you copied, with its steps, after the other lanes.</value>
+  </data>
+  <data name="MenuPatternPasteLaneKeys" xml:space="preserve">
+    <value>Ctrl+Shift+V</value>
+    <comment>Shown in the menu next to the item.</comment>
+  </data>
+  <data name="PatternStepsCopiedFormat" xml:space="preserve">
+    <value>Copied the steps of {0}.</value>
+    <comment>{0} is the lane's name.</comment>
+  </data>
+  <data name="PatternPasteLaneNoRoom" xml:space="preserve">
+    <value>There's no room for another lane in this pattern.</value>
+  </data>
 </root>

@@ -132,6 +132,7 @@
     <ClInclude Include="BlockChordsTests.h" />
     <ClInclude Include="HumanizeTests.h" />
     <ClInclude Include="PatternTimingTests.h" />
+    <ClInclude Include="PatternDynamicsTests.h" />
     <ClInclude Include="NoteSpellingTests.h" />
     <ClInclude Include="NoteExpressionTests.h" />
     <ClInclude Include="GeneratorKindsTests.h" />
@@ -172,6 +173,7 @@
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\SequenceBlockChords.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\SequenceHumanize.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\SequencePatternTiming.h" />
+    <ClInclude Include="..\..\..\user-tools\midi-sequencer\SequencePatternDynamics.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\NoteSpelling.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\SequenceCounts.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\TransportSteps.h" />
@@ -219,6 +221,7 @@
     <ClCompile Include="BlockChordsTests.cpp" />
     <ClCompile Include="HumanizeTests.cpp" />
     <ClCompile Include="PatternTimingTests.cpp" />
+    <ClCompile Include="PatternDynamicsTests.cpp" />
     <ClCompile Include="NoteSpellingTests.cpp" />
     <ClCompile Include="NoteExpressionTests.cpp" />
     <ClCompile Include="GeneratorKindsTests.cpp" />
@@ -277,6 +280,7 @@
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\SequenceBlockChords.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\SequenceHumanize.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\SequencePatternTiming.cpp" />
+    <ClCompile Include="..\..\..\user-tools\midi-sequencer\SequencePatternDynamics.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\NoteSpelling.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\SequenceCounts.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\TransportSteps.cpp" />

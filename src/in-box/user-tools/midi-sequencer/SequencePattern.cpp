@@ -7,6 +7,7 @@
 
 #include "SequencePattern.h"
 #include "SequenceHumanize.h"
+#include "SequencePatternDynamics.h"
 #include "SequencePatternTiming.h"
 
 #include <algorithm>
@@ -41,7 +42,7 @@ namespace midisequencer
             return hash;
         }
 
-        bool ConditionHolds(_In_ PatternStep const& step, _In_ uint64_t lanePass) noexcept
+        bool ConditionHolds(_In_ PatternStep const& step, _In_ uint64_t lanePass, _In_ uint64_t pass, _In_ uint8_t fillEvery) noexcept
         {
             switch (step.Condition)
             {
@@ -57,6 +58,11 @@ namespace midisequencer
 
             case StepCondition::NotFirstPass:
                 return lanePass > 0;
+
+            // Fills count the clip's passes, not the lane's, so every lane fills together.
+            case StepCondition::Fill:
+            case StepCondition::NotFill:
+                return FillConditionHolds(step.Condition, pass, fillEvery);
 
             case StepCondition::Always:
             default:
@@ -167,6 +173,7 @@ namespace midisequencer
 
         std::unordered_set<std::wstring> ids{};
         NormalizePatternTiming(pattern);
+        NormalizePatternDynamics(pattern);
 
         for (auto& lane : pattern.Lanes)
         {
@@ -210,7 +217,7 @@ namespace midisequencer
                     step.Shape = RatchetShape::Even;
                 }
 
-                if (step.Condition > StepCondition::NotFirstPass)
+                if (step.Condition > StepCondition::NotFill)
                 {
                     step.Condition = StepCondition::Always;
                 }
@@ -348,9 +355,9 @@ namespace midisequencer
     }
 
     _Use_decl_annotations_
-    bool StepPlaysOnPass(PatternStep const& step, uint32_t clipSeed, std::wstring_view laneId, uint64_t lanePass) noexcept
+    bool StepPlaysOnPass(PatternStep const& step, uint32_t clipSeed, std::wstring_view laneId, uint64_t lanePass, uint64_t pass, uint8_t fillEvery) noexcept
     {
-        if (!ConditionHolds(step, lanePass))
+        if (!ConditionHolds(step, lanePass, pass, fillEvery))
         {
             return false;
         }
@@ -459,7 +466,7 @@ namespace midisequencer
 
                 auto const lanePass = global / laneSteps;
 
-                if (applyChance ? !StepPlaysOnPass(*step, clip.Seed, lane.Id, lanePass) : !ConditionHolds(*step, lanePass))
+                if (applyChance ? !StepPlaysOnPass(*step, clip.Seed, lane.Id, lanePass, pass, pattern.FillEvery) : !ConditionHolds(*step, lanePass, pass, pattern.FillEvery))
                 {
                     continue;
                 }
@@ -500,7 +507,9 @@ namespace midisequencer
                     return std::min(std::max<int64_t>(1, gap * percent / 100), gap);
                 };
 
-                auto velocity = melodic && step->Accent ? uint16_t{ 0xFFFF } : step->Velocity;
+                // A ghost plays softer and an accent louder, and the accent row lifts every drum
+                // lane on the steps it marks (SequencePatternDynamics.h).
+                auto velocity = StepPlayVelocity(pattern, *step, into);
 
                 if (auto const accent = timing.GrooveAccent(into); accent != 1.0)
                 {
@@ -649,6 +658,13 @@ namespace midisequencer
             {
                 return limit;
             }
+        }
+
+        // Fills come round every FillEvery passes of the pattern.
+        if (withConditions && PatternHasFills(pattern))
+        {
+            auto const stepCount = static_cast<uint64_t>(std::clamp<uint16_t>(pattern.StepCount, 1, MaximumPatternSteps));
+            cycle = CappedLcm(cycle, stepCount * std::clamp(pattern.FillEvery, MinimumFillEvery, MaximumFillEvery), limit);
         }
 
         return std::min(cycle, limit);

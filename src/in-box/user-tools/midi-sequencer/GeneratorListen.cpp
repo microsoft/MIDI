@@ -10,6 +10,7 @@
 #include "GeneratorKinds.h"
 #include "HarmonyFollow.h"
 #include "SequenceGenerator.h"
+#include "SequencePatternDynamics.h"
 #include "SequencePatternTiming.h"
 #include "SequenceRender.h"
 
@@ -233,6 +234,7 @@ namespace midisequencer
                         (static_cast<uint64_t>(pattern.Channel) << 8) | (pattern.LanesKeepLength ? 1 : 0));
                     Print.Add(static_cast<uint64_t>(pattern.StepTicks));
                     Print.Add(PatternTimingPrint(pattern));
+                    Print.Add(PatternDynamicsPrint(pattern));
 
                     for (auto const& lane : pattern.Lanes)
                     {

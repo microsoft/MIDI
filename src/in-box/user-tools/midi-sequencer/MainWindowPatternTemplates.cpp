@@ -16,6 +16,7 @@
 
 #include "NoteSpelling.h"
 #include "PatternTemplates.h"
+#include "SequencePatternDynamics.h"
 #include "SequencePatternTiming.h"
 #include "StringResources.h"
 
@@ -171,6 +172,7 @@ namespace winrt::midisequencer::implementation
                             replaced.Unknown = pattern.Unknown;
                             replaced.Humanize = pattern.Humanize;
                             seq::KeepPatternTiming(pattern, replaced);
+                            seq::KeepPatternDynamics(pattern, replaced);
                             pattern = std::move(replaced);
                         }
                         else

@@ -189,6 +189,7 @@
     <ClInclude Include="SequenceBlockChords.h" />
     <ClInclude Include="SequenceHumanize.h" />
     <ClInclude Include="SequencePatternTiming.h" />
+    <ClInclude Include="SequencePatternDynamics.h" />
     <ClInclude Include="NoteSpelling.h" />
     <ClInclude Include="SequenceCounts.h" />
     <ClInclude Include="TransportSteps.h" />
@@ -399,6 +400,11 @@
     </ClCompile>
     <ClCompile Include="MainWindowPatternTiming.cpp" />
     <ClCompile Include="PatternEditorTiming.cpp" />
+    <ClCompile Include="SequencePatternDynamics.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="MainWindowPatternDynamics.cpp" />
+    <ClCompile Include="PatternEditorDynamics.cpp" />
     <ClCompile Include="NoteSpelling.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>

@@ -30,6 +30,7 @@
 #include "NoteExpression.h"
 #include "ClipLaneStrip.h"
 #include "PatternEditor.h"
+#include "SequencePatternDynamics.h"
 #include "SequenceGenerator.h"
 #include "PlaybackEngine.h"
 #include "RecordingTake.h"
@@ -848,6 +849,24 @@ namespace winrt::midisequencer::implementation
         bool BeginPatternNudge(_In_ input::PointerRoutedEventArgs const& args, _In_ foundation::Point position) noexcept;
         bool OnPatternTimingKey(_In_ winrt::Windows::System::VirtualKey key, _In_ bool shift) noexcept;
         controls::Button m_patternTimingButton{ nullptr };
+
+        // ---- drum pattern dynamics, fills and lane tools (MainWindowPatternDynamics.cpp, design section 40) ----
+        void AddPatternDynamicsButtons() noexcept;
+        void UpdatePatternDynamicsButtons() noexcept;
+        void SetPatternDynamicsStrings(_Inout_ seq::PatternStrings& strings);
+        void AddStepDynamicsSettings(
+            _In_ seq::PatternStep const& step,
+            _In_ std::function<void(xaml::UIElement const&, double)> const& section,
+            _In_ std::function<void(std::wstring, std::function<void(seq::PatternStep&)>)> const& stepEdit);
+        void AddLaneEditingItems(_In_ controls::MenuFlyout const& menu, _In_ size_t lane);
+        void EditPatternLane(_In_ std::wstring const& laneId, _In_ std::wstring const& name, _In_ std::function<bool(seq::PatternSettings&, size_t)> const& change) noexcept;
+        void CopyPatternLaneSteps(_In_ size_t lane) noexcept;
+        void PastePatternLaneSteps(_In_ size_t lane, _In_ bool asNewLane) noexcept;
+        bool OnPatternLevelClick(_In_ seq::PatternHit const& hit) noexcept;
+        bool OnPatternDynamicsKey(_In_ winrt::Windows::System::VirtualKey key, _In_ bool shift) noexcept;
+        controls::Button m_patternDynamicsButton{ nullptr };
+        primitives::ToggleButton m_patternVelocityToggle{ nullptr };
+        std::optional<seq::PatternLaneCopy> m_patternLaneClipboard{};
 
         void MakeNotesFromArpeggiator() noexcept;
         void UpdateArpeggiatorRoutes() noexcept;
