@@ -16,14 +16,14 @@ Keep it open next to your music app. Every answer can be copied with one click, 
 
 ## Quick start
 
-![The Windows MIDI Multitool on the Tempo and beats page, with numbered callouts on the list of pages, the session values, the tap tempo pad, a copy button, History, and the settings and keep on top buttons]({{ site.baseurl }}/assets/images/midimultitool-quick-start.png)
+![The Windows MIDI Multitool on the Tempo and beats page, with numbered callouts on the list of pages, the session values, the tap tempo pad, a copy button, History, and the compact view, settings and keep on top buttons]({{ site.baseurl }}/assets/images/midimultitool-quick-start.png)
 
-1. **The pages.** Each one is a set of calculators for one kind of question: tempo and beats, notes and pitch, chords and scales, timecode and samples, MIDI 2.0 values, and Windows timestamps.
+1. **The pages.** Each one is a set of tools for one kind of question: tempo and beats, notes and pitch, chords and scales, the chord chart, the circle of fifths, guitar and strings, timecode and samples, MIDI 2.0 values, translation between message formats, and Windows timestamps.
 2. **The session values** are the tempo, meter, sample rate, tuning and frame rate you're working at. Every page that needs one of them uses these, so set them once to match your project. **Reset** puts back 120 BPM, 4/4, 48,000 Hz, 440 Hz and 24 fps.
 3. **Tap tempo.** Click the pad, or press T or the spacebar, along with the music. The dots show how many taps count, and the line under them says how steady you were. Stop for a moment and the next tap starts over.
 4. **Copy.** Every answer has a copy button. It puts the answer on the clipboard and keeps it in History. In the note lengths table, click any number to copy it.
 5. **History** lists the answers you copied, newest first.
-6. **Settings** has the appearance options, what to call middle C, and the ticks per quarter note. The pin button beside it keeps the Multitool on top of your other windows.
+6. **Compact view, Settings and Keep on top.** The first button switches to the [compact view](#compact-view). **Settings** has the appearance options, what to call middle C, and the ticks per quarter note. The pin button keeps the Multitool on top of your other windows.
 
 The session values are saved, so they're the same the next time you open the Multitool.
 
@@ -36,6 +36,8 @@ Answers that are notes, chords or keys show the MIDI messages for them underneat
 - **Open in Scratch Pad** opens the [Windows MIDI Scratch Pad]({{ site.baseurl }}/tools/midiscratchpad/) with the messages already in it, so you can change them and send them.
 
 ## Compact view
+
+![The Tempo and beats page in the compact view, a smaller window with no list of pages]({{ site.baseurl }}/assets/images/midimultitool-compact.png)
 
 The compact view button in the title bar, or **Ctrl+Shift+O**, shows just the page you're on in a small window that stays on top of your music app. Press it again to go back to the full window.
 
@@ -72,15 +74,21 @@ The Multitool and the Windows MIDI Sequencer read and name chords with the same 
 
 ## Chord chart
 
+![The Chord chart page, with each chord on C shown on a keyboard and as a guitar chord diagram]({{ site.baseurl }}/assets/images/midimultitool-chart.png)
+
 **Every chord on one root** shows each chord type on a root you choose, grouped into families such as major, minor, seventh and suspended. Each chord shows its notes on a keyboard and its easiest shape on the instrument you choose. Select a chord to see it on the Chords and scales page.
 
 ## Circle of fifths
+
+![The Circle of fifths page, with C major selected on the wheel and its notes, chords and MIDI messages beside it]({{ site.baseurl }}/assets/images/midimultitool-fifths.png)
 
 Select a key on the circle. The keys beside it share all but one of its notes, and the key just inside or outside it is its relative, with the same notes. **In this key** shows the key signature, the notes, the neighboring keys and the chord on each note. Select a chord to see its notes on the Chords and scales page. Under it are the MIDI 2.0 Set Key Signature message and the messages for the key's home chord, so **Play** lets you hear the key.
 
 With the keyboard, the left and right arrow keys go around the circle. Up chooses the major key and down the minor key.
 
 ## Guitar and strings
+
+![The Guitar and strings page, with a G chord on the fretboard]({{ site.baseurl }}/assets/images/midimultitool-strings.png)
 
 Choose the instrument and tuning at the top of the page: guitar in standard and several alternate tunings, seven-string guitar, bass, five-string bass, ukulele, baritone ukulele, mandolin, banjo, violin, viola or cello.
 
@@ -115,6 +123,8 @@ Drop frame skips frame numbers at the start of every minute except each tenth mi
 
 ## Translation
 
+![The Translation page, with MIDI 1.0 bytes beside the same messages as UMP words, and MIDI 1.0 Protocol words beside MIDI 2.0 Protocol words]({{ site.baseurl }}/assets/images/midimultitool-translate.png)
+
 Type or paste messages on either side and the other side follows.
 
 - **MIDI 1.0 bytes and UMP** turns MIDI 1.0 bytes, such as `90 3C 64`, into MIDI 1.0 UMP words, and back. MIDI 1.0 bytes don't say which group they're on, so choose the group for the UMP.
@@ -133,13 +143,13 @@ Type or paste messages on either side and the other side follows.
 
 ![The History page]({{ site.baseurl }}/assets/images/midimultitool-history.png)
 
-Every answer you copy is kept here, with the page and the question it came from. the Multitool keeps the last 500. Pin an answer to keep it at the top until you unpin it. Search finds an answer by its words or numbers. **Save as text** writes the history to a file, and **Clear** removes everything but the pinned answers.
+Every answer you copy is kept here, with the page and the question it came from. The Multitool keeps the last 500. Pin an answer to keep it at the top until you unpin it. Search finds an answer by its words or numbers. **Save as text** writes the history to a file, and **Clear** removes everything but the pinned answers.
 
 History is kept for your account on this PC. Nothing is sent anywhere.
 
 ## Middle C
 
-Middle C is MIDI note 60. the Multitool calls it C3, the same as the Windows MIDI Services API and the other Windows MIDI tools. Many apps call it C4. If yours does, change **Middle C (note 60) is called** in Settings, and every note name in the Multitool follows, including the tuning reference in the session values.
+Middle C is MIDI note 60. The Multitool calls it C3, the same as the Windows MIDI Services API and the other Windows MIDI tools. Many apps call it C4. If yours does, change **Middle C (note 60) is called** in Settings, and every note name in the Multitool follows, including the tuning reference in the session values.
 
 ## Starting from the command line
 
