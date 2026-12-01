@@ -85,3 +85,5 @@
 
 .page.gp { width: 1944px; }
 .page.gp .caption-above { max-width: 1900px; }
+
+.gp-tile { min-width: 0; }

@@ -92,12 +92,12 @@
       <div class="gp-card gp-rel" style="flex:1">
         <div class="gp-pin" style="left:-8px;top:-8px">2</div>
         <div class="gp-title">Voiced for<span class="when">C major, open shape</span></div>
-        <div class="gp-tiles" style="grid-template-columns:repeat(5,1fr)">
-          <div class="gp-tile sel"><div data-gen="pic" data-kind="guitar" data-width="48" data-height="28"></div>Guitar</div>
-          <div class="gp-tile"><div data-gen="pic" data-kind="ukulele" data-width="48" data-height="28"></div>Ukulele</div>
-          <div class="gp-tile"><div data-gen="pic" data-kind="piano" data-width="48" data-height="28"></div>Piano</div>
-          <div class="gp-tile"><div data-gen="pic" data-kind="harp" data-width="48" data-height="28"></div>Harp</div>
-          <div class="gp-tile"><div data-gen="pic" data-kind="written" data-width="48" data-height="28"></div>Written</div>
+        <div class="gp-tiles" style="grid-template-columns:repeat(5,minmax(0,1fr))">
+          <div class="gp-tile sel"><div data-gen="pic" data-kind="guitar" data-width="40" data-height="26"></div>Guitar</div>
+          <div class="gp-tile"><div data-gen="pic" data-kind="ukulele" data-width="40" data-height="26"></div>Ukulele</div>
+          <div class="gp-tile"><div data-gen="pic" data-kind="piano" data-width="40" data-height="26"></div>Piano</div>
+          <div class="gp-tile"><div data-gen="pic" data-kind="harp" data-width="40" data-height="26"></div>Harp</div>
+          <div class="gp-tile"><div data-gen="pic" data-kind="written" data-width="40" data-height="26"></div>Written</div>
         </div>
         <div data-gen="neck" data-width="310" data-height="118" data-strings="6" data-frets="9" data-capo="2" data-position="0" data-shape="x32010"></div>
         <div class="gp-form">
@@ -110,7 +110,7 @@
 
     <!-- 3: the pattern, as a lane of strokes -->
     <div class="gp-col" style="width:820px">
-      <div class="gp-card gp-rel">
+      <div class="gp-card gp-rel" style="height:404px">
         <div class="gp-pin" style="left:-8px;top:-8px">3</div>
         <div class="gp-row">
           <div class="gp-title">Pattern</div>
@@ -133,7 +133,7 @@
         </div>
       </div>
 
-      <div class="gp-row" style="align-items:stretch;gap:14px">
+      <div class="gp-row" style="align-items:stretch;gap:14px;flex:1">
         <!-- 4: only when the pattern has R or T -->
         <div class="gp-card slim only-when gp-rel" style="width:403px">
           <div class="gp-pin" style="left:-8px;top:-8px">4</div>
@@ -158,7 +158,7 @@
 
     <!-- 6: the strum itself -->
     <div class="gp-col" style="flex:1">
-      <div class="gp-card gp-rel">
+      <div class="gp-card gp-rel" style="height:404px">
         <div class="gp-pin" style="left:-8px;top:-8px">6</div>
         <div class="gp-row">
           <div class="gp-title">The strum</div>
