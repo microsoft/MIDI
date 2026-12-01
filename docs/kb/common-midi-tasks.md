@@ -60,6 +60,8 @@ Use the General MIDI synthesizer that comes with Windows MIDI Services. It plays
 
 Turn it on or off, and change how it sounds, under **Global MIDI Settings** in [Windows MIDI Settings]({{ site.baseurl }}/tools/settings/#global-midi-settings), or with `midi synth` in the [MIDI Console]({{ site.baseurl }}/tools/console/#synth). [How the built-in General MIDI synthesizer works]({{ site.baseurl }}/kb/in-box-general-midi-synth/) has the details.
 
+For other sounds, load a SoundFont 2 bank into [Windows MIDI Sound Module]({{ site.baseurl }}/tools/midisoundmodule/). See [Play a SoundFont from my MIDI keyboard](#play-a-soundfont-from-a-keyboard).
+
 </details>
 
 ## Playing and performing
@@ -135,6 +137,42 @@ To play a file from a script, use `Start-MidiFilePlayback` from the [MIDI PowerS
 [Windows MIDI Sequencer]({{ site.baseurl }}/tools/midisequencer/) puts MIDI on a timeline. Draw notes in a piano roll, set steps in a pattern, let a generator make a part, or record what you play. Its clip launcher plays clips and scenes live, the way a groove box does. Each track plays to one device: a hardware synth, an app on a loopback, or the General MIDI synth.
 
 It works with MIDI only, not audio. It's also a very early preview, so save often.
+
+</details>
+
+<details id="play-a-soundfont-from-a-keyboard" markdown="1">
+<summary>Play a SoundFont from my MIDI keyboard</summary>
+
+Open [Windows MIDI Sound Module]({{ site.baseurl }}/tools/midisoundmodule/), select **Add synth**, and pick the `.sf2` file. The synth shows up as a MIDI device with the same name as its card. You supply the SoundFont 2 files yourself. Microsoft doesn't endorse any source or bank, so check each bank's license. See [You supply the sound banks]({{ site.baseurl }}/tools/midisoundmodule/#you-supply-the-sound-banks).
+
+If you play through a DAW or another music app, choose the synth as that track's MIDI output. To play it straight from your keyboard with no other app, connect the keyboard's **Out** to the synth's **In** in [Windows MIDI Patchbay]({{ site.baseurl }}/tools/midipatchbay/), and turn on routing. No keyboard handy? Pick the synth in [Windows MIDI Keyboard]({{ site.baseurl }}/tools/midikeyboard/) and play it on screen.
+
+</details>
+
+<details id="use-a-soundfont-with-the-sequencer" markdown="1">
+<summary>Use a SoundFont with Windows MIDI Sequencer</summary>
+
+Add the bank as a synth in [Windows MIDI Sound Module]({{ site.baseurl }}/tools/midisoundmodule/) first. Then, in [Windows MIDI Sequencer]({{ site.baseurl }}/tools/midisequencer/), open **Track setup** for a track and choose the synth as the device it plays to. Give each track its own channel, and each can play a different sound from the same bank.
+
+To pick sounds by name, select **Ask … for its sound names** in the track's **Sound**. The synth answers with the names of the programs and drum kits in the bank.
+
+</details>
+
+<details id="play-a-midi-file-with-a-soundfont" markdown="1">
+<summary>Play a MIDI file with a SoundFont</summary>
+
+Add the bank as a synth in [Windows MIDI Sound Module]({{ site.baseurl }}/tools/midisoundmodule/). Open the file in [Windows MIDI Player]({{ site.baseurl }}/tools/midiplayer/), and choose the synth under **Play to**. You can switch between the synth and the built-in General MIDI synth while the file plays, to hear the difference.
+
+Most MIDI files are made for General MIDI, so a General MIDI bank plays the right instruments. A bank with other sounds plays whatever it has at each program number.
+
+</details>
+
+<details id="use-a-soundfont-in-any-app" markdown="1">
+<summary>Use a SoundFont in my DAW or an older MIDI app</summary>
+
+Add the bank as a synth in [Windows MIDI Sound Module]({{ site.baseurl }}/tools/midisoundmodule/). Each synth is a MIDI device, so any app that can send MIDI can play it, older apps included. Choose it as the app's MIDI output, the same way you'd choose a hardware synth. More than one app can play the same synth at once.
+
+The synths are there only while the Sound Module is running. To keep them ready, turn on **Start with Windows** and **Keep running in the notification area** in its settings.
 
 </details>
 
@@ -506,6 +544,7 @@ Much of it already does. Loopbacks you saved, and the Bluetooth and network devi
 - **[Windows MIDI Patchbay]({{ site.baseurl }}/tools/midipatchbay/#routing-only-runs-while-patchbay-is-running):** turn on **Start with Windows** and **Run in notification area**, and **Start automatically** on each patch that should route.
 - **[Windows MIDI Clock]({{ site.baseurl }}/tools/midiclock/#starting-from-the-command-line):** `midiclock.exe --start` starts every saved clock, from a shortcut or a script.
 - **[Windows MIDI Glass]({{ site.baseurl }}/tools/midiglass/#running-a-layout):** `midiglass.exe --run "<layout file>"` opens a layout, ready to play. So does double-clicking the layout file.
+- **[Windows MIDI Sound Module]({{ site.baseurl }}/tools/midisoundmodule/#settings):** turn on **Start with Windows** and **Keep running in the notification area**, so your SoundFont synths are ready when you sign in.
 - **Other tools**, such as Windows MIDI Monitor and Windows MIDI SysEx Utility, open on the device you choose when you give them its endpoint device ID. Copy the ID from the device's details in [Windows MIDI Settings]({{ site.baseurl }}/tools/settings/#endpoint-details).
 
 </details>
