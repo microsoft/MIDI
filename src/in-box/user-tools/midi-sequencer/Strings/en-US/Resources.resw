@@ -5619,6 +5619,66 @@
   <data name="NoteMenuDeleteKeys" xml:space="preserve">
     <value>Del</value>
   </data>
+  <data name="NoteMenuCut" xml:space="preserve">
+    <value>Cut</value>
+  </data>
+  <data name="NoteMenuCutKeys" xml:space="preserve">
+    <value>Ctrl+X</value>
+  </data>
+  <data name="NoteMenuCopy" xml:space="preserve">
+    <value>Copy</value>
+  </data>
+  <data name="NoteMenuCopyKeys" xml:space="preserve">
+    <value>Ctrl+C</value>
+  </data>
+  <data name="NoteMenuPaste" xml:space="preserve">
+    <value>Paste</value>
+  </data>
+  <data name="NoteMenuPasteKeys" xml:space="preserve">
+    <value>Ctrl+V</value>
+  </data>
+  <data name="NoteEditButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Edit notes</value>
+  </data>
+  <data name="NoteEditButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Cut, copy and paste notes. Other MIDI apps can paste the notes you copy, and you can paste notes copied in them.</value>
+  </data>
+  <data name="NoteEditText.Text" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="UndoCopyNotes" xml:space="preserve">
+    <value>Copy notes</value>
+  </data>
+  <data name="UndoCutNotes" xml:space="preserve">
+    <value>Cut notes</value>
+  </data>
+  <data name="UndoPasteNotes" xml:space="preserve">
+    <value>Paste notes</value>
+  </data>
+  <data name="NotesCopiedFormat" xml:space="preserve">
+    <value>Notes copied: {0}.</value>
+  </data>
+  <data name="NotesCutFormat" xml:space="preserve">
+    <value>Notes cut: {0}.</value>
+  </data>
+  <data name="NotesPastedFormat" xml:space="preserve">
+    <value>Notes pasted: {0}.</value>
+  </data>
+  <data name="NotesPastedAsClipFormat" xml:space="preserve">
+    <value>Notes pasted as a new clip on {1}: {0}.</value>
+  </data>
+  <data name="PastedNotesSkippedFormat" xml:space="preserve">
+    <value>Notes pasted: {0}. Left out: {1}, because there were too many, or what was copied ended early.</value>
+  </data>
+  <data name="PasteNoNotes" xml:space="preserve">
+    <value>The clipboard has no notes. Select notes in the piano roll and copy them, or copy notes in another MIDI app.</value>
+  </data>
+  <data name="PasteNotesTooLarge" xml:space="preserve">
+    <value>There are too many notes on the clipboard to paste.</value>
+  </data>
+  <data name="PastedNotesOriginDetail" xml:space="preserve">
+    <value>Pasted from the clipboard</value>
+  </data>
   <data name="NoteToolQuantizeTitle" xml:space="preserve">
     <value>Quantize</value>
   </data>

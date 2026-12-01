@@ -1228,3 +1228,105 @@ Pete picked ghost, normal and accent hits, an accent row, velocity bars, fill co
 - **Order.** A step's velocity is its own, then its level, then the accent row, then the groove's accent, then its ratchet shape, and grace hits take their share of that. All of it comes from the steps and the settings, so playback, Make notes and export match.
 - **File keys** (written only when not the default; older files load unchanged): in a pattern's `settings`, `ghostVelocity`, `accentAmount`, `accentRowAmount`, `fillEvery` and `accentRow` (an array of step numbers, from 0); in a step's options, `ghost: true`; and the step conditions `"fill"` and `"notFill"`. An older version reads a Fill step as Every time.
 - Code: SequencePatternDynamics.h/.cpp, PatternEditorDynamics.cpp, MainWindowPatternDynamics.cpp; 6 tests in PatternDynamicsTests.
+
+## 41. Update, December 1: cut, copy and paste notes, and clipboard formats other apps can use
+
+Pete: "Enable copying and pasting MIDI notes within the clips and across clips (right-click menu, also control-c/control-v), right from the piano roll at the bottom." And: "This feels like an opportunity to define a MIDI 2.0-friendly clipboard format for Windows." Issue #1351 also asked for Ctrl+X, an Edit menu, and Ctrl+drag to copy notes.
+
+### What the app does
+
+- **Keys.** Ctrl+C copies the selected notes and Ctrl+X cuts them. Ctrl+V pastes. All three are window shortcuts, skipped while typing in a text box.
+- **Menus.** An **Edit** menu at the start of the note toolbar (after Quantize and Strum) has Cut, Copy and Paste. The roll's right-click menu (and the menu key and Shift+F10) has them at the top, above the note tool groups. Paste from the right-click menu lands where it was clicked, on the snap grid.
+- **Ctrl+drag** on a note copies the selected notes to where they're let go, and leaves the originals in place (drawn as not selected while dragging). Ctrl+click without a drag still adds a note to the selection, or takes away a note that was already selected, as before. Shift still keeps the pitch while dragging.
+- **Where a paste lands.** In the roll: at the playhead when it's inside the part of the clip in view, otherwise at the first grid line in view. Pitches stay as copied. The pasted notes become the selection. A clip grows to whole bars to hold notes pasted past its end, in the same undo step.
+- **Where Ctrl+V goes**, in order: the pattern editor's copied lane steps (when the pattern editor has focus and a lane was copied, section 40); the open notes clip, when the roll has focus (clicking in the roll or double-clicking a clip gives it focus); a new notes clip named "Pasted n" on the selected track at the playhead, whole bars long, opened in the editor; and the paste messages dialog (section 10) for text that has no notes, or any text pasted outside the roll. Each paste is one undo step ("Paste notes"), and so are Cut and a Ctrl+drag copy.
+- **Across clips** works the same way: copy in one clip, open another, paste.
+- **Fine print.** Copying writes only notes. Per-note pitch bend, per-note controllers and the clip's other events stay behind. Chance and Strum offset aren't in any format; the app keeps the notes it last copied and uses them when the same clip file bytes come back, so a copy and paste inside one running app keeps them. Pasting into a pattern or generator clip isn't possible; Ctrl+V makes a new clip then.
+- Code: NoteClipboard.h/.cpp (the formats, no XAML), MainWindowNoteClipboard.cpp (keys, menus, the Windows clipboard), PianoRoll.cpp (Ctrl+drag); 7 tests in NoteClipboardTests, including damaged and oversized data.
+
+### The clipboard formats
+
+Copy puts three formats on the clipboard at once. Paste reads the first one it finds that has notes, in this order. All three carry the same notes, in the same order.
+
+| Clipboard format | What it holds | Timing |
+| --- | --- | --- |
+| `MIDI 2.0 Clip File` (registered name) | A MIDI Clip File (M2-116-U v1.0): MIDI 2.0 notes with 16-bit velocity, attribute and release velocity | Yes, 960 ticks per quarter note |
+| `Standard MIDI File` (registered name) | A Standard MIDI File (RP-001), format 0, one track: MIDI 1.0 notes | Yes, 960 ticks per quarter note |
+| `CF_UNICODETEXT` | Universal MIDI Packet words as hex text, one message a line | No |
+
+**How the names work on Windows** (checked on Windows 11 with a test script): `DataPackage.SetData(L"MIDI 2.0 Clip File", stream)` makes a registered clipboard format with exactly that name, so a Win32 app reads it with `RegisterClipboardFormatW(L"MIDI 2.0 Clip File")` and `GetClipboardData`, and gets an `HGLOBAL` with the bytes. The other way works too: a Win32 app's `SetClipboardData(RegisterClipboardFormatW(L"MIDI 2.0 Clip File"), hglobal)` shows up in `DataPackageView.Contains` and `GetDataAsync`, which hands back an `IRandomAccessStream` of the memory. `GlobalSize` can be larger than the data, so a reader goes by the format's own lengths (End of Clip, the MTrk chunk length) and ignores bytes after them. `Clipboard.Flush` (which keeps the data after the app closes) can fail with `CLIPBRD_E_CANT_OPEN` (0x800401D0) just after `SetContent`, while something else has the clipboard open; the app tries four times, 50 ms apart. `SetText` puts `CF_UNICODETEXT` on the clipboard, and Windows makes `CF_TEXT`, `CF_OEMTEXT` and `CF_LOCALE` from it.
+
+**Time 0 is where the copy starts**: the start of the earliest copied note, which becomes tick 0. Paste puts time 0 at the paste point, and every note keeps its distance from it. A writer that copies a range instead of notes puts time 0 at the start of the range. A reader keeps the times it reads from time 0 (it doesn't move the first note to time 0).
+
+**Group and channel.** The notes go out on the group of the track they came from, and on the track's channel when the track sets one, otherwise on each note's own channel: the channel they play on. A reader that pastes onto a track ignores the group.
+
+#### `MIDI 2.0 Clip File`
+
+Exactly the bytes of a `.midi2` file, big endian, in this order. Every message after the header has its own Delta Clockstamp (DCS), 0 for messages at the same time.
+
+1. `53 4D 46 32 43 4C 49 50`: "SMF2CLIP".
+2. DCS 0 (`00400000`), then Delta Clockstamp Ticks Per Quarter Note 960 (`003003C0`). No Set Profile On messages.
+3. Clip Configuration Header: DCS 0, Set Tempo (Flex Data, `D g 10 0000`, then the tempo in 10 ns units per quarter note, then two zero words); DCS 0, Set Time Signature (`D g 10 0001`, then numerator, denominator as a power of 2, and `08` thirty-second notes per quarter, then two zero words). They're the tempo and meter where the copy starts, for information. They aren't repeated after Start of Clip, as M2-116-U 7.1.1 and 7.1.2 recommend, because time 0 is the first note, not the start of a bar.
+4. DCS 0, Start of Clip (`F0200000 00000000 00000000 00000000`).
+5. DCS 0, MIDI Clip Name (Flex Data metadata text, status bank 1, status 3, UTF-8, as many packets as it needs), when the clip has a name.
+6. The notes: for each note a MIDI 2.0 Note On `4g9c nn tt` `vvvv aaaa` (g group, c channel, nn note number, tt attribute type, vvvv velocity, aaaa attribute data) at its start, and a MIDI 2.0 Note Off `4g8c nn 00` `rrrr 0000` (rrrr release velocity) at its end. In time order; at the same time, note offs come before note ons, so a note that starts where the same note ends pairs up right. A note on with velocity 0 is a real note on (MIDI 2.0 has no velocity 0 note off). A gap longer than 1,048,575 ticks is a full DCS, a NOOP, then the rest (M2-116-U 3.2.2).
+7. DCS to the end of the last note, then End of Clip (`F0210000 00000000 00000000 00000000`). Nothing follows it.
+
+Example, one middle C (note 60) a half note long at velocity `C000`, release `8000`, group 1 and channel 1 (both 0 in the bytes), 120 BPM 4/4, clip name "Riff":
+
+```
+53 4D 46 32 43 4C 49 50                          SMF2CLIP
+00 40 00 00  00 30 03 C0                         DCS 0, DCTPQ 960
+00 40 00 00  D0 10 00 00 02 FA F0 80 00..00       DCS 0, Set Tempo 50,000,000 x 10 ns
+00 40 00 00  D0 10 00 01 04 02 08 00 00..00       DCS 0, Set Time Signature 4/4
+00 40 00 00  F0 20 00 00 00..00                   DCS 0, Start of Clip
+00 40 00 00  D0 10 01 03 52 69 66 66 00..00       DCS 0, MIDI Clip Name "Riff"
+00 40 00 00  40 90 3C 00 C0 00 00 00              DCS 0, Note On
+00 40 01 E0  40 80 3C 00 80 00 00 00              DCS 480, Note Off
+00 40 00 00  F0 21 00 00 00..00                   DCS 0, End of Clip
+```
+
+What the Sequencer's reader does, and what any reader has to check, since the bytes come from any app:
+
+- The first 8 bytes are "SMF2CLIP", or it isn't this format.
+- Take the ticks per quarter note from the DCTPQ, whatever it is (0 is read as 960), and scale.
+- Read each message's length from its message type (M2-104-UM), and stop cleanly if the data ends partway: keep the notes read so far and treat the end of the data as the end of the clip.
+- Times are the running sum of DCS values. Use 64 bits: a hostile file can add up to far more than 32.
+- Notes: MIDI 2.0 Note On and Note Off, and also MIDI 1.0 (message type 2) ones, where a note on at velocity 0 is a note off and 7-bit velocities scale up to 16 bits (M2-115). Pair each note off with the oldest open note on the same channel and note number. A note with no note off ends at End of Clip.
+- Stop at End of Clip. Skip messages that aren't notes, and stream messages other than Start and End of Clip.
+- Limits in the Sequencer: 16 MB of data, 4,000,000 messages, 500,000 notes, and no note past tick 2,147,483,647 at 960 per quarter note. Notes past those are left out and counted.
+
+#### `Standard MIDI File`
+
+Exactly the bytes of a `.mid` file, RP-001, for apps that only know MIDI 1.0:
+
+- `MThd`, length 6, format 0, 1 track, division 960 ticks per quarter note.
+- One `MTrk`: at time 0 a Sequence/Track Name (`FF 03`) when the clip has a name, Time Signature (`FF 58 04 nn dd 18 08`), and Set Tempo (`FF 51 03`), the same tempo and meter as the clip file; then note on (`9c`) and note off (`8c`) messages at the same times and in the same order as the clip file; then End of Track (`FF 2F 00`). No running status.
+- Velocities are 16 bits scaled down to 7 (M2-115: the top 7 bits). A note on that would scale to 0 is written as 1, since 0 would be a note off. The note off's velocity is the release velocity scaled the same way. Attributes don't fit and are left out.
+
+The same example note:
+
+```
+4D 54 68 64 00 00 00 06 00 00 00 01 03 C0        MThd, format 0, 1 track, 960
+4D 54 72 6B 00 00 00 24                          MTrk, 36 bytes
+00 FF 03 04 52 69 66 66                          name "Riff"
+00 FF 58 04 04 02 18 08                          4/4
+00 FF 51 03 07 A1 20                             500,000 microseconds a quarter note
+00 90 3C 60                                      note on, velocity 96
+83 60 80 3C 40                                   480 ticks later, note off, velocity 64
+00 FF 2F 00                                      end of track
+```
+
+A reader checks the `MThd` header, reads format 0, 1 or 2, scales any division to its own, and treats every length in the file as a claim to check against the bytes there. The Sequencer reads it with the same Standard MIDI File reader as the MIDI Player, limited to 16 MB, puts every track's notes together, scales 7-bit velocities up to 16 bits, and keeps the times from the start of the file.
+
+#### Text
+
+What MIDI Monitor's **Copy as UMP words** writes, so the notes paste into MIDI Monitor's tools and the console: one message a line, each word as 8 uppercase hex digits, one space between words, and CR LF after each line. For the example note: `40903C00 C0000000` and `40803C00 80000000`. The lines are the note ons and note offs in the clip file's order. There are no times.
+
+Reading text (the paste messages reader, section 10): words in hex with or without `0x`, separated by spaces, tabs or commas; a line can hold several messages; a line whose words don't make whole messages is skipped. With no times, the Sequencer lays notes out one step apart: each note on starts one step (the snap grid, at least a sixteenth) after the one before and lasts a step, and a note off gives its note the release velocity. Text with no note ons isn't notes, and goes to the paste messages dialog. Limits: 16 million characters and 1,000,000 messages.
+
+### Not done yet
+
+- Public documentation with C++ and Rust samples, written from this section.
+- Chords on the clipboard (Flex Data Set Chord Name in the clip file, and chord text), and reading Hooktheory's clipboard text.
+- Not seen on screen: the Edit menu, the right-click items, Ctrl+drag drawing, and pasting between this app and other apps were checked only by the unit tests and a script that put the formats on the clipboard and read them back.

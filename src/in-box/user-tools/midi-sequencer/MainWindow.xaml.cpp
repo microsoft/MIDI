@@ -162,6 +162,7 @@ namespace winrt::midisequencer::implementation
             strings.Midi1Velocity = res::GetString(L"LaneVelocity7");
             strings.PercentVelocity = res::GetString(L"LaneVelocityPercent");
             strings.EmptyClip = res::GetString(L"EditorNoClip");
+            strings.CopyNotes = res::GetString(L"UndoCopyNotes");
             m_roll.SetStrings(strings);
 
             InitializePatternEditor();
@@ -396,6 +397,8 @@ namespace winrt::midisequencer::implementation
             add(VirtualKey::R, VirtualKeyModifiers::None);
             add(VirtualKey::T, VirtualKeyModifiers::Control);
             add(VirtualKey::V, VirtualKeyModifiers::Control);
+            add(VirtualKey::C, VirtualKeyModifiers::Control);
+            add(VirtualKey::X, VirtualKeyModifiers::Control);
 
             // The keyboard accelerators' own tooltips would repeat what the buttons already say.
             RootGrid().KeyboardAcceleratorPlacementMode(input::KeyboardAcceleratorPlacementMode::Hidden);
@@ -438,8 +441,11 @@ namespace winrt::midisequencer::implementation
                 Undo();
                 break;
 
+            case VirtualKey::C:
+            case VirtualKey::X:
             case VirtualKey::V:
-                PasteMessagesAsync();
+                // Notes, a pattern's steps or messages (MainWindowNoteClipboard.cpp).
+                args.Handled(OnClipboardKey(sender.Key()));
                 break;
 
             case VirtualKey::Y:

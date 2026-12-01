@@ -473,6 +473,8 @@ namespace midisequencer
         m_deltaNotes = 0;
         m_deltaLength = 0;
         m_gesture = Gesture::None;
+        m_copying = false;
+        m_clickDeselects = false;
 
         // The ruler has nothing else to do with a drag, so a drag along it scrolls.
         if (m_clip != nullptr && !rightButton && point.Y < RollTop() && point.X >= RollLeft())
@@ -536,23 +538,21 @@ namespace midisequencer
         {
             auto const& note = m_clip->Notes[static_cast<size_t>(index)];
 
+            // Ctrl adds the note to the selection, and a drag from it copies the selection. A
+            // click without a drag on a note that was already selected takes it out again.
             if (control)
             {
-                if (IsSelected(note))
-                {
-                    auto range = std::equal_range(m_selected.begin(), m_selected.end(), note, NoteOrder);
-                    auto found = std::find(range.first, range.second, note);
+                m_clickDeselects = IsSelected(note);
 
-                    if (found != range.second)
-                    {
-                        m_selected.erase(found);
-                    }
-                }
-                else
+                if (!m_clickDeselects)
                 {
                     m_selected.insert(std::upper_bound(m_selected.begin(), m_selected.end(), note, NoteOrder), note);
                 }
 
+                m_pressedNote = note;
+                m_copying = true;
+                m_gesture = Gesture::Move;
+                m_gestureNotes = m_selected;
                 return true;
             }
 
@@ -718,12 +718,30 @@ namespace midisequencer
             if ((gesture == Gesture::Move && m_deltaTicks == 0 && m_deltaNotes == 0) ||
                 (gesture == Gesture::Resize && m_deltaLength == 0))
             {
+                if (m_copying && m_clickDeselects)
+                {
+                    auto range = std::equal_range(m_selected.begin(), m_selected.end(), m_pressedNote, NoteOrder);
+                    auto found = std::find(range.first, range.second, m_pressedNote);
+
+                    if (found != range.second)
+                    {
+                        m_selected.erase(found);
+                    }
+                }
+
                 break;
             }
 
             RollEdit change{};
             change.Name = gesture == Gesture::Move ? L"Move" : gesture == Gesture::Resize ? L"Length" : L"Velocity";
             change.Removed = m_gestureNotes;
+
+            // A copy leaves the notes it came from where they are.
+            if (m_copying)
+            {
+                change.Name = m_strings.CopyNotes.c_str();
+                change.Removed.clear();
+            }
 
             for (auto const& note : m_gestureNotes)
             {
@@ -798,6 +816,8 @@ namespace midisequencer
 
         m_gesture = Gesture::None;
         m_gestureNotes.clear();
+        m_copying = false;
+        m_clickDeselects = false;
         return edit;
     }
 
@@ -1195,13 +1215,14 @@ namespace midisequencer
 
             auto const selected = IsSelected(*it);
 
-            // While a gesture moves notes, they're drawn where they're going.
-            if ((moving && selected) || IsHiddenByPreview(*it))
+            // While a gesture moves notes, they're drawn where they're going. A copy leaves the
+            // notes it came from in place, drawn as not selected.
+            if ((moving && selected && !m_copying) || IsHiddenByPreview(*it))
             {
                 continue;
             }
 
-            drawNote(*it, selected);
+            drawNote(*it, selected && !(moving && m_copying));
         }
 
         if (moving)

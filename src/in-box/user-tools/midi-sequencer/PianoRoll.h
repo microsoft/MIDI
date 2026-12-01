@@ -40,6 +40,7 @@ namespace midisequencer
         winrt::hstring Midi1Velocity{};     // "7-bit"
         winrt::hstring PercentVelocity{};   // "Percent"
         winrt::hstring EmptyClip{};         // shown over an empty clip
+        winrt::hstring CopyNotes{};         // the undo step of a Ctrl+drag, which copies
     };
 
     class PianoRoll
@@ -139,7 +140,8 @@ namespace midisequencer
 
         // Pointer input, in pixels from the canvas's top left. Each returns true when the editor
         // needs drawing again. With keepPitch (Shift held while dragging), moved notes keep their
-        // notes and only change position. A drag along the ruler scrolls.
+        // notes and only change position. A drag along the ruler scrolls. A drag on a note with
+        // Ctrl held copies the selected notes instead of moving them.
         bool PointerPressed(_In_ foundation::Point point, _In_ bool shift, _In_ bool control, _In_ bool rightButton, _In_ bool doubleClick);
         bool PointerMoved(_In_ foundation::Point point, _In_ bool keepPitch = false);
         std::optional<RollEdit> PointerReleased(_In_ foundation::Point point, _In_ bool keepPitch = false);
@@ -257,6 +259,13 @@ namespace midisequencer
         bool m_scaleSnapBypass{ false };
 
         Gesture m_gesture{ Gesture::None };
+
+        // Ctrl+drag on a note copies the selection to where it's let go. A Ctrl+click without a
+        // drag takes the note out of the selection when it was in it, as it always has.
+        bool m_copying{ false };
+        bool m_clickDeselects{ false };
+        Note m_pressedNote{};
+
         foundation::Point m_pressPoint{};
         foundation::Point m_lastPoint{};
         std::vector<Note> m_gestureNotes{};

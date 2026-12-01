@@ -515,6 +515,11 @@ namespace winrt::midisequencer::implementation
 
             controls::MenuFlyout menu{};
 
+            // Cut, copy and paste first, with paste at the point clicked (MainWindowNoteClipboard.cpp).
+            auto const clicked = std::max<int64_t>(0, static_cast<int64_t>(std::floor(m_roll.TickAtX(position.X))));
+            AppendNoteClipboardItems(menu.Items(), seq::SnapTick(clicked, std::max<int64_t>(1, SnapGrid())));
+            menu.Items().Append(controls::MenuFlyoutSeparator{});
+
             for (auto const& [kind, key] : std::array<std::pair<NoteMenu, wchar_t const*>, 5>{ {
                 { NoteMenu::Select, L"NoteMenuGroupSelect" },
                 { NoteMenu::Timing, L"NoteMenuGroupTiming" },

@@ -146,6 +146,7 @@ namespace winrt::midisequencer::implementation
         void OnEditorAutomationClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnEditorQuantizeClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnNoteToolsMenuOpening(_In_ foundation::IInspectable const& sender, _In_ foundation::IInspectable const& args);
+        void OnNoteEditMenuOpening(_In_ foundation::IInspectable const& sender, _In_ foundation::IInspectable const& args);
         void OnNoteCleanUpClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnNoteOverlapClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnNoteStrumToggleClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
@@ -620,6 +621,26 @@ namespace winrt::midisequencer::implementation
         seq::ExpressionResult RunExpression(_In_ NoteTool tool) const;
         void ApplyExpression(_In_ std::wstring name, _In_ seq::ExpressionResult result) noexcept;
         void MoveSelectionToNewTrack() noexcept;
+
+        // ---- notes on the clipboard (MainWindowNoteClipboard.cpp, design section 41) ----
+        // Ctrl+C, Ctrl+X and Ctrl+V. False leaves the key to the focused control.
+        bool OnClipboardKey(_In_ winrt::Windows::System::VirtualKey key) noexcept;
+        bool RollHasFocus() const noexcept;
+        bool RollTakesPaste() const noexcept;
+        int64_t RollPasteTick() const noexcept;
+        winrt::fire_and_forget CopySelectedNotesAsync(_In_ bool cut);
+
+        // Into the open clip at a tick from its start, or with none as a new clip on the selected
+        // track at the playhead.
+        winrt::fire_and_forget PasteNotesAsync(_In_ std::optional<int64_t> clipTick);
+        void PasteNotesIntoRoll(_In_ std::vector<seq::Note> notes, _In_ int64_t clipTick) noexcept;
+        void PasteNotesAsNewClip(_In_ std::vector<seq::Note> notes, _In_ int64_t length) noexcept;
+        void AppendNoteClipboardItems(_In_ winrt::Windows::Foundation::Collections::IVector<controls::MenuFlyoutItemBase> const& items, _In_ std::optional<int64_t> clipTick);
+
+        // The last notes this app copied, with Chance and Strum offset, and the clip file made
+        // from them: a paste of the same clip file uses these.
+        std::vector<seq::Note> m_copiedNotes{};
+        std::vector<uint8_t> m_copiedClipFile{};
 
         // Each tool's settings, kept while the app runs so a tool opens as it was last used.
         struct NoteToolSettings
