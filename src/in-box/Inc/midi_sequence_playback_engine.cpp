@@ -584,6 +584,30 @@ namespace midiplayer
         return m_clock.RequestedRate();
     }
 
+    double PlaybackEngine::SlowestPlaybackRate() noexcept
+    {
+        if (Feature_Servicing_MIDI2WiderPlaybackRateRange::IsEnabled())
+        {
+            return PlaybackClock::SlowestRate;
+        }
+        else
+        {
+            return MinimumPlaybackRate;
+        }
+    }
+
+    double PlaybackEngine::FastestPlaybackRate() noexcept
+    {
+        if (Feature_Servicing_MIDI2WiderPlaybackRateRange::IsEnabled())
+        {
+            return PlaybackClock::FastestRate;
+        }
+        else
+        {
+            return MaximumPlaybackRate;
+        }
+    }
+
     _Use_decl_annotations_
     void PlaybackEngine::SetTransposeSemitones(int32_t semitones) noexcept
     {

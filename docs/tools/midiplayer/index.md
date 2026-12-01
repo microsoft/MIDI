@@ -89,7 +89,8 @@ Screen readers read the position as a time, such as "1:25 of 3:40". While the mu
 
 **Speed**, under the transport buttons, plays the music slower or faster without changing its pitch. It's there for learning a part by ear: slow a hard passage down, then bring it back up as you get it.
 
-- Speed goes from 25% to 200%. 100% is the speed the file was written at.
+- Speed goes from 10% to 400%. 100% is the speed the file was written at. On Windows releases before this change, it goes from 25% to 200%.
+- Very fast speeds work best with a software synth. A busy file played at 400% through a MIDI 1.0 cable can send more than the cable carries, so notes arrive late.
 - You can change it while the music plays. The new speed starts within about a quarter of a second, and nothing that's sounding gets cut off.
 - **Reset** puts it back to 100%.
 - With the keyboard, tab to the slider. The arrow keys change it by 5%, and Page Up and Page Down change it by 25%. Screen readers call it "Playback speed, percent".

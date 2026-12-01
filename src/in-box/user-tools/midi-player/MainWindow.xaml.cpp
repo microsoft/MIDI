@@ -171,6 +171,11 @@ namespace winrt::midiplayer::implementation
 
             m_initialized = true;
 
+            // The slider counts in percent. How slow and fast the engine can play depends on the
+            // Windows release, so the range comes from the engine rather than the markup.
+            SpeedSlider().Minimum(::midiplayer::PlaybackEngine::SlowestPlaybackRate() * 100.0);
+            SpeedSlider().Maximum(::midiplayer::PlaybackEngine::FastestPlaybackRate() * 100.0);
+
             UpdateQueueVisibility();
             UpdateNowPlayingText();
             UpdateTransportState();
