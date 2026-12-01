@@ -241,7 +241,8 @@ namespace midisequencer
     // ---------------------------------------------------------------- the strum curve
 
     // A string's note on the curve: when it sounds against the beat, in the strum's unit, and
-    // how loud against the stroke (louder first strings). Bass on the beat pins the lowest.
+    // how loud against the stroke (louder first strings). Bass on the beat pins the lowest to the
+    // beat, with the rest after it.
     struct CurveDot
     {
         double At{ 0.0 };
@@ -258,7 +259,8 @@ namespace midisequencer
         _In_ bool keepBass,
         _In_ double tilt);
 
-    // The time the curve shows, from before the beat to after it, so a drag keeps its scale.
+    // The time the curve shows, from before the beat to after it, so a drag keeps its scale. lands
+    // is the choice in use (StrumLandsInUse).
     struct CurveSpan
     {
         double From{ 0.0 };
@@ -271,7 +273,8 @@ namespace midisequencer
     // lands on the beat.
     size_t StrumTimeDot(_In_ StrumLands lands, _In_ bool keepBass, _In_ size_t strings) noexcept;
 
-    // The strum time that puts the time dot at "at", kept from 0 to most.
+    // The strum time that puts the time dot at "at", kept from 0 to most. lands is the choice in
+    // use (StrumLandsInUse).
     double SpreadForTimeDot(_In_ StrumShape shape, _In_ double bend, _In_ StrumLands lands, _In_ double at, _In_ double most) noexcept;
 
     // The bend after the diamond is dragged by dx, dy pixels: right or up bends it more.

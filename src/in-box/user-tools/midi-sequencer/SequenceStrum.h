@@ -52,6 +52,10 @@ namespace midisequencer
     // and how strongly it bends (0 to 1). Every shape starts at 0 and ends at 1.
     double StrumCurve(_In_ StrumShape shape, _In_ double x, _In_ double bend) noexcept;
 
+    // Bass on the beat puts the lowest note on the beat and the rest after it, down or up, so the
+    // On the beat choice only counts while it's off.
+    StrumLands StrumLandsInUse(_In_ StrumLands lands, _In_ bool keepBass) noexcept;
+
     // A note of a voiced chord, with the string it's on. Strings count from the one a down stroke
     // hits first.
     struct StrungNote

@@ -568,21 +568,22 @@ namespace midisequencer
         bend = std::clamp(bend, 0.0, 1.0);
         auto const lean = std::clamp(tilt, -50.0, 50.0) / 100.0;
 
-        // As a down stroke plays (SequenceStrum.cpp): the shift is worked out from the middle
-        // of the shape, and a kept bass isn't shifted.
+        // As a stroke plays (SequenceStrum.cpp): the shift is worked out from the middle of the
+        // shape. Bass on the beat pins the lowest string to the beat and puts the rest after it,
+        // so On the beat doesn't apply.
+        auto const kept = keepBass && strings > 1;
+        lands = StrumLandsInUse(lands, kept);
+
         auto const shift = lands == StrumLands::Middle ? -spread * StrumCurve(shape, 0.5, bend)
             : lands == StrumLands::Last ? -spread
             : 0.0;
 
-        auto const kept = keepBass && strings > 1;
-        auto const over = kept ? strings - 1 : strings;
         std::vector<CurveDot> dots{};
 
         for (size_t i = 0; i < strings; ++i)
         {
             auto const pinned = kept && i == 0;
-            auto const place = pinned ? 0 : (kept ? i - 1 : i);
-            auto const x = over > 1 ? static_cast<double>(place) / static_cast<double>(over - 1) : 0.0;
+            auto const x = static_cast<double>(i) / static_cast<double>(strings - 1);
 
             CurveDot dot{};
             dot.Pinned = pinned;
@@ -611,7 +612,7 @@ namespace midisequencer
     size_t StrumTimeDot(StrumLands lands, bool keepBass, size_t strings) noexcept
     {
         strings = std::max<size_t>(2, strings);
-        return lands == StrumLands::Last ? (keepBass ? 1 : 0) : strings - 1;
+        return StrumLandsInUse(lands, keepBass) == StrumLands::Last ? 0 : strings - 1;
     }
 
     _Use_decl_annotations_

@@ -400,6 +400,12 @@ namespace midisequencer
     }
 
     _Use_decl_annotations_
+    StrumLands StrumLandsInUse(StrumLands lands, bool keepBass) noexcept
+    {
+        return keepBass ? StrumLands::First : lands;
+    }
+
+    _Use_decl_annotations_
     std::vector<StrungNote> VoiceChord(StrumInstrument instrument, std::vector<uint8_t> const& pitchClasses, uint8_t bass, std::vector<uint8_t> const& notes, uint8_t capo, uint8_t position)
     {
         bass %= 12;
@@ -952,15 +958,22 @@ namespace midisequencer
                     continue;
                 }
 
-                // Keep bass leaves the lowest string on the beat and spreads the rest.
-                auto const keptBass = generator.StrumKeepBass && stroke.Down && stroke.Across == 0 && which.size() > 1;
-                auto const spreadOver = keptBass ? which.size() - 1 : which.size();
+                // Bass on the beat: the lowest string sounds on the beat and the rest follow it
+                // along the curve, from the top down on an up stroke. A glissando, and a stroke
+                // with no strum time such as a thumb or a pinch, play as they are.
                 auto const strokeSpread = stroke.Across > 0 ? static_cast<double>(stroke.Across) : static_cast<double>(spread) * stroke.Spread;
                 auto const shape = stroke.Across > 0 ? StrumShape::Even : generator.StrumCurve;
+                auto const keptBass = generator.StrumKeepBass && stroke.Across == 0 && which.size() > 1 && strokeSpread >= 1.0;
+                auto const lands = StrumLandsInUse(generator.StrumLand, keptBass);
+
+                if (keptBass && !stroke.Down)
+                {
+                    std::rotate(which.begin(), which.end() - 1, which.end());
+                }
 
                 auto const shift = stroke.Across > 0 ? 0
-                    : generator.StrumLand == StrumLands::Middle ? -std::llround(strokeSpread * StrumCurve(shape, 0.5, bend))
-                    : generator.StrumLand == StrumLands::Last ? -std::llround(strokeSpread)
+                    : lands == StrumLands::Middle ? -std::llround(strokeSpread * StrumCurve(shape, 0.5, bend))
+                    : lands == StrumLands::Last ? -std::llround(strokeSpread)
                     : 0;
 
                 // The next stroke in a burst stops what this one started.
@@ -969,21 +982,33 @@ namespace midisequencer
                 // Humanize moves the whole stroke, as a hand would.
                 auto const strokeKey = static_cast<uint64_t>(step) * 64 + si;
                 auto const nudge = human.Offset(strokeTick + stroke.At, strokeKey);
+                std::optional<int64_t> bassStart{};
 
                 for (size_t j = 0; j < which.size(); ++j)
                 {
                     auto const index = which[j];
                     auto const& string = chord.Strings[index];
-                    auto const bassNote = keptBass && j == 0;
-                    auto const place = bassNote ? 0 : (keptBass ? j - 1 : j);
-                    auto const x = spreadOver > 1 ? static_cast<double>(place) / static_cast<double>(spreadOver - 1) : 0.0;
+                    auto const x = which.size() > 1 ? static_cast<double>(j) / static_cast<double>(which.size() - 1) : 0.0;
 
                     auto const purpose = static_cast<uint64_t>(step) * 4096 + si * 64 + index;
                     auto const drift = std::llround(Drift(clip.Seed, rollPass, purpose) * hand * static_cast<double>(ticksForMs(strokeTick, DriftMs)));
-                    auto const offset = bassNote ? 0 : std::llround(strokeSpread * StrumCurve(shape, x, bend)) + shift;
+                    auto const offset = std::llround(strokeSpread * StrumCurve(shape, x, bend)) + shift;
 
                     auto start = strokeTick + stroke.At + offset + drift + nudge;
                     start = std::max(start, passStart);
+
+                    // Nothing sounds with the bass or before it.
+                    if (keptBass)
+                    {
+                        if (j == 0)
+                        {
+                            bassStart = start;
+                        }
+                        else if (bassStart.has_value())
+                        {
+                            start = std::max(start, *bassStart + 1);
+                        }
+                    }
 
                     if (start >= passEnd)
                     {

@@ -266,7 +266,7 @@ namespace midisequencer
         double Bend{ 0.5 };                 // 0 to 1
         StrumDirection Direction{ StrumDirection::Down };
         StrumLands Lands{ StrumLands::First };
-        bool KeepBass{ false };             // the lowest note stays on the beat
+        bool KeepBass{ false };             // the lowest note on the beat, the rest after it; Lands doesn't apply
         double Tilt{ 0.0 };                 // -0.5 to 0.5: positive makes the first notes louder
         double Loose{ 0.0 };                // 0 to 1: small differences from strum to strum
         uint32_t Seed{ 1 };

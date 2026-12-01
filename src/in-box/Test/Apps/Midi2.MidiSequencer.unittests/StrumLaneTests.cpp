@@ -210,18 +210,27 @@ void StrumLaneTests::TheTimeDotSetsTheStrumTimeForEachBeatChoice()
         {
             auto const dots = StrumCurveDots(StrumShape::SpeedingUp, 0.5, 40.0, 6, lands, keepBass, 20.0);
             auto const timeDot = StrumTimeDot(lands, keepBass, 6);
-            VERIFY_ARE_EQUAL(40.0, SpreadForTimeDot(StrumShape::SpeedingUp, 0.5, lands, dots[timeDot].At, Most));
+            auto const inUse = StrumLandsInUse(lands, keepBass);
+            VERIFY_ARE_EQUAL(40.0, SpreadForTimeDot(StrumShape::SpeedingUp, 0.5, inUse, dots[timeDot].At, Most));
 
             // The dot it sets is inside the time the curve shows.
-            auto const span = StrumCurveSpan(lands, Most);
+            auto const span = StrumCurveSpan(inUse, Most);
             VERIFY_IS_TRUE(dots[timeDot].At >= span.From && dots[timeDot].At <= span.To);
 
-            // Bass on the beat pins the lowest string to the beat.
+            // Bass on the beat pins the lowest string to the beat, puts every other one after it
+            // whatever On the beat says, and the last at the strum time.
             VERIFY_ARE_EQUAL(keepBass, dots[0].Pinned);
 
             if (keepBass)
             {
                 VERIFY_ARE_EQUAL(0.0, dots[0].At);
+                VERIFY_ARE_EQUAL(size_t{ 5 }, timeDot);
+                VERIFY_ARE_EQUAL(40.0, dots.back().At);
+
+                for (size_t i = 1; i < dots.size(); ++i)
+                {
+                    VERIFY_IS_TRUE(dots[i].At > dots[i - 1].At);
+                }
             }
         }
     }

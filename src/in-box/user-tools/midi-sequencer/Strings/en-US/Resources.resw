@@ -6420,7 +6420,10 @@
     <value>Keep the bass on the beat</value>
   </data>
   <data name="StrumKeepBassHelp" xml:space="preserve">
-    <value>The lowest note plays on the beat and the rest strum after it, like a pianist's left hand.</value>
+    <value>The lowest note plays on the beat and the rest strum after it, on down and up strokes, like a pianist's left hand. On the beat doesn't apply while this is on.</value>
+  </data>
+  <data name="StrumLandsBassOnBeat" xml:space="preserve">
+    <value>Bass on the beat is on, so the lowest note plays on the beat and the rest follow it. Turn it off to choose where the strum lands. Your choice is kept.</value>
   </data>
   <data name="StrumBurstHelp" xml:space="preserve">
     <value>How many strokes a rasgueado (R) or tremolo (T) plays in its step.</value>

@@ -8,7 +8,8 @@
 // The Strum's strum card (comp 10, card 6): the shape chips, and the curve, which now shows the
 // whole strum. Each string's note sits where it sounds against the beat, with the time along the
 // bottom and the strings named up the side. The green beat line is where On the beat puts the
-// first, middle or last note; Bass on the beat pins the lowest dot to it. Dot sizes show louder
+// first, middle or last note; Bass on the beat pins the lowest dot to it with the rest after it,
+// and dims On the beat. Dot sizes show louder
 // first strings, set with the slider at the right. Faint extra strums show how far a loose hand
 // wanders. The end dot sets the strum time and the diamond the bend; the arrow keys do the same.
 
@@ -193,7 +194,7 @@ namespace winrt::midisequencer::implementation
         state->Ticks = inTicks;
         state->Spread = inTicks ? generator.StrumSpreadTicks : generator.StrumSpreadMs;
         state->Most = inTicks ? (state->Spread <= 240.0 ? 240.0 : seq::MaximumStrumSpreadTicks) : (state->Spread <= 150.0 ? 150.0 : seq::MaximumStrumSpreadMs);
-        state->Lands = generator.StrumLand;
+        state->Lands = seq::StrumLandsInUse(generator.StrumLand, generator.StrumKeepBass);
         state->KeepBass = generator.StrumKeepBass;
         state->Tilt = std::clamp<int32_t>(generator.StrumTilt, -50, 50);
         state->Hand = std::min<uint8_t>(generator.StrumHand, 100);
@@ -620,6 +621,30 @@ namespace winrt::midisequencer::implementation
                 edit([chosen](seq::GeneratorSettings& edited) { edited.StrumLand = static_cast<seq::StrumLands>(chosen); });
             });
         controls::ToolTipService::SetToolTip(lands, winrt::box_value(res::GetString(L"StrumLandsHelp")));
+
+        // Bass on the beat decides where the strum starts, so On the beat is dimmed and keeps its
+        // choice for when it's turned off. A dimmed button shows no tip, so the strip shows it.
+        if (generator.StrumKeepBass)
+        {
+            auto const why = res::GetString(L"StrumLandsBassOnBeat");
+
+            if (auto const strip = lands.try_as<controls::Panel>())
+            {
+                strip.Background(media::SolidColorBrush{ winrt::Microsoft::UI::Colors::Transparent() });
+
+                for (auto const& child : strip.Children())
+                {
+                    if (auto const segment = child.try_as<controls::Control>())
+                    {
+                        segment.IsEnabled(false);
+                        automation::AutomationProperties::SetHelpText(segment, why);
+                    }
+                }
+            }
+
+            controls::ToolTipService::SetToolTip(lands, winrt::box_value(why));
+        }
+
         AddFormRow(form, res::GetString(L"StrumLands"), label, lands);
 
         controls::ToggleSwitch bass{};

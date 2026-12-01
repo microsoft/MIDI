@@ -1175,9 +1175,6 @@ namespace midisequencer
 
             auto const start = after[chord.front()].Tick;
 
-            // The bass stays on the beat; the rest strum.
-            std::vector<size_t> strummed(chord.begin() + (settings.KeepBass ? 1 : 0), chord.end());
-
             auto down = true;
 
             switch (settings.Direction)
@@ -1189,25 +1186,51 @@ namespace midisequencer
             default: break;
             }
 
+            // Lowest first on a down stroke, highest first on an up stroke. Bass on the beat puts
+            // the lowest note on the beat and the rest after it, from the top down on an up stroke.
+            std::vector<size_t> strummed(chord.begin(), chord.end());
+
             if (!down)
             {
                 std::reverse(strummed.begin(), strummed.end());
             }
 
             auto const spread = static_cast<double>(settings.InTicks ? std::max<int64_t>(0, settings.SpreadTicks) : std::max<int64_t>(0, TicksForMs(context, start, std::max(0.0, settings.SpreadMs))));
-            auto const shift = settings.Lands == StrumLands::Middle ? -spread * StrumCurve(settings.Shape, 0.5, bend)
-                : settings.Lands == StrumLands::Last ? -spread
+            auto const keepBass = settings.KeepBass && spread >= 1.0;
+
+            if (keepBass && !down)
+            {
+                std::rotate(strummed.begin(), strummed.end() - 1, strummed.end());
+            }
+
+            auto const lands = StrumLandsInUse(settings.Lands, keepBass);
+            auto const shift = lands == StrumLands::Middle ? -spread * StrumCurve(settings.Shape, 0.5, bend)
+                : lands == StrumLands::Last ? -spread
                 : 0.0;
+
+            int64_t bassTick{ 0 };
 
             for (size_t j = 0; j < strummed.size(); ++j)
             {
                 auto& note = after[strummed[j]];
-                auto const x = strummed.size() > 1 ? static_cast<double>(j) / static_cast<double>(strummed.size() - 1) : 0.0;
-                auto const jitter = wobbles[j * 2 + 1] * loose * spread * 0.15;
-                auto const offset = std::llround(spread * StrumCurve(settings.Shape, x, bend) + shift + jitter);
+                auto const x = static_cast<double>(j) / static_cast<double>(strummed.size() - 1);
+                auto const bassNote = keepBass && j == 0;
+                auto const jitter = bassNote ? 0.0 : wobbles[j * 2 + 1] * loose * spread * 0.15;
+                auto const offset = bassNote ? 0 : std::llround(spread * StrumCurve(settings.Shape, x, bend) + shift + jitter);
 
                 auto const base = note.Tick;
                 note.Tick = std::max<int64_t>(0, base + offset);
+
+                // Nothing sounds with the bass or before it.
+                if (bassNote)
+                {
+                    bassTick = note.Tick;
+                }
+                else if (keepBass)
+                {
+                    note.Tick = std::max(note.Tick, bassTick + 1);
+                }
+
                 note.StrumOffset = static_cast<int32_t>(note.Tick - base);
                 note.Length = std::max<int64_t>(1, note.Length - note.StrumOffset);
 
