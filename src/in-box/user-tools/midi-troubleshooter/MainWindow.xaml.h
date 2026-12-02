@@ -36,6 +36,7 @@ namespace winrt::miditroubleshooter::implementation
 
         void OnAlwaysOnTopToggled(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args);
         void OnAppearanceButtonClick(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args);
+        winrt::fire_and_forget OnCaptureStateClick(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args);
 
         void OnNavigationSelectionChanged(
             controls::NavigationView const& sender,
@@ -220,6 +221,13 @@ namespace winrt::miditroubleshooter::implementation
         void ApplyCrashStartupOptions() noexcept;
         void ShowCrashReport(_In_ ::miditroubleshooter::CommandLineOptions const& options) noexcept;
         bool RelaunchElevatedForServiceDump() noexcept;
+
+        // "Capture MIDI state now": see MainWindowEmergencyCapture.cpp
+        void InitializeStateCapture() noexcept;
+        bool RelaunchElevatedForStateCapture() noexcept;
+        winrt::fire_and_forget CaptureMidiStateAsync() noexcept;
+        foundation::IAsyncAction ShowCaptureResultAsync(_In_ winrt::hstring const message);
+        bool m_capturingState{ false };
 
         static LRESULT CALLBACK CrashHandoffSubclassProcedure(
             _In_ HWND window,

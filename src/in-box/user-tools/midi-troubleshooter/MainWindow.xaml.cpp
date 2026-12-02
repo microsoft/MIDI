@@ -234,6 +234,9 @@ namespace winrt::miditroubleshooter::implementation
             // the Overview page, in MainWindowOverview.cpp
             InitializeOverviewPage();
 
+            // "Capture MIDI state now", in MainWindowEmergencyCapture.cpp
+            InitializeStateCapture();
+
             Closed([weak = get_weak()](auto&&, auto&&)
                 {
                     if (auto strong = weak.get())

@@ -1607,6 +1607,71 @@ Every application using MIDI loses its connections when the service restarts, so
   <data name="RestartServiceDialog.CloseButtonText" xml:space="preserve">
     <value>Later</value>
   </data>
+  <data name="CaptureStateButtonText.Text" xml:space="preserve">
+    <value>Capture MIDI State Now</value>
+  </data>
+  <data name="CaptureStateButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Capture MIDI state now</value>
+  </data>
+  <data name="CaptureStateButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>When MIDI or your music app has just frozen: saves a memory dump of the MIDI service and the apps using MIDI, runs the diagnostic reports, and puts it all in one zip for support.</value>
+  </data>
+  <data name="CaptureStateDialog.Title" xml:space="preserve">
+    <value>Capturing MIDI state</value>
+  </data>
+  <data name="CaptureStateDialogIntro.Text" xml:space="preserve">
+    <value>Leave your music app as it is until this finishes. It usually takes under a minute, but can take up to five if the MIDI service isn&apos;t answering.</value>
+  </data>
+  <data name="CaptureStateProgress.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Capture progress</value>
+  </data>
+  <data name="CaptureStateResultDialog.CloseButtonText" xml:space="preserve">
+    <value>OK</value>
+  </data>
+  <data name="CaptureStateResultTitle" xml:space="preserve">
+    <value>Capture MIDI state</value>
+  </data>
+  <data name="CaptureStateStepServiceDump" xml:space="preserve">
+    <value>Saving a memory dump of the MIDI service...</value>
+  </data>
+  <data name="CaptureStateStepAppDumps" xml:space="preserve">
+    <value>Saving the state of the apps using MIDI...</value>
+  </data>
+  <data name="CaptureStateStepServices" xml:space="preserve">
+    <value>Checking the services MIDI needs...</value>
+  </data>
+  <data name="CaptureStateStepEventLog" xml:space="preserve">
+    <value>Reading the event log...</value>
+  </data>
+  <data name="CaptureStateStepMidiDiag" xml:space="preserve">
+    <value>Running mididiag. If the MIDI service isn&apos;t answering, this waits for it to time out...</value>
+  </data>
+  <data name="CaptureStateStepMidiKsInfo" xml:space="preserve">
+    <value>Running midiksinfo...</value>
+  </data>
+  <data name="CaptureStateStepSaving" xml:space="preserve">
+    <value>Done.</value>
+  </data>
+  <data name="CaptureStateDeclined" xml:space="preserve">
+    <value>Capturing the MIDI state needs administrator rights, and the request for them was declined or failed. Select Capture MIDI State Now again and choose Yes when Windows asks.</value>
+  </data>
+  <data name="CaptureStateNoFolder" xml:space="preserve">
+    <value>The capture couldn&apos;t make a folder for its files in your temp folder, so nothing was captured.</value>
+  </data>
+  <data name="CaptureStateDiscardTitle" xml:space="preserve">
+    <value>Throw away this capture?</value>
+  </data>
+  <data name="CaptureStateDiscardMessage" xml:space="preserve">
+    <value>It hasn&apos;t been saved. If MIDI isn&apos;t frozen anymore, you can&apos;t capture this state again. Choose Cancel to pick where to save it.</value>
+  </data>
+  <data name="CaptureStateZipFailedFormat" xml:space="preserve">
+    <value>The zip couldn&apos;t be written, possibly because a memory dump is too large for a zip. Your files are in this folder, which is open in File Explorer. Zip them yourself, or send the folder: {0}</value>
+    <comment>{0} is a folder path.</comment>
+  </data>
+  <data name="CaptureStateNoServiceDumpFormat" xml:space="preserve">
+    <value>Saved {0}, but without a memory dump of the MIDI service: {1}. The rest of the capture is in the zip.</value>
+    <comment>{0} is a file path. {1} is an error message from Windows, such as &quot;The service has not been started.&quot;</comment>
+  </data>
   <data name="ReplugDeviceDialog.Title" xml:space="preserve">
     <value>Unplug the device</value>
   </data>

@@ -222,6 +222,7 @@
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
                 <ColumnDefinition x:Name="TitleBarRightInsetColumn" Width="0" />
             </Grid.ColumnDefinitions>
 
@@ -243,7 +244,7 @@
                  Hidden when this is not a preview build; see midi-app-shared\PreviewBuild.h. -->
             <Grid x:Name="PreviewChiclet"
                   Grid.Column="0"
-                  Grid.ColumnSpan="6"
+                  Grid.ColumnSpan="7"
                   HorizontalAlignment="Center"
                   VerticalAlignment="Center"
                   Height="18"
@@ -266,9 +267,25 @@
                            Foreground="{ThemeResource SystemFillColorCautionBrush}" />
             </Grid>
 
+            <!-- One click when MIDI has just frozen: dumps the service and the apps using MIDI,
+                 then runs the reports. See MainWindowEmergencyCapture.cpp. -->
+            <Button x:Name="CaptureStateButton"
+                    x:Uid="CaptureStateButton"
+                    Grid.Column="3"
+                    Height="28"
+                    Margin="0,0,8,0"
+                    Padding="10,0,12,0"
+                    VerticalAlignment="Center"
+                    Click="OnCaptureStateClick">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <FontIcon Glyph="&#xE722;" FontSize="14" AutomationProperties.AccessibilityView="Raw" />
+                    <TextBlock x:Uid="CaptureStateButtonText" Text="Capture MIDI State Now" FontSize="12" VerticalAlignment="Center" />
+                </StackPanel>
+            </Button>
+
             <Button x:Name="AppearanceButton"
                     x:Uid="AppearanceButton"
-                    Grid.Column="3"
+                    Grid.Column="4"
                     Width="46"
                     Height="32"
                     VerticalAlignment="Top"
@@ -281,7 +298,7 @@
 
             <ToggleButton x:Name="AlwaysOnTopToggle"
                           x:Uid="AlwaysOnTopToggle"
-                          Grid.Column="4"
+                          Grid.Column="5"
                           Width="46"
                           Height="32"
                           VerticalAlignment="Top"
@@ -1584,6 +1601,28 @@
                                CloseButtonText="OK"
                                DefaultButton="Close">
                     <TextBlock x:Name="ReplugDeviceDialogText" TextWrapping="Wrap" />
+                </ContentDialog>
+
+                <!-- "Capture MIDI state now": no buttons while it runs, so it can't be closed
+                     halfway through -->
+                <ContentDialog x:Name="CaptureStateDialog"
+                               x:Uid="CaptureStateDialog"
+                               Title="Capturing MIDI state">
+                    <StackPanel Spacing="12" MinWidth="360">
+                        <TextBlock x:Uid="CaptureStateDialogIntro" TextWrapping="Wrap"
+                                   Text="Leave your music app as it is until this finishes. It usually takes under a minute, but can take up to five if the MIDI service isn't answering." />
+                        <TextBlock x:Name="CaptureStateStepText" TextWrapping="Wrap" FontWeight="SemiBold" />
+                        <ProgressBar x:Name="CaptureStateProgress" x:Uid="CaptureStateProgress" Maximum="6" />
+                    </StackPanel>
+                </ContentDialog>
+
+                <ContentDialog x:Name="CaptureStateResultDialog"
+                               x:Uid="CaptureStateResultDialog"
+                               CloseButtonText="OK"
+                               DefaultButton="Close">
+                    <ScrollViewer MaxHeight="360">
+                        <TextBlock x:Name="CaptureStateResultText" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
+                    </ScrollViewer>
                 </ContentDialog>
             </Grid>
         </NavigationView>

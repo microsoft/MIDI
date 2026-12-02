@@ -45,6 +45,9 @@ namespace miditroubleshooter
         // Set on the elevated copy the Crash dumps page starts to save a MIDI service dump.
         bool CaptureServiceDump{ false };
 
+        // Set on the elevated copy the title bar's "Capture MIDI state now" starts.
+        bool CaptureMidiState{ false };
+
         bool HasCrashReport() const noexcept { return CrashedProcessId != 0 && !CrashedExecutable.empty(); }
 
         // The crash options as arguments again, to hand to a copy that's already running or to

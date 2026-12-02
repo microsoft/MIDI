@@ -146,6 +146,10 @@ namespace miditroubleshooter
                 {
                     options.CaptureServiceDump = true;
                 }
+                else if (argument == L"--capture-midi-state")
+                {
+                    options.CaptureMidiState = true;
+                }
             }
 
             // a crash report that's missing either half isn't one

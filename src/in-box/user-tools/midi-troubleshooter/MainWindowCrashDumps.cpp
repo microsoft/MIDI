@@ -99,6 +99,12 @@ namespace winrt::miditroubleshooter::implementation
             {
                 winrt::get_self<CrashDumpsPanel>(CrashDumpsPagePanel())->SaveServiceDumpNow();
             }
+
+            // The copy the title bar's "Capture MIDI state now" started with administrator rights.
+            if (options.CaptureMidiState && m_elevated)
+            {
+                CaptureMidiStateAsync();
+            }
         }
         MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to apply the crash options.")
     }
