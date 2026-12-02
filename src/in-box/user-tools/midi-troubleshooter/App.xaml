@@ -20,7 +20,6 @@
             <Style x:Key="PageDescriptionStyle" TargetType="TextBlock" BasedOn="{StaticResource BodyTextBlockStyle}">
                 <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
                 <Setter Property="TextWrapping" Value="Wrap" />
-                <Setter Property="MaxWidth" Value="760" />
                 <Setter Property="HorizontalAlignment" Value="Left" />
             </Style>
 

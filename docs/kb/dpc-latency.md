@@ -57,10 +57,11 @@ The colored bar at the top gives you the answer in one line. It comes only from 
 
 - **Nothing was held up long enough to matter.** Nothing waited half a millisecond or more. If you still hear glitches, they're probably coming from something else, such as a project that needs a bigger buffer size.
 - **Only short hold-ups.** Something waited between half a millisecond and a millisecond. That only matters at the very smallest buffer sizes.
-- **Something held up audio or MIDI.** Something waited a millisecond or more. That's long enough for dropouts at the small buffer sizes people use to play live.
+- **Something held up audio or MIDI.** Your audio app or the MIDI service waited a millisecond or more. That's long enough for dropouts at the small buffer sizes people use to play live.
+- **Something could hold up audio or MIDI.** Only the test thread waited that long. Your audio and MIDI got through this time, but they'd be held up the same way if they needed that processor at that moment. The test thread wakes every millisecond, so it notices a blocked processor that an audio app only runs into now and then. Treat it as a real risk, even though nothing was late this time.
 - **The check didn't get what it needs.** Nothing was running that it could watch, or the trace is missing something. It says what to do.
 
-Under it, the check tells you how often audio, or the test thread standing in for it, was held up for a millisecond or more, and how long the longest wait was. When audio was held up, it also tells you which buffer sizes can drop out when that happens, so you know what to choose in your audio app until you fix the cause.
+Under it, the check tells you how often audio was held up for a millisecond or more, and separately how often the test thread was, with the longest wait of each. When either was held up, it also tells you which buffer sizes can drop out when that happens, so you know what to choose in your audio app until you fix the cause.
 
 ### What held up audio or MIDI
 

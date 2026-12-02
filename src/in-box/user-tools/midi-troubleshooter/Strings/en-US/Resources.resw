@@ -1862,10 +1862,10 @@ Every application using MIDI loses its connections when the service restarts, so
     <value>Held a processor for up to {0} at a time, so even its timers had to wait.</value>
   </data>
   <data name="LatencyImpactLateOnce" xml:space="preserve">
-    <value>Audio was waiting for it once.</value>
+    <value>Audio, MIDI or the test thread was waiting for it once.</value>
   </data>
   <data name="LatencyImpactLateManyFormat" xml:space="preserve">
-    <value>Audio was waiting for it {0} times.</value>
+    <value>Audio, MIDI or the test thread was waiting for it {0} times.</value>
   </data>
   <data name="LatencyUpdateWindows" xml:space="preserve">
     <value>Windows Update keeps this driver up to date.</value>
@@ -3419,5 +3419,20 @@ Every application using MIDI loses its connections when the service restarts, so
   </data>
   <data name="LatencyHeldWork_event_tracing" xml:space="preserve">
     <value>Windows was writing event traces. That includes the trace this check records, so check again with other tracing tools closed.</value>
+  </data>
+  <data name="LatencyVerdictProblemTestTitle" xml:space="preserve">
+    <value>Something could hold up audio or MIDI</value>
+  </data>
+  <data name="LatencyVerdictProblemTestFormat" xml:space="preserve">
+    <value>The check&apos;s test thread, which runs like an audio app&apos;s audio thread, was held up for as long as {0}. Your audio and MIDI weren&apos;t held up that long while the check ran (their longest wait was {1}), but they would be if they needed that processor at that moment. That&apos;s long enough for clicks, pops or dropouts at small buffer sizes.</value>
+    <comment>{0} is how long the test thread waited. {1} is the longest wait of real audio and MIDI.</comment>
+  </data>
+  <data name="LatencyVerdictCautionTestFormat" xml:space="preserve">
+    <value>The check&apos;s test thread was held up for as long as {0}. Your audio and MIDI weren&apos;t held up that long (their longest wait was {1}). That only matters at the very smallest buffer sizes.</value>
+    <comment>{0} is how long the test thread waited. {1} is the longest wait of real audio and MIDI.</comment>
+  </data>
+  <data name="LatencyBufferTestFormat" xml:space="preserve">
+    <value>The test thread was held up for as long as {0}, so buffers smaller than about {1} samples at 48 kHz can drop out if audio needs that processor at the wrong moment. Until you fix the cause, a bigger buffer size in your audio app can hide it.</value>
+    <comment>{0} is a time. {1} is a number of samples.</comment>
   </data>
 </root>

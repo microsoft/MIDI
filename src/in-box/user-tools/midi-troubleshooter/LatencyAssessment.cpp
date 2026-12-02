@@ -144,10 +144,16 @@ namespace miditroubleshooter::latency
                 assessment.UnseenStalls += audio.UnseenStalls.Count;
                 assessment.LongestUnseenStallMicroseconds = (std::max)(assessment.LongestUnseenStallMicroseconds,
                     results.Microseconds(audio.UnseenStalls.MaxTicks));
+
+                assessment.TestLateMoments += audio.LateMoments;
+                assessment.TestLongestHoldUpMicroseconds = (std::max)(assessment.TestLongestHoldUpMicroseconds, longest);
             }
             else
             {
                 assessment.HadAudioApp = true;
+
+                assessment.AudioLateMoments += audio.LateMoments;
+                assessment.AudioLongestHoldUpMicroseconds = (std::max)(assessment.AudioLongestHoldUpMicroseconds, longest);
             }
 
             assessment.LateMoments += audio.LateMoments;
@@ -350,6 +356,10 @@ namespace miditroubleshooter::latency
         }
 
         assessment.Overall = VerdictFor((std::max)(assessment.LongestHoldUpMicroseconds, assessment.MidiLongestHoldUpMicroseconds));
+
+        // what real audio and MIDI threads went through, without the test thread
+        auto const realVerdict = VerdictFor((std::max)(assessment.AudioLongestHoldUpMicroseconds, assessment.MidiLongestHoldUpMicroseconds));
+        assessment.OnlyTestThreadHeldUp = Rank(assessment.Overall) > Rank(Verdict::Good) && Rank(realVerdict) < Rank(assessment.Overall);
 
         // buffer size is about audio, so this follows audio and the test thread, not MIDI
         assessment.RiskyBufferMicroseconds = assessment.LongestHoldUpMicroseconds >= CautionMicroseconds ?

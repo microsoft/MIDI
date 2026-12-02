@@ -46,6 +46,9 @@ namespace miditroubleshooter::latency::text
 
     // Empty when there's nothing to say, such as when nothing stood in for audio.
     std::wstring HeldUpLine(_In_ Assessment const& assessment);
+
+    // the check's own test thread, which stands in for audio
+    std::wstring TestHeldUpLine(_In_ Assessment const& assessment);
     std::wstring MidiHeldUpLine(_In_ Assessment const& assessment);
     std::wstring BufferLine(_In_ Assessment const& assessment);
 

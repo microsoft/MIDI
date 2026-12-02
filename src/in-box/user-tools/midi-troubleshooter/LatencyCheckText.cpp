@@ -135,12 +135,6 @@ namespace miditroubleshooter::latency::text
 
             return first + L" " + second;
         }
-
-        // Audio threads, or the test thread standing in for them.
-        bool HeardFromAudio(_In_ Assessment const& assessment) noexcept
-        {
-            return (assessment.HadAudioApp || assessment.HadProbe) && !assessment.MissingScheduling;
-        }
     }
 
     _Use_decl_annotations_
@@ -288,7 +282,7 @@ namespace miditroubleshooter::latency::text
         {
         case Verdict::Good: return std::wstring{ res::GetString(L"LatencyVerdictGoodTitle") };
         case Verdict::Caution: return std::wstring{ res::GetString(L"LatencyVerdictCautionTitle") };
-        case Verdict::Problem: return std::wstring{ res::GetString(L"LatencyVerdictProblemTitle") };
+        case Verdict::Problem: return std::wstring{ res::GetString(assessment.OnlyTestThreadHeldUp ? L"LatencyVerdictProblemTestTitle" : L"LatencyVerdictProblemTitle") };
         case Verdict::NotEnoughData:
         default: return std::wstring{ res::GetString(L"LatencyVerdictNotEnoughDataTitle") };
         }
@@ -299,6 +293,17 @@ namespace miditroubleshooter::latency::text
     {
         // only what was actually held up, never a DPC on its own
         auto const worst = Milliseconds((std::max)(assessment.LongestHoldUpMicroseconds, assessment.MidiLongestHoldUpMicroseconds));
+
+        // Only the test thread was held up that long: a risk to audio, not something that
+        // happened to it. Say what real audio and MIDI went through too.
+        if (assessment.OnlyTestThreadHeldUp && (assessment.Overall == Verdict::Problem || assessment.Overall == Verdict::Caution))
+        {
+            auto const real = Milliseconds((std::max)(assessment.AudioLongestHoldUpMicroseconds, assessment.MidiLongestHoldUpMicroseconds));
+
+            return std::wstring{ res::FormatString(
+                assessment.Overall == Verdict::Problem ? L"LatencyVerdictProblemTestFormat" : L"LatencyVerdictCautionTestFormat",
+                Milliseconds(assessment.TestLongestHoldUpMicroseconds), real) };
+        }
 
         switch (assessment.Overall)
         {
@@ -324,28 +329,49 @@ namespace miditroubleshooter::latency::text
     _Use_decl_annotations_
     std::wstring HeldUpLine(Assessment const& assessment)
     {
-        if (!HeardFromAudio(assessment))
+        if (!assessment.HadAudioApp || assessment.MissingScheduling)
         {
             return {};
         }
 
         auto const threshold = Milliseconds(LateMomentMicroseconds);
-        auto const longest = Milliseconds(assessment.LongestHoldUpMicroseconds);
+        auto const longest = Milliseconds(assessment.AudioLongestHoldUpMicroseconds);
 
-        // with no audio app, the test thread is what was held up
-        auto const prefix = assessment.HadAudioApp ? std::wstring_view{ L"LatencyHeldUp" } : std::wstring_view{ L"LatencyTestHeldUp" };
-
-        if (assessment.LateMoments == 0)
+        if (assessment.AudioLateMoments == 0)
         {
-            return std::wstring{ res::FormatString(std::wstring{ prefix } + L"NoneFormat", threshold, longest) };
+            return std::wstring{ res::FormatString(L"LatencyHeldUpNoneFormat", threshold, longest) };
         }
 
-        if (assessment.LateMoments == 1)
+        if (assessment.AudioLateMoments == 1)
         {
-            return std::wstring{ res::FormatString(std::wstring{ prefix } + L"OnceFormat", threshold, longest) };
+            return std::wstring{ res::FormatString(L"LatencyHeldUpOnceFormat", threshold, longest) };
         }
 
-        return std::wstring{ res::FormatString(std::wstring{ prefix } + L"ManyFormat", threshold, Count(assessment.LateMoments), longest) };
+        return std::wstring{ res::FormatString(L"LatencyHeldUpManyFormat", threshold, Count(assessment.AudioLateMoments), longest) };
+    }
+
+    _Use_decl_annotations_
+    std::wstring TestHeldUpLine(Assessment const& assessment)
+    {
+        if (!assessment.HadProbe || assessment.MissingScheduling)
+        {
+            return {};
+        }
+
+        auto const threshold = Milliseconds(LateMomentMicroseconds);
+        auto const longest = Milliseconds(assessment.TestLongestHoldUpMicroseconds);
+
+        if (assessment.TestLateMoments == 0)
+        {
+            return std::wstring{ res::FormatString(L"LatencyTestHeldUpNoneFormat", threshold, longest) };
+        }
+
+        if (assessment.TestLateMoments == 1)
+        {
+            return std::wstring{ res::FormatString(L"LatencyTestHeldUpOnceFormat", threshold, longest) };
+        }
+
+        return std::wstring{ res::FormatString(L"LatencyTestHeldUpManyFormat", threshold, Count(assessment.TestLateMoments), longest) };
     }
 
     _Use_decl_annotations_
@@ -380,7 +406,7 @@ namespace miditroubleshooter::latency::text
             return {};
         }
 
-        return std::wstring{ res::FormatString(L"LatencyBufferFormat",
+        return std::wstring{ res::FormatString(assessment.OnlyTestThreadHeldUp ? L"LatencyBufferTestFormat" : L"LatencyBufferFormat",
             Milliseconds(assessment.RiskyBufferMicroseconds),
             Count(SamplesAt48Kilohertz(assessment.RiskyBufferMicroseconds))) };
     }
@@ -494,9 +520,14 @@ namespace miditroubleshooter::latency::text
             add(L"verdict", VerdictTitle(assessment) + L". " + VerdictMessage(assessment));
         }
 
-        if (assessment.LateMoments > 0)
+        if (assessment.AudioLateMoments > 0)
         {
             add(L"late_audio", HeldUpLine(assessment));
+        }
+
+        if (assessment.TestLateMoments > 0)
+        {
+            add(L"late_test_thread", TestHeldUpLine(assessment));
         }
 
         if (assessment.MidiLateMoments > 0)

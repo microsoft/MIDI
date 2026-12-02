@@ -110,6 +110,16 @@ namespace miditroubleshooter::latency
         uint64_t LateMoments{ 0 };
         uint64_t LongestHoldUpMicroseconds{ 0 };
 
+        // the same, split: real audio apps' threads, and the check's own test thread
+        uint64_t AudioLateMoments{ 0 };
+        uint64_t AudioLongestHoldUpMicroseconds{ 0 };
+        uint64_t TestLateMoments{ 0 };
+        uint64_t TestLongestHoldUpMicroseconds{ 0 };
+
+        // The verdict comes from the test thread alone: no real audio or MIDI thread was held up
+        // that long. What was found is then a risk to audio, not something that happened to it.
+        bool OnlyTestThreadHeldUp{ false };
+
         // the same for the MIDI service's threads
         uint64_t MidiLateMoments{ 0 };
         uint64_t MidiLongestHoldUpMicroseconds{ 0 };

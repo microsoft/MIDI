@@ -108,7 +108,15 @@ namespace winrt::miditroubleshooter::implementation
             VerdictBar().Title(latency::text::VerdictTitle(assessment));
             VerdictBar().Message(latency::text::VerdictMessage(assessment));
 
-            SetLine(HeldUpText(), latency::text::HeldUpLine(assessment));
+            auto heldUp = latency::text::HeldUpLine(assessment);
+            auto const testHeldUp = latency::text::TestHeldUpLine(assessment);
+
+            if (!testHeldUp.empty())
+            {
+                heldUp = heldUp.empty() ? testHeldUp : heldUp + L" " + testHeldUp;
+            }
+
+            SetLine(HeldUpText(), heldUp);
             SetLine(MidiHeldUpText(), latency::text::MidiHeldUpLine(assessment));
             SetLine(BufferText(), latency::text::BufferLine(assessment));
 

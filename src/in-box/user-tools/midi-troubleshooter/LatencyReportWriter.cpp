@@ -432,6 +432,11 @@ namespace miditroubleshooter::latency
             report.Number(L"late_moment_threshold_us", LateMomentMicroseconds);
             report.Number(L"late_moments", assessment.LateMoments);
             report.Number(L"longest_hold_up_us", assessment.LongestHoldUpMicroseconds);
+            report.Number(L"audio_late_moments", assessment.AudioLateMoments);
+            report.Number(L"audio_longest_hold_up_us", assessment.AudioLongestHoldUpMicroseconds);
+            report.Number(L"test_thread_late_moments", assessment.TestLateMoments);
+            report.Number(L"test_thread_longest_hold_up_us", assessment.TestLongestHoldUpMicroseconds);
+            report.Bool(L"only_test_thread_held_up", assessment.OnlyTestThreadHeldUp);
             report.Number(L"midi_late_moments", assessment.MidiLateMoments);
             report.Number(L"midi_longest_hold_up_us", assessment.MidiLongestHoldUpMicroseconds);
             report.Number(L"longest_dpc_or_isr_us", assessment.LongestRoutineMicroseconds);
