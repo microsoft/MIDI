@@ -180,6 +180,9 @@
   <data name="CaptureNavigationItem.Content" xml:space="preserve">
     <value>Capture repro log</value>
   </data>
+  <data name="TestsHeader.Content" xml:space="preserve">
+    <value>Tests</value>
+  </data>
   <data name="ServiceHealthHeader.Content" xml:space="preserve">
     <value>Service health</value>
   </data>
@@ -1685,7 +1688,7 @@ Every application using MIDI loses its connections when the service restarts, so
     <value>Longest interrupt</value>
   </data>
   <data name="LatencyLiveHoldUpLabel.Text" xml:space="preserve">
-    <value>Audio held up</value>
+    <value>Long waits</value>
   </data>
   <data name="LatencyLiveTip.Text" xml:space="preserve">
     <value>Keep using your PC the way you do when audio drops out.</value>
@@ -1696,8 +1699,163 @@ Every application using MIDI loses its connections when the service restarts, so
   <data name="LatencyAdviceHeading.Text" xml:space="preserve">
     <value>Also worth trying</value>
   </data>
-  <data name="LatencyRanLongHeading.Text" xml:space="preserve">
-    <value>Also ran long</value>
+  <data name="LatencyRanLongHeaderFormat" xml:space="preserve">
+    <value>Also ran long ({0})</value>
+    <comment>{0} is how many drivers are in the list.</comment>
+  </data>
+  <data name="LatencyDetailsExpander.Header" xml:space="preserve">
+    <value>The full explanation</value>
+  </data>
+  <data name="LatencyNotesExpander.Header" xml:space="preserve">
+    <value>About this check</value>
+  </data>
+  <data name="LatencyCauseDetailsHeader" xml:space="preserve">
+    <value>Details</value>
+  </data>
+  <data name="LatencyPillOk" xml:space="preserve">
+    <value>OK</value>
+  </data>
+  <data name="LatencyPillReview" xml:space="preserve">
+    <value>Review</value>
+  </data>
+  <data name="LatencyPillProblem" xml:space="preserve">
+    <value>Problem</value>
+  </data>
+  <data name="LatencyVerdictShortGood" xml:space="preserve">
+    <value>Nothing waited long enough to cause clicks or dropouts.</value>
+  </data>
+  <data name="LatencyVerdictShortCaution" xml:space="preserve">
+    <value>There were some short waits. They&apos;re fine at most buffer sizes, but can cause clicks at the smallest ones.</value>
+  </data>
+  <data name="LatencyVerdictShortProblem" xml:space="preserve">
+    <value>Audio or MIDI waited long enough to cause clicks and dropouts.</value>
+  </data>
+  <data name="LatencyVerdictShortProblemTest" xml:space="preserve">
+    <value>Your audio and MIDI were fine this time, but something blocked a processor long enough to cause dropouts.</value>
+  </data>
+  <data name="LatencyTileHoldUpLabel" xml:space="preserve">
+    <value>Longest wait</value>
+  </data>
+  <data name="LatencyTileHoldUpTestOnce" xml:space="preserve">
+    <value>Held up once, on the test thread</value>
+  </data>
+  <data name="LatencyTileHoldUpTestFormat" xml:space="preserve">
+    <value>Held up {0} times, on the test thread</value>
+    <comment>{0} is a count, more than one.</comment>
+  </data>
+  <data name="LatencyTileNeverLong" xml:space="preserve">
+    <value>Never held up 1 ms or more</value>
+  </data>
+  <data name="LatencyTileLongOnce" xml:space="preserve">
+    <value>Held up 1 ms or more once</value>
+  </data>
+  <data name="LatencyTileLongManyFormat" xml:space="preserve">
+    <value>Held up 1 ms or more {0} times</value>
+    <comment>{0} is a count, more than one.</comment>
+  </data>
+  <data name="LatencyTileAudioLabel" xml:space="preserve">
+    <value>Audio</value>
+  </data>
+  <data name="LatencyTileAudioNotPlaying" xml:space="preserve">
+    <value>Not playing</value>
+  </data>
+  <data name="LatencyTileAudioNotPlayingDetail" xml:space="preserve">
+    <value>No app played audio during the check</value>
+  </data>
+  <data name="LatencyTileMidiLabel" xml:space="preserve">
+    <value>MIDI</value>
+  </data>
+  <data name="LatencyTileMidiNotBusy" xml:space="preserve">
+    <value>Not busy</value>
+  </data>
+  <data name="LatencyTileMidiNotBusyDetail" xml:space="preserve">
+    <value>The MIDI service didn&apos;t send or receive anything during the check</value>
+  </data>
+  <data name="LatencyTileBufferLabel" xml:space="preserve">
+    <value>Safe buffer size</value>
+  </data>
+  <data name="LatencyTileBufferValueFormat" xml:space="preserve">
+    <value>{0}</value>
+    <comment>{0} is a number of samples.</comment>
+  </data>
+  <data name="LatencyTileBufferRisk" xml:space="preserve">
+    <value>Minimum safe buffer size at 48 kHz. Smaller buffers could result in audio dropouts.</value>
+  </data>
+  <data name="LatencyTileBufferAny" xml:space="preserve">
+    <value>Any size</value>
+  </data>
+  <data name="LatencyTileBufferAnyDetail" xml:space="preserve">
+    <value>Nothing waited long enough to need a bigger buffer</value>
+  </data>
+  <data name="LatencyTileBufferSuffix" xml:space="preserve">
+    <value>samples</value>
+  </data>
+  <data name="LatencyTileGoodDetail" xml:space="preserve">
+    <value>No wait was long enough to cause clicks or dropouts.</value>
+  </data>
+  <data name="LatencyTileCautionFormat" xml:space="preserve">
+    <value>A short wait, under 1 ms. Fine at most buffer sizes, but buffers under {0} samples at 48 kHz could click.</value>
+    <comment>{0} is a number of samples.</comment>
+  </data>
+  <data name="LatencyTileProblemOnceFormat" xml:space="preserve">
+    <value>Held up 1 ms or more once. Buffers under {0} samples at 48 kHz could drop out.</value>
+    <comment>{0} is a number of samples.</comment>
+  </data>
+  <data name="LatencyTileProblemManyFormat" xml:space="preserve">
+    <value>Held up 1 ms or more {0} times. Buffers under {1} samples at 48 kHz could drop out.</value>
+    <comment>{0} is a count, more than one. {1} is a number of samples.</comment>
+  </data>
+  <data name="LatencyNoteProfileIntervalFormat" xml:space="preserve">
+    <value>Another tool changed how often Windows takes profile samples, to every {0} instead of every 1 ms. That changes how much detail this check got, and how much it cost while it ran. Restarting Windows puts it back.</value>
+    <comment>{0} is a time, such as &quot;0.12 ms&quot;.</comment>
+  </data>
+  <data name="LatencyLeftoverStoppedTitle" xml:space="preserve">
+    <value>Stopped a check that was still recording</value>
+  </data>
+  <data name="LatencyLeftoverStoppedMessage" xml:space="preserve">
+    <value>A DPC latency check from an earlier time the app was open never stopped, probably because the app was ended in the middle of it. It was using processor time. It&apos;s stopped now, and you don&apos;t need to restart Windows.</value>
+  </data>
+  <data name="LatencyLeftoverRunningTitle" xml:space="preserve">
+    <value>A check is still recording</value>
+  </data>
+  <data name="LatencyLeftoverRunningMessage" xml:space="preserve">
+    <value>A DPC latency check from an earlier time the app was open never stopped, probably because the app was ended in the middle of it. It&apos;s using processor time. Restart the app as administrator and open this page to stop it, or restart Windows.</value>
+  </data>
+  <data name="LatencyTileAtATime" xml:space="preserve">
+    <value>at a time</value>
+  </data>
+  <data name="LatencyShortKindFormat" xml:space="preserve">
+    <value>{0}.</value>
+    <comment>{0} is a kind of driver, such as &quot;Graphics driver&quot;.</comment>
+  </data>
+  <data name="LatencyShortHeldForFormat" xml:space="preserve">
+    <value>Working for {0}.</value>
+    <comment>{0} is a driver, such as &quot;NVIDIA graphics driver (nvlddmkm.sys)&quot;.</comment>
+  </data>
+  <data name="LatencyShortWindowsOnItsOwn" xml:space="preserve">
+    <value>Windows itself, not working for any driver.</value>
+  </data>
+  <data name="LatencyShortNoDriverAsked" xml:space="preserve">
+    <value>No driver asked for it.</value>
+  </data>
+  <data name="LatencyShortWaitedOnce" xml:space="preserve">
+    <value>Held things up once.</value>
+  </data>
+  <data name="LatencyShortWaitedManyFormat" xml:space="preserve">
+    <value>Held things up {0} times.</value>
+    <comment>{0} is a count, more than one.</comment>
+  </data>
+  <data name="LatencyHeldWorkShort_kernel_memory" xml:space="preserve">
+    <value>Windows tidying its kernel memory.</value>
+  </data>
+  <data name="LatencyHeldWorkShort_memory_manager" xml:space="preserve">
+    <value>Windows managing memory.</value>
+  </data>
+  <data name="LatencyHeldWorkShort_processor_sync" xml:space="preserve">
+    <value>Windows syncing memory across processors.</value>
+  </data>
+  <data name="LatencyHeldWorkShort_event_tracing" xml:space="preserve">
+    <value>Windows writing event traces.</value>
   </data>
   <data name="LatencyRanLongCaption.Text" xml:space="preserve">
     <value>These drivers kept a processor busy for a while, but they didn&apos;t hold up audio, MIDI or the test thread for a millisecond or more. That&apos;s common, because they often run on a processor that audio isn&apos;t using at that moment. They&apos;re only worth a look if you still hear glitches.</value>
@@ -1739,10 +1897,11 @@ Every application using MIDI loses its connections when the service restarts, so
     <value>{0} ({1})</value>
   </data>
   <data name="LatencyLiveNoHoldUpsFormat" xml:space="preserve">
-    <value>No long waits yet. Longest so far: {0}.</value>
+    <value>None yet. Longest wait so far: {0}.</value>
   </data>
   <data name="LatencyLiveHoldUpsFormat" xml:space="preserve">
-    <value>Long waits: {0}. Longest so far: {1}.</value>
+    <value>Audio and MIDI: {0}. Test thread: {1}. Longest so far: {2}.</value>
+    <comment>{0} is how many long waits audio and MIDI had, {1} how many the test thread had, {2} the longest wait of any of them.</comment>
   </data>
   <data name="LatencyNeedsAdministrator" xml:space="preserve">
     <value>Recording needs administrator rights. You can still open a trace file.</value>
@@ -1862,10 +2021,10 @@ Every application using MIDI loses its connections when the service restarts, so
     <value>Held a processor for up to {0} at a time, so even its timers had to wait.</value>
   </data>
   <data name="LatencyImpactLateOnce" xml:space="preserve">
-    <value>Audio was waiting for it once.</value>
+    <value>Audio, MIDI or the test thread was waiting for it once.</value>
   </data>
   <data name="LatencyImpactLateManyFormat" xml:space="preserve">
-    <value>Audio was waiting for it {0} times.</value>
+    <value>Audio, MIDI or the test thread was waiting for it {0} times.</value>
   </data>
   <data name="LatencyUpdateWindows" xml:space="preserve">
     <value>Windows Update keeps this driver up to date.</value>
@@ -3187,6 +3346,14 @@ Every application using MIDI loses its connections when the service restarts, so
     <value>USB selective suspend is on in the power plan &quot;{0}&quot;, and a USB MIDI device is connected. Many USB MIDI devices don&apos;t wake up cleanly from it, and then drop off or stop sending MIDI. Turn it off in the plan&apos;s advanced settings, under USB settings.</value>
     <comment>{0} is what the finding is about, such as a service or a device. {1} is the value found.</comment>
   </data>
+  <data name="SystemSetting_profile_interval_changed" xml:space="preserve">
+    <value>Another tool changed how often event tracing takes profile samples, to every {1} ms instead of every 1 ms. Tools such as Windows Performance Recorder and xperf do this. It doesn&apos;t slow the PC by itself, but it changes how much detail, and how much overhead, the next trace has, including the DPC latency check. Restarting Windows puts it back.</value>
+    <comment>{0} is what the finding is about, such as a service or a device. {1} is the value found.</comment>
+  </data>
+  <data name="SystemSetting_latency_check_left_running" xml:space="preserve">
+    <value>A DPC latency check from the MIDI Troubleshooting and Repair app is still recording, probably because the app was ended in the middle of one. That takes processor time. Open the DPC latency check page with the app running as administrator to stop it, or restart Windows.</value>
+    <comment>{0} is what the finding is about, such as a service or a device. {1} is the value found.</comment>
+  </data>
   <data name="SystemSetting_tweak_tool_found" xml:space="preserve">
     <value>{0} has been used on this PC. It changes many Windows settings.</value>
     <comment>{0} is what the finding is about, such as a service or a device. {1} is the value found.</comment>
@@ -3394,5 +3561,54 @@ Every application using MIDI loses its connections when the service restarts, so
   </data>
   <data name="UsbTestRestartServiceMessage" xml:space="preserve">
     <value>Restart the MIDI service to clear what the driver left behind? Apps using MIDI lose their connections.</value>
+  </data>
+  <data name="LatencyFunctionNamesCheck.Content" xml:space="preserve">
+    <value>Look up function names in Windows code</value>
+  </data>
+  <data name="LatencyFunctionNamesCaption.Text" xml:space="preserve">
+    <value>Downloads Microsoft&apos;s public symbol files, tens of megabytes the first time. Makes the report name the part of Windows that held a processor.</value>
+  </data>
+  <data name="LatencyStatusFunctionNames" xml:space="preserve">
+    <value>Looking up function names. The first time, this downloads symbol files and can take a minute or two...</value>
+  </data>
+  <data name="LatencyHeldForFormat" xml:space="preserve">
+    <value>Windows was doing this work for {0}.</value>
+    <comment>{0} is a driver, such as &quot;NVIDIA graphics driver (nvlddmkm.sys)&quot;.</comment>
+  </data>
+  <data name="LatencyHeldWork_kernel_memory" xml:space="preserve">
+    <value>Windows was tidying up its own kernel memory (the kernel pool).</value>
+  </data>
+  <data name="LatencyHeldWork_memory_manager" xml:space="preserve">
+    <value>Windows was managing memory, such as trimming or clearing pages.</value>
+  </data>
+  <data name="LatencyHeldWork_processor_sync" xml:space="preserve">
+    <value>Windows was making every processor drop old memory mappings, which happens when a driver or app changes a lot of memory at once.</value>
+  </data>
+  <data name="LatencyHeldWork_event_tracing" xml:space="preserve">
+    <value>Windows was writing event traces. That includes the trace this check records, so check again with other tracing tools closed.</value>
+  </data>
+  <data name="LatencyVerdictProblemTestTitle" xml:space="preserve">
+    <value>Something could hold up audio or MIDI</value>
+  </data>
+  <data name="LatencyVerdictProblemTestFormat" xml:space="preserve">
+    <value>The check&apos;s test thread, which runs like an audio app&apos;s audio thread, was held up for as long as {0}. Your audio and MIDI weren&apos;t held up that long while the check ran (their longest wait was {1}), but they would be if they needed that processor at that moment. That&apos;s long enough for clicks, pops or dropouts at small buffer sizes.</value>
+    <comment>{0} is how long the test thread waited. {1} is the longest wait of real audio and MIDI.</comment>
+  </data>
+  <data name="LatencyVerdictCautionTestFormat" xml:space="preserve">
+    <value>The check&apos;s test thread was held up for as long as {0}. Your audio and MIDI weren&apos;t held up that long (their longest wait was {1}). That only matters at the very smallest buffer sizes.</value>
+    <comment>{0} is how long the test thread waited. {1} is the longest wait of real audio and MIDI.</comment>
+  </data>
+  <data name="LatencyBufferTestFormat" xml:space="preserve">
+    <value>The test thread was held up for as long as {0}, so buffers smaller than about {1} samples at 48 kHz can drop out if audio needs that processor at the wrong moment. Until you fix the cause, a bigger buffer size in your audio app can hide it.</value>
+    <comment>{0} is a time. {1} is a number of samples.</comment>
+  </data>
+  <data name="LatencyCulpritsHeadingDid" xml:space="preserve">
+    <value>What held up audio or MIDI</value>
+  </data>
+  <data name="LatencyCulpritsHeadingCould" xml:space="preserve">
+    <value>What could hold up audio or MIDI</value>
+  </data>
+  <data name="LatencyNoDriverAsked" xml:space="preserve">
+    <value>The call stacks show no driver asked for this work. Windows did it on its own, so updating drivers won&apos;t fix it. Make sure Windows Update is up to date, and if it keeps happening, report it to Microsoft with the saved trace file.</value>
   </data>
 </root>

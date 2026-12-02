@@ -12,6 +12,7 @@
 
     <Grid x:Name="RootGrid"
           Loaded="OnRootLoaded"
+          KeyDown="OnRootKeyDown"
           AllowDrop="True"
           DragOver="OnRootDragOver"
           Drop="OnRootDrop"
@@ -500,19 +501,16 @@
                            Text="0:00" />
             </Grid>
 
-            <!-- transport -->
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
+            <!-- transport. The buttons are centered and the view toggles sit on the right. In a window
+                 too narrow for both, the window moves the buttons to the left so neither covers the
+                 other. -->
+            <Grid x:Name="TransportRow">
 
                 <!-- Add files is in the queue header, so it is there with nothing loaded. -->
 
                 <!-- The shortcuts are the ones Windows Media Player has always used, which many
                      screen reader users already know. -->
-                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
+                <StackPanel x:Name="TransportButtons" Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
                     <Button x:Name="PreviousButton"
                             x:Uid="PreviousButton"
                             AutomationProperties.AutomationId="PreviousButton"
@@ -522,6 +520,36 @@
                             <KeyboardAccelerator Modifiers="Control" Key="B" Invoked="OnPreviousShortcut" />
                         </Button.KeyboardAccelerators>
                         <FontIcon Glyph="&#xE892;" FontSize="14" />
+                    </Button>
+
+                    <!-- Start and end of the song, and a bar at a time. Bars come from the file's
+                         time signatures, so the bar buttons are off for a file timed in frames. -->
+                    <Button x:Name="GoToStartButton"
+                            x:Uid="GoToStartButton"
+                            AutomationProperties.AutomationId="GoToStartButton"
+                            Width="36" Height="36" Padding="0"
+                            VerticalAlignment="Center"
+                            Click="OnGoToStartClick">
+                        <Button.KeyboardAccelerators>
+                            <KeyboardAccelerator Modifiers="Control" Key="Home" Invoked="OnGoToStartShortcut" />
+                        </Button.KeyboardAccelerators>
+                        <FontIcon Glyph="&#xE898;" FontSize="14" RenderTransformOrigin="0.5,0.5">
+                            <FontIcon.RenderTransform>
+                                <RotateTransform Angle="-90" />
+                            </FontIcon.RenderTransform>
+                        </FontIcon>
+                    </Button>
+
+                    <Button x:Name="BarBackButton"
+                            x:Uid="BarBackButton"
+                            AutomationProperties.AutomationId="BarBackButton"
+                            Width="36" Height="36" Padding="0"
+                            VerticalAlignment="Center"
+                            Click="OnBarBackClick">
+                        <Button.KeyboardAccelerators>
+                            <KeyboardAccelerator Modifiers="Control" Key="Left" Invoked="OnBarBackShortcut" />
+                        </Button.KeyboardAccelerators>
+                        <FontIcon Glyph="&#xEB9E;" FontSize="14" />
                     </Button>
 
                     <Button x:Name="PlayPauseButton"
@@ -548,6 +576,34 @@
                         <FontIcon Glyph="&#xE71A;" FontSize="14" />
                     </Button>
 
+                    <Button x:Name="BarForwardButton"
+                            x:Uid="BarForwardButton"
+                            AutomationProperties.AutomationId="BarForwardButton"
+                            Width="36" Height="36" Padding="0"
+                            VerticalAlignment="Center"
+                            Click="OnBarForwardClick">
+                        <Button.KeyboardAccelerators>
+                            <KeyboardAccelerator Modifiers="Control" Key="Right" Invoked="OnBarForwardShortcut" />
+                        </Button.KeyboardAccelerators>
+                        <FontIcon Glyph="&#xEB9D;" FontSize="14" />
+                    </Button>
+
+                    <Button x:Name="GoToEndButton"
+                            x:Uid="GoToEndButton"
+                            AutomationProperties.AutomationId="GoToEndButton"
+                            Width="36" Height="36" Padding="0"
+                            VerticalAlignment="Center"
+                            Click="OnGoToEndClick">
+                        <Button.KeyboardAccelerators>
+                            <KeyboardAccelerator Modifiers="Control" Key="End" Invoked="OnGoToEndShortcut" />
+                        </Button.KeyboardAccelerators>
+                        <FontIcon Glyph="&#xE898;" FontSize="14" RenderTransformOrigin="0.5,0.5">
+                            <FontIcon.RenderTransform>
+                                <RotateTransform Angle="90" />
+                            </FontIcon.RenderTransform>
+                        </FontIcon>
+                    </Button>
+
                     <Button x:Name="NextButton"
                             x:Uid="NextButton"
                             AutomationProperties.AutomationId="NextButton"
@@ -560,7 +616,7 @@
                     </Button>
                 </StackPanel>
 
-                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4"
+                <StackPanel x:Name="ViewToggles" Orientation="Horizontal" Spacing="4"
                             HorizontalAlignment="Right" VerticalAlignment="Center">
                     <ToggleButton x:Name="KeyboardViewToggle"
                                   x:Uid="KeyboardViewToggle"
@@ -732,6 +788,7 @@
                         Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
                         BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
                         BorderThickness="1"
+                        PointerWheelChanged="OnRollPointerWheelChanged"
                         SizeChanged="OnNoteRollSizeChanged" />
 
                 <!-- The second view. Same sequence, notes falling towards a keyboard. -->
@@ -743,7 +800,33 @@
                         Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
                         BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
                         BorderThickness="1"
+                        PointerWheelChanged="OnRollPointerWheelChanged"
                         SizeChanged="OnNoteRollSizeChanged" />
+
+                <!-- Zoom, over whichever view is showing. Page Up and Page Down do the same. -->
+                <StackPanel x:Name="RollZoomPanel"
+                            Grid.Column="1"
+                            Orientation="Horizontal"
+                            Spacing="2"
+                            Margin="0,6,6,0"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Top">
+                    <Button x:Name="RollZoomOutButton"
+                            x:Uid="RollZoomOutButton"
+                            AutomationProperties.AutomationId="RollZoomOutButton"
+                            Width="30" Height="28" Padding="0"
+                            Click="OnRollZoomOutClick">
+                        <FontIcon Glyph="&#xE71F;" FontSize="12" />
+                    </Button>
+
+                    <Button x:Name="RollZoomInButton"
+                            x:Uid="RollZoomInButton"
+                            AutomationProperties.AutomationId="RollZoomInButton"
+                            Width="30" Height="28" Padding="0"
+                            Click="OnRollZoomInClick">
+                        <FontIcon Glyph="&#xE8A3;" FontSize="12" />
+                    </Button>
+                </StackPanel>
             </Grid>
 
             <Grid x:Name="QueuePanel" Grid.Row="1">

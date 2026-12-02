@@ -233,12 +233,73 @@ namespace miditroubleshooter::latency
 
         std::wstring Address(_In_ Results const& results, _In_ uint64_t const address, _In_ int32_t const moduleIndex)
         {
+            std::wstring text{};
+
             if (auto const* const module = results.Module(moduleIndex); module != nullptr && address >= module->Base)
             {
-                return std::format(L"{}+0x{:x}", module->FileName, address - module->Base);
+                text = std::format(L"{}+0x{:x}", module->FileName, address - module->Base);
+            }
+            else
+            {
+                text = std::format(L"0x{:x}", address);
             }
 
-            return std::format(L"0x{:x}", address);
+            // the function, when the customer chose to look names up
+            if (auto const name = results.FunctionNames.find(address); name != results.FunctionNames.end() && !name->second.empty())
+            {
+                text += L" (";
+                text += name->second;
+                text += L')';
+            }
+
+            return text;
+        }
+
+        // an address with no module index to hand
+        std::wstring CodeAddress(_In_ Results const& results, _In_ uint64_t const address)
+        {
+            for (size_t index = 0; index < results.Modules.size(); ++index)
+            {
+                auto const& module = results.Modules[index];
+
+                if (address >= module.Base && address - module.Base < module.Size)
+                {
+                    return Address(results, address, static_cast<int32_t>(index));
+                }
+            }
+
+            return Address(results, address, -1);
+        }
+
+        // what a hold by a thread at raised IRQL ran, who asked for it, and where the thread began
+        void AddHeldCode(_Inout_ Pairs& pairs, _In_ Results const& results, _In_ WaitCause const& cause)
+        {
+            if (!cause.SampledCode.empty())
+            {
+                std::wstring code{};
+
+                for (auto const address : cause.SampledCode)
+                {
+                    if (!code.empty())
+                    {
+                        code += L", ";
+                    }
+
+                    code += CodeAddress(results, address);
+                }
+
+                pairs.Add(L"code", code);
+            }
+
+            if (cause.CalledFrom >= 0)
+            {
+                pairs.Add(L"called_from", Address(results, cause.CalledFromAddress, cause.CalledFrom));
+            }
+
+            if (cause.ThreadStart != 0)
+            {
+                pairs.Add(L"thread_start", CodeAddress(results, cause.ThreadStart));
+            }
         }
 
         std::wstring SecondsIntoTrace(_In_ Results const& results, _In_ uint64_t const time)
@@ -371,6 +432,11 @@ namespace miditroubleshooter::latency
             report.Number(L"late_moment_threshold_us", LateMomentMicroseconds);
             report.Number(L"late_moments", assessment.LateMoments);
             report.Number(L"longest_hold_up_us", assessment.LongestHoldUpMicroseconds);
+            report.Number(L"audio_late_moments", assessment.AudioLateMoments);
+            report.Number(L"audio_longest_hold_up_us", assessment.AudioLongestHoldUpMicroseconds);
+            report.Number(L"test_thread_late_moments", assessment.TestLateMoments);
+            report.Number(L"test_thread_longest_hold_up_us", assessment.TestLongestHoldUpMicroseconds);
+            report.Bool(L"only_test_thread_held_up", assessment.OnlyTestThreadHeldUp);
             report.Number(L"midi_late_moments", assessment.MidiLateMoments);
             report.Number(L"midi_longest_hold_up_us", assessment.MidiLongestHoldUpMicroseconds);
             report.Number(L"longest_dpc_or_isr_us", assessment.LongestRoutineMicroseconds);
@@ -403,6 +469,8 @@ namespace miditroubleshooter::latency
                     .Number(L"processor", culprit.LongestProcessor)
                     .Number(L"late_moments", culprit.LateMoments)
                     .Number(L"worst_wait_us", culprit.WorstWaitMicroseconds)
+                    .AddIfNotEmpty(L"held_for", culprit.HeldFor >= 0 ? ModuleName(results, culprit.HeldFor) : std::wstring{})
+                    .AddIfNotEmpty(L"work", culprit.Work != HeldWork::Unknown ? std::wstring{ HeldWorkName(culprit.Work) } : std::wstring{})
                     .AddIfNotEmpty(L"company", module != nullptr ? module->Company : std::wstring{}));
             }
 
@@ -482,6 +550,76 @@ namespace miditroubleshooter::latency
                     .AddIfNotEmpty(L"runs_inside", frameworks);
 
                 report.Fields(L"driver", pairs);
+            }
+        }
+
+        // For a driver charged with holds at raised IRQL: who asked for that work, and the code
+        // that ran, across every late moment the report lists.
+        void WriteHeldCodeSummary(_Inout_ ReportBuilder& report, _In_ Results const& results, _In_ int32_t const driverModule)
+        {
+            constexpr size_t MaximumHeldCode{ 10 };
+
+            std::vector<std::pair<std::wstring, uint32_t>> callers{};
+            std::vector<std::pair<std::wstring, uint32_t>> code{};
+
+            auto const count = [](std::vector<std::pair<std::wstring, uint32_t>>& list, std::wstring const& key)
+                {
+                    auto const found = std::find_if(list.begin(), list.end(), [&key](auto const& entry) { return entry.first == key; });
+
+                    if (found == list.end())
+                    {
+                        list.emplace_back(key, 1u);
+                    }
+                    else
+                    {
+                        ++found->second;
+                    }
+                };
+
+            for (auto const& moment : results.LongestWaits)
+            {
+                for (auto const& cause : moment.Causes)
+                {
+                    if (cause.Kind != CauseKind::RaisedIrql || cause.Driver != driverModule)
+                    {
+                        continue;
+                    }
+
+                    count(callers, cause.CalledFrom >= 0 ? ModuleName(results, cause.CalledFrom) : std::wstring{ L"none_found" });
+
+                    for (auto const address : cause.SampledCode)
+                    {
+                        // by function when names were looked up, since each sample lands somewhere
+                        // else inside it
+                        std::wstring key{};
+
+                        if (auto const name = results.FunctionNames.find(address); name != results.FunctionNames.end() && !name->second.empty())
+                        {
+                            key = name->second.substr(0, name->second.find(L'+'));
+                        }
+                        else
+                        {
+                            key = CodeAddress(results, address);
+                        }
+
+                        count(code, key);
+                    }
+                }
+            }
+
+            auto const byCount = [](auto const& left, auto const& right) { return left.second > right.second; };
+
+            std::sort(callers.begin(), callers.end(), byCount);
+            std::sort(code.begin(), code.end(), byCount);
+
+            for (auto const& [caller, holds] : callers)
+            {
+                report.Fields(L"held_for", Pairs{}.Add(L"driver", caller).Number(L"holds", holds));
+            }
+
+            for (size_t index = 0; index < code.size() && index < MaximumHeldCode; ++index)
+            {
+                report.Fields(L"held_in", Pairs{}.Add(L"code", code[index].first).Number(L"samples", code[index].second));
             }
         }
 
@@ -596,6 +734,8 @@ namespace miditroubleshooter::latency
                             .Number(L"samples", sampleCount));
                     }
                 }
+
+                WriteHeldCodeSummary(report, results, driver.Module);
             }
         }
 
@@ -668,6 +808,7 @@ namespace miditroubleshooter::latency
                         pairs.Add(L"driver", ModuleName(results, cause.Driver));
                         AddProcess(pairs, results, cause.ProcessId)
                             .Number(L"tid", cause.ThreadId);
+                        AddHeldCode(pairs, results, cause);
                     }
                     else if (cause.Kind == CauseKind::ProcessorIdle)
                     {
@@ -826,6 +967,8 @@ namespace miditroubleshooter::latency
             report.Number(L"dpcs", trace.Dpcs);
             report.Number(L"isrs", trace.Interrupts);
             report.Number(L"samples", trace.Samples);
+            report.Number(L"sample_stacks", trace.SampleStacks);
+            report.Number(L"function_names", results.FunctionNames.size());
             report.Number(L"context_switches", trace.ContextSwitches);
             report.Number(L"ready_threads", trace.ReadyThreads);
             report.Number(L"framework_events", trace.FrameworkEvents);
@@ -851,6 +994,13 @@ namespace miditroubleshooter::latency
                 if (session.FrameworkEventsError != 0)
                 {
                     report.Number(L"framework_events_error", session.FrameworkEventsError);
+                }
+
+                report.Bool(L"stacks_enabled", session.StacksEnabled);
+
+                if (session.StacksError != 0)
+                {
+                    report.Number(L"stacks_error", session.StacksError);
                 }
 
                 report.Bool(L"test_thread_events_enabled", session.ProbeProviderEnabled);

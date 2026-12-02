@@ -84,6 +84,7 @@
     </ClCompile>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClInclude Include="BarNavigationTests.h" />
     <ClInclude Include="ChordTextTests.h" />
     <ClInclude Include="PercussionTests.h" />
     <ClInclude Include="PlaybackClockTests.h" />
@@ -97,10 +98,12 @@
     <ClInclude Include="..\..\..\Inc\midi_file_smf_reader.h" />
     <ClInclude Include="..\..\..\Inc\midi_sequence_playback_clock.h" />
     <ClInclude Include="..\..\..\Inc\midi_sequence_transposer.h" />
+    <ClInclude Include="..\..\..\user-tools\midi-player\BarNavigation.h" />
     <ClInclude Include="..\..\..\user-tools\midi-player\ChordText.h" />
     <ClInclude Include="..\..\..\user-tools\midi-player\TimeText.h" />
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="BarNavigationTests.cpp" />
     <ClCompile Include="ChordTextTests.cpp" />
     <ClCompile Include="Module.cpp" />
     <ClCompile Include="PercussionTests.cpp" />

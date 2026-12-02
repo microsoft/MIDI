@@ -41,8 +41,12 @@ namespace miditroubleshooter::latency::kernel
     // {6a399ae0-4bc6-4de9-870b-3657f8947e7e}, written into a real-time session when it drops events
     inline constexpr GUID LostEventGuid{ 0x6a399ae0, 0x4bc6, 0x4de9, { 0x87, 0x0b, 0x36, 0x57, 0xf8, 0x94, 0x7e, 0x7e } };
 
+    // {def2fe46-7bd6-4b80-bd94-f57fe20d0ce3}, the call stacks the kernel logger adds after an event
+    inline constexpr GUID StackWalkGuid{ 0xdef2fe46, 0x7bd6, 0x4b80, { 0xbd, 0x94, 0xf5, 0x7f, 0xe2, 0x0d, 0x0c, 0xe3 } };
+
     namespace opcode
     {
+        inline constexpr uint8_t StackWalk{ 32 };
         inline constexpr uint8_t SampledProfile{ 46 };
         inline constexpr uint8_t IsrMsi{ 50 };
         inline constexpr uint8_t ThreadedDpc{ 66 };
@@ -273,6 +277,10 @@ namespace miditroubleshooter::latency::kernel
     {
         uint32_t ProcessId{ 0 };
         uint32_t ThreadId{ 0 };
+
+        // where the thread started. For a System thread, a driver's own thread names the
+        // driver, and a Windows worker thread names the kernel. Zero when the event is too short.
+        uint64_t StartAddress{ 0 };
     };
 
     inline std::optional<ThreadEvent> DecodeThread(_In_ EVENT_RECORD const& record) noexcept
@@ -285,7 +293,48 @@ namespace miditroubleshooter::latency::kernel
             return std::nullopt;
         }
 
+        // process, thread, then the kernel stack base and limit, the user stack base and limit,
+        // and one more pointer (the start address before version 3, the affinity since), and
+        // then Win32StartAddr in every version from 2 on
+        if (record.EventHeader.EventDescriptor.Version >= 2)
+        {
+            reader.ReadPointer(8 + 5 * reader.PointerBytes(), value.StartAddress);
+        }
+
         return value;
+    }
+
+    // The call stack the kernel logger wrote after an event, innermost frame first.
+    struct StackWalkEvent
+    {
+        uint64_t EventTime{ 0 };
+        uint32_t ProcessId{ 0 };
+        uint32_t ThreadId{ 0 };
+        uint32_t FrameCount{ 0 };
+    };
+
+    inline std::optional<StackWalkEvent> DecodeStackWalk(_In_ EVENT_RECORD const& record) noexcept
+    {
+        Reader reader{ record };
+        StackWalkEvent value{};
+
+        if (!reader.Read(0, value.EventTime) || !reader.Read(8, value.ProcessId) || !reader.Read(12, value.ThreadId) ||
+            reader.Length() < 16)
+        {
+            return std::nullopt;
+        }
+
+        value.FrameCount = (reader.Length() - 16) / reader.PointerBytes();
+        return value;
+    }
+
+    inline uint64_t StackFrame(_In_ EVENT_RECORD const& record, _In_ uint32_t const index) noexcept
+    {
+        Reader reader{ record };
+        uint64_t frame{ 0 };
+
+        reader.ReadPointer(16 + index * reader.PointerBytes(), frame);
+        return frame;
     }
 
     struct ThreadNameEvent

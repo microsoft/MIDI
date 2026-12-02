@@ -16,13 +16,13 @@ A MIDI file isn't audio. It's a list of instructions, and what it sounds like de
 
 ## Quick start
 
-![The Windows MIDI Player window playing a file, with numbered callouts on Add files, the Play to and Group lists, the transport buttons, the track rail, the track roll, the queue, and the view, repeat and queue buttons]({{ site.baseurl }}/assets/images/midiplayer-quick-start.png)
+![The Windows MIDI Player window playing a file, with numbered callouts on Add files, the Play to and Group lists, the transport buttons including the bar and start and end buttons, the track rail, the track roll with its zoom buttons, the queue, and the view, repeat and queue buttons]({{ site.baseurl }}/assets/images/midiplayer-quick-start.png)
 
 1. **Add files** puts MIDI files in the queue. It's at the top of the queue, next to **Clear**. You can also drag files onto the window.
 2. **Play to** chooses the instrument that plays the music, and **Group** chooses which part of it. Most MIDI 1.0 gear has a single group.
-3. **Play** starts the music, and changes to **Pause** while it plays. **Stop**, **Previous**, and **Next** sit on either side of it.
+3. **Play** starts the music, and changes to **Pause** while it plays. **Stop**, **Previous**, and **Next** sit on either side of it, along with buttons that go to the start or end of the song, or back or forward one bar.
 4. **The track rail** lists each track with its instrument. **M** mutes a track, and **S** plays only that track.
-5. **The track roll** shows the notes, with time running left to right and each track in its own color.
+5. **The track roll** shows the notes, with time running left to right and each track in its own color. The zoom buttons in its top right corner show more or less of the song.
 6. **The queue.** Files play one after another. Double-click a file to jump to it.
 7. **Keyboard view** switches to notes falling towards a keyboard. **Repeat** starts the queue again from the top, and the last button shows or hides the list of queued files.
 
@@ -94,7 +94,11 @@ The position bar under the file name shows where you are. Drag it, or tab to it 
 - The arrow keys move 5 seconds.
 - Page Up and Page Down move 30 seconds.
 - Home goes to the start, and End to the end.
+- **Go to start** and **Go to end**, beside **Previous** and **Next**, jump to the start or end of the song. Going to the end while the music plays finishes the file, so the queue moves on to the next one.
+- **Back one bar** and **Forward one bar** (the ◀◀ and ▶▶ buttons) move a bar (a measure) at a time. Back goes to the start of the bar you're in. Press it again right away to keep going back a bar at a time.
 - **Ctrl+J** opens **Go to a time**. Type a time like 1:25, or a number of seconds, and press Enter. If it isn't a time, or it's past the end, the player says why and lets you try again.
+
+**Bars come from the file.** A MIDI file has no bar lines of its own, so the player works them out from the file's time signatures, the same way it draws the bar lines on the note display. A file without a time signature is counted in 4/4. A file timed in video frames instead of beats has no bars, so the bar buttons are turned off. If a song was played in without a click track, its bars may not line up with the music.
 
 Screen readers read the position as a time, such as "1:25 of 3:40". While the music plays and the position bar has focus, it moves once a second, when the time changes, so your screen reader doesn't talk over the music.
 
@@ -142,6 +146,10 @@ These work from anywhere in the window. Most are the keys Windows Media Player h
 | **Ctrl+F** | Go to the next file |
 | **Ctrl+Shift+B** | Go back 5 seconds |
 | **Ctrl+Shift+F** | Go forward 5 seconds |
+| **Ctrl+Left** | Go back to the start of the bar, or to the bar before it |
+| **Ctrl+Right** | Go forward to the next bar |
+| **Ctrl+Home** | Go to the start of the song |
+| **Ctrl+End** | Go to the end of the song |
 | **Ctrl+J** | Go to a time you type |
 | **Ctrl+I** | Show **About** for the file that's playing |
 | **Ctrl+E** | Open the [event list](#the-event-list) |
@@ -154,8 +162,10 @@ These work from anywhere in the window. Most are the keys Windows Media Player h
 | **Ctrl+T** | Turn repeat on or off |
 | **Ctrl+R** | Send a [GM Reset](#gm-reset) to the output |
 | **Ctrl+O** | Add files |
+| **Page Up** | Zoom the notes in |
+| **Page Down** | Zoom the notes out |
 
-**With a screen reader, each shortcut says what it did.** Focus doesn't move when you use one, so the player tells your screen reader the result instead: "Paused", "Speed 80 percent", "Transposed up 2 semitones", the new position, such as "1:25 of 3:40", or the name of the file you moved to. When the slider a shortcut changes has focus, your screen reader reads the slider's new value instead, so you don't hear it twice.
+**With a screen reader, each shortcut says what it did.** Focus doesn't move when you use one, so the player tells your screen reader the result instead: "Paused", "Speed 80 percent", "Transposed up 2 semitones", "Bar 12", "Showing 14 seconds of music", the new position, such as "1:25 of 3:40", or the name of the file you moved to. When the slider a shortcut changes has focus, your screen reader reads the slider's new value instead, so you don't hear it twice.
 
 Each control's tooltip shows its shortcuts, and screen readers read them when you move to the control. A shortcut does nothing when its control can't be used, such as **Ctrl+S** when nothing is playing.
 
@@ -170,6 +180,10 @@ The **keyboard view** shows notes falling towards a piano keyboard, and each key
 ![Notes falling towards the keyboard]({{ site.baseurl }}/assets/images/midiplayer-keyboard-view.png)
 
 Both views draw bar lines and beat lines from the file's own time signatures, and beats are dropped automatically when the music gets too dense for them to be useful.
+
+**Zoom in or out to see less or more of the song.** Press **Page Down**, or select the zoom out button in the top right corner of the notes, to fit more of the song on screen. The notes get smaller and move more slowly. Press **Page Up**, or select zoom in, for bigger notes that move faster. You can also roll the mouse wheel over the notes. Zoomed all the way out, the track roll shows almost two minutes of music, and the keyboard view shows a little over a minute.
+
+Page Up and Page Down zoom only when the control you're on doesn't use them. On the position, speed and transpose sliders, they still move the slider. The zoom you pick is remembered.
 
 Your choice is remembered between sessions.
 

@@ -8,6 +8,8 @@
 #include "LatencyAssessment.h"
 
 #include <algorithm>
+#include <array>
+#include <initializer_list>
 
 namespace miditroubleshooter::latency
 {
@@ -51,6 +53,58 @@ namespace miditroubleshooter::latency
     }
 
     _Use_decl_annotations_
+    std::wstring_view HeldWorkName(HeldWork const work) noexcept
+    {
+        switch (work)
+        {
+        case HeldWork::KernelMemory:  return L"kernel_memory";
+        case HeldWork::MemoryManager: return L"memory_manager";
+        case HeldWork::ProcessorSync: return L"processor_sync";
+        case HeldWork::EventTracing:  return L"event_tracing";
+        case HeldWork::Unknown:
+        default:                      return L"unknown";
+        }
+    }
+
+    _Use_decl_annotations_
+    HeldWork ClassifyKernelFunction(std::wstring_view const name) noexcept
+    {
+        auto const startsWith = [name](std::wstring_view const prefix)
+            {
+                return name.size() >= prefix.size() && name.substr(0, prefix.size()) == prefix;
+            };
+
+        // the kernel's heap, including the pool built on it, before the memory manager in general
+        for (auto const prefix : { L"RtlpHp", L"ExpHp", L"ExAllocatePool", L"ExFreePool", L"ExpPool", L"MiFreeNonPagedPool", L"MiAllocatePool", L"MiFreePool", L"MiAllocateNonPagedPool" })
+        {
+            if (startsWith(prefix))
+            {
+                return HeldWork::KernelMemory;
+            }
+        }
+
+        for (auto const prefix : { L"KeFlush", L"KiFlush", L"KiIpi", L"KeIpi" })
+        {
+            if (startsWith(prefix))
+            {
+                return HeldWork::ProcessorSync;
+            }
+        }
+
+        if (startsWith(L"Etw"))
+        {
+            return HeldWork::EventTracing;
+        }
+
+        if (startsWith(L"Mi") || startsWith(L"Mm"))
+        {
+            return HeldWork::MemoryManager;
+        }
+
+        return HeldWork::Unknown;
+    }
+
+    _Use_decl_annotations_
     Assessment Assess(Results const& results)
     {
         Assessment assessment{};
@@ -90,10 +144,16 @@ namespace miditroubleshooter::latency
                 assessment.UnseenStalls += audio.UnseenStalls.Count;
                 assessment.LongestUnseenStallMicroseconds = (std::max)(assessment.LongestUnseenStallMicroseconds,
                     results.Microseconds(audio.UnseenStalls.MaxTicks));
+
+                assessment.TestLateMoments += audio.LateMoments;
+                assessment.TestLongestHoldUpMicroseconds = (std::max)(assessment.TestLongestHoldUpMicroseconds, longest);
             }
             else
             {
                 assessment.HadAudioApp = true;
+
+                assessment.AudioLateMoments += audio.LateMoments;
+                assessment.AudioLongestHoldUpMicroseconds = (std::max)(assessment.AudioLongestHoldUpMicroseconds, longest);
             }
 
             assessment.LateMoments += audio.LateMoments;
@@ -135,6 +195,72 @@ namespace miditroubleshooter::latency
             culprit.LongestProcessor = longest->MaxProcessor;
             culprit.LateMoments = driver.LateMoments;
             culprit.WorstWaitMicroseconds = results.Microseconds(driver.WorstWaitTicks);
+
+            // the driver that asked for most of this driver's holds, when one did for at least half
+            if (driver.RaisedIrql.Count > 0)
+            {
+                std::vector<std::pair<int32_t, uint32_t>> askers{};
+                std::array<uint32_t, 5> work{};
+                uint32_t namedSamples{ 0 };
+                uint32_t holds{ 0 };
+
+                for (auto const& moment : results.LongestWaits)
+                {
+                    for (auto const& cause : moment.Causes)
+                    {
+                        if (cause.Kind != CauseKind::RaisedIrql || cause.Driver != driver.Module)
+                        {
+                            continue;
+                        }
+
+                        ++holds;
+
+                        for (auto const address : cause.SampledCode)
+                        {
+                            if (auto const name = results.FunctionNames.find(address); name != results.FunctionNames.end())
+                            {
+                                ++namedSamples;
+                                ++work[static_cast<size_t>(ClassifyKernelFunction(name->second))];
+                            }
+                        }
+
+                        if (cause.CalledFrom < 0)
+                        {
+                            continue;
+                        }
+
+                        auto const found = std::find_if(askers.begin(), askers.end(), [&cause](auto const& entry) { return entry.first == cause.CalledFrom; });
+
+                        if (found == askers.end())
+                        {
+                            askers.emplace_back(cause.CalledFrom, 1u);
+                        }
+                        else
+                        {
+                            ++found->second;
+                        }
+                    }
+                }
+
+                auto const top = std::max_element(askers.begin(), askers.end(), [](auto const& left, auto const& right) { return left.second < right.second; });
+
+                if (top != askers.end() && top->second * 2 >= holds)
+                {
+                    culprit.HeldFor = top->first;
+                }
+
+                culprit.NoDriverAsked = holds > 0 && askers.empty() && results.Trace.SampleStacks > 0;
+
+                // one kind of kernel work in at least half the named samples
+                for (size_t kind = 1; kind < work.size(); ++kind)
+                {
+                    if (namedSamples > 0 && work[kind] * 2 >= namedSamples)
+                    {
+                        culprit.Work = static_cast<HeldWork>(kind);
+                        break;
+                    }
+                }
+            }
 
             assessment.LongestRoutineMicroseconds = (std::max)(assessment.LongestRoutineMicroseconds,
                 results.Microseconds((std::max)(driver.Dpc.MaxTicks, driver.Isr.MaxTicks)));
@@ -232,6 +358,10 @@ namespace miditroubleshooter::latency
         }
 
         assessment.Overall = VerdictFor((std::max)(assessment.LongestHoldUpMicroseconds, assessment.MidiLongestHoldUpMicroseconds));
+
+        // what real audio and MIDI threads went through, without the test thread
+        auto const realVerdict = VerdictFor((std::max)(assessment.AudioLongestHoldUpMicroseconds, assessment.MidiLongestHoldUpMicroseconds));
+        assessment.OnlyTestThreadHeldUp = Rank(assessment.Overall) > Rank(Verdict::Good) && Rank(realVerdict) < Rank(assessment.Overall);
 
         // buffer size is about audio, so this follows audio and the test thread, not MIDI
         assessment.RiskyBufferMicroseconds = assessment.LongestHoldUpMicroseconds >= CautionMicroseconds ?

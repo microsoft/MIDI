@@ -64,7 +64,8 @@ namespace winrt::midiplayer::implementation
             foundation::IInspectable const& sender,
             controls::Primitives::RangeBaseValueChangedEventArgs const& args);
 
-        // Page Up and Page Down for both sliders, which WinUI's slider ignores.
+        // Page Up and Page Down for every slider, which WinUI's slider ignores, and Ctrl+Left and
+        // Ctrl+Right, which a slider would otherwise take as plain arrow keys.
         void OnSliderPreviewKeyDown(_In_ foundation::IInspectable const& sender, _In_ input::KeyRoutedEventArgs const& args);
 
         // Go to a time, from Ctrl+J.
@@ -121,6 +122,22 @@ namespace winrt::midiplayer::implementation
 
         void OnEndpointSelectionChanged(foundation::IInspectable const& sender, controls::SelectionChangedEventArgs const& args);
         void OnGroupSelectionChanged(foundation::IInspectable const& sender, controls::SelectionChangedEventArgs const& args);
+
+        // Start, end and a bar at a time, and zooming the note views, in MainWindowBarsAndZoom.cpp.
+        void OnGoToStartClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
+        void OnGoToEndClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
+        void OnBarBackClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
+        void OnBarForwardClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
+        void OnGoToStartShortcut(_In_ input::KeyboardAccelerator const& sender, _In_ input::KeyboardAcceleratorInvokedEventArgs const& args);
+        void OnGoToEndShortcut(_In_ input::KeyboardAccelerator const& sender, _In_ input::KeyboardAcceleratorInvokedEventArgs const& args);
+        void OnBarBackShortcut(_In_ input::KeyboardAccelerator const& sender, _In_ input::KeyboardAcceleratorInvokedEventArgs const& args);
+        void OnBarForwardShortcut(_In_ input::KeyboardAccelerator const& sender, _In_ input::KeyboardAcceleratorInvokedEventArgs const& args);
+        void OnRollZoomInClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
+        void OnRollZoomOutClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
+        void OnRollPointerWheelChanged(_In_ foundation::IInspectable const& sender, _In_ input::PointerRoutedEventArgs const& args);
+
+        // Page Up and Page Down zoom the note views when the control with focus has no use for them.
+        void OnRootKeyDown(_In_ foundation::IInspectable const& sender, _In_ input::KeyRoutedEventArgs const& args);
 
         // GM Reset, in MainWindowGmReset.cpp.
         winrt::fire_and_forget OnGmResetClick(_In_ foundation::IInspectable sender, _In_ xaml::RoutedEventArgs args);
@@ -212,6 +229,23 @@ namespace winrt::midiplayer::implementation
         winrt::fire_and_forget ShowGoToTimeAsync();
         void ShowGoToTimeProblem(_In_ winrt::hstring const& message) noexcept;
 
+        // Start, end, bars and zoom, in MainWindowBarsAndZoom.cpp.
+        void GoToStart() noexcept;
+        void GoToEnd() noexcept;
+        void StepBar(_In_ bool forward) noexcept;
+
+        // Says which bar playback is at now, unless the position slider has focus and says it itself.
+        void AnnounceBar() noexcept;
+        void UpdateBarButtons() noexcept;
+        void ApplyRollZoom() noexcept;
+        // Positive steps zoom out, to see more of the song.
+        void StepRollZoom(_In_ int32_t steps, _In_ bool announce) noexcept;
+        uint32_t m_rollZoomStep{ ::midiplayer::DefaultRollZoomStep };
+
+        // A wheel reports in fractions of a notch on a precision touchpad, so they add up here
+        // until there is a whole step.
+        int32_t m_rollWheelDelta{ 0 };
+
         void StartPositionTimer() noexcept;
         void StopPositionTimer() noexcept;
 
@@ -261,8 +295,10 @@ namespace winrt::midiplayer::implementation
         // not evidence that anything is missing.
         bool m_enumerationCompleted{ false };
 
-        // A file named on the command line, opened before any endpoint had turned up yet.
+        // A file named on the command line, opened before any endpoint had turned up yet: to be
+        // played, or for --no-play loaded and left stopped, once one has.
         bool m_pendingAutoPlay{ false };
+        bool m_pendingLoad{ false };
 
         // Note scrolling and the time at an even pace while playing (midi-app-shared\FrameTicker.h):
         // a DispatcherTimer fires on the system timer's tick, so on a PC left at 15.6 ms it drew at

@@ -505,6 +505,13 @@ namespace miditroubleshooter::latency
                     break;
                 }
             }
+            else if (kernel::SameGuid(provider, kernel::StackWalkGuid))
+            {
+                if (opcode == kernel::opcode::StackWalk)
+                {
+                    OnStackWalk(record, processor);
+                }
+            }
             else if (kernel::SameGuid(provider, kernel::ImageGuid))
             {
                 if (opcode == kernel::opcode::ImageLoad || opcode == kernel::opcode::RundownStart || opcode == kernel::opcode::RundownEnd)
@@ -774,6 +781,102 @@ namespace miditroubleshooter::latency
     }
 
     _Use_decl_annotations_
+    void Analyzer::OnStackWalk(EVENT_RECORD const& record, uint32_t const processor)
+    {
+        // A profile sample's stack: who asked the code the sample caught to run. The kernel
+        // logger writes it straight after the sample, on the same processor.
+        constexpr uint32_t MaximumFrames{ 96 };
+
+        auto const decoded = kernel::DecodeStackWalk(record);
+
+        if (!decoded || decoded->FrameCount == 0)
+        {
+            return;
+        }
+
+        ++m_results.Trace.SampleStacks;
+
+        auto const pointerSize = kernel::PointerSize(record);
+
+        // The first driver up the stack that isn't part of Windows. Failing that, the first one
+        // outside the kernel itself, such as the file system or the network stack.
+        int32_t driver{ -1 };
+        uint64_t driverAddress{ 0 };
+        int32_t windowsPart{ -1 };
+        uint64_t windowsPartAddress{ 0 };
+
+        for (uint32_t index = 0; index < (std::min)(decoded->FrameCount, MaximumFrames); ++index)
+        {
+            auto const frame = kernel::StackFrame(record, index);
+
+            // past here it's the app that called into the kernel
+            if (!kernel::IsKernelAddress(frame, pointerSize))
+            {
+                break;
+            }
+
+            auto const module = FindModule(frame);
+            auto const* const info = m_results.Module(module);
+
+            if (info == nullptr)
+            {
+                continue;
+            }
+
+            if (!names::IsInfrastructure(info->FileName))
+            {
+                driver = module;
+                driverAddress = frame;
+                break;
+            }
+
+            if (windowsPart < 0 && !names::EqualsNoCase(info->FileName, L"ntoskrnl.exe") && !names::EqualsNoCase(info->FileName, L"hal.dll"))
+            {
+                windowsPart = module;
+                windowsPartAddress = frame;
+            }
+        }
+
+        if (driver < 0)
+        {
+            driver = windowsPart;
+            driverAddress = windowsPartAddress;
+        }
+
+        if (driver < 0)
+        {
+            return;
+        }
+
+        auto const time = decoded->EventTime;
+        auto const threadId = decoded->ThreadId;
+        auto& state = Processor(processor);
+
+        // a live check keeps the sample waiting to be put in order; a file has already used it
+        for (auto entry = state.Queue.rbegin(); entry != state.Queue.rend() && entry - state.Queue.rbegin() < 32; ++entry)
+        {
+            if (entry->Kind == OrderedKind::Sample && entry->Time == time && entry->ThreadId == threadId)
+            {
+                entry->CalledFrom = driver;
+                entry->CalledFromAddress = driverAddress;
+                return;
+            }
+        }
+
+        for (size_t index = 0; index < state.OrderedSamples.Count() && index < 8; ++index)
+        {
+            auto& sample = state.OrderedSamples.FromNewest(index);
+
+            if (sample.Time == time && sample.ThreadId == threadId)
+            {
+                sample.CalledFrom = driver;
+                sample.CalledFromAddress = driverAddress;
+                return;
+            }
+        }
+    }
+
+    _Use_decl_annotations_
     void Analyzer::OnImage(EVENT_RECORD const& record) noexcept
     {
         try
@@ -860,6 +963,11 @@ namespace miditroubleshooter::latency
 
                 thread.ProcessId = decoded->ProcessId;
                 thread.ProcessKnown = true;
+
+                if (decoded->StartAddress != 0)
+                {
+                    thread.StartAddress = decoded->StartAddress;
+                }
             }
         }
         catch (...)
@@ -1178,8 +1286,14 @@ namespace miditroubleshooter::latency
                     continue;
                 }
 
-                longestWait = (std::max)({ longestWait, audio.Waits.MaxTicks, audio.Interruptions.MaxTicks });
+                // the same three the final result counts, so the two can't disagree
+                longestWait = (std::max)({ longestWait, audio.Waits.MaxTicks, audio.Interruptions.MaxTicks, audio.LateWakes.MaxTicks });
                 status.LateMoments += audio.LateMoments;
+
+                if (audio.IsProbe())
+                {
+                    status.TestLateMoments += audio.LateMoments;
+                }
 
                 if (audio.IsProbe())
                 {

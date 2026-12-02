@@ -33,6 +33,7 @@
     <ClCompile Include="LatencyAnalyzerSchedule.cpp" />
     <ClCompile Include="LatencyAssessment.cpp" />
     <ClCompile Include="LatencyCheck.cpp" />
+    <ClCompile Include="LatencySymbols.cpp" />
     <ClCompile Include="LatencyCheckText.cpp" />
     <ClCompile Include="LatencyDriverInfo.cpp" />
     <ClCompile Include="LatencyProbe.cpp" />
@@ -70,6 +71,7 @@
     <ClInclude Include="LatencyAnalyzer.h" />
     <ClInclude Include="LatencyAssessment.h" />
     <ClInclude Include="LatencyCheck.h" />
+    <ClInclude Include="LatencySymbols.h" />
     <ClInclude Include="LatencyCheckText.h" />
     <ClInclude Include="LatencyDriverInfo.h" />
     <ClInclude Include="LatencyDriverNames.h" />

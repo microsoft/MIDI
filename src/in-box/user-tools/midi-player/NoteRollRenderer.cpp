@@ -278,6 +278,12 @@ namespace midiplayer
     }
 
     _Use_decl_annotations_
+    void NoteRollRenderer::SetTimeScale(double scale) noexcept
+    {
+        m_timeScale = (std::isfinite(scale) && scale > 0.0) ? scale : 1.0;
+    }
+
+    _Use_decl_annotations_
     void NoteRollRenderer::Render(uint64_t positionMicroseconds, double width, double height) noexcept
     {
         try
@@ -301,11 +307,17 @@ namespace midiplayer
                 return;
             }
 
-            auto const spanSeconds = SecondsBehind + SecondsAhead;
+            auto const secondsBehind = SecondsBehind * m_timeScale;
+            auto const secondsAhead = SecondsAhead * m_timeScale;
+            auto const spanSeconds = secondsBehind + secondsAhead;
 
             auto const position = static_cast<double>(positionMicroseconds) / MicrosecondsPerSecond;
-            auto const windowStart = position - SecondsBehind;
-            auto const windowEnd = position + SecondsAhead;
+            auto const windowStart = position - secondsBehind;
+            auto const windowEnd = position + secondsAhead;
+
+            auto const maximumNotes = (std::min)(
+                static_cast<size_t>(static_cast<double>(MaximumVisibleNotes) * (std::max)(m_timeScale, 1.0)),
+                MaximumVisibleNotesZoomedOut);
 
             auto const startTick = m_sequence->TickAtMicroseconds(
                 windowStart <= 0.0 ? 0 : static_cast<uint64_t>(windowStart * MicrosecondsPerSecond));
@@ -348,7 +360,7 @@ namespace midiplayer
                     continue;
                 }
 
-                if (used >= MaximumVisibleNotes)
+                if (used >= maximumNotes)
                 {
                     break;
                 }

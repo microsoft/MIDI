@@ -38,6 +38,9 @@ namespace winrt::miditroubleshooter::implementation
         // the page has just been shown
         void OnShown() noexcept;
 
+        // stops a check's session left running, or says that one is, when the page opens
+        winrt::fire_and_forget CheckLeftoverSessionAsync() noexcept;
+
         // The window is closing. A check that's still recording is stopped, because a trace
         // session left running would keep recording until Windows restarts.
         void Shutdown() noexcept;
@@ -80,9 +83,16 @@ namespace winrt::miditroubleshooter::implementation
         // the path is taken by value, because the caller's copy may be gone by the time this resumes
         winrt::fire_and_forget AnalyzeFileAsync(_In_ std::wstring const path) noexcept;
 
+        // When the customer asked for them, names the Windows functions in the results. Comes
+        // back on the UI thread.
+        foundation::IAsyncAction AddFunctionNamesAsync(_In_ std::shared_ptr<::miditroubleshooter::latency::CheckOutcome> outcome);
+
         // in LatencyCheckPanelResults.cpp
         void ClearResults() noexcept;
         void ShowOutcome(_In_ std::shared_ptr<::miditroubleshooter::latency::CheckOutcome const> const& outcome) noexcept;
+
+        // the four tiles at the top of the results
+        void ShowSummaryTiles(_In_ ::miditroubleshooter::latency::Assessment const& assessment) noexcept;
         std::wstring BuildReport(_In_ ::miditroubleshooter::latency::CheckOutcome const& outcome) const;
 
         // the Win32 dialogs, because the WinRT pickers never finish in an elevated process

@@ -13,6 +13,7 @@
 #include <avrt.h>
 #include <cfgmgr32.h>
 #include <devpkey.h>
+#include <evntrace.h>
 #include <lm.h>
 #include <powerbase.h>
 #include <powersetting.h>
@@ -613,6 +614,51 @@ namespace mididiag::checks
         }
 
         // ------------------------------------------------------------------------------------
+        // Event tracing
+
+        // The MIDI Troubleshooting and Repair app's DPC latency check session. It has to match
+        // KernelSession::SessionName in the app's LatencyTraceSession.h.
+        constexpr wchar_t LatencyCheckSessionName[] = L"Windows MIDI Services DPC Latency Check";
+
+        // Windows takes a profile sample every 1 ms unless a tool asks for another rate, in 100 ns units
+        constexpr ULONG DefaultProfileInterval{ 10'000 };
+
+        void CheckTracing(_Inout_ std::vector<Finding>& findings)
+        {
+            // Tools such as WPR and xperf can change this for the whole PC, and it stays changed
+            // until Windows restarts. It costs nothing until a trace takes samples, but it changes
+            // how much detail, and how much overhead, the next one has.
+            TRACE_PROFILE_INTERVAL interval{};
+            ULONG returned{ 0 };
+
+            if (::TraceQueryInformation(0, TraceSampledProfileIntervalInfo, &interval, sizeof(interval), &returned) == ERROR_SUCCESS &&
+                interval.Interval != 0 && interval.Interval != DefaultProfileInterval)
+            {
+                wchar_t milliseconds[32]{};
+                std::swprintf(milliseconds, std::size(milliseconds), L"%.4f", interval.Interval / 10'000.0);
+
+                Add(findings, L"profile_interval_changed", Severity::Info, {}, milliseconds);
+            }
+
+            // A latency check whose app was ended in the middle of it keeps recording, and costs
+            // processor time, until something stops it or Windows restarts. Without administrator
+            // rights, Windows refuses to say anything about a running kernel session except that
+            // it exists.
+            std::vector<uint8_t> buffer(sizeof(EVENT_TRACE_PROPERTIES) + 2 * 1024 * sizeof(wchar_t));
+            auto const properties = reinterpret_cast<EVENT_TRACE_PROPERTIES*>(buffer.data());
+            properties->Wnode.BufferSize = static_cast<ULONG>(buffer.size());
+            properties->LoggerNameOffset = sizeof(EVENT_TRACE_PROPERTIES);
+            properties->LogFileNameOffset = sizeof(EVENT_TRACE_PROPERTIES) + 1024 * sizeof(wchar_t);
+
+            auto const status = ::ControlTraceW(0, LatencyCheckSessionName, properties, EVENT_TRACE_CONTROL_QUERY);
+
+            if (status == ERROR_SUCCESS || status == ERROR_ACCESS_DENIED || status == ERROR_MORE_DATA)
+            {
+                Add(findings, L"latency_check_left_running", Severity::Review);
+            }
+        }
+
+        // ------------------------------------------------------------------------------------
         // Windows Update, edition and policy
 
         // "2038-01-19T03:14:07Z" to days since 1601, or nothing
@@ -1135,6 +1181,7 @@ namespace mididiag::checks
         run(CheckUpdates);
         run(CheckDeviceInstallRestrictions);
         run(CheckNetworkAndSecurity);
+        run(CheckTracing);
         run([&results](std::vector<Finding>& findings) { CheckPower(findings, results.Power); });
         run([&results](std::vector<Finding>& findings) { CheckTweakTools(findings, results.Power); });
 

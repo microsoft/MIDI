@@ -307,6 +307,12 @@ namespace midiplayer
     }
 
     _Use_decl_annotations_
+    void KeyboardRollRenderer::SetTimeScale(double scale) noexcept
+    {
+        m_timeScale = (std::isfinite(scale) && scale > 0.0) ? scale : 1.0;
+    }
+
+    _Use_decl_annotations_
     void KeyboardRollRenderer::Render(uint64_t positionMicroseconds, double width, double height) noexcept
     {
         try
@@ -345,8 +351,14 @@ namespace midiplayer
 
             std::fill(m_litBy.begin(), m_litBy.end(), -1);
 
+            auto const secondsAhead = SecondsAhead * m_timeScale;
+
+            auto const maximumNotes = (std::min)(
+                static_cast<size_t>(static_cast<double>(MaximumVisibleNotes) * (std::max)(m_timeScale, 1.0)),
+                MaximumVisibleNotesZoomedOut);
+
             auto const position = static_cast<double>(positionMicroseconds) / MicrosecondsPerSecond;
-            auto const windowEnd = position + SecondsAhead;
+            auto const windowEnd = position + secondsAhead;
 
             auto const startTick = m_sequence->TickAtMicroseconds(positionMicroseconds);
             auto const endTick = m_sequence->TickAtMicroseconds(static_cast<uint64_t>(windowEnd * MicrosecondsPerSecond));
@@ -399,15 +411,15 @@ namespace midiplayer
                     m_litBy[keyIndex] = static_cast<int32_t>(entry->TrackIndex);
                 }
 
-                if (used >= MaximumVisibleNotes)
+                if (used >= maximumNotes)
                 {
                     continue;
                 }
 
                 // Time runs up the display: later music is higher, and a note meets the keyboard
                 // at the moment it sounds.
-                auto const bottom = keyboardTop * (1.0 - (noteStart - position) / SecondsAhead);
-                auto const top = keyboardTop * (1.0 - (noteEnd - position) / SecondsAhead);
+                auto const bottom = keyboardTop * (1.0 - (noteStart - position) / secondsAhead);
+                auto const top = keyboardTop * (1.0 - (noteEnd - position) / secondsAhead);
 
                 auto const clampedBottom = bottom > keyboardTop ? keyboardTop : bottom;
                 auto const clampedTop = top < 0.0 ? 0.0 : top;

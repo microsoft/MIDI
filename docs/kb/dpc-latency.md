@@ -49,6 +49,10 @@ Run it when you hear glitches, not to see how your PC scores.
 
 The check doesn't change anything on your PC. It doesn't install a driver, change your power settings or change how often Windows' timer ticks, and it stops recording when it's done, or when you close the app. It runs on both x64 and Arm64 PCs.
 
+You don't need to restart Windows after a check. The one exception is when the app is ended in the middle of a check, for example from Task Manager or by a crash. Then the recording keeps going, and keeps using some processor time, until something stops it. When you open the DPC latency check page again, the app stops it if it's running as administrator, and tells you. Without administrator rights it can't stop it, so it tells you to restart the app as administrator or restart Windows. mididiag and the **System settings** page report it too.
+
+Some tracing tools, such as Windows Performance Recorder and xperf, change how often Windows takes profile samples, and it stays changed until Windows restarts. That costs nothing by itself, but it changes how much detail the check gets, so the check notes it under **About this check**.
+
 ## Read the results
 
 ### The answer
@@ -57,16 +61,30 @@ The colored bar at the top gives you the answer in one line. It comes only from 
 
 - **Nothing was held up long enough to matter.** Nothing waited half a millisecond or more. If you still hear glitches, they're probably coming from something else, such as a project that needs a bigger buffer size.
 - **Only short hold-ups.** Something waited between half a millisecond and a millisecond. That only matters at the very smallest buffer sizes.
-- **Something held up audio or MIDI.** Something waited a millisecond or more. That's long enough for dropouts at the small buffer sizes people use to play live.
+- **Something held up audio or MIDI.** Your audio app or the MIDI service waited a millisecond or more. That's long enough for dropouts at the small buffer sizes people use to play live.
+- **Something could hold up audio or MIDI.** Only the test thread waited that long. Your audio and MIDI got through this time, but they'd be held up the same way if they needed that processor at that moment. The test thread wakes every millisecond, so it notices a blocked processor that an audio app only runs into now and then. Treat it as a real risk, even though nothing was late this time.
 - **The check didn't get what it needs.** Nothing was running that it could watch, or the trace is missing something. It says what to do.
 
-Under it, the check tells you how often audio, or the test thread standing in for it, was held up for a millisecond or more, and how long the longest wait was. When audio was held up, it also tells you which buffer sizes can drop out when that happens, so you know what to choose in your audio app until you fix the cause.
+Under it, four colored tiles give you the numbers at a glance. Green is fine, yellow is worth a look and red is a problem. A gray tile wasn't part of this check.
+
+- **Longest wait**: the longest that anything the check watched had to wait, and how many times something waited a millisecond or more. When only the test thread waited that long, it says so.
+- **Audio**: the longest your audio app's threads waited, and which buffer sizes that puts at risk. Yellow means a short wait, under a millisecond, which only matters at the smallest buffer sizes. It says **Not playing** when no app played audio during the check.
+- **MIDI**: the same for the MIDI service. It says **Not busy** when the service didn't send or receive anything.
+- **Safe buffer size**: the smallest buffer, in samples at 48 kHz, that would have ridden out the longest wait. Smaller buffers can drop out until you fix the cause. It says **Any size** when nothing waited long enough to matter.
+
+**The full explanation**, further down, says all of this in sentences.
 
 ### What held up audio or MIDI
 
-Each card is a driver that actually held up audio, MIDI or the test thread, worst first. It says:
+Each tile is a driver that actually held up audio, MIDI or the test thread, worst first. When only the test thread was held up, the heading says **What could hold up audio or MIDI** instead. Each tile shows:
 
-- which driver it is, and when the check can tell, the company that made it, its version and the device it drives
+- which driver it is
+- the longest it kept a processor busy at a time
+- in one line, what it was doing, which driver it was doing it for, and how many times it held something up
+
+Open **Details** on the tile for the rest:
+
+- when the check can tell, the company that made it, its version and the device it drives
 - how long it kept a processor busy, and how often audio was waiting for it
 - what to try
 
@@ -74,9 +92,11 @@ Some drivers in Windows, such as the driver framework, the network stack and the
 
 Not every hold-up comes from a DPC. Some code holds a processor so tightly that nothing else runs there, not even its timers. The check catches that through the test thread: when the test thread's timer goes off late and no DPC or interrupt explains it, the check names the code that processor was running instead. Sometimes that's Windows itself.
 
+When it's Windows itself, Windows is often doing the work for a driver. The check records a call stack with each sample it takes, and when most of those holds were for one driver, it says so: "Windows was doing this work for" and the driver's name. That's the driver to update.
+
 ### Also ran long
 
-This short list shows drivers that kept a processor busy for half a millisecond or more, but didn't hold up audio, MIDI or the test thread for a millisecond or more. That's common, and usually harmless: they ran on a processor that audio wasn't using at that moment. They're only worth a look if you still hear glitches after you've tried everything else.
+This list, folded away under **Also ran long** with the number of drivers in it, shows drivers that kept a processor busy for half a millisecond or more, but didn't hold up audio, MIDI or the test thread for a millisecond or more. That's common, and usually harmless: they ran on a processor that audio wasn't using at that moment. They're only worth a look if you still hear glitches after you've tried everything else.
 
 ### What to try
 
@@ -111,6 +131,9 @@ The notes at the bottom say what limited the check. For example, when no audio a
 - for each driver: the file, company, version, devices, the processors it ran on, its routines, and which code was running inside them
 - each time audio was held up, which thread, on which processor, and what ran instead. When that was a Windows service host (`svchost.exe`), the report also names the service it runs, such as `AudioEndpointBuilder`. A host that runs several services lists all of them. A report made from a saved trace file can only name the service group of such a host, because Windows doesn't record its services in the trace.
 - the audio threads it found, the processors, the test thread's timing and details about the recording
+- for a thread that held a processor where even timers wait: the code it was running (`code`), the first driver up its call stack, which is the one that asked for the work (`called_from`), and where the thread started (`thread_start`). For each driver charged with holds like these, `held_for` counts the drivers that asked, and `held_in` lists the code that ran most.
+
+**Look up function names in Windows code** adds the name of the Windows function to each of those addresses, such as `ntoskrnl.exe+0x37a050 (KeFlushMultipleRangeTb+0x50)`. It downloads Microsoft's public symbol files for the Windows drivers in the report, tens of megabytes the first time, and keeps them in `%LOCALAPPDATA%\Microsoft\MIDI\Symbols` for next time. It only works for Microsoft's own drivers, and only for files that are still the same as when the trace was recorded.
 
 The report includes the names of the programs and drivers that were running on your PC. Read it before you post it anywhere public.
 

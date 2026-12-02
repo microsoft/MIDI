@@ -65,6 +65,9 @@ namespace miditroubleshooter::latency
 
         constexpr size_t MaximumCauses{ 3 };
 
+        // code addresses kept for each hold, for the report
+        constexpr size_t MaximumSampledCode{ 8 };
+
         // A thread is only blamed for holding a processor where timers wait when at least this
         // many profile samples caught it there, all in kernel code. With one, it's too easily a
         // thread that happened to run while the timer was only slow.
@@ -130,7 +133,7 @@ namespace miditroubleshooter::latency
                 break;
 
             case OrderedKind::Sample:
-                Processor(event.Processor).OrderedSamples.Push(TimedSample{ event.Time, event.Address, event.ThreadId });
+                Processor(event.Processor).OrderedSamples.Push(TimedSample{ event.Time, event.Address, event.ThreadId, event.CalledFrom, event.CalledFromAddress });
                 break;
             }
         }
@@ -502,6 +505,9 @@ namespace miditroubleshooter::latency
 
         // where the profile samples caught that thread, and how often this processor takes them
         std::vector<std::pair<int32_t, uint32_t>> modules{};
+        std::vector<std::pair<int32_t, uint32_t>> callers{};
+        std::vector<uint64_t> code{};
+        std::vector<uint64_t> callerAddresses{};
         uint32_t samples{ 0 };
         bool appCode{ false };
         uint64_t interval{ 0 };
@@ -545,6 +551,30 @@ namespace miditroubleshooter::latency
             {
                 ++counted->second;
             }
+
+            // newest first here, so these are put back in order below
+            if (code.size() < MaximumSampledCode)
+            {
+                code.push_back(sample.InstructionPointer);
+            }
+
+            if (sample.CalledFrom >= 0)
+            {
+                auto const caller = std::find_if(callers.begin(), callers.end(), [&sample](std::pair<int32_t, uint32_t> const& entry)
+                    {
+                        return entry.first == sample.CalledFrom;
+                    });
+
+                if (caller == callers.end())
+                {
+                    callers.emplace_back(sample.CalledFrom, 1u);
+                    callerAddresses.push_back(sample.CalledFromAddress);
+                }
+                else
+                {
+                    ++caller->second;
+                }
+            }
         }
 
         WaitCause cause{};
@@ -583,6 +613,23 @@ namespace miditroubleshooter::latency
 
         cause.Kind = CauseKind::RaisedIrql;
         cause.Driver = best != modules.end() ? best->first : -1;
+
+        std::reverse(code.begin(), code.end());
+        cause.SampledCode = std::move(code);
+
+        if (auto const caller = std::max_element(callers.begin(), callers.end(), [](std::pair<int32_t, uint32_t> const& left, std::pair<int32_t, uint32_t> const& right)
+            {
+                return left.second < right.second;
+            }); caller != callers.end())
+        {
+            cause.CalledFrom = caller->first;
+            cause.CalledFromAddress = callerAddresses[static_cast<size_t>(caller - callers.begin())];
+        }
+
+        if (auto const thread = m_threads.find(longest.ThreadId); thread != m_threads.end())
+        {
+            cause.ThreadStart = thread->second.StartAddress;
+        }
 
         return cause;
     }

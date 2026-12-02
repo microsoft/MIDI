@@ -46,6 +46,30 @@ namespace miditroubleshooter::latency
     Verdict VerdictFor(_In_ uint64_t const microseconds) noexcept;
 
     // A driver that held up audio, MIDI or the test thread, or one that only ran long.
+    // The kinds of Windows kernel work a hold at raised IRQL can be, by function name.
+    enum class HeldWork : uint8_t
+    {
+        Unknown,
+
+        // allocating, freeing and compacting the kernel's own heap (the pool)
+        KernelMemory,
+
+        // the memory manager's other work, such as trimming and zeroing pages
+        MemoryManager,
+
+        // making every processor drop stale address translations
+        ProcessorSync,
+
+        // writing event traces, which includes the trace this check records
+        EventTracing
+    };
+
+    // "kernel_memory" and the like, for the report
+    std::wstring_view HeldWorkName(_In_ HeldWork const work) noexcept;
+
+    // the kind of work a kernel function does, from its name
+    HeldWork ClassifyKernelFunction(_In_ std::wstring_view const name) noexcept;
+
     struct Culprit
     {
         // index into Results::Drivers
@@ -62,6 +86,19 @@ namespace miditroubleshooter::latency
 
         // how bad the longest hold-up it caused was
         Verdict Severity{ Verdict::Good };
+
+        // When this driver is a part of Windows that held a processor on another driver's
+        // behalf: the driver the call stacks show most often asked for it, index into
+        // Results::Modules. -1 when there were no stacks, or no driver stood out.
+        int32_t HeldFor{ -1 };
+
+        // What Windows was doing during those holds, from the function names, when the customer
+        // looked them up and one kind of work stood out.
+        HeldWork Work{ HeldWork::Unknown };
+
+        // The trace had call stacks, and none of them showed a driver asking for these holds:
+        // Windows did the work on its own.
+        bool NoDriverAsked{ false };
     };
 
     struct Assessment
@@ -76,6 +113,16 @@ namespace miditroubleshooter::latency
         // LateMomentMicroseconds or more, and the longest hold-up of any length.
         uint64_t LateMoments{ 0 };
         uint64_t LongestHoldUpMicroseconds{ 0 };
+
+        // the same, split: real audio apps' threads, and the check's own test thread
+        uint64_t AudioLateMoments{ 0 };
+        uint64_t AudioLongestHoldUpMicroseconds{ 0 };
+        uint64_t TestLateMoments{ 0 };
+        uint64_t TestLongestHoldUpMicroseconds{ 0 };
+
+        // The verdict comes from the test thread alone: no real audio or MIDI thread was held up
+        // that long. What was found is then a risk to audio, not something that happened to it.
+        bool OnlyTestThreadHeldUp{ false };
 
         // the same for the MIDI service's threads
         uint64_t MidiLateMoments{ 0 };

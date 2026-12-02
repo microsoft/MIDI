@@ -21,6 +21,7 @@ namespace midiplayer
         constexpr wchar_t ValueKeyboardView[] = L"KeyboardView";
         constexpr wchar_t ValueChaseHeldNotes[] = L"ChaseHeldNotes";
         constexpr wchar_t ValueGmResetBeforeEachFile[] = L"GmResetBeforeEachFile";
+        constexpr wchar_t ValueRollZoomStep[] = L"RollZoomStep";
     }
 
     AppSettings::AppSettings() noexcept :
@@ -48,6 +49,9 @@ namespace midiplayer
         m_keyboardView = ReadDword(ValueKeyboardView, 0) != 0;
         m_chaseHeldNotes = ReadDword(ValueChaseHeldNotes, 0) != 0;
         m_gmResetBeforeEachFile = ReadDword(ValueGmResetBeforeEachFile, 0) != 0;
+
+        auto const zoomStep = ReadDword(ValueRollZoomStep, DefaultRollZoomStep);
+        m_rollZoomStep = zoomStep < RollZoomScales.size() ? zoomStep : DefaultRollZoomStep;
     }
 
     _Use_decl_annotations_
@@ -128,5 +132,17 @@ namespace midiplayer
 
         m_gmResetBeforeEachFile = value;
         WriteDword(ValueGmResetBeforeEachFile, value ? 1 : 0);
+    }
+
+    _Use_decl_annotations_
+    void AppSettings::RollZoomStep(uint32_t value) noexcept
+    {
+        if (value >= RollZoomScales.size() || m_rollZoomStep == value)
+        {
+            return;
+        }
+
+        m_rollZoomStep = value;
+        WriteDword(ValueRollZoomStep, value);
     }
 }

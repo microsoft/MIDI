@@ -13,6 +13,7 @@
 
 #include "BackgroundWork.h"
 #include "LatencyCheckText.h"
+#include "LatencySymbols.h"
 #include "StringResources.h"
 
 namespace native = ::miditroubleshooter;
@@ -52,18 +53,6 @@ namespace winrt::miditroubleshooter::implementation
             auto const value = box.IsChecked();
 
             return value != nullptr && value.Value();
-        }
-
-        winrt::fire_and_forget StopLeftoverSessionAsync() noexcept
-        {
-            try
-            {
-                co_await native::RunOnBackgroundAsync([]()
-                    {
-                        latency::KernelSession::StopLeftoverSession();
-                    });
-            }
-            MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to stop a DPC latency check session left running.")
         }
 
         std::wstring SuggestedFileName(_In_ std::wstring_view const extension)
@@ -141,14 +130,65 @@ namespace winrt::miditroubleshooter::implementation
     {
         try
         {
-            // A session left behind by a copy of this app that didn't close cleanly is still
-            // recording. Only an administrator can stop it, and nothing else uses its name.
-            if (m_host.Elevated && m_state == State::Idle)
+            if (m_state == State::Idle)
             {
-                StopLeftoverSessionAsync();
+                CheckLeftoverSessionAsync();
             }
         }
         MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to prepare the DPC latency check page.")
+    }
+
+    // A session left behind by a copy of this app that was ended in the middle of a check is
+    // still recording, and costs processor time until it stops or Windows restarts. Only an
+    // administrator can stop it, but anyone can see that it's there.
+    winrt::fire_and_forget LatencyCheckPanel::CheckLeftoverSessionAsync() noexcept
+    {
+        auto lifetime = get_strong();
+
+        try
+        {
+            auto const elevated = m_host.Elevated;
+            bool stopped{ false };
+            bool running{ false };
+
+            co_await native::RunOnBackgroundAsync([elevated, &stopped, &running]()
+                {
+                    if (elevated)
+                    {
+                        stopped = latency::KernelSession::StopLeftoverSession();
+                    }
+                    else
+                    {
+                        running = latency::KernelSession::LeftoverSessionRunning();
+                    }
+                });
+
+            if (m_closing)
+            {
+                co_return;
+            }
+
+            if (stopped)
+            {
+                LeftoverBar().Severity(controls::InfoBarSeverity::Success);
+                LeftoverBar().Title(res::GetString(L"LatencyLeftoverStoppedTitle"));
+                LeftoverBar().Message(res::GetString(L"LatencyLeftoverStoppedMessage"));
+                LeftoverBar().IsOpen(true);
+            }
+            else if (running)
+            {
+                LeftoverBar().Severity(controls::InfoBarSeverity::Warning);
+                LeftoverBar().Title(res::GetString(L"LatencyLeftoverRunningTitle"));
+                LeftoverBar().Message(res::GetString(L"LatencyLeftoverRunningMessage"));
+                LeftoverBar().IsOpen(true);
+            }
+            else if (LeftoverBar().Severity() == controls::InfoBarSeverity::Warning)
+            {
+                // it stopped since the page last looked
+                LeftoverBar().IsOpen(false);
+            }
+        }
+        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to check for a DPC latency check session left running.")
     }
 
     void LatencyCheckPanel::Shutdown() noexcept
@@ -199,6 +239,7 @@ namespace winrt::miditroubleshooter::implementation
             DurationBox().IsEnabled(idle);
             ProbeCheck().IsEnabled(idle);
             SaveTraceCheck().IsEnabled(idle);
+            FunctionNamesCheck().IsEnabled(idle);
 
             StopButton().IsEnabled(state == State::Running);
             CancelReadButton().Visibility(state == State::Reading ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
@@ -318,7 +359,10 @@ namespace winrt::miditroubleshooter::implementation
 
             LiveHoldUpValue().Text(status.LateMoments == 0 ?
                 res::FormatString(L"LatencyLiveNoHoldUpsFormat", latency::text::Milliseconds(status.LongestWaitMicroseconds)) :
-                res::FormatString(L"LatencyLiveHoldUpsFormat", latency::text::Count(status.LateMoments), latency::text::Milliseconds(status.LongestWaitMicroseconds)));
+                res::FormatString(L"LatencyLiveHoldUpsFormat",
+                    latency::text::Count(status.LateMoments - status.TestLateMoments),
+                    latency::text::Count(status.TestLateMoments),
+                    latency::text::Milliseconds(status.LongestWaitMicroseconds)));
         }
         MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to show the DPC latency check's progress.")
     }
@@ -469,6 +513,13 @@ namespace winrt::miditroubleshooter::implementation
 
             m_savedTracePath = m_tracePath;
 
+            co_await AddFunctionNamesAsync(outcome);
+
+            if (m_closing)
+            {
+                co_return;
+            }
+
             ShowOutcome(outcome);
 
             StatusText().Text(elapsed < MinimumUsefulDuration ?
@@ -569,10 +620,51 @@ namespace winrt::miditroubleshooter::implementation
                 co_return;
             }
 
+            co_await AddFunctionNamesAsync(outcome);
+
+            if (m_closing)
+            {
+                co_return;
+            }
+
             ShowOutcome(outcome);
             StatusText().Text(res::GetString(L"LatencyStatusDone"));
         }
         MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to read the trace file.")
+    }
+
+    _Use_decl_annotations_
+    foundation::IAsyncAction LatencyCheckPanel::AddFunctionNamesAsync(std::shared_ptr<latency::CheckOutcome> outcome)
+    {
+        auto lifetime = get_strong();
+
+        try
+        {
+            if (outcome == nullptr || !IsChecked(FunctionNamesCheck()))
+            {
+                co_return;
+            }
+
+            SetState(State::Finishing);
+            StatusText().Text(res::GetString(L"LatencyStatusFunctionNames"));
+
+            co_await native::RunOnBackgroundAsync([outcome]()
+                {
+                    std::atomic<bool> const cancel{ false };
+
+                    if (latency::AddFunctionNames(outcome->Data, latency::DefaultSymbolCacheFolder(), cancel).Names > 0)
+                    {
+                        // the names can say what kind of work Windows was doing
+                        outcome->Summary = latency::Assess(outcome->Data);
+                    }
+                });
+
+            if (!m_closing)
+            {
+                SetState(State::Idle);
+            }
+        }
+        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to look up function names for the DPC latency check.")
     }
 
     _Use_decl_annotations_

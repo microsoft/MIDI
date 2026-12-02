@@ -56,6 +56,9 @@
                      Title="This isn't a benchmark"
                      Message="Use it when you already hear clicks, pops or dropouts." />
 
+            <!-- a check from an earlier copy of the app that was still recording -->
+            <InfoBar x:Name="LeftoverBar" IsOpen="False" IsClosable="True" />
+
             <!-- ================================ Options ================================ -->
             <Border Style="{StaticResource LatencyCardStyle}">
                 <StackPanel Spacing="8">
@@ -78,6 +81,12 @@
                               Content="Save a trace file for Windows Performance Analyzer" />
                     <TextBlock x:Uid="LatencySaveTraceCaption" Margin="28,-6,0,0"
                                Text="For experts and driver makers."
+                               Style="{StaticResource LatencySecondaryTextStyle}" />
+
+                    <CheckBox x:Name="FunctionNamesCheck" x:Uid="LatencyFunctionNamesCheck"
+                              Content="Look up function names in Windows code" />
+                    <TextBlock x:Uid="LatencyFunctionNamesCaption" Margin="28,-6,0,0"
+                               Text="Downloads Microsoft's public symbol files, tens of megabytes the first time. Makes the report name the part of Windows that held a processor."
                                Style="{StaticResource LatencySecondaryTextStyle}" />
                 </StackPanel>
             </Border>
@@ -140,35 +149,69 @@
             </Border>
 
             <!-- ================================ Results ================================ -->
-            <StackPanel x:Name="ResultsPanel" Spacing="12" Visibility="Collapsed">
+            <StackPanel x:Name="ResultsPanel" Spacing="16" Visibility="Collapsed">
+                <!-- the answer in one line; the full explanation is under Details -->
                 <InfoBar x:Name="VerdictBar" IsOpen="True" IsClosable="False" />
 
-                <TextBlock x:Name="HeldUpText" Style="{StaticResource LatencyBodyTextStyle}" />
-                <TextBlock x:Name="MidiHeldUpText" Style="{StaticResource LatencyBodyTextStyle}" />
-                <TextBlock x:Name="BufferText" Style="{StaticResource LatencyBodyTextStyle}" />
+                <!-- the numbers at a glance, in the Overview page's tiles -->
+                <Grid x:Name="SummaryTiles" ColumnSpacing="12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
 
-                <TextBlock x:Name="CulpritsHeading" x:Uid="LatencyCulpritsHeading"
-                           Text="What held audio up"
-                           AutomationProperties.HeadingLevel="Level2"
-                           Style="{StaticResource BodyStrongTextBlockStyle}" />
-                <StackPanel x:Name="CulpritsPanel" Spacing="8" />
+                    <local:OverviewTile x:Name="HoldUpTile" Grid.Column="0" Glyph="&#xE916;" />
+                    <local:OverviewTile x:Name="AudioTile" Grid.Column="1" Glyph="&#xE8D6;" />
+                    <local:OverviewTile x:Name="MidiTile" Grid.Column="2" Glyph="&#xEC4F;" />
+                    <local:OverviewTile x:Name="BufferTile" Grid.Column="3" Glyph="&#xE823;" />
+                </Grid>
 
-                <TextBlock x:Name="AdviceHeading" x:Uid="LatencyAdviceHeading"
-                           Text="Also worth trying"
-                           AutomationProperties.HeadingLevel="Level2"
-                           Style="{StaticResource BodyStrongTextBlockStyle}" />
-                <StackPanel x:Name="AdvicePanel" Spacing="4" />
+                <StackPanel Spacing="8">
+                    <TextBlock x:Name="CulpritsHeading" x:Uid="LatencyCulpritsHeading"
+                               Text="What held audio up"
+                               AutomationProperties.HeadingLevel="Level2"
+                               Style="{StaticResource SectionTitleStyle}" />
+                    <StackPanel x:Name="CulpritsPanel" Spacing="12" />
+                </StackPanel>
 
-                <TextBlock x:Name="RanLongHeading" x:Uid="LatencyRanLongHeading"
-                           Text="Also ran long"
-                           AutomationProperties.HeadingLevel="Level2"
-                           Style="{StaticResource BodyStrongTextBlockStyle}" />
-                <TextBlock x:Name="RanLongCaption" x:Uid="LatencyRanLongCaption"
-                           Text="These drivers kept a processor busy, but didn't hold anything up."
-                           Style="{StaticResource LatencySecondaryTextStyle}" />
-                <StackPanel x:Name="RanLongPanel" Spacing="4" />
+                <StackPanel Spacing="4">
+                    <TextBlock x:Name="AdviceHeading" x:Uid="LatencyAdviceHeading"
+                               Text="Also worth trying"
+                               AutomationProperties.HeadingLevel="Level2"
+                               Style="{StaticResource SectionTitleStyle}" />
+                    <StackPanel x:Name="AdvicePanel" Spacing="4" />
+                </StackPanel>
 
-                <StackPanel x:Name="NotesPanel" Spacing="4" />
+                <StackPanel Spacing="4">
+                    <Expander x:Name="DetailsExpander" x:Uid="LatencyDetailsExpander"
+                              Header="The full explanation"
+                              HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+                        <StackPanel Spacing="8">
+                            <TextBlock x:Name="VerdictDetailText" Style="{StaticResource LatencyBodyTextStyle}" />
+                            <TextBlock x:Name="HeldUpText" Style="{StaticResource LatencyBodyTextStyle}" />
+                            <TextBlock x:Name="MidiHeldUpText" Style="{StaticResource LatencyBodyTextStyle}" />
+                            <TextBlock x:Name="BufferText" Style="{StaticResource LatencyBodyTextStyle}" />
+                        </StackPanel>
+                    </Expander>
+
+                    <Expander x:Name="RanLongExpander"
+                              HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+                        <StackPanel Spacing="8">
+                            <TextBlock x:Name="RanLongCaption" x:Uid="LatencyRanLongCaption"
+                                       Text="These drivers kept a processor busy, but didn't hold anything up."
+                                       Style="{StaticResource LatencySecondaryTextStyle}" />
+                            <StackPanel x:Name="RanLongPanel" Spacing="4" />
+                        </StackPanel>
+                    </Expander>
+
+                    <Expander x:Name="NotesExpander" x:Uid="LatencyNotesExpander"
+                              Header="About this check"
+                              HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+                        <StackPanel x:Name="NotesPanel" Spacing="4" />
+                    </Expander>
+                </StackPanel>
 
                 <StackPanel Orientation="Horizontal" Spacing="8">
                     <Button x:Name="ViewReportButton" x:Uid="LatencyViewReportButton"
