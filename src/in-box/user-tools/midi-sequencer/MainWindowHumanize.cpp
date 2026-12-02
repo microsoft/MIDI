@@ -206,7 +206,7 @@ namespace winrt::midisequencer::implementation
             };
 
             m_patternHumanizeButton = make();
-            PatternTools().Children().Append(m_patternHumanizeButton);
+            PatternToolbarItems().Children().Append(m_patternHumanizeButton);
 
             m_generatorHumanizeButton = make();
             GeneratorTools().Children().Append(m_generatorHumanizeButton);

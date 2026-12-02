@@ -191,6 +191,7 @@ Not sure where to start? **Templates**, at the top of a pattern, has starter pat
 
 - **For a drum pattern**: drum machine classics (four on the floor, rock, disco, funk, shuffle, and breakbeat), electronic styles (house, techno, electro, UK garage, drum and bass, and dubstep), hip hop (boom bap, lo-fi, trap, and drill), and Latin, Caribbean, and African rhythms (reggaeton, Afrobeats, bossa nova, reggae one drop, and son clave).
 - **For a melodic pattern**: basslines (acid techno, acid house, rolling techno, offbeat house, disco octaves, synthwave, funk, electro, trance gallop, UK garage, dub, trap 808, walking bass, and minimal techno) and sequences (a Berlin school sequence and an up and down arpeggio). Pick a key first, under **Key**. The sequencer remembers it until you close the window.
+- **New acid line**, right under **Key** in a melodic pattern's Templates, makes up a random acid bassline in that key: 16 sixteenth notes from the natural minor scale, starting on the root, with some notes an octave up and some accents and slides. Each click makes a different line. Like a template, it asks first if the pattern already has steps.
 
 Point at a template to see the tempo the style is usually played at. Using a template doesn't change your sequence's tempo.
 
@@ -238,6 +239,18 @@ With **Draw**, a click turns a step on. With **Erase**, a click turns it off, an
 - **Velocity bars**, at the top of the pattern, shows a bar for each step of the selected lane. Drag across the bars to draw the velocities. Ctrl+Up and Ctrl+Down change a step's velocity. Add Shift for a smaller change.
 - **Fill** and **Not fill** are step conditions. A Fill step plays only on the last pass of every few passes, and a Not fill step plays on the others. Use them for a drum fill at the end of each phrase.
 - **Dynamics**, at the top of the pattern, sets how soft ghost notes are (**Ghost velocity (%)**), how loud accents are (**Accent amount (%)** and **Accent row amount (%)**), and how often fills come (**Fill every (passes)**).
+
+### Slides in a melodic pattern
+
+<!-- screenshot needed: a melodic pattern with Slide steps on, and the Slide pop-up open with MIDI 2.0 per-note pitch bend picked -->
+
+In a melodic pattern, a step with **Slide** on slides into the next step, the way a 303-style bassline does. The **Slide** button at the top of a melodic pattern picks how the slide is played, because instruments do it in different ways. The button shows the way you picked, such as **Slide: portamento**.
+
+- **Overlap notes** is the way it's always worked. The sliding note keeps sounding a little into the next one. Most 303-style synths glide when one note overlaps the next. Nothing else is sent.
+- **Portamento controllers** keeps the overlap and also sends Portamento On/Off (CC 65) before every note: on for a note that's slid into, off for the rest. Before a slide it sends Portamento Time (CC 5) too. Set **Slide time (ms)** for how long a slide takes. There's no standard for what a CC 5 value means, so the sequencer just spreads 0 to 500 ms across 0 to 127. Synths read it their own way, so try a few times until it sounds right. This works on MIDI 1.0 and MIDI 2.0 synths that respond to portamento.
+- **MIDI 2.0 per-note pitch bend** makes an exact slide. The notes don't overlap. Instead, the note slid into starts at the pitch of the note before it and bends to its own pitch over the **Slide time (ms)**, using per-note pitch bend on just that note. Set **Bend range (semitones)** to match the instrument's per-note pitch bend range. A jump wider than the range isn't bent. Only a MIDI 2.0 instrument hears per-note pitch bend.
+
+The last step slides into the first step of the next pass, the same as the notes do. Humanize moves the slide messages along with their notes, and **Make notes**, Standard MIDI File and MIDI clip file export keep them. A DAWproject file gets the portamento controllers as automation but not the per-note pitch bend. A Standard MIDI File can't hold per-note pitch bend either.
 
 ### Lane tools
 
@@ -307,6 +320,7 @@ The Arpeggiator, the Strum and Block chords are laid out the same way. Where the
 
 - **Chords from** (the Arpeggiator says **Notes from**) has three tiles, always in this order: **Chords row** plays the chords on the Key and chords row, **Another track** plays what another track is playing, and **Keys you hold** plays the keys you hold on the track's source. A choice a generator can't make is dimmed, with a tooltip that says why. Under the tiles you see the next five chords on the row, the track to follow, or where the keys come from. **Latch** keeps playing the last keys you held after you let go. Tab reaches the chosen tile, and the arrow keys move between them.
 - **Transpose** moves every note up or down, as far as 48 semitones either way. The card says what it does now, such as "+12 semitones, 1 octave up". **Octave down** and **Octave up** move it 12 at a time, and **−** and **+** move it a semitone. The keyboard under them lights the chord it plays: the chord at the playhead while it plays, or its first chord. Drag the lit keys along the keyboard to transpose by semitones. A note pushed past the top or bottom of the MIDI range comes back by an octave.
+- **Octave bounce**, on the Transpose card of Block chords and the Arpeggiator, plays every other hit an octave higher. It's the bouncing bass of 8-bit game music. The Arpeggiator counts its steps. Block chords counts its hits from each new chord, so every chord starts low.
 
 ### Arpeggiator
 
@@ -315,6 +329,7 @@ The Arpeggiator, the Strum and Block chords are laid out the same way. Where the
 An arpeggiator plays the notes of a chord one after another. Make one from **New generator**. It's in the **Plays along** group, with Strum and Block chords.
 
 - **Rate** sets how long each step is. It's at the top of the editor, next to **Length**.
+- **Chip speeds.** The **Rate** list starts with **Chip 1/256**, **Chip 1/128** and **Chip 1/64**. These are so fast that the notes blur into one buzzing sound, the way 8-bit game music played a whole chord on one voice. Picking one also sets **Each note sounds** to 100%, so the notes run into each other. At these speeds an arpeggiator can play up to 4,096 steps a pass.
 - **Notes from** is the shared card. It can play the **Chords row**, **Another track**, or the **Keys you hold**, with **Latch**.
 - **Octaves** climbs 1 to 4 octaves: the notes, then the same notes an octave up, and so on. The keyboard lights the notes it plays. The card's title says which notes they are and where they come from, such as "C E G held, 2 octaves".
 - **What it plays** draws one pass, a note a step. It uses the keys you hold now. With none held, it uses the chord at the playhead. With neither, it shows a C major chord, and the title says it's an example. Drag the end of a note, or use **Each note sounds**, to set how long every note sounds.
@@ -373,6 +388,8 @@ Keys in the hit lane, once it has focus: arrow keys move between steps. X or H t
 The picture tiles work from the keyboard too. Left and Right move along a row, and Up and Down move to the other row.
 
 A random note comes from the seed, so playback, jumping back, **Make notes** and export all play the same notes.
+
+For a classic octave bass, set **What to play** to **Just the root**, **Plays** to **Every step**, **Each step** to 1/8, and turn on **Octave bounce**.
 
 ## Recording
 

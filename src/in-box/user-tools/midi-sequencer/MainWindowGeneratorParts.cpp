@@ -29,7 +29,12 @@ namespace winrt::midisequencer::implementation
         // Comp 11, part C: the left column, the rhythm, and where the right column wraps.
         constexpr double SourceColumnWidth = 340.0;
         constexpr double RhythmColumnWidth = 820.0;
-        constexpr double WrapBelowWidth = 1500.0;
+
+        // The right column's cards (the order, the transpose keyboard and its buttons) need about
+        // this much. With less, the column goes under the rhythm instead of being cut off, which
+        // happens on a 1920 pixel wide window at 125% scaling (Pete's screen test, December 2).
+        constexpr double MinimumRightColumnWidth = 400.0;
+        constexpr double WrapBelowWidth = 40.0 + SourceColumnWidth + RhythmColumnWidth + 2 * 20.0 + MinimumRightColumnWidth;
 
         // The Transpose keyboard, C0 to C7, with room above for the bracket.
         constexpr uint8_t TransposeFirstKey = 24;
@@ -238,7 +243,7 @@ namespace winrt::midisequencer::implementation
         controls::Grid::SetColumn(right, 2);
         layout.Children().Append(right);
 
-        // Below about 1500 pixels the right column goes under the rhythm, as the panels already do.
+        // When the right column would be too narrow, it goes under the rhythm, as the panels already do.
         auto const own = m_fitGenerator;
 
         m_fitGenerator = [weak = get_weak(), own, grid = winrt::make_weak(layout), side = winrt::make_weak(right)]()
@@ -614,7 +619,7 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    controls::Border MainWindow::MakeTransposeCard(int8_t transpose, std::function<std::vector<uint8_t>()> const& playing, GeneratorEdit const& edit)
+    controls::Border MainWindow::MakeTransposeCard(int8_t transpose, std::function<std::vector<uint8_t>()> const& playing, GeneratorEdit const& edit, std::optional<bool> octaveBounce)
     {
         auto const weak = get_weak();
         auto const drag = std::make_shared<TransposeDrag>();
@@ -869,6 +874,32 @@ namespace winrt::midisequencer::implementation
 
         auto const hasNotes = playing && !playing().empty();
         content.Children().Append(Text(res::GetString(hasNotes ? L"TransposeKeyboardHelp" : L"TransposeNothingLit"), BrushFor(m_palette.Text3), 11));
+
+        // Every other hit an octave up: the bouncing bass of 8-bit game music.
+        if (octaveBounce.has_value())
+        {
+            controls::CheckBox bounce{};
+            bounce.Content(winrt::box_value(res::GetString(L"GeneratorOctaveBounce")));
+            bounce.IsChecked(*octaveBounce);
+            automation::AutomationProperties::SetHelpText(bounce, res::GetString(L"GeneratorOctaveBounceHelp"));
+            controls::ToolTipService::SetToolTip(bounce, winrt::box_value(res::GetString(L"GeneratorOctaveBounceHelp")));
+            RefocusIfAsked(bounce, L"transpose:bounce");
+
+            bounce.Click([weak, edit](foundation::IInspectable const& sender, auto&&)
+            {
+                auto const checked = sender.as<controls::CheckBox>().IsChecked();
+                auto const on = checked != nullptr && checked.Value();
+
+                if (auto s = weak.get())
+                {
+                    s->AskToRefocus(L"transpose:bounce");
+                }
+
+                edit([on](seq::GeneratorSettings& edited) { edited.OctaveBounce = on; });
+            });
+
+            content.Children().Append(bounce);
+        }
 
         return MakeGeneratorCard(winrt::hstring{}, content);
     }

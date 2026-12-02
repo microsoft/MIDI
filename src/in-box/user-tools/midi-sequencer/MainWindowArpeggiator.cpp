@@ -83,7 +83,7 @@ namespace winrt::midisequencer::implementation
             auto s = weak.get();
             auto const clip = s ? seq::FindClip(s->m_doc, clipId) : nullptr;
             return clip != nullptr ? s->ArpeggiatorPlaysNow(*clip, true) : std::vector<uint8_t>{};
-        }, edit);
+        }, edit, generator.OctaveBounce);
 
         body.Children().Append(MakeGeneratorAreas(areas));
     }

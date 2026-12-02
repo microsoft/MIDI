@@ -114,6 +114,12 @@ namespace midisequencer
         return static_cast<uint8_t>(moved);
     }
 
+    _Use_decl_annotations_
+    int32_t OctaveBounceSemitones(GeneratorSettings const& generator, uint64_t hit) noexcept
+    {
+        return generator.OctaveBounce && hit % 2 == 1 ? 12 : 0;
+    }
+
     GeneratorSettings MakeBlockChordsGenerator()
     {
         GeneratorSettings generator{};
@@ -634,13 +640,16 @@ namespace midisequencer
             end = std::min({ end, std::max(chord->End, placed + 1), passEnd });
             auto const length = std::max<int64_t>(1, end - placed);
 
+            // The octave bounce counts the chord's hits, so each chord starts low.
+            auto const bounce = OctaveBounceSemitones(generator, turn);
+
             for (auto const number : notes)
             {
                 Note note{};
                 note.Tick = placed;
                 note.Length = length;
                 note.Channel = channel;
-                note.Number = number;
+                note.Number = bounce != 0 ? TransposeInRange(number, bounce) : number;
                 note.Velocity = human.Velocity(std::max<uint16_t>(512, hit.Soft ? generator.VelocityLow : generator.VelocityHigh), hitKey(hit.Tick));
                 note.ReleaseVelocity = 0x8000;
                 add(note);

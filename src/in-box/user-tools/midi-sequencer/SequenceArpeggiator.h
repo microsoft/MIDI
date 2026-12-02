@@ -27,6 +27,17 @@ namespace midisequencer
     inline constexpr uint8_t MaximumArpeggiatorOctaves = 4;
     inline constexpr size_t MaximumHeldKeys = 32;
 
+    // Chip speeds (Pete, December 2 2026): 1/256, 1/128 and 1/64, quick enough that a chord's notes
+    // blur into one sound, the way 8-bit game music played chords on a single voice. An
+    // arpeggiator may run more steps than other generators, so a chip speed fills a long clip.
+    inline constexpr int64_t ArpeggiatorChipRates[]{ 15, 30, 60 };
+    inline constexpr int64_t MaximumArpeggiatorSteps = 4096;
+
+    bool IsArpeggiatorChipRate(_In_ int64_t stepTicks) noexcept;
+
+    // How many steps one pass of an arpeggiator plays.
+    int64_t ArpeggiatorStepCount(_In_ Clip const& clip) noexcept;
+
     struct HeldNote
     {
         uint8_t Number{ 60 };

@@ -8,7 +8,8 @@
 // Starter patterns and hearing steps (design section 27). Templates in a pattern's header lists
 // drum machine style starters for a drum pattern, and basslines and sequences in a chosen key for
 // a melodic one. When the pattern already has steps, it asks whether to replace them or to add the
-// template on top. Hear steps plays a step's sound as it's turned on, so a drum can be heard while
+// template on top. New acid line, under the key, makes a random acid bassline the same way (design
+// section 52). Hear steps plays a step's sound as it's turned on, so a drum can be heard while
 // it's being added.
 
 #include "pch.h"
@@ -17,6 +18,7 @@
 #include "NoteSpelling.h"
 #include "PatternTemplates.h"
 #include "SequencePatternDynamics.h"
+#include "SequencePatternSlide.h"
 #include "SequencePatternTiming.h"
 #include "StringResources.h"
 
@@ -93,6 +95,22 @@ namespace winrt::midisequencer::implementation
                 }
 
                 menu.Items().Append(key);
+
+                // A random acid line in the chosen key, different each click.
+                controls::MenuFlyoutItem acid{};
+                acid.Text(res::GetString(L"PatternNewAcidLine"));
+                controls::ToolTipService::SetToolTip(acid, winrt::box_value(res::GetString(L"PatternNewAcidLineHelp")));
+                automation::AutomationProperties::SetHelpText(acid, res::GetString(L"PatternNewAcidLineHelp"));
+
+                acid.Click([weak](auto&&, auto&&)
+                {
+                    if (auto strong = weak.get())
+                    {
+                        strong->UseNewAcidLine();
+                    }
+                });
+
+                menu.Items().Append(acid);
                 menu.Items().Append(controls::MenuFlyoutSeparator{});
             }
 
@@ -147,10 +165,55 @@ namespace winrt::midisequencer::implementation
             }
 
             auto const name = std::wstring{ TemplateName(source->Id) };
-            auto made = std::make_shared<seq::PatternSettings>(seq::MakePatternFromTemplate(*source, m_templateKey, clip->Pattern->Channel));
+            auto const made = std::make_shared<seq::PatternSettings const>(seq::MakePatternFromTemplate(*source, m_templateKey, clip->Pattern->Channel));
 
-            // Applied as one undo step, to the clip that was open when the template was picked.
-            auto const use = [weak = get_weak(), clipId = m_editorClipId, name, made](bool replace)
+            UseMadePattern(made, std::wstring{ res::FormatString(L"UndoUseTemplateFormat", name) }, std::wstring{ res::FormatString(L"UndoAddTemplateFormat", name) },
+                res::FormatString(L"PatternTemplateAskTitleFormat", name), res::GetString(L"PatternTemplateAskText"));
+        }
+        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to use the template.")
+    }
+
+    void MainWindow::UseNewAcidLine() noexcept
+    {
+        try
+        {
+            auto const clip = seq::FindClip(m_doc, m_editorClipId);
+
+            if (clip == nullptr || !clip->Pattern.has_value() || clip->Pattern->Mode != seq::PatternMode::Melodic)
+            {
+                return;
+            }
+
+            // A new seed each click, from the clip's own, so each click makes a different line.
+            ++m_acidLineCount;
+            auto const seed = clip->Seed ^ (m_acidLineCount * 0x9E3779B9u);
+            auto const made = std::make_shared<seq::PatternSettings const>(seq::MakeAcidLine(m_templateKey, seed, clip->Pattern->Channel));
+
+            UseMadePattern(made, std::wstring{ res::GetString(L"UndoUseAcidLine") }, std::wstring{ res::GetString(L"UndoAddAcidLine") },
+                res::GetString(L"PatternAcidLineAskTitle"), res::GetString(L"PatternAcidLineAskText"));
+        }
+        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to make an acid line.")
+    }
+
+    _Use_decl_annotations_
+    void MainWindow::UseMadePattern(
+        std::shared_ptr<seq::PatternSettings const> const& made,
+        std::wstring const& replaceName,
+        std::wstring const& addName,
+        winrt::hstring const& askTitle,
+        winrt::hstring const& askText) noexcept
+    {
+        try
+        {
+            auto const clip = seq::FindClip(m_doc, m_editorClipId);
+
+            if (made == nullptr || clip == nullptr || !clip->Pattern.has_value() || clip->Pattern->Mode != made->Mode)
+            {
+                return;
+            }
+
+            // Applied as one undo step, to the clip that was open when it was picked.
+            auto const use = [weak = get_weak(), clipId = m_editorClipId, replaceName, addName, made](bool replace)
             {
                 auto strong = weak.get();
 
@@ -161,18 +224,19 @@ namespace winrt::midisequencer::implementation
 
                 strong->m_pattern.ClearSelection();
 
-                strong->EditPattern(std::wstring{ res::FormatString(replace ? L"UndoUseTemplateFormat" : L"UndoAddTemplateFormat", name) },
+                strong->EditPattern(replace ? replaceName : addName,
                     [&made, replace](seq::PatternSettings& pattern)
                     {
                         if (replace)
                         {
                             // Settings this version doesn't know stay with the pattern, and so
-                            // do its Humanize and its timing.
+                            // do its Humanize, its timing, its dynamics and how it slides.
                             auto replaced = *made;
                             replaced.Unknown = pattern.Unknown;
                             replaced.Humanize = pattern.Humanize;
                             seq::KeepPatternTiming(pattern, replaced);
                             seq::KeepPatternDynamics(pattern, replaced);
+                            seq::KeepPatternSlide(pattern, replaced);
                             pattern = std::move(replaced);
                         }
                         else
@@ -181,7 +245,7 @@ namespace winrt::midisequencer::implementation
                         }
                     });
 
-                // A melodic step turned on next starts from the template's root.
+                // A melodic step turned on next starts from the root.
                 if (made->Mode == seq::PatternMode::Melodic && !made->Lanes.empty())
                 {
                     strong->m_pattern.SetNextNote(made->Lanes.front().Note);
@@ -194,13 +258,13 @@ namespace winrt::midisequencer::implementation
                 return;
             }
 
-            // Steps are on already: replace them, or add the template on top of them.
-            [](winrt::com_ptr<MainWindow> strong, winrt::hstring title, std::function<void(bool)> answer) -> winrt::fire_and_forget
+            // Steps are on already: replace them, or add the new steps on top of them.
+            [](winrt::com_ptr<MainWindow> strong, winrt::hstring title, winrt::hstring ask, std::function<void(bool)> answer) -> winrt::fire_and_forget
             {
                 try
                 {
                     controls::TextBlock text{};
-                    text.Text(res::GetString(L"PatternTemplateAskText"));
+                    text.Text(ask);
                     text.TextWrapping(xaml::TextWrapping::Wrap);
                     text.MaxWidth(440);
 
@@ -226,7 +290,7 @@ namespace winrt::midisequencer::implementation
                     }
                 }
                 MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to ask how to use the template.")
-            }(get_strong(), res::FormatString(L"PatternTemplateAskTitleFormat", name), use);
+            }(get_strong(), askTitle, askText, use);
         }
         MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to use the template.")
     }

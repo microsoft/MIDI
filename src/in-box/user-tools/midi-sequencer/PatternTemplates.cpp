@@ -7,6 +7,7 @@
 
 #include "PatternTemplates.h"
 
+#include "GeneratorKinds.h"
 #include "SequencePattern.h"
 
 #include <algorithm>
@@ -471,6 +472,62 @@ namespace midisequencer
             pattern.Lanes.push_back(std::move(lane));
         }
 
+        NormalizePattern(pattern);
+        return pattern;
+    }
+
+    _Use_decl_annotations_
+    PatternSettings MakeAcidLine(uint8_t key, uint32_t seed, uint8_t channel)
+    {
+        // The natural minor scale, and the octave above the root.
+        constexpr int32_t Scale[]{ 0, 2, 3, 5, 7, 8, 10, 12 };
+        constexpr uint16_t Steps = 16;
+
+        // What each roll is for, so the rolls for one step don't depend on each other.
+        constexpr uint64_t RollPlays = 1;
+        constexpr uint64_t RollNote = 2;
+        constexpr uint64_t RollOctave = 3;
+        constexpr uint64_t RollAccent = 4;
+        constexpr uint64_t RollSlide = 5;
+
+        auto const percent = [seed](uint64_t step, uint64_t purpose) { return GeneratorRoll(seed, 0, step, purpose) % 100; };
+
+        PatternSettings pattern{};
+        pattern.Mode = PatternMode::Melodic;
+        pattern.StepCount = Steps;
+        pattern.StepTicks = TicksPerQuarterNote / 4;
+        pattern.Channel = static_cast<uint8_t>(channel & 0x0F);
+        pattern.LanesKeepLength = true;
+
+        // The same octave as the acid templates.
+        auto const root = TemplateRootNote(PatternTemplate{ .Mode = PatternMode::Melodic }, key);
+        auto lane = MakePatternLane(root, Steps);
+
+        for (uint16_t i = 0; i < Steps; ++i)
+        {
+            if (i > 0 && percent(i, RollPlays) >= 70)
+            {
+                continue;
+            }
+
+            auto semitones = i == 0 ? 0 : Scale[GeneratorRoll(seed, 0, i, RollNote) % std::size(Scale)];
+
+            if (i > 0 && percent(i, RollOctave) < 20)
+            {
+                semitones += 12;
+            }
+
+            PatternStep step{};
+            step.Index = i;
+            step.Note = static_cast<uint8_t>(std::clamp(static_cast<int32_t>(root) + semitones, 0, 127));
+            step.Accent = percent(i, RollAccent) < 25;
+            step.Slide = i + 1 < Steps && percent(i, RollSlide) < 20;
+            step.Length = std::clamp<uint16_t>(PatternTemplate{}.NoteLength, 1, MaximumStepLength);
+            step.Velocity = Velocity(PlayVelocity);
+            lane.Steps.push_back(step);
+        }
+
+        pattern.Lanes.push_back(std::move(lane));
         NormalizePattern(pattern);
         return pattern;
     }

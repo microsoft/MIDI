@@ -1374,18 +1374,6 @@
 
                     <!-- A pattern clip's settings. Shown instead of the notes tools. -->
                     <StackPanel x:Name="PatternTools" Orientation="Horizontal" Spacing="8" Visibility="Collapsed">
-                        <!-- What a click on a step does, joined like the piano roll's tools (MainWindowPatternTools.cpp). -->
-                        <StackPanel x:Name="PatternToolGroup" x:Uid="PatternToolGroup" Orientation="Horizontal" TabFocusNavigation="Once">
-                            <ToggleButton x:Name="PatternSelectToggle" x:Uid="PatternSelectToggle" Style="{StaticResource SmallToggleStyle}" CornerRadius="4,0,0,4" Click="OnPatternSelectClick">
-                                <FontIcon Glyph="&#xE8B0;" FontSize="13" />
-                            </ToggleButton>
-                            <ToggleButton x:Name="PatternDrawToggle" x:Uid="PatternDrawToggle" Style="{StaticResource SmallToggleStyle}" CornerRadius="0" Margin="-1,0,0,0" Click="OnPatternDrawClick">
-                                <FontIcon Glyph="&#xE70F;" FontSize="13" />
-                            </ToggleButton>
-                            <ToggleButton x:Name="PatternEraseToggle" x:Uid="PatternEraseToggle" Style="{StaticResource SmallToggleStyle}" CornerRadius="0,4,4,0" Margin="-1,0,0,0" Click="OnPatternEraseClick">
-                                <FontIcon Glyph="&#xE75C;" FontSize="13" />
-                            </ToggleButton>
-                        </StackPanel>
                         <TextBlock x:Uid="PatternStepsLabel" Style="{StaticResource TransportLabelStyle}" />
                         <NumberBox x:Name="PatternStepsBox" x:Uid="PatternStepsBox" Style="{StaticResource SmallNumberBoxStyle}" Width="92" Minimum="1" Maximum="64" SmallChange="1" LargeChange="4"
                                    SpinButtonPlacementMode="Hidden" ValueChanged="OnPatternStepsChanged" />
@@ -1617,6 +1605,31 @@
                             <TextBlock x:Name="NoteOverlapText" />
                         </StackPanel>
                     </Button>
+                </Grid>
+
+                <!-- A pattern's tools under its header, as the note tools are for a notes clip, so the header
+                     fits at 1920 wide: what a click on a step does (MainWindowPatternTools.cpp), then the
+                     pop-ups built in code (Humanize, Timing, Dynamics, Velocity bars and Slide). -->
+                <Grid x:Name="PatternToolbar"
+                      Height="36"
+                      Padding="12,0,12,0"
+                      Visibility="Collapsed"
+                      BorderThickness="0,0,0,1"
+                      BorderBrush="{ThemeResource SeqDividerBrush}">
+                    <StackPanel x:Name="PatternToolbarItems" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                        <StackPanel x:Name="PatternToolGroup" x:Uid="PatternToolGroup" Orientation="Horizontal" TabFocusNavigation="Once">
+                            <ToggleButton x:Name="PatternSelectToggle" x:Uid="PatternSelectToggle" Style="{StaticResource SmallToggleStyle}" CornerRadius="4,0,0,4" Click="OnPatternSelectClick">
+                                <FontIcon Glyph="&#xE8B0;" FontSize="13" />
+                            </ToggleButton>
+                            <ToggleButton x:Name="PatternDrawToggle" x:Uid="PatternDrawToggle" Style="{StaticResource SmallToggleStyle}" CornerRadius="0" Margin="-1,0,0,0" Click="OnPatternDrawClick">
+                                <FontIcon Glyph="&#xE70F;" FontSize="13" />
+                            </ToggleButton>
+                            <ToggleButton x:Name="PatternEraseToggle" x:Uid="PatternEraseToggle" Style="{StaticResource SmallToggleStyle}" CornerRadius="0,4,4,0" Margin="-1,0,0,0" Click="OnPatternEraseClick">
+                                <FontIcon Glyph="&#xE75C;" FontSize="13" />
+                            </ToggleButton>
+                        </StackPanel>
+                        <Rectangle x:Name="PatternToolsSeparator" Width="1" Height="20" Margin="2,0,2,0" Fill="{ThemeResource SeqDividerBrush}" />
+                    </StackPanel>
                 </Grid>
 
                 <Grid x:Name="EditorCanvasHost" Grid.Row="1" />

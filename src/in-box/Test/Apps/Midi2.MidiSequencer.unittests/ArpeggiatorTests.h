@@ -28,4 +28,5 @@ public:
     TEST_METHOD(TheEngineArpeggiatesKeysAsTheyArePlayed);
     TEST_METHOD(TransposeMovesEveryNoteItPlays);
     TEST_METHOD(PreviewShowsThePassThatPlays);
+    TEST_METHOD(ChipSpeedsAndOctaveBounce);
 };

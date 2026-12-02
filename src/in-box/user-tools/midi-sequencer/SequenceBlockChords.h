@@ -40,6 +40,10 @@ namespace midisequencer
     // name rather than dropping out.
     uint8_t TransposeInRange(_In_ int32_t note, _In_ int32_t semitones) noexcept;
 
+    // How far up the octave bounce moves a hit: an octave on every other one, counted from 0, when
+    // the generator has it on.
+    int32_t OctaveBounceSemitones(_In_ GeneratorSettings const& generator, _In_ uint64_t hit) noexcept;
+
     // Starts on the Key and chords row, a chord as each one starts, as the row plays it.
     GeneratorSettings MakeBlockChordsGenerator();
 

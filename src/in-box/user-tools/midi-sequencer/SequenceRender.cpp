@@ -278,7 +278,13 @@ namespace midisequencer
 
             if (fromSteps)
             {
-                ForEachPatternNote(clip, passStart, passEnd, pass, windowStart, windowEnd, true, addNote, &humanize);
+                // A melodic pattern's slide messages, before the note ons at their tick.
+                std::function<void(ClipEvent const&)> const addEvent = [&](ClipEvent const& event)
+                {
+                    Add(messages, maximum, event.Tick, RenderedKind::Other, event.Words.data(), event.WordCount);
+                };
+
+                ForEachPatternNote(clip, passStart, passEnd, pass, windowStart, windowEnd, true, addNote, &humanize, &addEvent);
             }
             else if (generated && clip.Generator->Type == GeneratorType::Arpeggiator)
             {

@@ -486,7 +486,7 @@ namespace midisequencer
             a.StrumBurst == b.StrumBurst && a.StrumBurstCurve == b.StrumBurstCurve && a.StrumMute == b.StrumMute &&
             a.StrumMuteKey == b.StrumMuteKey && a.StrumOpenKey == b.StrumOpenKey && a.StrumCapo == b.StrumCapo && a.StrumPosition == b.StrumPosition &&
             a.BlockHits == b.BlockHits && a.BlockPattern == b.BlockPattern && a.BlockNotes == b.BlockNotes && a.BlockVoice == b.BlockVoice &&
-            a.BlockOnChange == b.BlockOnChange && a.BlockHold == b.BlockHold && a.Transpose == b.Transpose && a.Humanize == b.Humanize;
+            a.BlockOnChange == b.BlockOnChange && a.BlockHold == b.BlockHold && a.Transpose == b.Transpose && a.OctaveBounce == b.OctaveBounce && a.Humanize == b.Humanize;
     }
 
     _Use_decl_annotations_
@@ -585,7 +585,7 @@ namespace midisequencer
         // Block chords' settings, and the transpose.
         print.Add(generator.BlockPattern);
         print.Add((static_cast<uint64_t>(generator.BlockHits) << 40) | (static_cast<uint64_t>(generator.BlockNotes) << 32) | (static_cast<uint64_t>(generator.BlockVoice) << 24) |
-            (static_cast<uint64_t>(static_cast<uint8_t>(generator.Transpose)) << 8) | (generator.BlockOnChange ? 2u : 0u) | (generator.BlockHold ? 1u : 0u));
+            (static_cast<uint64_t>(static_cast<uint8_t>(generator.Transpose)) << 8) | (generator.OctaveBounce ? 4u : 0u) | (generator.BlockOnChange ? 2u : 0u) | (generator.BlockHold ? 1u : 0u));
         return print.Value;
     }
 

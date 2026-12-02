@@ -237,6 +237,7 @@ namespace winrt::midisequencer::implementation
             NotesTools().Visibility(visible(!pattern && !generator));
             NoteToolbar().Visibility(visible(!pattern && !generator));
             PatternTools().Visibility(visible(pattern));
+            PatternToolbar().Visibility(visible(pattern));
             GeneratorTools().Visibility(visible(generator));
             PatternActions().Visibility(visible(pattern || generator));
 

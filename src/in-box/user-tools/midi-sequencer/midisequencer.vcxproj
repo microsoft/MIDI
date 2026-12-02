@@ -198,6 +198,7 @@
     <ClInclude Include="SequenceHumanize.h" />
     <ClInclude Include="SequencePatternTiming.h" />
     <ClInclude Include="SequencePatternDynamics.h" />
+    <ClInclude Include="SequencePatternSlide.h" />
     <ClInclude Include="NoteSpelling.h" />
     <ClInclude Include="NoteFieldText.h" />
     <ClInclude Include="GeneratorParts.h" />
@@ -445,6 +446,10 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="MainWindowPatternDynamics.cpp" />
+    <ClCompile Include="SequencePatternSlide.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="MainWindowPatternSlide.cpp" />
     <ClCompile Include="PatternEditorDynamics.cpp" />
     <ClCompile Include="NoteSpelling.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>

@@ -13,6 +13,7 @@
 #include "SequenceGenerator.h"
 #include "SequencePattern.h"
 #include "SequencePatternDynamics.h"
+#include "SequencePatternSlide.h"
 #include "SequencePatternTiming.h"
 #include "SequenceStrum.h"
 #include "SequenceBlockChords.h"
@@ -243,6 +244,7 @@ namespace midisequencer
         constexpr wchar_t KeyOnChordChange[] = L"onChordChange";
         constexpr wchar_t KeyHold[] = L"hold";
         constexpr wchar_t KeyTranspose[] = L"transpose";
+        constexpr wchar_t KeyOctaveBounce[] = L"octaveBounce";
 
         // Humanize, on a pattern's or a generator's settings (SequenceHumanize.h).
         constexpr wchar_t KeyHumanizeMs[] = L"humanizeMs";
@@ -268,6 +270,12 @@ namespace midisequencer
         constexpr wchar_t KeyAccentRowAmount[] = L"accentRowAmount";
         constexpr wchar_t KeyFillEvery[] = L"fillEvery";
         constexpr wchar_t KeyAccentRow[] = L"accentRow";
+
+        // Melodic pattern slides (SequencePatternSlide.h). Only what isn't the default is written.
+        constexpr wchar_t KeySlideStyle[] = L"slideStyle";
+        constexpr wchar_t KeySlideMs[] = L"slideMs";
+        constexpr wchar_t KeySlideBendRange[] = L"slideBendRange";
+        constexpr std::array<wchar_t const*, 3> SlideStyleNames{ L"overlap", L"portamento", L"perNoteBend" };
         constexpr std::array<wchar_t const*, 3> SwingEveryNames{ L"steps", L"8ths", L"16ths" };
         constexpr std::array<wchar_t const*, 3> GraceNames{ L"none", L"flam", L"drag" };
         constexpr std::array<wchar_t const*, 3> RatchetTimingNames{ L"even", L"speedingUp", L"slowingDown" };
@@ -1052,6 +1060,9 @@ namespace midisequencer
             pattern.AccentAmount = static_cast<uint8_t>(ReadInteger(object, KeyAccentAmount, DefaultAccentAmount, 0, 100));
             pattern.AccentRowAmount = static_cast<uint8_t>(ReadInteger(object, KeyAccentRowAmount, DefaultAccentRowAmount, 0, 100));
             pattern.FillEvery = static_cast<uint8_t>(ReadInteger(object, KeyFillEvery, DefaultFillEvery, MinimumFillEvery, MaximumFillEvery));
+            pattern.SlideStyle = static_cast<PatternSlide>(NameIndex(SlideStyleNames, ReadRawString(object, KeySlideStyle), 0));
+            pattern.SlideMs = static_cast<uint16_t>(ReadInteger(object, KeySlideMs, DefaultSlideMs, MinimumSlideMs, MaximumSlideMs));
+            pattern.SlideBendRange = static_cast<uint8_t>(ReadInteger(object, KeySlideBendRange, DefaultSlideBendRange, MinimumSlideBendRange, MaximumSlideBendRange));
 
             // Step numbers, at most one per step. Anything else is skipped.
             if (auto const marks = ReadArray(object, KeyAccentRow); marks != nullptr)
@@ -1131,7 +1142,7 @@ namespace midisequencer
 
             pattern.Unknown = UnknownKeys(object, { KeyMode, KeyStepCount, KeyStepTicks, KeySwing, KeyLanesKeepLength, KeyChannel, KeyLanes,
                 KeyHumanizeMs, KeyHumanizeVelocity, KeyHumanizeTighter, KeySwingEvery, KeyGraceMs, KeyGraceVelocity, KeyGroove, KeyGrooveAmount,
-                KeyGrooveClip, KeyGhostVelocity, KeyAccentAmount, KeyAccentRowAmount, KeyFillEvery, KeyAccentRow });
+                KeyGrooveClip, KeyGhostVelocity, KeyAccentAmount, KeyAccentRowAmount, KeyFillEvery, KeyAccentRow, KeySlideStyle, KeySlideMs, KeySlideBendRange });
             return pattern;
         }
 
@@ -1421,6 +1432,11 @@ namespace midisequencer
             {
                 generator.Transpose = static_cast<int8_t>(ReadInteger(object, KeyTranspose, 0, MinimumTranspose, MaximumTranspose));
             }
+
+            if (generator.Type == GeneratorType::BlockChords || generator.Type == GeneratorType::Arpeggiator)
+            {
+                generator.OctaveBounce = ReadBool(object, KeyOctaveBounce, false);
+            }
             ReadSectionTwentyEight(context, object, generator);
             generator.Humanize = ReadHumanize(object);
 
@@ -1432,7 +1448,7 @@ namespace midisequencer
                 KeyAxiom, KeyGrammar, KeyAngle, KeyBells, KeyMethod, KeyHandstrokeGap, KeyVelocityBy, KeyListen, KeyListenId, KeyKeepListening,
                 KeyInstrument, KeyStrumPattern, KeySpreadMs, KeySpreadTicks, KeySpreadIn, KeyCurve, KeyBend, KeyLands, KeyKeepBass, KeyRing, KeyTilt, KeyHand,
                 KeyBurst, KeyBurstCurve, KeyMuted, KeyMuteKey, KeyOpenKey, KeyCapo, KeyPosition,
-                KeyRhythm, KeyHits, KeyPlay, KeyVoicing, KeyOnChordChange, KeyHold, KeyTranspose,
+                KeyRhythm, KeyHits, KeyPlay, KeyVoicing, KeyOnChordChange, KeyHold, KeyTranspose, KeyOctaveBounce,
                 KeyHumanizeMs, KeyHumanizeVelocity, KeyHumanizeTighter });
 
             return generator;
@@ -2295,6 +2311,13 @@ namespace midisequencer
             if (pattern.AccentRowAmount != DefaultAccentRowAmount) members.Integer(KeyAccentRowAmount, pattern.AccentRowAmount);
             if (pattern.FillEvery != DefaultFillEvery) members.Integer(KeyFillEvery, pattern.FillEvery);
 
+            if (pattern.Mode == PatternMode::Melodic)
+            {
+                if (pattern.SlideStyle != PatternSlide::Overlap) members.Text(KeySlideStyle, SlideStyleNames[std::min<size_t>(static_cast<size_t>(pattern.SlideStyle), SlideStyleNames.size() - 1)]);
+                if (pattern.SlideMs != DefaultSlideMs) members.Integer(KeySlideMs, pattern.SlideMs);
+                if (pattern.SlideBendRange != DefaultSlideBendRange) members.Integer(KeySlideBendRange, pattern.SlideBendRange);
+            }
+
             if (!pattern.AccentRow.empty())
             {
                 std::wstring marks{ L"[" };
@@ -2634,6 +2657,11 @@ namespace midisequencer
                 {
                     members.Integer(KeyTranspose, generator.Transpose);
                 }
+
+                if (generator.OctaveBounce)
+                {
+                    members.Bool(KeyOctaveBounce, true);
+                }
             }
             else if (generator.Type == GeneratorType::Strum)
             {
@@ -2709,6 +2737,11 @@ namespace midisequencer
                 if (generator.Transpose != 0)
                 {
                     members.Integer(KeyTranspose, generator.Transpose);
+                }
+
+                if (generator.OctaveBounce)
+                {
+                    members.Bool(KeyOctaveBounce, true);
                 }
             }
             else

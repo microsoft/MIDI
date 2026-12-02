@@ -521,3 +521,24 @@ void BlockChordsTests::KnowsWhenThereAreNoChords()
     strum.Generator->ArpSource = ArpeggiatorSource::Held;
     VERIFY_IS_TRUE(HasChordsToPlay(sequence, strum, 0, strum.Length));
 }
+
+void BlockChordsTests::OctaveBounceStartsEachChordLow()
+{
+    auto const sequence = SongWithChords();
+
+    // Just the root, every beat: low, high, low, high, and the next chord starts low again.
+    auto clip = BlockClip(BlockPlay::Root, BlockRhythm::Beat);
+    clip.Generator->OctaveBounce = true;
+    auto const notes = Play(sequence, clip);
+
+    Same(At(notes, 0), { 48 });
+    Same(At(notes, Beat), { 60 });
+    Same(At(notes, Beat * 2), { 48 });
+    Same(At(notes, Beat * 3), { 60 });
+    Same(At(notes, Bar), { 60 });
+    Same(At(notes, Bar + Beat), { 72 });
+
+    // Off, every hit plays the same note.
+    clip.Generator->OctaveBounce = false;
+    Same(At(Play(sequence, clip), Beat), { 48 });
+}
