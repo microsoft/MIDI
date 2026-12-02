@@ -3408,4 +3408,16 @@ Every application using MIDI loses its connections when the service restarts, so
     <value>Windows was doing this work for {0}.</value>
     <comment>{0} is a driver, such as &quot;NVIDIA graphics driver (nvlddmkm.sys)&quot;.</comment>
   </data>
+  <data name="LatencyHeldWork_kernel_memory" xml:space="preserve">
+    <value>Windows was tidying up its own kernel memory (the kernel pool).</value>
+  </data>
+  <data name="LatencyHeldWork_memory_manager" xml:space="preserve">
+    <value>Windows was managing memory, such as trimming or clearing pages.</value>
+  </data>
+  <data name="LatencyHeldWork_processor_sync" xml:space="preserve">
+    <value>Windows was making every processor drop old memory mappings, which happens when a driver or app changes a lot of memory at once.</value>
+  </data>
+  <data name="LatencyHeldWork_event_tracing" xml:space="preserve">
+    <value>Windows was writing event traces. That includes the trace this check records, so check again with other tracing tools closed.</value>
+  </data>
 </root>

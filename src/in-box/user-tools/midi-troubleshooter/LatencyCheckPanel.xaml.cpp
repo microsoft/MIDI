@@ -609,7 +609,12 @@ namespace winrt::miditroubleshooter::implementation
             co_await native::RunOnBackgroundAsync([outcome]()
                 {
                     std::atomic<bool> const cancel{ false };
-                    latency::AddFunctionNames(outcome->Data, latency::DefaultSymbolCacheFolder(), cancel);
+
+                    if (latency::AddFunctionNames(outcome->Data, latency::DefaultSymbolCacheFolder(), cancel).Names > 0)
+                    {
+                        // the names can say what kind of work Windows was doing
+                        outcome->Summary = latency::Assess(outcome->Data);
+                    }
                 });
 
             if (!m_closing)

@@ -8,6 +8,8 @@
 #include "LatencyAssessment.h"
 
 #include <algorithm>
+#include <array>
+#include <initializer_list>
 
 namespace miditroubleshooter::latency
 {
@@ -48,6 +50,58 @@ namespace miditroubleshooter::latency
         }
 
         return Verdict::Good;
+    }
+
+    _Use_decl_annotations_
+    std::wstring_view HeldWorkName(HeldWork const work) noexcept
+    {
+        switch (work)
+        {
+        case HeldWork::KernelMemory:  return L"kernel_memory";
+        case HeldWork::MemoryManager: return L"memory_manager";
+        case HeldWork::ProcessorSync: return L"processor_sync";
+        case HeldWork::EventTracing:  return L"event_tracing";
+        case HeldWork::Unknown:
+        default:                      return L"unknown";
+        }
+    }
+
+    _Use_decl_annotations_
+    HeldWork ClassifyKernelFunction(std::wstring_view const name) noexcept
+    {
+        auto const startsWith = [name](std::wstring_view const prefix)
+            {
+                return name.size() >= prefix.size() && name.substr(0, prefix.size()) == prefix;
+            };
+
+        // the kernel's heap, including the pool built on it, before the memory manager in general
+        for (auto const prefix : { L"RtlpHp", L"ExpHp", L"ExAllocatePool", L"ExFreePool", L"ExpPool", L"MiFreeNonPagedPool", L"MiAllocatePool", L"MiFreePool", L"MiAllocateNonPagedPool" })
+        {
+            if (startsWith(prefix))
+            {
+                return HeldWork::KernelMemory;
+            }
+        }
+
+        for (auto const prefix : { L"KeFlush", L"KiFlush", L"KiIpi", L"KeIpi" })
+        {
+            if (startsWith(prefix))
+            {
+                return HeldWork::ProcessorSync;
+            }
+        }
+
+        if (startsWith(L"Etw"))
+        {
+            return HeldWork::EventTracing;
+        }
+
+        if (startsWith(L"Mi") || startsWith(L"Mm"))
+        {
+            return HeldWork::MemoryManager;
+        }
+
+        return HeldWork::Unknown;
     }
 
     _Use_decl_annotations_
@@ -140,6 +194,8 @@ namespace miditroubleshooter::latency
             if (driver.RaisedIrql.Count > 0)
             {
                 std::vector<std::pair<int32_t, uint32_t>> askers{};
+                std::array<uint32_t, 5> work{};
+                uint32_t namedSamples{ 0 };
                 uint32_t holds{ 0 };
 
                 for (auto const& moment : results.LongestWaits)
@@ -152,6 +208,15 @@ namespace miditroubleshooter::latency
                         }
 
                         ++holds;
+
+                        for (auto const address : cause.SampledCode)
+                        {
+                            if (auto const name = results.FunctionNames.find(address); name != results.FunctionNames.end())
+                            {
+                                ++namedSamples;
+                                ++work[static_cast<size_t>(ClassifyKernelFunction(name->second))];
+                            }
+                        }
 
                         if (cause.CalledFrom < 0)
                         {
@@ -176,6 +241,16 @@ namespace miditroubleshooter::latency
                 if (top != askers.end() && top->second * 2 >= holds)
                 {
                     culprit.HeldFor = top->first;
+                }
+
+                // one kind of kernel work in at least half the named samples
+                for (size_t kind = 1; kind < work.size(); ++kind)
+                {
+                    if (namedSamples > 0 && work[kind] * 2 >= namedSamples)
+                    {
+                        culprit.Work = static_cast<HeldWork>(kind);
+                        break;
+                    }
                 }
             }
 

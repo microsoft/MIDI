@@ -465,6 +465,7 @@ namespace miditroubleshooter::latency
                     .Number(L"late_moments", culprit.LateMoments)
                     .Number(L"worst_wait_us", culprit.WorstWaitMicroseconds)
                     .AddIfNotEmpty(L"held_for", culprit.HeldFor >= 0 ? ModuleName(results, culprit.HeldFor) : std::wstring{})
+                    .AddIfNotEmpty(L"work", culprit.Work != HeldWork::Unknown ? std::wstring{ HeldWorkName(culprit.Work) } : std::wstring{})
                     .AddIfNotEmpty(L"company", module != nullptr ? module->Company : std::wstring{}));
             }
 

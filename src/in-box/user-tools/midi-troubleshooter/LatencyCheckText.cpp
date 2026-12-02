@@ -265,6 +265,11 @@ namespace miditroubleshooter::latency::text
             heldFor = res::FormatString(L"LatencyHeldForFormat", DriverTitle(results, culprit.HeldFor));
         }
 
+        if (culprit.Work != HeldWork::Unknown)
+        {
+            heldFor = Join(std::wstring{ res::GetString(std::wstring{ L"LatencyHeldWork_" } + std::wstring{ HeldWorkName(culprit.Work) }) }, heldFor);
+        }
+
         return Join(heldFor, Join(update, OptionalString(KindKey(L"LatencyTip_", kind))));
     }
 
