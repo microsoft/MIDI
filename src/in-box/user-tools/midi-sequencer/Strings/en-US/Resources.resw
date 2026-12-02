@@ -2104,6 +2104,24 @@
   <data name="EchoSub.Text" xml:space="preserve">
     <value>Hear what you play through this track's device</value>
   </data>
+  <data name="PlaybackOffsetTitle.Text" xml:space="preserve">
+    <value>Playback Offset</value>
+  </data>
+  <data name="PlaybackOffsetSub.Text" xml:space="preserve">
+    <value>For a device that sounds late or early. Below 0 plays this track sooner, above 0 plays it later.</value>
+  </data>
+  <data name="PlaybackOffsetUnit.Text" xml:space="preserve">
+    <value>ms</value>
+  </data>
+  <data name="PlaybackOffsetBox.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Playback Offset in milliseconds</value>
+  </data>
+  <data name="PlaybackOffsetBox.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Moves this track's playback by up to 250 milliseconds either way, on top of the device's own offset in MIDI Settings. The notes stay where they are, and recording and exports don't change.</value>
+  </data>
+  <data name="UndoPlaybackOffset" xml:space="preserve">
+    <value>Change playback offset</value>
+  </data>
   <data name="RecordFromKeyboardButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Record from MIDI Keyboard</value>
   </data>
@@ -2208,10 +2226,43 @@
     <value>Draw notes</value>
   </data>
   <data name="EditorDrawToggle.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
-    <value>Draw notes (B). You can also double-click to add a note.</value>
+    <value>Draw notes (B). Click or drag on an empty row to add a note. You can still drag notes to move them.</value>
   </data>
-  <data name="EditorDrawText.Text" xml:space="preserve">
-    <value>Draw</value>
+  <data name="EditorSelectToggle.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Select and move</value>
+  </data>
+  <data name="EditorSelectToggle.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Select and move (V). Drag on an empty area to pick notes. You can also double-click to add a note.</value>
+  </data>
+  <data name="EditorEraseToggle.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Erase notes</value>
+  </data>
+  <data name="EditorEraseToggle.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Erase notes (E). Click a note to remove it, or drag across notes to remove each one you pass over.</value>
+  </data>
+  <data name="EditorToolGroup.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Piano roll tool</value>
+  </data>
+  <data name="PatternToolGroup.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Step tool</value>
+  </data>
+  <data name="PatternSelectToggle.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Select steps</value>
+  </data>
+  <data name="PatternSelectToggle.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Select steps (V). Click a step to change its settings in the inspector without turning it on or off.</value>
+  </data>
+  <data name="PatternDrawToggle.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Draw steps</value>
+  </data>
+  <data name="PatternDrawToggle.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Draw steps (B). Click a step to turn it on. Clicking a step that's already on selects it, and dragging up or down sets how hard it plays.</value>
+  </data>
+  <data name="PatternEraseToggle.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Erase steps</value>
+  </data>
+  <data name="PatternEraseToggle.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Erase steps (E). Click a step to turn it off.</value>
   </data>
   <data name="EditorQuantizeButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Quantize</value>
@@ -2280,7 +2331,7 @@
     <comment>Shown when the same clip is placed more than once, so editing it changes every copy.</comment>
   </data>
   <data name="EditorNoClip" xml:space="preserve">
-    <value>Double-click to add a note, or turn on Draw.</value>
+    <value>Select Draw, then click to add a note.</value>
   </data>
   <data name="LaneVelocity" xml:space="preserve">
     <value>Velocity</value>
@@ -2603,7 +2654,7 @@
     <value>No step selected</value>
   </data>
   <data name="PatternNoStepHint" xml:space="preserve">
-    <value>Click a step to turn it on or off. Drag up or down on a step to change how hard it plays. Right-click a step to look at it without changing it.</value>
+    <value>With Draw, click a step to turn it on. With Erase, click to turn it off. With Select, click a step to look at it without changing it. Drag up or down on a step to change how hard it plays.</value>
   </data>
   <data name="PatternStepTitleFormat" xml:space="preserve">
     <value>Step {0} · {1}</value>
@@ -5655,7 +5706,7 @@
     <value>Smooth voice leading</value>
   </data>
   <data name="NoteMenuMirror" xml:space="preserve">
-    <value>Mirror...</value>
+    <value>Invert (upside down)...</value>
   </data>
   <data name="NoteMenuReverse" xml:space="preserve">
     <value>Reverse</value>
@@ -5880,7 +5931,7 @@
     <value>Moves notes that aren't in the chord on the Key and chords row to the nearest note that is. Where there's no chord, to the nearest note of the key.</value>
   </data>
   <data name="NoteToolMirrorTitle" xml:space="preserve">
-    <value>Mirror</value>
+    <value>Invert</value>
   </data>
   <data name="NoteToolMirrorHelp" xml:space="preserve">
     <value>Turns the melody upside down around a note: what went up goes down.</value>
@@ -5929,6 +5980,9 @@
   </data>
   <data name="NoteToolGridThirtySecond" xml:space="preserve">
     <value>1/32</value>
+  </data>
+  <data name="NoteToolGridSixtyFourth" xml:space="preserve">
+    <value>1/64</value>
   </data>
   <data name="NoteToolLength" xml:space="preserve">
     <value>Length</value>
@@ -6204,7 +6258,7 @@
     <value>Change voicing</value>
   </data>
   <data name="UndoNoteMirror" xml:space="preserve">
-    <value>Mirror</value>
+    <value>Invert</value>
   </data>
   <data name="UndoNoteReverse" xml:space="preserve">
     <value>Reverse</value>

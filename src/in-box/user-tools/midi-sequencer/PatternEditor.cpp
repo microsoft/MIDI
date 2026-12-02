@@ -951,7 +951,7 @@ namespace midisequencer
             return true;
         }
 
-        if ((m_gesture != Gesture::Step && m_gesture != Gesture::Velocity) || !m_pressedOn)
+        if ((m_gesture != Gesture::Step && m_gesture != Gesture::Velocity) || !m_pressedOn || m_tool == PatternTool::Erase)
         {
             return false;
         }
@@ -1043,12 +1043,45 @@ namespace midisequencer
         }
 
         case Gesture::Step:
-            SetStepOn(lane, m_pressHit.Step, !m_pressedOn, note);
+        {
+            // Draw only ever turns a step on, and Erase only ever turns one off, so a click to
+            // look at a step never takes it away. Select changes nothing.
+            auto const turnOn = m_tool == PatternTool::Draw && !m_pressedOn;
+            auto const turnOff = m_tool == PatternTool::Erase && m_pressedOn;
+
+            if (!turnOn && !turnOff)
+            {
+                return std::nullopt;
+            }
+
+            SetStepOn(lane, m_pressHit.Step, turnOn, note);
             edit.Name = m_strings.UndoSteps;
             return edit;
+        }
 
         case Gesture::Flag:
         {
+            if (m_tool == PatternTool::Select)
+            {
+                return std::nullopt;
+            }
+
+            // Erase takes the accent or the slide off a step that has it, and leaves the step.
+            if (m_tool == PatternTool::Erase)
+            {
+                auto const existing = FindStep(lane, m_pressHit.Step);
+                auto const accent = m_pressHit.Target == PatternTarget::Accent;
+
+                if (existing == nullptr || !(accent ? existing->Accent : existing->Slide))
+                {
+                    return std::nullopt;
+                }
+
+                (accent ? existing->Accent : existing->Slide) = false;
+                edit.Name = m_strings.UndoSteps;
+                return edit;
+            }
+
             auto const step = SetStepOn(lane, m_pressHit.Step, true, note);
 
             if (step == nullptr)

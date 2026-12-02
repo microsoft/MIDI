@@ -39,7 +39,7 @@ namespace winrt::midisequencer::implementation
             wchar_t const* Key;
         };
 
-        constexpr std::array<TickChoice, 6> GridChoices
+        constexpr std::array<TickChoice, 7> GridChoices
         { {
             { 960, L"NoteToolGridQuarter" },
             { 480, L"NoteToolGridEighth" },
@@ -47,6 +47,7 @@ namespace winrt::midisequencer::implementation
             { 240, L"NoteToolGridSixteenth" },
             { 160, L"NoteToolGridSixteenthTriplet" },
             { 120, L"NoteToolGridThirtySecond" },
+            { 60, L"NoteToolGridSixtyFourth" },
         } };
 
         constexpr std::array<TickChoice, 7> LengthChoices
@@ -399,6 +400,13 @@ namespace winrt::midisequencer::implementation
             add(items, L"NoteMenuRatchet", hasNotes, tool(NoteTool::Ratchet));
             add(items, L"NoteMenuTrill", hasNotes, tool(NoteTool::Trill));
             items.Append(controls::MenuFlyoutSeparator{});
+
+            // Back to front in time, so it's with the timing tools (Invert, its pitch partner, is under Pitch).
+            add(items, L"NoteMenuReverse", hasNotes, now(L"UndoNoteReverse", [](MainWindow&, std::vector<seq::Note> const& notes, seq::NoteToolContext const&)
+            {
+                return seq::Reverse(notes);
+            }));
+            items.Append(controls::MenuFlyoutSeparator{});
             add(items, L"NoteMenuStrum", hasNotes, tool(NoteTool::Strum));
             add(items, L"NoteMenuRemoveStrum", seq::CountStrummed(NoteToolTargets()) > 0, now(L"UndoNoteRemoveStrum", [](MainWindow&, std::vector<seq::Note> const& notes, seq::NoteToolContext const&)
             {
@@ -473,11 +481,8 @@ namespace winrt::midisequencer::implementation
             voice(L"NoteMenuSmoothLeading", seq::VoicingKind::SmoothLeading);
             items.Append(voicing);
 
+            // Upside down around a note: a pitch change. Reverse, which works on time, is under Timing.
             add(items, L"NoteMenuMirror", hasNotes, tool(NoteTool::Mirror));
-            add(items, L"NoteMenuReverse", hasNotes, now(L"UndoNoteReverse", [](MainWindow&, std::vector<seq::Note> const& notes, seq::NoteToolContext const&)
-            {
-                return seq::Reverse(notes);
-            }));
 
             // MIDI 2.0: each note bends on its own.
             items.Append(controls::MenuFlyoutSeparator{});
@@ -1019,7 +1024,7 @@ namespace winrt::midisequencer::implementation
                 box.SmallChange(step);
                 box.LargeChange(step * 5.0);
                 box.Value(value);
-                box.SpinButtonPlacementMode(controls::NumberBoxSpinButtonPlacementMode::Compact);
+                midiapp::UseTouchSpinButtons(box);
                 box.ValueChanged([weak, set, refresh](controls::NumberBox const&, controls::NumberBoxValueChangedEventArgs const& args)
                 {
                     if (!std::isfinite(args.NewValue()))
@@ -1657,7 +1662,12 @@ namespace winrt::midisequencer::implementation
         try
         {
             m_roll.SetTool(tool);
+
+            // Select, Draw and Erase are one group: one is always on. Strum is on its own, and
+            // while it's on none of the three is.
+            EditorSelectToggle().IsChecked(tool == seq::RollTool::Select);
             EditorDrawToggle().IsChecked(tool == seq::RollTool::Draw);
+            EditorEraseToggle().IsChecked(tool == seq::RollTool::Erase);
             NoteStrumToggle().IsChecked(tool == seq::RollTool::Strum);
         }
         MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to change the piano roll's tool.")
@@ -1667,7 +1677,7 @@ namespace winrt::midisequencer::implementation
     void MainWindow::OnNoteStrumToggleClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
     {
         auto const checked = NoteStrumToggle().IsChecked();
-        UseRollTool(checked != nullptr && checked.GetBoolean() ? seq::RollTool::Strum : seq::RollTool::Select);
+        UseRollTool(checked != nullptr && checked.GetBoolean() ? seq::RollTool::Strum : seq::RollTool::Draw);
     }
 
     _Use_decl_annotations_

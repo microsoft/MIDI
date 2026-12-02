@@ -56,7 +56,7 @@ namespace winrt::midisequencer::implementation
             box.Value(value);
             box.Width(180);
             box.HorizontalAlignment(xaml::HorizontalAlignment::Left);
-            box.SpinButtonPlacementMode(controls::NumberBoxSpinButtonPlacementMode::Compact);
+            midiapp::UseTouchSpinButtons(box);
             Describe(box, header, res::GetString(helpKey));
             return box;
         }

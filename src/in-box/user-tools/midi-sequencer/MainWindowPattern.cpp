@@ -224,6 +224,8 @@ namespace winrt::midisequencer::implementation
                 return;
             }
 
+            UsePatternTool(m_pattern.Tool());
+
             auto const& pattern = *clip->Pattern;
 
             m_updatingPatternUi = true;
@@ -1235,6 +1237,12 @@ namespace winrt::midisequencer::implementation
         try
         {
             using winrt::Windows::System::VirtualKey;
+
+            // V, B and E pick Select, Draw and Erase.
+            if (OnPatternToolKey(key))
+            {
+                return true;
+            }
 
             auto const clip = seq::FindClip(m_doc, m_editorClipId);
 

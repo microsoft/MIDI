@@ -39,6 +39,14 @@ namespace midisequencer
         uint16_t Step{ 0 };
     };
 
+    // What a click on a step does, picked in the editor's header like the piano roll's tools.
+    enum class PatternTool : uint8_t
+    {
+        Select = 0,         // picks the step for the inspector, and changes nothing
+        Draw = 1,           // turns a step on; a step that's on is only picked
+        Erase = 2,          // turns a step off
+    };
+
     // What a gesture changed. The window applies it as one undo step.
     struct PatternEdit
     {
@@ -118,14 +126,18 @@ namespace midisequencer
 
         PatternHit HitTest(_In_ foundation::Point point) const noexcept;
 
-        // In the grid, a click turns a step on or off, and a drag up or down on a step that's on
-        // sets its velocity. On a drum lane's name, a drag up or down moves the lane. A right
-        // click only selects. Returns true when it needs drawing again.
+        // In the grid, a click on a step does what the tool says (Draw turns it on, Erase turns
+        // it off, Select only picks it), and a drag up or down on a step that's on sets its
+        // velocity. On a drum lane's name, a drag up or down moves the lane. A right click only
+        // selects. Returns true when it needs drawing again.
         bool PointerPressed(_In_ foundation::Point point, _In_ bool rightButton);
         bool PointerMoved(_In_ foundation::Point point);
         std::optional<PatternEdit> PointerReleased(_In_ foundation::Point point);
         bool Wheel(_In_ int32_t delta);
         bool WheelAcross(_In_ int32_t delta);
+
+        void SetTool(_In_ PatternTool tool) noexcept { m_tool = tool; }
+        PatternTool Tool() const noexcept { return m_tool; }
 
         // The editor's scroll bars (MainWindowRollView.cpp). The steps shrink to fit the width
         // until they reach their smallest, and only then scroll across.
@@ -267,6 +279,7 @@ namespace midisequencer
         uint8_t m_nextNote{ 48 };
 
         Gesture m_gesture{ Gesture::None };
+        PatternTool m_tool{ PatternTool::Draw };
         PatternHit m_pressHit{};
         foundation::Point m_pressPoint{};
         uint16_t m_startVelocity{ 0 };

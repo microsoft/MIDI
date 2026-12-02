@@ -511,12 +511,25 @@ namespace midisequencer
             auto const startTick = std::max<int64_t>(0, static_cast<int64_t>(roll.TickAtX(left)));
             auto const endTick = static_cast<int64_t>(roll.TickAtX(width)) + 1;
             auto const meter = roll.Meter();
+            auto const songStart = roll.SongStart();
 
-            for (auto tick = (startTick / TicksPerQuarterNote) * TicksPerQuarterNote; tick <= endTick; tick += TicksPerQuarterNote)
+            // Counted in the song, on its sixteenths, so a clip placed after a meter change follows
+            // the new meter, as the roll above does.
+            constexpr int64_t Step = TicksPerQuarterNote / 4;
+            auto const from = (songStart + startTick) / Step * Step - songStart;
+
+            for (auto tick = from; tick <= endTick; tick += Step)
             {
+                auto const position = meter != nullptr && !meter->empty() ? BarPositionAtTick(*meter, songStart + tick) : BarPosition{};
+                auto const onBeat = meter != nullptr && !meter->empty() ? position.TicksIntoBeat == 0 : tick % TicksPerQuarterNote == 0;
                 auto const onBar = meter != nullptr && !meter->empty()
-                    ? BarPositionAtTick(*meter, tick).Beat == 1 && BarPositionAtTick(*meter, tick).TicksIntoBeat == 0
+                    ? position.Beat == 1 && position.TicksIntoBeat == 0
                     : tick % (TicksPerQuarterNote * 4) == 0;
+
+                if (!onBeat || tick < 0)
+                {
+                    continue;
+                }
 
                 ds.FillRectangle(std::floor(static_cast<float>(roll.XAtTick(static_cast<double>(tick)))), top + 1.0f, 1.0f, height - 1.0f,
                     onBar ? colors.RollBarLine : colors.RollBeatLine);

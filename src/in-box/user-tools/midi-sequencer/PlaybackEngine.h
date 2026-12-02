@@ -338,8 +338,10 @@ namespace midisequencer
             uint64_t OnTimestamp{ 0 };
             uint64_t OffTimestamp{ 0 };
 
-            // The device's offset, in clock ticks, already taken off both timestamps.
-            uint64_t Lead{ 0 };
+            // How much earlier than its beat it was sent, in clock ticks, already taken off both
+            // timestamps: the device's offset, less the track's playback offset. Negative when the
+            // track plays later than the beat.
+            int64_t Lead{ 0 };
 
             // How hard it was played, 0 to 65535, for the mixer's meter.
             uint16_t Velocity{ 0 };
@@ -398,6 +400,10 @@ namespace midisequencer
 
         DestinationInfo LookupDestination(_In_ TrackDestination const& destination) const;
         DestinationInfo LookupDestination(_In_ EndpointRef const& endpoint, _In_ uint8_t group) const;
+
+        // How much earlier than the beat a track's messages go: its device's offset, less the
+        // track's playback offset. Negative means later.
+        static int64_t TrackLeadMicroseconds(_In_ Track const& track, _In_ DestinationInfo const& info) noexcept;
         bool IsAudible(_In_ Track const& track, _In_ bool anySolo, _In_ bool insideSoloedFolder, _In_ bool insideMutedFolder) const noexcept;
 
         void SendTo(_In_ EndpointRef const& endpoint, _In_ bool midi2, _In_ uint64_t timestamp, _In_reads_(wordCount) uint32_t const* words, _In_ uint8_t wordCount);
@@ -419,7 +425,7 @@ namespace midisequencer
             _In_ bool midi2,
             _In_ uint64_t onTimestamp,
             _In_ uint64_t offTimestamp,
-            _In_ uint64_t lead,
+            _In_ int64_t lead,
             _In_reads_(wordCount) uint32_t const* words,
             _In_ uint8_t wordCount,
             _In_ uint64_t limit,

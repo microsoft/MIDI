@@ -61,6 +61,7 @@ namespace midisequencer
         constexpr wchar_t KeySolo[] = L"solo";
         constexpr wchar_t KeyOpen[] = L"open";
         constexpr wchar_t KeyHeight[] = L"height";
+        constexpr wchar_t KeyPlaybackOffset[] = L"playbackOffsetMs";
         constexpr wchar_t KeySource[] = L"source";
         constexpr wchar_t KeyDestination[] = L"destination";
         constexpr wchar_t KeyStartup[] = L"startup";
@@ -740,9 +741,10 @@ namespace midisequencer
             }
 
             track.Tags = ReadTags(context, ReadArray(object, KeyTags), tagCount);
+            track.PlaybackOffsetMs = static_cast<int16_t>(ReadInteger(object, KeyPlaybackOffset, 0, -MaximumPlaybackOffsetMs, MaximumPlaybackOffsetMs));
 
             track.Unknown = UnknownKeys(object, {
-                KeyId, KeyKind, KeyName, KeyColor, KeyPinned, KeyMute, KeySolo, KeyOpen, KeyHeight, KeyTags,
+                KeyId, KeyKind, KeyName, KeyColor, KeyPinned, KeyMute, KeySolo, KeyOpen, KeyHeight, KeyTags, KeyPlaybackOffset,
                 KeySource, KeyDestination, KeyStartup, KeySoundName, KeyTimeline, KeySlots, KeyTracks, KeyLanes, KeyLanesOpen });
 
             if (track.IsFolder)
@@ -1951,6 +1953,7 @@ namespace midisequencer
             if (track.Muted) members.Bool(KeyMute, true);
             if (track.Soloed) members.Bool(KeySolo, true);
             if (track.Height > 0) members.Integer(KeyHeight, track.Height);
+            if (!track.IsFolder && track.PlaybackOffsetMs != 0) members.Integer(KeyPlaybackOffset, track.PlaybackOffsetMs);
 
             if (track.IsFolder)
             {

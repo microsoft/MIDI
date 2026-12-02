@@ -42,6 +42,9 @@ namespace midisequencer
     inline constexpr uint16_t MinimumTrackRowHeight = 24;
     inline constexpr uint16_t MaximumTrackRowHeight = 480;
 
+    // A track's playback offset, either way.
+    inline constexpr int16_t MaximumPlaybackOffsetMs = 250;
+
     // Ceilings for a file that arrives from anywhere. Far above anything a person builds.
     struct SequenceLimits
     {
@@ -892,6 +895,12 @@ namespace midisequencer
 
         TrackSource Source{};
         TrackDestination Destination{};
+
+        // Plays the track's messages this many milliseconds later (positive) or earlier
+        // (negative), to line up a device that sounds early or late. Only playback moves: the
+        // notes stay where they are, and exports don't change. On top of the offset MIDI Settings
+        // gives the device.
+        int16_t PlaybackOffsetMs{ 0 };
 
         // Sent before the first note. Their ticks are ignored.
         std::vector<ClipEvent> Startup{};

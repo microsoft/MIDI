@@ -58,7 +58,7 @@ namespace winrt::midisequencer::implementation
             box.Value(value);
             box.Width(150);
             box.HorizontalAlignment(xaml::HorizontalAlignment::Left);
-            box.SpinButtonPlacementMode(controls::NumberBoxSpinButtonPlacementMode::Compact);
+            midiapp::UseTouchSpinButtons(box);
             automation::AutomationProperties::SetName(box, res::GetString(headerKey));
             automation::AutomationProperties::SetHelpText(box, res::GetString(helpKey));
             controls::ToolTipService::SetToolTip(box, winrt::box_value(res::GetString(helpKey)));

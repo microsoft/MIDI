@@ -42,6 +42,7 @@ public:
     TEST_METHOD(TimeCodeGoesBackWithTheLoop);
     TEST_METHOD(TimeCodeStartsPartWayAtThatTime);
     TEST_METHOD(ADestinationOffsetSendsThatMuchEarly);
+    TEST_METHOD(ATrackPlaybackOffsetMovesItsNotes);
     TEST_METHOD(TheThreadPlaysOnItsOwn);
     TEST_METHOD(TheLoopGoesRoundAtItsEnd);
     TEST_METHOD(ANoteHeldOverTheLoopEndEndsThere);

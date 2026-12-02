@@ -23,6 +23,7 @@ namespace midisequencer
         Select = 0,
         Draw = 1,
         Strum = 2,          // a drag on a chord strums it (MainWindowNoteTools.cpp handles it)
+        Erase = 3,          // a click on a note, or a drag across notes, takes them out
     };
 
     // What a gesture changed. The window applies it as one undo step.
@@ -53,6 +54,11 @@ namespace midisequencer
         void SetClip(_In_opt_ Clip const* clip, _In_ Color color);
         void SetPalette(_In_ Palette const* palette) noexcept { m_palette = palette; }
         void SetMeter(_In_ std::vector<MeterChange> const* meter) noexcept { m_meter = meter; }
+
+        // Where the clip starts in the song, so the ruler counts the song's bars and the grid
+        // follows the meter changes where the clip plays. 0 for a clip that's only in the launcher.
+        void SetSongStart(_In_ int64_t tick) noexcept { m_songStart = std::max<int64_t>(0, tick); }
+        int64_t SongStart() const noexcept { return m_songStart; }
         void SetStrings(_In_ RollStrings strings) { m_strings = std::move(strings); }
         void SetSnap(_In_ int64_t ticks) noexcept { m_snap = ticks; }
         void SetTool(_In_ RollTool tool) noexcept { m_tool = tool; }
@@ -193,6 +199,7 @@ namespace midisequencer
             Velocity,
             VelocityLine,       // Ctrl+drag in the velocity lane: a straight line the notes under it follow
             Scroll,
+            Erase,              // the Erase tool: every note the pointer passes over goes
         };
 
         float RollTop() const noexcept { return RulerHeight; }
@@ -234,8 +241,9 @@ namespace midisequencer
         Color m_color{};
         Palette const* m_palette{ nullptr };
         std::vector<MeterChange> const* m_meter{ nullptr };
+        int64_t m_songStart{ 0 };
         RollStrings m_strings{};
-        RollTool m_tool{ RollTool::Select };
+        RollTool m_tool{ RollTool::Draw };
         ValueDisplay m_valuesAs{ ValueDisplay::Midi2 };
         int64_t m_snap{ 240 };
         int64_t m_playhead{ -1 };
@@ -283,6 +291,12 @@ namespace midisequencer
         canvasText::CanvasTextFormat m_laneTitle{ nullptr };
         canvasText::CanvasTextFormat m_laneSub{ nullptr };
         canvasText::CanvasTextFormat m_emptyText{ nullptr };
+        canvasText::CanvasTextFormat m_noteText{ nullptr };
+
+        // Where song positions and clip positions meet. The meter is the song's, so it's read at
+        // the clip's place in the song.
+        BarPosition SongPosition(_In_ int64_t clipTick) const noexcept;
+        int64_t GridStep() const noexcept;
     };
 
     // "E1 (40)": the note name with C3 = 60, the family's convention, and its number.

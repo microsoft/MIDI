@@ -320,6 +320,8 @@
     <ClCompile Include="MainWindowAutoSave.cpp" />
     <ClCompile Include="MainWindowClipEdits.cpp" />
     <ClCompile Include="MainWindowGhostNotes.cpp" />
+    <ClCompile Include="MainWindowPlaybackOffset.cpp" />
+    <ClCompile Include="MainWindowPatternTools.cpp" />
     <ClCompile Include="MainWindowTrackColor.cpp" />
     <ClCompile Include="..\theme-engine\ThemePlates.cpp" />
     <ClCompile Include="..\theme-engine\ThemeCanvas.cpp" />

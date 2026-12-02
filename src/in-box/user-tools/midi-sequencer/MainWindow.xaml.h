@@ -138,6 +138,7 @@ namespace winrt::midisequencer::implementation
         void OnSourceChanged(_In_ foundation::IInspectable const& sender, _In_ controls::SelectionChangedEventArgs const& args);
         void OnSourceDetailsClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnEchoToggled(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
+        void OnPlaybackOffsetChanged(_In_ controls::NumberBox const& sender, _In_ controls::NumberBoxValueChangedEventArgs const& args);
         void OnRecordFromKeyboardClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnDestinationChanged(_In_ foundation::IInspectable const& sender, _In_ controls::SelectionChangedEventArgs const& args);
         void OnDestinationDetailsClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
@@ -145,6 +146,15 @@ namespace winrt::midisequencer::implementation
         void OnTrySoundClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
 
         void OnEditorDrawClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
+        void OnEditorSelectClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
+        void OnEditorEraseClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
+
+        // The pattern editor's Select, Draw and Erase (MainWindowPatternTools.cpp).
+        void OnPatternSelectClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
+        void OnPatternDrawClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
+        void OnPatternEraseClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
+        void UsePatternTool(_In_ seq::PatternTool tool) noexcept;
+        bool OnPatternToolKey(_In_ winrt::Windows::System::VirtualKey key) noexcept;
         void OnEditorGhostClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnEditorFollowKeyClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnEditorScaleHighlightClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
@@ -614,6 +624,10 @@ namespace winrt::midisequencer::implementation
         // sequence, the clip or where it's placed changes.
         void UpdateGhostNotes() noexcept;
         std::wstring m_ghostKey{};
+
+        // The placement the editor shows: the selected one when it's the clip open, or else the
+        // clip's first on its track. Nothing for a clip that's only in the launcher.
+        std::optional<seq::Placement> EditorPlacement() const noexcept;
         float NotesEditorRollHeight() const noexcept;
         bool OnClipLanesPressed(_In_ input::PointerRoutedEventArgs const& args, _In_ foundation::Point position, _In_ bool right, _In_ bool control, _In_ bool doubleClick);
         bool OnClipLanesMoved(_In_ foundation::Point position);
@@ -1504,6 +1518,10 @@ namespace winrt::midisequencer::implementation
         std::wstring m_editorTrackId{};
         std::wstring m_inspectorTrackId{};
         bool m_inspectorUpdating{ false };
+
+        // The track's Playback Offset in the inspector (MainWindowPlaybackOffset.cpp).
+        void UpdatePlaybackOffset(_In_ seq::Track const& track) noexcept;
+        bool m_playbackOffsetReady{ false };
 
         // A clip's end, dragged on the timeline to change its length.
         enum class LaneDrag : uint8_t { None, Resize };

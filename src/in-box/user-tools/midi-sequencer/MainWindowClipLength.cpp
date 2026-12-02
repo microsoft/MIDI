@@ -227,7 +227,7 @@ namespace winrt::midisequencer::implementation
                 box.LargeChange(4);
                 box.Value(value);
                 box.Width(120);
-                box.SpinButtonPlacementMode(controls::NumberBoxSpinButtonPlacementMode::Compact);
+                midiapp::UseTouchSpinButtons(box);
                 box.ValueChanged([apply](controls::NumberBox const&, controls::NumberBoxValueChangedEventArgs const& args)
                 {
                     if (std::isfinite(args.NewValue()) && args.NewValue() != args.OldValue())
