@@ -386,45 +386,10 @@
                         <FontIcon Glyph="&#xE95E;" />
                     </NavigationViewItem.Icon>
                 </NavigationViewItem>
-                <!-- "latency" is kept for the MIDI device latency page that is planned -->
-                <NavigationViewItem x:Name="LatencyCheckNavigationItem" x:Uid="LatencyCheckNavigationItem"
-                                    Content="DPC latency check" Tag="dpclatency">
-                    <NavigationViewItem.Icon>
-                        <FontIcon Glyph="&#xE916;" />
-                    </NavigationViewItem.Icon>
-                </NavigationViewItem>
-                <NavigationViewItem x:Name="UsbTestNavigationItem" x:Uid="UsbTestNavigationItem"
-                                    Content="USB device test" Tag="usbtest">
-                    <NavigationViewItem.Icon>
-                        <FontIcon Glyph="&#xE88E;" />
-                    </NavigationViewItem.Icon>
-                </NavigationViewItem>
                 <NavigationViewItem x:Name="CrashDumpsNavigationItem" x:Uid="CrashDumpsNavigationItem"
                                     Content="Crash dumps" Tag="crashdumps">
                     <NavigationViewItem.Icon>
                         <FontIcon Glyph="&#xEBE8;" />
-                    </NavigationViewItem.Icon>
-                </NavigationViewItem>
-
-                <NavigationViewItemHeader x:Name="ServiceHealthHeader" x:Uid="ServiceHealthHeader"
-                                          Content="Service health" />
-
-                <NavigationViewItem x:Name="SessionsNavigationItem" x:Uid="SessionsNavigationItem"
-                                    Content="Active sessions" Tag="sessions">
-                    <NavigationViewItem.Icon>
-                        <FontIcon Glyph="&#xE7EE;" />
-                    </NavigationViewItem.Icon>
-                </NavigationViewItem>
-                <NavigationViewItem x:Name="TransportsNavigationItem" x:Uid="TransportsNavigationItem"
-                                    Content="Transports" Tag="transports">
-                    <NavigationViewItem.Icon>
-                        <FontIcon Glyph="&#xE968;" />
-                    </NavigationViewItem.Icon>
-                </NavigationViewItem>
-                <NavigationViewItem x:Name="ServiceNavigationItem" x:Uid="ServiceNavigationItem"
-                                    Content="MIDI service" Tag="service">
-                    <NavigationViewItem.Icon>
-                        <FontIcon Glyph="&#xF156;" />
                     </NavigationViewItem.Icon>
                 </NavigationViewItem>
 
@@ -447,6 +412,45 @@
                                     Content="System settings" Tag="system">
                     <NavigationViewItem.Icon>
                         <FontIcon Glyph="&#xE713;" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
+
+                <NavigationViewItemHeader x:Name="TestsHeader" x:Uid="TestsHeader"
+                                          Content="Tests" />
+
+                <!-- "latency" is kept for the MIDI device latency page that is planned -->
+                <NavigationViewItem x:Name="LatencyCheckNavigationItem" x:Uid="LatencyCheckNavigationItem"
+                                    Content="DPC latency check" Tag="dpclatency">
+                    <NavigationViewItem.Icon>
+                        <FontIcon Glyph="&#xE916;" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem x:Name="UsbTestNavigationItem" x:Uid="UsbTestNavigationItem"
+                                    Content="USB device test" Tag="usbtest">
+                    <NavigationViewItem.Icon>
+                        <FontIcon Glyph="&#xE88E;" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
+
+                <NavigationViewItemHeader x:Name="ServiceHealthHeader" x:Uid="ServiceHealthHeader"
+                                          Content="Service health" />
+
+                <NavigationViewItem x:Name="SessionsNavigationItem" x:Uid="SessionsNavigationItem"
+                                    Content="Active sessions" Tag="sessions">
+                    <NavigationViewItem.Icon>
+                        <FontIcon Glyph="&#xE7EE;" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem x:Name="TransportsNavigationItem" x:Uid="TransportsNavigationItem"
+                                    Content="Transports" Tag="transports">
+                    <NavigationViewItem.Icon>
+                        <FontIcon Glyph="&#xE968;" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem x:Name="ServiceNavigationItem" x:Uid="ServiceNavigationItem"
+                                    Content="MIDI service" Tag="service">
+                    <NavigationViewItem.Icon>
+                        <FontIcon Glyph="&#xF156;" />
                     </NavigationViewItem.Icon>
                 </NavigationViewItem>
             </NavigationView.MenuItems>

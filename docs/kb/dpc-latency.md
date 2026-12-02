@@ -64,9 +64,9 @@ The colored bar at the top gives you the answer in one line. It comes only from 
 Under it, four colored tiles give you the numbers at a glance. Green is fine, yellow is worth a look and red is a problem. A gray tile wasn't part of this check.
 
 - **Longest wait**: the longest that anything the check watched had to wait, and how many times something waited a millisecond or more. When only the test thread waited that long, it says so.
-- **Audio**: the longest your audio app's threads waited, and how often they waited a millisecond or more. It says **Not playing** when no app played audio during the check.
+- **Audio**: the longest your audio app's threads waited, and which buffer sizes that puts at risk. Yellow means a short wait, under a millisecond, which only matters at the smallest buffer sizes. It says **Not playing** when no app played audio during the check.
 - **MIDI**: the same for the MIDI service. It says **Not busy** when the service didn't send or receive anything.
-- **Buffer size**: the smallest buffer, in samples at 48 kHz, that would have ridden out the longest wait. Smaller buffers can drop out until you fix the cause. It says **Any size** when nothing waited long enough to matter.
+- **Safe buffer size**: the smallest buffer, in samples at 48 kHz, that would have ridden out the longest wait. Smaller buffers can drop out until you fix the cause. It says **Any size** when nothing waited long enough to matter.
 
 **The full explanation**, further down, says all of this in sentences.
 

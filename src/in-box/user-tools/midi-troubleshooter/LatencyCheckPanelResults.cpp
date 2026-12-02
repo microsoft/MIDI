@@ -88,17 +88,31 @@ namespace winrt::miditroubleshooter::implementation
             }
 
             auto const verdict = latency::VerdictFor(longestMicroseconds);
+            auto const samples = latency::text::Count(latency::SamplesAt48Kilohertz(longestMicroseconds));
 
             tile.Severity(TileSeverity(verdict));
             tile.PillSeverity(TileSeverity(verdict));
             tile.PillText(PillText(verdict));
             tile.CompactValue(false);
             tile.Value(latency::text::Milliseconds(longestMicroseconds));
-            tile.Detail(lateMoments == 0 ?
-                res::GetString(L"LatencyTileNeverLong") :
-                lateMoments == 1 ?
-                    res::GetString(L"LatencyTileLongOnce") :
-                    res::FormatString(L"LatencyTileLongManyFormat", latency::text::Count(lateMoments)));
+
+            switch (verdict)
+            {
+            case latency::Verdict::Problem:
+                tile.Detail(lateMoments == 1 ?
+                    res::FormatString(L"LatencyTileProblemOnceFormat", samples) :
+                    res::FormatString(L"LatencyTileProblemManyFormat", latency::text::Count(lateMoments), samples));
+                break;
+
+            case latency::Verdict::Caution:
+                // short enough for most buffers, long enough to click at the smallest ones
+                tile.Detail(res::FormatString(L"LatencyTileCautionFormat", samples));
+                break;
+
+            default:
+                tile.Detail(res::GetString(L"LatencyTileGoodDetail"));
+                break;
+            }
         }
 
         std::wstring ProcessorName()
@@ -188,8 +202,8 @@ namespace winrt::miditroubleshooter::implementation
                 buffer.CompactValue(false);
                 buffer.Value(res::FormatString(L"LatencyTileBufferValueFormat",
                     latency::text::Count(latency::SamplesAt48Kilohertz(assessment.RiskyBufferMicroseconds))));
-                buffer.ValueSuffix({});
-                buffer.Detail(res::GetString(assessment.OnlyTestThreadHeldUp ? L"LatencyTileBufferRiskTest" : L"LatencyTileBufferRisk"));
+                buffer.ValueSuffix(res::GetString(L"LatencyTileBufferSuffix"));
+                buffer.Detail(res::GetString(L"LatencyTileBufferRisk"));
             }
             else
             {

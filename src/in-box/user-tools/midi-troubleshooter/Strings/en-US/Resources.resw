@@ -180,6 +180,9 @@
   <data name="CaptureNavigationItem.Content" xml:space="preserve">
     <value>Capture repro log</value>
   </data>
+  <data name="TestsHeader.Content" xml:space="preserve">
+    <value>Tests</value>
+  </data>
   <data name="ServiceHealthHeader.Content" xml:space="preserve">
     <value>Service health</value>
   </data>
@@ -1769,23 +1772,38 @@ Every application using MIDI loses its connections when the service restarts, so
     <value>The MIDI service didn&apos;t send or receive anything during the check</value>
   </data>
   <data name="LatencyTileBufferLabel" xml:space="preserve">
-    <value>Buffer size</value>
+    <value>Safe buffer size</value>
   </data>
   <data name="LatencyTileBufferValueFormat" xml:space="preserve">
     <value>{0}</value>
     <comment>{0} is a number of samples.</comment>
   </data>
   <data name="LatencyTileBufferRisk" xml:space="preserve">
-    <value>Samples or more, at 48 kHz. Smaller buffers dropped out or could have.</value>
-  </data>
-  <data name="LatencyTileBufferRiskTest" xml:space="preserve">
-    <value>Samples or more, at 48 kHz. Smaller buffers could drop out.</value>
+    <value>Minimum safe buffer size at 48 kHz. Smaller buffers could result in audio dropouts.</value>
   </data>
   <data name="LatencyTileBufferAny" xml:space="preserve">
     <value>Any size</value>
   </data>
   <data name="LatencyTileBufferAnyDetail" xml:space="preserve">
     <value>Nothing waited long enough to need a bigger buffer</value>
+  </data>
+  <data name="LatencyTileBufferSuffix" xml:space="preserve">
+    <value>samples</value>
+  </data>
+  <data name="LatencyTileGoodDetail" xml:space="preserve">
+    <value>No wait was long enough to cause clicks or dropouts.</value>
+  </data>
+  <data name="LatencyTileCautionFormat" xml:space="preserve">
+    <value>A short wait, under 1 ms. Fine at most buffer sizes, but buffers under {0} samples at 48 kHz could click.</value>
+    <comment>{0} is a number of samples.</comment>
+  </data>
+  <data name="LatencyTileProblemOnceFormat" xml:space="preserve">
+    <value>Held up 1 ms or more once. Buffers under {0} samples at 48 kHz could drop out.</value>
+    <comment>{0} is a number of samples.</comment>
+  </data>
+  <data name="LatencyTileProblemManyFormat" xml:space="preserve">
+    <value>Held up 1 ms or more {0} times. Buffers under {1} samples at 48 kHz could drop out.</value>
+    <comment>{0} is a count, more than one. {1} is a number of samples.</comment>
   </data>
   <data name="LatencyTileAtATime" xml:space="preserve">
     <value>at a time</value>
