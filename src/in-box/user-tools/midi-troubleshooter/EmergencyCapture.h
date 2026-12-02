@@ -46,6 +46,7 @@ namespace miditroubleshooter::emergency
         std::wstring ServiceDumpError{};
 
         uint32_t AppsFound{ 0 };
+        uint32_t AppsToDump{ 0 };
         uint32_t AppsDumped{ 0 };
     };
 

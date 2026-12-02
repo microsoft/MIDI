@@ -30,7 +30,7 @@ Use this button, in the title bar, the moment MIDI freezes: for example, when yo
 It needs administrator rights. If the app isn't running as administrator, Windows asks first, and the app restarts as administrator and starts the capture by itself. It then collects, in this order:
 
 - **a memory dump of the MIDI service**, taken first, before anything else talks to the service, so it shows where the service is stuck
-- **a smaller dump of each app that has MIDI loaded**, such as your music app. It has each thread's call stack and the handles, but not the app's memory, so it stays small even for an app using gigabytes
+- **a smaller dump of each app that has a MIDI library loaded**, such as your music app. It has each thread's call stack and the handles, but not the app's memory, so it stays small even for an app using gigabytes. Windows loads its older MIDI driver into every program that plays sound, so a program with only that one is dumped only if it has stopped responding
 - **the state of the MIDI service** and the services it needs
 - **critical, error and warning events** from the System and Application event logs from the last hour
 - **a mididiag report and a midiksinfo report.** These talk to the service and the drivers, so they run last, with time limits. If the service isn't answering, mididiag waits for it to time out, which can take a few minutes

@@ -202,6 +202,38 @@ namespace miditroubleshooter::emergency
             }
         }
 
+        // A visible window of the process that has stopped responding to Windows, which is what
+        // a frozen app looks like to the person using it.
+        bool HasHungWindow(_In_ DWORD const processId) noexcept
+        {
+            struct Search
+            {
+                DWORD ProcessId{ 0 };
+                bool Hung{ false };
+            };
+
+            Search search{};
+            search.ProcessId = processId;
+
+            ::EnumWindows([](HWND window, LPARAM parameter) -> BOOL
+                {
+                    auto& state = *reinterpret_cast<Search*>(parameter);
+
+                    DWORD owner{ 0 };
+                    ::GetWindowThreadProcessId(window, &owner);
+
+                    if (owner == state.ProcessId && ::IsWindowVisible(window) && ::IsHungAppWindow(window))
+                    {
+                        state.Hung = true;
+                        return FALSE;
+                    }
+
+                    return TRUE;
+                }, reinterpret_cast<LPARAM>(&search));
+
+            return search.Hung;
+        }
+
         // Every thread's stack and the handles, without the heap. That shows which call a frozen
         // app is waiting in, and stays small even for a DAW using gigabytes of memory.
         std::wstring WriteThreadDump(_In_ DWORD const processId, _In_ std::filesystem::path const& path)
@@ -559,6 +591,16 @@ namespace miditroubleshooter::emergency
 
             for (auto const& app : apps)
             {
+                // WinMM loads its MIDI driver for any program that plays sound, so a program with
+                // only that is dumped when it looks frozen, which is when it matters
+                if (!LoadsMidiLibrary(app) && !HasHungWindow(app.ProcessId))
+                {
+                    appDumps += std::format(L"  {} (process {}): not dumped, has only WinMM's drivers loaded and isn't frozen\r\n", app.ImageName, app.ProcessId);
+                    continue;
+                }
+
+                result.AppsToDump++;
+
                 auto const stem = std::filesystem::path{ app.ImageName }.stem().wstring();
                 auto const name = std::format(L"app-{}-{}.dmp", stem, app.ProcessId);
                 auto const error = WriteThreadDump(app.ProcessId, folder / name);
@@ -622,7 +664,7 @@ namespace miditroubleshooter::emergency
                 std::wstring{ L"full memory dump of the MIDI service" } :
                 std::format(L"not written, {}", serviceDump.ErrorMessage));
 
-            summary += std::format(L"app dumps           : {} of {} processes using MIDI, threads and handles only\r\n", result.AppsDumped, result.AppsFound);
+            summary += std::format(L"app dumps           : {} of {} apps using MIDI, threads and handles only\r\n", result.AppsDumped, result.AppsToDump);
             summary += appDumps;
 
             summary += L"midi-processes.txt  : processes with MIDI APIs or drivers loaded, and those modules' versions\r\n";

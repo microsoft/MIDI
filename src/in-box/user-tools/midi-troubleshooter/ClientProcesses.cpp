@@ -230,8 +230,8 @@ namespace miditroubleshooter
             return report;
         }
 
-        // Names whose loading means a process is a MIDI client, rather than any process that has
-        // WinMM loaded for sound.
+        // Names whose loading means a process may be a MIDI client, rather than any process that
+        // has WinMM loaded for sound.
         bool IsMidiClientModule(_In_ std::wstring_view const modulePath) noexcept
         {
             auto const slash = modulePath.find_last_of(L"\\/");
@@ -239,6 +239,21 @@ namespace miditroubleshooter
 
             return ContainsNoCase(name, L"midi") || StartsWithNoCase(name, L"wdmaud2");
         }
+    }
+
+    _Use_decl_annotations_
+    bool LoadsMidiLibrary(ClientProcess const& process) noexcept
+    {
+        return std::any_of(process.MidiModules.begin(), process.MidiModules.end(), [](ClientModule const& module)
+            {
+                std::wstring_view const path{ module.Path };
+                auto const slash = path.find_last_of(L"\\/");
+                auto const name = slash == std::wstring_view::npos ? path : path.substr(slash + 1);
+
+                // WinMM loads the MIDI mapper with its other drivers, whether MIDI is used or not
+                return ContainsNoCase(name, L"midi") &&
+                    !(name.size() == 11 && StartsWithNoCase(name, L"midimap.dll"));
+            });
     }
 
     _Use_decl_annotations_
