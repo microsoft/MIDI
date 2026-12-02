@@ -114,6 +114,9 @@ namespace winrt::midiplayer::implementation
             m_noteRoll.Initialize(NoteRollHost());
             m_keyboardRoll.Initialize(KeyboardRollHost());
 
+            m_rollZoomStep = native::AppSettings::Current().RollZoomStep();
+            ApplyRollZoom();
+
             RepeatToggle().IsChecked(native::AppSettings::Current().RepeatQueue());
             QueueToggle().IsChecked(native::AppSettings::Current().ShowQueue());
 
@@ -654,12 +657,16 @@ namespace winrt::midiplayer::implementation
 
             ApplyStartupOptions();
 
-            // A file opened from Explorer before any endpoint had turned up is played now that
-            // one has.
-            if (selected >= 0 && m_pendingAutoPlay)
+            // A file opened before any endpoint had turned up is played, or for --no-play loaded
+            // and left stopped, now that one has.
+            if (selected >= 0 && (m_pendingAutoPlay || m_pendingLoad))
             {
+                auto const play = m_pendingAutoPlay;
+
                 m_pendingAutoPlay = false;
-                StartCurrentAsync(true);
+                m_pendingLoad = false;
+
+                StartCurrentAsync(play);
             }
 
             UpdateTransportState();

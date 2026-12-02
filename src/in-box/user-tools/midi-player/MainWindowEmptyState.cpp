@@ -31,6 +31,7 @@ namespace winrt::midiplayer::implementation
             m_currentSequence.reset();
             m_currentSequenceId.clear();
             m_pendingAutoPlay = false;
+            m_pendingLoad = false;
 
             m_songInfoSequence.reset();
             m_songInfoSequenceId.clear();

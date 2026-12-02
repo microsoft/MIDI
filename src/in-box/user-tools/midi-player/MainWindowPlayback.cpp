@@ -59,6 +59,9 @@ namespace winrt::midiplayer::implementation
         constexpr double SpeedPanelSideBySideSpacing = 24.0;
         constexpr double SpeedPanelStackedSpacing = 6.0;
 
+        // The least space kept between the transport buttons and the view toggles.
+        constexpr double TransportToTogglesGap = 8.0;
+
         // The transpose slider counts semitones. It only stops on whole ones, but a value is
         // still rounded and held to the engine's limits before it is used.
         int32_t SemitonesFromSlider(_In_ double value) noexcept
@@ -1016,11 +1019,19 @@ namespace winrt::midiplayer::implementation
 
             if (endpointDeviceId.empty())
             {
-                // Nothing to play to yet. A file opened from Explorer while the endpoint list is
-                // still filling in waits for one rather than giving up.
-                if (autoPlay && !m_enumerationCompleted)
+                // Nothing to play to yet. A file opened while the endpoint list is still filling
+                // in waits for one rather than giving up, and is loaded, or played, once the
+                // endpoint turns up.
+                if (!m_enumerationCompleted)
                 {
-                    m_pendingAutoPlay = true;
+                    if (autoPlay)
+                    {
+                        m_pendingAutoPlay = true;
+                    }
+                    else
+                    {
+                        m_pendingLoad = true;
+                    }
                 }
                 else
                 {
@@ -1038,6 +1049,10 @@ namespace winrt::midiplayer::implementation
             auto const entry = current.value();
             auto const groupIndex = native::AppSettings::Current().GroupIndex();
             auto const alreadyLoaded = m_currentSequenceId == entry.Id && m_currentSequence != nullptr;
+
+            // This start is the load that was waiting for an endpoint, so a later endpoint list
+            // refresh mustn't start it again and interrupt whatever has happened since.
+            m_pendingLoad = false;
 
             m_busy = true;
             UpdateTransportState();
@@ -1338,10 +1353,25 @@ namespace winrt::midiplayer::implementation
     {
         try
         {
-            // The slider moves by LargeChange when the track beside the thumb is clicked, but does
-            // nothing for Page Up and Page Down, which is where a keyboard user looks for it.
             auto const key = args.Key();
 
+            // Ctrl+Left and Ctrl+Right move a bar from anywhere in the window, but a slider
+            // takes the arrow keys before the window's shortcuts see them.
+            if ((key == winrt::Windows::System::VirtualKey::Left || key == winrt::Windows::System::VirtualKey::Right) &&
+                (::GetKeyState(VK_CONTROL) & 0x8000) != 0 &&
+                (::GetKeyState(VK_SHIFT) & 0x8000) == 0 &&
+                (::GetKeyState(VK_MENU) & 0x8000) == 0)
+            {
+                args.Handled(true);
+
+                StepBar(key == winrt::Windows::System::VirtualKey::Right);
+                AnnounceBar();
+
+                return;
+            }
+
+            // The slider moves by LargeChange when the track beside the thumb is clicked, but does
+            // nothing for Page Up and Page Down, which is where a keyboard user looks for it.
             if (key != winrt::Windows::System::VirtualKey::PageUp && key != winrt::Windows::System::VirtualKey::PageDown)
             {
                 return;
@@ -1519,6 +1549,22 @@ namespace winrt::midiplayer::implementation
             {
                 SpeedPanel().Orientation(orientation);
                 SpeedPanel().Spacing(fits ? SpeedPanelSideBySideSpacing : SpeedPanelStackedSpacing);
+            }
+
+            // Centered, the transport buttons need the view toggles' width free on both sides.
+            // When there isn't that much room they move to the left, so the toggles stay visible.
+            TransportButtons().Measure(unlimited);
+            ViewToggles().Measure(unlimited);
+
+            auto const centered = static_cast<double>(TransportButtons().DesiredSize().Width)
+                + 2.0 * (static_cast<double>(ViewToggles().DesiredSize().Width) + TransportToTogglesGap)
+                <= static_cast<double>(args.NewSize().Width);
+
+            auto const alignment = centered ? xaml::HorizontalAlignment::Center : xaml::HorizontalAlignment::Left;
+
+            if (TransportButtons().HorizontalAlignment() != alignment)
+            {
+                TransportButtons().HorizontalAlignment(alignment);
             }
         }
         MIDI_PLAYER_CATCH_AND_LOG(L"Unable to arrange the speed and key controls.")
@@ -2178,6 +2224,8 @@ namespace winrt::midiplayer::implementation
 
             PreviousButton().IsEnabled(hasFiles && !m_busy);
             NextButton().IsEnabled(m_queue.HasNext(repeat) && !m_busy);
+
+            UpdateBarButtons();
 
             OpenFilesButton().IsEnabled(!m_busy);
         }

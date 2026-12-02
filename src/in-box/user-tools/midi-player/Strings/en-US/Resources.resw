@@ -292,6 +292,66 @@
   <data name="NextButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
     <value>Go to the next file (Ctrl+F)</value>
   </data>
+  <data name="GoToStartButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Go to start</value>
+  </data>
+  <data name="GoToStartButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.AcceleratorKey" xml:space="preserve">
+    <value>Control+Home</value>
+    <comment>Read by screen readers. Must match the keyboard shortcut on the button.</comment>
+  </data>
+  <data name="GoToStartButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Go to the start of the song (Ctrl+Home)</value>
+  </data>
+  <data name="BarBackButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Back one bar</value>
+  </data>
+  <data name="BarBackButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.AcceleratorKey" xml:space="preserve">
+    <value>Control+Left</value>
+    <comment>Read by screen readers. Must match the keyboard shortcut on the button.</comment>
+  </data>
+  <data name="BarBackButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Go back to the start of this bar, or to the bar before it (Ctrl+Left)</value>
+  </data>
+  <data name="BarForwardButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Forward one bar</value>
+  </data>
+  <data name="BarForwardButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.AcceleratorKey" xml:space="preserve">
+    <value>Control+Right</value>
+    <comment>Read by screen readers. Must match the keyboard shortcut on the button.</comment>
+  </data>
+  <data name="BarForwardButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Go to the start of the next bar (Ctrl+Right)</value>
+  </data>
+  <data name="GoToEndButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Go to end</value>
+  </data>
+  <data name="GoToEndButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.AcceleratorKey" xml:space="preserve">
+    <value>Control+End</value>
+    <comment>Read by screen readers. Must match the keyboard shortcut on the button.</comment>
+  </data>
+  <data name="GoToEndButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Go to the end of the song (Ctrl+End)</value>
+  </data>
+  <data name="RollZoomInButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Zoom in</value>
+  </data>
+  <data name="RollZoomInButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.AcceleratorKey" xml:space="preserve">
+    <value>Page Up</value>
+    <comment>Read by screen readers. Must match the keyboard shortcut on the button.</comment>
+  </data>
+  <data name="RollZoomInButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Zoom in: bigger notes, less of the song on screen (Page Up)</value>
+  </data>
+  <data name="RollZoomOutButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Zoom out</value>
+  </data>
+  <data name="RollZoomOutButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.AcceleratorKey" xml:space="preserve">
+    <value>Page Down</value>
+    <comment>Read by screen readers. Must match the keyboard shortcut on the button.</comment>
+  </data>
+  <data name="RollZoomOutButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Zoom out: smaller notes, more of the song on screen (Page Down)</value>
+  </data>
   <data name="RepeatToggle.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Repeat the queue</value>
   </data>
@@ -429,6 +489,14 @@
   <data name="AnnounceTransposeOriginal" xml:space="preserve">
     <value>Original key</value>
     <comment>Spoken when the music goes back to the key the file was written in</comment>
+  </data>
+  <data name="AnnounceBarFormat" xml:space="preserve">
+    <value>Bar {0}</value>
+    <comment>{0} the bar number, counted from 1. Spoken after moving a bar back or forward.</comment>
+  </data>
+  <data name="AnnounceZoomFormat" xml:space="preserve">
+    <value>Showing {0} seconds of music</value>
+    <comment>{0} a number of seconds, such as 7 or 1.4. Spoken after zooming the note display in or out.</comment>
   </data>
   <data name="AnnouncePositionFormat" xml:space="preserve">
     <value>{0} of {1}</value>

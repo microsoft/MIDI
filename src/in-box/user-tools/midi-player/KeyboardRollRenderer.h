@@ -34,8 +34,12 @@ namespace midiplayer
 
         void Render(uint64_t positionMicroseconds, double width, double height) noexcept;
 
-        // How far ahead the falling notes are visible.
+        // How far ahead the falling notes are visible at a time scale of 1.
         static constexpr double SecondsAhead = 4.0;
+
+        // Zoom. Above 1 shows more of the song and the notes fall slower; below 1 shows less and
+        // they fall faster.
+        void SetTimeScale(_In_ double scale) noexcept;
 
     private:
         struct KeyShape
@@ -87,7 +91,12 @@ namespace midiplayer
         double m_laidOutKeyboardTop{ -1.0 };
         double m_laidOutKeyboardHeight{ 0.0 };
 
+        double m_timeScale{ 1.0 };
+
         static constexpr size_t MaximumVisibleNotes = 2048;
+
+        // Zoomed out, more music is on screen, so more notes may be drawn, up to this many.
+        static constexpr size_t MaximumVisibleNotesZoomedOut = 16384;
 
         // The keyboard takes a share of the height, held between these so it stays playable
         // looking in a short window and does not swallow a tall one.

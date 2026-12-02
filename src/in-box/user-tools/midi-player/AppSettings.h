@@ -8,6 +8,7 @@
 #pragma once
 
 #include "MidiAppSettings.h"
+#include "RollZoom.h"
 
 namespace midiplayer
 {
@@ -54,6 +55,10 @@ namespace midiplayer
         bool GmResetBeforeEachFile() const noexcept { return m_gmResetBeforeEachFile; }
         void GmResetBeforeEachFile(_In_ bool value) noexcept;
 
+        // Index into RollZoomScales: how much of the song the note views show.
+        uint32_t RollZoomStep() const noexcept { return m_rollZoomStep; }
+        void RollZoomStep(_In_ uint32_t value) noexcept;
+
     private:
         AppSettings() noexcept;
 
@@ -64,5 +69,6 @@ namespace midiplayer
         bool m_keyboardView{ false };
         bool m_chaseHeldNotes{ false };
         bool m_gmResetBeforeEachFile{ false };
+        uint32_t m_rollZoomStep{ DefaultRollZoomStep };
     };
 }

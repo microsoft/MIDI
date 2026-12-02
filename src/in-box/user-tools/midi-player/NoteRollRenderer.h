@@ -79,9 +79,12 @@ namespace midiplayer
         // Colors are assigned per track, matching the track list.
         static winrt::Windows::UI::Color TrackColor(uint16_t trackIndex) noexcept;
 
-        // How much music is on screen, and where the playhead sits within it.
+        // How much music is on screen at a time scale of 1, and where the playhead sits within it.
         static constexpr double SecondsBehind = 1.5;
         static constexpr double SecondsAhead = 5.5;
+
+        // Zoom. Above 1 shows more of the song, smaller; below 1 shows less, larger.
+        void SetTimeScale(_In_ double scale) noexcept;
 
     private:
         NoteVisuals TakeVisual(size_t index) noexcept;
@@ -134,7 +137,12 @@ namespace midiplayer
         NoteSpan m_span{};
         int32_t m_transposeSemitones{ 0 };
 
+        double m_timeScale{ 1.0 };
+
         static constexpr size_t MaximumVisibleNotes = 2048;
+
+        // Zoomed out, more music is on screen, so more notes may be drawn, up to this many.
+        static constexpr size_t MaximumVisibleNotesZoomedOut = 16384;
 
         // A dense time signature or a very high division could otherwise ask for a line per pixel.
         static constexpr size_t MaximumGridLines = 256;

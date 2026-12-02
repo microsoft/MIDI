@@ -149,6 +149,8 @@
     <ClInclude Include="Telemetry.h" />
     <ClInclude Include="TimeSlider.h" />
     <ClInclude Include="TimeSliderAutomationPeer.h" />
+    <ClInclude Include="BarNavigation.h" />
+    <ClInclude Include="RollZoom.h" />
     <ClInclude Include="TimeText.h" />
     <ClInclude Include="TrackItem.h" />
     <ClInclude Include="App.xaml.h">
@@ -233,6 +235,7 @@
     <ClCompile Include="..\midi-app-shared\EventListWindow.cpp" />
     <ClCompile Include="..\midi-app-shared\UmpDescriber.cpp" />
     <ClCompile Include="MainWindowEventList.cpp" />
+    <ClCompile Include="MainWindowBarsAndZoom.cpp" />
     <ClCompile Include="$(GeneratedFilesDir)module.g.cpp" />
   </ItemGroup>
   <ItemGroup>
