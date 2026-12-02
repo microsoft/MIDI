@@ -9,7 +9,7 @@
 
 // The piano roll's note tools (design section 34): edits that act on the selected notes, or on
 // the whole clip when nothing is selected. Timing (quantize with strength and swing, humanize,
-// groove from another clip, time feel, ratchet), length (legato, fixed, percent), clean up
+// groove from another clip, time feel, ratchet, trill), length (legato, fixed, percent), clean up
 // (overlaps of the same note, duplicates, very short notes), pitch (transpose in the key, fit to
 // the chords, voicing, voice leading, mirror, reverse), values (velocity, release velocity,
 // chance) and selecting (top or bottom note of each chord, every Nth, on or off the beat, ...).
@@ -145,6 +145,38 @@ namespace midisequencer
 
     NoteToolResult Ratchet(_In_ std::vector<Note> const& notes, _In_ RatchetSettings const& settings);
 
+    // The note a trill alternates with, above the note it starts from.
+    enum class TrillInterval : uint8_t
+    {
+        InKey = 0,          // the next note of the key; a whole step when there's no key
+        HalfStep = 1,
+        WholeStep = 2,
+        MinorThird = 3,
+        Custom = 4,         // CustomSemitones
+    };
+
+    // Each note becomes a fast back and forth between itself and an upper note, inside its own
+    // length. A note too short for two notes of the trill, or whose upper note would be above
+    // 127, stays as it is.
+    struct TrillSettings
+    {
+        TrillInterval Interval{ TrillInterval::InKey };
+        int32_t CustomSemitones{ 2 };           // 1 to 12
+        bool ByCount{ false };                  // the speed is Count notes, not a note value
+        int64_t Step{ 120 };                    // ticks for each note of the trill
+        uint32_t Count{ 8 };                    // notes in each trill, 2 to 128
+        bool StartOnUpper{ false };
+        bool EndOnMain{ true };                 // the last main note is held over a last upper note
+        CurveShape Spacing{ CurveShape::Straight };
+        double SpacingAmount{ 0.5 };
+        double Gate{ 0.9 };                     // how much of each note's space it sounds
+        double UpperVelocity{ 0.9 };            // the upper notes' velocity next to the main note's
+        double Loose{ 0.0 };                    // 0 to 1: small differences in timing
+        uint32_t Seed{ 1 };
+    };
+
+    NoteToolResult Trill(_In_ std::vector<Note> const& notes, _In_ NoteToolContext const& context, _In_ TrillSettings const& settings);
+
     // ---- length ----
 
     enum class LengthMode : uint8_t
@@ -234,7 +266,7 @@ namespace midisequencer
         double Bend{ 0.5 };                 // 0 to 1
         StrumDirection Direction{ StrumDirection::Down };
         StrumLands Lands{ StrumLands::First };
-        bool KeepBass{ false };             // the lowest note stays on the beat
+        bool KeepBass{ false };             // the lowest note on the beat, the rest after it; Lands doesn't apply
         double Tilt{ 0.0 };                 // -0.5 to 0.5: positive makes the first notes louder
         double Loose{ 0.0 };                // 0 to 1: small differences from strum to strum
         uint32_t Seed{ 1 };

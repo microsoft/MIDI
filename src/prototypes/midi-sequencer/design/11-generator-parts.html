@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en-us">
+<head>
+<meta charset="utf-8">
+<title>Windows MIDI Sequencer - 11 - generator parts shared by every panel</title>
+<link rel="stylesheet" href="seq.css">
+<link rel="stylesheet" href="gen.css">
+<script src="seq.js" defer></script>
+<script src="gen.js" defer></script>
+</head>
+<body>
+<div class="page gp">
+
+<div class="caption-above"><b>11. The parts every generator shares.</b> Three things are normalized. The source of the chords (or notes) is one card, always at the top left. Every note number is entered with one note field. And every generator panel uses the same four areas, so people learn the layout once.</div>
+
+<div class="gp-sheet">
+
+  <!-- A: the source card in its three states, on the three generators that have it -->
+  <div>
+    <div class="gp-frame-title">A. "Chords from": one card, the same three choices in the same order, at the top left of Arpeggiator, Strum and Block chords</div>
+    <div class="gp-frame" style="padding:16px;display:flex;gap:20px">
+      <div class="gp-col" style="width:340px">
+        <div class="gp-help">Strum, choosing the Key and chords row</div>
+        <div class="gp-card">
+          <div class="gp-title">Chords from</div>
+          <div class="gp-tiles" style="grid-template-columns:repeat(3,1fr)"><div class="gp-tile sel">Chords row</div><div class="gp-tile">Another track</div><div class="gp-tile">Keys you hold</div></div>
+          <div class="gp-row" style="gap:6px"><div class="chip">C</div><div class="chip">Am</div><div class="chip">F</div><div class="chip">G</div><div class="chip">C</div><span class="gp-help">and 7 more</span></div>
+          <div class="gp-help">Each stroke plays the chord on the row at that moment. Change a chord there and the part follows.</div>
+        </div>
+      </div>
+      <div class="gp-col" style="width:340px">
+        <div class="gp-help">Block chords, choosing another track</div>
+        <div class="gp-card">
+          <div class="gp-title">Chords from</div>
+          <div class="gp-tiles" style="grid-template-columns:repeat(3,1fr)"><div class="gp-tile">Chords row</div><div class="gp-tile sel">Another track</div><div class="gp-tile" style="opacity:.45">Keys you hold</div></div>
+          <div class="gp-form" style="grid-template-columns:60px 1fr"><div class="l">Track</div><div class="v"><div class="field small combo" style="width:220px">Piano chords<span class="spacer"></span><span class="gl">&#xE70D;</span></div></div></div>
+          <div class="gp-help">Each hit plays the chord that track is playing then. Keys you hold isn't offered here yet, so it's dimmed, not hidden.</div>
+        </div>
+      </div>
+      <div class="gp-col" style="width:340px">
+        <div class="gp-help">Arpeggiator, choosing keys you hold</div>
+        <div class="gp-card">
+          <div class="gp-title">Notes from</div>
+          <div class="gp-tiles" style="grid-template-columns:repeat(3,1fr)"><div class="gp-tile">Chords row</div><div class="gp-tile">Another track</div><div class="gp-tile sel">Keys you hold</div></div>
+          <div class="gp-form" style="grid-template-columns:60px 1fr"><div class="l">From</div><div class="v" style="font-size:12px">Keystep 37, group 1, all channels</div><div class="l">Latch</div><div class="v"><div class="toggle-sw on"></div><span class="gp-help">Keeps playing after you let go</span></div></div>
+          <div class="gp-help">The Arpeggiator plays notes, not only chords, so its title says Notes from. Everything else is the same.</div>
+        </div>
+      </div>
+      <div class="gp-col" style="flex:1">
+        <div class="gp-help">What changes from today</div>
+        <table class="gp-table">
+          <tr><th>Today</th><th>Arpeggiator</th><th>Strum</th><th>Block chords</th></tr>
+          <tr><td>Title</td><td>Notes from</td><td>Chords from</td><td>Chords from</td></tr>
+          <tr><td>Order</td><td>Held, Track, Chords</td><td>Chords, Track, Held</td><td>Chords, Track</td></tr>
+          <tr><td>Names</td><td>Held notes, Track, Key and chords row</td><td>The Key and chords row, Another track, Keys you hold</td><td>The Key and chords row, Another track</td></tr>
+          <tr><td>Latch</td><td>Right column</td><td>Under Keys you hold</td><td>None</td></tr>
+          <tr><td>Proposed</td><td colspan="3">One card at the top left. Chords row, Another track, Keys you hold, in that order. Latch under Keys you hold. A choice a generator can't do yet is dimmed with a tooltip, never moved.</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- B: the note field -->
+  <div>
+    <div class="gp-frame-title">B. One note field for every note number: the name and the number, type either, pick on a keyboard or a drum list, or Listen for the next key played</div>
+    <div class="gp-frame" style="padding:16px;display:flex;gap:28px;align-items:flex-start">
+      <div class="gp-col" style="width:300px">
+        <div class="gp-help">How it looks</div>
+        <div class="gp-form" style="grid-template-columns:110px 1fr">
+          <div class="l">Ring note</div><div class="v"><div class="gp-note"><span class="t">E2 <span class="n">52</span></span><span class="b">&#xE765;</span><span class="b">&#xE720;</span></div></div>
+          <div class="l">Typing</div><div class="v"><div class="gp-note focus"><span class="t">c#3|</span><span class="b">&#xE765;</span><span class="b">&#xE720;</span></div></div>
+          <div class="l">Drum lane</div><div class="v"><div class="gp-note"><span class="t">Side stick <span class="n">37</span></span><span class="b">&#xE765;</span><span class="b">&#xE720;</span></div></div>
+          <div class="l">Listening</div><div class="v"><div class="gp-note listening"><span class="t">Play a key&hellip;</span><span class="b">&#xE765;</span><span class="b ear">&#xE720;</span></div></div>
+          <div class="l">Not in use</div><div class="v"><div class="gp-note off"><span class="t">C0 <span class="n">24</span></span><span class="b">&#xE765;</span><span class="b">&#xE720;</span></div></div>
+        </div>
+        <div class="gp-help">Type a number (61), a name (C#3, Db3, c#3) or, on a drum channel, a drum (side). Up and Down step a semitone, Page Up and Page Down an octave. The name follows the Note names setting.</div>
+      </div>
+      <div class="gp-col" style="width:420px">
+        <div class="gp-help">The keyboard button, on a melodic note</div>
+        <div class="gp-flyout">
+          <div class="gp-row"><div class="btn small icon" style="width:28px">&lsaquo;</div><span class="gp-value" style="flex:1;text-align:center">Octave 2 to 3</span><div class="btn small icon" style="width:28px">&rsaquo;</div></div>
+          <div data-gen="keys" data-width="394" data-height="90" data-low="48" data-high="71" data-notes="52"></div>
+          <div class="gp-row"><span class="gp-value">E2 <span class="u">52</span></span><div class="gp-spacer"></div><span class="gp-help">Click a key. Shift+click hears it first.</span></div>
+        </div>
+      </div>
+      <div class="gp-col" style="width:300px">
+        <div class="gp-help">The same button on a drum channel</div>
+        <div class="gp-flyout">
+          <div class="field small" style="width:100%">Find a drum</div>
+          <div class="gp-list">
+            <div class="grp">Kicks and snares</div>
+            <div>Acoustic Bass Drum<span class="n">35</span></div><div>Bass Drum 1<span class="n">36</span></div><div class="sel">Side Stick<span class="n">37</span></div><div>Acoustic Snare<span class="n">38</span></div>
+            <div class="grp">Hi-hats</div>
+            <div>Closed Hi-Hat<span class="n">42</span></div><div>Pedal Hi-Hat<span class="n">44</span></div><div>Open Hi-Hat<span class="n">46</span></div>
+            <div class="grp">Toms, cymbals, percussion</div>
+            <div class="gp-help" style="padding:2px 8px">&hellip; every General MIDI drum, grouped</div>
+          </div>
+        </div>
+      </div>
+      <div class="gp-col" style="flex:1">
+        <div class="gp-help">Where it replaces what's there today</div>
+        <table class="gp-table">
+          <tr><th>Place</th><th>Today</th></tr>
+          <tr><td>Euclidean ring notes</td><td>Number box showing "E2 (52)", reads names</td></tr>
+          <tr><td>Strum mute and open keys</td><td>Number box 0&ndash;127, name written under it</td></tr>
+          <tr><td>Pattern lane note</td><td>Lane menu, then a prompt for a number</td></tr>
+          <tr><td>Melodic pattern step note</td><td>Number box, name under it</td></tr>
+          <tr><td>Life drum rows</td><td>Right-click a row, a menu of drum names</td></tr>
+          <tr><td>Generator range low and high</td><td>Keyboard drawing plus number boxes (the drawing stays)</td></tr>
+          <tr><td>Metronome note, Mirror around (note tools)</td><td>Number box, name under it</td></tr>
+        </table>
+        <div class="gp-help">Listen takes the next note-on from the track's source (or any input if the track has none), and gives up after 10 seconds or on Esc.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- C: the four areas -->
+  <div>
+    <div class="gp-frame-title">C. The same four areas on every generator panel, at 1920 wide</div>
+    <div class="gp-frame" style="padding:16px">
+      <div style="display:flex;gap:20px;height:300px">
+        <div style="width:340px;display:flex;flex-direction:column;gap:14px">
+          <div class="gp-zone" style="height:120px"><b>Source</b>Chords from / Notes from / Learn from / Listen to. Top left, always.</div>
+          <div class="gp-zone" style="flex:1"><b>What it plays</b>Instrument, key and range, what to play, voicing, rows or bells</div>
+        </div>
+        <div class="gp-zone" style="width:820px"><b>The rhythm</b>The generator's own drawing: a stroke or hit lane, the Euclid rings, the Life board, the L-system turtle. Each step, patterns and how long notes sound are drawn here. Velocity levels are handles on the drawing.</div>
+        <div style="flex:1;display:flex;flex-direction:column;gap:14px">
+          <div class="gp-zone" style="flex:1"><b>How it plays</b>Feel: strum curve, order and octaves, swing; then the smaller choices as one aligned form</div>
+          <div class="gp-zone" style="height:100px"><b>Output</b>Transpose on a keyboard, the same on every generator that has it</div>
+        </div>
+      </div>
+      <div class="gp-help" style="margin-top:10px">The header row above stays as it is today: type, length, each step where it applies, Humanize, seed, each pass, Make notes. Settings a pattern doesn't use are hidden until it does (comp 10, cards 4 and 5). Below about 1500 pixels wide the right column moves under the rhythm, as the panels already do today.</div>
+    </div>
+  </div>
+</div>
+</div>
+</body>
+</html>

@@ -109,6 +109,26 @@ namespace winrt::midisequencer::implementation
         return static_cast<int64_t>(seq::AppSettings::Current().SnapTicks());
     }
 
+    int64_t MainWindow::DragSnapGrid() const noexcept
+    {
+        try
+        {
+            using winrt::Windows::UI::Core::CoreVirtualKeyStates;
+
+            auto const alt = winrt::Microsoft::UI::Input::InputKeyboardSource::GetKeyStateForCurrentThread(winrt::Windows::System::VirtualKey::Menu);
+
+            if ((alt & CoreVirtualKeyStates::Down) == CoreVirtualKeyStates::Down)
+            {
+                return 0;
+            }
+        }
+        catch (...)
+        {
+        }
+
+        return SnapGrid();
+    }
+
     _Use_decl_annotations_
     media::SolidColorBrush MainWindow::HeaderBackground(seq::ArrangeRow const& row) const
     {
@@ -484,15 +504,16 @@ namespace winrt::midisequencer::implementation
 
         HookArrangeKeyboard();
         SetUpTimelineBar();
+        SetUpRollView();
 
         m_editorCanvas.SizeChanged([weak](auto&&, xaml::SizeChangedEventArgs const& args)
         {
             if (auto strong = weak.get())
             {
-                // The first time the editor has a size, show the whole clip.
+                // The first time the editor has a size, show the clip as it opens.
                 if (args.PreviousSize().Height <= 1 && strong->m_roll.HasClip())
                 {
-                    strong->m_roll.FitToClip(static_cast<float>(args.NewSize().Width), strong->NotesEditorRollHeight());
+                    strong->OpenRollView();
                 }
 
                 strong->InvalidateEditor();
@@ -616,6 +637,13 @@ namespace winrt::midisequencer::implementation
         context.SelectedTempoPoint = m_selectedTempoPoint;
 
         context.SelectedChord = m_selectedChord;
+        context.SelectedChords = SelectedChordIndices();
+
+        if (m_harmonyDrag.Kind == HarmonyDragKind::SweepChords && m_harmonyDrag.Moved)
+        {
+            context.ChordSweep = std::pair{ m_harmonyDrag.SweepFrom, m_harmonyDrag.SweepTo };
+        }
+
         context.SelectedKey = m_selectedKey;
         context.SelectedMeter = m_selectedMeter;
         context.DraggedMeter = m_meterDrag.Active && m_meterDrag.Moved ? m_meterDrag.Index : SIZE_MAX;
@@ -1096,6 +1124,11 @@ namespace winrt::midisequencer::implementation
 
         info.Children().Append(name);
 
+        if (track != nullptr && !track->IsFolder && row.Kind != seq::ArrangeRowKind::Tempo)
+        {
+            SetTrackCountsToolTip(name, track->Id);
+        }
+
         if (!oneLine && (row.Kind == seq::ArrangeRowKind::Tempo || (track != nullptr && !track->IsFolder)))
         {
             controls::TextBlock sub{};
@@ -1130,10 +1163,10 @@ namespace winrt::midisequencer::implementation
                 sub.Inlines().Append(glyph);
 
                 documents::Run text{};
-                text.Text(winrt::hstring{ m_armed.contains(track->Id) ? DescribeSource(*track) : DescribeDestination(*track) });
+                text.Text(winrt::hstring{ m_armed.contains(track->Id) ? DescribeSource(*track) : HeaderDestinationText(*track) });
                 sub.Inlines().Append(text);
 
-                SetDeviceToolTip(sub, m_armed.contains(track->Id) ? track->Source.Endpoint : track->Destination.Endpoint);
+                SetHeaderSubToolTip(sub, *track, m_armed.contains(track->Id));
 
                 if (missing)
                 {
@@ -2475,6 +2508,7 @@ namespace winrt::midisequencer::implementation
             }
 
             auto const hit = HitTestLane(pinned, point.Position());
+            m_harmonyRowActive = hit.Row != nullptr && hit.Row->Kind == seq::ArrangeRowKind::Harmony;
 
             if (hit.Row == nullptr)
             {
@@ -2751,8 +2785,8 @@ namespace winrt::midisequencer::implementation
 
             auto const ticks = static_cast<int64_t>(std::llround(dx / (m_barWidth / TicksPerFourFourBar)));
 
-            // Lengths change by whole beats unless snap is finer, so clips stay on the grid.
-            auto const grid = std::max<int64_t>(SnapGrid(), seq::TicksPerQuarterNote);
+            // Lengths change on the Snap grid, or freely with Snap off or Alt held.
+            auto const grid = DragSnapGrid();
             auto const track = seq::FindTrack(m_doc, m_selectedTrackId);
 
             if (track == nullptr || m_selectedPlacement >= track->Timeline.size())
@@ -2761,7 +2795,7 @@ namespace winrt::midisequencer::implementation
             }
 
             auto& placement = track->Timeline[m_selectedPlacement];
-            m_dragLength = std::max<int64_t>(grid, seq::SnapTick(m_dragOriginalLength + ticks, grid));
+            m_dragLength = seq::SnapLength(m_dragOriginalLength + ticks, grid);
             placement.Length = m_dragLength;
 
             InvalidateArrange();

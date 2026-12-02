@@ -157,6 +157,16 @@ namespace miditroubleshooter::latency
                     process.Name = L"System";
                 }
 
+                if (auto const host = m_serviceHosts.find(processId); host != m_serviceHosts.end())
+                {
+                    if (!host->second.Service.empty())
+                    {
+                        process.Services.push_back(host->second.Service);
+                    }
+
+                    process.ServiceGroup = host->second.Group;
+                }
+
                 m_results.Processes.push_back(std::move(process));
             }
 

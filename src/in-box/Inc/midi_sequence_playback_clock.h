@@ -13,6 +13,8 @@
 #include <cmath>
 #include <cstdint>
 
+#include "Feature_Servicing_MIDI2WiderPlaybackRateRange.h"
+
 namespace midiplayer
 {
     // Where a sequence's own time falls on the MIDI clock, and how fast it plays.
@@ -31,8 +33,16 @@ namespace midiplayer
     class PlaybackClock
     {
     public:
+        // BEGIN removal of Feature_Servicing_MIDI2WiderPlaybackRateRange
         static constexpr double MinimumRate = 0.25;
         static constexpr double MaximumRate = 2.0;
+        // END removal of Feature_Servicing_MIDI2WiderPlaybackRateRange
+
+        // A tenth of the written speed, for learning a hard passage, up to four times it. Faster
+        // than that, a busy file can need more than a MIDI 1.0 cable can carry, so notes arrive
+        // late and smear together.
+        static constexpr double SlowestRate = 0.1;
+        static constexpr double FastestRate = 4.0;
 
         // Starts the clock at a point in the sequence. The rate last requested applies straight
         // away, because nothing has been handed over yet.
@@ -60,7 +70,14 @@ namespace midiplayer
                 return false;
             }
 
-            m_requestedRate = std::clamp(rate, MinimumRate, MaximumRate);
+            if (Feature_Servicing_MIDI2WiderPlaybackRateRange::IsEnabled())
+            {
+                m_requestedRate = std::clamp(rate, SlowestRate, FastestRate);
+            }
+            else
+            {
+                m_requestedRate = std::clamp(rate, MinimumRate, MaximumRate);
+            }
 
             return true;
         }

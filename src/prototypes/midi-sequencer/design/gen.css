@@ -1,0 +1,89 @@
+/* PROTOTYPE. Comps 10 to 12: generator settings panels, redesigned (December 2026). Uses seq.css. */
+
+.gp-window { width: 1920px; height: 1080px; }
+.gp-arrange { height: 330px; display: flex; border-bottom: 1px solid var(--divider); }
+.gp-arrange .heads { width: var(--hdr-w); border-right: 1px solid var(--divider); }
+.gp-arrange .head { height: 46px; border-bottom: 1px solid var(--divider); display: flex; align-items: center; gap: 8px; padding: 0 10px; font-size: 13px; font-weight: 600; }
+.gp-arrange .head .sw { width: 4px; height: 46px; margin-left: -10px; }
+.gp-arrange .head .sub { font-size: 11px; color: var(--text3); font-weight: 400; display: block; }
+.gp-arrange .tl { flex: 1; position: relative; }
+.gp-arrange .tl .lane { height: 46px; border-bottom: 1px solid var(--divider); position: relative; }
+.gp-arrange .tl .clipbox { position: absolute; top: 5px; height: 36px; border-radius: 4px; font-size: 11px; padding: 3px 6px; color: rgba(0,0,0,.8); font-weight: 600; }
+.gp-arrange .tl .clipbox.sel { outline: 2px solid var(--text); outline-offset: 1px; }
+.gp-splitter { height: 6px; background: var(--divider); }
+
+/* The panel under the generator header. */
+.gp-panel { height: 600px; display: flex; gap: 20px; padding: 14px 16px; box-sizing: border-box; overflow: hidden; }
+.gp-col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.gp-card { background: var(--card); border: 1px solid var(--stroke); border-radius: 8px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; box-sizing: border-box; }
+.gp-card.slim { padding: 10px 12px; gap: 8px; }
+.gp-card.only-when { border-style: dashed; border-color: var(--stroke-strong); }
+.gp-title { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; color: var(--text2); text-transform: none; }
+.gp-title .when { margin-left: auto; font-size: 11px; font-weight: 400; color: var(--text3); }
+.gp-title .badge { font-size: 10px; font-weight: 600; color: var(--on-accent); background: var(--accent); border-radius: 8px; padding: 1px 7px; }
+.gp-help { font-size: 11px; color: var(--text3); line-height: 1.4; }
+.gp-row { display: flex; align-items: center; gap: 10px; }
+.gp-row.wrap { flex-wrap: wrap; }
+.gp-spacer { flex: 1; }
+
+/* A label column and a value column, so fields line up. */
+.gp-form { display: grid; grid-template-columns: 118px 1fr; gap: 8px 12px; align-items: center; }
+.gp-form > .l { font-size: 12px; color: var(--text2); }
+.gp-form > .v { display: flex; align-items: center; gap: 8px; min-width: 0; }
+
+/* Segmented choices, wider than seq.css's .seg and keyboard focusable looking. */
+.gp-seg { display: inline-flex; border: 1px solid var(--stroke-strong); border-radius: 6px; overflow: hidden; }
+.gp-seg > div { padding: 5px 11px; font-size: 12px; color: var(--text2); border-left: 1px solid var(--stroke-strong); white-space: nowrap; }
+.gp-seg > div:first-child { border-left: none; }
+.gp-seg > div.sel { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+.gp-seg > div.off { color: var(--text-disabled); }
+.gp-seg.full { display: flex; }
+.gp-seg.full > div { flex: 1; text-align: center; }
+
+/* Picture tiles: instruments, what to play, voicings, arpeggio orders. */
+.gp-tiles { display: grid; gap: 6px; }
+.gp-tile { border: 1px solid var(--stroke-strong); border-radius: 6px; padding: 6px 6px 5px 6px; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; color: var(--text2); background: var(--card-alt); }
+.gp-tile svg { display: block; }
+.gp-tile.sel { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); color: var(--text); background: rgba(96, 205, 255, .08); }
+
+/* Small value readouts on a drawing. */
+.gp-value { font-size: 12px; font-variant-numeric: tabular-nums; color: var(--text); }
+.gp-value .u { color: var(--text3); }
+
+/* The shared note field. */
+.gp-note { display: inline-flex; align-items: center; height: 30px; border: 1px solid var(--stroke-strong); border-bottom-color: var(--text3); border-radius: 4px; background: var(--card-alt); box-sizing: border-box; }
+.gp-note .t { padding: 0 8px; font-size: 13px; min-width: 70px; white-space: nowrap; }
+.gp-note .t .n { color: var(--text3); font-variant-numeric: tabular-nums; }
+.gp-note .b { width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; font-family: 'Segoe Fluent Icons'; font-size: 13px; color: var(--text2); border-left: 1px solid var(--stroke); }
+.gp-note.focus { border-bottom: 2px solid var(--accent); }
+.gp-note.listening { border-color: var(--accent); }
+.gp-note.listening .b.ear { color: var(--on-accent); background: var(--accent); }
+.gp-note.off { opacity: .45; }
+
+/* Notes under the window. */
+.gp-notes { width: 1920px; margin-top: 14px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px 28px; font-size: 13px; line-height: 1.45; color: var(--text2); }
+.gp-notes b { color: var(--text); }
+.gp-notes .num { display: inline-block; width: 20px; height: 20px; border-radius: 10px; background: var(--accent); color: var(--on-accent); font-size: 11px; font-weight: 700; text-align: center; line-height: 20px; margin-right: 6px; }
+.gp-pin { position: absolute; width: 20px; height: 20px; border-radius: 10px; background: var(--accent); color: var(--on-accent); font-size: 11px; font-weight: 700; text-align: center; line-height: 20px; box-shadow: 0 0 0 2px var(--bg-bottom); z-index: 5; }
+.gp-rel { position: relative; }
+
+/* Comps 11 and 12 show pieces, not whole windows. */
+.gp-sheet { width: 1920px; display: flex; flex-direction: column; gap: 22px; }
+.gp-frame { background: linear-gradient(var(--bg-top), var(--bg-bottom)); border: 1px solid var(--stroke-strong); border-radius: 8px; overflow: hidden; }
+.gp-frame-title { font-size: 15px; font-weight: 600; margin: 0 0 8px 2px; }
+.gp-flyout { background: var(--card); border: 1px solid var(--stroke-strong); border-radius: 8px; box-shadow: var(--shadow); padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+.gp-list { display: flex; flex-direction: column; font-size: 12px; }
+.gp-list > div { padding: 4px 8px; border-radius: 4px; display: flex; gap: 10px; }
+.gp-list > div .n { color: var(--text3); margin-left: auto; font-variant-numeric: tabular-nums; }
+.gp-list > div.sel { background: rgba(96, 205, 255, .14); color: var(--text); }
+.gp-list > .grp { font-size: 11px; color: var(--text3); font-weight: 600; padding-top: 8px; }
+.gp-table { border-collapse: collapse; font-size: 12px; }
+.gp-table td, .gp-table th { border-bottom: 1px solid var(--divider); padding: 6px 12px 6px 0; text-align: left; vertical-align: top; }
+.gp-table th { color: var(--text3); font-weight: 600; font-size: 11px; }
+.gp-zone { border: 2px dashed var(--stroke-strong); border-radius: 8px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 4px; font-size: 13px; color: var(--text2); text-align: center; padding: 8px; box-sizing: border-box; }
+.gp-zone b { color: var(--text); font-size: 14px; }
+
+.page.gp { width: 1944px; }
+.page.gp .caption-above { max-width: 1900px; }
+
+.gp-tile { min-width: 0; }

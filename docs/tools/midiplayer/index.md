@@ -74,6 +74,19 @@ The top of the window is the file that's playing.
 
 **The ⓘ button next to the title shows About for the file that's playing** (or press **Ctrl+I**). The flyout lists whatever the file says about itself: the title, composer, lyricist, artist and copyright, plus the file type, the number of tracks and notes, and the length. Anything the file doesn't include is left out. At the bottom, it says which text encoding the player used and how it chose it: because the file said so, or because the player worked it out. If names still look garbled, that line tells you why.
 
+## The event list
+
+<!-- screenshot needed: the Player's Event list window beside the main window, with the filters, Follow, and a row marked as playback reaches it -->
+
+To see every event in the file, one row each, select the event list button beside the title, or press **Ctrl+E**. The list opens in its own window, which stays in front of the player and remembers its size and place.
+
+- Each row has the time, track, group, channel, type, details and length. A note is one row, with how long it lasts. The button beside **Find** shows times as **Bar:beat** or **Min:sec**.
+- To see fewer rows, pick a track, a channel, or **Types**, or type in **Find** (Ctrl+F).
+- **Follow** marks the row playback has reached and keeps it in view. Scrolling the list pauses it.
+- Press Enter, or double-click a row, to jump playback there.
+
+The list shows the file as it's stored, so it doesn't show your speed or transpose changes. You can't change the file from the list.
+
 ## Moving around a file
 
 The position bar under the file name shows where you are. Drag it, or tab to it and use the keys:
@@ -89,7 +102,8 @@ Screen readers read the position as a time, such as "1:25 of 3:40". While the mu
 
 **Speed**, under the transport buttons, plays the music slower or faster without changing its pitch. It's there for learning a part by ear: slow a hard passage down, then bring it back up as you get it.
 
-- Speed goes from 25% to 200%. 100% is the speed the file was written at.
+- Speed goes from 10% to 400%. 100% is the speed the file was written at. On Windows releases before this change, it goes from 25% to 200%.
+- Very fast speeds work best with a software synth. A busy file played at 400% through a MIDI 1.0 cable can send more than the cable carries, so notes arrive late.
 - You can change it while the music plays. The new speed starts within about a quarter of a second, and nothing that's sounding gets cut off.
 - **Reset** puts it back to 100%.
 - With the keyboard, tab to the slider. The arrow keys change it by 5%, and Page Up and Page Down change it by 25%. Screen readers call it "Playback speed, percent".
@@ -130,6 +144,7 @@ These work from anywhere in the window. Most are the keys Windows Media Player h
 | **Ctrl+Shift+F** | Go forward 5 seconds |
 | **Ctrl+J** | Go to a time you type |
 | **Ctrl+I** | Show **About** for the file that's playing |
+| **Ctrl+E** | Open the [event list](#the-event-list) |
 | **Ctrl+Shift+S** | Slow down by 5% |
 | **Ctrl+Shift+G** | Speed up by 5% |
 | **Ctrl+Shift+N** | Go back to normal speed |

@@ -24,6 +24,9 @@
 
 namespace midisequencer
 {
+    // Where humanized notes play (SequenceHumanize.h).
+    struct HumanizeContext;
+
     inline constexpr uint16_t MaximumPatternSteps = 64;
     inline constexpr size_t MaximumPatternLanes = 64;
     inline constexpr uint8_t MaximumRatchet = 8;
@@ -31,8 +34,10 @@ namespace midisequencer
     inline constexpr uint8_t MinimumSwing = 50;
     inline constexpr uint8_t MaximumSwing = 75;
 
-    // The step sizes offered, in ticks: 1/32, 1/16 triplet, 1/16, 1/8 triplet, 1/8, 1/4.
-    inline constexpr int64_t PatternStepSizes[]{ 120, 160, 240, 320, 480, 960 };
+    // The step sizes offered to patterns and generators, in ticks, shortest first: 1/32,
+    // 1/16 triplet, 1/16, 1/8 triplet, 1/8, 1/4 triplet, 1/4, 1/2 triplet, 1/2, whole note triplet
+    // and whole note. Validation keeps a step at a whole note or less.
+    inline constexpr int64_t PatternStepSizes[]{ 120, 160, 240, 320, 480, 640, 960, 1280, 1920, 2560, 3840 };
 
     // A drum pattern with kick, snare, closed and open hi-hat lanes and nothing on yet.
     PatternSettings MakeDrumPattern();
@@ -46,7 +51,8 @@ namespace midisequencer
     // exactly one lane in melodic mode.
     void NormalizePattern(_Inout_ PatternSettings& pattern);
 
-    // How many steps a lane runs before it starts again.
+    // How many steps a lane runs before it starts again. A lane with a step size of its own
+    // (SequencePatternTiming.h) always keeps its own number of steps.
     uint16_t LaneStepCount(_In_ PatternSettings const& pattern, _In_ PatternLane const& lane) noexcept;
 
     // A new number of steps for the pattern. Lanes that ran the old number follow it, and so does
@@ -64,17 +70,22 @@ namespace midisequencer
     PatternStep* SetStepOn(_Inout_ PatternLane& lane, _In_ uint16_t index, _In_ bool on, _In_ uint8_t note);
 
     // Whether a step plays on a pass through its lane: its condition first, then its chance,
-    // worked out from the clip's seed, the lane and the pass.
+    // worked out from the clip's seed, the lane and the pass. Fill and Not fill count pass, the
+    // clip's own pass, in cycles of fillEvery (SequencePatternDynamics.h).
     bool StepPlaysOnPass(
         _In_ PatternStep const& step,
         _In_ uint32_t clipSeed,
         _In_ std::wstring_view laneId,
-        _In_ uint64_t lanePass) noexcept;
+        _In_ uint64_t lanePass,
+        _In_ uint64_t pass = 0,
+        _In_ uint8_t fillEvery = 4) noexcept;
 
     // Each note one pass of a pattern plays that starts inside [fromTick, toTick), in step order.
     // The pass starts at passStart and is cut off at passEnd. With applyChance off, every step
     // that could play does, with its chance kept on the note, which is what drawing and Make
-    // notes want. Conditions always apply.
+    // notes want. Conditions always apply. Humanize moves each note where it lands, by the tempo
+    // and the beats in humanize (120 BPM in 4/4 without), and humanize's Prepare sees each note
+    // before it moves.
     void ForEachPatternNote(
         _In_ Clip const& clip,
         _In_ int64_t passStart,
@@ -83,7 +94,8 @@ namespace midisequencer
         _In_ int64_t fromTick,
         _In_ int64_t toTick,
         _In_ bool applyChance,
-        _In_ std::function<void(Note const&)> const& add);
+        _In_ std::function<void(Note const&)> const& add,
+        _In_opt_ HumanizeContext const* humanize = nullptr);
 
     // After a pattern changes: its length, and the notes it draws (the first pass).
     void RefreshPatternPreview(_Inout_ Clip& clip);
@@ -94,6 +106,7 @@ namespace midisequencer
 
     // An ordinary notes clip that plays what the pattern plays, for as many passes as it takes for
     // the lanes to line up again (at most maximumTicks). A step's chance stays on its note. The
-    // pattern is left alone.
-    Clip MakeNotesFromPattern(_In_ Clip const& pattern, _In_ int64_t maximumTicks);
+    // pattern is left alone. Humanize gives the tempo and the beats, with the clip's tick 0 where
+    // humanize's SongTick puts it.
+    Clip MakeNotesFromPattern(_In_ Clip const& pattern, _In_ int64_t maximumTicks, _In_opt_ HumanizeContext const* humanize = nullptr);
 }

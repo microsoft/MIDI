@@ -399,6 +399,15 @@ namespace miditroubleshooter::latency
     {
         uint32_t ProcessId{ 0 };
         std::wstring Name{};
+
+        // For a service host (svchost.exe), the services it runs, when they're known. A trace
+        // gives the one after "-s" in its command line. A live check also asks the Service
+        // Control Manager, which knows every service in a host that runs several.
+        std::vector<std::wstring> Services{};
+
+        // The service group after "-k" in a service host's command line. It's the only name a
+        // saved trace has for a host that runs several services.
+        std::wstring ServiceGroup{};
     };
 
     struct ProcessorStats

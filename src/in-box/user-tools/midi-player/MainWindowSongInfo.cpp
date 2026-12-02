@@ -132,10 +132,15 @@ namespace winrt::midiplayer::implementation
             // Shown for any file that can be read, whether or not it has been loaded to play: a
             // file added with --no-play, or before an output is chosen, has not been.
             auto const current = m_queue.Current();
-
-            SongInfoButton().Visibility(current.has_value() && current.value().IsPlayable()
+            auto const visible = current.has_value() && current.value().IsPlayable()
                 ? xaml::Visibility::Visible
-                : xaml::Visibility::Collapsed);
+                : xaml::Visibility::Collapsed;
+
+            SongInfoButton().Visibility(visible);
+            EventListButton().Visibility(visible);
+
+            // An open event list follows the current file.
+            RefreshEventListAsync();
         }
         MIDI_PLAYER_CATCH_AND_LOG(L"Unable to update the song information button.")
     }

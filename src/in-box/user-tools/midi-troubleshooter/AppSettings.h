@@ -58,8 +58,10 @@ namespace miditroubleshooter
 
         // added last so the saved numbers of the other pages keep their meaning
         static constexpr uint32_t PageIndexOverview = 10;
+        static constexpr uint32_t PageIndexSystemSettings = 11;
+        static constexpr uint32_t PageIndexUsbTest = 12;
 
-        static constexpr uint32_t PageIndexMaximum = PageIndexOverview;
+        static constexpr uint32_t PageIndexMaximum = PageIndexUsbTest;
 
     private:
         AppSettings() noexcept;

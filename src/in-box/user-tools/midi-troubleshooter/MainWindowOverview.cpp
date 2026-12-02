@@ -139,8 +139,43 @@ namespace winrt::miditroubleshooter::implementation
             OnRefreshRegistryClick(nullptr, nullptr);
             OnRefreshDriversClick(nullptr, nullptr);
             RefreshCrashSummaryAsync();
+            winrt::get_self<SystemSettingsPanel>(SystemSettingsPagePanel())->Refresh();
         }
         MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to start the overview checks.")
+    }
+
+    _Use_decl_annotations_
+    void MainWindow::SummarizeSystemSettingsForOverview(SystemSettingsPanel::Summary const& summary) noexcept
+    {
+        try
+        {
+            if (m_closing)
+            {
+                return;
+            }
+
+            auto& settings = m_overview.SystemSettingCounts;
+
+            settings = {};
+            settings.Known = true;
+
+            for (auto const& item : summary.Items)
+            {
+                if (item.Level == ::mididiag::checks::Severity::Problem)
+                {
+                    settings.Problems++;
+                    settings.ProblemTexts.push_back(item.Text);
+                }
+                else if (item.Level == ::mididiag::checks::Severity::Review)
+                {
+                    settings.ToReview++;
+                    settings.ReviewTexts.push_back(item.Text);
+                }
+            }
+
+            UpdateOverview();
+        }
+        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to summarize the system settings.")
     }
 
     winrt::fire_and_forget MainWindow::RefreshCrashSummaryAsync() noexcept
@@ -245,10 +280,19 @@ namespace winrt::miditroubleshooter::implementation
                 registry.ToReview > 0 || registry.MmcssWarnings > 0 ? 1 : 0);
 
             SetNavigationDot(DriversNavigationItem(),
-                devices.Known && (devices.KorgUsbInstalled || devices.KorgBleInstalled || devices.WithProblems > 0) ? 1 : 0);
+                !devices.Known ? 0 :
+                devices.InMusicKnownToCrash ? 2 :
+                devices.KorgUsbInstalled || devices.KorgBleInstalled || devices.OldInMusicPackages > 0 || devices.WithProblems > 0 ? 1 : 0);
 
             SetNavigationDot(CrashDumpsNavigationItem(),
                 crashes.Known && crashes.RecentCount > 0 ? 1 : 0);
+
+            auto const& settings = m_overview.SystemSettingCounts;
+
+            SetNavigationDot(SystemSettingsNavigationItem(),
+                !settings.Known ? 0 :
+                settings.Problems > 0 ? 2 :
+                settings.ToReview > 0 ? 1 : 0);
         }
         MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to update the navigation dots.")
     }

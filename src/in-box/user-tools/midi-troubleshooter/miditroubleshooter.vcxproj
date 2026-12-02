@@ -177,6 +177,13 @@
       <DependentUpon>CrashDumpsPanel.xaml</DependentUpon>
     </ClInclude>
     <ClInclude Include="CrashDumps.h" />
+    <ClInclude Include="UsbTestPanel.xaml.h">
+      <DependentUpon>UsbTestPanel.xaml</DependentUpon>
+    </ClInclude>
+    <ClInclude Include="UsbDeviceTest.h" />
+    <ClInclude Include="SystemSettingsPanel.xaml.h">
+      <DependentUpon>SystemSettingsPanel.xaml</DependentUpon>
+    </ClInclude>
     <ClInclude Include="LatencyCheckText.h" />
     <!-- the DPC latency check engine: plain C++ and Win32, so it builds and is tested without the app -->
     <ClInclude Include="LatencyAnalyzer.h" />
@@ -192,6 +199,7 @@
     <!-- the report parser lives with mididiag, so partners can copy it from one place -->
     <ClInclude Include="..\mididiag\mididiag_report_parser.h" />
     <ClInclude Include="..\mididiag\mididiag_field_defs.h" />
+    <ClInclude Include="..\mididiag\mididiag_system_checks.h" />
     <!-- shared with the other Windows MIDI Services user tools; see midi-app-shared\README.md -->
     <ClInclude Include="..\midi-app-shared\LiveRegion.h" />
     <ClInclude Include="..\midi-app-shared\PreviewBuild.h" />
@@ -284,6 +292,13 @@
       <DependentUpon>MainWindow.xaml</DependentUpon>
     </ClCompile>
     <ClCompile Include="CrashDumps.cpp" />
+    <ClCompile Include="UsbTestPanel.xaml.cpp">
+      <DependentUpon>UsbTestPanel.xaml</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="UsbDeviceTest.cpp" />
+    <ClCompile Include="SystemSettingsPanel.xaml.cpp">
+      <DependentUpon>SystemSettingsPanel.xaml</DependentUpon>
+    </ClCompile>
     <ClCompile Include="..\midi-app-shared\DocumentHandoff.cpp" />
     <ClCompile Include="LatencyCheckText.cpp" />
     <!-- the DPC latency check engine: standard C++ and Win32 only, so no precompiled header -->
@@ -315,6 +330,9 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <!-- standard C++ only, so it doesn't use this project's precompiled header -->
+    <ClCompile Include="..\mididiag\mididiag_system_checks.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="..\mididiag\mididiag_report_parser.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
@@ -356,6 +374,12 @@
     <Midl Include="OverviewPanel.idl">
       <DependentUpon>OverviewPanel.xaml</DependentUpon>
     </Midl>
+    <Midl Include="UsbTestPanel.idl">
+      <DependentUpon>UsbTestPanel.xaml</DependentUpon>
+    </Midl>
+    <Midl Include="SystemSettingsPanel.idl">
+      <DependentUpon>SystemSettingsPanel.xaml</DependentUpon>
+    </Midl>
     <Midl Include="CrashDumpsPanel.idl">
       <DependentUpon>CrashDumpsPanel.xaml</DependentUpon>
     </Midl>
@@ -383,6 +407,12 @@
       <SubType>Designer</SubType>
     </Page>
     <Page Include="OverviewPanel.xaml">
+      <SubType>Designer</SubType>
+    </Page>
+    <Page Include="UsbTestPanel.xaml">
+      <SubType>Designer</SubType>
+    </Page>
+    <Page Include="SystemSettingsPanel.xaml">
       <SubType>Designer</SubType>
     </Page>
     <Page Include="CrashDumpsPanel.xaml">

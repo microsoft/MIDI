@@ -225,6 +225,10 @@ namespace midisequencer
         // used, now and again one look-ahead later, for the notes already handed over.
         void Stop();
 
+        // Where playback starts next while stopped, so it follows the playhead. A clip launched
+        // while stopped starts from here too. Does nothing while playing or following a clock.
+        void Locate(_In_ int64_t tick);
+
         bool IsPlaying() const;
         int64_t PositionTick() const;
 
@@ -284,6 +288,10 @@ namespace midisequencer
 
         // For a track that stopped listening, so a key that went up unheard doesn't stay down.
         void ForgetKeys(_In_ std::wstring const& trackId);
+
+        // The keys held down on a track's source now, in the order they went down, or the ones
+        // latched (kept after they went up). The arpeggiator's panel draws them. Any thread.
+        std::vector<HeldNote> KeysHeld(_In_ std::wstring const& trackId, _In_ bool latched) const;
 
         // Whether an arpeggiator that plays held keys was playing on the track at the last sweep,
         // so what's played on its source goes to the arpeggiator, not straight out. Any thread.

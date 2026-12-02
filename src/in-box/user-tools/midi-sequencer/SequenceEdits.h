@@ -121,6 +121,33 @@ namespace midisequencer
     // Snaps a tick to a grid. A grid of 0 leaves it alone.
     int64_t SnapTick(_In_ int64_t tick, _In_ int64_t grid) noexcept;
 
+    // A length snapped to a grid and never shorter than one grid step. With a grid of 0 it's left
+    // alone, but never shorter than a 1/64 note.
+    int64_t SnapLength(_In_ int64_t length, _In_ int64_t grid) noexcept;
+
+    // The Snap choices, shortest first, and the name of each one's string. 0 is Off. "1 bar" is
+    // a 4/4 bar whatever the meter.
+    struct SnapChoice
+    {
+        int64_t Ticks;
+        wchar_t const* Name;
+    };
+
+    inline constexpr SnapChoice SnapChoices[]{
+        { 0, L"GridOff" },
+        { TicksPerQuarterNote / 16, L"GridSixtyFourth" },
+        { TicksPerQuarterNote / 12, L"GridThirtySecondTriplet" },
+        { TicksPerQuarterNote / 8, L"GridThirtySecond" },
+        { TicksPerQuarterNote / 6, L"GridSixteenthTriplet" },
+        { TicksPerQuarterNote / 4, L"GridSixteenth" },
+        { TicksPerQuarterNote / 3, L"GridEighthTriplet" },
+        { TicksPerQuarterNote / 2, L"GridEighth" },
+        { TicksPerQuarterNote * 2 / 3, L"GridQuarterTriplet" },
+        { TicksPerQuarterNote, L"GridQuarter" },
+        { TicksPerQuarterNote * 4 / 3, L"GridHalfTriplet" },
+        { TicksPerQuarterNote * 2, L"GridHalf" },
+        { TicksPerQuarterNote * 4, L"GridOneBar" } };
+
     // ---- automation ----
 
     // A lane with no points yet. It sends nothing until something is drawn on it.

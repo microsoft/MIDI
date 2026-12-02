@@ -7,6 +7,7 @@
 
 #include "ArpeggiatorTests.h"
 
+#include "Harmony.h"
 #include "PlaybackEngine.h"
 #include "SequenceArpeggiator.h"
 #include "SequenceGenerator.h"
@@ -454,4 +455,117 @@ void ArpeggiatorTests::TheEngineArpeggiatesKeysAsTheyArePlayed()
     VERIFY_IS_FALSE(engine.IsArpeggiating(L"t-arp"));
 
     engine.ForgetKeys(L"t-arp");
+}
+
+void ArpeggiatorTests::TransposeMovesEveryNoteItPlays()
+{
+    // Held keys: after the order and the octaves, an octave and a fifth up.
+    auto sequence = ArpeggiatorSequenceWith(ArpeggiatorSource::Held, Sixteenth);
+    sequence.Clips[0].Generator->ArpOctaves = 2;
+    sequence.Clips[0].Generator->Transpose = 19;
+
+    ArpeggiatorInput keys{};
+    keys.Press(64, 0xC000);
+    keys.Press(60, 0xC000);
+    VerifyNumbers(Render(sequence, 0, Bar / 4, &keys), { 79, 83, 91, 95 });
+
+    // Another track's notes move the same way.
+    auto fromTrack = ArpeggiatorSequenceWith(ArpeggiatorSource::Track, Sixteenth);
+    fromTrack.Clips[0].Generator->Transpose = -12;
+    VerifyNumbers(Render(fromTrack, 0, Sixteenth * 4, nullptr), { 48, 52, 55, 48 });
+
+    // A note pushed past 127 comes back by octaves, so it keeps its name.
+    sequence.Clips[0].Generator->Transpose = 48;
+    keys.Restart();
+    keys.Release(60);
+    keys.Release(64);
+    keys.Press(100, 0xC000);
+    auto const high = Render(sequence, 0, Sixteenth * 2, &keys);
+    VERIFY_ARE_EQUAL(size_t{ 2 }, high.size());
+    VERIFY_ARE_EQUAL(uint8_t{ 124 }, high[0].Number);
+    VERIFY_ARE_EQUAL(uint8_t{ 124 }, high[1].Number);
+
+    // The panel's preview plays what the arpeggiator plays.
+    std::vector<HeldNote> const chord{ HeldNote{ 60, 0xC000 }, HeldNote{ 64, 0xC000 } };
+    auto preview = *sequence.Clips[0].Generator;
+    preview.Transpose = 19;
+    VERIFY_IS_TRUE(ArpeggiatorPreview(chord, preview, 7, 5) == (std::vector<uint8_t>{ 79, 83, 91, 95, 79 }));
+
+    // The file keeps it, and an arpeggiator without one writes none.
+    auto original = ArpeggiatorSequenceWith(ArpeggiatorSource::Chords, Beat / 2);
+    original.Clips[0].Generator->Transpose = -7;
+    NormalizeSequence(original);
+    auto const text = WriteSequenceJson(original);
+
+    Sequence read{};
+    VERIFY_IS_TRUE(ReadSequenceJson(text, read).Succeeded());
+    VERIFY_ARE_EQUAL(-7, static_cast<int>(FindClip(read, L"c-arp")->Generator->Transpose));
+    VERIFY_IS_TRUE(FindClip(read, L"c-arp")->Generator->Unknown == nullptr || !FindClip(read, L"c-arp")->Generator->Unknown.HasKey(L"transpose"));
+
+    original.Clips[0].Generator->Transpose = 0;
+    VERIFY_IS_TRUE(WriteSequenceJson(original).find(L"\"transpose\"") == std::wstring::npos);
+}
+
+void ArpeggiatorTests::PreviewShowsThePassThatPlays()
+{
+    // One C major chord on the Key and chords row under four passes of a Random arpeggiator
+    // that changes each pass.
+    auto sequence = ArpeggiatorSequenceWith(ArpeggiatorSource::Chords, Sixteenth);
+    sequence.Harmony = HarmonyTrack{};
+    sequence.Harmony->Chords.push_back(ChordEvent{ 0, Bar * 4, 0, ChordType::Major });
+    sequence.Tracks[0].Timeline[0].Length = Bar * 4;
+
+    auto& generator = *sequence.Clips[0].Generator;
+    generator.ArpOrder = ArpeggiatorOrder::Random;
+    generator.ArpOctaves = 2;
+    generator.ChangesEachPass = true;
+
+    std::vector<HeldNote> chord{};
+
+    for (auto const number : ChordNotes(sequence.Harmony->Chords[0]))
+    {
+        chord.push_back(HeldNote{ number, 51400 });
+    }
+
+    auto const played = Render(sequence, 0, Bar * 4, nullptr);
+    VERIFY_ARE_EQUAL(size_t{ 64 }, played.size());
+
+    std::vector<std::vector<uint8_t>> passes(4);
+
+    for (auto const& note : played)
+    {
+        passes[static_cast<size_t>(note.Tick / Bar)].push_back(note.Number);
+    }
+
+    // The preview for each pass is what that pass plays, and the passes differ. The chord
+    // started at the first pass, so later passes are part way through its order.
+    auto const previewOf = [&](uint64_t pass)
+    {
+        return ArpeggiatorPreview(chord, generator, sequence.Clips[0].Seed, 16, pass, ArpeggiatorOrderStep(0, static_cast<int64_t>(pass) * Bar, Sixteenth));
+    };
+
+    for (uint64_t pass = 0; pass < 4; ++pass)
+    {
+        VERIFY_IS_TRUE(previewOf(pass) == passes[static_cast<size_t>(pass)]);
+    }
+
+    VERIFY_IS_FALSE(passes[0] == passes[1] && passes[1] == passes[2] && passes[2] == passes[3]);
+
+    // Up carries on through the order from pass to pass too: over three octaves, a pass of 16
+    // steps doesn't come back round to the start.
+    generator.ArpOrder = ArpeggiatorOrder::Up;
+    generator.ArpOctaves = 3;
+    generator.ChangesEachPass = false;
+    auto const up = Render(sequence, Bar, Bar * 2, nullptr);
+    VERIFY_ARE_EQUAL(size_t{ 16 }, up.size());
+
+    std::vector<uint8_t> upNumbers{};
+
+    for (auto const& note : up)
+    {
+        upNumbers.push_back(note.Number);
+    }
+
+    VERIFY_IS_TRUE(previewOf(1) == upNumbers);
+    VERIFY_IS_FALSE(ArpeggiatorPreview(chord, generator, sequence.Clips[0].Seed, 16, 1) == upNumbers);
 }

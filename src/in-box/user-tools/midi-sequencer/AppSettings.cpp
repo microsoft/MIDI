@@ -40,6 +40,7 @@ namespace midisequencer
         constexpr wchar_t ValueTimelineScrollBarPlace[] = L"TimelineScrollBarPlace";
         constexpr wchar_t ValueAutoSave[] = L"AutoSave";
         constexpr wchar_t ValueGhostNotes[] = L"GhostNotes";
+        constexpr wchar_t ValueRollFollowPlayhead[] = L"RollFollowPlayhead";
         constexpr wchar_t ValueBarWidth[] = L"BarWidthTenths";
         constexpr wchar_t ValueSnapTicks[] = L"SnapTicks";
         constexpr wchar_t ValueLaunchQuantizeTicks[] = L"LaunchQuantizeTicks";
@@ -48,6 +49,7 @@ namespace midisequencer
         constexpr wchar_t ValueHeaderWidth[] = L"HeaderWidth";
         constexpr wchar_t ValueLauncherWidth[] = L"LauncherWidth";
         constexpr wchar_t ValueValuesAs[] = L"ValuesAs";
+        constexpr wchar_t ValueNoteNames[] = L"NoteNames";
         constexpr wchar_t ValueLastFolder[] = L"LastFolder";
         constexpr wchar_t ValueApplyDeviceOffsets[] = L"ApplyDeviceOffsets";
         constexpr wchar_t ValueHearPatternSteps[] = L"HearPatternSteps";
@@ -329,7 +331,7 @@ namespace midisequencer
             switch (ticks)
             {
             case 0: case 60: case 80: case 120: case 160: case 240: case 320: case 480: case 640:
-            case 960: case 1920: case 3840: case 7680: case 15360:
+            case 960: case 1280: case 1920: case 3840: case 7680: case 15360:
                 return true;
             default:
                 return false;
@@ -379,6 +381,7 @@ namespace midisequencer
         m_timelineBarAtTop = ReadDword(ValueTimelineScrollBarPlace, 0) == 1;
         m_autoSave = ReadDword(ValueAutoSave, 1) != 0;
         m_ghostNotes = ReadDword(ValueGhostNotes, 0) != 0;
+        m_rollFollowPlayhead = ReadDword(ValueRollFollowPlayhead, 0) != 0;
 
         auto const tenths = ReadDword(ValueBarWidth, static_cast<uint32_t>(DefaultBarWidth * 10));
         m_barWidth = std::clamp(tenths / 10.0, MinimumBarWidth, MaximumBarWidth);
@@ -398,6 +401,9 @@ namespace midisequencer
 
         auto const valuesAs = ReadDword(ValueValuesAs, 0);
         m_valuesAs = valuesAs <= 2 ? static_cast<ValueDisplay>(valuesAs) : ValueDisplay::Midi2;
+
+        m_noteNames = NoteSpellingFromNumber(ReadDword(ValueNoteNames, 0));
+        SetNoteSpelling(m_noteNames);
 
         m_lastFolder = ReadString(ValueLastFolder, L"");
         m_applyDeviceOffsets = ReadDword(ValueApplyDeviceOffsets, 1) != 0;
@@ -536,6 +542,13 @@ namespace midisequencer
         WriteDword(ValueGhostNotes, value ? 1 : 0);
     }
 
+    _Use_decl_annotations_
+    void AppSettings::RollFollowPlayhead(bool value) noexcept
+    {
+        m_rollFollowPlayhead = value;
+        WriteDword(ValueRollFollowPlayhead, value ? 1 : 0);
+    }
+
     void AppSettings::BarWidth(double value) noexcept
     {
         m_barWidth = std::clamp(value, MinimumBarWidth, MaximumBarWidth);
@@ -591,6 +604,14 @@ namespace midisequencer
     {
         m_valuesAs = value;
         WriteDword(ValueValuesAs, static_cast<uint32_t>(value));
+    }
+
+    _Use_decl_annotations_
+    void AppSettings::NoteNames(NoteSpelling value) noexcept
+    {
+        m_noteNames = NoteSpellingFromNumber(static_cast<uint32_t>(value));
+        SetNoteSpelling(m_noteNames);
+        WriteDword(ValueNoteNames, static_cast<uint32_t>(m_noteNames));
     }
 
     _Use_decl_annotations_

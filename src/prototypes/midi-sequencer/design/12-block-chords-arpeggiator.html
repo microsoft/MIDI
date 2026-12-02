@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en-us">
+<head>
+<meta charset="utf-8">
+<title>Windows MIDI Sequencer - 12 - Block chords and Arpeggiator, redesigned</title>
+<link rel="stylesheet" href="seq.css">
+<link rel="stylesheet" href="gen.css">
+<script src="seq.js" defer></script>
+<script src="gen.js" defer></script>
+</head>
+<body>
+<div class="page gp">
+
+<div class="caption-above"><b>12. Block chords and the Arpeggiator, in the same four areas as Strum.</b> Source at the top left, what it plays under it, the rhythm in the middle, and how it plays and the output on the right. Only the generator panel is shown; the window around it is the same as comp 10.</div>
+
+<div class="gp-sheet">
+
+  <div>
+    <div class="gp-frame-title">Block chords</div>
+    <div class="gp-frame">
+      <div class="etoolbar" style="height:40px">
+        <span class="tlabel">Type</span><div class="field small combo" style="width:150px">Block chords<span class="spacer"></span><span class="gl">&#xE70D;</span></div>
+        <span class="tlabel">Length</span><div class="field small combo" style="width:80px">4 bars<span class="spacer"></span><span class="gl">&#xE70D;</span></div>
+        <div class="btn small">Humanize: 8 ms</div>
+        <div class="spacer"></div>
+        <span class="tlabel">Seed</span><div class="field small mono" style="width:64px">51A0</div>
+        <div class="btn small">Make notes</div>
+      </div>
+      <div class="gp-panel">
+        <div class="gp-col" style="width:340px">
+          <div class="gp-card">
+            <div class="gp-title">Chords from</div>
+            <div class="gp-tiles" style="grid-template-columns:repeat(3,1fr)"><div class="gp-tile sel">Chords row</div><div class="gp-tile">Another track</div><div class="gp-tile" style="opacity:.45">Keys you hold</div></div>
+            <div class="gp-row" style="gap:6px"><div class="chip">C</div><div class="chip">Am</div><div class="chip">F</div><div class="chip">G/B</div><span class="gp-help">and 4 more</span></div>
+          </div>
+          <div class="gp-card" style="flex:1">
+            <div class="gp-title">What to play<span class="when">Bottom to top: root, third, fifth, top. Power is the root and fifth.</span></div>
+            <div class="gp-tiles" style="grid-template-columns:repeat(5,1fr)">
+              <div class="gp-tile sel"><div data-gen="pic" data-lit="0,1,2,3" data-width="48" data-height="30"></div>Full chord</div>
+              <div class="gp-tile"><div data-gen="pic" data-lit="0" data-width="48" data-height="30"></div>Root</div>
+              <div class="gp-tile"><div data-gen="pic" data-lit="3" data-width="48" data-height="30"></div>Highest</div>
+              <div class="gp-tile"><div data-gen="pic" data-lit="0" data-label="low" data-width="48" data-height="30"></div>Lowest</div>
+              <div class="gp-tile"><div data-gen="pic" data-lit="2" data-label="?" data-width="48" data-height="30"></div>Random</div>
+              <div class="gp-tile"><div data-gen="pic" data-lit="0,2" data-width="48" data-height="30"></div>Power</div>
+              <div class="gp-tile"><div data-gen="pic" data-lit="0" data-label="/B" data-width="48" data-height="30"></div>Bass note</div>
+              <div class="gp-tile"><div data-gen="pic" data-lit="1" data-width="48" data-height="30"></div>Third</div>
+              <div class="gp-tile"><div data-gen="pic" data-lit="1,2,3" data-width="48" data-height="30"></div>No root</div>
+              <div class="gp-tile"><div data-gen="pic" data-contour="0,1,2,3" data-width="48" data-height="30"></div>In turn</div>
+            </div>
+            <div class="gp-title">Voicing</div>
+            <div class="gp-tiles" style="grid-template-columns:repeat(4,1fr)">
+              <div class="gp-tile sel"><div data-gen="pic" data-lit="0,1,2" data-rows="6" data-width="48" data-height="34"></div>As written</div>
+              <div class="gp-tile"><div data-gen="pic" data-lit="1,2,3" data-rows="6" data-width="48" data-height="34"></div>Close</div>
+              <div class="gp-tile"><div data-gen="pic" data-lit="0,2,4" data-rows="6" data-width="48" data-height="34"></div>Open</div>
+              <div class="gp-tile"><div data-gen="pic" data-lit="0,2,3" data-rows="6" data-width="48" data-height="34"></div>Drop 2</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="gp-col" style="width:820px">
+          <div class="gp-card" style="flex:1">
+            <div class="gp-row">
+              <div class="gp-title">Plays</div>
+              <div class="gp-seg"><div>As each chord starts</div><div>Every beat</div><div>Every bar</div><div>Every step</div><div class="sel">A pattern</div></div>
+              <div class="gp-spacer"></div>
+              <span class="tlabel">Each step</span><div class="field small combo" style="width:84px">1/8<span class="spacer"></span><span class="gl">&#xE70D;</span></div>
+            </div>
+            <div data-gen="lane" data-mode="hits" data-level-names="Hits,Soft" data-width="790" data-height="230" data-pattern="X-x-X-x-X--xX-x-" data-steps-per-beat="2" data-levels="85,55" data-ring="60" data-selected="4"></div>
+            <div class="gp-row wrap" style="gap:6px">
+              <span class="tlabel">Paint</span><div class="chip" style="border-color:var(--accent)">&#x25A0; Hit</div><div class="chip">&#x25AA; Soft hit</div><div class="chip">&ndash; Nothing new</div>
+              <div class="gp-spacer"></div>
+              <div class="btn small">Edit as text</div>
+            </div>
+            <div class="gp-form" style="grid-template-columns:150px 1fr">
+              <div class="l">Each hit sounds</div><div class="v"><div class="field small" style="width:70px">60%</div><span class="gp-help">of a step, or drag a bar's end in the Sounds row</span></div>
+              <div class="l">Hold until next chord</div><div class="v"><div class="toggle-sw off"></div></div>
+              <div class="l">New chords</div><div class="v"><div class="toggle-sw on"></div><span class="gp-help">Play each new chord as it starts, even between hits</span></div>
+            </div>
+            <div class="gp-help">With As each chord starts, Every beat, Every bar or Every step, the lane shows the hits it will play, and only the loudness handles and the Sounds row can be changed.</div>
+          </div>
+        </div>
+
+        <div class="gp-col" style="flex:1">
+          <div class="gp-card" style="flex:1">
+            <div class="gp-title">What one pass plays</div>
+            <div data-gen="roll" data-width="664" data-height="230" data-beats="16" data-hits="0:48,52,55,60:1.2|2:48,52,55,60:.6|4:45,48,52,57:1.2|6:45,48,52,57:.6|8:41,45,48,53:1.2|11:41,45,48,53:.6|12:47,50,55,59:1.2|14:47,50,55,59:.6" data-chords="0:C|4:Am|8:F|12:G/B"></div>
+            <div class="gp-help">The notes of one pass, where the clip first plays on this track.</div>
+          </div>
+          <div class="gp-card">
+            <div class="gp-row">
+              <div class="gp-title">Transpose</div>
+              <span class="gp-value">&minus;12 <span class="u">semitones, 1 octave down</span></span>
+              <div class="gp-spacer"></div>
+              <div class="btn small">Octave down</div><div class="btn small icon" style="width:28px">&minus;</div><div class="btn small icon" style="width:28px">+</div><div class="btn small">Octave up</div>
+            </div>
+            <div data-gen="keys" data-width="664" data-height="52" data-low="24" data-high="108" data-notes="36,40,43,48" data-from="36" data-to="48"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <div class="gp-frame-title">Arpeggiator</div>
+    <div class="gp-frame">
+      <div class="etoolbar" style="height:40px">
+        <span class="tlabel">Type</span><div class="field small combo" style="width:150px">Arpeggiator<span class="spacer"></span><span class="gl">&#xE70D;</span></div>
+        <span class="tlabel">Length</span><div class="field small combo" style="width:80px">1 bar<span class="spacer"></span><span class="gl">&#xE70D;</span></div>
+        <span class="tlabel">Rate</span><div class="field small combo" style="width:84px">1/16<span class="spacer"></span><span class="gl">&#xE70D;</span></div>
+        <div class="btn small">Humanize: off</div>
+        <div class="spacer"></div>
+        <div class="btn small">Make notes</div>
+      </div>
+      <div class="gp-panel" style="height:470px">
+        <div class="gp-col" style="width:340px">
+          <div class="gp-card">
+            <div class="gp-title">Notes from</div>
+            <div class="gp-tiles" style="grid-template-columns:repeat(3,1fr)"><div class="gp-tile">Chords row</div><div class="gp-tile">Another track</div><div class="gp-tile sel">Keys you hold</div></div>
+            <div class="gp-form" style="grid-template-columns:60px 1fr"><div class="l">From</div><div class="v" style="font-size:12px">Keystep 37, group 1</div><div class="l">Latch</div><div class="v"><div class="toggle-sw on"></div><span class="gp-help">Keeps playing after you let go</span></div></div>
+          </div>
+          <div class="gp-card" style="flex:1">
+            <div class="gp-title">Octaves<span class="when">C E G held, 2 octaves</span></div>
+            <div class="gp-seg full"><div>1</div><div class="sel">2</div><div>3</div><div>4</div></div>
+            <div data-gen="keys" data-width="310" data-height="56" data-low="48" data-high="84" data-notes="60,64,67,72,76,79" data-from="60" data-to="79"></div>
+          </div>
+        </div>
+
+        <div class="gp-col" style="width:820px">
+          <div class="gp-card" style="flex:1">
+            <div class="gp-title">What it plays from the keys held now</div>
+            <div data-gen="roll" data-width="790" data-height="250" data-beats="16" data-hits="0:60:.5|1:64:.5|2:67:.5|3:72:.5|4:76:.5|5:79:.5|6:76:.5|7:72:.5|8:67:.5|9:64:.5|10:60:.5|11:64:.5|12:67:.5|13:72:.5|14:76:.5|15:79:.5"></div>
+            <div class="gp-form" style="grid-template-columns:150px 1fr">
+              <div class="l">Each note sounds</div><div class="v"><div class="field small" style="width:70px">50%</div><span class="gp-help">of a step, or drag the end of a note</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="gp-col" style="flex:1">
+          <div class="gp-card">
+            <div class="gp-title">Order</div>
+            <div class="gp-tiles" style="grid-template-columns:repeat(5,1fr)">
+              <div class="gp-tile"><div data-gen="pic" data-contour="0,1,2,3,4,5" data-width="54" data-height="34"></div>Up</div>
+              <div class="gp-tile"><div data-gen="pic" data-contour="5,4,3,2,1,0" data-width="54" data-height="34"></div>Down</div>
+              <div class="gp-tile sel"><div data-gen="pic" data-contour="0,1,2,3,2,1" data-width="54" data-height="34"></div>Up/Down</div>
+              <div class="gp-tile"><div data-gen="pic" data-contour="2,0,3,1,2,0" data-width="54" data-height="34"></div>As held</div>
+              <div class="gp-tile"><div data-gen="pic" data-contour="3,0,4,1,5,2" data-width="54" data-height="34"></div>Random</div>
+            </div>
+          </div>
+          <div class="gp-card only-when">
+            <div class="gp-row">
+              <div class="gp-title">Transpose</div><span class="badge" style="font-size:10px;color:var(--text3)">Suggested, not asked for</span>
+              <div class="gp-spacer"></div>
+              <div class="btn small">Octave down</div><div class="btn small">Octave up</div>
+            </div>
+            <div data-gen="keys" data-width="664" data-height="44" data-low="24" data-high="108" data-notes="60,64,67,72,76,79"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+</body>
+</html>

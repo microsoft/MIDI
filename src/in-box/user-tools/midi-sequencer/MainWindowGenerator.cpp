@@ -39,7 +39,7 @@ namespace winrt::midisequencer::implementation
 
         // The rings table's columns: the dot, the number, note, pulses, steps, rotate, velocity,
         // chance and remove. Its rows are a little shorter than a standard number box.
-        constexpr std::array<double, 9> RingColumnWidths{ 10, 34, 112, 80, 80, 80, 84, 84, 28 };
+        constexpr std::array<double, 9> RingColumnWidths{ 10, 34, 170, 80, 80, 80, 84, 84, 28 };
         constexpr double RingColumnSpacing = 8.0;
         constexpr double RingRowHeight = 28.0;
         constexpr double RingsTableWidth = []()
@@ -291,6 +291,15 @@ namespace winrt::midisequencer::implementation
             // The type list: each type's symbol, with what it does under its name, in groups.
             BuildGeneratorTypePicker();
 
+            // Humanize, in the pattern's header and the generator's.
+            AddHumanizeButtons();
+
+            // A pattern's timing: swing, grooves, flams and drags (MainWindowPatternTiming.cpp).
+            AddPatternTimingButton();
+
+            // Dynamics and the velocity strip (MainWindowPatternDynamics.cpp).
+            AddPatternDynamicsButtons();
+
             // The rings drawing follows the editor's height, and what it plays the editor's width.
             GeneratorPanel().SizeChanged([weak = get_weak()](auto&&, auto&&)
             {
@@ -346,6 +355,7 @@ namespace winrt::midisequencer::implementation
             GeneratorStepSizeCombo().SelectedIndex(sizeIndex);
             GeneratorSameToggle().IsChecked(!generator.ChangesEachPass);
             GeneratorChangesToggle().IsChecked(generator.ChangesEachPass);
+            UpdateHumanizeButtons();
 
             // The seed as words when it was typed as words, or as its number. It shows only when it
             // changes what the generator plays: an arpeggiator's random order, say, but not words.
@@ -353,7 +363,8 @@ namespace winrt::midisequencer::implementation
             // unless its order is random.
             GeneratorSeedBox().Text(clip->SeedWords.empty() ? winrt::hstring{ std::format(L"{:04X}", clip->Seed) } : winrt::hstring{ clip->SeedWords });
             GeneratorSeedPart().Visibility(seq::GeneratorUsesSeed(generator) ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
-            GeneratorSeedTools().Visibility(generator.Type != seq::GeneratorType::Arpeggiator || generator.ArpOrder == seq::ArpeggiatorOrder::Random
+            GeneratorSeedTools().Visibility((generator.Type != seq::GeneratorType::Arpeggiator || generator.ArpOrder == seq::ArpeggiatorOrder::Random) &&
+                (generator.Type != seq::GeneratorType::BlockChords || seq::GeneratorUsesSeed(generator))
                 ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
 
             m_updatingPatternUi = false;
@@ -482,6 +493,10 @@ namespace winrt::midisequencer::implementation
                 AddStrumSettings(body, generator, edit);
                 break;
 
+            case seq::GeneratorType::BlockChords:
+                AddBlockChordsSettings(body, *clip, edit);
+                break;
+
             case seq::GeneratorType::Life:
             case seq::GeneratorType::LifeDrums:
                 AddLifeSettings(body, *clip, edit);
@@ -560,6 +575,7 @@ namespace winrt::midisequencer::implementation
                     generator.ArpSource == seq::ArpeggiatorSource::Chords ? L"ArpChordsNote" : L"ArpTrackNote") :
                 generator.Type == seq::GeneratorType::Strum ? (generator.ArpSource == seq::ArpeggiatorSource::Track ? L"StrumTrackNote" :
                     generator.ArpSource == seq::ArpeggiatorSource::Held ? L"StrumHeldNote" : L"StrumChordsNote") :
+                generator.Type == seq::GeneratorType::BlockChords ? (generator.ArpSource == seq::ArpeggiatorSource::Track ? L"BlockChordsTrackNote" : L"BlockChordsChordsNote") :
                 generator.Type == seq::GeneratorType::Euclidean ? (generator.ChangesEachPass ? L"GeneratorChangesHint" : L"GeneratorSameHint") :
                 L"GeneratorRepeatable";
 
@@ -673,6 +689,7 @@ namespace winrt::midisequencer::implementation
         }
 
         auto const color = ClipColor(clip);
+        auto const drums = EditorPlaysDrums();
 
         for (size_t i = 0; i < generator.Rings.size(); ++i)
         {
@@ -729,7 +746,31 @@ namespace winrt::midisequencer::implementation
                 Place(table, box, row, at);
             };
 
-            ringBox(L"GeneratorRingNoteFormat", 0, 127, ring.Note, true, 2, [](seq::EuclidRing& edited, double value) { edited.Note = static_cast<uint8_t>(std::lround(value)); });
+            // The note uses the note field every generator shares (comp 11).
+            Place(table, MakeNoteField(NoteFieldSpec{
+                .Label = res::FormatString(L"GeneratorRingNoteFormat", number),
+                .Value = ring.Note,
+                .Drums = drums,
+                .Width = RingColumnWidths[2],
+                .Changed = [edit, i](uint8_t note)
+                {
+                    edit([i, note](seq::GeneratorSettings& edited)
+                    {
+                        if (i < edited.Rings.size())
+                        {
+                            edited.Rings[i].Note = note;
+                        }
+                    });
+                },
+                .Focused = [weak, i]()
+                {
+                    if (auto s = weak.get())
+                    {
+                        s->m_selectedRing = i;
+                        s->RefreshRingRows();
+                    }
+                } }), row, 2);
+
             ringBox(L"GeneratorRingPulsesFormat", 0, ring.Steps, ring.Pulses, std::nullopt, 3, [](seq::EuclidRing& edited, double value) { edited.Pulses = static_cast<uint8_t>(std::lround(value)); });
             ringBox(L"GeneratorRingStepsFormat", 1, seq::MaximumRingSteps, ring.Steps, std::nullopt, 4, [](seq::EuclidRing& edited, double value) { edited.Steps = static_cast<uint8_t>(std::lround(value)); });
             ringBox(L"GeneratorRingRotateFormat", 0, std::max(0, ring.Steps - 1), ring.Rotate, std::nullopt, 5, [](seq::EuclidRing& edited, double value) { edited.Rotate = static_cast<uint8_t>(std::lround(value)); });
@@ -1585,6 +1626,13 @@ namespace winrt::midisequencer::implementation
             {
                 generator.Channel = 9;
                 generator.Voice = seq::LifeVoice::All;
+            }
+
+            // Block chords starts with each chord held as long as it lasts.
+            if (type == seq::GeneratorType::BlockChords && from != seq::GeneratorType::BlockChords)
+            {
+                generator.NoteLength = 100;
+                generator.ArpSource = generator.ArpSource == seq::ArpeggiatorSource::Track ? seq::ArpeggiatorSource::Track : seq::ArpeggiatorSource::Chords;
             }
 
             seq::PrepareGenerator(generator);

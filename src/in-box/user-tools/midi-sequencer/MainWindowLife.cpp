@@ -13,6 +13,7 @@
 
 #include "GeneratorDrawings.h"
 #include "GeneratorKinds.h"
+#include "NoteSpelling.h"
 #include "PianoRoll.h"
 #include "SequenceGenerator.h"
 #include "StringResources.h"
@@ -28,8 +29,6 @@ namespace winrt::midisequencer::implementation
         constexpr uint8_t LastDrumName = 81;
 
         constexpr std::array<uint16_t, 5> RestartChoices{ 0, 4, 8, 16, 32 };
-
-        constexpr std::array<wchar_t const*, 12> ShortNames{ L"C", L"C#", L"D", L"D#", L"E", L"F", L"F#", L"G", L"G#", L"A", L"A#", L"B" };
 
         controls::TextBlock Text(winrt::hstring const& text, media::Brush const& brush, double size = 12)
         {
@@ -100,7 +99,7 @@ namespace winrt::midisequencer::implementation
         for (auto const note : rowNotes)
         {
             // A row's name is short, such as A3, so it fits beside the board.
-            names->push_back(drums ? DrumName(note) : std::wstring{ ShortNames[note % 12] } + std::to_wstring(note / 12 - 2));
+            names->push_back(drums ? DrumName(note) : seq::PlainNoteName(static_cast<uint8_t>(note % 12)) + std::to_wstring(note / 12 - 2));
             roots->push_back(!drums && note % 12 == generator.ScaleRoot % 12);
         }
 
@@ -202,27 +201,73 @@ namespace winrt::midisequencer::implementation
                     menu.Items().Append(controls::MenuFlyoutSeparator{});
                 }
 
-                for (auto note = FirstDrumName; note <= LastDrumName; ++note)
-                {
-                    controls::ToggleMenuFlyoutItem item{};
-                    item.Text(winrt::hstring{ DrumName(note) });
-                    item.IsChecked(note == current);
-                    item.Click([weak, index, note](auto&&, auto&&)
-                    {
-                        if (auto window = weak.get())
-                        {
-                            window->EditGenerator(std::wstring{ res::GetString(L"UndoGeneratorSettings") }, [index, note](seq::GeneratorSettings& edited)
-                            {
-                                if (index < edited.DrumRows.size())
-                                {
-                                    edited.DrumRows[index] = note;
-                                }
-                            });
-                        }
-                    });
+                // The drum itself, with the note field every note number uses (comp 11), in a
+                // flyout where the menu was.
+                controls::MenuFlyoutItem choose{};
+                choose.Text(res::GetString(L"LifeChooseDrum"));
 
-                    menu.Items().Append(item);
-                }
+                controls::FontIcon chooseIcon{};
+                chooseIcon.Glyph(L"\uE8D6");
+                choose.Icon(chooseIcon);
+
+                auto const at = point.Position();
+                auto const canvasRef = winrt::make_weak(canvas);
+
+                choose.Click([weak, index, current, at, canvasRef](auto&&, auto&&)
+                {
+                    auto window = weak.get();
+
+                    if (!window)
+                    {
+                        return;
+                    }
+
+                    // Once the menu has closed.
+                    window->DispatcherQueue().TryEnqueue([weak, index, current, at, canvasRef]()
+                    {
+                        try
+                        {
+                            auto again = weak.get();
+                            auto const anchor = canvasRef.get();
+
+                            if (!again || anchor == nullptr)
+                            {
+                                return;
+                            }
+
+                            auto const field = again->MakeNoteField(NoteFieldSpec{
+                                .Label = res::FormatString(L"LifeRowDrumFormat", index + 1),
+                                .Header = true,
+                                .Value = current,
+                                .Drums = true,
+                                .Width = 220,
+                                .FocusFirst = true,
+                                .Changed = [weak, index](uint8_t note)
+                                {
+                                    if (auto edited = weak.get())
+                                    {
+                                        edited->EditGenerator(std::wstring{ res::GetString(L"UndoGeneratorSettings") }, [index, note](seq::GeneratorSettings& settings)
+                                        {
+                                            if (index < settings.DrumRows.size())
+                                            {
+                                                settings.DrumRows[index] = note;
+                                            }
+                                        });
+                                    }
+                                } });
+
+                            controls::Flyout flyout{};
+                            flyout.Content(field);
+
+                            primitives::FlyoutShowOptions options{};
+                            options.Position(at);
+                            flyout.ShowAt(anchor, options);
+                        }
+                        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show the drum.")
+                    });
+                });
+
+                menu.Items().Append(choose);
 
                 primitives::FlyoutShowOptions options{};
                 options.Position(point.Position());

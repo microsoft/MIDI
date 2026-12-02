@@ -8,6 +8,7 @@
 #pragma once
 
 #include "MidiAppSettings.h"
+#include "NoteSpelling.h"
 
 #include <string>
 #include <vector>
@@ -165,6 +166,11 @@ namespace midisequencer
         bool GhostNotes() const noexcept { return m_ghostNotes; }
         void GhostNotes(bool value) noexcept;
 
+        // The piano roll turns the page to keep the playhead in view while it plays. Off by
+        // default, so the view stays where it's put.
+        bool RollFollowPlayhead() const noexcept { return m_rollFollowPlayhead; }
+        void RollFollowPlayhead(_In_ bool value) noexcept;
+
         // Pixels for one bar on the timeline, at 100% scaling.
         double BarWidth() const noexcept { return m_barWidth; }
         void BarWidth(double value) noexcept;
@@ -199,6 +205,11 @@ namespace midisequencer
 
         ValueDisplay ValuesAs() const noexcept { return m_valuesAs; }
         void ValuesAs(ValueDisplay value) noexcept;
+
+        // How note, chord and key names are spelled: follow the key (the default), always sharps
+        // or always flats. Setting it also tells NoteSpelling.h, so every name follows at once.
+        NoteSpelling NoteNames() const noexcept { return m_noteNames; }
+        void NoteNames(_In_ NoteSpelling value) noexcept;
 
         std::wstring const& LastFolder() const noexcept { return m_lastFolder; }
         void LastFolder(_In_ std::wstring const& value) noexcept;
@@ -276,6 +287,7 @@ namespace midisequencer
         bool m_timelineBarAtTop{ false };
         bool m_autoSave{ true };
         bool m_ghostNotes{ false };
+        bool m_rollFollowPlayhead{ false };
         double m_barWidth{ DefaultBarWidth };
         uint32_t m_snapTicks{ 240 };
         uint32_t m_launchQuantizeTicks{ 3840 };
@@ -284,6 +296,7 @@ namespace midisequencer
         double m_headerWidth{ DefaultHeaderWidth };
         double m_launcherWidth{ DefaultLauncherWidth };
         ValueDisplay m_valuesAs{ ValueDisplay::Midi2 };
+        NoteSpelling m_noteNames{ NoteSpelling::FollowKey };
         std::wstring m_lastFolder{};
         bool m_applyDeviceOffsets{ true };
         bool m_hearPatternSteps{ true };

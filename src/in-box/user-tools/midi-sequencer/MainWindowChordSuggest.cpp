@@ -45,7 +45,7 @@ namespace winrt::midisequencer::implementation
         auto const& scales = KeyScaleNames();
         auto const scaleIndex = static_cast<size_t>(key.Scale);
 
-        return winrt::hstring{ seq::NoteName(key.Root, seq::KeyUsesFlats(key.Root, key.Scale)) + L" " +
+        return winrt::hstring{ seq::SpellKeyRoot(key.Root, key.Scale) + L" " +
             std::wstring{ scaleIndex < scales.size() ? scales[scaleIndex] : winrt::hstring{} } };
     }
 

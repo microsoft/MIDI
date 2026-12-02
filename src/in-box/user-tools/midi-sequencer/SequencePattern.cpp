@@ -6,6 +6,9 @@
 // ============================================================================
 
 #include "SequencePattern.h"
+#include "SequenceHumanize.h"
+#include "SequencePatternDynamics.h"
+#include "SequencePatternTiming.h"
 
 #include <algorithm>
 #include <cmath>
@@ -39,7 +42,7 @@ namespace midisequencer
             return hash;
         }
 
-        bool ConditionHolds(_In_ PatternStep const& step, _In_ uint64_t lanePass) noexcept
+        bool ConditionHolds(_In_ PatternStep const& step, _In_ uint64_t lanePass, _In_ uint64_t pass, _In_ uint8_t fillEvery) noexcept
         {
             switch (step.Condition)
             {
@@ -55,6 +58,11 @@ namespace midisequencer
 
             case StepCondition::NotFirstPass:
                 return lanePass > 0;
+
+            // Fills count the clip's passes, not the lane's, so every lane fills together.
+            case StepCondition::Fill:
+            case StepCondition::NotFill:
+                return FillConditionHolds(step.Condition, pass, fillEvery);
 
             case StepCondition::Always:
             default:
@@ -143,6 +151,8 @@ namespace midisequencer
         pattern.StepTicks = std::clamp<int64_t>(pattern.StepTicks, 1, TicksPerQuarterNote * 4);
         pattern.Swing = std::clamp(pattern.Swing, MinimumSwing, MaximumSwing);
         pattern.Channel &= 0x0F;
+        pattern.Humanize.TimingMs = std::min(pattern.Humanize.TimingMs, MaximumHumanizeMs);
+        pattern.Humanize.VelocityPercent = std::min(pattern.Humanize.VelocityPercent, MaximumHumanizeVelocity);
 
         if (pattern.Lanes.size() > MaximumPatternLanes)
         {
@@ -162,10 +172,13 @@ namespace midisequencer
         }
 
         std::unordered_set<std::wstring> ids{};
-        auto const reach = pattern.StepTicks / 2;
+        NormalizePatternTiming(pattern);
+        NormalizePatternDynamics(pattern);
 
         for (auto& lane : pattern.Lanes)
         {
+            auto const reach = LaneStepTicks(pattern, lane) / 2;
+
             if (lane.Id.empty() || ids.contains(lane.Id))
             {
                 lane.Id = NewId(L"p");
@@ -204,7 +217,7 @@ namespace midisequencer
                     step.Shape = RatchetShape::Even;
                 }
 
-                if (step.Condition > StepCondition::NotFirstPass)
+                if (step.Condition > StepCondition::NotFill)
                 {
                     step.Condition = StepCondition::Always;
                 }
@@ -221,7 +234,8 @@ namespace midisequencer
     _Use_decl_annotations_
     uint16_t LaneStepCount(PatternSettings const& pattern, PatternLane const& lane) noexcept
     {
-        auto const count = pattern.LanesKeepLength ? lane.StepCount : pattern.StepCount;
+        // A lane with a step size of its own counts its steps its own way.
+        auto const count = pattern.LanesKeepLength || LaneHasOwnStepSize(pattern, lane) ? lane.StepCount : pattern.StepCount;
         return std::clamp<uint16_t>(count, 1, MaximumPatternSteps);
     }
 
@@ -230,15 +244,34 @@ namespace midisequencer
     {
         count = std::clamp<uint16_t>(count, 1, MaximumPatternSteps);
 
-        for (auto& lane : pattern.Lanes)
+        // Lanes with a step size of their own that filled the pass go on filling it.
+        std::vector<bool> filled(pattern.Lanes.size(), false);
+
+        for (size_t i = 0; i < pattern.Lanes.size(); ++i)
         {
-            if (lane.StepCount == pattern.StepCount || pattern.Mode == PatternMode::Melodic)
+            auto const& lane = pattern.Lanes[i];
+            filled[i] = LaneHasOwnStepSize(pattern, lane) && lane.StepCount == StepsFillingPass(pattern, LaneStepTicks(pattern, lane));
+        }
+
+        auto const before = pattern.StepCount;
+        pattern.StepCount = count;
+
+        for (size_t i = 0; i < pattern.Lanes.size(); ++i)
+        {
+            auto& lane = pattern.Lanes[i];
+
+            if (LaneHasOwnStepSize(pattern, lane))
+            {
+                if (filled[i])
+                {
+                    lane.StepCount = StepsFillingPass(pattern, LaneStepTicks(pattern, lane));
+                }
+            }
+            else if (lane.StepCount == before || pattern.Mode == PatternMode::Melodic)
             {
                 lane.StepCount = count;
             }
         }
-
-        pattern.StepCount = count;
     }
 
     _Use_decl_annotations_
@@ -322,9 +355,9 @@ namespace midisequencer
     }
 
     _Use_decl_annotations_
-    bool StepPlaysOnPass(PatternStep const& step, uint32_t clipSeed, std::wstring_view laneId, uint64_t lanePass) noexcept
+    bool StepPlaysOnPass(PatternStep const& step, uint32_t clipSeed, std::wstring_view laneId, uint64_t lanePass, uint64_t pass, uint8_t fillEvery) noexcept
     {
-        if (!ConditionHolds(step, lanePass))
+        if (!ConditionHolds(step, lanePass, pass, fillEvery))
         {
             return false;
         }
@@ -354,7 +387,8 @@ namespace midisequencer
         int64_t fromTick,
         int64_t toTick,
         bool applyChance,
-        std::function<void(Note const&)> const& add)
+        std::function<void(Note const&)> const& add,
+        HumanizeContext const* humanize)
     {
         if (!clip.Pattern.has_value())
         {
@@ -362,9 +396,6 @@ namespace midisequencer
         }
 
         auto const& pattern = *clip.Pattern;
-        auto const stepTicks = std::max<int64_t>(1, pattern.StepTicks);
-        auto const stepCount = static_cast<int64_t>(std::clamp<uint16_t>(pattern.StepCount, 1, MaximumPatternSteps));
-
         auto const windowStart = std::max(fromTick, passStart);
         auto const windowEnd = std::min(toTick, passEnd);
 
@@ -373,29 +404,59 @@ namespace midisequencer
             return;
         }
 
-        auto const swing = static_cast<int64_t>(std::llround(static_cast<double>(stepTicks) *
-            static_cast<double>(std::clamp(pattern.Swing, MinimumSwing, MaximumSwing) - 50) / 50.0));
-
-        // A step's notes start at most half a step early (a nudge) and less than two steps late
-        // (swing, a nudge and its last ratchet), so only the steps near the window can matter.
-        auto const firstStep = std::max<int64_t>(0, (windowStart - passStart) / stepTicks - 3);
-        auto const lastStep = std::min<int64_t>(stepCount - 1, (windowEnd - passStart) / stepTicks + 3);
+        // Humanize moves each note a little, differently each pass. The pattern's timing pushes or
+        // pulls lanes, swings, plays a groove and adds flams and drags (SequencePatternTiming.h).
+        Humanizer const human{ pattern.Humanize, clip.Seed, pass, passStart, passEnd, humanize };
+        PatternTimer const timing{ clip, passStart, passEnd, humanize };
+        auto const extra = human.Reach() + timing.Reach();
 
         auto const anySolo = std::any_of(pattern.Lanes.begin(), pattern.Lanes.end(), [](PatternLane const& lane) { return lane.Soloed; });
         auto const melodic = pattern.Mode == PatternMode::Melodic;
 
-        for (auto local = firstStep; local <= lastStep; ++local)
+        // Handed on in the order they're written: by step, then lane, then each hit of the step.
+        struct Hit
         {
-            auto const global = pass * static_cast<uint64_t>(stepCount) + static_cast<uint64_t>(local);
+            int64_t Written{ 0 };
+            size_t Lane{ 0 };
+            uint8_t Order{ 0 };
+            Note Played{};
+        };
 
-            for (auto const& lane : pattern.Lanes)
+        std::vector<Hit> hits{};
+
+        for (size_t laneIndex = 0; laneIndex < pattern.Lanes.size(); ++laneIndex)
+        {
+            auto const& lane = pattern.Lanes[laneIndex];
+
+            if (lane.Steps.empty() || lane.Muted || (anySolo && !lane.Soloed))
             {
-                if (lane.Muted || (anySolo && !lane.Soloed))
+                continue;
+            }
+
+            auto const stepTicks = LaneStepTicks(pattern, lane);
+            auto const perPass = static_cast<int64_t>(LaneStepsPerPass(pattern, lane));
+            auto const laneSteps = static_cast<uint64_t>(LaneStepCount(pattern, lane));
+            auto const swing = LaneSwing(pattern, lane);
+            auto const laneKey = HashText(lane.Id);
+
+            // A step's notes start at most half a step early (a nudge) and less than two steps late
+            // (swing, a nudge and its last ratchet), and the lane's timing and Humanize can move
+            // them a little further, so only the steps near the window can matter.
+            auto const around = 3 + (extra + stepTicks - 1) / stepTicks;
+            auto const firstStep = std::max<int64_t>(0, (windowStart - passStart) / stepTicks - around);
+            auto const lastStep = std::min<int64_t>(perPass - 1, (windowEnd - passStart) / stepTicks + around);
+
+            for (auto local = firstStep; local <= lastStep; ++local)
+            {
+                auto const into = local * stepTicks;
+
+                // The pass is cut off before this step.
+                if (passStart + into >= passEnd)
                 {
-                    continue;
+                    break;
                 }
 
-                auto const laneSteps = static_cast<uint64_t>(LaneStepCount(pattern, lane));
+                auto const global = pass * static_cast<uint64_t>(perPass) + static_cast<uint64_t>(local);
                 auto const step = FindStep(lane, static_cast<uint16_t>(global % laneSteps));
 
                 if (step == nullptr)
@@ -405,61 +466,130 @@ namespace midisequencer
 
                 auto const lanePass = global / laneSteps;
 
-                if (applyChance ? !StepPlaysOnPass(*step, clip.Seed, lane.Id, lanePass) : !ConditionHolds(*step, lanePass))
+                if (applyChance ? !StepPlaysOnPass(*step, clip.Seed, lane.Id, lanePass, pass, pattern.FillEvery) : !ConditionHolds(*step, lanePass, pass, pattern.FillEvery))
                 {
                     continue;
                 }
 
                 auto const count = std::clamp<uint8_t>(step->Ratchet, 1, MaximumRatchet);
                 auto const sub = std::max<int64_t>(1, stepTicks / count);
-                auto const base = passStart + local * stepTicks + (global % 2 == 1 ? swing : 0) + ClampedNudge(step->Nudge, stepTicks);
+                auto const even = count == 1 || step->Timing == RatchetTiming::Even;
+                auto const base = passStart + into + timing.Swing(swing, stepTicks, global, into) + timing.GrooveOffset(into) +
+                    timing.Push(lane, passStart + into) + ClampedNudge(step->Nudge, stepTicks);
 
-                int64_t length{ 0 };
-
-                if (melodic && step->Slide && count == 1)
+                // Where each repeat starts, from where the step does.
+                auto const startOf = [&](uint8_t repeat) -> int64_t
                 {
-                    // Runs on into the next step, so a synth set to glide on overlapping notes slides.
-                    length = stepTicks + stepTicks / 4;
-                }
-                else
-                {
-                    auto const span = count > 1 ? sub : stepTicks;
-                    length = std::max<int64_t>(1, span * std::clamp<uint16_t>(step->Length, 1, MaximumStepLength) / 100);
-
-                    if (count > 1)
+                    if (even)
                     {
-                        length = std::min(length, sub);
+                        return repeat >= count ? stepTicks : repeat * sub;
                     }
+
+                    return repeat >= count ? stepTicks : static_cast<int64_t>(std::llround(RatchetPosition(step->Timing, repeat, count) * static_cast<double>(stepTicks)));
+                };
+
+                auto const lengthOf = [&](uint8_t repeat) -> int64_t
+                {
+                    auto const percent = static_cast<int64_t>(std::clamp<uint16_t>(step->Length, 1, MaximumStepLength));
+
+                    if (melodic && step->Slide && count == 1)
+                    {
+                        // Runs on into the next step, so a synth set to glide on overlapping notes slides.
+                        return stepTicks + stepTicks / 4;
+                    }
+
+                    if (count == 1)
+                    {
+                        return std::max<int64_t>(1, stepTicks * percent / 100);
+                    }
+
+                    auto const gap = even ? sub : std::max<int64_t>(1, startOf(static_cast<uint8_t>(repeat + 1)) - startOf(repeat));
+                    return std::min(std::max<int64_t>(1, gap * percent / 100), gap);
+                };
+
+                // A ghost plays softer and an accent louder, and the accent row lifts every drum
+                // lane on the steps it marks (SequencePatternDynamics.h).
+                auto velocity = StepPlayVelocity(pattern, *step, into);
+
+                if (auto const accent = timing.GrooveAccent(into); accent != 1.0)
+                {
+                    velocity = static_cast<uint16_t>(std::clamp<long>(std::lround(static_cast<double>(velocity) * accent), 1, 65535));
                 }
 
-                auto const velocity = melodic && step->Accent ? uint16_t{ 0xFFFF } : step->Velocity;
+                auto const graces = step->Grace == StepGrace::Drag ? 2 : step->Grace == StepGrace::Flam ? 1 : 0;
 
                 for (uint8_t repeat = 0; repeat < count; ++repeat)
                 {
-                    auto const on = std::max(passStart, base + repeat * sub);
+                    auto on = std::max(passStart, base + startOf(repeat));
 
+                    // A step's first hit always plays, so one pushed past the pass's end plays at its
+                    // last tick. Later repeats past it don't.
                     if (on >= passEnd)
                     {
-                        break;
+                        if (repeat > 0)
+                        {
+                            break;
+                        }
+
+                        on = passEnd - 1;
                     }
 
-                    if (on < windowStart || on >= windowEnd)
+                    auto const withGraces = repeat == 0 && graces > 0;
+
+                    if (!withGraces && !human.Moves() && (on < windowStart || on >= windowEnd))
                     {
                         continue;
                     }
 
                     Note note{};
                     note.Tick = on;
-                    note.Length = length;
+                    note.Length = lengthOf(repeat);
                     note.Channel = static_cast<uint8_t>(pattern.Channel & 0x0F);
                     note.Number = static_cast<uint8_t>((melodic ? step->Note : lane.Note) & 0x7F);
                     note.Velocity = ShapedVelocity(velocity, step->Shape, repeat, count);
                     note.ReleaseVelocity = 0x8000;
                     note.Chance = applyChance ? uint8_t{ 100 } : step->Chance;
 
-                    add(note);
+                    auto const played = human.Apply(note, laneKey ^ ((static_cast<uint64_t>(local) << 4) | repeat));
+
+                    // A flam's or a drag's softer hits, just before the step's first hit and moving
+                    // with it. Before the pass starts there's nowhere for them to play.
+                    if (withGraces)
+                    {
+                        auto const spacing = timing.GraceSpacing(played.Tick);
+
+                        for (int32_t g = graces; g >= 1; --g)
+                        {
+                            auto grace = played;
+                            grace.Tick = played.Tick - g * spacing;
+                            grace.Velocity = timing.GraceVelocity(played.Velocity);
+                            grace.Length = std::max<int64_t>(1, std::min(spacing, played.Length));
+
+                            if (grace.Tick >= passStart && grace.Tick >= windowStart && grace.Tick < windowEnd)
+                            {
+                                hits.push_back(Hit{ into, laneIndex, static_cast<uint8_t>(graces - g), grace });
+                            }
+                        }
+                    }
+
+                    if (played.Tick < windowStart || played.Tick >= windowEnd)
+                    {
+                        continue;
+                    }
+
+                    hits.push_back(Hit{ into, laneIndex, static_cast<uint8_t>(2 + repeat), played });
                 }
             }
+        }
+
+        std::stable_sort(hits.begin(), hits.end(), [](Hit const& a, Hit const& b)
+        {
+            return a.Written != b.Written ? a.Written < b.Written : a.Lane != b.Lane ? a.Lane < b.Lane : a.Order < b.Order;
+        });
+
+        for (auto const& hit : hits)
+        {
+            add(hit.Played);
         }
     }
 
@@ -515,6 +645,13 @@ namespace midisequencer
                 laneCycle = laneCycle > limit / std::max<uint64_t>(1, passes) ? limit + 1 : laneCycle * passes;
             }
 
+            // Passes until the lane starts again with the pattern, in the pattern's steps. A lane
+            // with a step size of its own fits a different number of steps into each pass.
+            auto const perPass = std::max<uint64_t>(1, LaneStepsPerPass(pattern, lane));
+            auto const turns = laneCycle / std::gcd(laneCycle, perPass);
+            auto const stepCount = static_cast<uint64_t>(std::clamp<uint16_t>(pattern.StepCount, 1, MaximumPatternSteps));
+            laneCycle = turns > limit / stepCount ? limit + 1 : turns * stepCount;
+
             cycle = CappedLcm(cycle, laneCycle, limit);
 
             if (cycle > limit)
@@ -523,11 +660,18 @@ namespace midisequencer
             }
         }
 
+        // Fills come round every FillEvery passes of the pattern.
+        if (withConditions && PatternHasFills(pattern))
+        {
+            auto const stepCount = static_cast<uint64_t>(std::clamp<uint16_t>(pattern.StepCount, 1, MaximumPatternSteps));
+            cycle = CappedLcm(cycle, stepCount * std::clamp(pattern.FillEvery, MinimumFillEvery, MaximumFillEvery), limit);
+        }
+
         return std::min(cycle, limit);
     }
 
     _Use_decl_annotations_
-    Clip MakeNotesFromPattern(Clip const& pattern, int64_t maximumTicks)
+    Clip MakeNotesFromPattern(Clip const& pattern, int64_t maximumTicks, HumanizeContext const* humanize)
     {
         Clip notes{};
         notes.Id = NewId(L"c");
@@ -575,7 +719,7 @@ namespace midisequencer
             auto const start = static_cast<int64_t>(pass) * passLength;
 
             ForEachPatternNote(pattern, start, start + passLength, pass, start, start + passLength, false,
-                [&notes](Note const& note) { notes.Notes.push_back(note); });
+                [&notes](Note const& note) { notes.Notes.push_back(note); }, humanize);
 
             for (auto event : pattern.Events)
             {

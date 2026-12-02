@@ -29,4 +29,5 @@ public:
     TEST_METHOD(DamagedGeneratorsAreClamped);
     TEST_METHOD(MakeNotesPlaysWhatTheGeneratorPlayed);
     TEST_METHOD(GeneratorEditsUndo);
+    TEST_METHOD(WholeNoteAndTripletStepsLandOnTheirTicks);
 };

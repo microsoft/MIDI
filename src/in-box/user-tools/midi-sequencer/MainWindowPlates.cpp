@@ -240,7 +240,7 @@ namespace winrt::midisequencer::implementation
             SpanAll(m_noteToolPlates.Surface(), 2, xaml::Thickness{ -12, 0, -12, 0 });
             m_noteToolPlates.Add(NoteToolsSeparator(), L"transport.separator");
 
-            for (auto const& button : { EditorQuantizeButton(), NoteSelectButton(), NoteTimingButton(), NoteLengthButton(), NotePitchButton(),
+            for (auto const& button : { EditorQuantizeButton(), NoteEditButton(), NoteSelectButton(), NoteTimingButton(), NoteLengthButton(), NotePitchButton(),
                 NoteVelocityButton(), NoteCleanUpButton(), NoteOverlapButton() })
             {
                 m_noteToolPlates.Add(button, L"button.subtle", OnStates());

@@ -12,8 +12,10 @@
 #include "SequenceSerializer.h"
 #include "SequenceStrum.h"
 #include "SequenceTestData.h"
+#include "StrumLane.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstdlib>
 #include <vector>
 
@@ -241,24 +243,71 @@ void StrumTests::SpreadInMillisecondsFollowsTheTempo()
     VERIFY_IS_TRUE(slow >= 28 && slow <= 29, std::to_wstring(slow).c_str());
 }
 
-void StrumTests::LastNoteLandsOnTheBeatAndBassStays()
+void StrumTests::BassOnTheBeatLeadsTheStrum()
 {
     auto const sequence = SongWithChord();
-    auto clip = StrumClip(L"D");
-    clip.Generator->StrumLand = StrumLands::Last;
-    clip.Generator->StrumKeepBass = true;
 
-    auto const notes = Play(sequence, clip, 900, 1000);
-    VERIFY_ARE_EQUAL(size_t{ 5 }, notes.size());
+    // Without it, Last puts the last note on the beat and starts the strum early.
+    auto early = StrumClip(L"D");
+    early.Generator->StrumLand = StrumLands::Last;
+    auto const before = Play(sequence, early, 900, 1100);
+    VERIFY_ARE_EQUAL(int64_t{ 920 }, before.front().Tick);
+    VERIFY_ARE_EQUAL(int64_t{ 960 }, before.back().Tick);
 
-    auto const find = [&notes](uint8_t number)
+    for (auto const lands : { StrumLands::First, StrumLands::Middle, StrumLands::Last })
     {
-        return std::find_if(notes.begin(), notes.end(), [number](Note const& note) { return note.Number == number; })->Tick;
-    };
+        for (auto const pattern : { L"D", L"U" })
+        {
+            auto clip = StrumClip(pattern);
+            clip.Generator->StrumLand = lands;
+            clip.Generator->StrumKeepBass = true;
 
-    VERIFY_ARE_EQUAL(int64_t{ 960 }, find(48), L"the bass on the beat");
-    VERIFY_ARE_EQUAL(int64_t{ 920 }, find(52), L"the strum starts early");
-    VERIFY_ARE_EQUAL(int64_t{ 960 }, find(64), L"and its last note lands on the beat");
+            auto const down = pattern[0] == L'D';
+            auto const notes = Play(sequence, clip, 900, 1100);
+            VERIFY_IS_TRUE(notes.size() >= 3);
+
+            // An up stroke takes 0.7 of the strum time.
+            auto const strumTime = down ? 40.0 : 28.0;
+            auto const last = 960 + static_cast<int64_t>(strumTime);
+
+            // The lowest note on the beat, every other one after it, and the last at the strum time.
+            auto const bass = std::min_element(notes.begin(), notes.end(), [](Note const& a, Note const& b) { return a.Number < b.Number; });
+            VERIFY_ARE_EQUAL(int64_t{ 960 }, bass->Tick);
+            VERIFY_ARE_EQUAL(int64_t{ 960 }, notes.front().Tick);
+            VERIFY_ARE_EQUAL(last, notes.back().Tick);
+
+            for (size_t i = 1; i < notes.size(); ++i)
+            {
+                VERIFY_IS_TRUE(notes[i].Tick > notes[i - 1].Tick);
+
+                // After the bass, a down stroke goes up the strings and an up stroke comes down them.
+                if (i > 1)
+                {
+                    VERIFY_ARE_EQUAL(down, notes[i].Number > notes[i - 1].Number);
+                }
+            }
+
+            // The curve on the panel shows the same times.
+            auto const dots = StrumCurveDots(StrumShape::Even, 0.5, strumTime, notes.size(), lands, true, 0.0);
+
+            for (size_t i = 0; i < notes.size(); ++i)
+            {
+                VERIFY_ARE_EQUAL(static_cast<int64_t>(std::llround(dots[i].At)), notes[i].Tick - 960);
+            }
+
+            // A curve that bunches the first notes still keeps them after the bass.
+            clip.Generator->StrumCurve = StrumShape::SlowingDown;
+            clip.Generator->StrumBend = 100;
+            auto const bunched = Play(sequence, clip, 900, 1100);
+            VERIFY_ARE_EQUAL(int64_t{ 960 }, bunched.front().Tick);
+            VERIFY_ARE_EQUAL(last, bunched.back().Tick);
+
+            for (size_t i = 1; i < bunched.size(); ++i)
+            {
+                VERIFY_IS_TRUE(bunched[i].Tick > bunched.front().Tick);
+            }
+        }
+    }
 }
 
 void StrumTests::StringsRingUntilTheNextStroke()
@@ -520,6 +569,75 @@ void StrumTests::PianoRollStrumRedoesAndComesBack()
     QuantizeSettings quantize{};
     auto const quantized = Applied(down, Quantize(down, context, quantize));
     VERIFY_ARE_EQUAL(size_t{ 0 }, CountStrummed(quantized));
+}
+
+void StrumTests::PianoRollBassOnTheBeat()
+{
+    NoteToolContext context{};
+    std::vector<Note> const original{ MakeNote(960, 480, 48), MakeNote(960, 480, 52), MakeNote(960, 480, 55), MakeNote(960, 480, 60) };
+
+    for (auto const lands : { StrumLands::First, StrumLands::Middle, StrumLands::Last })
+    {
+        for (auto const direction : { StrumDirection::Down, StrumDirection::Up })
+        {
+            for (auto const shape : { StrumShape::Even, StrumShape::SlowingDown })
+            {
+                StrumSettings settings{};
+                settings.InTicks = true;
+                settings.SpreadTicks = 30;
+                settings.Shape = shape;
+                settings.Bend = 1.0;
+                settings.Direction = direction;
+                settings.Lands = lands;
+                settings.KeepBass = true;
+
+                auto notes = Applied(original, Strum(original, context, settings));
+                std::stable_sort(notes.begin(), notes.end(), ByTimeThenNote);
+
+                // The bass on the beat, the rest after it, and the last at the strum time.
+                VERIFY_ARE_EQUAL(48, static_cast<int32_t>(notes.front().Number));
+                VERIFY_ARE_EQUAL(int64_t{ 960 }, notes.front().Tick);
+                VERIFY_ARE_EQUAL(int64_t{ 990 }, notes.back().Tick);
+
+                for (size_t i = 1; i < notes.size(); ++i)
+                {
+                    VERIFY_IS_TRUE(notes[i].Tick > notes.front().Tick);
+                    VERIFY_ARE_EQUAL(int64_t{ 1440 }, notes[i].Tick + notes[i].Length, L"the end stays");
+                }
+
+                if (shape == StrumShape::Even)
+                {
+                    auto const expected = direction == StrumDirection::Down ? std::vector<int32_t>{ 48, 52, 55, 60 } : std::vector<int32_t>{ 48, 60, 55, 52 };
+                    SameNumbers(Numbers(notes), expected);
+
+                    // The same times as the Strum generator's curve.
+                    auto const dots = StrumCurveDots(shape, 1.0, 30.0, notes.size(), lands, true, 0.0);
+
+                    for (size_t i = 0; i < notes.size(); ++i)
+                    {
+                        VERIFY_ARE_EQUAL(static_cast<int64_t>(std::llround(dots[i].At)), notes[i].Tick - 960);
+                    }
+                }
+            }
+        }
+    }
+
+    // By the beat, a chord off the beat is an up stroke that still starts from the bass.
+    std::vector<Note> offBeat{ MakeNote(1200, 240, 48), MakeNote(1200, 240, 52), MakeNote(1200, 240, 55), MakeNote(1200, 240, 60) };
+
+    StrumSettings byBeat{};
+    byBeat.InTicks = true;
+    byBeat.SpreadTicks = 30;
+    byBeat.Shape = StrumShape::Even;
+    byBeat.Direction = StrumDirection::ByBeat;
+    byBeat.Lands = StrumLands::Last;
+    byBeat.KeepBass = true;
+
+    auto played = Applied(offBeat, Strum(offBeat, context, byBeat));
+    std::stable_sort(played.begin(), played.end(), ByTimeThenNote);
+    SameNumbers(Numbers(played), std::vector<int32_t>{ 48, 60, 55, 52 });
+    VERIFY_ARE_EQUAL(int64_t{ 1200 }, played.front().Tick);
+    VERIFY_ARE_EQUAL(int64_t{ 1230 }, played.back().Tick);
 }
 
 void StrumTests::FingerpickingPlucksStrings()

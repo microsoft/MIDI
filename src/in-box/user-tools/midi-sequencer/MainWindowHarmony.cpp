@@ -362,6 +362,16 @@ namespace winrt::midisequencer::implementation
 
             ClearAutomationSelection();
             m_selectedPlacement = SIZE_MAX;
+
+            // Shift, Ctrl and a drag along empty space pick several chords (MainWindowChordClipboard.cpp).
+            if (OnChordRowPressed(pinned, hit, position, args))
+            {
+                InvalidateArrange();
+                args.Handled(true);
+                return;
+            }
+
+            auto group = ChordDragGroup(hit);
             m_selectedChord = SIZE_MAX;
             m_selectedKey = SIZE_MAX;
 
@@ -386,6 +396,13 @@ namespace winrt::midisequencer::implementation
                     drag.Kind = hit.OnRightEdge ? HarmonyDragKind::ResizeChord : HarmonyDragKind::MoveChord;
                     drag.OriginalTick = chord.Tick;
                     drag.OriginalLength = chord.Length;
+
+                    // A chord in a selection of several takes them all with it.
+                    if (!group.empty())
+                    {
+                        SetChordSelection(group, hit.Index);
+                        drag.Group = std::move(group);
+                    }
                 }
 
                 m_harmonyDrag = std::move(drag);
@@ -421,14 +438,20 @@ namespace winrt::midisequencer::implementation
 
             drag.Moved = true;
 
-            auto const grid = std::max<int64_t>(SnapGrid(), seq::TicksPerQuarterNote);
+            // On the Snap grid, or free with Snap off or Alt held.
+            auto const grid = DragSnapGrid();
             auto const ticks = static_cast<int64_t>(std::llround(dx / PixelsPerTick(m_barWidth)));
             auto& harmony = *m_doc.Harmony;
 
             switch (drag.Kind)
             {
             case HarmonyDragKind::MoveChord:
-                if (drag.Index < harmony.Chords.size())
+            case HarmonyDragKind::SweepChords:
+                if (!drag.Group.empty() || drag.Kind == HarmonyDragKind::SweepChords)
+                {
+                    DragChordRow(drag, ticks, grid);
+                }
+                else if (drag.Index < harmony.Chords.size())
                 {
                     harmony.Chords[drag.Index].Tick = std::max<int64_t>(0, seq::SnapTick(drag.OriginalTick + ticks, grid));
                 }
@@ -437,7 +460,7 @@ namespace winrt::midisequencer::implementation
             case HarmonyDragKind::ResizeChord:
                 if (drag.Index < harmony.Chords.size())
                 {
-                    harmony.Chords[drag.Index].Length = std::max<int64_t>(grid, seq::SnapTick(drag.OriginalLength + ticks, grid));
+                    harmony.Chords[drag.Index].Length = seq::SnapLength(drag.OriginalLength + ticks, grid);
                 }
                 break;
 
@@ -464,6 +487,12 @@ namespace winrt::midisequencer::implementation
         {
             // Finished first: letting go of the capture comes straight back here.
             auto drag = std::exchange(m_harmonyDrag, HarmonyDrag{});
+
+            // Several chords, or a drag along empty space (MainWindowChordClipboard.cpp).
+            if (FinishChordRowDrag(drag))
+            {
+                return;
+            }
 
             if (!drag.Moved || !m_doc.Harmony || !drag.Before)
             {
@@ -616,7 +645,7 @@ namespace winrt::midisequencer::implementation
                 return;
             }
 
-            auto const grid = std::max<int64_t>(SnapGrid(), seq::TicksPerQuarterNote);
+            auto const grid = SnapGrid();
             seq::KeyChange key{};
             key.Tick = m_doc.Harmony->Keys.empty() ? 0 : std::max<int64_t>(0, seq::SnapTick(tick, grid));
 
@@ -649,6 +678,12 @@ namespace winrt::midisequencer::implementation
         {
             if (!m_doc.Harmony)
             {
+                return;
+            }
+
+            if (SelectedChordIndices().size() > 1)
+            {
+                DeleteSelectedChords();
                 return;
             }
 
@@ -698,6 +733,19 @@ namespace winrt::midisequencer::implementation
             menu.Items().Append(item);
         };
 
+        m_harmonyRowActive = true;
+
+        if (!hit.KeyBand)
+        {
+            if (hit.Index != SIZE_MAX)
+            {
+                SelectChordForMenu(hit.Index);
+            }
+
+            // Cut, Copy and Paste here (MainWindowChordClipboard.cpp).
+            AddChordClipboardMenuItems(menu, tick);
+        }
+
         if (hit.KeyBand && hit.Index != SIZE_MAX)
         {
             m_selectedKey = hit.Index;
@@ -708,11 +756,10 @@ namespace winrt::midisequencer::implementation
         }
         else if (!hit.KeyBand && hit.Index != SIZE_MAX)
         {
-            m_selectedChord = hit.Index;
             m_selectedKey = SIZE_MAX;
             auto const index = hit.Index;
             add(res::GetString(L"MenuEditChord"), L"\uE70F", [weak, index, canvas, point]() { if (auto s = weak.get()) { s->ShowChordPicker(index, canvas, point); } });
-            add(res::GetString(L"MenuDeleteChord"), L"\uE74D", [weak]() { if (auto s = weak.get()) { s->DeleteSelectedHarmony(); } });
+            add(res::GetString(SelectedChordIndices().size() > 1 ? L"MenuDeleteChords" : L"MenuDeleteChord"), L"\uE74D", [weak]() { if (auto s = weak.get()) { s->DeleteSelectedHarmony(); } });
         }
         else
         {
@@ -804,17 +851,20 @@ namespace winrt::midisequencer::implementation
             return std::nullopt;
         };
 
-        auto const keyFlats = [weak, tick]()
+        // Names spelled the way the row spells this chord (NoteSpelling.h).
+        auto const spell = [weak, tick](uint8_t pitchClass)
         {
+            std::optional<seq::KeyChange> key{};
+
             if (auto s = weak.get(); s && s->m_doc.Harmony)
             {
-                if (auto const key = seq::KeyAt(*s->m_doc.Harmony, tick); key != nullptr)
+                if (auto const found = seq::KeyAt(*s->m_doc.Harmony, tick); found != nullptr)
                 {
-                    return seq::KeyUsesFlats(key->Root, key->Scale);
+                    key = *found;
                 }
             }
 
-            return false;
+            return seq::SpellPitchClass(pitchClass, key ? &*key : nullptr);
         };
 
         controls::StackPanel panel{};
@@ -882,7 +932,7 @@ namespace winrt::midisequencer::implementation
 
         // Every control shows the chord as it is now, named in its key.
         auto refresh = std::make_shared<std::function<void()>>();
-        *refresh = [current, keyFlats, roots, types, bass, more]()
+        *refresh = [current, spell, roots, types, bass, more]()
         {
             auto const chord = current();
 
@@ -898,12 +948,12 @@ namespace winrt::midisequencer::implementation
 
             for (auto const& [type, button] : *types)
             {
-                button.Content(winrt::box_value(winrt::hstring{ seq::NoteName(chord->Root, keyFlats()) + seq::ChordTypeSuffix(type) }));
+                button.Content(winrt::box_value(winrt::hstring{ spell(chord->Root) + seq::ChordTypeSuffix(type) }));
                 button.IsChecked(chord->Type == type);
             }
 
             auto const isMore = std::find(std::begin(MoreTypes), std::end(MoreTypes), chord->Type) != std::end(MoreTypes);
-            more.Content(winrt::box_value(isMore ? winrt::hstring{ seq::NoteName(chord->Root, keyFlats()) + seq::ChordTypeSuffix(chord->Type) } : res::GetString(L"ChordPickerMore")));
+            more.Content(winrt::box_value(isMore ? winrt::hstring{ spell(chord->Root) + seq::ChordTypeSuffix(chord->Type) } : res::GetString(L"ChordPickerMore")));
 
             bass.SelectedIndex(chord->Bass ? static_cast<int32_t>(*chord->Bass) + 1 : 0);
         };
@@ -936,7 +986,7 @@ namespace winrt::midisequencer::implementation
 
         for (uint8_t i = 0; i < 12; ++i)
         {
-            auto button = smallButton(winrt::hstring{ seq::NoteName(i, keyFlats()) });
+            auto button = smallButton(winrt::hstring{ spell(i) });
             button.Margin(xaml::Thickness{ 0, 0, 4, 4 });
             button.Click([change, i](auto&&, auto&&) { change([i](seq::ChordEvent& chord) { chord.Root = i; }); });
             roots->push_back(button);
@@ -975,7 +1025,7 @@ namespace winrt::midisequencer::implementation
             }
 
             controls::MenuFlyoutItem item{};
-            item.Text(winrt::hstring{ seq::NoteName(rootAtOpen, keyFlats()) + seq::ChordTypeSuffix(type) });
+            item.Text(winrt::hstring{ spell(rootAtOpen) + seq::ChordTypeSuffix(type) });
             item.Click([change, type](auto&&, auto&&) { change([type](seq::ChordEvent& chord) { chord.Type = type; }); });
             moreMenu.Items().Append(item);
         }
@@ -992,7 +1042,7 @@ namespace winrt::midisequencer::implementation
 
         for (uint8_t i = 0; i < 12; ++i)
         {
-            bass.Items().Append(winrt::box_value(winrt::hstring{ seq::NoteName(i, keyFlats()) }));
+            bass.Items().Append(winrt::box_value(winrt::hstring{ spell(i) }));
         }
 
         panel.Children().Append(bass);
@@ -1056,7 +1106,7 @@ namespace winrt::midisequencer::implementation
 
         for (uint8_t i = 0; i < 12; ++i)
         {
-            root.Items().Append(winrt::box_value(winrt::hstring{ seq::NoteName(i, seq::KeyUsesFlats(i, original.Scale)) }));
+            root.Items().Append(winrt::box_value(winrt::hstring{ seq::SpellKeyRoot(i, original.Scale) }));
         }
 
         root.SelectedIndex(original.Root);

@@ -8,6 +8,7 @@
 #include "DawProject.h"
 
 #include "SequenceGenerator.h"
+#include "SequenceHumanize.h"
 #include "SequencePattern.h"
 #include "ZipArchive.h"
 
@@ -1976,7 +1977,8 @@ namespace midisequencer
                 {
                     auto const meter = m_sequence.Meter.empty() ? MeterChange{} : m_sequence.Meter.front();
                     auto const ceiling = TicksPerBar(meter) * RenderedMaximumBars;
-                    auto notes = generator ? MakeNotesFromGenerator(clip, RenderedGeneratorPasses, ceiling) : MakeNotesFromPattern(clip, ceiling);
+                    HumanizeContext const humanize{ &m_sequence, nullptr, nullptr };
+                    auto notes = generator ? MakeNotesFromGenerator(clip, RenderedGeneratorPasses, ceiling, nullptr, &humanize) : MakeNotesFromPattern(clip, ceiling, &humanize);
 
                     // Counted once, under the clip's own id.
                     notes.Id = clip.Id;

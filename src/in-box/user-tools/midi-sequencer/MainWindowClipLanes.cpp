@@ -170,10 +170,10 @@ namespace winrt::midisequencer::implementation
 
         auto const rollHeight = RollHeightFor(clip, height);
 
-        // A lane added or taken away changes the roll's height, so it shows all the notes again.
+        // A lane added or taken away changes the roll's height, so the rows fit the notes again.
         if (m_clipLanes.TakeLaneCountChanged())
         {
-            m_roll.FitToClip(width, rollHeight);
+            m_roll.FitRows(width, rollHeight);
         }
 
         m_roll.Draw(ds, width, rollHeight);

@@ -51,6 +51,9 @@
                         <!-- A style's title bar, transport and status bar, when it has a strip of its own (Aluminum). -->
                         <SolidColorBrush x:Key="SeqStripBrush" Color="Transparent" />
                         <SolidColorBrush x:Key="SeqPlayheadBrush" Color="#FFFFFFFF" />
+                        <!-- The generator panels' cards (comp 11): the system card fill and stroke. -->
+                        <SolidColorBrush x:Key="SeqCardBrush" Color="#0DFFFFFF" />
+                        <SolidColorBrush x:Key="SeqCardStrokeBrush" Color="#12FFFFFF" />
 
                         <SolidColorBrush x:Key="ToggleButtonBackgroundChecked" Color="#2960CDFF" />
                         <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPointerOver" Color="#3860CDFF" />
@@ -91,6 +94,8 @@
                         <!-- A style's title bar, transport and status bar, when it has a strip of its own (Aluminum). -->
                         <SolidColorBrush x:Key="SeqStripBrush" Color="Transparent" />
                         <SolidColorBrush x:Key="SeqPlayheadBrush" Color="#FF1A1A1A" />
+                        <SolidColorBrush x:Key="SeqCardBrush" Color="#B3FFFFFF" />
+                        <SolidColorBrush x:Key="SeqCardStrokeBrush" Color="#0F000000" />
 
                         <SolidColorBrush x:Key="ToggleButtonBackgroundChecked" Color="#1A005FB8" />
                         <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPointerOver" Color="#26005FB8" />
@@ -253,6 +258,110 @@
                                             <VisualState x:Name="IndeterminatePointerOver" />
                                             <VisualState x:Name="IndeterminatePressed" />
                                             <VisualState x:Name="IndeterminateDisabled" />
+                                        </VisualStateGroup>
+                                    </VisualStateManager.VisualStateGroups>
+                                </Grid>
+                            </ControlTemplate>
+                        </Setter.Value>
+                    </Setter>
+                </Style>
+
+                <!-- A tile of the generators' source card (comp 11, part A): one of three choices, in a row. -->
+                <Style x:Key="SourceTileStyle" TargetType="RadioButton">
+                    <Setter Property="Height" Value="30" />
+                    <Setter Property="MinWidth" Value="0" />
+                    <Setter Property="MinHeight" Value="0" />
+                    <Setter Property="Padding" Value="6,0,6,1" />
+                    <Setter Property="FontSize" Value="12" />
+                    <Setter Property="HorizontalAlignment" Value="Stretch" />
+                    <Setter Property="HorizontalContentAlignment" Value="Center" />
+                    <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
+                    <Setter Property="UseSystemFocusVisuals" Value="True" />
+                    <Setter Property="Template">
+                        <Setter.Value>
+                            <ControlTemplate TargetType="RadioButton">
+                                <Grid x:Name="Root" Background="Transparent">
+                                    <Rectangle x:Name="Plate" RadiusX="6" RadiusY="6" StrokeThickness="1"
+                                               Fill="{ThemeResource SeqChipBrush}" Stroke="{ThemeResource SeqStrokeStrongBrush}" />
+                                    <ContentPresenter x:Name="Presenter" Margin="{TemplateBinding Padding}" VerticalAlignment="Center"
+                                                      HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                                      Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
+                                                      Foreground="{TemplateBinding Foreground}" FontSize="{TemplateBinding FontSize}" />
+                                    <VisualStateManager.VisualStateGroups>
+                                        <VisualStateGroup x:Name="CommonStates">
+                                            <VisualState x:Name="Normal" />
+                                            <VisualState x:Name="PointerOver">
+                                                <VisualState.Setters>
+                                                    <Setter Target="Presenter.Foreground" Value="{ThemeResource TextFillColorPrimaryBrush}" />
+                                                </VisualState.Setters>
+                                            </VisualState>
+                                            <VisualState x:Name="Pressed" />
+                                            <VisualState x:Name="Disabled">
+                                                <VisualState.Setters>
+                                                    <Setter Target="Root.Opacity" Value="0.45" />
+                                                </VisualState.Setters>
+                                            </VisualState>
+                                        </VisualStateGroup>
+                                        <VisualStateGroup x:Name="CheckStates">
+                                            <VisualState x:Name="Checked">
+                                                <VisualState.Setters>
+                                                    <Setter Target="Plate.Fill" Value="{ThemeResource SeqChipSelectedBrush}" />
+                                                    <Setter Target="Plate.Stroke" Value="{ThemeResource SeqAccentTextBrush}" />
+                                                    <Setter Target="Plate.StrokeThickness" Value="2" />
+                                                    <Setter Target="Presenter.Foreground" Value="{ThemeResource TextFillColorPrimaryBrush}" />
+                                                </VisualState.Setters>
+                                            </VisualState>
+                                            <VisualState x:Name="Unchecked" />
+                                            <VisualState x:Name="Indeterminate" />
+                                        </VisualStateGroup>
+                                    </VisualStateManager.VisualStateGroups>
+                                </Grid>
+                            </ControlTemplate>
+                        </Setter.Value>
+                    </Setter>
+                </Style>
+
+                <!-- One choice of a segmented row (comp 10): segments side by side in a framed strip, the chosen one lit. -->
+                <Style x:Key="SegmentStyle" TargetType="RadioButton">
+                    <Setter Property="Height" Value="24" />
+                    <Setter Property="MinWidth" Value="0" />
+                    <Setter Property="MinHeight" Value="0" />
+                    <Setter Property="Padding" Value="10,0,10,1" />
+                    <Setter Property="FontSize" Value="12" />
+                    <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
+                    <Setter Property="UseSystemFocusVisuals" Value="True" />
+                    <Setter Property="Template">
+                        <Setter.Value>
+                            <ControlTemplate TargetType="RadioButton">
+                                <Grid x:Name="Root" Background="Transparent">
+                                    <Rectangle x:Name="Plate" RadiusX="4" RadiusY="4" Fill="Transparent" />
+                                    <ContentPresenter x:Name="Presenter" Margin="{TemplateBinding Padding}" VerticalAlignment="Center" HorizontalAlignment="Center"
+                                                      Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
+                                                      Foreground="{TemplateBinding Foreground}" FontSize="{TemplateBinding FontSize}" />
+                                    <VisualStateManager.VisualStateGroups>
+                                        <VisualStateGroup x:Name="CommonStates">
+                                            <VisualState x:Name="Normal" />
+                                            <VisualState x:Name="PointerOver">
+                                                <VisualState.Setters>
+                                                    <Setter Target="Presenter.Foreground" Value="{ThemeResource TextFillColorPrimaryBrush}" />
+                                                </VisualState.Setters>
+                                            </VisualState>
+                                            <VisualState x:Name="Pressed" />
+                                            <VisualState x:Name="Disabled">
+                                                <VisualState.Setters>
+                                                    <Setter Target="Root.Opacity" Value="0.45" />
+                                                </VisualState.Setters>
+                                            </VisualState>
+                                        </VisualStateGroup>
+                                        <VisualStateGroup x:Name="CheckStates">
+                                            <VisualState x:Name="Checked">
+                                                <VisualState.Setters>
+                                                    <Setter Target="Plate.Fill" Value="{ThemeResource SeqChipSelectedBrush}" />
+                                                    <Setter Target="Presenter.Foreground" Value="{ThemeResource SeqAccentTextBrush}" />
+                                                </VisualState.Setters>
+                                            </VisualState>
+                                            <VisualState x:Name="Unchecked" />
+                                            <VisualState x:Name="Indeterminate" />
                                         </VisualStateGroup>
                                     </VisualStateManager.VisualStateGroups>
                                 </Grid>
@@ -462,7 +571,9 @@
                                 <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE74E;" /></MenuFlyoutItem.Icon>
                                 <MenuFlyoutItem.KeyboardAccelerators><KeyboardAccelerator Modifiers="Control" Key="S" /></MenuFlyoutItem.KeyboardAccelerators>
                             </MenuFlyoutItem>
-                            <MenuFlyoutItem x:Uid="MenuSaveAs" Click="OnSaveAsClick" />
+                            <MenuFlyoutItem x:Uid="MenuSaveAs" Click="OnSaveAsClick">
+                                <MenuFlyoutItem.KeyboardAccelerators><KeyboardAccelerator Modifiers="Control,Shift" Key="S" /></MenuFlyoutItem.KeyboardAccelerators>
+                            </MenuFlyoutItem>
                             <MenuFlyoutSeparator />
                             <MenuFlyoutItem x:Uid="MenuOpenSample" Click="OnOpenSampleClick">
                                 <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE8D6;" /></MenuFlyoutItem.Icon>
@@ -472,6 +583,7 @@
                                 <MenuFlyoutItem x:Uid="MenuImportStandardMidiFile" Click="OnImportStandardMidiFileClick" />
                                 <MenuFlyoutItem x:Uid="MenuImportClipFile" Click="OnImportClipFileClick" />
                                 <MenuFlyoutItem x:Uid="MenuImportDawProject" Click="OnImportDawProjectClick" />
+                                <MenuFlyoutItem x:Uid="MenuImportMusicXml" Click="OnImportMusicXmlClick" />
                                 <MenuFlyoutItem x:Uid="MenuImportCapture" Click="OnImportCaptureClick" />
                                 <MenuFlyoutItem x:Uid="MenuImportPaste" Click="OnImportPasteClick" />
                             </MenuFlyoutSubItem>
@@ -489,6 +601,10 @@
                             </MenuFlyoutItem>
                             <MenuFlyoutItem x:Uid="MenuSequenceInfo" Click="OnSequenceInfoClick">
                                 <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE946;" /></MenuFlyoutItem.Icon>
+                            </MenuFlyoutItem>
+                            <MenuFlyoutItem x:Uid="MenuEventList" Click="OnEventListClick">
+                                <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE8FD;" /></MenuFlyoutItem.Icon>
+                                <MenuFlyoutItem.KeyboardAccelerators><KeyboardAccelerator Modifiers="Control" Key="E" /></MenuFlyoutItem.KeyboardAccelerators>
                             </MenuFlyoutItem>
                             <MenuFlyoutSeparator />
                             <MenuFlyoutItem x:Uid="MenuStudioSetup" Click="OnStudioSetupClick">
@@ -683,7 +799,7 @@
                 <ComboBox x:Name="SnapCombo"
                           x:Uid="SnapCombo"
                           Style="{StaticResource SmallComboStyle}"
-                          Width="80"
+                          Width="112"
                           SelectionChanged="OnSnapChanged" />
 
                 <Button x:Name="CaptureButton" x:Uid="CaptureButton" Style="{StaticResource SmallButtonStyle}" Click="OnCaptureClick">
@@ -1240,7 +1356,7 @@
                         <NumberBox x:Name="PatternStepsBox" x:Uid="PatternStepsBox" Style="{StaticResource SmallNumberBoxStyle}" Width="92" Minimum="1" Maximum="64" SmallChange="1" LargeChange="4"
                                    SpinButtonPlacementMode="Hidden" ValueChanged="OnPatternStepsChanged" />
                         <TextBlock x:Uid="PatternStepSizeLabel" Style="{StaticResource TransportLabelStyle}" />
-                        <ComboBox x:Name="PatternStepSizeCombo" x:Uid="PatternStepSizeCombo" Style="{StaticResource SmallComboStyle}" Width="118" SelectionChanged="OnPatternStepSizeChanged" />
+                        <ComboBox x:Name="PatternStepSizeCombo" x:Uid="PatternStepSizeCombo" Style="{StaticResource SmallComboStyle}" Width="150" SelectionChanged="OnPatternStepSizeChanged" />
                         <TextBlock x:Uid="PatternSwingLabel" Style="{StaticResource TransportLabelStyle}" />
                         <NumberBox x:Name="PatternSwingBox" x:Uid="PatternSwingBox" Style="{StaticResource SmallNumberBoxStyle}" Width="92" Minimum="50" Maximum="75" SmallChange="1" LargeChange="5"
                                    SpinButtonPlacementMode="Hidden" ValueChanged="OnPatternSwingChanged" />
@@ -1283,7 +1399,7 @@
                         <NumberBox x:Name="GeneratorBarsBox" x:Uid="GeneratorBarsBox" Style="{StaticResource SmallNumberBoxStyle}" Width="92" Minimum="1" Maximum="16" SmallChange="1" LargeChange="4"
                                    SpinButtonPlacementMode="Hidden" ValueChanged="OnGeneratorBarsChanged" />
                         <TextBlock x:Name="GeneratorStepSizeText" x:Uid="GeneratorStepSizeLabel" Style="{StaticResource TransportLabelStyle}" />
-                        <ComboBox x:Name="GeneratorStepSizeCombo" x:Uid="GeneratorStepSizeCombo" Style="{StaticResource SmallComboStyle}" Width="118" SelectionChanged="OnGeneratorStepSizeChanged" />
+                        <ComboBox x:Name="GeneratorStepSizeCombo" x:Uid="GeneratorStepSizeCombo" Style="{StaticResource SmallComboStyle}" Width="150" SelectionChanged="OnGeneratorStepSizeChanged" />
                     </StackPanel>
                 </StackPanel>
 
@@ -1395,6 +1511,17 @@
                         </ToggleButton>
 
                         <Rectangle x:Name="NoteToolsSeparator" Width="1" Height="20" Margin="2,0,2,0" Fill="{ThemeResource SeqDividerBrush}" />
+
+                        <!-- Cut, copy and paste notes (MainWindowNoteClipboard.cpp). -->
+                        <Button x:Name="NoteEditButton" x:Uid="NoteEditButton" Style="{StaticResource SubtleSmallButtonStyle}">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <TextBlock x:Uid="NoteEditText" />
+                                <FontIcon Glyph="&#xE70D;" FontSize="9" />
+                            </StackPanel>
+                            <Button.Flyout>
+                                <MenuFlyout x:Name="NoteEditMenu" Placement="BottomEdgeAlignedLeft" Opening="OnNoteEditMenuOpening" />
+                            </Button.Flyout>
+                        </Button>
 
                         <Button x:Name="NoteSelectButton" x:Uid="NoteSelectButton" Style="{StaticResource SubtleSmallButtonStyle}">
                             <StackPanel Orientation="Horizontal" Spacing="6">

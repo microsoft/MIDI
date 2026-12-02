@@ -172,6 +172,9 @@
     <ClInclude Include="..\midi-app-shared\SingleInstance.h" />
     <ClInclude Include="..\midi-app-shared\MidiServiceAvailability.h" />
     <ClInclude Include="..\midi-app-shared\XamlErrors.h" />
+    <ClInclude Include="..\midi-app-shared\EventListRows.h" />
+    <ClInclude Include="..\midi-app-shared\EventListWindow.h" />
+    <ClInclude Include="..\midi-app-shared\UmpDescriber.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="pch.cpp">
@@ -224,6 +227,12 @@
     <ClCompile Include="..\midi-app-shared\AppearanceFlyout.cpp" />
     <ClCompile Include="..\midi-app-shared\SingleInstance.cpp" />
     <ClCompile Include="..\midi-app-shared\MidiServiceAvailability.cpp" />
+    <ClCompile Include="..\midi-app-shared\EventListRows.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="..\midi-app-shared\EventListWindow.cpp" />
+    <ClCompile Include="..\midi-app-shared\UmpDescriber.cpp" />
+    <ClCompile Include="MainWindowEventList.cpp" />
     <ClCompile Include="$(GeneratedFilesDir)module.g.cpp" />
   </ItemGroup>
   <ItemGroup>

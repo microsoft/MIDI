@@ -233,6 +233,12 @@ void AppModelTests::SnapGoesToTheNearestLine()
     VERIFY_ARE_EQUAL(int64_t{ 480 }, SnapTick(361, 240));
     VERIFY_ARE_EQUAL(int64_t{ 1234 }, SnapTick(1234, 0));
     VERIFY_ARE_EQUAL(int64_t{ -240 }, SnapTick(-200, 240));
+
+    // Lengths stay at least one grid step, or a 1/64 note with no grid.
+    VERIFY_ARE_EQUAL(int64_t{ 1280 }, SnapLength(100, 1280));
+    VERIFY_ARE_EQUAL(int64_t{ 2560 }, SnapLength(2000, 1280));
+    VERIFY_ARE_EQUAL(int64_t{ 1234 }, SnapLength(1234, 0));
+    VERIFY_ARE_EQUAL(TicksPerQuarterNote / 16, SnapLength(-50, 0));
 }
 
 void AppModelTests::ANewTrackGetsAFreeChannel()

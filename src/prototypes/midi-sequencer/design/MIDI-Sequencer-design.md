@@ -1149,6 +1149,7 @@ Pete asked for the editing tools from the strum proposal to be built into the pi
 - **Rules.** Chords are notes that start within 30 ms of each other. Anything random uses a seed kept in the tool's settings, so the same settings give the same result; **Try another** changes the seed. Velocity never goes below 1 in 7 bits, because 0 is a note off to a MIDI 1.0 instrument. Times in milliseconds go through the tempo map.
 - Not built: MIDI 2.0 per-note glide and vibrato, and drawing a velocity curve by dragging in the roll. Strum is in section 35.
 - Code: NoteTools.h/.cpp (no XAML; 17 tests in NoteToolsTests), MainWindowNoteTools.cpp, PianoRoll preview (SetPreview/ClearPreview).
+- **Trill** (added December 2026, Pete and #1352: "Break up notes and make a trill"). **Timing > Trill...** in the toolbar row and the right-click menu. Each note becomes a fast back and forth between itself and an upper note, inside its own length, previewed and applied as one undo step like Ratchet. Settings: **Upper note** (Next note in the key, the default, which is a whole step where the song has no key; Half step; Whole step; Minor third; or Semitones, 1 to 12, in **Semitones up**), **Upper note velocity (%)** (90), **Speed** (1/16, 1/32, the default, 1/16 triplet, 1/32 triplet, 1/64, or A number of notes, 2 to 128, in **Notes in each trill**), **Each note sounds (%)** (90), **Start on** (The main note or The upper note), **End on the main note** (on: when the trill would end on the upper note, the last main note is held over it instead, so the speed doesn't change), **Speed curve** (Straight, Speeding up, Slowing down, with **Amount (%)**, the same curves as Ratchet), and **Loose timing (%)** with **Try another**. A note value fits as many trill notes of that length as the note holds, at most 128, spread evenly over the whole note. A note too short for two notes of the trill, or whose upper note would be above 127, stays as it is. Every part keeps the note's channel, release velocity, chance and MIDI 2.0 attribute; a Pitch 7.9 attribute moves up with the upper note. Code: `Trill` and `TrillSettings` in NoteTools.h; 4 tests in NoteToolsTests.
 
 ## 35. Update, November 5: Strum
 
@@ -1157,7 +1158,7 @@ Pete's answers to the strum proposal: (1) add one field to each note; (2) millis
 - **Strum generator** (`GeneratorType::Strum`, `SequenceStrum.h/.cpp`). Plays the chord on the Key and chords row at each stroke, or the chord another track is playing (`ArpSource`, `ArpTrackId`, as the arpeggiator). Make notes and the "plays along" plumbing are shared with the arpeggiator (`PlaysAlong`); a track either one follows leaves both out.
 - **Voicing.** Guitar searches standard tuning for the lowest shape a hand can hold: strings muted only below the bass, the bass on the lowest string that sounds, a reach of four frets, four fingers with one barre, no open string under a barre, no unisons. That gives the open C, G, D, E minor and A minor shapes and the F barre. Ukulele (G C E A, re-entrant) uses all four strings, and a down stroke starts on the G string. Piano is the bass in the left hand and the chord close together from G3 in the right. As written plays the row's close position or the track's own notes. Shapes are cached by instrument, notes and bass behind a lock, since the search runs on the playback thread too.
 - **Pattern.** A character a step: D, U, d, u, x (muted), R (rasgueado: a burst of down flicks shaped by a curve), T (tremolo: alternating strokes), and - (ring). Nine styles fill it in. Up strokes hit the top strings only (four of six on a guitar).
-- **Strokes.** Spread in milliseconds through the tempo map, or in ticks. Shapes: Even, Speeding up, Slowing down, Ease, Rake, with a bend. First, middle or last note on the beat. Keep the bass on the beat. Tilt leans velocity across the strum; a loose hand adds seeded drift, the same each pass unless Each pass is set to Changes. Off-beat strokes are a little quieter. With Let strings ring, a string sounds until the next stroke that hits it, a muted stroke, the chord's end or the pass's end.
+- **Strokes.** Spread in milliseconds through the tempo map, or in ticks. Shapes: Even, Speeding up, Slowing down, Ease, Rake, with a bend. First, middle or last note on the beat. Keep the bass on the beat, which puts the lowest note on the beat and the rest after it (section 50). Tilt leans velocity across the strum; a loose hand adds seeded drift, the same each pass unless Each pass is set to Changes. Off-beat strokes are a little quieter. With Let strings ring, a string sounds until the next stroke that hits it, a muted stroke, the chord's end or the pass's end.
 - **Muted strokes.** Short and quiet by default. Key switch sends the mute key before a muted stroke and the open key before the next open one and at the start of each pass. I recommended this default because a key switch is specific to one instrument and plays as a wrong note anywhere else.
 - **The curve.** A drawing of the strum's notes along its shape; dragging sideways sets the spread and keeps the shape, as Pete asked. The generator commits on release (the panel is rebuilt by an edit); the piano roll tool updates the roll's preview while dragging.
 - **Piano roll Strum** (`NoteTools`): spreads each chord, ends stay, and `Note::StrumOffset` keeps how far each start moved, so strumming again starts from the unstrummed chord and Remove strum is exact. The file writes it as the tenth number of a note, only when it isn't 0. Any other tool that moves a note in time clears it.
@@ -1185,3 +1186,466 @@ Pete asked for a time signature track like Cubase's Signature track, and chose t
 - **Flags.** One per meter change, the first too, with its meter. Click selects, Delete removes (not the first), double-click on a flag changes its meter, and double-click elsewhere adds a change at the nearest bar. The right-click menu changes, removes, or hides the row. The Tempo row's menu has **Show Meter row** while it's hidden.
 - **Dragging** a flag (not the first) snaps to the nearest bar line as drawn, and shows where it will land. `MoveMeterChange` removes the change and sets it again at the new bar, so other changes keep their bar numbers, as `SetMeterAt` and `RemoveMeterChange` already do. Notes are stored in ticks, so they keep their time and can land on other beats. Moving notes with the bars is a possible later option.
 - Code: MainWindowMeterRow.cpp, ArrangeRendererMeter.cpp; AutomationTests +2.
+
+## 38. Update, November 30: Humanize for patterns and generators
+
+Pete: "For each of the generators and even the patterns, a "humanize" amount would also be useful. This controls how sloppy the generated notes timings are."
+
+- **Settings** (`HumanizeAmount` on `PatternSettings` and `GeneratorSettings`): Timing in milliseconds (0 to 50, 0 is off), Velocity in percent of the note's own velocity (0 to 50, 0 is off), and Tighter on the beat (on by default: notes within a twelfth of a beat of a beat move 0.35 as far). The file writes `humanizeMs`, `humanizeVelocity` and `humanizeTighterOnBeat` in the clip's `settings`, only when they aren't the default.
+- **Repeatable.** Each note's amounts come from the clip's seed, the pass and the note (its step and its ring, lane or note number), through `GeneratorRoll`, as two rolls added so small moves are the most common, the same shape as the piano roll's Humanize tool, which shares the math (`HumanizeMs`, `HumanizeVelocity`). A pattern moves differently each pass. A generator does when Each pass is Changes, and moves the same way each pass otherwise.
+- **Milliseconds to ticks** go through the tempo map where the note is written. A note never moves more than a sixteenth (240 ticks) whatever the tempo, and never out of its own pass: a note moved before the pass start plays at the start, as Nudge already does. Playback looks that far past each window for notes moved into it, and plays a note only in the window where it lands, so a render in small windows plays exactly what one big window does.
+- **Where it applies** (`SequenceHumanize.h/.cpp`, `Humanizer`): `ForEachGeneratorNote` (every generator type that works out its notes), `ForEachPatternNote`, the arpeggiator, Strum (the whole stroke moves, on top of its own loose hand) and Block chords (a held chord lasts until the next hit, where it lands). Chord tones and Follow key look at a note where it was written, before it moves. Keys held live for the arpeggiator or a Strum get only the velocity part, since a note can't be played before its key is pressed.
+- **UI** (`MainWindowHumanize.cpp`): a **Humanize** button in the pattern's header and the generator's header, for every type, shows the timing ("Humanize: 12 ms") and opens Timing (ms), Velocity (%) and Tighter on the beat. Each change is one undo step. Picking a starter pattern keeps the pattern's Humanize.
+- Code: SequenceHumanize.h/.cpp, MainWindowHumanize.cpp; 6 tests in HumanizeTests.
+## 39. Update, December 1: Timing for drum patterns
+
+Pete: "For the drum patterns, in addition to a humanizing amount, let's offer some more timing options in there. Some drum sequencers let you indicate that a specific step is going to slightly lead or slightly trail the beat." He picked lane push or pull, showing and dragging step nudge, flams and drags, swing per lane on a grid of eighths or sixteenths, groove templates, ratchets that speed up or slow down, and lanes with a step size of their own.
+
+- **Lane push or pull** (`PatternLane::Push`, `PushInTicks`): a whole lane plays early (negative) or late, from -50 to +50 ms or -240 to +240 ticks. Milliseconds go through the tempo map, and a lane never moves more than a sixteenth whatever the tempo. The lane's header shows it in a small box next to M and S ("-12 ms", or "+30 tk" in ticks). Clicking the box, or Lane timing in the lane's menu, opens the lane's timing pop-up.
+- **Lane swing** (`PatternLane::Swing`): 0 follows the pattern's Swing %; 50 to 75 is the lane's own. **Swing on** (`PatternSettings::SwingEvery`): Every second step (the default, what patterns always did), Eighth notes, or Sixteenth notes. On a grid, only the notes exactly halfway between two eighths (or two quarters) move, by the swing's share of the grid.
+- **Step nudge** is drawn in the cell: a line along the bottom from the step's middle to where it plays, with a mark there (half a step either way reaches the cell's edge). Ctrl+drag across a step that's on sets it, showing "Nudge: +12 ticks" above the step; letting go is one undo step. Ctrl+Left and Ctrl+Right nudge the selected step by a 24th of a step, or one tick with Shift. The step settings' Nudge box says so in its tooltip.
+- **Flams and drags** (`PatternStep::Grace`: None, Flam, Drag): one or two softer hits just before the step's first hit, moving with it, including Humanize. Spacing (`GraceMs`, 5 to 60 ms, 30 by default) and loudness (`GraceVelocity`, 10 to 100% of the step's velocity, 50 by default) are set for the whole pattern in the Timing pop-up. A grace hit that would land before the pass starts (a flam on the very first step) isn't played, since there's nowhere for it to go. Cells show a dot for each grace hit.
+- **Ratchet timing** (`PatternStep::Timing`: Even, Speeding up, Slowing down), separate from the velocity shape. A repeat starts at x of the step for Even, 1 - (1 - x)² for Speeding up and x² for Slowing down, with x = repeat / count. Each repeat is no longer than the gap to the next. Even plays exactly what ratchets always did. The cell's dashes are drawn where the repeats play.
+- **Grooves** (`PatternSettings::Groove`, `GrooveAmount`, `GrooveClipId`), played over the steps as the pattern plays; the steps don't change. Built in, on a 4/4 bar of sixteenths: Swing 54, 58, 62, 66 and 71% (every second sixteenth late, the amounts drum machines use), Triplet shuffle (the eighth between the beats a third of a beat late), Laid back (beats 2 and 4 24 ticks late) and Pushed (the eighths between the beats 20 ticks early, the sixteenths between those 10). From another clip measures that clip's feel with the piano roll's `ExtractGroove`, from its start in 4/4 bars on the pattern's step size, and moves hits (up to half a grid step) and makes them louder or softer by its accents. The amount scales both. A hit more than an eighth of the groove's grid away from it, like a triplet over sixteenths, is left alone. Without the song (the arrange view's preview of a clip), or when the clip is gone, there's no clip groove.
+- **Lanes with their own step size** (`PatternLane::StepTicks`, 0 is the pattern's): a drum lane can run any of the pattern step sizes, like sixteenth triplets over a straight kick. It always keeps its own number of steps. Each pass of the pattern it plays the steps that start inside the pass, counting on from the pass before, so its conditions and its length work as other lanes' do; `PatternCycleSteps` and Make notes count how many passes it takes to line up. Picking a size for a lane that filled the pass keeps it filling the pass (16 sixteenths become 24 sixteenth triplets), and so do new pattern step counts and step sizes. The editor draws its cells by time, so they line up with the other lanes, hatches the rest of the row past its end, and its header says "C1 (36) · 24 × 1/16T". The arrow keys keep the selection at the same time when moving between lanes.
+- **Order and reach.** For each hit, in this order: where the step is written, swing, the groove, the lane's push, the step's nudge, then ratchet repeats and Humanize, with grace hits placed before the moved first hit. A step's first hit pushed past the end of its pass plays at the pass's last tick; repeats past it don't. Playback looks far enough past each window for every hit moved into it (`PatternTimer::Reach`) and plays a hit only in the window where it lands, so small windows play exactly what one big window does, and Make notes and export match playback.
+- **File keys** (written only when not the default, older files load unchanged): in a pattern's `settings`, `swingEvery` ("8ths" or "16ths"), `graceMs`, `graceVelocity`, `groove` ("swing54", "swing58", "swing62", "swing66", "swing71", "tripletShuffle", "laidBack", "pushed" or "clip"), `grooveAmount` and `grooveClip` (a clip id); on a lane, `push`, `pushUnit` ("ticks"), `swing` and `stepTicks`; in a step's options, `grace` ("flam" or "drag") and `ratchetTiming` ("speedingUp" or "slowingDown").
+- **UI** (`MainWindowPatternTiming.cpp`, `PatternEditorTiming.cpp`): a **Timing** button in the pattern's header after Humanize (it shows the groove, "Timing: Swing 62%") opens Swing on, Groove, the clip to take the feel from, Groove amount, Flam and drag spacing and Grace hit velocity. The lane's timing pop-up has Push or pull, Measured in (milliseconds or ticks; switching converts at 120 BPM), Swing of its own with Lane swing, and Step size (drum lanes). The step settings add Ratchet timing (on when there's a ratchet) and Flam or drag. The menu key and Shift+F10 open the selected lane's menu. Each change is one undo step. Picking a starter pattern keeps the pattern-wide timing.
+- Code: SequencePatternTiming.h/.cpp, PatternEditorTiming.cpp, MainWindowPatternTiming.cpp; 8 tests in PatternTimingTests, including one that renders in 7, 37 and 500-tick windows.
+## 40. Update, December 1: Dynamics, fills and lane tools for patterns
+
+Pete picked ghost, normal and accent hits, an accent row, velocity bars, fill conditions, and shift, reverse, random fill and copy and paste for a lane.
+
+- **Step levels** (`PatternStep::Ghost`, and the `Accent` flag melodic steps already had, now for drum steps too; never both, an accent wins): Normal, Accent or Ghost. A ghost plays at `GhostVelocity` percent of the step's velocity (5 to 90, 25 by default). An accent plays `AccentAmount` percent of the way from its velocity to full (0 to 100, 100 by default, which is exactly what a melodic accent always played). Cells draw a ghost faint with a dashed edge and an accent bold with an amber edge and a bar at its top.
+- **Clicking.** A plain click still turns a step on or off, the way it always has, so programming and erasing a beat stays one click per step and the click-and-drag velocity gesture is unchanged. Shift+click goes through the levels: a step that's off goes on as an accent, then Accent, Ghost, Normal and round again. Shift+Space and Shift+Enter do the same from the keyboard, and the step settings have a **Level** box (Normal, Accent, Ghost), which replaces the melodic Accent check box. The melodic Accent row still toggles a step's accent.
+- **Accent row** (`PatternSettings::AccentRow`, sorted step numbers, drum patterns only): a row named Accent under the drum lanes, above Add a lane. A marked step makes every lane that starts a hit inside that step of the pattern play `AccentRowAmount` percent of the way to full velocity (50 by default), on top of the step's own level. Click a cell, or select a step and press A, to mark or unmark it (it marks the pattern step the selected step starts in, so it works for lanes with their own step size).
+- **Velocity bars**: a **Velocity bars** toggle in the pattern's header shows an 88-pixel strip under the steps with a bar for each step of the selected lane (the first lane with nothing selected, or a melodic pattern's line). Dragging across it draws the velocities of the steps that are on, filling in any steps a quick drag skips, and letting go is one undo step. Ctrl+Up and Ctrl+Down change the selected step's velocity by 8 of 127, or 1 with Shift, with or without the strip. The strip's on or off isn't saved.
+- **Fill conditions** (`StepCondition::Fill` and `NotFill`, with `PatternSettings::FillEvery`, 2 to 16, 4 by default): Fill plays only on the last pass of every Fill every passes, and Not fill on the others. They count the clip's passes, not the lane's, so lanes of different lengths fill together. `PatternCycleSteps` and Make notes run until the fills come round again. Cells show "Fill" or "No fill". First pass and Not first pass already existed.
+- **No live Fill button.** Playback works out notes a little ahead of time and Make notes and export must match playback, so a button held while playing would come in late and couldn't be saved or exported. Fill every covers the same need in a way that repeats.
+- **Lane tools** (in the lane's menu, and in `SequencePatternDynamics.h`): Shift steps left and right (Alt+Left, Alt+Right), wrapping inside the lane's length; Reverse steps; Random fill at 10, 25, 40, 50 or 75% of steps, from a new seed each time, so the steps it makes are stored and play the same way every time; Clear steps; Copy steps (Ctrl+C); Paste steps (Ctrl+V), which replaces the selected lane's steps, in this pattern or another; and Paste as a new lane (Ctrl+Shift+V, drum patterns). Pasted drum steps play the lane's note; a melodic pattern keeps the copied notes. Each is one undo step.
+- **Clipboard.** Copy keeps the lane inside the app, and pasting reads only that copy. It also puts a text picture of the lane on the Windows clipboard for people ("Snare: .... x... .... g...", x a step, X an accent, g a ghost). The app doesn't read that text back, and it isn't a format: the clipboard formats come later. With a lane copied, Ctrl+V in the pattern editor pastes steps; with nothing copied, it pastes messages as before.
+- **Dynamics** button in the pattern's header, after Timing: Ghost velocity (%), Accent amount (%), Accent row amount (%) (drum patterns) and Fill every (passes). Each change is one undo step. Picking a starter pattern keeps these, but not the accent row.
+- **Order.** A step's velocity is its own, then its level, then the accent row, then the groove's accent, then its ratchet shape, and grace hits take their share of that. All of it comes from the steps and the settings, so playback, Make notes and export match.
+- **File keys** (written only when not the default; older files load unchanged): in a pattern's `settings`, `ghostVelocity`, `accentAmount`, `accentRowAmount`, `fillEvery` and `accentRow` (an array of step numbers, from 0); in a step's options, `ghost: true`; and the step conditions `"fill"` and `"notFill"`. An older version reads a Fill step as Every time.
+- Code: SequencePatternDynamics.h/.cpp, PatternEditorDynamics.cpp, MainWindowPatternDynamics.cpp; 6 tests in PatternDynamicsTests.
+
+## 41. Update, December 1: cut, copy and paste notes, and clipboard formats other apps can use
+
+Pete: "Enable copying and pasting MIDI notes within the clips and across clips (right-click menu, also control-c/control-v), right from the piano roll at the bottom." And: "This feels like an opportunity to define a MIDI 2.0-friendly clipboard format for Windows." Issue #1351 also asked for Ctrl+X, an Edit menu, and Ctrl+drag to copy notes.
+
+### What the app does
+
+- **Keys.** Ctrl+C copies the selected notes and Ctrl+X cuts them. Ctrl+V pastes. All three are window shortcuts, skipped while typing in a text box.
+- **Menus.** An **Edit** menu at the start of the note toolbar (after Quantize and Strum) has Cut, Copy and Paste. The roll's right-click menu (and the menu key and Shift+F10) has them at the top, above the note tool groups. Paste from the right-click menu lands where it was clicked, on the snap grid.
+- **Ctrl+drag** on a note copies the selected notes to where they're let go, and leaves the originals in place (drawn as not selected while dragging). Ctrl+click without a drag still adds a note to the selection, or takes away a note that was already selected, as before. Shift still keeps the pitch while dragging.
+- **Where a paste lands.** In the roll: at the playhead when it's inside the part of the clip in view, otherwise at the first grid line in view. Pitches stay as copied. The pasted notes become the selection. A clip grows to whole bars to hold notes pasted past its end, in the same undo step.
+- **Where Ctrl+V goes**, in order: the pattern editor's copied lane steps (when the pattern editor has focus and a lane was copied, section 40); the open notes clip, when the roll has focus (clicking in the roll or double-clicking a clip gives it focus); a new notes clip named "Pasted n" on the selected track at the playhead, whole bars long, opened in the editor; and the paste messages dialog (section 10) for text that has no notes, or any text pasted outside the roll. Each paste is one undo step ("Paste notes"), and so are Cut and a Ctrl+drag copy.
+- **Across clips** works the same way: copy in one clip, open another, paste.
+- **Fine print.** Copying writes only notes. Per-note pitch bend, per-note controllers and the clip's other events stay behind. Chance and Strum offset aren't in any format; the app keeps the notes it last copied and uses them when the same clip file bytes come back, so a copy and paste inside one running app keeps them. Pasting into a pattern or generator clip isn't possible; Ctrl+V makes a new clip then.
+- Code: NoteClipboard.h/.cpp (the formats, no XAML), MainWindowNoteClipboard.cpp (keys, menus, the Windows clipboard), PianoRoll.cpp (Ctrl+drag); 7 tests in NoteClipboardTests, including damaged and oversized data.
+
+### The clipboard formats
+
+Copy puts three formats on the clipboard at once. Paste reads the first one it finds that has notes, in this order. All three carry the same notes, in the same order.
+
+| Clipboard format | What it holds | Timing |
+| --- | --- | --- |
+| `MIDI 2.0 Clip File` (registered name) | A MIDI Clip File (M2-116-U v1.0): MIDI 2.0 notes with 16-bit velocity, attribute and release velocity | Yes, 960 ticks per quarter note |
+| `Standard MIDI File` (registered name) | A Standard MIDI File (RP-001), format 0, one track: MIDI 1.0 notes | Yes, 960 ticks per quarter note |
+| `CF_UNICODETEXT` | Universal MIDI Packet words as hex text, one message a line | No |
+
+**How the names work on Windows** (checked on Windows 11 with a test script): `DataPackage.SetData(L"MIDI 2.0 Clip File", stream)` makes a registered clipboard format with exactly that name, so a Win32 app reads it with `RegisterClipboardFormatW(L"MIDI 2.0 Clip File")` and `GetClipboardData`, and gets an `HGLOBAL` with the bytes. The other way works too: a Win32 app's `SetClipboardData(RegisterClipboardFormatW(L"MIDI 2.0 Clip File"), hglobal)` shows up in `DataPackageView.Contains` and `GetDataAsync`, which hands back an `IRandomAccessStream` of the memory. `GlobalSize` can be larger than the data, so a reader goes by the format's own lengths (End of Clip, the MTrk chunk length) and ignores bytes after them. `Clipboard.Flush` (which keeps the data after the app closes) can fail with `CLIPBRD_E_CANT_OPEN` (0x800401D0) just after `SetContent`, while something else has the clipboard open; the app tries four times, 50 ms apart. `SetText` puts `CF_UNICODETEXT` on the clipboard, and Windows makes `CF_TEXT`, `CF_OEMTEXT` and `CF_LOCALE` from it.
+
+**Time 0 is where the copy starts**: the start of the earliest copied note, which becomes tick 0. Paste puts time 0 at the paste point, and every note keeps its distance from it. A writer that copies a range instead of notes puts time 0 at the start of the range. A reader keeps the times it reads from time 0 (it doesn't move the first note to time 0).
+
+**Group and channel.** The notes go out on the group of the track they came from, and on the track's channel when the track sets one, otherwise on each note's own channel: the channel they play on. A reader that pastes onto a track ignores the group.
+
+#### `MIDI 2.0 Clip File`
+
+Exactly the bytes of a `.midi2` file, big endian, in this order. Every message after the header has its own Delta Clockstamp (DCS), 0 for messages at the same time.
+
+1. `53 4D 46 32 43 4C 49 50`: "SMF2CLIP".
+2. DCS 0 (`00400000`), then Delta Clockstamp Ticks Per Quarter Note 960 (`003003C0`). No Set Profile On messages.
+3. Clip Configuration Header: DCS 0, Set Tempo (Flex Data, `D g 10 0000`, then the tempo in 10 ns units per quarter note, then two zero words); DCS 0, Set Time Signature (`D g 10 0001`, then numerator, denominator as a power of 2, and `08` thirty-second notes per quarter, then two zero words). They're the tempo and meter where the copy starts, for information. They aren't repeated after Start of Clip, as M2-116-U 7.1.1 and 7.1.2 recommend, because time 0 is the first note, not the start of a bar.
+4. DCS 0, Start of Clip (`F0200000 00000000 00000000 00000000`).
+5. DCS 0, MIDI Clip Name (Flex Data metadata text, status bank 1, status 3, UTF-8, as many packets as it needs), when the clip has a name.
+6. The notes: for each note a MIDI 2.0 Note On `4g9c nn tt` `vvvv aaaa` (g group, c channel, nn note number, tt attribute type, vvvv velocity, aaaa attribute data) at its start, and a MIDI 2.0 Note Off `4g8c nn 00` `rrrr 0000` (rrrr release velocity) at its end. In time order; at the same time, note offs come before note ons, so a note that starts where the same note ends pairs up right. A note on with velocity 0 is a real note on (MIDI 2.0 has no velocity 0 note off). A gap longer than 1,048,575 ticks is a full DCS, a NOOP, then the rest (M2-116-U 3.2.2).
+7. DCS to the end of the last note, then End of Clip (`F0210000 00000000 00000000 00000000`). Nothing follows it.
+
+Example, one middle C (note 60) an eighth note long (480 ticks) at velocity `C000`, release `8000`, group 1 and channel 1 (both 0 in the bytes), 120 BPM 4/4, clip name "Riff":
+
+```
+53 4D 46 32 43 4C 49 50                          SMF2CLIP
+00 40 00 00  00 30 03 C0                         DCS 0, DCTPQ 960
+00 40 00 00  D0 10 00 00 02 FA F0 80 00..00       DCS 0, Set Tempo 50,000,000 x 10 ns
+00 40 00 00  D0 10 00 01 04 02 08 00 00..00       DCS 0, Set Time Signature 4/4
+00 40 00 00  F0 20 00 00 00..00                   DCS 0, Start of Clip
+00 40 00 00  D0 10 01 03 52 69 66 66 00..00       DCS 0, MIDI Clip Name "Riff"
+00 40 00 00  40 90 3C 00 C0 00 00 00              DCS 0, Note On
+00 40 01 E0  40 80 3C 00 80 00 00 00              DCS 480, Note Off
+00 40 00 00  F0 21 00 00 00..00                   DCS 0, End of Clip
+```
+
+What the Sequencer's reader does, and what any reader has to check, since the bytes come from any app:
+
+- The first 8 bytes are "SMF2CLIP", or it isn't this format.
+- Take the ticks per quarter note from the DCTPQ, whatever it is (0 is read as 960), and scale.
+- Read each message's length from its message type (M2-104-UM), and stop cleanly if the data ends partway: keep the notes read so far and treat the end of the data as the end of the clip.
+- Times are the running sum of DCS values. Use 64 bits: a hostile file can add up to far more than 32.
+- Notes: MIDI 2.0 Note On and Note Off, and also MIDI 1.0 (message type 2) ones, where a note on at velocity 0 is a note off and 7-bit velocities scale up to 16 bits (M2-115). Pair each note off with the oldest open note on the same channel and note number. A note with no note off ends at End of Clip.
+- Stop at End of Clip. Skip messages that aren't notes, and stream messages other than Start and End of Clip.
+- Limits in the Sequencer: 16 MB of data, 4,000,000 messages, 500,000 notes, and no note past tick 2,147,483,647 at 960 per quarter note. Notes past those are left out and counted.
+
+#### `Standard MIDI File`
+
+Exactly the bytes of a `.mid` file, RP-001, for apps that only know MIDI 1.0:
+
+- `MThd`, length 6, format 0, 1 track, division 960 ticks per quarter note.
+- One `MTrk`: at time 0 a Sequence/Track Name (`FF 03`) when the clip has a name, Time Signature (`FF 58 04 nn dd 18 08`), and Set Tempo (`FF 51 03`), the same tempo and meter as the clip file; then note on (`9c`) and note off (`8c`) messages at the same times and in the same order as the clip file; then End of Track (`FF 2F 00`). No running status.
+- Velocities are 16 bits scaled down to 7 (M2-115: the top 7 bits). A note on that would scale to 0 is written as 1, since 0 would be a note off. The note off's velocity is the release velocity scaled the same way. Attributes don't fit and are left out.
+
+The same example note:
+
+```
+4D 54 68 64 00 00 00 06 00 00 00 01 03 C0        MThd, format 0, 1 track, 960
+4D 54 72 6B 00 00 00 24                          MTrk, 36 bytes
+00 FF 03 04 52 69 66 66                          name "Riff"
+00 FF 58 04 04 02 18 08                          4/4
+00 FF 51 03 07 A1 20                             500,000 microseconds a quarter note
+00 90 3C 60                                      note on, velocity 96
+83 60 80 3C 40                                   480 ticks later, note off, velocity 64
+00 FF 2F 00                                      end of track
+```
+
+A reader checks the `MThd` header, reads format 0, 1 or 2, scales any division to its own, and treats every length in the file as a claim to check against the bytes there. The Sequencer reads it with the same Standard MIDI File reader as the MIDI Player, limited to 16 MB, puts every track's notes together, scales 7-bit velocities up to 16 bits, and keeps the times from the start of the file.
+
+#### Text
+
+What MIDI Monitor's **Copy as UMP words** writes, so the notes paste into MIDI Monitor's tools and the console: one message a line, each word as 8 uppercase hex digits, one space between words, and CR LF after each line. For the example note: `40903C00 C0000000` and `40803C00 80000000`. The lines are the note ons and note offs in the clip file's order. There are no times.
+
+Reading text (the paste messages reader, section 10): words in hex with or without `0x`, separated by spaces, tabs or commas; a line can hold several messages; a line whose words don't make whole messages is skipped. With no times, the Sequencer lays notes out one step apart: each note on starts one step (the snap grid, at least a sixteenth) after the one before and lasts a step, and a note off gives its note the release velocity. Text with no note ons isn't notes, and goes to the paste messages dialog. Limits: 16 million characters and 1,000,000 messages.
+
+### Not done yet
+
+- Public documentation: done, `docs/kb/midi-clipboard-formats.md` (notes, chords, text, Hooktheory as read-only), with C++ and Rust samples in `samples/cpp-win32/midi-clipboard` and `samples/rust/midi-clipboard` that write the same bytes as this section.
+- Reading Hooktheory's clipboard text. (Chords on the clipboard: section 42.)
+- Not seen on screen: the Edit menu, the right-click items, Ctrl+drag drawing, and pasting between this app and other apps were checked only by the unit tests and a script that put the formats on the clipboard and read them back.
+
+## 42. Update, December 1: pick several chords, and chords on the clipboard
+
+Pete: "Also the ability to select multiple chords from the chord track and then paste them at the playhead".
+
+### What the app does
+
+- **Picking chords** on the Key and chords row. A click picks one chord. Shift+click picks every chord from the one picked first to the one clicked (Ctrl+Shift+click adds that range to what's picked). Ctrl+click adds a chord, or takes it out if it was picked. A drag along empty space under the keys picks every chord the dragged span touches, drawn as a see-through band while dragging. Picked chords have the selection outline.
+- **Keys** (once the row was clicked, the timeline takes the keys): Left and Right pick the chord before the first picked one or after the last; Shift+Left and Shift+Right add it. The status line reads out the chord's name and how many are picked. Escape lets go of them all. Delete takes them all out.
+- **Moving.** Dragging any picked chord moves them all together, the dragged one on the Snap grid and the rest keeping their spacing, no further left than the start. Where they land, the chords there are cut short, split or taken out, as when one chord moves. Changing a chord's length still works on one chord, and a click on a picked chord without dragging picks just that one.
+- **Cut, copy and paste.** Ctrl+C, Ctrl+X and Ctrl+V work on the row after it was clicked last (a click on any other row, or in the piano roll, gives them back to notes). The row's right-click menu has **Cut**, **Copy** and **Paste here** at the top, and its Delete item says "Delete chords" when several are picked. A right-click on a picked chord keeps the selection.
+- **Where a paste lands.** Ctrl+V: at the playhead, as it is. Paste here: where the menu was opened, on the Snap grid. The chords keep their spacing from the first one. Every chord already in the time the paste covers (from the paste point to the end of the last pasted chord, gaps included) is cut short, split or taken out. Key changes don't move and aren't copied. The pasted chords become the picked ones.
+- **Undo.** Moving, deleting, cutting and pasting several chords are each one undo step: "Move chords", "Delete chords", "Cut chords", "Paste chords".
+- **Where Ctrl+V goes** now: the pattern editor's copied steps, then the open notes clip when the roll has focus, then the Key and chords row when it was clicked last, then a new notes clip (section 41). A paste of copied chords into the roll says the clipboard has chords, not notes.
+- Code: ChordClipboard.h/.cpp (formats and the edits for several chords, no XAML), MainWindowChordClipboard.cpp (picking, keys, menu, the Windows clipboard); 7 tests in ChordClipboardTests.
+
+### The clipboard formats
+
+Copy puts two formats on the clipboard. Paste reads the clip file first, then the text.
+
+| Clipboard format | What it holds | Timing |
+| --- | --- | --- |
+| `MIDI 2.0 Clip File` (registered name, the same one notes use) | A MIDI Clip File (M2-116-U) of Flex Data Set Chord Name messages (M2-104-UM 7.5.8) | Yes, 960 ticks per quarter note |
+| `CF_UNICODETEXT` | The chord names, like `Am \| F \| C \| G` | No |
+
+There's no `Standard MIDI File` for chords: Standard MIDI Files have no chord event.
+
+#### `MIDI 2.0 Clip File` with chords
+
+The same layout as for notes (section 41): "SMF2CLIP", DCS 0 and DCTPQ 960, the Clip Configuration Header with Set Tempo and Set Time Signature where the copy starts, DCS 0 and Start of Clip, the messages, then End of Clip at the end of the last chord. Time 0 is the start of the first copied chord. A clip file can hold notes and chords together; this app writes chords only, and its notes copy writes notes only.
+
+- **Set Chord Name** for each chord at its start: `D g 1 0 00 06` (Flex Data, group g, address 1 so the whole group, status bank 0, status 6), then `s t TT A1 A2` (tonic sharps or flats s as a 4-bit signed number, tonic letter t with A = 1 to G = 7, chord type TT, two alterations), then `A3 A4 00 00` (zero), then `bs bn 00 00 00` (bass sharps or flats and bass letter; `8` and `0` when the bass is the root). The app writes group 1 (0 in the bytes). Roots and basses are spelled in the key at the chord's place, the same way the row and the sequence file spell them; the Settings choice of sharps or flats changes only the text.
+- **Clear Chord** (`D g 1 0 00 06`, then three zero words) where a chord ends when there's a gap before the next one. A chord otherwise lasts until the next Set Chord Name, and the last one until End of Clip.
+
+Example: Am and F, a bar each, 120 BPM 4/4, in C major:
+
+```
+53 4D 46 32 43 4C 49 50                          SMF2CLIP
+00 40 00 00  00 30 03 C0                         DCS 0, DCTPQ 960
+00 40 00 00  D0 10 00 00 02 FA F0 80 00..00       DCS 0, Set Tempo
+00 40 00 00  D0 10 00 01 04 02 08 00 00..00       DCS 0, Set Time Signature 4/4
+00 40 00 00  F0 20 00 00 00..00                   DCS 0, Start of Clip
+00 40 00 00  D0 10 00 06 01 07 00 00 00 00 00 00 80 00 00 00   DCS 0, Set Chord Name A minor
+00 40 0F 00  D0 10 00 06 06 01 00 00 00 00 00 00 80 00 00 00   DCS 3840, Set Chord Name F major
+00 40 0F 00  F0 21 00 00 00..00                   DCS 3840, End of Clip
+```
+
+**Chord types.** Each of the app's 37 chord types is written as the spec's chord type plus the alterations that make it (M2-104-UM Table 14; alteration types 1 add, 2 subtract, 3 raise, 4 lower, then the degree), so each reads back as itself:
+
+| App | Spec type and alterations |
+| --- | --- |
+| C, Cm, C7, Cmaj7, Cm7, Cdim, Csus4, Csus2, C6, Cm6, C9, Cmaj9, Cm9 | Major, Minor, Dominant, Major 7th, Minor 7th, Diminished, Suspended 4th, Suspended 2nd, Major 6th, Minor 6th, Dominant ninth, Major 9th, Minor 9th |
+| Caug, Cdim7, Cm7♭5, C7sus4, C11, C13 | Augmented, Diminished seventh, Half diminished, 7 Suspended 4th, Dominant 11th, Dominant 13th |
+| Cm(maj7), Caug7, Cmaj11, Cmaj13, Cm11, Cm13, C5 | Major-minor, Augmented seventh, Major 11th, Major 13th, Minor 11th, Minor 13th, Power |
+| Cadd9, Cmadd9 | Major add 9, Minor add 9 |
+| C7sus2 | Dominant, subtract 3, add 2 |
+| C7♭5, C(♭5), Cmaj7♭5 | Dominant, Major, Major 7th, each lower 5 |
+| Cdim(maj7) | Major-minor, lower 5 |
+| Caug(maj7) | Major 7th, raise 5 |
+| C6/9, Cm6/9, Cm(maj9) | Major 6th, Minor 6th, Major-minor, each add 9 |
+
+What doesn't fit, both ways:
+
+- Written by this app: nothing is lost. Every chord type, root and bass goes out exactly; a chord's length becomes the time to the next message.
+- Read from another app: a chord type with alterations this app has no type for (for example Dominant with a raised 9th) becomes the plain chord type (C7), and is counted as changed. A bass chord (a polychord, the bass chord type and its alterations in the last word) is dropped and the bass note kept, also counted as changed. **Pedal** (type `17`), reserved types, and a tonic or sharps and flats outside the spec's values (more than two either way) can't be read, so that chord is left out and counted; it still ends the chord before it. Clear Chord leaves a gap.
+- Reading takes Set Chord Name on any group, and on a channel as well as the whole group. Two at the same time: the later one wins. A chord with no End of Clip after it lasts a 4/4 bar.
+- Limits: 16 MB of data, 4,000,000 messages, 10,000 chords. Data that ends early keeps the chords read so far.
+
+#### Text
+
+The chord names the row shows, spelled the way Settings says (follow the key, sharps or flats), with ♯ and ♭, joined by ` | `: `Am | F | C | G`. A gap between copied chords is `N.C.`. There are no lengths.
+
+Reading text: words are split at spaces, tabs, commas, semicolons and new lines, and each is read the way the chord picker reads a typed name (`Bb`, `F#m7b5`, `C/E`, `Cmaj7`, `CΔ7`, `C-7` and so on). With a `|` anywhere in the text, each part between bars is one bar of the meter at the paste point, and its chords share it equally (`| Am F | C G |` is two chords a bar). With no `|`, each chord is a bar. `N.C.` is a bar (or a share) with no chord, `%` repeats the chord before it, and repeat signs (`|:` and `:|`) are ignored. A word that isn't a chord is left out, takes no time, and is counted. Text where fewer than half the words are chords isn't read as chords at all, so ordinary text and the notes copy's UMP word text don't paste as chords. Limits: 1,000,000 characters and 10,000 chords.
+
+### Not done yet
+
+- Not seen on screen: picking, the sweep band, moving several chords, the menu items and pasting were checked only by the unit tests and builds. Pasting between this app and other apps wasn't tried.
+- Ctrl+A for every chord on the row, and a way to reach the row by keyboard alone (Tab goes to the timeline, but Up and Down pick tracks, not the row).
+
+## 43. Update, December 1: paste what Hooktheory copies
+
+Pete: "Another paste format: whatever Hooktheory uses when you copy a melody, chords, or both. It appears to be a json format."
+
+### What the app does
+
+- When you copy a melody, chords or both in Hooktheory, it puts JSON text on the clipboard. Ctrl+V and the Paste menu items read the clipboard text with this reader first, wherever they paste. When the text is Hooktheory's, that wins over reading text as UMP words or chord names.
+- **Melody:** into the open notes clip at the roll's paste point when the roll has focus (section 41), otherwise into a new notes clip on the selected track at the playhead. The new clip is whole bars long and named like other pasted clips; its origin says "Pasted from Hooktheory". Every note gets velocity 96 (MIDI 1.0 terms), on channel 1. Rests take no note.
+- **Chords:** onto the Key and chords row at the same place (the playhead, or where the clip's paste lands in the song), replacing the chords in the time the paste covers, as a chord paste does (section 42). The pasted chords become the picked ones.
+- **Keys:** onto the row too, when the paste has chords or the row is already showing. Keys already in the time the paste covers are taken out, and the key that was in force where the paste ends starts again there, so the rest of the song keeps its key. A key that only repeats the one before it is left out.
+- If the row was hidden or not there, a paste with chords shows it. A melody-only paste doesn't add the row.
+- Copy All pastes everything as one undo step, "Paste from Hooktheory". The status line says how many notes, chords and keys were pasted, and, when there were any, how many were left out, how many became the nearest chord or key this app has, and how many tempo, meter and other changes weren't pasted.
+- This app only reads Hooktheory's text. It never writes it, so you can't copy from here to Hooktheory.
+- Code: HooktheoryPaste.h/.cpp (the reader and placing keys, no XAML), MainWindowHooktheory.cpp (the paste); 7 tests in HooktheoryPasteTests, with small made-up songs.
+
+### What's read
+
+Hooktheory's clipboard text isn't documented, and it's Hooktheory's, not ours. This is only what this app reads from it, as seen in copies; it isn't a definition of the format.
+
+- The text is one JSON object. It can hold the song twice: an older layout at the top level (`notes`, `chords`, `keys`, times as `beat` and `duration` in quarter notes, the first beat being 1) and a `modern` object with a `version` and a `payload` (`notes`, `chords`, `keys`, times as `startTick` and `durationTicks` at 480 ticks per quarter note, and `baseTick`). The modern one is read when `version` is `hooktheory-clipboard-v1`. Otherwise the older one is read; when there's no older one, a modern one with another `hooktheory-clipboard` version is read as if it were v1.
+- When every start in the modern payload is at or after `baseTick`, times count from `baseTick`.
+- **Keys:** `tonic` (a letter with `b` or `#`) and `scale`. Major, minor, Dorian, Phrygian, Lydian, Mixolydian and harmonic minor become those keys. Locrian, melodic minor, Phrygian dominant and Lydian dominant place notes and chords by their own steps, and the row shows the scale that shares the most notes with them (Phrygian, Dorian, Phrygian and Lydian), counted as changed. An unknown scale name is read as major, or natural minor when its name has "minor" in it, also counted. The first key starts at time 0.
+- **Melody notes:** `sd` is a scale degree, `1` to `7`, with `b` or `#` in front to lower or raise it a semitone, in the key at the note's time; `octave` moves it by octaves. Degree 1 at octave 0 is the tonic nearest middle C: C to F♯ from middle C up (MIDI 60 to 66), G to B below it (55 to 59). `isRest` notes are skipped but count toward where the paste ends.
+- **Chords:** `root` is a scale degree and `type` is 5 for a triad, 7 for a seventh (9, 11 and 13 stack further), built from the key's scale. Then:
+  - `inversion` 1, 2 or 3 puts the third, fifth or seventh in the bass (a slash chord).
+  - `applied` makes a secondary chord, like V/V. The older layout has the target degree in `root` and the secondary degree in `applied`; the modern layout has them the other way around, so the same chord reads the same from both. The chord is built on the target's major scale. A vii seventh before a minor chord is a diminished seventh (as in its harmonic minor); before a major one it's half diminished.
+  - `suspensions` `[4]` or `[2]` turn the third into a perfect fourth or a major second.
+  - `adds` `9` (or `2`), `11` (or `4`) and `13` (or `6`) add that scale note; `omits` `3` or `5` take the third or fifth out. A chord without its fifth keeps its name (G7 without the fifth is still G7).
+  - `alterations` `b5`, `#5`, `b9`, `#9`, `#11` and `b13` change or add those notes.
+  - `borrowed` is a mode name (the scales above), which changes the scale the chord is built from, or a list of seven semitone counts from the tonic, one for each degree (they can be below 0, for a lowered tonic).
+  - `pedal` is a scale degree in the key, put in the bass.
+  - Elevenths and thirteenths follow this app's spelling: an eleventh leaves out a major third, and a thirteenth leaves out the eleventh.
+- What the chord ends up holding is matched to the app's 37 chord types. When no type holds exactly those notes, the nearest one is used (keeping the most notes, adding none if it can) and counted as changed. Also counted as changed: `substitutions`, other `type` values, unreadable alterations or borrowed scales, and an inversion whose note was left out.
+- Not pasted, but counted: `tempos`, `meters`, `swings`, `sections`, `breaks` and `audioClips`. Also not read: `fp`, `id`, `voice`.
+
+### Limits and bad text
+
+- Text over 4 MB (4,194,304 characters) isn't read as Hooktheory's at all (it goes to the paste it would have gone to before).
+- 100,000 notes, 10,000 chords and 1,000 keys; past those, the rest are left out and counted.
+- A value of the wrong kind (a degree that isn't one, a time that isn't a number, a note outside 0 to 127, a length of 0 or less, a time past the end of a sequence) leaves that note, chord or key out and counts it. Text that isn't JSON, or JSON that doesn't look like Hooktheory's, is pasted as before.
+
+### Not done yet
+
+- Not seen on screen: the paste was checked only by the unit tests, the builds and a run of the reader over one real Hooktheory copy (not committed; it's someone's song). Pasting from Hooktheory itself in a running app wasn't tried.
+- Tempo, meter and swing aren't applied. A future change could apply them when pasting into an empty song.
+- Velocity, voices and note spelling aren't in the copy, so they aren't kept.
+
+## 44. Update, December 1: import MusicXML scores
+
+Pete asked whether the MIDI part of MusicXML could come in and go out, then decided: "Import is in and export is out for now."
+
+### What the app does
+
+- **File > Import > MusicXML score…** reads `.musicxml` and `.xml` files (MusicXML's `score-partwise` and `score-timewise`) and compressed `.mxl` files. The Open picker has a "MusicXML score" filter too, and dropping one of these files on the window imports it. A compressed file is told apart from plain XML by its first bytes, not its name.
+- The file is read away from the window. Then the score lands the way a Standard MIDI File does: each part that plays a note becomes a track with one clip at the start, and every track plays to the synth until it's given a device. An untouched new sequence gives way to the score and takes its title (`movement-title`, or `work-title`) and copyright (`rights`). Tempo and meter come in when the sequence still has the default 120 BPM and 4/4; lyrics when it has none; keys and chord symbols when its Key and chords row has none. Everything is one undo step, "Import".
+- When anything was changed or left out, a dialog lists it after the import (grace notes, cue notes, quarter tones, notes out of range, chords and keys changed or left out, meters, lyrics of other verses and parts, repeats written out, and anything past the limits). The status line says how many tracks were added, as other imports do.
+- Import only. The app doesn't write MusicXML.
+- Code: MusicXmlImport.h/.cpp (the reader, no XAML), MainWindowMusicXml.cpp (landing it and the dialog); 11 tests in MusicXmlImportTests, with small scores written for them.
+
+### What's read
+
+- **Parts:** `part-name` (or `part-abbreviation`) names the track; with neither it's "Part 1", "Part 2" and so on. A part's `midi-instrument` gives the channel (`midi-channel`), the start-up sound (`midi-program` and `midi-bank`, as people count them, from 1), volume (`volume`, a percent, sent as controller 7) and pan (`pan`, -90 left to 90 right, sent as controller 10). A part with no channel gets the first channel no other part asked for, skipping channel 10, so parts on one synth don't take each other's sounds. A drum part (`midi-unpitched`) with no channel gets channel 10. When a part's instruments use more than one channel, each note keeps its own, and the other instruments' sounds go at the start of the clip. A `midi-instrument` inside a `sound` partway through becomes a program change in the clip.
+- **Notes:** `step`, `alter` and `octave` make the note number (C4 is 60). A quarter tone is rounded to the nearest semitone and counted. `duration` is in the part's `divisions`, which can change anywhere, and becomes ticks at 960 per quarter note. `chord` stacks a note on the one before, `backup` and `forward` move back and forth for other voices, and `rest` takes time. `tie` start and stop (or the drawn `tied`, when a file has no `tie`) join the pieces into one note, across bar lines too. Cue notes take time but don't play. Drum notes play the instrument's `midi-unpitched` note, or the note they're drawn on when there's none.
+- **Grace notes** play as short notes, a 64th note (60 ticks) each, just before the note they lead to, in the same voice. They don't take time from anything else.
+- **Velocity:** a note's `dynamics` attribute, or the last `sound dynamics`, as a percent of forte, which is velocity 90. A dynamics mark (pp, p, mf, f and so on) with no `sound` sets it too. A score that never says plays at velocity 102 (about 80% of 127). Velocities are scaled up to MIDI 2.0's 16 bits like a Standard MIDI File's.
+- **Transposing instruments:** `transpose` (`chromatic` and `octave-change`) moves the notes so they sound right. The part's keys and chord symbols move with it.
+- **Tempo:** `sound tempo`, and a `metronome` mark with no `sound` (a half note at 60 is 120 quarter notes a minute). A tempo at the very start goes at the start of the song.
+- **Meter:** `time`, including several beats and beat types or beats like "3+2" added up. A measure shorter or longer than its meter gets a meter of its own (a short bar of 6/8 becomes 4/8), so every bar after it stays on the grid. A first measure that's short is a pickup: the song starts partway into the first bar so its notes land on the right beats. A meter with a beat that isn't a power of 2, or "senza misura", is left out and counted; its bars still play.
+- **Keys:** `key` with `fifths` and `mode` (major, minor, Ionian, Aeolian, Dorian, Phrygian, Lydian and Mixolydian). Locrian becomes Phrygian, and a key written note by note is left out; both are counted. Keys come from the first part that has one.
+- **Chord symbols:** `harmony` with `root`, `kind`, `bass`, `inversion` and `degree` (add, alter, subtract) at their place in the measure (`offset` too). Every common kind maps to one of the app's chord types; `degree` changes are matched to the type that holds exactly those notes, or the nearest one, counted. The Italian sixth is counted as changed, the Neapolitan is a major chord, the French sixth is a 7♭5, the German a seventh and the Tristan chord a half-diminished seventh. A chord lasts until the next one, or until a `kind` of "none". Chord symbols with no root (a Roman numeral or function), and pedal notes, are left out and counted. Two parts with a chord at the same time: the first part's.
+- **Lyrics:** `lyric` with `syllabic` (begin and middle carry on into the next syllable; single and end finish a word), `text` (two joined by an `elision` show as "my‿own"), `extend` with no text (the syllable before keeps being sung), `end-line` and `end-paragraph`. The part with the most words sings; its track gets the lyrics row. On the second time through a repeat, verse 2 is sung when the note has one, and so on; otherwise verse 1 (or an unnumbered lyric). Lyrics of other verses and other parts are counted as left out.
+- **Repeats:** `repeat` forward and backward (with `times`, at most 16) and numbered `ending`s are written out, so the clip plays the music in the order it's heard. One `sound dacapo` or `sound dalsegno` (to the matching `segno`) is followed, then `fine` and `tocoda` (to the matching `coda`) are honored. After the jump, repeats play once and only the last ending of each set plays, as is usual. A second jump isn't followed, and is counted.
+- **Not read:** how the score looks (stems, beams, slurs, layout, fonts and the like), articulations, ornaments, `play` and `listen`, swing, figured bass and words with no `sound` (such as "D.C. al Fine" written only as text).
+
+### Limits and bad files
+
+- The XML is read with XmlLite, the reader the DAWproject import uses, with DTDs refused, so nothing in a file can be expanded or fetched from the internet. Most MusicXML files start with a DOCTYPE line naming MusicXML's DTD, which would make that reader refuse the whole file. So the DOCTYPE (with any internal subset) is blanked out with spaces before the file is read, and never read itself. That works in UTF-8 and UTF-16. An entity a file defines in its own DOCTYPE is then undefined, so a file that uses one is refused as damaged rather than expanded. Windows.Data.Xml.Dom can refuse DTDs too (`XmlLoadSettings.ProhibitDtd`), but it builds the whole document without the node, text and depth limits below, so the app uses the same reader as the DAWproject import.
+- 64 MB for a file, and for the score inside a compressed one (1 MB for its `container.xml`, 4,096 files in the zip). 64 levels deep, 2,000,000 elements, 16 million characters of text. 256 parts, 20,000 measures a part, 100,000 measures once repeats are written out, 1,000,000 notes, and no further than a sequence can reach. Past the parts, notes and measures, the rest is left out and counted.
+- Compressed files: the first score `META-INF/container.xml` names (a PDF listed before it is skipped). With no container, the only `.musicxml` or `.xml` file outside `META-INF`.
+- A note whose duration isn't a number above 0, whose octave is past 9 or whose step isn't A to G doesn't play, and the rest of the file still does. Divisions of 0 or less are ignored. A file that isn't XML, or a zip that isn't a score, says so on the status line and changes nothing.
+
+### Not done yet
+
+- Not seen on screen: the menu item, the picker filter, dropping a file and the dialog were checked only by the unit tests and the builds. No real-world score from a notation app was tried.
+- Export to MusicXML (Pete: "export is out for now").
+- Key and chords row: keys only come from one part, so a score whose parts change key at different times keeps the first part's.
+
+## 45. Update, December 1: the event list
+
+Pete: "Include a floating tracker-like event list pane. Share this with the MIDI FIle Player as well, so it can have a pop-up floating window showing all MIDI events going through". Issue #1352 asked for an event list too, where an event's time, channel, key, velocity, duration, value and tempo can be changed. Pete left the docking windows library out, so the list is a window of its own.
+
+### What the app does
+
+- **File > Event list** (Ctrl+E) opens the event list beside the sequence. It belongs to the main window: it stays above it, isn't on the taskbar on its own, keeps its size and place, and closes with the app. Opening it again brings it forward.
+- **Show events of:** Whole song (the default), or Selected tracks (a folder brings its tracks). The choice is kept.
+- Columns: Time, Track, Group, Channel, Type, Details and Length. Time shows bar:beat:tick, or minutes and seconds (the toggle beside Find). Details are the words MIDI Monitor uses for a message. Numbers are in a fixed-width font.
+- **Filters:** a track, a channel, the **Types** list (notes, controllers, program changes, pitch bend, pressure, system exclusive, "tempo, meter, key and text", and other messages), and **Find** (Ctrl+F), which matches the type, the details and the track name. The types picked, Follow and the time format are kept.
+- **Follow** marks the row playback has reached and keeps it a third of the way down, ten times a second. Scrolling by hand (wheel, scroll bar, touch, or the arrow and page keys) pauses it; turning it back on, Enter on a row, or playback jumping picks it up again.
+- **Enter** or a double-click on a row moves the playhead to it. Picking a note whose clip is open in the piano roll picks it there too.
+- What's listed: each note of a notes clip with its length, once for each pass of a looping clip and cut where the pass or the placement ends, as playback cuts it; the clip's other messages; start-up messages at tick 0; automation points of track and clip lanes; and, for the whole song, tempo changes, meter changes, keys, chords and lyrics. Pattern and generator clips are listed as they play: the same render playback and export use (`RenderTrack`), with each note on and its note off made one row. Those rows say "generated".
+- **Editing:** pick one row and change it in the boxes under the list, then press Enter or Apply. Notes: time, channel, note, velocity (1 to 127; the same number keeps the note's 16-bit velocity) and length in ticks. Controllers, program changes, pressure and pitch bend in a notes clip: time, channel, and their numbers and values (a MIDI 2.0 value is typed in MIDI 1.0 units and keeps its full resolution when it isn't changed). Tempo changes: the tempo. Time is typed as bar:beat:tick and has to stay inside the clip, since a note or message belongs to its clip. Each Apply is one undo step, "Edit event". F2 goes to the boxes, Esc puts them back.
+- **Delete** removes the picked rows as one undo step, "Delete events". A note a looping clip plays many times is deleted once. Generated notes, start-up messages, automation points, meters, keys, chords, lyrics and the first tempo can't be deleted here, and the status line says so.
+- Rows that can't be edited say where to change them instead (the clip's settings or Make notes, the track's sound, the lane, the rows at the top, the Lyrics editor).
+- The list builds again 300 ms after the sequence or the selected tracks stop changing, and at once after an edit made from the list. An edit made from a list older than the sequence is refused, and the list catches up.
+- Code: `SequenceEventList.h/.cpp` (rows, edits and deletes, no XAML), `MainWindowEventList.cpp` (the window's callbacks), and the shared window in `midi-app-shared\EventListWindow.h/.cpp` and `EventListRows.h/.cpp`; 8 tests in `EventListTests`.
+
+### Windows MIDI Player
+
+- The list button beside the title (Ctrl+E) opens the same window for the current file, read only. It lists the file as stored: each note on and its note off as one row with the note's length in the file's ticks, other messages, system exclusive (its length and first bytes), tempo, time and key signatures, and text events. The window says that speed and transpose aren't applied. It follows the engine's position while that file is the one loaded, and Enter jumps playback to a row. A file that isn't loaded yet is read again away from the window, the way About reads it. The playback engine isn't touched.
+
+### Limits
+
+- At most 1,000,000 rows; a longer list stops there and says so. A row's text is made only while it's on screen, and Find runs away from the window.
+- Notes clips that follow the key are listed as written, not as moved into the song's key. Channels are the clips' own; a track's destination can change them.
+
+### Not done yet
+
+- Not seen on screen: the window, its layout, Follow, the edit boxes and the Player's button were checked only by the unit tests and the builds.
+- Editing happens in boxes under the list, not by typing into a cell.
+- Undo and redo work from the main window, not from the event list window.
+
+## 46. Update, December 1: parts the generator panels share
+
+Pete approved comps 10 to 12 (Strum, the parts every generator shares, Block chords and Arpeggiator): "I approve these designs. Please implement." His first ask: "The "Chords from" section should be presented the same way on the same part of the generator screen. Any note entry should work the same way." This round builds the shared parts of comp 11. Redoing the Strum, Block chords and Arpeggiator panels around them comes next.
+
+### The note field (comp 11, part B)
+
+- One control for every note number: Euclidean ring notes, the Strum's mute and open keys, a pattern lane's note (the lane menu's **Change note…** opens it in a flyout), a melodic step's note, a Life drum row (right-click a row, **Choose the drum…**; the menu keeps **Remove drum**), a generator's lowest and highest note under the range keyboard, the metronome's note, and the note tools' **Mirror** note. Each change is one undo step, as before. The saved settings didn't change.
+- It shows the name and the number: "E2 52". On a drum channel (channel 10), in a drum pattern's lanes and in Life drums it shows the General MIDI drum name: "Side stick 37". Names follow **Note names** in Settings (sharps or flats), and middle C is C3, as everywhere in the app.
+- Typing: a number, a name in any case ("C#3", "Db3", "c#3"), what the field shows, or on a drum field the start of a drum's name or of one of its words ("side", "snare"). Up and Down move a semitone, Page Up and Page Down an octave. Enter keeps what's typed; Esc puts it back.
+- The keyboard button opens two octaves to click, with arrows for the octave. On a drum field it opens the drum list instead: a Find box and every General MIDI drum, grouped as kicks and snares, hi-hats, toms, cymbals and percussion. Shift+click plays the note on the track's destination first, without choosing it. From the keyboard: arrows move, Enter chooses, Space plays.
+- **Listen** waits for the next key played on the track's source (its group and channels), or on any input when the track has none. It shows "Play a key…", gives up after 10 seconds or on Esc, and a screen reader hears when it starts, what it heard, and when it stopped. The key still plays and records as usual.
+- Code: `NoteFieldText.h/.cpp` (the text, reading it back, the drum search, the note-on Listen waits for, and where the picker's keys are; no XAML), `NoteField.h` and `MainWindowNoteField.cpp` (`MakeNoteField`, the pickers, Listen). Tests: `NoteFieldTests`.
+
+### Chords from (comp 11, part A)
+
+- One card, at the top of the first column, in the Arpeggiator, Strum and Block chords: "Chords from" (the Arpeggiator says "Notes from"), then three tiles in this order: **Chords row**, **Another track**, **Keys you hold**. A choice the generator can't make is dimmed with a tooltip, never hidden: Block chords dims Keys you hold. The tiles are one radio group: Tab reaches the chosen one and the arrow keys move.
+- Under the tiles, the chosen one's detail: the next five chords on the row where the clip first plays, as chips, with "and N more"; or the track to follow; or where the keys come from, with **Latch**. The Arpeggiator's Latch moved here from its right column.
+
+### Areas, cards and Transpose (comp 11, part C)
+
+- `MakeGeneratorAreas` lays a panel out in four areas: Source and What it plays (340 wide), The rhythm (820), and How it plays with Output in the rest. Below 1500 pixels wide the right column goes under the rhythm. `MakeGeneratorCard` draws the cards. The panels start using them in the next round.
+- The Transpose card replaces the Transpose box in the Strum and Block chords: the title, what it does now ("+12 semitones, 1 octave up"), **Octave down**, **−**, **+** and **Octave up**, and a keyboard from C0 to C7 with the chord it plays lit under a bracket: the chord at the playhead while it plays, otherwise its first. Dragging the lit keys moves the transpose by semitones, as one undo step.
+- Code: `GeneratorParts.h/.cpp` (which sources a generator offers, the chords ahead, the chord to light; tests in `GeneratorPartsTests`) and `MainWindowGeneratorParts.cpp`.
+
+### Not done yet
+
+- Not seen on screen: none of this was looked at running. The builds and the unit tests are all that checked it.
+- The field shows "E2 52" in one color; the comp shows the number dimmer.
+- The rest of each panel is as it was until the Strum, Block chords and Arpeggiator panels are redone.
+
+## 47. Update, December 1: the Strum panel, redesigned
+
+Pete approved comp 10: "I love the new Strum page. Please align height of boxes 3 and 6 so the layout looks more intentional. I approve these designs. Please implement." The Strum's settings are now seven cards in the generator areas of section 46. Every setting from the old panel is still there. The saved settings and the file format didn't change, and each change is one undo step.
+
+### The cards
+
+- **1, Chords from**: the card every chord generator shares (section 46).
+- **2, Voiced for**: Guitar, Ukulele, Piano, Harp and Written as picture tiles (a radio group; the old help is the tooltip). At the right of the title: the chord at the playhead while the clip plays, otherwise its first, and for a guitar or ukulele its shape ("C, open shape" or "F, shape at fret 1"). A guitar or ukulele shows its neck: frets 0 to 12, the capo, the four shaded frets the shapes stay near, and the chord's shape (dots, open strings as rings, muted strings as ×). Drag the capo or the shaded frets; with the neck focused, Left and Right move the shaded frets and Up and Down move the capo. **Capo** and **Shapes near** lists under it do the same. Shapes near counts from the capo, as the voicing always did, and the list shows the fret from the nut. Piano, Harp and Written show the voiced chord on a keyboard instead.
+- **3, Pattern**: **Start from** (the styles), **Each step**, how long the pattern is ("1 bar · 8 steps", in the meter where the clip starts), and **Edit as text**, which swaps the lane for the old letters box. The lane has a cell a step with beat numbers and "&" above, a picture of each stroke (soft ones fainter, muted ones in the mute color), a bar for how loud each stroke plays, and two dashed lines for the **Strokes** and **Soft** levels with handles on the axis to drag. The **Sounds** row shows how long each stroke rings: to the next stroke when strings ring, or the note length, with a handle at the end of the first bar to drag. A click goes Down, Up, Ring on. A **Paint** chip (every stroke; the four strings share one chip with a menu) paints its stroke over every cell clicked or dragged across, as one undo step; click the chip again to go back to clicking through. Right-click a cell for every stroke, **Add a step here** and **Remove this step**. Keys: arrows, Home and End move; D U d u x R T B P G g 1 to 4 and - type a stroke and move on; Delete lets a step ring; Enter or Space clicks it; Insert adds a step and Backspace removes one; Page Up and Page Down set the Strokes level, with Shift the Soft level; the menu key opens the menu. Under the lane: **Let strings ring**, and the note length when they don't.
+- **4, Rasgueado and tremolo**, only when the pattern has R or T: **Strokes in a step** (−, the count, +) and **R speeds** (the five shapes, one strip).
+- **5, Muted strokes**, only when the pattern has x: **Play them** (Short and quiet, Key switch), and the **Mute key** and **Open key** note fields (off for Short).
+- **6, The strum**: **Milliseconds** or **Ticks**, the shape chips, and the curve. The curve shows the time along the bottom, the strings by name, the green beat line where **On the beat** puts the first, middle or last note, dot sizes for **Louder first strings** (the slider at the right), the bend diamond, and faint extra strums for a **Loose hand**. **Bass on the beat** pins the lowest dot to the beat, puts the rest after it, and dims On the beat (section 50). Drag the end dot (or anywhere) for the strum time and the diamond for the bend; with the curve focused, Left and Right change the time (Shift by ten, up to 500 ms or 960 ticks) and Up and Down the bend. Under it: On the beat, Bass on the beat and Loose hand.
+- **7, Transpose**: the card from section 46.
+
+The pattern card and the strum card share a top and a bottom while they're side by side. Below about 1500 pixels the strum card goes under the pattern, as section 46 says, and each card keeps its own height.
+
+### Code
+
+- `StrumLane.h/.cpp` (no XAML): stroke pictures and loudness, the click cycle, typed letters, painting, adding and removing steps, the level mapping, the Sounds row, hit testing, the neck's capo and shaded frets and the shape a voicing makes, and the curve's dots, span and handles. Tests: `StrumLaneTests`.
+- `MainWindowStrum.cpp` lays out the panel and cards 4 and 5; `MainWindowStrumNeck.cpp`, `MainWindowStrumLane.cpp` and `MainWindowStrumCurve.cpp` build cards 2, 3 and 6. `MakeSegmented` and the `SegmentStyle` in MainWindow.xaml draw the segmented choices. `OpenStringNote` in SequenceStrum.h gives the tunings the neck needs.
+- A drawing that takes letters, arrows and Page keys of its own is tagged so the window's one-key shortcuts (R, Delete, Space, Home, End, Page Up, Page Down) leave those keys to it. Ctrl shortcuts still work there.
+
+### Differences from the comp, and what wasn't checked
+
+- Not seen on screen: nothing here was looked at running. The builds and the unit tests are all that checked it.
+- **Start from** is a label and a list; the comp shows "Start from: Folk" inside the list.
+- Segmented choices use the chip's selected color rather than a solid accent fill.
+- The neck shows 12 frets so the shaded frets fit above a high capo; the comp shows 9.
+- R speeds has all five shapes on a line under its label; the comp shows three beside it.
+- The Paint chips have Glissando up and Glissando down; the comp shows one Glissando chip.
+
+## 48. Update, December 1: Block chords and the Arpeggiator, redesigned
+
+Pete approved comp 12: "I approve these designs. Please implement." Both panels now use the four generator areas of section 46, like the Strum (section 47). Every setting from the old panels is still there, and each change is one undo step.
+
+### Block chords
+
+- **Chords from**: the shared card. Keys you hold is dimmed.
+- **What to play**: ten picture tiles in two rows of five: Full chord, Root, Highest, Lowest, Random, Power, Bass note, Third, No root and In turn. Each is a small ladder of root, third, fifth and top from the bottom, with the notes it plays lit (Lowest is marked "low", Random "?", Bass note "/B"); In turn is a rising line of dots. The old help is in each tile's tooltip. **Voicing** has four more tiles: As written, Close, Open and Drop 2.
+- **Plays**: one tall card. The rhythm is one strip (As each chord starts, Every beat, Every bar, Every step, A pattern), with **Each step** at the right. Under it is the lane the Strum uses, in its hits mode: a filled square for a hit, a fainter one for a soft hit, and nothing for nothing new, with **Hits** and **Soft** levels to drag and the **Sounds** row. With A pattern the lane is the pattern: a click goes Hit, Soft hit, Nothing new; the **Paint** chips (Hit, Soft hit, Nothing new) paint across steps; right-click has each choice and adding or removing a step; X or H, x or S, and - or . type a step. **Edit as text** swaps the lane for the letters box. With any other rhythm the lane shows the hits that rhythm plays on the steps, worked out from one pass without Humanize, and only the level handles and the Sounds row change. Under the lane: **Each hit sounds** (percent of a step, a beat, a bar or the chord, for the rhythm), **Hold until the next chord**, and **New chords** (play each new chord as it starts, even between hits).
+- **What one pass plays**: the old preview, drawn larger, with a line each beat, a stronger one each bar, and the chord names along the top. While it's beside the Plays card, its card grows so it and the Transpose card end where the Plays card ends.
+- **Transpose**: the shared card.
+
+The old Velocity and Soft hits boxes are the lane's two levels now (Page Up and Page Down, with Shift for the soft level). The step list no longer goes dim for the rhythms that don't play on steps, because the lane is laid out on the steps.
+
+### The Arpeggiator
+
+- **Rate** is the header's step list, next to Length, labeled Rate for an arpeggiator. The panel's own Rate list is gone.
+- **Notes from**: the shared card, with Latch.
+- **Octaves**: a 1 to 4 strip, and a keyboard with the notes it plays over its octaves lit under a bracket. At the right of the title: the notes and where they come from ("C E G held, 2 octaves").
+- **What it plays**: a roll of one pass, a note a step, from the keys held on the track's source now; with none held, from the chord at the playhead (the Key and chords row, or the other track for Another track); with neither, from a C major chord, and the title says it's an example. It follows the keys and the playhead as they change. Drag the end of a note, or use **Each note sounds**, for how long every note sounds.
+- **Order**: Up, Down, Up/Down, As held and Random as five pictures of their shapes.
+- **Transpose**: the shared card. The comp showed it as "Suggested"; it's built now. Transpose moves every note an arpeggiator plays, after the order and the octaves, whatever the notes come from, held keys included. A note pushed past 0 or 127 comes back by octaves, as it does for the Strum and Block chords. It's saved as `transpose` on the arpeggiator's generator, only when it isn't 0, as the Strum and Block chords already save it, so older files read the same.
+
+### Code
+
+- The Strum's lane moved to `MainWindowStrokeLane.cpp` (`MakeStrokeLane`, `MakeLanePaint`); the Strum's pattern card and Block chords' Plays card (`MainWindowBlockChordsPlays.cpp`) both use it. Its hits mode, `HitsFromStarts` and `HitSounds` are in `StrumLane.h/.cpp`, tested in `StrumLaneTests`.
+- `MainWindowGeneratorPictures.cpp`: picture tiles (`MakePictureTiles`, a radio group in rows: Left and Right move, Up and Down move a row), ladders, contours and the pass roll.
+- `MainWindowArpeggiatorCards.cpp`: the Arpeggiator's cards. `ArpeggiatorPreview` and `PickArpeggiatorStep` in SequenceArpeggiator.h give the preview the same notes playback gives. `PlaybackEngine::KeysHeld` reads the keys held. Tests: `ArpeggiatorTests::TransposeMovesEveryNoteItPlays`.
+
+### Differences from the comp, and what wasn't checked
+
+- Not seen on screen: nothing here was looked at running. The builds and the unit tests are all that checked it.
+- The lane shows at most 64 steps; a long clip with short steps shows its first 64 when the rhythm isn't a pattern.
+- The Order tiles have tooltips with what each order does; the comp has none.
+- The Arpeggiator's Transpose card has the shared card's semitone buttons as well as Octave down and Octave up.
+
+## 49. Update, December 1: when there are no chords, and the arpeggiator's passes
+
+From Pete's review of section 48: "the Plays control in the middle here doesn't seem to do anything unless it is in Pattern mode", and "When "changes" is active for the random arpeggiator, I would expect "What it plays from the chord at the playhead" to change on each iteration so it always shows the pattern being played."
+
+- **Block chords with no chords to play.** When the Key and chords row has no chord where the clip plays, or the chosen track plays nothing there, the Plays card shows the same message as the preview ("Nothing to play here yet...") in place of the lane for every rhythm but A pattern. A pattern keeps its lane, with a short line above it that it won't sound until there are chords. The Paint chips and the line about the Sounds row only show with the lane, and "Each hit sounds" then says just "% of a beat" (or a bar, a step, the chord).
+- **The read-only lane.** Clicking a hit in a rhythm other than A pattern no longer moves the orange box. A small tip says "Choose A pattern to change single hits." The box shows only while the keyboard is in the lane; arrows, the level handles, Page Up and Page Down, and the Sounds row work as before.
+- **The Strum** has the same line above its pattern when it has no chords to play. Its pattern, levels and Sounds row can still be changed.
+- **The Arpeggiator's preview follows the pass.** With Changes each pass on, "What it plays" shows the pass that's playing, the same notes playback picks for Random, and changes as each pass starts. A chord that started in an earlier pass carries on through its order, as playback does, for every order. A line marks the playhead while it plays. When stopped it shows the pass picked in the panel, or the first.
+- Code: `HasChordsToPlay` (SequenceBlockChords.h) answers whether a chord generator has anything to play in a pass; `ArpeggiatorPreview` takes the pass and where the chord's order starts (`ArpeggiatorOrderStep`); `DrawPassRoll` can draw a playhead.
+- Not seen on screen. Checked by the builds and unit tests only.
+
+## 50. Update, December 1: Bass on the beat leads the strum
+
+From Pete's review: "is "on the beat" working as intended?" It wasn't. With **First note**, the bass and the next string both sounded on the beat. With **Middle** or **Last**, the rest of the strum moved early but the bass stayed, so strings played before the bass. And it only worked on down strokes.
+
+- **The rule.** With **Bass on the beat** on, the lowest note plays exactly on the beat and every other note of the stroke comes after it, along the strum curve. Nothing sounds with the bass or before it. The strum time is the time from the bass to the last note, shaped by the curve and the bend. A down stroke goes up the strings after the bass. An up stroke plays the bass, then the rest from the top string down.
+- **On the beat** doesn't apply while Bass on the beat is on. The panel dims it, with a tip that says why, and keeps its choice for when Bass on the beat is turned off.
+- **Where it counts.** The Strum generator, the curve on its panel (the bass dot on the beat line, the rest after it, and the end dot at the strum time), and the piano roll's **Strum** note tool, including Up, By the beat and Random up strokes. The note tool's On the beat choice is kept but doesn't apply while Bass on the beat is checked.
+- **Rasgueado and tremolo** flicks are ordinary strokes, so each one follows the rule, and tremolo's up strokes now do too. **Muted** strokes follow it as they did before. A **glissando**, a **thumb**, a **pinch** or a **finger** isn't a strum, so it plays as before. A stroke with no strum time plays all its notes together.
+- When a curve bunches the first notes so tightly that one would land on the bass, it moves one tick after it. A loose hand can move the bass a little, and the rest stay after it.
+- Code: `StrumLandsInUse` (SequenceStrum.h) gives the On the beat choice in use. `StrumCurveDots` and `StrumTimeDot` (StrumLane.h) follow the same rule as playback (SequenceStrum.cpp) and the note tool (NoteTools.cpp `Strum`).
+- Not seen on screen. Checked by the builds and unit tests only.

@@ -149,6 +149,10 @@ namespace midisequencer
         // (in ScaleKind order), whether chords show their Roman numerals, and its hint.
         size_t SelectedChord{ SIZE_MAX };
         size_t SelectedKey{ SIZE_MAX };
+
+        // Every selected chord, sorted, and the ticks a drag along the row has swept so far.
+        std::vector<size_t> SelectedChords{};
+        std::optional<std::pair<int64_t, int64_t>> ChordSweep{};
         std::vector<winrt::hstring> const* ScaleNames{ nullptr };
         bool ShowNumerals{ true };
         winrt::hstring EmptyHarmonyHint{};

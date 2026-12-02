@@ -48,6 +48,8 @@ public:
     TEST_METHOD(ALaunchedClipStartsAtTheNextBar);
     TEST_METHOD(ALaunchLightsOnlyItsSlot);
     TEST_METHOD(ALaunchWhileStoppedStartsPlaybackWithTheClip);
+    TEST_METHOD(ALaunchWhileStoppedStartsAtThePlayhead);
+    TEST_METHOD(TheLoopGoesRoundOnceThePlayheadIsBackInsideIt);
     TEST_METHOD(ARecordedTrackKeepsWhatItsLaunchedClipPlays);
     TEST_METHOD(ARecordedLaunchIsCutByTheNextLaunch);
     TEST_METHOD(AStoppedSceneStartsEveryClipTogether);

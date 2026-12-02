@@ -516,6 +516,95 @@ namespace miditroubleshooter
                 return {};
             }
         }
+
+        // the name the package gives itself, which is what the customer recognizes
+        std::wstring PackageDisplayName(_In_ std::wstring const& infPath) noexcept
+        {
+            try
+            {
+                auto name = ReadInfValue(infPath, L"SourceDisksNames", L"1");
+
+                auto const comma = name.find(L',');
+
+                if (comma != std::wstring::npos)
+                {
+                    name = name.substr(0, comma);
+                }
+
+                // "%DiskName%,,," is only a token once the rest of the line is cut off
+                if (name.size() >= 2 && name.front() == L'%' && name.back() == L'%')
+                {
+                    std::array<wchar_t, 512> resolved{};
+
+                    ::GetPrivateProfileStringW(
+                        L"Strings", name.substr(1, name.size() - 2).c_str(), L"", resolved.data(),
+                        static_cast<DWORD>(resolved.size()), infPath.c_str());
+
+                    name = resolved.data();
+                }
+
+                if (name.size() >= 2 && name.front() == L'"' && name.back() == L'"')
+                {
+                    name = name.substr(1, name.size() - 2);
+                }
+
+                return name;
+            }
+            catch (...)
+            {
+                return {};
+            }
+        }
+
+        // Provider names inMusic's brands put in their INFs, compared without regard to case:
+        // the RANE FOUR package says "RANE". "Denon DJ" only, because Denon's home audio is a
+        // different company.
+        bool IsInMusicProvider(_In_ std::wstring const& provider) noexcept
+        {
+            try
+            {
+                auto const lowered = Lowered(provider);
+
+                for (auto const* const brand : { L"akai", L"m-audio", L"maudio", L"numark", L"alesis", L"denon dj", L"inmusic" })
+                {
+                    if (lowered.find(brand) != std::wstring::npos)
+                    {
+                        return true;
+                    }
+                }
+
+                return lowered == L"rane" || lowered.starts_with(L"rane ");
+            }
+            catch (...)
+            {
+                return false;
+            }
+        }
+
+        // The year from "DriverVer = mm/dd/yyyy,version". 0 when it can't be read.
+        uint32_t ReadDriverYear(_In_ std::wstring const& infPath) noexcept
+        {
+            try
+            {
+                auto const driverVer = ReadInfValue(infPath, L"Version", L"DriverVer");
+
+                unsigned int month{ 0 };
+                unsigned int day{ 0 };
+                unsigned int year{ 0 };
+
+                if (swscanf_s(driverVer.c_str(), L" %u/%u/%u", &month, &day, &year) != 3 ||
+                    month < 1 || month > 12 || day < 1 || day > 31 || year < 1990 || year > 9999)
+                {
+                    return 0;
+                }
+
+                return year;
+            }
+            catch (...)
+            {
+                return 0;
+            }
+        }
     }
 
     std::vector<HardwareDeviceInfo> EnumerateMidiHardwareDevices() noexcept
@@ -813,28 +902,90 @@ namespace miditroubleshooter
                 package.Provider = provider;
                 package.ClassName = ReadInfValue(infPath, L"Version", L"Class");
                 package.Kind = kind;
-
-                // the name the package gives itself, which is what the customer recognizes
-                package.DisplayName = ReadInfValue(infPath, L"SourceDisksNames", L"1");
-
-                auto const comma = package.DisplayName.find(L',');
-
-                if (comma != std::wstring::npos)
-                {
-                    package.DisplayName = package.DisplayName.substr(0, comma);
-                }
-
-                if (package.DisplayName.size() >= 2 &&
-                    package.DisplayName.front() == L'"' && package.DisplayName.back() == L'"')
-                {
-                    package.DisplayName = package.DisplayName.substr(1, package.DisplayName.size() - 2);
-                }
+                package.DisplayName = PackageDisplayName(infPath);
 
                 packages.push_back(package);
             }
             while (::FindNextFileW(findHandle.get(), &findData));
         }
         MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to enumerate the installed driver packages.")
+
+        return packages;
+    }
+
+    std::vector<DriverPackageInfo> FindOldInMusicDriverPackages() noexcept
+    {
+        // inMusic's new drivers are all from 2026 or later
+        constexpr uint32_t FirstCurrentYear{ 2026 };
+
+        std::vector<DriverPackageInfo> packages{};
+
+        try
+        {
+            wchar_t windowsFolder[MAX_PATH]{};
+
+            if (::GetWindowsDirectoryW(windowsFolder, ARRAYSIZE(windowsFolder)) == 0)
+            {
+                return packages;
+            }
+
+            auto const searchPattern = std::wstring{ windowsFolder } + L"\\INF\\oem*.inf";
+
+            WIN32_FIND_DATAW findData{};
+
+            wil::unique_hfind findHandle{ ::FindFirstFileW(searchPattern.c_str(), &findData) };
+
+            if (!findHandle)
+            {
+                return packages;
+            }
+
+            do
+            {
+                auto const infPath = std::wstring{ windowsFolder } + L"\\INF\\" + findData.cFileName;
+
+                auto const provider = ReadInfValue(infPath, L"Version", L"Provider");
+
+                if (!IsInMusicProvider(provider))
+                {
+                    continue;
+                }
+
+                // MIDI comes through the MEDIA class. Their other packages (firmware updaters
+                // and the like) are left out.
+                auto const className = ReadInfValue(infPath, L"Version", L"Class");
+
+                if (_wcsicmp(className.c_str(), L"MEDIA") != 0)
+                {
+                    continue;
+                }
+
+                auto const year = ReadDriverYear(infPath);
+
+                // a date that can't be read isn't a reason to tell anyone to remove a driver
+                if (year == 0 || year >= FirstCurrentYear)
+                {
+                    continue;
+                }
+
+                DriverPackageInfo package{};
+
+                package.PublishedName = findData.cFileName;
+                package.OriginalName = infPath;
+                package.Provider = provider;
+                package.ClassName = className;
+                package.DisplayName = PackageDisplayName(infPath);
+                package.DriverYear = year;
+
+                // The Akai MPC Renaissance driver, written by Ploytec, has stopped Windows with
+                // a blue screen when the device is unplugged.
+                package.KnownToCrash = Lowered(ReadFileText(infPath)).find(L"ploytec") != std::wstring::npos;
+
+                packages.push_back(package);
+            }
+            while (::FindNextFileW(findHandle.get(), &findData));
+        }
+        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to enumerate the installed inMusic driver packages.")
 
         return packages;
     }

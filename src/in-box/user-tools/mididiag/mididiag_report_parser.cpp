@@ -478,6 +478,11 @@ namespace mididiag::report
 
                         finding.Text = text != nullptr ? *text : field.Value;
 
+                        if (auto const* const severity = field.FindPart(L"severity"))
+                        {
+                            finding.Severity = *severity;
+                        }
+
                         report.Findings.push_back(std::move(finding));
                     }
                 }

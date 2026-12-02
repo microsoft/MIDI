@@ -135,6 +135,9 @@ namespace mididiag
     }
 
     void AddFinding(_In_ std::wstring_view const id, _In_ std::wstring const& text);
+
+    // severity is "problem", "review" or "info", as the system settings checks rate them
+    void AddFinding(_In_ std::wstring_view const id, _In_ std::wstring_view const severity, _In_ std::wstring const& text);
     void WriteFindingsSection();
     void WriteSectionTimingSection();
 

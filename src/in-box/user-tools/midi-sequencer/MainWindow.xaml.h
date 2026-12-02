@@ -21,6 +21,7 @@
 #include "EndpointDirectory.h"
 #include "FrameTicker.h"
 #include "DawProject.h"
+#include "MusicXmlImport.h"
 #include "GeneratorKinds.h"
 #include "GeneratorView.h"
 #include "HarmonySong.h"
@@ -30,6 +31,7 @@
 #include "NoteExpression.h"
 #include "ClipLaneStrip.h"
 #include "PatternEditor.h"
+#include "SequencePatternDynamics.h"
 #include "SequenceGenerator.h"
 #include "PlaybackEngine.h"
 #include "RecordingTake.h"
@@ -40,6 +42,8 @@
 #include "SequenceUndo.h"
 #include "SessionEngineOutput.h"
 #include "SourceMonitor.h"
+#include "NoteField.h"
+#include "NoteFieldText.h"
 #include "ThemePalette.h"
 #include "ThemeXaml.h"
 #include "TimelineBar.h"
@@ -52,6 +56,9 @@ namespace winrt::midisequencer::implementation
 
     // What the Sound dialog shows (MainWindowSound.cpp).
     struct SoundDialogState;
+
+    // The event list window and what it was built from (MainWindowEventList.cpp).
+    struct EventListState;
 
     struct MainWindow : MainWindowT<MainWindow>
     {
@@ -76,6 +83,7 @@ namespace winrt::midisequencer::implementation
         void OnImportStandardMidiFileClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnImportClipFileClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnImportDawProjectClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
+        void OnImportMusicXmlClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnImportCaptureClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnImportPasteClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnExportClipFilesClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
@@ -85,6 +93,13 @@ namespace winrt::midisequencer::implementation
         void OnLyricsClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnKeyAndChordsClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnSequenceInfoClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
+
+        // The event list window (MainWindowEventList.cpp).
+        void OnEventListClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
+        void ShowEventList() noexcept;
+        void RefreshEventList() noexcept;
+        void CloseEventList() noexcept;
+        std::shared_ptr<EventListState> m_eventList{};
         void OnRemoteControlClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnStudioSetupClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnCloseWindowClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
@@ -145,6 +160,7 @@ namespace winrt::midisequencer::implementation
         void OnEditorAutomationClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnEditorQuantizeClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnNoteToolsMenuOpening(_In_ foundation::IInspectable const& sender, _In_ foundation::IInspectable const& args);
+        void OnNoteEditMenuOpening(_In_ foundation::IInspectable const& sender, _In_ foundation::IInspectable const& args);
         void OnNoteCleanUpClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnNoteOverlapClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnNoteStrumToggleClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
@@ -192,6 +208,7 @@ namespace winrt::midisequencer::implementation
             Strum,
             Glide,
             Vibrato,
+            Trill,
         };
 
         enum class NoteMenu : uint8_t
@@ -219,6 +236,7 @@ namespace winrt::midisequencer::implementation
         xaml::UIElement MakeTimelineBarSettings();
         xaml::UIElement MakeAutoSaveSetting();
         xaml::UIElement MakeRomanNumeralsSetting();
+        xaml::UIElement MakeNoteNamesSetting();
         xaml::UIElement MakeStylePreview(_In_ themeengine::ThemeDefinition const& definition, _In_ bool dark, _In_ std::optional<themeengine::Color> tint);
         void ApplyStrips() noexcept;
         void ColorDialogs() noexcept;
@@ -273,11 +291,16 @@ namespace winrt::midisequencer::implementation
         void ImportClipFile(_In_ std::wstring const& path) noexcept;
 
         // A file that isn't a sequence, by its extension: a clip file, a DAWproject file, a
-        // capture from MIDI Monitor or the console, or a Standard MIDI File.
+        // MusicXML score, a capture from MIDI Monitor or the console, or a Standard MIDI File.
         void ImportFile(_In_ std::wstring const& path) noexcept;
         void PlayOnSynth(_Inout_ seq::Track& track) noexcept;
         winrt::fire_and_forget ImportDawProjectAsync(std::wstring path);
         void AddDawProject(_In_ seq::ImportedDawProject imported, _In_ std::wstring const& path) noexcept;
+
+        // MusicXML scores, compressed or not (MainWindowMusicXml.cpp). Adding one returns the
+        // lines that say what it changed or left out.
+        winrt::fire_and_forget ImportMusicXmlAsync(std::wstring path);
+        std::vector<winrt::hstring> AddMusicXml(_In_ seq::ImportedMusicXml imported, _In_ std::wstring const& path) noexcept;
         winrt::fire_and_forget ImportCaptureAsync(std::wstring path);
 
         // Messages copied in MIDI Monitor, as a new clip on the selected track at the playhead.
@@ -540,6 +563,9 @@ namespace winrt::midisequencer::implementation
         void ReleaseMixerControls() noexcept;
         void UpdateLeds() noexcept;
         int64_t SnapGrid() const noexcept;
+
+        // The Snap grid for dragging clips and chords, or 0 (free) while Alt is held.
+        int64_t DragSnapGrid() const noexcept;
         std::wstring NextClipName(_In_ wchar_t const* stemKey = L"DefaultClipName") const;
         media::SolidColorBrush BrushFor(_In_ seq::Color color) const;
         media::SolidColorBrush HeaderBackground(_In_ seq::ArrangeRow const& row) const;
@@ -563,6 +589,23 @@ namespace winrt::midisequencer::implementation
         void OnEditorKeyDown(_In_ input::KeyRoutedEventArgs const& args);
         void InvalidateEditor() noexcept;
         seq::Track const* EditorTrack() const noexcept;
+
+        // Scrolling and zooming the piano roll, and the pattern editor's scroll bars
+        // (MainWindowRollView.cpp).
+        void SetUpRollView();
+        void OpenRollView() noexcept;
+        void UpdateRollViewBars() noexcept;
+        void FollowRollPlayhead(_In_ int64_t playhead) noexcept;
+        bool OnRollViewWheel(_In_ input::PointerRoutedEventArgs const& args);
+        bool OnRollViewKeyDown(_In_ winrt::Windows::System::VirtualKey key, _In_ bool control, _In_ bool shift);
+        void ZoomRoll(_In_ double factor) noexcept;
+        void ZoomRollRows(_In_ double factor) noexcept;
+        void FitRoll() noexcept;
+        primitives::ScrollBar m_editorAcrossBar{ nullptr };
+        primitives::ScrollBar m_editorDownBar{ nullptr };
+        controls::Slider m_rollZoomSlider{ nullptr };
+        bool m_updatingRollBars{ false };
+        bool m_rollBarsQueued{ false };
 
         // A notes clip's own automation, in lanes under the piano roll (MainWindowClipLanes.cpp).
         void DrawNotesEditor(_In_ canvas::CanvasDrawingSession const& ds, _In_ float width, _In_ float height);
@@ -598,6 +641,32 @@ namespace winrt::midisequencer::implementation
         void ApplyExpression(_In_ std::wstring name, _In_ seq::ExpressionResult result) noexcept;
         void MoveSelectionToNewTrack() noexcept;
 
+        // ---- notes on the clipboard (MainWindowNoteClipboard.cpp, design section 41) ----
+        // Ctrl+C, Ctrl+X and Ctrl+V. False leaves the key to the focused control.
+        bool OnClipboardKey(_In_ winrt::Windows::System::VirtualKey key) noexcept;
+        bool RollHasFocus() const noexcept;
+        bool RollTakesPaste() const noexcept;
+        int64_t RollPasteTick() const noexcept;
+        winrt::fire_and_forget CopySelectedNotesAsync(_In_ bool cut);
+
+        // Into the open clip at a tick from its start, or with none as a new clip on the selected
+        // track at the playhead.
+        winrt::fire_and_forget PasteNotesAsync(_In_ std::optional<int64_t> clipTick);
+        void PasteNotesIntoRoll(_In_ std::vector<seq::Note> notes, _In_ int64_t clipTick) noexcept;
+        void PasteNotesAsNewClip(_In_ std::vector<seq::Note> notes, _In_ int64_t length) noexcept;
+
+        // Hooktheory's JSON text (MainWindowHooktheory.cpp, design section 43): the melody into
+        // the open clip at clipTick or as a new clip at songTick, the chords and keys on the Key
+        // and chords row at songTick, as one undo step. False when the text isn't Hooktheory's.
+        bool PasteHooktheoryText(_In_ std::wstring_view text, _In_ std::optional<int64_t> clipTick, _In_ int64_t songTick) noexcept;
+        int64_t EditorClipSongTick() const noexcept;
+        void AppendNoteClipboardItems(_In_ winrt::Windows::Foundation::Collections::IVector<controls::MenuFlyoutItemBase> const& items, _In_ std::optional<int64_t> clipTick);
+
+        // The last notes this app copied, with Chance and Strum offset, and the clip file made
+        // from them: a paste of the same clip file uses these.
+        std::vector<seq::Note> m_copiedNotes{};
+        std::vector<uint8_t> m_copiedClipFile{};
+
         // Each tool's settings, kept while the app runs so a tool opens as it was last used.
         struct NoteToolSettings
         {
@@ -608,6 +677,7 @@ namespace winrt::midisequencer::implementation
             seq::GrooveSettings Groove{};
             seq::TimeFeelSettings TimeFeel{};
             seq::RatchetSettings Ratchet{};
+            seq::TrillSettings Trill{};
             int64_t LegatoGap{ 0 };
             int64_t FixedLength{ 240 };
             double LengthPercent{ 50.0 };
@@ -802,6 +872,220 @@ namespace winrt::midisequencer::implementation
 
         canvasXaml::CanvasControl MakeStrumCurve(_In_ std::shared_ptr<StrumCurveState> const& state, _In_ std::function<void(double)> const& changed, _In_ std::function<void(double)> const& committed);
         void AddStrumSettings(_In_ controls::StackPanel const& body, _In_ seq::GeneratorSettings const& generator, _In_ std::function<void(std::function<void(seq::GeneratorSettings&)>)> const& edit);
+
+        // The Strum panel's cards (comp 10): Voiced for with its neck (MainWindowStrumNeck.cpp),
+        // the pattern lane (MainWindowStrumLane.cpp), and the strum curve with what lands on the
+        // beat (MainWindowStrumCurve.cpp). An edit builds the panel again, so the panel keeps the
+        // step with the focus, the stroke being painted, and whether the pattern shows as text.
+        struct StrumPanelState
+        {
+            size_t LaneStep{ 0 };
+            wchar_t Paint{ 0 };
+            bool PatternAsText{ false };
+
+            // Which drawing has the keyboard focus, so it draws its own outline.
+            bool LaneFocused{ false };
+            bool NeckFocused{ false };
+            bool CurveFocused{ false };
+        };
+
+        controls::Border MakeStrumVoicedCard(_In_ seq::GeneratorSettings const& generator, _In_ GeneratorEdit const& edit);
+        controls::Border MakeStrumPatternCard(_In_ seq::GeneratorSettings const& generator, _In_ GeneratorEdit const& edit);
+        controls::Border MakeStrumCurveCard(_In_ seq::GeneratorSettings const& generator, _In_ GeneratorEdit const& edit);
+
+        // A row of choices joined in one strip, a radio group: Tab reaches the chosen one and the
+        // arrows move. focusKey brings the focus back after the panel is built again.
+        xaml::FrameworkElement MakeSegmented(_In_ winrt::hstring const& name, _In_ std::vector<winrt::hstring> const& labels, _In_ size_t selected, _In_ std::wstring const& focusKey, _In_ std::function<void(size_t)> const& choose);
+
+        // The lane of steps the Strum's pattern and Block chords' hits share (MainWindowStrokeLane.cpp,
+        // comps 10 and 12). Each commit is one edit. A lane that isn't Editable shows what a rhythm
+        // plays: only its levels and its Sounds row change.
+        struct StrokeLaneSpec
+        {
+            bool Hits{ false };
+            std::wstring Pattern{};
+            int64_t StepTicks{ seq::TicksPerQuarterNote / 2 };
+            uint16_t High{ 52000 };
+            uint16_t Low{ 30000 };
+            bool Ring{ true };              // strings ring, or hits hold to the next
+            uint16_t NoteLength{ 50 };
+            double UnitSteps{ 1.0 };        // hits: the steps a 100 percent note lasts; 0 for the gap to the next hit
+            bool Editable{ true };
+            StrumPanelState MainWindow::* Panel{ nullptr };
+            std::wstring FocusKey{};
+            std::function<void(std::wstring const&)> CommitPattern{};
+            std::function<void(bool, uint16_t)> CommitLevel{};     // true for the louder level
+            std::function<void(uint16_t)> CommitLength{};
+        };
+
+        canvasXaml::CanvasControl MakeStrokeLane(_In_ StrokeLaneSpec const& spec);
+        xaml::FrameworkElement MakeLanePaint(_In_ bool hits, _In_ StrumPanelState MainWindow::* panel, _In_ bool enabled);
+
+        // A radio group of picture tiles in rows (MainWindowGeneratorPictures.cpp, comp 12): Tab
+        // reaches the chosen one, Left and Right move, Up and Down move a row.
+        struct PictureTile
+        {
+            winrt::hstring Name{};
+            winrt::hstring Help{};
+            std::function<void(canvas::CanvasDrawingSession const&, ::midisequencer::Palette const&, float, float, bool)> Draw{};
+        };
+
+        xaml::FrameworkElement MakePictureTiles(
+            _In_ winrt::hstring const& name,
+            _In_ std::vector<PictureTile> const& tiles,
+            _In_ size_t columns,
+            _In_ size_t selected,
+            _In_ foundation::Size picture,
+            _In_ std::wstring const& focusKey,
+            _In_ std::function<void(size_t)> const& choose);
+
+        // ---- Block chords (MainWindowBlockChords.cpp, the Plays card in MainWindowBlockChordsPlays.cpp, comp 12) ----
+        void AddBlockChordsSettings(_In_ controls::StackPanel const& body, _In_ seq::Clip const& clip, _In_ std::function<void(std::function<void(seq::GeneratorSettings&)>)> const& edit);
+        controls::Border MakeBlockPlaysCard(_In_ seq::Clip const& clip, _In_ GeneratorEdit const& edit);
+
+        // One pass where the clip first plays, ticks from the pass's start. Without Humanize,
+        // for the hits the lane shows.
+        std::vector<seq::Note> BlockPassNotes(_In_ seq::Clip const& clip, _In_ bool humanize) const;
+
+        // Whether a Block chords or Strum clip has a chord to play where it first plays.
+        bool ChordsToPlay(_In_ seq::Clip const& clip) const;
+
+        // ---- the Arpeggiator's cards (MainWindowArpeggiatorCards.cpp, comp 12) ----
+        // What the preview plays from: the keys held, the chord at the playhead, or an example.
+    public:
+        enum class ArpNotesKind : uint8_t
+        {
+            Held,
+            Chord,
+            Track,
+            Example,
+        };
+
+        struct ArpNotesNow
+        {
+            ArpNotesKind Kind{ ArpNotesKind::Example };
+            std::vector<seq::HeldNote> Notes{};
+
+            // Where the chord's order starts, in steps from the shown pass's start, as playback counts it.
+            int64_t OrderStep{ 0 };
+        };
+
+    private:
+
+        ArpNotesNow ArpeggiatorNotesNow(_In_ seq::Clip const& clip) const;
+        controls::Border MakeArpOctavesCard(_In_ seq::GeneratorSettings const& generator, _In_ GeneratorEdit const& edit);
+        controls::Border MakeArpPreviewCard(_In_ seq::GeneratorSettings const& generator, _In_ GeneratorEdit const& edit);
+        controls::Border MakeArpOrderCard(_In_ seq::GeneratorSettings const& generator, _In_ GeneratorEdit const& edit);
+        std::vector<uint8_t> ArpeggiatorPlaysNow(_In_ seq::Clip const& clip, _In_ bool transposed) const;
+
+        // Each frame: the texts that say what the preview plays from follow the keys and the playhead.
+        void RefreshArpeggiatorPanel() noexcept;
+
+        struct ArpPanelState
+        {
+            ArpNotesNow Shown{};
+            uint64_t ShownPass{ 0 };
+            winrt::weak_ref<controls::TextBlock> Title{};
+            winrt::weak_ref<controls::TextBlock> Detail{};
+            winrt::weak_ref<xaml::UIElement> Preview{};
+        };
+
+        ArpPanelState m_arpPanel{};
+
+        // ---- the parts generator panels share (MainWindowGeneratorParts.cpp, comp 11 parts A and C) ----
+        // A card with a title, and "when" at its right, such as why it's shown.
+        controls::Border MakeGeneratorCard(_In_ winrt::hstring const& title, _In_ xaml::UIElement const& content, _In_ winrt::hstring const& when = {});
+
+        // The four areas every generator panel has: Source and What it plays on the left (340
+        // wide), The rhythm in the middle (820), How it plays and Output on the right. Below
+        // about 1500 pixels the right column goes under the rhythm. Any area can be left out.
+        struct GeneratorAreas
+        {
+            xaml::FrameworkElement Source{ nullptr };
+            xaml::FrameworkElement WhatItPlays{ nullptr };
+            xaml::FrameworkElement Rhythm{ nullptr };
+            xaml::FrameworkElement HowItPlays{ nullptr };
+            xaml::FrameworkElement Output{ nullptr };
+        };
+
+        controls::Grid MakeGeneratorAreas(_In_ GeneratorAreas const& areas);
+
+        // "Chords from" or "Notes from": the three sources as tiles, then the chosen one's detail.
+        struct GeneratorSourceText
+        {
+            wchar_t const* Title{ L"StrumChordsFrom" };
+            wchar_t const* ChordsHelp{ nullptr };
+            wchar_t const* ChordsNone{ nullptr };
+            wchar_t const* TrackHelp{ nullptr };
+            wchar_t const* HeldHelp{ nullptr };
+        };
+
+        controls::Border MakeSourceCard(_In_ seq::GeneratorSettings const& generator, _In_ GeneratorSourceText const& text, _In_ GeneratorEdit const& edit);
+
+        // Transpose on a keyboard. playing gives the notes it plays now, transposed as saved; the
+        // card lights them, and dragging them moves the transpose by semitones.
+        controls::Border MakeTransposeCard(_In_ int8_t transpose, _In_ std::function<std::vector<uint8_t>()> const& playing, _In_ GeneratorEdit const& edit);
+
+        // The chord a Strum or Block chords plays at the playhead, or its first, as it sounds.
+        std::vector<uint8_t> PlayingChordNotes(_In_ std::wstring const& clipId) const;
+
+        // ---- the note field (MainWindowNoteField.cpp, comp 11 part B) ----
+        xaml::FrameworkElement MakeNoteField(_In_ NoteFieldSpec const& spec);
+        bool EditorPlaysDrums() const noexcept;
+        std::vector<seq::DrumName> const& DrumNames();
+        void PreviewNote(_In_ uint8_t note) noexcept;
+
+        // Listen: the next note-on from the editor track's source, or from any source when it has
+        // none. One at a time; starting another ends the one before.
+        void StartNoteListen(_In_ std::function<void(uint8_t)> heard, _In_ std::function<void()> ended) noexcept;
+        void StopNoteListen() noexcept;
+        void NoteListenHeard(_In_ uint64_t token, _In_ uint8_t note) noexcept;
+        void HearNoteListen(_In_ std::wstring const& endpointId, _In_reads_(wordCount) uint32_t const* words, _In_ uint8_t wordCount) noexcept;
+        std::vector<std::wstring> NoteListenSources();
+
+        // A control a rebuilt panel gives the focus back to, by name, for a short while.
+        void AskToRefocus(_In_ std::wstring const& key) noexcept;
+        void RefocusIfAsked(_In_ controls::Control const& control, _In_ std::wstring const& key) noexcept;
+
+        // ---- Humanize on patterns and generators (MainWindowHumanize.cpp, design section 38) ----
+        void AddHumanizeButtons() noexcept;
+        void UpdateHumanizeButtons() noexcept;
+        void EditHumanize(_In_ std::wstring const& clipId, _In_ std::function<void(seq::HumanizeAmount&)> const& change) noexcept;
+        controls::Button m_patternHumanizeButton{ nullptr };
+        controls::Button m_generatorHumanizeButton{ nullptr };
+
+        // ---- drum pattern timing (MainWindowPatternTiming.cpp, design section 39) ----
+        void AddPatternTimingButton() noexcept;
+        void UpdatePatternTimingButton() noexcept;
+        void SetPatternTimingStrings(_Inout_ seq::PatternStrings& strings);
+        void ShowLaneTimingFlyout(_In_ size_t lane, _In_ foundation::Point point) noexcept;
+        void EditLaneTiming(_In_ std::wstring const& clipId, _In_ std::wstring const& laneId, _In_ std::function<void(seq::PatternSettings&, size_t)> const& change) noexcept;
+        void AddStepTimingSettings(
+            _In_ seq::PatternStep const& step,
+            _In_ std::function<void(xaml::UIElement const&, double)> const& section,
+            _In_ std::function<void(std::wstring, std::function<void(seq::PatternStep&)>)> const& stepEdit);
+        bool BeginPatternNudge(_In_ input::PointerRoutedEventArgs const& args, _In_ foundation::Point position) noexcept;
+        bool OnPatternTimingKey(_In_ winrt::Windows::System::VirtualKey key, _In_ bool shift) noexcept;
+        controls::Button m_patternTimingButton{ nullptr };
+
+        // ---- drum pattern dynamics, fills and lane tools (MainWindowPatternDynamics.cpp, design section 40) ----
+        void AddPatternDynamicsButtons() noexcept;
+        void UpdatePatternDynamicsButtons() noexcept;
+        void SetPatternDynamicsStrings(_Inout_ seq::PatternStrings& strings);
+        void AddStepDynamicsSettings(
+            _In_ seq::PatternStep const& step,
+            _In_ std::function<void(xaml::UIElement const&, double)> const& section,
+            _In_ std::function<void(std::wstring, std::function<void(seq::PatternStep&)>)> const& stepEdit);
+        void AddLaneEditingItems(_In_ controls::MenuFlyout const& menu, _In_ size_t lane);
+        void EditPatternLane(_In_ std::wstring const& laneId, _In_ std::wstring const& name, _In_ std::function<bool(seq::PatternSettings&, size_t)> const& change) noexcept;
+        void CopyPatternLaneSteps(_In_ size_t lane) noexcept;
+        void PastePatternLaneSteps(_In_ size_t lane, _In_ bool asNewLane) noexcept;
+        bool OnPatternLevelClick(_In_ seq::PatternHit const& hit) noexcept;
+        bool OnPatternDynamicsKey(_In_ winrt::Windows::System::VirtualKey key, _In_ bool shift) noexcept;
+        controls::Button m_patternDynamicsButton{ nullptr };
+        primitives::ToggleButton m_patternVelocityToggle{ nullptr };
+        std::optional<seq::PatternLaneCopy> m_patternLaneClipboard{};
+
         void MakeNotesFromArpeggiator() noexcept;
         void UpdateArpeggiatorRoutes() noexcept;
         std::vector<std::wstring> FeedArpeggiators(_In_ std::wstring const& endpointId, _In_reads_(wordCount) uint32_t const* words, _In_ uint8_t wordCount) noexcept;
@@ -810,6 +1094,7 @@ namespace winrt::midisequencer::implementation
         // The launcher's state from the engine, and what waits for MIDI to start
         // (MainWindowLaunchState.cpp). WaitForMidi is true when it kept the action for later.
         void RefreshLaunchViews() noexcept;
+        void ForgetPlaybackState() noexcept;
         bool WaitForMidi(_In_ std::function<void()> action) noexcept;
         void RunWaitingForMidi() noexcept;
         std::vector<std::function<void()>> m_waitingForMidi{};
@@ -848,7 +1133,7 @@ namespace winrt::midisequencer::implementation
             bool OnRightEdge{ false };      // a chord's end, to change its length
         };
 
-        enum class HarmonyDragKind : uint8_t { None, MoveChord, ResizeChord, MoveKey };
+        enum class HarmonyDragKind : uint8_t { None, MoveChord, ResizeChord, MoveKey, SweepChords };
 
         struct HarmonyDrag
         {
@@ -860,7 +1145,42 @@ namespace winrt::midisequencer::implementation
             int64_t OriginalTick{ 0 };
             int64_t OriginalLength{ 0 };
             std::optional<seq::HarmonyTrack> Before{};
+
+            // Several selected chords moving together, and how far.
+            std::vector<size_t> Group{};
+            int64_t GroupTicks{ 0 };
+
+            // A drag along empty space picks the chords it touches.
+            int64_t SweepFrom{ 0 };
+            int64_t SweepTo{ 0 };
         };
+
+        // ---- several chords, and chords on the clipboard (MainWindowChordClipboard.cpp, design section 42) ----
+        // The selection is m_selectedChord plus the chords starting at m_chordSelectionTicks, while
+        // m_selectedChord is still the chord at m_chordSelectionAnchorTick. Anything that picks
+        // one chord or none by setting m_selectedChord leaves the rest behind that way.
+        std::vector<size_t> SelectedChordIndices() const;
+        bool IsChordSelected(_In_ size_t index) const;
+        void SetChordSelection(_In_ std::vector<size_t> const& indices, _In_ size_t primary) noexcept;
+        void ClearChordSelection() noexcept;
+        bool OnChordRowPressed(_In_ bool pinned, _In_ HarmonyHit const& hit, _In_ foundation::Point position, _In_ input::PointerRoutedEventArgs const& args);
+        std::vector<size_t> ChordDragGroup(_In_ HarmonyHit const& hit);
+        void DragChordRow(_Inout_ HarmonyDrag& drag, _In_ int64_t ticks, _In_ int64_t grid);
+        bool FinishChordRowDrag(_Inout_ HarmonyDrag& drag);
+        void SelectChordForMenu(_In_ size_t index);
+        bool ChordRowTakesClipboard() const noexcept;
+        bool OnChordClipboardKey(_In_ winrt::Windows::System::VirtualKey key) noexcept;
+        bool OnChordRowKey(_In_ winrt::Windows::System::VirtualKey key) noexcept;
+        void DeleteSelectedChords() noexcept;
+        winrt::fire_and_forget CopySelectedChordsAsync(_In_ bool cut);
+        winrt::fire_and_forget PasteChordsAsync(_In_ int64_t tick);
+        void AddChordClipboardMenuItems(_In_ controls::MenuFlyout const& menu, _In_ int64_t tick);
+
+        std::vector<int64_t> m_chordSelectionTicks{};
+        int64_t m_chordSelectionAnchorTick{ -1 };
+
+        // The Key and chords row was clicked last, so Ctrl+C, Ctrl+X and Ctrl+V are for it.
+        bool m_harmonyRowActive{ false };
 
         HarmonyHit HitTestHarmony(_In_ seq::ArrangeRow const& row, _In_ float top, _In_ foundation::Point point) const;
         xaml::UIElement MakeHarmonyHeader(_In_ seq::ArrangeRow const& row);
@@ -982,6 +1302,12 @@ namespace winrt::midisequencer::implementation
         void Stop() noexcept;
         void Silence() noexcept;
         void SetPosition(_In_ int64_t tick) noexcept;
+
+        // End, Page Up and Page Down (MainWindowTransportKeys.cpp).
+        bool FocusTakesPageKeys() noexcept;
+        void GoToTick(_In_ int64_t tick) noexcept;
+        void GoToSongEnd() noexcept;
+        void StepBar(_In_ bool forward) noexcept;
         void UpdateTransport() noexcept;
         void UpdateDisplays(_In_ int64_t tick) noexcept;
         void StartRecording() noexcept;
@@ -1058,6 +1384,15 @@ namespace winrt::midisequencer::implementation
 
         // The track's sound by name, or empty when it doesn't choose one.
         std::wstring SoundDisplayName(_In_ seq::Track const& track) const;
+
+        // The track header's second line when it isn't armed: where it plays, then its sound
+        // when it picks one. Its tooltip and name say the same in full.
+        std::wstring HeaderDestinationText(_In_ seq::Track const& track) const;
+        void SetHeaderSubToolTip(_In_ xaml::DependencyObject const& sub, _In_ seq::Track const& track, _In_ bool armed) const;
+
+        // How many clips and events a track plays and a clip holds (MainWindowCounts.cpp).
+        void SetTrackCountsToolTip(_In_ xaml::DependencyObject const& element, _In_ std::wstring const& trackId);
+        winrt::hstring ClipCountsText(_In_ seq::Clip const& clip) const;
         void UpdateSoundSection() noexcept;
         void ShowSoundDialog();
         void FillSoundList(_Inout_ SoundDialogState& state);
@@ -1665,6 +2000,23 @@ namespace winrt::midisequencer::implementation
 
         std::mutex m_inputLock{};
         std::vector<EchoRoute> m_echoRoutes{};
+
+        // The note field's Listen (MainWindowNoteField.cpp). The sources it waits on and its
+        // token are read on the service's thread under m_inputLock; the rest is the UI thread's.
+        std::vector<std::wstring> m_noteListenIds{};
+        int8_t m_noteListenGroup{ -1 };
+        uint16_t m_noteListenChannels{ 0xFFFF };
+        uint64_t m_noteListenToken{ 0 };
+        std::function<void(uint8_t)> m_noteListenHeard{};
+        std::function<void()> m_noteListenEnded{};
+        winrt::Microsoft::UI::Dispatching::DispatcherQueueTimer m_noteListenTimer{ nullptr };
+        std::vector<seq::DrumName> m_drumNames{};
+        winrt::Microsoft::UI::Dispatching::DispatcherQueueTimer m_previewTimer{ nullptr };
+        int32_t m_previewNote{ -1 };
+        std::wstring m_refocusKey{};
+        std::chrono::steady_clock::time_point m_refocusAsked{};
+        StrumPanelState m_strumPanel{};
+        StrumPanelState m_blockPanel{};
 
         // Notes echoed and not let go yet, under m_inputLock: by track, then by group, channel and
         // note, each with the note-off that ends it. When a track stops echoing a key that's held,

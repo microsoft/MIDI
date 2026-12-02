@@ -1280,6 +1280,134 @@ void PlaybackEngineTests::ALaunchWhileStoppedStartsPlaybackWithTheClip()
     VERIFY_IS_TRUE(state[0].Mode == TrackPlayMode::Clip);
 }
 
+namespace
+{
+    // What the window starts with (MainWindow::NewDocument): four scenes and one track with an
+    // empty four-bar clip on its timeline. The track has no device until the window finds one.
+    Sequence NewDocumentSequence()
+    {
+        Sequence sequence{};
+
+        for (int scene = 0; scene < 4; ++scene)
+        {
+            sequence.Scenes.push_back(Scene{ NewId(L"s"), std::wstring{}, nullptr });
+        }
+
+        auto track = midisequencer::MakeTrack(sequence, L"Track 1", false);
+        track.Destination.Channel = 0;
+        track.Slots.resize(sequence.Scenes.size());
+
+        auto clip = MakeNotesClip(L"Clip 1", TicksPerQuarterNote * 16);
+        clip.Origin = ClipOrigin::Drawn;
+        track.Timeline.push_back(Placement{ clip.Id, 0, 0 });
+
+        sequence.Tracks.push_back(std::move(track));
+        sequence.Clips.push_back(std::move(clip));
+
+        NormalizeSequence(sequence);
+        return sequence;
+    }
+}
+
+void PlaybackEngineTests::ALaunchWhileStoppedStartsAtThePlayhead()
+{
+    // Pete, December 1 2026: launching made no sound until the app was closed and opened again.
+    // The engine kept where playback last stopped, and a launch while stopped started there, not
+    // at the playhead the window shows. Here that's past the only chord, so the arpeggiator had
+    // nothing to play.
+    auto sequence = NewDocumentSequence();
+
+    auto arpeggiator = MakeGeneratorClip(L"Arp", GeneratorType::Arpeggiator, Bar);
+    arpeggiator.Generator->ArpSource = ArpeggiatorSource::Chords;
+    sequence.Tracks[0].Slots[2] = arpeggiator.Id;
+    sequence.Clips.push_back(arpeggiator);
+
+    HarmonyTrack harmony{};
+    harmony.Keys = { KeyChange{ 0, 0, ScaleKind::Major } };
+
+    ChordEvent chord{};
+    chord.Tick = 0;
+    chord.Length = Bar;
+    harmony.Chords = { chord };
+    sequence.Harmony = harmony;
+    NormalizeSequence(sequence);
+
+    auto const trackId = sequence.Tracks[0].Id;
+
+    Fixture f{};
+    f.Engine.SetSequence(Snapshot(sequence));
+    f.Engine.Play(0);
+    RunUntil(f, At(6191));
+    f.Engine.Stop();
+    VERIFY_IS_TRUE(f.Engine.PositionTick() > Bar);
+
+    // The window gives the track the General MIDI Synth once it finds it.
+    sequence.Tracks[0].Destination.Endpoint = EndpointRef{ L"General MIDI Synth", L"" };
+    f.Engine.SetSequence(Snapshot(sequence));
+
+    // Launched where playback stopped: there's no chord there.
+    f.Output.Clear();
+    f.Engine.LaunchClip(trackId, arpeggiator.Id, Bar, 2);
+    VERIFY_IS_TRUE(f.Engine.IsPlaying());
+    RunUntil(f, f.Now + 500000);
+    VERIFY_IS_TRUE(NoteOns(f.Output.All()).empty());
+    f.Engine.Stop();
+
+    // Stop again sends the playhead back to the start, and the engine goes with it.
+    f.Engine.Locate(0);
+    VERIFY_ARE_EQUAL(int64_t{ 0 }, f.Engine.PositionTick());
+
+    f.Output.Clear();
+    auto const launchedAt = f.Now;
+    f.Engine.LaunchClip(trackId, arpeggiator.Id, Bar, 2);
+    RunUntil(f, launchedAt + 1000000);
+
+    auto const ons = NoteOns(f.Output.All());
+    VERIFY_IS_TRUE(ons.size() >= 4);
+    VERIFY_ARE_EQUAL(std::wstring{ L"General MIDI Synth" }, ons[0].Endpoint);
+    VERIFY_IS_TRUE(ons[0].Timestamp < launchedAt + 20000 + 500000);
+
+    // While playing, only Play moves it.
+    f.Engine.Locate(Bar * 3);
+    VERIFY_IS_TRUE(f.Engine.PositionTick() < Bar);
+}
+
+void PlaybackEngineTests::TheLoopGoesRoundOnceThePlayheadIsBackInsideIt()
+{
+    // Playback that stopped past the loop's end plays on past it; the loop only applies from
+    // inside it. Once the playhead is back at the start, a launch loops.
+    auto sequence = NewDocumentSequence();
+    sequence.Tracks[0].Destination.Endpoint = EndpointRef{ L"General MIDI Synth", L"" };
+
+    auto riff = MakeNotesClip(L"Riff", Bar);
+    riff.Loop = true;
+    riff.Notes = { testdata::MakeNote(0, 240, 72) };
+    sequence.Tracks[0].Slots[1] = riff.Id;
+    sequence.Clips.push_back(riff);
+    NormalizeSequence(sequence);
+
+    auto const trackId = sequence.Tracks[0].Id;
+
+    Fixture f{};
+    f.Engine.SetSequence(Snapshot(sequence));
+    f.Engine.Play(0);
+    RunUntil(f, At(Bar * 4 + Bar / 2));
+    f.Engine.Stop();
+
+    EngineSettings settings{};
+    settings.LoopEnabled = true;
+    settings.LoopStart = 0;
+    settings.LoopEnd = Bar * 4;
+    f.Engine.SetSettings(settings);
+
+    f.Engine.Locate(0);
+    f.Engine.LaunchClip(trackId, riff.Id, Bar, 1);
+    RunUntil(f, f.Now + 9000000);
+
+    VERIFY_IS_TRUE(f.Engine.Counters().LoopPasses >= 1);
+    VERIFY_IS_TRUE(NoteOns(f.Output.All()).size() >= 4);
+}
+
 void PlaybackEngineTests::ALaunchLightsOnlyItsSlot()
 {
     auto sequence = KeysSequence();

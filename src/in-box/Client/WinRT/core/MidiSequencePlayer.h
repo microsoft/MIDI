@@ -10,6 +10,7 @@
 #include "Utilities.Sequencing.MidiSequencePlayer.g.h"
 
 #include "midi_sequence_playback_engine.h"
+#include "Feature_Servicing_MIDI2WiderPlaybackRateRange.h"
 
 namespace winrt::Windows::Devices::Midi2::Utilities::Sequencing::implementation
 {
@@ -55,8 +56,29 @@ namespace winrt::Windows::Devices::Midi2::Utilities::Sequencing::implementation
         double PlaybackRate() const noexcept { return m_engine.PlaybackRate(); }
         void PlaybackRate(_In_ double const value);
 
-        double MinimumPlaybackRate() const noexcept { return ::midiplayer::PlaybackEngine::MinimumPlaybackRate; }
-        double MaximumPlaybackRate() const noexcept { return ::midiplayer::PlaybackEngine::MaximumPlaybackRate; }
+        double MinimumPlaybackRate() const noexcept
+        {
+            if (Feature_Servicing_MIDI2WiderPlaybackRateRange::IsEnabled())
+            {
+                return ::midiplayer::PlaybackEngine::SlowestPlaybackRate();
+            }
+            else
+            {
+                return ::midiplayer::PlaybackEngine::MinimumPlaybackRate;
+            }
+        }
+
+        double MaximumPlaybackRate() const noexcept
+        {
+            if (Feature_Servicing_MIDI2WiderPlaybackRateRange::IsEnabled())
+            {
+                return ::midiplayer::PlaybackEngine::FastestPlaybackRate();
+            }
+            else
+            {
+                return ::midiplayer::PlaybackEngine::MaximumPlaybackRate;
+            }
+        }
 
         Sequencing::MidiSequenceChaseOptions ChaseOptions() const noexcept;
         void ChaseOptions(_In_ Sequencing::MidiSequenceChaseOptions const value) noexcept;

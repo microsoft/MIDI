@@ -160,6 +160,10 @@
   <data name="MenuImportCapture.Text" xml:space="preserve">
     <value>MIDI Monitor capture (CSV)…</value>
   </data>
+  <data name="MenuImportMusicXml.Text" xml:space="preserve">
+    <value>MusicXML score…</value>
+    <comment>MusicXML is the name of a file format for sheet music. Don't translate it.</comment>
+  </data>
   <data name="MenuImportPaste.Text" xml:space="preserve">
     <value>Paste from MIDI Monitor…</value>
   </data>
@@ -312,6 +316,10 @@
   </data>
   <data name="FileTypeDawProject" xml:space="preserve">
     <value>DAWproject file</value>
+  </data>
+  <data name="FileTypeMusicXml" xml:space="preserve">
+    <value>MusicXML score</value>
+    <comment>MusicXML is the name of a file format for sheet music. Don't translate it.</comment>
   </data>
   <data name="FileTypeCapture" xml:space="preserve">
     <value>MIDI Monitor capture (CSV)</value>
@@ -612,6 +620,24 @@
   <data name="GridOneBar" xml:space="preserve">
     <value>1 bar</value>
   </data>
+  <data name="GridSixtyFourth" xml:space="preserve">
+    <value>1/64</value>
+  </data>
+  <data name="GridThirtySecondTriplet" xml:space="preserve">
+    <value>1/32 triplet</value>
+  </data>
+  <data name="GridSixteenthTriplet" xml:space="preserve">
+    <value>1/16 triplet</value>
+  </data>
+  <data name="GridEighthTriplet" xml:space="preserve">
+    <value>1/8 triplet</value>
+  </data>
+  <data name="GridQuarterTriplet" xml:space="preserve">
+    <value>1/4 triplet</value>
+  </data>
+  <data name="GridHalfTriplet" xml:space="preserve">
+    <value>1/2 triplet</value>
+  </data>
   <data name="GridTwoBars" xml:space="preserve">
     <value>2 bars</value>
   </data>
@@ -711,6 +737,69 @@
   </data>
   <data name="DawProjectTooLargeFormat" xml:space="preserve">
     <value>{0} is larger than the sequencer can import.</value>
+  </data>
+  <data name="MusicXmlNotAScoreFormat" xml:space="preserve">
+    <value>{0} isn't a MusicXML score, so it couldn't be imported.</value>
+  </data>
+  <data name="MusicXmlPartNameFormat" xml:space="preserve">
+    <value>Part {0}</value>
+    <comment>The name of an imported track whose part in the score has no name. {0} is its number, counting from 1.</comment>
+  </data>
+  <data name="MusicXmlSummaryTitle" xml:space="preserve">
+    <value>MusicXML import</value>
+  </data>
+  <data name="MusicXmlSummaryIntroFormat" xml:space="preserve">
+    <value>{0} was imported. A sequence plays the notes in a score, not how it looks, so some of it was changed or left out:</value>
+  </data>
+  <data name="MusicXmlGraceNotesFormat" xml:space="preserve">
+    <value>Grace notes played as short notes just before the note they lead to: {0}</value>
+  </data>
+  <data name="MusicXmlCueNotesFormat" xml:space="preserve">
+    <value>Cue notes left out: {0}</value>
+  </data>
+  <data name="MusicXmlMicrotonesFormat" xml:space="preserve">
+    <value>Quarter tones rounded to the nearest semitone: {0}</value>
+  </data>
+  <data name="MusicXmlOutOfRangeFormat" xml:space="preserve">
+    <value>Notes too high or too low for MIDI, left out: {0}</value>
+  </data>
+  <data name="MusicXmlNotesOverLimitFormat" xml:space="preserve">
+    <value>Notes past the most an import takes, left out: {0}</value>
+  </data>
+  <data name="MusicXmlPartsOverLimitFormat" xml:space="preserve">
+    <value>Parts past the most an import takes, left out: {0}</value>
+  </data>
+  <data name="MusicXmlCutShort" xml:space="preserve">
+    <value>The score plays longer than an import takes, so its end was left out.</value>
+  </data>
+  <data name="MusicXmlRepeatsFormat" xml:space="preserve">
+    <value>Repeats written out: {0}. D.C. and D.S. jumps written out: {1}.</value>
+    <comment>D.C. (da capo) and D.S. (dal segno) are the usual names for these jumps in sheet music.</comment>
+  </data>
+  <data name="MusicXmlJumpsSkippedFormat" xml:space="preserve">
+    <value>D.C. and D.S. jumps not followed, because only one is written out: {0}</value>
+    <comment>D.C. (da capo) and D.S. (dal segno) are the usual names for these jumps in sheet music.</comment>
+  </data>
+  <data name="MusicXmlChordsApproximatedFormat" xml:space="preserve">
+    <value>Chord symbols changed to the nearest chord this app has: {0}</value>
+  </data>
+  <data name="MusicXmlChordsSkippedFormat" xml:space="preserve">
+    <value>Chord symbols left out (no root note, a pedal note, or a Roman numeral): {0}</value>
+  </data>
+  <data name="MusicXmlKeysChangedFormat" xml:space="preserve">
+    <value>Keys changed or left out, because this app doesn't have that mode or key: {0}</value>
+  </data>
+  <data name="MusicXmlMetersSkippedFormat" xml:space="preserve">
+    <value>Meters this app can't show, left out (the bars still play): {0}</value>
+  </data>
+  <data name="MusicXmlLyricsLeftOutFormat" xml:space="preserve">
+    <value>Lyrics of other verses or other parts, left out: {0}</value>
+  </data>
+  <data name="MusicXmlLyricsKept" xml:space="preserve">
+    <value>The sequence already has lyrics, so the score's lyrics weren't added.</value>
+  </data>
+  <data name="MusicXmlHarmonyKept" xml:space="preserve">
+    <value>The sequence already has keys or chords, so the score's weren't added.</value>
   </data>
   <data name="DawProjectDialogTitle" xml:space="preserve">
     <value>Import a DAWproject file</value>
@@ -1324,7 +1413,7 @@
     <value>Added a point to {0}.</value>
   </data>
   <data name="EditorCanvasHelp" xml:space="preserve">
-    <value>The arrow keys move the selected notes. Alt and the arrow keys pick a point on one of the clip's lanes, and then the arrow keys move it or change its value. Shift+F10 opens the menu for the lane or the point.</value>
+    <value>The arrow keys move the selected notes. Alt and the arrow keys pick a point on one of the clip's lanes, and then the arrow keys move it or change its value. Shift+F10 opens the menu for the lane or the point. Ctrl+plus and Ctrl+minus zoom, Ctrl+0 shows the whole clip, and a drag along the ruler scrolls.</value>
   </data>
   <data name="EditorAutomationText.Text" xml:space="preserve">
     <value>Automation</value>
@@ -2438,8 +2527,23 @@
   <data name="PatternStepSize480" xml:space="preserve">
     <value>1/8</value>
   </data>
+  <data name="PatternStepSize640" xml:space="preserve">
+    <value>1/4 triplet</value>
+  </data>
   <data name="PatternStepSize960" xml:space="preserve">
     <value>1/4</value>
+  </data>
+  <data name="PatternStepSize1280" xml:space="preserve">
+    <value>1/2 triplet</value>
+  </data>
+  <data name="PatternStepSize1920" xml:space="preserve">
+    <value>1/2</value>
+  </data>
+  <data name="PatternStepSize2560" xml:space="preserve">
+    <value>Whole note triplet</value>
+  </data>
+  <data name="PatternStepSize3840" xml:space="preserve">
+    <value>Whole note</value>
   </data>
   <data name="PatternDrumLanes" xml:space="preserve">
     <value>Drum lanes</value>
@@ -2599,12 +2703,6 @@
   </data>
   <data name="PromptPatternLaneName" xml:space="preserve">
     <value>Lane name</value>
-  </data>
-  <data name="PromptPatternLaneNote" xml:space="preserve">
-    <value>Note (0–127)</value>
-  </data>
-  <data name="PatternNoteInvalid" xml:space="preserve">
-    <value>Type a note number from 0 to 127.</value>
   </data>
   <data name="UndoEditSteps" xml:space="preserve">
     <value>Edit steps</value>
@@ -3086,14 +3184,8 @@
   <data name="ArpNotesFrom" xml:space="preserve">
     <value>Notes from</value>
   </data>
-  <data name="ArpFromHeld" xml:space="preserve">
-    <value>Held notes</value>
-  </data>
   <data name="ArpNoSource" xml:space="preserve">
     <value>This track has no source yet. Choose one in the track's setup.</value>
-  </data>
-  <data name="ArpFromTrack" xml:space="preserve">
-    <value>Track</value>
   </data>
   <data name="ArpFromTrackHelp" xml:space="preserve">
     <value>For example, the chords on another track. Each step plays from what that track's timeline is playing then.</value>
@@ -5094,9 +5186,6 @@
   <data name="GeneratorChordTonesNoChords" xml:space="preserve">
     <value>Notes that start on a beat move to the nearest note of the chord playing then. Add chords to the Key and chords row to hear it.</value>
   </data>
-  <data name="ArpFromChords" xml:space="preserve">
-    <value>Key and chords row</value>
-  </data>
   <data name="ArpFromChordsHelp" xml:space="preserve">
     <value>Each step plays from the chord on the Key and chords row then.</value>
   </data>
@@ -5353,7 +5442,7 @@
     <value>Timing tools</value>
   </data>
   <data name="NoteTimingButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
-    <value>Quantize, humanize, groove, speed up or slow down, and ratchet</value>
+    <value>Quantize, humanize, groove, speed up or slow down, ratchet and trill</value>
   </data>
   <data name="NoteTimingText.Text" xml:space="preserve">
     <value>Timing</value>
@@ -5499,6 +5588,9 @@
   <data name="NoteMenuRatchet" xml:space="preserve">
     <value>Ratchet...</value>
   </data>
+  <data name="NoteMenuTrill" xml:space="preserve">
+    <value>Trill...</value>
+  </data>
   <data name="NoteMenuLegato" xml:space="preserve">
     <value>Legato...</value>
   </data>
@@ -5583,6 +5675,66 @@
   <data name="NoteMenuDeleteKeys" xml:space="preserve">
     <value>Del</value>
   </data>
+  <data name="NoteMenuCut" xml:space="preserve">
+    <value>Cut</value>
+  </data>
+  <data name="NoteMenuCutKeys" xml:space="preserve">
+    <value>Ctrl+X</value>
+  </data>
+  <data name="NoteMenuCopy" xml:space="preserve">
+    <value>Copy</value>
+  </data>
+  <data name="NoteMenuCopyKeys" xml:space="preserve">
+    <value>Ctrl+C</value>
+  </data>
+  <data name="NoteMenuPaste" xml:space="preserve">
+    <value>Paste</value>
+  </data>
+  <data name="NoteMenuPasteKeys" xml:space="preserve">
+    <value>Ctrl+V</value>
+  </data>
+  <data name="NoteEditButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Edit notes</value>
+  </data>
+  <data name="NoteEditButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Cut, copy and paste notes. Other MIDI apps can paste the notes you copy, and you can paste notes copied in them.</value>
+  </data>
+  <data name="NoteEditText.Text" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="UndoCopyNotes" xml:space="preserve">
+    <value>Copy notes</value>
+  </data>
+  <data name="UndoCutNotes" xml:space="preserve">
+    <value>Cut notes</value>
+  </data>
+  <data name="UndoPasteNotes" xml:space="preserve">
+    <value>Paste notes</value>
+  </data>
+  <data name="NotesCopiedFormat" xml:space="preserve">
+    <value>Notes copied: {0}.</value>
+  </data>
+  <data name="NotesCutFormat" xml:space="preserve">
+    <value>Notes cut: {0}.</value>
+  </data>
+  <data name="NotesPastedFormat" xml:space="preserve">
+    <value>Notes pasted: {0}.</value>
+  </data>
+  <data name="NotesPastedAsClipFormat" xml:space="preserve">
+    <value>Notes pasted as a new clip on {1}: {0}.</value>
+  </data>
+  <data name="PastedNotesSkippedFormat" xml:space="preserve">
+    <value>Notes pasted: {0}. Left out: {1}, because there were too many, or what was copied ended early.</value>
+  </data>
+  <data name="PasteNoNotes" xml:space="preserve">
+    <value>The clipboard has no notes. Select notes in the piano roll and copy them, or copy notes in another MIDI app.</value>
+  </data>
+  <data name="PasteNotesTooLarge" xml:space="preserve">
+    <value>There are too many notes on the clipboard to paste.</value>
+  </data>
+  <data name="PastedNotesOriginDetail" xml:space="preserve">
+    <value>Pasted from the clipboard</value>
+  </data>
   <data name="NoteToolQuantizeTitle" xml:space="preserve">
     <value>Quantize</value>
   </data>
@@ -5615,6 +5767,81 @@
   </data>
   <data name="NoteToolRatchetHelp" xml:space="preserve">
     <value>Turns each note into fast repeats inside its own length. Good for drum rolls and fast hi-hats.</value>
+  </data>
+  <data name="NoteToolTrillTitle" xml:space="preserve">
+    <value>Trill</value>
+  </data>
+  <data name="NoteToolTrillHelp" xml:space="preserve">
+    <value>Turns each note into a fast back and forth between itself and a note above it, inside its own length. Notes too short for two notes of the trill stay as they are.</value>
+  </data>
+  <data name="NoteToolTrillNoKey" xml:space="preserve">
+    <value>The song has no key here, so Next note in the key goes up a whole step.</value>
+  </data>
+  <data name="NoteToolTrillInterval" xml:space="preserve">
+    <value>Upper note</value>
+  </data>
+  <data name="NoteToolTrillInKey" xml:space="preserve">
+    <value>Next note in the key</value>
+  </data>
+  <data name="NoteToolTrillHalfStep" xml:space="preserve">
+    <value>Half step</value>
+  </data>
+  <data name="NoteToolTrillWholeStep" xml:space="preserve">
+    <value>Whole step</value>
+  </data>
+  <data name="NoteToolTrillMinorThird" xml:space="preserve">
+    <value>Minor third</value>
+  </data>
+  <data name="NoteToolTrillCustom" xml:space="preserve">
+    <value>Semitones</value>
+  </data>
+  <data name="NoteToolTrillSemitones" xml:space="preserve">
+    <value>Semitones up</value>
+  </data>
+  <data name="NoteToolTrillUpperVelocity" xml:space="preserve">
+    <value>Upper note velocity (%)</value>
+  </data>
+  <data name="NoteToolTrillSpeed" xml:space="preserve">
+    <value>Speed</value>
+  </data>
+  <data name="NoteToolTrillThirtySecondTriplet" xml:space="preserve">
+    <value>1/32 triplet</value>
+  </data>
+  <data name="NoteToolTrillByCount" xml:space="preserve">
+    <value>A number of notes</value>
+  </data>
+  <data name="NoteToolTrillCount" xml:space="preserve">
+    <value>Notes in each trill</value>
+  </data>
+  <data name="NoteToolTrillGate" xml:space="preserve">
+    <value>Each note sounds (%)</value>
+  </data>
+  <data name="NoteToolTrillStartOn" xml:space="preserve">
+    <value>Start on</value>
+  </data>
+  <data name="NoteToolTrillStartMain" xml:space="preserve">
+    <value>The main note</value>
+  </data>
+  <data name="NoteToolTrillStartUpper" xml:space="preserve">
+    <value>The upper note</value>
+  </data>
+  <data name="NoteToolTrillEndOnMain" xml:space="preserve">
+    <value>End on the main note</value>
+  </data>
+  <data name="NoteToolTrillCurve" xml:space="preserve">
+    <value>Speed curve</value>
+  </data>
+  <data name="NoteToolTrillStraight" xml:space="preserve">
+    <value>Straight</value>
+  </data>
+  <data name="NoteToolTrillSpeedingUp" xml:space="preserve">
+    <value>Speeding up</value>
+  </data>
+  <data name="NoteToolTrillSlowingDown" xml:space="preserve">
+    <value>Slowing down</value>
+  </data>
+  <data name="NoteToolTrillLoose" xml:space="preserve">
+    <value>Loose timing (%)</value>
   </data>
   <data name="NoteToolLegatoTitle" xml:space="preserve">
     <value>Legato</value>
@@ -5955,6 +6182,9 @@
   <data name="UndoNoteRatchet" xml:space="preserve">
     <value>Ratchet</value>
   </data>
+  <data name="UndoNoteTrill" xml:space="preserve">
+    <value>Trill</value>
+  </data>
   <data name="UndoNoteLength" xml:space="preserve">
     <value>Change note lengths</value>
   </data>
@@ -6021,20 +6251,11 @@
   <data name="StrumChordsFrom" xml:space="preserve">
     <value>Chords from</value>
   </data>
-  <data name="StrumFromChords" xml:space="preserve">
-    <value>The Key and chords row</value>
-  </data>
   <data name="StrumFromChordsHelp" xml:space="preserve">
     <value>Each stroke plays the chord on the row at that moment. Change a chord there and the part changes with it.</value>
   </data>
-  <data name="StrumFromTrack" xml:space="preserve">
-    <value>Another track</value>
-  </data>
   <data name="StrumFromTrackHelp" xml:space="preserve">
     <value>Each stroke plays the chord that track is playing then.</value>
-  </data>
-  <data name="StrumInstrument" xml:space="preserve">
-    <value>Instrument</value>
   </data>
   <data name="StrumInstrumentGuitar" xml:space="preserve">
     <value>Guitar</value>
@@ -6044,9 +6265,6 @@
   </data>
   <data name="StrumInstrumentPiano" xml:space="preserve">
     <value>Piano</value>
-  </data>
-  <data name="StrumInstrumentAsWritten" xml:space="preserve">
-    <value>As written</value>
   </data>
   <data name="StrumInstrumentGuitarHelp" xml:space="preserve">
     <value>Each chord as a real guitar shape in standard tuning, as low on the neck as a hand can hold it. Strings it can't use are muted below the bass.</value>
@@ -6098,9 +6316,6 @@
   </data>
   <data name="StrumPatternHelp" xml:space="preserve">
     <value>A letter for each step. D strums down and U up; d and u are softer. x is a muted stroke. R is a rasgueado, fingers flicked down one after another. T is tremolo, fast strokes filling the step. B plucks the bass with the thumb, between the two lowest strings by turns, and 1 to 4 pluck a string counted from the top. P plucks the bass and the top string together. G and g are a glissando up and down every string. - lets the strings ring.</value>
-  </data>
-  <data name="StrumStep" xml:space="preserve">
-    <value>Each letter is</value>
   </data>
   <data name="StrumShape" xml:space="preserve">
     <value>Strum shape</value>
@@ -6205,16 +6420,10 @@
     <value>Keep the bass on the beat</value>
   </data>
   <data name="StrumKeepBassHelp" xml:space="preserve">
-    <value>The lowest note plays on the beat and the rest strum after it, like a pianist's left hand.</value>
+    <value>The lowest note plays on the beat and the rest strum after it, on down and up strokes, like a pianist's left hand. On the beat doesn't apply while this is on.</value>
   </data>
-  <data name="StrumVelocityNormal" xml:space="preserve">
-    <value>Strokes (%)</value>
-  </data>
-  <data name="StrumVelocitySoft" xml:space="preserve">
-    <value>Soft strokes (%)</value>
-  </data>
-  <data name="StrumBurst" xml:space="preserve">
-    <value>Strokes in R and T</value>
+  <data name="StrumLandsBassOnBeat" xml:space="preserve">
+    <value>Bass on the beat is on, so the lowest note plays on the beat and the rest follow it. Turn it off to choose where the strum lands. Your choice is kept.</value>
   </data>
   <data name="StrumBurstHelp" xml:space="preserve">
     <value>How many strokes a rasgueado (R) or tremolo (T) plays in its step.</value>
@@ -6354,9 +6563,6 @@
   <data name="UndoNoteRemoveBends" xml:space="preserve">
     <value>Remove glide and vibrato</value>
   </data>
-  <data name="StrumFromHeld" xml:space="preserve">
-    <value>Keys you hold</value>
-  </data>
   <data name="StrumLatchHelp" xml:space="preserve">
     <value>On, it keeps strumming the last keys you held after you let go, until you play new ones.</value>
   </data>
@@ -6372,14 +6578,8 @@
   <data name="StrumInstrumentHarpHelp" xml:space="preserve">
     <value>Every note of the chord from low G to high G, as a harp with its pedals set to the chord. Try G and g in the pattern for glissandos.</value>
   </data>
-  <data name="StrumCapo" xml:space="preserve">
-    <value>Capo (fret)</value>
-  </data>
   <data name="StrumCapoHelp" xml:space="preserve">
     <value>Plays the shapes as if a capo were on this fret, so open strings sound higher.</value>
-  </data>
-  <data name="StrumPosition" xml:space="preserve">
-    <value>Neck position (fret)</value>
   </data>
   <data name="StrumPositionHelp" xml:space="preserve">
     <value>The shapes stay near this fret. 0 picks the lowest shapes, mostly open chords. Higher numbers give barre shapes further up the neck.</value>
@@ -6392,5 +6592,1829 @@
   </data>
   <data name="StrumStyleGlissando" xml:space="preserve">
     <value>Harp glissando</value>
+  </data>
+  <data name="TrackCountsFormat" xml:space="preserve">
+    <value>Clips on the timeline: {0}
+Notes it plays: {1}
+Other events it plays: {2}</value>
+    <comment>Tooltip on a track's name, under the name. {0} is how many clips are placed on the track's timeline, {1} how many notes they play (a looped clip counts each time round), {2} how many other messages they play.</comment>
+  </data>
+  <data name="ClipCountsFormat" xml:space="preserve">
+    <value>Notes in this clip: {0}. Other events: {1}.</value>
+    <comment>In the piano roll's inspector when no note is selected. {1} counts messages that aren't notes, such as controllers.</comment>
+  </data>
+  <data name="NoteNamesHeader" xml:space="preserve">
+    <value>Note names</value>
+  </data>
+  <data name="NoteNamesFollowKey" xml:space="preserve">
+    <value>Follow the key</value>
+  </data>
+  <data name="NoteNamesSharps" xml:space="preserve">
+    <value>Sharps (C♯)</value>
+  </data>
+  <data name="NoteNamesFlats" xml:space="preserve">
+    <value>Flats (D♭)</value>
+  </data>
+  <data name="NoteNamesHelp" xml:space="preserve">
+    <value>How note, chord and key names are written. Follow the key spells them the way the song's key does. Sharps or Flats always uses that one, even where the key would use the other.</value>
+  </data>
+  <data name="RollZoomOutName" xml:space="preserve">
+    <value>Zoom out</value>
+  </data>
+  <data name="RollZoomOutTip" xml:space="preserve">
+    <value>Zoom out (Ctrl+minus). Ctrl + mouse wheel, or a pinch, zooms where you point.</value>
+  </data>
+  <data name="RollZoomInName" xml:space="preserve">
+    <value>Zoom in</value>
+  </data>
+  <data name="RollZoomInTip" xml:space="preserve">
+    <value>Zoom in (Ctrl+plus). Ctrl + mouse wheel, or a pinch, zooms where you point.</value>
+  </data>
+  <data name="RollZoomSliderName" xml:space="preserve">
+    <value>Zoom</value>
+  </data>
+  <data name="RollZoomSliderTip" xml:space="preserve">
+    <value>How close in the notes are. Ctrl + mouse wheel zooms where you point, and Shift + mouse wheel scrolls.</value>
+  </data>
+  <data name="RollFitName" xml:space="preserve">
+    <value>Show the whole clip</value>
+  </data>
+  <data name="RollFitTip" xml:space="preserve">
+    <value>Show the whole clip (Ctrl+0)</value>
+  </data>
+  <data name="RollRowsLabel" xml:space="preserve">
+    <value>Rows</value>
+  </data>
+  <data name="RollRowsShorterName" xml:space="preserve">
+    <value>Shorter note rows</value>
+  </data>
+  <data name="RollRowsShorterTip" xml:space="preserve">
+    <value>Shorter note rows, to see more notes at once. Ctrl+Shift or Alt with the mouse wheel changes them too.</value>
+  </data>
+  <data name="RollRowsTallerName" xml:space="preserve">
+    <value>Taller note rows</value>
+  </data>
+  <data name="RollRowsTallerTip" xml:space="preserve">
+    <value>Taller note rows, to see each note better. Ctrl+Shift or Alt with the mouse wheel changes them too.</value>
+  </data>
+  <data name="RollFollowText" xml:space="preserve">
+    <value>Follow</value>
+  </data>
+  <data name="RollFollowName" xml:space="preserve">
+    <value>Follow the playhead</value>
+  </data>
+  <data name="RollFollowTip" xml:space="preserve">
+    <value>While the sequence plays, turn the page when the playhead leaves the view</value>
+  </data>
+  <data name="RollAcrossBarName" xml:space="preserve">
+    <value>Scroll through the clip</value>
+  </data>
+  <data name="RollDownBarName" xml:space="preserve">
+    <value>Scroll through the notes</value>
+  </data>
+  <data name="PatternAcrossBarName" xml:space="preserve">
+    <value>Scroll through the steps</value>
+  </data>
+  <data name="PatternDownBarName" xml:space="preserve">
+    <value>Scroll through the lanes</value>
+  </data>
+  <data name="GeneratorTypeBlockChords" xml:space="preserve">
+    <value>Block chords</value>
+  </data>
+  <data name="GeneratorAboutBlockChords" xml:space="preserve">
+    <value>Plays the chords on the Key and chords row, or another track's, as they are: the whole chord or one part of it, on a rhythm you pick.</value>
+  </data>
+  <data name="DefaultBlockChordsName" xml:space="preserve">
+    <value>Chords</value>
+  </data>
+  <data name="BlockChordsChordsNote" xml:space="preserve">
+    <value>It follows the Key and chords row, so jumping back replays the same chords, and an export writes what you heard.</value>
+  </data>
+  <data name="BlockChordsTrackNote" xml:space="preserve">
+    <value>It plays what the other track plays, so jumping back replays the same chords, and an export writes what you heard.</value>
+  </data>
+  <data name="BlockChordsNothingPlaced" xml:space="preserve">
+    <value>Make notes works where this Block chords clip is on this track's timeline, and it isn't on it.</value>
+  </data>
+  <data name="BlockChordsFromChordsHelp" xml:space="preserve">
+    <value>Each hit plays the chord on the row at that moment. Change a chord there and the part changes with it.</value>
+  </data>
+  <data name="BlockChordsFromChordsNone" xml:space="preserve">
+    <value>Each hit plays the chord on the Key and chords row then. There aren't any chords there yet.</value>
+  </data>
+  <data name="BlockChordsFromTrackHelp" xml:space="preserve">
+    <value>Each hit plays the chord that track is playing then.</value>
+  </data>
+  <data name="BlockChordsPlay" xml:space="preserve">
+    <value>What to play</value>
+  </data>
+  <data name="BlockPlayFullChord" xml:space="preserve">
+    <value>The full chord</value>
+  </data>
+  <data name="BlockPlayRoot" xml:space="preserve">
+    <value>Just the root</value>
+  </data>
+  <data name="BlockPlayHighest" xml:space="preserve">
+    <value>Just the highest note. It's picked after the voicing and the transpose.</value>
+  </data>
+  <data name="BlockPlayLowest" xml:space="preserve">
+    <value>Just the lowest note. It's picked after the voicing and the transpose.</value>
+  </data>
+  <data name="BlockPlayRandom" xml:space="preserve">
+    <value>A random note of the chord. It comes from the seed, so playback repeats.</value>
+  </data>
+  <data name="BlockPlayRootAndFifth" xml:space="preserve">
+    <value>The root and fifth</value>
+  </data>
+  <data name="BlockPlayBass" xml:space="preserve">
+    <value>The bass note: a slash chord's bass, like the E of C/E, or the root when there's no slash.</value>
+  </data>
+  <data name="BlockPlayThird" xml:space="preserve">
+    <value>Just the third</value>
+  </data>
+  <data name="BlockPlayWithoutRoot" xml:space="preserve">
+    <value>The chord without its root</value>
+  </data>
+  <data name="BlockPlayEachInTurn" xml:space="preserve">
+    <value>One note at a time, climbing the chord a hit at a time and starting again with each new chord.</value>
+  </data>
+  <data name="BlockChordsVoicing" xml:space="preserve">
+    <value>Voicing</value>
+  </data>
+  <data name="BlockVoicingAsWritten" xml:space="preserve">
+    <value>As written</value>
+  </data>
+  <data name="BlockVoicingAsWrittenHelp" xml:space="preserve">
+    <value>As the Key and chords row plays it: close together from middle C, with the bass an octave below. From another track, its notes as they are.</value>
+  </data>
+  <data name="BlockVoicingClose" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="BlockVoicingCloseHelp" xml:space="preserve">
+    <value>The chord's notes stacked as tightly as they go, from middle C up. A slash chord's bass goes underneath.</value>
+  </data>
+  <data name="BlockVoicingOpen" xml:space="preserve">
+    <value>Open</value>
+  </data>
+  <data name="BlockVoicingOpenHelp" xml:space="preserve">
+    <value>Every other note of the close chord goes up an octave, for a wider sound.</value>
+  </data>
+  <data name="BlockVoicingDrop2" xml:space="preserve">
+    <value>Drop 2</value>
+  </data>
+  <data name="BlockVoicingDrop2Help" xml:space="preserve">
+    <value>The second note from the top of the close chord goes down an octave, the way many jazz players voice chords.</value>
+  </data>
+  <data name="GeneratorTranspose" xml:space="preserve">
+    <value>Transpose (semitones)</value>
+  </data>
+  <data name="GeneratorTransposeHelp" xml:space="preserve">
+    <value>Moves every note up or down after the chord is voiced. 12 is an octave. A note pushed past the top or bottom of the MIDI range comes back by an octave.</value>
+  </data>
+  <data name="GeneratorOctaveDown" xml:space="preserve">
+    <value>Octave down</value>
+  </data>
+  <data name="GeneratorOctaveUp" xml:space="preserve">
+    <value>Octave up</value>
+  </data>
+  <data name="BlockChordsRhythm" xml:space="preserve">
+    <value>Plays</value>
+  </data>
+  <data name="BlockRhythmChordChange" xml:space="preserve">
+    <value>As each chord starts</value>
+  </data>
+  <data name="BlockRhythmChordChangeHelp" xml:space="preserve">
+    <value>Once for each chord on the row, when it starts.</value>
+  </data>
+  <data name="BlockRhythmBeat" xml:space="preserve">
+    <value>Every beat</value>
+  </data>
+  <data name="BlockRhythmBeatHelp" xml:space="preserve">
+    <value>On every beat of the song's meter.</value>
+  </data>
+  <data name="BlockRhythmBar" xml:space="preserve">
+    <value>Every bar</value>
+  </data>
+  <data name="BlockRhythmBarHelp" xml:space="preserve">
+    <value>At the start of every bar of the song's meter.</value>
+  </data>
+  <data name="BlockRhythmStep" xml:space="preserve">
+    <value>Every step</value>
+  </data>
+  <data name="BlockRhythmStepHelp" xml:space="preserve">
+    <value>On every step, as long as the step length says.</value>
+  </data>
+  <data name="BlockRhythmPattern" xml:space="preserve">
+    <value>A pattern</value>
+  </data>
+  <data name="BlockRhythmPatternHelp" xml:space="preserve">
+    <value>On the steps the pattern says to play.</value>
+  </data>
+  <data name="BlockChordsPattern" xml:space="preserve">
+    <value>Pattern</value>
+  </data>
+  <data name="BlockChordsPatternHelp" xml:space="preserve">
+    <value>One character a step: X plays the chord, x plays it softer, and - plays nothing new.</value>
+  </data>
+  <data name="BlockChordsOnChangeHelp" xml:space="preserve">
+    <value>A chord that starts between hits plays right away, instead of waiting for the next hit.</value>
+  </data>
+  <data name="BlockChordsHold" xml:space="preserve">
+    <value>Hold until the next chord</value>
+  </data>
+  <data name="BlockChordsHoldHelp" xml:space="preserve">
+    <value>Each hit holds until the next hit or the next chord, whichever comes first.</value>
+  </data>
+  <data name="BlockChordsLengthHelp" xml:space="preserve">
+    <value>How long each hit sounds, as a percent of a step, a beat, a bar, or the chord, for the rhythm picked. A note never sounds past the end of its chord.</value>
+  </data>
+  <data name="BlockChordsPreviewName" xml:space="preserve">
+    <value>What one pass plays</value>
+  </data>
+  <data name="BlockChordsPreviewHelp" xml:space="preserve">
+    <value>The notes of one pass, where the clip first plays on this track.</value>
+  </data>
+  <data name="BlockChordsPreviewEmpty" xml:space="preserve">
+    <value>Nothing to play here yet. Add chords to the Key and chords row, or pick a track that plays chords.</value>
+  </data>
+  <data name="HumanizeTitle" xml:space="preserve">
+    <value>Humanize</value>
+  </data>
+  <data name="HumanizeButtonOff" xml:space="preserve">
+    <value>Humanize: off</value>
+  </data>
+  <data name="HumanizeButtonFormat" xml:space="preserve">
+    <value>Humanize: {0} ms</value>
+  </data>
+  <data name="HumanizeButtonVelocityFormat" xml:space="preserve">
+    <value>Humanize: {0}% velocity</value>
+  </data>
+  <data name="HumanizeButtonHelp" xml:space="preserve">
+    <value>How loose the timing and the velocity are, so the notes sound played rather than on a grid. Opens the settings.</value>
+  </data>
+  <data name="UndoHumanize" xml:space="preserve">
+    <value>Change humanize</value>
+  </data>
+  <data name="HumanizeHelp" xml:space="preserve">
+    <value>Plays each note a little early or late, and a little louder or softer, the way a person would. It comes from the seed, so it plays the same way every time, and Make notes and export match what you hear.</value>
+  </data>
+  <data name="HumanizeTimingHelp" xml:space="preserve">
+    <value>How far each note can move early or late, in milliseconds. 0 turns it off. About 5 to 15 ms feels relaxed. 30 ms or more sounds sloppy.</value>
+  </data>
+  <data name="HumanizeVelocityHelp" xml:space="preserve">
+    <value>How much louder or softer each note can play, as a percent of its own velocity. 0 turns it off.</value>
+  </data>
+  <data name="HumanizeTighterHelp" xml:space="preserve">
+    <value>Notes on a beat move only about a third as much, so the beat stays steady while the notes between beats loosen up.</value>
+  </data>
+  <data name="HumanizeEachPassPattern" xml:space="preserve">
+    <value>Each pass of the pattern moves a little differently.</value>
+  </data>
+  <data name="HumanizeEachPassGenerator" xml:space="preserve">
+    <value>When each pass changes, each pass moves a little differently. When each pass is the same, so is the timing.</value>
+  </data>
+  <data name="HumanizeHeldKeys" xml:space="preserve">
+    <value>Keys held live change only in velocity, since a note can't play before you press its key.</value>
+  </data>
+  <data name="PatternTimingTitle" xml:space="preserve">
+    <value>Timing</value>
+  </data>
+  <data name="PatternTimingButtonHelp" xml:space="preserve">
+    <value>Swing, grooves, and flam and drag settings for this pattern. Opens the settings.</value>
+  </data>
+  <data name="PatternTimingButtonFormat" xml:space="preserve">
+    <value>Timing: {0}</value>
+  </data>
+  <data name="PatternTimingHelp" xml:space="preserve">
+    <value>How the pattern sits against the beat. None of this changes the steps, and Make notes and export play it just as you hear it.</value>
+  </data>
+  <data name="PatternSwingEvery" xml:space="preserve">
+    <value>Swing on</value>
+  </data>
+  <data name="PatternSwingEveryHelp" xml:space="preserve">
+    <value>Which steps the Swing % in the header moves later. Every second step is how patterns have always swung. Eighth notes or sixteenth notes swing the same notes whatever the step size.</value>
+  </data>
+  <data name="PatternSwingEverySteps" xml:space="preserve">
+    <value>Every second step</value>
+  </data>
+  <data name="PatternSwingEveryEighths" xml:space="preserve">
+    <value>Eighth notes</value>
+  </data>
+  <data name="PatternSwingEverySixteenths" xml:space="preserve">
+    <value>Sixteenth notes</value>
+  </data>
+  <data name="PatternGroove" xml:space="preserve">
+    <value>Groove</value>
+  </data>
+  <data name="PatternGrooveHelp" xml:space="preserve">
+    <value>A feel played over the steps as the pattern plays. The sixteenth swings use the amounts drum machines use. From another clip copies the timing and accents of a clip you pick.</value>
+  </data>
+  <data name="PatternGroove0" xml:space="preserve">
+    <value>None</value>
+  </data>
+  <data name="PatternGroove1" xml:space="preserve">
+    <value>Swing 54% (sixteenths)</value>
+  </data>
+  <data name="PatternGroove2" xml:space="preserve">
+    <value>Swing 58% (sixteenths)</value>
+  </data>
+  <data name="PatternGroove3" xml:space="preserve">
+    <value>Swing 62% (sixteenths)</value>
+  </data>
+  <data name="PatternGroove4" xml:space="preserve">
+    <value>Swing 66% (sixteenths)</value>
+  </data>
+  <data name="PatternGroove5" xml:space="preserve">
+    <value>Swing 71% (sixteenths)</value>
+  </data>
+  <data name="PatternGroove6" xml:space="preserve">
+    <value>Triplet shuffle</value>
+  </data>
+  <data name="PatternGroove7" xml:space="preserve">
+    <value>Laid back (beats 2 and 4 late)</value>
+  </data>
+  <data name="PatternGroove8" xml:space="preserve">
+    <value>Pushed (notes between the beats early)</value>
+  </data>
+  <data name="PatternGroove9" xml:space="preserve">
+    <value>From another clip</value>
+  </data>
+  <data name="PatternGrooveShort1" xml:space="preserve">
+    <value>Swing 54%</value>
+  </data>
+  <data name="PatternGrooveShort2" xml:space="preserve">
+    <value>Swing 58%</value>
+  </data>
+  <data name="PatternGrooveShort3" xml:space="preserve">
+    <value>Swing 62%</value>
+  </data>
+  <data name="PatternGrooveShort4" xml:space="preserve">
+    <value>Swing 66%</value>
+  </data>
+  <data name="PatternGrooveShort5" xml:space="preserve">
+    <value>Swing 71%</value>
+  </data>
+  <data name="PatternGrooveShort6" xml:space="preserve">
+    <value>Shuffle</value>
+  </data>
+  <data name="PatternGrooveShort7" xml:space="preserve">
+    <value>Laid back</value>
+  </data>
+  <data name="PatternGrooveShort8" xml:space="preserve">
+    <value>Pushed</value>
+  </data>
+  <data name="PatternGrooveShort9" xml:space="preserve">
+    <value>Clip groove</value>
+  </data>
+  <data name="PatternGrooveClip" xml:space="preserve">
+    <value>Clip to take the feel from</value>
+  </data>
+  <data name="PatternGrooveClipHelp" xml:space="preserve">
+    <value>The feel is measured from the start of the clip, one 4/4 bar at a time, on this pattern&apos;s step size. Hits that aren&apos;t on that grid, like triplets, are left alone.</value>
+  </data>
+  <data name="PatternGrooveNoClips" xml:space="preserve">
+    <value>No other clips have notes yet.</value>
+  </data>
+  <data name="PatternGrooveClipFormat" xml:space="preserve">
+    <value>{0} (on {1})</value>
+  </data>
+  <data name="PatternGrooveAmount" xml:space="preserve">
+    <value>Groove amount (%)</value>
+  </data>
+  <data name="PatternGrooveAmountHelp" xml:space="preserve">
+    <value>How much of the groove to use. 100 is all of it. 50 is halfway between straight and the groove.</value>
+  </data>
+  <data name="PatternGraceMs" xml:space="preserve">
+    <value>Flam and drag spacing (ms)</value>
+  </data>
+  <data name="PatternGraceMsHelp" xml:space="preserve">
+    <value>How far before the step a flam&apos;s grace hit plays, in milliseconds. A drag&apos;s two grace hits are this far apart too. 20 to 40 ms sounds like a drummer.</value>
+  </data>
+  <data name="PatternGraceVelocity" xml:space="preserve">
+    <value>Grace hit velocity (%)</value>
+  </data>
+  <data name="PatternGraceVelocityHelp" xml:space="preserve">
+    <value>How loud grace hits are, as a percent of the step&apos;s own velocity.</value>
+  </data>
+  <data name="PatternTimingWhere" xml:space="preserve">
+    <value>Turn on a flam or a drag for a step in the step settings. To push, pull or swing one lane, or give it a step size of its own, click the box next to M and S in its header, or pick Lane timing in its menu.</value>
+  </data>
+  <data name="UndoPatternTiming" xml:space="preserve">
+    <value>Change pattern timing</value>
+  </data>
+  <data name="UndoLaneTiming" xml:space="preserve">
+    <value>Change lane timing</value>
+  </data>
+  <data name="UndoNudge" xml:space="preserve">
+    <value>Nudge step</value>
+  </data>
+  <data name="LaneTimingTitleFormat" xml:space="preserve">
+    <value>Lane timing: {0}</value>
+  </data>
+  <data name="LaneTimingHelp" xml:space="preserve">
+    <value>Moves this whole lane, so a hi-hat can sit ahead of the beat or a snare can lay back behind it.</value>
+  </data>
+  <data name="LaneTimingPushMs" xml:space="preserve">
+    <value>Push or pull (ms)</value>
+  </data>
+  <data name="LaneTimingPushTicks" xml:space="preserve">
+    <value>Push or pull (ticks)</value>
+  </data>
+  <data name="LaneTimingPushHelp" xml:space="preserve">
+    <value>Negative numbers play the lane early, positive numbers play it late. About 5 to 20 ms gives a feel. Much more sounds like a mistake.</value>
+  </data>
+  <data name="LaneTimingUnit" xml:space="preserve">
+    <value>Measured in</value>
+  </data>
+  <data name="LaneTimingUnitHelp" xml:space="preserve">
+    <value>Milliseconds stay the same at any tempo. Ticks are parts of a beat (960 to a quarter note), so they get longer as the tempo slows.</value>
+  </data>
+  <data name="LaneTimingUnitMs" xml:space="preserve">
+    <value>Milliseconds</value>
+  </data>
+  <data name="LaneTimingUnitTicks" xml:space="preserve">
+    <value>Ticks</value>
+  </data>
+  <data name="LaneTimingOwnSwing" xml:space="preserve">
+    <value>Swing of its own</value>
+  </data>
+  <data name="LaneTimingOwnSwingHelp" xml:space="preserve">
+    <value>Off, the lane follows the pattern&apos;s Swing %. On, it uses the amount below, so the hi-hat can swing while the kick stays straight.</value>
+  </data>
+  <data name="LaneTimingSwing" xml:space="preserve">
+    <value>Lane swing (%)</value>
+  </data>
+  <data name="LaneTimingSwingHelp" xml:space="preserve">
+    <value>50 is straight. Higher numbers play the swung steps later, up to 75.</value>
+  </data>
+  <data name="LaneTimingStepSize" xml:space="preserve">
+    <value>Step size</value>
+  </data>
+  <data name="LaneTimingStepSizeHelp" xml:space="preserve">
+    <value>A step size of its own, like triplet hi-hats over a straight kick. The lane&apos;s cells are drawn by time, so they line up with the other lanes. A lane that filled the pattern still fills it.</value>
+  </data>
+  <data name="LaneTimingStepSizeFollowFormat" xml:space="preserve">
+    <value>Same as the pattern ({0})</value>
+  </data>
+  <data name="MenuPatternLaneTiming" xml:space="preserve">
+    <value>Lane timing…</value>
+  </data>
+  <data name="PatternPushChipMsFormat" xml:space="preserve">
+    <value>{0} ms</value>
+  </data>
+  <data name="PatternPushChipTicksFormat" xml:space="preserve">
+    <value>{0} tk</value>
+  </data>
+  <data name="PatternNudgeValueFormat" xml:space="preserve">
+    <value>Nudge: {0} ticks</value>
+  </data>
+  <data name="PatternLaneDetailOwnSizeFormat" xml:space="preserve">
+    <value>{0} · {1} × {2}</value>
+  </data>
+  <data name="PatternStepShort120" xml:space="preserve">
+    <value>1/32</value>
+  </data>
+  <data name="PatternStepShort160" xml:space="preserve">
+    <value>1/16T</value>
+  </data>
+  <data name="PatternStepShort240" xml:space="preserve">
+    <value>1/16</value>
+  </data>
+  <data name="PatternStepShort320" xml:space="preserve">
+    <value>1/8T</value>
+  </data>
+  <data name="PatternStepShort480" xml:space="preserve">
+    <value>1/8</value>
+  </data>
+  <data name="PatternStepShort640" xml:space="preserve">
+    <value>1/4T</value>
+  </data>
+  <data name="PatternStepShort960" xml:space="preserve">
+    <value>1/4</value>
+  </data>
+  <data name="PatternStepShort1280" xml:space="preserve">
+    <value>1/2T</value>
+  </data>
+  <data name="PatternStepShort1920" xml:space="preserve">
+    <value>1/2</value>
+  </data>
+  <data name="PatternStepShort2560" xml:space="preserve">
+    <value>1T</value>
+  </data>
+  <data name="PatternStepShort3840" xml:space="preserve">
+    <value>1</value>
+  </data>
+  <data name="PatternRatchetTiming" xml:space="preserve">
+    <value>Ratchet timing</value>
+  </data>
+  <data name="PatternRatchetTimingHelp" xml:space="preserve">
+    <value>When the repeats play: evenly, closer together as they go (speeding up), or further apart (slowing down). Ratchet shape sets how loud they are.</value>
+  </data>
+  <data name="PatternRatchetTimingEven" xml:space="preserve">
+    <value>Even</value>
+  </data>
+  <data name="PatternRatchetTimingSpeedingUp" xml:space="preserve">
+    <value>Speeding up</value>
+  </data>
+  <data name="PatternRatchetTimingSlowingDown" xml:space="preserve">
+    <value>Slowing down</value>
+  </data>
+  <data name="PatternGrace" xml:space="preserve">
+    <value>Flam or drag</value>
+  </data>
+  <data name="PatternGraceHelp" xml:space="preserve">
+    <value>Softer hits just before the step, the way a drummer plays a flam (one) or a drag (two). Their spacing and how loud they are are in Timing in the header.</value>
+  </data>
+  <data name="PatternGraceNone" xml:space="preserve">
+    <value>None</value>
+  </data>
+  <data name="PatternGraceFlam" xml:space="preserve">
+    <value>Flam (one grace hit)</value>
+  </data>
+  <data name="PatternGraceDrag" xml:space="preserve">
+    <value>Drag (two grace hits)</value>
+  </data>
+  <data name="PatternNudgeHelp" xml:space="preserve">
+    <value>Ticks early (negative) or late, at most half a step. You can also hold Ctrl and drag the step left or right, or press Ctrl+Left or Ctrl+Right (add Shift for one tick at a time).</value>
+  </data>
+  <data name="PatternBadgeFill" xml:space="preserve">
+    <value>Fill</value>
+    <comment>On a step that plays only on fill passes. Very little room.</comment>
+  </data>
+  <data name="PatternBadgeNotFill" xml:space="preserve">
+    <value>No fill</value>
+    <comment>On a step that plays on every pass but fill passes. Very little room.</comment>
+  </data>
+  <data name="ConditionFillFormat" xml:space="preserve">
+    <value>Fill (last of every {0} passes)</value>
+    <comment>{0} is the pattern's Fill every setting, a number of passes.</comment>
+  </data>
+  <data name="ConditionNotFillFormat" xml:space="preserve">
+    <value>Not fill (all but the last of every {0} passes)</value>
+    <comment>{0} is the pattern's Fill every setting, a number of passes.</comment>
+  </data>
+  <data name="PatternVelocityTitleFormat" xml:space="preserve">
+    <value>Velocity: {0}</value>
+    <comment>{0} is the name of the lane whose velocities the strip shows.</comment>
+  </data>
+  <data name="PatternVelocityHint" xml:space="preserve">
+    <value>Drag across to draw</value>
+  </data>
+  <data name="UndoAccentRow" xml:space="preserve">
+    <value>Accent row</value>
+  </data>
+  <data name="UndoDrawVelocity" xml:space="preserve">
+    <value>Draw velocities</value>
+  </data>
+  <data name="UndoStepLevel" xml:space="preserve">
+    <value>Step level</value>
+  </data>
+  <data name="UndoPatternDynamics" xml:space="preserve">
+    <value>Pattern dynamics</value>
+  </data>
+  <data name="UndoShiftLane" xml:space="preserve">
+    <value>Shift lane</value>
+  </data>
+  <data name="UndoReverseLane" xml:space="preserve">
+    <value>Reverse lane</value>
+  </data>
+  <data name="UndoRandomFill" xml:space="preserve">
+    <value>Random fill</value>
+  </data>
+  <data name="UndoClearPatternLane" xml:space="preserve">
+    <value>Clear lane</value>
+  </data>
+  <data name="UndoPasteSteps" xml:space="preserve">
+    <value>Paste steps</value>
+  </data>
+  <data name="UndoPasteLane" xml:space="preserve">
+    <value>Paste lane</value>
+  </data>
+  <data name="PatternLevel" xml:space="preserve">
+    <value>Level</value>
+  </data>
+  <data name="PatternLevelHelp" xml:space="preserve">
+    <value>How loud this step plays. Accent plays louder, by the pattern's Accent amount. Ghost plays softly, at the pattern's Ghost velocity. Shift+click a step, or press Shift+Space, to go through Normal, Accent and Ghost.</value>
+  </data>
+  <data name="PatternLevelNormal" xml:space="preserve">
+    <value>Normal</value>
+  </data>
+  <data name="PatternLevelGhost" xml:space="preserve">
+    <value>Ghost</value>
+    <comment>A soft drum hit, often called a ghost note.</comment>
+  </data>
+  <data name="PatternDynamicsTitle" xml:space="preserve">
+    <value>Dynamics</value>
+  </data>
+  <data name="PatternDynamicsButtonHelp" xml:space="preserve">
+    <value>How soft ghost steps play, how much louder accents play, and how often fills play. Opens the settings.</value>
+  </data>
+  <data name="PatternDynamicsHelp" xml:space="preserve">
+    <value>These settings are for the whole pattern. They change how loud steps play, not the steps themselves.</value>
+  </data>
+  <data name="PatternGhostVelocity" xml:space="preserve">
+    <value>Ghost velocity (%)</value>
+  </data>
+  <data name="PatternGhostVelocityHelp" xml:space="preserve">
+    <value>How loud a ghost step plays, as a percent of its own velocity. About 25% sounds like a drummer's ghost note.</value>
+  </data>
+  <data name="PatternAccentAmount" xml:space="preserve">
+    <value>Accent amount (%)</value>
+  </data>
+  <data name="PatternAccentAmountHelp" xml:space="preserve">
+    <value>How much louder an accented step plays: the part of the way from its own velocity up to full velocity. At 100%, accents play at full velocity.</value>
+  </data>
+  <data name="PatternAccentRowAmount" xml:space="preserve">
+    <value>Accent row amount (%)</value>
+  </data>
+  <data name="PatternAccentRowAmountHelp" xml:space="preserve">
+    <value>How much louder every drum lane plays on a step that's marked in the Accent row under the lanes. Click a step in that row, or select a step and press A, to mark it.</value>
+  </data>
+  <data name="PatternFillEvery" xml:space="preserve">
+    <value>Fill every (passes)</value>
+  </data>
+  <data name="PatternFillEveryHelp" xml:space="preserve">
+    <value>Steps set to Fill play only on the last pass of every this many passes of the clip. Steps set to Not fill play on the others. With a one-bar pattern, 4 plays the fill in every fourth bar.</value>
+  </data>
+  <data name="PatternDynamicsKeys" xml:space="preserve">
+    <value>Keys: Shift+Space goes through a step's levels. Ctrl+Up and Ctrl+Down change its velocity. A marks the accent row.</value>
+  </data>
+  <data name="PatternVelocityBars" xml:space="preserve">
+    <value>Velocity bars</value>
+  </data>
+  <data name="PatternVelocityBarsHelp" xml:space="preserve">
+    <value>Shows a strip under the steps with the selected lane's velocities. Drag across it to draw them. Ctrl+Up and Ctrl+Down change the selected step's velocity (add Shift for small changes).</value>
+  </data>
+  <data name="MenuPatternShiftLeft" xml:space="preserve">
+    <value>Shift steps left</value>
+  </data>
+  <data name="MenuPatternShiftRight" xml:space="preserve">
+    <value>Shift steps right</value>
+  </data>
+  <data name="MenuPatternShiftHelp" xml:space="preserve">
+    <value>Moves every step of this lane by one step. A step that goes off one end comes back at the other.</value>
+  </data>
+  <data name="MenuPatternShiftLeftKeys" xml:space="preserve">
+    <value>Alt+Left</value>
+    <comment>Shown in the menu next to the item.</comment>
+  </data>
+  <data name="MenuPatternShiftRightKeys" xml:space="preserve">
+    <value>Alt+Right</value>
+    <comment>Shown in the menu next to the item.</comment>
+  </data>
+  <data name="MenuPatternReverse" xml:space="preserve">
+    <value>Reverse steps</value>
+  </data>
+  <data name="MenuPatternReverseHelp" xml:space="preserve">
+    <value>Plays this lane's steps back to front.</value>
+  </data>
+  <data name="MenuPatternRandomFill" xml:space="preserve">
+    <value>Random fill</value>
+  </data>
+  <data name="MenuPatternRandomFillHelp" xml:space="preserve">
+    <value>Replaces this lane's steps with steps picked at random. Pick it again for a different fill. Undo brings back the steps you had.</value>
+  </data>
+  <data name="MenuPatternRandomFillFormat" xml:space="preserve">
+    <value>{0}% of steps</value>
+    <comment>{0} is how many of the lane's steps random fill turns on, in percent.</comment>
+  </data>
+  <data name="MenuPatternClearLane" xml:space="preserve">
+    <value>Clear steps</value>
+  </data>
+  <data name="MenuPatternClearLaneHelp" xml:space="preserve">
+    <value>Turns off every step in this lane.</value>
+  </data>
+  <data name="MenuPatternCopySteps" xml:space="preserve">
+    <value>Copy steps</value>
+  </data>
+  <data name="MenuPatternCopyHelp" xml:space="preserve">
+    <value>Copies this lane's steps so you can paste them into another lane or another pattern. A text picture of the lane goes on the Windows clipboard too.</value>
+  </data>
+  <data name="MenuPatternCopyKeys" xml:space="preserve">
+    <value>Ctrl+C</value>
+    <comment>Shown in the menu next to the item.</comment>
+  </data>
+  <data name="MenuPatternPasteSteps" xml:space="preserve">
+    <value>Paste steps</value>
+  </data>
+  <data name="MenuPatternPasteHelp" xml:space="preserve">
+    <value>Puts the steps you copied in place of this lane's steps.</value>
+  </data>
+  <data name="MenuPatternPasteKeys" xml:space="preserve">
+    <value>Ctrl+V</value>
+    <comment>Shown in the menu next to the item.</comment>
+  </data>
+  <data name="MenuPatternPasteLane" xml:space="preserve">
+    <value>Paste as a new lane</value>
+  </data>
+  <data name="MenuPatternPasteLaneHelp" xml:space="preserve">
+    <value>Adds the lane you copied, with its steps, after the other lanes.</value>
+  </data>
+  <data name="MenuPatternPasteLaneKeys" xml:space="preserve">
+    <value>Ctrl+Shift+V</value>
+    <comment>Shown in the menu next to the item.</comment>
+  </data>
+  <data name="PatternStepsCopiedFormat" xml:space="preserve">
+    <value>Copied the steps of {0}.</value>
+    <comment>{0} is the lane's name.</comment>
+  </data>
+  <data name="PatternPasteLaneNoRoom" xml:space="preserve">
+    <value>There's no room for another lane in this pattern.</value>
+  </data>
+  <data name="MenuDeleteChords" xml:space="preserve">
+    <value>Delete chords</value>
+  </data>
+  <data name="MenuPasteChordsHere" xml:space="preserve">
+    <value>Paste here</value>
+  </data>
+  <data name="UndoMoveChords" xml:space="preserve">
+    <value>Move chords</value>
+  </data>
+  <data name="UndoDeleteChords" xml:space="preserve">
+    <value>Delete chords</value>
+  </data>
+  <data name="UndoCutChords" xml:space="preserve">
+    <value>Cut chords</value>
+  </data>
+  <data name="UndoPasteChords" xml:space="preserve">
+    <value>Paste chords</value>
+  </data>
+  <data name="UndoPasteHooktheory" xml:space="preserve">
+    <value>Paste from Hooktheory</value>
+  </data>
+  <data name="HooktheoryOriginDetail" xml:space="preserve">
+    <value>Pasted from Hooktheory</value>
+  </data>
+  <data name="HooktheoryNothingToPaste" xml:space="preserve">
+    <value>The clipboard has a copy from Hooktheory, but there are no notes or chords in it to paste.</value>
+  </data>
+  <data name="HooktheoryPastedFormat" xml:space="preserve">
+    <value>Pasted from Hooktheory: {0} notes, {1} chords and {2} keys.</value>
+    <comment>{0}, {1} and {2} are numbers.</comment>
+  </data>
+  <data name="HooktheoryPastedDetailsFormat" xml:space="preserve">
+    <value>Pasted from Hooktheory: {0} notes, {1} chords and {2} keys. Left out: {3}, because this app can't read them, there were too many, or there was no track to paste into. Changed to the nearest chord or key this app has: {4}. Tempo, meter, swing and other changes not pasted: {5}.</value>
+    <comment>{0} to {5} are numbers.</comment>
+  </data>
+  <data name="ChordsNoneSelected" xml:space="preserve">
+    <value>Pick one or more chords on the Key and chords row first.</value>
+  </data>
+  <data name="ChordSelectionFormat" xml:space="preserve">
+    <value>{0}. Chords picked: {1}.</value>
+    <comment>{0} is a chord's name, such as Am7. {1} is how many chords are picked.</comment>
+  </data>
+  <data name="ChordsCopiedFormat" xml:space="preserve">
+    <value>Chords copied: {0}.</value>
+  </data>
+  <data name="ChordsCutFormat" xml:space="preserve">
+    <value>Chords cut: {0}.</value>
+  </data>
+  <data name="ChordsPastedFormat" xml:space="preserve">
+    <value>Chords pasted: {0}.</value>
+  </data>
+  <data name="ChordsPastedSkippedFormat" xml:space="preserve">
+    <value>Chords pasted: {0}. Left out: {1}, because this app can't read them, there were too many, or what was copied ended early. Changed to the nearest chord this app has: {2}.</value>
+    <comment>{0}, {1} and {2} are numbers of chords.</comment>
+  </data>
+  <data name="PasteNoChords" xml:space="preserve">
+    <value>There are no chords on the clipboard. Copy chords from the Key and chords row, or copy chord names as text, like Am | F | C | G.</value>
+  </data>
+  <data name="PasteChordsTooLarge" xml:space="preserve">
+    <value>What's on the clipboard is too big to paste as chords.</value>
+  </data>
+  <data name="PasteChordsNotNotes" xml:space="preserve">
+    <value>The clipboard has chords, not notes. To paste them, click the Key and chords row, then press Ctrl+V.</value>
+  </data>
+  <data name="EventListTitle" xml:space="preserve">
+    <value>Event list</value>
+  </data>
+  <data name="EventListListName" xml:space="preserve">
+    <value>Events</value>
+  </data>
+  <data name="EventListColumnTime" xml:space="preserve">
+    <value>Time</value>
+  </data>
+  <data name="EventListColumnTrack" xml:space="preserve">
+    <value>Track</value>
+  </data>
+  <data name="EventListColumnGroup" xml:space="preserve">
+    <value>Group</value>
+  </data>
+  <data name="EventListColumnChannel" xml:space="preserve">
+    <value>Channel</value>
+  </data>
+  <data name="EventListColumnType" xml:space="preserve">
+    <value>Type</value>
+  </data>
+  <data name="EventListColumnDetails" xml:space="preserve">
+    <value>Details</value>
+  </data>
+  <data name="EventListColumnLength" xml:space="preserve">
+    <value>Length</value>
+  </data>
+  <data name="EventListScopeName" xml:space="preserve">
+    <value>Show events of</value>
+  </data>
+  <data name="EventListTrackFilterName" xml:space="preserve">
+    <value>Track</value>
+  </data>
+  <data name="EventListTrackAll" xml:space="preserve">
+    <value>All tracks</value>
+  </data>
+  <data name="EventListChannelFilterName" xml:space="preserve">
+    <value>Channel</value>
+  </data>
+  <data name="EventListChannelAll" xml:space="preserve">
+    <value>All channels</value>
+  </data>
+  <data name="EventListKindsButton" xml:space="preserve">
+    <value>Types</value>
+  </data>
+  <data name="EventListKindsAll" xml:space="preserve">
+    <value>Show every type</value>
+  </data>
+  <data name="EventListKindNotes" xml:space="preserve">
+    <value>Notes</value>
+  </data>
+  <data name="EventListKindControllers" xml:space="preserve">
+    <value>Controllers</value>
+  </data>
+  <data name="EventListKindPrograms" xml:space="preserve">
+    <value>Program changes</value>
+  </data>
+  <data name="EventListKindPitchBend" xml:space="preserve">
+    <value>Pitch bend</value>
+  </data>
+  <data name="EventListKindPressure" xml:space="preserve">
+    <value>Pressure</value>
+  </data>
+  <data name="EventListKindSystemExclusive" xml:space="preserve">
+    <value>System exclusive</value>
+  </data>
+  <data name="EventListKindMeta" xml:space="preserve">
+    <value>Tempo, meter, key and text</value>
+  </data>
+  <data name="EventListKindOther" xml:space="preserve">
+    <value>Other messages</value>
+  </data>
+  <data name="EventListFindPlaceholder" xml:space="preserve">
+    <value>Find</value>
+  </data>
+  <data name="EventListFindName" xml:space="preserve">
+    <value>Find events</value>
+  </data>
+  <data name="EventListTimeBars" xml:space="preserve">
+    <value>Bar:beat</value>
+  </data>
+  <data name="EventListTimeClock" xml:space="preserve">
+    <value>Min:sec</value>
+  </data>
+  <data name="EventListTimeTip" xml:space="preserve">
+    <value>Show times in bars and beats, or in minutes and seconds</value>
+  </data>
+  <data name="EventListFollow" xml:space="preserve">
+    <value>Follow</value>
+  </data>
+  <data name="EventListFollowTip" xml:space="preserve">
+    <value>Follow playback. Scrolling the list pauses it, and jumping playback picks it up again.</value>
+  </data>
+  <data name="EventListCountFormat" xml:space="preserve">
+    <value>{0} events</value>
+  </data>
+  <data name="EventListCountFilteredFormat" xml:space="preserve">
+    <value>{0} of {1} events</value>
+  </data>
+  <data name="EventListTruncatedFormat" xml:space="preserve">
+    <value>Only the first {0} events are listed.</value>
+  </data>
+  <data name="EventListSearching" xml:space="preserve">
+    <value>Finding…</value>
+  </data>
+  <data name="EventListEmpty" xml:space="preserve">
+    <value>No events match.</value>
+  </data>
+  <data name="EventListChannelNameFormat" xml:space="preserve">
+    <value>channel {0}</value>
+  </data>
+  <data name="EventListGroupNameFormat" xml:space="preserve">
+    <value>group {0}</value>
+  </data>
+  <data name="EventListLengthNameFormat" xml:space="preserve">
+    <value>length {0}</value>
+  </data>
+  <data name="EventListGenerated" xml:space="preserve">
+    <value>generated</value>
+  </data>
+  <data name="EventListEditHeading" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="EventListApply" xml:space="preserve">
+    <value>Apply</value>
+  </data>
+  <data name="EventListApplyTip" xml:space="preserve">
+    <value>Change the event (Enter). Esc puts the boxes back.</value>
+  </data>
+  <data name="EventListEditPickOne" xml:space="preserve">
+    <value>Pick an event to edit it. Enter jumps playback to it, F2 edits it, and Delete removes it.</value>
+  </data>
+  <data name="EventListEditPickedMany" xml:space="preserve">
+    <value>Several events are picked. Delete removes them all. Pick one to edit it.</value>
+  </data>
+  <data name="DecodeLabelNote" xml:space="preserve">
+    <value>Note</value>
+  </data>
+  <data name="DecodeLabelVelocity" xml:space="preserve">
+    <value>Velocity</value>
+  </data>
+  <data name="DecodeLabelPressure" xml:space="preserve">
+    <value>Pressure</value>
+  </data>
+  <data name="DecodeLabelController" xml:space="preserve">
+    <value>Controller</value>
+  </data>
+  <data name="DecodeLabelValue" xml:space="preserve">
+    <value>Value</value>
+  </data>
+  <data name="DecodeLabelProgram" xml:space="preserve">
+    <value>Program</value>
+  </data>
+  <data name="DecodeLabelBank" xml:space="preserve">
+    <value>Bank</value>
+  </data>
+  <data name="DecodeLabelBend" xml:space="preserve">
+    <value>Bend</value>
+  </data>
+  <data name="DecodeLabelIndex" xml:space="preserve">
+    <value>Index</value>
+  </data>
+  <data name="DecodeLabelBytes" xml:space="preserve">
+    <value>Bytes</value>
+  </data>
+  <data name="DecodeLabelStatus" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="DecodeLabelSong" xml:space="preserve">
+    <value>Song</value>
+  </data>
+  <data name="DecodeLabelPosition" xml:space="preserve">
+    <value>Position</value>
+  </data>
+  <data name="DecodeLabelFrame" xml:space="preserve">
+    <value>Frame</value>
+  </data>
+  <data name="DecodeLabelAttribute" xml:space="preserve">
+    <value>Attribute</value>
+  </data>
+  <data name="DecodeLabelText" xml:space="preserve">
+    <value>Text</value>
+  </data>
+  <data name="DecodeLabelName" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="DecodeLabelTicks" xml:space="preserve">
+    <value>Ticks</value>
+  </data>
+  <data name="DecodeLabelTempo" xml:space="preserve">
+    <value>Tempo</value>
+  </data>
+  <data name="DecodeLabelStreamId" xml:space="preserve">
+    <value>Stream</value>
+  </data>
+  <data name="DecodeLabelFunctionBlock" xml:space="preserve">
+    <value>Function block</value>
+  </data>
+  <data name="DecodeLabelForm" xml:space="preserve">
+    <value>Form</value>
+  </data>
+  <data name="DecodeLabelTimeSignature" xml:space="preserve">
+    <value>Time signature</value>
+  </data>
+  <data name="DecodeTimeSignatureNonStandardFormat" xml:space="preserve">
+    <value>{0} beats, non-standard denominator</value>
+  </data>
+  <data name="DecodeLabelKeySignature" xml:space="preserve">
+    <value>Key signature</value>
+  </data>
+  <data name="DecodeLabelPerNote" xml:space="preserve">
+    <value>Per note</value>
+  </data>
+  <data name="DecodeLabelOptions" xml:space="preserve">
+    <value>Options</value>
+  </data>
+  <data name="DecodeLabelNoteOffValue" xml:space="preserve">
+    <value>Note off value</value>
+  </data>
+  <data name="MenuEventList.Text" xml:space="preserve">
+    <value>Event list</value>
+  </data>
+  <data name="EventListScopeSong" xml:space="preserve">
+    <value>Whole song</value>
+  </data>
+  <data name="EventListScopeTracks" xml:space="preserve">
+    <value>Selected tracks</value>
+  </data>
+  <data name="EventListTempoRow" xml:space="preserve">
+    <value>Tempo and meter</value>
+  </data>
+  <data name="EventListHarmonyRow" xml:space="preserve">
+    <value>Key and chords</value>
+  </data>
+  <data name="EventListLyricsRow" xml:space="preserve">
+    <value>Lyrics</value>
+  </data>
+  <data name="EventListTypeTempo" xml:space="preserve">
+    <value>Tempo</value>
+  </data>
+  <data name="EventListTypeMeter" xml:space="preserve">
+    <value>Meter</value>
+  </data>
+  <data name="EventListTypeKey" xml:space="preserve">
+    <value>Key</value>
+  </data>
+  <data name="EventListTypeChord" xml:space="preserve">
+    <value>Chord</value>
+  </data>
+  <data name="EventListTypeLyric" xml:space="preserve">
+    <value>Lyric</value>
+  </data>
+  <data name="EventListTypeAutomation" xml:space="preserve">
+    <value>Automation</value>
+  </data>
+  <data name="EventListTempoFormat" xml:space="preserve">
+    <value>{0} BPM</value>
+  </data>
+  <data name="EventListTempoRampFormat" xml:space="preserve">
+    <value>{0} BPM, ramps to the next tempo</value>
+  </data>
+  <data name="EventListStartup" xml:space="preserve">
+    <value>(start-up message)</value>
+  </data>
+  <data name="EventListAutomationFormat" xml:space="preserve">
+    <value>{0}: {1}</value>
+  </data>
+  <data name="EventListSequencerNote" xml:space="preserve">
+    <value>Notes and messages as written in their clips, once for each pass of a looping clip. Channels are the clips&apos; own; a track&apos;s destination can change them. Pattern and generator clips show what they play.</value>
+  </data>
+  <data name="EventListFieldTime" xml:space="preserve">
+    <value>Time (bar:beat:tick)</value>
+  </data>
+  <data name="EventListFieldChannel" xml:space="preserve">
+    <value>Channel</value>
+  </data>
+  <data name="EventListFieldNote" xml:space="preserve">
+    <value>Note</value>
+  </data>
+  <data name="EventListFieldController" xml:space="preserve">
+    <value>Controller</value>
+  </data>
+  <data name="EventListFieldProgram" xml:space="preserve">
+    <value>Program</value>
+  </data>
+  <data name="EventListFieldVelocity" xml:space="preserve">
+    <value>Velocity (1 to 127)</value>
+  </data>
+  <data name="EventListFieldValue" xml:space="preserve">
+    <value>Value</value>
+  </data>
+  <data name="EventListFieldLength" xml:space="preserve">
+    <value>Length (ticks)</value>
+  </data>
+  <data name="EventListFieldTempo" xml:space="preserve">
+    <value>Tempo (BPM)</value>
+  </data>
+  <data name="EventListProblemReadOnly" xml:space="preserve">
+    <value>That can&apos;t be changed from the event list.</value>
+  </data>
+  <data name="EventListProblemGone" xml:space="preserve">
+    <value>That event changed since the list was made. The list is up to date now, so try again.</value>
+  </data>
+  <data name="EventListProblemNotANumberFormat" xml:space="preserve">
+    <value>{0}: type a number.</value>
+  </data>
+  <data name="EventListProblemTime" xml:space="preserve">
+    <value>Type the time as bar:beat:tick, such as 3:1:000.</value>
+  </data>
+  <data name="EventListProblemOutOfRangeFormat" xml:space="preserve">
+    <value>{0} is out of range.</value>
+  </data>
+  <data name="EventListProblemOutsideClip" xml:space="preserve">
+    <value>That time is outside the clip. A note or message stays inside its clip, so move the clip to move it further.</value>
+  </data>
+  <data name="EventListReadOnlyGenerated" xml:space="preserve">
+    <value>A pattern or generator clip worked this out, so it can&apos;t be edited here. Change the clip&apos;s settings, or use Make notes to turn it into notes you can edit.</value>
+  </data>
+  <data name="EventListReadOnlyStartup" xml:space="preserve">
+    <value>Start-up messages are changed in the track&apos;s sound settings.</value>
+  </data>
+  <data name="EventListReadOnlyAutomation" xml:space="preserve">
+    <value>Automation points are changed on their lane.</value>
+  </data>
+  <data name="EventListReadOnlyRow" xml:space="preserve">
+    <value>Meters, keys and chords are changed on their rows at the top of the timeline.</value>
+  </data>
+  <data name="EventListReadOnlyLyric" xml:space="preserve">
+    <value>Lyrics are changed in the Lyrics editor.</value>
+  </data>
+  <data name="EventListReadOnlyStale" xml:space="preserve">
+    <value>The list is catching up with a change. Pick the event again in a moment.</value>
+  </data>
+  <data name="UndoEditEvent" xml:space="preserve">
+    <value>Edit event</value>
+  </data>
+  <data name="UndoDeleteEvents" xml:space="preserve">
+    <value>Delete events</value>
+  </data>
+  <data name="EventListDeletedFormat" xml:space="preserve">
+    <value>Deleted {0}.</value>
+  </data>
+  <data name="EventListDeletedSkippedFormat" xml:space="preserve">
+    <value>Deleted {0}. {1} can&apos;t be deleted from the list.</value>
+  </data>
+  <data name="EventListNothingDeleted" xml:space="preserve">
+    <value>None of these can be deleted from the list. Generated notes, start-up messages, automation points, meters, keys, chords, lyrics and the first tempo stay.</value>
+  </data>
+  <data name="NoteFieldNameFormat" xml:space="preserve">
+    <value>{0}, {1}</value>
+  </data>
+  <data name="NoteFieldHelp" xml:space="preserve">
+    <value>Type a number, or a name such as C#3 or Db3. Up and Down move a semitone. Page Up and Page Down move an octave.</value>
+  </data>
+  <data name="NoteFieldDrumHelp" xml:space="preserve">
+    <value>Type a number, a name such as C#3, or the start of a drum&apos;s name. Up and Down move a semitone. Page Up and Page Down move an octave.</value>
+  </data>
+  <data name="NoteFieldNotANote" xml:space="preserve">
+    <value>That isn&apos;t a note. Type a number from 0 to 127, or a name such as C#3.</value>
+  </data>
+  <data name="NoteFieldNotADrum" xml:space="preserve">
+    <value>That isn&apos;t a note or a drum. Type a number from 0 to 127, a name such as C#3, or a drum&apos;s name.</value>
+  </data>
+  <data name="NoteFieldKeyboardFormat" xml:space="preserve">
+    <value>{0}: pick on a keyboard</value>
+  </data>
+  <data name="NoteFieldDrumListFormat" xml:space="preserve">
+    <value>{0}: pick from the drums</value>
+  </data>
+  <data name="NoteFieldListenFormat" xml:space="preserve">
+    <value>{0}: listen for a key</value>
+  </data>
+  <data name="NoteFieldListenHelp" xml:space="preserve">
+    <value>Listen: play a key on the track&apos;s source, or on any input when the track has none. It stops after 10 seconds, or when you press Esc.</value>
+  </data>
+  <data name="NoteFieldListening" xml:space="preserve">
+    <value>Play a key…</value>
+  </data>
+  <data name="NoteFieldListeningAnnounce" xml:space="preserve">
+    <value>Listening. Play a key, or press Esc to stop.</value>
+  </data>
+  <data name="NoteFieldHeardFormat" xml:space="preserve">
+    <value>Heard {0}</value>
+  </data>
+  <data name="NoteFieldListenStopped" xml:space="preserve">
+    <value>Stopped listening.</value>
+  </data>
+  <data name="NoteFieldOctavesFormat" xml:space="preserve">
+    <value>Octave {0} to {1}</value>
+  </data>
+  <data name="NoteFieldOctaveDown" xml:space="preserve">
+    <value>Lower octave</value>
+  </data>
+  <data name="NoteFieldOctaveUp" xml:space="preserve">
+    <value>Higher octave</value>
+  </data>
+  <data name="NoteFieldPickerHelp" xml:space="preserve">
+    <value>Click a key. Shift+click hears it first.</value>
+  </data>
+  <data name="NoteFieldPickerKeysHelp" xml:space="preserve">
+    <value>Left and Right move a semitone, Up and Down an octave. Enter chooses the key, and Space plays it.</value>
+  </data>
+  <data name="NoteFieldPickerNameFormat" xml:space="preserve">
+    <value>Keyboard, {0}</value>
+  </data>
+  <data name="NoteFieldFindDrum" xml:space="preserve">
+    <value>Find a drum</value>
+  </data>
+  <data name="NoteFieldDrumList" xml:space="preserve">
+    <value>Drums</value>
+  </data>
+  <data name="NoteFieldDrumsPickerHelp" xml:space="preserve">
+    <value>Click a drum. Shift+click hears it first.</value>
+  </data>
+  <data name="NoteFieldNoDrums" xml:space="preserve">
+    <value>No drum has that name.</value>
+  </data>
+  <data name="NoteFieldDrumsKicks" xml:space="preserve">
+    <value>Kicks and snares</value>
+  </data>
+  <data name="NoteFieldDrumsHats" xml:space="preserve">
+    <value>Hi-hats</value>
+  </data>
+  <data name="NoteFieldDrumsToms" xml:space="preserve">
+    <value>Toms</value>
+  </data>
+  <data name="NoteFieldDrumsCymbals" xml:space="preserve">
+    <value>Cymbals</value>
+  </data>
+  <data name="NoteFieldDrumsPercussion" xml:space="preserve">
+    <value>Percussion</value>
+  </data>
+  <data name="SourceChordsRow" xml:space="preserve">
+    <value>Chords row</value>
+  </data>
+  <data name="SourceAnotherTrack" xml:space="preserve">
+    <value>Another track</value>
+  </data>
+  <data name="SourceKeysYouHold" xml:space="preserve">
+    <value>Keys you hold</value>
+  </data>
+  <data name="SourceNotOffered" xml:space="preserve">
+    <value>This generator can&apos;t play keys you hold yet.</value>
+  </data>
+  <data name="SourceMoreFormat" xml:space="preserve">
+    <value>and {0} more</value>
+  </data>
+  <data name="SourceTrack" xml:space="preserve">
+    <value>Track</value>
+  </data>
+  <data name="SourceFrom" xml:space="preserve">
+    <value>From</value>
+  </data>
+  <data name="SourceLatchHelp" xml:space="preserve">
+    <value>Keeps playing after you let go</value>
+  </data>
+  <data name="SourceNoTracks" xml:space="preserve">
+    <value>There are no other tracks yet.</value>
+  </data>
+  <data name="TransposeTitle" xml:space="preserve">
+    <value>Transpose</value>
+  </data>
+  <data name="TransposeNone" xml:space="preserve">
+    <value>No change</value>
+  </data>
+  <data name="TransposeSemitoneFormat" xml:space="preserve">
+    <value>{0} semitone</value>
+  </data>
+  <data name="TransposeSemitonesFormat" xml:space="preserve">
+    <value>{0} semitones</value>
+  </data>
+  <data name="TransposeOctaveUp" xml:space="preserve">
+    <value>1 octave up</value>
+  </data>
+  <data name="TransposeOctaveDown" xml:space="preserve">
+    <value>1 octave down</value>
+  </data>
+  <data name="TransposeOctavesUpFormat" xml:space="preserve">
+    <value>{0} octaves up</value>
+  </data>
+  <data name="TransposeOctavesDownFormat" xml:space="preserve">
+    <value>{0} octaves down</value>
+  </data>
+  <data name="TransposeJoinFormat" xml:space="preserve">
+    <value>{0}, {1}</value>
+  </data>
+  <data name="TransposeLowerText" xml:space="preserve">
+    <value>−</value>
+  </data>
+  <data name="TransposeHigherText" xml:space="preserve">
+    <value>+</value>
+  </data>
+  <data name="TransposeLower" xml:space="preserve">
+    <value>Down a semitone</value>
+  </data>
+  <data name="TransposeHigher" xml:space="preserve">
+    <value>Up a semitone</value>
+  </data>
+  <data name="TransposeKeyboardName" xml:space="preserve">
+    <value>Transpose keyboard</value>
+  </data>
+  <data name="TransposeKeyboardHelp" xml:space="preserve">
+    <value>The lit keys are the notes it plays now. Drag them along the keyboard to move them by semitones.</value>
+  </data>
+  <data name="TransposeNothingLit" xml:space="preserve">
+    <value>The keys light up with the chord it plays at the playhead, or its first chord, once there&apos;s one to play.</value>
+  </data>
+  <data name="PatternLaneNoteTitleFormat" xml:space="preserve">
+    <value>Note for {0}</value>
+  </data>
+  <data name="LifeChooseDrum" xml:space="preserve">
+    <value>Choose the drum…</value>
+  </data>
+  <data name="LifeRowDrumFormat" xml:space="preserve">
+    <value>Row {0} drum</value>
+  </data>
+  <data name="StrokeDown" xml:space="preserve">
+    <value>Down</value>
+  </data>
+  <data name="StrokeUp" xml:space="preserve">
+    <value>Up</value>
+  </data>
+  <data name="StrokeSoftDown" xml:space="preserve">
+    <value>Soft down</value>
+  </data>
+  <data name="StrokeSoftUp" xml:space="preserve">
+    <value>Soft up</value>
+  </data>
+  <data name="StrokeMuted" xml:space="preserve">
+    <value>Muted</value>
+  </data>
+  <data name="StrokeRasgueado" xml:space="preserve">
+    <value>Rasgueado</value>
+  </data>
+  <data name="StrokeTremolo" xml:space="preserve">
+    <value>Tremolo</value>
+  </data>
+  <data name="StrokeBass" xml:space="preserve">
+    <value>Bass</value>
+  </data>
+  <data name="StrokePinch" xml:space="preserve">
+    <value>Pinch</value>
+  </data>
+  <data name="StrokeStringFormat" xml:space="preserve">
+    <value>String {0}</value>
+  </data>
+  <data name="StrokeStringMenu" xml:space="preserve">
+    <value>String</value>
+  </data>
+  <data name="StrokeGlissandoUp" xml:space="preserve">
+    <value>Glissando up</value>
+  </data>
+  <data name="StrokeGlissandoDown" xml:space="preserve">
+    <value>Glissando down</value>
+  </data>
+  <data name="StrokeRing" xml:space="preserve">
+    <value>Ring on</value>
+  </data>
+  <data name="StrumVoicedFor" xml:space="preserve">
+    <value>Voiced for</value>
+  </data>
+  <data name="StrumTileWritten" xml:space="preserve">
+    <value>Written</value>
+  </data>
+  <data name="StrumShapeOpenFormat" xml:space="preserve">
+    <value>{0}, open shape</value>
+  </data>
+  <data name="StrumShapeFretFormat" xml:space="preserve">
+    <value>{0}, shape at fret {1}</value>
+  </data>
+  <data name="StrumShapeOpenAlone" xml:space="preserve">
+    <value>Open shape</value>
+  </data>
+  <data name="StrumShapeFretAloneFormat" xml:space="preserve">
+    <value>Shape at fret {0}</value>
+  </data>
+  <data name="StrumNeckWindowOpen" xml:space="preserve">
+    <value>Open shapes</value>
+  </data>
+  <data name="StrumNeckWindowFormat" xml:space="preserve">
+    <value>Shapes near fret {0}</value>
+  </data>
+  <data name="StrumNeckCapoLabelFormat" xml:space="preserve">
+    <value>Capo {0}</value>
+  </data>
+  <data name="StrumNeckSaysFormat" xml:space="preserve">
+    <value>Neck: {0}, {1}</value>
+  </data>
+  <data name="StrumNeckNoCapo" xml:space="preserve">
+    <value>no capo</value>
+  </data>
+  <data name="StrumNeckCapoFormat" xml:space="preserve">
+    <value>capo on fret {0}</value>
+  </data>
+  <data name="StrumNeckOpenShapes" xml:space="preserve">
+    <value>open shapes</value>
+  </data>
+  <data name="StrumNeckShapesFormat" xml:space="preserve">
+    <value>shapes near fret {0}</value>
+  </data>
+  <data name="StrumNeckKeysHelp" xml:space="preserve">
+    <value>Left and Right move the shaded frets where the shapes stay. Up and Down move the capo.</value>
+  </data>
+  <data name="StrumNeckHelp" xml:space="preserve">
+    <value>Drag the capo or the shaded frets on the neck. Real guitar shapes in standard tuning; strings a shape can't use are muted.</value>
+  </data>
+  <data name="StrumNeckHelpUkulele" xml:space="preserve">
+    <value>Drag the capo or the shaded frets on the neck. Real ukulele shapes, G C E A, on all four strings.</value>
+  </data>
+  <data name="StrumCapoLabel" xml:space="preserve">
+    <value>Capo</value>
+  </data>
+  <data name="StrumCapoNone" xml:space="preserve">
+    <value>None</value>
+  </data>
+  <data name="StrumFretFormat" xml:space="preserve">
+    <value>Fret {0}</value>
+  </data>
+  <data name="StrumShapesNear" xml:space="preserve">
+    <value>Shapes near</value>
+  </data>
+  <data name="StrumShapesOpen" xml:space="preserve">
+    <value>Open</value>
+  </data>
+  <data name="StrumVoicedKeysName" xml:space="preserve">
+    <value>The chord as it's voiced</value>
+  </data>
+  <data name="StrumStartFrom" xml:space="preserve">
+    <value>Start from</value>
+  </data>
+  <data name="StrumEachStep" xml:space="preserve">
+    <value>Each step</value>
+  </data>
+  <data name="StrumSpanBar" xml:space="preserve">
+    <value>1 bar</value>
+  </data>
+  <data name="StrumSpanBarsFormat" xml:space="preserve">
+    <value>{0} bars</value>
+  </data>
+  <data name="StrumSpanBeat" xml:space="preserve">
+    <value>1 beat</value>
+  </data>
+  <data name="StrumSpanBeatsFormat" xml:space="preserve">
+    <value>{0} beats</value>
+  </data>
+  <data name="StrumSpanStep" xml:space="preserve">
+    <value>1 step</value>
+  </data>
+  <data name="StrumSpanStepsFormat" xml:space="preserve">
+    <value>{0} steps</value>
+  </data>
+  <data name="StrumSpanJoinFormat" xml:space="preserve">
+    <value>{0} · {1}</value>
+  </data>
+  <data name="StrumEditAsText" xml:space="preserve">
+    <value>Edit as text</value>
+  </data>
+  <data name="StrumOffBeat" xml:space="preserve">
+    <value>&amp;</value>
+  </data>
+  <data name="StrumLevelStrokes" xml:space="preserve">
+    <value>Strokes</value>
+  </data>
+  <data name="StrumLevelSoft" xml:space="preserve">
+    <value>Soft</value>
+  </data>
+  <data name="StrumPercentFormat" xml:space="preserve">
+    <value>{0}%</value>
+  </data>
+  <data name="StrumSounds" xml:space="preserve">
+    <value>Sounds</value>
+  </data>
+  <data name="StrumLaneSaysFormat" xml:space="preserve">
+    <value>Strokes, step {0} of {1}: {2}. Strokes {3}%, soft strokes {4}%.</value>
+  </data>
+  <data name="StrumLaneHelp" xml:space="preserve">
+    <value>Click a step to go Down, Up, then Ring on, or pick a Paint stroke and click or drag across steps. Right-click for every stroke. Arrow keys move between steps. Type D, U, d, u, x, R, T, B, P, G, g, 1 to 4 or a dash to set a step; Delete lets it ring; Insert adds a step and Backspace takes one out. Page Up and Page Down set the stroke level, with Shift the soft level. Drag the handles at the left for the levels.</value>
+  </data>
+  <data name="StrumStepInsert" xml:space="preserve">
+    <value>Add a step here</value>
+  </data>
+  <data name="StrumStepRemove" xml:space="preserve">
+    <value>Remove this step</value>
+  </data>
+  <data name="StrumPaint" xml:space="preserve">
+    <value>Paint</value>
+  </data>
+  <data name="StrumPaintHelp" xml:space="preserve">
+    <value>Pick a stroke, then click or drag across steps to paint it. Click it again to go back to clicking through Down, Up and Ring on.</value>
+  </data>
+  <data name="StrumPaintDown" xml:space="preserve">
+    <value>↓ Down</value>
+  </data>
+  <data name="StrumPaintUp" xml:space="preserve">
+    <value>↑ Up</value>
+  </data>
+  <data name="StrumPaintSoftDown" xml:space="preserve">
+    <value>↓ Soft</value>
+  </data>
+  <data name="StrumPaintSoftUp" xml:space="preserve">
+    <value>↑ Soft</value>
+  </data>
+  <data name="StrumPaintMuted" xml:space="preserve">
+    <value>× Muted</value>
+  </data>
+  <data name="StrumPaintRasgueado" xml:space="preserve">
+    <value>R Rasgueado</value>
+  </data>
+  <data name="StrumPaintTremolo" xml:space="preserve">
+    <value>T Tremolo</value>
+  </data>
+  <data name="StrumPaintBass" xml:space="preserve">
+    <value>B Bass</value>
+  </data>
+  <data name="StrumPaintPinch" xml:space="preserve">
+    <value>P Pinch</value>
+  </data>
+  <data name="StrumPaintString" xml:space="preserve">
+    <value>1–4 String</value>
+  </data>
+  <data name="StrumPaintGlissandoUp" xml:space="preserve">
+    <value>G Glissando up</value>
+  </data>
+  <data name="StrumPaintGlissandoDown" xml:space="preserve">
+    <value>g Glissando down</value>
+  </data>
+  <data name="StrumPaintRing" xml:space="preserve">
+    <value>– Ring on</value>
+  </data>
+  <data name="StrumOffLength" xml:space="preserve">
+    <value>Off: each note sounds</value>
+  </data>
+  <data name="StrumOffLengthAfter" xml:space="preserve">
+    <value>% of a step. Drag a bar's end in the Sounds row.</value>
+  </data>
+  <data name="StrumOffLengthAfterText" xml:space="preserve">
+    <value>% of a step.</value>
+  </data>
+  <data name="StrumNoteLengthName" xml:space="preserve">
+    <value>Note length when strings don't ring, in percent of a step</value>
+  </data>
+  <data name="StrumBurstTitle" xml:space="preserve">
+    <value>Rasgueado and tremolo</value>
+  </data>
+  <data name="StrumBurstWhen" xml:space="preserve">
+    <value>Shown because the pattern has R or T</value>
+  </data>
+  <data name="StrumBurstSteps" xml:space="preserve">
+    <value>Strokes in a step</value>
+  </data>
+  <data name="StrumBurstFewer" xml:space="preserve">
+    <value>Fewer strokes</value>
+  </data>
+  <data name="StrumBurstMore" xml:space="preserve">
+    <value>More strokes</value>
+  </data>
+  <data name="StrumBurstSaysFormat" xml:space="preserve">
+    <value>{0} strokes in a step</value>
+  </data>
+  <data name="StrumBurstCurveHelp" xml:space="preserve">
+    <value>How a rasgueado's strokes speed up or slow down inside its step.</value>
+  </data>
+  <data name="StrumMutedWhen" xml:space="preserve">
+    <value>Shown because the pattern has ×</value>
+  </data>
+  <data name="StrumMutedPlay" xml:space="preserve">
+    <value>Play them</value>
+  </data>
+  <data name="StrumTheStrum" xml:space="preserve">
+    <value>The strum</value>
+  </data>
+  <data name="StrumMeasureTicksShort" xml:space="preserve">
+    <value>Ticks</value>
+  </data>
+  <data name="StrumAxisMs" xml:space="preserve">
+    <value>ms</value>
+  </data>
+  <data name="StrumAxisTicks" xml:space="preserve">
+    <value>ticks</value>
+  </data>
+  <data name="StrumBeatLabel" xml:space="preserve">
+    <value>Beat</value>
+  </data>
+  <data name="StrumBendFormat" xml:space="preserve">
+    <value>Bend {0}%</value>
+  </data>
+  <data name="StrumLouderLabel" xml:space="preserve">
+    <value>Louder</value>
+  </data>
+  <data name="StrumCurveSaysFormat" xml:space="preserve">
+    <value>Strum time, {0}. Bend {1}%.</value>
+  </data>
+  <data name="StrumTimeMsSpoken" xml:space="preserve">
+    <value>{0} milliseconds</value>
+  </data>
+  <data name="StrumTimeTicksSpoken" xml:space="preserve">
+    <value>{0} ticks</value>
+  </data>
+  <data name="StrumCurveKeysHelp" xml:space="preserve">
+    <value>Drag the end dot for the strum time and the diamond for the bend. Left and Right change the time, with Shift by ten; Up and Down change the bend.</value>
+  </data>
+  <data name="StrumCurveFormHelp" xml:space="preserve">
+    <value>Drag the end dot for time, the diamond to bend, the right slider for louder first strings.</value>
+  </data>
+  <data name="StrumGuitarStringNames" xml:space="preserve">
+    <value>E,A,D,G,B,E</value>
+  </data>
+  <data name="StrumUkuleleStringNames" xml:space="preserve">
+    <value>G,C,E,A</value>
+  </data>
+  <data name="StrumLandsMiddleShort" xml:space="preserve">
+    <value>Middle</value>
+  </data>
+  <data name="StrumLandsLastShort" xml:space="preserve">
+    <value>Last</value>
+  </data>
+  <data name="StrumBassLabel" xml:space="preserve">
+    <value>Bass</value>
+  </data>
+  <data name="StrumBassOnBeat" xml:space="preserve">
+    <value>On the beat</value>
+  </data>
+  <data name="StrumBassName" xml:space="preserve">
+    <value>Bass on the beat</value>
+  </data>
+  <data name="StrumLooseHand" xml:space="preserve">
+    <value>Loose hand</value>
+  </data>
+  <data name="StrumHandTight" xml:space="preserve">
+    <value>Tight</value>
+  </data>
+  <data name="StrumHandLoose" xml:space="preserve">
+    <value>Loose</value>
+  </data>
+  <data name="BlockChordsPlayDetail" xml:space="preserve">
+    <value>Bottom to top: root, third, fifth, top. Power is the root and fifth.</value>
+  </data>
+  <data name="BlockTileFullChord" xml:space="preserve">
+    <value>Full chord</value>
+  </data>
+  <data name="BlockTileRoot" xml:space="preserve">
+    <value>Root</value>
+  </data>
+  <data name="BlockTileHighest" xml:space="preserve">
+    <value>Highest</value>
+  </data>
+  <data name="BlockTileLowest" xml:space="preserve">
+    <value>Lowest</value>
+  </data>
+  <data name="BlockTileRandom" xml:space="preserve">
+    <value>Random</value>
+  </data>
+  <data name="BlockTilePower" xml:space="preserve">
+    <value>Power</value>
+  </data>
+  <data name="BlockTileBass" xml:space="preserve">
+    <value>Bass note</value>
+  </data>
+  <data name="BlockTileThird" xml:space="preserve">
+    <value>Third</value>
+  </data>
+  <data name="BlockTileNoRoot" xml:space="preserve">
+    <value>No root</value>
+  </data>
+  <data name="BlockTileInTurn" xml:space="preserve">
+    <value>In turn</value>
+  </data>
+  <data name="BlockTileLowestMark" xml:space="preserve">
+    <value>low</value>
+  </data>
+  <data name="BlockTileRandomMark" xml:space="preserve">
+    <value>?</value>
+  </data>
+  <data name="BlockTileBassMark" xml:space="preserve">
+    <value>/B</value>
+  </data>
+  <data name="BlockChordsStepHelp" xml:space="preserve">
+    <value>How long each step of the lane is. Every step and A pattern play on the steps; the other rhythms show their hits on them.</value>
+  </data>
+  <data name="BlockSoundsOfStep" xml:space="preserve">
+    <value>% of a step, or drag a note's end in the Sounds row</value>
+  </data>
+  <data name="BlockSoundsOfBeat" xml:space="preserve">
+    <value>% of a beat, or drag a note's end in the Sounds row</value>
+  </data>
+  <data name="BlockSoundsOfBar" xml:space="preserve">
+    <value>% of a bar, or drag a note's end in the Sounds row</value>
+  </data>
+  <data name="BlockSoundsOfChord" xml:space="preserve">
+    <value>% of the chord, or drag a note's end in the Sounds row</value>
+  </data>
+  <data name="BlockSoundsAfterText" xml:space="preserve">
+    <value>% of a step</value>
+  </data>
+  <data name="BlockEachHitSounds" xml:space="preserve">
+    <value>Each hit sounds</value>
+  </data>
+  <data name="BlockEachHitSoundsName" xml:space="preserve">
+    <value>How long each hit sounds, in percent</value>
+  </data>
+  <data name="BlockChordsNewChords" xml:space="preserve">
+    <value>New chords</value>
+  </data>
+  <data name="BlockChordsNewChordsText" xml:space="preserve">
+    <value>Play each new chord as it starts, even between hits</value>
+  </data>
+  <data name="BlockLaneReadOnlyNote" xml:space="preserve">
+    <value>With As each chord starts, Every beat, Every bar or Every step, the lane shows the hits it will play, and only the loudness handles and the Sounds row can be changed.</value>
+  </data>
+  <data name="BlockLaneReadOnlyTip" xml:space="preserve">
+    <value>Choose A pattern to change single hits.</value>
+  </data>
+  <data name="GeneratorLaneNoChords" xml:space="preserve">
+    <value>This pattern won't sound until there are chords where the clip plays. Add chords to the Key and chords row, or pick a track that plays chords.</value>
+  </data>
+  <data name="BlockSoundsOfBeatPlain" xml:space="preserve">
+    <value>% of a beat</value>
+  </data>
+  <data name="BlockSoundsOfBarPlain" xml:space="preserve">
+    <value>% of a bar</value>
+  </data>
+  <data name="BlockSoundsOfChordPlain" xml:space="preserve">
+    <value>% of the chord</value>
+  </data>
+  <data name="BlockLaneSaysFormat" xml:space="preserve">
+    <value>Hits, step {0} of {1}: {2}. Hits {3}%, soft hits {4}%.</value>
+  </data>
+  <data name="BlockLaneHelp" xml:space="preserve">
+    <value>Click a step to go Hit, Soft hit, then Nothing new, or pick a Paint chip and click or drag across steps. Right-click for every choice. Arrow keys move between steps. Type X or H for a hit, x or S for a soft hit, and a dash or a period for nothing new; Delete clears a step; Insert adds a step and Backspace takes one out. Page Up and Page Down set the hit level, with Shift the soft level. Drag the handles at the left for the levels.</value>
+  </data>
+  <data name="BlockLaneReadOnlyHelp" xml:space="preserve">
+    <value>The hits this rhythm plays, on the steps. Pick A pattern to change them. Arrow keys move between steps. Page Up and Page Down set the hit level, with Shift the soft level. Drag the handles at the left for the levels, and a note's end in the Sounds row for how long it sounds.</value>
+  </data>
+  <data name="BlockLevelHits" xml:space="preserve">
+    <value>Hits</value>
+  </data>
+  <data name="BlockLevelSoft" xml:space="preserve">
+    <value>Soft</value>
+  </data>
+  <data name="StrokeHit" xml:space="preserve">
+    <value>Hit</value>
+  </data>
+  <data name="StrokeSoftHit" xml:space="preserve">
+    <value>Soft hit</value>
+  </data>
+  <data name="StrokeNothingNew" xml:space="preserve">
+    <value>Nothing new</value>
+  </data>
+  <data name="BlockPaintHit" xml:space="preserve">
+    <value>■ Hit</value>
+  </data>
+  <data name="BlockPaintSoftHit" xml:space="preserve">
+    <value>▪ Soft hit</value>
+  </data>
+  <data name="BlockPaintNothingNew" xml:space="preserve">
+    <value>– Nothing new</value>
+  </data>
+  <data name="BlockPaintHelp" xml:space="preserve">
+    <value>Pick a hit, then click or drag across steps to paint it. Click it again to go back to clicking through Hit, Soft hit and Nothing new.</value>
+  </data>
+  <data name="GeneratorEachStep" xml:space="preserve">
+    <value>Each step</value>
+  </data>
+  <data name="GeneratorEachStepName" xml:space="preserve">
+    <value>How long each step is</value>
+  </data>
+  <data name="ArpRateName" xml:space="preserve">
+    <value>Rate: how long each step is</value>
+  </data>
+  <data name="ArpOrderUpHelp" xml:space="preserve">
+    <value>Lowest to highest, then round again.</value>
+  </data>
+  <data name="ArpOrderDownHelp" xml:space="preserve">
+    <value>Highest to lowest, then round again.</value>
+  </data>
+  <data name="ArpOrderUpAndDownHelp" xml:space="preserve">
+    <value>Up, then back down, without playing the top or the bottom twice.</value>
+  </data>
+  <data name="ArpOrderAsHeldHelp" xml:space="preserve">
+    <value>In the order the keys went down, or the notes started.</value>
+  </data>
+  <data name="ArpOrderRandomHelp" xml:space="preserve">
+    <value>A note picked at random each step, from the seed, so playback repeats.</value>
+  </data>
+  <data name="ArpOctavesHelp" xml:space="preserve">
+    <value>How many octaves it climbs: the notes, then the same notes an octave up, and so on.</value>
+  </data>
+  <data name="ArpOctavesOne" xml:space="preserve">
+    <value>1 octave</value>
+  </data>
+  <data name="ArpOctavesManyFormat" xml:space="preserve">
+    <value>{0} octaves</value>
+  </data>
+  <data name="ArpOctavesHeldFormat" xml:space="preserve">
+    <value>{0} held, {1}</value>
+  </data>
+  <data name="ArpOctavesPlayheadFormat" xml:space="preserve">
+    <value>{0} at the playhead, {1}</value>
+  </data>
+  <data name="ArpOctavesExampleFormat" xml:space="preserve">
+    <value>{0} as an example, {1}</value>
+  </data>
+  <data name="ArpOctavesKeysName" xml:space="preserve">
+    <value>The keys it plays over its octaves</value>
+  </data>
+  <data name="ArpPreviewHeld" xml:space="preserve">
+    <value>What it plays from the keys held now</value>
+  </data>
+  <data name="ArpPreviewChord" xml:space="preserve">
+    <value>What it plays from the chord at the playhead</value>
+  </data>
+  <data name="ArpPreviewTrack" xml:space="preserve">
+    <value>What it plays from the other track at the playhead</value>
+  </data>
+  <data name="ArpPreviewExample" xml:space="preserve">
+    <value>What it would play from a C major chord, as an example</value>
+  </data>
+  <data name="ArpPreviewSaysFormat" xml:space="preserve">
+    <value>{0}: {1}</value>
+  </data>
+  <data name="ArpPreviewHelp" xml:space="preserve">
+    <value>One pass, a note a step, after the order, the octaves and the transpose. Drag the end of a note to set how long every note sounds.</value>
+  </data>
+  <data name="ArpEachNoteSounds" xml:space="preserve">
+    <value>Each note sounds</value>
+  </data>
+  <data name="ArpEachNoteSoundsName" xml:space="preserve">
+    <value>How long each note sounds, in percent of a step</value>
+  </data>
+  <data name="ArpEachNoteSoundsAfter" xml:space="preserve">
+    <value>% of a step, or drag the end of a note</value>
   </data>
 </root>

@@ -9,11 +9,13 @@
 // See LatencyAnalyzer.h.
 
 #include "LatencyAnalyzer.h"
+#include "LatencyDriverNames.h"
 #include "LatencyKernelEvents.h"
 
 #include <tdh.h>
 
 #include <algorithm>
+#include <cwctype>
 #include <limits>
 #include <queue>
 #include <utility>
@@ -60,6 +62,9 @@ namespace miditroubleshooter::latency
 
         // processor time entries all the routines hold between them, about 16 MB
         constexpr size_t MaximumProcessorTickEntries{ 1u << 20 };
+
+        // A service host's command line is short. Past this, a damaged event is cut off.
+        constexpr size_t MaximumCommandLineCharacters{ 2048 };
 
         std::wstring FileNamePart(_In_ std::wstring const& path)
         {
@@ -119,7 +124,21 @@ namespace miditroubleshooter::latency
             return true;
         }
 
-        std::optional<std::pair<uint32_t, std::wstring>> DecodeProcess(_In_ EVENT_RECORD const& record)
+        struct DecodedProcess
+        {
+            uint32_t ProcessId{ 0 };
+            std::wstring Name{};
+            std::wstring CommandLine{};
+        };
+
+        std::wstring WideFromBytes(_In_ std::vector<BYTE> const& bytes)
+        {
+            std::wstring_view text{ reinterpret_cast<wchar_t const*>(bytes.data()), bytes.size() / sizeof(wchar_t) };
+
+            return std::wstring{ text.substr(0, text.find(L'\0')) };
+        }
+
+        std::optional<DecodedProcess> DecodeProcess(_In_ EVENT_RECORD const& record)
         {
             std::vector<BYTE> idBytes{};
             std::vector<BYTE> nameBytes{};
@@ -127,13 +146,22 @@ namespace miditroubleshooter::latency
             if (TryGetTdhProperty(record, L"ProcessId", idBytes) && idBytes.size() >= sizeof(uint32_t) &&
                 TryGetTdhProperty(record, L"ImageFileName", nameBytes))
             {
-                uint32_t processId{ 0 };
-                std::memcpy(&processId, idBytes.data(), sizeof(processId));
+                DecodedProcess decoded{};
+                std::memcpy(&decoded.ProcessId, idBytes.data(), sizeof(decoded.ProcessId));
 
                 std::string_view name{ reinterpret_cast<char const*>(nameBytes.data()), nameBytes.size() };
                 name = name.substr(0, name.find('\0'));
+                decoded.Name = AnsiToWide(name);
 
-                return std::make_pair(processId, AnsiToWide(name));
+                // older event versions don't have it
+                std::vector<BYTE> commandLineBytes{};
+
+                if (TryGetTdhProperty(record, L"CommandLine", commandLineBytes))
+                {
+                    decoded.CommandLine = WideFromBytes(commandLineBytes);
+                }
+
+                return decoded;
             }
 
             // Without a schema: key, process id, parent, session, exit status, page table base, flags
@@ -175,8 +203,9 @@ namespace miditroubleshooter::latency
             }
 
             std::string name{};
+            uint32_t offset = nameOffset;
 
-            for (uint32_t offset = nameOffset; ; ++offset)
+            for (; ; ++offset)
             {
                 char character{ 0 };
 
@@ -188,7 +217,82 @@ namespace miditroubleshooter::latency
                 name.push_back(character);
             }
 
-            return std::make_pair(processId, AnsiToWide(name));
+            DecodedProcess decoded{};
+            decoded.ProcessId = processId;
+            decoded.Name = AnsiToWide(name);
+
+            // the command line follows the name, in UTF-16
+            for (offset += 1; decoded.CommandLine.size() < MaximumCommandLineCharacters; offset += sizeof(wchar_t))
+            {
+                wchar_t character{ 0 };
+
+                if (!reader.Read(offset, character) || character == L'\0')
+                {
+                    break;
+                }
+
+                decoded.CommandLine.push_back(character);
+            }
+
+            return decoded;
+        }
+
+        // From "svchost.exe -k netsvcs -p -s Schedule": the group after -k and the service after
+        // -s. A host that runs several services has no -s.
+        void ParseServiceHostCommandLine(
+            _In_ std::wstring_view const commandLine,
+            _Out_ std::wstring& group,
+            _Out_ std::wstring& service)
+        {
+            group.clear();
+            service.clear();
+
+            std::wstring_view previous{};
+            size_t position{ 0 };
+
+            while (position < commandLine.size())
+            {
+                while (position < commandLine.size() && iswspace(commandLine[position]))
+                {
+                    position++;
+                }
+
+                if (position >= commandLine.size())
+                {
+                    break;
+                }
+
+                size_t end{ 0 };
+
+                if (commandLine[position] == L'"')
+                {
+                    end = commandLine.find(L'"', position + 1);
+                    end = end == std::wstring_view::npos ? commandLine.size() : end + 1;
+                }
+                else
+                {
+                    end = position;
+
+                    while (end < commandLine.size() && !iswspace(commandLine[end]))
+                    {
+                        end++;
+                    }
+                }
+
+                auto const token = commandLine.substr(position, end - position);
+
+                if (names::EqualsNoCase(previous, L"-k") || names::EqualsNoCase(previous, L"/k"))
+                {
+                    group = token;
+                }
+                else if (names::EqualsNoCase(previous, L"-s") || names::EqualsNoCase(previous, L"/s"))
+                {
+                    service = token;
+                }
+
+                previous = token;
+                position = end;
+            }
         }
     }
 
@@ -719,7 +823,24 @@ namespace miditroubleshooter::latency
         {
             if (auto const decoded = DecodeProcess(record))
             {
-                m_processNames[decoded->first] = decoded->second;
+                m_processNames[decoded->ProcessId] = decoded->Name;
+
+                // a process id can be used again by something else during the trace
+                if (names::EqualsNoCase(decoded->Name, L"svchost.exe"))
+                {
+                    ServiceHostInfo host{};
+                    ParseServiceHostCommandLine(decoded->CommandLine, host.Group, host.Service);
+
+                    // the end event of a host can arrive without its command line
+                    if (!host.Group.empty() || !host.Service.empty() || m_serviceHosts.find(decoded->ProcessId) == m_serviceHosts.end())
+                    {
+                        m_serviceHosts[decoded->ProcessId] = std::move(host);
+                    }
+                }
+                else
+                {
+                    m_serviceHosts.erase(decoded->ProcessId);
+                }
             }
         }
         catch (...)

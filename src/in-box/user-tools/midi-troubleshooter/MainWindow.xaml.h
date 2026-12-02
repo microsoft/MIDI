@@ -18,6 +18,7 @@
 #include "ReproLog.h"
 #include "ServiceControl.h"
 #include "SystemInfo.h"
+#include "SystemSettingsPanel.xaml.h"
 #include "TroubleshooterItems.h"
 #include "WindowChrome.h"
 
@@ -85,6 +86,7 @@ namespace winrt::miditroubleshooter::implementation
         winrt::fire_and_forget OnUseClassicDriverClick(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args);
         winrt::fire_and_forget OnRemoveKorgDriverClick(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args);
         winrt::fire_and_forget OnRemoveKorgBleDriverClick(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args);
+        winrt::fire_and_forget OnRemoveInMusicDriverClick(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args);
 
         // Active sessions: the copy button on a connection row
         void OnCopyEndpointIdClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
@@ -128,11 +130,20 @@ namespace winrt::miditroubleshooter::implementation
 
         void ApplyRegistryScan(::miditroubleshooter::RegistryScan const& scan) noexcept;
         void ApplyDriverDevices(
-            std::vector<::miditroubleshooter::HardwareDeviceInfo> const& devices,
-            std::vector<::miditroubleshooter::DriverPackageInfo> const& korgUsbPackages,
-            std::vector<::miditroubleshooter::DriverPackageInfo> const& korgBlePackages) noexcept;
+            _In_ std::vector<::miditroubleshooter::HardwareDeviceInfo> const& devices,
+            _In_ std::vector<::miditroubleshooter::DriverPackageInfo> const& korgUsbPackages,
+            _In_ std::vector<::miditroubleshooter::DriverPackageInfo> const& korgBlePackages,
+            _In_ std::vector<::miditroubleshooter::DriverPackageInfo> const& inMusicPackages) noexcept;
 
-        foundation::IAsyncAction RemoveKorgPackagesAsync(::miditroubleshooter::KorgDriverKind const kind);
+        // the old vendor driver packages the Drivers page offers to uninstall
+        enum class OldDriverSet
+        {
+            KorgUsb,
+            KorgBle,
+            InMusic
+        };
+
+        foundation::IAsyncAction RemoveOldDriverPackagesAsync(_In_ OldDriverSet const set);
 
         void LoadApiMode() noexcept;
 
@@ -151,8 +162,10 @@ namespace winrt::miditroubleshooter::implementation
         void SummarizeDevicesForOverview(
             _In_ std::vector<::miditroubleshooter::HardwareDeviceInfo> const& devices,
             _In_ bool korgUsbInstalled,
-            _In_ bool korgBleInstalled) noexcept;
+            _In_ bool korgBleInstalled,
+            _In_ std::vector<::miditroubleshooter::DriverPackageInfo> const& inMusicPackages) noexcept;
         void SummarizeApiModeForOverview(_In_ ::miditroubleshooter::ApiMode mode) noexcept;
+        void SummarizeSystemSettingsForOverview(_In_ SystemSettingsPanel::Summary const& summary) noexcept;
 
         // the Registry page's summary card and group headers, in MainWindowRegistry.cpp
         void ApplyRegistrySummary(_In_ ::miditroubleshooter::RegistryScan const& scan) noexcept;
@@ -311,6 +324,7 @@ namespace winrt::miditroubleshooter::implementation
         ::miditroubleshooter::ReproCapture m_capture{};
         std::vector<::miditroubleshooter::DriverPackageInfo> m_korgUsbPackages{};
         std::vector<::miditroubleshooter::DriverPackageInfo> m_korgBlePackages{};
+        std::vector<::miditroubleshooter::DriverPackageInfo> m_inMusicPackages{};
 
         // Whether each transport switched from this page was loaded when the running service
         // started. The registry stops saying so the moment it changes, and the service only

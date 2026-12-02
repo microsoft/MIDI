@@ -52,6 +52,24 @@ namespace winrt::midisequencer::implementation
         MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show what the launcher plays.")
     }
 
+    // For a new or opened sequence, once playback has stopped. The engine outlives the sequence,
+    // so without this a sequence opened again in the same window kept the clips launched in it
+    // last time, and launching while stopped started where the last playback stopped.
+    void MainWindow::ForgetPlaybackState() noexcept
+    {
+        try
+        {
+            if (m_engine != nullptr)
+            {
+                m_engine->ReturnToTimeline(std::wstring{}, 0);
+                m_engine->Locate(0);
+            }
+
+            m_launchViews.clear();
+        }
+        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to reset playback for the sequence.")
+    }
+
     _Use_decl_annotations_
     bool MainWindow::WaitForMidi(std::function<void()> action) noexcept
     {

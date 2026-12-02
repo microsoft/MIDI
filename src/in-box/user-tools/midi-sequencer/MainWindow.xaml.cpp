@@ -48,6 +48,26 @@ namespace winrt::midisequencer::implementation
                 return false;
             }
         }
+
+        // A drawing that takes letters, arrows and Page keys of its own, such as the Strum's lane of
+        // strokes (MainWindowStrumParts.h, TakeOwnKeys).
+        bool FocusTakesOwnKeys(_In_ xaml::XamlRoot const& root) noexcept
+        {
+            try
+            {
+                if (root == nullptr)
+                {
+                    return false;
+                }
+
+                auto const focused = input::FocusManager::GetFocusedElement(root).try_as<xaml::FrameworkElement>();
+                return focused != nullptr && winrt::unbox_value_or<winrt::hstring>(focused.Tag(), L"") == L"TakesOwnKeys";
+            }
+            catch (...)
+            {
+                return false;
+            }
+        }
     }
 
     MainWindow::MainWindow()
@@ -125,17 +145,13 @@ namespace winrt::midisequencer::implementation
 
                 LaunchCombo().SelectedIndex(selected);
 
-                std::vector<std::pair<int64_t, std::wstring_view>> const snapChoices{
-                    { 0, L"GridOff" }, { 120, L"GridThirtySecond" }, { 240, L"GridSixteenth" }, { 480, L"GridEighth" },
-                    { 960, L"GridQuarter" }, { 1920, L"GridHalf" }, { 3840, L"GridOneBar" } };
+                selected = 5;
 
-                selected = 2;
-
-                for (size_t i = 0; i < snapChoices.size(); ++i)
+                for (size_t i = 0; i < std::size(seq::SnapChoices); ++i)
                 {
-                    SnapCombo().Items().Append(winrt::box_value(res::GetString(snapChoices[i].second)));
+                    SnapCombo().Items().Append(winrt::box_value(res::GetString(seq::SnapChoices[i].Name)));
 
-                    if (static_cast<uint32_t>(snapChoices[i].first) == settings.SnapTicks())
+                    if (static_cast<uint32_t>(seq::SnapChoices[i].Ticks) == settings.SnapTicks())
                     {
                         selected = static_cast<int32_t>(i);
                     }
@@ -166,6 +182,7 @@ namespace winrt::midisequencer::implementation
             strings.Midi1Velocity = res::GetString(L"LaneVelocity7");
             strings.PercentVelocity = res::GetString(L"LaneVelocityPercent");
             strings.EmptyClip = res::GetString(L"EditorNoClip");
+            strings.CopyNotes = res::GetString(L"UndoCopyNotes");
             m_roll.SetStrings(strings);
 
             InitializePatternEditor();
@@ -393,10 +410,15 @@ namespace winrt::midisequencer::implementation
             add(VirtualKey::Delete, VirtualKeyModifiers::None);
             add(VirtualKey::D, VirtualKeyModifiers::Control);
             add(VirtualKey::Home, VirtualKeyModifiers::None);
+            add(VirtualKey::End, VirtualKeyModifiers::None);
+            add(VirtualKey::PageUp, VirtualKeyModifiers::None);
+            add(VirtualKey::PageDown, VirtualKeyModifiers::None);
             add(VirtualKey::L, VirtualKeyModifiers::None);
             add(VirtualKey::R, VirtualKeyModifiers::None);
             add(VirtualKey::T, VirtualKeyModifiers::Control);
             add(VirtualKey::V, VirtualKeyModifiers::Control);
+            add(VirtualKey::C, VirtualKeyModifiers::Control);
+            add(VirtualKey::X, VirtualKeyModifiers::Control);
 
             // The keyboard accelerators' own tooltips would repeat what the buttons already say.
             RootGrid().KeyboardAcceleratorPlacementMode(input::KeyboardAcceleratorPlacementMode::Hidden);
@@ -414,6 +436,13 @@ namespace winrt::midisequencer::implementation
 
             // Typing in a box is typing, not a command.
             if (FocusIsInText(Content().XamlRoot()))
+            {
+                args.Handled(false);
+                return;
+            }
+
+            // So is a key a drawing takes for itself; Ctrl shortcuts such as Undo still work there.
+            if (sender.Modifiers() == VirtualKeyModifiers::None && FocusTakesOwnKeys(Content().XamlRoot()))
             {
                 args.Handled(false);
                 return;
@@ -439,8 +468,11 @@ namespace winrt::midisequencer::implementation
                 Undo();
                 break;
 
+            case VirtualKey::C:
+            case VirtualKey::X:
             case VirtualKey::V:
-                PasteMessagesAsync();
+                // Notes, a pattern's steps or messages (MainWindowNoteClipboard.cpp).
+                args.Handled(OnClipboardKey(sender.Key()));
                 break;
 
             case VirtualKey::Y:
@@ -479,6 +511,24 @@ namespace winrt::midisequencer::implementation
 
             case VirtualKey::Home:
                 SetPosition(0);
+                break;
+
+            case VirtualKey::End:
+            case VirtualKey::PageUp:
+            case VirtualKey::PageDown:
+                // MainWindowTransportKeys.cpp
+                if (FocusTakesPageKeys())
+                {
+                    args.Handled(false);
+                }
+                else if (sender.Key() == VirtualKey::End)
+                {
+                    GoToSongEnd();
+                }
+                else
+                {
+                    StepBar(sender.Key() == VirtualKey::PageDown);
+                }
                 break;
 
             case VirtualKey::L:
@@ -759,6 +809,7 @@ namespace winrt::midisequencer::implementation
             UpdatePlayhead();
             UpdateDisplays(m_position);
             RecordArpeggiatedNotes();
+            RefreshArpeggiatorPanel();
             RecordPlayedNotes();
             UpdateSlotRecording();
 
@@ -938,6 +989,9 @@ namespace winrt::midisequencer::implementation
         }
 
         m_closing = true;
+
+        // The event list belongs to this window, and goes with it.
+        CloseEventList();
 
         try
         {

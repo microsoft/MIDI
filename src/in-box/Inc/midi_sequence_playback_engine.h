@@ -166,8 +166,15 @@ namespace midiplayer
         void SetPlaybackRate(_In_ double rate) noexcept;
         double PlaybackRate() const noexcept;
 
+        // BEGIN removal of Feature_Servicing_MIDI2WiderPlaybackRateRange
         static constexpr double MinimumPlaybackRate = PlaybackClock::MinimumRate;
         static constexpr double MaximumPlaybackRate = PlaybackClock::MaximumRate;
+        // END removal of Feature_Servicing_MIDI2WiderPlaybackRateRange
+
+        // The range SetPlaybackRate clamps to. Depends on the Windows release, so read it rather
+        // than assuming it.
+        static double SlowestPlaybackRate() noexcept;
+        static double FastestPlaybackRate() noexcept;
 
         // Moves every note up or down by this many semitones, except drums: notes on channel 10,
         // and on any channel the sequence has switched to a drum kit, keep their note numbers,

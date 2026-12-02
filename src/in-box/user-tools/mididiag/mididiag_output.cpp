@@ -26,7 +26,15 @@ namespace mididiag
         bool g_lastLineBlank{ false };
 
         std::mutex g_findingsLock{};
-        std::vector<std::pair<std::wstring, std::wstring>> g_findings{};
+
+        struct StoredFinding
+        {
+            std::wstring Id{};
+            std::wstring Severity{};
+            std::wstring Text{};
+        };
+
+        std::vector<StoredFinding> g_findings{};
 
         struct SectionTiming
         {
@@ -669,9 +677,14 @@ namespace mididiag
 
     void AddFinding(std::wstring_view const id, std::wstring const& text)
     {
+        AddFinding(id, std::wstring_view{}, text);
+    }
+
+    void AddFinding(std::wstring_view const id, std::wstring_view const severity, std::wstring const& text)
+    {
         std::scoped_lock lock{ g_findingsLock };
 
-        g_findings.emplace_back(std::wstring{ id }, text);
+        g_findings.push_back(StoredFinding{ std::wstring{ id }, std::wstring{ severity }, text });
     }
 
     void WriteFindingsSection()
@@ -681,7 +694,7 @@ namespace mididiag
         EndCurrentSectionTiming();
         WriteSectionHeader(MIDIDIAG_SECTION_LABEL_FINDINGS);
 
-        std::vector<std::pair<std::wstring, std::wstring>> findings{};
+        std::vector<StoredFinding> findings{};
 
         {
             std::scoped_lock findingsLock{ g_findingsLock };
@@ -692,7 +705,10 @@ namespace mididiag
 
         for (auto const& finding : findings)
         {
-            WriteField(MIDIDIAG_FIELD_LABEL_FINDING, KeyValueText{}.Add(L"id", finding.first).Add(L"text", finding.second));
+            WriteField(MIDIDIAG_FIELD_LABEL_FINDING, KeyValueText{}
+                .Add(L"id", finding.Id)
+                .AddIfNotEmpty(L"severity", finding.Severity)
+                .Add(L"text", finding.Text));
         }
     }
 

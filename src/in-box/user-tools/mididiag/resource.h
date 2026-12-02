@@ -131,6 +131,52 @@
 #define IDS_FINDING_GM_SYNTH_TURNED_OFF							51049
 #define IDS_FINDING_GM_SYNTH_ENDPOINT_MISSING						51050
 
+// System settings checks (mididiag_system_checks)
+#define IDS_FINDING_SYS_REQUIRED_SERVICE_DISABLED                   51300
+#define IDS_FINDING_SYS_BLUETOOTH_SERVICE_DISABLED                  51301
+#define IDS_FINDING_SYS_APP_SERVICE_DISABLED                        51302
+#define IDS_FINDING_SYS_DEVICE_SERVICE_DISABLED                     51303
+#define IDS_FINDING_SYS_UPDATE_SERVICE_DISABLED                     51304
+#define IDS_FINDING_SYS_EVENTLOG_DISABLED                           51305
+#define IDS_FINDING_SYS_DNS_CLIENT_DISABLED                         51306
+#define IDS_FINDING_SYS_OPTIONAL_SERVICE_DISABLED                   51307
+#define IDS_FINDING_SYS_MIDI_DEVICE_DISABLED                        51308
+#define IDS_FINDING_SYS_COMPOSITE_BUS_DISABLED                      51309
+#define IDS_FINDING_SYS_TIMER_DEVICE_DISABLED                       51310
+#define IDS_FINDING_SYS_MEDIA_DEVICE_DISABLED                       51311
+#define IDS_FINDING_SYS_IFEO_DEBUGGER_ON_AUDIO_PROGRAM              51312
+#define IDS_FINDING_SYS_IFEO_PRIORITY_ON_AUDIO_PROGRAM              51313
+#define IDS_FINDING_SYS_IFEO_PRIORITY                               51314
+#define IDS_FINDING_SYS_IFEO_SEGMENT_HEAP                           51315
+#define IDS_FINDING_SYS_MMCSS_TASK_FAILS                            51316
+#define IDS_FINDING_SYS_MMCSS_AFFINITY_SET                          51317
+#define IDS_FINDING_SYS_SYSTEM_RESPONSIVENESS_CHANGED               51318
+#define IDS_FINDING_SYS_NETWORK_THROTTLING_CHANGED                  51319
+#define IDS_FINDING_SYS_PRIORITY_SEPARATION_CHANGED                 51320
+#define IDS_FINDING_SYS_GLOBAL_TIMER_RESOLUTION                     51321
+#define IDS_FINDING_SYS_POWER_THROTTLING_OFF                        51322
+#define IDS_FINDING_SYS_QPC_FREQUENCY_UNUSUAL                       51323
+#define IDS_FINDING_SYS_SEGMENT_HEAP_SYSTEM_WIDE                    51324
+#define IDS_FINDING_SYS_FAULT_TOLERANT_HEAP_OFF                     51325
+#define IDS_FINDING_SYS_LTSC_EDITION                                51326
+#define IDS_FINDING_SYS_UPDATES_MANAGED_FEATURES_OFF                51327
+#define IDS_FINDING_SYS_AUTOMATIC_UPDATES_OFF                       51328
+#define IDS_FINDING_SYS_UPDATES_PAUSED_LONG                         51329
+#define IDS_FINDING_SYS_UPDATES_PAUSED                              51330
+#define IDS_FINDING_SYS_DRIVER_UPDATES_BLOCKED                      51331
+#define IDS_FINDING_SYS_DOMAIN_JOINED                               51332
+#define IDS_FINDING_SYS_DEVICE_INSTALL_BLOCKS_MIDI                  51333
+#define IDS_FINDING_SYS_DEVICE_INSTALL_RESTRICTED                   51334
+#define IDS_FINDING_SYS_IPV6_DISABLED                               51335
+#define IDS_FINDING_SYS_LLMNR_OFF                                   51336
+#define IDS_FINDING_SYS_CONTROLLED_FOLDER_ACCESS_ON                 51337
+#define IDS_FINDING_SYS_ARM_POWER_SAVING                            51338
+#define IDS_FINDING_SYS_POWER_SAVING_PLUGGED_IN                     51339
+#define IDS_FINDING_SYS_CUSTOM_POWER_PLAN                           51340
+#define IDS_FINDING_SYS_PROCESSOR_MAXIMUM_BELOW_100                 51341
+#define IDS_FINDING_SYS_USB_SELECTIVE_SUSPEND_ON                    51342
+#define IDS_FINDING_SYS_TWEAK_TOOL_FOUND                            51343
+
 // Errors for the report format 2 sections
 
 #define IDS_ERROR_EXCEPTION_COLLECTING_SECTION						51100

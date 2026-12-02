@@ -205,6 +205,7 @@ namespace winrt::miditroubleshooter::implementation
             ApplyDevices(state, issues);
             ApplySessions(state);
             ApplyCrashes(state, issues);
+            ApplySystemSettings(state, issues);
             ApplyApiModeAndChecks(state);
 
             auto const allKnown =
@@ -212,11 +213,50 @@ namespace winrt::miditroubleshooter::implementation
                 state.TransportCounts.Known &&
                 state.RegistryCounts.Known &&
                 state.DeviceCounts.Known &&
-                state.CrashCounts.Known;
+                state.CrashCounts.Known &&
+                state.SystemSettingCounts.Known;
 
             ApplyIssues(issues, allKnown, state.LegacyApiMode);
         }
         MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to show the overview.")
+    }
+
+    _Use_decl_annotations_
+    void OverviewPanel::ApplySystemSettings(OverviewState const& state, std::vector<Issue>& issues) noexcept
+    {
+        try
+        {
+            auto const& settings = state.SystemSettingCounts;
+
+            if (!settings.Known)
+            {
+                return;
+            }
+
+            auto const link = res::GetString(L"OverviewIssueLinkSystemSettings");
+
+            for (auto const& text : settings.ProblemTexts)
+            {
+                issues.push_back({ SeverityError, res::GetString(L"OverviewIssuePillFix"), text, link, L"system" });
+            }
+
+            // A tweak tool can turn off half a dozen things at once. One line says so, rather
+            // than burying the rest of the Overview.
+            if (settings.ReviewTexts.size() <= 2)
+            {
+                for (auto const& text : settings.ReviewTexts)
+                {
+                    issues.push_back({ SeverityWarning, res::GetString(L"OverviewIssuePillReview"), text, link, L"system" });
+                }
+            }
+            else
+            {
+                issues.push_back({ SeverityWarning, res::GetString(L"OverviewIssuePillReview"),
+                    res::FormatString(L"OverviewIssueSystemSettingsFormat", static_cast<uint32_t>(settings.ReviewTexts.size())),
+                    link, L"system" });
+            }
+        }
+        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to show the system settings on the overview.")
     }
 
     _Use_decl_annotations_
@@ -481,6 +521,23 @@ namespace winrt::miditroubleshooter::implementation
                 toReview++;
                 issues.push_back({ SeverityWarning, res::GetString(L"OverviewIssuePillReview"),
                     res::GetString(L"OverviewIssueKorgBle"), res::GetString(L"OverviewIssueLinkDrivers"), L"drivers" });
+            }
+
+            if (devices.OldInMusicPackages > 0)
+            {
+                toReview++;
+
+                if (devices.InMusicKnownToCrash)
+                {
+                    issues.push_back({ SeverityError, res::GetString(L"OverviewIssuePillFix"),
+                        res::GetString(L"OverviewIssueInMusicCrash"), res::GetString(L"OverviewIssueLinkDrivers"), L"drivers" });
+                }
+                else
+                {
+                    issues.push_back({ SeverityWarning, res::GetString(L"OverviewIssuePillReview"),
+                        res::FormatString(L"OverviewIssueInMusicFormat", devices.OldInMusicPackages),
+                        res::GetString(L"OverviewIssueLinkDrivers"), L"drivers" });
+                }
             }
 
             if (devices.WithProblems > 0)

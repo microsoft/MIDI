@@ -77,7 +77,7 @@ namespace winrt::midisequencer::implementation
 
             if (changed && m_editorCanvas != nullptr && m_editorCanvas.ActualHeight() > 1)
             {
-                m_roll.FitToClip(static_cast<float>(m_editorCanvas.ActualWidth()), NotesEditorRollHeight());
+                OpenRollView();
             }
 
             InvalidateEditor();
@@ -242,7 +242,8 @@ namespace winrt::midisequencer::implementation
 
             // A generator has its seed on the right with its own new seed button (comp 4), and its
             // length is in the header already. An arpeggiator only uses a seed for a random order.
-            auto const seeded = generator && (clip->Generator->Type != seq::GeneratorType::Arpeggiator || clip->Generator->ArpOrder == seq::ArpeggiatorOrder::Random);
+            auto const seeded = generator && (clip->Generator->Type != seq::GeneratorType::Arpeggiator || clip->Generator->ArpOrder == seq::ArpeggiatorOrder::Random) &&
+                (clip->Generator->Type != seq::GeneratorType::BlockChords || seq::GeneratorUsesSeed(*clip->Generator));
             GeneratorSeedTools().Visibility(visible(seeded));
             PatternVaryButton().Visibility(visible(pattern));
             PatternTemplatesButton().Visibility(visible(pattern));
@@ -251,11 +252,14 @@ namespace winrt::midisequencer::implementation
             // A pattern's length comes from its steps, so only a notes clip's opens to change.
             EditorLengthButton().IsEnabled(!pattern);
 
-            // An arpeggiator's rate sits with its octaves and note length instead (comp 4), and a
-            // Strum's with its pattern.
-            auto const arpeggiator = generator && (clip->Generator->Type == seq::GeneratorType::Arpeggiator || clip->Generator->Type == seq::GeneratorType::Strum);
-            GeneratorStepSizeText().Visibility(visible(!arpeggiator));
-            GeneratorStepSizeCombo().Visibility(visible(!arpeggiator));
+            // A Strum's and Block chords' step sits with their patterns. An arpeggiator's is its
+            // rate, here in the header next to the length (comp 12).
+            auto const arpeggiator = generator && clip->Generator->Type == seq::GeneratorType::Arpeggiator;
+            auto const ownStep = generator && (clip->Generator->Type == seq::GeneratorType::Strum || clip->Generator->Type == seq::GeneratorType::BlockChords);
+            GeneratorStepSizeText().Visibility(visible(!ownStep));
+            GeneratorStepSizeCombo().Visibility(visible(!ownStep));
+            GeneratorStepSizeText().Text(res::GetString(arpeggiator ? L"ArpRate" : L"GeneratorEachStep"));
+            automation::AutomationProperties::SetName(GeneratorStepSizeCombo(), res::GetString(arpeggiator ? L"ArpRateName" : L"GeneratorEachStepName"));
 
             // A generator's settings take the canvas's place. The panel's background lets the
             // canvas show through, so the canvas goes away rather than sitting under it.
@@ -369,6 +373,12 @@ namespace winrt::midisequencer::implementation
             {
                 NoteInspectorTitle().Text(res::GetString(L"NoteInspectorNone"));
                 addNote(res::GetString(L"NoteInspectorHint"));
+
+                if (auto const clip = seq::FindClip(m_doc, m_editorClipId); clip != nullptr)
+                {
+                    addNote(ClipCountsText(*clip));
+                }
+
                 return;
             }
 
@@ -494,6 +504,7 @@ namespace winrt::midisequencer::implementation
             }
 
             m_roll.SetPlayhead(playhead);
+            FollowRollPlayhead(playhead);
 
             // The pattern editor marks the playing step only while it plays.
             m_pattern.SetPlayhead(m_engine != nullptr && m_engine->IsPlaying() ? playhead : -1, pass);
@@ -674,9 +685,10 @@ namespace winrt::midisequencer::implementation
                 return;
             }
 
-            // A press there with Ctrl selects instead.
+            // A press there with Ctrl selects instead. Along the ruler, a drag scrolls.
             auto const control = (args.KeyModifiers() & winrt::Windows::System::VirtualKeyModifiers::Control) == winrt::Windows::System::VirtualKeyModifiers::Control;
-            ShowEditorSizing(!control && m_roll.IsOverNoteEdge(position));
+            auto const overRuler = m_roll.HasClip() && position.Y < seq::PianoRoll::RulerHeight && position.X >= seq::PianoRoll::KeysWidth;
+            ShowEditorSizing(overRuler || (!control && m_roll.IsOverNoteEdge(position)));
         }
         MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to handle a drag in the editor.")
     }
@@ -767,33 +779,11 @@ namespace winrt::midisequencer::implementation
     {
         try
         {
-            using winrt::Windows::System::VirtualKeyModifiers;
-
-            auto const point = args.GetCurrentPoint(m_editorCanvas);
-
-            if (EditorShowsPattern())
+            // MainWindowRollView.cpp.
+            if (OnRollViewWheel(args))
             {
-                if (m_pattern.Wheel(point.Properties().MouseWheelDelta()))
-                {
-                    InvalidateEditor();
-                }
-
                 args.Handled(true);
-                return;
             }
-
-            auto const modifiers = args.KeyModifiers();
-            auto const shift = (modifiers & VirtualKeyModifiers::Shift) == VirtualKeyModifiers::Shift ||
-                point.Properties().IsHorizontalMouseWheel();
-            auto const control = (modifiers & VirtualKeyModifiers::Control) == VirtualKeyModifiers::Control;
-
-            if (m_roll.Wheel(point.Position(), point.Properties().MouseWheelDelta(), shift, control,
-                static_cast<float>(m_editorCanvas.ActualWidth()), NotesEditorRollHeight()))
-            {
-                InvalidateEditor();
-            }
-
-            args.Handled(true);
         }
         MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to scroll the editor.")
     }
@@ -824,6 +814,13 @@ namespace winrt::midisequencer::implementation
             auto const shift = (shiftState & winrt::Windows::UI::Core::CoreVirtualKeyStates::Down) == winrt::Windows::UI::Core::CoreVirtualKeyStates::Down;
             auto const altState = winrt::Microsoft::UI::Input::InputKeyboardSource::GetKeyStateForCurrentThread(VirtualKey::Menu);
             auto const alt = (altState & winrt::Windows::UI::Core::CoreVirtualKeyStates::Down) == winrt::Windows::UI::Core::CoreVirtualKeyStates::Down;
+
+            // Ctrl+plus, Ctrl+minus and Ctrl+0 zoom (MainWindowRollView.cpp).
+            if (OnRollViewKeyDown(args.Key(), control, shift))
+            {
+                args.Handled(true);
+                return;
+            }
 
             if (OnClipLanesKeyDown(args.Key(), shift, alt))
             {

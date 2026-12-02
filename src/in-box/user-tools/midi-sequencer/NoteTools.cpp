@@ -6,6 +6,7 @@
 // ============================================================================
 
 #include "NoteTools.h"
+#include "SequenceHumanize.h"
 #include "SequenceStrum.h"
 
 #include <algorithm>
@@ -333,12 +334,11 @@ namespace midisequencer
             auto const velocity = Wobble(random);
             auto const length = Wobble(random);
 
-            auto const tighter = settings.TighterOnBeat && IsOnBeat(context, note.Tick) ? 0.35 : 1.0;
-            auto const ms = timing * std::max(0.0, settings.TimingMs) * tighter;
+            auto const tighter = settings.TighterOnBeat && IsOnBeat(context, note.Tick);
+            auto const ms = HumanizeMs(timing, settings.TimingMs, tighter);
             note.Tick = std::max<int64_t>(0, note.Tick + TicksForMs(context, note.Tick, ms));
 
-            auto const velocityChange = velocity * std::max(0.0, settings.VelocityPercent) / 100.0;
-            note.Velocity = ClampVelocity(static_cast<double>(note.Velocity) * (1.0 + velocityChange));
+            note.Velocity = HumanizeVelocity(note.Velocity, velocity, settings.VelocityPercent);
 
             auto const lengthChange = length * std::max(0.0, settings.LengthPercent) / 100.0;
             note.Length = std::max<int64_t>(1, std::llround(static_cast<double>(note.Length) * (1.0 + lengthChange)));
@@ -495,6 +495,148 @@ namespace midisequencer
                 auto const along = static_cast<double>(k) / static_cast<double>(count - 1);
                 repeat.Velocity = ClampVelocity(static_cast<double>(note.Velocity) * (1.0 + (endVelocity - 1.0) * along));
                 result.Added.push_back(repeat);
+            }
+        }
+
+        return result;
+    }
+
+    namespace
+    {
+        // A trill longer than this plays slower rather than adding more notes.
+        constexpr uint32_t MostTrillNotes = 128;
+
+        int32_t TrillSemitones(uint8_t number, NoteToolContext const& context, TrillSettings const& settings) noexcept
+        {
+            switch (settings.Interval)
+            {
+            case TrillInterval::HalfStep: return 1;
+            case TrillInterval::WholeStep: return 2;
+            case TrillInterval::MinorThird: return 3;
+            case TrillInterval::Custom: return std::clamp(settings.CustomSemitones, 1, 12);
+            case TrillInterval::InKey:
+            default:
+                if (context.InKey)
+                {
+                    // The next note of the key above this one, in or out of the key itself.
+                    for (int32_t up = 1; up <= 12; ++up)
+                    {
+                        if ((*context.InKey)[static_cast<size_t>((number + up) % 12)])
+                        {
+                            return up;
+                        }
+                    }
+                }
+
+                return 2;
+            }
+        }
+    }
+
+    _Use_decl_annotations_
+    NoteToolResult Trill(std::vector<Note> const& notes, NoteToolContext const& context, TrillSettings const& settings)
+    {
+        auto const gate = std::clamp(settings.Gate, 0.05, 1.0);
+        auto const upperVelocity = std::clamp(settings.UpperVelocity, 0.0, 2.0);
+        auto const loose = std::clamp(settings.Loose, 0.0, 1.0);
+        std::mt19937 random{ settings.Seed };
+        NoteToolResult result{};
+
+        for (auto const& note : Sorted(notes))
+        {
+            auto const interval = TrillSemitones(note.Number, context, settings);
+
+            if (note.Number + interval > 127 || note.Length < 2)
+            {
+                continue;
+            }
+
+            auto count = settings.ByCount
+                ? std::clamp<uint32_t>(settings.Count, 2, MostTrillNotes)
+                : static_cast<uint32_t>(std::min<int64_t>(MostTrillNotes, note.Length / std::max<int64_t>(1, settings.Step)));
+
+            if (count < 2 || note.Length < static_cast<int64_t>(count))
+            {
+                continue;
+            }
+
+            auto const upperAt = [&](uint32_t k) { return (k % 2 == 1) != settings.StartOnUpper; };
+
+            // To end on the main note, the last main note is held over what would have been the
+            // last upper note, so the speed stays the same. Two notes become three instead.
+            auto merge = false;
+
+            if (settings.EndOnMain && upperAt(count - 1))
+            {
+                if (count > 2)
+                {
+                    merge = true;
+                }
+                else if (note.Length >= 3)
+                {
+                    count = 3;
+                }
+            }
+
+            std::vector<int64_t> starts{};
+
+            for (uint32_t k = 0; k <= count; ++k)
+            {
+                auto const x = static_cast<double>(k) / static_cast<double>(count);
+                starts.push_back(note.Tick + std::llround(static_cast<double>(note.Length) * ShapeCurve(settings.Spacing, x, settings.SpacingAmount)));
+            }
+
+            if (merge)
+            {
+                starts.erase(starts.end() - 2);
+            }
+
+            // Loose timing moves the inner starts a little, never past a neighbor.
+            if (loose > 0.0)
+            {
+                auto const even = starts;
+
+                for (size_t k = 1; k + 1 < starts.size(); ++k)
+                {
+                    auto const room = static_cast<double>(std::min(even[k] - even[k - 1], even[k + 1] - even[k]));
+                    starts[k] += std::llround(Wobble(random) * loose * 0.3 * room);
+                }
+            }
+
+            // Every note at least a tick long, from the start of the note to its end.
+            for (size_t k = 1; k < starts.size(); ++k)
+            {
+                starts[k] = std::max(starts[k], starts[k - 1] + 1);
+            }
+
+            for (size_t k = starts.size() - 1; k-- > 0;)
+            {
+                starts[k] = std::min(starts[k], starts[k + 1] - 1);
+            }
+
+            result.Removed.push_back(note);
+
+            for (size_t k = 0; k + 1 < starts.size(); ++k)
+            {
+                auto part = note;
+                part.Tick = starts[k];
+                part.Length = std::max<int64_t>(1, std::llround(static_cast<double>(starts[k + 1] - starts[k]) * gate));
+                part.StrumOffset = 0;
+
+                if (upperAt(static_cast<uint32_t>(k)))
+                {
+                    part.Number = static_cast<uint8_t>(note.Number + interval);
+                    part.Velocity = ClampVelocity(static_cast<double>(note.Velocity) * upperVelocity);
+
+                    // A MIDI 2.0 Pitch 7.9 attribute says the pitch, so it moves with the note.
+                    if (note.AttributeType == 3)
+                    {
+                        auto const pitch = std::min<int32_t>(127, (note.AttributeData >> 9) + interval);
+                        part.AttributeData = static_cast<uint16_t>((pitch << 9) | (note.AttributeData & 0x1FF));
+                    }
+                }
+
+                result.Added.push_back(part);
             }
         }
 
@@ -1033,9 +1175,6 @@ namespace midisequencer
 
             auto const start = after[chord.front()].Tick;
 
-            // The bass stays on the beat; the rest strum.
-            std::vector<size_t> strummed(chord.begin() + (settings.KeepBass ? 1 : 0), chord.end());
-
             auto down = true;
 
             switch (settings.Direction)
@@ -1047,25 +1186,51 @@ namespace midisequencer
             default: break;
             }
 
+            // Lowest first on a down stroke, highest first on an up stroke. Bass on the beat puts
+            // the lowest note on the beat and the rest after it, from the top down on an up stroke.
+            std::vector<size_t> strummed(chord.begin(), chord.end());
+
             if (!down)
             {
                 std::reverse(strummed.begin(), strummed.end());
             }
 
             auto const spread = static_cast<double>(settings.InTicks ? std::max<int64_t>(0, settings.SpreadTicks) : std::max<int64_t>(0, TicksForMs(context, start, std::max(0.0, settings.SpreadMs))));
-            auto const shift = settings.Lands == StrumLands::Middle ? -spread * StrumCurve(settings.Shape, 0.5, bend)
-                : settings.Lands == StrumLands::Last ? -spread
+            auto const keepBass = settings.KeepBass && spread >= 1.0;
+
+            if (keepBass && !down)
+            {
+                std::rotate(strummed.begin(), strummed.end() - 1, strummed.end());
+            }
+
+            auto const lands = StrumLandsInUse(settings.Lands, keepBass);
+            auto const shift = lands == StrumLands::Middle ? -spread * StrumCurve(settings.Shape, 0.5, bend)
+                : lands == StrumLands::Last ? -spread
                 : 0.0;
+
+            int64_t bassTick{ 0 };
 
             for (size_t j = 0; j < strummed.size(); ++j)
             {
                 auto& note = after[strummed[j]];
-                auto const x = strummed.size() > 1 ? static_cast<double>(j) / static_cast<double>(strummed.size() - 1) : 0.0;
-                auto const jitter = wobbles[j * 2 + 1] * loose * spread * 0.15;
-                auto const offset = std::llround(spread * StrumCurve(settings.Shape, x, bend) + shift + jitter);
+                auto const x = static_cast<double>(j) / static_cast<double>(strummed.size() - 1);
+                auto const bassNote = keepBass && j == 0;
+                auto const jitter = bassNote ? 0.0 : wobbles[j * 2 + 1] * loose * spread * 0.15;
+                auto const offset = bassNote ? 0 : std::llround(spread * StrumCurve(settings.Shape, x, bend) + shift + jitter);
 
                 auto const base = note.Tick;
                 note.Tick = std::max<int64_t>(0, base + offset);
+
+                // Nothing sounds with the bass or before it.
+                if (bassNote)
+                {
+                    bassTick = note.Tick;
+                }
+                else if (keepBass)
+                {
+                    note.Tick = std::max(note.Tick, bassTick + 1);
+                }
+
                 note.StrumOffset = static_cast<int32_t>(note.Tick - base);
                 note.Length = std::max<int64_t>(1, note.Length - note.StrumOffset);
 

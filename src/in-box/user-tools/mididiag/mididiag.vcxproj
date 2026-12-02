@@ -174,6 +174,7 @@
     <ClInclude Include="mididiag_network_probe.h" />
     <ClInclude Include="mididiag_output.h" />
     <ClInclude Include="mididiag_sections.h" />
+    <ClInclude Include="mididiag_system_checks.h" />
     <ClInclude Include="pch.h" />
     <ClInclude Include="resource.h" />
   </ItemGroup>
@@ -182,6 +183,10 @@
     <ClCompile Include="mididiag_network_probe.cpp" />
     <ClCompile Include="mididiag_output.cpp" />
     <ClCompile Include="mididiag_system.cpp" />
+    <ClCompile Include="mididiag_system_checks.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="mididiag_system_settings.cpp" />
     <ClCompile Include="mididiag_transports.cpp" />
     <ClCompile Include="pch.cpp">
       <PrecompiledHeader>Create</PrecompiledHeader>

@@ -7,6 +7,7 @@
 
 #include "pch.h"
 #include "PianoRoll.h"
+#include "NoteSpelling.h"
 #include "PixelSnap.h"
 
 using winrt::Windows::Foundation::Point;
@@ -65,8 +66,7 @@ namespace midisequencer
     _Use_decl_annotations_
     std::wstring NoteLabel(uint8_t number)
     {
-        static constexpr std::array<wchar_t const*, 12> Names{ L"C", L"C#", L"D", L"D#", L"E", L"F", L"F#", L"G", L"G#", L"A", L"A#", L"B" };
-        return std::format(L"{}{} ({})", Names[number % 12], static_cast<int32_t>(number / 12) - 2, number);
+        return std::format(L"{}{} ({})", PlainNoteName(number % 12), static_cast<int32_t>(number / 12) - 2, number);
     }
 
     _Use_decl_annotations_
@@ -231,16 +231,33 @@ namespace midisequencer
 
     void PianoRoll::ClampView() noexcept
     {
-        m_rowHeight = std::clamp(m_rowHeight, 4.0, 30.0);
-        m_pixelsPerTick = std::clamp(m_pixelsPerTick, 0.002, 2.0);
+        auto const rows = ClampRollRows(RollRows{ m_rowHeight, m_topNote }, NotesHeight());
+        m_rowHeight = rows.RowHeight;
+        m_topNote = rows.TopNote;
 
-        auto const visibleRows = std::max(1.0, static_cast<double>(RollBottom() - RollTop()) / m_rowHeight);
-        m_topNote = std::clamp(m_topNote, std::min(127.0, visibleRows - 1.0), 127.0);
+        auto const span = ClampRollSpan(RollSpan{ m_scrollTick, m_pixelsPerTick }, ClipLength(), NotesWidth());
+        m_scrollTick = span.ScrollTick;
+        m_pixelsPerTick = span.PixelsPerTick;
+    }
 
-        auto const rollWidth = std::max(1.0, static_cast<double>(m_width - RollLeft()));
-        auto const clipLength = m_clip != nullptr ? static_cast<double>(m_clip->Length) : 3840.0;
-        auto const maximum = std::max(0.0, clipLength + 3840.0 - rollWidth / m_pixelsPerTick);
-        m_scrollTick = std::clamp(m_scrollTick, 0.0, maximum);
+    _Use_decl_annotations_
+    void PianoRoll::SetSpan(RollSpan span, float width, float height) noexcept
+    {
+        m_width = width;
+        m_height = height;
+        m_scrollTick = span.ScrollTick;
+        m_pixelsPerTick = span.PixelsPerTick;
+        ClampView();
+    }
+
+    _Use_decl_annotations_
+    void PianoRoll::SetRows(RollRows rows, float width, float height) noexcept
+    {
+        m_width = width;
+        m_height = height;
+        m_rowHeight = rows.RowHeight;
+        m_topNote = rows.TopNote;
+        ClampView();
     }
 
     _Use_decl_annotations_
@@ -249,12 +266,42 @@ namespace midisequencer
         m_width = width;
         m_height = height;
 
-        auto const rollWidth = std::max(40.0, static_cast<double>(width - RollLeft()));
-        auto const rollHeight = std::max(40.0, static_cast<double>(RollBottom() - RollTop()));
-        auto const length = m_clip != nullptr ? std::max<int64_t>(m_clip->Length, TicksPerQuarterNote) : TicksPerQuarterNote * 4;
-
-        m_pixelsPerTick = rollWidth / static_cast<double>(length);
+        auto const span = FitRollSpan(m_clip != nullptr ? m_clip->Length : TicksPerQuarterNote * 4, std::max(40.0, static_cast<double>(width - RollLeft())));
+        m_pixelsPerTick = span.PixelsPerTick;
         m_scrollTick = 0;
+
+        FitRows(width, height);
+    }
+
+    _Use_decl_annotations_
+    void PianoRoll::OpenView(float width, float height, int64_t ticksPerBar, int64_t playhead)
+    {
+        m_width = width;
+        m_height = height;
+
+        std::optional<int64_t> firstNote{};
+
+        if (m_clip != nullptr && !m_clip->Notes.empty())
+        {
+            firstNote = m_clip->Notes.front().Tick;
+        }
+
+        auto const span = OpeningRollSpan(m_clip != nullptr ? m_clip->Length : TicksPerQuarterNote * 4, std::max(40.0, static_cast<double>(width - RollLeft())),
+            ticksPerBar, playhead >= 0 ? std::optional<int64_t>{ playhead } : std::nullopt, firstNote);
+
+        m_pixelsPerTick = span.PixelsPerTick;
+        m_scrollTick = span.ScrollTick;
+
+        FitRows(width, height);
+    }
+
+    _Use_decl_annotations_
+    void PianoRoll::FitRows(float width, float height)
+    {
+        m_width = width;
+        m_height = height;
+
+        auto const rollHeight = std::max(40.0, static_cast<double>(RollBottom() - RollTop()));
 
         int32_t low{ 60 };
         int32_t high{ 60 };
@@ -426,6 +473,16 @@ namespace midisequencer
         m_deltaNotes = 0;
         m_deltaLength = 0;
         m_gesture = Gesture::None;
+        m_copying = false;
+        m_clickDeselects = false;
+
+        // The ruler has nothing else to do with a drag, so a drag along it scrolls.
+        if (m_clip != nullptr && !rightButton && point.Y < RollTop() && point.X >= RollLeft())
+        {
+            m_gesture = Gesture::Scroll;
+            m_pressScroll = m_scrollTick;
+            return false;
+        }
 
         if (m_clip == nullptr || point.Y < RollTop() || point.X < RollLeft())
         {
@@ -481,23 +538,21 @@ namespace midisequencer
         {
             auto const& note = m_clip->Notes[static_cast<size_t>(index)];
 
+            // Ctrl adds the note to the selection, and a drag from it copies the selection. A
+            // click without a drag on a note that was already selected takes it out again.
             if (control)
             {
-                if (IsSelected(note))
-                {
-                    auto range = std::equal_range(m_selected.begin(), m_selected.end(), note, NoteOrder);
-                    auto found = std::find(range.first, range.second, note);
+                m_clickDeselects = IsSelected(note);
 
-                    if (found != range.second)
-                    {
-                        m_selected.erase(found);
-                    }
-                }
-                else
+                if (!m_clickDeselects)
                 {
                     m_selected.insert(std::upper_bound(m_selected.begin(), m_selected.end(), note, NoteOrder), note);
                 }
 
+                m_pressedNote = note;
+                m_copying = true;
+                m_gesture = Gesture::Move;
+                m_gestureNotes = m_selected;
                 return true;
             }
 
@@ -591,6 +646,14 @@ namespace midisequencer
         case Gesture::VelocityLine:
             return true;
 
+        case Gesture::Scroll:
+        {
+            auto const before = m_scrollTick;
+            m_scrollTick = m_pressScroll - static_cast<double>(point.X - m_pressPoint.X) / m_pixelsPerTick;
+            ClampView();
+            return m_scrollTick != before;
+        }
+
         default:
             return false;
         }
@@ -655,12 +718,30 @@ namespace midisequencer
             if ((gesture == Gesture::Move && m_deltaTicks == 0 && m_deltaNotes == 0) ||
                 (gesture == Gesture::Resize && m_deltaLength == 0))
             {
+                if (m_copying && m_clickDeselects)
+                {
+                    auto range = std::equal_range(m_selected.begin(), m_selected.end(), m_pressedNote, NoteOrder);
+                    auto found = std::find(range.first, range.second, m_pressedNote);
+
+                    if (found != range.second)
+                    {
+                        m_selected.erase(found);
+                    }
+                }
+
                 break;
             }
 
             RollEdit change{};
             change.Name = gesture == Gesture::Move ? L"Move" : gesture == Gesture::Resize ? L"Length" : L"Velocity";
             change.Removed = m_gestureNotes;
+
+            // A copy leaves the notes it came from where they are.
+            if (m_copying)
+            {
+                change.Name = m_strings.CopyNotes.c_str();
+                change.Removed.clear();
+            }
 
             for (auto const& note : m_gestureNotes)
             {
@@ -735,42 +816,9 @@ namespace midisequencer
 
         m_gesture = Gesture::None;
         m_gestureNotes.clear();
+        m_copying = false;
+        m_clickDeselects = false;
         return edit;
-    }
-
-    _Use_decl_annotations_
-    bool PianoRoll::Wheel(Point point, int32_t delta, bool shift, bool control, float width, float height)
-    {
-        m_width = width;
-        m_height = height;
-
-        auto const steps = static_cast<double>(delta) / 120.0;
-
-        if (control && shift)
-        {
-            auto const anchorNote = m_topNote - (static_cast<double>(point.Y) - RollTop()) / m_rowHeight;
-            m_rowHeight *= std::pow(1.15, steps);
-            m_rowHeight = std::clamp(m_rowHeight, 4.0, 30.0);
-            m_topNote = anchorNote + (static_cast<double>(point.Y) - RollTop()) / m_rowHeight;
-        }
-        else if (control)
-        {
-            auto const anchorTick = TickAtX(point.X);
-            m_pixelsPerTick *= std::pow(1.2, steps);
-            m_pixelsPerTick = std::clamp(m_pixelsPerTick, 0.002, 2.0);
-            m_scrollTick = anchorTick - (static_cast<double>(point.X) - RollLeft()) / m_pixelsPerTick;
-        }
-        else if (shift)
-        {
-            m_scrollTick -= steps * (static_cast<double>(width - RollLeft()) * 0.15) / m_pixelsPerTick;
-        }
-        else
-        {
-            m_topNote += steps * 3.0;
-        }
-
-        ClampView();
-        return true;
     }
 
     std::optional<RollEdit> PianoRoll::DeleteSelection()
@@ -1167,13 +1215,14 @@ namespace midisequencer
 
             auto const selected = IsSelected(*it);
 
-            // While a gesture moves notes, they're drawn where they're going.
-            if ((moving && selected) || IsHiddenByPreview(*it))
+            // While a gesture moves notes, they're drawn where they're going. A copy leaves the
+            // notes it came from in place, drawn as not selected.
+            if ((moving && selected && !m_copying) || IsHiddenByPreview(*it))
             {
                 continue;
             }
 
-            drawNote(*it, selected);
+            drawNote(*it, selected && !(moving && m_copying));
         }
 
         if (moving)

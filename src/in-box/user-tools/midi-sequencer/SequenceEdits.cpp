@@ -10,8 +10,8 @@
 #include "SequenceArpeggiator.h"
 #include "SequenceGenerator.h"
 #include "SequenceStrum.h"
+#include "SequenceBlockChords.h"
 #include "SequencePattern.h"
-
 #include <algorithm>
 #include <cmath>
 #include <format>
@@ -841,7 +841,8 @@ namespace midisequencer
         clip.Generator = IsSectionTwentyEightGenerator(type) ? MakeSectionTwentyEightGenerator(type) :
             type == GeneratorType::ChanceMelody ? MakeChanceMelodyGenerator() :
             type == GeneratorType::Arpeggiator ? MakeArpeggiatorGenerator() :
-            type == GeneratorType::Strum ? MakeStrumGenerator() : MakeEuclideanGenerator();
+            type == GeneratorType::Strum ? MakeStrumGenerator() :
+            type == GeneratorType::BlockChords ? MakeBlockChordsGenerator() : MakeEuclideanGenerator();
         clip.Generator->Type = type;
         RefreshGeneratorPreview(clip);
         return clip;
@@ -929,6 +930,17 @@ namespace midisequencer
 
         auto const below = (tick >= 0 ? tick / grid : (tick - grid + 1) / grid) * grid;
         return tick - below >= grid / 2 ? below + grid : below;
+    }
+
+    _Use_decl_annotations_
+    int64_t SnapLength(int64_t length, int64_t grid) noexcept
+    {
+        if (grid <= 0)
+        {
+            return std::max<int64_t>(TicksPerQuarterNote / 16, length);
+        }
+
+        return std::max<int64_t>(grid, SnapTick(length, grid));
     }
 
     // ---- automation ----

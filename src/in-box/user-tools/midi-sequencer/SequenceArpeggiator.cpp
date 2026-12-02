@@ -9,7 +9,9 @@
 #include "Harmony.h"
 #include "HarmonyFollow.h"
 #include "SequenceGenerator.h"
+#include "SequenceHumanize.h"
 #include "SequenceStrum.h"
+#include "SequenceBlockChords.h"
 #include "SequencePattern.h"
 
 #include <algorithm>
@@ -170,6 +172,51 @@ namespace midisequencer
     }
 
     _Use_decl_annotations_
+    HeldNote PickArpeggiatorStep(std::vector<HeldNote> const& order, ArpeggiatorOrder arpOrder, uint32_t seed, uint64_t pass, uint64_t index)
+    {
+        if (order.empty())
+        {
+            return {};
+        }
+
+        return arpOrder == ArpeggiatorOrder::Random
+            ? order[static_cast<size_t>(Roll(seed, pass, index) % order.size())]
+            : order[static_cast<size_t>(index % order.size())];
+    }
+
+    _Use_decl_annotations_
+    int64_t ArpeggiatorOrderStep(int64_t chordStart, int64_t passStart, int64_t stepTicks) noexcept
+    {
+        return StepAtOrAfter(chordStart, passStart, std::max<int64_t>(1, stepTicks));
+    }
+
+    _Use_decl_annotations_
+    std::vector<uint8_t> ArpeggiatorPreview(std::vector<HeldNote> const& chord, GeneratorSettings const& generator, uint32_t seed, size_t steps, uint64_t pass, int64_t orderStep)
+    {
+        std::vector<uint8_t> numbers{};
+        auto const order = ArpeggiatorSequence(chord, generator.ArpOrder, generator.ArpOctaves);
+
+        if (order.empty())
+        {
+            return numbers;
+        }
+
+        auto const transpose = std::clamp(generator.Transpose, MinimumTranspose, MaximumTranspose);
+        auto const rollPass = generator.ChangesEachPass ? pass : 0;
+        steps = std::min(steps, MaximumPreviewSteps);
+        numbers.reserve(steps);
+
+        for (size_t step = 0; step < steps; ++step)
+        {
+            // As playback counts it: from where the chord's order starts, never before it.
+            auto const index = static_cast<uint64_t>(std::max<int64_t>(0, static_cast<int64_t>(step) - orderStep));
+            numbers.push_back(TransposeInRange(PickArpeggiatorStep(order, generator.ArpOrder, seed, rollPass, index).Number, transpose));
+        }
+
+        return numbers;
+    }
+
+    _Use_decl_annotations_
     SoundingChord NotesSoundingAt(Sequence const& sequence, Track const& track, int64_t tick)
     {
         // Each note with where it started, from every placement playing at the tick.
@@ -196,10 +243,9 @@ namespace midisequencer
             auto const passStart = placement.Tick + pass * clip->Length;
             auto const passEnd = std::min(end, passStart + clip->Length);
 
-            auto const consider = [&](Note const& written, int64_t start)
+            // A note as it plays, from where it starts.
+            auto const sound = [&](Note const& note, int64_t start)
             {
-                // As it plays, for a clip that follows the Key and chords row (HarmonyFollow.h).
-                auto const note = AsPlayed(sequence, *clip, written, start);
                 auto const stop = std::min(start + std::max<int64_t>(1, note.Length), passEnd);
 
                 if (start <= tick && tick < stop)
@@ -208,10 +254,21 @@ namespace midisequencer
                 }
             };
 
+            // As it plays, for a clip that follows the Key and chords row (HarmonyFollow.h).
+            auto const consider = [&](Note const& written, int64_t start)
+            {
+                sound(AsPlayed(sequence, *clip, written, start), start);
+            };
+
+            // A pattern's or a generator's notes follow the row where they're written, then
+            // Humanize moves them.
+            std::function<Note(Note const&)> const prepare = [&](Note const& written) { return AsPlayed(sequence, *clip, written, written.Tick); };
+            HumanizeContext const humanize{ &sequence, nullptr, &prepare };
+
             if (clip->Kind == ClipKind::Pattern && clip->Pattern.has_value())
             {
                 ForEachPatternNote(*clip, passStart, passEnd, static_cast<uint64_t>(pass), passStart, tick + 1, true,
-                    [&consider](Note const& note) { consider(note, note.Tick); });
+                    [&sound](Note const& note) { sound(note, note.Tick); }, &humanize);
                 continue;
             }
 
@@ -219,7 +276,7 @@ namespace midisequencer
             {
                 auto const inKey = ClipInSongKey(sequence, *clip, passStart);
                 ForEachGeneratorNote(inKey ? *inKey : *clip, passStart, passEnd, static_cast<uint64_t>(pass), passStart, tick + 1, true,
-                    [&consider](Note const& note) { consider(note, note.Tick); });
+                    [&sound](Note const& note) { sound(note, note.Tick); }, nullptr, &humanize);
                 continue;
             }
 
@@ -326,13 +383,35 @@ namespace midisequencer
             return;
         }
 
-        auto const firstStep = std::max<int64_t>(0, (windowStart - passStart + stepTicks - 1) / stepTicks);
-        auto const lastStep = std::min<int64_t>(steps - 1, (windowEnd - 1 - passStart) / stepTicks);
+        // Humanize. Keys held live are played as they come, so it can't look ahead for a note
+        // moved early: they get only the velocity part.
+        auto amount = generator.Humanize;
+
+        if (held)
+        {
+            amount.TimingMs = 0;
+        }
+
+        HumanizeContext const context{ &sequence, songTick, nullptr };
+        Humanizer const human{ amount, clip.Seed, generator.ChangesEachPass ? pass : 0, passStart, passEnd, &context };
+        auto const reach = human.Reach();
+
+        auto const firstStep = std::max<int64_t>(0, (windowStart - reach - passStart + stepTicks - 1) / stepTicks);
+        auto const lastStep = std::min<int64_t>(steps - 1, (windowEnd - 1 + reach - passStart) / stepTicks);
         auto const length = std::max<int64_t>(1, stepTicks * generator.NoteLength / 100);
 
         for (auto step = firstStep; step <= lastStep; ++step)
         {
             auto const tick = passStart + step * stepTicks;
+
+            // Where it lands, which needs nothing but the step, so steps that land outside the
+            // window aren't worked out.
+            auto const at = human.Place(tick, static_cast<uint64_t>(step));
+
+            if (at < windowStart || at >= windowEnd)
+            {
+                continue;
+            }
 
             std::vector<HeldNote> chord{};
             uint64_t index{ 0 };
@@ -389,16 +468,14 @@ namespace midisequencer
                 continue;
             }
 
-            auto const pick = generator.ArpOrder == ArpeggiatorOrder::Random
-                ? order[static_cast<size_t>(Roll(clip.Seed, generator.ChangesEachPass ? pass : 0, index) % order.size())]
-                : order[static_cast<size_t>(index % order.size())];
+            auto const pick = PickArpeggiatorStep(order, generator.ArpOrder, clip.Seed, generator.ChangesEachPass ? pass : 0, index);
 
             Note note{};
-            note.Tick = tick;
+            note.Tick = at;
             note.Length = length;
             note.Channel = static_cast<uint8_t>(generator.Channel & 0x0F);
-            note.Number = pick.Number;
-            note.Velocity = std::max<uint16_t>(1, pick.Velocity);
+            note.Number = TransposeInRange(pick.Number, std::clamp(generator.Transpose, MinimumTranspose, MaximumTranspose));
+            note.Velocity = human.Velocity(std::max<uint16_t>(1, pick.Velocity), static_cast<uint64_t>(step));
             note.ReleaseVelocity = 0x8000;
             add(note);
         }
@@ -469,6 +546,10 @@ namespace midisequencer
             if (IsStrum(arpeggiator))
             {
                 ForEachStrumNote(sequence, arpeggiator, passStart, passEnd, static_cast<uint64_t>(pass), passStart, passEnd, keep);
+            }
+            else if (IsBlockChords(arpeggiator))
+            {
+                ForEachBlockChordNote(sequence, arpeggiator, passStart, passEnd, static_cast<uint64_t>(pass), passStart, passEnd, keep);
             }
             else
             {

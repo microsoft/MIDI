@@ -12,6 +12,7 @@
 // as notes taken out and put in, which the window turns into one undo step.
 
 #include "AppSettings.h"
+#include "RollView.h"
 #include "SequenceModel.h"
 #include "ThemePalette.h"
 
@@ -39,6 +40,7 @@ namespace midisequencer
         winrt::hstring Midi1Velocity{};     // "7-bit"
         winrt::hstring PercentVelocity{};   // "Percent"
         winrt::hstring EmptyClip{};         // shown over an empty clip
+        winrt::hstring CopyNotes{};         // the undo step of a Ctrl+drag, which copies
     };
 
     class PianoRoll
@@ -114,16 +116,35 @@ namespace midisequencer
 
         void Draw(_In_ canvas::CanvasDrawingSession const& ds, _In_ float width, _In_ float height);
 
-        // Shows the whole clip and centers its notes. Called when a clip opens and when asked.
+        // Shows the whole clip and centers its notes. Called when asked.
         void FitToClip(_In_ float width, _In_ float height);
+
+        // Called when a clip opens: a short clip fitted, a long one at a readable zoom at the
+        // playhead or the first note (RollView.h), and the rows fitted to its notes.
+        void OpenView(_In_ float width, _In_ float height, _In_ int64_t ticksPerBar, _In_ int64_t playhead);
+
+        // Only the rows fitted to the notes, when the roll's height changes.
+        void FitRows(_In_ float width, _In_ float height);
+
+        // The view, for the scroll bars, the zoom controls, the wheel and the keys
+        // (MainWindowRollView.cpp). Setting it keeps it in its limits.
+        RollSpan Span() const noexcept { return RollSpan{ m_scrollTick, m_pixelsPerTick }; }
+        void SetSpan(_In_ RollSpan span, _In_ float width, _In_ float height) noexcept;
+        RollRows Rows() const noexcept { return RollRows{ m_rowHeight, m_topNote }; }
+        void SetRows(_In_ RollRows rows, _In_ float width, _In_ float height) noexcept;
+
+        // The notes area's size, as of the last drawing or view change, and the clip's length.
+        double NotesWidth() const noexcept { return std::max(1.0, static_cast<double>(m_width - RollLeft())); }
+        double NotesHeight() const noexcept { return std::max(1.0, static_cast<double>(RollBottom() - RollTop())); }
+        int64_t ClipLength() const noexcept { return m_clip != nullptr ? m_clip->Length : 3840; }
 
         // Pointer input, in pixels from the canvas's top left. Each returns true when the editor
         // needs drawing again. With keepPitch (Shift held while dragging), moved notes keep their
-        // notes and only change position.
+        // notes and only change position. A drag along the ruler scrolls. A drag on a note with
+        // Ctrl held copies the selected notes instead of moving them.
         bool PointerPressed(_In_ foundation::Point point, _In_ bool shift, _In_ bool control, _In_ bool rightButton, _In_ bool doubleClick);
         bool PointerMoved(_In_ foundation::Point point, _In_ bool keepPitch = false);
         std::optional<RollEdit> PointerReleased(_In_ foundation::Point point, _In_ bool keepPitch = false);
-        bool Wheel(_In_ foundation::Point point, _In_ int32_t delta, _In_ bool shift, _In_ bool control, _In_ float width, _In_ float height);
 
         // The key under the pointer, for hearing a note by clicking the keyboard.
         std::optional<uint8_t> KeyAt(_In_ foundation::Point point) const noexcept;
@@ -238,6 +259,13 @@ namespace midisequencer
         bool m_scaleSnapBypass{ false };
 
         Gesture m_gesture{ Gesture::None };
+
+        // Ctrl+drag on a note copies the selection to where it's let go. A Ctrl+click without a
+        // drag takes the note out of the selection when it was in it, as it always has.
+        bool m_copying{ false };
+        bool m_clickDeselects{ false };
+        Note m_pressedNote{};
+
         foundation::Point m_pressPoint{};
         foundation::Point m_lastPoint{};
         std::vector<Note> m_gestureNotes{};
@@ -248,6 +276,7 @@ namespace midisequencer
         uint16_t m_dragVelocity{ 0 };
         bool m_bandAdds{ false };
         int64_t m_lastLength{ 240 };
+        double m_pressScroll{ 0 };
 
         canvasText::CanvasTextFormat m_rulerText{ nullptr };
         canvasText::CanvasTextFormat m_keyText{ nullptr };

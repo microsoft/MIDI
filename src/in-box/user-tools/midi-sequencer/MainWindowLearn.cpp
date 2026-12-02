@@ -15,6 +15,7 @@
 #include "GeneratorDrawings.h"
 #include "GeneratorKinds.h"
 #include "GeneratorView.h"
+#include "NoteSpelling.h"
 #include "SequenceGenerator.h"
 #include "StringResources.h"
 
@@ -24,8 +25,6 @@ namespace winrt::midisequencer::implementation
 {
     namespace
     {
-        constexpr std::array<wchar_t const*, 12> KeyNames{ L"C", L"C#", L"D", L"D#", L"E", L"F", L"F#", L"G", L"G#", L"A", L"A#", L"B" };
-
         // Typing waits this long for the next key before it's heard.
         constexpr auto TypingRest = std::chrono::milliseconds{ 450 };
 
@@ -59,7 +58,7 @@ namespace winrt::midisequencer::implementation
 
             for (auto const step : seq::ScaleNotes(0, generator.Scale, 0, 11))
             {
-                names.emplace_back(KeyNames[(generator.ScaleRoot + step) % 12]);
+                names.emplace_back(seq::PlainNoteName(static_cast<uint8_t>((generator.ScaleRoot + step) % 12)));
             }
 
             return names;

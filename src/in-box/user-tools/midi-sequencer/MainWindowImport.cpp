@@ -129,6 +129,11 @@ namespace winrt::midisequencer::implementation
             {
                 ImportDawProjectAsync(path);
             }
+            else if (_wcsicmp(extension.c_str(), L".musicxml") == 0 || _wcsicmp(extension.c_str(), L".mxl") == 0 ||
+                _wcsicmp(extension.c_str(), L".xml") == 0)
+            {
+                ImportMusicXmlAsync(path);
+            }
             else if (_wcsicmp(extension.c_str(), L".csv") == 0)
             {
                 ImportCaptureAsync(path);

@@ -60,6 +60,10 @@ namespace winrt::miditroubleshooter::implementation
             uint32_t WithProblems{ 0 };
             bool KorgUsbInstalled{ false };
             bool KorgBleInstalled{ false };
+
+            // inMusic-family MIDI driver packages dated before 2026
+            uint32_t OldInMusicPackages{ 0 };
+            bool InMusicKnownToCrash{ false };
         } DeviceCounts{};
 
         struct Sessions
@@ -77,6 +81,18 @@ namespace winrt::miditroubleshooter::implementation
             uint32_t RecentCount{ 0 };
             winrt::hstring LatestText{};
         } CrashCounts{};
+
+        // Windows settings that tweak guides and tools change, from the System settings page
+        struct SystemSettings
+        {
+            bool Known{ false };
+            uint32_t Problems{ 0 };
+            uint32_t ToReview{ 0 };
+
+            // each problem, then each setting to review, already in words
+            std::vector<winrt::hstring> ProblemTexts{};
+            std::vector<winrt::hstring> ReviewTexts{};
+        } SystemSettingCounts{};
 
         winrt::hstring ApiModeName{};
         winrt::hstring ApiModeDetail{};
@@ -123,6 +139,7 @@ namespace winrt::miditroubleshooter::implementation
         void ApplyDevices(_In_ OverviewState const& state, _Inout_ std::vector<Issue>& issues) noexcept;
         void ApplySessions(_In_ OverviewState const& state) noexcept;
         void ApplyCrashes(_In_ OverviewState const& state, _Inout_ std::vector<Issue>& issues) noexcept;
+        void ApplySystemSettings(_In_ OverviewState const& state, _Inout_ std::vector<Issue>& issues) noexcept;
         void ApplyApiModeAndChecks(_In_ OverviewState const& state) noexcept;
         void ApplyIssues(_In_ std::vector<Issue> const& issues, _In_ bool allKnown, _In_ bool legacyMode) noexcept;
 

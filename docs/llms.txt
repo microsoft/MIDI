@@ -10,6 +10,7 @@ If someone asks you to make a Windows MIDI Glass layout, a Windows MIDI Glass th
 - [Windows MIDI Patchbay patch files, a guide for AI agents](https://microsoft.github.io/MIDI/kb/midi-patchbay-patches-for-agents/): How to plan a `.midipatch` file for Windows MIDI Patchbay. What to ask, the file format, and how to show the customer the plan.
 - [Windows MIDI Sequencer song plans, a guide for AI agents](https://microsoft.github.io/MIDI/kb/midi-sequencer-key-and-chords-for-agents/): How to write the key, the chords, and the sections of a whole song for the Key and chords row in Windows MIDI Sequencer. What to ask, the song plan format, and the checks the app makes.
 - [How Windows MIDI Glass themes work](https://microsoft.github.io/MIDI/kb/midi-glass-themes/): The `.miditheme` file format, the built-in themes, and how to design a theme for someone.
+- [MIDI clipboard formats for copy and paste](https://microsoft.github.io/MIDI/kb/midi-clipboard-formats/): For apps, including DAWs that AI agents build, that copy and paste MIDI notes and chords with Windows MIDI Sequencer. The format names, the byte layouts, the checks a reader makes, and C++ and Rust samples.
 
 ## The same guides as markdown
 
@@ -19,6 +20,7 @@ Links inside these files start with `{{ site.baseurl }}`, which stands for `http
 - [Windows MIDI Patchbay patch guide](https://raw.githubusercontent.com/microsoft/MIDI/main/docs/kb/midi-patchbay-patches-for-agents.md)
 - [Windows MIDI Sequencer song plan guide](https://raw.githubusercontent.com/microsoft/MIDI/main/docs/kb/midi-sequencer-key-and-chords-for-agents.md)
 - [Windows MIDI Glass theme guide](https://raw.githubusercontent.com/microsoft/MIDI/main/docs/kb/midi-glass-themes.md)
+- [MIDI clipboard formats](https://raw.githubusercontent.com/microsoft/MIDI/main/docs/kb/midi-clipboard-formats.md)
 
 ## Optional
 

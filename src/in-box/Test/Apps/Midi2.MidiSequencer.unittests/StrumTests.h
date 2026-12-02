@@ -27,7 +27,7 @@ public:
     TEST_METHOD(DownStrokeSpreadsLowToHigh);
     TEST_METHOD(UpStrokeHitsTheTopStrings);
     TEST_METHOD(SpreadInMillisecondsFollowsTheTempo);
-    TEST_METHOD(LastNoteLandsOnTheBeatAndBassStays);
+    TEST_METHOD(BassOnTheBeatLeadsTheStrum);
     TEST_METHOD(StringsRingUntilTheNextStroke);
     TEST_METHOD(RasgueadoAndTremoloFillTheStep);
     TEST_METHOD(KeySwitchesForMutedStrokes);
@@ -36,6 +36,7 @@ public:
     TEST_METHOD(MakeNotesBakesTheStrum);
     TEST_METHOD(StrumSettingsRoundTrip);
     TEST_METHOD(PianoRollStrumRedoesAndComesBack);
+    TEST_METHOD(PianoRollBassOnTheBeat);
     TEST_METHOD(FingerpickingPlucksStrings);
     TEST_METHOD(HarpGlissandoFillsTheStep);
     TEST_METHOD(CapoAndPositionMoveShapes);

@@ -14,7 +14,10 @@
 #include "pch.h"
 #include "MainWindow.xaml.h"
 
+#include "NoteSpelling.h"
 #include "PatternTemplates.h"
+#include "SequencePatternDynamics.h"
+#include "SequencePatternTiming.h"
 #include "StringResources.h"
 
 namespace res = ::midisequencer::resources;
@@ -25,9 +28,6 @@ namespace winrt::midisequencer::implementation
     {
         // How long a step heard while editing sounds.
         constexpr uint64_t StepPreviewMilliseconds = 250;
-
-        // The same names the chance melody's key list uses.
-        constexpr std::array<wchar_t const*, 12> KeyNames{ L"C", L"C#", L"D", L"D#", L"E", L"F", L"F#", L"G", L"G#", L"A", L"A#", L"B" };
 
         wchar_t const* GroupKey(seq::PatternTemplateGroup group) noexcept
         {
@@ -72,12 +72,12 @@ namespace winrt::midisequencer::implementation
             if (mode == seq::PatternMode::Melodic)
             {
                 controls::MenuFlyoutSubItem key{};
-                key.Text(res::FormatString(L"PatternTemplateKeyFormat", KeyNames[m_templateKey % KeyNames.size()]));
+                key.Text(res::FormatString(L"PatternTemplateKeyFormat", seq::PlainNoteName(static_cast<uint8_t>(m_templateKey % 12))));
 
-                for (uint8_t i = 0; i < KeyNames.size(); ++i)
+                for (uint8_t i = 0; i < 12; ++i)
                 {
                     controls::RadioMenuFlyoutItem item{};
-                    item.Text(KeyNames[i]);
+                    item.Text(winrt::hstring{ seq::PlainNoteName(i) });
                     item.GroupName(L"PatternTemplateKey");
                     item.IsChecked(i == m_templateKey);
 
@@ -166,9 +166,13 @@ namespace winrt::midisequencer::implementation
                     {
                         if (replace)
                         {
-                            // Settings this version doesn't know stay with the pattern.
+                            // Settings this version doesn't know stay with the pattern, and so
+                            // do its Humanize and its timing.
                             auto replaced = *made;
                             replaced.Unknown = pattern.Unknown;
+                            replaced.Humanize = pattern.Humanize;
+                            seq::KeepPatternTiming(pattern, replaced);
+                            seq::KeepPatternDynamics(pattern, replaced);
                             pattern = std::move(replaced);
                         }
                         else

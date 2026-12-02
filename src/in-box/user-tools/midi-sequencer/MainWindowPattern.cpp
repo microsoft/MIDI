@@ -9,7 +9,9 @@
 #include "MainWindow.xaml.h"
 
 #include "GeneratorListen.h"
+#include "SequenceHumanize.h"
 #include "SequencePattern.h"
+#include "SequencePatternTiming.h"
 #include "SequenceStrum.h"
 #include "StringResources.h"
 
@@ -41,6 +43,7 @@ namespace winrt::midisequencer::implementation
             seq::StepCondition Condition{ seq::StepCondition::Always };
             uint8_t Every{ 2 };
             uint8_t Of{ 1 };
+            uint8_t FillEvery{ 4 };     // for the text of a Fill choice
 
             bool Matches(seq::PatternStep const& step) const noexcept
             {
@@ -48,12 +51,14 @@ namespace winrt::midisequencer::implementation
             }
         };
 
-        std::vector<ConditionChoice> ConditionChoices(seq::PatternStep const& step)
+        std::vector<ConditionChoice> ConditionChoices(seq::PatternStep const& step, uint8_t fillEvery)
         {
             std::vector<ConditionChoice> choices{
                 { seq::StepCondition::Always, 2, 1 },
                 { seq::StepCondition::FirstPass, 2, 1 },
                 { seq::StepCondition::NotFirstPass, 2, 1 },
+                { seq::StepCondition::Fill, step.Every, step.Of, fillEvery },
+                { seq::StepCondition::NotFill, step.Every, step.Of, fillEvery },
             };
 
             for (uint8_t every = 2; every <= 4; ++every)
@@ -79,6 +84,8 @@ namespace winrt::midisequencer::implementation
             {
             case seq::StepCondition::FirstPass: return std::wstring{ res::GetString(L"ConditionFirstPass") };
             case seq::StepCondition::NotFirstPass: return std::wstring{ res::GetString(L"ConditionNotFirstPass") };
+            case seq::StepCondition::Fill: return std::wstring{ res::FormatString(L"ConditionFillFormat", static_cast<uint32_t>(choice.FillEvery)) };
+            case seq::StepCondition::NotFill: return std::wstring{ res::FormatString(L"ConditionNotFillFormat", static_cast<uint32_t>(choice.FillEvery)) };
             case seq::StepCondition::Every: return std::wstring{ res::FormatString(L"ConditionEveryFormat", static_cast<uint32_t>(choice.Of), static_cast<uint32_t>(choice.Every)) };
             default: return std::wstring{ res::GetString(L"ConditionAlways") };
             }
@@ -94,7 +101,7 @@ namespace winrt::midisequencer::implementation
             for (size_t i = 0; i < a.size(); ++i)
             {
                 if (a[i].Id != b[i].Id || a[i].Name != b[i].Name || a[i].Note != b[i].Note || a[i].StepCount != b[i].StepCount ||
-                    a[i].Muted != b[i].Muted || a[i].Soloed != b[i].Soloed || !(a[i].Steps == b[i].Steps))
+                    a[i].Muted != b[i].Muted || a[i].Soloed != b[i].Soloed || !seq::SameLaneTiming(a[i], b[i]) || !(a[i].Steps == b[i].Steps))
                 {
                     return false;
                 }
@@ -106,7 +113,7 @@ namespace winrt::midisequencer::implementation
         bool SamePattern(seq::PatternSettings const& a, seq::PatternSettings const& b) noexcept
         {
             return a.Mode == b.Mode && a.StepCount == b.StepCount && a.StepTicks == b.StepTicks && a.Swing == b.Swing &&
-                a.LanesKeepLength == b.LanesKeepLength && a.Channel == b.Channel && SameSteps(a.Lanes, b.Lanes);
+                a.LanesKeepLength == b.LanesKeepLength && a.Channel == b.Channel && a.Humanize == b.Humanize && seq::SamePatternTiming(a, b) && seq::SamePatternDynamics(a, b) && SameSteps(a.Lanes, b.Lanes);
         }
 
         controls::TextBlock SmallText(winrt::hstring const& text, media::Brush const& brush)
@@ -165,6 +172,12 @@ namespace winrt::midisequencer::implementation
             {
                 return std::wstring{ res::FormatString(L"PatternPlayingFormat", pass, step) };
             };
+
+            // The push in a lane's header, a nudge as it's dragged, and a lane's own step size.
+            SetPatternTimingStrings(strings);
+
+            // Fill badges, the velocity strip and their undo names (MainWindowPatternDynamics.cpp).
+            SetPatternDynamicsStrings(strings);
 
             m_pattern.SetStrings(std::move(strings));
 
@@ -232,6 +245,9 @@ namespace winrt::midisequencer::implementation
             PatternKeepLengthToggle().IsChecked(pattern.LanesKeepLength);
             PatternKeepLengthToggle().Visibility(pattern.Mode == seq::PatternMode::Melodic ? xaml::Visibility::Collapsed : xaml::Visibility::Visible);
             PatternHearToggle().IsChecked(seq::AppSettings::Current().HearPatternSteps());
+            UpdateHumanizeButtons();
+            UpdatePatternTimingButton();
+            UpdatePatternDynamicsButtons();
 
             m_updatingPatternUi = false;
         }
@@ -471,6 +487,9 @@ namespace winrt::midisequencer::implementation
                 break;
             }
 
+            // Normal, accent or ghost (MainWindowPatternDynamics.cpp).
+            AddStepDynamicsSettings(*step, section, stepEdit);
+
             // Chance.
             numberBox(res::GetString(L"PatternChance"), 0, 100, step->Chance, 5, [](seq::PatternStep& edited, double value)
             {
@@ -529,8 +548,11 @@ namespace winrt::midisequencer::implementation
             });
             section(shape, 6);
 
+            // When the repeats play, and a flam or a drag (MainWindowPatternTiming.cpp).
+            AddStepTimingSettings(*step, section, stepEdit);
+
             // When it plays.
-            auto const choices = ConditionChoices(*step);
+            auto const choices = ConditionChoices(*step, pattern.FillEvery);
 
             controls::ComboBox condition{};
             condition.Header(winrt::box_value(res::GetString(L"PatternCondition")));
@@ -566,12 +588,15 @@ namespace winrt::midisequencer::implementation
             section(condition);
 
             // Nudge and length.
-            auto const reach = static_cast<double>(pattern.StepTicks / 2);
+            auto const reach = static_cast<double>(seq::LaneStepTicks(pattern, lane) / 2);
 
-            numberBox(res::GetString(L"PatternNudge"), -reach, reach, step->Nudge, 10, [](seq::PatternStep& edited, double value)
+            auto nudge = numberBox(res::GetString(L"PatternNudge"), -reach, reach, step->Nudge, 10, [](seq::PatternStep& edited, double value)
             {
                 edited.Nudge = static_cast<int16_t>(std::clamp(std::lround(value), -32768L, 32767L));
             });
+
+            automation::AutomationProperties::SetHelpText(nudge, res::GetString(L"PatternNudgeHelp"));
+            controls::ToolTipService::SetToolTip(nudge, winrt::box_value(res::GetString(L"PatternNudgeHelp")));
 
             numberBox(res::GetString(L"PatternLength"), 1, seq::MaximumStepLength, step->Length, 10, [](seq::PatternStep& edited, double value)
             {
@@ -581,30 +606,30 @@ namespace winrt::midisequencer::implementation
             // A melodic step's note, accent and slide. The grid has them too, but not for a keyboard.
             if (melodic)
             {
-                auto box = numberBox(res::GetString(L"PatternNote"), 0, 127, step->Note, 1, [](seq::PatternStep& edited, double value)
+                // The note field every note number uses (comp 11).
+                auto const noteHeader = res::GetString(L"PatternNote");
+
+                section(MakeNoteField(NoteFieldSpec{
+                    .Label = noteHeader,
+                    .Header = true,
+                    .Value = step->Note,
+                    .Width = 170,
+                    .Changed = [stepEdit, noteHeader](uint8_t value)
+                    {
+                        stepEdit(std::wstring{ noteHeader }, [value](seq::PatternStep& edited) { edited.Note = value; });
+                    } }));
+
+                // The accent is in Level, above.
+                controls::CheckBox slide{};
+                slide.Content(winrt::box_value(res::GetString(L"PatternSlide")));
+                slide.IsChecked(step->Slide);
+                slide.Click([stepEdit](foundation::IInspectable const& sender, auto&&)
                 {
-                    edited.Note = static_cast<uint8_t>(std::clamp(std::lround(value), 0L, 127L));
+                    auto const on = sender.as<controls::CheckBox>().IsChecked().GetBoolean();
+                    stepEdit(std::wstring{ res::GetString(L"UndoEditSteps") }, [on](seq::PatternStep& edited) { edited.Slide = on; });
                 });
 
-                box.Description(winrt::box_value(winrt::hstring{ seq::NoteLabel(step->Note) }));
-
-                for (auto const accent : { true, false })
-                {
-                    controls::CheckBox check{};
-                    check.Content(winrt::box_value(res::GetString(accent ? L"PatternAccent" : L"PatternSlide")));
-                    check.IsChecked(accent ? step->Accent : step->Slide);
-                    check.Click([stepEdit, accent](foundation::IInspectable const& sender, auto&&)
-                    {
-                        auto const on = sender.as<controls::CheckBox>().IsChecked().GetBoolean();
-
-                        stepEdit(std::wstring{ res::GetString(L"UndoEditSteps") }, [accent, on](seq::PatternStep& edited)
-                        {
-                            (accent ? edited.Accent : edited.Slide) = on;
-                        });
-                    });
-
-                    section(check, accent ? 10 : 0);
-                }
+                section(slide, 10);
             }
         }
         MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show the selected step.")
@@ -812,35 +837,67 @@ namespace winrt::midisequencer::implementation
         });
 
         auto const currentNote = lane.Note;
+        auto const drumLane = pattern.Mode == seq::PatternMode::Drums;
 
-        add(res::GetString(L"MenuPatternLaneNote"), L"\uE8D6", [weak, edit, currentNote]()
+        // The note field every note number uses (comp 11), in a flyout where the menu was.
+        add(res::GetString(L"MenuPatternLaneNote"), L"\uE8D6", [weak, edit, currentNote, drumLane, currentName, point]()
         {
             if (auto strong = weak.get())
             {
-                strong->ShowTextPrompt(res::GetString(L"PromptPatternLaneNote"), winrt::hstring{ std::to_wstring(currentNote) }, [weak, edit](std::wstring const& text)
+                // Once the menu has closed.
+                strong->DispatcherQueue().TryEnqueue([weak, edit, currentNote, drumLane, currentName, point]()
                 {
                     try
                     {
-                        size_t used{ 0 };
-                        auto const value = std::stoi(text, &used);
+                        auto again = weak.get();
 
-                        if (used > 0 && value >= 0 && value <= 127)
+                        if (!again)
                         {
-                            edit(L"UndoPatternLane", [value](seq::PatternSettings& edited, size_t index) { edited.Lanes[index].Note = static_cast<uint8_t>(value); });
                             return;
                         }
-                    }
-                    catch (...)
-                    {
-                    }
 
+                        auto const field = again->MakeNoteField(NoteFieldSpec{
+                            .Label = res::FormatString(L"PatternLaneNoteTitleFormat", currentName),
+                            .Header = true,
+                            .Value = currentNote,
+                            .Drums = drumLane,
+                            .Width = 220,
+                            .FocusFirst = true,
+                            .Changed = [edit](uint8_t value)
+                            {
+                                edit(L"UndoPatternLane", [value](seq::PatternSettings& edited, size_t index) { edited.Lanes[index].Note = value; });
+                            } });
+
+                        controls::Flyout flyout{};
+                        flyout.Content(field);
+
+                        primitives::FlyoutShowOptions options{};
+                        options.Position(point);
+                        flyout.ShowAt(again->m_editorCanvas, options);
+                    }
+                    MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show the lane's note.")
+                });
+            }
+        });
+
+        // Push or pull, swing and step size for this lane (MainWindowPatternTiming.cpp).
+        add(res::GetString(L"MenuPatternLaneTiming"), L"\uE823", [weak, laneIndex, point]()
+        {
+            if (auto strong = weak.get())
+            {
+                // Once the menu has closed.
+                strong->DispatcherQueue().TryEnqueue([weak, laneIndex, point]()
+                {
                     if (auto again = weak.get())
                     {
-                        again->ShowMessage(res::GetString(L"PatternNoteInvalid"));
+                        again->ShowLaneTimingFlyout(laneIndex, point);
                     }
                 });
             }
         });
+
+        // Shift, reverse, random fill, clear, copy and paste (MainWindowPatternDynamics.cpp).
+        AddLaneEditingItems(menu, laneIndex);
 
         if (pattern.Mode == seq::PatternMode::Drums)
         {
@@ -958,7 +1015,19 @@ namespace winrt::midisequencer::implementation
             auto const& meter = m_doc.Meter.empty() ? seq::MeterChange{} : m_doc.Meter.front();
             auto const ceiling = seq::TicksPerBar(meter) * MakeNotesMaximumBars;
             seq::ListenContext const listen{ &m_doc, nullptr };
-            auto notes = clip->Generator.has_value() ? seq::MakeNotesFromGenerator(*clip, 4, ceiling, &listen) : seq::MakeNotesFromPattern(*clip, ceiling);
+
+            // Humanize goes by the tempo and the beats where the clip first plays.
+            int64_t firstPlays{ 0 };
+
+            if (auto const track = seq::FindTrack(m_doc, trackId); track != nullptr)
+            {
+                auto const placed = std::find_if(track->Timeline.begin(), track->Timeline.end(), [&patternId](seq::Placement const& p) { return p.ClipId == patternId; });
+                firstPlays = placed != track->Timeline.end() ? placed->Tick : 0;
+            }
+
+            std::function<int64_t(int64_t)> const songTick = [firstPlays](int64_t tick) { return firstPlays + tick; };
+            seq::HumanizeContext const humanize{ &m_doc, &songTick, nullptr };
+            auto notes = clip->Generator.has_value() ? seq::MakeNotesFromGenerator(*clip, 4, ceiling, &listen, &humanize) : seq::MakeNotesFromPattern(*clip, ceiling, &humanize);
             auto const notesId = notes.Id;
 
             auto const before = m_doc.Tracks;
@@ -1068,8 +1137,27 @@ namespace winrt::midisequencer::implementation
             args.Handled(true);
             return;
 
+        case seq::PatternTarget::LanePush:
+            ShowLaneTimingFlyout(hit.Lane, position);
+            args.Handled(true);
+            return;
+
         default:
             break;
+        }
+
+        // Ctrl+drag across a step that's on nudges it (MainWindowPatternTiming.cpp).
+        if (!right && hit.Target == seq::PatternTarget::Step && BeginPatternNudge(args, position))
+        {
+            args.Handled(true);
+            return;
+        }
+
+        // Shift+click a step goes through its levels (MainWindowPatternDynamics.cpp).
+        if (!right && hit.Target == seq::PatternTarget::Step && OnPatternLevelClick(hit))
+        {
+            args.Handled(true);
+            return;
         }
 
         // A step about to go on plays now, so its sound is heard as it's added.
@@ -1178,6 +1266,18 @@ namespace winrt::midisequencer::implementation
             auto const lane = m_pattern.SelectedLane();
             auto const index = m_pattern.SelectedStep();
             auto const step = seq::FindStep(clip->Pattern->Lanes[lane], index);
+
+            // Levels, velocity, the accent row, shifting a lane, and copy and paste.
+            if (OnPatternDynamicsKey(key, shift))
+            {
+                return moved();
+            }
+
+            // Ctrl+Left and Ctrl+Right nudge, and the menu key opens the lane's menu.
+            if (OnPatternTimingKey(key, shift))
+            {
+                return moved();
+            }
 
             switch (key)
             {
@@ -1307,7 +1407,7 @@ namespace winrt::midisequencer::implementation
         }
 
         auto const ticks = seq::PatternStepSizes[static_cast<size_t>(index)];
-        EditPattern(std::wstring{ res::GetString(L"UndoPatternSettings") }, [ticks](seq::PatternSettings& pattern) { pattern.StepTicks = ticks; });
+        EditPattern(std::wstring{ res::GetString(L"UndoPatternSettings") }, [ticks](seq::PatternSettings& pattern) { seq::SetPatternStepTicks(pattern, ticks); });
     }
 
     _Use_decl_annotations_

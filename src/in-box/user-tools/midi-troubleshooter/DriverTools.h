@@ -95,6 +95,11 @@ namespace miditroubleshooter
         std::wstring DisplayName{};
 
         KorgDriverKind Kind{ KorgDriverKind::UsbMidi };
+
+        // old inMusic-family packages only: the year from the INF's DriverVer, and whether this
+        // is a driver known to crash Windows
+        uint32_t DriverYear{ 0 };
+        bool KnownToCrash{ false };
     };
 
     struct DriverOperationResult
@@ -119,6 +124,12 @@ namespace miditroubleshooter
     // now replaces them. Listed before anything is removed, so the customer can see exactly what
     // would go. A KORG package that matches neither is left out rather than guessed at.
     std::vector<DriverPackageInfo> FindKorgDriverPackages(KorgDriverKind kind) noexcept;
+
+    // MIDI driver packages from inMusic brands (Akai Professional, M-Audio, Numark, Alesis, RANE,
+    // Denon DJ) dated before 2026. Those older drivers are the most common third-party cause of a
+    // MIDI service or app that locks up when a device is unplugged or closed. inMusic released
+    // new drivers in 2026, which are left alone.
+    std::vector<DriverPackageInfo> FindOldInMusicDriverPackages() noexcept;
 
     DriverOperationResult RemoveDriverPackages(std::vector<DriverPackageInfo> const& packages) noexcept;
 }

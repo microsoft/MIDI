@@ -52,6 +52,10 @@ namespace midisequencer
     // and how strongly it bends (0 to 1). Every shape starts at 0 and ends at 1.
     double StrumCurve(_In_ StrumShape shape, _In_ double x, _In_ double bend) noexcept;
 
+    // Bass on the beat puts the lowest note on the beat and the rest after it, down or up, so the
+    // On the beat choice only counts while it's off.
+    StrumLands StrumLandsInUse(_In_ StrumLands lands, _In_ bool keepBass) noexcept;
+
     // A note of a voiced chord, with the string it's on. Strings count from the one a down stroke
     // hits first.
     struct StrungNote
@@ -78,6 +82,9 @@ namespace midisequencer
 
     // How many strings the instrument has, and how many from the top an up stroke hits.
     uint8_t InstrumentStrings(_In_ StrumInstrument instrument) noexcept;
+
+    // An open string's note without a capo, for a guitar or a ukulele; 0 for anything else.
+    uint8_t OpenStringNote(_In_ StrumInstrument instrument, _In_ uint8_t string) noexcept;
     bool UpStrokeHits(_In_ StrumInstrument instrument, _In_ uint8_t string, _In_ size_t voicedStrings) noexcept;
 
     // Starts on the Key and chords row, with a folk pattern on 1/8 steps for a guitar.
@@ -120,7 +127,7 @@ namespace midisequencer
     bool IsStrum(_In_ Clip const& clip) noexcept;
 
     // Generators that play notes they're given, from the Key and chords row or another track: the
-    // arpeggiator and the Strum. A track they follow leaves them out, so two can't follow each
-    // other round.
+    // arpeggiator, the Strum and Block chords. A track they follow leaves them out, so two can't
+    // follow each other round.
     bool PlaysAlong(_In_ Clip const& clip) noexcept;
 }

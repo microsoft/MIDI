@@ -84,6 +84,27 @@
 #define MIDIDIAG_FIELD_LABEL_API_MODE_REGISTRY_VALUE                     L"api_mode_registry_value"
 #define MIDIDIAG_FIELD_LABEL_API_MODE_SDK_REPORTED                       L"api_mode_sdk_reported"
 
+// The active power plan and the Settings power mode. The power mode only applies to the
+// Balanced plan, so with any other plan it's "not_used".
+#define MIDIDIAG_SECTION_LABEL_POWER                                     L"power"
+#define MIDIDIAG_FIELD_LABEL_POWER_PLAN                                  L"power_plan"
+#define MIDIDIAG_FIELD_LABEL_POWER_MODE_PLUGGED_IN                       L"power_mode_plugged_in"
+#define MIDIDIAG_FIELD_LABEL_POWER_MODE_ON_BATTERY                       L"power_mode_on_battery"
+#define MIDIDIAG_FIELD_LABEL_POWER_ON_BATTERY                            L"on_battery"
+#define MIDIDIAG_FIELD_LABEL_POWER_HAS_BATTERY                           L"has_battery"
+#define MIDIDIAG_FIELD_LABEL_POWER_MODERN_STANDBY                        L"modern_standby"
+#define MIDIDIAG_FIELD_LABEL_POWER_PROCESSOR_STATE                       L"processor_state"
+#define MIDIDIAG_FIELD_LABEL_POWER_CORE_PARKING_MIN_CORES                L"core_parking_min_cores"
+#define MIDIDIAG_FIELD_LABEL_POWER_USB_SELECTIVE_SUSPEND                 L"usb_selective_suspend"
+#define MIDIDIAG_FIELD_LABEL_POWER_PCIE_LINK_POWER                       L"pcie_link_power_management"
+#define MIDIDIAG_FIELD_LABEL_POWER_USB_MIDI_DEVICE_PRESENT               L"usb_midi_device_present"
+
+// Windows settings that tweak guides and tools change, rated problem, review or info. Each one
+// is also a finding, with the same id.
+#define MIDIDIAG_SECTION_LABEL_SYSTEM_SETTINGS                           L"system_settings"
+#define MIDIDIAG_FIELD_LABEL_SYSTEM_SETTING_COUNT                        L"setting_count"
+#define MIDIDIAG_FIELD_LABEL_SYSTEM_SETTING                              L"setting"
+
 #define MIDIDIAG_SECTION_LABEL_COMPONENT_VERSIONS                        L"component_versions"
 #define MIDIDIAG_FIELD_LABEL_COMPONENT                                   L"component"
 

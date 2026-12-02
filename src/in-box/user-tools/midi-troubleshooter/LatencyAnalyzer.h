@@ -362,6 +362,15 @@ namespace miditroubleshooter::latency
         std::unordered_map<uint32_t, ThreadState> m_threads{};
         std::unordered_map<uint32_t, std::wstring> m_processNames{};
 
+        // service hosts only: the "-k" group and the "-s" service from the command line
+        struct ServiceHostInfo
+        {
+            std::wstring Group{};
+            std::wstring Service{};
+        };
+
+        std::unordered_map<uint32_t, ServiceHostInfo> m_serviceHosts{};
+
         // what Thread hands out once m_threads is as big as it may get
         ThreadState m_overflowThread{};
 

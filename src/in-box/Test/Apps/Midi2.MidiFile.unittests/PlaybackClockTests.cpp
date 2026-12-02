@@ -172,17 +172,41 @@ void PlaybackClockTests::ClampsTheRateAndIgnoresValuesThatAreNotNumbers()
 
     VERIFY_ARE_EQUAL(1.0, clock.RequestedRate());
 
-    VERIFY_IS_TRUE(clock.RequestRate(10.0));
-    VERIFY_ARE_EQUAL(PlaybackClock::MaximumRate, clock.RequestedRate());
+    if (Feature_Servicing_MIDI2WiderPlaybackRateRange::IsEnabled())
+    {
+        VERIFY_IS_TRUE(clock.RequestRate(10.0));
+        VERIFY_ARE_EQUAL(PlaybackClock::FastestRate, clock.RequestedRate());
 
-    VERIFY_IS_TRUE(clock.RequestRate(0.01));
-    VERIFY_ARE_EQUAL(PlaybackClock::MinimumRate, clock.RequestedRate());
+        VERIFY_IS_TRUE(clock.RequestRate(0.01));
+        VERIFY_ARE_EQUAL(PlaybackClock::SlowestRate, clock.RequestedRate());
 
-    VERIFY_IS_TRUE(clock.RequestRate(0.0));
-    VERIFY_ARE_EQUAL(PlaybackClock::MinimumRate, clock.RequestedRate());
+        VERIFY_IS_TRUE(clock.RequestRate(0.0));
+        VERIFY_ARE_EQUAL(PlaybackClock::SlowestRate, clock.RequestedRate());
 
-    VERIFY_IS_TRUE(clock.RequestRate(-1.0));
-    VERIFY_ARE_EQUAL(PlaybackClock::MinimumRate, clock.RequestedRate());
+        VERIFY_IS_TRUE(clock.RequestRate(-1.0));
+        VERIFY_ARE_EQUAL(PlaybackClock::SlowestRate, clock.RequestedRate());
+
+        // Both ends of the range are kept as asked, not clamped to anything narrower.
+        VERIFY_IS_TRUE(clock.RequestRate(0.1));
+        VERIFY_ARE_EQUAL(0.1, clock.RequestedRate());
+
+        VERIFY_IS_TRUE(clock.RequestRate(4.0));
+        VERIFY_ARE_EQUAL(4.0, clock.RequestedRate());
+    }
+    else
+    {
+        VERIFY_IS_TRUE(clock.RequestRate(10.0));
+        VERIFY_ARE_EQUAL(PlaybackClock::MaximumRate, clock.RequestedRate());
+
+        VERIFY_IS_TRUE(clock.RequestRate(0.01));
+        VERIFY_ARE_EQUAL(PlaybackClock::MinimumRate, clock.RequestedRate());
+
+        VERIFY_IS_TRUE(clock.RequestRate(0.0));
+        VERIFY_ARE_EQUAL(PlaybackClock::MinimumRate, clock.RequestedRate());
+
+        VERIFY_IS_TRUE(clock.RequestRate(-1.0));
+        VERIFY_ARE_EQUAL(PlaybackClock::MinimumRate, clock.RequestedRate());
+    }
 
     VERIFY_IS_TRUE(clock.RequestRate(0.75));
 

@@ -175,6 +175,8 @@ namespace midisequencer
         Every = 1,          // pass Of of every Every passes: 1 of 2 is the first of each two
         FirstPass = 2,
         NotFirstPass = 3,
+        Fill = 4,           // the last pass of every FillEvery passes of the clip
+        NotFill = 5,        // every pass but those
     };
 
     enum class RatchetShape : uint8_t
@@ -182,6 +184,46 @@ namespace midisequencer
         Even = 0,
         Softer = 1,         // each repeat a little softer than the one before
         Louder = 2,         // each repeat a little louder
+    };
+
+    // How a step's ratchet repeats are spaced in time, apart from how loud they are (design
+    // section 39).
+    enum class RatchetTiming : uint8_t
+    {
+        Even = 0,
+        SpeedingUp = 1,     // the gaps get shorter
+        SlowingDown = 2,    // the gaps get longer
+    };
+
+    // Softer hits just before a step, the way a drummer plays a flam or a drag.
+    enum class StepGrace : uint8_t
+    {
+        None = 0,
+        Flam = 1,           // one grace hit
+        Drag = 2,           // two grace hits
+    };
+
+    // Which steps swing moves later.
+    enum class SwingGrid : uint8_t
+    {
+        Steps = 0,          // every second step, whatever the step size
+        Eighths = 1,        // the eighth notes between the beats
+        Sixteenths = 2,     // the sixteenth notes between the eighths
+    };
+
+    // A feel applied to a pattern as it plays, without changing its steps.
+    enum class GrooveKind : uint8_t
+    {
+        None = 0,
+        Swing54 = 1,        // sixteenth swing, in the percentages drum machines use
+        Swing58 = 2,
+        Swing62 = 3,
+        Swing66 = 4,
+        Swing71 = 5,
+        TripletShuffle = 6, // the eighths between the beats played as triplets
+        LaidBack = 7,       // beats 2 and 4 a little late
+        Pushed = 8,         // the notes between the beats a little early
+        FromClip = 9,       // the feel of another clip
     };
 
     // A step that plays. Steps that don't play aren't stored.
@@ -200,6 +242,9 @@ namespace midisequencer
         uint8_t Note{ 48 };                 // melodic mode. A drum lane plays the lane's note.
         bool Accent{ false };               // melodic mode: plays at full velocity
         bool Slide{ false };                // melodic mode: runs on into the next step
+        StepGrace Grace{ StepGrace::None };
+        RatchetTiming Timing{ RatchetTiming::Even };
+        bool Ghost{ false };                // plays softly (SequencePatternDynamics.h). Never with Accent.
 
         bool operator==(PatternStep const&) const = default;
     };
@@ -219,10 +264,41 @@ namespace midisequencer
         bool Muted{ false };
         bool Soloed{ false };
 
+        // The whole lane plays early (negative) or late, in milliseconds, or in ticks when
+        // PushInTicks is set (SequencePatternTiming.h).
+        int16_t Push{ 0 };
+        bool PushInTicks{ false };
+
+        // 0 follows the pattern's swing. 50 to 75 is the lane's own.
+        uint8_t Swing{ 0 };
+
+        // 0 uses the pattern's step size. Otherwise the lane's own, so triplet hi-hats can run
+        // over a straight kick. A lane with its own step size keeps its own number of steps.
+        int64_t StepTicks{ 0 };
+
         // Sorted by index, one per step.
         std::vector<PatternStep> Steps{};
 
         winrt::Windows::Data::Json::JsonObject Unknown{ nullptr };
+    };
+
+    // ---- humanize ----
+
+    // How loose a pattern's or a generator's notes are (Pete, November 28 2026: "This controls how
+    // sloppy the generated notes timings are"). Each note moves by up to TimingMs either way and
+    // plays up to VelocityPercent louder or softer, the same way every time for the same seed and
+    // pass (SequenceHumanize.h).
+    inline constexpr uint8_t MaximumHumanizeMs = 50;
+    inline constexpr uint8_t MaximumHumanizeVelocity = 50;
+
+    struct HumanizeAmount
+    {
+        uint8_t TimingMs{ 0 };              // 0 is off
+        uint8_t VelocityPercent{ 0 };       // of the note's own velocity, 0 is off
+        bool TighterOnBeat{ true };         // notes on a beat move about a third as much
+
+        bool operator==(HumanizeAmount const&) const noexcept = default;
+        bool Any() const noexcept { return TimingMs > 0 || VelocityPercent > 0; }
     };
 
     struct PatternSettings
@@ -242,6 +318,25 @@ namespace midisequencer
 
         // 0 to 15. A destination that sets a channel overrides it, as it does for notes.
         uint8_t Channel{ 9 };
+
+        HumanizeAmount Humanize{};
+
+        // Timing (SequencePatternTiming.h): which steps swing, how far before a step its flam or
+        // drag plays and how loud, and a groove played over the steps.
+        SwingGrid SwingEvery{ SwingGrid::Steps };
+        uint8_t GraceMs{ 30 };
+        uint8_t GraceVelocity{ 50 };        // percent of the step's own velocity
+        GrooveKind Groove{ GrooveKind::None };
+        uint8_t GrooveAmount{ 100 };        // percent
+        std::wstring GrooveClipId{};        // the clip whose feel FromClip plays
+
+        // Dynamics (SequencePatternDynamics.h): how soft a ghost step plays, how much louder an
+        // accent and the accent row make a step, and how many passes make a fill cycle.
+        uint8_t GhostVelocity{ 25 };        // percent of the step's own velocity
+        uint8_t AccentAmount{ 100 };        // percent of the way from the step's velocity to full
+        uint8_t AccentRowAmount{ 50 };      // the same, for every drum lane on a marked step
+        uint8_t FillEvery{ 4 };             // 2 to 16
+        std::vector<uint16_t> AccentRow{};  // drum patterns: the marked steps, sorted
 
         std::vector<PatternLane> Lanes{};
 
@@ -269,6 +364,10 @@ namespace midisequencer
         // Strum (Pete, November 5 2026): the chords on the Key and chords row, or another track's,
         // voiced for an instrument and played on a pattern of strokes.
         Strum = 11,
+
+        // Block chords (Pete, November 27 2026): the chords on the Key and chords row, or another
+        // track's, played as they are on a rhythm, whole or a note at a time.
+        BlockChords = 12,
     };
 
     // Which cells are born and which stay, as a Life rule's neighbor counts.
@@ -408,6 +507,42 @@ namespace midisequencer
     {
         Short = 0,
         KeySwitch = 1,
+    };
+
+    // When a Block chords generator plays.
+    enum class BlockRhythm : uint8_t
+    {
+        ChordChange = 0,    // once as each chord starts
+        Beat = 1,
+        Bar = 2,
+        Step = 3,           // every step
+        Pattern = 4,        // BlockPattern, a character a step
+    };
+
+    // What a Block chords generator plays of each chord. Highest and lowest are taken after the
+    // voicing and the transpose.
+    enum class BlockPlay : uint8_t
+    {
+        FullChord = 0,
+        Root = 1,
+        Highest = 2,
+        Lowest = 3,
+        Random = 4,         // one note, picked from the seed
+        RootAndFifth = 5,
+        Bass = 6,           // a slash chord's bass, or the root
+        Third = 7,
+        WithoutRoot = 8,
+        EachInTurn = 9,     // one note a hit, low to high, starting again with each chord
+    };
+
+    // How a Block chords generator stacks a chord's notes. As written is how the Key and chords
+    // row plays it (close from middle C, the bass an octave below), or the other track's notes.
+    enum class BlockVoicing : uint8_t
+    {
+        AsWritten = 0,
+        Close = 1,
+        Open = 2,           // every other note of the close stack up an octave
+        Drop2 = 3,          // the second note from the top down an octave
     };
 
     // A ring of a Euclidean rhythm: Pulses spread as evenly as they go over Steps, turned by
@@ -582,6 +717,24 @@ namespace midisequencer
         uint8_t StrumOpenKey{ 26 };
         uint8_t StrumCapo{ 0 };             // frets, 0 to 9, for a guitar or a ukulele
         uint8_t StrumPosition{ 0 };         // the fret shapes stay near, 0 for as low as they go
+
+        // Block chords (SequenceBlockChords.h): chords from the Key and chords row or another track
+        // (ArpSource and ArpTrackId), on a rhythm. Hits play at VelocityHigh, soft ones (x in a
+        // pattern) at VelocityLow. Notes last NoteLength percent of a hit, or with BlockHold until
+        // the next hit or the next chord.
+        BlockRhythm BlockHits{ BlockRhythm::ChordChange };
+        std::wstring BlockPattern{ L"X-x-" };
+        BlockPlay BlockNotes{ BlockPlay::FullChord };
+        BlockVoicing BlockVoice{ BlockVoicing::AsWritten };
+        bool BlockOnChange{ false };        // a new chord also plays as it starts, between hits
+        bool BlockHold{ false };
+
+        // Strum and Block chords: semitones, -48 to 48, after the voicing. A note pushed past 0 or
+        // 127 comes back by octaves.
+        int8_t Transpose{ 0 };
+
+        // Every type: how loose its timing and velocity are.
+        HumanizeAmount Humanize{};
 
         // Keys this version doesn't know, kept as written.
         winrt::Windows::Data::Json::JsonObject Unknown{ nullptr };

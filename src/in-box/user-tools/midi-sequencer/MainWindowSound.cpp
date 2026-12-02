@@ -327,6 +327,41 @@ namespace winrt::midisequencer::implementation
         return std::wstring{ res::FormatString(L"SoundProgramFormat", static_cast<uint32_t>(sound.Program) + 1) };
     }
 
+    _Use_decl_annotations_
+    std::wstring MainWindow::HeaderDestinationText(seq::Track const& track) const
+    {
+        auto text = DescribeDestination(track);
+
+        if (auto const sound = SoundDisplayName(track); !sound.empty())
+        {
+            text += L" \u00B7 " + sound;
+        }
+
+        return text;
+    }
+
+    _Use_decl_annotations_
+    void MainWindow::SetHeaderSubToolTip(xaml::DependencyObject const& sub, seq::Track const& track, bool armed) const
+    {
+        if (armed || SoundDisplayName(track).empty())
+        {
+            SetDeviceToolTip(sub, armed ? track.Source.Endpoint : track.Destination.Endpoint);
+            return;
+        }
+
+        // The line can be cut short, so the tooltip has all of it, then what the device is.
+        auto const line = HeaderDestinationText(track);
+        auto text = line;
+
+        if (auto const summary = m_directory->Resolve(track.Destination.Endpoint); summary.has_value() && !summary->Live.Description.empty())
+        {
+            text += L"\n" + summary->Live.Description;
+        }
+
+        controls::ToolTipService::SetToolTip(sub, winrt::box_value(winrt::hstring{ text }));
+        automation::AutomationProperties::SetName(sub, winrt::hstring{ line });
+    }
+
     void MainWindow::UpdateSoundSection() noexcept
     {
         try

@@ -6,6 +6,7 @@
 // ============================================================================
 
 #include "stdafx.h"
+#include "Feature_Servicing_MIDI2WiderPlaybackRateRange.h"
 
 #include <algorithm>
 #include <array>
@@ -1181,8 +1182,23 @@ void MidiSequencePlayerTests::PlaybackRateStartsAtOneAndIsClamped()
     auto player = MakeBorrowingPlayer(capture);
 
     VERIFY_ARE_EQUAL(1.0, player.PlaybackRate());
-    VERIFY_ARE_EQUAL(0.25, player.MinimumPlaybackRate());
-    VERIFY_ARE_EQUAL(2.0, player.MaximumPlaybackRate());
+
+    if (Feature_Servicing_MIDI2WiderPlaybackRateRange::IsEnabled())
+    {
+        VERIFY_ARE_EQUAL(0.1, player.MinimumPlaybackRate());
+        VERIFY_ARE_EQUAL(4.0, player.MaximumPlaybackRate());
+
+        player.PlaybackRate(0.1);
+        VERIFY_ARE_EQUAL(0.1, player.PlaybackRate());
+
+        player.PlaybackRate(4.0);
+        VERIFY_ARE_EQUAL(4.0, player.PlaybackRate());
+    }
+    else
+    {
+        VERIFY_ARE_EQUAL(0.25, player.MinimumPlaybackRate());
+        VERIFY_ARE_EQUAL(2.0, player.MaximumPlaybackRate());
+    }
 
     player.PlaybackRate(0.5);
     VERIFY_ARE_EQUAL(0.5, player.PlaybackRate());
