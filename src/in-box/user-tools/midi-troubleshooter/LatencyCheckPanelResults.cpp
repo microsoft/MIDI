@@ -188,7 +188,7 @@ namespace winrt::miditroubleshooter::implementation
                 buffer.CompactValue(false);
                 buffer.Value(res::FormatString(L"LatencyTileBufferValueFormat",
                     latency::text::Count(latency::SamplesAt48Kilohertz(assessment.RiskyBufferMicroseconds))));
-                buffer.ValueSuffix(res::GetString(L"LatencyTileBufferSuffix"));
+                buffer.ValueSuffix({});
                 buffer.Detail(res::GetString(assessment.OnlyTestThreadHeldUp ? L"LatencyTileBufferRiskTest" : L"LatencyTileBufferRisk"));
             }
             else

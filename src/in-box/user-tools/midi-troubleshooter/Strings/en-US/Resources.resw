@@ -1769,20 +1769,17 @@ Every application using MIDI loses its connections when the service restarts, so
     <value>The MIDI service didn&apos;t send or receive anything during the check</value>
   </data>
   <data name="LatencyTileBufferLabel" xml:space="preserve">
-    <value>Safe buffer size</value>
+    <value>Buffer size</value>
   </data>
   <data name="LatencyTileBufferValueFormat" xml:space="preserve">
-    <value>{0}+</value>
-    <comment>{0} is a number of samples. The plus means &quot;or more&quot;.</comment>
-  </data>
-  <data name="LatencyTileBufferSuffix" xml:space="preserve">
-    <value>samples</value>
+    <value>{0}</value>
+    <comment>{0} is a number of samples.</comment>
   </data>
   <data name="LatencyTileBufferRisk" xml:space="preserve">
-    <value>At 48 kHz. Smaller buffers dropped out or could have.</value>
+    <value>Samples or more, at 48 kHz. Smaller buffers dropped out or could have.</value>
   </data>
   <data name="LatencyTileBufferRiskTest" xml:space="preserve">
-    <value>At 48 kHz. Smaller buffers could drop out.</value>
+    <value>Samples or more, at 48 kHz. Smaller buffers could drop out.</value>
   </data>
   <data name="LatencyTileBufferAny" xml:space="preserve">
     <value>Any size</value>

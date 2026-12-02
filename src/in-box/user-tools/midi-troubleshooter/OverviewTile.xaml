@@ -100,7 +100,8 @@
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
 
-                    <Grid Grid.Row="0" ColumnSpacing="10">
+                    <!-- room for a two-line label, so values line up across a row of tiles -->
+                    <Grid Grid.Row="0" Height="40">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
@@ -112,8 +113,10 @@
                             <FontIcon x:Name="IconGlyph" FontSize="16" />
                         </Border>
 
-                        <TextBlock x:Name="LabelText" Grid.Column="1" VerticalAlignment="Center"
-                                   FontWeight="SemiBold" TextWrapping="Wrap"
+                        <!-- the negative right margin lends a few pixels of the tile's padding, so a label
+                             that just fits isn't measured as two lines and drawn as one, which puts it off center -->
+                        <TextBlock x:Name="LabelText" Grid.Column="1" VerticalAlignment="Center" Margin="10,0,-6,0"
+                                   FontWeight="SemiBold" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"
                                    AutomationProperties.HeadingLevel="Level2"
                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                     </Grid>
