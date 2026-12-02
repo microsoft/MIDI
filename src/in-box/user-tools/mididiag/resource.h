@@ -176,6 +176,8 @@
 #define IDS_FINDING_SYS_PROCESSOR_MAXIMUM_BELOW_100                 51341
 #define IDS_FINDING_SYS_USB_SELECTIVE_SUSPEND_ON                    51342
 #define IDS_FINDING_SYS_TWEAK_TOOL_FOUND                            51343
+#define IDS_FINDING_SYS_PROFILE_INTERVAL_CHANGED                    51344
+#define IDS_FINDING_SYS_LATENCY_CHECK_LEFT_RUNNING                  51345
 
 // Errors for the report format 2 sections
 

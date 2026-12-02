@@ -56,6 +56,9 @@
                      Title="This isn't a benchmark"
                      Message="Use it when you already hear clicks, pops or dropouts." />
 
+            <!-- a check from an earlier copy of the app that was still recording -->
+            <InfoBar x:Name="LeftoverBar" IsOpen="False" IsClosable="True" />
+
             <!-- ================================ Options ================================ -->
             <Border Style="{StaticResource LatencyCardStyle}">
                 <StackPanel Spacing="8">

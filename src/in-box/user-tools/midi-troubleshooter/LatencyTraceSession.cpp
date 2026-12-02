@@ -178,15 +178,52 @@ namespace miditroubleshooter::latency
         Stop();
     }
 
-    void KernelSession::StopLeftoverSession() noexcept
+    bool KernelSession::StopNamedSession() noexcept
     {
         try
         {
             PropertiesBuffer properties{ std::wstring{} };
-            ControlTraceW(0, SessionName, properties.Get(), EVENT_TRACE_CONTROL_STOP);
+            return ControlTraceW(0, SessionName, properties.Get(), EVENT_TRACE_CONTROL_STOP) == ERROR_SUCCESS;
         }
         catch (...)
         {
+            return false;
+        }
+    }
+
+    bool KernelSession::StopLeftoverSession() noexcept
+    {
+        try
+        {
+            std::scoped_lock lock{ s_startLock };
+
+            // the session with this name is this app's own, not a leftover
+            if (s_running.load() > 0)
+            {
+                return false;
+            }
+
+            return StopNamedSession();
+        }
+        catch (...)
+        {
+            return false;
+        }
+    }
+
+    bool KernelSession::LeftoverSessionRunning() noexcept
+    {
+        try
+        {
+            PropertiesBuffer properties{ std::wstring{} };
+            auto const status = ControlTraceW(0, SessionName, properties.Get(), EVENT_TRACE_CONTROL_QUERY);
+
+            // without administrator rights, Windows only admits that the session exists
+            return status == ERROR_SUCCESS || status == ERROR_ACCESS_DENIED || status == ERROR_MORE_DATA;
+        }
+        catch (...)
+        {
+            return false;
         }
     }
 
@@ -196,7 +233,10 @@ namespace miditroubleshooter::latency
         try
         {
             Stop();
-            StopLeftoverSession();
+
+            std::scoped_lock lock{ s_startLock };
+
+            StopNamedSession();
 
             m_info = SessionInfo{};
 
@@ -287,6 +327,7 @@ namespace miditroubleshooter::latency
 
             m_info.Started = true;
             m_info.WritingFile = !options.TraceFilePath.empty();
+            ++s_running;
 
             // The driver framework's own events name the driver behind each of its DPCs and
             // interrupts. They need the newer way of turning kernel events on, which a Windows
@@ -350,6 +391,13 @@ namespace miditroubleshooter::latency
         if (handle == 0)
         {
             return;
+        }
+
+        // m_handle is only set once a session is running; a session that failed partway through
+        // Start was never counted
+        if (m_info.Started)
+        {
+            --s_running;
         }
 
         try

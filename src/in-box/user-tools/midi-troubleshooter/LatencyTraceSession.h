@@ -21,6 +21,7 @@
 #include <atomic>
 #include <cstdint>
 #include <functional>
+#include <mutex>
 #include <string>
 
 namespace miditroubleshooter::latency
@@ -90,11 +91,25 @@ namespace miditroubleshooter::latency
         void Stop() noexcept;
 
         // Stops a session with this check's name, if one is running. Needs administrator rights.
-        static void StopLeftoverSession() noexcept;
+        // Returns true when there was one and it stopped.
+        static bool StopLeftoverSession() noexcept;
+
+        // A session with this check's name is running. Works without administrator rights.
+        static bool LeftoverSessionRunning() noexcept;
 
         SessionInfo const& Info() const noexcept { return m_info; }
 
     private:
+        // stops a session with this check's name, whoever started it
+        static bool StopNamedSession() noexcept;
+
+        // Start and StopLeftoverSession take turns, so a leftover is never mistaken for a
+        // session this app has just started
+        static inline std::mutex s_startLock{};
+
+        // sessions this app started and hasn't stopped
+        static inline std::atomic<uint32_t> s_running{ 0 };
+
         std::atomic<uint64_t> m_handle{ 0 };
         SessionInfo m_info{};
         bool m_restoreProfilePrivilege{ false };

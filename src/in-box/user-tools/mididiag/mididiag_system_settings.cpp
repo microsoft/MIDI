@@ -72,6 +72,8 @@ namespace
         { L"processor_maximum_below_100", IDS_FINDING_SYS_PROCESSOR_MAXIMUM_BELOW_100 },
         { L"usb_selective_suspend_on", IDS_FINDING_SYS_USB_SELECTIVE_SUSPEND_ON },
         { L"tweak_tool_found", IDS_FINDING_SYS_TWEAK_TOOL_FOUND },
+        { L"profile_interval_changed", IDS_FINDING_SYS_PROFILE_INTERVAL_CHANGED },
+        { L"latency_check_left_running", IDS_FINDING_SYS_LATENCY_CHECK_LEFT_RUNNING },
     };
 
     std::wstring TextForFinding(_In_ checks::Finding const& finding)

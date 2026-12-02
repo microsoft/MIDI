@@ -49,6 +49,10 @@ Run it when you hear glitches, not to see how your PC scores.
 
 The check doesn't change anything on your PC. It doesn't install a driver, change your power settings or change how often Windows' timer ticks, and it stops recording when it's done, or when you close the app. It runs on both x64 and Arm64 PCs.
 
+You don't need to restart Windows after a check. The one exception is when the app is ended in the middle of a check, for example from Task Manager or by a crash. Then the recording keeps going, and keeps using some processor time, until something stops it. When you open the DPC latency check page again, the app stops it if it's running as administrator, and tells you. Without administrator rights it can't stop it, so it tells you to restart the app as administrator or restart Windows. mididiag and the **System settings** page report it too.
+
+Some tracing tools, such as Windows Performance Recorder and xperf, change how often Windows takes profile samples, and it stays changed until Windows restarts. That costs nothing by itself, but it changes how much detail the check gets, so the check notes it under **About this check**.
+
 ## Read the results
 
 ### The answer

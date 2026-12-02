@@ -503,6 +503,25 @@ namespace miditroubleshooter::latency::text
         return advice;
     }
 
+    namespace
+    {
+        // Windows takes a profile sample every 1 ms unless a tool asked for another rate. Another
+        // rate changes how much this check saw, and what it cost, until Windows restarts.
+        std::wstring ProfileIntervalNote(_In_ CheckOutcome const& outcome)
+        {
+            constexpr uint32_t defaultInterval{ 10'000 };
+
+            if (!outcome.Session || !outcome.Session->SamplesEnabled ||
+                outcome.Session->ProfileInterval == 0 || outcome.Session->ProfileInterval == defaultInterval)
+            {
+                return {};
+            }
+
+            // 100 ns units to microseconds
+            return std::wstring{ res::FormatString(L"LatencyNoteProfileIntervalFormat", Milliseconds(outcome.Session->ProfileInterval / 10)) };
+        }
+    }
+
     _Use_decl_annotations_
     std::vector<std::wstring> Notes(CheckOutcome const& outcome)
     {
@@ -556,6 +575,11 @@ namespace miditroubleshooter::latency::text
         if (assessment.LostEvents)
         {
             notes.emplace_back(res::GetString(L"LatencyNoteEventsLost"));
+        }
+
+        if (auto const text = ProfileIntervalNote(outcome); !text.empty())
+        {
+            notes.emplace_back(text);
         }
 
         return notes;
@@ -649,6 +673,8 @@ namespace miditroubleshooter::latency::text
         {
             add(L"events_lost", std::wstring{ res::GetString(L"LatencyNoteEventsLost") });
         }
+
+        add(L"profile_interval_changed", ProfileIntervalNote(outcome));
 
         return findings;
     }

@@ -1805,6 +1805,22 @@ Every application using MIDI loses its connections when the service restarts, so
     <value>Held up 1 ms or more {0} times. Buffers under {1} samples at 48 kHz could drop out.</value>
     <comment>{0} is a count, more than one. {1} is a number of samples.</comment>
   </data>
+  <data name="LatencyNoteProfileIntervalFormat" xml:space="preserve">
+    <value>Another tool changed how often Windows takes profile samples, to every {0} instead of every 1 ms. That changes how much detail this check got, and how much it cost while it ran. Restarting Windows puts it back.</value>
+    <comment>{0} is a time, such as &quot;0.12 ms&quot;.</comment>
+  </data>
+  <data name="LatencyLeftoverStoppedTitle" xml:space="preserve">
+    <value>Stopped a check that was still recording</value>
+  </data>
+  <data name="LatencyLeftoverStoppedMessage" xml:space="preserve">
+    <value>A DPC latency check from an earlier time the app was open never stopped, probably because the app was ended in the middle of it. It was using processor time. It&apos;s stopped now, and you don&apos;t need to restart Windows.</value>
+  </data>
+  <data name="LatencyLeftoverRunningTitle" xml:space="preserve">
+    <value>A check is still recording</value>
+  </data>
+  <data name="LatencyLeftoverRunningMessage" xml:space="preserve">
+    <value>A DPC latency check from an earlier time the app was open never stopped, probably because the app was ended in the middle of it. It&apos;s using processor time. Restart the app as administrator and open this page to stop it, or restart Windows.</value>
+  </data>
   <data name="LatencyTileAtATime" xml:space="preserve">
     <value>at a time</value>
   </data>
@@ -3328,6 +3344,14 @@ Every application using MIDI loses its connections when the service restarts, so
   </data>
   <data name="SystemSetting_usb_selective_suspend_on" xml:space="preserve">
     <value>USB selective suspend is on in the power plan &quot;{0}&quot;, and a USB MIDI device is connected. Many USB MIDI devices don&apos;t wake up cleanly from it, and then drop off or stop sending MIDI. Turn it off in the plan&apos;s advanced settings, under USB settings.</value>
+    <comment>{0} is what the finding is about, such as a service or a device. {1} is the value found.</comment>
+  </data>
+  <data name="SystemSetting_profile_interval_changed" xml:space="preserve">
+    <value>Another tool changed how often event tracing takes profile samples, to every {1} ms instead of every 1 ms. Tools such as Windows Performance Recorder and xperf do this. It doesn&apos;t slow the PC by itself, but it changes how much detail, and how much overhead, the next trace has, including the DPC latency check. Restarting Windows puts it back.</value>
+    <comment>{0} is what the finding is about, such as a service or a device. {1} is the value found.</comment>
+  </data>
+  <data name="SystemSetting_latency_check_left_running" xml:space="preserve">
+    <value>A DPC latency check from the MIDI Troubleshooting and Repair app is still recording, probably because the app was ended in the middle of one. That takes processor time. Open the DPC latency check page with the app running as administrator to stop it, or restart Windows.</value>
     <comment>{0} is what the finding is about, such as a service or a device. {1} is the value found.</comment>
   </data>
   <data name="SystemSetting_tweak_tool_found" xml:space="preserve">
