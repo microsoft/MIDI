@@ -333,6 +333,64 @@ namespace miditroubleshooter::latency::text
     }
 
     _Use_decl_annotations_
+    std::wstring VerdictShort(Assessment const& assessment)
+    {
+        switch (assessment.Overall)
+        {
+        case Verdict::Good:    return std::wstring{ res::GetString(L"LatencyVerdictShortGood") };
+        case Verdict::Caution: return std::wstring{ res::GetString(L"LatencyVerdictShortCaution") };
+        case Verdict::Problem:
+            return std::wstring{ res::GetString(assessment.OnlyTestThreadHeldUp ? L"LatencyVerdictShortProblemTest" : L"LatencyVerdictShortProblem") };
+        case Verdict::NotEnoughData:
+        default:
+            // nothing shorter would say what to do about it
+            return VerdictMessage(assessment);
+        }
+    }
+
+    _Use_decl_annotations_
+    std::wstring CulpritSummary(Results const& results, Culprit const& culprit)
+    {
+        auto const* const info = results.Module(results.Drivers[culprit.Driver].Module);
+        auto const kind = info != nullptr ? info->Kind : DriverKind::Unknown;
+
+        std::wstring what{};
+        auto const knownWork = culprit.Work != HeldWork::Unknown;
+
+        if (knownWork)
+        {
+            what = res::GetString(std::wstring{ L"LatencyHeldWorkShort_" } + std::wstring{ HeldWorkName(culprit.Work) });
+        }
+        else if (culprit.NoDriverAsked && kind == DriverKind::WindowsKernel)
+        {
+            // "Windows" then "no driver asked" says less than this one sentence
+            what = res::GetString(L"LatencyShortWindowsOnItsOwn");
+        }
+        else if (auto const kindName = OptionalString(KindKey(L"LatencyKind_", kind)); !kindName.empty())
+        {
+            what = res::FormatString(L"LatencyShortKindFormat", kindName);
+        }
+
+        std::wstring who{};
+
+        if (culprit.HeldFor >= 0)
+        {
+            who = res::FormatString(L"LatencyShortHeldForFormat", DriverTitle(results, culprit.HeldFor));
+        }
+        else if (culprit.NoDriverAsked && (knownWork || kind != DriverKind::WindowsKernel))
+        {
+            who = res::GetString(L"LatencyShortNoDriverAsked");
+        }
+
+        auto const waits = culprit.LateMoments == 0 ? std::wstring{} :
+            culprit.LateMoments == 1 ?
+            std::wstring{ res::GetString(L"LatencyShortWaitedOnce") } :
+            std::wstring{ res::FormatString(L"LatencyShortWaitedManyFormat", Count(culprit.LateMoments)) };
+
+        return Join(Join(what, who), waits);
+    }
+
+    _Use_decl_annotations_
     std::wstring HeldUpLine(Assessment const& assessment)
     {
         if (!assessment.HadAudioApp || assessment.MissingScheduling)

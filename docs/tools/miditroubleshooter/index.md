@@ -100,9 +100,10 @@ It isn't a benchmark. Use it when you already hear clicks, pops or dropouts at a
 
 Choose how long to check, select **Start check**, and use your PC the way you do when you hear problems, ideally playing your project in your audio app. Recording needs administrator rights. When it's done, you get:
 
-- **the answer**, in one line: whether anything actually held up audio, MIDI or the test thread while the check ran, and for how long
-- **what held audio up**: each driver that did, the company that made it, its version and the device it drives, how long it held a processor, and what to try
-- **what also ran long**: drivers that kept a processor busy but didn't hold anything up, which are only worth a look if glitches go on
+- **the answer**, in one line: whether anything actually held up audio, MIDI or the test thread while the check ran
+- **four colored tiles** with the numbers: the longest wait, how long audio and MIDI waited, and the smallest safe buffer size
+- **a tile for each driver that held something up**, with how long it held a processor and how often. Open **Details** on it for the company that made it, its version, the device it drives and what to try
+- **what also ran long**, folded away: drivers that kept a processor busy but didn't hold anything up, which are only worth a look if glitches go on
 - **a technical report** in the same format as mididiag's, for support and for driver makers, and optionally a trace file for Windows Performance Analyzer
 
 **Open a trace file** checks a trace you saved earlier, or one from Windows Performance Recorder, without administrator rights.

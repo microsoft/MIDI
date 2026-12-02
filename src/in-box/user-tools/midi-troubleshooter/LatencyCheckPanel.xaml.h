@@ -87,6 +87,9 @@ namespace winrt::miditroubleshooter::implementation
         // in LatencyCheckPanelResults.cpp
         void ClearResults() noexcept;
         void ShowOutcome(_In_ std::shared_ptr<::miditroubleshooter::latency::CheckOutcome const> const& outcome) noexcept;
+
+        // the four tiles at the top of the results
+        void ShowSummaryTiles(_In_ ::miditroubleshooter::latency::Assessment const& assessment) noexcept;
         std::wstring BuildReport(_In_ ::miditroubleshooter::latency::CheckOutcome const& outcome) const;
 
         // the Win32 dialogs, because the WinRT pickers never finish in an elevated process

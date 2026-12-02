@@ -61,13 +61,26 @@ The colored bar at the top gives you the answer in one line. It comes only from 
 - **Something could hold up audio or MIDI.** Only the test thread waited that long. Your audio and MIDI got through this time, but they'd be held up the same way if they needed that processor at that moment. The test thread wakes every millisecond, so it notices a blocked processor that an audio app only runs into now and then. Treat it as a real risk, even though nothing was late this time.
 - **The check didn't get what it needs.** Nothing was running that it could watch, or the trace is missing something. It says what to do.
 
-Under it, the check tells you how often audio was held up for a millisecond or more, and separately how often the test thread was, with the longest wait of each. When either was held up, it also tells you which buffer sizes can drop out when that happens, so you know what to choose in your audio app until you fix the cause.
+Under it, four colored tiles give you the numbers at a glance. Green is fine, yellow is worth a look and red is a problem. A gray tile wasn't part of this check.
+
+- **Longest wait**: the longest that anything the check watched had to wait, and how many times something waited a millisecond or more. When only the test thread waited that long, it says so.
+- **Audio**: the longest your audio app's threads waited, and how often they waited a millisecond or more. It says **Not playing** when no app played audio during the check.
+- **MIDI**: the same for the MIDI service. It says **Not busy** when the service didn't send or receive anything.
+- **Safe buffer size**: the smallest buffer, in samples at 48 kHz, that would have ridden out the longest wait. Smaller buffers can drop out until you fix the cause. It says **Any size** when nothing waited long enough to matter.
+
+**The full explanation**, further down, says all of this in sentences.
 
 ### What held up audio or MIDI
 
-Each card is a driver that actually held up audio, MIDI or the test thread, worst first. It says:
+Each tile is a driver that actually held up audio, MIDI or the test thread, worst first. When only the test thread was held up, the heading says **What could hold up audio or MIDI** instead. Each tile shows:
 
-- which driver it is, and when the check can tell, the company that made it, its version and the device it drives
+- which driver it is
+- the longest it kept a processor busy at a time
+- in one line, what it was doing, which driver it was doing it for, and how many times it held something up
+
+Open **Details** on the tile for the rest:
+
+- when the check can tell, the company that made it, its version and the device it drives
 - how long it kept a processor busy, and how often audio was waiting for it
 - what to try
 
@@ -79,7 +92,7 @@ When it's Windows itself, Windows is often doing the work for a driver. The chec
 
 ### Also ran long
 
-This short list shows drivers that kept a processor busy for half a millisecond or more, but didn't hold up audio, MIDI or the test thread for a millisecond or more. That's common, and usually harmless: they ran on a processor that audio wasn't using at that moment. They're only worth a look if you still hear glitches after you've tried everything else.
+This list, folded away under **Also ran long** with the number of drivers in it, shows drivers that kept a processor busy for half a millisecond or more, but didn't hold up audio, MIDI or the test thread for a millisecond or more. That's common, and usually harmless: they ran on a processor that audio wasn't using at that moment. They're only worth a look if you still hear glitches after you've tried everything else.
 
 ### What to try
 

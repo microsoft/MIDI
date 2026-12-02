@@ -149,6 +149,9 @@ namespace winrt::miditroubleshooter::implementation
         {
             LinkTextBlock().Text(value);
             xaml::Automation::AutomationProperties::SetName(LinkButton(), value);
+
+            // a tile with nothing to link to has no empty link to tab to
+            LinkButton().Visibility(value.empty() ? xaml::Visibility::Collapsed : xaml::Visibility::Visible);
         }
         MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to set the tile link.")
     }

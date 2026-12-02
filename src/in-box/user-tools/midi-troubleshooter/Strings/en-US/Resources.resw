@@ -1696,8 +1696,135 @@ Every application using MIDI loses its connections when the service restarts, so
   <data name="LatencyAdviceHeading.Text" xml:space="preserve">
     <value>Also worth trying</value>
   </data>
-  <data name="LatencyRanLongHeading.Text" xml:space="preserve">
-    <value>Also ran long</value>
+  <data name="LatencyRanLongHeaderFormat" xml:space="preserve">
+    <value>Also ran long ({0})</value>
+    <comment>{0} is how many drivers are in the list.</comment>
+  </data>
+  <data name="LatencyDetailsExpander.Header" xml:space="preserve">
+    <value>The full explanation</value>
+  </data>
+  <data name="LatencyNotesExpander.Header" xml:space="preserve">
+    <value>About this check</value>
+  </data>
+  <data name="LatencyCauseDetailsHeader" xml:space="preserve">
+    <value>Details</value>
+  </data>
+  <data name="LatencyPillOk" xml:space="preserve">
+    <value>OK</value>
+  </data>
+  <data name="LatencyPillReview" xml:space="preserve">
+    <value>Review</value>
+  </data>
+  <data name="LatencyPillProblem" xml:space="preserve">
+    <value>Problem</value>
+  </data>
+  <data name="LatencyVerdictShortGood" xml:space="preserve">
+    <value>Nothing waited long enough to cause clicks or dropouts.</value>
+  </data>
+  <data name="LatencyVerdictShortCaution" xml:space="preserve">
+    <value>There were some short waits. They&apos;re fine at most buffer sizes, but can cause clicks at the smallest ones.</value>
+  </data>
+  <data name="LatencyVerdictShortProblem" xml:space="preserve">
+    <value>Audio or MIDI waited long enough to cause clicks and dropouts.</value>
+  </data>
+  <data name="LatencyVerdictShortProblemTest" xml:space="preserve">
+    <value>Your audio and MIDI were fine this time, but something blocked a processor long enough to cause dropouts.</value>
+  </data>
+  <data name="LatencyTileHoldUpLabel" xml:space="preserve">
+    <value>Longest wait</value>
+  </data>
+  <data name="LatencyTileHoldUpTestOnce" xml:space="preserve">
+    <value>Held up once, on the test thread</value>
+  </data>
+  <data name="LatencyTileHoldUpTestFormat" xml:space="preserve">
+    <value>Held up {0} times, on the test thread</value>
+    <comment>{0} is a count, more than one.</comment>
+  </data>
+  <data name="LatencyTileNeverLong" xml:space="preserve">
+    <value>Never held up 1 ms or more</value>
+  </data>
+  <data name="LatencyTileLongOnce" xml:space="preserve">
+    <value>Held up 1 ms or more once</value>
+  </data>
+  <data name="LatencyTileLongManyFormat" xml:space="preserve">
+    <value>Held up 1 ms or more {0} times</value>
+    <comment>{0} is a count, more than one.</comment>
+  </data>
+  <data name="LatencyTileAudioLabel" xml:space="preserve">
+    <value>Audio</value>
+  </data>
+  <data name="LatencyTileAudioNotPlaying" xml:space="preserve">
+    <value>Not playing</value>
+  </data>
+  <data name="LatencyTileAudioNotPlayingDetail" xml:space="preserve">
+    <value>No app played audio during the check</value>
+  </data>
+  <data name="LatencyTileMidiLabel" xml:space="preserve">
+    <value>MIDI</value>
+  </data>
+  <data name="LatencyTileMidiNotBusy" xml:space="preserve">
+    <value>Not busy</value>
+  </data>
+  <data name="LatencyTileMidiNotBusyDetail" xml:space="preserve">
+    <value>The MIDI service didn&apos;t send or receive anything during the check</value>
+  </data>
+  <data name="LatencyTileBufferLabel" xml:space="preserve">
+    <value>Safe buffer size</value>
+  </data>
+  <data name="LatencyTileBufferValueFormat" xml:space="preserve">
+    <value>{0}+</value>
+    <comment>{0} is a number of samples. The plus means &quot;or more&quot;.</comment>
+  </data>
+  <data name="LatencyTileBufferSuffix" xml:space="preserve">
+    <value>samples</value>
+  </data>
+  <data name="LatencyTileBufferRisk" xml:space="preserve">
+    <value>At 48 kHz. Smaller buffers dropped out or could have.</value>
+  </data>
+  <data name="LatencyTileBufferRiskTest" xml:space="preserve">
+    <value>At 48 kHz. Smaller buffers could drop out.</value>
+  </data>
+  <data name="LatencyTileBufferAny" xml:space="preserve">
+    <value>Any size</value>
+  </data>
+  <data name="LatencyTileBufferAnyDetail" xml:space="preserve">
+    <value>Nothing waited long enough to need a bigger buffer</value>
+  </data>
+  <data name="LatencyTileAtATime" xml:space="preserve">
+    <value>at a time</value>
+  </data>
+  <data name="LatencyShortKindFormat" xml:space="preserve">
+    <value>{0}.</value>
+    <comment>{0} is a kind of driver, such as &quot;Graphics driver&quot;.</comment>
+  </data>
+  <data name="LatencyShortHeldForFormat" xml:space="preserve">
+    <value>Working for {0}.</value>
+    <comment>{0} is a driver, such as &quot;NVIDIA graphics driver (nvlddmkm.sys)&quot;.</comment>
+  </data>
+  <data name="LatencyShortWindowsOnItsOwn" xml:space="preserve">
+    <value>Windows itself, not working for any driver.</value>
+  </data>
+  <data name="LatencyShortNoDriverAsked" xml:space="preserve">
+    <value>No driver asked for it.</value>
+  </data>
+  <data name="LatencyShortWaitedOnce" xml:space="preserve">
+    <value>Held things up once.</value>
+  </data>
+  <data name="LatencyShortWaitedManyFormat" xml:space="preserve">
+    <value>Held things up {0} times.</value>
+    <comment>{0} is a count, more than one.</comment>
+  </data>
+  <data name="LatencyHeldWorkShort_kernel_memory" xml:space="preserve">
+    <value>Windows tidying its kernel memory.</value>
+  </data>
+  <data name="LatencyHeldWorkShort_memory_manager" xml:space="preserve">
+    <value>Windows managing memory.</value>
+  </data>
+  <data name="LatencyHeldWorkShort_processor_sync" xml:space="preserve">
+    <value>Windows syncing memory across processors.</value>
+  </data>
+  <data name="LatencyHeldWorkShort_event_tracing" xml:space="preserve">
+    <value>Windows writing event traces.</value>
   </data>
   <data name="LatencyRanLongCaption.Text" xml:space="preserve">
     <value>These drivers kept a processor busy for a while, but they didn&apos;t hold up audio, MIDI or the test thread for a millisecond or more. That&apos;s common, because they often run on a processor that audio isn&apos;t using at that moment. They&apos;re only worth a look if you still hear glitches.</value>
