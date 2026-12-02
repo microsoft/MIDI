@@ -136,6 +136,49 @@ namespace miditroubleshooter::latency
             culprit.LateMoments = driver.LateMoments;
             culprit.WorstWaitMicroseconds = results.Microseconds(driver.WorstWaitTicks);
 
+            // the driver that asked for most of this driver's holds, when one did for at least half
+            if (driver.RaisedIrql.Count > 0)
+            {
+                std::vector<std::pair<int32_t, uint32_t>> askers{};
+                uint32_t holds{ 0 };
+
+                for (auto const& moment : results.LongestWaits)
+                {
+                    for (auto const& cause : moment.Causes)
+                    {
+                        if (cause.Kind != CauseKind::RaisedIrql || cause.Driver != driver.Module)
+                        {
+                            continue;
+                        }
+
+                        ++holds;
+
+                        if (cause.CalledFrom < 0)
+                        {
+                            continue;
+                        }
+
+                        auto const found = std::find_if(askers.begin(), askers.end(), [&cause](auto const& entry) { return entry.first == cause.CalledFrom; });
+
+                        if (found == askers.end())
+                        {
+                            askers.emplace_back(cause.CalledFrom, 1u);
+                        }
+                        else
+                        {
+                            ++found->second;
+                        }
+                    }
+                }
+
+                auto const top = std::max_element(askers.begin(), askers.end(), [](auto const& left, auto const& right) { return left.second < right.second; });
+
+                if (top != askers.end() && top->second * 2 >= holds)
+                {
+                    culprit.HeldFor = top->first;
+                }
+            }
+
             assessment.LongestRoutineMicroseconds = (std::max)(assessment.LongestRoutineMicroseconds,
                 results.Microseconds((std::max)(driver.Dpc.MaxTicks, driver.Isr.MaxTicks)));
 

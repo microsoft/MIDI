@@ -17,6 +17,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <string>
+#include <unordered_map>
 #include <utility>
 #include <vector>
 
@@ -307,6 +308,15 @@ namespace miditroubleshooter::latency
 
         // the processor was asleep in this C-state, where 0 is the lightest
         uint32_t IdleState{ 0 };
+
+        // RaisedIrql only: the code the profile samples caught running, oldest first and at most
+        // a handful. With call stacks, the first driver up the stack from that code, which is
+        // the one that asked Windows to do it, and the return address into it. And where the
+        // thread that held the processor started.
+        std::vector<uint64_t> SampledCode{};
+        int32_t CalledFrom{ -1 };
+        uint64_t CalledFromAddress{ 0 };
+        uint64_t ThreadStart{ 0 };
     };
 
     enum class MomentKind : uint8_t
@@ -484,6 +494,9 @@ namespace miditroubleshooter::latency
         uint64_t Dpcs{ 0 };
         uint64_t Interrupts{ 0 };
         uint64_t Samples{ 0 };
+
+        // profile samples that came with a call stack
+        uint64_t SampleStacks{ 0 };
         uint64_t ContextSwitches{ 0 };
         uint64_t ReadyThreads{ 0 };
         uint64_t FrameworkEvents{ 0 };
@@ -527,6 +540,10 @@ namespace miditroubleshooter::latency
 
         // waits and interruptions of LateMomentMicroseconds or more
         uint64_t LateMomentCount{ 0 };
+
+        // Function names for code addresses, such as "KeFlushMultipleRangeTb+0x1a", when the
+        // customer chose to look them up. Empty otherwise.
+        std::unordered_map<uint64_t, std::wstring> FunctionNames{};
 
         uint64_t Microseconds(_In_ uint64_t const ticks) const noexcept
         {

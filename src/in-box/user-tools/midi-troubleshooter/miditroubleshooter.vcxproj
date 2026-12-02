@@ -189,6 +189,7 @@
     <ClInclude Include="LatencyAnalyzer.h" />
     <ClInclude Include="LatencyAssessment.h" />
     <ClInclude Include="LatencyCheck.h" />
+    <ClInclude Include="LatencySymbols.h" />
     <ClInclude Include="LatencyDriverInfo.h" />
     <ClInclude Include="LatencyDriverNames.h" />
     <ClInclude Include="LatencyKernelEvents.h" />
@@ -315,6 +316,9 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="LatencyCheck.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="LatencySymbols.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="LatencyDriverInfo.cpp">

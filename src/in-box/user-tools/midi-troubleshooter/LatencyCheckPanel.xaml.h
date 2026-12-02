@@ -80,6 +80,10 @@ namespace winrt::miditroubleshooter::implementation
         // the path is taken by value, because the caller's copy may be gone by the time this resumes
         winrt::fire_and_forget AnalyzeFileAsync(_In_ std::wstring const path) noexcept;
 
+        // When the customer asked for them, names the Windows functions in the results. Comes
+        // back on the UI thread.
+        foundation::IAsyncAction AddFunctionNamesAsync(_In_ std::shared_ptr<::miditroubleshooter::latency::CheckOutcome> outcome);
+
         // in LatencyCheckPanelResults.cpp
         void ClearResults() noexcept;
         void ShowOutcome(_In_ std::shared_ptr<::miditroubleshooter::latency::CheckOutcome const> const& outcome) noexcept;

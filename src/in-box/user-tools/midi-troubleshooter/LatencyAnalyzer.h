@@ -125,6 +125,11 @@ namespace miditroubleshooter::latency
             uint8_t IdleState{ 0 };
             bool IsIsr{ false };
 
+            // sample: from its call stack, the first driver up the stack and the return address
+            // into it, when the stack arrived before the sample was put in order
+            int32_t CalledFrom{ -1 };
+            uint64_t CalledFromAddress{ 0 };
+
             OrderedKind Kind{ OrderedKind::ContextSwitch };
         };
 
@@ -182,6 +187,11 @@ namespace miditroubleshooter::latency
                 return m_items[(m_next + m_items.size() - 1 - index) % m_items.size()];
             }
 
+            T& FromNewest(_In_ size_t const index) noexcept
+            {
+                return m_items[(m_next + m_items.size() - 1 - index) % m_items.size()];
+            }
+
         private:
             static constexpr size_t InitialCapacity{ 64 };
 
@@ -212,6 +222,10 @@ namespace miditroubleshooter::latency
             uint64_t Time{ 0 };
             uint64_t InstructionPointer{ 0 };
             uint32_t ThreadId{ 0 };
+
+            // from the sample's call stack, when there was one
+            int32_t CalledFrom{ -1 };
+            uint64_t CalledFromAddress{ 0 };
         };
 
         struct ProcessorState
@@ -253,6 +267,9 @@ namespace miditroubleshooter::latency
             bool ReadyPending{ false };
             uint64_t ReadyTime{ 0 };
             uint32_t ReadyProcessor{ 0 };
+
+            // where it started, from the thread events
+            uint64_t StartAddress{ 0 };
 
             std::wstring Name{};
         };
@@ -298,6 +315,7 @@ namespace miditroubleshooter::latency
         void OnInterruptEvent(_In_ EVENT_RECORD const& record, _In_ uint32_t const processor, _In_ InterruptKind const kind);
         void OnFrameworkEvent(_In_ EVENT_RECORD const& record, _In_ uint32_t const processor, _In_ bool const isIsr);
         void OnSample(_In_ EVENT_RECORD const& record, _In_ uint32_t const processor);
+        void OnStackWalk(_In_ EVENT_RECORD const& record, _In_ uint32_t const processor);
         void OnImage(_In_ EVENT_RECORD const& record) noexcept;
         void OnProcess(_In_ EVENT_RECORD const& record) noexcept;
         void OnThread(_In_ EVENT_RECORD const& record) noexcept;

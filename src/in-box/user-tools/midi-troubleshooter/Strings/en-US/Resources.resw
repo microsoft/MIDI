@@ -3395,4 +3395,17 @@ Every application using MIDI loses its connections when the service restarts, so
   <data name="UsbTestRestartServiceMessage" xml:space="preserve">
     <value>Restart the MIDI service to clear what the driver left behind? Apps using MIDI lose their connections.</value>
   </data>
+  <data name="LatencyFunctionNamesCheck.Content" xml:space="preserve">
+    <value>Look up function names in Windows code</value>
+  </data>
+  <data name="LatencyFunctionNamesCaption.Text" xml:space="preserve">
+    <value>Downloads Microsoft&apos;s public symbol files, tens of megabytes the first time. Makes the report name the part of Windows that held a processor.</value>
+  </data>
+  <data name="LatencyStatusFunctionNames" xml:space="preserve">
+    <value>Looking up function names. The first time, this downloads symbol files and can take a minute or two...</value>
+  </data>
+  <data name="LatencyHeldForFormat" xml:space="preserve">
+    <value>Windows was doing this work for {0}.</value>
+    <comment>{0} is a driver, such as &quot;NVIDIA graphics driver (nvlddmkm.sys)&quot;.</comment>
+  </data>
 </root>

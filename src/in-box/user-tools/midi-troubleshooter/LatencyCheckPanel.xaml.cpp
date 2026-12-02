@@ -13,6 +13,7 @@
 
 #include "BackgroundWork.h"
 #include "LatencyCheckText.h"
+#include "LatencySymbols.h"
 #include "StringResources.h"
 
 namespace native = ::miditroubleshooter;
@@ -199,6 +200,7 @@ namespace winrt::miditroubleshooter::implementation
             DurationBox().IsEnabled(idle);
             ProbeCheck().IsEnabled(idle);
             SaveTraceCheck().IsEnabled(idle);
+            FunctionNamesCheck().IsEnabled(idle);
 
             StopButton().IsEnabled(state == State::Running);
             CancelReadButton().Visibility(state == State::Reading ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
@@ -469,6 +471,13 @@ namespace winrt::miditroubleshooter::implementation
 
             m_savedTracePath = m_tracePath;
 
+            co_await AddFunctionNamesAsync(outcome);
+
+            if (m_closing)
+            {
+                co_return;
+            }
+
             ShowOutcome(outcome);
 
             StatusText().Text(elapsed < MinimumUsefulDuration ?
@@ -569,10 +578,46 @@ namespace winrt::miditroubleshooter::implementation
                 co_return;
             }
 
+            co_await AddFunctionNamesAsync(outcome);
+
+            if (m_closing)
+            {
+                co_return;
+            }
+
             ShowOutcome(outcome);
             StatusText().Text(res::GetString(L"LatencyStatusDone"));
         }
         MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to read the trace file.")
+    }
+
+    _Use_decl_annotations_
+    foundation::IAsyncAction LatencyCheckPanel::AddFunctionNamesAsync(std::shared_ptr<latency::CheckOutcome> outcome)
+    {
+        auto lifetime = get_strong();
+
+        try
+        {
+            if (outcome == nullptr || !IsChecked(FunctionNamesCheck()))
+            {
+                co_return;
+            }
+
+            SetState(State::Finishing);
+            StatusText().Text(res::GetString(L"LatencyStatusFunctionNames"));
+
+            co_await native::RunOnBackgroundAsync([outcome]()
+                {
+                    std::atomic<bool> const cancel{ false };
+                    latency::AddFunctionNames(outcome->Data, latency::DefaultSymbolCacheFolder(), cancel);
+                });
+
+            if (!m_closing)
+            {
+                SetState(State::Idle);
+            }
+        }
+        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to look up function names for the DPC latency check.")
     }
 
     _Use_decl_annotations_

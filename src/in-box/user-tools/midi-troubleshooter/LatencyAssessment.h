@@ -62,6 +62,11 @@ namespace miditroubleshooter::latency
 
         // how bad the longest hold-up it caused was
         Verdict Severity{ Verdict::Good };
+
+        // When this driver is a part of Windows that held a processor on another driver's
+        // behalf: the driver the call stacks show most often asked for it, index into
+        // Results::Modules. -1 when there were no stacks, or no driver stood out.
+        int32_t HeldFor{ -1 };
     };
 
     struct Assessment

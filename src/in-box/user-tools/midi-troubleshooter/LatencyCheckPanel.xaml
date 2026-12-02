@@ -79,6 +79,12 @@
                     <TextBlock x:Uid="LatencySaveTraceCaption" Margin="28,-6,0,0"
                                Text="For experts and driver makers."
                                Style="{StaticResource LatencySecondaryTextStyle}" />
+
+                    <CheckBox x:Name="FunctionNamesCheck" x:Uid="LatencyFunctionNamesCheck"
+                              Content="Look up function names in Windows code" />
+                    <TextBlock x:Uid="LatencyFunctionNamesCaption" Margin="28,-6,0,0"
+                               Text="Downloads Microsoft's public symbol files, tens of megabytes the first time. Makes the report name the part of Windows that held a processor."
+                               Style="{StaticResource LatencySecondaryTextStyle}" />
                 </StackPanel>
             </Border>
 

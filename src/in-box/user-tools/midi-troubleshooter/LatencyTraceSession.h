@@ -49,6 +49,11 @@ namespace miditroubleshooter::latency
         bool FrameworkEventsEnabled{ false };
         uint32_t FrameworkEventsError{ 0 };
 
+        // a call stack with every profile sample, so the report can say who asked for the code
+        // a sample caught
+        bool StacksEnabled{ false };
+        uint32_t StacksError{ 0 };
+
         bool ProbeProviderEnabled{ false };
 
         // the profile timer interval Windows was already using, in 100 ns units

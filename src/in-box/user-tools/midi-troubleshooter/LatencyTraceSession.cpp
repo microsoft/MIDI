@@ -29,6 +29,10 @@ namespace miditroubleshooter::latency
         constexpr ULONGLONG InterruptKeywordFrameworkDpc{ 0x10 };
         constexpr ULONGLONG InterruptKeywordFrameworkInterrupt{ 0x20 };
 
+        // the kernel's PerfInfo events, and the profile sample among them
+        constexpr GUID PerfInfoProvider{ 0xce1dbfb4, 0x137e, 0x4da6, { 0x87, 0xb0, 0x3f, 0x59, 0xaa, 0x10, 0x2c, 0xbc } };
+        constexpr UCHAR SampledProfileOpcode{ 46 };
+
         // Large enough for a few seconds of a busy PC if the reader falls behind.
         constexpr ULONG BufferSizeKilobytes{ 256 };
         constexpr ULONG MinimumBufferCount{ 64 };
@@ -301,6 +305,19 @@ namespace miditroubleshooter::latency
                 &parameters);
 
             m_info.FrameworkEventsEnabled = m_info.FrameworkEventsError == ERROR_SUCCESS;
+
+            // A call stack with each profile sample. They show who asked for the code a sample
+            // caught, which is the only way to see past "Windows itself" when the kernel holds a
+            // processor on a driver's behalf. The check works without them.
+            if (m_info.SamplesEnabled)
+            {
+                CLASSIC_EVENT_ID stackEvents[1]{};
+                stackEvents[0].EventGuid = PerfInfoProvider;
+                stackEvents[0].Type = SampledProfileOpcode;
+
+                m_info.StacksError = TraceSetInformation(m_handle, TraceStackTracingInfo, stackEvents, sizeof(stackEvents));
+                m_info.StacksEnabled = m_info.StacksError == ERROR_SUCCESS;
+            }
 
             // the probe names its thread through this provider, so a saved trace says which it was
             m_info.ProbeProviderEnabled = EnableTraceEx2(

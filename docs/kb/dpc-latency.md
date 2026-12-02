@@ -74,6 +74,8 @@ Some drivers in Windows, such as the driver framework, the network stack and the
 
 Not every hold-up comes from a DPC. Some code holds a processor so tightly that nothing else runs there, not even its timers. The check catches that through the test thread: when the test thread's timer goes off late and no DPC or interrupt explains it, the check names the code that processor was running instead. Sometimes that's Windows itself.
 
+When it's Windows itself, Windows is often doing the work for a driver. The check records a call stack with each sample it takes, and when most of those holds were for one driver, it says so: "Windows was doing this work for" and the driver's name. That's the driver to update.
+
 ### Also ran long
 
 This short list shows drivers that kept a processor busy for half a millisecond or more, but didn't hold up audio, MIDI or the test thread for a millisecond or more. That's common, and usually harmless: they ran on a processor that audio wasn't using at that moment. They're only worth a look if you still hear glitches after you've tried everything else.
@@ -111,6 +113,9 @@ The notes at the bottom say what limited the check. For example, when no audio a
 - for each driver: the file, company, version, devices, the processors it ran on, its routines, and which code was running inside them
 - each time audio was held up, which thread, on which processor, and what ran instead. When that was a Windows service host (`svchost.exe`), the report also names the service it runs, such as `AudioEndpointBuilder`. A host that runs several services lists all of them. A report made from a saved trace file can only name the service group of such a host, because Windows doesn't record its services in the trace.
 - the audio threads it found, the processors, the test thread's timing and details about the recording
+- for a thread that held a processor where even timers wait: the code it was running (`code`), the first driver up its call stack, which is the one that asked for the work (`called_from`), and where the thread started (`thread_start`). For each driver charged with holds like these, `held_for` counts the drivers that asked, and `held_in` lists the code that ran most.
+
+**Look up function names in Windows code** adds the name of the Windows function to each of those addresses, such as `ntoskrnl.exe+0x37a050 (KeFlushMultipleRangeTb+0x50)`. It downloads Microsoft's public symbol files for the Windows drivers in the report, tens of megabytes the first time, and keeps them in `%LOCALAPPDATA%\Microsoft\MIDI\Symbols` for next time. It only works for Microsoft's own drivers, and only for files that are still the same as when the trace was recorded.
 
 The report includes the names of the programs and drivers that were running on your PC. Read it before you post it anywhere public.
 

@@ -258,7 +258,14 @@ namespace miditroubleshooter::latency::text
             }
         }
 
-        return Join(update, OptionalString(KindKey(L"LatencyTip_", kind)));
+        std::wstring heldFor{};
+
+        if (culprit.HeldFor >= 0)
+        {
+            heldFor = res::FormatString(L"LatencyHeldForFormat", DriverTitle(results, culprit.HeldFor));
+        }
+
+        return Join(heldFor, Join(update, OptionalString(KindKey(L"LatencyTip_", kind))));
     }
 
     _Use_decl_annotations_
