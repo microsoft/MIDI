@@ -95,6 +95,10 @@ namespace miditroubleshooter::latency
         // What Windows was doing during those holds, from the function names, when the customer
         // looked them up and one kind of work stood out.
         HeldWork Work{ HeldWork::Unknown };
+
+        // The trace had call stacks, and none of them showed a driver asking for these holds:
+        // Windows did the work on its own.
+        bool NoDriverAsked{ false };
     };
 
     struct Assessment

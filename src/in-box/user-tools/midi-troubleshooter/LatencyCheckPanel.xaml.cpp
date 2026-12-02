@@ -320,7 +320,10 @@ namespace winrt::miditroubleshooter::implementation
 
             LiveHoldUpValue().Text(status.LateMoments == 0 ?
                 res::FormatString(L"LatencyLiveNoHoldUpsFormat", latency::text::Milliseconds(status.LongestWaitMicroseconds)) :
-                res::FormatString(L"LatencyLiveHoldUpsFormat", latency::text::Count(status.LateMoments), latency::text::Milliseconds(status.LongestWaitMicroseconds)));
+                res::FormatString(L"LatencyLiveHoldUpsFormat",
+                    latency::text::Count(status.LateMoments - status.TestLateMoments),
+                    latency::text::Count(status.TestLateMoments),
+                    latency::text::Milliseconds(status.LongestWaitMicroseconds)));
         }
         MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to show the DPC latency check's progress.")
     }

@@ -249,6 +249,8 @@ namespace miditroubleshooter::latency
                     culprit.HeldFor = top->first;
                 }
 
+                culprit.NoDriverAsked = holds > 0 && askers.empty() && results.Trace.SampleStacks > 0;
+
                 // one kind of kernel work in at least half the named samples
                 for (size_t kind = 1; kind < work.size(); ++kind)
                 {

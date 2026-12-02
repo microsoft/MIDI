@@ -591,6 +591,9 @@ namespace miditroubleshooter::latency
         uint64_t LongestWaitMicroseconds{ 0 };
         uint64_t LateMoments{ 0 };
 
+        // how many of LateMoments were the test thread's, rather than audio's or MIDI's
+        uint64_t TestLateMoments{ 0 };
+
         uint64_t ProbeWakes{ 0 };
     };
 }

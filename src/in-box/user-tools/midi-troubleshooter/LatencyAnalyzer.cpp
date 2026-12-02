@@ -1292,6 +1292,11 @@ namespace miditroubleshooter::latency
 
                 if (audio.IsProbe())
                 {
+                    status.TestLateMoments += audio.LateMoments;
+                }
+
+                if (audio.IsProbe())
+                {
                     status.ProbeWakes = audio.Waits.Count;
                 }
             }

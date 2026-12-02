@@ -264,6 +264,12 @@ namespace miditroubleshooter::latency::text
             heldFor = Join(std::wstring{ res::GetString(std::wstring{ L"LatencyHeldWork_" } + std::wstring{ HeldWorkName(culprit.Work) }) }, heldFor);
         }
 
+        // the stacks rule out a driver, so the usual "update the driver" advice doesn't fit
+        if (culprit.NoDriverAsked)
+        {
+            return Join(heldFor, std::wstring{ res::GetString(L"LatencyNoDriverAsked") });
+        }
+
         return Join(heldFor, Join(update, OptionalString(KindKey(L"LatencyTip_", kind))));
     }
 

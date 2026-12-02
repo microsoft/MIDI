@@ -162,6 +162,9 @@ namespace winrt::miditroubleshooter::implementation
 
             CulpritsHeading().Visibility(assessment.Culprits.empty() ? xaml::Visibility::Collapsed : xaml::Visibility::Visible);
 
+            // only the test thread waited long: these could hold audio up, rather than did
+            CulpritsHeading().Text(res::GetString(assessment.OnlyTestThreadHeldUp ? L"LatencyCulpritsHeadingCould" : L"LatencyCulpritsHeadingDid"));
+
             auto const advice = latency::text::ExtraAdvice(assessment);
 
             for (auto const& line : advice)

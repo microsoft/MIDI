@@ -1685,7 +1685,7 @@ Every application using MIDI loses its connections when the service restarts, so
     <value>Longest interrupt</value>
   </data>
   <data name="LatencyLiveHoldUpLabel.Text" xml:space="preserve">
-    <value>Audio held up</value>
+    <value>Long waits</value>
   </data>
   <data name="LatencyLiveTip.Text" xml:space="preserve">
     <value>Keep using your PC the way you do when audio drops out.</value>
@@ -1739,10 +1739,11 @@ Every application using MIDI loses its connections when the service restarts, so
     <value>{0} ({1})</value>
   </data>
   <data name="LatencyLiveNoHoldUpsFormat" xml:space="preserve">
-    <value>No long waits yet. Longest so far: {0}.</value>
+    <value>None yet. Longest wait so far: {0}.</value>
   </data>
   <data name="LatencyLiveHoldUpsFormat" xml:space="preserve">
-    <value>Long waits: {0}. Longest so far: {1}.</value>
+    <value>Audio and MIDI: {0}. Test thread: {1}. Longest so far: {2}.</value>
+    <comment>{0} is how many long waits audio and MIDI had, {1} how many the test thread had, {2} the longest wait of any of them.</comment>
   </data>
   <data name="LatencyNeedsAdministrator" xml:space="preserve">
     <value>Recording needs administrator rights. You can still open a trace file.</value>
@@ -3434,5 +3435,14 @@ Every application using MIDI loses its connections when the service restarts, so
   <data name="LatencyBufferTestFormat" xml:space="preserve">
     <value>The test thread was held up for as long as {0}, so buffers smaller than about {1} samples at 48 kHz can drop out if audio needs that processor at the wrong moment. Until you fix the cause, a bigger buffer size in your audio app can hide it.</value>
     <comment>{0} is a time. {1} is a number of samples.</comment>
+  </data>
+  <data name="LatencyCulpritsHeadingDid" xml:space="preserve">
+    <value>What held up audio or MIDI</value>
+  </data>
+  <data name="LatencyCulpritsHeadingCould" xml:space="preserve">
+    <value>What could hold up audio or MIDI</value>
+  </data>
+  <data name="LatencyNoDriverAsked" xml:space="preserve">
+    <value>The call stacks show no driver asked for this work. Windows did it on its own, so updating drivers won&apos;t fix it. Make sure Windows Update is up to date, and if it keeps happening, report it to Microsoft with the saved trace file.</value>
   </data>
 </root>
