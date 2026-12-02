@@ -1286,7 +1286,8 @@ namespace miditroubleshooter::latency
                     continue;
                 }
 
-                longestWait = (std::max)({ longestWait, audio.Waits.MaxTicks, audio.Interruptions.MaxTicks });
+                // the same three the final result counts, so the two can't disagree
+                longestWait = (std::max)({ longestWait, audio.Waits.MaxTicks, audio.Interruptions.MaxTicks, audio.LateWakes.MaxTicks });
                 status.LateMoments += audio.LateMoments;
 
                 if (audio.IsProbe())
