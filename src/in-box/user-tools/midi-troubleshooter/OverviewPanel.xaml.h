@@ -64,6 +64,9 @@ namespace winrt::miditroubleshooter::implementation
             // inMusic-family MIDI driver packages dated before 2026
             uint32_t OldInMusicPackages{ 0 };
             bool InMusicKnownToCrash{ false };
+
+            // ESI's optional MIDI Port driver
+            bool EsiMidiPortInstalled{ false };
         } DeviceCounts{};
 
         struct Sessions

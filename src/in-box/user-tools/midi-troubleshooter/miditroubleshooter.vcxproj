@@ -201,6 +201,7 @@
     <!-- the report parser lives with mididiag, so partners can copy it from one place -->
     <ClInclude Include="..\mididiag\mididiag_report_parser.h" />
     <ClInclude Include="..\mididiag\mididiag_field_defs.h" />
+    <ClInclude Include="..\mididiag\mididiag_driver_checks.h" />
     <ClInclude Include="..\mididiag\mididiag_system_checks.h" />
     <!-- shared with the other Windows MIDI Services user tools; see midi-app-shared\README.md -->
     <ClInclude Include="..\midi-app-shared\LiveRegion.h" />
@@ -339,6 +340,9 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <!-- standard C++ only, so it doesn't use this project's precompiled header -->
+    <ClCompile Include="..\mididiag\mididiag_driver_checks.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="..\mididiag\mididiag_system_checks.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>

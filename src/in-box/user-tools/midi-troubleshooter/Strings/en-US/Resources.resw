@@ -1544,16 +1544,16 @@ Every application using MIDI loses its connections when the service restarts, so
     <value>The KORG driver package was removed. Restart Windows to finish. Save your work in other applications first.</value>
   </data>
   <data name="InMusicDriverTitle.Text" xml:space="preserve">
-    <value>Old Akai, M-Audio, Numark, Alesis, RANE and Denon DJ drivers</value>
+    <value>Old Akai, M-Audio, Numark, Alesis, RANE, Denon DJ and Avid drivers</value>
   </data>
   <data name="InMusicDriverDescription.Text" xml:space="preserve">
-    <value>Drivers from these brands dated before 2026 can make the MIDI service or your apps stop responding when a device is unplugged or closed. Get the current driver from the maker, or uninstall the old one if your device works with the in-box class driver.</value>
+    <value>Drivers from these brands dated before 2026 (before 2006 for Avid) can make the MIDI service or your apps stop responding when a device is unplugged or closed. Get the current driver from the maker, or uninstall the old one if your device works with the in-box class driver.</value>
   </data>
   <data name="RemoveInMusicDriverButton.Content" xml:space="preserve">
     <value>Uninstall</value>
   </data>
   <data name="InMusicDriverNotInstalled" xml:space="preserve">
-    <value>No MIDI driver from these brands dated before 2026 is installed on this PC.</value>
+    <value>No old MIDI driver from these brands is installed on this PC.</value>
   </data>
   <data name="InMusicDriverPackageFormat" xml:space="preserve">
     <value>{0} ({1}, {2})</value>
@@ -1575,11 +1575,38 @@ Every application using MIDI loses its connections when the service restarts, so
     <value>The old driver packages were removed. Restart Windows to finish. Save your work in other applications first.</value>
   </data>
   <data name="OverviewIssueInMusicFormat" xml:space="preserve">
-    <value>Old Akai, M-Audio, Numark, Alesis, RANE or Denon DJ drivers are installed ({0}).</value>
+    <value>Old Akai, M-Audio, Numark, Alesis, RANE, Denon DJ or Avid drivers are installed ({0}).</value>
     <comment>{0} is how many driver packages were found.</comment>
   </data>
   <data name="OverviewIssueInMusicCrash" xml:space="preserve">
     <value>The old Akai MPC Renaissance driver is installed. It can stop Windows with a blue screen.</value>
+  </data>
+  <data name="EsiDriverTitle.Text" xml:space="preserve">
+    <value>ESI MIDI Port driver</value>
+  </data>
+  <data name="EsiDriverDescription.Text" xml:space="preserve">
+    <value>ESI offers this optional driver so more than one app can use their MIDI interfaces and keyboards at once. Windows MIDI Services does that with the in-box class driver, so this driver isn't needed, and it has caused problems. Uninstall removes the driver package, and the device then uses the in-box class driver.</value>
+  </data>
+  <data name="RemoveEsiDriverButton.Content" xml:space="preserve">
+    <value>Uninstall</value>
+  </data>
+  <data name="EsiDriverNotInstalled" xml:space="preserve">
+    <value>The ESI MIDI Port driver isn't installed on this PC.</value>
+  </data>
+  <data name="EsiRemoveConfirmTitle" xml:space="preserve">
+    <value>Uninstall the ESI MIDI Port driver?</value>
+  </data>
+  <data name="EsiRemoveConfirmOutro" xml:space="preserve">
+    <value>Close your MIDI applications first. Your ESI MIDI devices then use the in-box class driver, and more than one app can still use them at once.</value>
+  </data>
+  <data name="EsiRemoving" xml:space="preserve">
+    <value>Removing the ESI MIDI Port driver...</value>
+  </data>
+  <data name="EsiRemoveRestartMessage" xml:space="preserve">
+    <value>The ESI MIDI Port driver was removed. Restart Windows to finish. Save your work in other applications first.</value>
+  </data>
+  <data name="OverviewIssueEsiMidiPort" xml:space="preserve">
+    <value>The optional ESI MIDI Port driver is installed. It isn't needed, and it has caused problems.</value>
   </data>
 
   <!-- Dialogs -->

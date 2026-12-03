@@ -540,6 +540,13 @@ namespace winrt::miditroubleshooter::implementation
                 }
             }
 
+            if (devices.EsiMidiPortInstalled)
+            {
+                toReview++;
+                issues.push_back({ SeverityWarning, res::GetString(L"OverviewIssuePillReview"),
+                    res::GetString(L"OverviewIssueEsiMidiPort"), res::GetString(L"OverviewIssueLinkDrivers"), L"drivers" });
+            }
+
             if (devices.WithProblems > 0)
             {
                 toReview++;

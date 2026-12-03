@@ -40,6 +40,9 @@ bool IsMidiServiceRunning();
 // change. Doesn't call the MIDI service either.
 bool DoSectionSystemSettings();
 
+// mididiag_system_settings.cpp too: third-party MIDI driver packages known to cause problems
+bool DoSectionFlaggedDriverPackages();
+
 // 0 when the service is not installed or cannot be queried
 DWORD MidiServiceState();
 uint32_t MidiServiceProcessId();

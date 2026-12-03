@@ -96,10 +96,23 @@ namespace miditroubleshooter
 
         KorgDriverKind Kind{ KorgDriverKind::UsbMidi };
 
-        // old inMusic-family packages only: the year from the INF's DriverVer, and whether this
-        // is a driver known to crash Windows
+        // flagged packages only: the year from the INF's DriverVer, and whether this is a
+        // driver known to crash Windows
         uint32_t DriverYear{ 0 };
         bool KnownToCrash{ false };
+    };
+
+    struct FlaggedDriverPackages
+    {
+        // MIDI driver packages from inMusic brands (Akai Professional, M-Audio, Numark, Alesis,
+        // RANE, Denon DJ) dated before 2026, and very old Avid ones. Those older drivers are the
+        // most common third-party cause of a MIDI service or app that locks up when a device is
+        // unplugged or closed. inMusic released new drivers in 2026, which are left alone.
+        std::vector<DriverPackageInfo> OldInMusic{};
+
+        // ESI's optional MIDI Port driver, any version. Windows MIDI Services already lets more
+        // than one app use a device at once, which is all it adds.
+        std::vector<DriverPackageInfo> EsiMidiPort{};
     };
 
     struct DriverOperationResult
@@ -125,11 +138,9 @@ namespace miditroubleshooter
     // would go. A KORG package that matches neither is left out rather than guessed at.
     std::vector<DriverPackageInfo> FindKorgDriverPackages(KorgDriverKind kind) noexcept;
 
-    // MIDI driver packages from inMusic brands (Akai Professional, M-Audio, Numark, Alesis, RANE,
-    // Denon DJ) dated before 2026. Those older drivers are the most common third-party cause of a
-    // MIDI service or app that locks up when a device is unplugged or closed. inMusic released
-    // new drivers in 2026, which are left alone.
-    std::vector<DriverPackageInfo> FindOldInMusicDriverPackages() noexcept;
+    // The third-party MIDI driver packages that mididiag also flags (see
+    // mididiag_driver_checks.h), split by family. Both tools use the same list.
+    FlaggedDriverPackages FindFlaggedDriverPackages() noexcept;
 
     DriverOperationResult RemoveDriverPackages(std::vector<DriverPackageInfo> const& packages) noexcept;
 }

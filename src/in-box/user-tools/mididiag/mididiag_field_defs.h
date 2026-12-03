@@ -105,6 +105,12 @@
 #define MIDIDIAG_FIELD_LABEL_SYSTEM_SETTING_COUNT                        L"setting_count"
 #define MIDIDIAG_FIELD_LABEL_SYSTEM_SETTING                              L"setting"
 
+// Third-party MIDI driver packages known to cause problems: inMusic-brand drivers from before
+// 2026 and ESI's optional MIDI Port driver. Each family is also a finding.
+#define MIDIDIAG_SECTION_LABEL_FLAGGED_DRIVER_PACKAGES                   L"flagged_driver_packages"
+#define MIDIDIAG_FIELD_LABEL_FLAGGED_DRIVER_PACKAGE_COUNT                L"package_count"
+#define MIDIDIAG_FIELD_LABEL_FLAGGED_DRIVER_PACKAGE                      L"package"
+
 #define MIDIDIAG_SECTION_LABEL_COMPONENT_VERSIONS                        L"component_versions"
 #define MIDIDIAG_FIELD_LABEL_COMPONENT                                   L"component"
 
