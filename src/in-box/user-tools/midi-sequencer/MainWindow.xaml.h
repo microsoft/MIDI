@@ -438,6 +438,9 @@ namespace winrt::midisequencer::implementation
         void MergeTrackInto(_In_ std::wstring const& sourceId, _In_ std::wstring const& destinationId) noexcept;
         void AddMergeTrackMenu(_In_ controls::MenuFlyout const& menu, _In_ std::wstring const& trackId);
 
+        // Duplicate track, in the track header's menu (MainWindowClipEdits.cpp).
+        void DuplicateTrack(_In_ std::wstring const& trackId) noexcept;
+
         // Placements picked with Ctrl, besides the selected one, on the same track; they hold
         // only while that placement is still the selected one.
         std::vector<size_t> m_morePlacements{};

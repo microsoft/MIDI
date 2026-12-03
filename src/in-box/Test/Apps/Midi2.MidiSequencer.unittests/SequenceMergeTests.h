@@ -33,4 +33,5 @@ public:
     TEST_METHOD(DraggingASharedClipEverywhereMovesTheWholePlacements);
     TEST_METHOD(ALoopingClipIsNotResizedThroughAPlacement);
     TEST_METHOD(NewNotesClipsDontLoop);
+    TEST_METHOD(DuplicateTrackCopiesEverything);
 };

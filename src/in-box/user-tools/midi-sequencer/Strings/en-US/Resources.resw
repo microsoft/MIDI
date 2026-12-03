@@ -1317,6 +1317,15 @@
   <data name="UndoMergeTracks" xml:space="preserve">
     <value>Merge tracks</value>
   </data>
+  <data name="MenuDuplicateTrack" xml:space="preserve">
+    <value>Duplicate track</value>
+  </data>
+  <data name="DuplicateTrackNameFormat" xml:space="preserve">
+    <value>{0} copy</value>
+  </data>
+  <data name="UndoDuplicateTrack" xml:space="preserve">
+    <value>Duplicate track</value>
+  </data>
   <data name="MenuDeleteClip" xml:space="preserve">
     <value>Delete</value>
   </data>

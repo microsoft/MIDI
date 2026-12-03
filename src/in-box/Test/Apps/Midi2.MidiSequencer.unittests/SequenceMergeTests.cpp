@@ -491,3 +491,62 @@ void SequenceMergeTests::NewNotesClipsDontLoop()
 {
     VERIFY_IS_FALSE(MakeNotesClip(L"New", Bar).Loop);
 }
+
+void SequenceMergeTests::DuplicateTrackCopiesEverything()
+{
+    Sequence sequence{};
+    sequence.Scenes = { Scene{ L"s1", L"", nullptr }, Scene{ L"s2", L"", nullptr } };
+    sequence.Clips.push_back(NotesClip(L"c-verse", Bar, true, { testdata::MakeNote(0, 480, 60) }));
+    sequence.Clips.push_back(NotesClip(L"c-fill", Bar, true, { testdata::MakeNote(0, 240, 64) }));
+
+    auto track = MakeTestTrack(L"t-keys", 0x123456, 3);
+    track.Destination.Endpoint = EndpointRef{ L"Synth", L"" };
+    track.Destination.Group = 2;
+    track.SoundName = L"Piano";
+    track.Startup.push_back(ClipEvent{});
+    track.PlaybackOffsetMs = 25;
+    track.Lanes.push_back(MakeLane(LaneTarget::Controller, 7, 3));
+    track.Timeline = { Placement{ L"c-verse", 0, 0 }, Placement{ L"c-verse", Bar, 0 } };
+    track.Slots = { L"c-fill", L"c-verse" };
+    sequence.Tracks.push_back(track);
+    sequence.Tracks.push_back(MakeTestTrack(L"t-other", 0x654321, 0));
+
+    auto counter = 0;
+    auto const made = DuplicateTrack(sequence, L"t-keys", L"Keys copy", [&counter](wchar_t const* prefix) { return std::wstring{ prefix } + L"-new" + std::to_wstring(++counter); });
+
+    // Right after the original, with everything the original has.
+    VERIFY_IS_FALSE(made.TrackId.empty());
+    VERIFY_ARE_EQUAL(size_t{ 3 }, sequence.Tracks.size());
+    auto const& copy = sequence.Tracks[1];
+    VERIFY_ARE_EQUAL(made.TrackId, copy.Id);
+    VERIFY_ARE_EQUAL(std::wstring{ L"Keys copy" }, copy.Name);
+    VERIFY_IS_TRUE(copy.Destination == track.Destination);
+    VERIFY_ARE_EQUAL(track.SoundName, copy.SoundName);
+    VERIFY_ARE_EQUAL(track.Startup.size(), copy.Startup.size());
+    VERIFY_ARE_EQUAL(track.PlaybackOffsetMs, copy.PlaybackOffsetMs);
+    VERIFY_ARE_EQUAL(size_t{ 1 }, copy.Lanes.size());
+    VERIFY_ARE_NOT_EQUAL(track.Lanes[0].Id, copy.Lanes[0].Id);
+
+    // The two clips it uses are copied once each, and the copy uses them the same way.
+    VERIFY_ARE_EQUAL(size_t{ 2 }, made.Added.size());
+    VERIFY_ARE_EQUAL(size_t{ 4 }, sequence.Clips.size());
+    VERIFY_ARE_EQUAL(copy.Timeline[0].ClipId, copy.Timeline[1].ClipId);
+    VERIFY_ARE_EQUAL(copy.Timeline[0].ClipId, copy.Slots[1]);
+    VERIFY_ARE_NOT_EQUAL(std::wstring{ L"c-verse" }, copy.Timeline[0].ClipId);
+    VERIFY_ARE_NOT_EQUAL(std::wstring{ L"c-fill" }, copy.Slots[0]);
+
+    auto const verseCopy = FindClip(sequence, copy.Timeline[0].ClipId);
+    VERIFY_IS_NOT_NULL(verseCopy);
+    VERIFY_IS_TRUE(verseCopy->Notes == FindClip(sequence, L"c-verse")->Notes);
+
+    // The original is untouched.
+    VERIFY_ARE_EQUAL(std::wstring{ L"c-verse" }, sequence.Tracks[0].Timeline[0].ClipId);
+
+    // A folder, or a track that isn't there, isn't duplicated.
+    Track folder{};
+    folder.Id = L"f";
+    folder.IsFolder = true;
+    sequence.Tracks.push_back(folder);
+    VERIFY_IS_TRUE(DuplicateTrack(sequence, L"f", L"x", [](wchar_t const*) { return std::wstring{ L"id" }; }).TrackId.empty());
+    VERIFY_IS_TRUE(DuplicateTrack(sequence, L"missing", L"x", [](wchar_t const*) { return std::wstring{ L"id" }; }).TrackId.empty());
+}

@@ -63,6 +63,8 @@ To move a track, drag it by its name. Drop it on a folder to put it inside, or b
 
 To give a track a color that isn't in the list, select **+** after the colors in **Track setup**, or right-click the track and select **Color**, then **Custom color…**. It's the same color picker as the one for the window's color.
 
+To copy a track, right-click it and select **Duplicate track**. The copy goes right under it, with the same device, group, channel, sound, MIDI Mixer settings, automation and Playback Offset. Every clip on its timeline and in its launcher slots is copied too, so changing the copy doesn't change the original. One step undoes it.
+
 To combine two tracks, right-click the one to fold in and select **Merge into**, then the track to keep. The track you keep keeps its device, channel, sound and color. Its clips stay as they are. Where both tracks play at the same time, what they play becomes one clip, and the same note playing twice at once becomes one longer note. Launcher slots are combined the same way, and automation lanes the kept track doesn't already have move across with everything else.
 
 ### Choose each track's sound
