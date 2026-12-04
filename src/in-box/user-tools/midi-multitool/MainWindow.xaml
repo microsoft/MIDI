@@ -162,6 +162,10 @@
                         IsSettingsVisible="False"
                         IsPaneToggleButtonVisible="True"
                         SelectionChanged="OnNavigationSelectionChanged">
+            <!-- the menu pictures, the size Windows Settings draws its own -->
+            <NavigationView.Resources>
+                <x:Double x:Key="NavigationViewItemOnLeftIconBoxHeight">20</x:Double>
+            </NavigationView.Resources>
             <!-- The icons here are the high contrast ones, which follow the system colors. In the
                  light and dark themes, NavIcons puts colored pictures in their place. -->
             <NavigationView.MenuItems>

@@ -35,8 +35,9 @@ namespace midiapp
         constexpr Palette LightPalette{ "#FFFFFF", "#9A9A9A", "#2B2B2B", "#5C5C5C", "#C4C4C4" };
         constexpr Palette DarkPalette{ "#F3F3F3", "#B8B8B8", "#2B2B2B", "#C8C8C8", "#5A5A5A" };
 
-        // the icon box NavigationView gives an item, in view pixels
-        constexpr double IconSize = 16.0;
+        // The icon box, in view pixels. The tools raise NavigationViewItemOnLeftIconBoxHeight from
+        // its default of 16 to this, the size Windows Settings draws its menu pictures.
+        constexpr double IconSize = 20.0;
 
         void ReplaceAll(_Inout_ std::string& text, _In_ std::string_view from, _In_ std::string_view to)
         {
