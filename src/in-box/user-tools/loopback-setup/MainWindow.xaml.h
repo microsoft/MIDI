@@ -8,6 +8,7 @@
 #pragma once
 
 #include "MainWindow.g.h"
+#include "NavIcons.h"
 
 #include "AppSettings.h"
 #include "LoopbackItems.h"
@@ -249,6 +250,7 @@ namespace winrt::midiloopbacksetup::implementation
             ::midiloopbacksetup::LoopbackKind const kind);
 
         midiapp::WindowChrome m_chrome{};
+        midiapp::NavIcons m_navIcons{};
 
         controls::ContentDialog m_openDialog{ nullptr };
 

@@ -153,7 +153,8 @@
     <ClInclude Include="CalcHistory.h" />
     <ClInclude Include="CardBuilder.h" />
     <ClInclude Include="MessagePanel.h" />
-    <ClInclude Include="NavIcons.h" />
+    <ClInclude Include="..\midi-app-shared\NavIcons.h" />
+    <ClInclude Include="..\midi-app-shared\NavIconPictures.h" />
     <ClInclude Include="FifthsWheel.h" />
     <ClInclude Include="FretboardView.h" />
     <ClInclude Include="ChordPictures.h" />
@@ -199,7 +200,7 @@
     <ClCompile Include="CalcHistory.cpp" />
     <ClCompile Include="CardBuilder.cpp" />
     <ClCompile Include="MessagePanel.cpp" />
-    <ClCompile Include="NavIcons.cpp" />
+    <ClCompile Include="..\midi-app-shared\NavIcons.cpp" />
     <ClCompile Include="MidiOutput.cpp" />
     <ClCompile Include="OutputPicker.cpp" />
     <ClCompile Include="..\midi-app-shared\MidiEndpointHelpers.cpp" />
