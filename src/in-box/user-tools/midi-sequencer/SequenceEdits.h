@@ -13,6 +13,7 @@
 #include <sal.h>
 
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <optional>
 #include <string>
@@ -65,6 +66,23 @@ namespace midisequencer
     // is empty or unknown. After an open folder it goes inside it, at the end, unless that would
     // nest it deeper than a sequence file keeps.
     void InsertTrackAfter(_Inout_ Sequence& sequence, _In_ std::wstring_view afterId, _In_ Track track);
+
+    // Duplicate track (Pete, December 3 2026): a copy of a track right after it, with everything
+    // the track has: its device, group, channel, start-up sound and mixer values, automation, tags,
+    // playback offset and timeline. Every clip on its timeline and in its launcher slots is copied
+    // too, so editing the copy doesn't change the original. A clip used more than once on the
+    // track is copied once, and the copies stay shared the same way. Folders aren't duplicated.
+    struct TrackDuplicate
+    {
+        std::wstring TrackId{};             // empty when nothing was duplicated
+        std::vector<Clip> Added{};          // the copied clips, already in the sequence
+    };
+
+    TrackDuplicate DuplicateTrack(
+        _Inout_ Sequence& sequence,
+        _In_ std::wstring_view trackId,
+        _In_ std::wstring name,
+        _In_ std::function<std::wstring(wchar_t const*)> const& newId);
 
     // Moves a track into a folder (at its end), or to the top level when folderId is empty.
     // Refuses to move a folder into itself.

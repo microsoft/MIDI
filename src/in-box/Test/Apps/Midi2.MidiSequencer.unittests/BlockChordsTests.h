@@ -33,4 +33,5 @@ public:
     TEST_METHOD(SettingsRoundTrip);
     TEST_METHOD(StrumTransposes);
     TEST_METHOD(KnowsWhenThereAreNoChords);
+    TEST_METHOD(OctaveBounceStartsEachChordLow);
 };

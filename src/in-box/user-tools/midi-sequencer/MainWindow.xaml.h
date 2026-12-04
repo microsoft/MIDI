@@ -138,6 +138,7 @@ namespace winrt::midisequencer::implementation
         void OnSourceChanged(_In_ foundation::IInspectable const& sender, _In_ controls::SelectionChangedEventArgs const& args);
         void OnSourceDetailsClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnEchoToggled(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
+        void OnPlaybackOffsetChanged(_In_ controls::NumberBox const& sender, _In_ controls::NumberBoxValueChangedEventArgs const& args);
         void OnRecordFromKeyboardClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnDestinationChanged(_In_ foundation::IInspectable const& sender, _In_ controls::SelectionChangedEventArgs const& args);
         void OnDestinationDetailsClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
@@ -145,6 +146,15 @@ namespace winrt::midisequencer::implementation
         void OnTrySoundClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
 
         void OnEditorDrawClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
+        void OnEditorSelectClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
+        void OnEditorEraseClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
+
+        // The pattern editor's Select, Draw and Erase (MainWindowPatternTools.cpp).
+        void OnPatternSelectClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
+        void OnPatternDrawClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
+        void OnPatternEraseClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
+        void UsePatternTool(_In_ seq::PatternTool tool) noexcept;
+        bool OnPatternToolKey(_In_ winrt::Windows::System::VirtualKey key) noexcept;
         void OnEditorGhostClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnEditorFollowKeyClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnEditorScaleHighlightClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
@@ -177,6 +187,10 @@ namespace winrt::midisequencer::implementation
         void OnPatternTemplatesOpening(_In_ foundation::IInspectable const& sender, _In_ foundation::IInspectable const& args);
         void OnGeneratorBarsChanged(_In_ controls::NumberBox const& sender, _In_ controls::NumberBoxValueChangedEventArgs const& args);
         void OnGeneratorStepSizeChanged(_In_ foundation::IInspectable const& sender, _In_ controls::SelectionChangedEventArgs const& args);
+
+        // The header's step sizes; an arpeggiator's list starts with the chip speeds.
+        void FillGeneratorStepSizes(_In_ bool arpeggiator) noexcept;
+        bool m_stepChoicesForArp{ false };
         void OnGeneratorSameClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnGeneratorChangesClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnGeneratorSeedKeyDown(_In_ foundation::IInspectable const& sender, _In_ input::KeyRoutedEventArgs const& args);
@@ -424,6 +438,9 @@ namespace winrt::midisequencer::implementation
         void MergeTrackInto(_In_ std::wstring const& sourceId, _In_ std::wstring const& destinationId) noexcept;
         void AddMergeTrackMenu(_In_ controls::MenuFlyout const& menu, _In_ std::wstring const& trackId);
 
+        // Duplicate track, in the track header's menu (MainWindowClipEdits.cpp).
+        void DuplicateTrack(_In_ std::wstring const& trackId) noexcept;
+
         // Placements picked with Ctrl, besides the selected one, on the same track; they hold
         // only while that placement is still the selected one.
         std::vector<size_t> m_morePlacements{};
@@ -614,6 +631,10 @@ namespace winrt::midisequencer::implementation
         // sequence, the clip or where it's placed changes.
         void UpdateGhostNotes() noexcept;
         std::wstring m_ghostKey{};
+
+        // The placement the editor shows: the selected one when it's the clip open, or else the
+        // clip's first on its track. Nothing for a clip that's only in the launcher.
+        std::optional<seq::Placement> EditorPlacement() const noexcept;
         float NotesEditorRollHeight() const noexcept;
         bool OnClipLanesPressed(_In_ input::PointerRoutedEventArgs const& args, _In_ foundation::Point position, _In_ bool right, _In_ bool control, _In_ bool doubleClick);
         bool OnClipLanesMoved(_In_ foundation::Point position);
@@ -751,6 +772,13 @@ namespace winrt::midisequencer::implementation
 
         // ---- starter patterns, and hearing steps as they go on (MainWindowPatternTemplates.cpp) ----
         void UsePatternTemplate(_In_ std::wstring const& id) noexcept;
+        void UseNewAcidLine() noexcept;
+        void UseMadePattern(
+            _In_ std::shared_ptr<seq::PatternSettings const> const& made,
+            _In_ std::wstring const& replaceName,
+            _In_ std::wstring const& addName,
+            _In_ winrt::hstring const& askTitle,
+            _In_ winrt::hstring const& askText) noexcept;
         void HearPatternStep(_In_ uint8_t note, _In_ uint16_t velocity) noexcept;
 
         // ---- generator clips (MainWindowGenerator.cpp) ----
@@ -1024,7 +1052,9 @@ namespace winrt::midisequencer::implementation
 
         // Transpose on a keyboard. playing gives the notes it plays now, transposed as saved; the
         // card lights them, and dragging them moves the transpose by semitones.
-        controls::Border MakeTransposeCard(_In_ int8_t transpose, _In_ std::function<std::vector<uint8_t>()> const& playing, _In_ GeneratorEdit const& edit);
+        // octaveBounce, when given, adds the Octave bounce check box (Block chords and the Arpeggiator).
+        controls::Border MakeTransposeCard(_In_ int8_t transpose, _In_ std::function<std::vector<uint8_t>()> const& playing, _In_ GeneratorEdit const& edit,
+            _In_ std::optional<bool> octaveBounce = std::nullopt);
 
         // The chord a Strum or Block chords plays at the playhead, or its first, as it sounds.
         std::vector<uint8_t> PlayingChordNotes(_In_ std::wstring const& clipId) const;
@@ -1085,6 +1115,11 @@ namespace winrt::midisequencer::implementation
         controls::Button m_patternDynamicsButton{ nullptr };
         primitives::ToggleButton m_patternVelocityToggle{ nullptr };
         std::optional<seq::PatternLaneCopy> m_patternLaneClipboard{};
+
+        // ---- melodic pattern slide styles (MainWindowPatternSlide.cpp, design section 52) ----
+        void AddPatternSlideButton() noexcept;
+        void UpdatePatternSlideButton() noexcept;
+        controls::Button m_patternSlideButton{ nullptr };
 
         void MakeNotesFromArpeggiator() noexcept;
         void UpdateArpeggiatorRoutes() noexcept;
@@ -1504,6 +1539,10 @@ namespace winrt::midisequencer::implementation
         std::wstring m_editorTrackId{};
         std::wstring m_inspectorTrackId{};
         bool m_inspectorUpdating{ false };
+
+        // The track's Playback Offset in the inspector (MainWindowPlaybackOffset.cpp).
+        void UpdatePlaybackOffset(_In_ seq::Track const& track) noexcept;
+        bool m_playbackOffsetReady{ false };
 
         // A clip's end, dragged on the timeline to change its length.
         enum class LaneDrag : uint8_t { None, Resize };
@@ -1952,6 +1991,9 @@ namespace winrt::midisequencer::implementation
 
         // The key a melodic template is put in, 0 (C) to 11 (B), until the window closes.
         uint8_t m_templateKey{ 0 };
+
+        // Counts New acid line clicks, so each makes a different line.
+        uint32_t m_acidLineCount{ 0 };
         std::optional<uint8_t> m_auditioning{};
         std::chrono::steady_clock::time_point m_lastEditorPressTime{};
         foundation::Point m_lastEditorPressPoint{};

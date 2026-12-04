@@ -228,7 +228,7 @@ namespace winrt::midisequencer::implementation
                 m_editorPlates.Add(button, L"button.subtle", OnStates());
             }
 
-            for (auto const& toggle : { EditorDrawToggle(), EditorGhostToggle(), PatternKeepLengthToggle(), PatternHearToggle() })
+            for (auto const& toggle : { EditorGhostToggle(), PatternKeepLengthToggle(), PatternHearToggle() })
             {
                 m_editorPlates.Add(toggle, L"button.subtle", OnStates());
             }

@@ -569,3 +569,42 @@ void ArpeggiatorTests::PreviewShowsThePassThatPlays()
     VERIFY_IS_TRUE(previewOf(1) == upNumbers);
     VERIFY_IS_FALSE(ArpeggiatorPreview(chord, generator, sequence.Clips[0].Seed, 16, 1) == upNumbers);
 }
+
+void ArpeggiatorTests::ChipSpeedsAndOctaveBounce()
+{
+    // A chip speed plays a step every 1/256 for the whole clip, past the 256 steps other
+    // generators stop at: the last bar of four still plays.
+    auto chip = ArpeggiatorSequenceWith(ArpeggiatorSource::Track, 15);
+    chip.Clips[0].Length = Bar * 4;
+    chip.Tracks[0].Timeline[0].Length = Bar * 4;
+    chip.Clips[1].Loop = true;
+    chip.Tracks[1].Timeline[0].Length = Bar * 4;
+
+    VERIFY_IS_TRUE(IsArpeggiatorChipRate(15));
+    VERIFY_IS_FALSE(IsArpeggiatorChipRate(Sixteenth));
+    VERIFY_ARE_EQUAL(int64_t{ 1024 }, ArpeggiatorStepCount(chip.Clips[0]));
+    VerifyNumbers(Render(chip, Bar * 3 + Bar / 2, Bar * 3 + Bar / 2 + 15 * 4, nullptr), { 65, 69, 72, 65 });
+
+    // Octave bounce: every other step an octave up, after the transpose.
+    auto bounce = ArpeggiatorSequenceWith(ArpeggiatorSource::Track, Sixteenth);
+    bounce.Clips[0].Generator->OctaveBounce = true;
+    VerifyNumbers(Render(bounce, 0, Sixteenth * 4, nullptr), { 60, 76, 67, 72 });
+
+    bounce.Clips[0].Generator->Transpose = -12;
+    VerifyNumbers(Render(bounce, 0, Sixteenth * 4, nullptr), { 48, 64, 55, 60 });
+
+    // The panel's preview bounces the same way.
+    std::vector<HeldNote> const chord{ HeldNote{ 60, 0xC000 }, HeldNote{ 64, 0xC000 } };
+    auto preview = *bounce.Clips[0].Generator;
+    preview.Transpose = 0;
+    VERIFY_IS_TRUE(ArpeggiatorPreview(chord, preview, 7, 4) == (std::vector<uint8_t>{ 60, 76, 60, 76 }));
+
+    // The file keeps it, and writes nothing when it's off.
+    NormalizeSequence(bounce);
+    Sequence read{};
+    VERIFY_IS_TRUE(ReadSequenceJson(WriteSequenceJson(bounce), read).Succeeded());
+    VERIFY_IS_TRUE(FindClip(read, L"c-arp")->Generator->OctaveBounce);
+
+    bounce.Clips[0].Generator->OctaveBounce = false;
+    VERIFY_IS_TRUE(WriteSequenceJson(bounce).find(L"\"octaveBounce\"") == std::wstring::npos);
+}

@@ -16,6 +16,7 @@
 #include <cmath>
 #include <format>
 #include <iterator>
+#include <map>
 #include <random>
 #include <unordered_set>
 
@@ -488,6 +489,80 @@ namespace midisequencer
         }
 
         location.Container->insert(location.Container->begin() + static_cast<ptrdiff_t>(location.Index + 1), std::move(track));
+    }
+
+    _Use_decl_annotations_
+    TrackDuplicate DuplicateTrack(Sequence& sequence, std::wstring_view trackId, std::wstring name, std::function<std::wstring(wchar_t const*)> const& newId)
+    {
+        TrackDuplicate result{};
+        auto const source = FindTrack(sequence, trackId);
+
+        if (source == nullptr || source->IsFolder)
+        {
+            return result;
+        }
+
+        auto copy = *source;
+        copy.Id = newId(L"t");
+        copy.Name = std::move(name);
+
+        for (auto& lane : copy.Lanes)
+        {
+            lane.Id = newId(L"a");
+        }
+
+        // Each clip the track uses, copied once, under a new id.
+        std::map<std::wstring, std::wstring> copied{};
+        std::vector<Clip> added{};
+
+        auto const remap = [&](std::wstring& clipId)
+        {
+            if (clipId.empty())
+            {
+                return;
+            }
+
+            if (auto const found = copied.find(clipId); found != copied.end())
+            {
+                clipId = found->second;
+                return;
+            }
+
+            auto const clip = FindClip(sequence, clipId);
+
+            if (clip == nullptr)
+            {
+                return;
+            }
+
+            auto clipCopy = *clip;
+            clipCopy.Id = newId(L"c");
+            copied.emplace(clipId, clipCopy.Id);
+            clipId = clipCopy.Id;
+            added.push_back(std::move(clipCopy));
+        };
+
+        for (auto& placement : copy.Timeline)
+        {
+            remap(placement.ClipId);
+        }
+
+        for (auto& slot : copy.Slots)
+        {
+            remap(slot);
+        }
+
+        result.TrackId = copy.Id;
+
+        // Added before the track goes in: the track's pointer into the list isn't needed after this.
+        for (auto const& clip : added)
+        {
+            sequence.Clips.push_back(clip);
+        }
+
+        InsertTrackAfter(sequence, trackId, std::move(copy));
+        result.Added = std::move(added);
+        return result;
     }
 
     _Use_decl_annotations_

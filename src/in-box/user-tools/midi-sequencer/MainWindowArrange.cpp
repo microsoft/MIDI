@@ -2067,6 +2067,7 @@ namespace winrt::midisequencer::implementation
             }
 
             AddMergeTrackMenu(menu, trackId);
+            add(res::GetString(L"MenuDuplicateTrack"), L"\uE8C8", [weak, trackId]() { if (auto s = weak.get()) { s->DuplicateTrack(trackId); } });
         }
 
         add(res::GetString(L"MenuRename"), L"\uE8AC", [weak, trackId]() { if (auto s = weak.get()) { s->BeginRenameTrack(trackId); } });

@@ -198,6 +198,7 @@
     <ClInclude Include="SequenceHumanize.h" />
     <ClInclude Include="SequencePatternTiming.h" />
     <ClInclude Include="SequencePatternDynamics.h" />
+    <ClInclude Include="SequencePatternSlide.h" />
     <ClInclude Include="NoteSpelling.h" />
     <ClInclude Include="NoteFieldText.h" />
     <ClInclude Include="GeneratorParts.h" />
@@ -320,6 +321,8 @@
     <ClCompile Include="MainWindowAutoSave.cpp" />
     <ClCompile Include="MainWindowClipEdits.cpp" />
     <ClCompile Include="MainWindowGhostNotes.cpp" />
+    <ClCompile Include="MainWindowPlaybackOffset.cpp" />
+    <ClCompile Include="MainWindowPatternTools.cpp" />
     <ClCompile Include="MainWindowTrackColor.cpp" />
     <ClCompile Include="..\theme-engine\ThemePlates.cpp" />
     <ClCompile Include="..\theme-engine\ThemeCanvas.cpp" />
@@ -443,6 +446,10 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="MainWindowPatternDynamics.cpp" />
+    <ClCompile Include="SequencePatternSlide.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="MainWindowPatternSlide.cpp" />
     <ClCompile Include="PatternEditorDynamics.cpp" />
     <ClCompile Include="NoteSpelling.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>

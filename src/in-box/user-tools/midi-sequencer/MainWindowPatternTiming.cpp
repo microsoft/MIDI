@@ -56,7 +56,7 @@ namespace winrt::midisequencer::implementation
             box.Value(value);
             box.Width(180);
             box.HorizontalAlignment(xaml::HorizontalAlignment::Left);
-            box.SpinButtonPlacementMode(controls::NumberBoxSpinButtonPlacementMode::Compact);
+            midiapp::UseTouchSpinButtons(box);
             Describe(box, header, res::GetString(helpKey));
             return box;
         }
@@ -350,7 +350,7 @@ namespace winrt::midisequencer::implementation
 
             button.Flyout(flyout);
             m_patternTimingButton = button;
-            PatternTools().Children().Append(button);
+            PatternToolbarItems().Children().Append(button);
         }
         MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to add the timing button.")
     }

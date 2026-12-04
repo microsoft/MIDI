@@ -8,6 +8,7 @@
 #include "SequencePattern.h"
 #include "SequenceHumanize.h"
 #include "SequencePatternDynamics.h"
+#include "SequencePatternSlide.h"
 #include "SequencePatternTiming.h"
 
 #include <algorithm>
@@ -174,6 +175,7 @@ namespace midisequencer
         std::unordered_set<std::wstring> ids{};
         NormalizePatternTiming(pattern);
         NormalizePatternDynamics(pattern);
+        NormalizePatternSlide(pattern);
 
         for (auto& lane : pattern.Lanes)
         {
@@ -388,7 +390,8 @@ namespace midisequencer
         int64_t toTick,
         bool applyChance,
         std::function<void(Note const&)> const& add,
-        HumanizeContext const* humanize)
+        HumanizeContext const* humanize,
+        std::function<void(ClipEvent const&)> const* addEvent)
     {
         if (!clip.Pattern.has_value())
         {
@@ -412,6 +415,19 @@ namespace midisequencer
 
         auto const anySolo = std::any_of(pattern.Lanes.begin(), pattern.Lanes.end(), [](PatternLane const& lane) { return lane.Soloed; });
         auto const melodic = pattern.Mode == PatternMode::Melodic;
+
+        // A melodic pattern's slide messages (SequencePatternSlide.h), only when they're asked for.
+        // A bend runs on after its note starts, so a note that starts before the window can still
+        // bend inside it.
+        auto const slides = addEvent != nullptr && *addEvent && melodic && pattern.SlideStyle != PatternSlide::Overlap;
+        auto const bends = slides && pattern.SlideStyle == PatternSlide::PerNoteBend;
+        std::optional<SlideClock> clock{};
+        std::vector<ClipEvent> events{};
+
+        if (bends)
+        {
+            clock.emplace(humanize);
+        }
 
         // Handed on in the order they're written: by step, then lane, then each hit of the step.
         struct Hit
@@ -441,9 +457,11 @@ namespace midisequencer
 
             // A step's notes start at most half a step early (a nudge) and less than two steps late
             // (swing, a nudge and its last ratchet), and the lane's timing and Humanize can move
-            // them a little further, so only the steps near the window can matter.
+            // them a little further, so only the steps near the window can matter. A note slid into
+            // lasts at most 16 steps, and so does its bend.
             auto const around = 3 + (extra + stepTicks - 1) / stepTicks;
-            auto const firstStep = std::max<int64_t>(0, (windowStart - passStart) / stepTicks - around);
+            auto const bendBack = bends ? static_cast<int64_t>(MaximumStepLength / 100 + 1) : int64_t{ 0 };
+            auto const firstStep = std::max<int64_t>(0, (windowStart - passStart) / stepTicks - around - bendBack);
             auto const lastStep = std::min<int64_t>(perPass - 1, (windowEnd - passStart) / stepTicks + around);
 
             for (auto local = firstStep; local <= lastStep; ++local)
@@ -471,6 +489,32 @@ namespace midisequencer
                     continue;
                 }
 
+                // The note this step slides from: the step before's, when that step slides and
+                // plays, across the pass's start as well. It's moved into the key as it plays.
+                std::optional<uint8_t> slidFrom{};
+
+                if (slides && global > 0)
+                {
+                    auto const before = global - 1;
+                    auto const previous = FindStep(lane, static_cast<uint16_t>(before % laneSteps));
+                    auto const beforePass = before / static_cast<uint64_t>(perPass);
+                    auto const beforeLanePass = before / laneSteps;
+
+                    if (previous != nullptr && previous->Slide &&
+                        (applyChance ? StepPlaysOnPass(*previous, clip.Seed, lane.Id, beforeLanePass, beforePass, pattern.FillEvery)
+                            : ConditionHolds(*previous, beforeLanePass, beforePass, pattern.FillEvery)))
+                    {
+                        Note from{};
+                        from.Tick = std::max(passStart, passStart + into - stepTicks);
+                        from.Channel = static_cast<uint8_t>(pattern.Channel & 0x0F);
+                        from.Number = static_cast<uint8_t>(previous->Note & 0x7F);
+                        from.Velocity = previous->Velocity;
+
+                        auto const prepare = humanize != nullptr ? humanize->Prepare : nullptr;
+                        slidFrom = prepare != nullptr && *prepare ? (*prepare)(from).Number : from.Number;
+                    }
+                }
+
                 auto const count = std::clamp<uint8_t>(step->Ratchet, 1, MaximumRatchet);
                 auto const sub = std::max<int64_t>(1, stepTicks / count);
                 auto const even = count == 1 || step->Timing == RatchetTiming::Even;
@@ -494,8 +538,9 @@ namespace midisequencer
 
                     if (melodic && step->Slide && count == 1)
                     {
-                        // Runs on into the next step, so a synth set to glide on overlapping notes slides.
-                        return stepTicks + stepTicks / 4;
+                        // Runs on into the next step, so a synth set to glide on overlapping notes
+                        // slides, or exactly to it when the slide is a bend.
+                        return SlidingNoteLength(pattern, stepTicks);
                     }
 
                     if (count == 1)
@@ -535,8 +580,9 @@ namespace midisequencer
                     }
 
                     auto const withGraces = repeat == 0 && graces > 0;
+                    auto const bendsIn = bends && repeat == 0 && slidFrom.has_value();
 
-                    if (!withGraces && !human.Moves() && (on < windowStart || on >= windowEnd))
+                    if (!withGraces && !human.Moves() && (on >= windowEnd || (on < windowStart && !bendsIn)))
                     {
                         continue;
                     }
@@ -567,12 +613,39 @@ namespace midisequencer
 
                             if (grace.Tick >= passStart && grace.Tick >= windowStart && grace.Tick < windowEnd)
                             {
+                                if (slides && !bends)
+                                {
+                                    AddSlideEvents(pattern, grace, slidFrom, grace.Tick, grace.Tick, events);
+                                }
+
                                 hits.push_back(Hit{ into, laneIndex, static_cast<uint8_t>(graces - g), grace });
                             }
                         }
                     }
 
-                    if (played.Tick < windowStart || played.Tick >= windowEnd)
+                    auto const inWindow = played.Tick >= windowStart && played.Tick < windowEnd;
+
+                    // Portamento goes with every note on. A bend goes with the step's first hit,
+                    // and only the part of it inside the window comes out.
+                    if (slides && !bends && inWindow)
+                    {
+                        AddSlideEvents(pattern, played, repeat == 0 ? slidFrom : std::nullopt, played.Tick, played.Tick, events);
+                    }
+                    else if (bendsIn)
+                    {
+                        std::vector<ClipEvent> bend{};
+                        AddSlideEvents(pattern, played, slidFrom, clock->After(played.Tick, pattern.SlideMs), passEnd - 1, bend);
+
+                        for (auto const& event : bend)
+                        {
+                            if (event.Tick >= windowStart && event.Tick < windowEnd)
+                            {
+                                events.push_back(event);
+                            }
+                        }
+                    }
+
+                    if (!inWindow)
                     {
                         continue;
                     }
@@ -586,6 +659,16 @@ namespace midisequencer
         {
             return a.Written != b.Written ? a.Written < b.Written : a.Lane != b.Lane ? a.Lane < b.Lane : a.Order < b.Order;
         });
+
+        if (!events.empty())
+        {
+            std::stable_sort(events.begin(), events.end(), [](ClipEvent const& a, ClipEvent const& b) { return a.Tick < b.Tick; });
+
+            for (auto const& event : events)
+            {
+                (*addEvent)(event);
+            }
+        }
 
         for (auto const& hit : hits)
         {
@@ -714,12 +797,15 @@ namespace midisequencer
 
         notes.Length = static_cast<int64_t>(passes) * passLength;
 
+        // A melodic pattern's slide messages go in with its notes, so the notes clip slides too.
+        std::function<void(ClipEvent const&)> const addEvent = [&notes](ClipEvent const& event) { notes.Events.push_back(event); };
+
         for (uint64_t pass = 0; pass < passes; ++pass)
         {
             auto const start = static_cast<int64_t>(pass) * passLength;
 
             ForEachPatternNote(pattern, start, start + passLength, pass, start, start + passLength, false,
-                [&notes](Note const& note) { notes.Notes.push_back(note); }, humanize);
+                [&notes](Note const& note) { notes.Notes.push_back(note); }, humanize, &addEvent);
 
             for (auto event : pattern.Events)
             {

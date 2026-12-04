@@ -185,6 +185,23 @@ namespace midisequencer
     }
 
     _Use_decl_annotations_
+    bool IsArpeggiatorChipRate(int64_t stepTicks) noexcept
+    {
+        return std::find(std::begin(ArpeggiatorChipRates), std::end(ArpeggiatorChipRates), stepTicks) != std::end(ArpeggiatorChipRates);
+    }
+
+    _Use_decl_annotations_
+    int64_t ArpeggiatorStepCount(Clip const& clip) noexcept
+    {
+        if (!clip.Generator.has_value())
+        {
+            return 1;
+        }
+
+        return std::clamp<int64_t>(clip.Length / std::max<int64_t>(1, clip.Generator->StepTicks), 1, MaximumArpeggiatorSteps);
+    }
+
+    _Use_decl_annotations_
     int64_t ArpeggiatorOrderStep(int64_t chordStart, int64_t passStart, int64_t stepTicks) noexcept
     {
         return StepAtOrAfter(chordStart, passStart, std::max<int64_t>(1, stepTicks));
@@ -210,7 +227,7 @@ namespace midisequencer
         {
             // As playback counts it: from where the chord's order starts, never before it.
             auto const index = static_cast<uint64_t>(std::max<int64_t>(0, static_cast<int64_t>(step) - orderStep));
-            numbers.push_back(TransposeInRange(PickArpeggiatorStep(order, generator.ArpOrder, seed, rollPass, index).Number, transpose));
+            numbers.push_back(TransposeInRange(PickArpeggiatorStep(order, generator.ArpOrder, seed, rollPass, index).Number, transpose + OctaveBounceSemitones(generator, index)));
         }
 
         return numbers;
@@ -374,7 +391,7 @@ namespace midisequencer
         }
 
         auto const stepTicks = std::max<int64_t>(1, generator.StepTicks);
-        auto const steps = GeneratorStepCount(clip);
+        auto const steps = ArpeggiatorStepCount(clip);
         auto const windowStart = std::max(fromTick, passStart);
         auto const windowEnd = std::min(toTick, passEnd);
 
@@ -474,7 +491,7 @@ namespace midisequencer
             note.Tick = at;
             note.Length = length;
             note.Channel = static_cast<uint8_t>(generator.Channel & 0x0F);
-            note.Number = TransposeInRange(pick.Number, std::clamp(generator.Transpose, MinimumTranspose, MaximumTranspose));
+            note.Number = TransposeInRange(pick.Number, std::clamp(generator.Transpose, MinimumTranspose, MaximumTranspose) + OctaveBounceSemitones(generator, index));
             note.Velocity = human.Velocity(std::max<uint16_t>(1, pick.Velocity), static_cast<uint64_t>(step));
             note.ReleaseVelocity = 0x8000;
             add(note);

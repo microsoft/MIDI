@@ -24,6 +24,7 @@
     <ClCompile Include="ReportFile.cpp" />
     <ClCompile Include="ReproLog.cpp" />
     <ClCompile Include="ClientProcesses.cpp" />
+    <ClCompile Include="EmergencyCapture.cpp" />
     <ClCompile Include="ServiceControl.cpp" />
     <ClCompile Include="StringResources.cpp" />
     <ClCompile Include="SystemInfo.cpp" />
@@ -47,6 +48,7 @@
     <ClCompile Include="..\midi-app-shared\Deflate.cpp" />
     <ClCompile Include="..\midi-app-shared\ZipArchive.cpp" />
     <ClCompile Include="..\mididiag\mididiag_report_parser.cpp" />
+    <ClCompile Include="..\mididiag\mididiag_driver_checks.cpp" />
     <ClCompile Include="..\mididiag\mididiag_system_checks.cpp" />
     <ClCompile Include="$(GeneratedFilesDir)module.g.cpp" />
   </ItemGroup>
@@ -63,6 +65,7 @@
     <ClInclude Include="ReportFile.h" />
     <ClInclude Include="ReproLog.h" />
     <ClInclude Include="ClientProcesses.h" />
+    <ClInclude Include="EmergencyCapture.h" />
     <ClInclude Include="ServiceControl.h" />
     <ClInclude Include="StringResources.h" />
     <ClInclude Include="SystemInfo.h" />
@@ -91,6 +94,7 @@
     <ClInclude Include="..\midi-app-shared\ZipArchive.h" />
     <ClInclude Include="..\midi-app-shared\XamlErrors.h" />
     <ClInclude Include="..\mididiag\mididiag_report_parser.h" />
+    <ClInclude Include="..\mididiag\mididiag_driver_checks.h" />
     <ClInclude Include="..\mididiag\mididiag_system_checks.h" />
     <ClInclude Include="..\mididiag\mididiag_field_defs.h" />
     <ClInclude Include="resource.h">

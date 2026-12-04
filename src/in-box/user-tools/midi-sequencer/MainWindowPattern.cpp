@@ -11,6 +11,8 @@
 #include "GeneratorListen.h"
 #include "SequenceHumanize.h"
 #include "SequencePattern.h"
+#include "SequencePatternDynamics.h"
+#include "SequencePatternSlide.h"
 #include "SequencePatternTiming.h"
 #include "SequenceStrum.h"
 #include "StringResources.h"
@@ -113,7 +115,8 @@ namespace winrt::midisequencer::implementation
         bool SamePattern(seq::PatternSettings const& a, seq::PatternSettings const& b) noexcept
         {
             return a.Mode == b.Mode && a.StepCount == b.StepCount && a.StepTicks == b.StepTicks && a.Swing == b.Swing &&
-                a.LanesKeepLength == b.LanesKeepLength && a.Channel == b.Channel && a.Humanize == b.Humanize && seq::SamePatternTiming(a, b) && seq::SamePatternDynamics(a, b) && SameSteps(a.Lanes, b.Lanes);
+                a.LanesKeepLength == b.LanesKeepLength && a.Channel == b.Channel && a.Humanize == b.Humanize && seq::SamePatternTiming(a, b) && seq::SamePatternDynamics(a, b) &&
+                seq::SamePatternSlide(a, b) && SameSteps(a.Lanes, b.Lanes);
         }
 
         controls::TextBlock SmallText(winrt::hstring const& text, media::Brush const& brush)
@@ -224,6 +227,8 @@ namespace winrt::midisequencer::implementation
                 return;
             }
 
+            UsePatternTool(m_pattern.Tool());
+
             auto const& pattern = *clip->Pattern;
 
             m_updatingPatternUi = true;
@@ -248,6 +253,7 @@ namespace winrt::midisequencer::implementation
             UpdateHumanizeButtons();
             UpdatePatternTimingButton();
             UpdatePatternDynamicsButtons();
+            UpdatePatternSlideButton();
 
             m_updatingPatternUi = false;
         }
@@ -1235,6 +1241,12 @@ namespace winrt::midisequencer::implementation
         try
         {
             using winrt::Windows::System::VirtualKey;
+
+            // V, B and E pick Select, Draw and Erase.
+            if (OnPatternToolKey(key))
+            {
+                return true;
+            }
 
             auto const clip = seq::FindClip(m_doc, m_editorClipId);
 

@@ -89,6 +89,13 @@ namespace midisequencer
     // Whether any step is on. Using a template on such a pattern asks whether to replace them.
     bool PatternHasSteps(_In_ PatternSettings const& pattern) noexcept;
 
+    // A random acid bassline in a key (0 is C, 11 is B): 16 sixteenths from the acid templates'
+    // root, in the natural minor scale and the octave above the root. Step 0 is always the root.
+    // About 70% of the steps play, and of those about a quarter are accented, about a fifth slide
+    // (never the last step) and about a fifth go up an octave. The same seed always makes the
+    // same line.
+    PatternSettings MakeAcidLine(_In_ uint8_t key, _In_ uint32_t seed, _In_ uint8_t channel);
+
     // Puts another pattern's steps on top of a pattern's, for a template used without replacing.
     // Steps keep their time: they move to the pattern's step size, to the nearest step. Where
     // both have a step, the one put on top wins. A drum lane goes onto the lane with the same

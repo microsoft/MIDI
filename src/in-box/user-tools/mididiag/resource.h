@@ -179,6 +179,13 @@
 #define IDS_FINDING_SYS_PROFILE_INTERVAL_CHANGED                    51344
 #define IDS_FINDING_SYS_LATENCY_CHECK_LEFT_RUNNING                  51345
 
+// Findings for the flagged driver packages section
+
+#define IDS_FINDING_DRV_OLD_INMUSIC                                 51346
+#define IDS_FINDING_DRV_INMUSIC_KNOWN_TO_CRASH                      51347
+#define IDS_FINDING_DRV_ESI_MIDIPORT                                51348
+#define IDS_FLAGGED_DRIVER_ITEM_FORMAT                              51349
+
 // Errors for the report format 2 sections
 
 #define IDS_ERROR_EXCEPTION_COLLECTING_SECTION						51100

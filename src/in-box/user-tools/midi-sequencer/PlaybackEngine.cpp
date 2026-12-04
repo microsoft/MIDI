@@ -223,6 +223,13 @@ namespace midisequencer
         return static_cast<int64_t>(LookupDestination(output.Endpoint, output.Group).OffsetMicroseconds) - output.OffsetMicroseconds;
     }
 
+    _Use_decl_annotations_
+    int64_t PlaybackEngine::TrackLeadMicroseconds(Track const& track, DestinationInfo const& info) noexcept
+    {
+        auto const offset = std::clamp<int64_t>(track.PlaybackOffsetMs, -MaximumPlaybackOffsetMs, MaximumPlaybackOffsetMs);
+        return static_cast<int64_t>(info.OffsetMicroseconds) - offset * 1000;
+    }
+
     // The furthest ahead of the beat anything is sent.
     uint64_t PlaybackEngine::LongestLeadMicroseconds() const
     {
@@ -234,7 +241,7 @@ namespace midisequencer
             {
                 if (!track.IsFolder)
                 {
-                    longest = std::max<int64_t>(longest, LookupDestination(track.Destination).OffsetMicroseconds);
+                    longest = std::max<int64_t>(longest, TrackLeadMicroseconds(track, LookupDestination(track.Destination)));
                 }
 
                 return true;
@@ -791,9 +798,11 @@ namespace midisequencer
     void PlaybackEngine::SweepTrack(Track const& track, uint64_t now, bool audible)
     {
         auto const info = LookupDestination(track.Destination);
+        auto const lead = TrackLeadMicroseconds(track, info);
 
-        // A destination that needs its messages early is handed them that much sooner.
-        auto const horizon = PlanUntil(now + (static_cast<uint64_t>(m_settings.LookAheadMicroseconds) + info.OffsetMicroseconds) * m_clock.TicksPerSecond / 1000000);
+        // A destination that needs its messages early is handed them that much sooner. One that
+        // plays late is handed them as usual, with later times on them.
+        auto const horizon = PlanUntil(now + (static_cast<uint64_t>(m_settings.LookAheadMicroseconds) + static_cast<uint64_t>(std::max<int64_t>(0, lead))) * m_clock.TicksPerSecond / 1000000);
         auto const horizonTick = std::min(TickAtTimestamp(horizon), SegmentEnd());
 
         auto found = m_renderedUntil.find(track.Id);
@@ -894,7 +903,7 @@ namespace midisequencer
             {
                 // Notes this track started in an earlier sweep end where the launch takes over too,
                 // ahead of anything the new mode starts there.
-                auto const switchAt = EarlierBy(TimestampAtTick(Wrap(stretchEnd)), info.OffsetMicroseconds);
+                auto const switchAt = EarlierBy(TimestampAtTick(Wrap(stretchEnd)), lead);
 
                 for (auto& note : m_sounding)
                 {
@@ -924,7 +933,7 @@ namespace midisequencer
                 // Back on the timeline part way through: each channel gets what it would have by now.
                 if (state.Mode == TrackPlayMode::Timeline && audible)
                 {
-                    SendChase(track, Wrap(stretchEnd), EarlierBy(TimestampAtTick(Wrap(stretchEnd)), info.OffsetMicroseconds));
+                    SendChase(track, Wrap(stretchEnd), EarlierBy(TimestampAtTick(Wrap(stretchEnd)), lead));
                 }
             }
 
@@ -1083,7 +1092,8 @@ namespace midisequencer
     void PlaybackEngine::SendRendered(Track const& track, DestinationInfo const& info, int64_t clampOffsAt, uint64_t now, std::vector<RenderedMessage>& messages)
     {
         auto const limit = now + LookAheadTicks();
-        auto const lead = static_cast<uint64_t>(info.OffsetMicroseconds) * m_clock.TicksPerSecond / 1000000;
+        auto const leadMicroseconds = TrackLeadMicroseconds(track, info);
+        auto const lead = leadMicroseconds * static_cast<int64_t>(m_clock.TicksPerSecond) / 1000000;
 
         // Where each note started, and how hard, by group, channel and note number, so its end
         // can't be sent ahead of its start.
@@ -1099,7 +1109,7 @@ namespace midisequencer
 
             ApplyDestination(track.Destination, message.Words, message.WordCount);
 
-            auto const timestamp = EarlierBy(TimestampAtTick(message.Tick), info.OffsetMicroseconds);
+            auto const timestamp = EarlierBy(TimestampAtTick(message.Tick), leadMicroseconds);
             auto const key = message.Words[0] & 0x0F0FFF00u;
 
             if (message.Kind == RenderedKind::NoteOff)
@@ -1131,7 +1141,7 @@ namespace midisequencer
         bool midi2,
         uint64_t onTimestamp,
         uint64_t offTimestamp,
-        uint64_t lead,
+        int64_t lead,
         uint32_t const* words,
         uint8_t wordCount,
         uint64_t limit,
@@ -1200,7 +1210,7 @@ namespace midisequencer
         }
 
         auto const info = LookupDestination(metronome.Endpoint, metronome.Group);
-        auto const lead = static_cast<uint64_t>(info.OffsetMicroseconds) * m_clock.TicksPerSecond / 1000000;
+        auto const lead = static_cast<int64_t>(static_cast<uint64_t>(info.OffsetMicroseconds) * m_clock.TicksPerSecond / 1000000);
         auto const horizon = PlanUntil(now + (static_cast<uint64_t>(m_settings.LookAheadMicroseconds) + info.OffsetMicroseconds) * m_clock.TicksPerSecond / 1000000);
         auto const horizonTick = std::min(TickAtTimestamp(horizon), SegmentEnd());
         auto const& meter = m_sequence->Meter;
@@ -1528,7 +1538,10 @@ namespace midisequencer
         // Notes that have ended don't need ending again. They stay a little longer, so a short one
         // between two of the mixer's looks still shows on its meter.
         auto const hold = MeterHoldMicroseconds * m_clock.TicksPerSecond / 1000000;
-        std::erase_if(m_sounding, [now, hold](SoundingNote const& note) { return note.HandedOver && note.OffTimestamp + note.Lead + hold <= now; });
+        std::erase_if(m_sounding, [now, hold](SoundingNote const& note)
+        {
+            return note.HandedOver && static_cast<int64_t>(note.OffTimestamp) + note.Lead + static_cast<int64_t>(hold) <= static_cast<int64_t>(now);
+        });
     }
 
     _Use_decl_annotations_
@@ -1540,8 +1553,8 @@ namespace midisequencer
         for (auto const& note : m_sounding)
         {
             // The device gets each message its offset early, so it sounds on time; this is when.
-            auto const on = note.OnTimestamp + note.Lead;
-            auto const off = note.OffTimestamp + note.Lead;
+            auto const on = static_cast<uint64_t>(std::max<int64_t>(0, static_cast<int64_t>(note.OnTimestamp) + note.Lead));
+            auto const off = static_cast<uint64_t>(std::max<int64_t>(0, static_cast<int64_t>(note.OffTimestamp) + note.Lead));
 
             if (note.TrackId.empty() || note.Velocity == 0 || on >= to || off <= from)
             {
@@ -1606,7 +1619,8 @@ namespace midisequencer
             {
                 if (!note.HandedOver)
                 {
-                    auto const end = loopEndTimestamp > note.Lead ? loopEndTimestamp - note.Lead : 1;
+                    auto const shifted = static_cast<int64_t>(loopEndTimestamp) - note.Lead;
+                    auto const end = shifted > 0 ? static_cast<uint64_t>(shifted) : uint64_t{ 1 };
                     note.OffTimestamp = std::max(std::min(note.OffTimestamp, end), note.OnTimestamp + 1);
                 }
             }

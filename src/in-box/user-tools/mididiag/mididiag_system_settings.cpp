@@ -6,13 +6,14 @@
 // Further information: https://aka.ms/midi
 // ============================================================================
 
-// The power and system settings sections. The checks themselves are in
-// mididiag_system_checks.cpp, which the MIDI Troubleshooting and Repair app shares. Nothing here
-// calls the MIDI service.
+// The power and system settings sections, and the flagged driver packages section. The checks
+// themselves are in mididiag_system_checks.cpp and mididiag_driver_checks.cpp, which the MIDI
+// Troubleshooting and Repair app shares. Nothing here calls the MIDI service.
 
 #include "pch.h"
 #include "mididiag_output.h"
 #include "mididiag_sections.h"
+#include "mididiag_driver_checks.h"
 #include "mididiag_system_checks.h"
 
 using namespace mididiag;
@@ -166,6 +167,79 @@ bool DoSectionSystemSettings()
                 .AddIfNotEmpty(L"value", finding.Value));
 
             AddFinding(finding.Id, severity, TextForFinding(finding));
+        }
+    }
+    catch (...)
+    {
+        WriteError(internal::ResourceGetWString(IDS_ERROR_EXCEPTION_COLLECTING_SECTION));
+        return false;
+    }
+
+    return true;
+}
+
+bool DoSectionFlaggedDriverPackages()
+{
+    try
+    {
+        auto const packages = checks::FindFlaggedDriverPackages();
+
+        WriteSection(MIDIDIAG_SECTION_LABEL_FLAGGED_DRIVER_PACKAGES);
+        WriteNumberField(MIDIDIAG_FIELD_LABEL_FLAGGED_DRIVER_PACKAGE_COUNT, packages.size());
+
+        std::wstring inMusicList{};
+        std::wstring crashList{};
+        std::wstring esiList{};
+
+        auto const append = [](std::wstring& list, std::wstring const& item)
+            {
+                list += list.empty() ? item : L", " + item;
+            };
+
+        for (auto const& package : packages)
+        {
+            WriteField(MIDIDIAG_FIELD_LABEL_FLAGGED_DRIVER_PACKAGE, KeyValueText{}
+                .Add(L"family", checks::FamilyName(package.Family))
+                .Add(L"inf", package.PublishedName)
+                .Add(L"brand", package.Brand)
+                .AddIfNotEmpty(L"provider", package.Provider)
+                .AddIfNotEmpty(L"driver_ver", package.DriverVer)
+                .AddBool(L"known_to_crash", package.KnownToCrash));
+
+            auto const item = FormatResourceString(IDS_FLAGGED_DRIVER_ITEM_FORMAT,
+                package.PublishedName, package.Provider, package.DriverYear);
+
+            if (package.Family == checks::FlaggedDriverFamily::EsiMidiPort)
+            {
+                append(esiList, item);
+            }
+            else
+            {
+                append(inMusicList, item);
+
+                if (package.KnownToCrash)
+                {
+                    append(crashList, item);
+                }
+            }
+        }
+
+        if (!crashList.empty())
+        {
+            AddFinding(L"inmusic_driver_known_to_crash", checks::SeverityName(checks::Severity::Problem),
+                FormatResourceString(IDS_FINDING_DRV_INMUSIC_KNOWN_TO_CRASH, crashList));
+        }
+
+        if (!inMusicList.empty())
+        {
+            AddFinding(L"old_inmusic_driver", checks::SeverityName(checks::Severity::Review),
+                FormatResourceString(IDS_FINDING_DRV_OLD_INMUSIC, inMusicList));
+        }
+
+        if (!esiList.empty())
+        {
+            AddFinding(L"esi_midiport_driver", checks::SeverityName(checks::Severity::Review),
+                FormatResourceString(IDS_FINDING_DRV_ESI_MIDIPORT, esiList));
         }
     }
     catch (...)

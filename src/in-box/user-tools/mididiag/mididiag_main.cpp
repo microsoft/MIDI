@@ -2869,6 +2869,7 @@ int __cdecl wmain(_In_ int argc, _In_reads_(argc) wchar_t* argv[])
         DoSectionDrivers32WOWRegistryEntries(verbose);
         DoSectionMidi2RegistryEntries(verbose);
         DoSectionDeviceNodes();
+        DoSectionFlaggedDriverPackages();
         DoSectionNetwork();
         DoSectionMdns();
         DoSectionNetworkHistory();

@@ -282,7 +282,8 @@ namespace winrt::miditroubleshooter::implementation
             SetNavigationDot(DriversNavigationItem(),
                 !devices.Known ? 0 :
                 devices.InMusicKnownToCrash ? 2 :
-                devices.KorgUsbInstalled || devices.KorgBleInstalled || devices.OldInMusicPackages > 0 || devices.WithProblems > 0 ? 1 : 0);
+                devices.KorgUsbInstalled || devices.KorgBleInstalled || devices.OldInMusicPackages > 0 ||
+                    devices.EsiMidiPortInstalled || devices.WithProblems > 0 ? 1 : 0);
 
             SetNavigationDot(CrashDumpsNavigationItem(),
                 crashes.Known && crashes.RecentCount > 0 ? 1 : 0);

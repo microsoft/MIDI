@@ -85,7 +85,9 @@ namespace midisequencer
     // that could play does, with its chance kept on the note, which is what drawing and Make
     // notes want. Conditions always apply. Humanize moves each note where it lands, by the tempo
     // and the beats in humanize (120 BPM in 4/4 without), and humanize's Prepare sees each note
-    // before it moves.
+    // before it moves. With addEvent, a melodic pattern's slide messages (SequencePatternSlide.h)
+    // inside the window come out too, in time order, before the notes; one at a note's tick goes
+    // before its note on.
     void ForEachPatternNote(
         _In_ Clip const& clip,
         _In_ int64_t passStart,
@@ -95,7 +97,8 @@ namespace midisequencer
         _In_ int64_t toTick,
         _In_ bool applyChance,
         _In_ std::function<void(Note const&)> const& add,
-        _In_opt_ HumanizeContext const* humanize = nullptr);
+        _In_opt_ HumanizeContext const* humanize = nullptr,
+        _In_opt_ std::function<void(ClipEvent const&)> const* addEvent = nullptr);
 
     // After a pattern changes: its length, and the notes it draws (the first pass).
     void RefreshPatternPreview(_Inout_ Clip& clip);
@@ -107,6 +110,6 @@ namespace midisequencer
     // An ordinary notes clip that plays what the pattern plays, for as many passes as it takes for
     // the lanes to line up again (at most maximumTicks). A step's chance stays on its note. The
     // pattern is left alone. Humanize gives the tempo and the beats, with the clip's tick 0 where
-    // humanize's SongTick puts it.
+    // humanize's SongTick puts it. A melodic pattern's slide messages go in the clip's events.
     Clip MakeNotesFromPattern(_In_ Clip const& pattern, _In_ int64_t maximumTicks, _In_opt_ HumanizeContext const* humanize = nullptr);
 }

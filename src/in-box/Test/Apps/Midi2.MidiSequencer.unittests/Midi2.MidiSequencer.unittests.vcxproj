@@ -111,6 +111,7 @@
     <ClInclude Include="AppModelTests.h" />
     <ClInclude Include="AutomationTests.h" />
     <ClInclude Include="PatternTests.h" />
+    <ClInclude Include="PatternSlideTests.h" />
     <ClInclude Include="GeneratorTests.h" />
     <ClInclude Include="RemoteControlTests.h" />
     <ClInclude Include="DawProjectTests.h" />
@@ -188,6 +189,7 @@
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\SequenceHumanize.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\SequencePatternTiming.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\SequencePatternDynamics.h" />
+    <ClInclude Include="..\..\..\user-tools\midi-sequencer\SequencePatternSlide.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\NoteSpelling.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\NoteFieldText.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\GeneratorParts.h" />
@@ -216,6 +218,7 @@
     <ClCompile Include="AppModelTests.cpp" />
     <ClCompile Include="AutomationTests.cpp" />
     <ClCompile Include="PatternTests.cpp" />
+    <ClCompile Include="PatternSlideTests.cpp" />
     <ClCompile Include="GeneratorTests.cpp" />
     <ClCompile Include="RemoteControlTests.cpp" />
     <ClCompile Include="DawProjectTests.cpp" />
@@ -311,6 +314,7 @@
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\SequenceHumanize.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\SequencePatternTiming.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\SequencePatternDynamics.cpp" />
+    <ClCompile Include="..\..\..\user-tools\midi-sequencer\SequencePatternSlide.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\NoteSpelling.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\NoteFieldText.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\GeneratorParts.cpp" />

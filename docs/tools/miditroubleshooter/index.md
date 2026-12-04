@@ -23,6 +23,22 @@ Most of what it does needs administrator rights, so it asks for them when it sta
 3. **Diagnostics** and **Capture repro log** collect the reports and traces that support will ask for.
 4. **The other pages** show the state of the MIDI service, its transports, the registry, and the drivers, and fix the common problems.
 
+## Capture MIDI State Now
+
+Use this button, in the title bar, the moment MIDI freezes: for example, when your music app stops responding while it's using MIDI, or MIDI devices stop working until you restart the PC. Don't close the frozen app first. The capture records the PC as it is right then, and a restart loses it.
+
+It needs administrator rights. If the app isn't running as administrator, Windows asks first, and the app restarts as administrator and starts the capture by itself. It then collects, in this order:
+
+- **a memory dump of the MIDI service**, taken first, before anything else talks to the service, so it shows where the service is stuck
+- **a smaller dump of each app that has a MIDI library loaded**, such as your music app. It has each thread's call stack and the handles, but not the app's memory, so it stays small even for an app using gigabytes. Windows loads its older MIDI driver into every program that plays sound, so a program with only that one is dumped only if it has stopped responding
+- **the state of the MIDI service** and the services it needs
+- **critical, error and warning events** from the System and Application event logs from the last hour
+- **a mididiag report and a midiksinfo report.** These talk to the service and the drivers, so they run last, with time limits. If the service isn't answering, mididiag waits for it to time out, which can take a few minutes
+
+When it's done, choose where to save the zip. A `capture.txt` file in the zip lists what's in it and anything that couldn't be collected. The dumps can contain private information from the apps' memory, so send the zip only to the support people who asked for it.
+
+If you cancel the Save dialog, the app asks before it throws the capture away. If the zip can't be written, for example because a dump is too large for a zip, the app opens the folder with the files instead.
+
 ## Overview
 
 The app opens on the **Overview**. It runs every check from the other pages in the background as soon as the app starts, and shows the results as colored cards: the MIDI service, the transports, the registry, the USB MIDI devices and their drivers, the apps using MIDI, recent crashes, the API mode and the MMCSS settings. Each card fills in when its check finishes, and each one links to the page with the details.
@@ -216,7 +232,9 @@ Windows MIDI Services replaced the reasons most people installed a vendor MIDI d
 
 Bluetooth LE MIDI is now built into Windows MIDI Services, so the KORG BLE-MIDI driver is no longer needed and can conflict with the in-box support. Bluetooth LE devices are set up in the Windows MIDI Bluetooth Setup app afterwards.
 
-A third entry covers old drivers from Akai Professional, M-Audio, Numark, Alesis, RANE and Denon DJ. These brands released new drivers in 2026. Their older drivers are a common reason the MIDI service or a music app stops responding when a device is unplugged or closed, so any driver from these brands dated before 2026 shows up here. Drivers from 2026 or later are left alone. The best fix is the current driver from the maker's website. If your device works without a special driver, you can also uninstall the old one here, and the device then uses the in-box class driver. Some products, such as RANE and Denon DJ controllers and MPC units, need their own driver, so get the new one rather than just removing the old one. If the old Akai MPC Renaissance driver is installed, the entry turns red, because it can stop Windows with a blue screen when the device is unplugged.
+A third entry covers old drivers from Akai Professional, M-Audio, Numark, Alesis, RANE and Denon DJ. These brands released new drivers in 2026. Their older drivers are a common reason the MIDI service or a music app stops responding when a device is unplugged or closed, so any driver from these brands dated before 2026 shows up here. Drivers from 2026 or later are left alone. Very old Avid drivers, from before 2006, came from the same code, so they show up here too. The best fix is the current driver from the maker's website. If your device works without a special driver, you can also uninstall the old one here, and the device then uses the in-box class driver. Some products, such as RANE and Denon DJ controllers and MPC units, need their own driver, so get the new one rather than just removing the old one. If the old Akai MPC Renaissance driver is installed, the entry turns red, because it can stop Windows with a blue screen when the device is unplugged.
+
+A fourth entry covers the ESI MIDI Port driver. ESI offers it as an optional driver for its USB MIDI interfaces and keyboards, so more than one app can use a device at once. Windows MIDI Services already does that with the in-box class driver, so the ESI driver isn't needed, and it has caused problems. Any version of it shows up here. Uninstalling it leaves ESI's audio interface drivers alone.
 
 ### Switching between the MIDI class drivers
 

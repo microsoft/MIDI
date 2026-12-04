@@ -996,6 +996,71 @@ void PlaybackEngineTests::ADestinationOffsetSendsThatMuchEarly()
     VERIFY_ARE_EQUAL(Start + 500000 - 600000, early[1]);
 }
 
+void PlaybackEngineTests::ATrackPlaybackOffsetMovesItsNotes()
+{
+    // The same clip on two tracks: one plays 100 ms early, the other 100 ms late.
+    auto sequence = KeysSequence();
+    sequence.Tracks[0].PlaybackOffsetMs = -100;
+    sequence.Tracks.push_back(MakeTrack(L"t-late", L"Late synth", L"c-keys"));
+    sequence.Tracks.back().PlaybackOffsetMs = 100;
+    NormalizeSequence(sequence);
+
+    Fixture f{};
+    f.Engine.SetSequence(Snapshot(sequence));
+    f.Engine.Play(0);
+
+    // The music starts late enough for the track that plays early.
+    constexpr uint64_t Start = MusicStartsAt + 100000;
+
+    f.Now = PlayPressedAt + 600000;
+    f.Engine.Sweep();
+
+    auto const ons = NoteOns(f.Output.All());
+
+    auto const first = [&ons](std::wstring const& endpoint)
+    {
+        for (auto const& on : ons)
+        {
+            if (on.Endpoint == endpoint)
+            {
+                return on.Timestamp;
+            }
+        }
+
+        return uint64_t{ 0 };
+    };
+
+    VERIFY_ARE_EQUAL(Start - 100000, first(L"Synth"));
+    VERIFY_ARE_EQUAL(Start + 100000, first(L"Late synth"));
+
+    // Past the limit, it's kept to it: an un-offset track shows how far ahead the other went.
+    sequence.Tracks[0].PlaybackOffsetMs = -30000;
+    sequence.Tracks[1].PlaybackOffsetMs = 0;
+
+    Fixture g{};
+    g.Engine.SetSequence(Snapshot(sequence));
+    g.Engine.Play(0);
+    g.Now = PlayPressedAt + 600000;
+    g.Engine.Sweep();
+
+    auto const clamped = NoteOns(g.Output.All());
+    auto const firstClamped = [&clamped](std::wstring const& endpoint)
+    {
+        for (auto const& on : clamped)
+        {
+            if (on.Endpoint == endpoint)
+            {
+                return on.Timestamp;
+            }
+        }
+
+        return uint64_t{ 0 };
+    };
+
+    VERIFY_ARE_EQUAL(MusicStartsAt, firstClamped(L"Synth"));
+    VERIFY_ARE_EQUAL(MusicStartsAt + 250000, firstClamped(L"Late synth"));
+}
+
 void PlaybackEngineTests::TheThreadPlaysOnItsOwn()
 {
     LARGE_INTEGER frequency{};

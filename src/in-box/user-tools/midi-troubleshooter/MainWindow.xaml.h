@@ -36,6 +36,7 @@ namespace winrt::miditroubleshooter::implementation
 
         void OnAlwaysOnTopToggled(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args);
         void OnAppearanceButtonClick(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args);
+        winrt::fire_and_forget OnCaptureStateClick(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args);
 
         void OnNavigationSelectionChanged(
             controls::NavigationView const& sender,
@@ -87,6 +88,7 @@ namespace winrt::miditroubleshooter::implementation
         winrt::fire_and_forget OnRemoveKorgDriverClick(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args);
         winrt::fire_and_forget OnRemoveKorgBleDriverClick(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args);
         winrt::fire_and_forget OnRemoveInMusicDriverClick(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args);
+        winrt::fire_and_forget OnRemoveEsiDriverClick(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args);
 
         // Active sessions: the copy button on a connection row
         void OnCopyEndpointIdClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
@@ -133,14 +135,15 @@ namespace winrt::miditroubleshooter::implementation
             _In_ std::vector<::miditroubleshooter::HardwareDeviceInfo> const& devices,
             _In_ std::vector<::miditroubleshooter::DriverPackageInfo> const& korgUsbPackages,
             _In_ std::vector<::miditroubleshooter::DriverPackageInfo> const& korgBlePackages,
-            _In_ std::vector<::miditroubleshooter::DriverPackageInfo> const& inMusicPackages) noexcept;
+            _In_ ::miditroubleshooter::FlaggedDriverPackages const& flaggedPackages) noexcept;
 
         // the old vendor driver packages the Drivers page offers to uninstall
         enum class OldDriverSet
         {
             KorgUsb,
             KorgBle,
-            InMusic
+            InMusic,
+            EsiMidiPort
         };
 
         foundation::IAsyncAction RemoveOldDriverPackagesAsync(_In_ OldDriverSet const set);
@@ -163,7 +166,7 @@ namespace winrt::miditroubleshooter::implementation
             _In_ std::vector<::miditroubleshooter::HardwareDeviceInfo> const& devices,
             _In_ bool korgUsbInstalled,
             _In_ bool korgBleInstalled,
-            _In_ std::vector<::miditroubleshooter::DriverPackageInfo> const& inMusicPackages) noexcept;
+            _In_ ::miditroubleshooter::FlaggedDriverPackages const& flaggedPackages) noexcept;
         void SummarizeApiModeForOverview(_In_ ::miditroubleshooter::ApiMode mode) noexcept;
         void SummarizeSystemSettingsForOverview(_In_ SystemSettingsPanel::Summary const& summary) noexcept;
 
@@ -220,6 +223,13 @@ namespace winrt::miditroubleshooter::implementation
         void ApplyCrashStartupOptions() noexcept;
         void ShowCrashReport(_In_ ::miditroubleshooter::CommandLineOptions const& options) noexcept;
         bool RelaunchElevatedForServiceDump() noexcept;
+
+        // "Capture MIDI state now": see MainWindowEmergencyCapture.cpp
+        void InitializeStateCapture() noexcept;
+        bool RelaunchElevatedForStateCapture() noexcept;
+        winrt::fire_and_forget CaptureMidiStateAsync() noexcept;
+        foundation::IAsyncAction ShowCaptureResultAsync(_In_ winrt::hstring const message);
+        bool m_capturingState{ false };
 
         static LRESULT CALLBACK CrashHandoffSubclassProcedure(
             _In_ HWND window,
@@ -325,6 +335,7 @@ namespace winrt::miditroubleshooter::implementation
         std::vector<::miditroubleshooter::DriverPackageInfo> m_korgUsbPackages{};
         std::vector<::miditroubleshooter::DriverPackageInfo> m_korgBlePackages{};
         std::vector<::miditroubleshooter::DriverPackageInfo> m_inMusicPackages{};
+        std::vector<::miditroubleshooter::DriverPackageInfo> m_esiPackages{};
 
         // Whether each transport switched from this page was loaded when the running service
         // started. The registry stops saying so the moment it changes, and the service only

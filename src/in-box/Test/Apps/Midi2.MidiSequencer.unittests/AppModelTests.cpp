@@ -566,6 +566,29 @@ void AppModelTests::RowsUseTheirOwnHeights()
     VERIFY_ARE_EQUAL(FolderRowHeight, standard.FindRow(L"f-synths")->Height);
 }
 
+void AppModelTests::PlaybackOffsetSurvivesSaving()
+{
+    auto sequence = FolderSequence();
+    sequence.Tracks[0].PlaybackOffsetMs = -35;
+    sequence.Tracks[1].Children[0].PlaybackOffsetMs = 120;
+
+    auto const text = WriteSequenceJson(sequence);
+    VERIFY_IS_TRUE(text.find(L"\"playbackOffsetMs\": -35") != std::wstring::npos);
+
+    Sequence read{};
+    VERIFY_IS_TRUE(ReadSequenceJson(text, read).Succeeded());
+    VERIFY_ARE_EQUAL(int16_t{ -35 }, read.Tracks[0].PlaybackOffsetMs);
+    VERIFY_ARE_EQUAL(int16_t{ 120 }, read.Tracks[1].Children[0].PlaybackOffsetMs);
+    VERIFY_ARE_EQUAL(int16_t{ 0 }, read.Tracks[1].Children[1].PlaybackOffsetMs);
+    VERIFY_ARE_EQUAL(text, WriteSequenceJson(read));
+
+    // An offset from a damaged or hostile file is kept in range.
+    auto changed = text;
+    changed.replace(changed.find(L"-35"), 3, L"-9999");
+    VERIFY_IS_TRUE(ReadSequenceJson(changed, read).Succeeded());
+    VERIFY_ARE_EQUAL(static_cast<int16_t>(-MaximumPlaybackOffsetMs), read.Tracks[0].PlaybackOffsetMs);
+}
+
 void AppModelTests::RowHeightsSurviveSaving()
 {
     auto sequence = FolderSequence();

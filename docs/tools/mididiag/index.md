@@ -124,6 +124,15 @@ The `power` section lists the power plan and, for the Balanced plan, the power m
 
 The same checks are on the **System settings** page of MIDI Troubleshooting and Repair.
 
+## Driver packages known to cause problems
+
+Some third-party MIDI drivers are a common reason the MIDI service or a music app stops responding. The `flagged_driver_packages` section lists the ones installed on the PC, each as a `package` line with its `family`, its `inf` file, its `brand`, its `provider` and its `driver_ver`:
+
+- `inmusic`: drivers from Akai Professional, M-Audio, Numark, Alesis, RANE and Denon DJ dated before 2026, and Avid drivers from before 2006. They can make the MIDI service or apps stop responding when a device is unplugged or closed. `known_to_crash=true` marks the old Akai MPC Renaissance driver, which can stop Windows with a blue screen.
+- `esi_midiport`: ESI's optional MIDI Port driver, any version. It isn't needed with Windows MIDI Services, and it has caused problems.
+
+Each family is also in the findings, as `old_inmusic_driver`, `inmusic_driver_known_to_crash` or `esi_midiport_driver`. The same packages are on the **Drivers** page of MIDI Troubleshooting and Repair, which can uninstall them.
+
 ## Privacy
 
 The report leaves out the things that identify you:

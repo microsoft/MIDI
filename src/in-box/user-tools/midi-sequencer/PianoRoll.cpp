@@ -84,6 +84,30 @@ namespace midisequencer
         return std::format(L"{}.{}.{:03}", ticks / bar, (ticks % bar) / TicksPerQuarterNote, ticks % TicksPerQuarterNote);
     }
 
+    _Use_decl_annotations_
+    BarPosition PianoRoll::SongPosition(int64_t clipTick) const noexcept
+    {
+        static std::vector<MeterChange> const fallback{ MeterChange{} };
+        return BarPositionAtTick(m_meter != nullptr && !m_meter->empty() ? *m_meter : fallback, m_songStart + clipTick);
+    }
+
+    int64_t PianoRoll::GridStep() const noexcept
+    {
+        // Sixteenths, or the beat when a meter's beat is shorter (a 32nd), so every beat and bar
+        // falls on a step.
+        int64_t step = TicksPerQuarterNote / 4;
+
+        if (m_meter != nullptr)
+        {
+            for (auto const& change : *m_meter)
+            {
+                step = std::min(step, TicksPerBeat(change));
+            }
+        }
+
+        return std::max<int64_t>(1, step);
+    }
+
     void PianoRoll::EnsureFormats()
     {
         if (m_rulerText != nullptr)
@@ -96,6 +120,7 @@ namespace midisequencer
         m_laneTitle = MakeFormat(11.0f, 600);
         m_laneSub = MakeFormat(11.0f, 400);
         m_emptyText = MakeFormat(12.0f, 400, canvasText::CanvasHorizontalAlignment::Center);
+        m_noteText = MakeFormat(9.0f, 600);
     }
 
     _Use_decl_annotations_
@@ -174,6 +199,12 @@ namespace midisequencer
     _Use_decl_annotations_
     bool PianoRoll::IsHiddenByPreview(Note const& note) const noexcept
     {
+        // Notes an Erase drag has passed over are gone until it's let go.
+        if (m_gesture == Gesture::Erase && std::find(m_gestureNotes.begin(), m_gestureNotes.end(), note) != m_gestureNotes.end())
+        {
+            return true;
+        }
+
         if (!m_hasPreview)
         {
             return false;
@@ -372,7 +403,8 @@ namespace midisequencer
     _Use_decl_annotations_
     bool PianoRoll::IsOverNoteEdge(Point point) const noexcept
     {
-        auto const index = NoteIndexAt(point);
+        // Erase doesn't stretch notes, so it never shows the resize arrows.
+        auto const index = m_tool == RollTool::Erase ? -1 : NoteIndexAt(point);
 
         if (index < 0)
         {
@@ -534,6 +566,21 @@ namespace midisequencer
             return index >= 0;
         }
 
+        // The Erase tool: the note clicked goes, and so does every note a drag passes over.
+        if (m_tool == RollTool::Erase)
+        {
+            m_selected.clear();
+            m_gestureNotes.clear();
+            m_gesture = Gesture::Erase;
+
+            if (index >= 0)
+            {
+                m_gestureNotes.push_back(m_clip->Notes[static_cast<size_t>(index)]);
+            }
+
+            return true;
+        }
+
         if (index >= 0)
         {
             auto const& note = m_clip->Notes[static_cast<size_t>(index)];
@@ -645,6 +692,31 @@ namespace midisequencer
 
         case Gesture::VelocityLine:
             return true;
+
+        case Gesture::Erase:
+        {
+            if (m_clip == nullptr || !IsInNotesArea(point))
+            {
+                return false;
+            }
+
+            auto const index = NoteIndexAt(point);
+
+            if (index < 0)
+            {
+                return false;
+            }
+
+            auto const& note = m_clip->Notes[static_cast<size_t>(index)];
+
+            if (std::find(m_gestureNotes.begin(), m_gestureNotes.end(), note) != m_gestureNotes.end())
+            {
+                return false;
+            }
+
+            m_gestureNotes.push_back(note);
+            return true;
+        }
 
         case Gesture::Scroll:
         {
@@ -778,6 +850,19 @@ namespace midisequencer
             }
 
             edit = std::move(change);
+            break;
+        }
+
+        case Gesture::Erase:
+        {
+            if (!m_gestureNotes.empty())
+            {
+                RollEdit change{};
+                change.Name = L"Erase";
+                change.Removed = m_gestureNotes;
+                edit = std::move(change);
+            }
+
             break;
         }
 
@@ -1075,16 +1160,19 @@ namespace midisequencer
         auto const startTick = std::max<int64_t>(0, static_cast<int64_t>(TickAtX(RollLeft())));
         auto const endTick = static_cast<int64_t>(TickAtX(m_width)) + 1;
 
-        // Sixteenth notes, beats and bars, each only when it's far enough from the next to see.
-        constexpr int64_t Step = TicksPerQuarterNote / 4;
+        // Steps, beats and bars, each only when it's far enough from the next to see. They're
+        // counted in the song, so a clip placed after a meter change follows the new meter.
+        auto const Step = GridStep();
         auto const stepPixels = static_cast<double>(Step) * m_pixelsPerTick;
-        auto const beatPixels = static_cast<double>(TicksPerQuarterNote) * m_pixelsPerTick;
+        auto const beatPixels = static_cast<double>(TicksPerBeat(MeterAtTick(*m_meter, m_songStart + startTick))) * m_pixelsPerTick;
 
-        auto tick = (startTick / Step) * Step;
+        // On the song's step grid, which a clip placed off the grid doesn't share.
+        auto const songFrom = m_songStart + startTick;
+        auto tick = (songFrom / Step) * Step - m_songStart;
 
         for (int guard = 0; tick <= endTick && guard < 4000; tick += Step, ++guard)
         {
-            auto const position = BarPositionAtTick(*m_meter, tick);
+            auto const position = SongPosition(tick);
             auto const onBar = position.Beat == 1 && position.TicksIntoBeat == 0;
             auto const onBeat = position.TicksIntoBeat == 0;
 
@@ -1188,6 +1276,21 @@ namespace midisequencer
 
             ds.FillRoundedRectangle(x, y, w, h, 2.0f, 2.0f, WithAlpha(m_color, opacity));
 
+            // The note's name inside it, when it fits.
+            if (h >= 9.0f)
+            {
+                auto const name = std::format(L"{}{}", PlainNoteName(static_cast<uint8_t>(note.Number % 12)), static_cast<int32_t>(note.Number / 12) - 2);
+
+                if (w >= static_cast<float>(name.size()) * 5.5f + 6.0f)
+                {
+                    // Dark or light, whichever reads on the note as it's drawn over the roll.
+                    auto const luma = [](Color c) { return (static_cast<double>(c.R) * 299 + static_cast<double>(c.G) * 587 + static_cast<double>(c.B) * 114) / 1000.0; };
+                    auto const shown = luma(m_color) * opacity + luma(colors.RollBackground) * (1.0 - opacity);
+                    auto const noteInk = shown >= 140.0 ? Rgba(0, 0, 0, 0.78) : Rgba(255, 255, 255, 0.88);
+                    ds.DrawText(winrt::hstring{ name }, x + 3.0f, y, w - 5.0f, h, noteInk, m_noteText);
+                }
+            }
+
             if (selected)
             {
                 ds.DrawRoundedRectangle(x, y, w, h, 2.0f, 2.0f, colors.SelectionStroke, 1.6f);
@@ -1263,6 +1366,10 @@ namespace midisequencer
         {
             auto layer = ds.CreateLayer(1.0f, Rect{ 0, RollTop(), KeysWidth, std::max(0.0f, RollBottom() - RollTop()) });
 
+            // Black keys get a label in a color that reads on them.
+            auto const blackLuma = (static_cast<int32_t>(colors.KeyBlack.R) * 299 + static_cast<int32_t>(colors.KeyBlack.G) * 587 + static_cast<int32_t>(colors.KeyBlack.B) * 114) / 1000;
+            auto const blackLabel = blackLuma < 128 ? Rgba(255, 255, 255, 0.72) : Rgba(0, 0, 0, 0.72);
+
             for (auto note = firstNote; note >= lastNote; --note)
             {
                 auto const y = static_cast<float>(YAtNote(note));
@@ -1273,12 +1380,18 @@ namespace midisequencer
                 ds.FillRectangle(0, y, keyWidth, h, black ? colors.KeyBlack : colors.KeyWhite);
                 ds.DrawRectangle(0, y, keyWidth, h, colors.KeyEdge, 0.4f);
 
-                // A fixed size, so it stays readable when the rows are thin; it can spill onto the
-                // white keys next to it.
-                if (note % 12 == 0 && h >= 4.0f)
+                // Every key is named when the rows are tall enough to read. When they're thin, only
+                // the Cs, at a fixed size so they stay readable; they can spill onto the keys next to them.
+                auto const name = winrt::hstring{ std::format(L"{}{}", PlainNoteName(static_cast<uint8_t>(note % 12)), note / 12 - 2) };
+
+                if (h >= 10.0f)
+                {
+                    ds.DrawText(name, 0, y, keyWidth - 3.0f, h, black ? blackLabel : colors.KeyLabel, m_keyText);
+                }
+                else if (note % 12 == 0 && h >= 4.0f)
                 {
                     auto const labelHeight = std::max(h, 12.0f);
-                    ds.DrawText(winrt::hstring{ std::format(L"C{}", note / 12 - 2) }, 0, y + (h - labelHeight) / 2.0f, KeysWidth - 3.0f, labelHeight, colors.KeyLabel, m_keyText);
+                    ds.DrawText(name, 0, y + (h - labelHeight) / 2.0f, KeysWidth - 3.0f, labelHeight, colors.KeyLabel, m_keyText);
                 }
             }
 
@@ -1308,24 +1421,36 @@ namespace midisequencer
 
             auto const startTick = std::max<int64_t>(0, static_cast<int64_t>(TickAtX(RollLeft())));
             auto const endTick = static_cast<int64_t>(TickAtX(m_width)) + 1;
-            auto const beatPixels = static_cast<double>(TicksPerQuarterNote) * m_pixelsPerTick;
 
-            auto tick = (startTick / TicksPerQuarterNote) * TicksPerQuarterNote;
+            // Bars and beats of the song where the clip plays: "4", then "4.2", "4.3" and so on
+            // when there's room. Each beat is as long as the meter there says.
+            auto songTick = TickAtBar(*m_meter, BarPositionAtTick(*m_meter, m_songStart + startTick).Bar);
+            constexpr double BeatLabelPixels = 34.0;
 
-            for (int guard = 0; tick <= endTick && guard < 4000; tick += TicksPerQuarterNote, ++guard)
+            for (int guard = 0; songTick - m_songStart <= endTick && guard < 4000; ++guard)
             {
-                auto const position = BarPositionAtTick(*m_meter, tick);
-                auto const x = std::floor(static_cast<float>(XAtTick(static_cast<double>(tick))));
+                auto const& meter = MeterAtTick(*m_meter, songTick);
+                auto const beatTicks = std::max<int64_t>(1, TicksPerBeat(meter));
+                auto const beatPixels = static_cast<double>(beatTicks) * m_pixelsPerTick;
+                auto const position = BarPositionAtTick(*m_meter, songTick);
+                auto const x = std::floor(static_cast<float>(XAtTick(static_cast<double>(songTick - m_songStart))));
 
                 if (position.Beat == 1 && position.TicksIntoBeat == 0)
                 {
                     ds.FillRectangle(x, 0, 1.0f, RulerHeight, colors.Light ? Rgba(0, 0, 0, 0.2) : Rgba(255, 255, 255, 0.2));
-                    ds.DrawText(winrt::hstring{ std::to_wstring(position.Bar) }, x + 4.0f, 0, 40.0f, 16.0f, colors.Text3, m_rulerText);
+                    ds.DrawText(winrt::hstring{ std::to_wstring(position.Bar) }, x + 4.0f, 0, 40.0f, 16.0f, colors.Text2, m_rulerText);
                 }
                 else if (beatPixels >= 5.0)
                 {
                     ds.FillRectangle(x, 12.0f, 1.0f, RulerHeight - 12.0f, colors.Light ? Rgba(0, 0, 0, 0.07) : Rgba(255, 255, 255, 0.07));
+
+                    if (beatPixels >= BeatLabelPixels)
+                    {
+                        ds.DrawText(winrt::hstring{ std::format(L"{}.{}", position.Bar, position.Beat) }, x + 3.0f, 0, static_cast<float>(beatPixels) - 4.0f, 16.0f, colors.Text3, m_rulerText);
+                    }
                 }
+
+                songTick += beatTicks;
             }
 
             if (m_clip != nullptr && m_clip->Loop)
@@ -1375,11 +1500,11 @@ namespace midisequencer
             {
                 auto const startTick = std::max<int64_t>(0, static_cast<int64_t>(TickAtX(RollLeft())));
                 auto const endTick = static_cast<int64_t>(TickAtX(m_width)) + 1;
-                auto bar = BarPositionAtTick(*m_meter, startTick).Bar;
+                auto bar = BarPositionAtTick(*m_meter, m_songStart + startTick).Bar;
 
                 for (int guard = 0; guard < 2000; ++guard, ++bar)
                 {
-                    auto const tick = TickAtBar(*m_meter, bar);
+                    auto const tick = TickAtBar(*m_meter, bar) - m_songStart;
 
                     if (tick > endTick)
                     {

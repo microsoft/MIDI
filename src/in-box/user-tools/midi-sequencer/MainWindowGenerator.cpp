@@ -17,6 +17,7 @@
 #include "GeneratorKinds.h"
 #include "GeneratorNames.h"
 #include "GeneratorView.h"
+#include "SequenceArpeggiator.h"
 #include "SequenceGenerator.h"
 #include "SequenceStrum.h"
 #include "StringResources.h"
@@ -66,6 +67,20 @@ namespace winrt::midisequencer::implementation
 
         // A slider's change waits this long for the next before it's kept.
         constexpr auto SliderRest = std::chrono::milliseconds{ 450 };
+
+        // The step sizes the header offers: an arpeggiator also gets the chip speeds, first.
+        std::vector<int64_t> StepChoices(bool arpeggiator)
+        {
+            std::vector<int64_t> choices{};
+
+            if (arpeggiator)
+            {
+                choices.assign(std::begin(seq::ArpeggiatorChipRates), std::end(seq::ArpeggiatorChipRates));
+            }
+
+            choices.insert(choices.end(), std::begin(seq::PatternStepSizes), std::end(seq::PatternStepSizes));
+            return choices;
+        }
 
         double Percent(uint32_t value) noexcept
         {
@@ -283,10 +298,7 @@ namespace winrt::midisequencer::implementation
                 }
             });
 
-            for (auto const ticks : seq::PatternStepSizes)
-            {
-                GeneratorStepSizeCombo().Items().Append(winrt::box_value(res::GetString(L"PatternStepSize" + std::to_wstring(ticks))));
-            }
+            FillGeneratorStepSizes(false);
 
             // The type list: each type's symbol, with what it does under its name, in groups.
             BuildGeneratorTypePicker();
@@ -299,6 +311,9 @@ namespace winrt::midisequencer::implementation
 
             // Dynamics and the velocity strip (MainWindowPatternDynamics.cpp).
             AddPatternDynamicsButtons();
+
+            // How a melodic pattern's steps slide (MainWindowPatternSlide.cpp).
+            AddPatternSlideButton();
 
             // The rings drawing follows the editor's height, and what it plays the editor's width.
             GeneratorPanel().SizeChanged([weak = get_weak()](auto&&, auto&&)
@@ -342,11 +357,20 @@ namespace winrt::midisequencer::implementation
 
             GeneratorBarsBox().Value(std::round(static_cast<double>(clip->Length) * 100.0 / static_cast<double>(seq::TicksPerBar(meter))) / 100.0);
 
+            // An arpeggiator's Rate also has the chip speeds.
+            auto const arpeggiator = generator.Type == seq::GeneratorType::Arpeggiator;
+
+            if (arpeggiator != m_stepChoicesForArp)
+            {
+                FillGeneratorStepSizes(arpeggiator);
+            }
+
+            auto const choices = StepChoices(arpeggiator);
             int32_t sizeIndex{ -1 };
 
-            for (size_t i = 0; i < std::size(seq::PatternStepSizes); ++i)
+            for (size_t i = 0; i < choices.size(); ++i)
             {
-                if (seq::PatternStepSizes[i] == generator.StepTicks)
+                if (choices[i] == generator.StepTicks)
                 {
                     sizeIndex = static_cast<int32_t>(i);
                 }
@@ -1696,14 +1720,49 @@ namespace winrt::midisequencer::implementation
         }
 
         auto const index = GeneratorStepSizeCombo().SelectedIndex();
+        auto const choices = StepChoices(m_stepChoicesForArp);
 
-        if (index < 0 || static_cast<size_t>(index) >= std::size(seq::PatternStepSizes))
+        if (index < 0 || static_cast<size_t>(index) >= choices.size())
         {
             return;
         }
 
-        auto const ticks = seq::PatternStepSizes[static_cast<size_t>(index)];
-        EditGenerator(std::wstring{ res::GetString(L"UndoGeneratorSettings") }, [ticks](seq::GeneratorSettings& generator) { generator.StepTicks = ticks; });
+        auto const ticks = choices[static_cast<size_t>(index)];
+
+        // A chip speed plays its notes back to back, so they blur into one sound rather than
+        // clicking. The note length goes to 100% with it, in the same undo step.
+        auto const chip = m_stepChoicesForArp && seq::IsArpeggiatorChipRate(ticks);
+
+        EditGenerator(std::wstring{ res::GetString(L"UndoGeneratorSettings") }, [ticks, chip](seq::GeneratorSettings& generator)
+        {
+            generator.StepTicks = ticks;
+
+            if (chip && generator.NoteLength < 100)
+            {
+                generator.NoteLength = 100;
+            }
+        });
+    }
+
+    _Use_decl_annotations_
+    void MainWindow::FillGeneratorStepSizes(bool arpeggiator) noexcept
+    {
+        try
+        {
+            auto const updating = m_updatingPatternUi;
+            m_updatingPatternUi = true;
+
+            GeneratorStepSizeCombo().Items().Clear();
+
+            for (auto const ticks : StepChoices(arpeggiator))
+            {
+                GeneratorStepSizeCombo().Items().Append(winrt::box_value(res::GetString(L"PatternStepSize" + std::to_wstring(ticks))));
+            }
+
+            m_stepChoicesForArp = arpeggiator;
+            m_updatingPatternUi = updating;
+        }
+        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to list the step sizes.")
     }
 
     _Use_decl_annotations_

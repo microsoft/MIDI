@@ -360,6 +360,41 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
+    void MainWindow::DuplicateTrack(std::wstring const& trackId) noexcept
+    {
+        try
+        {
+            auto const track = seq::FindTrack(m_doc, trackId);
+
+            if (track == nullptr || track->IsFolder)
+            {
+                return;
+            }
+
+            auto const name = std::wstring{ res::FormatString(L"DuplicateTrackNameFormat", track->Name) };
+            auto const before = m_doc.Tracks;
+            auto const result = seq::DuplicateTrack(m_doc, trackId, name, [](wchar_t const* prefix) { return seq::NewId(prefix); });
+
+            if (result.TrackId.empty())
+            {
+                return;
+            }
+
+            seq::ChangeList changes{};
+
+            for (auto const& made : result.Added)
+            {
+                changes.push_back(seq::MakeClipPresenceChange(made, true));
+            }
+
+            changes.push_back(seq::MakeTracksChange(before, m_doc.Tracks));
+            Commit(std::wstring{ res::GetString(L"UndoDuplicateTrack") }, std::move(changes));
+            SelectTrack(result.TrackId);
+        }
+        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to duplicate the track.")
+    }
+
+    _Use_decl_annotations_
     void MainWindow::AddMergeTrackMenu(controls::MenuFlyout const& menu, std::wstring const& trackId)
     {
         controls::MenuFlyoutSubItem sub{};

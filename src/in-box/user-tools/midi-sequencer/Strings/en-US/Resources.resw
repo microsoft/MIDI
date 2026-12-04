@@ -1317,6 +1317,15 @@
   <data name="UndoMergeTracks" xml:space="preserve">
     <value>Merge tracks</value>
   </data>
+  <data name="MenuDuplicateTrack" xml:space="preserve">
+    <value>Duplicate track</value>
+  </data>
+  <data name="DuplicateTrackNameFormat" xml:space="preserve">
+    <value>{0} copy</value>
+  </data>
+  <data name="UndoDuplicateTrack" xml:space="preserve">
+    <value>Duplicate track</value>
+  </data>
   <data name="MenuDeleteClip" xml:space="preserve">
     <value>Delete</value>
   </data>
@@ -2104,6 +2113,24 @@
   <data name="EchoSub.Text" xml:space="preserve">
     <value>Hear what you play through this track's device</value>
   </data>
+  <data name="PlaybackOffsetTitle.Text" xml:space="preserve">
+    <value>Playback Offset</value>
+  </data>
+  <data name="PlaybackOffsetSub.Text" xml:space="preserve">
+    <value>For a device that sounds late or early. Below 0 plays this track sooner, above 0 plays it later.</value>
+  </data>
+  <data name="PlaybackOffsetUnit.Text" xml:space="preserve">
+    <value>ms</value>
+  </data>
+  <data name="PlaybackOffsetBox.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Playback Offset in milliseconds</value>
+  </data>
+  <data name="PlaybackOffsetBox.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Moves this track's playback by up to 250 milliseconds either way, on top of the device's own offset in MIDI Settings. The notes stay where they are, and recording and exports don't change.</value>
+  </data>
+  <data name="UndoPlaybackOffset" xml:space="preserve">
+    <value>Change playback offset</value>
+  </data>
   <data name="RecordFromKeyboardButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Record from MIDI Keyboard</value>
   </data>
@@ -2208,10 +2235,43 @@
     <value>Draw notes</value>
   </data>
   <data name="EditorDrawToggle.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
-    <value>Draw notes (B). You can also double-click to add a note.</value>
+    <value>Draw notes (B). Click or drag on an empty row to add a note. You can still drag notes to move them.</value>
   </data>
-  <data name="EditorDrawText.Text" xml:space="preserve">
-    <value>Draw</value>
+  <data name="EditorSelectToggle.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Select and move</value>
+  </data>
+  <data name="EditorSelectToggle.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Select and move (V). Drag on an empty area to pick notes. You can also double-click to add a note.</value>
+  </data>
+  <data name="EditorEraseToggle.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Erase notes</value>
+  </data>
+  <data name="EditorEraseToggle.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Erase notes (E). Click a note to remove it, or drag across notes to remove each one you pass over.</value>
+  </data>
+  <data name="EditorToolGroup.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Piano roll tool</value>
+  </data>
+  <data name="PatternToolGroup.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Step tool</value>
+  </data>
+  <data name="PatternSelectToggle.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Select steps</value>
+  </data>
+  <data name="PatternSelectToggle.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Select steps (V). Click a step to change its settings in the inspector without turning it on or off.</value>
+  </data>
+  <data name="PatternDrawToggle.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Draw steps</value>
+  </data>
+  <data name="PatternDrawToggle.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Draw steps (B). Click a step to turn it on. Clicking a step that's already on selects it, and dragging up or down sets how hard it plays.</value>
+  </data>
+  <data name="PatternEraseToggle.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Erase steps</value>
+  </data>
+  <data name="PatternEraseToggle.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Erase steps (E). Click a step to turn it off.</value>
   </data>
   <data name="EditorQuantizeButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Quantize</value>
@@ -2280,7 +2340,7 @@
     <comment>Shown when the same clip is placed more than once, so editing it changes every copy.</comment>
   </data>
   <data name="EditorNoClip" xml:space="preserve">
-    <value>Double-click to add a note, or turn on Draw.</value>
+    <value>Select Draw, then click to add a note.</value>
   </data>
   <data name="LaneVelocity" xml:space="preserve">
     <value>Velocity</value>
@@ -2515,6 +2575,21 @@
   <data name="PatternStepSize120" xml:space="preserve">
     <value>1/32</value>
   </data>
+  <data name="PatternStepSize15" xml:space="preserve">
+    <value>Chip 1/256</value>
+  </data>
+  <data name="PatternStepSize30" xml:space="preserve">
+    <value>Chip 1/128</value>
+  </data>
+  <data name="PatternStepSize60" xml:space="preserve">
+    <value>Chip 1/64</value>
+  </data>
+  <data name="GeneratorOctaveBounce" xml:space="preserve">
+    <value>Octave bounce</value>
+  </data>
+  <data name="GeneratorOctaveBounceHelp" xml:space="preserve">
+    <value>Plays every other hit an octave higher, for the bouncing bass of 8-bit game music. For Block chords, each new chord starts low. Try it with Just the root, Every step, and 1/8 steps.</value>
+  </data>
   <data name="PatternStepSize160" xml:space="preserve">
     <value>1/16 triplet</value>
   </data>
@@ -2603,7 +2678,7 @@
     <value>No step selected</value>
   </data>
   <data name="PatternNoStepHint" xml:space="preserve">
-    <value>Click a step to turn it on or off. Drag up or down on a step to change how hard it plays. Right-click a step to look at it without changing it.</value>
+    <value>With Draw, click a step to turn it on. With Erase, click to turn it off. With Select, click a step to look at it without changing it. Drag up or down on a step to change how hard it plays.</value>
   </data>
   <data name="PatternStepTitleFormat" xml:space="preserve">
     <value>Step {0} · {1}</value>
@@ -4101,7 +4176,7 @@
     <comment>{0} is a template's name, such as Boom bap.</comment>
   </data>
   <data name="PatternTemplateAskText" xml:space="preserve">
-    <value>This pattern already has steps. Replace them with the template, or add the template's steps on top of them? Where both have a step, the template's step is used. Undo puts the pattern back either way.</value>
+    <value>This pattern already has steps. Replace them, or merge the new steps in with them? When you merge, the new step is used where both have one. Undo puts the pattern back either way.</value>
   </data>
   <data name="PatternTemplateReplace" xml:space="preserve">
     <value>Replace</value>
@@ -5655,7 +5730,7 @@
     <value>Smooth voice leading</value>
   </data>
   <data name="NoteMenuMirror" xml:space="preserve">
-    <value>Mirror...</value>
+    <value>Invert (upside down)...</value>
   </data>
   <data name="NoteMenuReverse" xml:space="preserve">
     <value>Reverse</value>
@@ -5880,7 +5955,7 @@
     <value>Moves notes that aren't in the chord on the Key and chords row to the nearest note that is. Where there's no chord, to the nearest note of the key.</value>
   </data>
   <data name="NoteToolMirrorTitle" xml:space="preserve">
-    <value>Mirror</value>
+    <value>Invert</value>
   </data>
   <data name="NoteToolMirrorHelp" xml:space="preserve">
     <value>Turns the melody upside down around a note: what went up goes down.</value>
@@ -5929,6 +6004,9 @@
   </data>
   <data name="NoteToolGridThirtySecond" xml:space="preserve">
     <value>1/32</value>
+  </data>
+  <data name="NoteToolGridSixtyFourth" xml:space="preserve">
+    <value>1/64</value>
   </data>
   <data name="NoteToolLength" xml:space="preserve">
     <value>Length</value>
@@ -6204,7 +6282,7 @@
     <value>Change voicing</value>
   </data>
   <data name="UndoNoteMirror" xml:space="preserve">
-    <value>Mirror</value>
+    <value>Invert</value>
   </data>
   <data name="UndoNoteReverse" xml:space="preserve">
     <value>Reverse</value>
@@ -8416,5 +8494,80 @@ Other events it plays: {2}</value>
   </data>
   <data name="ArpEachNoteSoundsAfter" xml:space="preserve">
     <value>% of a step, or drag the end of a note</value>
+  </data>
+  <data name="PatternSlideTitle" xml:space="preserve">
+    <value>Slide</value>
+  </data>
+  <data name="PatternSlideButtonHelp" xml:space="preserve">
+    <value>How a step with Slide on slides into the next step. Opens the settings.</value>
+  </data>
+  <data name="PatternSlideHelp" xml:space="preserve">
+    <value>How a step with Slide on slides into the step after it. Pick the way your instrument understands.</value>
+  </data>
+  <data name="PatternSlideStyle" xml:space="preserve">
+    <value>Slide with</value>
+  </data>
+  <data name="PatternSlideOverlap" xml:space="preserve">
+    <value>Overlap notes</value>
+  </data>
+  <data name="PatternSlideOverlapHelp" xml:space="preserve">
+    <value>Most 303-style synths glide when one note overlaps the next.</value>
+  </data>
+  <data name="PatternSlidePortamento" xml:space="preserve">
+    <value>Portamento controllers</value>
+  </data>
+  <data name="PatternSlidePortamentoHelp" xml:space="preserve">
+    <value>Turns portamento on with CC 65 for each slide, and sets its time with CC 5.</value>
+  </data>
+  <data name="PatternSlideBend" xml:space="preserve">
+    <value>MIDI 2.0 per-note pitch bend</value>
+  </data>
+  <data name="PatternSlideBendHelp" xml:space="preserve">
+    <value>An exact slide on each note. Only a MIDI 2.0 instrument hears it.</value>
+  </data>
+  <data name="PatternSlideButtonOverlap" xml:space="preserve">
+    <value>Slide: overlap</value>
+    <comment>The Slide button's label when slides overlap notes.</comment>
+  </data>
+  <data name="PatternSlideButtonPortamento" xml:space="preserve">
+    <value>Slide: portamento</value>
+    <comment>The Slide button's label when slides use portamento controllers.</comment>
+  </data>
+  <data name="PatternSlideButtonBend" xml:space="preserve">
+    <value>Slide: bend</value>
+    <comment>The Slide button's label when slides use MIDI 2.0 per-note pitch bend.</comment>
+  </data>
+  <data name="PatternSlideTime" xml:space="preserve">
+    <value>Slide time (ms)</value>
+  </data>
+  <data name="PatternSlideTimeHelp" xml:space="preserve">
+    <value>How long a slide takes, from 10 to 500 milliseconds. Synths read the portamento time their own way, so try a few.</value>
+  </data>
+  <data name="PatternSlideRange" xml:space="preserve">
+    <value>Bend range (semitones)</value>
+  </data>
+  <data name="PatternSlideRangeHelp" xml:space="preserve">
+    <value>Set this to match the instrument's per-note pitch bend range. A slide wider than the range isn't bent.</value>
+  </data>
+  <data name="UndoPatternSlide" xml:space="preserve">
+    <value>Change slide</value>
+  </data>
+  <data name="PatternNewAcidLine" xml:space="preserve">
+    <value>New acid line</value>
+  </data>
+  <data name="PatternNewAcidLineHelp" xml:space="preserve">
+    <value>Makes a random acid bassline in the chosen key. Each click makes a different line.</value>
+  </data>
+  <data name="PatternAcidLineAskTitle" xml:space="preserve">
+    <value>Use a new acid line?</value>
+  </data>
+  <data name="PatternAcidLineAskText" xml:space="preserve">
+    <value>This pattern already has steps. Replace them with the new line, or add its steps on top of them? Where both have a step, the new line's step is used. Undo puts the pattern back either way.</value>
+  </data>
+  <data name="UndoUseAcidLine" xml:space="preserve">
+    <value>Use New acid line</value>
+  </data>
+  <data name="UndoAddAcidLine" xml:space="preserve">
+    <value>Add New acid line</value>
   </data>
 </root>

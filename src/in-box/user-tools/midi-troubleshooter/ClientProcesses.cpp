@@ -183,47 +183,149 @@ namespace miditroubleshooter
         return processes;
     }
 
+    namespace
+    {
+        // Not localized: support engineers and scripts read these files.
+        std::wstring DescribeProcesses(_In_ std::vector<ClientProcess> const& processes, _In_ std::wstring_view const title) noexcept
+        {
+            std::wstring report{};
+
+            try
+            {
+                report += title;
+                report += L"\r\n";
+                report += std::wstring(title.size(), L'=');
+                report += L"\r\n\r\n";
+
+                if (processes.empty())
+                {
+                    report += L"none\r\n";
+                    return report;
+                }
+
+                for (auto const& process : processes)
+                {
+                    report += std::format(L"{} (process {})\r\n", process.ImageName, process.ProcessId);
+
+                    if (!process.ModulesRead)
+                    {
+                        report += L"  modules could not be read\r\n";
+                    }
+                    else if (process.MidiModules.empty())
+                    {
+                        report += L"  no MIDI modules loaded\r\n";
+                    }
+
+                    for (auto const& module : process.MidiModules)
+                    {
+                        report += std::format(L"  {}  {}\r\n",
+                            module.Path, module.Version.empty() ? std::wstring{ L"(no version)" } : module.Version);
+                    }
+
+                    report += L"\r\n";
+                }
+            }
+            MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to describe the running MIDI apps.")
+
+            return report;
+        }
+
+        // Names whose loading means a process may be a MIDI client, rather than any process that
+        // has WinMM loaded for sound.
+        bool IsMidiClientModule(_In_ std::wstring_view const modulePath) noexcept
+        {
+            auto const slash = modulePath.find_last_of(L"\\/");
+            auto const name = slash == std::wstring_view::npos ? modulePath : modulePath.substr(slash + 1);
+
+            return ContainsNoCase(name, L"midi") || StartsWithNoCase(name, L"wdmaud2");
+        }
+    }
+
+    _Use_decl_annotations_
+    bool LoadsMidiLibrary(ClientProcess const& process) noexcept
+    {
+        return std::any_of(process.MidiModules.begin(), process.MidiModules.end(), [](ClientModule const& module)
+            {
+                std::wstring_view const path{ module.Path };
+                auto const slash = path.find_last_of(L"\\/");
+                auto const name = slash == std::wstring_view::npos ? path : path.substr(slash + 1);
+
+                // WinMM loads the MIDI mapper with its other drivers, whether MIDI is used or not
+                return ContainsNoCase(name, L"midi") &&
+                    !(name.size() == 11 && StartsWithNoCase(name, L"midimap.dll"));
+            });
+    }
+
     _Use_decl_annotations_
     std::wstring DescribeClientProcesses(std::vector<ClientProcess> const& processes) noexcept
     {
-        std::wstring report{};
+        return DescribeProcesses(processes, L"Windows MIDI Services apps running when the capture started");
+    }
+
+    _Use_decl_annotations_
+    std::wstring DescribeProcessesUsingMidi(std::vector<ClientProcess> const& processes) noexcept
+    {
+        return DescribeProcesses(processes, L"Processes with MIDI APIs or drivers loaded when the capture started");
+    }
+
+    std::vector<ClientProcess> FindProcessesUsingMidi() noexcept
+    {
+        std::vector<ClientProcess> processes{};
 
         try
         {
-            // Not localized: support engineers and scripts read this file.
-            report += L"Windows MIDI Services apps running when the capture started\r\n";
-            report += L"===========================================================\r\n\r\n";
+            wil::unique_hfile snapshot{ ::CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) };
 
-            if (processes.empty())
+            if (!snapshot)
             {
-                report += L"none\r\n";
-                return report;
+                return processes;
             }
 
-            for (auto const& process : processes)
+            auto const self = ::GetCurrentProcessId();
+
+            PROCESSENTRY32W entry{};
+            entry.dwSize = sizeof(entry);
+
+            if (!::Process32FirstW(snapshot.get(), &entry))
             {
-                report += std::format(L"{} (process {})\r\n", process.ImageName, process.ProcessId);
-
-                if (!process.ModulesRead)
-                {
-                    report += L"  modules could not be read\r\n";
-                }
-                else if (process.MidiModules.empty())
-                {
-                    report += L"  no MIDI modules loaded\r\n";
-                }
-
-                for (auto const& module : process.MidiModules)
-                {
-                    report += std::format(L"  {}  {}\r\n",
-                        module.Path, module.Version.empty() ? std::wstring{ L"(no version)" } : module.Version);
-                }
-
-                report += L"\r\n";
+                return processes;
             }
+
+            do
+            {
+                // the idle and System processes have no user-mode modules to read
+                if (entry.th32ProcessID == self || entry.th32ProcessID == 0 || entry.th32ProcessID == 4)
+                {
+                    continue;
+                }
+
+                if (::_wcsicmp(entry.szExeFile, L"midisrv.exe") == 0)
+                {
+                    continue;
+                }
+
+                ClientProcess process{};
+                process.ProcessId = entry.th32ProcessID;
+                process.ImageName = entry.szExeFile;
+
+                // a process this app can't read is skipped, rather than guessed at
+                if (!ReadMidiModules(process.ProcessId, process.MidiModules))
+                {
+                    continue;
+                }
+
+                process.ModulesRead = true;
+
+                if (std::any_of(process.MidiModules.begin(), process.MidiModules.end(),
+                    [](ClientModule const& module) { return IsMidiClientModule(module.Path); }))
+                {
+                    processes.push_back(std::move(process));
+                }
+            }
+            while (::Process32NextW(snapshot.get(), &entry));
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to describe the running MIDI apps.")
+        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to list the processes using MIDI.")
 
-        return report;
+        return processes;
     }
 }

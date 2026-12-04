@@ -360,7 +360,7 @@ namespace winrt::midisequencer::implementation
         {
             auto s = weak.get();
             return s ? s->PlayingChordNotes(clipId) : std::vector<uint8_t>{};
-        }, edit);
+        }, edit, generator.OctaveBounce);
         areas.Output = transposeCard;
 
         body.Children().Append(MakeGeneratorAreas(areas));

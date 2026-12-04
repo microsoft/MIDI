@@ -237,6 +237,7 @@ namespace winrt::midisequencer::implementation
             NotesTools().Visibility(visible(!pattern && !generator));
             NoteToolbar().Visibility(visible(!pattern && !generator));
             PatternTools().Visibility(visible(pattern));
+            PatternToolbar().Visibility(visible(pattern));
             GeneratorTools().Visibility(visible(generator));
             PatternActions().Visibility(visible(pattern || generator));
 
@@ -311,7 +312,9 @@ namespace winrt::midisequencer::implementation
             EditorUsesChip().Visibility(uses > 1 ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
             EditorUsesText().Text(res::FormatString(L"ClipUsesFormat", uses));
 
+            EditorSelectToggle().IsChecked(m_roll.Tool() == seq::RollTool::Select);
             EditorDrawToggle().IsChecked(m_roll.Tool() == seq::RollTool::Draw);
+            EditorEraseToggle().IsChecked(m_roll.Tool() == seq::RollTool::Erase);
             NoteStrumToggle().IsChecked(m_roll.Tool() == seq::RollTool::Strum);
 
             auto const grid = SnapGrid();
@@ -337,6 +340,10 @@ namespace winrt::midisequencer::implementation
 
             auto const display = seq::AppSettings::Current().ValuesAs();
             auto const& selection = m_roll.Selection();
+
+            // Positions in the song, as the roll's ruler counts them.
+            auto const placement = EditorPlacement();
+            auto const songStart = placement.has_value() ? placement->Tick : int64_t{ 0 };
 
             auto const addRow = [&](winrt::hstring const& key, std::wstring const& value)
             {
@@ -388,7 +395,7 @@ namespace winrt::midisequencer::implementation
 
                 NoteInspectorTitle().Text(res::GetString(L"NoteInspectorOne"));
                 addRow(res::GetString(L"NoteFieldNote"), seq::NoteLabel(note.Number));
-                addRow(res::GetString(L"NoteFieldStart"), seq::PositionLabel(m_doc.Meter, note.Tick));
+                addRow(res::GetString(L"NoteFieldStart"), seq::PositionLabel(m_doc.Meter, songStart + note.Tick));
                 addRow(res::GetString(L"NoteFieldLength"), seq::LengthLabel(note.Length));
                 addRow(res::GetString(L"NoteFieldVelocity"), VelocityText(note.Velocity, display));
                 addRow(res::GetString(L"NoteFieldRelease"), VelocityText(note.ReleaseVelocity, display));
@@ -423,7 +430,7 @@ namespace winrt::midisequencer::implementation
             }
 
             addRow(res::GetString(L"NoteFieldRange"), seq::NoteLabel(lowest) + L" \u2013 " + seq::NoteLabel(highest));
-            addRow(res::GetString(L"NoteFieldStart"), seq::PositionLabel(m_doc.Meter, start));
+            addRow(res::GetString(L"NoteFieldStart"), seq::PositionLabel(m_doc.Meter, songStart + start));
             addRow(res::GetString(L"NoteFieldLength"), seq::LengthLabel(end - start));
             addRow(res::GetString(L"NoteFieldVelocity"), quietest == loudest ? VelocityText(quietest, display) : VelocityText(quietest, display) + L" \u2013 " + VelocityText(loudest, display));
         }
@@ -884,7 +891,26 @@ namespace winrt::midisequencer::implementation
                 break;
 
             case VirtualKey::B:
-                UseRollTool(m_roll.Tool() == seq::RollTool::Draw ? seq::RollTool::Select : seq::RollTool::Draw);
+                UseRollTool(seq::RollTool::Draw);
+                break;
+
+            // V selects and moves, E erases (B draws, above).
+            case VirtualKey::V:
+                handled = !control && !alt;
+
+                if (handled)
+                {
+                    UseRollTool(seq::RollTool::Select);
+                }
+                break;
+
+            case VirtualKey::E:
+                handled = !control && !alt;
+
+                if (handled)
+                {
+                    UseRollTool(m_roll.Tool() == seq::RollTool::Erase ? seq::RollTool::Draw : seq::RollTool::Erase);
+                }
                 break;
 
             default:
@@ -907,7 +933,20 @@ namespace winrt::midisequencer::implementation
     _Use_decl_annotations_
     void MainWindow::OnEditorDrawClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
     {
-        UseRollTool(EditorDrawToggle().IsChecked().GetBoolean() ? seq::RollTool::Draw : seq::RollTool::Select);
+        // One of the group is always on, so a click on the one that's on leaves it on.
+        UseRollTool(seq::RollTool::Draw);
+    }
+
+    _Use_decl_annotations_
+    void MainWindow::OnEditorSelectClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
+    {
+        UseRollTool(seq::RollTool::Select);
+    }
+
+    _Use_decl_annotations_
+    void MainWindow::OnEditorEraseClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
+    {
+        UseRollTool(seq::RollTool::Erase);
     }
 
     _Use_decl_annotations_

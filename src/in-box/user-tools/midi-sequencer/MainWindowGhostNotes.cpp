@@ -17,6 +17,38 @@
 
 namespace winrt::midisequencer::implementation
 {
+    std::optional<seq::Placement> MainWindow::EditorPlacement() const noexcept
+    {
+        // Where the clip plays: the selected placement when it's this clip, or else its first.
+        if (m_editorClipId.empty())
+        {
+            return std::nullopt;
+        }
+
+        auto const track = seq::FindTrack(m_doc, m_editorTrackId);
+
+        if (track == nullptr)
+        {
+            return std::nullopt;
+        }
+
+        if (m_selectedTrackId == m_editorTrackId && m_selectedPlacement < track->Timeline.size() &&
+            track->Timeline[m_selectedPlacement].ClipId == m_editorClipId)
+        {
+            return track->Timeline[m_selectedPlacement];
+        }
+
+        for (auto const& placement : track->Timeline)
+        {
+            if (placement.ClipId == m_editorClipId)
+            {
+                return placement;
+            }
+        }
+
+        return std::nullopt;
+    }
+
     void MainWindow::UpdateGhostNotes() noexcept
     {
         try
@@ -28,31 +60,12 @@ namespace winrt::midisequencer::implementation
                 EditorGhostToggle().IsChecked(on);
             }
 
-            // Where the clip plays: the selected placement when it's this clip, or else its first.
-            std::optional<seq::Placement> placed{};
+            auto const where = EditorPlacement();
 
-            if (on && !m_editorClipId.empty())
-            {
-                if (auto const track = seq::FindTrack(m_doc, m_editorTrackId); track != nullptr)
-                {
-                    if (m_selectedTrackId == m_editorTrackId && m_selectedPlacement < track->Timeline.size() &&
-                        track->Timeline[m_selectedPlacement].ClipId == m_editorClipId)
-                    {
-                        placed = track->Timeline[m_selectedPlacement];
-                    }
-                    else
-                    {
-                        for (auto const& placement : track->Timeline)
-                        {
-                            if (placement.ClipId == m_editorClipId)
-                            {
-                                placed = placement;
-                                break;
-                            }
-                        }
-                    }
-                }
-            }
+            // The roll counts bars and follows meter changes from where the clip sits in the song.
+            m_roll.SetSongStart(where.has_value() ? where->Tick : 0);
+
+            auto const placed = on ? where : std::nullopt;
 
             auto key = !placed.has_value() ? std::wstring{} :
                 std::to_wstring(m_version) + L"|" + m_editorClipId + L"|" + m_editorTrackId + L"|" + std::to_wstring(placed->Tick) + L"|" +
