@@ -140,6 +140,15 @@
   <data name="PageHistory" xml:space="preserve">
     <value>History</value>
   </data>
+  <data name="NavGroupMidi2.Content" xml:space="preserve">
+    <value>MIDI 2.0</value>
+  </data>
+  <data name="NavGroupNotes.Content" xml:space="preserve">
+    <value>Notes and chords</value>
+  </data>
+  <data name="NavGroupTime.Content" xml:space="preserve">
+    <value>Time</value>
+  </data>
   <data name="NavTempo.Content" xml:space="preserve">
     <value>Tempo and beats</value>
   </data>

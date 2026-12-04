@@ -32,12 +32,25 @@ namespace midimultitool::ui
             numbers.push_back(winrt::to_hstring(i));
         }
 
-        m_device = MakeComboBox(res::GetString(forInput ? L"InputDeviceLabel" : L"OutputDeviceLabel"), {}, -1, 230);
+        // the device goes on its own line above the rest, so the picker stays narrow enough for
+        // the Play button's flyout in a small window
+        m_device = MakeComboBox(res::GetString(forInput ? L"InputDeviceLabel" : L"OutputDeviceLabel"), {}, -1, 250);
         m_group = MakeComboBox(res::GetString(L"OutputGroupLabel"), numbers, settings.OutputAddress().Group, 70);
         m_channel = MakeComboBox(res::GetString(L"OutputChannelLabel"), numbers, settings.OutputAddress().Channel, 70);
         m_velocity = MakeNumberBox(res::GetString(L"OutputVelocityLabel"), settings.Velocity(), 1, 127, 90);
 
-        m_root = forInput ? MakeFieldRow({ m_device }) : MakeFieldRow({ m_device, m_group, m_channel, m_velocity });
+        if (forInput)
+        {
+            m_root = MakeFieldRow({ m_device });
+        }
+        else
+        {
+            controls::StackPanel stacked{};
+            stacked.Spacing(8);
+            stacked.Children().Append(m_device);
+            stacked.Children().Append(MakeFieldRow({ m_group, m_channel, m_velocity }));
+            m_root = stacked;
+        }
 
         // the service is only asked for the list once someone wants it
         m_device.DropDownOpened([this](auto&&, auto&&)

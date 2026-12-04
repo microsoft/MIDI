@@ -44,12 +44,18 @@ namespace winrt::midimultitool::implementation
             // Before the chrome applies the saved theme, so that change is caught too. This also
             // catches a change of the Windows theme, which raises no settings change.
             ::midiapp::ThemeBrushes::Current().AddSource(ThemeBrushSource());
-            RootGrid().ActualThemeChanged([](auto&&, auto&&)
+            RootGrid().ActualThemeChanged([weak = get_weak()](auto&&, auto&&)
                 {
                     ::midiapp::ThemeBrushes::Current().Refresh();
+
+                    if (auto strong = weak.get())
+                    {
+                        strong->ApplyNavIcons();
+                    }
                 });
 
             InitializeWindowChrome();
+            SetUpNavIcons();
 
             ::midimultitool::ui::SetCopyNameFormat(res::GetString(L"CopyNameFormat"));
 
@@ -106,6 +112,12 @@ namespace winrt::midimultitool::implementation
                         }
 
                         native::History::Current().Changed(nullptr);
+
+                        if (strong->m_accessibility)
+                        {
+                            strong->m_accessibility.HighContrastChanged(strong->m_highContrastToken);
+                            strong->m_accessibility = nullptr;
+                        }
 
                         // the placement was saved on the way into the compact view; this one is the small window
                         if (!strong->m_compact)

@@ -155,63 +155,86 @@
         <NavigationView x:Name="Navigation"
                         Grid.Row="1"
                         PaneDisplayMode="Left"
-                        OpenPaneLength="220"
+                        OpenPaneLength="264"
                         CompactModeThresholdWidth="760"
                         ExpandedModeThresholdWidth="1000"
                         IsBackButtonVisible="Collapsed"
                         IsSettingsVisible="False"
                         IsPaneToggleButtonVisible="True"
                         SelectionChanged="OnNavigationSelectionChanged">
+            <!-- The icons here are the high contrast ones, which follow the system colors. In the
+                 light and dark themes, NavIcons puts colored pictures in their place. -->
             <NavigationView.MenuItems>
-                <NavigationViewItem x:Name="NavTempo" x:Uid="NavTempo" Tag="0">
+                <NavigationViewItem x:Name="NavGroupMidi2" x:Uid="NavGroupMidi2" SelectsOnInvoked="False" IsExpanded="True">
                     <NavigationViewItem.Icon>
-                        <FontIcon Glyph="&#xE916;" />
+                        <PathIcon Data="M2.45,5.91 L2.50,5.30 L2.61,4.81 L2.74,4.44 L2.95,4.12 L3.16,3.95 L3.40,3.87 L3.76,3.87 L4.13,3.95 L4.48,4.12 L4.75,4.31 L5.13,4.66 L5.43,5.01 L6.07,5.93 L7.01,7.57 L6.38,8.80 L5.64,10.36 L5.11,11.56 L4.64,12.73 L6.26,13.35 L7.05,11.47 L8.00,9.45 L8.95,11.47 L9.74,13.35 L11.36,12.73 L10.89,11.56 L10.36,10.36 L9.62,8.80 L8.99,7.57 L9.66,6.38 L10.16,5.57 L10.67,4.88 L11.06,4.47 L11.52,4.12 L11.96,3.92 L12.44,3.86 L12.67,3.89 L12.84,3.95 L13.00,4.07 L13.15,4.26 L13.35,4.67 L13.50,5.30 L13.55,5.91 L13.13,12.99 L14.87,13.09 L15.29,6.19 L15.25,5.30 L15.17,4.79 L15.06,4.31 L14.92,3.92 L14.74,3.51 L14.50,3.15 L14.32,2.93 L14.00,2.64 L13.70,2.44 L13.44,2.31 L13.04,2.19 L12.62,2.13 L12.22,2.13 L11.84,2.17 L11.47,2.26 L11.11,2.38 L10.65,2.61 L10.01,3.08 L9.35,3.76 L8.72,4.60 L8.00,5.77 L7.17,4.44 L6.54,3.63 L6.25,3.32 L5.85,2.96 L5.19,2.52 L4.71,2.31 L4.30,2.20 L3.78,2.13 L3.38,2.13 L2.96,2.19 L2.56,2.31 L2.30,2.44 L1.94,2.68 L1.50,3.15 L1.29,3.46 L1.09,3.87 L0.87,4.58 L0.73,5.56 L0.71,6.19 L1.13,13.09 L2.87,12.99 Z" />
                     </NavigationViewItem.Icon>
+                    <NavigationViewItem.MenuItems>
+                        <NavigationViewItem x:Name="NavMidi2" x:Uid="NavMidi2" Tag="2">
+                            <NavigationViewItem.Icon>
+                                <FontIcon Glyph="&#xE943;" />
+                            </NavigationViewItem.Icon>
+                        </NavigationViewItem>
+                        <NavigationViewItem x:Name="NavTranslate" x:Uid="NavTranslate" Tag="7">
+                            <NavigationViewItem.Icon>
+                                <FontIcon Glyph="&#xE8AB;" />
+                            </NavigationViewItem.Icon>
+                        </NavigationViewItem>
+                    </NavigationViewItem.MenuItems>
                 </NavigationViewItem>
-                <NavigationViewItem x:Name="NavPitch" x:Uid="NavPitch" Tag="1">
+                <NavigationViewItem x:Name="NavGroupNotes" x:Uid="NavGroupNotes" SelectsOnInvoked="False" IsExpanded="True">
                     <NavigationViewItem.Icon>
-                        <FontIcon Glyph="&#xE8D6;" />
+                        <FontIcon Glyph="&#xE189;" />
                     </NavigationViewItem.Icon>
+                    <NavigationViewItem.MenuItems>
+                        <NavigationViewItem x:Name="NavPitch" x:Uid="NavPitch" Tag="1">
+                            <NavigationViewItem.Icon>
+                                <FontIcon Glyph="&#xE8D6;" />
+                            </NavigationViewItem.Icon>
+                        </NavigationViewItem>
+                        <NavigationViewItem x:Name="NavChords" x:Uid="NavChords" Tag="6">
+                            <NavigationViewItem.Icon>
+                                <FontIcon Glyph="&#xEC4F;" />
+                            </NavigationViewItem.Icon>
+                        </NavigationViewItem>
+                        <NavigationViewItem x:Name="NavFifths" x:Uid="NavFifths" Tag="8">
+                            <NavigationViewItem.Icon>
+                                <FontIcon Glyph="&#xE7F7;" />
+                            </NavigationViewItem.Icon>
+                        </NavigationViewItem>
+                        <NavigationViewItem x:Name="NavChordChart" x:Uid="NavChordChart" Tag="10">
+                            <NavigationViewItem.Icon>
+                                <FontIcon Glyph="&#xE80A;" />
+                            </NavigationViewItem.Icon>
+                        </NavigationViewItem>
+                        <NavigationViewItem x:Name="NavStrings" x:Uid="NavStrings" Tag="9">
+                            <NavigationViewItem.Icon>
+                                <FontIcon Glyph="&#xE8D6;" />
+                            </NavigationViewItem.Icon>
+                        </NavigationViewItem>
+                    </NavigationViewItem.MenuItems>
                 </NavigationViewItem>
-                <NavigationViewItem x:Name="NavChords" x:Uid="NavChords" Tag="6">
+                <NavigationViewItem x:Name="NavGroupTime" x:Uid="NavGroupTime" SelectsOnInvoked="False" IsExpanded="True">
                     <NavigationViewItem.Icon>
-                        <FontIcon Glyph="&#xEC4F;" />
+                        <FontIcon Glyph="&#xE121;" />
                     </NavigationViewItem.Icon>
-                </NavigationViewItem>
-                <NavigationViewItem x:Name="NavChordChart" x:Uid="NavChordChart" Tag="10">
-                    <NavigationViewItem.Icon>
-                        <FontIcon Glyph="&#xE80A;" />
-                    </NavigationViewItem.Icon>
-                </NavigationViewItem>
-                <NavigationViewItem x:Name="NavFifths" x:Uid="NavFifths" Tag="8">
-                    <NavigationViewItem.Icon>
-                        <FontIcon Glyph="&#xE7F7;" />
-                    </NavigationViewItem.Icon>
-                </NavigationViewItem>
-                <NavigationViewItem x:Name="NavStrings" x:Uid="NavStrings" Tag="9">
-                    <NavigationViewItem.Icon>
-                        <FontIcon Glyph="&#xE8D6;" />
-                    </NavigationViewItem.Icon>
-                </NavigationViewItem>
-                <NavigationViewItem x:Name="NavTimecode" x:Uid="NavTimecode" Tag="5">
-                    <NavigationViewItem.Icon>
-                        <FontIcon Glyph="&#xE823;" />
-                    </NavigationViewItem.Icon>
-                </NavigationViewItem>
-                <NavigationViewItem x:Name="NavMidi2" x:Uid="NavMidi2" Tag="2">
-                    <NavigationViewItem.Icon>
-                        <FontIcon Glyph="&#xE943;" />
-                    </NavigationViewItem.Icon>
-                </NavigationViewItem>
-                <NavigationViewItem x:Name="NavTranslate" x:Uid="NavTranslate" Tag="7">
-                    <NavigationViewItem.Icon>
-                        <FontIcon Glyph="&#xE8AB;" />
-                    </NavigationViewItem.Icon>
-                </NavigationViewItem>
-                <NavigationViewItem x:Name="NavWindowsTime" x:Uid="NavWindowsTime" Tag="3">
-                    <NavigationViewItem.Icon>
-                        <FontIcon Glyph="&#xE770;" />
-                    </NavigationViewItem.Icon>
+                    <NavigationViewItem.MenuItems>
+                        <NavigationViewItem x:Name="NavTempo" x:Uid="NavTempo" Tag="0">
+                            <NavigationViewItem.Icon>
+                                <FontIcon Glyph="&#xE916;" />
+                            </NavigationViewItem.Icon>
+                        </NavigationViewItem>
+                        <NavigationViewItem x:Name="NavTimecode" x:Uid="NavTimecode" Tag="5">
+                            <NavigationViewItem.Icon>
+                                <FontIcon Glyph="&#xE823;" />
+                            </NavigationViewItem.Icon>
+                        </NavigationViewItem>
+                        <NavigationViewItem x:Name="NavWindowsTime" x:Uid="NavWindowsTime" Tag="3">
+                            <NavigationViewItem.Icon>
+                                <FontIcon Glyph="&#xE770;" />
+                            </NavigationViewItem.Icon>
+                        </NavigationViewItem>
+                    </NavigationViewItem.MenuItems>
                 </NavigationViewItem>
             </NavigationView.MenuItems>
             <NavigationView.FooterMenuItems>

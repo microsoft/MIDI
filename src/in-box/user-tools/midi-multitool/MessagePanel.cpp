@@ -163,6 +163,10 @@ namespace midimultitool::ui
         {
             controls::Flyout flyout{};
             flyout.Content(m_picker->Root());
+
+            // The buttons sit at the card's right edge, so the flyout opens under Play and runs
+            // left to right across them, rather than centered past the edge of the window.
+            flyout.Placement(controls::Primitives::FlyoutPlacementMode::BottomEdgeAlignedLeft);
             flyout.Opening([weak = std::weak_ptr<OutputPicker>{ m_picker }](auto&&, auto&&)
                 {
                     if (auto picker = weak.lock())
