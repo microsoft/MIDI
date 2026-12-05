@@ -68,6 +68,12 @@ namespace winrt::midisequencer::implementation
 
             auto const changed = m_editorClipId != clipId;
 
+            // What another clip's preview started doesn't go on under this one.
+            if (changed)
+            {
+                StopEditorPreview();
+            }
+
             m_editorClipId = clipId;
             m_editorTrackId = trackId;
 
@@ -90,6 +96,7 @@ namespace winrt::midisequencer::implementation
         try
         {
             FlushGeneratorText();
+            StopEditorPreview();
 
             if (m_auditioning.has_value())
             {
@@ -315,6 +322,7 @@ namespace winrt::midisequencer::implementation
             EditorSelectToggle().IsChecked(m_roll.Tool() == seq::RollTool::Select);
             EditorDrawToggle().IsChecked(m_roll.Tool() == seq::RollTool::Draw);
             EditorEraseToggle().IsChecked(m_roll.Tool() == seq::RollTool::Erase);
+            EditorPreviewToggle().IsChecked(m_roll.Tool() == seq::RollTool::Preview);
             NoteStrumToggle().IsChecked(m_roll.Tool() == seq::RollTool::Strum);
 
             auto const grid = SnapGrid();
@@ -577,6 +585,16 @@ namespace winrt::midisequencer::implementation
             m_lastEditorPressTime = doubleClick ? std::chrono::steady_clock::time_point{} : now;
             m_lastEditorPressPoint = position;
 
+            // The Preview tool plays what's under the pointer, over the clip's lanes too, and never
+            // edits (MainWindowPreview.cpp).
+            if (!right && m_roll.Tool() == seq::RollTool::Preview && position.X >= seq::PianoRoll::KeysWidth)
+            {
+                args.Handled(true);
+                StartEditorPreview(position);
+                m_editorCanvas.CapturePointer(args.Pointer());
+                return;
+            }
+
             // The clip's own lanes, under the roll.
             if (OnClipLanesPressed(args, position, right, control, doubleClick))
             {
@@ -594,6 +612,19 @@ namespace winrt::midisequencer::implementation
                     args.Handled(true);
                     return;
                 }
+            }
+
+            // With Preview, a right click still opens the note tools, but never takes a note out.
+            if (right && m_roll.Tool() == seq::RollTool::Preview && position.X >= seq::PianoRoll::KeysWidth)
+            {
+                args.Handled(true);
+
+                if (m_roll.IsInNotesArea(position))
+                {
+                    ShowNoteToolsContextMenu(position);
+                }
+
+                return;
             }
 
             // A right click on empty space or on a selected note opens the note tools. On a note
@@ -630,6 +661,14 @@ namespace winrt::midisequencer::implementation
                 InvalidateEditor();
             }
 
+            // With Play notes when selecting or moving them on, the note clicked is heard.
+            m_heardNote.reset();
+
+            if (!right)
+            {
+                HearHeldNote();
+            }
+
             m_editorGesture = true;
             m_editorCanvas.CapturePointer(args.Pointer());
             args.Handled(true);
@@ -650,6 +689,12 @@ namespace winrt::midisequencer::implementation
             }
 
             auto const position = args.GetCurrentPoint(m_editorCanvas).Position();
+
+            if (m_editorPreviewing)
+            {
+                MoveEditorPreview(position);
+                return;
+            }
 
             if (OnClipLanesMoved(position))
             {
@@ -689,6 +734,14 @@ namespace winrt::midisequencer::implementation
                     InvalidateEditor();
                 }
 
+                HearHeldNote();
+                return;
+            }
+
+            // The Preview tool shows its own pointer everywhere, the ruler too.
+            if (m_roll.Tool() == seq::RollTool::Preview)
+            {
+                ShowEditorSizing(false);
                 return;
             }
 
@@ -705,17 +758,22 @@ namespace winrt::midisequencer::implementation
     {
         try
         {
-            if (m_editorSizing == sizing || m_editorCanvas == nullptr)
+            // The Preview tool's pointer is a hand, so it doesn't look like one that edits.
+            auto const hand = !sizing && m_roll.Tool() == seq::RollTool::Preview && !EditorShowsPattern();
+
+            if ((m_editorSizing == sizing && m_editorHand == hand) || m_editorCanvas == nullptr)
             {
                 return;
             }
 
             m_editorSizing = sizing;
+            m_editorHand = hand;
 
             if (auto const element = m_editorCanvas.try_as<xaml::IUIElementProtected>())
             {
                 element.ProtectedCursor(winrt::Microsoft::UI::Input::InputSystemCursor::Create(sizing
                     ? winrt::Microsoft::UI::Input::InputSystemCursorShape::SizeWestEast
+                    : hand ? winrt::Microsoft::UI::Input::InputSystemCursorShape::Hand
                     : winrt::Microsoft::UI::Input::InputSystemCursorShape::Arrow));
             }
         }
@@ -727,6 +785,22 @@ namespace winrt::midisequencer::implementation
     _Use_decl_annotations_
     void MainWindow::OnEditorReleased(input::PointerRoutedEventArgs const& args)
     {
+        // First, so a preview stops whatever else goes wrong here.
+        if (m_editorPreviewing)
+        {
+            StopEditorPreview();
+
+            try
+            {
+                m_editorCanvas.ReleasePointerCaptures();
+            }
+            catch (...)
+            {
+            }
+
+            return;
+        }
+
         try
         {
             if (EditorShowsPattern())
@@ -762,6 +836,7 @@ namespace winrt::midisequencer::implementation
             }
 
             m_editorGesture = false;
+            m_heardNote.reset();
 
             auto const position = args.GetCurrentPoint(m_editorCanvas).Position();
             auto const keepPitch = (args.KeyModifiers() & winrt::Windows::System::VirtualKeyModifiers::Shift) == winrt::Windows::System::VirtualKeyModifiers::Shift;
@@ -910,6 +985,16 @@ namespace winrt::midisequencer::implementation
                 if (handled)
                 {
                     UseRollTool(m_roll.Tool() == seq::RollTool::Erase ? seq::RollTool::Draw : seq::RollTool::Erase);
+                }
+                break;
+
+            // P previews: hold and drag to hear the notes under the pointer.
+            case VirtualKey::P:
+                handled = !control && !alt;
+
+                if (handled)
+                {
+                    UseRollTool(seq::RollTool::Preview);
                 }
                 break;
 

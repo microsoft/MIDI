@@ -27,6 +27,7 @@
 #include "HarmonySong.h"
 #include "Lyrics.h"
 #include "PianoRoll.h"
+#include "PreviewVoices.h"
 #include "NoteTools.h"
 #include "NoteExpression.h"
 #include "ClipLaneStrip.h"
@@ -149,6 +150,7 @@ namespace winrt::midisequencer::implementation
         void OnEditorDrawClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnEditorSelectClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnEditorEraseClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
+        void OnEditorPreviewClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
 
         // The pattern editor's Select, Draw and Erase (MainWindowPatternTools.cpp).
         void OnPatternSelectClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
@@ -1391,6 +1393,18 @@ namespace winrt::midisequencer::implementation
         // later one is held by the service until then.
         void SendNow(_In_ seq::TrackDestination const& destination, _In_reads_(wordCount) uint32_t const* words, _In_ uint8_t wordCount, _In_ uint64_t timestamp = 0) noexcept;
         void AuditionNote(_In_ uint8_t note, _In_ bool on) noexcept;
+
+        // ---- the Preview tool and hearing notes as they're picked (MainWindowPreview.cpp, #1377) ----
+        void StartEditorPreview(_In_ foundation::Point position) noexcept;
+        void MoveEditorPreview(_In_ foundation::Point position) noexcept;
+        void StopEditorPreview() noexcept;
+        void StartSongPreview(_In_ double x) noexcept;
+        void MoveSongPreview(_In_ double x) noexcept;
+        void StopSongPreview() noexcept;
+        void StopAllPreviews() noexcept;
+        void SendPreviewVoice(_In_ seq::PreviewVoice const& voice, _In_ bool on) noexcept;
+        void HearHeldNote() noexcept;
+        void AddHearNotesToggle(_In_ controls::StackPanel const& strip, _In_ xaml::Style const& toggleStyle);
         void LaunchKeyboard(_In_ std::wstring const& endpointId, _In_ uint8_t group, _In_ int8_t channel, _In_ std::wstring const& programsFromId = {}, _In_ uint8_t programsGroup = 0) noexcept;
         void ShowMetronomeFlyout();
 
@@ -2042,6 +2056,17 @@ namespace winrt::midisequencer::implementation
         foundation::Point m_lastEditorPressPoint{};
         bool m_editorGesture{ false };
         bool m_editorSizing{ false };
+        bool m_editorHand{ false };
+
+        // The Preview tool (MainWindowPreview.cpp, #1377): the notes sounding under the pointer in
+        // the clip editor, and on the track view's ruler with Ctrl held. Every one is stopped.
+        seq::PreviewVoices m_editorPreview{};
+        seq::PreviewVoices m_songPreview{};
+        bool m_editorPreviewing{ false };
+        bool m_songPreviewing{ false };
+
+        // The pitch last heard while dragging a note, with Play notes when selecting or moving them.
+        std::optional<uint8_t> m_heardNote{};
 
         canvasXaml::CanvasControl m_rulerCanvas{ nullptr };
         canvasXaml::CanvasControl m_pinnedLaneCanvas{ nullptr };

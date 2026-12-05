@@ -1339,8 +1339,12 @@
                             <ToggleButton x:Name="EditorDrawToggle" x:Uid="EditorDrawToggle" Style="{StaticResource SmallToggleStyle}" CornerRadius="0" Margin="-1,0,0,0" Padding="9,0,9,0" Click="OnEditorDrawClick">
                                 <FontIcon Glyph="&#xE70F;" FontSize="13" />
                             </ToggleButton>
-                            <ToggleButton x:Name="EditorEraseToggle" x:Uid="EditorEraseToggle" Style="{StaticResource SmallToggleStyle}" CornerRadius="0,4,4,0" Margin="-1,0,0,0" Padding="9,0,9,0" Click="OnEditorEraseClick">
+                            <ToggleButton x:Name="EditorEraseToggle" x:Uid="EditorEraseToggle" Style="{StaticResource SmallToggleStyle}" CornerRadius="0" Margin="-1,0,0,0" Padding="9,0,9,0" Click="OnEditorEraseClick">
                                 <FontIcon Glyph="&#xE75C;" FontSize="13" />
+                            </ToggleButton>
+                            <!-- Preview: hold and drag to hear the notes under the pointer (MainWindowPreview.cpp). -->
+                            <ToggleButton x:Name="EditorPreviewToggle" x:Uid="EditorPreviewToggle" Style="{StaticResource SmallToggleStyle}" CornerRadius="0,4,4,0" Margin="-1,0,0,0" Padding="9,0,9,0" Click="OnEditorPreviewClick">
+                                <FontIcon Glyph="&#xE767;" FontSize="13" />
                             </ToggleButton>
                         </StackPanel>
 

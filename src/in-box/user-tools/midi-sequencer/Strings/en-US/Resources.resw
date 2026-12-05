@@ -2277,6 +2277,12 @@
   <data name="EditorEraseToggle.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
     <value>Erase notes (E). Click a note to remove it, or drag across notes to remove each one you pass over.</value>
   </data>
+  <data name="EditorPreviewToggle.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Preview notes</value>
+  </data>
+  <data name="EditorPreviewToggle.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Preview (P). Hold the mouse button down and drag left or right to hear the notes under the pointer. Nothing in the clip changes.</value>
+  </data>
   <data name="EditorToolGroup.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Piano roll tool</value>
   </data>
@@ -6787,6 +6793,15 @@ Other events it plays: {2}</value>
   </data>
   <data name="RollFollowTip" xml:space="preserve">
     <value>While the sequence plays, turn the page when the playhead leaves the view</value>
+  </data>
+  <data name="RollHearNotesText" xml:space="preserve">
+    <value>Hear</value>
+  </data>
+  <data name="RollHearNotesName" xml:space="preserve">
+    <value>Play notes when selecting or moving them</value>
+  </data>
+  <data name="RollHearNotesTip" xml:space="preserve">
+    <value>Play notes when selecting or moving them: a click on a note plays it, and dragging it up or down plays each new pitch</value>
   </data>
   <data name="RollAcrossBarName" xml:space="preserve">
     <value>Scroll through the clip</value>

@@ -1004,6 +1004,9 @@ namespace winrt::midisequencer::implementation
         // The event list belongs to this window, and goes with it.
         CloseEventList();
 
+        // Before the outputs close, so every note a preview started gets its note off.
+        StopAllPreviews();
+
         try
         {
             StopFrames();

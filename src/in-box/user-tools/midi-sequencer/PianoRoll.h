@@ -24,6 +24,7 @@ namespace midisequencer
         Draw = 1,
         Strum = 2,          // a drag on a chord strums it (MainWindowNoteTools.cpp handles it)
         Erase = 3,          // a click on a note, or a drag across notes, takes them out
+        Preview = 4,        // a press or drag plays the notes under the pointer; never edits (MainWindowPreview.cpp)
     };
 
     // What a gesture changed. The window applies it as one undo step.
@@ -174,6 +175,10 @@ namespace midisequencer
 
         // A drag under way, whose change is kept when it's let go.
         bool InGesture() const noexcept { return m_gesture != Gesture::None; }
+
+        // The note a press on a note picked up, at the pitch it's been dragged to so far, for
+        // hearing it. Nothing when no note was pressed.
+        std::optional<Note> HeldNote() const noexcept;
 
         // The note under a point, for the right-click menu.
         std::optional<Note> NoteAt(_In_ foundation::Point point) const noexcept;

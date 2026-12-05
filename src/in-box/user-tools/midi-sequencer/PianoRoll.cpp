@@ -410,8 +410,8 @@ namespace midisequencer
     _Use_decl_annotations_
     RollNoteEdge PianoRoll::NoteEdgeUnder(Point point) const noexcept
     {
-        // Erase doesn't stretch notes, so it never shows the resize arrows.
-        auto const index = m_tool == RollTool::Erase ? -1 : NoteIndexAt(point);
+        // Erase and Preview don't stretch notes, so they never show the resize arrows.
+        auto const index = m_tool == RollTool::Erase || m_tool == RollTool::Preview ? -1 : NoteIndexAt(point);
 
         if (index < 0)
         {
@@ -505,6 +505,16 @@ namespace midisequencer
         }
 
         return preview;
+    }
+
+    std::optional<Note> PianoRoll::HeldNote() const noexcept
+    {
+        if (m_gesture != Gesture::Move && m_gesture != Gesture::Resize && m_gesture != Gesture::ResizeStart)
+        {
+            return std::nullopt;
+        }
+
+        return PreviewOf(m_pressedNote);
     }
 
     _Use_decl_annotations_

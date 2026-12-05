@@ -446,6 +446,12 @@ namespace winrt::midisequencer::implementation
         // ends, so the pointer passing over later changes nothing.
         m_rulerCanvas.PointerCaptureLost([weak](auto&&, auto&&)
         {
+            // A preview stops too: no note is left sounding.
+            if (auto strong = weak.get())
+            {
+                strong->StopSongPreview();
+            }
+
             try
             {
                 if (auto strong = weak.get(); strong && strong->m_rulerDragging)
@@ -3438,6 +3444,16 @@ namespace winrt::midisequencer::implementation
                 return;
             }
 
+            // Ctrl+drag plays the notes under the pointer on every track that can be heard, and changes
+            // nothing (MainWindowPreview.cpp). Not Alt: Alt drags the playhead off the grid.
+            if ((args.KeyModifiers() & winrt::Windows::System::VirtualKeyModifiers::Control) == winrt::Windows::System::VirtualKeyModifiers::Control)
+            {
+                StartSongPreview(point.Position().X);
+                m_rulerCanvas.CapturePointer(args.Pointer());
+                args.Handled(true);
+                return;
+            }
+
             m_rulerDragging = true;
             m_rulerMoved = false;
             m_rulerPressX = point.Position().X;
@@ -3469,18 +3485,27 @@ namespace winrt::midisequencer::implementation
     {
         try
         {
+            if (m_songPreviewing)
+            {
+                MoveSongPreview(args.GetCurrentPoint(m_rulerCanvas).Position().X);
+                return;
+            }
+
             if (!m_rulerDragging)
             {
-                // Pointing at the loop or the playhead's handle shows what dragging it does.
+                // Pointing at the loop or the playhead's handle shows what dragging it does. With
+                // Ctrl held, a hand: a drag plays the notes under it.
                 auto const position = args.GetCurrentPoint(m_rulerCanvas).Position();
                 auto const grab = HitTestLoop(position);
                 auto const playhead = HitTestPlayheadHandle(position);
+                auto const preview = (args.KeyModifiers() & winrt::Windows::System::VirtualKeyModifiers::Control) == winrt::Windows::System::VirtualKeyModifiers::Control;
 
                 if (auto const element = m_rulerCanvas.try_as<xaml::IUIElementProtected>())
                 {
                     using winrt::Microsoft::UI::Input::InputSystemCursorShape;
 
-                    auto const shape = playhead || grab == LoopGrab::Start || grab == LoopGrab::End ? InputSystemCursorShape::SizeWestEast :
+                    auto const shape = preview ? InputSystemCursorShape::Hand :
+                        playhead || grab == LoopGrab::Start || grab == LoopGrab::End ? InputSystemCursorShape::SizeWestEast :
                         grab == LoopGrab::Whole ? InputSystemCursorShape::SizeAll : InputSystemCursorShape::Arrow;
 
                     element.ProtectedCursor(winrt::Microsoft::UI::Input::InputSystemCursor::Create(shape));
@@ -3552,6 +3577,22 @@ namespace winrt::midisequencer::implementation
     _Use_decl_annotations_
     void MainWindow::OnRulerReleased(input::PointerRoutedEventArgs const& args)
     {
+        // First, so a preview stops whatever else goes wrong here.
+        if (m_songPreviewing)
+        {
+            StopSongPreview();
+
+            try
+            {
+                m_rulerCanvas.ReleasePointerCaptures();
+            }
+            catch (...)
+            {
+            }
+
+            return;
+        }
+
         try
         {
             if (!m_rulerDragging)

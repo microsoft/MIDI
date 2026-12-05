@@ -1672,11 +1672,16 @@ namespace winrt::midisequencer::implementation
         {
             m_roll.SetTool(tool);
 
-            // Select, Draw and Erase are one group: one is always on. Strum is on its own, and
-            // while it's on none of the three is.
+            // A preview under way stops with its tool, and the pointer shows the new one.
+            StopEditorPreview();
+            ShowEditorSizing(false);
+
+            // Select, Draw, Erase and Preview are one group: one is always on. Strum is on its own,
+            // and while it's on none of the four is.
             EditorSelectToggle().IsChecked(tool == seq::RollTool::Select);
             EditorDrawToggle().IsChecked(tool == seq::RollTool::Draw);
             EditorEraseToggle().IsChecked(tool == seq::RollTool::Erase);
+            EditorPreviewToggle().IsChecked(tool == seq::RollTool::Preview);
             NoteStrumToggle().IsChecked(tool == seq::RollTool::Strum);
         }
         MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to change the piano roll's tool.")

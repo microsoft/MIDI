@@ -145,6 +145,8 @@
     <ClInclude Include="NoteFieldTests.h" />
     <ClInclude Include="StrumLaneTests.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\StrumLane.h" />
+    <ClInclude Include="PreviewVoicesTests.h" />
+    <ClInclude Include="..\..\..\user-tools\midi-sequencer\PreviewVoices.h" />
     <ClInclude Include="NoteExpressionTests.h" />
     <ClInclude Include="GeneratorKindsTests.h" />
     <ClInclude Include="GeneratorListenTests.h" />
@@ -250,6 +252,8 @@
     <ClCompile Include="NoteFieldTests.cpp" />
     <ClCompile Include="StrumLaneTests.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\StrumLane.cpp" />
+    <ClCompile Include="PreviewVoicesTests.cpp" />
+    <ClCompile Include="..\..\..\user-tools\midi-sequencer\PreviewVoices.cpp" />
     <ClCompile Include="NoteExpressionTests.cpp" />
     <ClCompile Include="GeneratorKindsTests.cpp" />
     <ClCompile Include="GeneratorListenTests.cpp" />

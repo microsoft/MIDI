@@ -228,6 +228,11 @@ namespace midisequencer
         bool HearPatternSteps() const noexcept { return m_hearPatternSteps; }
         void HearPatternSteps(bool value) noexcept;
 
+        // Whether clicking a note in the piano roll plays it, and dragging it to another pitch
+        // plays the new pitch (#1377). Off by default.
+        bool HearRollNotes() const noexcept { return m_hearRollNotes; }
+        void HearRollNotes(_In_ bool value) noexcept;
+
         // Whether playback stops where the song ends, unless the loop takes it back first. Off
         // by default, so playback runs on past the last clip as it always has.
         bool StopAtSongEnd() const noexcept { return m_stopAtSongEnd; }
@@ -311,6 +316,7 @@ namespace midisequencer
         std::wstring m_lastFolder{};
         bool m_applyDeviceOffsets{ true };
         bool m_hearPatternSteps{ true };
+        bool m_hearRollNotes{ false };
         bool m_stopAtSongEnd{ false };
         std::vector<ClockOutputSetting> m_clockOutputs{};
         std::vector<PortSetting> m_portsOff{};
