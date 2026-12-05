@@ -1849,3 +1849,10 @@ Pete asked for the key conflicts a code reading found to be fixed, with a GUI pa
 - Code: KeyRouting.h (new, pure), MainWindowKeyRouting.cpp (new), MainWindow.xaml.cpp, MainWindowTransportKeys.cpp, MainWindowEditor.cpp, MainWindowPattern.cpp, MainWindowKeyboard.cpp, MainWindowChordClipboard.cpp, MainWindowStrumParts.h (comment), Resources.resw (1 new, 2 changed). Tests in KeyRoutingTests (5).
 - Nothing new in the sequence file.
 - Not seen on screen. Checked by the builds and unit tests only. Needs a GUI check: each Delete above with a clip selected on the timeline (it must stay), Space after a click and after the arrow keys in the pattern editor, Home in the event list's and Studio setup's lists and in the bar under the timeline, Ctrl+A after clicking the chords row and after clicking a clip, and that clicking a lane point and the launcher gives them the focus.
+
+## 65. Update, December 5: Undo and Redo say what they undo to a screen reader
+
+- **The gap.** The Undo and Redo buttons named the step only in their tooltips ("Undo: Tap tempo (Ctrl+Z)"). A tooltip shows on hover, so a screen reader on the button heard just "Undo". A GUI check on December 5 read the buttons through UI Automation and found no step name at all.
+- **The fix.** `UpdateUndoButtons` puts the same text in each button's `AutomationProperties.HelpText` as in its tooltip, every time the undo list changes. The buttons' names stay "Undo" and "Redo".
+- Code: MainWindowDocument.cpp. Nothing new in the sequence file, no new strings.
+- Needs a GUI check: Narrator on the Undo button after an edit reads the step's name.

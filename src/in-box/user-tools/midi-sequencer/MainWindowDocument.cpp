@@ -1570,10 +1570,14 @@ namespace winrt::midisequencer::implementation
             auto const undoName = m_undo.UndoName();
             auto const redoName = m_undo.RedoName();
 
-            controls::ToolTipService::SetToolTip(UndoButton(), winrt::box_value(undoName.empty()
-                ? res::GetString(L"UndoNothing") : res::FormatString(L"UndoFormat", undoName)));
-            controls::ToolTipService::SetToolTip(RedoButton(), winrt::box_value(redoName.empty()
-                ? res::GetString(L"RedoNothing") : res::FormatString(L"RedoFormat", redoName)));
+            auto const undoText = undoName.empty() ? res::GetString(L"UndoNothing") : res::FormatString(L"UndoFormat", undoName);
+            auto const redoText = redoName.empty() ? res::GetString(L"RedoNothing") : res::FormatString(L"RedoFormat", redoName);
+
+            // A screen reader hears the step's name too, not only "Undo".
+            controls::ToolTipService::SetToolTip(UndoButton(), winrt::box_value(undoText));
+            controls::ToolTipService::SetToolTip(RedoButton(), winrt::box_value(redoText));
+            automation::AutomationProperties::SetHelpText(UndoButton(), undoText);
+            automation::AutomationProperties::SetHelpText(RedoButton(), redoText);
         }
         MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to update the undo buttons.")
     }
