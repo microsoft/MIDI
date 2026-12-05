@@ -84,6 +84,9 @@ namespace midiapp
         winrt::hstring EditPickOne{};
         winrt::hstring EditPickedMany{};
 
+        winrt::hstring CellNameFormat{};        // "{0}, row {1}", a value typed in its row
+        winrt::hstring EditStale{};             // the list changed before a typed value was saved
+
         UmpDescriptionLabels Labels{};
     };
 
@@ -93,6 +96,12 @@ namespace midiapp
         uint32_t Id{ 0 };
         winrt::hstring Label{};
         winrt::hstring Value{};
+
+        // Where the value is typed in its row, when EventListOptions::EditInRows is on.
+        EventListColumn Column{ EventListColumn::None };
+
+        // A short name for the value in its row, such as "Velocity". Empty uses Label.
+        winrt::hstring Name{};
     };
 
     struct EventListEditFields
@@ -154,6 +163,12 @@ namespace midiapp
         // Names for a scope picker, such as "Selected tracks" and "Whole song". Empty for none.
         std::vector<winrt::hstring> Scopes{};
         int32_t Scope{ 0 };
+
+        // Values can be typed in their rows as well as in the boxes under the list: double-click,
+        // F2 or Enter starts, Tab and Shift+Tab go along the row, Up and Down go to the same value
+        // in the next row. Needs EditFields and ApplyEdit, and fields with a Column. Each value
+        // typed is its own ApplyEdit, which should call SelectRow for the event it changed.
+        bool EditInRows{ false };
     };
 
     class EventListWindow : public std::enable_shared_from_this<EventListWindow>
@@ -185,6 +200,10 @@ namespace midiapp
 
         bool IsOpen() const noexcept { return m_window != nullptr && !m_closing; }
 
+        // A value is being typed in a row, or is about to be saved. The app shouldn't hand in a
+        // new snapshot of its own accord until it's done.
+        bool IsEditing() const noexcept { return m_cell.has_value() || m_pendingCell.has_value() || m_queuedCellCommits > 0; }
+
     private:
         void Build() noexcept;
         void PlaceWindow() noexcept;
@@ -211,6 +230,79 @@ namespace midiapp
         void DeleteSelected() noexcept;
         void ShowEditStrip() noexcept;
         void ApplyEditStrip() noexcept;
+
+        // Typing a value in its row (EventListWindowCells.cpp).
+        enum class CellMove : uint8_t
+        {
+            None = 0,
+            Next = 1,
+            Previous = 2,
+            Up = 3,
+            Down = 4,
+        };
+
+        struct CellEditor
+        {
+            uint64_t Id{ 0 };
+            uint32_t RowIndex{ 0 };             // in the snapshot
+            size_t FilteredIndex{ 0 };          // in the list as filtered
+            EventListRow Row{};
+            EventListEditField Field{};
+            uint32_t Cell{ 0 };
+            bool CommitQueued{ false };
+
+            winrt::Microsoft::UI::Xaml::Controls::ListViewItem Container{ nullptr };
+            winrt::Microsoft::UI::Xaml::Controls::Grid Root{ nullptr };
+            winrt::Microsoft::UI::Xaml::FrameworkElement Editor{ nullptr };
+            winrt::Microsoft::UI::Xaml::Controls::Border Frame{ nullptr };
+            winrt::Microsoft::UI::Xaml::Controls::TextBox Box{ nullptr };
+            winrt::Microsoft::UI::Xaml::UIElement Hidden{ nullptr };
+        };
+
+        // A typed value on its way to the app, with the snapshot its row came from.
+        struct CellCommit
+        {
+            uint64_t Id{ 0 };
+            std::shared_ptr<EventListSnapshot const> Snapshot{};
+            uint32_t RowIndex{ 0 };
+            EventListRow Row{};
+            EventListEditField Field{};
+            std::wstring Text{};
+            CellMove Move{ CellMove::None };
+            bool Quiet{ false };
+        };
+
+        struct PendingCell
+        {
+            uint32_t RowIndex{ 0 };
+            uint32_t FieldId{ 0 };
+            bool FocusOnly{ false };
+            uint32_t Attempts{ 0 };
+        };
+
+        bool EditsInRows() const noexcept;
+        std::vector<EventListEditField> RowCells(_In_ EventListRow const& row) const;
+        size_t FilteredIndexOf(_In_ uint32_t rowIndex) const noexcept;
+        bool RequestCell(_In_ size_t filteredIndex, _In_ uint32_t fieldId, _In_ EventListColumn column, _In_ bool anyCell) noexcept;
+        void RequestRowFocus(_In_ size_t filteredIndex) noexcept;
+        void TryPendingCell() noexcept;
+        bool OpenCellEditor(
+            _In_ winrt::Microsoft::UI::Xaml::Controls::ListViewItem const& container,
+            _In_ size_t filteredIndex,
+            _In_ EventListEditField const& field) noexcept;
+        void CloseCellEditor() noexcept;
+        void QueueCellCommit(_In_ CellMove move, _In_ bool quiet) noexcept;
+        void RunCellCommit(_In_ CellCommit commit) noexcept;
+        void MoveCell(_In_ size_t filteredIndex, _In_ EventListEditField const& field, _In_ CellMove move) noexcept;
+        void ShowViewAfterCommit(_In_ double offset, _In_ size_t keepFiltered) noexcept;
+        void ShowCellProblem(_In_ winrt::hstring const& problem) noexcept;
+        void OnCellKey(_In_ winrt::Microsoft::UI::Xaml::Input::KeyRoutedEventArgs const& args) noexcept;
+        void OnCellLostFocus(_In_ uint64_t id) noexcept;
+        void OnContainerChanging(_In_ winrt::Microsoft::UI::Xaml::Controls::ContainerContentChangingEventArgs const& args) noexcept;
+        void CheckCellInView() noexcept;
+        bool IsInsideCellEditor(_In_ winrt::Windows::Foundation::IInspectable const& source) const;
+        bool StartCellEditAt(_In_ winrt::Windows::Foundation::IInspectable const& source) noexcept;
+        bool StartCellEditFromKey() noexcept;
 
         std::vector<EventListRow> SelectedRows() const;
         size_t SelectedCount() const;
@@ -284,5 +376,20 @@ namespace midiapp
         // The edit strip's boxes, and what each held when it was filled.
         std::optional<EventListRow> m_editRow{};
         std::vector<std::pair<EventListEditField, winrt::Microsoft::UI::Xaml::Controls::TextBox>> m_editBoxes{};
+
+        // The snapshot m_filtered was worked out from. While Find is still searching a new
+        // snapshot, the list's rows are the old one's, so no row is picked or edited from them.
+        EventListSnapshot const* m_filteredFor{ nullptr };
+        std::optional<uint32_t> m_pendingSelect{};
+
+        // Typing a value in its row.
+        std::optional<CellEditor> m_cell{};
+        std::optional<PendingCell> m_pendingCell{};
+        uint64_t m_cellIds{ 0 };
+        uint32_t m_queuedCellCommits{ 0 };
+        uint32_t m_lastCellField{ 0 };
+        EventListColumn m_lastCellColumn{ EventListColumn::None };
+        bool m_committingCell{ false };
+        winrt::Microsoft::UI::Xaml::Controls::Border m_errorBrushSource{ nullptr };
     };
 }

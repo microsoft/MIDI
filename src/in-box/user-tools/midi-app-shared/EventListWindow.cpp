@@ -70,6 +70,7 @@ namespace midiapp
   <Border x:Name="ValueBrushSource" Width="0" Height="0" Background="{ThemeResource AccentTextFillColorPrimaryBrush}" />
   <Border x:Name="QuietBrushSource" Width="0" Height="0" Background="{ThemeResource TextFillColorTertiaryBrush}" />
   <Border x:Name="CurrentBrushSource" Width="0" Height="0" Background="{ThemeResource SubtleFillColorSecondaryBrush}" />
+  <Border x:Name="ErrorBrushSource" Width="0" Height="0" Background="{ThemeResource SystemFillColorCriticalBrush}" />
 
   <Grid x:Name="TitleBar" Grid.Row="0" Height="32" Background="Transparent">
     <Grid.ColumnDefinitions>
@@ -669,6 +670,7 @@ namespace midiapp
             m_valueBrushSource = find(L"ValueBrushSource").as<uic::Border>();
             m_quietBrushSource = find(L"QuietBrushSource").as<uic::Border>();
             m_currentBrushSource = find(L"CurrentBrushSource").as<uic::Border>();
+            m_errorBrushSource = find(L"ErrorBrushSource").as<uic::Border>();
 
             m_emptyText.Text(m_strings.Empty);
             uia::AutomationProperties::SetName(m_list, m_strings.ListName);
@@ -837,6 +839,7 @@ namespace midiapp
             {
                 if (auto const self = weak.lock())
                 {
+                    self->OnContainerChanging(args);
                     self->ShowRow(args);
                 }
             });
@@ -849,12 +852,27 @@ namespace midiapp
                 }
             });
 
-            m_list.DoubleTapped([weak](auto&&, auto&&)
+            m_list.DoubleTapped([weak](auto&&, uii::DoubleTappedRoutedEventArgs const& args)
             {
-                if (auto const self = weak.lock())
+                auto const self = weak.lock();
+
+                if (self == nullptr)
                 {
-                    self->JumpToSelected();
+                    return;
                 }
+
+                // A double-click on a value that can be typed in edits it there; anywhere else on
+                // the row jumps playback to it.
+                if (self->EditsInRows())
+                {
+                    if (self->IsInsideCellEditor(args.OriginalSource()) || self->StartCellEditAt(args.OriginalSource()))
+                    {
+                        args.Handled(true);
+                        return;
+                    }
+                }
+
+                self->JumpToSelected();
             });
 
             m_list.PreviewKeyDown([weak](auto&&, uii::KeyRoutedEventArgs const& args)
@@ -907,6 +925,15 @@ namespace midiapp
                         if (auto const inner = weak.lock())
                         {
                             inner->PauseFollow();
+                        }
+                    });
+
+                    // A row being typed in that scrolls out of view saves what was typed.
+                    scroller.ViewChanged([weak](auto&&, uic::ScrollViewerViewChangedEventArgs const& args)
+                    {
+                        if (auto const inner = weak.lock(); inner != nullptr && !args.IsIntermediate())
+                        {
+                            inner->CheckCellInView();
                         }
                     });
                 }
@@ -1145,8 +1172,9 @@ namespace midiapp
             FillTrackFilter();
             ApplyFilters();
 
-            // Back to about where it was, once the list has its new rows.
-            if (scroller != nullptr && offset > 0)
+            // Back to about where it was, once the list has its new rows. A value typed in a row
+            // places the list itself, once it knows where that row went.
+            if (scroller != nullptr && offset > 0 && !m_committingCell)
             {
                 auto const weak = weak_from_this();
 
@@ -1322,9 +1350,15 @@ namespace midiapp
     {
         try
         {
+            // The rows are about to be new. Whatever was being typed in one goes with them;
+            // anything to save was taken when the row lost focus.
+            CloseCellEditor();
+            m_pendingCell.reset();
+
             m_suppressEvents = true;
 
             m_filtered = std::make_shared<std::vector<uint32_t> const>(std::move(filtered));
+            m_filteredFor = m_snapshot.get();
             m_currentFiltered = SIZE_MAX;
             m_list.ItemsSource(winrt::make<RowIndexList>(m_filtered));
 
@@ -1333,6 +1367,13 @@ namespace midiapp
             m_emptyText.Visibility(m_filtered->empty() && m_snapshot != nullptr ? ui::Visibility::Visible : ui::Visibility::Collapsed);
 
             UpdateCount();
+
+            // A row the app picked while Find was still searching.
+            if (auto const pending = std::exchange(m_pendingSelect, std::nullopt); pending.has_value())
+            {
+                SelectRow(pending.value());
+            }
+
             OnSelectionChanged();
 
             // Mark where playback is in the new list, without moving it: a new snapshot puts the
@@ -1376,7 +1417,7 @@ namespace midiapp
     _Use_decl_annotations_
     EventListRow const* EventListWindow::RowAt(size_t filteredIndex) const noexcept
     {
-        if (m_snapshot == nullptr || m_filtered == nullptr || filteredIndex >= m_filtered->size())
+        if (m_snapshot == nullptr || m_filtered == nullptr || filteredIndex >= m_filtered->size() || m_filteredFor != m_snapshot.get())
         {
             return nullptr;
         }
@@ -1706,7 +1747,8 @@ namespace midiapp
             m_scrollToCurrent = false;
             SetCurrentRow(index);
 
-            if (!m_followPaused && !m_holdScroll && index != SIZE_MAX)
+            // Not while a value is being typed in a row: that row would scroll away.
+            if (!m_followPaused && !m_holdScroll && index != SIZE_MAX && !IsEditing())
             {
                 ScrollToFiltered(index);
             }
@@ -1764,9 +1806,25 @@ namespace midiapp
         {
             using winrt::Windows::System::VirtualKey;
 
+            // Keys typed in a row's value are the value's.
+            if (m_cell.has_value() && IsInsideCellEditor(args.OriginalSource()))
+            {
+                OnCellKey(args);
+                return;
+            }
+
+            auto const control = (::GetKeyState(VK_CONTROL) & 0x8000) != 0;
+
             switch (args.Key())
             {
             case VirtualKey::Enter:
+                // With values typed in the rows, Enter edits the row and Ctrl+Enter jumps.
+                if (!control && EditsInRows() && StartCellEditFromKey())
+                {
+                    args.Handled(true);
+                    break;
+                }
+
                 JumpToSelected();
                 args.Handled(true);
                 break;
@@ -1777,7 +1835,11 @@ namespace midiapp
                 break;
 
             case VirtualKey::F2:
-                if (!m_editBoxes.empty())
+                if (EditsInRows() && StartCellEditFromKey())
+                {
+                    args.Handled(true);
+                }
+                else if (!m_editBoxes.empty())
                 {
                     m_editBoxes.front().second.Focus(ui::FocusState::Keyboard);
                     m_editBoxes.front().second.SelectAll();
@@ -2042,6 +2104,13 @@ namespace midiapp
                 return;
             }
 
+            // Find is still working out the rows of a new snapshot: pick it once they're shown.
+            if (m_filteredFor != m_snapshot.get())
+            {
+                m_pendingSelect = static_cast<uint32_t>(rowIndex);
+                return;
+            }
+
             auto const found = std::lower_bound(m_filtered->begin(), m_filtered->end(), static_cast<uint32_t>(rowIndex));
 
             if (found == m_filtered->end() || *found != rowIndex)
@@ -2052,7 +2121,12 @@ namespace midiapp
             auto const position = static_cast<int32_t>(std::distance(m_filtered->begin(), found));
 
             m_list.SelectedIndex(position);
-            m_list.ScrollIntoView(winrt::box_value(static_cast<uint32_t>(rowIndex)));
+
+            // While a typed value is saved, the window places the list itself afterward.
+            if (!m_committingCell)
+            {
+                m_list.ScrollIntoView(winrt::box_value(static_cast<uint32_t>(rowIndex)));
+            }
         }
         catch (...)
         {
@@ -2175,6 +2249,8 @@ namespace midiapp
         strings.ApplyTip = get(L"EventListApplyTip");
         strings.EditPickOne = get(L"EventListEditPickOne");
         strings.EditPickedMany = get(L"EventListEditPickedMany");
+        strings.CellNameFormat = get(L"EventListCellNameFormat");
+        strings.EditStale = get(L"EventListEditStale");
 
         auto& labels = strings.Labels;
         labels.Note = get(L"DecodeLabelNote");

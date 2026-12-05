@@ -233,6 +233,7 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="..\midi-app-shared\EventListWindow.cpp" />
+    <ClCompile Include="..\midi-app-shared\EventListWindowCells.cpp" />
     <ClCompile Include="..\midi-app-shared\UmpDescriber.cpp" />
     <ClCompile Include="MainWindowEventList.cpp" />
     <ClCompile Include="MainWindowBarsAndZoom.cpp" />

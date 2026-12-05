@@ -7737,10 +7737,22 @@ Other events it plays: {2}</value>
     <value>Change the event (Enter). Esc puts the boxes back.</value>
   </data>
   <data name="EventListEditPickOne" xml:space="preserve">
-    <value>Pick an event to edit it. Enter jumps playback to it, F2 edits it, and Delete removes it.</value>
+    <value>Pick an event to edit it here. You can also double-click a value in its row, or press Enter or F2, and type. Ctrl+Enter jumps playback to it, and Delete removes it.</value>
   </data>
   <data name="EventListEditPickedMany" xml:space="preserve">
     <value>Several events are picked. Delete removes them all. Pick one to edit it.</value>
+  </data>
+  <data name="EventListCellNameFormat" xml:space="preserve">
+    <value>{0}, row {1}</value>
+  </data>
+  <data name="EventListEditStale" xml:space="preserve">
+    <value>The list changed before that value was saved, so it wasn&apos;t changed. Try again.</value>
+  </data>
+  <data name="EventListCellVelocity" xml:space="preserve">
+    <value>Velocity</value>
+  </data>
+  <data name="EventListCellTempo" xml:space="preserve">
+    <value>Tempo</value>
   </data>
   <data name="DecodeLabelNote" xml:space="preserve">
     <value>Note</value>

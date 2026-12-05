@@ -695,11 +695,24 @@ The event list shows every event in the sequence, one row each, like a tracker. 
 - Each row has the time, track, group, channel, type, details and length. The button beside **Find** shows times as **Bar:beat** or **Min:sec**.
 - To see fewer rows, pick a track, a channel, or **Types**, or type in **Find** (Ctrl+F).
 - **Follow** marks the row playback has reached and keeps it in view. Scrolling the list pauses it.
-- Press Enter, or double-click a row, to move the playhead there.
+- Press Ctrl+Enter, or double-click the track or type of a row, to move the playhead there. On a row you can't change, Enter and a double-click anywhere on it do that too.
 
 The whole song includes tempo, meter, keys, chords and lyrics. Pattern and generator clips are listed as they play, marked "generated". You can't change those rows here. Change the clip's settings instead, or use **Make notes**.
 
-To change an event, pick its row, change it in the boxes under the list, and press Enter or select **Apply**. F2 goes to the boxes, and Esc puts them back. You can change a note's time, channel, note, velocity and length, a controller's, program change's, pressure's or pitch bend's time, channel and values, and a tempo. To remove events, pick their rows and press Delete. Each change is one step to undo. Undo and Redo work from the main window, not from the event list.
+<!-- screenshot needed: the Event list window with a note's velocity being typed in its row -->
+
+To change a value, type it right in its row. Double-click the value, or pick the row and press Enter or F2. Enter starts in the same kind of value you changed last, such as velocity, so you can go down a column quickly.
+
+- Press Enter to keep what you typed, or Esc to put the old value back.
+- Tab and Shift+Tab keep it and go to the next or previous value. At the end of a row, Tab goes on to the next row you can change.
+- Up and Down keep it and go to the same value in the row above or below.
+- Clicking somewhere else in the event list, or scrolling the row out of view, keeps it too.
+- If the sequencer can't use what you typed, such as a velocity of 200, the box turns red and the line under the list says why. Nothing changes until you fix it or press Esc.
+- If the event moves, such as when you change its time, the list keeps it picked and in view.
+
+You can also change an event in the boxes under the list. They show all of its values at once, and you can change several of them in one step. Change them and press Enter or select **Apply**. Esc puts them back.
+
+You can change a note's time, channel, note, velocity and length, a controller's, program change's, pressure's or pitch bend's time, channel and values, and a tempo. To remove events, pick their rows and press Delete. Each change is one step to undo. Undo and Redo work from the main window, not from the event list.
 
 ## About this sequence
 
@@ -731,7 +744,6 @@ This preview doesn't have everything. These are known gaps:
 - Lyrics can't be in two languages at once.
 - DAWproject has no place for note attributes, per-note management, or per-note controllers other than timbre and pan, so DAWproject export leaves them out.
 - MusicXML export. Scores can come in, but not go out.
-- In the event list, you change an event in boxes under the list, not by typing in its row.
 - The pattern editor shows a melodic pattern's notes as written, even when it follows the song's key and plays them moved to fit. The piano roll shows where a notes clip's notes really play, but the pattern editor doesn't yet.
 - A generator's drawings show its notes in the key it took from the song when you made it or picked **Song key**. Where the song's key is different, such as after a key change or after you change the key on the row, or where **Chord tones** moves a note onto a chord, it plays notes the drawings don't show.
 

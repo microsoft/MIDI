@@ -154,4 +154,35 @@ namespace midiapp
 
     // "1:23.456", or "1:02:03.456" past an hour.
     std::wstring FormatEventClock(_In_ uint64_t microseconds);
+
+    // The column of a row that a value is typed into, when the app edits in the rows. None keeps
+    // the value in the boxes under the list only.
+    enum class EventListColumn : uint8_t
+    {
+        None = 0,
+        Time = 1,
+        Group = 2,
+        Channel = 3,
+        Details = 4,
+        Length = 5,
+    };
+
+    // One value of a row that can be typed in its row, in the order Tab goes through them.
+    struct EventListCell
+    {
+        uint32_t Id{ 0 };
+        EventListColumn Column{ EventListColumn::None };
+    };
+
+    // Which cell to type in: the one with this id, or else the first in this column. With anyCell,
+    // the first cell when the row has neither. SIZE_MAX for none.
+    size_t PickEventListCell(
+        _In_ std::vector<EventListCell> const& cells,
+        _In_ uint32_t id,
+        _In_ EventListColumn column,
+        _In_ bool anyCell) noexcept;
+
+    // The cell after (or before) the one with this id. SIZE_MAX past either end of the row, or
+    // when the row has no cell with this id.
+    size_t StepEventListCell(_In_ std::vector<EventListCell> const& cells, _In_ uint32_t id, _In_ bool forward) noexcept;
 }

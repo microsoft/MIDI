@@ -911,6 +911,12 @@
   <data name="EventListEditPickedMany" xml:space="preserve">
     <value>Several events are picked. Delete removes them all. Pick one to edit it.</value>
   </data>
+  <data name="EventListCellNameFormat" xml:space="preserve">
+    <value>{0}, row {1}</value>
+  </data>
+  <data name="EventListEditStale" xml:space="preserve">
+    <value>The list changed before that value was saved, so it wasn&apos;t changed. Try again.</value>
+  </data>
   <data name="DecodeLabelNote" xml:space="preserve">
     <value>Note</value>
   </data>

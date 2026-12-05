@@ -405,3 +405,86 @@ void EventListTests::BarsBeatsAndTicksReadBack()
     VERIFY_IS_FALSE(ParseBarsBeatsTicks(meter, L"bar 2").has_value());
     VERIFY_IS_FALSE(ParseBarsBeatsTicks(meter, L"1:1:1:1").has_value());
 }
+
+void EventListTests::EditedEventIsFoundAgain()
+{
+    // A chord: two notes at one time, in a clip that plays twice.
+    auto sequence = LoopingNotes({ MakeNote(0, Beat, 60), MakeNote(0, Beat, 64) });
+    auto const list = BuildEventList(sequence, {}, Words());
+
+    // The upper note, in the second pass.
+    auto const& rows = list.Snapshot.Rows;
+    auto const picked = std::find_if(rows.begin(), rows.end(), [&list](midiapp::EventListRow const& row)
+    {
+        auto const& source = list.Sources[row.Source];
+        return source.Kind == EventSourceKind::Note && source.Item == 1 && source.Offset == 2 * Bar;
+    });
+    VERIFY_IS_TRUE(picked != rows.end());
+    auto const source = list.Sources[picked->Source];
+
+    auto const found = [&sequence](EventSource const& edited, EventEditResult const& result)
+    {
+        auto const rebuilt = BuildEventList(sequence, {}, Words());
+        auto const row = FindEditedEventRow(sequence, rebuilt, edited, result);
+        VERIFY_IS_TRUE(row.has_value());
+
+        auto const& at = rebuilt.Sources[rebuilt.Snapshot.Rows[row.value()].Source];
+        VERIFY_ARE_EQUAL(uint8_t{ 64 }, sequence.Clips[at.Clip].Notes[at.Item].Number);
+        VERIFY_ARE_EQUAL(2 * Bar, at.Offset);
+        return rebuilt.Snapshot.Rows[row.value()].Tick;
+    };
+
+    // Not the other note of the chord, which is at the same time in the same clip.
+    UndoStack undo{};
+    auto softer = EditEvent(sequence, source, { { EventField::Velocity, L"50" } });
+    VERIFY_IS_TRUE(softer.Problem == EventEditProblem::None);
+    Apply(sequence, undo, std::move(softer.Changes));
+    VERIFY_ARE_EQUAL(2 * Bar, found(source, softer));
+
+    // Moved later in the clip, it's found where it went.
+    auto const again = BuildEventList(sequence, {}, Words());
+    auto const moving = std::find_if(again.Snapshot.Rows.begin(), again.Snapshot.Rows.end(), [&again, &sequence](midiapp::EventListRow const& row)
+    {
+        auto const& candidate = again.Sources[row.Source];
+        return candidate.Kind == EventSourceKind::Note && candidate.Offset == 2 * Bar && sequence.Clips[0].Notes[candidate.Item].Number == 64;
+    });
+    VERIFY_IS_TRUE(moving != again.Snapshot.Rows.end());
+
+    auto const movingSource = again.Sources[moving->Source];
+    auto later = EditEvent(sequence, movingSource, { { EventField::Time, L"3:2:000" } });
+    VERIFY_IS_TRUE(later.Problem == EventEditProblem::None);
+    Apply(sequence, undo, std::move(later.Changes));
+    VERIFY_ARE_EQUAL(2 * Bar + Beat, found(movingSource, later));
+
+    // Undone, it isn't in the list any more.
+    VERIFY_IS_TRUE(undo.Undo(sequence));
+    VERIFY_IS_FALSE(FindEditedEventRow(sequence, BuildEventList(sequence, {}, Words()), movingSource, later).has_value());
+}
+
+void EventListTests::TypingInRowsPicksTheRightCell()
+{
+    using midiapp::EventListCell;
+    using midiapp::EventListColumn;
+
+    // A note's values, in the order Tab goes: time, channel, note, velocity, length.
+    std::vector<EventListCell> const note{
+        { 1, EventListColumn::Time }, { 2, EventListColumn::Channel }, { 3, EventListColumn::Details },
+        { 6, EventListColumn::Details }, { 8, EventListColumn::Length } };
+
+    // A tempo has one value, in the details.
+    std::vector<EventListCell> const tempo{ { 9, EventListColumn::Details } };
+
+    // The same value, else the same column, else the first only when any will do.
+    VERIFY_ARE_EQUAL(size_t{ 3 }, midiapp::PickEventListCell(note, 6, EventListColumn::Details, false));
+    VERIFY_ARE_EQUAL(size_t{ 0 }, midiapp::PickEventListCell(tempo, 6, EventListColumn::Details, false));
+    VERIFY_ARE_EQUAL(SIZE_MAX, midiapp::PickEventListCell(tempo, 8, EventListColumn::Length, false));
+    VERIFY_ARE_EQUAL(size_t{ 0 }, midiapp::PickEventListCell(tempo, 8, EventListColumn::Length, true));
+    VERIFY_ARE_EQUAL(SIZE_MAX, midiapp::PickEventListCell({}, 8, EventListColumn::Length, true));
+
+    // Along the row, and off either end.
+    VERIFY_ARE_EQUAL(size_t{ 4 }, midiapp::StepEventListCell(note, 6, true));
+    VERIFY_ARE_EQUAL(size_t{ 2 }, midiapp::StepEventListCell(note, 6, false));
+    VERIFY_ARE_EQUAL(SIZE_MAX, midiapp::StepEventListCell(note, 8, true));
+    VERIFY_ARE_EQUAL(SIZE_MAX, midiapp::StepEventListCell(note, 1, false));
+    VERIFY_ARE_EQUAL(SIZE_MAX, midiapp::StepEventListCell(tempo, 6, true));
+}
