@@ -90,7 +90,7 @@ namespace midikeyboard
         m_programsByCategory = ReadDword(ValueProgramsByCategory, 0u) != 0;
         m_retryProgramListQuery = ReadDword(ValueRetryProgramListQuery, 1u) != 0;
         m_useMidiCi = ReadDword(ValueUseMidiCi, 1u) != 0;
-        m_singleWindow = ReadDword(ValueSingleWindow, 1u) != 0;
+        m_singleWindow = ReadDword(ValueSingleWindow, 0u) != 0;
 
         m_baseOctave = std::clamp(
             static_cast<int32_t>(ReadDword(ValueBaseOctave, static_cast<uint32_t>(1))),
