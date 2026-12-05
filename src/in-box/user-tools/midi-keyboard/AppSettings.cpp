@@ -7,6 +7,7 @@
 
 #include "pch.h"
 #include "AppSettings.h"
+#include "MiddleC.h"
 #include "KeyboardLayout.h"
 
 namespace midikeyboard
@@ -73,6 +74,7 @@ namespace midikeyboard
     void AppSettings::Load() noexcept
     {
         LoadShared();
+        midiapp::middlec::Initialize(SettingsKeyPath);
 
         m_endpointDeviceId = ReadString(ValueEndpointDeviceId, L"");
         m_endpointName = ReadString(ValueEndpointName, L"");

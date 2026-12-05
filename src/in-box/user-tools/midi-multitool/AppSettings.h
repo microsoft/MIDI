@@ -79,9 +79,9 @@ namespace midimultitool
         int32_t TemperamentRoot() const noexcept { return m_temperamentRoot; }
         void TemperamentRoot(int32_t value) noexcept;
 
-        // 3 unless the customer changed it, the same default as the Windows MIDI Services API
-        uint8_t MiddleCOctave() const noexcept { return m_middleCOctave; }
-        void MiddleCOctave(uint8_t value) noexcept;
+        // The octave middle C is named in: the shared middle C setting (MiddleC.h), which
+        // Settings changes.
+        uint8_t MiddleCOctave() const noexcept;
 
         midicalc::Tuning Tuning() const noexcept { return { m_referenceHertz, m_temperament, m_temperamentRoot }; }
 
@@ -150,6 +150,8 @@ namespace midimultitool
         void WriteDouble(_In_ std::wstring_view name, _In_ double value) const noexcept;
         double ReadDouble(_In_ std::wstring_view name, _In_ double defaultValue, _In_ double minimum, _In_ double maximum) const noexcept;
 
+        void MoveLegacyMiddleC() noexcept;
+
         double m_tempo{ DefaultTempo };
         midicalc::Meter m_meter{};
         double m_sampleRate{ DefaultSampleRate };
@@ -158,7 +160,6 @@ namespace midimultitool
 
         midicalc::Temperament m_temperament{ midicalc::Temperament::Equal };
         int32_t m_temperamentRoot{ 0 };
-        uint8_t m_middleCOctave{ midicalc::DefaultMiddleCOctave };
 
         uint32_t m_ticksPerQuarterNote{ DefaultTicksPerQuarterNote };
         MultitoolPage m_lastPage{ MultitoolPage::Tempo };

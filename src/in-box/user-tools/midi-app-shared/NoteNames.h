@@ -11,7 +11,9 @@
 // own "E2 (52)". Header only and plain C++ with no WinRT, so every tool and the unit tests read
 // notes the same way.
 //
-// Middle C, note 60, is C3, the way every Windows MIDI Services tool names notes.
+// Middle C, note 60, is C3 unless the caller says otherwise. Tools pass
+// midiapp::middlec::LowestOctave() from MiddleC.h, so a name reads the way the customer picked in
+// Settings.
 
 #include <sal.h>
 
@@ -78,7 +80,8 @@ namespace midiapp
     // that range. A letter A to G in either case, then sharps (# or ♯) or flats (b or ♭), up to
     // two, then the octave, which can be below zero. A number in brackets after a name wins,
     // because that is what a box that shows "E2 (52)" gives back when it is left alone.
-    inline std::optional<int32_t> ParseNoteNumber(_In_ std::wstring_view text) noexcept
+    // lowestOctave is the octave number of note 0: -2 when middle C is C3, -1 for C4, 0 for C5.
+    inline std::optional<int32_t> ParseNoteNumber(_In_ std::wstring_view text, _In_ int32_t lowestOctave = -2) noexcept
     {
         text = notenames::Trim(text);
 
@@ -147,7 +150,7 @@ namespace midiapp
                 return std::nullopt;
             }
 
-            number = (*octave + 2) * 12 + pitch;
+            number = (*octave - lowestOctave) * 12 + pitch;
         }
 
         if (!number.has_value() || *number < 0 || *number > 127)

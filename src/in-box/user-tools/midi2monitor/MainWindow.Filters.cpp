@@ -16,6 +16,7 @@
 #include "pch.h"
 #include "MainWindow.xaml.h"
 
+#include "MiddleC.h"
 #include "MonitorPalette.h"
 #include "PopupBackdrop.h"
 #include "ThemeBrushes.h"
@@ -130,7 +131,7 @@ namespace winrt::midi2monitor::implementation
         std::wstring NoteName(_In_ uint8_t note)
         {
             auto const name = midi2msg::MidiMessageHelper::GetNoteDisplayNameFromNoteIndex(note);
-            auto const octave = midi2msg::MidiMessageHelper::GetNoteOctaveFromNoteIndex(note);
+            auto const octave = ::midiapp::middlec::NoteOctave(note);
 
             return std::format(L"{}{} ({})", name.c_str(), octave, note);
         }

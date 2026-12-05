@@ -19,6 +19,7 @@
 #include "AppSettings.h"
 #include "StringResources.h"
 #include "LayoutStore.h"
+#include "MiddleCPanel.h"
 #include "ThemeStore.h"
 #include "PageTemplates.h"
 #include "PopupBackdrop.h"
@@ -515,7 +516,16 @@ namespace winrt::midiglass::implementation
                         App::ApplyAppearanceToAllWindows();
                     }
                 },
-                nullptr,
+                ::midiapp::MakeMiddleCPanel(
+                    [](std::wstring_view key) { return resources::GetString(key); },
+                    [weak]()
+                    {
+                        if (auto strong = weak.get())
+                        {
+                            strong->BuildPage();
+                            strong->RefreshInspector();
+                        }
+                    }),
                 midiapp::MakeUmpPrimerLink(resources::GetString(L"UmpPrimerLink")));
         }
         MIDI_GLASS_CATCH_AND_LOG(L"Unable to show the appearance flyout.")

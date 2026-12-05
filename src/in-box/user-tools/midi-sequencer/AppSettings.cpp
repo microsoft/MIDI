@@ -7,6 +7,7 @@
 
 #include "pch.h"
 #include "AppSettings.h"
+#include "MiddleC.h"
 
 #include "MidiTimeCode.h"
 
@@ -362,6 +363,7 @@ namespace midisequencer
     void AppSettings::Load() noexcept
     {
         LoadShared();
+        midiapp::middlec::Initialize(SettingsKeyPath);
 
         m_metronomeEnabled = ReadDword(ValueMetronomeEnabled, 0) != 0;
         m_metronomeOnlyWhileRecording = ReadDword(ValueMetronomeOnlyWhileRecording, 0) != 0;

@@ -156,6 +156,8 @@
     <ClInclude Include="MidiMessageViewModel.h" />
     <ClInclude Include="MonitorColumn.h" />
     <!-- shared with the other Windows MIDI Services user tools; see midi-app-shared\README.md -->
+    <ClInclude Include="..\midi-app-shared\MiddleC.h" />
+    <ClInclude Include="..\midi-app-shared\MiddleCPanel.h" />
     <ClInclude Include="..\midi-app-shared\PreviewBuild.h" />
     <ClInclude Include="..\midi-app-shared\NamedChoice.h" />
     <ClInclude Include="..\midi-app-shared\UmpDescriber.h" />
@@ -206,6 +208,10 @@
     <ClCompile Include="MessageRowPanel.cpp" />
     <ClCompile Include="MidiMessageViewModel.cpp" />
     <ClCompile Include="MonitorColumn.cpp" />
+    <ClCompile Include="..\midi-app-shared\MiddleC.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="..\midi-app-shared\MiddleCPanel.cpp" />
     <ClCompile Include="..\midi-app-shared\NamedChoice.cpp" />
     <ClCompile Include="..\midi-app-shared\UmpDescriber.cpp" />
     <ClCompile Include="..\midi-app-shared\MessageFilter.cpp">

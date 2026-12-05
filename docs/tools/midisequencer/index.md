@@ -332,7 +332,7 @@ It comes from the clip's seed, so it plays the same way every time, and **Make n
 
 Every place you enter a note number works the same way. That's a Euclidean ring's note, a pattern lane's note (**Change note…** in the lane's menu), a melodic step's note, a Life drums row (right-click a row and select **Choose the drum…**), a generator's lowest and highest note, the Strum's mute and open keys, the metronome's note, and the **Invert** note in the note tools.
 
-- **What it shows.** The note's name and number, such as "E2 52". For drums it shows the General MIDI drum name instead, such as "Side stick 37". Middle C is C3, and names use sharps or flats as **Note names** in Settings says.
+- **What it shows.** The note's name and number, such as "E2 52". For drums it shows the General MIDI drum name instead, such as "Side stick 37". Middle C is C3 unless you change it under **Middle C** in Settings ([Where is Middle C?]({{ site.baseurl }}/kb/where-is-middle-c/)), and names use sharps or flats as **Note names** in Settings says.
 - **Typing.** Type a number, or a name such as C#3 or Db3. In a drum field you can also type the start of a drum's name, such as "snare". Enter keeps what you typed, and Esc puts the old note back.
 - **Keys.** Up and Down move a semitone. Page Up and Page Down move an octave.
 - **The keyboard button** opens two octaves of keys to click, with arrows to change the octave. In a drum field it opens a list of drums instead, with a **Find a drum** box. Shift+click a key or a drum to hear it without picking it. From the keyboard, Left and Right move a semitone, Up and Down an octave, Enter picks the key and Space plays it.

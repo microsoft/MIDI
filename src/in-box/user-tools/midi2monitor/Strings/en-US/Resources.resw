@@ -988,4 +988,50 @@ Examples
   <data name="SettingsShowActivityDescription.Text" xml:space="preserve">
     <value>In advanced mode, this opens every endpoint, not only the ones you're watching, so the Sources list can light up the ones sending messages. Turn it off if advanced mode is slow to open on a PC with many devices.</value>
   </data>
+  <data name="MiddleCHeader" xml:space="preserve">
+    <value>Middle C</value>
+  </data>
+  <data name="MiddleCIntro" xml:space="preserve">
+    <value>Middle C is note 60. Music apps don't agree on what to call it, so pick the name you're used to. This only changes the names shown, never the notes sent.</value>
+  </data>
+  <data name="MiddleCDefaultLabel" xml:space="preserve">
+    <value>Default for all Windows MIDI tools</value>
+  </data>
+  <data name="MiddleCDefaultHelp" xml:space="preserve">
+    <value>Other tools that are open now use the new default after you restart them.</value>
+  </data>
+  <data name="MiddleCAppLabel" xml:space="preserve">
+    <value>In this app</value>
+  </data>
+  <data name="MiddleCUseDefault" xml:space="preserve">
+    <value>Use the default, {0}</value>
+    <comment>{0} is the default choice, such as "C3 (Yamaha)".</comment>
+  </data>
+  <data name="MiddleCChoiceC3" xml:space="preserve">
+    <value>C3 (Yamaha)</value>
+    <comment>Middle C named C3, the Yamaha convention. C3 is a note name and is not translated.</comment>
+  </data>
+  <data name="MiddleCChoiceC4" xml:space="preserve">
+    <value>C4 (Roland)</value>
+    <comment>Middle C named C4, the Roland convention. C4 is a note name and is not translated.</comment>
+  </data>
+  <data name="MiddleCChoiceC5" xml:space="preserve">
+    <value>C5</value>
+    <comment>Middle C named C5. A note name, not translated.</comment>
+  </data>
+  <data name="MiddleCInvalidDefault" xml:space="preserve">
+    <value>The registry value DefaultMiddleCOctave is {0}, which isn't valid. Only 3, 4 and 5 are. Tools use {1} until you pick a default here.</value>
+    <comment>{0} is the value found in the registry. {1} is the choice used instead, such as "C3 (Yamaha)". DefaultMiddleCOctave is a registry value name and is not translated.</comment>
+  </data>
+  <data name="MiddleCInvalidOverride" xml:space="preserve">
+    <value>This app's registry value OverrideMiddleCOctave is {0}, which isn't valid. Only 3, 4 and 5 are. This app uses the default until you pick an option here.</value>
+    <comment>{0} is the value found in the registry. OverrideMiddleCOctave is a registry value name and is not translated.</comment>
+  </data>
+  <data name="MiddleCInvalidNotANumber" xml:space="preserve">
+    <value>not a number</value>
+    <comment>Shown in place of a registry value that isn't a number or text.</comment>
+  </data>
+  <data name="MiddleCSaveFailed" xml:space="preserve">
+    <value>The middle C setting couldn't be saved.</value>
+  </data>
 </root>

@@ -160,6 +160,7 @@
     <ClInclude Include="text_entry_prompt.h" />
     <ClInclude Include="word_parsing.h" />
     <!-- shared with the Windows MIDI Services GUI tools; see midi-app-shared\README.md -->
+    <ClInclude Include="..\midi-app-shared\MiddleC.h" />
     <ClInclude Include="..\midi-app-shared\BeatClockGenerator.h" />
     <ClInclude Include="..\midi-app-shared\MidiMessageForwarder.h" />
   </ItemGroup>
@@ -174,6 +175,9 @@
     <ClCompile Include="cmd_rtp.cpp" />
     <ClCompile Include="cmd_sysex.cpp" />
     <ClCompile Include="cmd_system.cpp" />
+    <ClCompile Include="..\midi-app-shared\MiddleC.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="..\midi-app-shared\BeatClockGenerator.cpp" />
     <ClCompile Include="..\midi-app-shared\TimeCodeGenerator.cpp" />
     <ClCompile Include="..\midi-app-shared\MidiTimeCode.cpp">

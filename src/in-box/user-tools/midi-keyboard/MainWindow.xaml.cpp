@@ -13,6 +13,8 @@
 #include "App.xaml.h"
 #include "BackgroundWork.h"
 #include "KeyboardInstance.h"
+#include "MiddleC.h"
+#include "MiddleCPanel.h"
 #include "MidiServiceAvailability.h"
 #include "PopupBackdrop.h"
 #include "SpinButtons.h"
@@ -53,6 +55,22 @@ namespace winrt::midikeyboard::implementation
         constexpr uint8_t ModulationController = 1;
 
         constexpr double MaximumUnsignedValue = 4294967295.0;
+
+        // The base octave is saved numbered with middle C as C3, so the keyboard stays where it was
+        // when the customer names middle C another way. The box shows it the customer's way.
+        int32_t ShownOctaveShift() noexcept
+        {
+            return ::midiapp::middlec::LowestOctave() + 2;
+        }
+
+        void ShowBaseOctave(_In_ controls::NumberBox const& box, _In_ int32_t savedOctave)
+        {
+            auto const shift = ShownOctaveShift();
+
+            box.Maximum(native::AppSettings::MaximumBaseOctave + shift);
+            box.Minimum(native::AppSettings::MinimumBaseOctave + shift);
+            box.Value(savedOctave + shift);
+        }
 
         Color MakeColor(uint8_t r, uint8_t g, uint8_t b, uint8_t a = 255) noexcept
         {
@@ -602,7 +620,7 @@ namespace winrt::midikeyboard::implementation
 
             m_suppressSettingHandlers = true;
 
-            BaseOctaveBox().Value(settings.BaseOctave());
+            ShowBaseOctave(BaseOctaveBox(), settings.BaseOctave());
             OctaveCountBox().Value(settings.OctaveCount());
             TransposeBox().Value(settings.Transpose());
             MinimumKeyWidthBox().Value(settings.MinimumWhiteKeyWidth());
@@ -613,6 +631,22 @@ namespace winrt::midikeyboard::implementation
             UseMidiCiCheckBox().IsChecked(settings.UseMidiCi());
             RetryProgramListCheckBox().IsEnabled(settings.UseMidiCi());
             SingleWindowCheckBox().IsChecked(settings.SingleWindow());
+
+            MiddleCHost().Content(midiapp::MakeMiddleCPanel(
+                [](std::wstring_view key) { return res::GetString(key); },
+                [weak = get_weak()]()
+                {
+                    if (auto strong = weak.get())
+                    {
+                        auto const previousSuppress = strong->m_suppressSettingHandlers;
+                        strong->m_suppressSettingHandlers = true;
+                        ShowBaseOctave(strong->BaseOctaveBox(), native::AppSettings::Current().BaseOctave());
+                        strong->m_suppressSettingHandlers = previousSuppress;
+
+                        strong->RebuildKeyboard();
+                        strong->UpdateOctaveDisplay();
+                    }
+                }));
 
             auto layoutChoices = winrt::single_threaded_vector<foundation::IInspectable>();
             AppendChoice(layoutChoices, L"ComputerKeyboardLayoutAutomatic");
@@ -1267,7 +1301,7 @@ namespace winrt::midikeyboard::implementation
 
     int32_t MainWindow::FirstNoteNumber() const noexcept
     {
-        // note 60 is C3, so octave n starts at (n + 2) * 12
+        // the base octave is saved numbered with note 60 as C3, so octave n starts at (n + 2) * 12
         return (native::AppSettings::Current().BaseOctave() + 2) * 12;
     }
 
@@ -2199,7 +2233,7 @@ namespace winrt::midikeyboard::implementation
                 {
                     auto const previousSuppress = m_suppressSettingHandlers;
                     m_suppressSettingHandlers = true;
-                    BaseOctaveBox().Value(settings.BaseOctave());
+                    ShowBaseOctave(BaseOctaveBox(), settings.BaseOctave());
                     m_suppressSettingHandlers = previousSuppress;
                 }
 
@@ -2648,7 +2682,7 @@ namespace winrt::midikeyboard::implementation
             {
                 auto const previousSuppress = m_suppressSettingHandlers;
                 m_suppressSettingHandlers = true;
-                BaseOctaveBox().Value(settings.BaseOctave());
+                ShowBaseOctave(BaseOctaveBox(), settings.BaseOctave());
                 m_suppressSettingHandlers = previousSuppress;
             }
 
@@ -2672,7 +2706,7 @@ namespace winrt::midikeyboard::implementation
             {
                 auto const previousSuppress = m_suppressSettingHandlers;
                 m_suppressSettingHandlers = true;
-                BaseOctaveBox().Value(settings.BaseOctave());
+                ShowBaseOctave(BaseOctaveBox(), settings.BaseOctave());
                 m_suppressSettingHandlers = previousSuppress;
             }
 
@@ -3807,7 +3841,7 @@ namespace winrt::midikeyboard::implementation
                 return;
             }
 
-            auto const octave = static_cast<int32_t>(std::lround(args.NewValue()));
+            auto const octave = static_cast<int32_t>(std::lround(args.NewValue())) - ShownOctaveShift();
 
             if (octave == native::AppSettings::Current().BaseOctave())
             {

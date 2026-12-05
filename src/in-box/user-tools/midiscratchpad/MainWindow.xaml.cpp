@@ -11,6 +11,8 @@
 #include "MainWindow.g.cpp"
 
 #include "App.xaml.h"
+#include "MiddleC.h"
+#include "MiddleCPanel.h"
 #include "PopupBackdrop.h"
 #include "SpinButtons.h"
 #include "StringResources.h"
@@ -29,10 +31,10 @@ namespace winrt::midiscratchpad::implementation
             L"F#/Gb", L"G", L"G#/Ab", L"A", L"A#/Bb", L"B"
         };
 
-        // middle C, note 60, is C3 here, matching the rest of the Windows MIDI Services tools
+        // middle C, note 60, is in the octave picked in Settings, like the other Windows MIDI Services tools
         std::wstring NoteDisplayName(uint8_t noteIndex) noexcept
         {
-            auto const octave = static_cast<int32_t>(noteIndex / 12) - 2;
+            auto const octave = ::midiapp::middlec::NoteOctave(noteIndex);
 
             return std::format(L"{} ({}{})", noteIndex, NoteNames[noteIndex % 12], octave);
         }
@@ -1337,7 +1339,29 @@ namespace winrt::midiscratchpad::implementation
                         strong->m_chrome.ApplyTheme();
                     }
                 },
-                nullptr,
+                midiapp::MakeMiddleCPanel(
+                    [](std::wstring_view key) { return res::GetString(key); },
+                    [weak = get_weak()]()
+                    {
+                        if (auto strong = weak.get())
+                        {
+                            // the note pickers name every note, so each gets a new list; the lists
+                            // don't announce changes, so renaming in place wouldn't show
+                            for (auto const& box : { strong->NoteComboBox(), strong->UmpNoteComboBox(), strong->Midi1NoteComboBox() })
+                            {
+                                auto const selected = box.SelectedIndex();
+                                auto notes = winrt::single_threaded_vector<foundation::IInspectable>();
+
+                                for (uint8_t i = 0; i < 128; i++)
+                                {
+                                    notes.Append(winrt::box_value(winrt::hstring{ NoteDisplayName(i) }));
+                                }
+
+                                box.ItemsSource(notes);
+                                box.SelectedIndex(selected);
+                            }
+                        }
+                    }),
                 midiapp::MakeUmpPrimerLink(res::GetString(L"UmpPrimerLink")));
         }
         MIDI_SCRATCHPAD_CATCH_AND_LOG(L"Unable to open the settings.")

@@ -6,6 +6,7 @@
 // ============================================================================
 
 #include "pch.h"
+#include "MiddleC.h"
 #include "PianoRoll.h"
 #include "NoteSpelling.h"
 #include "NoteTools.h"
@@ -67,7 +68,7 @@ namespace midisequencer
     _Use_decl_annotations_
     std::wstring NoteLabel(uint8_t number)
     {
-        return std::format(L"{}{} ({})", PlainNoteName(number % 12), static_cast<int32_t>(number / 12) - 2, number);
+        return std::format(L"{}{} ({})", PlainNoteName(number % 12), midiapp::middlec::NoteOctave(number), number);
     }
 
     _Use_decl_annotations_
@@ -1334,7 +1335,7 @@ namespace midisequencer
             // The note's name inside it, when it fits.
             if (h >= 9.0f)
             {
-                auto const name = std::format(L"{}{}", PlainNoteName(static_cast<uint8_t>(note.Number % 12)), static_cast<int32_t>(note.Number / 12) - 2);
+                auto const name = std::format(L"{}{}", PlainNoteName(static_cast<uint8_t>(note.Number % 12)), midiapp::middlec::NoteOctave(note.Number));
 
                 if (w >= static_cast<float>(name.size()) * 5.5f + 6.0f)
                 {
@@ -1443,7 +1444,7 @@ namespace midisequencer
 
                 // Every key is named when the rows are tall enough to read. When they're thin, only
                 // the Cs, at a fixed size so they stay readable; they can spill onto the keys next to them.
-                auto const name = winrt::hstring{ std::format(L"{}{}", PlainNoteName(static_cast<uint8_t>(note % 12)), note / 12 - 2) };
+                auto const name = winrt::hstring{ std::format(L"{}{}", PlainNoteName(static_cast<uint8_t>(note % 12)), midiapp::middlec::NoteOctave(note)) };
 
                 if (h >= 10.0f)
                 {

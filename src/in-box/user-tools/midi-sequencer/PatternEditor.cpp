@@ -6,6 +6,7 @@
 // ============================================================================
 
 #include "pch.h"
+#include "MiddleC.h"
 #include "PatternEditor.h"
 #include "NoteSpelling.h"
 #include "SequencePatternTiming.h"
@@ -47,7 +48,7 @@ namespace midisequencer
         // "E1", with C3 = 60 like the rest of the family. The number is in the inspector.
         std::wstring ShortNoteName(uint8_t number)
         {
-            return std::format(L"{}{}", PlainNoteName(number % 12), static_cast<int32_t>(number / 12) - 2);
+            return std::format(L"{}{}", PlainNoteName(number % 12), midiapp::middlec::NoteOctave(number));
         }
     }
 

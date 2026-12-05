@@ -88,7 +88,7 @@ In **UMP words** mode:
 | **Endpoint discovery** | A discovery request, with tick boxes for what to ask the endpoint for |
 | **System exclusive 7** | A SysEx packet with zeroed data bytes, as Complete, Start, Continue, or End |
 
-Notes are listed with their musical names next to the number, so middle C appears as `60 (C3)` rather than as a number you have to look up. Well-known controllers are named too, so controller 10 appears as `10 (Pan)`.
+Notes are listed with their musical names next to the number, so middle C appears as `60 (C3)` rather than as a number you have to look up. To call middle C C4 or C5 instead, change it under **Middle C** in Settings ([Where is Middle C?]({{ site.baseurl }}/kb/where-is-middle-c/)). Well-known controllers are named too, so controller 10 appears as `10 (Pan)`.
 
 **Endpoint discovery** is worth knowing about if you have a MIDI 2.0 device. It's the message Windows itself sends to ask an endpoint what it is and what it can do, and sending it by hand is a good way to see how a device answers.
 

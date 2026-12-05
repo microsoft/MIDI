@@ -17,6 +17,7 @@
 #include "DocumentHandoff.h"
 #include "EndpointCatalog.h"
 #include "LayoutStore.h"
+#include "MiddleCPanel.h"
 #include "MidiServiceStatus.h"
 #include "MidiServiceAvailability.h"
 #include "PopupBackdrop.h"
@@ -392,6 +393,12 @@ namespace winrt::midiglass::implementation
             hint.Margin({ 0, -6, 0, 0 });
             hint.Foreground(tertiary);
             panel.Children().Append(hint);
+
+            auto middleC = ::midiapp::MakeMiddleCPanel(
+                [](std::wstring_view key) { return resources::GetString(key); },
+                []() {});
+            middleC.as<xaml::FrameworkElement>().Margin({ 0, 6, 0, 0 });
+            panel.Children().Append(middleC);
 
             return panel;
         }

@@ -13,6 +13,7 @@
 // the clip, its placement or the pass changes.
 
 #include "pch.h"
+#include "MiddleC.h"
 #include "MainWindow.xaml.h"
 
 #include "HarmonyFollow.h"
@@ -40,7 +41,7 @@ namespace winrt::midisequencer::implementation
         std::wstring PlayedName(seq::Sequence const& sequence, uint8_t number, int64_t songTick)
         {
             auto const key = seq::SongKeyAt(sequence, songTick);
-            return seq::SpellPitchClass(static_cast<uint8_t>(number % 12), key.has_value() ? &*key : nullptr) + std::to_wstring(static_cast<int32_t>(number / 12) - 2);
+            return seq::SpellPitchClass(static_cast<uint8_t>(number % 12), key.has_value() ? &*key : nullptr) + std::to_wstring(midiapp::middlec::NoteOctave(number));
         }
 
         int64_t PlayedBar(seq::Sequence const& sequence, int64_t songTick)

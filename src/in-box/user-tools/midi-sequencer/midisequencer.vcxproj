@@ -192,6 +192,8 @@
     <ClInclude Include="MusicXmlImport.h" />
     <ClInclude Include="SequenceBlockChords.h" />
     <ClInclude Include="SequenceEventList.h" />
+    <ClInclude Include="..\midi-app-shared\MiddleC.h" />
+    <ClInclude Include="..\midi-app-shared\MiddleCPanel.h" />
     <ClInclude Include="..\midi-app-shared\EventListRows.h" />
     <ClInclude Include="..\midi-app-shared\EventListWindow.h" />
     <ClInclude Include="..\midi-app-shared\UmpDescriber.h" />
@@ -318,6 +320,10 @@
     <ClCompile Include="MainWindowChordSuggest.cpp" />
     <ClCompile Include="MainWindowChordFollow.cpp" />
     <ClCompile Include="MainWindowChordAssistant.cpp" />
+    <ClCompile Include="..\midi-app-shared\MiddleC.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="..\midi-app-shared\MiddleCPanel.cpp" />
     <ClCompile Include="..\midi-app-shared\FrameTicker.cpp" />
     <ClCompile Include="..\midi-app-shared\ChordTheory.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>

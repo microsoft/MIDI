@@ -149,7 +149,7 @@ History is kept for your account on this PC. Nothing is sent anywhere.
 
 ## Middle C
 
-Middle C is MIDI note 60. The Multitool calls it C3, the same as the Windows MIDI Services API and the other Windows MIDI tools. Many apps call it C4. If yours does, change **Middle C (note 60) is called** in Settings, and every note name in the Multitool follows, including the tuning reference in the session values.
+Middle C is MIDI note 60. The Multitool calls it C3, the same as the Windows MIDI Services API and the other Windows MIDI tools. Many apps call it C4, and a few C5. If yours does, change it under **Middle C** in Settings: **Default for all Windows MIDI tools** changes every tool, and **In this app** changes only the Multitool. Every note name in the Multitool follows right away, including the tuning reference in the session values. See [Where is Middle C?]({{ site.baseurl }}/kb/where-is-middle-c/).
 
 ## Starting from the command line
 

@@ -19,6 +19,8 @@
     <ClCompile Include="CommandLineOptions.cpp" />
     <ClCompile Include="KeyboardLayout.cpp" />
     <ClCompile Include="KeyboardInstance.cpp" />
+    <ClCompile Include="..\midi-app-shared\MiddleC.cpp" />
+    <ClCompile Include="..\midi-app-shared\MiddleCPanel.cpp" />
     <ClCompile Include="..\midi-app-shared\SingleInstance.cpp" />
     <ClCompile Include="KeyColors.cpp" />
     <ClCompile Include="MidiOutput.cpp" />
@@ -41,6 +43,8 @@
     <ClInclude Include="CommandLineOptions.h" />
     <ClInclude Include="KeyboardLayout.h" />
     <ClInclude Include="KeyboardInstance.h" />
+    <ClInclude Include="..\midi-app-shared\MiddleC.h" />
+    <ClInclude Include="..\midi-app-shared\MiddleCPanel.h" />
     <ClInclude Include="..\midi-app-shared\SingleInstance.h" />
     <ClInclude Include="KeyColors.h" />
     <ClInclude Include="MidiOutput.h" />

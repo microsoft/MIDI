@@ -17,6 +17,7 @@
 #include "endpoint_utility.h"
 #include "midi_formatting.h"
 #include "midi_message_table.h"
+#include "MiddleC.h"
 #include "strings.h"
 
 namespace internal = ::WindowsMidiServicesInternal;
@@ -748,7 +749,7 @@ namespace midi2console
         case midi2msg::Midi1ChannelVoiceMessageStatus::NoteOff:
         {
             auto const noteName = ToUtf8(midi2msg::MidiMessageHelper::GetNoteDisplayNameFromNoteIndex(dataByte1));
-            auto const octave = midi2msg::MidiMessageHelper::GetNoteOctaveFromNoteIndex(dataByte1);
+            auto const octave = ::midiapp::middlec::NoteOctave(dataByte1);
             auto const noteInfo = fmt::format("({}{})", noteName, octave);
 
             parts.emplace_back("Note ", decodedLabelStyle);
@@ -816,7 +817,7 @@ namespace midi2console
         case midi2msg::Midi2ChannelVoiceMessageStatus::NoteOff:
         {
             auto const noteName = ToUtf8(midi2msg::MidiMessageHelper::GetNoteDisplayNameFromNoteIndex(dataByte1));
-            auto const octave = midi2msg::MidiMessageHelper::GetNoteOctaveFromNoteIndex(dataByte1);
+            auto const octave = ::midiapp::middlec::NoteOctave(dataByte1);
             auto const noteInfo = fmt::format("({}{})", noteName, octave);
 
             auto const velocity = static_cast<uint16_t>((message.Word1 >> 16) & 0xFFFF);

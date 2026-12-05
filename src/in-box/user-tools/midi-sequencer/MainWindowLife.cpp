@@ -9,6 +9,7 @@
 // on and which grows as it plays, the passes it grows through under it, and chips for the rules.
 
 #include "pch.h"
+#include "MiddleC.h"
 #include "MainWindow.xaml.h"
 
 #include "GeneratorDrawings.h"
@@ -99,7 +100,7 @@ namespace winrt::midisequencer::implementation
         for (auto const note : rowNotes)
         {
             // A row's name is short, such as A3, so it fits beside the board.
-            names->push_back(drums ? DrumName(note) : seq::PlainNoteName(static_cast<uint8_t>(note % 12)) + std::to_wstring(note / 12 - 2));
+            names->push_back(drums ? DrumName(note) : seq::PlainNoteName(static_cast<uint8_t>(note % 12)) + std::to_wstring(midiapp::middlec::NoteOctave(note)));
             roots->push_back(!drums && note % 12 == generator.ScaleRoot % 12);
         }
 

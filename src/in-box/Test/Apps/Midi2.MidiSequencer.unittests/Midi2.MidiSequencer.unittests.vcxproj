@@ -136,6 +136,7 @@
     <ClInclude Include="MusicXmlImportTests.h" />
     <ClInclude Include="BlockChordsTests.h" />
     <ClInclude Include="EventListTests.h" />
+    <ClInclude Include="..\..\..\user-tools\midi-app-shared\MiddleC.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\SequenceEventList.h" />
     <ClInclude Include="..\..\..\user-tools\midi-app-shared\EventListRows.h" />
     <ClInclude Include="HumanizeTests.h" />
@@ -258,6 +259,9 @@
     <ClCompile Include="NoteSpellingTests.cpp" />
     <ClCompile Include="NoteFieldTests.cpp" />
     <ClCompile Include="StrumLaneTests.cpp" />
+    <ClCompile Include="..\..\..\user-tools\midi-app-shared\MiddleC.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\StrumLane.cpp" />
     <ClCompile Include="PreviewVoicesTests.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\PreviewVoices.cpp" />

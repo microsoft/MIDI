@@ -7,6 +7,7 @@
 
 #include "pch.h"
 #include "AppSettings.h"
+#include "MiddleC.h"
 
 namespace midiscratchpad
 {
@@ -34,6 +35,7 @@ namespace midiscratchpad
     void AppSettings::Load() noexcept
     {
         LoadShared();
+        midiapp::middlec::Initialize(SettingsKeyPath);
 
         auto const mode = ReadDword(ValueMode, static_cast<uint32_t>(ScratchPadMode::Midi1Bytes));
         m_mode = (mode <= static_cast<uint32_t>(ScratchPadMode::UmpWords))

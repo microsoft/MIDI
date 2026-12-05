@@ -11,6 +11,7 @@
 // shows and reads is in NoteFieldText.h.
 
 #include "pch.h"
+#include "MiddleC.h"
 #include "MainWindow.xaml.h"
 
 #include "NoteFieldText.h"
@@ -174,7 +175,7 @@ namespace winrt::midisequencer::implementation
 
             if (n % 12 == 0 && box.Width >= 8.0f)
             {
-                ds.DrawText(winrt::hstring{ L"C" + std::to_wstring(n / 12 - 2) }, box.X - 4.0f, box.Height - 13.0f, box.Width + 8.0f, 12.0f,
+                ds.DrawText(winrt::hstring{ L"C" + std::to_wstring(midiapp::middlec::NoteOctave(n)) }, box.X - 4.0f, box.Height - 13.0f, box.Width + 8.0f, 12.0f,
                     on(n) ? colors.KeyBlack : colors.KeyLabel, format);
             }
         }
@@ -561,7 +562,7 @@ namespace winrt::midisequencer::implementation
                 }
 
                 auto const last = seq::PickerLastNote(picker->First);
-                title.Text(res::FormatString(L"NoteFieldOctavesFormat", picker->First / 12 - 2, last / 12 - 2));
+                title.Text(res::FormatString(L"NoteFieldOctavesFormat", midiapp::middlec::NoteOctave(picker->First), midiapp::middlec::NoteOctave(last)));
 
                 auto const text = textFor(static_cast<uint8_t>(picker->Cursor));
                 current.Text(winrt::hstring{ text });

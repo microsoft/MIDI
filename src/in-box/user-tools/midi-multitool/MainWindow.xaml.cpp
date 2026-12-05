@@ -11,6 +11,7 @@
 
 #include "App.xaml.h"
 #include "CalcHistory.h"
+#include "MiddleCPanel.h"
 #include "PopupBackdrop.h"
 #include "StringResources.h"
 #include "ThemeBrushes.h"
@@ -423,19 +424,12 @@ namespace winrt::midimultitool::implementation
 
             auto const& settings = native::AppSettings::Current();
 
-            std::vector<winrt::hstring> octaves{};
-
-            for (uint8_t octave = 1; octave <= 7; ++octave)
-            {
-                octaves.push_back(res::FormatString(L"SettingsMiddleCOption", octave));
-            }
-
-            auto middleC = ::midimultitool::ui::MakeComboBox(res::GetString(L"SettingsMiddleCLabel"), octaves, settings.MiddleCOctave() - 1, 220);
-            middleC.SelectionChanged([weak = get_weak(), middleC](auto&&, auto&&)
+            auto middleC = midiapp::MakeMiddleCPanel(
+                [](std::wstring_view key) { return res::GetString(key); },
+                [weak = get_weak()]()
                 {
-                    if (auto strong = weak.get(); strong && middleC.SelectedIndex() >= 0)
+                    if (auto strong = weak.get())
                     {
-                        native::AppSettings::Current().MiddleCOctave(static_cast<uint8_t>(middleC.SelectedIndex() + 1));
                         strong->SessionChanged();
                     }
                 });
@@ -451,7 +445,6 @@ namespace winrt::midimultitool::implementation
                 });
 
             extra.Children().Append(middleC);
-            extra.Children().Append(::midimultitool::ui::MakeHelp(res::GetString(L"SettingsMiddleCHelp")));
             extra.Children().Append(ticks);
 
             midiapp::ShowAppearanceFlyout(
