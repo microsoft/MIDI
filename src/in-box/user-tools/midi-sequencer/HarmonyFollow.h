@@ -68,6 +68,16 @@ namespace midisequencer
     // onto the chord there, for a generator with Chord tones when the note starts a beat.
     Note AsPlayed(_In_ Sequence const& sequence, _In_ Clip const& clip, _In_ Note note, _In_ int64_t songTick) noexcept;
 
+    // The note numbers a clip's notes play at on one pass of a placement on the timeline, in the
+    // clip's note order: each from AsPlayed at its place in the song, passStart plus its tick, as
+    // playback does (SequenceRender.cpp). The clip editor outlines the ones that differ from the
+    // written note. Empty when the clip doesn't follow the key.
+    std::vector<uint8_t> PlayedNumbers(_In_ Sequence const& sequence, _In_ Clip const& clip, _In_ int64_t passStart);
+
+    // The pass of a placement the clip editor shows as played: the one the playhead is in when
+    // it's inside the placement, otherwise the first.
+    uint64_t ShownPlacementPass(_In_ Clip const& clip, _In_ int64_t placementTick, _In_ int64_t placementLength, _In_ int64_t position) noexcept;
+
     // A new clip in a sequence with a key (Pete's decision 2 of November 1 2026): a generator that
     // plays from a key uses Song key, and a melodic pattern follows the key, written in the song's
     // key at the tick. Anything else, or a sequence with no key there, is left as made.

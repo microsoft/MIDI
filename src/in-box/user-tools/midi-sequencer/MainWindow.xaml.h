@@ -163,6 +163,7 @@ namespace winrt::midisequencer::implementation
         bool OnPatternToolKey(_In_ winrt::Windows::System::VirtualKey key) noexcept;
         void OnEditorGhostClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnEditorFollowKeyClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
+        void OnEditorAsPlayedClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnEditorScaleHighlightClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnEditorScaleSnapClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
 
@@ -686,6 +687,21 @@ namespace winrt::midisequencer::implementation
         // sequence, the clip or where it's placed changes.
         void UpdateGhostNotes() noexcept;
         std::wstring m_ghostKey{};
+
+        // Where the notes of a clip that follows the song's key really play (MainWindowAsPlayed.cpp):
+        // worked out again only when the sequence, the clip, its placement or the pass shown
+        // changes, never on every frame.
+        void UpdatePlayedNotes() noexcept;
+        void UpdatePlayedHover(_In_ foundation::Point point) noexcept;
+
+        // "F♯3 at bar 9" for a selected note that plays as another note, for the inspector.
+        // Nothing when it plays as written.
+        std::optional<std::wstring> PlaysAsText(_In_ seq::Note const& note) noexcept;
+        std::wstring m_playedKey{};
+        std::vector<seq::PianoRoll::PlayedNote> m_playedNotes{};
+        int64_t m_playedPassStart{ 0 };
+        bool m_playedSeveral{ false };
+        std::optional<seq::PianoRoll::PlayedNote> m_playedHover{};
 
         // The placement the editor shows: the selected one when it's the clip open, or else the
         // clip's first on its track. Nothing for a clip that's only in the launcher.

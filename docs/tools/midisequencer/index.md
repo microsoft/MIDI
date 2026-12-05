@@ -561,9 +561,12 @@ Generators and clips can follow the song's key, so a key change carries the whol
 - **A Strum** plays the chords on the row when its **Chords from** card is set to **Chords row**. Change a chord on the row and the strummed part changes with it.
 - **Block chords** works the same way.
 - **Notes clips and melodic patterns.** Turn on **Follow key** in the clip editor's header. The notes are taken as written in the key where the clip is first placed. Wherever the song is in a different key, they move by scale steps to fit it: E in C major plays as F♯ in D major, and as E♭ in C minor. Notes never change to fit chords. New melodic patterns follow the key when the sequence has one. Notes clips don't, until you turn it on.
+- **See where a notes clip's notes play.** When a notes clip follows the key, the piano roll outlines each note the key moves, on the row where it really plays, with a thin line back to the note you wrote. You still edit the notes as written; the outlines are only there to look at. Point at a moved note to see where it plays, such as "Plays as F♯3". Select one note, and the inspector shows it next to **Plays as**. The outlines are for the copy of the clip that's selected on the timeline, or its first copy on the track. For a clip that loops, they're for the time round the playhead is in, so they change as the song plays into a new key. When the clip plays in more than one place, the label adds the bar, such as "Plays as F♯3 at bar 9". To hide the outlines, turn off **As played** in the editor's toolbar. The app remembers your choice.
 - **Drum patterns, Euclidean rhythms and Life drums never follow.** Drums don't have a key.
 
 A clip that follows the song's key has a small note mark on the timeline, so it's clear why it plays different notes in different places.
+
+<!-- screenshot needed: the piano roll for a notes clip that follows the key, with As played on, outlines on the played rows joined to the written notes, and the "Plays as" label by one note -->
 
 ### Ask an AI assistant
 
@@ -729,7 +732,8 @@ This preview doesn't have everything. These are known gaps:
 - DAWproject has no place for note attributes, per-note management, or per-note controllers other than timbre and pan, so DAWproject export leaves them out.
 - MusicXML export. Scores can come in, but not go out.
 - In the event list, you change an event in boxes under the list, not by typing in its row.
-- The clip editor and a generator's drawing show the notes as written. Where a clip follows the song's key, it plays them moved to fit, which the editor doesn't show yet.
+- The pattern editor shows a melodic pattern's notes as written, even when it follows the song's key and plays them moved to fit. The piano roll shows where a notes clip's notes really play, but the pattern editor doesn't yet.
+- A generator's drawings show its notes in the key it took from the song when you made it or picked **Song key**. Where the song's key is different, such as after a key change or after you change the key on the row, or where **Chord tones** moves a note onto a chord, it plays notes the drawings don't show.
 
 ## Learn more
 

@@ -261,6 +261,37 @@ namespace midisequencer
     }
 
     _Use_decl_annotations_
+    std::vector<uint8_t> PlayedNumbers(Sequence const& sequence, Clip const& clip, int64_t passStart)
+    {
+        std::vector<uint8_t> numbers{};
+
+        if (clip.Kind != ClipKind::Notes || !ClipFollowsKey(clip))
+        {
+            return numbers;
+        }
+
+        numbers.reserve(clip.Notes.size());
+
+        for (auto const& note : clip.Notes)
+        {
+            numbers.push_back(AsPlayed(sequence, clip, note, passStart + note.Tick).Number);
+        }
+
+        return numbers;
+    }
+
+    _Use_decl_annotations_
+    uint64_t ShownPlacementPass(Clip const& clip, int64_t placementTick, int64_t placementLength, int64_t position) noexcept
+    {
+        if (!clip.Loop || clip.Length <= 0 || position < placementTick || position >= placementTick + placementLength)
+        {
+            return 0;
+        }
+
+        return static_cast<uint64_t>((position - placementTick) / clip.Length);
+    }
+
+    _Use_decl_annotations_
     void StartInSongKey(Clip& clip, Sequence const& sequence, int64_t tick)
     {
         auto const key = SongKeyAt(sequence, tick);

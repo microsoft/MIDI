@@ -1387,6 +1387,14 @@
                             </StackPanel>
                         </ToggleButton>
 
+                        <!-- Where the notes of a clip that follows the key really play (MainWindowAsPlayed.cpp). Shown only for those clips. -->
+                        <ToggleButton x:Name="EditorAsPlayedToggle" x:Uid="EditorAsPlayedToggle" Style="{StaticResource SubtleSmallToggleStyle}" Visibility="Collapsed" Click="OnEditorAsPlayedClick">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <FontIcon Glyph="&#xE890;" FontSize="12" />
+                                <TextBlock x:Uid="EditorAsPlayedText" />
+                            </StackPanel>
+                        </ToggleButton>
+
                         <!-- The song's key on the rows, and notes kept to it (MainWindowChordFollow.cpp). -->
                         <ToggleButton x:Name="EditorScaleHighlightToggle" x:Uid="EditorScaleHighlightToggle" Style="{StaticResource SubtleSmallToggleStyle}" Click="OnEditorScaleHighlightClick">
                             <TextBlock x:Uid="EditorScaleHighlightText" />

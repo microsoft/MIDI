@@ -403,6 +403,12 @@ namespace winrt::midisequencer::implementation
 
                 NoteInspectorTitle().Text(res::GetString(L"NoteInspectorOne"));
                 addRow(res::GetString(L"NoteFieldNote"), seq::NoteLabel(note.Number));
+
+                // Where the song's key moves it, for a clip that follows the key (MainWindowAsPlayed.cpp).
+                if (auto const plays = PlaysAsText(note); plays.has_value())
+                {
+                    addRow(res::GetString(L"NoteFieldPlaysAs"), *plays);
+                }
                 addRow(res::GetString(L"NoteFieldStart"), seq::PositionLabel(m_doc.Meter, songStart + note.Tick));
                 addRow(res::GetString(L"NoteFieldLength"), seq::LengthLabel(note.Length));
                 addRow(res::GetString(L"NoteFieldVelocity"), VelocityText(note.Velocity, display));
@@ -689,6 +695,9 @@ namespace winrt::midisequencer::implementation
             }
 
             auto const position = args.GetCurrentPoint(m_editorCanvas).Position();
+
+            // "Plays as" by a note the song's key moves (MainWindowAsPlayed.cpp).
+            UpdatePlayedHover(position);
 
             if (m_editorPreviewing)
             {

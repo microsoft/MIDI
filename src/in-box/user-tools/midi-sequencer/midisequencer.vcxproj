@@ -295,6 +295,7 @@
     <ClCompile Include="DeviceProperties.cpp" />
     <ClCompile Include="EndpointDirectory.cpp" />
     <ClCompile Include="PianoRoll.cpp" />
+    <ClCompile Include="PianoRollPlayed.cpp" />
     <ClCompile Include="ClipLaneStrip.cpp" />
     <ClCompile Include="PatternEditor.cpp" />
     <ClCompile Include="SourceMonitor.cpp" />
@@ -326,6 +327,7 @@
     <ClCompile Include="MainWindowAutoSave.cpp" />
     <ClCompile Include="MainWindowClipEdits.cpp" />
     <ClCompile Include="MainWindowGhostNotes.cpp" />
+    <ClCompile Include="MainWindowAsPlayed.cpp" />
     <ClCompile Include="MainWindowPlaybackOffset.cpp" />
     <ClCompile Include="MainWindowMixerOffset.cpp" />
     <ClCompile Include="MainWindowPatternTools.cpp" />

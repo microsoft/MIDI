@@ -1461,6 +1461,30 @@
   <data name="EditorGhostToggle.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Show other tracks' notes</value>
   </data>
+  <data name="EditorAsPlayedText.Text" xml:space="preserve">
+    <value>As played</value>
+  </data>
+  <data name="EditorAsPlayedToggle.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Outline where each note really plays, when the song's key moves it to another note</value>
+  </data>
+  <data name="EditorAsPlayedToggle.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Show notes as played</value>
+  </data>
+  <data name="RollPlaysAsFormat" xml:space="preserve">
+    <value>Plays as {0}</value>
+    <comment>{0} is a note name, such as F♯3.</comment>
+  </data>
+  <data name="RollPlaysAsAtFormat" xml:space="preserve">
+    <value>Plays as {0} at bar {1}</value>
+    <comment>{0} is a note name, such as F♯3. {1} is the bar number in the song where that note plays.</comment>
+  </data>
+  <data name="NoteFieldPlaysAs" xml:space="preserve">
+    <value>Plays as</value>
+  </data>
+  <data name="NotePlaysAtFormat" xml:space="preserve">
+    <value>{0} at bar {1}</value>
+    <comment>{0} is a note name, such as F♯3. {1} is the bar number in the song where that note plays.</comment>
+  </data>
   <data name="EditorAutomationButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Add automation to this clip</value>
   </data>

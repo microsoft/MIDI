@@ -498,6 +498,11 @@ namespace winrt::midisequencer::implementation
             if (auto strong = weak.get()) { strong->OnEditorReleased(args); }
         });
 
+        m_editorCanvas.PointerExited([weak](auto&&, input::PointerRoutedEventArgs const&)
+        {
+            if (auto strong = weak.get()) { strong->UpdatePlayedHover(foundation::Point{ -1.0f, -1.0f }); }
+        });
+
         m_editorCanvas.PointerWheelChanged([weak](auto&&, input::PointerRoutedEventArgs const& args)
         {
             if (auto strong = weak.get()) { strong->OnEditorWheel(args); }

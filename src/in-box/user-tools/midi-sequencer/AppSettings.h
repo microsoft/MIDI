@@ -233,6 +233,11 @@ namespace midisequencer
         bool HearRollNotes() const noexcept { return m_hearRollNotes; }
         void HearRollNotes(_In_ bool value) noexcept;
 
+        // Whether the piano roll also outlines where the notes of a clip that follows the song's
+        // key really play, when that's a different note. On by default.
+        bool ShowAsPlayed() const noexcept { return m_showAsPlayed; }
+        void ShowAsPlayed(_In_ bool value) noexcept;
+
         // Whether playback stops where the song ends, unless the loop takes it back first. Off
         // by default, so playback runs on past the last clip as it always has.
         bool StopAtSongEnd() const noexcept { return m_stopAtSongEnd; }
@@ -317,6 +322,7 @@ namespace midisequencer
         bool m_applyDeviceOffsets{ true };
         bool m_hearPatternSteps{ true };
         bool m_hearRollNotes{ false };
+        bool m_showAsPlayed{ true };
         bool m_stopAtSongEnd{ false };
         std::vector<ClockOutputSetting> m_clockOutputs{};
         std::vector<PortSetting> m_portsOff{};

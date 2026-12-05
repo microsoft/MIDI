@@ -1167,7 +1167,9 @@ namespace midisequencer
         {
             auto layer = ds.CreateLayer(1.0f, Rect{ RollLeft(), RollTop(), std::max(0.0f, width - RollLeft()), std::max(0.0f, RollBottom() - RollTop()) });
             DrawGhosts(ds);
+            DrawPlayed(ds);
             DrawNotes(ds);
+            DrawPlayedLabel(ds);
 
             if (m_gesture == Gesture::Band)
             {

@@ -78,6 +78,29 @@ namespace midisequencer
 
         void SetGhosts(_In_ std::vector<Ghost> ghosts) { m_ghosts = std::move(ghosts); }
 
+        // Where the notes of a clip that follows the song's key really play, when that's not
+        // where they're written (MainWindowAsPlayed.cpp): an outline on the played row, joined to
+        // the written note by a thin line. Only to look at; the written notes are the ones edited.
+        struct PlayedNote
+        {
+            int64_t Tick{ 0 };
+            int64_t Length{ 0 };
+            uint8_t Written{ 0 };
+            uint8_t Number{ 0 };        // as it plays
+        };
+
+        void SetPlayed(_In_ std::vector<PlayedNote> played) { m_played = std::move(played); }
+
+        // The moved note under a point, on its written row or its played one.
+        std::optional<PlayedNote> PlayedNoteAt(_In_ foundation::Point point) const noexcept;
+
+        // A short line drawn by a moved note ("Plays as F♯3"), or nothing to hide it.
+        void SetPlayedLabel(_In_ std::optional<PlayedNote> note, _In_ winrt::hstring text)
+        {
+            m_playedLabelNote = note;
+            m_playedLabel = std::move(text);
+        }
+
         // The song's key where the clip plays, from the Key and chords row (proposal section 4).
         // Highlight draws the rows in the key lighter and the rest darker, and tints the notes of
         // each chord under it. Snap puts drawn and dragged notes on a note of the key, unless the
@@ -233,6 +256,9 @@ namespace midisequencer
         void DrawKeys(_In_ canvas::CanvasDrawingSession const& ds);
         void DrawGrid(_In_ canvas::CanvasDrawingSession const& ds, _In_ float top, _In_ float bottom, _In_ bool steps);
         void DrawGhosts(_In_ canvas::CanvasDrawingSession const& ds);
+        void DrawPlayed(_In_ canvas::CanvasDrawingSession const& ds);
+        void DrawPlayedLabel(_In_ canvas::CanvasDrawingSession const& ds);
+        bool ShowsPlayed() const noexcept;
         void DrawNotes(_In_ canvas::CanvasDrawingSession const& ds);
         void DrawVelocityLane(_In_ canvas::CanvasDrawingSession const& ds);
 
@@ -272,6 +298,9 @@ namespace midisequencer
         std::vector<Note> m_previewAdded{};
         bool m_hasPreview{ false };
         std::vector<Ghost> m_ghosts{};
+        std::vector<PlayedNote> m_played{};
+        std::optional<PlayedNote> m_playedLabelNote{};
+        winrt::hstring m_playedLabel{};
         std::optional<RollScale> m_scale{};
         bool m_scaleHighlight{ true };
         bool m_scaleSnap{ false };
