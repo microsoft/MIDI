@@ -25,5 +25,7 @@ public:
     TEST_METHOD(SecondsBecomeTicksAtTheProjectTempo);
     TEST_METHOD(PatternsGoOutAsTheNotesTheyPlay);
     TEST_METHOD(ThingsTheFormatCantHoldAreCounted);
+    TEST_METHOD(NoteExpressionsAndPolyPressureComeBackFromARoundTrip);
+    TEST_METHOD(AnotherAppsNoteExpressionsBecomePerNoteMessages);
     TEST_METHOD(JunkIsRefused);
 };

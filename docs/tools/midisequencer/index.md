@@ -298,7 +298,7 @@ In a melodic pattern, a step with **Slide** on slides into the next step, the wa
 - **Portamento controllers** keeps the overlap and also sends Portamento On/Off (CC 65) before every note: on for a note that's slid into, off for the rest. Before a slide it sends Portamento Time (CC 5) too. Set **Slide time (ms)** for how long a slide takes. There's no standard for what a CC 5 value means, so the sequencer just spreads 0 to 500 ms across 0 to 127. Synths read it their own way, so try a few times until it sounds right. This works on MIDI 1.0 and MIDI 2.0 synths that respond to portamento.
 - **MIDI 2.0 per-note pitch bend** makes an exact slide. The notes don't overlap. Instead, the note slid into starts at the pitch of the note before it and bends to its own pitch over the **Slide time (ms)**, using per-note pitch bend on just that note. Set **Bend range (semitones)** to match the instrument's per-note pitch bend range. A jump wider than the range isn't bent. Only a MIDI 2.0 instrument hears per-note pitch bend.
 
-The last step slides into the first step of the next pass, the same as the notes do. Humanize moves the slide messages along with their notes, and **Make notes**, Standard MIDI File and MIDI clip file export keep them. A DAWproject file gets the portamento controllers as automation but not the per-note pitch bend. A Standard MIDI File can't hold per-note pitch bend either.
+The last step slides into the first step of the next pass, the same as the notes do. Humanize moves the slide messages along with their notes, and **Make notes**, Standard MIDI File and MIDI clip file export keep them. A DAWproject file gets the portamento controllers as automation, and the per-note pitch bend as each note's own pitch. A Standard MIDI File can't hold per-note pitch bend.
 
 ### Lane tools
 
@@ -652,6 +652,22 @@ Windows MIDI Keyboard is different. When it opens on a device, it asks the devic
 
 Notes and chords you copy go on the clipboard in forms other apps can read, including MIDI 2.0 notes. If you make MIDI software, see [MIDI clipboard formats for copy and paste]({{ site.baseurl }}/kb/midi-clipboard-formats/).
 
+### DAWproject files
+
+A DAWproject file can keep each note's own expression, so the MIDI 2.0 detail in a clip makes the trip to another DAW and back:
+
+- **Per-note pitch bend**, such as Glide and Vibrato make, goes out as the note's own pitch, in semitones. To work out the semitones, the sequencer needs the bend range. It uses the range the clip sends, so if your instrument's range isn't 12 semitones, check **Send the bend range to the instrument** in Glide or Vibrato. A pattern's slides use the pattern's own bend range. Otherwise it uses 12 semitones, the same as Glide.
+- **Per-note timbre and pan** (MIDI 2.0 per-note controllers 74 and 10) go out as the note's own timbre and pan.
+- **Polyphonic pressure**, the aftertouch on one key, goes out as a pressure lane for that key. MIDI 1.0 and MIDI 2.0 pressure both go.
+- Each value holds until the next one, the same way the messages play.
+
+When you import a DAWproject file, these come back as MIDI 2.0 messages in the clip. A note's pitch becomes per-note pitch bend, its timbre and pan become per-note controllers 74 and 10, and its pressure becomes polyphonic pressure. A smooth curve comes in as small steps, 32 to a beat. If a note bends further than 12 semitones, the clip gets a bend range wide enough for it, at its start. Only a MIDI 2.0 instrument hears per-note messages.
+
+Some things have no place in a DAWproject file:
+
+- Export leaves out note attributes, per-note management, and per-note controllers other than timbre and pan. It also leaves out system exclusive and start-up messages, and tells you how many messages it left out.
+- Import leaves out a note's gain and formant, because MIDI has no per-note message for them. It also leaves out polyphonic pressure that sits on a track instead of in a clip. The import tells you what it left out.
+
 ### MusicXML scores
 
 <!-- screenshot needed: the list of what was changed or left out after a MusicXML import -->
@@ -710,7 +726,7 @@ This preview doesn't have everything. These are known gaps:
 
 - Pattern steps can't change a controller or other settings yet, only notes.
 - Lyrics can't be in two languages at once.
-- DAWproject export leaves out per-note expressions and polyphonic pressure.
+- DAWproject has no place for note attributes, per-note management, or per-note controllers other than timbre and pan, so DAWproject export leaves them out.
 - MusicXML export. Scores can come in, but not go out.
 - In the event list, you change an event in boxes under the list, not by typing in its row.
 - The clip editor and a generator's drawing show the notes as written. Where a clip follows the song's key, it plays them moved to fit, which the editor doesn't show yet.

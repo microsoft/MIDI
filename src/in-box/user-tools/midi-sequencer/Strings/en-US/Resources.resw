@@ -848,7 +848,7 @@
     <value>Automation of mixer and plug-in settings: {0}</value>
   </data>
   <data name="DawProjectLeftOutExpressionsFormat" xml:space="preserve">
-    <value>Expression on single notes, such as one note's own pitch bend: {0}</value>
+    <value>Expression on single notes that MIDI has no message for, such as one note's gain: {0}</value>
   </data>
   <data name="DawProjectImport" xml:space="preserve">
     <value>Import</value>
