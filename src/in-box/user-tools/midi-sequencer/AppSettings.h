@@ -211,6 +211,11 @@ namespace midisequencer
         NoteSpelling NoteNames() const noexcept { return m_noteNames; }
         void NoteNames(_In_ NoteSpelling value) noexcept;
 
+        // For Custom note names: one bit for each black key, set means flat (NoteSpelling.h). The
+        // Common preset until the person picks their own.
+        uint8_t CustomBlackKeys() const noexcept { return m_customBlackKeys; }
+        void CustomBlackKeys(_In_ uint8_t flats) noexcept;
+
         std::wstring const& LastFolder() const noexcept { return m_lastFolder; }
         void LastFolder(_In_ std::wstring const& value) noexcept;
 
@@ -297,6 +302,7 @@ namespace midisequencer
         double m_launcherWidth{ DefaultLauncherWidth };
         ValueDisplay m_valuesAs{ ValueDisplay::Midi2 };
         NoteSpelling m_noteNames{ NoteSpelling::FollowKey };
+        uint8_t m_customBlackKeys{ CommonBlackKeys };
         std::wstring m_lastFolder{};
         bool m_applyDeviceOffsets{ true };
         bool m_hearPatternSteps{ true };

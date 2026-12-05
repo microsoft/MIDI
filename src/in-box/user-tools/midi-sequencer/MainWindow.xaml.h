@@ -251,6 +251,7 @@ namespace winrt::midisequencer::implementation
         xaml::UIElement MakeAutoSaveSetting();
         xaml::UIElement MakeRomanNumeralsSetting();
         xaml::UIElement MakeNoteNamesSetting();
+        void RefreshNoteNames();
         xaml::UIElement MakeStylePreview(_In_ themeengine::ThemeDefinition const& definition, _In_ bool dark, _In_ std::optional<themeengine::Color> tint);
         void ApplyStrips() noexcept;
         void ColorDialogs() noexcept;

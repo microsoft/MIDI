@@ -335,7 +335,7 @@ namespace winrt::midisequencer::implementation
 
         if (auto const sound = SoundDisplayName(track); !sound.empty())
         {
-            text += L" \u00B7 " + sound;
+            return std::wstring{ res::FormatString(L"HeaderSoundFormat", text, sound) };
         }
 
         return text;
@@ -351,16 +351,8 @@ namespace winrt::midisequencer::implementation
         }
 
         // The line can be cut short, so the tooltip has all of it, then what the device is.
-        auto const line = HeaderDestinationText(track);
-        auto text = line;
-
-        if (auto const summary = m_directory->Resolve(track.Destination.Endpoint); summary.has_value() && !summary->Live.Description.empty())
-        {
-            text += L"\n" + summary->Live.Description;
-        }
-
-        controls::ToolTipService::SetToolTip(sub, winrt::box_value(winrt::hstring{ text }));
-        automation::AutomationProperties::SetName(sub, winrt::hstring{ line });
+        controls::ToolTipService::SetToolTip(sub, winrt::box_value(DestinationToolTip(track)));
+        automation::AutomationProperties::SetName(sub, winrt::hstring{ HeaderDestinationText(track) });
     }
 
     void MainWindow::UpdateSoundSection() noexcept

@@ -81,7 +81,7 @@ The track sends its sound as a program change, with its bank when you chose one,
 
 <!-- screenshot needed: a track header whose second line shows the device and the sound, such as "General MIDI Synth · 1 Acoustic Grand Piano" -->
 
-Once a track has a sound, the second line of its header shows it after the device, such as **General MIDI Synth · 1 Acoustic Grand Piano**. It isn't shown while the track is armed to record.
+Once a track has a sound, the second line of its header shows it after the device, such as **General MIDI Synth · Ch 1 · 1 Acoustic Grand Piano**. It isn't shown while the track is armed to record. When the header is too narrow, the line ends in "…". Point at it to see all of it. The mixer strip has less room, so it shows only the device, and its tooltip adds the sound.
 
 ### Make room for what you're working on
 
@@ -467,7 +467,10 @@ A sequence can have a **Key and chords** row, for writing down the song's key an
 - **To pick several chords**, Shift+click to pick every chord from the first one to the one you click, or Ctrl+click to add or remove one. You can also drag along empty space on the row to pick every chord you drag across. Left and Right move the pick, Shift+Left and Shift+Right add to it, and Escape lets go. Drag any picked chord to move them all, or press Delete to remove them all.
 - **Under each chord's name** is its place in the key, as a Roman numeral, like ii7 or V7, when there's room. A chord with notes from outside the key has a star and a warm outline. That isn't a mistake, just something worth seeing. To hide the numerals, right-click the row and turn off **Roman numerals**, or turn it off in Settings.
 - **Note names**, in Settings, picks how note, chord and key names are written everywhere in the sequencer. **Follow the key**, the starting choice, writes them the way the key does, so it's F♯ in D major and G♭ in D♭ major. **Sharps (C♯)** and **Flats (D♭)** always use that one.
+- **Custom**, the fourth choice under **Note names**, lets you pick sharp or flat for each of the five black keys. A row of five boxes shows up under it, one for C♯ or D♭, D♯ or E♭, F♯ or G♭, G♯ or A♭, and A♯ or B♭. The first time you pick Custom, it uses the most common names: C♯, E♭, F♯, A♭ and B♭. **Common** puts those back at any time. Custom changes how notes and chords are named. Key names still follow the key, so D♭ major is still called D♭ major and matches its key signature.
 - **To hide the row**, right-click it and select **Hide**. The keys and chords stay in the sequence, and come back when you show the row again.
+
+<!-- screenshot needed: the Note names setting with Custom chosen, showing the five black key boxes and the Common button -->
 
 ### Cut, copy and paste chords
 

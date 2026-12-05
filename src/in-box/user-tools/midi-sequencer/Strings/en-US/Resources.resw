@@ -6722,7 +6722,23 @@ Other events it plays: {2}</value>
     <value>Flats (D♭)</value>
   </data>
   <data name="NoteNamesHelp" xml:space="preserve">
-    <value>How note, chord and key names are written. Follow the key spells them the way the song's key does. Sharps or Flats always uses that one, even where the key would use the other.</value>
+    <value>How note, chord and key names are written. Follow the key spells them the way the song's key does. Sharps or Flats always uses that one, even where the key would use the other. Custom lets you pick sharp or flat for each black key. With Custom, key names still follow the key.</value>
+  </data>
+  <data name="NoteNamesCustom" xml:space="preserve">
+    <value>Custom</value>
+  </data>
+  <data name="HeaderSoundFormat" xml:space="preserve">
+    <value>{0} · {1}</value>
+    <comment>A track's destination, then the sound it starts with, such as "General MIDI Synth · Ch 1 · 1 Acoustic Grand Piano".</comment>
+  </data>
+  <data name="NoteNamesCustomKeyFormat" xml:space="preserve">
+    <value>Write this black key as {0} or {1}</value>
+  </data>
+  <data name="NoteNamesCommon" xml:space="preserve">
+    <value>Common</value>
+  </data>
+  <data name="NoteNamesCommonHelp" xml:space="preserve">
+    <value>Use the most common names: C♯, E♭, F♯, A♭ and B♭.</value>
   </data>
   <data name="RollZoomOutName" xml:space="preserve">
     <value>Zoom out</value>

@@ -50,6 +50,7 @@ namespace midisequencer
         constexpr wchar_t ValueLauncherWidth[] = L"LauncherWidth";
         constexpr wchar_t ValueValuesAs[] = L"ValuesAs";
         constexpr wchar_t ValueNoteNames[] = L"NoteNames";
+    constexpr wchar_t ValueNoteNamesCustomFlats[] = L"NoteNamesCustomFlats";
         constexpr wchar_t ValueLastFolder[] = L"LastFolder";
         constexpr wchar_t ValueApplyDeviceOffsets[] = L"ApplyDeviceOffsets";
         constexpr wchar_t ValueHearPatternSteps[] = L"HearPatternSteps";
@@ -404,6 +405,8 @@ namespace midisequencer
 
         m_noteNames = NoteSpellingFromNumber(ReadDword(ValueNoteNames, 0));
         SetNoteSpelling(m_noteNames);
+        m_customBlackKeys = static_cast<uint8_t>(ReadDword(ValueNoteNamesCustomFlats, CommonBlackKeys) & AllBlackKeysMask);
+        SetCustomBlackKeys(m_customBlackKeys);
 
         m_lastFolder = ReadString(ValueLastFolder, L"");
         m_applyDeviceOffsets = ReadDword(ValueApplyDeviceOffsets, 1) != 0;
@@ -612,6 +615,14 @@ namespace midisequencer
         m_noteNames = NoteSpellingFromNumber(static_cast<uint32_t>(value));
         SetNoteSpelling(m_noteNames);
         WriteDword(ValueNoteNames, static_cast<uint32_t>(m_noteNames));
+    }
+
+    _Use_decl_annotations_
+    void AppSettings::CustomBlackKeys(uint8_t flats) noexcept
+    {
+        m_customBlackKeys = static_cast<uint8_t>(flats & AllBlackKeysMask);
+        SetCustomBlackKeys(m_customBlackKeys);
+        WriteDword(ValueNoteNamesCustomFlats, m_customBlackKeys);
     }
 
     _Use_decl_annotations_

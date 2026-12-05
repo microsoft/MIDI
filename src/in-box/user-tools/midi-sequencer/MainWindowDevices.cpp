@@ -196,8 +196,9 @@ namespace winrt::midisequencer::implementation
     _Use_decl_annotations_
     winrt::hstring MainWindow::DestinationToolTip(seq::Track const& track) const
     {
-        // Where it plays, in full where a narrow strip cuts it short, and what that device is.
-        std::wstring text{ DescribeDestination(track) };
+        // Where it plays, and the sound it starts with, in full where a narrow strip cuts it short,
+        // then what that device is.
+        std::wstring text{ HeaderDestinationText(track) };
 
         if (auto const summary = m_directory->Resolve(track.Destination.Endpoint); summary.has_value() && !summary->Live.Description.empty())
         {
