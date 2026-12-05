@@ -8,7 +8,8 @@
 // The timeline and the clip launcher from the keyboard (design section 17). Each is a tab stop.
 // On the timeline, Up and Down pick a track, Left and Right pick a clip on it, Enter opens it,
 // Delete removes it, and the menu key opens its menu, or the track's menu at the playhead when no
-// clip is picked. Ctrl and plus or minus zoom. In the launcher the arrow keys move between cells,
+// clip is picked. Ctrl and plus or minus zoom, and Ctrl+Left and Ctrl+Right move the playhead
+// by the snap grid. In the launcher the arrow keys move between cells,
 // Enter plays or stops a cell's clip, and the menu key opens the cell's menu. Each move is read
 // out through the status line, which is a live region.
 
@@ -243,6 +244,15 @@ namespace winrt::midisequencer::implementation
                     ZoomTimelineToFit();
                 }
 
+                args.Handled(true);
+                return;
+            }
+
+            // Ctrl+Left and Ctrl+Right move the playhead one step of the snap grid
+            // (MainWindowPlayheadPosition.cpp).
+            if (control && (key == VirtualKey::Left || key == VirtualKey::Right))
+            {
+                StepPlayhead(key == VirtualKey::Right);
                 args.Handled(true);
                 return;
             }

@@ -453,7 +453,11 @@ namespace winrt::midisequencer::implementation
                     strong->m_rulerDragging = false;
                     strong->m_loopGrab = LoopGrab::None;
 
-                    if (strong->m_rulerMoved)
+                    if (strong->m_playheadDragging)
+                    {
+                        strong->FinishPlayheadDrag();
+                    }
+                    else if (strong->m_rulerMoved)
                     {
                         strong->ApplyEngineSettings();
                     }
@@ -1892,6 +1896,8 @@ namespace winrt::midisequencer::implementation
                 controls::Canvas::SetTop(PlayheadLine(), 0);
                 controls::Canvas::SetLeft(PlayheadMarker(), markerLeft);
                 controls::Canvas::SetTop(PlayheadMarker(), 24);
+                controls::Canvas::SetLeft(PlayheadHandle(), seq::SnapToPixel(lineLeft + lineWidth / 2.0 - 4.5, scale));
+                controls::Canvas::SetTop(PlayheadHandle(), 0);
             }
 
             PlayheadShift().X(seq::SnapToPixel(x, scale));
@@ -3436,8 +3442,16 @@ namespace winrt::midisequencer::implementation
             m_rulerMoved = false;
             m_rulerPressX = point.Position().X;
 
-            // On the loop: its ends change its length, and its middle moves it.
+            // On the loop: its ends change its length, and its middle moves it. On the playhead's
+            // handle, a drag moves the playhead (MainWindowPlayheadPosition.cpp).
             m_loopGrab = HitTestLoop(point.Position());
+            m_playheadDragging = HitTestPlayheadHandle(point.Position());
+
+            if (m_playheadDragging)
+            {
+                m_loopGrab = LoopGrab::None;
+            }
+
             m_loopGrabStart = m_loopStart;
             m_loopGrabEnd = m_loopEnd;
 
@@ -3457,14 +3471,16 @@ namespace winrt::midisequencer::implementation
         {
             if (!m_rulerDragging)
             {
-                // Pointing at the loop shows what dragging it does.
-                auto const grab = HitTestLoop(args.GetCurrentPoint(m_rulerCanvas).Position());
+                // Pointing at the loop or the playhead's handle shows what dragging it does.
+                auto const position = args.GetCurrentPoint(m_rulerCanvas).Position();
+                auto const grab = HitTestLoop(position);
+                auto const playhead = HitTestPlayheadHandle(position);
 
                 if (auto const element = m_rulerCanvas.try_as<xaml::IUIElementProtected>())
                 {
                     using winrt::Microsoft::UI::Input::InputSystemCursorShape;
 
-                    auto const shape = grab == LoopGrab::Start || grab == LoopGrab::End ? InputSystemCursorShape::SizeWestEast :
+                    auto const shape = playhead || grab == LoopGrab::Start || grab == LoopGrab::End ? InputSystemCursorShape::SizeWestEast :
                         grab == LoopGrab::Whole ? InputSystemCursorShape::SizeAll : InputSystemCursorShape::Arrow;
 
                     element.ProtectedCursor(winrt::Microsoft::UI::Input::InputSystemCursor::Create(shape));
@@ -3481,6 +3497,12 @@ namespace winrt::midisequencer::implementation
             }
 
             m_rulerMoved = true;
+
+            if (m_playheadDragging)
+            {
+                DragPlayhead(x);
+                return;
+            }
 
             if (m_loopGrab != LoopGrab::None)
             {
@@ -3540,6 +3562,12 @@ namespace winrt::midisequencer::implementation
             m_rulerDragging = false;
             m_loopGrab = LoopGrab::None;
             m_rulerCanvas.ReleasePointerCaptures();
+
+            if (m_playheadDragging)
+            {
+                FinishPlayheadDrag();
+                return;
+            }
 
             if (m_rulerMoved)
             {

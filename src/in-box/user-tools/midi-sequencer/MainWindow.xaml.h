@@ -113,6 +113,7 @@ namespace winrt::midisequencer::implementation
         void OnMetronomeMenuClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnClockClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnTempoDisplayClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
+        void OnPositionDisplayClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnLaunchQuantizeChanged(_In_ foundation::IInspectable const& sender, _In_ controls::SelectionChangedEventArgs const& args);
         void OnSnapChanged(_In_ foundation::IInspectable const& sender, _In_ controls::SelectionChangedEventArgs const& args);
         void OnCaptureClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
@@ -1347,6 +1348,15 @@ namespace winrt::midisequencer::implementation
         void GoToTick(_In_ int64_t tick) noexcept;
         void GoToSongEnd() noexcept;
         void StepBar(_In_ bool forward) noexcept;
+
+        // Dragging the playhead, stepping it by the grid, typing where it goes, and stopping at
+        // the end of the song (MainWindowPlayheadPosition.cpp).
+        bool HitTestPlayheadHandle(_In_ foundation::Point point) const noexcept;
+        void DragPlayhead(_In_ double x) noexcept;
+        void FinishPlayheadDrag() noexcept;
+        void StepPlayhead(_In_ bool forward) noexcept;
+        void ShowPositionEntry() noexcept;
+        void StopAtSongEndIfDue(_In_ int64_t previous) noexcept;
         void UpdateTransport() noexcept;
         void UpdateDisplays(_In_ int64_t tick) noexcept;
         void StartRecording() noexcept;
@@ -1562,6 +1572,10 @@ namespace winrt::midisequencer::implementation
         std::vector<seq::Track> m_dragTracksBefore{};
         int64_t m_loopDragStart{ 0 };
         bool m_rulerDragging{ false };
+
+        // The playhead's handle on the ruler is being dragged. While playing, the music moves
+        // there when it's let go.
+        bool m_playheadDragging{ false };
 
         bool m_splitterDragging{ false };
         double m_splitterStartY{ 0 };

@@ -419,6 +419,7 @@ namespace winrt::midisequencer::implementation
             add(VirtualKey::V, VirtualKeyModifiers::Control);
             add(VirtualKey::C, VirtualKeyModifiers::Control);
             add(VirtualKey::X, VirtualKeyModifiers::Control);
+            add(VirtualKey::G, VirtualKeyModifiers::Control);
 
             // The keyboard accelerators' own tooltips would repeat what the buttons already say.
             RootGrid().KeyboardAcceleratorPlacementMode(input::KeyboardAcceleratorPlacementMode::Hidden);
@@ -547,6 +548,11 @@ namespace winrt::midisequencer::implementation
                 {
                     AddTrack(false);
                 }
+                break;
+
+            case VirtualKey::G:
+                // Go to position (MainWindowPlayheadPosition.cpp).
+                ShowPositionEntry();
                 break;
 
             default:
@@ -784,16 +790,20 @@ namespace winrt::midisequencer::implementation
                 return;
             }
 
-            auto const playing = m_engine->IsPlaying();
+            auto playing = m_engine->IsPlaying();
             auto const tick = m_engine->PositionTick();
+            auto const previous = m_position;
 
-            if (playing)
+            // While the playhead is dragged, it stays where it's dragged to until it's let go.
+            if (playing && !m_playheadDragging)
             {
                 m_position = tick;
+                StopAtSongEndIfDue(previous);
+                playing = m_engine->IsPlaying();
             }
 
             // Follow the playhead when it runs off the right edge.
-            if (playing)
+            if (playing && !m_playheadDragging)
             {
                 auto const x = static_cast<double>(m_position) * (m_barWidth / 3840.0) - m_scrollX;
                 auto const width = LaneWidth();

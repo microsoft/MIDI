@@ -24,7 +24,7 @@ It doesn't record or play audio. To play sounds, it uses a synth or a device: th
 
 1. **The File menu** has New sequence, Open, Open recent, Save, Save as, Import and Export, and a sample sequence to look around in. It also has **Lyrics…**, **Event list**, **Sequence details…**, **Studio setup…**, and **Remote control…**.
 2. **The transport buttons** go to the start, play, stop, record, loop and play the metronome. Space plays and stops. To set where the loop goes, drag along the ruler above the timeline.
-3. **The position and tempo display** shows where the playhead is, in bars and in time, and the tempo and meter. Select the tempo to change it. **Internal clock** opens **Clock and sync**, where the sequence can follow another device's clock or send MIDI Time Code.
+3. **The position and tempo display** shows where the playhead is, in bars and in time, and the tempo and meter. Select the position to type where the playhead goes, or press Ctrl+G. Select the tempo to change it. **Internal clock** opens **Clock and sync**, where the sequence can follow another device's clock or send MIDI Time Code.
 4. **Launch** sets when a clip you launch starts playing, such as at the next bar. **Snap** sets the grid that clips, notes, chords and keys snap to. It goes from 1/64 to 4 bars, with triplets too. To place a clip, a chord or a key off the grid, hold Alt while you drag it. **Capture** makes a clip from what you just played on the armed tracks, even if you weren't recording. **Panic**, in red, stops playback and every note on every device. It's a one-time action, not a mute switch.
 5. **Undo** and **Redo** go back and forward through your changes. The chip at the end says whether the sequence is saved.
 6. **The tracks.** Each track plays to one device. Select a track to set it up. **M**, **S** and **R** mute it, solo it, and arm it to record. Folders hold tracks, and the **Tempo and meter** track at the top holds tempo changes and tags that mark parts of the song.
@@ -101,7 +101,10 @@ The bar under the timeline shows the whole sequence: a line for each track where
 - **To zoom**, drag either end of the frame. You can also press Ctrl and turn the mouse wheel, or pinch on a touchpad or a touch screen, to zoom where you point. Dragging the frame up or down zooms too.
 - **The keys at the bar's right end** zoom out, zoom in, and fit the whole sequence. On the timeline, Ctrl+plus and Ctrl+minus zoom, Ctrl+0 fits the sequence, and Ctrl+Shift+0 fits the selected clip.
 - **Double-click the frame** to see the whole sequence, and again to go back.
-- **Keys.** Home goes to the start of the song, and End goes to the end, where the last clip stops. Page Up and Page Down go to the bar line before or after the playhead, following the meter.
+- **Keys.** Home goes to the start of the song, and End goes to the end, where the last clip stops. Page Up and Page Down go to the bar line before or after the playhead, following the meter. When the timeline has focus, Ctrl+Left and Ctrl+Right move the playhead back or ahead one step of the **Snap** grid. With **Snap** off, they move one beat.
+- **Drag the playhead.** Grab the playhead's handle at the top of the ruler and drag it. The pointer turns into a left-right arrow when you're on it. The playhead snaps to the **Snap** grid as you drag. Hold Alt to drag it freely. When the sequence is stopped, the playhead moves as you drag. When it's playing, the music jumps to where you let go, and any notes that were sounding stop first. Click anywhere else on the ruler to move the playhead there, or drag anywhere else to set the loop.
+- **Go to a position.** Select the position display, or press Ctrl+G, and type where to go as bar.beat.tick, such as 9.3.240. You can also type just the bar, like 9, or the bar and beat, like 9.3. Beats follow the meter at that bar. Press Enter to go there. If the position isn't in the song, such as beat 4 in a 3/4 bar, the box says so and the playhead stays where it was.
+<!-- screenshot needed: the Go to position box under the position display, with a bad position and its message -->
 
 The switch at the bar's left end changes it to a plain scroll bar. Right-click the bar to choose that, or to put it above the ruler instead. Both choices are also under **Appearance**.
 
@@ -580,6 +583,8 @@ Windows MIDI Keyboard is different. When it opens on a device, it asks the devic
 ## Clock, sync and remote control
 
 **Clock and sync** opens from the clock button next to the tempo. It can follow another device's MIDI clock instead of the sequence's own tempo, and send MIDI Time Code for video and lighting gear. What each device gets of the sequence's own clock is chosen in **Studio setup**.
+
+**Stop at the end of the song** is in **Clock and sync** too. It's off at first, so playback keeps going past the last clip, as it always has. Turn it on and playback stops where the last clip ends, and the playhead waits there. When the loop is on, playback goes round the loop instead. A clip you started from the launcher, recording, or following another device's clock keeps playing.
 
 **Remote control…** on the File menu makes a MIDI endpoint for the sequencer, called **MIDI Sequencer**. A controller, another app, or a MIDI Glass layout can send to it to play, stop, launch clips and scenes, and mute, solo or arm tracks. The sequencer sends back what's playing, so a surface can light up. That dialog can also make a [Windows MIDI Glass]({{ site.baseurl }}/tools/midiglass/) layout for the sequence.
 

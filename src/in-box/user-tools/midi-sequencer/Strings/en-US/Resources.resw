@@ -1095,7 +1095,7 @@
     <value>Clip launcher</value>
   </data>
   <data name="TimelineCanvasHelp" xml:space="preserve">
-    <value>Up and Down pick a track, and Left and Right pick a clip on it. Enter opens the clip, Delete removes it, and Shift+F10 opens its menu, or the track's menu at the playhead. Ctrl and plus or minus zoom in and out.</value>
+    <value>Up and Down pick a track, and Left and Right pick a clip on it. Enter opens the clip, Delete removes it, and Shift+F10 opens its menu, or the track's menu at the playhead. Ctrl+Left and Ctrl+Right move the playhead one step of the snap grid. Ctrl and plus or minus zoom in and out.</value>
   </data>
   <data name="LauncherCanvasHelp" xml:space="preserve">
     <value>The arrow keys move between the cells. Enter plays or stops the clip in a cell, and Shift+F10 opens the cell's menu.</value>
@@ -8613,5 +8613,38 @@ Other events it plays: {2}</value>
   </data>
   <data name="UndoAddAcidLine" xml:space="preserve">
     <value>Add New acid line</value>
+  </data>
+  <data name="PositionEditButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Position, go to a position</value>
+  </data>
+  <data name="PositionEditButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Type where the playhead goes, as bar.beat.tick (Ctrl+G)</value>
+  </data>
+  <data name="PositionEntryTitle" xml:space="preserve">
+    <value>Go to position</value>
+  </data>
+  <data name="PositionEntryBoxName" xml:space="preserve">
+    <value>Position, as bar.beat.tick</value>
+  </data>
+  <data name="PositionEntryHelp" xml:space="preserve">
+    <value>Type a bar, a bar and a beat, or a bar, beat and tick, like 9, 9.3 or 9.3.240. Then press Enter.</value>
+  </data>
+  <data name="PositionEntryGo" xml:space="preserve">
+    <value>Go</value>
+  </data>
+  <data name="PositionEntryBadFormat" xml:space="preserve">
+    <value>"{0}" isn't a place in this song. Type a bar, a bar and a beat, or a bar, beat and tick, like 9.3.240.</value>
+  </data>
+  <data name="PositionEntryMovedFormat" xml:space="preserve">
+    <value>Playhead at {0}</value>
+  </data>
+  <data name="SongEndTitle" xml:space="preserve">
+    <value>End of the song</value>
+  </data>
+  <data name="StopAtSongEndCheck" xml:space="preserve">
+    <value>Stop at the end of the song</value>
+  </data>
+  <data name="StopAtSongEndHelp" xml:space="preserve">
+    <value>Playback stops where the last clip ends. When the loop is on, it still goes round instead.</value>
   </data>
 </root>

@@ -269,6 +269,48 @@ void SequenceModelTests::BarStepsFollowTheMeter()
     VERIFY_ARE_EQUAL(int64_t{ 0 }, PreviousBarTick({}, 10));
 }
 
+void SequenceModelTests::GridStepsMoveThePlayhead()
+{
+    // A bar of 7/8, then 4/4: with the grid off, steps are the meter's beats from where it starts.
+    std::vector<MeterChange> const meter{ MeterChange{ 0, 7, 8 }, MeterChange{ 3360, 4, 4 } };
+
+    VERIFY_ARE_EQUAL(int64_t{ 240 }, StepTick(meter, 0, 240, true));
+    VERIFY_ARE_EQUAL(int64_t{ 480 }, StepTick(meter, 300, 240, true));
+    VERIFY_ARE_EQUAL(int64_t{ 240 }, StepTick(meter, 300, 240, false));
+    VERIFY_ARE_EQUAL(int64_t{ 240 }, StepTick(meter, 480, 240, false));
+    VERIFY_ARE_EQUAL(int64_t{ 0 }, StepTick(meter, 0, 240, false));
+
+    VERIFY_ARE_EQUAL(int64_t{ 3360 }, StepTick(meter, 2880, 0, true));
+    VERIFY_ARE_EQUAL(int64_t{ 3360 + 960 }, StepTick(meter, 3360, 0, true));
+    VERIFY_ARE_EQUAL(int64_t{ 2880 }, StepTick(meter, 3360, 0, false));
+    VERIFY_ARE_EQUAL(int64_t{ 3360 }, StepTick(meter, 3400, 0, false));
+}
+
+void SequenceModelTests::TypedPositionsFollowTheMeter()
+{
+    // Two bars of 4/4, then 3/8.
+    std::vector<MeterChange> const meter{ MeterChange{ 0, 4, 4 }, MeterChange{ Bar * 2, 3, 8 } };
+    auto const eighth = TicksPerQuarterNote / 2;
+
+    VERIFY_ARE_EQUAL(int64_t{ 0 }, ParsePosition(meter, L"1").value_or(-1));
+    VERIFY_ARE_EQUAL(Bar + TicksPerQuarterNote * 2, ParsePosition(meter, L"2.3").value_or(-1));
+    VERIFY_ARE_EQUAL(Bar + TicksPerQuarterNote * 3 + 120, ParsePosition(meter, L" 2.4.120 ").value_or(-1));
+    VERIFY_ARE_EQUAL(Bar * 2 + eighth * 3 + eighth * 2 + 5, ParsePosition(meter, L"4:3:005").value_or(-1));
+
+    // Each reads back as the display shows it.
+    for (auto const tick : { int64_t{ 0 }, Bar + 7, Bar * 2 + eighth * 4 + 100 })
+    {
+        auto const position = BarPositionAtTick(meter, tick);
+        auto const text = std::format(L"{}.{}.{:03}", position.Bar, position.Beat, position.TicksIntoBeat);
+        VERIFY_ARE_EQUAL(tick, ParsePosition(meter, text).value_or(-1));
+    }
+
+    // A fourth beat in 3/8, a tick past the beat, a bar 0 and words aren't places in the song.
+    for (auto const bad : { L"", L"0", L"3.4", L"3.1.480", L"1.5", L"2..1", L"1.2.3.4", L"x", L"-1", L"1.2a", L"99999999" })
+    {
+        VERIFY_IS_FALSE(ParsePosition(meter, bad).has_value());
+    }
+}
 void SequenceModelTests::EventCountsFollowLoopsAndCuts()
 {
     Sequence sequence{};

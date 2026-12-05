@@ -228,6 +228,11 @@ namespace midisequencer
         bool HearPatternSteps() const noexcept { return m_hearPatternSteps; }
         void HearPatternSteps(bool value) noexcept;
 
+        // Whether playback stops where the song ends, unless the loop takes it back first. Off
+        // by default, so playback runs on past the last clip as it always has.
+        bool StopAtSongEnd() const noexcept { return m_stopAtSongEnd; }
+        void StopAtSongEnd(_In_ bool value) noexcept;
+
         // The devices that follow this sequencer's clock, and where time code goes.
         std::vector<ClockOutputSetting> const& ClockOutputs() const noexcept { return m_clockOutputs; }
         void ClockOutputs(_In_ std::vector<ClockOutputSetting> const& value) noexcept;
@@ -306,6 +311,7 @@ namespace midisequencer
         std::wstring m_lastFolder{};
         bool m_applyDeviceOffsets{ true };
         bool m_hearPatternSteps{ true };
+        bool m_stopAtSongEnd{ false };
         std::vector<ClockOutputSetting> m_clockOutputs{};
         std::vector<PortSetting> m_portsOff{};
         TimeCodeSetting m_timeCode{};

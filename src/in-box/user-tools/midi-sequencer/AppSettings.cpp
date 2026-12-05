@@ -54,6 +54,7 @@ namespace midisequencer
         constexpr wchar_t ValueLastFolder[] = L"LastFolder";
         constexpr wchar_t ValueApplyDeviceOffsets[] = L"ApplyDeviceOffsets";
         constexpr wchar_t ValueHearPatternSteps[] = L"HearPatternSteps";
+        constexpr wchar_t ValueStopAtSongEnd[] = L"StopAtSongEnd";
         constexpr wchar_t ValueClockOutputs[] = L"ClockOutputs";
         constexpr wchar_t ValueTimeCode[] = L"TimeCode";
         constexpr wchar_t ValueFollowClock[] = L"FollowClock";
@@ -411,6 +412,7 @@ namespace midisequencer
         m_lastFolder = ReadString(ValueLastFolder, L"");
         m_applyDeviceOffsets = ReadDword(ValueApplyDeviceOffsets, 1) != 0;
         m_hearPatternSteps = ReadDword(ValueHearPatternSteps, 1) != 0;
+        m_stopAtSongEnd = ReadDword(ValueStopAtSongEnd, 0) != 0;
 
         // Devices saved before tempo became a choice for each one keep the setting they all had.
         auto const clockSendsTempo = ReadDword(ValueClockSendsTempo, 1) != 0;
@@ -642,6 +644,13 @@ namespace midisequencer
     {
         m_hearPatternSteps = value;
         WriteDword(ValueHearPatternSteps, value ? 1 : 0);
+    }
+
+    _Use_decl_annotations_
+    void AppSettings::StopAtSongEnd(bool value) noexcept
+    {
+        m_stopAtSongEnd = value;
+        WriteDword(ValueStopAtSongEnd, value ? 1 : 0);
     }
 
     _Use_decl_annotations_

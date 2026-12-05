@@ -480,6 +480,7 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="MainWindowTransportKeys.cpp" />
+    <ClCompile Include="MainWindowPlayheadPosition.cpp" />
     <ClCompile Include="MainWindowCounts.cpp" />
     <ClCompile Include="MainWindowNoteNames.cpp" />
     <ClCompile Include="MainWindowRollView.cpp" />

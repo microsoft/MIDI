@@ -752,6 +752,16 @@
                         <TextBlock x:Name="TimeText" FontFamily="Cascadia Mono, Consolas" FontSize="11" LineHeight="13"
                                    Foreground="{ThemeResource TextFillColorTertiaryBrush}" Text="0:00.000" />
                     </StackPanel>
+                    <!-- The whole display is a button: type a place to go to, or press Ctrl+G. -->
+                    <Button x:Name="PositionEditButton"
+                            x:Uid="PositionEditButton"
+                            HorizontalAlignment="Stretch"
+                            VerticalAlignment="Stretch"
+                            Padding="0"
+                            CornerRadius="5"
+                            BorderThickness="0"
+                            Background="Transparent"
+                            Click="OnPositionDisplayClick" />
                 </Grid>
 
                 <Grid x:Name="TempoDisplay" Height="40" MinWidth="118">
@@ -1014,6 +1024,8 @@
                     </Canvas.RenderTransform>
                     <Rectangle x:Name="PlayheadLine" Width="1.5" Fill="{ThemeResource SeqPlayheadBrush}" />
                     <Polygon x:Name="PlayheadMarker" Points="0,0 11,0 5.5,8" Fill="{ThemeResource SeqPlayheadBrush}" />
+                    <!-- The handle at the top of the ruler that drags the playhead (OnRulerPressed). -->
+                    <Polygon x:Name="PlayheadHandle" Points="0,0 9,0 9,7 4.5,11 0,7" Fill="{ThemeResource SeqPlayheadBrush}" />
                 </Canvas>
             </Canvas>
 
