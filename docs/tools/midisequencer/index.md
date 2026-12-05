@@ -218,6 +218,21 @@ To draw velocities as a straight line, hold Ctrl and drag across the velocity la
 
 When two notes with the same number overlap on one channel, the bar shows a warning you can select to fix them. Most instruments stop the sound at the first note off, so the second note gets cut short.
 
+### Automation inside a clip
+
+<!-- screenshot needed: a notes clip in the editor with a lane under the piano roll, a few points on it, and the + Lane button -->
+
+A notes clip can have its own automation lanes, under the piano roll. They change a controller, pitch bend, pressure or program, the same as a track's lanes, but they belong to the clip. They go with it wherever it plays, and they line up with its notes.
+
+- **To add a lane**, select **+ Lane** under the piano roll, then pick what it changes.
+- **To add a point**, click the lane. Drag a point to move it. Hold Shift while you drag to keep its value, so it moves only in time.
+- **To draw**, hold Ctrl and drag along the lane.
+- **To change or delete a point**, double-click it or right-click it, then select **Set value…**, **Hold** or **Delete point**. You can also select a point and press Delete.
+- **To rename, clear or delete a lane**, right-click it. Double-click a lane's name to rename it.
+- **From the keyboard**, Alt and the arrow keys pick a point. Then Left and Right move it a step of the grid, Up and Down change its value (hold Shift for bigger steps), and Shift+F10 opens its menu.
+
+Each change is one step to undo.
+
 ### Start a pattern from a template
 
 Not sure where to start? **Templates**, at the top of a pattern, has starter patterns, like the presets on a drum machine.
@@ -436,6 +451,8 @@ If you played something good without recording, select **Capture**. It makes a c
 
 Automation lanes change a controller, pitch bend, pressure or program over time. Right-click a track and select **Add automation…**, then draw on the new lane. Drag a point to move it, and double-click a point to delete it. Hold Shift while you drag a point to keep its value, so it moves only in time.
 
+A notes clip can have lanes of its own, too, which go with it wherever it plays. See [Automation inside a clip](#automation-inside-a-clip).
+
 A ramp goes to a device in small steps, no more often than the automation interval set for that device in MIDI Settings, or every 10 ms when it has none. That keeps a slow device, or an old MIDI cable, from falling behind. When a device has its own interval, its lanes say so.
 
 The **Tempo and meter** track holds the tempo map. Click its tempo line to add a tempo change, and drag a change to move it or to make it faster or slower. Hold Shift while you drag to keep its tempo and move it only in time. Double-click a change to delete it. A tempo change can jump or ramp to the next one, and the meter can change at the start of any bar.
@@ -486,7 +503,11 @@ A sequence can have a lyrics track. Select **File**, then **Lyrics…**, and typ
 
 When you type the words, put a hyphen between the syllables of a word, like `hap-py birth-day`. A space goes between words, each line of the song goes on its own line, and a blank line goes between verses. An underscore (`_`) holds a syllable over more than one note. Each syllable goes on the next note of the track that sings. If you change words that are already placed, the ones that were there keep their times.
 
+To show how to read a word in small type above it, like the kana over a kanji, put the reading in brackets right after it: `空[そら]`. This small reading text is called ruby. It shows above its syllable on the Lyrics row and in the box near the bottom, and it goes out with the lyrics.
+
 Lyrics in a Standard MIDI File come in when you import it, including karaoke files (`.kar`). Exporting a Standard MIDI File writes them out again. While the sequence plays, the track that sings sends the words to its device as MIDI 2.0 lyric messages, if the device speaks MIDI 2.0. To use the lyrics in a music player or for subtitles, select **File**, then **Export**, then **LRC lyrics…**.
+
+Lyrics in a MIDI 2.0 clip file come in too, with their language and ruby, and the track the file makes is the one that sings them. The words show on the Lyrics row, where you can change them, and they're sent once, from there. A sequence has one set of lyrics, so if it already has lyrics, a file's lyrics are left out, and the status line says so.
 
 ## Key and chords
 
@@ -621,7 +642,7 @@ Windows MIDI Keyboard is different. When it opens on a device, it asks the devic
 **File**, then **Import**, brings in:
 
 - A **Standard MIDI File** (`.mid` or `.kar`), with each of its tracks as a track. Its lyrics and copyright notice come too, and its key signatures become keys on the Key and chords row when the row doesn't have any yet.
-- A **MIDI 2.0 clip file** (`.midi2`).
+- A **MIDI 2.0 clip file** (`.midi2`), as a new track. Its lyrics come too, when the sequence doesn't have any yet.
 - A **DAWproject file** (`.dawproject`), which many DAWs can save. You pick a device for each of its instrument tracks.
 - A **capture** from Windows MIDI Monitor or the `midi` console (`.csv`), with a track for each group.
 - A **MusicXML score** (`.musicxml`, `.xml`, or compressed `.mxl`), which most notation apps can save. See [MusicXML scores](#musicxml-scores) below.
@@ -687,9 +708,8 @@ The list and your pins are kept for your Windows account on this PC, not in the 
 
 This preview doesn't have everything. These are known gaps:
 
-- Automation lanes inside a clip play, but you can't draw them yet.
 - Pattern steps can't change a controller or other settings yet, only notes.
-- Lyrics don't have ruby (the small reading text used with Japanese), or two languages at once. Lyrics in an imported MIDI 2.0 clip file play, but they don't show in the Lyrics row.
+- Lyrics can't be in two languages at once.
 - DAWproject export leaves out per-note expressions and polyphonic pressure.
 - MusicXML export. Scores can come in, but not go out.
 - In the event list, you change an event in boxes under the list, not by typing in its row.

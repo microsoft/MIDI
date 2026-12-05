@@ -619,7 +619,7 @@ Pete asked for an optional lyrics track, looking at how Standard MIDI Files and 
 - **MIDI 2.0.** Every Start and Continue packet is a full 12 bytes, because a 0 byte marks the end of the text. That can split one UTF-8 character across two packets. The language goes out before the first syllable, and again at each start, jump and loop. A launched clip sends no lyrics, because the lyrics follow the timeline.
 - **LRC.** One `[mm:ss.xx]` line for each line of lyrics, with `[ti:]` and `[la:]` tags, in UTF-8 with a byte order mark. An empty time stamp clears the words between verses when there's a gap.
 - **Seen on screen** with a probe (`seq-check-lyrics.ps1`, outside the repo): a song file with RP-017 lyrics comes in with its Lyrics row, and the words light up as it plays. The editor changes a word and keeps the times. Undo works, LRC export goes through the save dialog, and remove and undo work three times in a row.
-- **Not built:** reading Lyric Data back from a clip file. Those messages come in as ordinary clip events, and they still play.
+- **Not built:** reading Lyric Data back from a clip file. Those messages come in as ordinary clip events, and they still play. (Built later, with ruby: see section 60.)
 
 ## 24. Update: changes from the first video review
 
@@ -1773,3 +1773,16 @@ From issue #1379, part of the #1374 list. Pete: "For beat detection and tap temp
 - Code: midi-app-shared\BeatFinder.h/.cpp (new), midi-app-shared\TapTempo.h (two constants made public), BeatDetect.h/.cpp (new), MainWindowBeatDetect.cpp (new), MainWindowNoteTools.cpp, MainWindow.xaml, MainWindow.xaml.cpp, MainWindow.xaml.h, MainWindowPlates.cpp, Resources.resw; tests in BeatDetectTests: NotesPlayedTogetherAreOneOnset, ASteadyPartIsFoundNearTheGuess, MissingBeatsAndOffBeatNotesDontLoseTheBeat, BeatsGiveTempoChangesThatMergeAndStayUnderTheCap, ASteadyPartLandsOnTheBeatsAndKeepsItsTime, AnAcceleratingPartLandsOnTheBeats, OtherTracksKeepTheirBeatsOrTheirTime and SharedAndLoopingClipsAreRefused. The MIDI Multitool and MIDI Clock apps and their unit tests build and pass.
 - Nothing new in the file.
 - Not seen or heard. Checked by the builds and unit tests only.
+
+## 60. Update, December 4: lyrics from MIDI 2.0 clip files, clip lanes in the docs
+
+From Pete's look through the "Not built yet" list on the docs page. Two of its bullets were out of date.
+
+- **Clip lanes were already built.** A notes clip's lanes under the piano roll (ClipLaneStrip.h/.cpp, MainWindowClipLanes.cpp) take a click to add a point, a drag to move one (Shift keeps its value), Ctrl and a drag to draw (one undo step, Draw automation), right-click and double-click menus, Delete, and Alt and the arrow keys. The docs page now has an "Automation inside a clip" section, and the bullet is gone.
+- **Reading lyrics back from a clip file was already built too** (LyricData.cpp, `TakeLyricsFromClip`, test ClipFilesBringTheirLyrics), along with ruby, so section 23's "Not built" line is out of date. It reads Lyrics, Lyrics Language, Ruby and Ruby Language (Flex Data, status bank 0x02, statuses 0x01 to 0x04, M2-104 sections 7.5.10 to 7.5.13), joins Start, Continue and End packets, keeps a Complete packet of all zeros as a melisma, and takes the channel or group with the most syllables. Text is UTF-8, capped at 4096 bytes a message and the sequence's lyric limits. The new track is the one that sings, because the words came from its clip; with one track, `TrackThatSings` would pick it or nothing.
+- **What changed: no more two sets of words.** Before, a clip file imported into a sequence that already had lyrics kept its lyric messages in the clip, so they played beside the Lyrics row's. Now they always come out of the clip, and when the sequence already has lyrics they're left out, the way a Standard MIDI File's are. Both imports now add "This sequence already has lyrics, so the file's lyrics were left out." to the status line when that happens.
+- **Lyric messages in the configuration header** (a Lyrics Language there, for example) used to become start-up messages, where the Lyrics row never saw them. `ImportClipFile` now puts status bank 0x02 messages from the header into the clip at tick 0, ahead of the words.
+- The docs page also says how to type ruby, and that clip file lyrics come in. "Not built yet" keeps only "two languages at once".
+- Code: MidiClipFile.cpp, MainWindowDocument.cpp, Resources.resw; new test ClipFileLyricsFromAnotherAppComeInOnce (a hand-written file at 480 ticks a beat with the language in the header, a one-packet syllable, a three-packet syllable with a UTF-8 character split across packets, and a melisma that ends a verse; it checks the ticks, that nothing is left in the clip, and that rendering sends each Lyric Data packet once).
+- Nothing new in the file.
+- Not seen on screen. Checked by the builds and unit tests only.

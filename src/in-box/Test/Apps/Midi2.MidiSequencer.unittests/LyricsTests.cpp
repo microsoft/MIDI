@@ -668,3 +668,77 @@ void LyricsTests::ClipFilesBringTheirLyrics()
     broken.Events.push_back(ClipEvent{ 0, { 0xD0D00201u, 0x61000000u, 0, 0 }, 4 });
     VERIFY_IS_FALSE(TakeLyricsFromClip(broken, SequenceLimits{}).has_value());
 }
+
+void LyricsTests::ClipFileLyricsFromAnotherAppComeInOnce()
+{
+    // Written by hand, the way another app might: 480 ticks a beat, and the language in the
+    // configuration header. Flex Data to the group, status bank 2: status 1 is Lyrics, status 2
+    // Lyrics Language. Form is in bits 22 and 23: 0 Complete, 1 Start, 2 Continue, 3 End.
+    auto const flex = [](int64_t tick, uint32_t word0, uint32_t a, uint32_t b, uint32_t c)
+    {
+        return ClipEvent{ tick, { word0, a, b, c }, 4 };
+    };
+
+    ClipFile file{};
+    file.TicksPerQuarterNote = 480;
+    file.Configuration.push_back(flex(0, 0xD0100202u, 0x656E0000u, 0, 0));                      // "en"
+
+    file.Events.push_back(ClipEvent{ 0, { 0x40903C00u, 0xC0000000u, 0, 0 }, 2 });
+    file.Events.push_back(flex(0, 0xD0100201u, 0x48656C00u, 0, 0));                              // "Hel"
+    file.Events.push_back(flex(240, 0xD0100201u, 0x6C6F2000u, 0, 0));                            // "lo "
+
+    // One syllable in three packets, with an e acute (C3 A9) split between the last two.
+    file.Events.push_back(flex(480, 0xD0500201u, 0x61626364u, 0x65666768u, 0x696A6B6Cu));      // "abcdefghijkl"
+    file.Events.push_back(flex(480, 0xD0900201u, 0x6D6E6F70u, 0x71727374u, 0x757677C3u));      // "mnopqrstuvw" C3
+    file.Events.push_back(flex(480, 0xD0D00201u, 0xA9730D00u, 0, 0));                            // A9 "s\r"
+
+    // A melisma, and the end of the verse it finishes.
+    file.Events.push_back(flex(960, 0xD0100201u, 0, 0, 0));
+    file.Events.push_back(flex(960, 0xD0100201u, 0x200D0A00u, 0, 0));
+    file.Events.push_back(ClipEvent{ 1920, { 0x40803C00u, 0, 0, 0 }, 2 });
+    file.EndTick = 1920;
+
+    ClipFile read{};
+    VERIFY_IS_TRUE(ReadClipFile(WriteClipFile(file), read).Succeeded());
+
+    auto imported = ImportClipFile(read);
+    auto& clip = imported.Content;
+    clip.Id = L"c-clip";
+
+    // The language is a lyric message, not a start-up message.
+    VERIFY_IS_TRUE(imported.Startup.empty());
+
+    auto lyrics = TakeLyricsFromClip(clip, SequenceLimits{});
+    VERIFY_IS_TRUE(lyrics.has_value());
+    VERIFY_ARE_EQUAL(std::wstring{ L"en" }, lyrics->Language);
+    VERIFY_ARE_EQUAL(size_t{ 4 }, lyrics->Syllables.size());
+    VerifySyllable(lyrics->Syllables[0], 0, L"Hel", LyricEnd::None);
+    VerifySyllable(lyrics->Syllables[1], Beat / 2, L"lo", LyricEnd::Word);
+    VerifySyllable(lyrics->Syllables[2], Beat, L"abcdefghijklmnopqrstuvw\u00E9s", LyricEnd::Line);
+    VerifySyllable(lyrics->Syllables[3], Beat * 2, L"", LyricEnd::Paragraph);
+
+    // Nothing of the lyrics is left in the clip, so the words go out once, from the Lyrics row.
+    VERIFY_ARE_EQUAL(size_t{ 0 }, clip.Events.size());
+    VERIFY_ARE_EQUAL(size_t{ 1 }, clip.Notes.size());
+
+    Sequence sequence{};
+    sequence.Clips.push_back(clip);
+    sequence.Tracks.push_back(PlacedTrack(L"t-clip", clip.Id, 0));
+    lyrics->TrackId = L"t-clip";
+    sequence.Lyrics = std::move(lyrics);
+
+    size_t expected{ 0 };
+
+    for (auto const& syllable : sequence.Lyrics->Syllables)
+    {
+        expected += LyricDataPackets(syllable, 0).size();
+    }
+
+    RenderOptions options{};
+    options.Lyrics = true;
+
+    std::vector<RenderedMessage> messages{};
+    RenderTrack(sequence, sequence.Tracks[0], 0, Beat * 4, messages, options);
+    VERIFY_ARE_EQUAL(expected, CountLyricMessages(messages, 0x01));
+    VERIFY_ARE_EQUAL(size_t{ 1 }, CountLyricMessages(messages, 0x02));
+}

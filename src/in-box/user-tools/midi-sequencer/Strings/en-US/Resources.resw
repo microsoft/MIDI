@@ -3533,6 +3533,10 @@
     <value>DAWproject has no place for lyrics, so they were left out.</value>
     <comment>DAWproject is the name of a file format that DAWs share. Don't translate it.</comment>
   </data>
+  <data name="ImportLyricsLeftOut" xml:space="preserve">
+    <value>This sequence already has lyrics, so the file's lyrics were left out.</value>
+    <comment>Added to the status line after an import. A sequence has one set of lyrics.</comment>
+  </data>
   <data name="MenuSequenceInfo.Text" xml:space="preserve">
     <value>Sequence details…</value>
   </data>

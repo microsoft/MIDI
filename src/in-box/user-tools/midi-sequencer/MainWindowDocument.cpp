@@ -749,6 +749,8 @@ namespace winrt::midisequencer::implementation
             }
 
             // A sequence has one lyrics track, so a file's lyrics come in only when it has none.
+            auto const lyricsLeftOut = imported.Lyrics.has_value() && m_doc.Lyrics.has_value();
+
             if (imported.Lyrics && !m_doc.Lyrics)
             {
                 changes.push_back(seq::MakeLyricsChange(std::nullopt, imported.Lyrics));
@@ -767,7 +769,15 @@ namespace winrt::midisequencer::implementation
             changes.push_back(seq::MakeTracksChange(tracksBefore, m_doc.Tracks));
 
             Commit(std::wstring{ res::GetString(L"UndoImport") }, std::move(changes));
-            ShowMessage(res::FormatString(L"ImportedFormat", FileStem(path), imported.Tracks.size()));
+
+            auto message = res::FormatString(L"ImportedFormat", FileStem(path), imported.Tracks.size());
+
+            if (lyricsLeftOut)
+            {
+                message = message + L" " + res::GetString(L"ImportLyricsLeftOut");
+            }
+
+            ShowMessage(message);
             PrepareConnectionsAsync();
         }
         MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to import a Standard MIDI File.")
@@ -823,9 +833,17 @@ namespace winrt::midisequencer::implementation
             clip.OriginDetail = std::filesystem::path{ path }.filename().wstring();
             seq::SortClip(clip);
 
-            // The clip's lyrics become the sequence's lyrics track when it has none, so they show
-            // and can be edited. Otherwise they stay in the clip and still play.
-            auto lyrics = m_doc.Lyrics ? std::optional<seq::LyricsTrack>{} : seq::TakeLyricsFromClip(clip, seq::SequenceLimits{});
+            // The clip's lyrics always come out of its messages, so they never play beside the
+            // Lyrics row's. They become the sequence's lyrics track when it has none, so they show
+            // and can be edited. A sequence has one lyrics track, so otherwise they're left out,
+            // the same as a Standard MIDI File's.
+            auto lyrics = seq::TakeLyricsFromClip(clip, seq::SequenceLimits{});
+            auto const lyricsLeftOut = lyrics.has_value() && m_doc.Lyrics.has_value();
+
+            if (lyricsLeftOut)
+            {
+                lyrics.reset();
+            }
 
             auto track = seq::MakeTrack(m_doc, clip.Name, false);
             track.Startup = imported.Startup;
@@ -846,7 +864,15 @@ namespace winrt::midisequencer::implementation
             changes.push_back(seq::MakeTracksChange(tracksBefore, m_doc.Tracks));
 
             Commit(std::wstring{ res::GetString(L"UndoImport") }, std::move(changes));
-            ShowMessage(res::FormatString(L"ImportedFormat", FileStem(path), 1));
+
+            auto message = res::FormatString(L"ImportedFormat", FileStem(path), 1);
+
+            if (lyricsLeftOut)
+            {
+                message = message + L" " + res::GetString(L"ImportLyricsLeftOut");
+            }
+
+            ShowMessage(message);
             PrepareConnectionsAsync();
         }
         MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to import a MIDI 2.0 clip file.")
