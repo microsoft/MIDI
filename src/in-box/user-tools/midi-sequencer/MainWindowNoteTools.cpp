@@ -386,9 +386,18 @@ namespace winrt::midisequencer::implementation
             add(items, L"NoteMenuSelectOnBeat", hasNotes, select(seq::SelectKind::OnBeats));
             add(items, L"NoteMenuSelectOffBeat", hasNotes, select(seq::SelectKind::OffBeats));
             add(items, L"NoteMenuSelectVelocity", hasNotes, tool(NoteTool::SelectVelocity));
+            add(items, L"NoteMenuSelectPitch", hasNotes, [](MainWindow& window) { window.ShowSelectPitchRangeAsync(); });
             add(items, L"NoteMenuSelectOutsideKey", hasNotes && hasKey, select(seq::SelectKind::OutsideKey));
             separator();
+            {
+                auto const hasPlayhead = hasNotes && RollPlayheadTick().has_value();
+                add(items, L"NoteMenuSelectBeforePlayhead", hasPlayhead, [](MainWindow& window) { window.SelectNotesAroundPlayhead(true); });
+                add(items, L"NoteMenuSelectAfterPlayhead", hasPlayhead, [](MainWindow& window) { window.SelectNotesAroundPlayhead(false); });
+            }
+            separator();
+            add(items, L"NoteMenuChangeNotes", hasSelection, [](MainWindow& window) { window.ShowChangeNotesAsync(); });
             add(items, L"NoteMenuMoveToTrack", hasSelection, [](MainWindow& window) { window.MoveSelectionToNewTrack(); });
+            add(items, L"NoteMenuMoveToOtherTrack", hasSelection, [](MainWindow& window) { window.ShowMoveNotesToTrackAsync(); });
             break;
 
         case NoteMenu::Timing:

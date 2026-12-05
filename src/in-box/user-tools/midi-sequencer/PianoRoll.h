@@ -42,6 +42,7 @@ namespace midisequencer
         winrt::hstring PercentVelocity{};   // "Percent"
         winrt::hstring EmptyClip{};         // shown over an empty clip
         winrt::hstring CopyNotes{};         // the undo step of a Ctrl+drag, which copies
+        winrt::hstring ResizeStart{};       // the undo step of a drag on a note's left edge
     };
 
     class PianoRoll
@@ -166,7 +167,9 @@ namespace midisequencer
         std::vector<Note> const& Selection() const noexcept { return m_selected; }
         void SetSelection(_In_ std::vector<Note> notes);
 
-        // The pointer shape the window should show at a point: true for the resize arrows.
+        // The pointer shape the window should show at a point: true for the resize arrows, over
+        // either end of a note. A drag on the right end changes the length; on the left end it
+        // moves the start and keeps the end where it is.
         bool IsOverNoteEdge(_In_ foundation::Point point) const noexcept;
 
         // A drag under way, whose change is kept when it's let go.
@@ -194,6 +197,7 @@ namespace midisequencer
             None,
             Move,
             Resize,
+            ResizeStart,        // a drag on a note's left edge: the start moves, the end stays
             Draw,
             Band,
             Velocity,
@@ -211,6 +215,8 @@ namespace midisequencer
 
         // The note under a point, as an index into the clip, or -1.
         int64_t NoteIndexAt(_In_ foundation::Point point) const noexcept;
+        RollNoteEdge NoteEdgeUnder(_In_ foundation::Point point) const noexcept;
+        int64_t ResizeMinimum() const noexcept { return std::max<int64_t>(10, m_snap / 4); }
         int64_t VelocityStemAt(_In_ foundation::Point point) const noexcept;
 
         bool IsSelected(_In_ Note const& note) const noexcept;
@@ -280,6 +286,7 @@ namespace midisequencer
         int64_t m_deltaTicks{ 0 };
         int32_t m_deltaNotes{ 0 };
         int64_t m_deltaLength{ 0 };
+        int64_t m_deltaStart{ 0 };              // for ResizeStart, the same for every note
         Note m_drawing{};
         uint16_t m_dragVelocity{ 0 };
         bool m_bandAdds{ false };

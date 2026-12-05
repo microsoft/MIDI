@@ -8647,4 +8647,121 @@ Other events it plays: {2}</value>
   <data name="StopAtSongEndHelp" xml:space="preserve">
     <value>Playback stops where the last clip ends. When the loop is on, it still goes round instead.</value>
   </data>
+  <data name="UndoNoteStart" xml:space="preserve">
+    <value>Change note start</value>
+  </data>
+  <data name="NoteMenuSelectBeforePlayhead" xml:space="preserve">
+    <value>Notes before the playhead</value>
+  </data>
+  <data name="NoteMenuSelectAfterPlayhead" xml:space="preserve">
+    <value>Notes after the playhead</value>
+  </data>
+  <data name="NoteMenuSelectPitch" xml:space="preserve">
+    <value>By pitch range...</value>
+  </data>
+  <data name="NoteMenuChangeNotes" xml:space="preserve">
+    <value>Change selected notes...</value>
+  </data>
+  <data name="NoteMenuMoveToOtherTrack" xml:space="preserve">
+    <value>Move to another track...</value>
+  </data>
+  <data name="SelectPitchTitle" xml:space="preserve">
+    <value>Select by pitch range</value>
+  </data>
+  <data name="SelectPitchHelp" xml:space="preserve">
+    <value>Selects the notes from one note to another, such as the bass notes of a piano part. When notes are selected, it picks from those.</value>
+  </data>
+  <data name="SelectPitchFrom" xml:space="preserve">
+    <value>From note</value>
+  </data>
+  <data name="SelectPitchFromTip" xml:space="preserve">
+    <value>The lowest note to select, from 0 to 127</value>
+  </data>
+  <data name="SelectPitchTo" xml:space="preserve">
+    <value>To note</value>
+  </data>
+  <data name="SelectPitchToTip" xml:space="preserve">
+    <value>The highest note to select, from 0 to 127</value>
+  </data>
+  <data name="ChangeNotesTitle" xml:space="preserve">
+    <value>Change selected notes</value>
+  </data>
+  <data name="ChangeNotesHelp" xml:space="preserve">
+    <value>Changes the velocity, length, start or pitch of every selected note at once, as one step you can undo. Lengths and starts are in ticks: a quarter note is 960 ticks.</value>
+  </data>
+  <data name="ChangeNotesVelocity" xml:space="preserve">
+    <value>Velocity (1-127)</value>
+  </data>
+  <data name="ChangeNotesLength" xml:space="preserve">
+    <value>Length (ticks)</value>
+  </data>
+  <data name="ChangeNotesStart" xml:space="preserve">
+    <value>Start (ticks)</value>
+  </data>
+  <data name="ChangeNotesPitch" xml:space="preserve">
+    <value>Pitch</value>
+  </data>
+  <data name="ChangeHowKeep" xml:space="preserve">
+    <value>Keep</value>
+  </data>
+  <data name="ChangeHowSet" xml:space="preserve">
+    <value>Set to</value>
+  </data>
+  <data name="ChangeHowAdd" xml:space="preserve">
+    <value>Add</value>
+  </data>
+  <data name="ChangeHowScale" xml:space="preserve">
+    <value>Scale by %</value>
+  </data>
+  <data name="ChangeHowRandomize" xml:space="preserve">
+    <value>Randomize ±</value>
+  </data>
+  <data name="ChangeNotesHowFormat" xml:space="preserve">
+    <value>How to change {0}</value>
+  </data>
+  <data name="ChangeNotesAmountFormat" xml:space="preserve">
+    <value>Amount for {0}</value>
+  </data>
+  <data name="ChangeNotesHowTip" xml:space="preserve">
+    <value>Keep leaves it alone. Set to gives every note the same value. Add adds to each note, and a negative number takes away. Scale by % makes each one bigger or smaller. Randomize ± moves each note by a different amount, up to the number.</value>
+  </data>
+  <data name="ChangeNotesAmountTip" xml:space="preserve">
+    <value>The number to set, add, scale by or randomize by</value>
+  </data>
+  <data name="ChangeNotesApply" xml:space="preserve">
+    <value>Change</value>
+  </data>
+  <data name="UndoChangeNotes" xml:space="preserve">
+    <value>Change notes</value>
+  </data>
+  <data name="MoveNotesTitle" xml:space="preserve">
+    <value>Move notes to another track</value>
+  </data>
+  <data name="MoveNotesHelp" xml:space="preserve">
+    <value>The notes keep their place in the song. They go into a clip the other track already plays there, or into a new clip on it.</value>
+  </data>
+  <data name="MoveNotesTrack" xml:space="preserve">
+    <value>Track</value>
+  </data>
+  <data name="MoveNotesTrackTip" xml:space="preserve">
+    <value>The track to move the selected notes to</value>
+  </data>
+  <data name="MoveNotesApply" xml:space="preserve">
+    <value>Move</value>
+  </data>
+  <data name="MoveNotesNoTracks" xml:space="preserve">
+    <value>There's no other track to move the notes to.</value>
+  </data>
+  <data name="MoveNotesNeedsTimeline" xml:space="preserve">
+    <value>To move notes to another track, put the clip on the timeline first, so the notes have a place in the song.</value>
+  </data>
+  <data name="UndoMoveNotesToOtherTrack" xml:space="preserve">
+    <value>Move notes to another track</value>
+  </data>
+  <data name="MovedNoteToOtherTrackFormat" xml:space="preserve">
+    <value>Moved 1 note to {0}.</value>
+  </data>
+  <data name="MovedNotesToOtherTrackFormat" xml:space="preserve">
+    <value>Moved {0} notes to {1}.</value>
+  </data>
 </root>

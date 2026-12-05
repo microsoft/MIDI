@@ -183,6 +183,7 @@ namespace winrt::midisequencer::implementation
             strings.PercentVelocity = res::GetString(L"LaneVelocityPercent");
             strings.EmptyClip = res::GetString(L"EditorNoClip");
             strings.CopyNotes = res::GetString(L"UndoCopyNotes");
+            strings.ResizeStart = res::GetString(L"UndoNoteStart");
             m_roll.SetStrings(strings);
 
             InitializePatternEditor();

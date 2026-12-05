@@ -664,6 +664,20 @@ namespace winrt::midisequencer::implementation
         void ApplyExpression(_In_ std::wstring name, _In_ seq::ExpressionResult result) noexcept;
         void MoveSelectionToNewTrack() noexcept;
 
+        // ---- clip editor editing (MainWindowNoteEdits.cpp, #1378) ----
+        // Where the playhead is from the open clip's start, or nothing when the clip isn't on the
+        // timeline and isn't playing in the launcher.
+        std::optional<int64_t> RollPlayheadTick() const noexcept;
+        void SelectNotesAroundPlayhead(_In_ bool before) noexcept;
+        winrt::fire_and_forget ShowSelectPitchRangeAsync();
+        winrt::fire_and_forget ShowChangeNotesAsync();
+        winrt::fire_and_forget ShowMoveNotesToTrackAsync();
+        void MoveSelectionToTrack(_In_ std::wstring const& trackId) noexcept;
+
+        // Kept while the app runs, so each dialog opens as it was last used.
+        seq::SelectSettings m_selectPitch{ seq::SelectKind::PitchRange, 2, 0, 36.0, 84.0 };
+        seq::ChangeNotesSettings m_changeNotes{};
+
         // ---- notes on the clipboard (MainWindowNoteClipboard.cpp, design section 41) ----
         // Ctrl+C, Ctrl+X and Ctrl+V. False leaves the key to the focused control.
         bool OnClipboardKey(_In_ winrt::Windows::System::VirtualKey key) noexcept;

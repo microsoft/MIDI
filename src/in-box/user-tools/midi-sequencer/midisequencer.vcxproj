@@ -401,6 +401,7 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="MainWindowNoteTools.cpp" />
+    <ClCompile Include="MainWindowNoteEdits.cpp" />
     <ClCompile Include="SequenceStrum.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>

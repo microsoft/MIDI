@@ -86,4 +86,16 @@ namespace midisequencer
     double RollVisibleRows(_In_ RollRows rows, _In_ double rollHeight) noexcept;
     double RollRowsScrollMaximum(_In_ RollRows rows, _In_ double rollHeight) noexcept;
     inline double RollRowsScrollValue(_In_ RollRows rows) noexcept { return 127.0 - rows.TopNote; }
+
+    // Which edge of a note a point is over, for resizing it (#1378). Each edge has a zone of up
+    // to 6 pixels inside the note, never more than a third of it, so the zones never meet and the
+    // middle still moves the note. A note narrower than 10 pixels has no edge zones.
+    enum class RollNoteEdge : uint8_t
+    {
+        None = 0,
+        Start = 1,
+        End = 2,
+    };
+
+    RollNoteEdge NoteEdgeAt(_In_ double left, _In_ double right, _In_ double x) noexcept;
 }

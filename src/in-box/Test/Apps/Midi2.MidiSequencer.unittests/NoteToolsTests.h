@@ -40,4 +40,9 @@ public:
     TEST_METHOD(MirrorAndReverse);
     TEST_METHOD(ValuesSetRampAccentAndChance);
     TEST_METHOD(SelectingTopBottomEveryNthAndInvert);
+    TEST_METHOD(SelectingAroundThePlayheadAndByPitch);
+    TEST_METHOD(MovingANoteStartKeepsItsEnd);
+    TEST_METHOD(ChangeNotesSetsAddsAndScalesInRange);
+    TEST_METHOD(ChangeNotesRandomizesTheSameWayEachTime);
+    TEST_METHOD(MovedNotesKeepTheirPlaceInTheSong);
 };
