@@ -46,6 +46,8 @@ To play a different device, select the track's name to open **Track setup**, and
 
 To look around first, select **File**, then **Open sample**.
 
+To see every key command in one place, see [Key commands](#key-commands).
+
 ## Tracks and devices
 
 Each track plays to one device, on one group and channel. **Track setup** picks them. While it's open, it shows the track you selected last, by its name or one of its clips. **As is** keeps each note on the channel it was recorded or drawn on. When a device has a timing offset set in MIDI Settings, the sequence sends to it a little early or late to line it up. You can turn that off in **Clock and sync**.
@@ -735,6 +737,197 @@ To open a sequence you've used before, select **File**, then **Open recent…**,
 - A sequence that was moved, renamed or deleted shows **Not found**. Open it from its new place with **Open…**, and it's back on the list.
 
 The list and your pins are kept for your Windows account on this PC, not in the sequence files. Sharing a sequence doesn't share them.
+
+## Key commands
+
+Here's every key command in one place, with the mouse moves that use a key too. Many keys work only in one part of the window. **Track view** means the timeline has the focus, so click it first. The same goes for the clip editor, the pattern editor and the Key and chords row: click the one you want to use.
+
+Keys without Ctrl, such as Space, L or Delete, don't work while you're typing in a box. They also don't work while a Strum or Block chords lane, the strum curve or the guitar neck has the focus, because those use the keys for themselves. Ctrl keys, such as Ctrl+Z, still work there.
+
+| Keys | What it does | Where it works |
+| --- | --- | --- |
+| Space | Play, or stop if it's playing | Everywhere |
+| Home | Move the playhead to the start of the song | Everywhere |
+| End | Move the playhead to the end of the song, where the last clip stops | Everywhere but a list, a slider or the bar under the timeline |
+| Page Up or Page Down | Move the playhead to the bar line before or after it | Everywhere but a list, a slider or the bar under the timeline |
+| L | Turn the loop on or off | Everywhere |
+| R | Turn recording on or off | Everywhere |
+| T | Tap the tempo. Press it on each beat, at least four times | Everywhere |
+| Ctrl+G | Type where the playhead goes, such as 9.3.240 | Everywhere |
+| Enter, in the Go to position box | Move the playhead there | Everywhere |
+| Ctrl+Z | Undo | Everywhere |
+| Ctrl+Y | Redo | Everywhere |
+| Ctrl+T | Add a track | Everywhere |
+| Ctrl+N | Start a new sequence | Everywhere |
+| Ctrl+O | Open a sequence | Everywhere |
+| Ctrl+Shift+O | Open a sequence you used before | Everywhere |
+| Ctrl+S | Save | Everywhere |
+| Ctrl+Shift+S | Save as | Everywhere |
+| Ctrl+E | Open the event list | Everywhere |
+| Ctrl+V | Paste notes, or messages copied in Windows MIDI Monitor, as a new clip at the playhead on the selected track. The clip editor, the timeline and the Key and chords row paste their own things first | Everywhere |
+| Up arrow or Down arrow | Go to the nearest clip on the track above or below. If that track has no clips, select the track | Track view |
+| Left arrow or Right arrow | Go to the clip before or after on the selected track | Track view |
+| Enter | Open the selected clip in the editor | Track view |
+| Delete | Delete the selected clips, or the selected automation point, tempo change or meter change | Track view |
+| Esc | Put the razor away, or select no clips | Track view |
+| Ctrl+A | Select every clip | Track view |
+| Ctrl+C or Ctrl+X | Copy or cut the selected clips | Track view |
+| Ctrl+V | Paste copied clips at the playhead, starting on the selected track | Track view |
+| Ctrl+D | Place the selected clips again, right after the last one | Track view |
+| Alt+Left arrow or Alt+Right arrow | Move the selected clips one step of the Snap grid, or a sixteenth note with Snap off | Track view |
+| Ctrl+Left arrow or Ctrl+Right arrow | Move the playhead one step of the Snap grid, or one beat with Snap off | Track view |
+| Ctrl+Plus (+) or Ctrl+Minus (-) | Zoom in or out around the playhead | Track view |
+| Ctrl+0 | Fit the whole sequence | Track view |
+| Ctrl+Shift+0 | Fit the selected clip | Track view |
+| Shift+F10 or the Menu key | Open the selected clip's menu, or the track's menu at the playhead | Track view |
+| Ctrl+click a clip | Add it to the selection, or take it out | Track view |
+| Shift+click a clip | Select every clip from the selected one to this one | Track view |
+| Ctrl+drag across empty space | Draw a box that adds clips to the ones already selected | Track view |
+| Ctrl+drag a clip | Place it again instead of moving it. Both places play the same clip. Hold Ctrl as you let go | Track view |
+| Shift+drag a clip | Move it only in time, so it stays on its own track | Track view |
+| Alt+drag a clip or a clip's end | Move it, or change its length, off the Snap grid | Track view |
+| Ctrl+click a track's name | Add the track to the selection, or take it out | Track view |
+| Shift+click a track's name | Select every track from the selected one to this one | Track view |
+| Ctrl+drag along an automation lane | Draw the lane's values | Track view |
+| Shift+drag an automation point | Move it only in time, so it keeps its value | Track view |
+| Shift+drag a tempo change | Move it only in time, so it keeps its tempo | Track view |
+| Ctrl+drag along the ruler | Hear every note under the pointer, on every track you can hear. Nothing moves | Track view |
+| Alt+drag the playhead's handle | Move the playhead off the Snap grid | Track view |
+| Ctrl+mouse wheel | Zoom in or out where you point. A pinch does too | Track view |
+| Shift+mouse wheel | Scroll through time | Track view |
+| Left arrow or Right arrow, on the edge beside the track names or the launcher | Make that side 10 pixels wider or narrower. Add Shift for 1 pixel | Track view |
+| Left arrow or Right arrow | Scroll a little | Track view, bar under the timeline |
+| Page Up or Page Down | Scroll a screen at a time | Track view, bar under the timeline |
+| End | Scroll to the end of the sequence | Track view, bar under the timeline |
+| Ctrl+Right arrow, Ctrl+Up arrow or Ctrl+Plus (+) | Zoom in | Track view, bar under the timeline |
+| Ctrl+Left arrow, Ctrl+Down arrow or Ctrl+Minus (-) | Zoom out | Track view, bar under the timeline |
+| Ctrl+0 or Ctrl+Shift+0 | Fit the whole sequence, or the selected clip | Track view, bar under the timeline |
+| Arrow keys | Move between the cells | Clip launcher |
+| Enter | Play or stop the clip in the cell. On an empty cell, open its menu | Clip launcher |
+| Shift+F10 or the Menu key | Open the cell's menu | Clip launcher |
+| Shift+mouse wheel | Scroll through the scenes | Clip launcher |
+| V | Use the Select tool | Clip editor |
+| B | Use the Draw tool | Clip editor |
+| E | Use the Erase tool. Press it again to go back to Draw | Clip editor |
+| P | Use the Preview tool | Clip editor |
+| Q | Move the selected notes onto the Snap grid | Clip editor |
+| Ctrl+A | Select every note | Clip editor |
+| Esc | Select no notes and no lane point | Clip editor |
+| Delete or Backspace | Delete the selected notes | Clip editor |
+| Backspace | Delete the point picked on a clip's lane | Clip editor |
+| Left arrow or Right arrow | Move the selected notes one step of the Snap grid | Clip editor |
+| Up arrow or Down arrow | Move the selected notes up or down a semitone | Clip editor |
+| Shift+Up arrow or Shift+Down arrow | Move the selected notes up or down an octave | Clip editor |
+| Ctrl+C or Ctrl+X | Copy or cut the selected notes | Clip editor |
+| Ctrl+V | Paste notes at the playhead, or at the start of the view when the playhead is out of sight | Clip editor |
+| Ctrl+Plus (+) or Ctrl+Minus (-) | Zoom in or out | Clip editor |
+| Ctrl+0 | Show the whole clip | Clip editor |
+| Alt+Left arrow or Alt+Right arrow | Pick the next or previous point on a clip's lane | Clip editor |
+| Alt+Up arrow or Alt+Down arrow | Pick the nearest point on the lane above or below | Clip editor |
+| Left arrow or Right arrow, with a lane point picked | Move the point one step of the Snap grid | Clip editor |
+| Up arrow or Down arrow, with a lane point picked | Change the point's value a little. Add Shift for a bigger change | Clip editor |
+| Shift+F10 or the Menu key | Open the note tools, or the menu for the picked lane or point | Clip editor |
+| Shift+drag notes | Move them only in time, so they keep their pitch | Clip editor |
+| Alt+drag or Alt+draw a note | Place it on any note, not only notes in the key, when Scale snap is on | Clip editor |
+| Ctrl+click a note | Add it to the selection, or take it out | Clip editor |
+| Shift+click a note | Add it to the selection | Clip editor |
+| Ctrl+drag a selected note | Copy the selected notes to where you let go | Clip editor |
+| Shift+drag or Ctrl+drag across empty space, with the Select tool | Draw a box that adds notes to the ones already selected | Clip editor |
+| Ctrl+drag across the velocity lane | Draw a line the velocities follow | Clip editor |
+| Ctrl+drag along a clip's lane | Draw the lane's values | Clip editor |
+| Shift+drag a lane point | Move it only in time, so it keeps its value | Clip editor |
+| Ctrl+mouse wheel | Zoom in or out where you point. A pinch does too | Clip editor |
+| Shift+mouse wheel | Scroll through the clip | Clip editor |
+| Ctrl+Shift+mouse wheel or Alt+mouse wheel | Make the note rows shorter or taller | Clip editor |
+| V | Use the Select tool | Pattern editor |
+| B | Use the Draw tool | Pattern editor |
+| E | Use the Erase tool. Press it again to go back to Draw | Pattern editor |
+| Any arrow key, with no step selected | Select the first step | Pattern editor |
+| Left arrow or Right arrow | Select the step before or after | Pattern editor |
+| Up arrow or Down arrow | In a drum pattern, select the step on the lane above or below. In a melodic pattern, move the step's note up or down a semitone | Pattern editor |
+| Shift+Up arrow or Shift+Down arrow | Move a melodic step's note up or down an octave | Pattern editor |
+| Enter | Turn the selected step on or off | Pattern editor |
+| Shift+Enter or Shift+Space | Change the step's level: Accent, then Ghost, then Normal | Pattern editor |
+| Backspace | Turn the selected step off | Pattern editor |
+| Esc | Select no step | Pattern editor |
+| Ctrl+Up arrow or Ctrl+Down arrow | Change the step's velocity. Add Shift for a smaller change | Pattern editor |
+| Ctrl+Left arrow or Ctrl+Right arrow | Nudge the step early or late. Add Shift to move it one tick | Pattern editor |
+| Alt+Left arrow or Alt+Right arrow | Shift every step on the lane one place | Pattern editor |
+| A | Mark or clear the accent row at the selected step, in a drum pattern | Pattern editor |
+| Ctrl+C | Copy the lane's steps | Pattern editor |
+| Ctrl+V | Paste copied steps into the selected lane | Pattern editor |
+| Ctrl+Shift+V | Paste copied steps as a new lane | Pattern editor |
+| Shift+F10 or the Menu key | Open the selected lane's menu | Pattern editor |
+| Shift+click a step | Change the step's level: Accent, then Ghost, then Normal | Pattern editor |
+| Ctrl+drag a step left or right | Nudge it early or late | Pattern editor |
+| Shift+mouse wheel | Scroll across the steps when they don't fit | Pattern editor |
+| Left arrow or Right arrow | Pick the chord before or after | Key and chords row |
+| Shift+Left arrow or Shift+Right arrow | Add the chord before or after to what's picked | Key and chords row |
+| Esc | Pick no chords | Key and chords row |
+| Delete | Delete the picked chords, or the selected key change | Key and chords row |
+| Ctrl+C or Ctrl+X | Copy or cut the picked chords | Key and chords row |
+| Ctrl+V | Paste chords at the playhead | Key and chords row |
+| Shift+click a chord | Pick every chord from the first one picked to this one | Key and chords row |
+| Ctrl+click a chord | Add the chord to what's picked, or take it out | Key and chords row |
+| Ctrl+Shift+click a chord | Add every chord from the first one picked to this one, and keep the others | Key and chords row |
+| Alt+drag a chord or a key | Move it, or change its length, off the Snap grid | Key and chords row |
+| Ctrl+F | Go to the Find box | Event list |
+| Enter | Start typing in the row's value. On a row you can't change, move the playhead to it | Event list |
+| F2 | Start typing in the row's value | Event list |
+| Ctrl+Enter | Move the playhead to the picked event | Event list |
+| Delete | Delete the picked events | Event list |
+| Enter, while typing a value | Keep what you typed | Event list |
+| Esc, while typing a value | Put the old value back | Event list |
+| Tab or Shift+Tab, while typing a value | Keep it and go to the next or previous value | Event list |
+| Up arrow or Down arrow, while typing a value | Keep it and go to the same value in the row above or below | Event list |
+| Enter, in the boxes under the list | Apply the change | Event list |
+| Esc, in the boxes under the list | Put the boxes back and go back to the list | Event list |
+| Left arrow or Right arrow | Go to the step before or after | Strum lane |
+| Home or End | Go to the first or last step | Strum lane |
+| D, U, d, u, x, R, T, B, P, G, g, 1 to 4, or - | Type that stroke on the step and go on to the next one | Strum lane |
+| Enter or Space | Click the step: Down, then Up, then Ring on. With a Paint chip picked, put its stroke there | Strum lane |
+| Delete | Let the step ring | Strum lane |
+| Insert | Add a step | Strum lane |
+| Backspace | Remove the step | Strum lane |
+| Page Up or Page Down | Raise or lower the Strokes level. Add Shift for the Soft level | Strum lane |
+| Shift+F10 or the Menu key | Open the step's menu | Strum lane |
+| Enter, in the Edit as text box | Keep the pattern you typed | Strum lane |
+| Left arrow or Right arrow | Make the strum longer or shorter. Add Shift to change it by ten | Strum curve |
+| Up arrow or Down arrow | Change the strum's bend | Strum curve |
+| Left arrow or Right arrow | Move the shaded frets | Strum neck |
+| Up arrow or Down arrow | Move the capo | Strum neck |
+| Left arrow or Right arrow | Go to the step before or after | Block chords lane |
+| Home or End | Go to the first or last step | Block chords lane |
+| X or H | Type a hit and go on to the next step | Block chords lane |
+| x or S | Type a soft hit and go on to the next step | Block chords lane |
+| - or . | Type nothing new and go on to the next step | Block chords lane |
+| Enter or Space | Click the step: Hit, then Soft hit, then Nothing new. With a Paint chip picked, put it there | Block chords lane |
+| Delete | Clear the step | Block chords lane |
+| Insert | Add a step | Block chords lane |
+| Backspace | Remove the step | Block chords lane |
+| Page Up or Page Down | Raise or lower the Hits level. Add Shift for the Soft level | Block chords lane |
+| Shift+F10 or the Menu key | Open the step's menu | Block chords lane |
+| Enter, in the Edit as text box | Keep the pattern you typed | Block chords lane |
+| Arrow keys | Move between the tiles in a group, such as Chords from, Voiced for or What to play | Generators |
+| Mouse wheel over a Euclidean ring | Add or take away a hit. Hold Shift to add or take away a step | Generators |
+| Enter, in the Seed box | Keep the seed you typed | Generators |
+| Esc, in the Seed box | Put the old seed back | Generators |
+| Enter, in an L-system's rule boxes | Keep what you typed | Generators |
+| Up arrow or Down arrow | Move the note up or down a semitone | Note fields |
+| Page Up or Page Down | Move the note up or down an octave | Note fields |
+| Enter | Keep the note you typed | Note fields |
+| Esc | Put the old note back, or stop listening for a key | Note fields |
+| Left arrow or Right arrow, in the keyboard picker | Move a semitone | Note fields |
+| Up arrow, Down arrow, Page Up or Page Down, in the keyboard picker | Move an octave | Note fields |
+| Space, in the keyboard picker | Play the key | Note fields |
+| Enter, in the keyboard picker | Pick the key | Note fields |
+| Shift+click a key or a drum | Hear it without picking it | Note fields |
+| Enter, in the Find a drum box | Pick the first drum in the list | Note fields |
+| Down arrow, in the Find a drum box | Go to the list of drums | Note fields |
+| Arrow keys | Move the control that has the focus | MIDI Mixer |
+| Shift+drag or Shift+mouse wheel | Move a knob or the fader in smaller steps | MIDI Mixer |
+| Enter, in the track's name | Keep the name you typed | Track setup |
+| Esc, in the track's name | Put the old name back | Track setup |
 
 ## Not built yet
 
