@@ -156,6 +156,8 @@
     <ClInclude Include="SequenceMergeTests.h" />
     <ClInclude Include="ClipSelectionTests.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\ClipSelection.h" />
+    <ClInclude Include="KeyRoutingTests.h" />
+    <ClInclude Include="..\..\..\user-tools\midi-sequencer\KeyRouting.h" />
     <ClInclude Include="BeatDetectTests.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\BeatDetect.h" />
     <ClInclude Include="..\..\..\user-tools\midi-app-shared\BeatFinder.h" />
@@ -267,6 +269,7 @@
     <ClCompile Include="RollViewTests.cpp" />
     <ClCompile Include="SequenceMergeTests.cpp" />
     <ClCompile Include="ClipSelectionTests.cpp" />
+    <ClCompile Include="KeyRoutingTests.cpp" />
     <ClCompile Include="BeatDetectTests.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\MessageTranslation.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\Midi2ProtocolUpgrade.cpp" />

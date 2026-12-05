@@ -1093,6 +1093,9 @@ namespace winrt::midisequencer::implementation
 
         m_editorCanvas.Focus(xaml::FocusState::Pointer);
 
+        // After a click, Space plays and stops again (MainWindowKeyRouting.cpp).
+        m_patternStepByKeys = false;
+
         if (m_selectedLanePoint != SIZE_MAX || m_selectedTempoPoint != SIZE_MAX)
         {
             ClearAutomationSelection();

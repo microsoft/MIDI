@@ -407,7 +407,7 @@ A Strum generator plays chords the way a player strums them. Make one from **New
 
 Keys in the pattern lane, once it has focus:
 
-- Arrow keys, Home and End move between steps.
+- Left and Right, Home and End move between steps.
 - D, U, d, u, x, R, T, B, P, G, g, 1 to 4 and - type a stroke and move on. Delete lets a step ring.
 - Enter or Space clicks a step. Insert adds a step, and Backspace removes one.
 - Page Up and Page Down set the Strokes level. Add Shift for the Soft level.
@@ -433,7 +433,7 @@ A Block chords generator plays chords as they are, with every note at once, on a
 - **What one pass plays** shows the notes it makes, with the chord names along the top and a line for each beat and bar.
 - **Transpose** is the shared card.
 
-Keys in the hit lane, once it has focus: arrow keys move between steps. X or H types a hit, x or S a soft hit, and - or . nothing new. Delete clears a step. Insert adds a step, and Backspace removes one. Page Up and Page Down set the Hits level, with Shift for the Soft level.
+Keys in the hit lane, once it has focus: Left and Right move between steps, and Home and End go to the first and last step. X or H types a hit, x or S a soft hit, and - or . nothing new. Delete clears a step. Insert adds a step, and Backspace removes one. Page Up and Page Down set the Hits level, with Shift for the Soft level.
 
 The picture tiles work from the keyboard too. Left and Right move along a row, and Up and Down move to the other row.
 
@@ -742,12 +742,12 @@ The list and your pins are kept for your Windows account on this PC, not in the 
 
 Here's every key command in one place, with the mouse moves that use a key too. Many keys work only in one part of the window. **Track view** means the timeline has the focus, so click it first. The same goes for the clip editor, the pattern editor and the Key and chords row: click the one you want to use.
 
-Keys without Ctrl, such as Space, L or Delete, don't work while you're typing in a box. They also don't work while a Strum or Block chords lane, the strum curve or the guitar neck has the focus, because those use the keys for themselves. Ctrl keys, such as Ctrl+Z, still work there.
+Keys without Ctrl, such as Space, L or Delete, don't work while you're typing in a box. They also don't work while a Strum or Block chords lane, the strum curve or the guitar neck has the focus, because those use the keys for themselves. Ctrl keys, such as Ctrl+Z, still work there. A few other parts of the window keep a key for themselves while they have the focus. Delete works on what's picked in the clip editor, the pattern editor or the clip launcher, and never deletes a clip on the timeline from there. A list, a slider and the bar under the timeline keep Home, End, Page Up and Page Down.
 
 | Keys | What it does | Where it works |
 | --- | --- | --- |
-| Space | Play, or stop if it's playing | Everywhere |
-| Home | Move the playhead to the start of the song | Everywhere |
+| Space | Play, or stop if it's playing | Everywhere but a step you picked with the arrow keys in the pattern editor |
+| Home | Move the playhead to the start of the song | Everywhere but a list, a slider or the bar under the timeline |
 | End | Move the playhead to the end of the song, where the last clip stops | Everywhere but a list, a slider or the bar under the timeline |
 | Page Up or Page Down | Move the playhead to the bar line before or after it | Everywhere but a list, a slider or the bar under the timeline |
 | L | Turn the loop on or off | Everywhere |
@@ -798,12 +798,13 @@ Keys without Ctrl, such as Space, L or Delete, don't work while you're typing in
 | Left arrow or Right arrow, on the edge beside the track names or the launcher | Make that side 10 pixels wider or narrower. Add Shift for 1 pixel | Track view |
 | Left arrow or Right arrow | Scroll a little | Track view, bar under the timeline |
 | Page Up or Page Down | Scroll a screen at a time | Track view, bar under the timeline |
-| End | Scroll to the end of the sequence | Track view, bar under the timeline |
+| Home or End | Scroll to the start or the end of the sequence | Track view, bar under the timeline |
 | Ctrl+Right arrow, Ctrl+Up arrow or Ctrl+Plus (+) | Zoom in | Track view, bar under the timeline |
 | Ctrl+Left arrow, Ctrl+Down arrow or Ctrl+Minus (-) | Zoom out | Track view, bar under the timeline |
 | Ctrl+0 or Ctrl+Shift+0 | Fit the whole sequence, or the selected clip | Track view, bar under the timeline |
 | Arrow keys | Move between the cells | Clip launcher |
 | Enter | Play or stop the clip in the cell. On an empty cell, open its menu | Clip launcher |
+| Delete | Take the clip out of the cell, as the cell's Delete clip does. An empty cell has nothing to delete | Clip launcher |
 | Shift+F10 or the Menu key | Open the cell's menu | Clip launcher |
 | Shift+mouse wheel | Scroll through the scenes | Clip launcher |
 | V | Use the Select tool | Clip editor |
@@ -814,7 +815,7 @@ Keys without Ctrl, such as Space, L or Delete, don't work while you're typing in
 | Ctrl+A | Select every note | Clip editor |
 | Esc | Select no notes and no lane point | Clip editor |
 | Delete or Backspace | Delete the selected notes | Clip editor |
-| Backspace | Delete the point picked on a clip's lane | Clip editor |
+| Delete or Backspace, with a lane point picked | Delete the point picked on a clip's lane | Clip editor |
 | Left arrow or Right arrow | Move the selected notes one step of the Snap grid | Clip editor |
 | Up arrow or Down arrow | Move the selected notes up or down a semitone | Clip editor |
 | Shift+Up arrow or Shift+Down arrow | Move the selected notes up or down an octave | Clip editor |
@@ -847,8 +848,9 @@ Keys without Ctrl, such as Space, L or Delete, don't work while you're typing in
 | Up arrow or Down arrow | In a drum pattern, select the step on the lane above or below. In a melodic pattern, move the step's note up or down a semitone | Pattern editor |
 | Shift+Up arrow or Shift+Down arrow | Move a melodic step's note up or down an octave | Pattern editor |
 | Enter | Turn the selected step on or off | Pattern editor |
+| Space, after the arrow keys picked a step | Turn the selected step on or off. After you click a step, Space plays and stops instead. Press Esc to let go of the step | Pattern editor |
 | Shift+Enter or Shift+Space | Change the step's level: Accent, then Ghost, then Normal | Pattern editor |
-| Backspace | Turn the selected step off | Pattern editor |
+| Delete or Backspace | Turn the selected step off | Pattern editor |
 | Esc | Select no step | Pattern editor |
 | Ctrl+Up arrow or Ctrl+Down arrow | Change the step's velocity. Add Shift for a smaller change | Pattern editor |
 | Ctrl+Left arrow or Ctrl+Right arrow | Nudge the step early or late. Add Shift to move it one tick | Pattern editor |
@@ -864,6 +866,7 @@ Keys without Ctrl, such as Space, L or Delete, don't work while you're typing in
 | Left arrow or Right arrow | Pick the chord before or after | Key and chords row |
 | Shift+Left arrow or Shift+Right arrow | Add the chord before or after to what's picked | Key and chords row |
 | Esc | Pick no chords | Key and chords row |
+| Ctrl+A | Pick every chord | Key and chords row |
 | Delete | Delete the picked chords, or the selected key change | Key and chords row |
 | Ctrl+C or Ctrl+X | Copy or cut the picked chords | Key and chords row |
 | Ctrl+V | Paste chords at the playhead | Key and chords row |

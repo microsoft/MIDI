@@ -27,6 +27,7 @@
 #include "GeneratorKinds.h"
 #include "GeneratorView.h"
 #include "HarmonySong.h"
+#include "KeyRouting.h"
 #include "Lyrics.h"
 #include "PianoRoll.h"
 #include "PreviewVoices.h"
@@ -1301,6 +1302,7 @@ namespace winrt::midisequencer::implementation
         bool ChordRowTakesClipboard() const noexcept;
         bool OnChordClipboardKey(_In_ winrt::Windows::System::VirtualKey key) noexcept;
         bool OnChordRowKey(_In_ winrt::Windows::System::VirtualKey key) noexcept;
+        void SelectAllChords() noexcept;
         void DeleteSelectedChords() noexcept;
         winrt::fire_and_forget CopySelectedChordsAsync(_In_ bool cut);
         winrt::fire_and_forget PasteChordsAsync(_In_ int64_t tick);
@@ -1309,7 +1311,7 @@ namespace winrt::midisequencer::implementation
         std::vector<int64_t> m_chordSelectionTicks{};
         int64_t m_chordSelectionAnchorTick{ -1 };
 
-        // The Key and chords row was clicked last, so Ctrl+C, Ctrl+X and Ctrl+V are for it.
+        // The Key and chords row was clicked last, so Ctrl+A, Ctrl+C, Ctrl+X and Ctrl+V are for it.
         bool m_harmonyRowActive{ false };
 
         HarmonyHit HitTestHarmony(_In_ seq::ArrangeRow const& row, _In_ float top, _In_ foundation::Point point) const;
@@ -1437,10 +1439,14 @@ namespace winrt::midisequencer::implementation
         void SetPosition(_In_ int64_t tick) noexcept;
 
         // End, Page Up and Page Down (MainWindowTransportKeys.cpp).
-        bool FocusTakesPageKeys() noexcept;
         void GoToTick(_In_ int64_t tick) noexcept;
         void GoToSongEnd() noexcept;
         void StepBar(_In_ bool forward) noexcept;
+
+        // Which part of the window has the focus, and whether it takes a key the window's own
+        // shortcuts would use (MainWindowKeyRouting.cpp, KeyRouting.h).
+        seq::FocusedPart FocusedWindowPart() noexcept;
+        bool FocusTakesWindowKey(_In_ winrt::Windows::System::VirtualKey key, _In_ bool control) noexcept;
 
         // Dragging the playhead, stepping it by the grid, typing where it goes, and stopping at
         // the end of the song (MainWindowPlayheadPosition.cpp).
@@ -2133,6 +2139,10 @@ namespace winrt::midisequencer::implementation
         seq::PatternEditor m_pattern{};
         bool m_updatingPatternUi{ false };
         bool m_patternGesture{ false };
+
+        // The arrow keys picked the pattern's selected step, so Space turns it on or off
+        // (MainWindowKeyRouting.cpp). A click on the pattern clears it.
+        bool m_patternStepByKeys{ false };
 
         // The key a melodic template is put in, 0 (C) to 11 (B), until the window closes.
         uint8_t m_templateKey{ 0 };

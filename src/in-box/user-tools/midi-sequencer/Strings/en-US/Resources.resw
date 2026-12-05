@@ -1095,10 +1095,10 @@
     <value>Clip launcher</value>
   </data>
   <data name="TimelineCanvasHelp" xml:space="preserve">
-    <value>Up and Down go to the nearest clip on the track above or below, or to the track when it has none. Left and Right pick a clip on the track. Enter opens the clip, Delete removes it, and Shift+F10 opens its menu, or the track's menu at the playhead. Ctrl+A selects every clip, Escape selects none, and Alt+Left and Alt+Right move the selected clips one step of the snap grid. Ctrl+C, Ctrl+X and Ctrl+V copy, cut and paste the selected clips. Ctrl+Left and Ctrl+Right move the playhead one step of the snap grid. Ctrl and plus or minus zoom in and out.</value>
+    <value>Up and Down go to the nearest clip on the track above or below, or to the track when it has none. Left and Right pick a clip on the track. Enter opens the clip, Delete removes it, and Shift+F10 opens its menu, or the track's menu at the playhead. Ctrl+A selects every clip, or every chord once you click the Key and chords row, Escape selects none, and Alt+Left and Alt+Right move the selected clips one step of the snap grid. Ctrl+C, Ctrl+X and Ctrl+V copy, cut and paste the selected clips. Ctrl+Left and Ctrl+Right move the playhead one step of the snap grid. Ctrl and plus or minus zoom in and out.</value>
   </data>
   <data name="LauncherCanvasHelp" xml:space="preserve">
-    <value>The arrow keys move between the cells. Enter plays or stops the clip in a cell, and Shift+F10 opens the cell's menu.</value>
+    <value>The arrow keys move between the cells. Enter plays or stops the clip in a cell, Delete takes the clip out of the cell, and Shift+F10 opens the cell's menu.</value>
   </data>
   <data name="KeyboardTimelineStart" xml:space="preserve">
     <value>Timeline. Press Down to pick a track.</value>
@@ -7584,6 +7584,10 @@ Other events it plays: {2}</value>
   <data name="ChordSelectionFormat" xml:space="preserve">
     <value>{0}. Chords picked: {1}.</value>
     <comment>{0} is a chord's name, such as Am7. {1} is how many chords are picked.</comment>
+  </data>
+  <data name="ChordsAllSelectedFormat" xml:space="preserve">
+    <value>Every chord picked. Chords picked: {0}.</value>
+    <comment>Read out after Ctrl+A on the Key and chords row. {0} is how many chords are picked.</comment>
   </data>
   <data name="ChordsCopiedFormat" xml:space="preserve">
     <value>Chords copied: {0}.</value>

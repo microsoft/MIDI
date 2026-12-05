@@ -10,8 +10,8 @@
 // Delete removes it, and the menu key opens its menu, or the track's menu at the playhead when no
 // clip is picked. Ctrl and plus or minus zoom, and Ctrl+Left and Ctrl+Right move the playhead
 // by the snap grid. In the launcher the arrow keys move between cells,
-// Enter plays or stops a cell's clip, and the menu key opens the cell's menu. Each move is read
-// out through the status line, which is a live region.
+// Enter plays or stops a cell's clip, Delete takes the clip out of the cell, and the menu key opens
+// the cell's menu. Each move is read out through the status line, which is a live region.
 
 #include "pch.h"
 #include "MainWindow.xaml.h"
@@ -256,13 +256,22 @@ namespace winrt::midisequencer::implementation
                 args.Handled(true);
                 return;
             }
-            // Ctrl+A selects every clip, and Alt+Left and Alt+Right move the selected clips one
-            // step of the snap grid (MainWindowClipSelection.cpp, #1375).
+            // Ctrl+A selects every clip, or every chord once the Key and chords row was clicked
+            // last (MainWindowChordClipboard.cpp), and Alt+Left and Alt+Right move the selected
+            // clips one step of the snap grid (MainWindowClipSelection.cpp, #1375).
             auto const alt = KeyIsDown(VirtualKey::Menu);
 
             if (control && !alt && key == VirtualKey::A)
             {
-                SelectAllClips();
+                if (ChordRowTakesClipboard())
+                {
+                    SelectAllChords();
+                }
+                else
+                {
+                    SelectAllClips();
+                }
+
                 args.Handled(true);
                 return;
             }
@@ -465,6 +474,22 @@ namespace winrt::midisequencer::implementation
                 else
                 {
                     ShowKeyboardMenu(true);
+                }
+
+                break;
+            }
+
+            case VirtualKey::Delete:
+            {
+                // Takes the clip out of the cell, as the cell's Delete clip does. An empty cell
+                // has nothing to delete, and the timeline's clips are never touched from here.
+                auto const track = seq::FindTrack(m_doc, rows[index]->TrackId);
+
+                if (!moved && track != nullptr && scene < track->Slots.size() && !track->Slots[scene].empty())
+                {
+                    auto const trackId = track->Id;
+                    DeleteSlotClip(trackId, scene);
+                    AnnounceKeyboardCursor(true);
                 }
 
                 break;

@@ -1,0 +1,70 @@
+// Copyright (c) Microsoft Corporation and Contributors.
+// Licensed under the MIT License
+// ============================================================================
+// This is part of Windows MIDI Services
+// Further information: https://aka.ms/midi
+// ============================================================================
+
+#include "KeyRoutingTests.h"
+
+#include "KeyRouting.h"
+
+using namespace WEX::Common;
+using namespace WEX::Logging;
+using namespace WEX::TestExecution;
+using namespace midisequencer;
+
+void KeyRoutingTests::TheWindowKeepsItsKeysWhenNothingThatWantsThemHasTheFocus()
+{
+    for (auto const part : { FocusedPart::Other, FocusedPart::Timeline })
+    {
+        for (auto const key : { WindowKey::Space, WindowKey::Delete, WindowKey::Home, WindowKey::End, WindowKey::PageUp, WindowKey::Other })
+        {
+            VERIFY_IS_FALSE(FocusedPartTakesKey(part, key, false, true));
+        }
+    }
+}
+
+void KeyRoutingTests::ThePatternEditorTakesDeleteAndTakesSpaceOnlyForAStepPickedByKeys()
+{
+    // Delete turns the step off; it must never reach the timeline's clip.
+    VERIFY_IS_TRUE(FocusedPartTakesKey(FocusedPart::PatternEditor, WindowKey::Delete, false, false));
+
+    // After a click Space still plays and stops. After the arrow keys it turns the step on or off.
+    VERIFY_IS_FALSE(FocusedPartTakesKey(FocusedPart::PatternEditor, WindowKey::Space, false, false));
+    VERIFY_IS_TRUE(FocusedPartTakesKey(FocusedPart::PatternEditor, WindowKey::Space, false, true));
+
+    VERIFY_IS_FALSE(FocusedPartTakesKey(FocusedPart::PatternEditor, WindowKey::Home, false, true));
+    VERIFY_IS_FALSE(FocusedPartTakesKey(FocusedPart::PatternEditor, WindowKey::Other, true, true));
+}
+
+void KeyRoutingTests::TheClipEditorAndTheLauncherTakeDeleteButNotSpace()
+{
+    for (auto const part : { FocusedPart::ClipEditor, FocusedPart::Launcher })
+    {
+        VERIFY_IS_TRUE(FocusedPartTakesKey(part, WindowKey::Delete, false, false));
+        VERIFY_IS_FALSE(FocusedPartTakesKey(part, WindowKey::Space, false, true));
+        VERIFY_IS_FALSE(FocusedPartTakesKey(part, WindowKey::Home, false, false));
+    }
+}
+
+void KeyRoutingTests::ListsSlidersAndTheTimelineBarKeepHomeEndAndThePageKeys()
+{
+    for (auto const key : { WindowKey::Home, WindowKey::End, WindowKey::PageUp, WindowKey::PageDown })
+    {
+        VERIFY_IS_TRUE(FocusedPartTakesKey(FocusedPart::PageKeys, key, false, false));
+    }
+
+    VERIFY_IS_FALSE(FocusedPartTakesKey(FocusedPart::PageKeys, WindowKey::Space, false, false));
+    VERIFY_IS_FALSE(FocusedPartTakesKey(FocusedPart::PageKeys, WindowKey::Delete, false, false));
+}
+
+void KeyRoutingTests::BoxesTakeEveryKeyAndDrawingsLeaveTheCtrlKeys()
+{
+    VERIFY_IS_TRUE(FocusedPartTakesKey(FocusedPart::Text, WindowKey::Space, false, false));
+    VERIFY_IS_TRUE(FocusedPartTakesKey(FocusedPart::Text, WindowKey::Other, true, false));
+
+    VERIFY_IS_TRUE(FocusedPartTakesKey(FocusedPart::OwnKeys, WindowKey::Other, false, false));
+    VERIFY_IS_TRUE(FocusedPartTakesKey(FocusedPart::OwnKeys, WindowKey::Space, false, false));
+    VERIFY_IS_FALSE(FocusedPartTakesKey(FocusedPart::OwnKeys, WindowKey::Other, true, false));
+}

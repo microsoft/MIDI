@@ -213,6 +213,7 @@
     <ClInclude Include="NoteField.h" />
     <ClInclude Include="SequenceCounts.h" />
     <ClInclude Include="TransportSteps.h" />
+    <ClInclude Include="KeyRouting.h" />
     <ClInclude Include="NoteExpression.h" />
     <ClInclude Include="DawProject.h" />
     <ClInclude Include="CaptureImport.h" />
@@ -493,6 +494,7 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="MainWindowTransportKeys.cpp" />
+    <ClCompile Include="MainWindowKeyRouting.cpp" />
     <ClCompile Include="MainWindowPlayheadPosition.cpp" />
     <ClCompile Include="ClipSelection.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>

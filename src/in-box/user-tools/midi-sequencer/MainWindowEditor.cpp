@@ -890,7 +890,16 @@ namespace winrt::midisequencer::implementation
             if (EditorShowsPattern())
             {
                 auto const shiftKey = winrt::Microsoft::UI::Input::InputKeyboardSource::GetKeyStateForCurrentThread(VirtualKey::Shift);
-                args.Handled(OnPatternKeyDown(args.Key(), (shiftKey & winrt::Windows::UI::Core::CoreVirtualKeyStates::Down) == winrt::Windows::UI::Core::CoreVirtualKeyStates::Down));
+                auto const key = args.Key();
+                auto const handled = OnPatternKeyDown(key, (shiftKey & winrt::Windows::UI::Core::CoreVirtualKeyStates::Down) == winrt::Windows::UI::Core::CoreVirtualKeyStates::Down);
+
+                // A step picked with the arrow keys takes Space, until a click (MainWindowKeyRouting.cpp).
+                if (handled && (key == VirtualKey::Left || key == VirtualKey::Right || key == VirtualKey::Up || key == VirtualKey::Down))
+                {
+                    m_patternStepByKeys = true;
+                }
+
+                args.Handled(handled);
                 return;
             }
 

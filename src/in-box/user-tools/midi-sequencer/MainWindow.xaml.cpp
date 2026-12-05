@@ -27,47 +27,6 @@ namespace winrt::midisequencer::implementation
 
         // How often the playhead, the displays and the launcher are redrawn while playing.
         constexpr std::chrono::milliseconds FrameInterval{ 30 };
-
-        bool FocusIsInText(xaml::XamlRoot const& root) noexcept
-        {
-            try
-            {
-                if (root == nullptr)
-                {
-                    return false;
-                }
-
-                auto const focused = input::FocusManager::GetFocusedElement(root);
-
-                return focused.try_as<controls::TextBox>() != nullptr ||
-                    focused.try_as<controls::NumberBox>() != nullptr ||
-                    focused.try_as<controls::ComboBox>() != nullptr;
-            }
-            catch (...)
-            {
-                return false;
-            }
-        }
-
-        // A drawing that takes letters, arrows and Page keys of its own, such as the Strum's lane of
-        // strokes (MainWindowStrumParts.h, TakeOwnKeys).
-        bool FocusTakesOwnKeys(_In_ xaml::XamlRoot const& root) noexcept
-        {
-            try
-            {
-                if (root == nullptr)
-                {
-                    return false;
-                }
-
-                auto const focused = input::FocusManager::GetFocusedElement(root).try_as<xaml::FrameworkElement>();
-                return focused != nullptr && winrt::unbox_value_or<winrt::hstring>(focused.Tag(), L"") == L"TakesOwnKeys";
-            }
-            catch (...)
-            {
-                return false;
-            }
-        }
     }
 
     MainWindow::MainWindow()
@@ -437,15 +396,10 @@ namespace winrt::midisequencer::implementation
             using winrt::Windows::System::VirtualKey;
             using winrt::Windows::System::VirtualKeyModifiers;
 
-            // Typing in a box is typing, not a command.
-            if (FocusIsInText(Content().XamlRoot()))
-            {
-                args.Handled(false);
-                return;
-            }
-
-            // So is a key a drawing takes for itself; Ctrl shortcuts such as Undo still work there.
-            if (sender.Modifiers() == VirtualKeyModifiers::None && FocusTakesOwnKeys(Content().XamlRoot()))
+            // Typing in a box is typing, not a command, and a part of the window that has the
+            // focus keeps the keys it uses itself (MainWindowKeyRouting.cpp). Ctrl shortcuts such
+            // as Undo still work outside a box.
+            if (FocusTakesWindowKey(sender.Key(), sender.Modifiers() == VirtualKeyModifiers::Control))
             {
                 args.Handled(false);
                 return;
@@ -520,11 +474,7 @@ namespace winrt::midisequencer::implementation
             case VirtualKey::PageUp:
             case VirtualKey::PageDown:
                 // MainWindowTransportKeys.cpp
-                if (FocusTakesPageKeys())
-                {
-                    args.Handled(false);
-                }
-                else if (sender.Key() == VirtualKey::End)
+                if (sender.Key() == VirtualKey::End)
                 {
                     GoToSongEnd();
                 }
