@@ -43,6 +43,7 @@ public:
     TEST_METHOD(RowsUseTheirOwnHeights);
     TEST_METHOD(RowHeightsSurviveSaving);
     TEST_METHOD(PlaybackOffsetSurvivesSaving);
+    TEST_METHOD(TypedPlaybackOffsetIsWholeAndInRange);
 
     TEST_METHOD(DraggedTracksGoIntoFolders);
     TEST_METHOD(DraggedTracksKeepTheirOrder);

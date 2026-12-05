@@ -2749,10 +2749,13 @@ namespace winrt::midisequencer::implementation
 
             if (m_laneDrag == LaneDrag::None)
             {
-                // Pointing at a clip's end shows that it can be dragged to change its length.
+                // Pointing at a clip's end, or a chord's, shows that it can be dragged to change its length.
                 auto const canvas = pinned ? m_pinnedLaneCanvas : m_scrollLaneCanvas;
-                auto const hit = HitTestLane(pinned, args.GetCurrentPoint(canvas).Position());
-                auto const sizing = hit.OnRightEdge;
+                auto const position = args.GetCurrentPoint(canvas).Position();
+                auto const hit = HitTestLane(pinned, position);
+                auto const sizing = hit.Row != nullptr && hit.Row->Kind == seq::ArrangeRowKind::Harmony
+                    ? IsOverChordEnd(pinned, *hit.Row, position, args.KeyModifiers())
+                    : hit.OnRightEdge;
                 auto& shown = m_laneCursorSizing[pinned ? 0 : 1];
 
                 if (shown != static_cast<int8_t>(sizing))

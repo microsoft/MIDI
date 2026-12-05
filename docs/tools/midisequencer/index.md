@@ -49,7 +49,7 @@ To look around first, select **File**, then **Open sample**.
 
 Each track plays to one device, on one group and channel. **Track setup** picks them. While it's open, it shows the track you selected last, by its name or one of its clips. **As is** keeps each note on the channel it was recorded or drawn on. When a device has a timing offset set in MIDI Settings, the sequence sends to it a little early or late to line it up. You can turn that off in **Clock and sync**.
 
-To move one track a little in time, use **Playback Offset** in **Track setup**. Below 0 plays the track sooner and above 0 plays it later, by up to 250 milliseconds either way. Use it when a device sounds a little late or early. It adds to the device's own offset from MIDI Settings. It only changes when the track plays: the notes stay where they are, and recording and exports don't change.
+To move one track a little in time, use **Playback Offset** in **Track setup**. Below 0 plays the track sooner and above 0 plays it later, by up to 250 milliseconds either way. Use it when a device sounds a little late or early. You can also change it on the track's strip in the MIDI Mixer. It adds to the device's own offset from MIDI Settings. It only changes when the track plays: the notes stay where they are, and recording and exports don't change.
 
 Devices show the picture and description you gave them in MIDI Settings, in the device lists, on each track and in **Studio setup**. A device without a picture shows one for how it's connected, such as USB or Bluetooth. On a device with more than one port, such as a MIDI interface, a track shows the name of the port it plays to.
 
@@ -422,9 +422,11 @@ Tags mark parts of the song, like the verse and the chorus. They sit along the t
 
 ## The MIDI Mixer
 
+<!-- screenshot needed: the MIDI Mixer with the new Delay knob beside Exp, Rev and Cho on each strip, and the Offset box above the M, S and W buttons -->
+
 ![The MIDI Mixer, with a strip for each track. Each strip has small knobs for expression, reverb and chorus, a larger pan knob, a tall volume fader with a scale and a meter beside it, M, S and W buttons, and the track's name on its color at the bottom]({{ site.baseurl }}/assets/images/midisequencer-mixer.png)
 
-Select **MIDI Mixer** to show a strip for each track where the editor goes. It doesn't mix sound. It sends MIDI to each track's device, and the device changes its own volume and the rest. Each strip has the controls almost every synth responds to: volume, pan, expression, reverb and chorus. In MIDI, these are controllers 7, 10, 11, 91 and 93. You don't need to know those numbers to use them.
+Select **MIDI Mixer** to show a strip for each track where the editor goes. It doesn't mix sound. It sends MIDI to each track's device, and the device changes its own volume and the rest. Each strip has the controls almost every synth responds to: volume, pan, expression, reverb and chorus. In MIDI, these are controllers 7, 10, 11, 91 and 93. You don't need to know those numbers to use them. Each strip also has a **Delay** knob, which sends controller 94. Many GS and XG synths use it for delay, but other synths may use it for something else, or not at all.
 
 - **Moving a control** sends the change to the track's device right away, so you hear it. A device with an automation interval in MIDI Settings gets moves no more often than that, and always gets the last one.
 - **The change is kept, too.** If the track has an automation lane for that control, the change sets the lane's point at the playhead. If it doesn't, it becomes the value the track sends when it starts playing.
@@ -438,6 +440,7 @@ To move a knob or the fader, drag it up or down, or use the mouse wheel. Hold Sh
 - **Pan** says where the sound sits: **L** for left, **C** for center, or **R** for right, and how far. **L24** is 24 steps left of center. The pan knob lights up from the middle, and a screen reader says "left 24" or "center".
 - **The fader's scale** runs from 0 to 127. The mark at 100 is where most synths start.
 - **The meter** beside the fader shows how hard the track's notes are playing while the sequence plays. A note lights it from when the note starts until it's let go. It can't show how long the sound keeps ringing after that, because the device doesn't tell the sequencer.
+- **Offset**, above the M, S and W buttons, is the track's **Playback Offset** in milliseconds, the same setting as in **Track setup**. Change it here to line up a device that sounds late or early while you listen to the mix. See [Tracks and devices](#tracks-and-devices) for more.
 - **The track's name**, at the bottom of its strip, is on the track's color. Select it to select the track. The selected track's strip has an outline.
 
 ## Lyrics
@@ -460,7 +463,7 @@ A sequence can have a **Key and chords** row, for writing down the song's key an
 
 - **Keys** run along the top of the row, each one until the next. Double-click a key to change its root and scale. To change key part way through the song, right-click the row and select **Add key change**. When you change a key's root, turn on **Transpose chords** to move the chords in that key along with it.
 - **Chords** sit under the keys. Double-click an empty spot to add a chord there, a bar long, on the key's root. Double-click a chord to change its root, its type and its bass note. More types are under **More**. For a chord like C/E, pick the bass note under **Bass**.
-- **Chords work like clips.** Drag one to move it, and drag its right end to make it longer or shorter. Chords and keys snap to the **Snap** grid. Hold Alt as you drag to place one off the grid. A chord dropped over others shortens them, or splits one it lands inside. Press Delete to remove the selected chord or key. Everything can be undone.
+- **Chords work like clips.** Drag one to move it, and drag its right end to make it longer or shorter. The pointer turns into a two-way arrow over a chord's right end. Chords and keys snap to the **Snap** grid. Hold Alt as you drag to place one off the grid. A chord dropped over others shortens them, or splits one it lands inside. Press Delete to remove the selected chord or key. Everything can be undone.
 - **To pick several chords**, Shift+click to pick every chord from the first one to the one you click, or Ctrl+click to add or remove one. You can also drag along empty space on the row to pick every chord you drag across. Left and Right move the pick, Shift+Left and Shift+Right add to it, and Escape lets go. Drag any picked chord to move them all, or press Delete to remove them all.
 - **Under each chord's name** is its place in the key, as a Roman numeral, like ii7 or V7, when there's room. A chord with notes from outside the key has a star and a warm outline. That isn't a mistake, just something worth seeing. To hide the numerals, right-click the row and turn off **Roman numerals**, or turn it off in Settings.
 - **Note names**, in Settings, picks how note, chord and key names are written everywhere in the sequencer. **Follow the key**, the starting choice, writes them the way the key does, so it's F♯ in D major and G♭ in D♭ major. **Sharps (C♯)** and **Flats (D♭)** always use that one.

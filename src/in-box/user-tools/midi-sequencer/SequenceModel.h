@@ -14,7 +14,9 @@
 
 #include <sal.h>
 
+#include <algorithm>
 #include <array>
+#include <cmath>
 #include <compare>
 #include <cstdint>
 #include <functional>
@@ -44,6 +46,19 @@ namespace midisequencer
 
     // A track's playback offset, either way.
     inline constexpr int16_t MaximumPlaybackOffsetMs = 250;
+
+    // A typed playback offset as a track keeps it: whole milliseconds, inside the limits. Nothing
+    // for a box that was cleared or doesn't hold a number.
+    inline std::optional<int16_t> TypedPlaybackOffset(double const typed) noexcept
+    {
+        if (!std::isfinite(typed))
+        {
+            return std::nullopt;
+        }
+
+        auto const limit = static_cast<double>(MaximumPlaybackOffsetMs);
+        return static_cast<int16_t>(std::lround(std::clamp(typed, -limit, limit)));
+    }
 
     // Ceilings for a file that arrives from anywhere. Far above anything a person builds.
     struct SequenceLimits

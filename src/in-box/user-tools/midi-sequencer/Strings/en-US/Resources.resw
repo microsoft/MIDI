@@ -1011,6 +1011,31 @@
     <value>Cho</value>
     <comment>Short for Chorus, beside a small slider.</comment>
   </data>
+  <data name="MixerDelay" xml:space="preserve">
+    <value>Delay</value>
+  </data>
+  <data name="MixerDelayShort" xml:space="preserve">
+    <value>Dly</value>
+    <comment>Short for Delay, beside a small slider.</comment>
+  </data>
+  <data name="MixerDelayTip" xml:space="preserve">
+    <value>Delay (controller 94). Many GS and XG synths use this effect send for delay. Others may use it for something else, or not at all.</value>
+  </data>
+  <data name="MixerOffsetShort" xml:space="preserve">
+    <value>Offset</value>
+    <comment>Short for Playback Offset, beside a small number box on a mixer strip.</comment>
+  </data>
+  <data name="MixerOffsetUnit" xml:space="preserve">
+    <value>ms</value>
+    <comment>Milliseconds, after the Playback Offset box on a mixer strip.</comment>
+  </data>
+  <data name="MixerOffsetNameFormat" xml:space="preserve">
+    <value>Playback Offset for {0}, in milliseconds</value>
+    <comment>{0} is the track's name.</comment>
+  </data>
+  <data name="MixerOffsetTip" xml:space="preserve">
+    <value>Playback Offset: plays this track up to 250 milliseconds sooner (below 0) or later (above 0), for a device that sounds late or early. It's the same setting as in Track setup.</value>
+  </data>
   <data name="MixerPanCenter" xml:space="preserve">
     <value>C</value>
     <comment>Pan in the middle, short for center.</comment>
@@ -1644,6 +1669,9 @@
   </data>
   <data name="ControllerName93" xml:space="preserve">
     <value>Chorus</value>
+  </data>
+  <data name="ControllerName94" xml:space="preserve">
+    <value>Delay</value>
   </data>
 
   <!-- ==================================== Tempo and meter ==================================== -->

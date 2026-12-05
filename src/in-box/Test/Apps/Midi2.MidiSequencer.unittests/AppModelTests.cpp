@@ -589,6 +589,18 @@ void AppModelTests::PlaybackOffsetSurvivesSaving()
     VERIFY_ARE_EQUAL(static_cast<int16_t>(-MaximumPlaybackOffsetMs), read.Tracks[0].PlaybackOffsetMs);
 }
 
+void AppModelTests::TypedPlaybackOffsetIsWholeAndInRange()
+{
+    VERIFY_ARE_EQUAL(int16_t{ 12 }, TypedPlaybackOffset(12.4).value());
+    VERIFY_ARE_EQUAL(int16_t{ -13 }, TypedPlaybackOffset(-12.6).value());
+    VERIFY_ARE_EQUAL(MaximumPlaybackOffsetMs, TypedPlaybackOffset(1e30).value());
+    VERIFY_ARE_EQUAL(static_cast<int16_t>(-MaximumPlaybackOffsetMs), TypedPlaybackOffset(-400.0).value());
+
+    // A cleared box holds NaN.
+    VERIFY_IS_FALSE(TypedPlaybackOffset(std::numeric_limits<double>::quiet_NaN()).has_value());
+    VERIFY_IS_FALSE(TypedPlaybackOffset(std::numeric_limits<double>::infinity()).has_value());
+}
+
 void AppModelTests::RowHeightsSurviveSaving()
 {
     auto sequence = FolderSequence();

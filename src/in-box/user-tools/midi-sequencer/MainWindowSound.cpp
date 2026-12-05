@@ -257,6 +257,7 @@ namespace winrt::midisequencer::implementation
                     case 64: key = L"ControllerSustain"; break;
                     case 91: key = L"MixerReverb"; break;
                     case 93: key = L"MixerChorus"; break;
+                    case 94: key = L"MixerDelay"; break;
                     default: break;
                     }
 

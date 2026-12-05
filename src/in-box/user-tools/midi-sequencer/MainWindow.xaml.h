@@ -1218,6 +1218,9 @@ namespace winrt::midisequencer::implementation
         bool m_harmonyRowActive{ false };
 
         HarmonyHit HitTestHarmony(_In_ seq::ArrangeRow const& row, _In_ float top, _In_ foundation::Point point) const;
+
+        // Whether a press here would drag a chord's end, so the pointer can say so before the press.
+        bool IsOverChordEnd(_In_ bool pinned, _In_ seq::ArrangeRow const& row, _In_ foundation::Point point, _In_ winrt::Windows::System::VirtualKeyModifiers modifiers) const;
         xaml::UIElement MakeHarmonyHeader(_In_ seq::ArrangeRow const& row);
         void ShowHarmonyRow() noexcept;
         void HideHarmonyRow() noexcept;
@@ -1544,6 +1547,10 @@ namespace winrt::midisequencer::implementation
         void UpdatePlaybackOffset(_In_ seq::Track const& track) noexcept;
         bool m_playbackOffsetReady{ false };
 
+        // A typed Playback Offset, from Track setup or the mixer, kept as one undo step. Returns
+        // false when the typed value isn't a number, so the box can go back to the track's value.
+        bool SetPlaybackOffset(_In_ std::wstring const& trackId, _In_ double typed);
+
         // A clip's end, dragged on the timeline to change its length.
         enum class LaneDrag : uint8_t { None, Resize };
         LaneDrag m_laneDrag{ LaneDrag::None };
@@ -1683,6 +1690,9 @@ namespace winrt::midisequencer::implementation
             primitives::ToggleButton Solo{ nullptr };
             primitives::ToggleButton Write{ nullptr };
 
+            // The track's Playback Offset in milliseconds.
+            controls::NumberBox Offset{ nullptr };
+
             // The outline that shows the track is selected.
             controls::Border Frame{ nullptr };
             bool Selected{ false };
@@ -1706,6 +1716,10 @@ namespace winrt::midisequencer::implementation
         // The name plate's color, with black or white text, whichever reads better on it.
         void ColorMixerPlate(_In_ MixerStripView const& view, _In_ uint32_t rgb);
         void UpdateMixerSelection() noexcept;
+
+        // The track's Playback Offset on its strip, kept in step with Track setup (MainWindowMixerOffset.cpp).
+        xaml::FrameworkElement MakeMixerOffset(_In_ seq::Track const& track, _Inout_ MixerStripView& view);
+        void ShowMixerOffset(_In_ MixerStripView const& view, _In_ seq::Track const& track) noexcept;
 
         // Each meter shows how hard its track's notes play, from the engine's note ons and offs.
         void UpdateMixerMeters() noexcept;
