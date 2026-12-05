@@ -1687,6 +1687,7 @@ namespace winrt::midisequencer::implementation
         // The playhead's handle on the ruler is being dragged. While playing, the music moves
         // there when it's let go.
         bool m_playheadDragging{ false };
+        bool m_positionEntryOpen{ false };
 
         bool m_splitterDragging{ false };
         double m_splitterStartY{ 0 };

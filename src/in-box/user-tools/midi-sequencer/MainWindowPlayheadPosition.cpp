@@ -123,117 +123,140 @@ namespace winrt::midisequencer::implementation
 
     void MainWindow::ShowPositionEntry() noexcept
     {
+        // A dialog, like the app's other text prompts (ShowTextPrompt). The first version was a
+        // flyout in its own pop-up window, where Enter and Go never reached their handlers.
         try
         {
-            controls::StackPanel panel{};
-            panel.Spacing(8);
-            panel.Width(300);
+            if (m_positionEntryOpen)
+            {
+                return;
+            }
 
-            controls::TextBlock title{};
-            title.Text(res::GetString(L"PositionEntryTitle"));
-            title.FontWeight(winrt::Microsoft::UI::Text::FontWeights::SemiBold());
-            panel.Children().Append(title);
+            m_positionEntryOpen = true;
 
-            controls::TextBox box{};
-            automation::AutomationProperties::SetName(box, res::GetString(L"PositionEntryBoxName"));
-            box.MaxLength(MostPositionCharacters);
-            box.Text(winrt::hstring{ seq::PositionLabel(m_doc.Meter, m_position) });
-            panel.Children().Append(box);
-
-            controls::TextBlock help{};
-            help.Text(res::GetString(L"PositionEntryHelp"));
-            help.TextWrapping(xaml::TextWrapping::Wrap);
-            help.Foreground(BrushFor(m_palette.Text2));
-            panel.Children().Append(help);
-
-            controls::TextBlock error{};
-            error.TextWrapping(xaml::TextWrapping::Wrap);
-            error.Foreground(ThemeBrush(L"SeqWarnTextBrush"));
-            error.Visibility(xaml::Visibility::Collapsed);
-            panel.Children().Append(error);
-
-            controls::Button go{};
-            go.Content(winrt::box_value(res::GetString(L"PositionEntryGo")));
-            go.HorizontalAlignment(xaml::HorizontalAlignment::Right);
-            go.Style(RootGrid().Resources().Lookup(winrt::box_value(L"SmallButtonStyle")).as<xaml::Style>());
-            panel.Children().Append(go);
-
-            controls::Flyout flyout{};
-
-            // A place that isn't in the song leaves the playhead where it is and says so.
-            auto const goThere = [weak = get_weak(), weakFlyout = winrt::make_weak(flyout), weakBox = winrt::make_weak(box), weakError = winrt::make_weak(error)]()
+            [](winrt::com_ptr<MainWindow> strong) -> winrt::fire_and_forget
             {
                 try
                 {
-                    auto const strong = weak.get();
-                    auto const shown = weakBox.get();
-                    auto const message = weakError.get();
+                    controls::StackPanel panel{};
+                    panel.Spacing(8);
+                    panel.Width(300);
 
-                    if (!strong || shown == nullptr || message == nullptr)
+                    controls::TextBox box{};
+                    automation::AutomationProperties::SetName(box, res::GetString(L"PositionEntryBoxName"));
+                    box.MaxLength(MostPositionCharacters);
+                    box.Text(winrt::hstring{ seq::PositionLabel(strong->m_doc.Meter, strong->m_position) });
+                    box.SelectAll();
+                    panel.Children().Append(box);
+
+                    controls::TextBlock help{};
+                    help.Text(res::GetString(L"PositionEntryHelp"));
+                    help.TextWrapping(xaml::TextWrapping::Wrap);
+                    help.Foreground(strong->BrushFor(strong->m_palette.Text2));
+                    panel.Children().Append(help);
+
+                    controls::TextBlock error{};
+                    error.TextWrapping(xaml::TextWrapping::Wrap);
+                    error.Foreground(strong->ThemeBrush(L"SeqWarnTextBrush"));
+                    error.Visibility(xaml::Visibility::Collapsed);
+                    panel.Children().Append(error);
+
+                    controls::ContentDialog dialog{};
+                    dialog.XamlRoot(strong->Content().XamlRoot());
+                    dialog.Title(winrt::box_value(res::GetString(L"PositionEntryTitle")));
+                    dialog.Content(panel);
+                    dialog.PrimaryButtonText(res::GetString(L"PositionEntryGo"));
+                    dialog.CloseButtonText(res::GetString(L"DialogCancel"));
+                    dialog.DefaultButton(controls::ContentDialogButton::Primary);
+                    dialog.RequestedTheme(strong->RootGrid().ActualTheme());
+
+                    auto const chosen = std::make_shared<std::optional<int64_t>>();
+
+                    // A place that isn't in the song keeps the dialog open and says so.
+                    auto const check = [weak = strong->get_weak(), weakBox = winrt::make_weak(box), weakError = winrt::make_weak(error), chosen]() -> bool
                     {
-                        return;
-                    }
+                        auto const window = weak.get();
+                        auto const shown = weakBox.get();
+                        auto const message = weakError.get();
 
-                    std::wstring const text{ shown.Text() };
-                    auto const tick = seq::ParsePosition(strong->m_doc.Meter, text);
+                        if (!window || shown == nullptr || message == nullptr)
+                        {
+                            return false;
+                        }
 
-                    if (!tick.has_value())
+                        std::wstring const text{ shown.Text() };
+                        *chosen = seq::ParsePosition(window->m_doc.Meter, text);
+
+                        if (!chosen->has_value())
+                        {
+                            auto const bad = res::FormatString(L"PositionEntryBadFormat", text);
+                            message.Text(bad);
+                            message.Visibility(xaml::Visibility::Visible);
+                            window->ShowMessage(bad);
+                            shown.SelectAll();
+                            return false;
+                        }
+
+                        return true;
+                    };
+
+                    box.KeyDown([check, weakDialog = winrt::make_weak(dialog)](auto&&, input::KeyRoutedEventArgs const& args)
                     {
-                        auto const bad = res::FormatString(L"PositionEntryBadFormat", text);
-                        message.Text(bad);
-                        message.Visibility(xaml::Visibility::Visible);
-                        strong->ShowMessage(bad);
-                        shown.SelectAll();
-                        return;
-                    }
+                        try
+                        {
+                            if (args.Key() == winrt::Windows::System::VirtualKey::Enter)
+                            {
+                                args.Handled(true);
 
-                    if (auto const open = weakFlyout.get())
+                                if (check())
+                                {
+                                    if (auto const open = weakDialog.get())
+                                    {
+                                        open.Hide();
+                                    }
+                                }
+                            }
+                        }
+                        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to read the position.")
+                    });
+
+                    dialog.PrimaryButtonClick([check](auto&&, controls::ContentDialogButtonClickEventArgs const& args)
                     {
-                        open.Hide();
-                    }
+                        try
+                        {
+                            if (!check())
+                            {
+                                args.Cancel(true);
+                            }
+                        }
+                        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to read the position.")
+                    });
 
-                    strong->GoToTick(*tick);
+                    co_await dialog.ShowAsync();
 
-                    auto const label = seq::PositionLabel(strong->m_doc.Meter, strong->m_position);
-                    strong->ShowMessage(res::FormatString(L"PositionEntryMovedFormat", label));
-                }
-                MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to go to the position.")
-            };
+                    strong->m_positionEntryOpen = false;
 
-            box.KeyDown([goThere](auto&&, input::KeyRoutedEventArgs const& args)
-            {
-                if (args.Key() == winrt::Windows::System::VirtualKey::Enter)
-                {
-                    args.Handled(true);
-                    goThere();
-                }
-            });
-
-            go.Click([goThere](auto&&, auto&&)
-            {
-                goThere();
-            });
-
-            flyout.Opened([weakBox = winrt::make_weak(box)](auto&&, auto&&)
-            {
-                try
-                {
-                    if (auto const shown = weakBox.get())
+                    // Enter hides the dialog itself, so a checked position is the answer either way.
+                    if (chosen->has_value())
                     {
-                        shown.Focus(xaml::FocusState::Programmatic);
-                        shown.SelectAll();
+                        strong->GoToTick(**chosen);
+
+                        auto const label = seq::PositionLabel(strong->m_doc.Meter, strong->m_position);
+                        strong->ShowMessage(res::FormatString(L"PositionEntryMovedFormat", label));
                     }
                 }
                 catch (...)
                 {
+                    strong->m_positionEntryOpen = false;
+                    MIDI_SEQUENCER_LOG_GENERAL_EXCEPTION(L"Unable to go to the position.");
                 }
-            });
-
-            flyout.Content(panel);
-            midiapp::UseMenuBackdrop(flyout);
-            flyout.ShowAt(PositionDisplay());
+            }(get_strong());
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show Go to position.")
+        catch (...)
+        {
+            m_positionEntryOpen = false;
+            MIDI_SEQUENCER_LOG_GENERAL_EXCEPTION(L"Unable to show Go to position.");
+        }
     }
 
     _Use_decl_annotations_
