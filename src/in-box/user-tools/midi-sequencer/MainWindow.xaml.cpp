@@ -417,6 +417,7 @@ namespace winrt::midisequencer::implementation
             add(VirtualKey::L, VirtualKeyModifiers::None);
             add(VirtualKey::R, VirtualKeyModifiers::None);
             add(VirtualKey::T, VirtualKeyModifiers::Control);
+            add(VirtualKey::T, VirtualKeyModifiers::None);
             add(VirtualKey::V, VirtualKeyModifiers::Control);
             add(VirtualKey::C, VirtualKeyModifiers::Control);
             add(VirtualKey::X, VirtualKeyModifiers::Control);
@@ -548,6 +549,11 @@ namespace winrt::midisequencer::implementation
                 if (control)
                 {
                     AddTrack(false);
+                }
+                else
+                {
+                    // Tap tempo (MainWindowBeatDetect.cpp).
+                    TapTempoNow();
                 }
                 break;
 

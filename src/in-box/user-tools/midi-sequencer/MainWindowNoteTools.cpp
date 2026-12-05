@@ -410,6 +410,10 @@ namespace winrt::midisequencer::implementation
             add(items, L"NoteMenuTrill", hasNotes, tool(NoteTool::Trill));
             items.Append(controls::MenuFlyoutSeparator{});
 
+            // Tempo changes that line a part played freely up with the beats (MainWindowBeatDetect.cpp).
+            add(items, L"NoteMenuDetectBeat", hasNotes, [](MainWindow& window) { window.ShowDetectBeatAsync(); });
+            items.Append(controls::MenuFlyoutSeparator{});
+
             // Back to front in time, so it's with the timing tools (Invert, its pitch partner, is under Pitch).
             add(items, L"NoteMenuReverse", hasNotes, now(L"UndoNoteReverse", [](MainWindow&, std::vector<seq::Note> const& notes, seq::NoteToolContext const&)
             {

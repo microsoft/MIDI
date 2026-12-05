@@ -12,6 +12,8 @@
 #include "AppSettings.h"
 #include "ArrangeLayout.h"
 #include "ArrangeRenderer.h"
+#include "BeatDetect.h"
+#include "TapTempo.h"
 #include "DeviceProperties.h"
 #include "MidiCiAppPresence.h"
 #include "MidiCiProgramListQuery.h"
@@ -114,6 +116,7 @@ namespace winrt::midisequencer::implementation
         void OnMetronomeMenuClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnClockClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnTempoDisplayClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
+        void OnTapTempoClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnPositionDisplayClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnLaunchQuantizeChanged(_In_ foundation::IInspectable const& sender, _In_ controls::SelectionChangedEventArgs const& args);
         void OnSnapChanged(_In_ foundation::IInspectable const& sender, _In_ controls::SelectionChangedEventArgs const& args);
@@ -723,6 +726,16 @@ namespace winrt::midisequencer::implementation
         winrt::fire_and_forget ShowChangeNotesAsync();
         winrt::fire_and_forget ShowMoveNotesToTrackAsync();
         void MoveSelectionToTrack(_In_ std::wstring const& trackId) noexcept;
+
+        // ---- detect beat and insert tempo, and tap tempo (MainWindowBeatDetect.cpp, #1379) ----
+        winrt::fire_and_forget ShowDetectBeatAsync();
+        void ApplyBeatTempo(_In_ seq::BeatTempoSettings const& settings) noexcept;
+        void TapTempoNow() noexcept;
+        void FinishTapTempo() noexcept;
+        seq::BeatTempoSettings m_beatTempo{};
+        midiapp::TapTempo m_tapTempo{ seq::MinimumBeatsPerMinute, seq::MaximumBeatsPerMinute, 0.01 };
+        std::optional<double> m_tappedTempo{};
+        winrt::Microsoft::UI::Dispatching::DispatcherQueueTimer m_tapTempoTimer{ nullptr };
 
         // Kept while the app runs, so each dialog opens as it was last used.
         seq::SelectSettings m_selectPitch{ seq::SelectKind::PitchRange, 2, 0, 36.0, 84.0 };

@@ -181,7 +181,7 @@ namespace winrt::midisequencer::implementation
             m_transportPlates.Add(AppTitleTextBlock(), L"title.text");
             m_editorPlates.Add(EditorClipName(), L"editor.name");
 
-            for (auto const& button : { ClockButton(), CaptureButton(), BackToTimelineButton() })
+            for (auto const& button : { ClockButton(), TapTempoButton(), CaptureButton(), BackToTimelineButton() })
             {
                 m_transportPlates.Add(button, L"button", OnStates());
             }

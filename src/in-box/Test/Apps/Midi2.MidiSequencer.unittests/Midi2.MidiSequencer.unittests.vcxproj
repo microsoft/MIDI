@@ -156,6 +156,9 @@
     <ClInclude Include="SequenceMergeTests.h" />
     <ClInclude Include="ClipSelectionTests.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\ClipSelection.h" />
+    <ClInclude Include="BeatDetectTests.h" />
+    <ClInclude Include="..\..\..\user-tools\midi-sequencer\BeatDetect.h" />
+    <ClInclude Include="..\..\..\user-tools\midi-app-shared\BeatFinder.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\MessageTranslation.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\Midi2ProtocolUpgrade.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\PlaybackEngine.h" />
@@ -264,6 +267,7 @@
     <ClCompile Include="RollViewTests.cpp" />
     <ClCompile Include="SequenceMergeTests.cpp" />
     <ClCompile Include="ClipSelectionTests.cpp" />
+    <ClCompile Include="BeatDetectTests.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\MessageTranslation.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\Midi2ProtocolUpgrade.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-app-shared\UmpProtocolTranslation.cpp">
@@ -298,6 +302,8 @@
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\SequenceProvenance.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\SequenceMerge.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\ClipSelection.cpp" />
+    <ClCompile Include="..\..\..\user-tools\midi-sequencer\BeatDetect.cpp" />
+    <ClCompile Include="..\..\..\user-tools\midi-app-shared\BeatFinder.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\SequenceEdits.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\RecordingTake.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\RemoteControl.cpp" />

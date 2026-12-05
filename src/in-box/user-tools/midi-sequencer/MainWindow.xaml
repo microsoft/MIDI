@@ -788,6 +788,15 @@
                             Click="OnTempoDisplayClick" />
                 </Grid>
 
+                <!-- Tap the beat (T); the tempo at the playhead is set a moment after the last tap. -->
+                <Button x:Name="TapTempoButton"
+                        x:Uid="TapTempoButton"
+                        Style="{StaticResource SmallButtonStyle}"
+                        ClickMode="Press"
+                        Click="OnTapTempoClick">
+                    <TextBlock x:Name="TapTempoText" x:Uid="TapTempoText" MinWidth="36" TextAlignment="Center" />
+                </Button>
+
                 <Button x:Name="ClockButton" x:Uid="ClockButton" Style="{StaticResource SmallButtonStyle}" Click="OnClockClick">
                     <StackPanel Orientation="Horizontal" Spacing="6">
                         <FontIcon Glyph="&#xE823;" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />

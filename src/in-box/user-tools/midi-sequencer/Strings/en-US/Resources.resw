@@ -8836,4 +8836,115 @@ Other events it plays: {2}</value>
   <data name="MovedNotesToOtherTrackFormat" xml:space="preserve">
     <value>Moved {0} notes to {1}.</value>
   </data>
+  <data name="NoteMenuDetectBeat" xml:space="preserve">
+    <value>Detect beat and insert tempo...</value>
+  </data>
+  <data name="DetectBeatTitle" xml:space="preserve">
+    <value>Detect beat and insert tempo</value>
+  </data>
+  <data name="DetectBeatHelp" xml:space="preserve">
+    <value>Played without the metronome? This finds the beat you played and adds tempo changes so each beat lands on a beat of the song. Your notes move with the new tempo, so they still sound exactly when you played them.</value>
+  </data>
+  <data name="DetectBeatUsesSelectedFormat" xml:space="preserve">
+    <value>Listens to the {0} selected notes.</value>
+  </data>
+  <data name="DetectBeatUsesAllFormat" xml:space="preserve">
+    <value>Listens to all {0} notes in the clip. Select some notes first to use only those.</value>
+  </data>
+  <data name="DetectBeatBeat" xml:space="preserve">
+    <value>The beat you played</value>
+  </data>
+  <data name="DetectBeatBeatTip" xml:space="preserve">
+    <value>The note value you felt as the beat while you played</value>
+  </data>
+  <data name="DetectBeatQuarter" xml:space="preserve">
+    <value>Quarter notes</value>
+  </data>
+  <data name="DetectBeatEighth" xml:space="preserve">
+    <value>Eighth notes</value>
+  </data>
+  <data name="DetectBeatHalf" xml:space="preserve">
+    <value>Half notes</value>
+  </data>
+  <data name="DetectBeatTempo" xml:space="preserve">
+    <value>About how fast you started (BPM)</value>
+  </data>
+  <data name="DetectBeatTempoTip" xml:space="preserve">
+    <value>A rough guess is fine. The beat is looked for near this tempo, in quarter notes a minute.</value>
+  </data>
+  <data name="DetectBeatDrift" xml:space="preserve">
+    <value>How much the tempo moves</value>
+  </data>
+  <data name="DetectBeatDriftTip" xml:space="preserve">
+    <value>Steady keeps one smooth tempo. Free follows every beat you played.</value>
+  </data>
+  <data name="DetectBeatDriftSteady" xml:space="preserve">
+    <value>Steady</value>
+  </data>
+  <data name="DetectBeatDriftSome" xml:space="preserve">
+    <value>Some</value>
+  </data>
+  <data name="DetectBeatDriftFree" xml:space="preserve">
+    <value>Free</value>
+  </data>
+  <data name="DetectBeatOthers" xml:space="preserve">
+    <value>Other tracks</value>
+  </data>
+  <data name="DetectBeatOthersTip" xml:space="preserve">
+    <value>What happens to everything else in the song when the tempo changes</value>
+  </data>
+  <data name="DetectBeatOthersOnBeats" xml:space="preserve">
+    <value>Keep other tracks on their beats</value>
+  </data>
+  <data name="DetectBeatOthersInTime" xml:space="preserve">
+    <value>Keep other tracks at the same real time</value>
+  </data>
+  <data name="DetectBeatApply" xml:space="preserve">
+    <value>Insert tempo</value>
+  </data>
+  <data name="DetectBeatNeedsTimeline" xml:space="preserve">
+    <value>To detect the beat, put the clip on the timeline first, so its notes have a place in the song.</value>
+  </data>
+  <data name="DetectBeatShared" xml:space="preserve">
+    <value>This clip plays in more than one place, so there&apos;s no one tempo to line it up with. Make a copy of it with its own notes first.</value>
+  </data>
+  <data name="DetectBeatLoops" xml:space="preserve">
+    <value>This clip loops, so its notes play at more than one time. Make the clip as long as it plays first.</value>
+  </data>
+  <data name="DetectBeatNotNotes" xml:space="preserve">
+    <value>Detect beat works on notes clips.</value>
+  </data>
+  <data name="DetectBeatTooFewNotes" xml:space="preserve">
+    <value>There are too few notes to find a beat. Play or select at least four.</value>
+  </data>
+  <data name="DetectBeatNoBeat" xml:space="preserve">
+    <value>Couldn&apos;t find a steady beat near that tempo. Try another tempo or beat value.</value>
+  </data>
+  <data name="DetectBeatDoneFormat" xml:space="preserve">
+    <value>Found {0} beats and added {1} tempo changes, from {2} to {3} BPM.</value>
+  </data>
+  <data name="UndoDetectBeat" xml:space="preserve">
+    <value>Detect beat and insert tempo</value>
+  </data>
+  <data name="TapTempoButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Tap tempo</value>
+  </data>
+  <data name="TapTempoButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Tap the beat four times or more to set the tempo at the playhead (T)</value>
+  </data>
+  <data name="TapTempoText.Text" xml:space="preserve">
+    <value>Tap</value>
+  </data>
+  <data name="TapTempoIdle" xml:space="preserve">
+    <value>Tap</value>
+  </data>
+  <data name="TapTempoTooFew" xml:space="preserve">
+    <value>Tap at least four times to set the tempo.</value>
+  </data>
+  <data name="TapTempoSetFormat" xml:space="preserve">
+    <value>Tempo set to {0} BPM.</value>
+  </data>
+  <data name="UndoTapTempo" xml:space="preserve">
+    <value>Tap tempo</value>
+  </data>
 </root>
