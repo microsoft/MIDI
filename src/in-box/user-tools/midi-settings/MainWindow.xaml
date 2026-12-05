@@ -231,8 +231,9 @@
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <!-- fixed, not Auto: every row is its own Grid, so an Auto column is
-                             sized per row and the group and port text would not line up -->
-                        <ColumnDefinition Width="124" />
+                             sized per row and the group and port text would not line up.
+                             Wide enough for "UMP Group 16, WinMM Port 128". -->
+                        <ColumnDefinition Width="220" />
                     </Grid.ColumnDefinitions>
 
                     <TextBlock Grid.Column="0"
@@ -878,12 +879,23 @@
 
                         <TextBlock Grid.Row="2" Grid.Column="0" x:Uid="DetailProductInstanceIdLabel"
                                    Text="Product instance ID" Style="{StaticResource PropertyLabelStyle}" />
-                        <TextBlock Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" x:Name="DetailProductInstanceIdText"
-                                   Style="{StaticResource PropertyValueStyle}" />
+                        <Grid Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" ColumnSpacing="12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" x:Name="DetailProductInstanceIdText"
+                                       Style="{StaticResource PropertyValueStyle}" />
+                            <TextBlock Grid.Column="1" x:Uid="DetailSerialNumberLabel"
+                                       Text="Serial number" Style="{StaticResource PropertyLabelStyle}" />
+                            <TextBlock Grid.Column="2" x:Name="DetailSerialNumberText"
+                                       Style="{StaticResource PropertyValueStyle}" />
+                        </Grid>
 
-                        <TextBlock Grid.Row="3" Grid.Column="0" x:Uid="DetailSerialNumberLabel"
-                                   Text="Serial number" Style="{StaticResource PropertyLabelStyle}" />
-                        <TextBlock Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="2" x:Name="DetailSerialNumberText"
+                        <TextBlock Grid.Row="3" Grid.Column="0" x:Name="DetailDriverLabel" x:Uid="DetailDriverLabel"
+                                   Text="Driver" Style="{StaticResource PropertyLabelStyle}" />
+                        <TextBlock Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="2" x:Name="DetailDriverText"
                                    Style="{StaticResource PropertyValueStyle}" />
 
                         <TextBlock Grid.Row="4" Grid.Column="0" x:Uid="DetailEndpointIdLabel"
