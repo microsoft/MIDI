@@ -445,11 +445,59 @@ namespace winrt::midisequencer::implementation
         // Duplicate track, in the track header's menu (MainWindowClipEdits.cpp).
         void DuplicateTrack(_In_ std::wstring const& trackId) noexcept;
 
-        // Placements picked with Ctrl, besides the selected one, on the same track; they hold
-        // only while that placement is still the selected one.
-        std::vector<size_t> m_morePlacements{};
+        // Several clips selected at once (MainWindowClipSelection.cpp, ClipSelection.h, #1375).
+        // m_selectedPlacement stays the one the inspector and the editor follow; the rest are in
+        // m_morePlacements while it's still the selected one.
+        std::vector<seq::ClipRow> ClipRows() const;
+        std::vector<seq::ClipRef> SelectedClips() const;
+        void SetClipSelection(_In_ std::vector<seq::ClipRef> const& clips, _In_ seq::ClipRef const& primary) noexcept;
+        void SelectClipRange(_In_ std::wstring const& trackId, _In_ size_t placement) noexcept;
+        void SelectAllClips() noexcept;
+        void ClearClipSelection() noexcept;
+        bool CommitClipChange(_In_ std::wstring const& undoName, _In_ std::vector<seq::Track> before, _In_ std::vector<seq::ClipRef> const& selected, _In_ seq::ChangeList extra = {}) noexcept;
+        void NudgeSelectedClips(_In_ bool later) noexcept;
+        void DeleteSelectedClips(_In_ std::wstring const& undoName) noexcept;
+        void DuplicateSelectedClips() noexcept;
+        bool TimelineTakesClipboard(_In_ winrt::Windows::System::VirtualKey key) const noexcept;
+        bool OnClipClipboardKey(_In_ winrt::Windows::System::VirtualKey key) noexcept;
+        void PasteCopiedClips() noexcept;
+        void FitClipDragGroup() noexcept;
+        void MoveKeyboardClipRow(_In_ bool down) noexcept;
+        void BeginClipBox(_In_ bool pinned, _In_ foundation::Point point, _In_ bool add) noexcept;
+        bool UpdateClipBox(_In_ bool pinned, _In_ input::PointerRoutedEventArgs const& args) noexcept;
+        bool FinishClipBox() noexcept;
+        void DrawClipBox(_In_ canvas::CanvasDrawingSession const& ds, _In_ bool pinned);
+
+        // Placements picked besides the selected one, on any track; they hold only while that
+        // placement is still the selected one.
+        std::vector<seq::ClipRef> m_morePlacements{};
         size_t m_moreAnchor{ SIZE_MAX };
         std::wstring m_moreTrackId{};
+
+        // A box being dragged over empty timeline to pick the clips it touches. Points are from the
+        // top left of everything the canvas scrolls over.
+        struct ClipBox
+        {
+            bool Pressed{ false };
+            bool Active{ false };
+            bool Pinned{ false };
+            bool Add{ false };
+            foundation::Point Start{};
+            foundation::Point End{};
+            std::vector<seq::ClipRef> Before{};
+            seq::ClipRef BeforePrimary{};
+        };
+
+        ClipBox m_clipBox{};
+
+        // Clips copied with Ctrl+C or Ctrl+X, kept in the app. They paste only while nothing newer
+        // was put on the clipboard (m_copiedClipsSequence).
+        std::vector<seq::CopiedClip> m_copiedClips{};
+        std::vector<seq::Clip> m_copiedClipBodies{};
+        uint32_t m_copiedClipsSequence{ 0 };
+
+        // Where Up and Down look for a clip on the next track, kept while they pass tracks with none.
+        int64_t m_keyboardClipTick{ -1 };
 
         bool m_razor{ false };
         std::wstring m_razorTrackId{};
@@ -1673,12 +1721,23 @@ namespace winrt::midisequencer::implementation
 
             // Pressed with Ctrl: let go without moving, it's added to or taken from the selection.
             bool ToggleOnClick{ false };
+
+            // Pressed with Shift: let go without moving, the clips from the selected one to this
+            // one are selected. Pressed on one of several selected: only it stays selected.
+            bool RangeOnClick{ false };
+            bool CollapseOnClick{ false };
             int64_t Length{ 0 };
 
             seq::ClipDragView View{};
+
+            // The other selected clips, which move or copy with it on the timeline (#1375).
+            std::vector<seq::ClipRef> Group{};
+            std::vector<seq::ClipDragView> GroupViews{};
         };
 
         ClipDrag m_clipDrag{};
+        bool DropClipDragGroup(_In_ ClipDrag const& drag) noexcept;
+        bool FinishClipClick(_In_ ClipDrag const& drag) noexcept;
         xaml::DispatcherTimer m_dragScrollTimer{ nullptr };
         foundation::Point m_dragPoint{};
         bool m_dragCopy{ false };

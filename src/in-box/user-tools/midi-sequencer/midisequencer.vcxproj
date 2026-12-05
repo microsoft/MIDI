@@ -204,6 +204,7 @@
     <ClInclude Include="GeneratorParts.h" />
     <ClInclude Include="StrumLane.h" />
     <ClInclude Include="PreviewVoices.h" />
+    <ClInclude Include="ClipSelection.h" />
     <ClInclude Include="MainWindowStrumParts.h" />
     <ClInclude Include="MainWindowGeneratorPictures.h" />
     <ClInclude Include="NoteField.h" />
@@ -487,6 +488,10 @@
     </ClCompile>
     <ClCompile Include="MainWindowTransportKeys.cpp" />
     <ClCompile Include="MainWindowPlayheadPosition.cpp" />
+    <ClCompile Include="ClipSelection.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="MainWindowClipSelection.cpp" />
     <ClCompile Include="MainWindowCounts.cpp" />
     <ClCompile Include="MainWindowNoteNames.cpp" />
     <ClCompile Include="MainWindowRollView.cpp" />

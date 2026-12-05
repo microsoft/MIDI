@@ -772,15 +772,25 @@ namespace midisequencer
         auto const& colors = *context.Colors;
         auto const height = static_cast<float>(row.Height);
         auto const muted = track.Muted || row.InsideMutedFolder;
-        auto const drag = context.ClipDrag.has_value() ? &*context.ClipDrag : nullptr;
+        std::vector<ClipDragView const*> drags{};
+
+        if (context.ClipDrag.has_value())
+        {
+            drags.push_back(&*context.ClipDrag);
+
+            for (auto const& more : context.ClipDragGroup)
+            {
+                drags.push_back(&more);
+            }
+        }
 
         for (size_t i = 0; i < track.Timeline.size(); ++i)
         {
-            auto const selected = context.SelectedTrackId == track.Id &&
-                (context.SelectedPlacement == i || std::find(context.MorePlacements.begin(), context.MorePlacements.end(), i) != context.MorePlacements.end());
+            auto const selected = (context.SelectedTrackId == track.Id && context.SelectedPlacement == i) ||
+                std::any_of(context.MoreClips.begin(), context.MoreClips.end(), [&](ClipRef const& more) { return more.Placement == i && more.TrackId == track.Id; });
 
             // A clip being moved stays faded where it was until it lands.
-            if (drag != nullptr && !drag->Copy && drag->FromTrackId == track.Id && drag->FromPlacement == i)
+            if (std::any_of(drags.begin(), drags.end(), [&](ClipDragView const* drag) { return !drag->Copy && drag->FromTrackId == track.Id && drag->FromPlacement == i; }))
             {
                 auto faded = ds.CreateLayer(0.35f);
                 DrawClipBlock(ds, track, track.Timeline[i], false, muted, top, height, width, context);
@@ -791,8 +801,13 @@ namespace midisequencer
             DrawClipBlock(ds, track, track.Timeline[i], selected, muted, top, height, width, context);
         }
 
-        if (drag != nullptr && drag->ToTrackId == track.Id && drag->ToTick >= 0)
+        for (auto const drag : drags)
         {
+            if (drag->ToTrackId != track.Id || drag->ToTick < 0)
+            {
+                continue;
+            }
+
             Placement ghost{};
             ghost.ClipId = drag->ClipId;
             ghost.Tick = drag->ToTick;

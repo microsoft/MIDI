@@ -295,6 +295,7 @@ namespace winrt::midisequencer::implementation
                         {
                             strong->m_renderer.DrawLanes(ds, static_cast<float>(sender.ActualWidth()), static_cast<float>(sender.ActualHeight()),
                                 rows, pinned ? 0.0 : strong->m_scrollY, !pinned, context);
+                            strong->DrawClipBox(ds, pinned);
                             strong->DrawKeyboardFocus(ds, sender);
                         });
                     }
@@ -599,7 +600,14 @@ namespace winrt::midisequencer::implementation
         {
             context.SelectedTrackId = m_selectedTrackId;
             context.SelectedPlacement = m_selectedPlacement;
-            context.MorePlacements = MorePlacements();
+
+            for (auto const& clip : SelectedClips())
+            {
+                if (!(clip.TrackId == m_selectedTrackId && clip.Placement == m_selectedPlacement))
+                {
+                    context.MoreClips.push_back(clip);
+                }
+            }
         }
 
         if (m_razor)
@@ -666,6 +674,7 @@ namespace winrt::midisequencer::implementation
         if (m_clipDrag.Active)
         {
             context.ClipDrag = m_clipDrag.View;
+            context.ClipDragGroup = m_clipDrag.GroupViews;
         }
 
         if (m_pointDrag.What == PointDrag::Kind::TempoPoint)
@@ -2607,20 +2616,46 @@ namespace winrt::midisequencer::implementation
                 return;
             }
 
-            // Ctrl on another clip of the selected track picks it too, to merge. It's still a copy
-            // when it's dragged, so what it does is decided when it's let go.
-            auto const control = (args.KeyModifiers() & winrt::Windows::System::VirtualKeyModifiers::Control) == winrt::Windows::System::VirtualKeyModifiers::Control;
-            auto const picking = control && hit.Placement != SIZE_MAX && m_selectedPlacement != SIZE_MAX &&
-                hit.Row->Kind == seq::ArrangeRowKind::Track && hit.Row->TrackId == m_selectedTrackId;
+            // Ctrl on another clip picks it too, and Shift picks the clips from the selected one to
+            // it (#1375). Either is still a drag, so what it does is decided when it's let go.
+            using winrt::Windows::System::VirtualKeyModifiers;
+            auto const control = (args.KeyModifiers() & VirtualKeyModifiers::Control) == VirtualKeyModifiers::Control;
+            auto const shift = (args.KeyModifiers() & VirtualKeyModifiers::Shift) == VirtualKeyModifiers::Shift;
+            auto const onClip = hit.Placement != SIZE_MAX && hit.Row->Kind == seq::ArrangeRowKind::Track;
+            seq::ClipRef const hitRef{ hit.Row->TrackId, hit.Placement };
+            auto const selection = onClip ? SelectedClips() : std::vector<seq::ClipRef>{};
+            auto const inSelection = std::find(selection.begin(), selection.end(), hitRef) != selection.end();
+            auto const picking = control && onClip && m_selectedPlacement != SIZE_MAX;
+            auto const ranging = shift && !control && onClip && m_selectedPlacement != SIZE_MAX;
+            auto const boxAdding = control && hit.Placement == SIZE_MAX;
+            auto const keep = picking || ranging || boxAdding;
+            auto const grouped = inSelection && selection.size() > 1 && !hit.OnRightEdge;
 
-            if ((hit.Row->Kind == seq::ArrangeRowKind::Track || hit.Row->Kind == seq::ArrangeRowKind::Folder) && !picking)
+            if ((hit.Row->Kind == seq::ArrangeRowKind::Track || hit.Row->Kind == seq::ArrangeRowKind::Folder) && !keep && !grouped)
             {
                 SelectTrack(hit.Row->TrackId);
             }
 
+            // A pinned track is drawn on a canvas that can't take focus, so the timeline's takes the
+            // keys, as it does for a click on a track that scrolls.
+            if (pinned && m_scrollLaneCanvas != nullptr && (hit.Row->Kind == seq::ArrangeRowKind::Track || hit.Row->Kind == seq::ArrangeRowKind::Folder))
+            {
+                m_scrollLaneCanvas.Focus(xaml::FocusState::Pointer);
+            }
+
             if (hit.Placement == SIZE_MAX)
             {
-                m_selectedPlacement = SIZE_MAX;
+                // Dragging over empty space draws a box that picks the clips it touches.
+                if (!boxAdding)
+                {
+                    m_selectedPlacement = SIZE_MAX;
+                }
+
+                if (hit.Row->Kind == seq::ArrangeRowKind::Track || hit.Row->Kind == seq::ArrangeRowKind::Folder)
+                {
+                    BeginClipBox(pinned, point.Position(), boxAdding);
+                }
+
                 InvalidateArrange();
                 return;
             }
@@ -2632,14 +2667,19 @@ namespace winrt::midisequencer::implementation
                 return;
             }
 
-            if (!picking)
+            if (grouped && !keep)
+            {
+                // One of several selected: it leads, and the rest stay selected to move with it.
+                SetClipSelection(selection, hitRef);
+            }
+            else if (!keep)
             {
                 m_selectedPlacement = hit.Placement;
             }
 
             auto const& placement = track->Timeline[hit.Placement];
 
-            if (hit.OnRightEdge && !picking)
+            if (hit.OnRightEdge && !keep)
             {
                 m_laneDrag = LaneDrag::Resize;
                 m_lanePinned = pinned;
@@ -2661,12 +2701,26 @@ namespace winrt::midisequencer::implementation
                 drag.GrabOffset = std::max<int64_t>(0, hit.Tick - placement.Tick);
                 drag.Length = placement.Length;
                 drag.ToggleOnClick = picking;
+                drag.RangeOnClick = ranging;
+                drag.CollapseOnClick = grouped && !keep;
+
+                if (inSelection && selection.size() > 1)
+                {
+                    for (auto const& other : selection)
+                    {
+                        if (!(other == hitRef))
+                        {
+                            drag.Group.push_back(other);
+                        }
+                    }
+                }
+
                 m_clipDrag = std::move(drag);
             }
 
             canvas.CapturePointer(args.Pointer());
 
-            if (m_editorClipId != placement.ClipId && !picking)
+            if (m_editorClipId != placement.ClipId && !keep)
             {
                 OpenClipInEditor(placement.ClipId, track->Id);
             }
@@ -2717,6 +2771,16 @@ namespace winrt::midisequencer::implementation
                 if (pinned == m_meterDrag.Pinned)
                 {
                     OnMeterDragMoved(args);
+                }
+
+                return;
+            }
+
+            if (m_clipBox.Pressed)
+            {
+                if (pinned == m_clipBox.Pinned)
+                {
+                    UpdateClipBox(pinned, args);
                 }
 
                 return;
@@ -2848,6 +2912,14 @@ namespace winrt::midisequencer::implementation
             if (m_meterDrag.Active)
             {
                 OnMeterDragReleased();
+                (pinned ? m_pinnedLaneCanvas : m_scrollLaneCanvas).ReleasePointerCaptures();
+                return;
+            }
+
+            if (m_clipBox.Pressed)
+            {
+                // Finished first: letting go of the capture comes straight back here.
+                FinishClipBox();
                 (pinned ? m_pinnedLaneCanvas : m_scrollLaneCanvas).ReleasePointerCaptures();
                 return;
             }
@@ -3188,10 +3260,9 @@ namespace winrt::midisequencer::implementation
 
             if (hit.Placement != SIZE_MAX)
             {
-                // A right click on one of several picked keeps them all picked, to merge.
-                auto const more = MorePlacements();
-                auto const picked = hit.Row->TrackId == m_selectedTrackId &&
-                    (hit.Placement == m_selectedPlacement || std::find(more.begin(), more.end(), hit.Placement) != more.end());
+                // A right click on one of several selected keeps them all selected.
+                auto const selected = SelectedClips();
+                auto const picked = std::find(selected.begin(), selected.end(), seq::ClipRef{ hit.Row->TrackId, hit.Placement }) != selected.end();
 
                 if (!picked)
                 {
@@ -3247,7 +3318,8 @@ namespace winrt::midisequencer::implementation
 
         add(res::GetString(L"MenuEditClip"), L"\uE70F", [weak, clipId, trackId]() { if (auto s = weak.get()) { s->ShowMixer(false); s->OpenClipInEditor(clipId, trackId); } });
         add(res::GetString(L"MenuRenameClip"), L"\uE8AC", [weak, clipId]() { if (auto s = weak.get()) { s->RenameClip(clipId); } });
-        add(res::GetString(L"MenuDuplicateClip"), L"\uE8C8", [weak]() { if (auto s = weak.get()) { s->DuplicateSelectedPlacement(); } });
+        auto const selectedCount = static_cast<uint32_t>(SelectedClips().size());
+        add(selectedCount > 1 ? res::FormatString(L"MenuDuplicateClipsFormat", selectedCount) : res::GetString(L"MenuDuplicateClip"), L"\uE8C8", [weak]() { if (auto s = weak.get()) { s->DuplicateSelectedPlacement(); } });
         add(res::GetString(L"MenuMakeUnique"), L"\uE71B", [weak, trackId, placement]() { if (auto s = weak.get()) { s->MakePlacementUnique(trackId, placement); } }, uses > 1);
 
         // Whether dragging its end repeats it or makes the clip itself longer (#1326): the same
@@ -3331,7 +3403,7 @@ namespace winrt::midisequencer::implementation
         }
 
         menu.Items().Append(controls::MenuFlyoutSeparator{});
-        add(res::GetString(L"MenuDeleteClip"), L"\uE74D", [weak]() { if (auto s = weak.get()) { s->DeleteSelectedPlacement(); } });
+        add(selectedCount > 1 ? res::FormatString(L"MenuDeleteClipsFormat", selectedCount) : res::GetString(L"MenuDeleteClip"), L"\uE74D", [weak]() { if (auto s = weak.get()) { s->DeleteSelectedPlacement(); } });
 
         primitives::FlyoutShowOptions options{};
         options.Position(point);
@@ -3695,6 +3767,12 @@ namespace winrt::midisequencer::implementation
     {
         try
         {
+            if (SelectedClips().size() > 1)
+            {
+                DeleteSelectedClips(std::wstring{ res::GetString(L"UndoDeleteClips") });
+                return;
+            }
+
             auto const track = seq::FindTrack(m_doc, m_selectedTrackId);
 
             if (track == nullptr || m_selectedPlacement >= track->Timeline.size())
@@ -3730,6 +3808,12 @@ namespace winrt::midisequencer::implementation
     {
         try
         {
+            if (SelectedClips().size() > 1)
+            {
+                DuplicateSelectedClips();
+                return;
+            }
+
             auto const track = seq::FindTrack(m_doc, m_selectedTrackId);
 
             if (track == nullptr || m_selectedPlacement >= track->Timeline.size())

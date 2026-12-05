@@ -133,6 +133,23 @@ Right-click the timeline or an empty launcher slot to make any of them. The gene
 
 To move a clip, drag it to another time, another track, or another launcher slot. Hold Ctrl as you let go to place it again instead of moving it. Both spots then play the same clip, so a change to one changes both. Drag a clip from the launcher onto the timeline, or from the timeline into a launcher slot, to place it there too. Hold Shift while you drag to keep the clip on its own track, so it moves only in time, or between that track's launcher slots.
 
+### Select several clips
+
+You can select many clips at once, on one track or on several, and then move, copy or delete them together.
+
+- **Ctrl+click** a clip to add it, or to take it out again.
+- **Shift+click** a clip to select every clip from the selected one to it. On one track, that's the clips that start between the two. On different tracks, it's every clip that starts between the two, on those tracks and every track between them.
+- **Drag across empty space** on the timeline to draw a box. Every clip the box touches is selected. Hold Ctrl as you start the box to add to what's already selected.
+- **Ctrl+A** selects every clip, and **Esc** selects none. Click the timeline first, so it has the focus.
+- **Drag any selected clip** to move them all. They move by the same amount, on the **Snap** grid, and each one keeps its place above or below the others. They stop at the start of the song and at the first and last track. If one of them would land on a folder, they don't move. Hold Ctrl to place them again instead of moving them, and Shift to keep each one on its own track. Several clips can't go into one launcher slot.
+- **Delete** removes them all, and **Duplicate** (Ctrl+D) places them all again right after the last one ends. Each is one step to undo. Click one of the selected clips without dragging to select only that one.
+- **Ctrl+C**, **Ctrl+X** and **Ctrl+V** copy, cut and paste the selected clips when the timeline has the focus. A paste goes at the playhead, with the top clip on the selected track, and the clips keep their spacing in time and between tracks. The pasted clips play the same clips as the ones you copied, like a Ctrl+drag, so a change to one changes both. Right-click one and select **Make unique** to change it on its own. Copied clips stay inside the Sequencer. Copying anything else, here or in another app, replaces them, and Ctrl+V pastes that instead.
+- **Alt+Left** and **Alt+Right** move the selected clips back or ahead one step of the **Snap** grid. With **Snap** off, they move a sixteenth note.
+
+From the keyboard, Left and Right go to the clip before or after on the selected track, and Up and Down go to the clip on the track above or below that's nearest in time. If that track has no clips, the track itself is selected, and the next Up or Down keeps looking near the same time. Each move is read out by a screen reader: the track, the clip, the bar and beat it starts on, and how many clips are selected.
+<!-- screenshot needed: several clips on two tracks selected with a box, being dragged together -->
+
+### Cut, join and resize clips
 To cut a clip in two, select the razor (the scissors above the tracks), then select the clip where you want the cut. The cut lands on the grid. Press Esc or select the scissors again to put the razor away. You can also right-click a clip and select **Split here**. To join clips, select one, hold Ctrl and select the others on the same track, then right-click and select **Merge clips**. They become one clip, with the same gaps between them.
 
 To make a clip longer or shorter, drag its right end. What happens depends on whether the clip loops. A **Linear** clip gets longer, with empty bars to draw in, or shorter. A clip set to **Loop** repeats to fill the space you drag out. To choose, right-click the clip and select **Loop** or **Linear**. You can also select the length (like **4 bars**) at the top of the clip editor, which has the Loop switch and lets you type an exact length in bars and beats. New notes clips on the timeline start out linear, and clips you make in the launcher start out looping. If a linear clip plays in more than one place, the sequencer asks whether to change only the one you dragged or every place it plays. Changing only one makes it a separate copy, with "(copy)" added to its name. It loses the link mark that shared clips show, so changing it no longer changes the others.

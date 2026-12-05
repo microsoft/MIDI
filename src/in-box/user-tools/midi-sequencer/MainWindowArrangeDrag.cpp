@@ -1307,6 +1307,8 @@ namespace winrt::midisequencer::implementation
                     }
                 }
 
+                FitClipDragGroup();
+
                 if (view.ToTrackId.empty())
                 {
                     view.Copy = true;
@@ -1347,6 +1349,8 @@ namespace winrt::midisequencer::implementation
                 }
             }
 
+            FitClipDragGroup();
+
             if (view.ToTrackId.empty())
             {
                 view.Copy = true;
@@ -1378,14 +1382,19 @@ namespace winrt::midisequencer::implementation
             InvalidateArrange();
             InvalidateLaunchers();
 
-            // Ctrl and let go without moving: picked, or unpicked, to merge.
-            if (drag.ToggleOnClick && !drag.Active && drop)
+            // Let go without moving: a click, which picks or unpicks with Ctrl and Shift.
+            if (!drag.Active && drop && FinishClipClick(drag))
             {
-                TogglePlacementInSelection(drag.FromTrackId, drag.FromPlacement);
                 return;
             }
 
             if (!drop || !drag.Active || drag.View.ToTrackId.empty())
+            {
+                return;
+            }
+
+            // Several selected clips move or copy together (MainWindowClipSelection.cpp).
+            if (DropClipDragGroup(drag))
             {
                 return;
             }

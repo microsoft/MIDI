@@ -1095,7 +1095,7 @@
     <value>Clip launcher</value>
   </data>
   <data name="TimelineCanvasHelp" xml:space="preserve">
-    <value>Up and Down pick a track, and Left and Right pick a clip on it. Enter opens the clip, Delete removes it, and Shift+F10 opens its menu, or the track's menu at the playhead. Ctrl+Left and Ctrl+Right move the playhead one step of the snap grid. Ctrl and plus or minus zoom in and out.</value>
+    <value>Up and Down go to the nearest clip on the track above or below, or to the track when it has none. Left and Right pick a clip on the track. Enter opens the clip, Delete removes it, and Shift+F10 opens its menu, or the track's menu at the playhead. Ctrl+A selects every clip, Escape selects none, and Alt+Left and Alt+Right move the selected clips one step of the snap grid. Ctrl+C, Ctrl+X and Ctrl+V copy, cut and paste the selected clips. Ctrl+Left and Ctrl+Right move the playhead one step of the snap grid. Ctrl and plus or minus zoom in and out.</value>
   </data>
   <data name="LauncherCanvasHelp" xml:space="preserve">
     <value>The arrow keys move between the cells. Enter plays or stops the clip in a cell, and Shift+F10 opens the cell's menu.</value>
@@ -1110,7 +1110,7 @@
     <value>{0}, folder</value>
   </data>
   <data name="KeyboardPlacementFormat" xml:space="preserve">
-    <value>{0}: {1}, from bar {2}</value>
+    <value>{0}: {1}, from bar {2}, beat {3}</value>
   </data>
   <data name="KeyboardTrackFormat" xml:space="preserve">
     <value>{0}. Clips on the timeline: {1}.</value>
@@ -1907,6 +1907,63 @@
   </data>
   <data name="UndoCopyClip" xml:space="preserve">
     <value>Copy clip</value>
+  </data>
+  <data name="MenuDuplicateClipsFormat" xml:space="preserve">
+    <value>Duplicate {0} clips (Ctrl+D)</value>
+  </data>
+  <data name="MenuDeleteClipsFormat" xml:space="preserve">
+    <value>Delete {0} clips</value>
+  </data>
+  <data name="UndoDeleteClips" xml:space="preserve">
+    <value>Delete clips</value>
+  </data>
+  <data name="UndoDuplicateClips" xml:space="preserve">
+    <value>Duplicate clips</value>
+  </data>
+  <data name="UndoMoveClips" xml:space="preserve">
+    <value>Move clips</value>
+  </data>
+  <data name="UndoCopyClips" xml:space="preserve">
+    <value>Copy clips</value>
+  </data>
+  <data name="UndoNudgeClip" xml:space="preserve">
+    <value>Nudge clip</value>
+  </data>
+  <data name="UndoNudgeClips" xml:space="preserve">
+    <value>Nudge clips</value>
+  </data>
+  <data name="UndoCutClip" xml:space="preserve">
+    <value>Cut clip</value>
+  </data>
+  <data name="UndoCutClips" xml:space="preserve">
+    <value>Cut clips</value>
+  </data>
+  <data name="UndoPasteClip" xml:space="preserve">
+    <value>Paste clip</value>
+  </data>
+  <data name="UndoPasteClips" xml:space="preserve">
+    <value>Paste clips</value>
+  </data>
+  <data name="ClipCopied" xml:space="preserve">
+    <value>Clip copied. Ctrl+V on the timeline pastes it at the playhead, on the selected track.</value>
+  </data>
+  <data name="ClipsCopiedFormat" xml:space="preserve">
+    <value>{0} clips copied. Ctrl+V on the timeline pastes them at the playhead, starting on the selected track.</value>
+  </data>
+  <data name="ClipCut" xml:space="preserve">
+    <value>Clip cut. Ctrl+V on the timeline pastes it at the playhead, on the selected track.</value>
+  </data>
+  <data name="ClipsCutFormat" xml:space="preserve">
+    <value>{0} clips cut. Ctrl+V on the timeline pastes them at the playhead, starting on the selected track.</value>
+  </data>
+  <data name="ClipsPasteNoTrack" xml:space="preserve">
+    <value>Select a track to paste the clips onto.</value>
+  </data>
+  <data name="ClipsPasteNoRoom" xml:space="preserve">
+    <value>The clips can't go there, because one of them would land on a folder. Select another track and paste again.</value>
+  </data>
+  <data name="KeyboardPlacementsFormat" xml:space="preserve">
+    <value>{0}. {1} clips selected.</value>
   </data>
   <data name="UndoRecordAutomation" xml:space="preserve">
     <value>Record automation</value>

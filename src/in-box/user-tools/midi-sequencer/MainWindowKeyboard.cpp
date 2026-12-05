@@ -256,6 +256,23 @@ namespace winrt::midisequencer::implementation
                 args.Handled(true);
                 return;
             }
+            // Ctrl+A selects every clip, and Alt+Left and Alt+Right move the selected clips one
+            // step of the snap grid (MainWindowClipSelection.cpp, #1375).
+            auto const alt = KeyIsDown(VirtualKey::Menu);
+
+            if (control && !alt && key == VirtualKey::A)
+            {
+                SelectAllClips();
+                args.Handled(true);
+                return;
+            }
+
+            if (alt && !control && (key == VirtualKey::Left || key == VirtualKey::Right) && !SelectedClips().empty())
+            {
+                NudgeSelectedClips(key == VirtualKey::Right);
+                args.Handled(true);
+                return;
+            }
 
             auto const rows = KeyboardRows(false);
 
@@ -278,20 +295,9 @@ namespace winrt::midisequencer::implementation
             {
             case VirtualKey::Up:
             case VirtualKey::Down:
-            {
-                auto index = current == rows.end() ? size_t{ 0 } : static_cast<size_t>(current - rows.begin());
-
-                if (current != rows.end())
-                {
-                    index = key == VirtualKey::Up ? (index > 0 ? index - 1 : 0) : std::min(index + 1, rows.size() - 1);
-                }
-
-                SelectTrack(rows[index]->TrackId);
-                m_selectedPlacement = SIZE_MAX;
-                ShowRowForKeyboard(*rows[index]);
-                AnnounceKeyboardCursor(false);
+                // To the nearest clip on the next track, or the track itself when it has none.
+                MoveKeyboardClipRow(key == VirtualKey::Down);
                 break;
-            }
 
             case VirtualKey::Left:
             case VirtualKey::Right:
@@ -329,6 +335,8 @@ namespace winrt::midisequencer::implementation
                 }
 
                 m_selectedPlacement = pick;
+                m_morePlacements.clear();
+                m_keyboardClipTick = -1;
 
                 auto const x = static_cast<double>(track->Timeline[pick].Tick) * (m_barWidth / TicksPerFourFourBar) - m_scrollX;
 
@@ -382,8 +390,7 @@ namespace winrt::midisequencer::implementation
                     break;
                 }
 
-                m_selectedPlacement = SIZE_MAX;
-                InvalidateArrange();
+                ClearClipSelection();
                 AnnounceKeyboardCursor(false);
                 break;
 
@@ -606,7 +613,15 @@ namespace winrt::midisequencer::implementation
                 auto const& placement = track->Timeline[m_selectedPlacement];
                 auto const clip = seq::FindClip(m_doc, placement.ClipId);
                 auto const position = seq::BarPositionAtTick(m_doc.Meter, placement.Tick);
-                ShowMessage(res::FormatString(L"KeyboardPlacementFormat", track->Name, clip != nullptr ? clip->Name : std::wstring{}, position.Bar));
+                auto text = std::wstring{ res::FormatString(L"KeyboardPlacementFormat", track->Name, clip != nullptr ? clip->Name : std::wstring{}, position.Bar, position.Beat) };
+
+                // Several selected: how many, so a screen reader says what the keys act on.
+                if (auto const count = SelectedClips().size(); count > 1)
+                {
+                    text = std::wstring{ res::FormatString(L"KeyboardPlacementsFormat", text, static_cast<uint32_t>(count)) };
+                }
+
+                ShowMessage(winrt::hstring{ text });
                 return;
             }
 
