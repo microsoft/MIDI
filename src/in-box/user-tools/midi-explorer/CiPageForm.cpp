@@ -828,12 +828,12 @@ namespace midiexplorer
                         bodyPanel.Children().Append(heading);
                     }
 
-                    bodyPanel.Children().Append(form.BodyFields);
-                    bodyPanel.Children().Append(form.Body);
-
+                    // where the body came from goes first, since a long list pushes anything below it out of sight
                     form.BodySource = MakeLabel({}, 11, L"TextFillColorTertiaryBrush");
                     form.BodySource.TextWrapping(xaml::TextWrapping::Wrap);
                     bodyPanel.Children().Append(form.BodySource);
+                    bodyPanel.Children().Append(form.BodyFields);
+                    bodyPanel.Children().Append(form.Body);
                     bodyPanel.Children().Append(MakeLabel(res::GetString(L"CiFormBodyHelp"), 11, L"TextFillColorTertiaryBrush"));
                     panel.Children().Append(bodyPanel);
                 }

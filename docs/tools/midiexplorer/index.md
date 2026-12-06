@@ -3,7 +3,7 @@ layout: tools_page
 title: Windows MIDI Explorer
 tool: midiexplorer
 description: Send MIDI messages and MIDI-CI requests by hand, and see exactly what comes back
-icon: /assets/images/midiscratchpad.png
+icon: /assets/images/midiexplorer.png
 categories:
   - General Purpose MIDI Tools
 ---
@@ -21,13 +21,14 @@ It has two pages. Pick one with **Page** at the top of the window.
 
 ### Quick start
 
-![The Windows MIDI Scratch Pad window with three messages typed in, and numbered callouts on the MIDI Device and Group lists, the Send as buttons, the message editor, the Insert panel, and the Clear and Send buttons]({{ site.baseurl }}/assets/images/midiscratchpad-quick-start.png)
+![The Messages page with two messages typed in, and numbered callouts on the MIDI Device and Group lists, the Send as buttons, the message editor, the Insert panel, the Clear and Send buttons, and the Page choice]({{ site.baseurl }}/assets/images/midiexplorer-quick-start.png)
 
 1. **MIDI Device** and **Group** choose where the messages go. Most MIDI 1.0 gear has only one group, so it's usually chosen for you.
 2. **Send as** switches between **MIDI 1.0 bytes**, the form you'll find in instrument manuals, and **UMP words**, the newer MIDI 2.0 form.
 3. **Type your messages** here as hexadecimal, one per line if you like. Anything after `#` is a comment. The line under the editor tells you as you type whether it all makes sense.
 4. **Insert** builds common messages for you and adds them at the cursor, so you don't have to remember the hex.
 5. **Send all** sends everything in the editor. **Send selection** sends only what you've highlighted, and **Clear** empties the editor.
+6. **Page** switches between the **Messages** page and the **MIDI-CI** page.
 
 The **Send** buttons stay unavailable while there's a mistake in what you've typed, so you can't send half a message to an instrument by accident.
 
@@ -65,7 +66,7 @@ The **Running status** switch at the bottom left tells the app that your bytes m
 
 Each word is eight hex digits, with an optional `0x` in front. Words are grouped into packets by the message type in the first word, and the app checks that the words you've typed add up to whole packets, so a truncated paste is caught before it goes anywhere near your instrument.
 
-![The Messages page in UMP words mode]({{ site.baseurl }}/assets/images/midiscratchpad-ump.png)
+![The Messages page in UMP words mode]({{ site.baseurl }}/assets/images/midiexplorer-ump.png)
 
 > If you want to learn more about the UMP format, the specifications are available at [the MIDI Association web site](https://midi.org).
 
@@ -107,7 +108,7 @@ The strip under the editor updates as you type. When everything is valid it tell
 
 When something is wrong it tells you what and, importantly, which line it's on.
 
-![A typing mistake reported in the status strip]({{ site.baseurl }}/assets/images/midiscratchpad-error.png)
+![A typing mistake, 3G, reported in the status strip under the editor with its line number]({{ site.baseurl }}/assets/images/midiexplorer-error.png)
 
 The **Send** buttons stay unavailable while there's an error, so you can't accidentally send half a message to an instrument.
 
@@ -127,6 +128,8 @@ After sending, the line along the bottom tells you what went out. In MIDI 1.0 mo
 
 **Show replies**, next to the **Send** buttons, opens a **Replies** list beside the editor. After you send, it lists what came back from the device on the same group, such as an Identity Reply, a MIDI-CI reply, or the stream messages that answer endpoint discovery. **Hide timing** leaves out clock, active sensing and jitter reduction timestamps, so they don't bury everything else. It's on to start with; turn it off to see them. Each reply shows how long after your message it arrived and its size. A MIDI-CI reply has **Open on the MIDI-CI page**, which shows every field in it. **Clear** empties the list.
 
+![The Replies list beside the editor, showing the Identity Reply the General MIDI Synth sent back]({{ site.baseurl }}/assets/images/midiexplorer-replies.png)
+
 The pin button next to the window's minimize button keeps MIDI Explorer above your other windows, so it stays visible while you work in your DAW.
 
 ## The MIDI-CI page
@@ -134,6 +137,13 @@ The pin button next to the window's minimize button keeps MIDI Explorer above yo
 MIDI Capability Inquiry (MIDI-CI) is how MIDI devices ask each other what they can do. A device can say who made it, which profiles it supports, such as General MIDI 2 or MPE, and share information like its list of programs through Property Exchange. The MIDI-CI page lets you ask a device those questions yourself, one at a time, and see every part of each answer.
 
 Choose the device and group at the top of the window, the same way you do on the Messages page. MIDI-CI messages travel on one group, so the page shows the devices it found on that group.
+
+![The MIDI-CI page after Discover, with numbered callouts on the devices list, the requests, the conversation, and the selected reply's fields]({{ site.baseurl }}/assets/images/midiexplorer-ci.png)
+
+1. **Devices on this group**: the devices that answered **Discover**, and this app.
+2. **Send a request**: every request the app knows, grouped by what it's for.
+3. **Conversation**: each request you sent and the replies to it.
+4. The message you picked, as **Fields**, **JSON**, **SysEx** and **UMP**.
 
 ### Arranging the page
 
@@ -153,6 +163,8 @@ MIDI Explorer answers as a MIDI-CI device of its own, so other devices can see i
 - **Device ID**: a channel, the whole group, or the whole function block, when the request lets you choose.
 - **Message format**: the MIDI-CI version of the message. It starts at the version the device used when it answered **Discover**. Change it to see how a device copes with a version it didn't expect.
 
+![The form for Get a property, with the ProgramList resource chosen]({{ site.baseurl }}/assets/images/midiexplorer-ci-form.png)
+
 **What will be sent** shows the exact bytes before you send them. Select **Send**, and the request and its reply appear in the **Conversation** list. A request marked **Changes the device**, such as turning a profile on, really does change the device.
 
 Property Exchange requests have a bigger form. Choose a **Resource** from the device's own list, or type any name, and set **Start at (offset)** and **How many (limit)** for lists that come in pages. **Request ID** is how the reply is matched to the request. The next free one is filled in, and you can change it to see what a device does with an ID it has seen before. To write the header JSON yourself, switch the header to **Editing by hand**.
@@ -161,6 +173,8 @@ Property Exchange requests have a bigger form. Choose a **Resource** from the de
 
 - **Fields** shows each value in its own box. A list, such as **Programs** or **Channels**, is a table with a line per item. **Add a row** adds an item and the delete button removes one. Boxes for values the device didn't send say **Not set**, and an empty box leaves the value out.
 - **JSON** shows the body as text, for anything the fields can't show.
+
+![Set a property for ProgramList, with the body filled in from the Get reply and shown as a table of programs]({{ site.baseurl }}/assets/images/midiexplorer-ci-set.png)
 
 Both edit the same body, so you can switch back and forth. Names in the **Fields** view come from the [MIDI-CI catalog]({{ site.baseurl }}/kb/midi-ci-catalog-format/), and a value the catalog doesn't know about still gets a box, named by its key.
 
@@ -185,7 +199,13 @@ Pick any message to see it on the right, in four ways:
 
 A Property Exchange body sent in Mcoded7, or compressed with zlib and then sent in Mcoded7, is decoded for you. If a zlib body is damaged, the app says so and shows it as it was sent.
 
+![The JSON tab for a ProgramList reply, with the header and the body in color]({{ site.baseurl }}/assets/images/midiexplorer-ci-json.png)
+
+![The SysEx tab for a reply, with its bytes colored by field]({{ site.baseurl }}/assets/images/midiexplorer-ci-sysex.png)
+
 Property Exchange replies with a list, such as **Programs** or **Resources**, also show as a table. A long reply comes in many chunks. The **Fields** tab shows the first chunk's fields, and lists the rest in brief under **more chunks**.
+
+![A ProgramList reply on the Fields tab, with its header and a table of the device's programs]({{ site.baseurl }}/assets/images/midiexplorer-ci-programlist.png)
 
 If something in a message is wrong, the app says what and where, and still shows everything it could read. A message that's cut short, a field with a byte over 7F, a NAK, chunks that arrived out of order or never arrived: each one shows a note on the message instead of hiding it.
 
@@ -197,11 +217,15 @@ If something in a message is wrong, the app says what and where, and still shows
 
 **Open**, above the conversation, shows a conversation you saved earlier, or one a customer sent you. Every message is read again with the catalog the app has now, so you get the same four tabs as for a live message. A bar above the list says which file is open.
 
+![A saved conversation open, with the Saved conversation bar and its Back to the live conversation button above the rows]({{ site.baseurl }}/assets/images/midiexplorer-ci-saved.png)
+
 While a saved conversation is open, nothing can be sent, because what's sent wouldn't be part of it. Anything the device sends meanwhile is kept, and it's added to the live conversation when you select **Back to the live conversation**. **Save for MIDI Patchbay** works on a saved conversation too, so you can make a MIDI Patchbay file from a device you don't have with you.
 
 ### Saving for MIDI Patchbay
 
 [Windows MIDI Patchbay]({{ site.baseurl }}/tools/midipatchbay/) can answer MIDI-CI questions for a device that can't, using a MIDI-CI file. **Save for MIDI Patchbay** builds that file from what a device told you. For example, ask a synth for its **Programs**, then save them. The file opens in an editor first, so you can change it before you save it: fix a program name, remove programs you never use, or add some. The app checks the file as you type and tells you if MIDI Patchbay won't be able to read it.
+
+![The Save for MIDI Patchbay editor, with the MIDI-CI file built from the device's programs]({{ site.baseurl }}/assets/images/midiexplorer-patchbay.png)
 
 The file is saved in the **MIDI Patches** folder in Documents, next to your patches. The file format is in [Windows MIDI Patchbay patch files, a guide for AI agents]({{ site.baseurl }}/kb/midi-patchbay-patches-for-agents/).
 
@@ -217,7 +241,7 @@ Everything the MIDI-CI page knows about MIDI-CI messages, resources and profiles
 
 The gear button in the title bar opens the settings.
 
-![The settings panel]({{ site.baseurl }}/assets/images/midiscratchpad-settings.png)
+![The settings panel]({{ site.baseurl }}/assets/images/midiexplorer-settings.png)
 
 **App color mode** sets whether the app follows your Windows light or dark mode, or ignores it.
 
@@ -231,6 +255,8 @@ The **MIDI-CI** section has:
 - **Answer subscription updates**: whether the app answers a device's subscription messages. See [Subscriptions](#subscriptions).
 - **This app's MUID**, and **Get a new MUID**. A device may remember things about a MUID, such as a subscription. A new MUID tells every device the old one has gone, and then sends **Discover** again, so you can see how a device copes with an app that left and came back. Choosing another device gets a new MUID too.
 - Which catalogs are loaded, the buttons for your own catalog files, and **Refresh SysEx ID list**.
+
+![The MIDI-CI section of the settings]({{ site.baseurl }}/assets/images/midiexplorer-settings-midi-ci.png)
 
 ## Starting from the command line
 
