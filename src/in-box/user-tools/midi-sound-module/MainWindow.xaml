@@ -301,11 +301,21 @@
         </Grid>
 
         <!-- =================================== Notices =================================== -->
-        <InfoBar x:Name="NoticeBar"
-                 Grid.Row="1"
-                 Margin="16,0,16,8"
-                 IsOpen="False"
-                 IsClosable="True" />
+        <StackPanel Grid.Row="1">
+            <!-- Shown to everyone: the app can't tell whether the Virtual Device fix is on. -->
+            <InfoBar x:Name="VirtualDeviceFixWarningBar"
+                     x:Uid="VirtualDeviceFixWarningBar"
+                     AutomationProperties.AutomationId="VirtualDeviceFixWarningBar"
+                     Margin="16,0,16,8"
+                     Severity="Warning"
+                     IsOpen="True"
+                     IsClosable="True" />
+
+            <InfoBar x:Name="NoticeBar"
+                     Margin="16,0,16,8"
+                     IsOpen="False"
+                     IsClosable="True" />
+        </StackPanel>
 
         <!-- ================================== The synths ================================== -->
         <ScrollViewer x:Name="SynthScroller"
