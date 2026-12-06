@@ -60,7 +60,13 @@ namespace midiapp::ci
         ::winrt::Windows::Data::Json::IJsonValue Json{ nullptr };
     };
 
-    // Undoes the encoding the header names. zlib bodies are shown as sent, for now.
+    // Undoes a zlib stream (RFC 1950): its two byte header, the deflate data, and the Adler-32
+    // check at the end, which has to match. False for anything damaged or larger than
+    // MaximumZlibBodySize.
+    inline constexpr size_t MaximumZlibBodySize{ 16 * 1024 * 1024 };
+    bool DecodeZlib(_In_ std::span<uint8_t const> data, _Out_ std::vector<uint8_t>& output) noexcept;
+
+    // Undoes the encoding the header names: Mcoded7, or zlib and then Mcoded7.
     DecodedPropertyBody DecodePropertyBody(
         _In_opt_ ::winrt::Windows::Data::Json::JsonObject const& header,
         _In_ std::span<uint8_t const> body) noexcept;

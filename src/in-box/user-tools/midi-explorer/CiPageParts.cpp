@@ -111,7 +111,50 @@ namespace midiexplorer
     }
 
     _Use_decl_annotations_
-    std::wstring ReadUtf8File(std::filesystem::path const& path) noexcept
+    bool ParseHex(std::wstring_view text, std::vector<uint8_t>& bytes)
+    {
+        bytes.clear();
+        std::wstring token{};
+
+        auto flush = [&]() -> bool
+        {
+            if (token.empty())
+            {
+                return true;
+            }
+
+            if (token.size() > 2 && token[0] == L'0' && (token[1] == L'x' || token[1] == L'X'))
+            {
+                token.erase(0, 2);
+            }
+
+            if (token.empty() || token.size() > 2 || token.find_first_not_of(L"0123456789abcdefABCDEF") != std::wstring::npos)
+            {
+                return false;
+            }
+
+            bytes.push_back(static_cast<uint8_t>(std::stoul(token, nullptr, 16)));
+            token.clear();
+            return true;
+        };
+
+        for (auto const c : text)
+        {
+            if (c == L' ' || c == L',' || c == L'\t' || c == L'\r' || c == L'\n')
+            {
+                if (!flush()) return false;
+            }
+            else
+            {
+                token.push_back(c);
+            }
+        }
+
+        return flush();
+    }
+
+    _Use_decl_annotations_
+    std::wstring ReadUtf8File(std::filesystem::path const& path, size_t maximumBytes) noexcept
     {
         try
         {
@@ -124,8 +167,7 @@ namespace midiexplorer
 
             LARGE_INTEGER size{};
 
-            // catalogs and name lists are small; anything bigger isn't one
-            if (!::GetFileSizeEx(file.get(), &size) || size.QuadPart > 8 * 1024 * 1024)
+            if (!::GetFileSizeEx(file.get(), &size) || static_cast<uint64_t>(size.QuadPart) > maximumBytes)
             {
                 return {};
             }

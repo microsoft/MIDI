@@ -25,7 +25,11 @@ namespace midiexplorer
     // back to its own words rather than showing a key.
     std::wstring TryGetString(_In_ std::wstring_view key) noexcept;
 
-    std::wstring ReadUtf8File(_In_ std::filesystem::path const& path) noexcept;
+    // catalogs and name lists are small, so anything over 8 MB isn't one
+    std::wstring ReadUtf8File(_In_ std::filesystem::path const& path, _In_ size_t maximumBytes = 8 * 1024 * 1024) noexcept;
+
+    // "7E 31 00 01 01", "7e,31,0,1,1" or "0x7E 0x31 ..."
+    bool ParseHex(_In_ std::wstring_view text, _Out_ std::vector<uint8_t>& bytes);
     bool WriteUtf8File(_In_ std::filesystem::path const& path, _In_ std::wstring_view text) noexcept;
 
     // %LOCALAPPDATA%\Microsoft\MIDI\Explorer\MidiSysExIds.json, where a refreshed list is kept

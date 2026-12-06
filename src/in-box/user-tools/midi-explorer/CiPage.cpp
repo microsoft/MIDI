@@ -63,6 +63,29 @@ namespace midiexplorer
             m_controls.PatchbayButton.Click([this](auto&&, auto&&) { SaveForPatchbayAsync(); });
             m_controls.MonitorButton.Click([this](auto&&, auto&&) { if (m_host.OpenMonitor) m_host.OpenMonitor(); });
 
+            if (m_controls.OpenButton != nullptr)
+            {
+                m_controls.OpenButton.Click([this](auto&&, auto&&) { OpenConversationAsync(); });
+            }
+
+            if (m_controls.HideOtherDiscoveryItem != nullptr)
+            {
+                m_controls.HideOtherDiscoveryItem.IsChecked(AppSettings::Current().CiHideOtherDiscovery());
+                m_controls.HideOtherDiscoveryItem.Click([this](auto&&, auto&&)
+                {
+                    AppSettings::Current().CiHideOtherDiscovery(m_controls.HideOtherDiscoveryItem.IsChecked());
+                    ApplyFilter();
+                });
+            }
+
+            if (m_controls.ViewingBar != nullptr)
+            {
+                if (auto const back = m_controls.ViewingBar.ActionButton().try_as<controls::Button>())
+                {
+                    back.Click([this](auto&&, auto&&) { BackToLiveConversation(); });
+                }
+            }
+
             m_controls.DevicesList.SelectionChanged([this](auto&&, auto&&)
             {
                 if (m_suppressSelection)
@@ -217,16 +240,53 @@ namespace midiexplorer
             }
 
             auto const group = GroupForSending();
+            std::vector<midiapp::AssembledSysEx7> ours{};
 
-            for (auto const& sysEx : finished)
+            for (auto& sysEx : finished)
             {
                 if (sysEx.Group == group && IsCapabilityInquiry(sysEx.Payload) && !sysEx.Packets.empty())
                 {
                     AddMessage(ci::MessageDirection::Received, sysEx.Group, sysEx.Packets.front().Timestamp, sysEx);
+                    ours.push_back(std::move(sysEx));
+                }
+            }
+
+            // after the loop, since sending adds to the conversation too
+            AnswerSubscriptions(ours);
+        }
+        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to read what the device sent.")
+    }
+
+    _Use_decl_annotations_
+    void CiPage::AnswerSubscriptions(std::vector<midiapp::AssembledSysEx7> const& received) noexcept
+    {
+        try
+        {
+            auto const muid = m_host.Muid ? m_host.Muid() : 0;
+
+            if (muid == 0 || !AppSettings::Current().CiAnswerSubscriptions())
+            {
+                return;
+            }
+
+            for (auto const& sysEx : received)
+            {
+                // only Subscribe needs a look
+                if (sysEx.Payload.size() < 4 || sysEx.Payload[3] != 0x38)
+                {
+                    continue;
+                }
+
+                auto const decoded = ci::DecodeCapabilityInquiryMessage(m_catalog, sysEx.Payload);
+                std::vector<uint8_t> reply{};
+
+                if (ci::BuildSubscriptionReply(m_catalog, decoded, muid, reply))
+                {
+                    SendPayload(reply);
                 }
             }
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to read what the device sent.")
+        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to answer a subscription update.")
     }
 
     _Use_decl_annotations_
@@ -270,8 +330,30 @@ namespace midiexplorer
     {
         try
         {
+            // a saved conversation is on screen; the live one gets this when the customer goes back
+            if (m_viewingFile && !m_addingFromFile)
+            {
+                if (m_held.size() < MaximumRows)
+                {
+                    m_held.push_back(HeldMessage{ direction, group, timestamp, sysEx });
+                }
+                else
+                {
+                    m_heldOverflowed = true;
+                }
+
+                return;
+            }
+
             if (m_conversation->Rows().size() >= MaximumRows)
             {
+                // a file shows its first rows; clearing would lose them and the times they start from
+                if (m_addingFromFile)
+                {
+                    m_fileTruncated = true;
+                    return;
+                }
+
                 ClearConversation();
             }
 
@@ -450,14 +532,18 @@ namespace midiexplorer
             // the row as replies arrive
             auto const name = xaml::Automation::AutomationProperties::GetName(content);
 
+            auto const visibility = IsHidden(*row) ? xaml::Visibility::Collapsed : xaml::Visibility::Visible;
+
             if (rowNumber <= m_rowItems.size() && m_rowItems[rowNumber - 1] != nullptr)
             {
                 m_rowItems[rowNumber - 1].Content(content);
+                m_rowItems[rowNumber - 1].Visibility(visibility);
                 xaml::Automation::AutomationProperties::SetName(m_rowItems[rowNumber - 1], name);
                 return;
             }
 
             controls::ListViewItem item{};
+            item.Visibility(visibility);
             item.Tag(winrt::box_value(rowNumber));
             item.Content(content);
             xaml::Automation::AutomationProperties::SetName(item, name);
@@ -472,7 +558,11 @@ namespace midiexplorer
 
             m_rowItems[rowNumber - 1] = item;
             m_controls.ConversationList.Items().Append(item);
-            m_controls.ConversationList.ScrollIntoView(item);
+
+            if (visibility == xaml::Visibility::Visible)
+            {
+                m_controls.ConversationList.ScrollIntoView(item);
+            }
         }
         MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to show a conversation row.")
     }
@@ -507,15 +597,15 @@ namespace midiexplorer
             }
 
             // this app is a MIDI-CI device too; shown last for reference, it can't be picked
-            if (m_host.Muid && m_host.Muid() != 0)
+            if (auto const shown = ShownMuid(); shown != 0)
             {
                 controls::ListViewItem self{};
-                self.Content(MakeDeviceContent(m_host.Muid()));
+                self.Content(MakeDeviceContent(shown));
                 self.IsHitTestVisible(false);
                 self.IsTabStop(false);
                 self.Padding(xaml::ThicknessHelper::FromLengths(14, 6, 8, 6));
                 self.Opacity(0.8);
-                xaml::Automation::AutomationProperties::SetName(self, winrt::hstring{ DeviceName(m_host.Muid()) });
+                xaml::Automation::AutomationProperties::SetName(self, winrt::hstring{ DeviceName(shown) });
                 items.Append(self);
             }
 
@@ -646,10 +736,18 @@ namespace midiexplorer
     {
         try
         {
-            m_controls.CountText.Text(res::FormatString(L"CiMessageCountFormat", static_cast<int32_t>(m_conversation->Messages().size())));
+            int32_t hidden{ 0 };
+
+            for (auto const& row : m_conversation->Rows())
+            {
+                hidden += IsHidden(row) ? 1 : 0;
+            }
+
+            auto const count = static_cast<int32_t>(m_conversation->Messages().size());
+            m_controls.CountText.Text(hidden > 0 ? res::FormatString(L"CiMessageCountHiddenFormat", count, hidden) : res::FormatString(L"CiMessageCountFormat", count));
 
             bool const any = !m_conversation->Rows().empty();
-            m_controls.ClearButton.IsEnabled(any);
+            m_controls.ClearButton.IsEnabled(any && !m_viewingFile);
             m_controls.SaveButton.IsEnabled(any);
             m_controls.CopyButton.IsEnabled(m_selectedRow != 0);
             m_controls.PatchbayButton.IsEnabled(!m_devices.empty());
@@ -746,6 +844,14 @@ namespace midiexplorer
     {
         try
         {
+            // the live conversation is for the device that was chosen, so what was held is dropped
+            if (m_viewingFile)
+            {
+                m_held.clear();
+                BackToLiveConversation();
+            }
+
+            m_pastMuids.clear();
             m_receivedAssembler.Reset();
             m_devices.clear();
             m_selectedDeviceMuid = 0;
@@ -1007,9 +1113,15 @@ namespace midiexplorer
         try
         {
             // nothing can be sent until a device is open
-            bool const open = m_host.Muid && m_host.Muid() != 0;
+            // nor while a saved conversation is shown, since what's sent wouldn't appear in it
+            bool const open = m_host.Muid && m_host.Muid() != 0 && !m_viewingFile;
             m_controls.DiscoverButton.IsEnabled(open);
             m_controls.RequestsList.IsEnabled(open);
+
+            if (m_form)
+            {
+                UpdateFormPreview();
+            }
         }
         MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to update what can be sent.")
     }
@@ -1037,6 +1149,12 @@ namespace midiexplorer
     {
         try
         {
+            // a saved conversation's requests were closed when it was opened
+            if (m_viewingFile || !m_conversation)
+            {
+                return;
+            }
+
             auto const timeoutTicks = static_cast<uint64_t>(AppSettings::Current().CiReplyTimeoutMilliseconds()) * TicksPerMillisecond();
 
             std::vector<uint32_t> changed{};
@@ -1084,7 +1202,7 @@ namespace midiexplorer
             return std::wstring{ res::GetString(L"CiEveryone") };
         }
 
-        if (m_host.Muid && muid == m_host.Muid())
+        if (IsThisApp(muid))
         {
             return std::wstring{ res::GetString(L"CiThisApp") };
         }
@@ -1203,6 +1321,204 @@ namespace midiexplorer
     {
         static uint64_t const ticks = std::max<uint64_t>(midi2::MidiClock::TimestampFrequency() / 1000, 1);
         return ticks;
+    }
+
+    uint32_t CiPage::ShownMuid() const noexcept
+    {
+        if (m_viewingFile)
+        {
+            return m_fileMuid;
+        }
+
+        return m_host.Muid ? m_host.Muid() : 0;
+    }
+
+    _Use_decl_annotations_
+    bool CiPage::IsThisApp(uint32_t muid) const noexcept
+    {
+        if (muid == 0 || muid == ci::BroadcastMuid)
+        {
+            return false;
+        }
+
+        if (m_viewingFile)
+        {
+            return muid == m_fileMuid;
+        }
+
+        return muid == ShownMuid() || std::find(m_pastMuids.begin(), m_pastMuids.end(), muid) != m_pastMuids.end();
+    }
+
+    _Use_decl_annotations_
+    bool CiPage::IsHidden(ci::ConversationRow const& row) const noexcept
+    {
+        if (!AppSettings::Current().CiHideOtherDiscovery())
+        {
+            return false;
+        }
+
+        auto const first = m_conversation->FirstMessage(row);
+
+        if (first == nullptr || first->Decoded.Definition == nullptr || first->Direction != ci::MessageDirection::Received)
+        {
+            return false;
+        }
+
+        // another app asking who's there, and the answers it got; this app's own Discovery stays
+        auto const& id = first->Decoded.Definition->Id;
+        return id == L"Discovery" || (id == L"DiscoveryReply" && !IsThisApp(first->Decoded.DestinationMuid));
+    }
+
+    void CiPage::ApplyFilter() noexcept
+    {
+        try
+        {
+            for (auto const& row : m_conversation->Rows())
+            {
+                if (row.Number <= m_rowItems.size() && m_rowItems[row.Number - 1] != nullptr)
+                {
+                    m_rowItems[row.Number - 1].Visibility(IsHidden(row) ? xaml::Visibility::Collapsed : xaml::Visibility::Visible);
+                }
+            }
+
+            UpdateCount();
+        }
+        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to filter the conversation.")
+    }
+
+    void CiPage::RebuildConversationList() noexcept
+    {
+        try
+        {
+            m_suppressSelection = true;
+            m_rowItems.clear();
+            m_controls.ConversationList.Items().Clear();
+            m_suppressSelection = false;
+
+            for (auto const& row : m_conversation->Rows())
+            {
+                RefreshRow(row.Number);
+            }
+
+            m_selectedRow = 0;
+
+            if (!m_form)
+            {
+                ShowRow(0);
+            }
+
+            UpdateCount();
+        }
+        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to show the conversation.")
+
+        m_suppressSelection = false;
+    }
+
+    void CiPage::RenewMuid() noexcept
+    {
+        try
+        {
+            auto const before = m_host.Muid ? m_host.Muid() : 0;
+
+            if (m_viewingFile || !m_host.RenewMuid || !m_host.RenewMuid())
+            {
+                return;
+            }
+
+            if (before != 0 && std::find(m_pastMuids.begin(), m_pastMuids.end(), before) == m_pastMuids.end())
+            {
+                m_pastMuids.push_back(before);
+            }
+
+            // devices forget the old MUID, so they're asked again who they are
+            RefreshDevices();
+
+            if (m_form)
+            {
+                UpdateFormPreview();
+            }
+
+            Discover();
+        }
+        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to take a new MUID.")
+    }
+
+    std::vector<std::pair<std::wstring, std::wstring>> CiPage::InsertChoices() const
+    {
+        std::vector<std::pair<std::wstring, std::wstring>> choices{};
+
+        // in the same order as the page's request list
+        for (auto const category : { ci::MessageCategory::Management, ci::MessageCategory::PropertyExchange, ci::MessageCategory::Profiles, ci::MessageCategory::ProcessInquiry })
+        {
+            for (auto const& message : m_catalog.Messages())
+            {
+                if (message.IsRequest && message.Category == category)
+                {
+                    choices.emplace_back(message.Id, m_catalog.Title(message.Title, message.TitleResource));
+                }
+            }
+        }
+
+        return choices;
+    }
+
+    _Use_decl_annotations_
+    std::vector<uint8_t> CiPage::DefaultPayload(std::wstring_view id) noexcept
+    {
+        try
+        {
+            auto const message = m_catalog.FindMessage(id);
+
+            if (message == nullptr)
+            {
+                return {};
+            }
+
+            auto const device = SelectedDevice();
+
+            ci::EncodeHeader header{};
+            header.DeviceId = message->AllowsFunctionBlock ? ci::DeviceIdFunctionBlock : ci::DeviceIdGroup;
+            header.Version = device != nullptr && device->Version == 1 ? 1 : 2;
+            header.SourceMuid = m_host.Muid ? m_host.Muid() : 0;
+            header.DestinationMuid = device == nullptr || message->Id == L"Discovery" ? ci::BroadcastMuid : device->Muid;
+
+            ci::FieldValues values{};
+
+            if (message->Id == L"Discovery")
+            {
+                values[L"manufacturer"].Bytes = std::vector<uint8_t>{ MIDI_MANUFACTURER_SYSEX_ID_MICROSOFT_BYTE1, MIDI_MANUFACTURER_SYSEX_ID_MICROSOFT_BYTE2, MIDI_MANUFACTURER_SYSEX_ID_MICROSOFT_BYTE3 };
+                values[L"family"].Number = MIDI_DEVICE_FAMILY_WINDOWS_11;
+                values[L"model"].Number = MIDI_DEVICE_FAMILY_MODEL_NUMBER_MIDI_EXPLORER;
+                values[L"softwareRevision"].Bytes = std::vector<uint8_t>{ 1, 0, 0, 0 };
+                values[L"maxSysExSize"].Number = BuiltInMaximumSysEx;
+            }
+            else if (message->Form == L"propertyExchange")
+            {
+                json::JsonObject request{};
+
+                if (message->Id == L"PropertySubscriptionInquiry")
+                {
+                    request.Insert(L"command", json::JsonValue::CreateStringValue(L"start"));
+                }
+
+                request.Insert(L"resource", json::JsonValue::CreateStringValue(L"DeviceInfo"));
+
+                values[L"requestId"].Number = m_nextRequestId;
+                values[L"header"].Bytes = ci::ToAsciiJson(std::wstring{ request.Stringify() });
+                values[L"chunkCount"].Number = 1;
+                values[L"chunkNumber"].Number = 1;
+                values[L"body"].Bytes = std::vector<uint8_t>{};
+            }
+
+            // anything else takes the catalog's defaults, or zero, ready to change by hand
+            std::vector<uint8_t> payload{};
+            std::vector<ci::EncodeProblem> problems{};
+            ci::EncodeCapabilityInquiryMessage(m_catalog, *message, header, values, payload, problems);
+            return payload;
+        }
+        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to build a MIDI-CI message to insert.")
+
+        return {};
     }
 
     _Use_decl_annotations_

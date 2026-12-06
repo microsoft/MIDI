@@ -2284,4 +2284,133 @@
   <data name="CiTabFailed" xml:space="preserve">
     <value>This tab couldn't be shown.</value>
   </data>
+  <data name="RepliesHideTimingCheck.Content" xml:space="preserve">
+    <value>Hide timing</value>
+  </data>
+  <data name="RepliesHideTimingCheck.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Leave out clock, active sensing and jitter reduction timestamps</value>
+  </data>
+  <data name="CiFilterButtonText.Text" xml:space="preserve">
+    <value>Filter</value>
+  </data>
+  <data name="CiFilterButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Filter the conversation</value>
+  </data>
+  <data name="CiHideOtherDiscoveryItem.Text" xml:space="preserve">
+    <value>Hide Discovery from other apps</value>
+  </data>
+  <data name="CiViewingBackButton.Content" xml:space="preserve">
+    <value>Back to the live conversation</value>
+  </data>
+  <data name="CiOpenButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Open a saved conversation</value>
+  </data>
+  <data name="CiOpenButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Open a conversation saved by MIDI Explorer</value>
+  </data>
+  <data name="CiMessageCountHiddenFormat" xml:space="preserve">
+    <value>{0} messages, {1} rows hidden</value>
+  </data>
+  <data name="CiOpenFailedFormat" xml:space="preserve">
+    <value>Couldn't open that file. {0}</value>
+  </data>
+  <data name="CiOpenNotConversation" xml:space="preserve">
+    <value>It isn't a conversation saved by MIDI Explorer.</value>
+  </data>
+  <data name="CiOpenNoMessages" xml:space="preserve">
+    <value>It has no MIDI-CI messages.</value>
+  </data>
+  <data name="CiViewingTitle" xml:space="preserve">
+    <value>Saved conversation</value>
+  </data>
+  <data name="CiViewingMessageFormat" xml:space="preserve">
+    <value>{0}, with {1}. Sending is off while it's open. Anything that arrives now is kept and added when you go back.</value>
+  </data>
+  <data name="CiHeldOverflowed" xml:space="preserve">
+    <value>Too much arrived while the saved conversation was open, so some of it was dropped.</value>
+  </data>
+  <data name="CiSettingsAnswerSubscriptions" xml:space="preserve">
+    <value>Answer subscription updates</value>
+  </data>
+  <data name="CiSettingsAnswerSubscriptionsHint" xml:space="preserve">
+    <value>After you subscribe, the device sends each change and expects a reply. Turn this off to see what the device does when it gets none.</value>
+  </data>
+  <data name="CiSettingsMuidFormat" xml:space="preserve">
+    <value>This app's MUID: {0}</value>
+  </data>
+  <data name="CiSettingsNewMuid" xml:space="preserve">
+    <value>Get a new MUID</value>
+  </data>
+  <data name="CiSettingsNewMuidTip" xml:space="preserve">
+    <value>Tells every device this app's MUID is gone, takes a new one, and sends Discovery again</value>
+  </data>
+  <data name="CiFormRequestId" xml:space="preserve">
+    <value>Request ID</value>
+  </data>
+  <data name="CiFormRequestIdHelp" xml:space="preserve">
+    <value>The reply carries the same ID. The next free one is filled in.</value>
+  </data>
+  <data name="CiFormBodyEditAs" xml:space="preserve">
+    <value>Edit the body as</value>
+  </data>
+  <data name="CiFormBodyFields" xml:space="preserve">
+    <value>Fields</value>
+  </data>
+  <data name="CiFormBodyJson" xml:space="preserve">
+    <value>JSON</value>
+  </data>
+  <data name="CiFormBodyFromRowFormat" xml:space="preserve">
+    <value>Filled in from the Get reply in row {0}. Change what you need.</value>
+  </data>
+  <data name="CiFormBodyNoGet" xml:space="preserve">
+    <value>Get this resource first to start from what the device has now.</value>
+  </data>
+  <data name="CiFormBodyNotFields" xml:space="preserve">
+    <value>This body isn't an object or a list of objects, so edit it as JSON.</value>
+  </data>
+  <data name="CiFormBodyFieldMissing" xml:space="preserve">
+    <value>Not set</value>
+  </data>
+  <data name="CiFormBodyNoColumns" xml:space="preserve">
+    <value>Nothing to show as fields yet. Get the resource first, or edit it as JSON.</value>
+  </data>
+  <data name="CiFormBodyTooManyRowsFormat" xml:space="preserve">
+    <value>{0} rows is too many to show as fields. Edit it as JSON.</value>
+  </data>
+  <data name="CiFormBodyCellFormat" xml:space="preserve">
+    <value>{0}, row {1}</value>
+  </data>
+  <data name="CiFormBodyRemoveRowFormat" xml:space="preserve">
+    <value>Remove row {0}</value>
+  </data>
+  <data name="CiFormBodyRemoveRow" xml:space="preserve">
+    <value>Remove this row</value>
+  </data>
+  <data name="CiFormBodyAddRow" xml:space="preserve">
+    <value>Add a row</value>
+  </data>
+  <data name="CiInsertExpander.Header" xml:space="preserve">
+    <value>MIDI-CI</value>
+  </data>
+  <data name="CiInsertComboBox.Header" xml:space="preserve">
+    <value>Message</value>
+  </data>
+  <data name="CiInsertButton.Content" xml:space="preserve">
+    <value>Insert</value>
+  </data>
+  <data name="CiInsertNote.Text" xml:space="preserve">
+    <value>From this app to the device chosen on the MIDI-CI page, with default values. Change any byte before you send.</value>
+  </data>
+  <data name="CiJsonCopyAllTip" xml:space="preserve">
+    <value>Copy the header, the body and the messages as one JSON document</value>
+  </data>
+  <data name="CiJsonSaveAllTip" xml:space="preserve">
+    <value>Save the header, the body and the messages as one JSON file</value>
+  </data>
+  <data name="CiViewingTruncated" xml:space="preserve">
+    <value>It has more rows than the app shows at once, so only the first 5,000 are here.</value>
+  </data>
+  <data name="CiOpenButtonText.Text" xml:space="preserve">
+    <value>Open</value>
+  </data>
 </root>

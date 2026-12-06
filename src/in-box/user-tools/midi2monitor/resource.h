@@ -5,6 +5,9 @@
 // Explorer and Task Manager show the lowest numbered icon group, so this stays at 1.
 #define IDI_APPICON                     1
 
+// built-in data, read with FindResource
+#define IDR_MIDI_CI_CATALOG             201
+
 // Next default values for new objects
 // 
 #ifdef APSTUDIO_INVOKED

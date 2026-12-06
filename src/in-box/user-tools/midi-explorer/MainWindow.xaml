@@ -489,6 +489,7 @@
                                 <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <TextBlock x:Uid="RepliesHeader" Text="Replies" Style="{ThemeResource BodyStrongTextBlockStyle}" VerticalAlignment="Center" />
                             <TextBlock x:Name="RepliesHint"
@@ -499,7 +500,14 @@
                                        TextTrimming="CharacterEllipsis"
                                        Style="{ThemeResource CaptionTextBlockStyle}"
                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                            <Button x:Name="RepliesClearButton" x:Uid="RepliesClearButton" Grid.Column="2" Click="OnRepliesClearClick">
+                            <CheckBox x:Name="RepliesHideTimingCheck"
+                                      x:Uid="RepliesHideTimingCheck"
+                                      Grid.Column="2"
+                                      MinWidth="0"
+                                      Content="Hide timing"
+                                      VerticalAlignment="Center"
+                                      Click="OnRepliesHideTimingClick" />
+                            <Button x:Name="RepliesClearButton" x:Uid="RepliesClearButton" Grid.Column="3" Click="OnRepliesClearClick">
                                 <StackPanel Orientation="Horizontal" Spacing="6">
                                     <FontIcon Glyph="&#xE74D;" FontSize="12" />
                                     <TextBlock x:Uid="RepliesClearButtonText" Text="Clear" />
@@ -577,6 +585,22 @@
                         <StackPanel Spacing="6">
                             <Button x:Name="AddIdentityRequestButton" x:Uid="AddIdentityRequestButton" Content="Identity request" HorizontalAlignment="Stretch" Click="OnAddIdentityRequest" />
                             <Button x:Name="AddEmptySysExButton" x:Uid="AddEmptySysExButton" Content="Empty SysEx block" HorizontalAlignment="Stretch" Click="OnAddEmptySysEx" />
+                        </StackPanel>
+                    </Expander>
+
+                    <Expander x:Name="CiInsertExpander"
+                              x:Uid="CiInsertExpander"
+                              Header="MIDI-CI"
+                              HorizontalAlignment="Stretch"
+                              HorizontalContentAlignment="Stretch">
+                        <StackPanel Spacing="6">
+                            <ComboBox x:Name="CiInsertComboBox" x:Uid="CiInsertComboBox" Header="Message" HorizontalAlignment="Stretch" />
+                            <Button x:Uid="CiInsertButton" Content="Insert" HorizontalAlignment="Stretch" Click="OnCiInsertClick" />
+                            <TextBlock x:Uid="CiInsertNote"
+                                       Text="From this app to the device chosen on the MIDI-CI page, with default values. Change any byte before you send."
+                                       TextWrapping="Wrap"
+                                       Style="{ThemeResource CaptionTextBlockStyle}"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                         </StackPanel>
                     </Expander>
                 </StackPanel>
@@ -724,6 +748,22 @@
                             <Button x:Uid="AddSysEx7StartButton" Content="Start" HorizontalAlignment="Stretch" Click="OnAddSysEx7Start" />
                             <Button x:Uid="AddSysEx7ContinueButton" Content="Continue" HorizontalAlignment="Stretch" Click="OnAddSysEx7Continue" />
                             <Button x:Uid="AddSysEx7EndButton" Content="End" HorizontalAlignment="Stretch" Click="OnAddSysEx7End" />
+                        </StackPanel>
+                    </Expander>
+
+                    <Expander x:Name="CiUmpInsertExpander"
+                              x:Uid="CiInsertExpander"
+                              Header="MIDI-CI"
+                              HorizontalAlignment="Stretch"
+                              HorizontalContentAlignment="Stretch">
+                        <StackPanel Spacing="6">
+                            <ComboBox x:Name="CiUmpInsertComboBox" x:Uid="CiInsertComboBox" Header="Message" HorizontalAlignment="Stretch" />
+                            <Button x:Uid="CiInsertButton" Content="Insert" HorizontalAlignment="Stretch" Click="OnCiUmpInsertClick" />
+                            <TextBlock x:Uid="CiInsertNote"
+                                       Text="From this app to the device chosen on the MIDI-CI page, with default values. Change any byte before you send."
+                                       TextWrapping="Wrap"
+                                       Style="{ThemeResource CaptionTextBlockStyle}"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                         </StackPanel>
                     </Expander>
                 </StackPanel>
@@ -903,12 +943,49 @@
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
                         <RowDefinition Height="*" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
-                    <TextBlock x:Uid="CiConversationHeader" Margin="8,0,0,4" Text="Conversation" Style="{ThemeResource BodyStrongTextBlockStyle}" />
+                    <Grid Margin="8,0,4,0" ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock x:Uid="CiConversationHeader" Text="Conversation" VerticalAlignment="Center" Style="{ThemeResource BodyStrongTextBlockStyle}" />
+                        <!-- beside Filter rather than in the bar below, where it would push Save into the menu -->
+                        <Button x:Name="CiOpenButton" x:Uid="CiOpenButton" Grid.Column="1">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <FontIcon Glyph="&#xE8E5;" FontSize="12" />
+                                <TextBlock x:Uid="CiOpenButtonText" Text="Open" />
+                            </StackPanel>
+                        </Button>
+                        <DropDownButton x:Name="CiFilterButton" x:Uid="CiFilterButton" Grid.Column="2">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <FontIcon Glyph="&#xE71C;" FontSize="12" />
+                                <TextBlock x:Uid="CiFilterButtonText" Text="Filter" />
+                            </StackPanel>
+                            <DropDownButton.Flyout>
+                                <MenuFlyout Placement="BottomEdgeAlignedRight">
+                                    <ToggleMenuFlyoutItem x:Name="CiHideOtherDiscoveryItem" x:Uid="CiHideOtherDiscoveryItem" Text="Hide Discovery from other apps" />
+                                </MenuFlyout>
+                            </DropDownButton.Flyout>
+                        </DropDownButton>
+                    </Grid>
+                    <!-- shown while a saved conversation is open instead of the live one -->
+                    <InfoBar x:Name="CiViewingBar"
+                             Grid.Row="1"
+                             Margin="4,0,4,0"
+                             Severity="Informational"
+                             IsClosable="False"
+                             IsOpen="False">
+                        <InfoBar.ActionButton>
+                            <Button x:Uid="CiViewingBackButton" Content="Back to the live conversation" />
+                        </InfoBar.ActionButton>
+                    </InfoBar>
                     <!-- column headings; the widths match ConversationColumnWidths in CiPage.h -->
-                    <Grid Grid.Row="1" Margin="16,0,24,0" ColumnSpacing="8" AutomationProperties.AccessibilityView="Raw">
+                    <Grid Grid.Row="2" Margin="16,0,24,0" ColumnSpacing="8" AutomationProperties.AccessibilityView="Raw">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="30" />
                             <ColumnDefinition Width="92" />
@@ -923,8 +1000,8 @@
                         <TextBlock x:Uid="CiColumnFromTo" Grid.Column="4" Text="From / to" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
                         <TextBlock x:Uid="CiColumnResult" Grid.Column="5" Text="Result" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
                     </Grid>
-                    <ListView x:Name="CiConversationList" x:Uid="CiConversationList" Grid.Row="2" SelectionMode="Single" />
-                    <Grid Grid.Row="3" Margin="8,4,4,0" ColumnSpacing="6">
+                    <ListView x:Name="CiConversationList" x:Uid="CiConversationList" Grid.Row="3" SelectionMode="Single" />
+                    <Grid Grid.Row="4" Margin="8,4,4,0" ColumnSpacing="6">
                         <!-- the bar takes the room that's left, so it knows when to move buttons into its menu -->
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto" />

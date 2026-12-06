@@ -7,7 +7,7 @@ categories:
   - Developer Guidance
 ---
 
-The MIDI-CI page in [Windows MIDI Explorer]({{ site.baseurl }}/tools/midiexplorer/) can save everything on it to a JSON file with **Save conversation**. The **JSON** tab shows the same thing for one message, under **The whole message**. This article explains what's in that JSON, so you can read a file a customer sends you, or write a tool that reads it.
+The MIDI-CI page in [Windows MIDI Explorer]({{ site.baseurl }}/tools/midiexplorer/) can save everything on it to a JSON file with **Save conversation**. The **JSON** tab shows the same thing for one message, under **The whole message**. **Open** reads a saved file back in. This article explains what's in that JSON, so you can read a file a customer sends you, or write a tool that reads it.
 
 The file is plain text. Any text editor can open it.
 
@@ -18,7 +18,7 @@ The **JSON** tab can show three blocks. Only one of them is MIDI Explorer's own 
 | Block | What it is |
 |---|---|
 | **Header** | The Property Exchange header exactly as the device sent it. Its keys, such as `resource`, `status` and `totalCount`, come from the MIDI Association's Property Exchange specification, not from MIDI Explorer. |
-| **Body** | The Property Exchange body as the device sent it, put back together from all its chunks and decoded from Mcoded7 if the device used it. For a standard resource such as ProgramList, its layout is the MIDI Association's schema for that resource. |
+| **Body** | The Property Exchange body as the device sent it, put back together from all its chunks and decoded from Mcoded7, or from zlib and Mcoded7, if the device used them. For a standard resource such as ProgramList, its layout is the MIDI Association's schema for that resource. |
 | **The whole message** | MIDI Explorer's description of one MIDI-CI message: every field, its bytes and what they mean. This is the format this article describes. |
 
 **Formatted** spreads JSON over several lines so it's easy to read. **As sent** shows the header and body exactly as the device wrote them, spacing and all, which matters when a device sends JSON that isn't valid.
@@ -30,6 +30,7 @@ The **JSON** tab can show three blocks. Only one of them is MIDI Explorer's own 
   "$comment": "A MIDI-CI conversation saved by Windows MIDI Explorer. ...",
   "conversationFormat": 1,
   "savedAt": "2026-12-06T22:14:03Z",
+  "startedAt": "2026-12-06T22:11:40.518Z",
   "catalogVersion": "1.0",
   "catalogDescribes": "MIDI-CI 1.2.1",
   "endpoint": "Windows MIDI Sound Module",
@@ -44,6 +45,7 @@ The **JSON** tab can show three blocks. Only one of them is MIDI Explorer's own 
 |---|---|
 | `conversationFormat` | The version of this format. It's `1`. A future version may add keys; a reader should ignore keys it doesn't know. |
 | `savedAt` | When the file was saved, in UTC. |
+| `startedAt` | When the first message went out or came in, in UTC, to the millisecond. Files saved before this was added don't have it. |
 | `catalogVersion`, `catalogDescribes` | Which built-in [MIDI-CI catalog]({{ site.baseurl }}/kb/midi-ci-catalog-format/) read the messages, and which MIDI-CI specification it follows. Field names come from the catalog. |
 | `endpoint` | The MIDI device the conversation was with, as Windows names it. |
 | `group` | The group the messages traveled on, counted from 1. |
@@ -115,6 +117,10 @@ A field:
 | `present` | `false` for a field this message doesn't have, because its message format is older than the one that added the field. |
 
 A message the catalog doesn't know still has every field that every MIDI-CI message shares: Universal SysEx, Device ID, Sub-ID #1, Sub-ID #2, the message format and both MUIDs. The rest is in `sysex`.
+
+## Opening a file
+
+**Open** reads back only five keys from each message: `direction`, `group`, `timestamp`, `ump` and `sysex`. It uses the `ump` packets when they're there, so a problem with the packets shows again, and `sysex` when they aren't. Everything else, such as the fields, rows and replies, is worked out again with the catalog the app has now. So a file written by another tool, or changed by hand, opens as long as those keys are right. `thisAppMuid` tells the app which messages were its own, and `startedAt` or `savedAt` sets the times shown.
 
 ## Other files MIDI Explorer saves
 

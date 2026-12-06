@@ -58,6 +58,10 @@ namespace midiexplorer
         // This app's MIDI-CI identifier on the open device, or 0 when nothing is open.
         uint32_t Muid() const noexcept;
 
+        // Withdraws the MUID, which tells every device it has gone, and takes a new one. False
+        // when nothing is open.
+        bool RenewMuid() noexcept;
+
         // Sends UMP words exactly as given, packets back to back.
         bool SendWords(_In_ std::span<uint32_t const> words) noexcept;
 
@@ -83,6 +87,7 @@ namespace midiexplorer
         winrt::event_token m_receivedToken{};
         winrt::hstring m_endpointDeviceId{};
         std::shared_ptr<Inbox> m_inbox{};
+        uint8_t m_group{ 0 };
 
         midiapp::MidiCiPresence m_presence{ MIDI_DEVICE_FAMILY_MODEL_NUMBER_MIDI_EXPLORER };
 

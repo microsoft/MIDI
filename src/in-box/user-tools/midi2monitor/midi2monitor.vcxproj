@@ -161,6 +161,10 @@
     <ClInclude Include="..\midi-app-shared\PreviewBuild.h" />
     <ClInclude Include="..\midi-app-shared\NamedChoice.h" />
     <ClInclude Include="..\midi-app-shared\UmpDescriber.h" />
+    <ClInclude Include="..\midi-app-shared\MidiCiCatalog.h" />
+    <ClInclude Include="..\midi-app-shared\MidiCiFieldCodec.h" />
+    <ClInclude Include="..\midi-app-shared\MidiSysEx7Assembler.h" />
+    <ClInclude Include="MonitorCapabilityInquiry.h" />
     <ClInclude Include="..\midi-app-shared\MessageFilter.h" />
     <ClInclude Include="..\midi-app-shared\EndpointChoice.h" />
     <ClInclude Include="..\midi-app-shared\MidiAppSettings.h" />
@@ -214,6 +218,16 @@
     <ClCompile Include="..\midi-app-shared\MiddleCPanel.cpp" />
     <ClCompile Include="..\midi-app-shared\NamedChoice.cpp" />
     <ClCompile Include="..\midi-app-shared\UmpDescriber.cpp" />
+    <ClCompile Include="..\midi-app-shared\MidiCiCatalog.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="..\midi-app-shared\MidiCiFieldCodec.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="..\midi-app-shared\MidiSysEx7Assembler.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="MonitorCapabilityInquiry.cpp" />
     <ClCompile Include="..\midi-app-shared\MessageFilter.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
@@ -257,6 +271,7 @@
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="Resources.rc" />
+    <None Include="..\midi-app-shared\MidiCiCatalog.json" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.Windows.CppWinRT" Version="3.0.260520.1" />

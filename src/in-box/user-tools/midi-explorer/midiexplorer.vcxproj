@@ -149,6 +149,8 @@
     <ClInclude Include="..\midi-app-shared\MidiCiFieldCodec.h" />
     <ClInclude Include="..\midi-app-shared\MidiCiConversation.h" />
     <ClInclude Include="..\midi-app-shared\MidiCiPropertyBody.h" />
+    <ClInclude Include="..\midi-app-shared\Deflate.h" />
+    <ClInclude Include="..\midi-app-shared\MidiCiPropertyEditor.h" />
     <ClInclude Include="..\midi-app-shared\MidiSysEx7Assembler.h" />
     <ClInclude Include="..\midi-app-shared\MidiSysExIdList.h" />
     <ClInclude Include="..\midi-app-shared\MidiCiAppPresence.h" />
@@ -204,6 +206,12 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="..\midi-app-shared\MidiCiPropertyBody.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="..\midi-app-shared\Deflate.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="..\midi-app-shared\MidiCiPropertyEditor.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="..\midi-app-shared\MidiSysEx7Assembler.cpp">

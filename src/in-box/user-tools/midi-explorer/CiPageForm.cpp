@@ -9,6 +9,7 @@
 #include "CiPage.h"
 #include "CiPageParts.h"
 #include "MidiCiPropertyBody.h"
+#include "MidiCiPropertyEditor.h"
 #include "StringResources.h"
 #include "ThemeBrushes.h"
 
@@ -50,6 +51,7 @@ namespace midiexplorer
         bool IsPropertyExchange{ false };
         uint8_t RequestId{ 0 };
         controls::TextBlock RequestIdText{ nullptr };
+        controls::NumberBox RequestIdBox{ nullptr };
         controls::ComboBox Resource{ nullptr };
         controls::TextBox ResId{ nullptr };
         controls::NumberBox Offset{ nullptr };
@@ -58,6 +60,17 @@ namespace midiexplorer
         controls::CheckBox EditHeader{ nullptr };
         controls::TextBox Header{ nullptr };
         controls::TextBox Body{ nullptr };
+
+        // a Set request's body as fields
+        controls::StackPanel BodyFields{ nullptr };
+        controls::TextBlock BodySource{ nullptr };
+        ci::PropertyEditModel Model{};
+        bool HasModel{ false };
+        bool ShowFields{ true };
+        bool ModeChosen{ false };
+
+        // what was filled in, so a body the customer changed isn't replaced
+        std::wstring PrefilledBody{};
 
         // a custom message
         controls::TextBox SubId2{ nullptr };
@@ -105,49 +118,6 @@ namespace midiexplorer
             return item;
         }
 
-        // "7E 31 00 01 01", "7e,31,0,1,1" or "0x7E 0x31 ..."
-        bool ParseHex(std::wstring_view text, std::vector<uint8_t>& bytes)
-        {
-            bytes.clear();
-            std::wstring token{};
-
-            auto flush = [&]() -> bool
-            {
-                if (token.empty())
-                {
-                    return true;
-                }
-
-                if (token.size() > 2 && token[0] == L'0' && (token[1] == L'x' || token[1] == L'X'))
-                {
-                    token.erase(0, 2);
-                }
-
-                if (token.empty() || token.size() > 2 || token.find_first_not_of(L"0123456789abcdefABCDEF") != std::wstring::npos)
-                {
-                    return false;
-                }
-
-                bytes.push_back(static_cast<uint8_t>(std::stoul(token, nullptr, 16)));
-                token.clear();
-                return true;
-            };
-
-            for (auto const c : text)
-            {
-                if (c == L' ' || c == L',' || c == L'\t' || c == L'\r' || c == L'\n')
-                {
-                    if (!flush()) return false;
-                }
-                else
-                {
-                    token.push_back(c);
-                }
-            }
-
-            return flush();
-        }
-
         std::optional<uint32_t> TagNumber(controls::ComboBox const& box)
         {
             if (box == nullptr)
@@ -169,6 +139,341 @@ namespace midiexplorer
         auto const id = m_nextRequestId;
         m_nextRequestId = static_cast<uint8_t>((m_nextRequestId + 1) & 0x7F);
         return id;
+    }
+
+    _Use_decl_annotations_
+    void CiPage::SetFormRequestId(uint8_t requestId) noexcept
+    {
+        try
+        {
+            if (!m_form)
+            {
+                return;
+            }
+
+            m_form->RequestId = requestId;
+
+            if (m_form->RequestIdBox != nullptr)
+            {
+                // ValueChanged would set the next ID back to this one, which is what it already is
+                m_form->RequestIdBox.Value(requestId);
+            }
+
+            UpdateFormPreview();
+        }
+        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to show the request ID.")
+    }
+
+    // ------------------------------------------------------------------------------ Set bodies
+
+    _Use_decl_annotations_
+    std::wstring CiPage::LastGetReplyBody(uint32_t muid, std::wstring const& resource, std::wstring const& resId, uint32_t& rowNumber) const
+    {
+        rowNumber = 0;
+
+        if (resource.empty())
+        {
+            return {};
+        }
+
+        auto const& rows = m_conversation->Rows();
+
+        for (auto row = rows.rbegin(); row != rows.rend(); ++row)
+        {
+            auto const first = m_conversation->FirstMessage(*row);
+
+            if (first == nullptr || first->Decoded.Definition == nullptr || first->Decoded.Definition->Id != L"PropertyGetDataInquiryReply"
+                || row->State != ci::RowState::Done || row->Answers == 0 || first->Decoded.SourceMuid != muid)
+            {
+                continue;
+            }
+
+            auto const request = m_conversation->Row(row->Answers);
+            auto const requestHeader = request == nullptr ? nullptr : m_conversation->Header(*request);
+            auto const replyHeader = m_conversation->Header(*row);
+
+            if (JsonString(requestHeader, L"resource") != resource || JsonString(requestHeader, L"resId") != resId || JsonNumber(replyHeader, L"status", 200) != 200)
+            {
+                continue;
+            }
+
+            auto const body = ci::DecodePropertyBody(replyHeader, m_conversation->JoinedBody(*row));
+
+            if (body.Json != nullptr)
+            {
+                rowNumber = row->Number;
+                return body.Text;
+            }
+        }
+
+        return {};
+    }
+
+    void CiPage::PrefillSetBody() noexcept
+    {
+        try
+        {
+            if (!m_form || m_form->Body == nullptr)
+            {
+                return;
+            }
+
+            auto& form = *m_form;
+            auto const resource = std::wstring{ form.Resource.Text() };
+            auto const resId = std::wstring{ form.ResId.Text() };
+            auto const to = TagNumber(form.To);
+
+            // a body the customer wrote stays
+            auto const current = std::wstring{ form.Body.Text() };
+
+            if (!current.empty() && current != form.PrefilledBody)
+            {
+                return;
+            }
+
+            uint32_t row{ 0 };
+            auto const body = to.has_value() ? LastGetReplyBody(*to, resource, resId, row) : std::wstring{};
+
+            form.PrefilledBody = body;
+            form.Body.Text(winrt::hstring{ body });
+
+            form.BodySource.Text(row != 0 ? res::FormatString(L"CiFormBodyFromRowFormat", static_cast<int32_t>(row))
+                : resource.empty() ? winrt::hstring{} : res::GetString(L"CiFormBodyNoGet"));
+
+            // fields when the body or the catalog gives them, unless the customer chose
+            json::JsonValue parsed{ nullptr };
+            bool const parses = !body.empty() && json::JsonValue::TryParse(winrt::hstring{ body }, parsed);
+            ci::PropertyEditModel model{};
+            bool const fits = ci::MakePropertyEditModel(m_catalog.FindResource(resource), parses ? parsed : nullptr, model) && !model.Columns.empty();
+
+            ShowBodyAs(form.ModeChosen ? form.ShowFields : fits);
+        }
+        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to fill in the body.")
+    }
+
+    _Use_decl_annotations_
+    void CiPage::ShowBodyAs(bool fields) noexcept
+    {
+        try
+        {
+            if (!m_form || m_form->Body == nullptr)
+            {
+                return;
+            }
+
+            auto& form = *m_form;
+            form.ShowFields = fields;
+
+            if (fields)
+            {
+                // read what the JSON says now; an empty body starts from the catalog's columns
+                auto const text = std::wstring{ form.Body.Text() };
+                json::JsonValue parsed{ nullptr };
+                bool const parses = !text.empty() && json::JsonValue::TryParse(winrt::hstring{ text }, parsed);
+
+                form.HasModel = (text.empty() || parses) && ci::MakePropertyEditModel(m_catalog.FindResource(std::wstring{ form.Resource.Text() }), parses ? parsed : nullptr, form.Model);
+                BuildBodyFields();
+            }
+
+            form.BodyFields.Visibility(fields ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
+            form.Body.Visibility(fields ? xaml::Visibility::Collapsed : xaml::Visibility::Visible);
+        }
+        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to switch how the body is edited.")
+    }
+
+    void CiPage::WriteBodyFromFields() noexcept
+    {
+        try
+        {
+            if (!m_form || m_form->Body == nullptr || !m_form->HasModel)
+            {
+                return;
+            }
+
+            m_form->Body.Text(winrt::hstring{ ci::PropertyEditModelJson(m_form->Model) });
+        }
+        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to write the body.")
+    }
+
+    void CiPage::BuildBodyFields() noexcept
+    {
+        try
+        {
+            if (!m_form || m_form->BodyFields == nullptr)
+            {
+                return;
+            }
+
+            auto& form = *m_form;
+            auto const host = form.BodyFields;
+            host.Children().Clear();
+
+            if (!form.HasModel)
+            {
+                controls::InfoBar bar{};
+                bar.Message(res::GetString(L"CiFormBodyNotFields"));
+                bar.Severity(controls::InfoBarSeverity::Informational);
+                bar.IsClosable(false);
+                bar.IsOpen(true);
+                host.Children().Append(bar);
+                return;
+            }
+
+            auto& model = form.Model;
+            std::weak_ptr<Form> weak = m_form;
+
+            auto columnTitle = [&](ci::EditColumn const& column)
+            {
+                return column.Title.empty() ? column.Path : m_catalog.Title(column.Title, column.TitleResource);
+            };
+
+            auto makeBox = [&, weak](size_t rowIndex, size_t columnIndex)
+            {
+                auto const& cell = model.Rows[rowIndex][columnIndex];
+
+                controls::TextBox box{};
+                box.Text(winrt::hstring{ cell.Text });
+                box.PlaceholderText(cell.Kind == ci::EditCellKind::Missing ? res::GetString(L"CiFormBodyFieldMissing") : winrt::hstring{});
+
+                if (cell.Kind == ci::EditCellKind::Json)
+                {
+                    box.FontFamily(media::FontFamily{ L"Cascadia Mono, Consolas" });
+                    box.FontSize(12);
+                }
+
+                box.TextChanged([this, weak, rowIndex, columnIndex](foundation::IInspectable const& sender, auto&&)
+                {
+                    auto const owner = weak.lock();
+
+                    if (owner == nullptr || owner != m_form || rowIndex >= owner->Model.Rows.size() || columnIndex >= owner->Model.Rows[rowIndex].size())
+                    {
+                        return;
+                    }
+
+                    owner->Model.Rows[rowIndex][columnIndex].Text = sender.as<controls::TextBox>().Text();
+                    WriteBodyFromFields();
+                });
+
+                return box;
+            };
+
+            if (model.Columns.empty())
+            {
+                host.Children().Append(MakeLabel(res::GetString(L"CiFormBodyNoColumns"), 12, L"TextFillColorSecondaryBrush"));
+                return;
+            }
+
+            if (!model.IsTable)
+            {
+                if (model.Rows.empty())
+                {
+                    ci::AddPropertyEditRow(model);
+                }
+
+                for (size_t column = 0; column < model.Columns.size(); column++)
+                {
+                    host.Children().Append(Labeled(winrt::hstring{ columnTitle(model.Columns[column]) }, makeBox(0, column)));
+                }
+
+                return;
+            }
+
+            // a table: one line per object, and a column per key
+            constexpr size_t MaximumRowsShown{ 500 };
+            constexpr double CellWidth{ 130 };
+
+            if (model.Rows.size() > MaximumRowsShown)
+            {
+                host.Children().Append(MakeLabel(res::FormatString(L"CiFormBodyTooManyRowsFormat", static_cast<int32_t>(model.Rows.size())), 12, L"TextFillColorSecondaryBrush"));
+                return;
+            }
+
+            controls::Grid table{};
+            table.ColumnSpacing(6);
+            table.RowSpacing(4);
+
+            for (size_t column = 0; column <= model.Columns.size(); column++)
+            {
+                controls::ColumnDefinition definition{};
+                definition.Width(column < model.Columns.size() ? xaml::GridLengthHelper::FromPixels(CellWidth) : xaml::GridLengthHelper::Auto());
+                table.ColumnDefinitions().Append(definition);
+            }
+
+            for (size_t row = 0; row <= model.Rows.size(); row++)
+            {
+                controls::RowDefinition definition{};
+                definition.Height(xaml::GridLengthHelper::Auto());
+                table.RowDefinitions().Append(definition);
+            }
+
+            for (size_t column = 0; column < model.Columns.size(); column++)
+            {
+                auto heading = MakeLabel(winrt::hstring{ columnTitle(model.Columns[column]) }, 12, L"TextFillColorSecondaryBrush");
+                heading.TextTrimming(xaml::TextTrimming::CharacterEllipsis);
+                controls::Grid::SetColumn(heading, static_cast<int32_t>(column));
+                table.Children().Append(heading);
+            }
+
+            for (size_t row = 0; row < model.Rows.size(); row++)
+            {
+                for (size_t column = 0; column < model.Columns.size(); column++)
+                {
+                    auto box = makeBox(row, column);
+                    xaml::Automation::AutomationProperties::SetName(box, res::FormatString(L"CiFormBodyCellFormat", winrt::hstring{ columnTitle(model.Columns[column]) }, static_cast<int32_t>(row + 1)));
+                    controls::Grid::SetRow(box, static_cast<int32_t>(row + 1));
+                    controls::Grid::SetColumn(box, static_cast<int32_t>(column));
+                    table.Children().Append(box);
+                }
+
+                controls::Button remove{};
+                remove.Content(winrt::box_value(L"\uE74D"));
+                remove.FontFamily(media::FontFamily{ L"Segoe Fluent Icons, Segoe MDL2 Assets" });
+                remove.FontSize(12);
+                remove.Padding(xaml::ThicknessHelper::FromLengths(8, 6, 8, 6));
+                xaml::Automation::AutomationProperties::SetName(remove, res::FormatString(L"CiFormBodyRemoveRowFormat", static_cast<int32_t>(row + 1)));
+                controls::ToolTipService::SetToolTip(remove, winrt::box_value(res::GetString(L"CiFormBodyRemoveRow")));
+                remove.Click([this, weak, row](auto&&, auto&&)
+                {
+                    auto const owner = weak.lock();
+
+                    if (owner == nullptr || owner != m_form || row >= owner->Model.Rows.size())
+                    {
+                        return;
+                    }
+
+                    owner->Model.Rows.erase(owner->Model.Rows.begin() + static_cast<ptrdiff_t>(row));
+                    WriteBodyFromFields();
+                    m_controls.FormHost.DispatcherQueue().TryEnqueue([this]() { BuildBodyFields(); });
+                });
+                controls::Grid::SetRow(remove, static_cast<int32_t>(row + 1));
+                controls::Grid::SetColumn(remove, static_cast<int32_t>(model.Columns.size()));
+                table.Children().Append(remove);
+            }
+
+            controls::ScrollViewer scroller{};
+            scroller.HorizontalScrollBarVisibility(controls::ScrollBarVisibility::Auto);
+            scroller.HorizontalScrollMode(controls::ScrollMode::Auto);
+            scroller.VerticalScrollBarVisibility(controls::ScrollBarVisibility::Disabled);
+            scroller.Content(table);
+            host.Children().Append(scroller);
+
+            auto add = MakeSmallButton(res::GetString(L"CiFormBodyAddRow"), L"\uE710");
+            add.Click([this, weak](auto&&, auto&&)
+            {
+                auto const owner = weak.lock();
+
+                if (owner == nullptr || owner != m_form)
+                {
+                    return;
+                }
+
+                ci::AddPropertyEditRow(owner->Model);
+                WriteBodyFromFields();
+                m_controls.FormHost.DispatcherQueue().TryEnqueue([this]() { BuildBodyFields(); });
+            });
+            host.Children().Append(add);
+        }
+        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to show the body as fields.")
     }
 
     std::optional<std::wstring> CiPage::CloseFormForReload() noexcept
@@ -386,7 +691,31 @@ namespace midiexplorer
                 form.Resource.IsEditable(true);
                 form.Resource.HorizontalAlignment(xaml::HorizontalAlignment::Stretch);
                 form.Resource.PlaceholderText(res::GetString(L"CiFormResourcePlaceholder"));
-                panel.Children().Append(Labeled(res::GetString(L"CiFormResource"), form.Resource, res::GetString(L"CiFormResourceHelp")));
+                auto resourcePanel = Labeled(res::GetString(L"CiFormResource"), form.Resource, res::GetString(L"CiFormResourceHelp"));
+
+                // beside To when there's room, as in the design
+                if (form.DeviceId.Items().Size() <= 1)
+                {
+                    controls::Grid::SetColumnSpan(toPanel, 1);
+                    controls::Grid::SetColumn(resourcePanel, 1);
+                    addressing.Children().Append(resourcePanel);
+                }
+                else
+                {
+                    panel.Children().Append(resourcePanel);
+                }
+
+                // the request ID beside the format
+                form.RequestIdBox = controls::NumberBox{};
+                form.RequestIdBox.Minimum(0);
+                form.RequestIdBox.Maximum(127);
+                form.RequestIdBox.SpinButtonPlacementMode(controls::NumberBoxSpinButtonPlacementMode::Compact);
+                form.RequestIdBox.Value(form.RequestId);
+                auto requestIdPanel = Labeled(res::GetString(L"CiFormRequestId"), form.RequestIdBox, res::GetString(L"CiFormRequestIdHelp"));
+                controls::Grid::SetColumnSpan(versionPanel, 1);
+                controls::Grid::SetRow(requestIdPanel, 1);
+                controls::Grid::SetColumn(requestIdPanel, 1);
+                addressing.Children().Append(requestIdPanel);
 
                 controls::Grid paging{};
                 paging.ColumnSpacing(12);
@@ -465,11 +794,49 @@ namespace midiexplorer
                     form.Body.MinHeight(120);
                     form.Body.FontFamily(media::FontFamily{ L"Cascadia Mono, Consolas" });
                     form.Body.FontSize(12);
-                    panel.Children().Append(Labeled(res::GetString(L"CiFormBody"), form.Body, res::GetString(L"CiFormBodyHelp")));
-                }
+                    xaml::Automation::AutomationProperties::SetName(form.Body, res::GetString(L"CiFormBody"));
+                    xaml::Automation::AutomationProperties::SetHelpText(form.Body, res::GetString(L"CiFormBodyHelp"));
 
-                form.RequestIdText = MakeLabel(res::FormatString(L"CiFormRequestIdFormat", static_cast<int32_t>(form.RequestId)), 12, L"TextFillColorSecondaryBrush");
-                panel.Children().Append(form.RequestIdText);
+                    form.BodyFields = controls::StackPanel{};
+                    form.BodyFields.Spacing(8);
+
+                    controls::StackPanel bodyPanel{};
+                    bodyPanel.Spacing(6);
+                    {
+                        // the heading, with Fields or JSON beside it
+                        controls::Grid heading{};
+                        heading.ColumnDefinitions().Append(controls::ColumnDefinition{});
+                        controls::ColumnDefinition right{};
+                        right.Width(xaml::GridLengthHelper::Auto());
+                        heading.ColumnDefinitions().Append(right);
+                        auto title = MakeLabel(res::GetString(L"CiFormBody"), 12, L"TextFillColorSecondaryBrush");
+                        title.VerticalAlignment(xaml::VerticalAlignment::Center);
+                        heading.Children().Append(title);
+
+                        auto modes = MakeSegmented(res::GetString(L"CiFormBodyEditAs"), { res::GetString(L"CiFormBodyFields"), res::GetString(L"CiFormBodyJson") }, 0,
+                            [this](size_t chosen)
+                            {
+                                if (m_form)
+                                {
+                                    m_form->ModeChosen = true;
+                                }
+
+                                ShowBodyAs(chosen == 0);
+                            });
+                        controls::Grid::SetColumn(modes, 1);
+                        heading.Children().Append(modes);
+                        bodyPanel.Children().Append(heading);
+                    }
+
+                    bodyPanel.Children().Append(form.BodyFields);
+                    bodyPanel.Children().Append(form.Body);
+
+                    form.BodySource = MakeLabel({}, 11, L"TextFillColorTertiaryBrush");
+                    form.BodySource.TextWrapping(xaml::TextWrapping::Wrap);
+                    bodyPanel.Children().Append(form.BodySource);
+                    bodyPanel.Children().Append(MakeLabel(res::GetString(L"CiFormBodyHelp"), 11, L"TextFillColorTertiaryBrush"));
+                    panel.Children().Append(bodyPanel);
+                }
 
                 if (device != nullptr && (device->Categories & 0x08) != 0 && !device->HasResources && !device->AskedForResources)
                 {
@@ -781,6 +1148,34 @@ namespace midiexplorer
                 form.Resource.TextSubmitted([this](auto&&, auto&&) { UpdateFormPreview(); });
             }
 
+            if (form.RequestIdBox != nullptr)
+            {
+                form.RequestIdBox.ValueChanged([this](controls::NumberBox const& box, auto&&)
+                {
+                    if (m_form && !std::isnan(box.Value()))
+                    {
+                        // the next requests carry on from the one chosen here
+                        m_form->RequestId = static_cast<uint8_t>(std::clamp(box.Value(), 0.0, 127.0));
+                        m_nextRequestId = m_form->RequestId;
+                        UpdateFormPreview();
+                    }
+                });
+            }
+
+            if (form.Body != nullptr)
+            {
+                // after the box has its new text, so a choice from the list is read as chosen
+                auto prefill = [this](auto&&, auto&&)
+                {
+                    m_controls.FormHost.DispatcherQueue().TryEnqueue([this]() { PrefillSetBody(); });
+                };
+
+                form.To.SelectionChanged(prefill);
+                form.Resource.SelectionChanged(prefill);
+                form.Resource.TextSubmitted([this](auto&&, auto&&) { m_controls.FormHost.DispatcherQueue().TryEnqueue([this]() { PrefillSetBody(); }); });
+                form.ResId.LostFocus(prefill);
+            }
+
             if (form.EditHeader != nullptr)
             {
                 form.EditHeader.Click([this](auto&&, auto&&)
@@ -796,6 +1191,11 @@ namespace midiexplorer
 
             m_controls.FormHost.Content(panel);
             m_controls.FormHost.ChangeView(nullptr, 0.0, nullptr, true);
+
+            if (form.Body != nullptr)
+            {
+                PrefillSetBody();
+            }
 
             UpdateFormPreview();
             UpdateCount();
@@ -890,8 +1290,7 @@ namespace midiexplorer
             if (m_form)
             {
                 // the form's request goes out after this one, so it takes the next ID
-                m_form->RequestId = m_nextRequestId;
-                UpdateFormPreview();
+                SetFormRequestId(m_nextRequestId);
             }
         }
         MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to ask for the resource list.")
@@ -1210,7 +1609,7 @@ namespace midiexplorer
             }
             m_form->Problem.Text(ok ? (payloads.size() == 1 ? res::FormatString(L"CiFormSizeOneFormat", static_cast<int32_t>(total)) : res::FormatString(L"CiFormSizeFormat", static_cast<int32_t>(total), static_cast<int32_t>(payloads.size()))) : winrt::hstring{ problem });
             m_form->Problem.Foreground(::midiapp::ThemeBrushes::Current().Get(ok ? L"TextFillColorSecondaryBrush" : L"SystemFillColorCriticalBrush"));
-            m_form->Send.IsEnabled(ok);
+            m_form->Send.IsEnabled(ok && !m_viewingFile);
             m_form->Edit.IsEnabled(!payloads.empty());
         }
         MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to update the preview.")
@@ -1223,7 +1622,7 @@ namespace midiexplorer
             std::vector<std::vector<uint8_t>> payloads{};
             std::wstring problem{};
 
-            if (!BuildFormPayloads(payloads, problem))
+            if (m_viewingFile || !BuildFormPayloads(payloads, problem))
             {
                 UpdateFormPreview();
                 return;

@@ -1034,4 +1034,686 @@ Examples
   <data name="MiddleCSaveFailed" xml:space="preserve">
     <value>The middle C setting couldn't be saved.</value>
   </data>
+  <data name="DecodeLabelCapabilityInquiry" xml:space="preserve">
+    <value>MIDI-CI</value>
+    <comment>Details column label before the name of a MIDI-CI message, such as Reply to Discovery. MIDI-CI is a MIDI term; don't translate it.</comment>
+  </data>
+  <data name="DecodeLabelFrom" xml:space="preserve">
+    <value>From</value>
+    <comment>Details column label before the MUID of the device that sent a MIDI-CI message.</comment>
+  </data>
+  <data name="DecodeLabelTo" xml:space="preserve">
+    <value>To</value>
+    <comment>Details column label before the MUID of the device a MIDI-CI message was sent to.</comment>
+  </data>
+  <data name="DecodeLabelMessageFormat" xml:space="preserve">
+    <value>Format</value>
+    <comment>Details column label before the MIDI-CI message format version, such as 0x02.</comment>
+  </data>
+  <data name="CiUnknownMessageFormat" xml:space="preserve">
+    <value>MIDI-CI message {0}</value>
+    <comment>Name for a MIDI-CI message the catalog does not describe. {0} is its Sub-ID #2 in hex, such as 0x7A.</comment>
+  </data>
+  <data name="CiBroadcastMuidFormat" xml:space="preserve">
+    <value>{0} (broadcast)</value>
+    <comment>A MIDI-CI MUID that means every device. {0} is the MUID, 0x0FFFFFFF.</comment>
+  </data>
+  <data name="CiFieldLineFormat" xml:space="preserve">
+    <value>{0}: {1}</value>
+    <comment>One field of a MIDI-CI message in the Details tooltip. {0} is the field name, {1} its value.</comment>
+  </data>
+  <data name="CiFieldLineMeaningFormat" xml:space="preserve">
+    <value>{0}: {1} - {2}</value>
+    <comment>One field of a MIDI-CI message in the Details tooltip. {0} is the field name, {1} its value, {2} what the value means.</comment>
+  </data>
+  <data name="CiChannelList_BankPC" xml:space="preserve">
+    <value>Bank and program</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiChannelList_Channel" xml:space="preserve">
+    <value>Channel</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiChannelList_ProgramTitle" xml:space="preserve">
+    <value>Program</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiChannelList_Title" xml:space="preserve">
+    <value>Name</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiDeviceInfo_Family" xml:space="preserve">
+    <value>Family</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiDeviceInfo_Manufacturer" xml:space="preserve">
+    <value>Manufacturer</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiDeviceInfo_Model" xml:space="preserve">
+    <value>Model</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiDeviceInfo_SerialNumber" xml:space="preserve">
+    <value>Serial number</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiDeviceInfo_Version" xml:space="preserve">
+    <value>Version</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiField_Body" xml:space="preserve">
+    <value>Body</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiField_BodyLength" xml:space="preserve">
+    <value>Body length</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiField_Categories" xml:space="preserve">
+    <value>Categories supported</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiField_ChannelControllerMessages" xml:space="preserve">
+    <value>Channel controller messages</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiField_ChannelCount" xml:space="preserve">
+    <value>Number of channels</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiField_ChunkCount" xml:space="preserve">
+    <value>Number of chunks</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiField_ChunkNumber" xml:space="preserve">
+    <value>Chunk number</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiField_Data" xml:space="preserve">
+    <value>Data</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiField_DataLength" xml:space="preserve">
+    <value>Data length</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiField_DestinationMuid" xml:space="preserve">
+    <value>Destination MUID</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiField_Details" xml:space="preserve">
+    <value>Details</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiField_DeviceId" xml:space="preserve">
+    <value>Device ID</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiField_Disabled" xml:space="preserve">
+    <value>Turned off</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiField_DisabledCount" xml:space="preserve">
+    <value>Profiles turned off</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiField_Enabled" xml:space="preserve">
+    <value>Turned on</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiField_EnabledCount" xml:space="preserve">
+    <value>Profiles turned on</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiField_Family" xml:space="preserve">
+    <value>Device family</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiField_Features" xml:space="preserve">
+    <value>Features</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiField_FunctionBlock" xml:space="preserve">
+    <value>Function block</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiField_Header" xml:space="preserve">
+    <value>Header</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiField_HeaderLength" xml:space="preserve">
+    <value>Header length</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiField_Information" xml:space="preserve">
+    <value>Information</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiField_InformationLength" xml:space="preserve">
+    <value>Information length</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiField_MajorVersion" xml:space="preserve">
+    <value>Major version</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiField_Manufacturer" xml:space="preserve">
+    <value>Manufacturer</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiField_MaxSysExSize" xml:space="preserve">
+    <value>Largest SysEx it accepts</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiField_MessageDataControl" xml:space="preserve">
+    <value>What to report</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiField_MinorVersion" xml:space="preserve">
+    <value>Minor version</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiField_Model" xml:space="preserve">
+    <value>Model number</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiField_NoteDataMessages" xml:space="preserve">
+    <value>Note data messages</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiField_OriginalSubId2" xml:space="preserve">
+    <value>Answers</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiField_OutputPathId" xml:space="preserve">
+    <value>Output path ID</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiField_ProfileId" xml:space="preserve">
+    <value>Profile</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiField_RequestId" xml:space="preserve">
+    <value>Request ID</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiField_Reserved" xml:space="preserve">
+    <value>Reserved</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiField_SimultaneousRequests" xml:space="preserve">
+    <value>Requests at once</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiField_SoftwareRevision" xml:space="preserve">
+    <value>Software revision</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiField_SourceMuid" xml:space="preserve">
+    <value>Source MUID</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiField_Status" xml:space="preserve">
+    <value>What to send</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiField_StatusCode" xml:space="preserve">
+    <value>Status code</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiField_StatusData" xml:space="preserve">
+    <value>Status data</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiField_StatusSent" xml:space="preserve">
+    <value>What it sent</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiField_SubId1" xml:space="preserve">
+    <value>Sub-ID #1</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiField_SubId2" xml:space="preserve">
+    <value>Sub-ID #2</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiField_SystemMessages" xml:space="preserve">
+    <value>System messages</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiField_Target" xml:space="preserve">
+    <value>Inquiry target</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiField_TargetMuid" xml:space="preserve">
+    <value>MUID to withdraw</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiField_Text" xml:space="preserve">
+    <value>Message text</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiField_TextLength" xml:space="preserve">
+    <value>Text length</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiField_UniversalSysEx" xml:space="preserve">
+    <value>Universal SysEx</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiField_Version" xml:space="preserve">
+    <value>Message format</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiMessage_Ack" xml:space="preserve">
+    <value>ACK</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiMessage_Discovery" xml:space="preserve">
+    <value>Discovery</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiMessage_DiscoveryReply" xml:space="preserve">
+    <value>Reply to Discovery</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiMessage_EndpointInquiry" xml:space="preserve">
+    <value>Endpoint information</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiMessage_EndpointInquiryReply" xml:space="preserve">
+    <value>Reply: endpoint information</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiMessage_InvalidateMuid" xml:space="preserve">
+    <value>Invalidate MUID</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiMessage_MidiMessageReport" xml:space="preserve">
+    <value>MIDI message report</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiMessage_MidiMessageReportEnd" xml:space="preserve">
+    <value>End of MIDI message report</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiMessage_MidiMessageReportReply" xml:space="preserve">
+    <value>Reply: MIDI message report</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiMessage_Nak" xml:space="preserve">
+    <value>NAK</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiMessage_ProcessInquiryCapabilities" xml:space="preserve">
+    <value>Process Inquiry capabilities</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiMessage_ProcessInquiryCapabilitiesReply" xml:space="preserve">
+    <value>Reply: Process Inquiry capabilities</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiMessage_ProfileAddedReport" xml:space="preserve">
+    <value>Profile added</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiMessage_ProfileDetailsInquiry" xml:space="preserve">
+    <value>Profile details</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiMessage_ProfileDetailsInquiryReply" xml:space="preserve">
+    <value>Reply: profile details</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiMessage_ProfileDisabledReport" xml:space="preserve">
+    <value>Profile turned off</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiMessage_ProfileEnabledReport" xml:space="preserve">
+    <value>Profile turned on</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiMessage_ProfileInquiry" xml:space="preserve">
+    <value>What&apos;s turned on</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiMessage_ProfileInquiryReply" xml:space="preserve">
+    <value>Reply: profiles</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiMessage_ProfileRemovedReport" xml:space="preserve">
+    <value>Profile removed</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiMessage_ProfileSpecificData" xml:space="preserve">
+    <value>Profile specific data</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiMessage_PropertyExchangeCapabilitiesInquiry" xml:space="preserve">
+    <value>Capabilities</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiMessage_PropertyExchangeCapabilitiesInquiryReply" xml:space="preserve">
+    <value>Reply to capabilities</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiMessage_PropertyGetDataInquiry" xml:space="preserve">
+    <value>Get a property</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiMessage_PropertyGetDataInquiryReply" xml:space="preserve">
+    <value>Reply: get a property</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiMessage_PropertyNotify" xml:space="preserve">
+    <value>Property notify</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiMessage_PropertySetDataInquiry" xml:space="preserve">
+    <value>Set a property</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiMessage_PropertySetDataInquiryReply" xml:space="preserve">
+    <value>Reply: set a property</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiMessage_PropertySubscriptionInquiry" xml:space="preserve">
+    <value>Subscribe</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiMessage_PropertySubscriptionInquiryReply" xml:space="preserve">
+    <value>Reply: subscribe</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiMessage_SetProfileOff" xml:space="preserve">
+    <value>Turn a profile off</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiMessage_SetProfileOn" xml:space="preserve">
+    <value>Turn a profile on</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiProfile_DefaultCcMapping" xml:space="preserve">
+    <value>Default Control Change Mapping</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiProfile_DrawbarOrgan" xml:space="preserve">
+    <value>Drawbar Organ</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiProfile_DrumNoteMap" xml:space="preserve">
+    <value>Default Drum Note Map</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiProfile_Gm2" xml:space="preserve">
+    <value>General MIDI 2</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiProfile_Gm2SingleChannel" xml:space="preserve">
+    <value>GM2 Single Channel</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiProfile_Mpe" xml:space="preserve">
+    <value>MPE</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiProfile_OrchestralArticulation" xml:space="preserve">
+    <value>Note On Orchestral Articulation</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiProfile_RotarySpeaker" xml:space="preserve">
+    <value>Rotary Speaker</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiProgramList_BankPC" xml:space="preserve">
+    <value>Bank and program</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiProgramList_Category" xml:space="preserve">
+    <value>Category</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiProgramList_Tags" xml:space="preserve">
+    <value>Tags</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiProgramList_Title" xml:space="preserve">
+    <value>Name</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiResourceList_CanGet" xml:space="preserve">
+    <value>Get</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiResourceList_CanPaginate" xml:space="preserve">
+    <value>Pages</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiResourceList_CanSet" xml:space="preserve">
+    <value>Set</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiResourceList_CanSubscribe" xml:space="preserve">
+    <value>Subscribe</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiResourceList_RequireResId" xml:space="preserve">
+    <value>Needs resId</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiResourceList_Resource" xml:space="preserve">
+    <value>Resource</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiResource_ChannelList" xml:space="preserve">
+    <value>Channels</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiResource_DeviceInfo" xml:space="preserve">
+    <value>Device information</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiResource_ProgramList" xml:space="preserve">
+    <value>Programs</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiResource_ResourceList" xml:space="preserve">
+    <value>Resources</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiValue_AckRange_Notification" xml:space="preserve">
+    <value>A notification. More action is needed.</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiValue_AckRange_Success" xml:space="preserve">
+    <value>Success</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiValue_Ack_00" xml:space="preserve">
+    <value>ACK</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiValue_Ack_10" xml:space="preserve">
+    <value>Wait, then try again</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiValue_Ack_11" xml:space="preserve">
+    <value>Flow control: send the next chunks</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiValue_Category_ProcessInquiry" xml:space="preserve">
+    <value>Process Inquiry</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiValue_Category_Profiles" xml:space="preserve">
+    <value>Profile Configuration</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiValue_Category_PropertyExchange" xml:space="preserve">
+    <value>Property Exchange</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiValue_Category_ProtocolNegotiation" xml:space="preserve">
+    <value>Protocol Negotiation (deprecated)</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiValue_ChannelController_Assignable" xml:space="preserve">
+    <value>Assignable controllers (NRPN)</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiValue_ChannelController_ChannelPressure" xml:space="preserve">
+    <value>Channel pressure</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiValue_ChannelController_ControlChange" xml:space="preserve">
+    <value>Control change</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiValue_ChannelController_PitchBend" xml:space="preserve">
+    <value>Pitch bend</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiValue_ChannelController_ProgramChange" xml:space="preserve">
+    <value>Program change</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiValue_ChannelController_Registered" xml:space="preserve">
+    <value>Registered controllers (RPN)</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiValue_DataControl_Full" xml:space="preserve">
+    <value>Everything</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiValue_DataControl_NonDefault" xml:space="preserve">
+    <value>Only values that aren&apos;t the default</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiValue_DataControl_None" xml:space="preserve">
+    <value>No data, only the start and end replies</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiValue_DeviceId_Channel" xml:space="preserve">
+    <value>Channel {0}</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiValue_DeviceId_FunctionBlock" xml:space="preserve">
+    <value>The whole function block</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiValue_DeviceId_Group" xml:space="preserve">
+    <value>The whole group</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiValue_Endpoint_ProductInstanceId" xml:space="preserve">
+    <value>Product instance ID</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiValue_FunctionBlock_None" xml:space="preserve">
+    <value>Not in a function block</value>
+  </data>
+  <data name="CiValue_FunctionBlock_Number" xml:space="preserve">
+    <value>Block {0}</value>
+  </data>
+  <data name="CiValue_NakRange_FailNoRetry" xml:space="preserve">
+    <value>A failure. Don&apos;t retry.</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiValue_NakRange_FailRetry" xml:space="preserve">
+    <value>A failure. Retrying is recommended.</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiValue_NakRange_Notification" xml:space="preserve">
+    <value>A notification. More action is recommended.</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiValue_Nak_00" xml:space="preserve">
+    <value>NAK</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiValue_Nak_01" xml:space="preserve">
+    <value>MIDI-CI message not supported</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiValue_Nak_02" xml:space="preserve">
+    <value>MIDI-CI version not supported</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiValue_Nak_03" xml:space="preserve">
+    <value>Channel, group or function block not in use</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiValue_Nak_04" xml:space="preserve">
+    <value>Profile not supported on the requested channel, group or function block</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiValue_Nak_12" xml:space="preserve">
+    <value>Flow control: resend the most recent chunk</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiValue_Nak_20" xml:space="preserve">
+    <value>Transaction ended</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiValue_Nak_21" xml:space="preserve">
+    <value>Property Exchange chunks are out of sequence</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiValue_NoteData_AssignablePerNote" xml:space="preserve">
+    <value>Assignable per-note controllers</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiValue_NoteData_Notes" xml:space="preserve">
+    <value>Notes</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiValue_NoteData_PerNotePitchBend" xml:space="preserve">
+    <value>Per-note pitch bend</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiValue_NoteData_PolyPressure" xml:space="preserve">
+    <value>Poly pressure</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiValue_NoteData_RegisteredPerNote" xml:space="preserve">
+    <value>Registered per-note controllers</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiValue_ProcessInquiry_MidiMessageReport" xml:space="preserve">
+    <value>MIDI message report</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiValue_SubId1_MidiCi" xml:space="preserve">
+    <value>MIDI-CI</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiValue_System_MtcQuarterFrame" xml:space="preserve">
+    <value>MTC quarter frame</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiValue_System_SongPosition" xml:space="preserve">
+    <value>Song position</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiValue_System_SongSelect" xml:space="preserve">
+    <value>Song select</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiValue_Universal_NonRealTime" xml:space="preserve">
+    <value>Non-real time</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiValue_Version_1" xml:space="preserve">
+    <value>Version 1 (MIDI-CI 1.1)</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiValue_Version_2" xml:space="preserve">
+    <value>Version 2 (MIDI-CI 1.2)</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
+  <data name="CiValue_Version_Other" xml:space="preserve">
+    <value>Version {0}</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json, which MIDI Explorer uses too.</comment>
+  </data>
 </root>

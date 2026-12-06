@@ -100,6 +100,7 @@ namespace midiexplorer
             m_inbox = std::move(inbox);
             m_endpointDeviceId = endpointDeviceId;
 
+            m_group = groupIndex;
             m_presence.Open(m_connection, groupIndex, nullptr);
 
             MIDI_EXPLORER_LOG_INFO_WITH_ENDPOINT(L"Opened the device.", endpointDeviceId.c_str());
@@ -143,7 +144,31 @@ namespace midiexplorer
     _Use_decl_annotations_
     void ExplorerLink::Group(uint8_t groupIndex) noexcept
     {
+        m_group = groupIndex;
         m_presence.Group(groupIndex);
+    }
+
+    bool ExplorerLink::RenewMuid() noexcept
+    {
+        try
+        {
+            if (m_connection == nullptr)
+            {
+                return false;
+            }
+
+            // Open keeps the session for the same connection, so it's closed first; closing it is
+            // what withdraws the old MUID
+            auto const before = Muid();
+            m_presence.Close();
+            m_presence.Open(m_connection, m_group, nullptr);
+
+            auto const after = Muid();
+            return after != 0 && after != before;
+        }
+        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to take a new MUID.")
+
+        return false;
     }
 
     bool ExplorerLink::IsOpen() const noexcept

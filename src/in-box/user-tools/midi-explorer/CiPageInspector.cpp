@@ -420,7 +420,7 @@ namespace midiexplorer
         row.ColumnDefinitions().Append(tileColumn);
         row.ColumnDefinitions().Append(controls::ColumnDefinition{});
 
-        bool const isThisApp = m_host.Muid && muid == m_host.Muid();
+        bool const isThisApp = IsThisApp(muid);
 
         controls::Border tile{};
         tile.Width(30);
@@ -645,7 +645,7 @@ namespace midiexplorer
             // "this app" in the middle of a sentence, "This app" in a list
             auto inSentence = [&](uint32_t muid)
             {
-                return m_host.Muid && muid == m_host.Muid() ? std::wstring{ res::GetString(L"CiThisAppInSentence") } : DeviceName(muid);
+                return IsThisApp(muid) ? std::wstring{ res::GetString(L"CiThisAppInSentence") } : DeviceName(muid);
             };
 
             std::wstring subtitle{ res::FormatString(L"CiSubtitleFromToFormat", inSentence(decoded.SourceMuid), inSentence(decoded.DestinationMuid),
@@ -1590,24 +1590,42 @@ namespace midiexplorer
         controls::StackPanel panel{};
         panel.Spacing(8);
 
-        panel.Children().Append(MakeSegmented(res::GetString(L"CiJsonShowAs"), { res::GetString(L"CiJsonFormatted"), res::GetString(L"CiJsonAsSent") }, m_showAsSent ? 1 : 0,
+        // one Copy and one Save, for everything on the tab as one JSON document
+        controls::Grid top{};
+        top.ColumnSpacing(8);
+        top.ColumnDefinitions().Append(controls::ColumnDefinition{});
+        for (int i = 0; i < 2; i++)
+        {
+            controls::ColumnDefinition auto_{};
+            auto_.Width(xaml::GridLengthHelper::Auto());
+            top.ColumnDefinitions().Append(auto_);
+        }
+
+        top.Children().Append(MakeSegmented(res::GetString(L"CiJsonShowAs"), { res::GetString(L"CiJsonFormatted"), res::GetString(L"CiJsonAsSent") }, m_showAsSent ? 1 : 0,
             [this](size_t chosen)
             {
                 m_showAsSent = chosen == 1;
                 ShowTab();
             }));
 
+        auto copy = MakeSmallButton(res::GetString(L"CiCopy"), L"\uE8C8");
+        auto save = MakeSmallButton(res::GetString(L"CiSave"), L"\uE74E");
+        controls::ToolTipService::SetToolTip(copy, winrt::box_value(res::GetString(L"CiJsonCopyAllTip")));
+        controls::ToolTipService::SetToolTip(save, winrt::box_value(res::GetString(L"CiJsonSaveAllTip")));
+        controls::Grid::SetColumn(copy, 1);
+        controls::Grid::SetColumn(save, 2);
+        top.Children().Append(copy);
+        top.Children().Append(save);
+        panel.Children().Append(top);
+
         auto format = [&](std::wstring const& text) { return m_showAsSent ? text : ci::PrettyJson(text); };
+
+        // what Copy and Save hand over
+        json::JsonObject document{};
 
         auto addBlock = [&](winrt::hstring const& title, std::wstring const& text, winrt::hstring const& note, bool json)
         {
-            auto copy = MakeSmallButton(res::GetString(L"CiCopy"), L"\uE8C8");
-            copy.Click([text](auto&&, auto&&) { CopyText(text); });
-
-            auto save = MakeSmallButton(res::GetString(L"CiSave"), L"\uE74E");
-            save.Click([this, text, name = std::wstring{ title }](auto&&, auto&&) { SaveJson(text, name); });
-
-            panel.Children().Append(MakeBlockTitle(title, { copy, save }));
+            panel.Children().Append(MakeBlockTitle(title, {}));
 
             if (!note.empty())
             {
@@ -1627,6 +1645,9 @@ namespace midiexplorer
             if (!headerText.empty())
             {
                 addBlock(res::GetString(L"CiJsonHeader"), format(headerText), {}, true);
+
+                json::JsonValue header{ nullptr };
+                document.Insert(L"header", json::JsonValue::TryParse(winrt::hstring{ headerText }, header) ? header : json::JsonValue::CreateStringValue(headerText));
             }
 
             auto const body = ci::DecodePropertyBody(m_conversation->Header(row), m_conversation->JoinedBody(row));
@@ -1650,6 +1671,15 @@ namespace midiexplorer
                 }
 
                 addBlock(res::GetString(L"CiJsonBody"), body.Text.empty() ? ci::HexBytes(body.Bytes) : (body.Json != nullptr ? format(body.Text) : body.Text), note, body.Json != nullptr);
+
+                if (body.Json != nullptr)
+                {
+                    document.Insert(L"body", body.Json);
+                }
+                else
+                {
+                    document.Insert(L"bodyText", json::JsonValue::CreateStringValue(body.Text.empty() ? ci::HexBytes(body.Bytes) : body.Text));
+                }
             }
         }
 
@@ -1669,6 +1699,17 @@ namespace midiexplorer
         }
 
         addBlock(res::GetString(L"CiJsonWholeMessage"), format(whole), res::GetString(L"CiJsonWholeMessageNote"), true);
+
+        json::JsonValue messages{ nullptr };
+
+        if (json::JsonValue::TryParse(winrt::hstring{ row.Messages.size() > 1 ? whole : L"[" + whole + L"]" }, messages))
+        {
+            document.Insert(L"messages", messages);
+        }
+
+        auto const all = format(std::wstring{ document.Stringify() });
+        copy.Click([all](auto&&, auto&&) { CopyText(all); });
+        save.Click([this, all, name = std::wstring{ RowTitle(row) }](auto&&, auto&&) { SaveJson(all, name); });
         return panel;
     }
 

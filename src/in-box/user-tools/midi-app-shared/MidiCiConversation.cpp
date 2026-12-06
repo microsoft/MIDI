@@ -14,6 +14,7 @@
 #include <winrt/Windows.Foundation.Collections.h>
 
 #include "MidiCiConversation.h"
+#include "MidiCiPropertyBody.h"
 
 namespace json = ::winrt::Windows::Data::Json;
 
@@ -521,5 +522,86 @@ namespace midiapp::ci
         }
 
         return body;
+    }
+
+    _Use_decl_annotations_
+    bool NeedsSubscriptionReply(DecodedMessage const& message, uint32_t thisMuid) noexcept
+    {
+        if (message.Definition == nullptr || message.Definition->Id != L"PropertySubscriptionInquiry" || thisMuid == 0 || message.DestinationMuid != thisMuid)
+        {
+            return false;
+        }
+
+        if (!message.Problems.empty() || !message.Number(L"requestId").has_value())
+        {
+            return false;
+        }
+
+        // the reply goes after the last chunk; 0 chunks means the sender didn't know yet, so it waits
+        auto const count = message.Number(L"chunkCount").value_or(1);
+        auto const number = message.Number(L"chunkNumber").value_or(1);
+
+        return count != 0 && number == count;
+    }
+
+    _Use_decl_annotations_
+    bool BuildSubscriptionReply(MidiCapabilityInquiryCatalog const& catalog, DecodedMessage const& message, uint32_t thisMuid, std::vector<uint8_t>& payload) noexcept
+    {
+        payload.clear();
+
+        try
+        {
+            auto const reply = catalog.FindMessage(L"PropertySubscriptionInquiryReply");
+
+            if (reply == nullptr || !NeedsSubscriptionReply(message, thisMuid))
+            {
+                return false;
+            }
+
+            // the command is in the first chunk's header; a later chunk without one is a change
+            std::wstring command{};
+
+            if (auto const header = message.Find(L"header"); header != nullptr && !header->Text.empty())
+            {
+                json::JsonObject parsed{ nullptr };
+
+                if (json::JsonObject::TryParse(header->Text, parsed) && parsed.HasKey(L"command") && parsed.Lookup(L"command").ValueType() == json::JsonValueType::String)
+                {
+                    command = parsed.GetNamedString(L"command");
+                }
+            }
+
+            json::JsonObject answer{};
+            answer.Insert(L"status", json::JsonValue::CreateNumberValue(command == L"start" ? 404 : 200));
+
+            if (command == L"start")
+            {
+                answer.Insert(L"message", json::JsonValue::CreateStringValue(L"This app has no properties to subscribe to."));
+            }
+
+            auto const text = std::wstring{ answer.Stringify() };
+
+            FieldValues values{};
+            values[L"requestId"].Number = message.Number(L"requestId");
+            values[L"header"].Bytes = ToAsciiJson(text);
+            values[L"chunkCount"].Number = 1;
+            values[L"chunkNumber"].Number = 1;
+            values[L"body"].Bytes = std::vector<uint8_t>{};
+
+            EncodeHeader header{};
+            header.DeviceId = message.DeviceId;
+            header.Version = message.Version;
+            header.SourceMuid = thisMuid;
+            header.DestinationMuid = message.SourceMuid;
+
+            std::vector<EncodeProblem> problems{};
+            return EncodeCapabilityInquiryMessage(catalog, *reply, header, values, payload, problems);
+        }
+        catch (...)
+        {
+        }
+
+        payload.clear();
+        return false;
     }
 }

@@ -20,6 +20,9 @@ namespace midiexplorer
         constexpr wchar_t ValueShowSendPreview[] = L"ShowSendPreview";
         constexpr wchar_t ValueEditorFontPercent[] = L"EditorFontPercent";
         constexpr wchar_t ValueShowReplies[] = L"ShowReplies";
+        constexpr wchar_t ValueRepliesHideTiming[] = L"RepliesHideTiming";
+        constexpr wchar_t ValueCiAnswerSubscriptions[] = L"CiAnswerSubscriptions";
+        constexpr wchar_t ValueCiHideOtherDiscovery[] = L"CiHideOtherDiscovery";
         constexpr wchar_t ValuePage[] = L"Page";
         constexpr wchar_t ValueCiReplyTimeout[] = L"CiReplyTimeoutMilliseconds";
         constexpr wchar_t ValueCiDevicesWidth[] = L"CiDevicesWidth";
@@ -82,6 +85,9 @@ namespace midiexplorer
         m_editorFontPercent = std::clamp(font, MinimumEditorFontPercent, MaximumEditorFontPercent);
 
         m_showReplies = ReadDword(ValueShowReplies, 1) != 0;
+        m_repliesHideTiming = ReadDword(ValueRepliesHideTiming, 1) != 0;
+        m_ciAnswerSubscriptions = ReadDword(ValueCiAnswerSubscriptions, 1) != 0;
+        m_ciHideOtherDiscovery = ReadDword(ValueCiHideOtherDiscovery, 0) != 0;
         m_page = ReadDword(ValuePage, 0) == 1 ? 1u : 0u;
         m_ciReplyTimeoutMilliseconds = std::clamp(ReadDword(ValueCiReplyTimeout, DefaultCiReplyTimeoutMilliseconds), 1000u, 60000u);
 
@@ -102,6 +108,24 @@ namespace midiexplorer
     {
         m_ciInspectorWidth = value;
         WriteDword(ValueCiInspectorWidth, value);
+    }
+
+    void AppSettings::RepliesHideTiming(bool value) noexcept
+    {
+        m_repliesHideTiming = value;
+        WriteDword(ValueRepliesHideTiming, value ? 1u : 0u);
+    }
+
+    void AppSettings::CiAnswerSubscriptions(bool value) noexcept
+    {
+        m_ciAnswerSubscriptions = value;
+        WriteDword(ValueCiAnswerSubscriptions, value ? 1u : 0u);
+    }
+
+    void AppSettings::CiHideOtherDiscovery(bool value) noexcept
+    {
+        m_ciHideOtherDiscovery = value;
+        WriteDword(ValueCiHideOtherDiscovery, value ? 1u : 0u);
     }
 
     void AppSettings::ShowReplies(bool value) noexcept

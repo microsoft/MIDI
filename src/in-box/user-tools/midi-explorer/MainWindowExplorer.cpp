@@ -97,6 +97,9 @@ namespace winrt::midiexplorer::implementation
             controls.InspectorSplitter = CiInspectorSplitter();
             controls.InspectorContent = CiInspectorContent();
             controls.FormHost = CiFormHost();
+            controls.OpenButton = CiOpenButton();
+            controls.HideOtherDiscoveryItem = CiHideOtherDiscoveryItem();
+            controls.ViewingBar = CiViewingBar();
 
             ::midiexplorer::CiPage::Host host{};
             auto weak = get_weak();
@@ -111,6 +114,12 @@ namespace winrt::midiexplorer::implementation
             {
                 auto strong = weak.get();
                 return strong == nullptr ? 0 : strong->m_link.Muid();
+            };
+
+            host.RenewMuid = [weak]()
+            {
+                auto strong = weak.get();
+                return strong != nullptr && strong->m_link.RenewMuid();
             };
 
             host.GroupIndex = [weak]() -> int32_t
@@ -169,6 +178,7 @@ namespace winrt::midiexplorer::implementation
 
             m_ciPage = std::make_unique<::midiexplorer::CiPage>();
             m_ciPage->Initialize(controls, std::move(host));
+            FillCiInsertChoices();
 
             m_ciTimer = m_dispatcherQueue.CreateTimer();
             m_ciTimer.Interval(std::chrono::milliseconds{ 500 });
@@ -182,6 +192,7 @@ namespace winrt::midiexplorer::implementation
             m_ciTimer.Start();
 
             ShowRepliesToggle().IsOn(native::AppSettings::Current().ShowReplies());
+        RepliesHideTimingCheck().IsChecked(native::AppSettings::Current().RepliesHideTiming());
 
             if (native::AppSettings::Current().Page() == 1)
             {
@@ -342,6 +353,15 @@ namespace winrt::midiexplorer::implementation
     }
 
     _Use_decl_annotations_
+    void MainWindow::OnRepliesHideTimingClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
+    {
+        try
+        {
+            native::AppSettings::Current().RepliesHideTiming(winrt::unbox_value_or<bool>(RepliesHideTimingCheck().IsChecked(), true));
+        }
+        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to save the Replies filter.")
+    }
+
     void MainWindow::OnRepliesClearClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
     {
         RepliesList().Items().Clear();
@@ -371,6 +391,7 @@ namespace winrt::midiexplorer::implementation
         try
         {
             auto const group = static_cast<int32_t>(SelectedGroupNumber()) - 1;
+            auto const hideTiming = native::AppSettings::Current().RepliesHideTiming();
             std::vector<midiapp::AssembledSysEx7> finished{};
 
             for (auto const& message : messages)
@@ -384,8 +405,8 @@ namespace winrt::midiexplorer::implementation
                 auto const type = MessageTypeOf(word0);
 
                 // groupless stream messages answer endpoint discovery, so they count; utility
-                // messages, clock and active sensing would bury everything else
-                if (type == 0x0 || (type == 0x1 && (((word0 >> 16) & 0xFF) == 0xF8 || ((word0 >> 16) & 0xFF) == 0xFE)))
+                // messages, clock and active sensing would bury everything else, unless asked for
+                if (hideTiming && (type == 0x0 || (type == 0x1 && (((word0 >> 16) & 0xFF) == 0xF8 || ((word0 >> 16) & 0xFF) == 0xFE))))
                 {
                     continue;
                 }
@@ -612,6 +633,90 @@ namespace winrt::midiexplorer::implementation
             EditorTextBox().Focus(xaml::FocusState::Programmatic);
         }
         MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to put the message on the Messages page.")
+    }
+
+    // ------------------------------------------------------------------------------------
+    // MIDI-CI insert, from the catalog the MIDI-CI page uses
+    // ------------------------------------------------------------------------------------
+
+    void MainWindow::FillCiInsertChoices() noexcept
+    {
+        try
+        {
+            if (!m_ciPage)
+            {
+                return;
+            }
+
+            for (auto const& box : { CiInsertComboBox(), CiUmpInsertComboBox() })
+            {
+                box.Items().Clear();
+
+                for (auto const& [id, title] : m_ciPage->InsertChoices())
+                {
+                    controls::ComboBoxItem item{};
+                    item.Content(winrt::box_value(winrt::hstring{ title }));
+                    item.Tag(winrt::box_value(winrt::hstring{ id }));
+                    box.Items().Append(item);
+                }
+
+                box.SelectedIndex(box.Items().Size() > 0 ? 0 : -1);
+            }
+        }
+        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to list the MIDI-CI messages to insert.")
+    }
+
+    _Use_decl_annotations_
+    std::vector<uint8_t> MainWindow::ChosenCiInsertPayload(controls::ComboBox const& box) noexcept
+    {
+        try
+        {
+            if (auto const item = box.SelectedItem().try_as<controls::ComboBoxItem>(); item != nullptr && m_ciPage)
+            {
+                return m_ciPage->DefaultPayload(winrt::unbox_value_or<winrt::hstring>(item.Tag(), L""));
+            }
+        }
+        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to build the MIDI-CI message.")
+
+        return {};
+    }
+
+    _Use_decl_annotations_
+    void MainWindow::OnCiInsertClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
+    {
+        auto const payload = ChosenCiInsertPayload(CiInsertComboBox());
+
+        if (!payload.empty())
+        {
+            std::vector<uint8_t> bytes{ 0xF0 };
+            bytes.insert(bytes.end(), payload.begin(), payload.end());
+            bytes.push_back(0xF7);
+            AppendText(::midiapp::ci::HexBytes(bytes));
+        }
+    }
+
+    _Use_decl_annotations_
+    void MainWindow::OnCiUmpInsertClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
+    {
+        try
+        {
+            auto const payload = ChosenCiInsertPayload(CiUmpInsertComboBox());
+
+            if (payload.empty())
+            {
+                return;
+            }
+
+            // the API packs it, so these are the packets any app would send
+            auto const packets = midi2ci::MidiCapabilityInquiryMessageBuilder::BuildFromSystemExclusiveData(
+                0, UmpGroup(), winrt::single_threaded_vector<uint8_t>(std::vector<uint8_t>{ payload }));
+
+            for (auto const& packet : packets)
+            {
+                AppendPacket(packet);
+            }
+        }
+        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to insert the MIDI-CI message.")
     }
 
     void MainWindow::OpenMonitorForSelection() noexcept

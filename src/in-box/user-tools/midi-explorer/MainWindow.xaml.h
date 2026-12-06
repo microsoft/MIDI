@@ -43,6 +43,10 @@ namespace winrt::midiexplorer::implementation
         void OnAddAllNotesOff(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args);
         void OnAddIdentityRequest(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args);
         void OnAddEmptySysEx(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args);
+        void OnCiInsertClick(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args);
+        void OnCiUmpInsertClick(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args);
+        void FillCiInsertChoices() noexcept;
+        std::vector<uint8_t> ChosenCiInsertPayload(controls::ComboBox const& box) noexcept;
 
         void OnAddMidi2NoteOn(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args);
         void OnAddMidi2NoteOff(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args);
@@ -64,6 +68,7 @@ namespace winrt::midiexplorer::implementation
         // MainWindowExplorer.cpp: the shared connection, the page switch and Replies
         void OnPageChanged(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnRepliesClearClick(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args);
+        void OnRepliesHideTimingClick(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args);
         void OnShowRepliesToggled(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args);
 
         // called before Activate so the window never appears at the wrong size first

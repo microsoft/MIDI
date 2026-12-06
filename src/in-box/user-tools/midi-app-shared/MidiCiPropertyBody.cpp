@@ -14,6 +14,7 @@
 #include <winrt/Windows.Foundation.Collections.h>
 
 #include "MidiCiPropertyBody.h"
+#include "Deflate.h"
 
 namespace json = ::winrt::Windows::Data::Json;
 
@@ -117,6 +118,53 @@ namespace midiapp::ci
     }
 
     _Use_decl_annotations_
+    bool DecodeZlib(std::span<uint8_t const> data, std::vector<uint8_t>& output) noexcept
+    {
+        output.clear();
+
+        // two header bytes and four check bytes around at least one byte of deflate data
+        if (data.size() < 7)
+        {
+            return false;
+        }
+
+        auto const method = data[0];
+        auto const flags = data[1];
+
+        // deflate with a window of at most 32 KB, a header check that holds, and no preset dictionary
+        if ((method & 0x0F) != 8 || (method >> 4) > 7 || ((static_cast<uint32_t>(method) << 8) | flags) % 31 != 0 || (flags & 0x20) != 0)
+        {
+            return false;
+        }
+
+        if (!::midiapp::InflateUpTo(data.data() + 2, data.size() - 6, MaximumZlibBodySize, output))
+        {
+            return false;
+        }
+
+        // Adler-32 of what came out, stored high byte first
+        uint32_t a{ 1 };
+        uint32_t b{ 0 };
+
+        for (auto const value : output)
+        {
+            a = (a + value) % 65521;
+            b = (b + a) % 65521;
+        }
+
+        auto const tail = data.last(4);
+        auto const stored = (static_cast<uint32_t>(tail[0]) << 24) | (static_cast<uint32_t>(tail[1]) << 16) | (static_cast<uint32_t>(tail[2]) << 8) | tail[3];
+
+        if (stored != ((b << 16) | a))
+        {
+            output.clear();
+            return false;
+        }
+
+        return true;
+    }
+
+    _Use_decl_annotations_
     DecodedPropertyBody DecodePropertyBody(json::JsonObject const& header, std::span<uint8_t const> body) noexcept
     {
         DecodedPropertyBody decoded{};
@@ -130,6 +178,19 @@ namespace midiapp::ci
             case PropertyBodyEncoding::Mcoded7:
                 decoded.Decoded = DecodeMcoded7(body, decoded.Bytes);
                 break;
+
+            case PropertyBodyEncoding::ZlibMcoded7:
+            {
+                // Mcoded7 is the outer layer, so it comes off first
+                std::vector<uint8_t> compressed{};
+                decoded.Decoded = DecodeMcoded7(body, compressed) && DecodeZlib(compressed, decoded.Bytes);
+
+                if (!decoded.Decoded)
+                {
+                    decoded.Bytes.assign(body.begin(), body.end());
+                }
+                break;
+            }
 
             case PropertyBodyEncoding::Ascii:
                 decoded.Bytes.assign(body.begin(), body.end());

@@ -822,7 +822,8 @@
                                             <ColumnDefinition Width="*" />
                                             <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
-                                        <TextBlock FontSize="{x:Bind RowFontSize}" Style="{StaticResource MidiMonitorCellTextStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}">
+                                        <TextBlock FontSize="{x:Bind RowFontSize}" Style="{StaticResource MidiMonitorCellTextStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                   ToolTipService.ToolTip="{x:Bind DetailsToolTip}">
                                             <Run Text="{x:Bind Detail0Label}" />
                                             <Run Text="{x:Bind Detail0Value}" Foreground="{ThemeResource MidiDetailValueBrush}" FontWeight="SemiBold" />
                                             <Run Text="{x:Bind Detail1Label}" />

@@ -62,6 +62,9 @@ public:
     TEST_METHOD(PrettyJsonKeepsOrder);
     TEST_METHOD(PrettyJsonIndentStaysSmallWhenDeep);
     TEST_METHOD(BodyDecodesNamedEncoding);
+    TEST_METHOD(BodyDecodesZlibMcoded7);
+    TEST_METHOD(SubscriptionUpdateGetsReply);
+    TEST_METHOD(PropertyEditModelRoundTrip);
 
     // ---- manufacturer names ----
     TEST_METHOD(SysExIdListReadsShippedCopy);

@@ -60,12 +60,18 @@ namespace midiexplorer
             controls::Grid InspectorSplitter{ nullptr };
             controls::ScrollViewer InspectorContent{ nullptr };
             controls::ScrollViewer FormHost{ nullptr };
+            controls::Button OpenButton{ nullptr };
+            controls::ToggleMenuFlyoutItem HideOtherDiscoveryItem{ nullptr };
+            controls::InfoBar ViewingBar{ nullptr };
         };
 
         struct Host
         {
             std::function<bool(std::span<uint32_t const> words)> SendWords{};
             std::function<uint32_t()> Muid{};
+
+            // withdraws this app's MUID and takes a new one; false when no device is open
+            std::function<bool()> RenewMuid{};
 
             // 0 to 15, or -1 when no group is chosen
             std::function<int32_t()> GroupIndex{};
@@ -113,6 +119,13 @@ namespace midiexplorer
         // The MIDI-CI part of Settings.
         xaml::UIElement MakeSettingsPanel() noexcept;
 
+        // For the Messages page's Insert list: every request the catalog has, as id and title.
+        std::vector<std::pair<std::wstring, std::wstring>> InsertChoices() const;
+
+        // A request with its default values, from this app to the chosen device, without F0 and
+        // F7. Empty when the catalog doesn't have it.
+        std::vector<uint8_t> DefaultPayload(_In_ std::wstring_view id) noexcept;
+
         midiapp::MidiSysExIdList const& SysExIds() const noexcept { return m_sysExIds; }
 
     private:
@@ -151,6 +164,16 @@ namespace midiexplorer
         void LoadSysExIds() noexcept;
         void AddMessage(_In_ ci::MessageDirection direction, _In_ uint8_t group, _In_ uint64_t timestamp, _In_ midiapp::AssembledSysEx7 const& sysEx) noexcept;
         void LearnFrom(_In_ ci::ConversationRow const& row) noexcept;
+        // answers the subscription updates in what just arrived, when the setting allows
+        void AnswerSubscriptions(_In_ std::vector<midiapp::AssembledSysEx7> const& received) noexcept;
+        void RenewMuid() noexcept;
+        // this app's MUID now, or the saved one while a saved conversation is shown
+        uint32_t ShownMuid() const noexcept;
+        bool IsThisApp(_In_ uint32_t muid) const noexcept;
+        // the conversation filter
+        bool IsHidden(_In_ ci::ConversationRow const& row) const noexcept;
+        void ApplyFilter() noexcept;
+        void RebuildConversationList() noexcept;
         void RefreshRow(_In_ uint32_t rowNumber) noexcept;
         void RefreshDevices() noexcept;
         void RefreshRequests() noexcept;
@@ -196,6 +219,14 @@ namespace midiexplorer
         void AskForResourceList(_In_ uint32_t muid) noexcept;
         void UpdateFormResources() noexcept;
         uint8_t NextRequestId() noexcept;
+        void SetFormRequestId(_In_ uint8_t requestId) noexcept;
+        // a Set request's body: filled in from the last Get of the same resource, and edited as
+        // fields or as JSON
+        void PrefillSetBody() noexcept;
+        void ShowBodyAs(_In_ bool fields) noexcept;
+        void BuildBodyFields() noexcept;
+        void WriteBodyFromFields() noexcept;
+        std::wstring LastGetReplyBody(_In_ uint32_t muid, _In_ std::wstring const& resource, _In_ std::wstring const& resId, _Out_ uint32_t& rowNumber) const;
 
         // ---------------------------------------------------------------- CiPageExport.cpp
         void CopySelected() noexcept;
@@ -206,6 +237,9 @@ namespace midiexplorer
         std::wstring ConversationJson() const;
         std::wstring PatchbayFileJson(_In_ uint32_t muid) const;
         void LoadExtraCatalogs() noexcept;
+        winrt::fire_and_forget OpenConversationAsync();
+        bool LoadConversation(_In_ std::wstring const& text, _In_ std::wstring const& name, _Out_ std::wstring& problem) noexcept;
+        void BackToLiveConversation() noexcept;
         winrt::fire_and_forget RefreshSysExIdsAsync(_In_ controls::TextBlock status);
 
         Controls m_controls{};
@@ -258,6 +292,31 @@ namespace midiexplorer
         int64_t m_firstWallTime{ 0 };
 
         uint8_t m_nextRequestId{ 1 };
+
+        // MUIDs this app had earlier on this device, so its old messages still read "This app"
+        std::vector<uint32_t> m_pastMuids{};
+
+        // A saved conversation is being shown. The live one waits here, and what arrives
+        // meanwhile is held and added when the customer goes back.
+        struct HeldMessage
+        {
+            ci::MessageDirection Direction{ ci::MessageDirection::Received };
+            uint8_t Group{ 0 };
+            uint64_t Timestamp{ 0 };
+            midiapp::AssembledSysEx7 SysEx{};
+        };
+
+        bool m_viewingFile{ false };
+        bool m_addingFromFile{ false };
+        bool m_fileTruncated{ false };
+        uint32_t m_fileMuid{ 0 };
+        std::vector<HeldMessage> m_held{};
+        bool m_heldOverflowed{ false };
+        std::unique_ptr<ci::MidiCapabilityInquiryConversation> m_liveConversation{};
+        std::vector<Device> m_liveDevices{};
+        uint32_t m_liveSelectedDeviceMuid{ 0 };
+        uint64_t m_liveFirstTimestamp{ 0 };
+        int64_t m_liveFirstWallTime{ 0 };
 
         // the request form
         struct Form;

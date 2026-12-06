@@ -24,6 +24,8 @@
 #include "MidiCiFieldCodec.h"
 #include "MidiCiConversation.h"
 #include "MidiCiPropertyBody.h"
+#include "Deflate.h"
+#include "MidiCiPropertyEditor.h"
 #include "MidiSysEx7Assembler.h"
 #include "MidiSysExIdList.h"
 
@@ -1159,6 +1161,125 @@ void MidiCiCoreTests::PrettyJsonKeepsOrder()
     // something nested, or too long for one line, still opens up
     auto const nested = ci::PrettyJson(L"[{\"x\":[1]},\"" + std::wstring(120, L'a') + L"\"]");
     VerifyText(L"[\n  {\n    \"x\": [1]\n  },\n  \"" + std::wstring(120, L'a') + L"\"\n]", nested);
+}
+
+void MidiCiCoreTests::PropertyEditModelRoundTrip()
+{
+    auto const catalog = LoadBuiltIn();
+    auto const channels = catalog.FindResource(L"ChannelList");
+    VERIFY_IS_NOT_NULL(channels);
+
+    // the catalog's columns first, then a key only this body has
+    winrt::Windows::Data::Json::JsonValue body{ nullptr };
+    VERIFY_IS_TRUE(winrt::Windows::Data::Json::JsonValue::TryParse(LR"([{"title":"Lead","channel":1,"bankPC":[0,0,5],"muted":false,"note":"x"}])", body));
+
+    ci::PropertyEditModel model{};
+    VERIFY_IS_TRUE(ci::MakePropertyEditModel(channels, body, model));
+    VERIFY_IS_TRUE(model.IsTable);
+    VERIFY_ARE_EQUAL(1u, model.Rows.size());
+    VerifyText(L"title", model.Columns[0].Path);
+    VerifyText(L"muted", model.Columns[4].Path);
+    VERIFY_IS_TRUE(model.Columns[4].Title.empty());
+
+    // unchanged, it writes back what it read; programTitle was never there, so it stays out
+    VerifyText(LR"([{"title":"Lead","channel":1,"bankPC":[0,0,5],"muted":false,"note":"x"}])", ci::PropertyEditModelJson(model));
+
+    // a number that isn't one is kept as text; a new row reads what it's given
+    model.Rows[0][1].Text = L"two";
+    ci::AddPropertyEditRow(model);
+    model.Rows[1][0].Text = L"Bass";
+    model.Rows[1][1].Text = L"2";
+    model.Rows[1][4].Text = L"true";
+    VerifyText(LR"([{"title":"Lead","channel":"two","bankPC":[0,0,5],"muted":false,"note":"x"},{"title":"Bass","channel":2,"muted":true}])", ci::PropertyEditModelJson(model));
+
+    // one object is one row
+    VERIFY_IS_TRUE(winrt::Windows::Data::Json::JsonValue::TryParse(LR"({"serialNumber":"A1"})", body));
+    VERIFY_IS_TRUE(ci::MakePropertyEditModel(catalog.FindResource(L"DeviceInfo"), body, model));
+    VERIFY_IS_FALSE(model.IsTable);
+    VerifyText(LR"({"serialNumber":"A1"})", ci::PropertyEditModelJson(model));
+
+    // anything else is JSON only
+    VERIFY_IS_TRUE(winrt::Windows::Data::Json::JsonValue::TryParse(LR"([1,2])", body));
+    VERIFY_IS_FALSE(ci::MakePropertyEditModel(nullptr, body, model));
+}
+
+void MidiCiCoreTests::SubscriptionUpdateGetsReply()
+{
+    auto const catalog = LoadBuiltIn();
+    constexpr uint32_t device{ 0x0123456 };
+    constexpr uint32_t thisApp{ 0x0654321 };
+
+    auto update = [&](std::string_view header, uint64_t count, uint64_t number, uint32_t to)
+    {
+        ci::FieldValues values{};
+        values[L"requestId"] = Number(9);
+        values[L"header"].Bytes = Ascii(header);
+        values[L"chunkCount"] = Number(count);
+        values[L"chunkNumber"] = Number(number);
+        values[L"body"].Bytes = Ascii(R"({"x":1})");
+        auto const payload = Encode(catalog, L"PropertySubscriptionInquiry", values, device, to);
+        return ci::DecodeCapabilityInquiryMessage(catalog, payload);
+    };
+
+    // the last chunk of a change sent to this app gets status 200, with the same request ID
+    auto const full = update(R"({"command":"full","subscribeId":"s1"})", 1, 1, thisApp);
+    VERIFY_IS_TRUE(ci::NeedsSubscriptionReply(full, thisApp));
+
+    std::vector<uint8_t> payload{};
+    VERIFY_IS_TRUE(ci::BuildSubscriptionReply(catalog, full, thisApp, payload));
+
+    auto const reply = ci::DecodeCapabilityInquiryMessage(catalog, payload);
+    VerifyNoProblems(reply);
+    VerifyText(L"PropertySubscriptionInquiryReply", reply.Definition->Id);
+    VERIFY_ARE_EQUAL(thisApp, reply.SourceMuid);
+    VERIFY_ARE_EQUAL(device, reply.DestinationMuid);
+    VERIFY_ARE_EQUAL(9ull, reply.Number(L"requestId").value_or(0));
+    VerifyText(L"{\"status\":200}", reply.Find(L"header")->Text);
+
+    // a start sent to this app is refused, since it has nothing to subscribe to
+    VERIFY_IS_TRUE(ci::BuildSubscriptionReply(catalog, update(R"({"command":"start","resource":"X"})", 1, 1, thisApp), thisApp, payload));
+    VERIFY_IS_TRUE(ci::DecodeCapabilityInquiryMessage(catalog, payload).Find(L"header")->Text.starts_with(L"{\"status\":404"));
+
+    // not yet: an earlier chunk, a chunk count of 0, another app, or a broadcast
+    VERIFY_IS_FALSE(ci::NeedsSubscriptionReply(update(R"({"command":"full"})", 2, 1, thisApp), thisApp));
+    VERIFY_IS_FALSE(ci::NeedsSubscriptionReply(update(R"({"command":"full"})", 0, 1, thisApp), thisApp));
+    VERIFY_IS_FALSE(ci::NeedsSubscriptionReply(update(R"({"command":"full"})", 1, 1, 0x0111111), thisApp));
+    VERIFY_IS_FALSE(ci::NeedsSubscriptionReply(update(R"({"command":"full"})", 1, 1, ci::BroadcastMuid), thisApp));
+    VERIFY_IS_FALSE(ci::BuildSubscriptionReply(catalog, update(R"({"command":"full"})", 2, 1, thisApp), thisApp, payload));
+}
+
+void MidiCiCoreTests::BodyDecodesZlibMcoded7()
+{
+    // a zlib stream made the way a device would: header 78 9C, deflate data, Adler-32 high byte first
+    auto const json = Ascii(R"({"title":"Piano 1","bankPC":[0,0,0],"title2":"Piano 1 again, Piano 1 again"})");
+
+    std::vector<uint8_t> deflated{};
+    midiapp::DeflateEncoder encoder{};
+    VERIFY_IS_TRUE(encoder.Write(json.data(), json.size(), true, deflated));
+
+    uint32_t a{ 1 };
+    uint32_t b{ 0 };
+    for (auto const value : json) { a = (a + value) % 65521; b = (b + a) % 65521; }
+    uint32_t const adler{ (b << 16) | a };
+
+    std::vector<uint8_t> zlib{ 0x78, 0x9C };
+    zlib.insert(zlib.end(), deflated.begin(), deflated.end());
+    for (int shift = 24; shift >= 0; shift -= 8) { zlib.push_back(static_cast<uint8_t>(adler >> shift)); }
+
+    winrt::Windows::Data::Json::JsonObject header{ nullptr };
+    VERIFY_IS_TRUE(winrt::Windows::Data::Json::JsonObject::TryParse(L"{\"status\":200,\"mutualEncoding\":\"zlib+Mcoded7\"}", header));
+
+    auto const body = ci::DecodePropertyBody(header, ci::EncodeMcoded7(zlib));
+    VERIFY_IS_TRUE(body.Encoding == ci::PropertyBodyEncoding::ZlibMcoded7);
+    VERIFY_IS_TRUE(body.Decoded);
+    VERIFY_IS_NOT_NULL(body.Json);
+    VerifyText(LR"({"title":"Piano 1","bankPC":[0,0,0],"title2":"Piano 1 again, Piano 1 again"})", body.Text);
+
+    // a wrong check value is refused, and the body is shown as it was sent
+    zlib.back() ^= 0x01;
+    auto const damaged = ci::DecodePropertyBody(header, ci::EncodeMcoded7(zlib));
+    VERIFY_IS_FALSE(damaged.Decoded);
+    VERIFY_IS_NULL(damaged.Json);
 }
 
 void MidiCiCoreTests::BodyDecodesNamedEncoding()

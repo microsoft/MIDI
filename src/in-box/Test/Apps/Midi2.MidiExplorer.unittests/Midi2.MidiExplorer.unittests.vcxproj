@@ -109,6 +109,8 @@
     <ClCompile Include="..\..\..\user-tools\midi-app-shared\MidiCiFieldCodec.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-app-shared\MidiCiConversation.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-app-shared\MidiCiPropertyBody.cpp" />
+    <ClCompile Include="..\..\..\user-tools\midi-app-shared\Deflate.cpp" />
+    <ClCompile Include="..\..\..\user-tools\midi-app-shared\MidiCiPropertyEditor.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-app-shared\MidiSysEx7Assembler.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-app-shared\MidiSysExIdList.cpp" />
   </ItemGroup>

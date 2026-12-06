@@ -49,6 +49,18 @@ namespace midiexplorer
         bool ShowReplies() const noexcept { return m_showReplies; }
         void ShowReplies(bool value) noexcept;
 
+        // Replies leaves out clock, active sensing and jitter reduction timestamps
+        bool RepliesHideTiming() const noexcept { return m_repliesHideTiming; }
+        void RepliesHideTiming(bool value) noexcept;
+
+        // the MIDI-CI page answers a device's subscription updates sent to this app
+        bool CiAnswerSubscriptions() const noexcept { return m_ciAnswerSubscriptions; }
+        void CiAnswerSubscriptions(bool value) noexcept;
+
+        // the conversation leaves out Discovery between other apps and devices
+        bool CiHideOtherDiscovery() const noexcept { return m_ciHideOtherDiscovery; }
+        void CiHideOtherDiscovery(bool value) noexcept;
+
         // 0 the Messages page, 1 the MIDI-CI page
         uint32_t Page() const noexcept { return m_page; }
         void Page(uint32_t value) noexcept;
@@ -79,6 +91,9 @@ namespace midiexplorer
         bool m_showSendPreview{ false };
         uint32_t m_editorFontPercent{ DefaultEditorFontPercent };
         bool m_showReplies{ true };
+        bool m_repliesHideTiming{ true };
+        bool m_ciAnswerSubscriptions{ true };
+        bool m_ciHideOtherDiscovery{ false };
         uint32_t m_page{ 0 };
         uint32_t m_ciReplyTimeoutMilliseconds{ DefaultCiReplyTimeoutMilliseconds };
         uint32_t m_ciDevicesWidth{ 0 };

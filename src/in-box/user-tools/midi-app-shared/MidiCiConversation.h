@@ -174,4 +174,24 @@ namespace midiapp::ci
         std::vector<ConversationMessage> m_messages{};
         std::vector<ConversationRow> m_rows{};
     };
+
+    // Answering a device's own Subscribe message. Once something subscribes, the device sends
+    // Subscribe (0x38) to say the property changed ("full", "partial", "notify") or that the
+    // subscription is over ("end"), and it expects a Reply to Subscribe (0x39) with the same
+    // request ID. An app that doesn't answer may be unsubscribed. Proposed API:
+    // Windows.Devices.Midi2.CapabilityInquiry.MidiCapabilityInquirySubscriptionResponder.
+    //
+    // True when the message is a Subscribe sent to thisMuid (not broadcast) and it's the last
+    // chunk, so a reply is due now. A "start" sent to this app also counts: this app has no
+    // properties of its own, so the reply says so.
+    bool NeedsSubscriptionReply(_In_ DecodedMessage const& message, _In_ uint32_t thisMuid) noexcept;
+
+    // The reply's payload, without F0 and F7: status 200 for a change or an end, 404 for a
+    // request to subscribe to one of this app's properties. False when the message isn't one
+    // NeedsSubscriptionReply accepts or the catalog has no Reply to Subscribe.
+    bool BuildSubscriptionReply(
+        _In_ MidiCapabilityInquiryCatalog const& catalog,
+        _In_ DecodedMessage const& message,
+        _In_ uint32_t thisMuid,
+        _Out_ std::vector<uint8_t>& payload) noexcept;
 }

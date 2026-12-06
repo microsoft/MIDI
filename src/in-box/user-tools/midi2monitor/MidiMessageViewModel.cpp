@@ -10,6 +10,7 @@
 #include "MidiMessageViewModel.g.cpp"
 
 #include "MidiMessageDecoder.h"
+#include "MonitorCapabilityInquiry.h"
 #include "MonitorPalette.h"
 #include "SourceTable.h"
 #include "TimestampFormatter.h"
@@ -86,6 +87,19 @@ namespace winrt::midi2monitor::implementation
                 (i > 0 ? std::wstring{ L"   " } : std::wstring{}) + std::wstring{ decoded.Labels[i] } + L" " };
 
             m_detailValues[i] = decoded.Values[i];
+        }
+
+        if (record.CapabilityInquiry != nullptr)
+        {
+            std::wstring toolTip{ record.CapabilityInquiry->Title };
+
+            if (!record.CapabilityInquiry->FieldsText.empty())
+            {
+                toolTip += L'\n';
+                toolTip += record.CapabilityInquiry->FieldsText;
+            }
+
+            m_detailsToolTip = winrt::hstring{ toolTip };
         }
 
         if (showMessageNames)
