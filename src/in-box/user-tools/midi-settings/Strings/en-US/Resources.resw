@@ -171,14 +171,14 @@
   <data name="MonitorButtonText.Text" xml:space="preserve">
     <value>Monitor</value>
   </data>
-  <data name="ScratchPadButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
-    <value>MIDI Scratch Pad</value>
+  <data name="ExplorerButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>MIDI Explorer</value>
   </data>
-  <data name="ScratchPadButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
-    <value>MIDI Scratch Pad</value>
+  <data name="ExplorerButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>MIDI Explorer</value>
   </data>
-  <data name="ScratchPadButtonText.Text" xml:space="preserve">
-    <value>Scratch Pad</value>
+  <data name="ExplorerButtonText.Text" xml:space="preserve">
+    <value>Explorer</value>
   </data>
   <data name="KeyboardButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>MIDI Keyboard</value>

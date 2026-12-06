@@ -8,7 +8,7 @@
 #pragma once
 
 // The MIDI messages under an answer: each one with its label and its UMP words or MIDI 1.0
-// bytes, a choice of format, Copy, Open in Scratch Pad and, when the page can send them, Play.
+// bytes, a choice of format, Copy, Open in MIDI Explorer and, when the page can send them, Play.
 // Every card that works out notes or chords shows one, so the messages are always in view.
 
 #include "CalcMessages.h"

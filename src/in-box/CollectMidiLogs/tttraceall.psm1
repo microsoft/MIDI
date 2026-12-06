@@ -24,7 +24,7 @@ $InBoxClientProcessNames = @(
     "midinotifications",
     "midipatchbay",
     "midiplayer",
-    "midiscratchpad",
+    "midiexplorer",
     "midisequencer",
     "midisettings",
     "midisysextool",

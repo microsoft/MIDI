@@ -372,7 +372,7 @@ namespace winrt::midimultitool::implementation
                     {
                         std::wstring const words{ s->m_umpWords.Text() };
 
-                        if (!words.empty() && !::midiapp::LaunchScratchPadWithMessages(words, true))
+                        if (!words.empty() && !::midiapp::LaunchExplorerWithMessages(words, true))
                         {
                             s->ShowStatus(res::GetString(L"MessagesScratchPadFailed"));
                         }

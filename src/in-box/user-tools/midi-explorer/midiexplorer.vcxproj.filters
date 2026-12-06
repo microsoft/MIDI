@@ -1,0 +1,108 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Natvis Include="$(MSBuildThisFileDirectory)..\..\natvis\wil.natvis" />
+    <Natvis Include="$(MSBuildThisFileDirectory)..\..\natvis\wil.natstepfilter" />
+  </ItemGroup>
+  <ItemGroup>
+    <Manifest Include="midiexplorer.exe.manifest" />
+  </ItemGroup>
+  <ItemGroup>
+    <ApplicationDefinition Include="App.xaml" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="pch.cpp" />
+    <ClCompile Include="main.cpp" />
+    <ClCompile Include="AppSettings.cpp" />
+    <ClCompile Include="CommandLineOptions.cpp" />
+    <ClCompile Include="ScratchPadParser.cpp" />
+    <ClCompile Include="StringResources.cpp" />
+    <ClCompile Include="..\midi-app-shared\MiddleC.cpp" />
+    <ClCompile Include="..\midi-app-shared\MiddleCPanel.cpp" />
+    <ClCompile Include="..\midi-app-shared\NamedChoice.cpp" />
+    <ClCompile Include="..\midi-app-shared\EndpointChoice.cpp" />
+    <ClCompile Include="..\midi-app-shared\MidiAppSettings.cpp" />
+    <ClCompile Include="..\midi-app-shared\WindowChrome.cpp" />
+    <ClCompile Include="..\midi-app-shared\ThemeBrushes.cpp" />
+    <ClCompile Include="..\midi-app-shared\MidiEndpointHelpers.cpp" />
+    <ClCompile Include="..\midi-app-shared\MidiServiceAvailability.cpp" />
+    <ClCompile Include="..\midi-app-shared\AppearanceFlyout.cpp" />
+    <ClCompile Include="$(GeneratedFilesDir)module.g.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="pch.h" />
+    <ClInclude Include="AppSettings.h" />
+    <ClInclude Include="CommandLineOptions.h" />
+    <ClInclude Include="ScratchPadParser.h" />
+    <ClInclude Include="StringResources.h" />
+    <ClInclude Include="Telemetry.h" />
+    <ClInclude Include="..\midi-app-shared\MiddleC.h" />
+    <ClInclude Include="..\midi-app-shared\MiddleCPanel.h" />
+    <ClInclude Include="..\midi-app-shared\NamedChoice.h" />
+    <ClInclude Include="..\midi-app-shared\EndpointChoice.h" />
+    <ClInclude Include="..\midi-app-shared\MidiAppSettings.h" />
+    <ClInclude Include="..\midi-app-shared\WindowChrome.h" />
+    <ClInclude Include="..\midi-app-shared\ThemeBrushes.h" />
+    <ClInclude Include="..\midi-app-shared\MidiEndpointHelpers.h" />
+    <ClInclude Include="..\midi-app-shared\MidiServiceAvailability.h" />
+    <ClInclude Include="..\midi-app-shared\AppearanceFlyout.h" />
+    <ClInclude Include="..\midi-app-shared\PopupBackdrop.h" />
+    <ClInclude Include="..\midi-app-shared\SpinButtons.h" />
+    <ClInclude Include="..\midi-app-shared\UmpPrimerLink.h" />
+    <ClInclude Include="..\midi-app-shared\XamlErrors.h" />
+    <ClInclude Include="resource.h">
+      <Filter>Resources</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <Midl Include="..\midi-app-shared\MidiAppShared.idl" />
+  </ItemGroup>
+  <ItemGroup>
+    <Page Include="MainWindow.xaml" />
+  </ItemGroup>
+  <ItemGroup>
+    <Filter Include="Resources">
+      <UniqueIdentifier>{39d51ccd-653f-46d8-83ec-df54d3864fa6}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ResourceCompile Include="Resources.rc">
+      <Filter>Resources</Filter>
+    </ResourceCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <PRIResource Include="Strings\en-US\Resources.resw">
+      <Filter>Resources</Filter>
+    </PRIResource>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="ExplorerLink.cpp" />
+    <ClCompile Include="CiPage.cpp" />
+    <ClCompile Include="CiPageParts.cpp" />
+    <ClCompile Include="CiPageInspector.cpp" />
+    <ClCompile Include="CiPageForm.cpp" />
+    <ClCompile Include="CiPageExport.cpp" />
+    <ClCompile Include="MainWindowExplorer.cpp" />
+    <ClCompile Include="..\midi-app-shared\MidiCiCatalog.cpp" />
+    <ClCompile Include="..\midi-app-shared\MidiCiFieldCodec.cpp" />
+    <ClCompile Include="..\midi-app-shared\MidiCiConversation.cpp" />
+    <ClCompile Include="..\midi-app-shared\MidiCiPropertyBody.cpp" />
+    <ClCompile Include="..\midi-app-shared\MidiSysEx7Assembler.cpp" />
+    <ClCompile Include="..\midi-app-shared\MidiSysExIdList.cpp" />
+    <ClCompile Include="..\midi-app-shared\MidiCiAppPresence.cpp" />
+    <ClCompile Include="..\midi-app-shared\MonitorLauncher.cpp" />
+    <ClCompile Include="..\midi-app-shared\UmpDescriber.cpp" />
+    <ClInclude Include="ExplorerLink.h" />
+    <ClInclude Include="CiPage.h" />
+    <ClInclude Include="CiPageParts.h" />
+    <ClInclude Include="..\midi-app-shared\MidiCiCatalog.h" />
+    <ClInclude Include="..\midi-app-shared\MidiCiFieldCodec.h" />
+    <ClInclude Include="..\midi-app-shared\MidiCiConversation.h" />
+    <ClInclude Include="..\midi-app-shared\MidiCiPropertyBody.h" />
+    <ClInclude Include="..\midi-app-shared\MidiSysEx7Assembler.h" />
+    <ClInclude Include="..\midi-app-shared\MidiSysExIdList.h" />
+    <ClInclude Include="..\midi-app-shared\MidiCiAppPresence.h" />
+    <ClInclude Include="..\midi-app-shared\MonitorLauncher.h" />
+    <ClInclude Include="..\midi-app-shared\UmpDescriber.h" />
+  </ItemGroup>
+</Project>

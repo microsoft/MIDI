@@ -27,7 +27,7 @@ This only changes the names the tools show and the names you can type. It never 
 
 ## Change it for every tool
 
-1. Open **Settings** in any tool that shows note names, such as Windows MIDI Glass, MIDI Keyboard, MIDI Monitor, Windows MIDI Multitool, Windows MIDI Patchbay, the MIDI Player, MIDI Scratchpad or the Windows MIDI Sequencer.
+1. Open **Settings** in any tool that shows note names, such as Windows MIDI Glass, MIDI Keyboard, MIDI Monitor, Windows MIDI Multitool, Windows MIDI Patchbay, the MIDI Player, Windows MIDI Explorer or the Windows MIDI Sequencer.
 2. Under **Middle C**, pick a name in **Default for all Windows MIDI tools**.
 
 The tool you're in changes right away. Other tools that are open now pick up the new default the next time you start them.
@@ -51,7 +51,7 @@ The settings are saved in the registry for your Windows account. You don't need 
 
 Both are `REG_DWORD` values, and the only valid numbers are `3`, `4` and `5`. Leaving a value out is fine: without `OverrideMiddleCOctave` a tool uses the default, and without `DefaultMiddleCOctave` the default is C3. Any other number is ignored, and the tool's **Settings** says the value isn't valid.
 
-The `<tool>` keys are `midiglass`, `midikeyboard`, `midi2monitor`, `midimultitool`, `midipatchbay`, `midiplayer`, `midiscratchpad`, `midisequencer` and `midiconsole`.
+The `<tool>` keys are `midiglass`, `midikeyboard`, `midi2monitor`, `midimultitool`, `midipatchbay`, `midiplayer`, `midiexplorer`, `midisequencer` and `midiconsole`.
 
 For example, this makes C4 the default for every tool:
 

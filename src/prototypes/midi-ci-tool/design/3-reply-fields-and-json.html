@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en-us">
+<head>
+<meta charset="utf-8">
+<meta name="size" content="1600,1160">
+<title>3. A Property Exchange reply: Fields and JSON</title>
+<link rel="stylesheet" href="ci.css">
+<style>
+    .pair { display: flex; gap: 20px; }
+    .pair .insp { width: 770px; height: 860px; }
+</style>
+</head>
+<body>
+<div class="page">
+  <p class="caption-above"><b>3. A Property Exchange reply, two ways.</b> The same message, row 9 on page 1, with the <i>Fields</i> tab on the left and the <i>JSON</i> tab on the right. Fields shows the MIDI-CI fields first, then the reply's header, then the body in a form that fits the resource. JSON shows what the device actually sent, and the whole message as JSON for saving or pasting into a bug report.</p>
+
+  <div class="pair">
+    <!-- ============================================================ fields -->
+    <div class="pane insp cardx">
+      <div class="summary">
+        <div class="h"><span class="gl" style="color:var(--success)">&#xE896;</span>Reply: DeviceInfo<span class="chip">0x35</span><span class="chip ok">200 OK</span></div>
+        <div class="s">From Windows MIDI Sound Module &middot; Group 1 &middot; 219 bytes in 37 UMP packets &middot; answers message 8 &middot; 1.1 ms</div>
+      </div>
+      <div class="tabs"><div class="on">Fields</div><div>JSON</div><div>SysEx</div><div>UMP</div></div>
+      <div class="content">
+        <table class="fields">
+          <tr><th style="width:190px">Field</th><th style="width:110px">Bytes</th><th>Value</th></tr>
+          <tr class="group"><td colspan="3">Every MIDI-CI message <span style="font-weight:400; text-transform:none; letter-spacing:0">(7 fields, folded)</span></td></tr>
+          <tr><td class="k"><span class="sw" style="background:var(--f-frame)"></span>Sub-ID #2</td><td class="b">35</td><td class="v">Reply to Get Property Data</td></tr>
+          <tr><td class="k"><span class="sw" style="background:var(--f-muid)"></span>Source MUID</td><td class="b">74 3C 48 2E</td><td class="v">0x05D21E74 <small>Windows MIDI Sound Module</small></td></tr>
+          <tr class="group"><td colspan="3">Property Exchange</td></tr>
+          <tr><td class="k"><span class="sw" style="background:var(--f-value)"></span>Request ID</td><td class="b">02</td><td class="v">2 <small>matches message 8</small></td></tr>
+          <tr><td class="k"><span class="sw" style="background:var(--f-value)"></span>Header length</td><td class="b">0E 00</td><td class="v">14 bytes</td></tr>
+          <tr><td class="k"><span class="sw" style="background:var(--f-json)"></span>Header</td><td class="b">7B 22 &hellip; 7D</td><td class="v"><span class="mono">{"status":200}</span></td></tr>
+          <tr><td class="k"><span class="sw" style="background:var(--f-value)"></span>Chunks</td><td class="b">01 00 &middot; 01 00</td><td class="v">Chunk 1 of 1</td></tr>
+          <tr><td class="k"><span class="sw" style="background:var(--f-value)"></span>Body length</td><td class="b">35 01</td><td class="v">181 bytes</td></tr>
+          <tr class="group"><td colspan="3">Header</td></tr>
+          <tr><td class="k">status</td><td class="b"></td><td class="v">200 <small>OK: the request worked</small></td></tr>
+          <tr class="group"><td colspan="3">DeviceInfo</td></tr>
+          <tr><td class="k">Manufacturer</td><td class="b">00 00 41</td><td class="v">Microsoft</td></tr>
+          <tr><td class="k">Family</td><td class="b">0B 00</td><td class="v">Windows <small>family 11</small></td></tr>
+          <tr><td class="k">Model</td><td class="b">03 00</td><td class="v">Windows MIDI Sound Module <small>model 3</small></td></tr>
+          <tr><td class="k">Version</td><td class="b">01 00 00 00</td><td class="v">1.0</td></tr>
+          <tr class="absent"><td class="k">Serial number</td><td class="b"></td><td class="v">Not sent <small>(optional)</small></td></tr>
+        </table>
+        <div class="infobar" data-mark="1"><span class="ico">&#xE946;</span><div><b>Matches the reply to Discovery.</b> Manufacturer, family, model and version are the same numbers this device sent in message 2.</div></div>
+      </div>
+    </div>
+
+    <!-- ============================================================ JSON -->
+    <div class="pane insp cardx">
+      <div class="summary">
+        <div class="h"><span class="gl" style="color:var(--success)">&#xE896;</span>Reply: DeviceInfo<span class="chip">0x35</span><span class="chip ok">200 OK</span></div>
+        <div class="s">From Windows MIDI Sound Module &middot; Group 1 &middot; 219 bytes in 37 UMP packets &middot; answers message 8 &middot; 1.1 ms</div>
+      </div>
+      <div class="tabs"><div>Fields</div><div class="on">JSON</div><div>SysEx</div><div>UMP</div></div>
+      <div class="content">
+        <div class="hstack" data-mark="2"><div class="seg"><div class="on">Formatted</div><div>As sent</div></div><span class="spacer"></span><span class="btn sm"><span class="gl">&#xE8C8;</span>Copy</span><span class="btn sm"><span class="gl">&#xE74E;</span>Save</span></div>
+        <div class="blockt">Header</div>
+        <div class="code"><span class="p">{</span> <span class="k">"status"</span><span class="p">:</span> <span class="n">200</span> <span class="p">}</span></div>
+        <div class="blockt">Body <span class="dim" style="font-weight:400">181 bytes, plain JSON (no encoding)</span></div>
+        <div class="code"><span class="p">{</span>
+  <span class="k">"manufacturerId"</span><span class="p">:</span> <span class="p">[</span><span class="n">0</span><span class="p">,</span> <span class="n">0</span><span class="p">,</span> <span class="n">65</span><span class="p">],</span>
+  <span class="k">"familyId"</span><span class="p">:</span> <span class="p">[</span><span class="n">11</span><span class="p">,</span> <span class="n">0</span><span class="p">],</span>
+  <span class="k">"modelId"</span><span class="p">:</span> <span class="p">[</span><span class="n">3</span><span class="p">,</span> <span class="n">0</span><span class="p">],</span>
+  <span class="k">"versionId"</span><span class="p">:</span> <span class="p">[</span><span class="n">1</span><span class="p">,</span> <span class="n">0</span><span class="p">,</span> <span class="n">0</span><span class="p">,</span> <span class="n">0</span><span class="p">],</span>
+  <span class="k">"manufacturer"</span><span class="p">:</span> <span class="s">"Microsoft"</span><span class="p">,</span>
+  <span class="k">"family"</span><span class="p">:</span> <span class="s">"Windows"</span><span class="p">,</span>
+  <span class="k">"model"</span><span class="p">:</span> <span class="s">"Windows MIDI Sound Module"</span><span class="p">,</span>
+  <span class="k">"version"</span><span class="p">:</span> <span class="s">"1.0"</span>
+<span class="p">}</span></div>
+        <div class="blockt" data-mark="3">The whole message <span class="dim" style="font-weight:400">the same form Save conversation uses</span></div>
+        <div class="code"><span class="p">{</span>
+  <span class="k">"direction"</span><span class="p">:</span> <span class="s">"in"</span><span class="p">,</span> <span class="k">"group"</span><span class="p">:</span> <span class="n">1</span><span class="p">,</span> <span class="k">"timestamp"</span><span class="p">:</span> <span class="n">5713448120</span><span class="p">,</span>
+  <span class="k">"messageType"</span><span class="p">:</span> <span class="p">{</span> <span class="k">"id"</span><span class="p">:</span> <span class="s">"0x35"</span><span class="p">,</span> <span class="k">"name"</span><span class="p">:</span> <span class="s">"PropertyGetDataInquiryReply"</span> <span class="p">},</span>
+  <span class="k">"answers"</span><span class="p">:</span> <span class="n">8</span><span class="p">,</span>
+  <span class="k">"fields"</span><span class="p">:</span> <span class="p">[</span>
+    <span class="p">{</span> <span class="k">"field"</span><span class="p">:</span> <span class="s">"sourceMuid"</span><span class="p">,</span> <span class="k">"bytes"</span><span class="p">:</span> <span class="s">"74 3C 48 2E"</span><span class="p">,</span> <span class="k">"value"</span><span class="p">:</span> <span class="s">"0x05D21E74"</span> <span class="p">},</span>
+    <span class="p">{</span> <span class="k">"field"</span><span class="p">:</span> <span class="s">"requestId"</span><span class="p">,</span> <span class="k">"bytes"</span><span class="p">:</span> <span class="s">"02"</span><span class="p">,</span> <span class="k">"value"</span><span class="p">:</span> <span class="n">2</span> <span class="p">},</span>
+    <span class="c">// ... every field, in order</span>
+  <span class="p">],</span>
+  <span class="k">"header"</span><span class="p">:</span> <span class="p">{</span> <span class="k">"status"</span><span class="p">:</span> <span class="n">200</span> <span class="p">},</span>
+  <span class="k">"body"</span><span class="p">:</span> <span class="p">{</span> <span class="c">/* as above */</span> <span class="p">},</span>
+  <span class="k">"sysex"</span><span class="p">:</span> <span class="s">"F0 7E 7F 0D 35 02 74 3C ... 7D F7"</span><span class="p">,</span>
+  <span class="k">"ump"</span><span class="p">:</span> <span class="p">[</span> <span class="s">"30167E7F 0D350274"</span><span class="p">,</span> <span class="c">/* 36 more */</span> <span class="p">]</span>
+<span class="p">}</span></div>
+      </div>
+    </div>
+  </div>
+
+  <ol class="callouts">
+    <li><b>Cross-checks.</b> The Fields view points out what a person would otherwise have to spot by eye: a reply whose request ID doesn't match anything that was asked, a body length that disagrees with the bytes that came, a DeviceInfo that names a different maker than Discovery did, a chunk that's missing or out of order. These are notes, not errors. The message is still shown in full.</li>
+    <li><b>Formatted or as sent.</b> <i>As sent</i> shows the JSON exactly as the device wrote it, spacing and all, which matters when a device sends something that isn't valid JSON. In that case the tab says where the JSON stops making sense, and Fields says <i>The body isn't valid JSON</i> instead of guessing. A body sent with <code>Mcoded7</code> or another encoding is decoded first, and both forms can be copied.</li>
+    <li><b>The whole message as JSON.</b> Every field the catalog knows, with its bytes and its value, plus the header, body, SysEx and UMP. This is one entry of a saved conversation, so a device maker can read a customer's file without this app. Field names in this file come from the catalog and don't change between releases. The labels you see on screen are translated; the field names aren't.</li>
+  </ol>
+</div>
+</body>
+</html>

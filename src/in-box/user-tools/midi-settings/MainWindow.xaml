@@ -513,15 +513,15 @@
                             </StackPanel>
                         </Button>
 
-                        <Button x:Name="ScratchPadButton"
-                                x:Uid="ScratchPadButton"
+                        <Button x:Name="ExplorerButton"
+                                x:Uid="ExplorerButton"
                                 Style="{StaticResource ToolButtonStyle}"
-                                Click="OnScratchPadClick">
+                                Click="OnExplorerClick">
                             <StackPanel Spacing="4" HorizontalAlignment="Center">
-                                <Image x:Name="ScratchPadIcon" Width="24" Height="24" HorizontalAlignment="Center" />
-                                <TextBlock x:Name="ScratchPadLabel"
-                                           x:Uid="ScratchPadButtonText"
-                                           Text="Scratch Pad"
+                                <Image x:Name="ExplorerIcon" Width="24" Height="24" HorizontalAlignment="Center" />
+                                <TextBlock x:Name="ExplorerLabel"
+                                           x:Uid="ExplorerButtonText"
+                                           Text="Explorer"
                                            Style="{StaticResource ToolButtonTextStyle}" />
                             </StackPanel>
                         </Button>

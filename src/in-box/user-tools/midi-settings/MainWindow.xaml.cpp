@@ -310,7 +310,7 @@ namespace winrt::midisettings::implementation
             m_toolbarItems.push_back({ PatchbayButton(), PatchbayIcon(), PatchbayLabel(), SetupToolsSeparator(), native::MidiTool::Patchbay, 1 });
             m_toolbarItems.push_back({ SysExButton(), SysExIcon(), SysExLabel(), nullptr, native::MidiTool::SysEx, 1 });
             m_toolbarItems.push_back({ MonitorButton(), MonitorIcon(), MonitorLabel(), nullptr, native::MidiTool::Monitor, 1 });
-            m_toolbarItems.push_back({ ScratchPadButton(), ScratchPadIcon(), ScratchPadLabel(), nullptr, native::MidiTool::ScratchPad, 1 });
+            m_toolbarItems.push_back({ ExplorerButton(), ExplorerIcon(), ExplorerLabel(), nullptr, native::MidiTool::Explorer, 1 });
             m_toolbarItems.push_back({ KeyboardButton(), KeyboardIcon(), KeyboardLabel(), nullptr, native::MidiTool::Keyboard, 1 });
             m_toolbarItems.push_back({ ClockButton(), ClockIcon(), ClockLabel(), nullptr, native::MidiTool::Clock, 1 });
             m_toolbarItems.push_back({ GlassButton(), GlassIcon(), GlassLabel(), nullptr, native::MidiTool::Glass, 1 });
@@ -666,9 +666,9 @@ namespace winrt::midisettings::implementation
     }
 
     _Use_decl_annotations_
-    void MainWindow::OnScratchPadClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
+    void MainWindow::OnExplorerClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
     {
-        native::LaunchTool(native::MidiTool::ScratchPad);
+        native::LaunchTool(native::MidiTool::Explorer);
     }
 
     _Use_decl_annotations_

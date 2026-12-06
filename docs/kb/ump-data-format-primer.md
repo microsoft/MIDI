@@ -204,7 +204,7 @@ To see where each conversion happens for each kind of driver, read [Understandin
 The best way to get comfortable with UMP is to watch it.
 
 - **[MIDI Monitor]({{ site.baseurl }}/tools/midi2monitor/)** shows each message as UMP words, with a plain description in the **Details** column. Select some messages and right-click. **Copy as MIDI 1.0 bytes** gives you type 1 and type 2 messages as the bytes you know, and **Copy as SysEx bytes** joins SysEx packets back into `F0 ... F7` messages.
-- **[MIDI Scratch Pad]({{ site.baseurl }}/tools/midiscratchpad/)** lets you type a message as MIDI 1.0 bytes or as UMP words, and send it. Send to **Default App Loopback (A)** while MIDI Monitor watches **Default App Loopback (B)**, and you'll see exactly how your bytes turn into UMP.
+- **[MIDI Explorer]({{ site.baseurl }}/tools/midiexplorer/)** lets you type a message as MIDI 1.0 bytes or as UMP words, and send it. Send to **Default App Loopback (A)** while MIDI Monitor watches **Default App Loopback (B)**, and you'll see exactly how your bytes turn into UMP.
 - **[MIDI Console]({{ site.baseurl }}/tools/console/)** does the same from a command prompt. `midi endpoint monitor` shows the UMP words as they arrive, and `midi endpoint send-message` sends any UMP you type.
 
 Windows MIDI Services lets more than one app use a device at the same time. That means you can open MIDI-OX, Pocket MIDI, or another MIDI 1.0 tool, on the same device as MIDI Monitor and compare the two side by side.

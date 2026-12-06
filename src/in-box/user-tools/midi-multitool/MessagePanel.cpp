@@ -75,7 +75,7 @@ namespace midimultitool::ui
         m_empty.Visibility(xaml::Visibility::Collapsed);
         m_root.Children().Append(m_empty);
 
-        // Play, Copy and Open in Scratch Pad, on the right
+        // Play, Copy and Open in MIDI Explorer, on the right
         controls::StackPanel buttons{};
         buttons.Orientation(controls::Orientation::Horizontal);
         buttons.Spacing(6);
@@ -131,7 +131,7 @@ namespace midimultitool::ui
                 auto const format = Format();
                 auto const text = midicalc::ScratchPadText(m_messages, format);
 
-                if (!text.empty() && !::midiapp::LaunchScratchPadWithMessages(text, format != midicalc::MessageFormat::Midi1Bytes))
+                if (!text.empty() && !::midiapp::LaunchExplorerWithMessages(text, format != midicalc::MessageFormat::Midi1Bytes))
                 {
                     m_empty.Text(res::GetString(L"MessagesScratchPadFailed"));
                     m_empty.Visibility(xaml::Visibility::Visible);
@@ -232,7 +232,7 @@ namespace midimultitool::ui
         m_empty.Text(res::GetString(m_messages.empty() ? L"MessagesNothing" : L"MessagesNone"));
         m_empty.Visibility(any ? xaml::Visibility::Collapsed : xaml::Visibility::Visible);
         m_copy.IsEnabled(any);
-        m_scratchPad.IsEnabled(any && ::midiapp::IsScratchPadAvailable());
+        m_scratchPad.IsEnabled(any && ::midiapp::IsExplorerAvailable());
         m_play.IsEnabled(any);
     }
 }

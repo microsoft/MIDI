@@ -50,6 +50,12 @@
       <Component Id="c45719FF01C9186EF" Guid="b912acd5-c379-5635-9b68-f07c610e61d5" Bitness="always64" Directory="TOOLSROOT_INSTALLFOLDER"> <!-- mididiag.exe -->
         <File Id="MidiDiagExe" Source="$(StagingSourceRootFolder)\app-sdk\$(var.Platform)\mididiag.exe" Vital="true" />
       </Component>
+      <Component Id="c5F0888C61146EF2D" Guid="f9b46030-f36f-537e-aff3-07bea5adfce3" Bitness="always64" Directory="TOOLSROOT_INSTALLFOLDER"> <!-- midiexplorer.exe -->
+        <File Id="midiexplorerExe" Source="$(StagingSourceRootFolder)\app-sdk\$(var.Platform)\midiexplorer.exe" Vital="true" />
+      </Component>
+      <Component Id="cAEE6E3377B965238" Guid="1a7eabea-5f37-59b3-9394-4e80d408b0b6" Bitness="always64" Directory="TOOLSROOT_INSTALLFOLDER"> <!-- midiexplorer.pri -->
+        <File Id="fAEE6E3377B965238" Source="$(StagingSourceRootFolder)\app-sdk\$(var.Platform)\midiexplorer.pri" Vital="true" />
+      </Component>
       <Component Id="c5B413425AB32BD47" Guid="ad48658f-f63f-5d07-9996-9f21cdbcb61f" Bitness="always64" Directory="TOOLSROOT_INSTALLFOLDER"> <!-- midiglass.exe -->
         <File Id="midiglassExe" Source="$(StagingSourceRootFolder)\app-sdk\$(var.Platform)\midiglass.exe" Vital="true" />
       </Component>
@@ -97,12 +103,6 @@
       </Component>
       <Component Id="c4D38C052817BACFB" Guid="e0f99d24-e8d1-566a-8f93-6a2a06ff8815" Bitness="always64" Directory="TOOLSROOT_INSTALLFOLDER"> <!-- midiplayer.pri -->
         <File Id="f4D38C052817BACFB" Source="$(StagingSourceRootFolder)\app-sdk\$(var.Platform)\midiplayer.pri" Vital="true" />
-      </Component>
-      <Component Id="c9D8D039137FF3725" Guid="84934f67-91fb-594e-b84b-f8ac32f4e49b" Bitness="always64" Directory="TOOLSROOT_INSTALLFOLDER"> <!-- midiscratchpad.exe -->
-        <File Id="midiscratchpadExe" Source="$(StagingSourceRootFolder)\app-sdk\$(var.Platform)\midiscratchpad.exe" Vital="true" />
-      </Component>
-      <Component Id="c79AC2E64BF174D71" Guid="476635f0-99f7-5be7-97cd-f40e88061a2d" Bitness="always64" Directory="TOOLSROOT_INSTALLFOLDER"> <!-- midiscratchpad.pri -->
-        <File Id="f79AC2E64BF174D71" Source="$(StagingSourceRootFolder)\app-sdk\$(var.Platform)\midiscratchpad.pri" Vital="true" />
       </Component>
       <Component Id="c245879FDB6EFAAB8" Guid="04f6f141-2294-508a-88dc-2d506281dd8a" Bitness="always64" Directory="TOOLSROOT_INSTALLFOLDER"> <!-- midisequencer.exe -->
         <File Id="midisequencerExe" Source="$(StagingSourceRootFolder)\app-sdk\$(var.Platform)\midisequencer.exe" Vital="true" />

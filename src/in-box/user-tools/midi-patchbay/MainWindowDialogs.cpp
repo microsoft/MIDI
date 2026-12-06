@@ -30,7 +30,7 @@ namespace winrt::midipatchbay::implementation
         // which is what makes testing a route a launch rather than a feature to rebuild here.
         constexpr wchar_t MonitorExeName[] = L"midi2monitor.exe";
         constexpr wchar_t KeyboardExeName[] = L"midikeyboard.exe";
-        constexpr wchar_t ScratchPadExeName[] = L"midiscratchpad.exe";
+        constexpr wchar_t ScratchPadExeName[] = L"midiexplorer.exe";
 
         using patchbay::SameText;
 

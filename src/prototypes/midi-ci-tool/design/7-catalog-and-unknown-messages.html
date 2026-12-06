@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en-us">
+<head>
+<meta charset="utf-8">
+<meta name="size" content="1600,1400">
+<title>7. The catalog, and messages it doesn't know</title>
+<link rel="stylesheet" href="ci.css">
+<style>
+    .pair { display: flex; gap: 20px; align-items: flex-start; }
+    .pair .insp { width: 770px; }
+    .set { width: 770px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+    .set .row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; background: var(--card); border: 1px solid var(--stroke); border-radius: 6px; font-size: 13px; }
+    .set .row .d { font-size: 12px; color: var(--text3); margin-top: 2px; }
+</style>
+</head>
+<body>
+<div class="page">
+  <p class="caption-above"><b>7. The catalog, and a message it doesn't know.</b> Every message, field, value name, Property Exchange resource and profile the app understands is described in a data file, not in code. On the left is what you see when a device sends something newer than the catalog. On the right is the catalog entry behind the Reply to Discovery on page 1. Below are the Settings that let a device maker load a catalog of their own.</p>
+
+  <div class="pair">
+    <div class="pane insp cardx" style="height:640px">
+      <div class="summary">
+        <div class="h"><span class="gl" style="color:var(--success)">&#xE896;</span>MIDI-CI message 0x50<span class="chip warn">Not in the catalog</span></div>
+        <div class="s">From Contoso Expressive Keys &middot; Group 1 &middot; 29 bytes &middot; message format 3 <span class="dim">(0x50 is made up for this page)</span></div>
+      </div>
+      <div class="tabs"><div class="on">Fields</div><div>JSON</div><div>SysEx</div><div>UMP</div></div>
+      <div class="content">
+        <div class="infobar warn" data-mark="1"><span class="ico">&#xE7BA;</span><div><b>This app doesn't know message 0x50 yet.</b> The parts every MIDI-CI message shares are shown below, and the rest is shown as bytes. An update to Windows MIDI Services may add it, or a device maker can describe it in a catalog file of their own.</div></div>
+        <table class="fields">
+          <tr><th style="width:190px">Field</th><th style="width:150px">Bytes</th><th>Value</th></tr>
+          <tr><td class="k"><span class="sw" style="background:var(--f-addr)"></span>Device ID</td><td class="b">7F</td><td class="v">The whole function block</td></tr>
+          <tr><td class="k"><span class="sw" style="background:var(--f-frame)"></span>Sub-ID #2</td><td class="b">50</td><td class="v">Unknown <small>0x50 falls in a range the catalog has no entries for</small></td></tr>
+          <tr><td class="k"><span class="sw" style="background:var(--f-frame)"></span>Message format</td><td class="b">03</td><td class="v">Version 3 <small>newer than any the catalog describes</small></td></tr>
+          <tr><td class="k"><span class="sw" style="background:var(--f-muid)"></span>Source MUID</td><td class="b">0B 42 5F 1B</td><td class="v">0x0377E10B <small>Contoso Expressive Keys</small></td></tr>
+          <tr><td class="k"><span class="sw" style="background:var(--f-muid)"></span>Destination MUID</td><td class="b">1D 38 6D 51</td><td class="v">0x0A3B5C1D <small>this app</small></td></tr>
+          <tr><td class="k"><span class="sw" style="background:var(--f-body)"></span>The rest</td><td class="b">14 bytes</td><td class="v mono">01 00 02 7F 00 00 00 05 00 48 65 6C 6C 6F <small>"Hello" at the end, as text</small></td></tr>
+        </table>
+        <div class="infobar" data-mark="2"><span class="ico">&#xE946;</span><div><b>The Windows MIDI Services API</b> recognized this as a MIDI-CI message but has no strong type for it either. Its <span class="mono">Data</span> property still carries every byte, so nothing is lost.</div></div>
+        <div class="infobar bad"><span class="ico">&#xE711;</span><div><b>When the two disagree</b> the app says so, like this: "The Windows MIDI Services API couldn't read this message, but the catalog could. The header length says 40 bytes, and only 22 arrived." That's usually a device bug, and the most useful thing this app can tell a device maker.</div></div>
+      </div>
+    </div>
+
+    <div class="pane insp cardx" style="height:640px">
+      <div class="summary">
+        <div class="h" data-mark="3"><span class="gl" style="color:var(--accent)">&#xE8A5;</span>Catalog entry: Reply to Discovery</div>
+        <div class="s">From the built-in catalog, <span class="mono">midi-ci-catalog.json</span>. Field names are stable; the names people read come from the app's resources.</div>
+      </div>
+      <div class="content">
+        <div class="code"><span class="p">{</span>
+  <span class="k">"id"</span><span class="p">:</span> <span class="s">"DiscoveryReply"</span><span class="p">,</span>
+  <span class="k">"subId2"</span><span class="p">:</span> <span class="s">"0x71"</span><span class="p">,</span>
+  <span class="k">"category"</span><span class="p">:</span> <span class="s">"management"</span><span class="p">,</span>
+  <span class="k">"name"</span><span class="p">:</span> <span class="s">"Reply to Discovery"</span><span class="p">,</span>
+  <span class="k">"nameResource"</span><span class="p">:</span> <span class="s">"CiMessage_DiscoveryReply"</span><span class="p">,</span>
+  <span class="k">"answers"</span><span class="p">:</span> <span class="p">[</span> <span class="s">"Discovery"</span> <span class="p">],</span>
+  <span class="k">"matchBy"</span><span class="p">:</span> <span class="s">"muidAndMessage"</span><span class="p">,</span>
+  <span class="k">"deviceIds"</span><span class="p">:</span> <span class="p">[</span> <span class="s">"functionBlock"</span> <span class="p">],</span>
+  <span class="k">"fields"</span><span class="p">:</span> <span class="p">[</span>
+    <span class="p">{</span> <span class="k">"id"</span><span class="p">:</span> <span class="s">"manufacturer"</span><span class="p">,</span> <span class="k">"type"</span><span class="p">:</span> <span class="s">"manufacturerId"</span><span class="p">,</span> <span class="k">"kind"</span><span class="p">:</span> <span class="s">"identity"</span><span class="p">,</span> <span class="k">"name"</span><span class="p">:</span> <span class="s">"Manufacturer"</span> <span class="p">},</span>
+    <span class="p">{</span> <span class="k">"id"</span><span class="p">:</span> <span class="s">"family"</span><span class="p">,</span> <span class="k">"type"</span><span class="p">:</span> <span class="s">"uint14"</span><span class="p">,</span> <span class="k">"kind"</span><span class="p">:</span> <span class="s">"identity"</span><span class="p">,</span> <span class="k">"name"</span><span class="p">:</span> <span class="s">"Device family"</span> <span class="p">},</span>
+    <span class="p">{</span> <span class="k">"id"</span><span class="p">:</span> <span class="s">"model"</span><span class="p">,</span> <span class="k">"type"</span><span class="p">:</span> <span class="s">"uint14"</span><span class="p">,</span> <span class="k">"kind"</span><span class="p">:</span> <span class="s">"identity"</span><span class="p">,</span> <span class="k">"name"</span><span class="p">:</span> <span class="s">"Model number"</span> <span class="p">},</span>
+    <span class="p">{</span> <span class="k">"id"</span><span class="p">:</span> <span class="s">"softwareRevision"</span><span class="p">,</span> <span class="k">"type"</span><span class="p">:</span> <span class="s">"bytes"</span><span class="p">,</span> <span class="k">"length"</span><span class="p">:</span> <span class="n">4</span><span class="p">,</span> <span class="k">"kind"</span><span class="p">:</span> <span class="s">"identity"</span> <span class="p">},</span>
+    <span class="p">{</span> <span class="k">"id"</span><span class="p">:</span> <span class="s">"categories"</span><span class="p">,</span> <span class="k">"type"</span><span class="p">:</span> <span class="s">"flags7"</span><span class="p">,</span> <span class="k">"values"</span><span class="p">:</span> <span class="s">"ciCategories"</span> <span class="p">},</span>
+    <span class="p">{</span> <span class="k">"id"</span><span class="p">:</span> <span class="s">"maxSysExSize"</span><span class="p">,</span> <span class="k">"type"</span><span class="p">:</span> <span class="s">"uint28"</span><span class="p">,</span> <span class="k">"unit"</span><span class="p">:</span> <span class="s">"bytes"</span> <span class="p">},</span>
+    <span class="p">{</span> <span class="k">"id"</span><span class="p">:</span> <span class="s">"outputPathId"</span><span class="p">,</span> <span class="k">"type"</span><span class="p">:</span> <span class="s">"uint7"</span><span class="p">,</span> <span class="k">"sinceVersion"</span><span class="p">:</span> <span class="n">2</span> <span class="p">},</span>
+    <span class="p">{</span> <span class="k">"id"</span><span class="p">:</span> <span class="s">"functionBlock"</span><span class="p">,</span> <span class="k">"type"</span><span class="p">:</span> <span class="s">"uint7"</span><span class="p">,</span> <span class="k">"sinceVersion"</span><span class="p">:</span> <span class="n">2</span> <span class="p">}</span>
+  <span class="p">]</span>
+<span class="p">}</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="pair">
+    <div class="window set">
+      <div style="font-size:20px; font-weight:600">Settings</div>
+      <div class="row"><span class="gl" style="font-size:18px">&#xE8F1;</span><div style="flex:1"><div>MIDI-CI catalog</div><div class="d">Built in: catalog 1.0, MIDI-CI 1.2.1. 32 messages, 14 resources, 8 profiles.</div></div><span class="btn sm">View</span></div>
+      <div class="row" data-mark="4"><span class="gl" style="font-size:18px">&#xE8B7;</span><div style="flex:1"><div>Extra catalog files</div><div class="d">For device makers. Files here add to the built-in catalog and can describe your own messages, resources and profiles.</div></div><span class="toggle on"></span></div>
+      <div class="row" style="margin-left:30px"><span class="gl" style="color:var(--success)">&#xE73E;</span><div style="flex:1"><div class="mono">contoso-expressive-keys.midicatalog.json</div><div class="d">2 resources, 1 profile, 1 message. Loaded.</div></div><span class="btn sm subtle"><span class="gl">&#xE74D;</span></span></div>
+      <div class="row" style="margin-left:30px"><span class="gl" style="color:var(--caution)">&#xE7BA;</span><div style="flex:1"><div class="mono">my-test.midicatalog.json</div><div class="d">Line 14: "lenght" isn't a field setting. Did you mean "length"? The rest of the file loaded.</div></div><span class="btn sm subtle"><span class="gl">&#xE74D;</span></span></div>
+      <div class="hstack" style="margin-left:30px"><span class="btn sm"><span class="gl">&#xE8E5;</span>Add a file</span><span class="btn sm"><span class="gl">&#xE838;</span>Open the folder</span><span class="btn sm"><span class="gl">&#xE72C;</span>Reload</span></div>
+    </div>
+    <ol class="callouts" style="columns:1; max-width:740px">
+      <li><b>Unknown messages still show everything.</b> The header every MIDI-CI message shares is always decoded, and the rest is shown as bytes with any readable text picked out. The conversation still pairs it with a request when the MUIDs match. Nothing is hidden because the app doesn't understand it.</li>
+      <li><b>Two readers, side by side.</b> The app reads every message with the Windows MIDI Services API (<span class="mono">MidiCapabilityInquiryMessage</span>) and with the catalog. The API is what every other app uses, so when it can't read a message that the catalog can, that is worth showing. The catalog is what gives every byte a label and a position, which the API doesn't expose.</li>
+      <li><b>A catalog entry is data.</b> Its fields are a short list of building blocks (7, 14 and 28 bit numbers, MUIDs, manufacturer IDs, profile IDs, lengths and the bytes they count, text, JSON, flags, named values and repeated lists). The forms on page 2, the Fields tab and the JSON field names are all generated from it. A new message, resource, profile, status code or field added to an existing message in a new MIDI-CI version is an edit to this file. Only a brand-new kind of building block needs code.</li>
+      <li><b>Extra catalog files</b> let a device maker describe their own resources (the <code>X-</code> ones), profiles and status codes, and see them labeled while they develop firmware, without waiting for us. A mistake in a file is reported with its line, the way MIDI Patchbay reports a bad .midici file, and never stops the app. The built-in catalog wins when both describe the same thing, so a stray file can't relabel a standard message.</li>
+    </ol>
+  </div>
+</div>
+</body>
+</html>

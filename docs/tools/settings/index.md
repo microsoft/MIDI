@@ -37,7 +37,7 @@ Across the top are the other Windows MIDI Services apps. Only the ones actually 
 - **Windows MIDI Patchbay** connects endpoints to each other
 - **SysEx Send/Receive** sends and receives system exclusive files
 - **Monitor** watches the messages flowing through an endpoint
-- **Scratch Pad** sends hand-written MIDI messages
+- **Explorer** sends hand-written MIDI messages and MIDI-CI requests
 - **Virtual Keyboard** plays notes from your mouse or computer keyboard
 - **MIDI Clock** sends and watches MIDI timing
 - **Windows MIDI Glass** makes touch control surfaces

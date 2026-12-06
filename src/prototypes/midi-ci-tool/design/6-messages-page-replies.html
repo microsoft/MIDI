@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en-us">
+<head>
+<meta charset="utf-8">
+<meta name="size" content="1600,1220">
+<title>6. The Messages page gets replies</title>
+<link rel="stylesheet" href="ci.css">
+<style>
+    .ins { width: 300px; flex: 0 0 auto; display: flex; flex-direction: column; gap: 6px; }
+    .ins .t { font-size: 14px; font-weight: 600; margin: 2px 0 2px 2px; }
+    .exp { background: var(--card); border: 1px solid var(--stroke); border-radius: 6px; }
+    .exp .h { height: 44px; display: flex; align-items: center; padding: 0 14px; font-size: 14px; }
+    .exp .h .gl { margin-left: auto; font-size: 11px; color: var(--text2); }
+    .exp .b { border-top: 1px solid var(--divider); padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+    .rp .row { display: grid; grid-template-columns: 82px 20px 1fr auto; column-gap: 10px; align-items: center; padding: 6px 12px; font-size: 12px; border-bottom: 1px solid rgba(255,255,255,.035); }
+    .rp .row .t { font-family: "Cascadia Mono", Consolas, monospace; font-size: 11px; color: var(--text2); }
+    .rp .row .w b { font-weight: 600; }
+    .rp .row .w .x { font-family: "Cascadia Mono", Consolas, monospace; font-size: 11px; color: var(--text3); display: block; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 860px; }
+</style>
+</head>
+<body>
+<div class="page">
+  <p class="caption-above"><b>6. The Messages page gets replies.</b> Today the Scratch Pad sends and never shows what comes back, even though its own docs suggest sending an Identity Request. With a Replies pane under the editor, everything that comes back on the group after you send is listed, decoded with the same catalog as the MIDI-CI page.</p>
+
+  <div class="window" style="width:1560px; height:900px">
+    <div class="titlebar">
+      <span class="appglyph gl">&#xE8D6;</span>
+      <div class="title">Contoso Expressive Keys - Windows MIDI Explorer</div>
+      <div class="preview">PREVIEW</div>
+      <div class="spacer"></div>
+      <div class="cap">&#xE713;</div><div class="cap">&#xE718;</div>
+      <div class="sys"><div>&#xE921;</div><div>&#xE922;</div><div>&#xE8BB;</div></div>
+    </div>
+    <div class="topbar cardx">
+      <div class="pick" style="flex:1"><div class="lbl">MIDI Device</div><div class="combo">Contoso Expressive Keys<span class="chev">&#xE70D;</span></div></div>
+      <div class="pick" style="width:340px"><div class="lbl">Group</div><div class="combo">Group 1 - Keys<span class="chev">&#xE70D;</span></div></div>
+      <div class="pick"><div class="lbl">Send as</div><div class="hstack" style="height:32px; gap:16px"><span class="radio on"><span class="r"></span>MIDI 1.0 bytes</span><span class="radio"><span class="r"></span>UMP words</span></div></div>
+      <div class="pick"><div class="lbl">Page</div><div class="seg"><div class="on"><span class="gl">&#xE943;</span>Messages</div><div><span class="gl">&#xE8F1;</span>MIDI-CI</div></div></div>
+    </div>
+
+    <div class="body">
+      <div class="pane cardx" style="flex:1; min-width:0">
+        <div class="editor"><span class="c"># Ask the device to identify itself</span>
+F0 7E 7F 06 01 F7
+
+<span class="c"># MIDI-CI Discovery from this app, in the old 1.1 format on purpose</span>
+F0 7E 7F 0D 70 01 1D 38 6D 51 7F 7F 7F 7F 00 00 41 0B 00 06 00
+01 00 00 00 1C 00 04 00 00 F7</div>
+        <div class="status"><span class="gl">&#xE73E;</span>37 bytes ready to send</div>
+
+        <div class="rp new" data-mark="1" style="border-top:1px solid var(--divider); height:300px; display:flex; flex-direction:column">
+          <div class="hstack" style="padding:8px 12px"><span style="font-weight:600">Replies</span><span class="dim" style="font-size:12px">what came back on group 1 after you sent</span><span class="spacer"></span><span class="chip">Hide clock and active sensing</span><span class="btn sm subtle"><span class="gl">&#xE74D;</span>Clear</span></div>
+          <div class="row"><span class="t">+3.4 ms</span><span class="gl" style="color:var(--success)">&#xE896;</span>
+            <span class="w"><b>Identity Reply</b> &middot; manufacturer 7D (non-commercial use) &middot; family 1 &middot; model 2 &middot; version 01 00 00 00<span class="x">F0 7E 7F 06 02 7D 01 00 02 00 01 00 00 00 F7</span></span>
+            <span class="btn sm subtle"><span class="gl">&#xE8C8;</span></span></div>
+          <div class="row" data-mark="2"><span class="t">+5.1 ms</span><span class="gl" style="color:var(--success)">&#xE896;</span>
+            <span class="w"><b>MIDI-CI: Reply to Discovery</b> &middot; Contoso Expressive Keys &middot; MUID 0x0377E10B &middot; to this app &middot; format 1, matching what you sent<span class="x">F0 7E 7F 0D 71 01 0B 42 5F 1B 1D 38 6D 51 7D 00 00 01 00 02 00 01 00 00 00 0C 00 04 00 00 F7</span></span>
+            <span class="btn sm" data-mark="3"><span class="gl">&#xE8A7;</span>Open on the MIDI-CI page</span></div>
+          <div class="row"><span class="t">+5.4 ms</span><span class="gl" style="color:var(--mark)">&#xE7E7;</span>
+            <span class="w"><b>Note On</b> &middot; channel 1 &middot; C4 &middot; velocity 72 <span class="dim">(someone played a key)</span><span class="x">90 3C 48</span></span>
+            <span class="btn sm subtle"><span class="gl">&#xE8C8;</span></span></div>
+        </div>
+      </div>
+
+      <div class="ins">
+        <div class="t">Insert</div>
+        <div class="exp"><div class="h">Notes<span class="gl">&#xE70D;</span></div></div>
+        <div class="exp"><div class="h">Control change<span class="gl">&#xE70D;</span></div></div>
+        <div class="exp"><div class="h">More messages<span class="gl">&#xE70D;</span></div></div>
+        <div class="exp"><div class="h">System exclusive<span class="gl">&#xE70D;</span></div></div>
+        <div class="exp new" data-mark="4"><div class="h">MIDI-CI<span class="gl">&#xE70E;</span></div>
+          <div class="b">
+            <div><div class="lbl">Message</div><div class="combo">Discovery<span class="chev">&#xE70D;</span></div></div>
+            <div><div class="lbl">Message format</div><div class="combo">Version 1 (MIDI-CI 1.1)<span class="chev">&#xE70D;</span></div></div>
+            <div class="dim" style="font-size:12px; line-height:1.4">Uses this app's MUID, 0x0A3B5C1D, so replies come back here. For the full form, use the MIDI-CI page.</div>
+            <span class="btn">Insert</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="hstack" style="margin:0 12px 12px; justify-content:space-between">
+      <span class="hstack"><span class="toggle"></span><span style="font-size:14px">Running status</span></span>
+      <span class="hstack"><span class="btn">Clear</span><span class="btn disabled">Send selection</span><span class="btn accent" style="min-width:140px">Send all</span></span>
+    </div>
+  </div>
+
+  <ol class="callouts">
+    <li><b>Replies</b> lists every message that arrives on the chosen group after you press Send, until you clear it or send again. It's off by default for people who only send (a toggle in Settings), and it opens by itself the first time something comes back. Every row has the bytes under the description, and copies as text. This is not a second MIDI Monitor. It keeps the last few hundred messages, has no filters beyond the two noisy ones, and has a link to the Monitor for anything more.</li>
+    <li><b>One decoder.</b> MIDI-CI messages are described with the same catalog as the MIDI-CI page. Universal SysEx like the Identity Reply, and channel messages, use the descriptions MIDI Monitor and the Multitool already share, so a message reads the same in every tool.</li>
+    <li><b>Open on the MIDI-CI page</b> selects that message in the conversation there, with the Fields, JSON, SysEx and UMP tabs. Messages sent from this page show up in that conversation too, so a hand-made request and the device's answer sit side by side.</li>
+    <li><b>Insert, MIDI-CI.</b> Builds a MIDI-CI message as hex for you to change by hand, using this app's MUID and the MUID of the device you discovered. It offers the catalog's messages with their default values only. Filling in every field is what the MIDI-CI page is for.</li>
+  </ol>
+</div>
+</body>
+</html>

@@ -1,0 +1,1236 @@
+// Copyright (c) Microsoft Corporation and Contributors.
+// Licensed under the MIT License
+// ============================================================================
+// This is part of Windows MIDI Services
+// Further information: https://aka.ms/midi
+// ============================================================================
+
+#include <windows.h>
+
+#include <algorithm>
+#include <filesystem>
+#include <fstream>
+#include <sstream>
+#include <string>
+#include <vector>
+
+#include <winrt/Windows.Foundation.h>
+#include <winrt/Windows.Foundation.Collections.h>
+#include <winrt/Windows.Data.Json.h>
+
+#include <MidiCiMessage.h>
+
+#include "MidiCiCatalog.h"
+#include "MidiCiFieldCodec.h"
+#include "MidiCiConversation.h"
+#include "MidiCiPropertyBody.h"
+#include "MidiSysEx7Assembler.h"
+#include "MidiSysExIdList.h"
+
+#include "MidiCiCoreTests.h"
+
+using namespace WEX::Logging;
+using namespace WEX::TestExecution;
+
+namespace ci = midiapp::ci;
+namespace native = WindowsMidiServicesCapabilityInquiry;
+
+namespace
+{
+    constexpr uint32_t ThisApp{ 0x0A3B5C1D };
+    constexpr uint32_t SoundModule{ 0x05D21E74 };
+
+    std::filesystem::path SourceRoot()
+    {
+        // ...\src\in-box\Test\Apps\Midi2.MidiExplorer.unittests\MidiCiCoreTests.cpp
+        return std::filesystem::path{ __FILE__ }.parent_path().parent_path().parent_path().parent_path();
+    }
+
+    std::wstring ReadUtf8(std::filesystem::path const& path)
+    {
+        std::ifstream file{ path, std::ios::binary };
+        std::stringstream buffer{};
+        buffer << file.rdbuf();
+        auto text = buffer.str();
+
+        if (text.size() >= 3 && static_cast<uint8_t>(text[0]) == 0xEF && static_cast<uint8_t>(text[1]) == 0xBB && static_cast<uint8_t>(text[2]) == 0xBF)
+        {
+            text.erase(0, 3);
+        }
+
+        if (text.empty())
+        {
+            return {};
+        }
+
+        auto const count = ::MultiByteToWideChar(CP_UTF8, 0, text.data(), static_cast<int>(text.size()), nullptr, 0);
+        std::wstring wide(static_cast<size_t>(count), L'\0');
+        ::MultiByteToWideChar(CP_UTF8, 0, text.data(), static_cast<int>(text.size()), wide.data(), count);
+        return wide;
+    }
+
+    std::wstring const& BuiltInText()
+    {
+        static std::wstring const text = ReadUtf8(SourceRoot() / L"user-tools" / L"midi-app-shared" / L"MidiCiCatalog.json");
+        return text;
+    }
+
+    void LogProblems(ci::MidiCapabilityInquiryCatalog const& catalog)
+    {
+        for (auto const& problem : catalog.Problems())
+        {
+            Log::Comment(WEX::Common::String().Format(L"catalog problem %d at %s line %u: %s",
+                static_cast<int>(problem.Kind), problem.Path.c_str(), problem.Line, problem.Detail.c_str()));
+        }
+    }
+
+    ci::MidiCapabilityInquiryCatalog LoadBuiltIn()
+    {
+        ci::MidiCapabilityInquiryCatalog catalog{};
+        VERIFY_IS_TRUE(catalog.Load(BuiltInText(), L"MidiCiCatalog.json", true));
+        LogProblems(catalog);
+        return catalog;
+    }
+
+    std::vector<uint8_t> Hex(std::wstring_view text)
+    {
+        std::vector<uint8_t> bytes{};
+        std::wistringstream stream{ std::wstring{ text } };
+        std::wstring token{};
+
+        while (stream >> token)
+        {
+            bytes.push_back(static_cast<uint8_t>(std::stoul(token, nullptr, 16)));
+        }
+
+        if (!bytes.empty() && bytes.front() == 0xF0) bytes.erase(bytes.begin());
+        if (!bytes.empty() && bytes.back() == 0xF7) bytes.pop_back();
+        return bytes;
+    }
+
+    std::vector<uint8_t> Ascii(std::string_view text)
+    {
+        return std::vector<uint8_t>{ text.begin(), text.end() };
+    }
+
+    void VerifyText(std::wstring const& expected, std::wstring const& actual)
+    {
+        if (expected != actual)
+        {
+            Log::Error(WEX::Common::String().Format(L"expected \"%s\", got \"%s\"", expected.c_str(), actual.c_str()));
+        }
+
+        VERIFY_IS_TRUE(expected == actual);
+    }
+
+    bool HasProblem(ci::DecodedMessage const& message, ci::DecodeProblemKind kind, std::wstring_view fieldId = {})
+    {
+        return std::any_of(message.Problems.begin(), message.Problems.end(), [&](auto const& p)
+        {
+            return p.Kind == kind && (fieldId.empty() || p.FieldId == fieldId);
+        });
+    }
+
+    void VerifyNoProblems(ci::DecodedMessage const& message)
+    {
+        for (auto const& problem : message.Problems)
+        {
+            Log::Comment(WEX::Common::String().Format(L"decode problem %d on %s at %u",
+                static_cast<int>(problem.Kind), problem.FieldId.c_str(), problem.Offset));
+        }
+
+        VERIFY_ARE_EQUAL(0u, static_cast<uint32_t>(message.Problems.size()));
+    }
+
+    // Values for every field of a decoded message, so it can be built again from them.
+    ci::FieldValues ValuesFrom(ci::DecodedMessage const& message)
+    {
+        ci::FieldValues values{};
+
+        auto valueOf = [&](ci::DecodedField const& field)
+        {
+            ci::FieldValue value{};
+
+            if (field.HasNumber && field.Definition->Type != ci::FieldType::List)
+            {
+                value.Number = field.Number;
+            }
+            else
+            {
+                auto const bytes = message.BytesOf(field);
+                value.Bytes = std::vector<uint8_t>{ bytes.begin(), bytes.end() };
+            }
+
+            return value;
+        };
+
+        for (auto const& field : message.Fields)
+        {
+            if (!field.Present)
+            {
+                continue;
+            }
+
+            if (field.Definition->Type == ci::FieldType::List)
+            {
+                ci::FieldValue list{};
+                list.IsList = true;
+
+                for (auto const& item : field.Items)
+                {
+                    list.Items.push_back(valueOf(item));
+                }
+
+                values[field.Id()] = std::move(list);
+            }
+            else
+            {
+                values[field.Id()] = valueOf(field);
+            }
+        }
+
+        return values;
+    }
+
+    // Reads what the native library built and builds it again from the catalog. The two must agree
+    // byte for byte.
+    void VerifyReEncodes(ci::MidiCapabilityInquiryCatalog const& catalog, uint8_t const* bytes, size_t size, wchar_t const* what)
+    {
+        Log::Comment(what);
+        VERIFY_IS_GREATER_THAN(size, static_cast<size_t>(0));
+
+        auto const decoded = ci::DecodeCapabilityInquiryMessage(catalog, std::span<uint8_t const>{ bytes, size });
+        VerifyNoProblems(decoded);
+        VERIFY_IS_NOT_NULL(decoded.Definition);
+
+        ci::EncodeHeader header{};
+        header.DeviceId = decoded.DeviceId;
+        header.Version = decoded.Version;
+        header.SourceMuid = decoded.SourceMuid;
+        header.DestinationMuid = decoded.DestinationMuid;
+
+        std::vector<uint8_t> encoded{};
+        std::vector<ci::EncodeProblem> problems{};
+        VERIFY_IS_TRUE(ci::EncodeCapabilityInquiryMessage(catalog, *decoded.Definition, header, ValuesFrom(decoded), encoded, problems));
+        VERIFY_IS_TRUE(encoded == std::vector<uint8_t>(bytes, bytes + size));
+    }
+
+    std::vector<uint8_t> Encode(
+        ci::MidiCapabilityInquiryCatalog const& catalog,
+        std::wstring_view id,
+        ci::FieldValues const& values,
+        uint32_t source,
+        uint32_t destination,
+        uint8_t deviceId = ci::DeviceIdFunctionBlock,
+        uint8_t version = 2)
+    {
+        auto const definition = catalog.FindMessage(id);
+        VERIFY_IS_NOT_NULL(definition);
+
+        ci::EncodeHeader header{};
+        header.DeviceId = deviceId;
+        header.Version = version;
+        header.SourceMuid = source;
+        header.DestinationMuid = destination;
+
+        std::vector<uint8_t> payload{};
+        std::vector<ci::EncodeProblem> problems{};
+        ci::EncodeCapabilityInquiryMessage(catalog, *definition, header, values, payload, problems);
+        return payload;
+    }
+
+    ci::FieldValue Number(uint64_t value)
+    {
+        ci::FieldValue result{};
+        result.Number = value;
+        return result;
+    }
+
+    ci::FieldValue Bytes(std::vector<uint8_t> value)
+    {
+        ci::FieldValue result{};
+        result.Bytes = std::move(value);
+        return result;
+    }
+
+    ci::FieldValues PropertyValues(uint8_t requestId, std::string_view header, std::string_view body = {}, uint16_t chunkCount = 1, uint16_t chunkNumber = 1)
+    {
+        ci::FieldValues values{};
+        values[L"requestId"] = Number(requestId);
+        values[L"header"] = Bytes(Ascii(header));
+        values[L"chunkCount"] = Number(chunkCount);
+        values[L"chunkNumber"] = Number(chunkNumber);
+        values[L"body"] = Bytes(Ascii(body));
+        return values;
+    }
+
+    midiapp::AssembledSysEx7 SysEx(std::vector<uint8_t> payload, uint8_t group = 0)
+    {
+        midiapp::AssembledSysEx7 sysEx{};
+        sysEx.Group = group;
+        sysEx.Payload = std::move(payload);
+        sysEx.Complete = true;
+        return sysEx;
+    }
+
+    void AddWords(midiapp::MidiSystemExclusive7Assembler& assembler, std::vector<uint32_t> words, uint64_t timestamp, std::vector<midiapp::AssembledSysEx7>& finished)
+    {
+        assembler.Add(words, timestamp, finished);
+    }
+
+    uint8_t constexpr Mpe[5]{ 0x7E, 0x31, 0x00, 0x01, 0x01 };
+    uint8_t constexpr Gm2SingleChannel[5]{ 0x7E, 0x20, 0x02, 0x01, 0x01 };
+}
+
+bool MidiCiCoreTests::ClassSetup()
+{
+    winrt::init_apartment();
+    return !BuiltInText().empty();
+}
+
+// ------------------------------------------------------------------------------------- the catalog
+
+void MidiCiCoreTests::BuiltInCatalogLoadsCleanly()
+{
+    auto const catalog = LoadBuiltIn();
+
+    VERIFY_ARE_EQUAL(0u, static_cast<uint32_t>(catalog.Problems().size()));
+    VERIFY_ARE_EQUAL(7u, static_cast<uint32_t>(catalog.Header().size()));
+    VERIFY_ARE_EQUAL(32u, static_cast<uint32_t>(catalog.Messages().size()));
+    VERIFY_IS_NOT_NULL(catalog.FindResource(L"ProgramList"));
+    VERIFY_IS_NOT_NULL(catalog.FindProfile(0x31, 0x00));
+}
+
+void MidiCiCoreTests::BuiltInCatalogCoversEveryMessageTypeInTheApi()
+{
+    auto const catalog = LoadBuiltIn();
+
+    // every value of Windows.Devices.Midi2.CapabilityInquiry.MidiCapabilityInquiryMessageType
+    uint8_t constexpr types[]
+    {
+        0x20, 0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0x28, 0x29, 0x2F,
+        0x30, 0x31, 0x34, 0x35, 0x36, 0x37, 0x38, 0x39, 0x3F,
+        0x40, 0x41, 0x42, 0x43, 0x44,
+        0x70, 0x71, 0x72, 0x73, 0x7D, 0x7E, 0x7F,
+    };
+
+    for (auto const type : types)
+    {
+        auto const message = catalog.FindMessage(type);
+
+        if (message == nullptr)
+        {
+            Log::Error(WEX::Common::String().Format(L"no catalog entry for 0x%02X", type));
+        }
+
+        VERIFY_IS_NOT_NULL(message);
+
+        // a reply has to say what it answers, or it can't be paired
+        for (auto const& answers : message->Answers)
+        {
+            VERIFY_IS_TRUE(answers == L"*" || catalog.FindMessage(answers) != nullptr);
+        }
+    }
+}
+
+void MidiCiCoreTests::BuiltInCatalogTitlesAllHaveResources()
+{
+    auto const catalog = LoadBuiltIn();
+    auto const resw = ReadUtf8(SourceRoot() / L"user-tools" / L"midi-explorer" / L"Strings" / L"en-US" / L"Resources.resw");
+    VERIFY_IS_FALSE(resw.empty());
+
+    uint32_t checked{ 0 };
+
+    auto check = [&](std::wstring const& title, std::wstring const& key)
+    {
+        if (title.empty())
+        {
+            return;
+        }
+
+        checked++;
+        bool const found = !key.empty() && resw.find(L"<data name=\"" + key + L"\"") != std::wstring::npos;
+
+        if (!found)
+        {
+            Log::Error(WEX::Common::String().Format(L"no resource string for \"%s\" (%s)", title.c_str(), key.c_str()));
+        }
+    };
+
+    auto checkValues = [&](ci::ValueSet const* set)
+    {
+        if (set == nullptr) return;
+        for (auto const& entry : set->Entries) check(entry.Title, entry.TitleResource);
+    };
+
+    auto checkFields = [&](std::vector<ci::FieldDefinition> const& fields)
+    {
+        for (auto const& field : fields)
+        {
+            check(field.Title, field.TitleResource);
+            if (field.InlineValues) checkValues(field.InlineValues.get());
+        }
+    };
+
+    checkFields(catalog.Header());
+
+    for (auto const& message : catalog.Messages())
+    {
+        check(message.Title, message.TitleResource);
+        checkFields(message.Fields);
+
+        for (auto const& field : message.Fields)
+        {
+            checkValues(catalog.ValuesFor(field));
+        }
+    }
+
+    for (auto const& resource : catalog.Resources())
+    {
+        check(resource.Title, resource.TitleResource);
+        for (auto const& column : resource.Columns) check(column.Title, column.TitleResource);
+    }
+
+    for (auto const& profile : catalog.Profiles())
+    {
+        check(profile.Title, profile.TitleResource);
+    }
+
+    Log::Comment(WEX::Common::String().Format(L"%u titles checked", checked));
+    VERIFY_IS_GREATER_THAN(checked, 100u);
+}
+
+void MidiCiCoreTests::ExtraCatalogReportsMistakesWithTheirLine()
+{
+    auto catalog = LoadBuiltIn();
+
+    std::wstring const extra =
+        L"{\n"
+        L"  \"catalogFormat\": 1,\n"
+        L"  \"messages\": [\n"
+        L"    {\n"
+        L"      \"id\": \"ContosoHello\",\n"
+        L"      \"subId2\": \"0x50\",\n"
+        L"      \"category\": \"management\",\n"
+        L"      \"title\": \"Hello\",\n"
+        L"      \"fields\": [\n"
+        L"        { \"id\": \"textLength\", \"type\": \"uint14\", \"lengthOf\": \"text\" },\n"
+        L"        { \"id\": \"text\", \"type\": \"text\", \"lenght\": 5 },\n"
+        L"        { \"id\": \"mood\", \"type\": \"uint9\" }\n"
+        L"      ]\n"
+        L"    }\n"
+        L"  ]\n"
+        L"}\n";
+
+    VERIFY_IS_TRUE(catalog.Load(extra, L"contoso.midicatalog.json", false));
+    LogProblems(catalog);
+
+    auto const& problems = catalog.Problems();
+
+    auto const misspelled = std::find_if(problems.begin(), problems.end(), [](auto const& p) { return p.Kind == ci::CatalogProblemKind::UnknownKey; });
+    VERIFY_IS_TRUE(misspelled != problems.end());
+    VerifyText(L"lenght", misspelled->Detail);
+    VERIFY_ARE_EQUAL(11u, misspelled->Line);
+
+    auto const badType = std::find_if(problems.begin(), problems.end(), [](auto const& p) { return p.Kind == ci::CatalogProblemKind::UnknownType; });
+    VERIFY_IS_TRUE(badType != problems.end());
+    VerifyText(L"uint9", badType->Detail);
+
+    // the rest of the file still counts
+    auto const message = catalog.FindMessage(0x50);
+    VERIFY_IS_NOT_NULL(message);
+    VERIFY_ARE_EQUAL(2u, static_cast<uint32_t>(message->Fields.size()));
+    VERIFY_IS_FALSE(message->BuiltIn);
+}
+
+void MidiCiCoreTests::ExtraCatalogCannotReplaceBuiltInEntries()
+{
+    auto catalog = LoadBuiltIn();
+
+    std::wstring const extra =
+        L"{ \"catalogFormat\": 1, \"header\": [],"
+        L"  \"messages\": [ { \"id\": \"MyDiscovery\", \"subId2\": \"0x70\", \"category\": \"management\", \"title\": \"Mine\", \"fields\": [] } ],"
+        L"  \"profiles\": [ { \"bank\": \"0x31\", \"number\": 0, \"title\": \"Not MPE\" } ] }";
+
+    catalog.Load(extra, L"sneaky.midicatalog.json", false);
+
+    auto const duplicates = std::count_if(catalog.Problems().begin(), catalog.Problems().end(), [](auto const& p) { return p.Kind == ci::CatalogProblemKind::DuplicateOfBuiltIn; });
+    VERIFY_ARE_EQUAL(3, static_cast<int>(duplicates));
+
+    VERIFY_IS_TRUE(catalog.FindMessage(0x70)->BuiltIn);
+    VerifyText(L"Discovery", catalog.FindMessage(0x70)->Id);
+    VerifyText(L"MPE", catalog.FindProfile(0x31, 0x00)->Title);
+    VERIFY_ARE_EQUAL(7u, static_cast<uint32_t>(catalog.Header().size()));
+}
+
+void MidiCiCoreTests::ExtraCatalogAddsAMessage()
+{
+    auto catalog = LoadBuiltIn();
+
+    std::wstring const extra =
+        L"{ \"catalogFormat\": 1, \"messages\": [ { \"id\": \"ContosoHello\", \"subId2\": \"0x50\", \"category\": \"management\", \"title\": \"Hello\","
+        L"  \"fields\": [ { \"id\": \"textLength\", \"type\": \"uint14\", \"lengthOf\": \"text\" }, { \"id\": \"text\", \"type\": \"text\", \"lengthFrom\": \"textLength\" } ] } ] }";
+
+    VERIFY_IS_TRUE(catalog.Load(extra, L"contoso.midicatalog.json", false));
+    VERIFY_ARE_EQUAL(0u, static_cast<uint32_t>(catalog.Problems().size()));
+
+    auto const payload = Hex(L"7E 7F 0D 50 02 0B 42 5F 1B 1D 38 6D 51 05 00 48 65 6C 6C 6F");
+    auto const decoded = ci::DecodeCapabilityInquiryMessage(catalog, payload);
+
+    VerifyNoProblems(decoded);
+    VerifyText(L"Hello", decoded.Find(L"text")->Text);
+    VERIFY_ARE_EQUAL(15u, decoded.Find(L"text")->Offset);
+}
+
+// ------------------------------------------------------------------------------- reading messages
+
+void MidiCiCoreTests::DecodesDiscoveryReplyWithPositions()
+{
+    auto const catalog = LoadBuiltIn();
+
+    // the Windows MIDI Sound Module's reply, format 2
+    auto const payload = Hex(L"F0 7E 7F 0D 71 02 74 3C 48 2E 1D 38 6D 51 00 00 41 0B 00 03 00 01 00 00 00 18 00 08 00 00 00 00 F7");
+    auto const decoded = ci::DecodeCapabilityInquiryMessage(catalog, payload);
+
+    VerifyNoProblems(decoded);
+    VERIFY_IS_TRUE(decoded.IsCapabilityInquiry);
+    VerifyText(L"DiscoveryReply", decoded.Definition->Id);
+    VERIFY_ARE_EQUAL(SoundModule, decoded.SourceMuid);
+    VERIFY_ARE_EQUAL(ThisApp, decoded.DestinationMuid);
+    VERIFY_ARE_EQUAL(2, static_cast<int>(decoded.Version));
+
+    auto const source = decoded.Find(L"sourceMuid");
+    VERIFY_ARE_EQUAL(5u, source->Offset);
+    VERIFY_ARE_EQUAL(4u, source->Length);
+    VerifyText(L"0x05D21E74", ci::DescribeFieldValue(catalog, decoded, *source).Value);
+
+    auto const maxSysEx = decoded.Find(L"maxSysExSize");
+    VERIFY_ARE_EQUAL(25u, maxSysEx->Offset);
+    VERIFY_ARE_EQUAL(1024ull, maxSysEx->Number);
+
+    auto const functionBlock = decoded.Find(L"functionBlock");
+    VERIFY_IS_TRUE(functionBlock->Present);
+    VERIFY_ARE_EQUAL(30u, functionBlock->Offset);
+    VerifyText(L"0", ci::DescribeFieldValue(catalog, decoded, *functionBlock).Value);
+    VerifyText(L"Block 1", ci::DescribeFieldValue(catalog, decoded, *functionBlock).Meaning);
+
+    // a known version is named once, not again by the range for unknown ones
+    auto const version = ci::DescribeFieldValue(catalog, decoded, *decoded.Find(L"version"));
+    VerifyText(L"Version 2 (MIDI-CI 1.2)", version.Meaning);
+    VerifyText(L"", version.RangeMeaning);
+
+    VerifyText(L"Property Exchange, Process Inquiry", ci::DescribeFieldValue(catalog, decoded, *decoded.Find(L"categories")).Meaning);
+    VerifyText(L"The whole function block", ci::DescribeFieldValue(catalog, decoded, *decoded.Find(L"deviceId")).Meaning);
+    VerifyText(L"Version 2 (MIDI-CI 1.2)", ci::DescribeFieldValue(catalog, decoded, *decoded.Find(L"version")).Meaning);
+    VerifyText(L"00 00 41", ci::DescribeFieldValue(catalog, decoded, *decoded.Find(L"manufacturer")).Value);
+}
+
+void MidiCiCoreTests::OlderFormatLeavesOutLaterFields()
+{
+    auto const catalog = LoadBuiltIn();
+
+    auto const payload = Hex(L"7E 7F 0D 71 01 74 3C 48 2E 1D 38 6D 51 00 00 41 0B 00 03 00 01 00 00 00 08 00 04 00 00");
+    auto const decoded = ci::DecodeCapabilityInquiryMessage(catalog, payload);
+
+    VerifyNoProblems(decoded);
+    VERIFY_IS_FALSE(decoded.Find(L"outputPathId")->Present);
+    VERIFY_IS_FALSE(decoded.Find(L"functionBlock")->Present);
+    VERIFY_ARE_EQUAL(512ull, decoded.Find(L"maxSysExSize")->Number);
+    VerifyText(L"Version 1 (MIDI-CI 1.1)", ci::DescribeFieldValue(catalog, decoded, *decoded.Find(L"version")).Meaning);
+}
+
+void MidiCiCoreTests::DecodesPropertyExchangeReply()
+{
+    auto const catalog = LoadBuiltIn();
+
+    std::string const header{ R"({"status":200})" };
+    std::string const body{ R"({"manufacturer":"Microsoft","model":"Windows MIDI Sound Module"})" };
+
+    native::PropertyExchangeMessageFields fields{};
+    fields.Type = native::MessageType::PropertyGetDataReply;
+    fields.SourceMuid = SoundModule;
+    fields.DestinationMuid = ThisApp;
+    fields.RequestId = 2;
+    fields.Header = reinterpret_cast<uint8_t const*>(header.data());
+    fields.HeaderByteCount = static_cast<uint16_t>(header.size());
+    fields.ChunkCount = 1;
+    fields.ChunkNumber = 1;
+    fields.Data = reinterpret_cast<uint8_t const*>(body.data());
+    fields.DataByteCount = static_cast<uint16_t>(body.size());
+
+    uint8_t buffer[512]{};
+    auto const size = native::BuildPropertyExchangeMessage(fields, buffer, sizeof(buffer));
+
+    auto const decoded = ci::DecodeCapabilityInquiryMessage(catalog, std::span<uint8_t const>{ buffer, size });
+
+    VerifyNoProblems(decoded);
+    VERIFY_ARE_EQUAL(2ull, decoded.Number(L"requestId").value());
+    VerifyText(L"{\"status\":200}", decoded.Find(L"header")->Text);
+    VERIFY_ARE_EQUAL(16u, decoded.Find(L"header")->Offset);
+    VERIFY_ARE_EQUAL(static_cast<uint64_t>(body.size()), decoded.Number(L"bodyLength").value());
+    VerifyText(std::wstring{ body.begin(), body.end() }, decoded.Find(L"body")->Text);
+    VERIFY_IS_TRUE(decoded.Find(L"header")->Definition->Kind == ci::FieldKind::Json);
+}
+
+void MidiCiCoreTests::DecodesProfileInquiryReplyLists()
+{
+    auto const catalog = LoadBuiltIn();
+
+    uint8_t buffer[64]{};
+    auto const size = native::BuildProfileInquiryReply(0x00, 0x0377E10B, ThisApp, Mpe, 1, Gm2SingleChannel, 1, buffer, sizeof(buffer));
+    auto const decoded = ci::DecodeCapabilityInquiryMessage(catalog, std::span<uint8_t const>{ buffer, size });
+
+    VerifyNoProblems(decoded);
+
+    auto const enabled = decoded.Find(L"enabled");
+    VERIFY_ARE_EQUAL(1u, static_cast<uint32_t>(enabled->Items.size()));
+    VERIFY_ARE_EQUAL(15u, enabled->Items[0].Offset);
+    VerifyText(L"MPE", ci::DescribeFieldValue(catalog, decoded, enabled->Items[0]).Meaning);
+    VerifyText(L"7E 31 00 01 01", ci::DescribeFieldValue(catalog, decoded, enabled->Items[0]).Value);
+
+    auto const disabled = decoded.Find(L"disabled");
+    VERIFY_ARE_EQUAL(1u, static_cast<uint32_t>(disabled->Items.size()));
+    VerifyText(L"GM2 Single Channel", ci::DescribeFieldValue(catalog, decoded, disabled->Items[0]).Meaning);
+    VerifyText(L"Channel 1", ci::DescribeFieldValue(catalog, decoded, *decoded.Find(L"deviceId")).Meaning);
+}
+
+void MidiCiCoreTests::DescribesNakStatusAndRange()
+{
+    auto const catalog = LoadBuiltIn();
+
+    std::string const text{ "GM2 Single Channel works on one channel at a time. Send it to a channel." };
+
+    native::AcknowledgmentFields fields{};
+    fields.OriginalMessageType = static_cast<uint8_t>(native::MessageType::SetProfileOn);
+    fields.StatusCode = 0x04;
+    fields.StatusData = 0x00;
+    std::copy(std::begin(Gm2SingleChannel), std::end(Gm2SingleChannel), fields.Details);
+
+    uint8_t buffer[256]{};
+    auto const size = native::BuildAcknowledgment(native::MessageType::Nak, 0x7E, 0x0377E10B, ThisApp, fields,
+        reinterpret_cast<uint8_t const*>(text.data()), static_cast<uint16_t>(text.size()), buffer, sizeof(buffer));
+
+    auto const decoded = ci::DecodeCapabilityInquiryMessage(catalog, std::span<uint8_t const>{ buffer, size });
+    VerifyNoProblems(decoded);
+
+    auto const status = ci::DescribeFieldValue(catalog, decoded, *decoded.Find(L"statusCode"));
+    VerifyText(L"Profile not supported on the requested channel, group or function block", status.Meaning);
+    VerifyText(L"A failure. Don't retry.", status.RangeMeaning);
+
+    VerifyText(L"Turn a profile on", ci::DescribeFieldValue(catalog, decoded, *decoded.Find(L"originalSubId2")).Meaning);
+    VerifyText(std::wstring{ text.begin(), text.end() }, decoded.Find(L"text")->Text);
+    VERIFY_IS_TRUE(decoded.Find(L"text")->Definition->Prominent);
+}
+
+void MidiCiCoreTests::ReportsLengthThatRunsPastTheEnd()
+{
+    auto const catalog = LoadBuiltIn();
+
+    // the header length says 40 bytes, and only 14 came
+    auto const payload = Hex(L"7E 7F 0D 35 02 74 3C 48 2E 1D 38 6D 51 02 28 00 7B 22 73 74 61 74 75 73 22 3A 32 30 30 7D");
+    auto const decoded = ci::DecodeCapabilityInquiryMessage(catalog, payload);
+
+    VERIFY_IS_TRUE(HasProblem(decoded, ci::DecodeProblemKind::LengthPastEnd, L"header"));
+
+    auto const header = decoded.Find(L"header");
+    VERIFY_IS_TRUE(header->Truncated);
+    VERIFY_ARE_EQUAL(14u, header->Length);
+
+    // what's after is missing too, and says so
+    VERIFY_IS_TRUE(HasProblem(decoded, ci::DecodeProblemKind::FieldPastEnd, L"chunkCount"));
+}
+
+void MidiCiCoreTests::UnknownMessageKeepsItsBytes()
+{
+    auto const catalog = LoadBuiltIn();
+
+    auto const payload = Hex(L"7E 7F 0D 50 03 0B 42 5F 1B 1D 38 6D 51 01 00 02 7F 00 00 00 05 00 48 65 6C 6C 6F");
+    auto const decoded = ci::DecodeCapabilityInquiryMessage(catalog, payload);
+
+    VERIFY_IS_TRUE(decoded.IsCapabilityInquiry);
+    VERIFY_IS_NULL(decoded.Definition);
+    VERIFY_IS_TRUE(HasProblem(decoded, ci::DecodeProblemKind::UnknownMessage));
+    VERIFY_ARE_EQUAL(13u, decoded.UndescribedOffset);
+    VERIFY_ARE_EQUAL(14u, decoded.UndescribedLength);
+    VERIFY_ARE_EQUAL(0x0377E10Bu, decoded.SourceMuid);
+    VERIFY_ARE_EQUAL(7u, static_cast<uint32_t>(decoded.Header.size()));
+}
+
+void MidiCiCoreTests::NotCapabilityInquiryIsSaidSo()
+{
+    auto const catalog = LoadBuiltIn();
+
+    auto const identity = ci::DecodeCapabilityInquiryMessage(catalog, Hex(L"F0 7E 7F 06 01 F7"));
+    VERIFY_IS_FALSE(identity.IsCapabilityInquiry);
+    VERIFY_IS_TRUE(HasProblem(identity, ci::DecodeProblemKind::NotCapabilityInquiry));
+
+    auto const manufacturer = ci::DecodeCapabilityInquiryMessage(catalog, Hex(L"F0 41 10 42 12 F7"));
+    VERIFY_IS_FALSE(manufacturer.IsCapabilityInquiry);
+    VERIFY_IS_TRUE(HasProblem(manufacturer, ci::DecodeProblemKind::NotUniversalSysEx));
+}
+
+// ------------------------------------------------------------------------------ building messages
+
+void MidiCiCoreTests::EncodingMatchesTheNativeBuilders()
+{
+    auto const catalog = LoadBuiltIn();
+    uint8_t buffer[512]{};
+
+    native::DiscoveryReplyFields identity{};
+    identity.SourceMuid = ThisApp;
+    identity.DestinationMuid = SoundModule;
+    identity.ManufacturerSysExId[2] = 0x41;
+    identity.DeviceFamily = 11;
+    identity.DeviceFamilyModelNumber = 6;
+    identity.SoftwareRevisionLevel[0] = 1;
+    identity.CapabilityCategories = 0x1C;
+    identity.ReceivableMaximumSysExSize = 4096;
+    identity.OutputPathId = 3;
+    identity.FunctionBlockNumber = 2;
+
+    VerifyReEncodes(catalog, buffer, native::BuildDiscovery(identity, buffer, sizeof(buffer)), L"Discovery, format 2");
+    VerifyReEncodes(catalog, buffer, native::BuildDiscoveryReply(identity, buffer, sizeof(buffer)), L"Reply to Discovery, format 2");
+
+    identity.MessageVersion = 0x01;
+    VerifyReEncodes(catalog, buffer, native::BuildDiscovery(identity, buffer, sizeof(buffer)), L"Discovery, format 1");
+    VerifyReEncodes(catalog, buffer, native::BuildDiscoveryReply(identity, buffer, sizeof(buffer)), L"Reply to Discovery, format 1");
+
+    VerifyReEncodes(catalog, buffer, native::BuildInvalidateMuid(ThisApp, 0x01234567, buffer, sizeof(buffer)), L"Invalidate MUID");
+    VerifyReEncodes(catalog, buffer, native::BuildEndpointInquiry(ThisApp, SoundModule, 0x00, buffer, sizeof(buffer)), L"Inquiry: Endpoint");
+
+    uint8_t const instance[]{ 'S', 'N', '1', '2', '3' };
+    VerifyReEncodes(catalog, buffer, native::BuildEndpointReply(SoundModule, ThisApp, 0x00, instance, sizeof(instance), buffer, sizeof(buffer)), L"Reply to Inquiry: Endpoint");
+
+    VerifyReEncodes(catalog, buffer, native::BuildProcessInquiryCapabilities(ThisApp, SoundModule, buffer, sizeof(buffer)), L"Process Inquiry capabilities");
+    VerifyReEncodes(catalog, buffer, native::BuildProcessInquiryCapabilitiesReply(SoundModule, ThisApp, 0x01, buffer, sizeof(buffer)), L"Reply to Process Inquiry capabilities");
+
+    native::MidiMessageReportFields report{};
+    report.MessageDataControl = 0x7F;
+    report.SystemMessages = 0x07;
+    report.ChannelControllerMessages = 0x3F;
+    report.NoteDataMessages = 0x1F;
+    VerifyReEncodes(catalog, buffer, native::BuildMidiMessageReport(0x7F, ThisApp, SoundModule, report, buffer, sizeof(buffer)), L"MIDI Message Report");
+    VerifyReEncodes(catalog, buffer, native::BuildMidiMessageReportReply(0x03, SoundModule, ThisApp, report, buffer, sizeof(buffer)), L"Reply to MIDI Message Report");
+    VerifyReEncodes(catalog, buffer, native::BuildMidiMessageReportEnd(0x03, SoundModule, ThisApp, buffer, sizeof(buffer)), L"End of MIDI Message Report");
+
+    native::ProfileMessageFields profile{};
+    profile.SourceMuid = ThisApp;
+    profile.DestinationMuid = 0x0377E10B;
+    profile.DeviceId = 0x02;
+    std::copy(std::begin(Mpe), std::end(Mpe), profile.ProfileId);
+    profile.ChannelCount = 15;
+    profile.InquiryTarget = 0x41;
+
+    for (auto const type : { native::MessageType::ProfileInquiry, native::MessageType::SetProfileOn, native::MessageType::SetProfileOff,
+                             native::MessageType::ProfileEnabledReport, native::MessageType::ProfileDisabledReport,
+                             native::MessageType::ProfileAddedReport, native::MessageType::ProfileRemovedReport,
+                             native::MessageType::ProfileDetailsInquiry })
+    {
+        profile.Type = type;
+        VerifyReEncodes(catalog, buffer, native::BuildProfileMessage(profile, buffer, sizeof(buffer)),
+            WEX::Common::String().Format(L"profile message 0x%02X", static_cast<int>(type)));
+    }
+
+    VerifyReEncodes(catalog, buffer, native::BuildProfileInquiryReply(0x7E, 0x0377E10B, ThisApp, Mpe, 1, Gm2SingleChannel, 1, buffer, sizeof(buffer)), L"Reply to Profile Inquiry");
+    VerifyReEncodes(catalog, buffer, native::BuildPropertyExchangeCapabilitiesReply(SoundModule, ThisApp, 4, buffer, sizeof(buffer)), L"Reply to Property Exchange capabilities, format 2");
+    VerifyReEncodes(catalog, buffer, native::BuildPropertyExchangeCapabilitiesReply(SoundModule, ThisApp, 4, buffer, sizeof(buffer), 0x01), L"Reply to Property Exchange capabilities, format 1");
+
+    std::string const header{ R"({"resource":"ProgramList","offset":0,"limit":128})" };
+    native::PropertyExchangeMessageFields property{};
+    property.Type = native::MessageType::PropertyGetDataInquiry;
+    property.SourceMuid = ThisApp;
+    property.DestinationMuid = SoundModule;
+    property.RequestId = 9;
+    property.Header = reinterpret_cast<uint8_t const*>(header.data());
+    property.HeaderByteCount = static_cast<uint16_t>(header.size());
+    property.ChunkCount = 1;
+    property.ChunkNumber = 1;
+    VerifyReEncodes(catalog, buffer, native::BuildPropertyExchangeMessage(property, buffer, sizeof(buffer)), L"Get Property Data");
+
+    std::string const text{ "Not here" };
+    native::AcknowledgmentFields ack{};
+    ack.OriginalMessageType = 0x34;
+    ack.StatusCode = 0x10;
+    ack.StatusData = 0x05;
+    ack.Details[0] = 9;
+    VerifyReEncodes(catalog, buffer, native::BuildAcknowledgment(native::MessageType::Ack, 0x7F, SoundModule, ThisApp, ack,
+        reinterpret_cast<uint8_t const*>(text.data()), static_cast<uint16_t>(text.size()), buffer, sizeof(buffer)), L"ACK");
+}
+
+void MidiCiCoreTests::EveryRequestRoundTripsWithDefaults()
+{
+    auto const catalog = LoadBuiltIn();
+
+    for (auto const& message : catalog.Messages())
+    {
+        Log::Comment(message.Id.c_str());
+
+        ci::FieldValues values{};
+
+        for (auto const& field : message.Fields)
+        {
+            uint32_t number{ 0 };
+
+            if (field.Type == ci::FieldType::ManufacturerId) values[field.Id] = Bytes({ 0x00, 0x00, 0x41 });
+            else if (field.Type == ci::FieldType::ProfileId) values[field.Id] = Bytes({ Mpe[0], Mpe[1], Mpe[2], Mpe[3], Mpe[4] });
+            else if (field.Type == ci::FieldType::Bytes && field.Length > 0) values[field.Id] = Bytes(std::vector<uint8_t>(field.Length, 0x01));
+            else if (field.Type == ci::FieldType::Json) values[field.Id] = Bytes(Ascii(R"({"resource":"DeviceInfo"})"));
+            else if (field.Type == ci::FieldType::Text || field.Type == ci::FieldType::Bytes || field.Type == ci::FieldType::PropertyBody) values[field.Id] = Bytes(Ascii("abc"));
+            else if (field.Type == ci::FieldType::List) { ci::FieldValue list{}; list.IsList = true; list.Items.push_back(Bytes({ Mpe[0], Mpe[1], Mpe[2], Mpe[3], Mpe[4] })); values[field.Id] = list; }
+            else if (!ci::ParseCatalogNumber(field.Default, number)) values[field.Id] = Number(field.Type == ci::FieldType::MessageRef ? 0x34 : 1);
+        }
+
+        uint8_t const deviceId = message.AllowsFunctionBlock ? 0x7F : (message.AllowsGroup ? 0x7E : 0x00);
+        auto const payload = Encode(catalog, message.Id, values, ThisApp, SoundModule, deviceId);
+        auto const decoded = ci::DecodeCapabilityInquiryMessage(catalog, payload);
+
+        VerifyNoProblems(decoded);
+        VERIFY_ARE_EQUAL(message.SubId2, decoded.SubId2);
+        VERIFY_IS_TRUE(decoded.Definition == &message);
+
+        for (auto const& field : decoded.Fields)
+        {
+            VERIFY_IS_TRUE(field.Present);
+        }
+    }
+}
+
+void MidiCiCoreTests::EncoderFillsInLengthsAndCounts()
+{
+    auto const catalog = LoadBuiltIn();
+
+    auto const get = Encode(catalog, L"PropertyGetDataInquiry", PropertyValues(5, R"({"resource":"DeviceInfo"})"), ThisApp, SoundModule);
+    auto const decodedGet = ci::DecodeCapabilityInquiryMessage(catalog, get);
+    VerifyNoProblems(decodedGet);
+    VERIFY_ARE_EQUAL(25ull, decodedGet.Number(L"headerLength").value());
+    VERIFY_ARE_EQUAL(0ull, decodedGet.Number(L"bodyLength").value());
+
+    ci::FieldValues values{};
+    ci::FieldValue enabled{};
+    enabled.IsList = true;
+    enabled.Items.push_back(Bytes({ Mpe[0], Mpe[1], Mpe[2], Mpe[3], Mpe[4] }));
+    enabled.Items.push_back(Bytes({ Gm2SingleChannel[0], Gm2SingleChannel[1], Gm2SingleChannel[2], Gm2SingleChannel[3], Gm2SingleChannel[4] }));
+    values[L"enabled"] = enabled;
+
+    auto const reply = Encode(catalog, L"ProfileInquiryReply", values, SoundModule, ThisApp, 0x00);
+    auto const decodedReply = ci::DecodeCapabilityInquiryMessage(catalog, reply);
+    VerifyNoProblems(decodedReply);
+    VERIFY_ARE_EQUAL(2ull, decodedReply.Number(L"enabledCount").value());
+    VERIFY_ARE_EQUAL(0ull, decodedReply.Number(L"disabledCount").value());
+}
+
+void MidiCiCoreTests::EncoderReportsBadValues()
+{
+    auto const catalog = LoadBuiltIn();
+
+    auto problemsFor = [&](std::wstring_view id, ci::FieldValues const& values, uint8_t deviceId)
+    {
+        ci::EncodeHeader header{};
+        header.DeviceId = deviceId;
+        header.SourceMuid = ThisApp;
+        header.DestinationMuid = SoundModule;
+
+        std::vector<uint8_t> payload{};
+        std::vector<ci::EncodeProblem> problems{};
+        VERIFY_IS_FALSE(ci::EncodeCapabilityInquiryMessage(catalog, *catalog.FindMessage(id), header, values, payload, problems));
+        VERIFY_IS_FALSE(payload.empty());
+        return problems;
+    };
+
+    ci::FieldValues tooBig{};
+    tooBig[L"status"] = Number(200);
+    VERIFY_IS_TRUE(problemsFor(L"EndpointInquiry", tooBig, 0x7F)[0].Kind == ci::EncodeProblemKind::ValueTooLarge);
+
+    ci::FieldValues shortProfile{};
+    shortProfile[L"profileId"] = Bytes({ 0x7E, 0x31, 0x00, 0x01 });
+    shortProfile[L"channelCount"] = Number(1);
+    VERIFY_IS_TRUE(problemsFor(L"SetProfileOn", shortProfile, 0x00)[0].Kind == ci::EncodeProblemKind::WrongLength);
+
+    VERIFY_IS_TRUE(problemsFor(L"ProcessInquiryCapabilities", {}, 0x03)[0].Kind == ci::EncodeProblemKind::DeviceIdNotAllowed);
+
+    auto eightBit = PropertyValues(1, R"({"resource":"DeviceInfo"})");
+    eightBit[L"body"] = Bytes({ 0x80 });
+    VERIFY_IS_TRUE(problemsFor(L"PropertySetDataInquiry", eightBit, 0x7F)[0].Kind == ci::EncodeProblemKind::NotSevenBit);
+}
+
+// ---------------------------------------------------------------------------------- SysEx7 packets
+
+void MidiCiCoreTests::AssemblerJoinsPackets()
+{
+    midiapp::MidiSystemExclusive7Assembler assembler{};
+    std::vector<midiapp::AssembledSysEx7> finished{};
+
+    // the Sound Module's reply to Discovery, as the service delivers it
+    AddWords(assembler, { 0x30167E7F, 0x0D710274 }, 100, finished);
+    AddWords(assembler, { 0x30263C48, 0x2E1D386D }, 101, finished);
+    AddWords(assembler, { 0x30265100, 0x00410B00 }, 102, finished);
+    AddWords(assembler, { 0x30260300, 0x01000000 }, 103, finished);
+    AddWords(assembler, { 0x30261800, 0x08000000 }, 104, finished);
+    VERIFY_ARE_EQUAL(0u, static_cast<uint32_t>(finished.size()));
+    AddWords(assembler, { 0x30310000, 0x00000000 }, 105, finished);
+
+    VERIFY_ARE_EQUAL(1u, static_cast<uint32_t>(finished.size()));
+    VERIFY_IS_TRUE(finished[0].Complete);
+    VERIFY_ARE_EQUAL(0u, static_cast<uint32_t>(finished[0].Problems.size()));
+    VERIFY_ARE_EQUAL(6u, static_cast<uint32_t>(finished[0].Packets.size()));
+    VERIFY_IS_TRUE(finished[0].Payload == Hex(L"7E 7F 0D 71 02 74 3C 48 2E 1D 38 6D 51 00 00 41 0B 00 03 00 01 00 00 00 18 00 08 00 00 00 00"));
+    VERIFY_ARE_EQUAL(105ull, finished[0].Packets.back().Timestamp);
+
+    // one packet that holds a whole message
+    AddWords(assembler, { 0x31047E7F, 0x06010000 }, 200, finished);
+    VERIFY_ARE_EQUAL(2u, static_cast<uint32_t>(finished.size()));
+    VERIFY_ARE_EQUAL(1, static_cast<int>(finished[1].Group));
+    VERIFY_IS_TRUE(finished[1].Payload == Hex(L"7E 7F 06 01"));
+}
+
+void MidiCiCoreTests::AssemblerAllowsRealTimeInsideSysEx()
+{
+    midiapp::MidiSystemExclusive7Assembler assembler{};
+    std::vector<midiapp::AssembledSysEx7> finished{};
+
+    AddWords(assembler, { 0x30167E7F, 0x0D710274 }, 1, finished);
+    AddWords(assembler, { 0x10F80000 }, 2, finished);   // timing clock, same group
+    AddWords(assembler, { 0x30320102, 0x00000000 }, 3, finished);
+
+    VERIFY_ARE_EQUAL(1u, static_cast<uint32_t>(finished.size()));
+    VERIFY_IS_TRUE(finished[0].Complete);
+    VERIFY_ARE_EQUAL(0u, static_cast<uint32_t>(finished[0].Problems.size()));
+    VERIFY_ARE_EQUAL(8u, static_cast<uint32_t>(finished[0].Payload.size()));
+}
+
+void MidiCiCoreTests::AssemblerReportsInterruptions()
+{
+    midiapp::MidiSystemExclusive7Assembler assembler{};
+    std::vector<midiapp::AssembledSysEx7> finished{};
+
+    // a note on the same group ends the SysEx
+    AddWords(assembler, { 0x30167E7F, 0x0D710274 }, 1, finished);
+    AddWords(assembler, { 0x20903C40 }, 2, finished);
+
+    VERIFY_ARE_EQUAL(1u, static_cast<uint32_t>(finished.size()));
+    VERIFY_IS_FALSE(finished[0].Complete);
+    VERIFY_IS_TRUE(finished[0].Problems[0].Kind == midiapp::SysEx7ProblemKind::Interrupted);
+
+    // an end with no start
+    AddWords(assembler, { 0x30320102, 0x00000000 }, 3, finished);
+    VERIFY_ARE_EQUAL(2u, static_cast<uint32_t>(finished.size()));
+    VERIFY_IS_TRUE(finished[1].Problems[0].Kind == midiapp::SysEx7ProblemKind::NoStart);
+
+    // a start before the last one ended
+    AddWords(assembler, { 0x30167E7F, 0x0D710274 }, 4, finished);
+    AddWords(assembler, { 0x30167E7F, 0x0D710274 }, 5, finished);
+    VERIFY_ARE_EQUAL(3u, static_cast<uint32_t>(finished.size()));
+    VERIFY_IS_TRUE(finished[2].Problems[0].Kind == midiapp::SysEx7ProblemKind::StartedAgain);
+
+    // flush hands back the one still open
+    assembler.Flush(finished);
+    VERIFY_ARE_EQUAL(4u, static_cast<uint32_t>(finished.size()));
+    VERIFY_IS_FALSE(finished[3].Complete);
+}
+
+void MidiCiCoreTests::AssemblerKeepsGroupsApart()
+{
+    midiapp::MidiSystemExclusive7Assembler assembler{};
+    std::vector<midiapp::AssembledSysEx7> finished{};
+
+    AddWords(assembler, { 0x30167E7F, 0x0D710274 }, 1, finished);   // group 1 starts
+    AddWords(assembler, { 0x32167E7F, 0x0D700201 }, 2, finished);   // group 3 starts
+    AddWords(assembler, { 0x21903C40 }, 3, finished);               // a note on group 2
+    AddWords(assembler, { 0xF0000000, 0, 0, 0 }, 4, finished);       // a stream message
+    AddWords(assembler, { 0x32310500, 0x00000000 }, 5, finished);   // group 3 ends
+    AddWords(assembler, { 0x30310600, 0x00000000 }, 6, finished);   // group 1 ends
+
+    VERIFY_ARE_EQUAL(2u, static_cast<uint32_t>(finished.size()));
+    VERIFY_ARE_EQUAL(2, static_cast<int>(finished[0].Group));
+    VERIFY_ARE_EQUAL(0, static_cast<int>(finished[1].Group));
+    VERIFY_IS_TRUE(finished[0].Complete && finished[1].Complete);
+    VERIFY_IS_TRUE(finished[0].Problems.empty() && finished[1].Problems.empty());
+    VERIFY_ARE_EQUAL(0x05, static_cast<int>(finished[0].Payload.back()));
+    VERIFY_ARE_EQUAL(0x06, static_cast<int>(finished[1].Payload.back()));
+}
+
+// -------------------------------------------------------------------------------- the conversation
+
+void MidiCiCoreTests::ConversationPairsByRequestId()
+{
+    auto const catalog = LoadBuiltIn();
+    ci::MidiCapabilityInquiryConversation conversation{ catalog };
+    std::vector<uint32_t> changed{};
+
+    auto const first = conversation.Add(ci::MessageDirection::Sent, 0, 10,
+        SysEx(Encode(catalog, L"PropertyGetDataInquiry", PropertyValues(1, R"({"resource":"DeviceInfo"})"), ThisApp, SoundModule)), changed);
+    auto const second = conversation.Add(ci::MessageDirection::Sent, 0, 11,
+        SysEx(Encode(catalog, L"PropertyGetDataInquiry", PropertyValues(2, R"({"resource":"ChannelList"})"), ThisApp, SoundModule)), changed);
+
+    // replies come back the other way round
+    auto const replyToSecond = conversation.Add(ci::MessageDirection::Received, 0, 12,
+        SysEx(Encode(catalog, L"PropertyGetDataInquiryReply", PropertyValues(2, R"({"status":200})", "[]"), SoundModule, ThisApp)), changed);
+    auto const replyToFirst = conversation.Add(ci::MessageDirection::Received, 0, 13,
+        SysEx(Encode(catalog, L"PropertyGetDataInquiryReply", PropertyValues(1, R"({"status":200})", "{}"), SoundModule, ThisApp)), changed);
+
+    VERIFY_IS_TRUE(conversation.Row(first)->Kind == ci::RowKind::Request);
+    VERIFY_ARE_EQUAL(second, conversation.Row(replyToSecond)->Answers);
+    VERIFY_ARE_EQUAL(first, conversation.Row(replyToFirst)->Answers);
+    VERIFY_IS_TRUE(conversation.Row(first)->State == ci::RowState::Answered);
+    VERIFY_IS_TRUE(conversation.Row(replyToFirst)->State == ci::RowState::Done);
+
+    // a reply to another app's request isn't ours to pair
+    auto const stray = conversation.Add(ci::MessageDirection::Received, 0, 14,
+        SysEx(Encode(catalog, L"PropertyGetDataInquiryReply", PropertyValues(1, R"({"status":200})"), SoundModule, 0x01F4A2C9)), changed);
+    VERIFY_IS_TRUE(conversation.Row(stray)->Kind == ci::RowKind::Unasked);
+
+    // not MIDI-CI at all
+    VERIFY_ARE_EQUAL(0u, conversation.Add(ci::MessageDirection::Received, 0, 15, SysEx(Hex(L"7E 7F 06 02 7D 01 00 02 00 01 00 00 00")), changed));
+}
+
+void MidiCiCoreTests::ConversationJoinsChunksAndFindsGaps()
+{
+    auto const catalog = LoadBuiltIn();
+    ci::MidiCapabilityInquiryConversation conversation{ catalog };
+    std::vector<uint32_t> changed{};
+
+    auto const request = conversation.Add(ci::MessageDirection::Sent, 0, 10,
+        SysEx(Encode(catalog, L"PropertyGetDataInquiry", PropertyValues(3, R"({"resource":"ProgramList"})"), ThisApp, SoundModule)), changed);
+
+    auto const reply = conversation.Add(ci::MessageDirection::Received, 0, 11,
+        SysEx(Encode(catalog, L"PropertyGetDataInquiryReply", PropertyValues(3, R"({"status":200})", "[{\"title\":", 3, 1), SoundModule, ThisApp)), changed);
+    VERIFY_IS_TRUE(conversation.Row(reply)->State == ci::RowState::Waiting);
+
+    VERIFY_ARE_EQUAL(reply, conversation.Add(ci::MessageDirection::Received, 0, 12,
+        SysEx(Encode(catalog, L"PropertyGetDataInquiryReply", PropertyValues(3, "", "\"Piano\"", 3, 2), SoundModule, ThisApp)), changed));
+    VERIFY_ARE_EQUAL(reply, conversation.Add(ci::MessageDirection::Received, 0, 13,
+        SysEx(Encode(catalog, L"PropertyGetDataInquiryReply", PropertyValues(3, "", "}]", 3, 3), SoundModule, ThisApp)), changed));
+
+    auto const& row = *conversation.Row(reply);
+    VERIFY_IS_TRUE(row.State == ci::RowState::Done);
+    VERIFY_ARE_EQUAL(3u, static_cast<uint32_t>(row.Messages.size()));
+    VERIFY_IS_TRUE(row.MissingChunks.empty());
+    VERIFY_IS_TRUE(conversation.JoinedBody(row) == Ascii(R"([{"title":"Piano"}])"));
+    VerifyText(L"{\"status\":200}", conversation.HeaderText(row));
+    VERIFY_ARE_EQUAL(1u, static_cast<uint32_t>(conversation.Row(request)->Replies.size()));
+
+    // a reply that skips chunk 2
+    conversation.Add(ci::MessageDirection::Sent, 0, 20,
+        SysEx(Encode(catalog, L"PropertyGetDataInquiry", PropertyValues(4, R"({"resource":"ProgramList"})"), ThisApp, SoundModule)), changed);
+    auto const gappy = conversation.Add(ci::MessageDirection::Received, 0, 21,
+        SysEx(Encode(catalog, L"PropertyGetDataInquiryReply", PropertyValues(4, R"({"status":200})", "[", 3, 1), SoundModule, ThisApp)), changed);
+    VERIFY_ARE_EQUAL(gappy, conversation.Add(ci::MessageDirection::Received, 0, 22,
+        SysEx(Encode(catalog, L"PropertyGetDataInquiryReply", PropertyValues(4, "", "]", 3, 3), SoundModule, ThisApp)), changed));
+
+    auto const& gap = *conversation.Row(gappy);
+    VERIFY_ARE_EQUAL(1u, static_cast<uint32_t>(gap.MissingChunks.size()));
+    VERIFY_ARE_EQUAL(2, static_cast<int>(gap.MissingChunks[0]));
+    VERIFY_IS_TRUE(gap.State == ci::RowState::Waiting);
+
+    changed.clear();
+    conversation.Expire(1000, 100, changed);
+    VERIFY_IS_TRUE(conversation.Row(gappy)->State == ci::RowState::Incomplete);
+}
+
+void MidiCiCoreTests::ConversationCollectsBroadcastReplies()
+{
+    auto const catalog = LoadBuiltIn();
+    ci::MidiCapabilityInquiryConversation conversation{ catalog };
+    std::vector<uint32_t> changed{};
+
+    ci::FieldValues identity{};
+    identity[L"manufacturer"] = Bytes({ 0x00, 0x00, 0x41 });
+    identity[L"family"] = Number(11);
+    identity[L"model"] = Number(6);
+    identity[L"softwareRevision"] = Bytes({ 1, 0, 0, 0 });
+    identity[L"maxSysExSize"] = Number(4096);
+
+    auto const discovery = conversation.Add(ci::MessageDirection::Sent, 0, 10, SysEx(Encode(catalog, L"Discovery", identity, ThisApp, ci::BroadcastMuid)), changed);
+
+    auto const one = conversation.Add(ci::MessageDirection::Received, 0, 11, SysEx(Encode(catalog, L"DiscoveryReply", identity, SoundModule, ThisApp)), changed);
+    auto const two = conversation.Add(ci::MessageDirection::Received, 0, 12, SysEx(Encode(catalog, L"DiscoveryReply", identity, 0x01F4A2C9, ThisApp)), changed);
+
+    VERIFY_ARE_EQUAL(discovery, conversation.Row(one)->Answers);
+    VERIFY_ARE_EQUAL(discovery, conversation.Row(two)->Answers);
+    VERIFY_ARE_EQUAL(2u, static_cast<uint32_t>(conversation.Row(discovery)->Replies.size()));
+
+    // another app's Discovery, which nothing here sent
+    auto const theirs = conversation.Add(ci::MessageDirection::Received, 0, 13, SysEx(Encode(catalog, L"Discovery", identity, 0x01F4A2C9, ci::BroadcastMuid)), changed);
+    VERIFY_IS_TRUE(conversation.Row(theirs)->Kind == ci::RowKind::Request);
+    VERIFY_IS_TRUE(conversation.Row(theirs)->Direction == ci::MessageDirection::Received);
+}
+
+void MidiCiCoreTests::ConversationTimesOutUnansweredRequests()
+{
+    auto const catalog = LoadBuiltIn();
+    ci::MidiCapabilityInquiryConversation conversation{ catalog };
+    std::vector<uint32_t> changed{};
+
+    auto const silent = conversation.Add(ci::MessageDirection::Sent, 0, 1000, SysEx(Encode(catalog, L"ProcessInquiryCapabilities", {}, ThisApp, SoundModule)), changed);
+    auto const answered = conversation.Add(ci::MessageDirection::Sent, 0, 1000, SysEx(Encode(catalog, L"EndpointInquiry", {}, ThisApp, SoundModule)), changed);
+
+    ci::FieldValues information{};
+    information[L"status"] = Number(0);
+    information[L"information"] = Bytes(Ascii("SN123"));
+    conversation.Add(ci::MessageDirection::Received, 0, 1001, SysEx(Encode(catalog, L"EndpointInquiryReply", information, SoundModule, ThisApp)), changed);
+
+    changed.clear();
+    conversation.Expire(1050, 100, changed);
+    VERIFY_IS_TRUE(changed.empty());
+
+    conversation.Expire(1200, 100, changed);
+    VERIFY_IS_TRUE(conversation.Row(silent)->State == ci::RowState::NoReply);
+    VERIFY_IS_TRUE(conversation.Row(answered)->State == ci::RowState::Done);
+    VERIFY_ARE_EQUAL(2u, static_cast<uint32_t>(changed.size()));
+}
+
+void MidiCiCoreTests::ConversationGuessesForOldNak()
+{
+    auto const catalog = LoadBuiltIn();
+    ci::MidiCapabilityInquiryConversation conversation{ catalog };
+    std::vector<uint32_t> changed{};
+
+    auto const request = conversation.Add(ci::MessageDirection::Sent, 0, 10,
+        SysEx(Encode(catalog, L"PropertyGetDataInquiry", PropertyValues(7, R"({"resource":"X-Waveforms"})"), ThisApp, SoundModule, 0x7F, 1)), changed);
+
+    // a format 1 NAK is just the header
+    auto const nak = conversation.Add(ci::MessageDirection::Received, 0, 11, SysEx(Encode(catalog, L"Nak", {}, SoundModule, ThisApp, 0x7F, 1)), changed);
+
+    VERIFY_ARE_EQUAL(request, conversation.Row(nak)->Answers);
+    VERIFY_IS_TRUE(conversation.Row(nak)->Guessed);
+
+    // a format 2 NAK names what it answers, so it isn't a guess, and a wrong name doesn't match
+    ci::FieldValues wrong{};
+    wrong[L"originalSubId2"] = Number(0x36);
+    wrong[L"statusCode"] = Number(0x01);
+    wrong[L"statusData"] = Number(0);
+    wrong[L"details"] = Bytes({ 7, 0, 0, 0, 0 });
+    wrong[L"text"] = Bytes({});
+
+    auto const request2 = conversation.Add(ci::MessageDirection::Sent, 0, 20,
+        SysEx(Encode(catalog, L"PropertyGetDataInquiry", PropertyValues(8, R"({"resource":"X-Waveforms"})"), ThisApp, SoundModule)), changed);
+    auto const mismatched = conversation.Add(ci::MessageDirection::Received, 0, 21, SysEx(Encode(catalog, L"Nak", wrong, SoundModule, ThisApp)), changed);
+    VERIFY_IS_TRUE(conversation.Row(mismatched)->Kind == ci::RowKind::Unasked);
+
+    wrong[L"originalSubId2"] = Number(0x34);
+    wrong[L"details"] = Bytes({ 8, 0, 0, 0, 0 });
+    auto const matched = conversation.Add(ci::MessageDirection::Received, 0, 22, SysEx(Encode(catalog, L"Nak", wrong, SoundModule, ThisApp)), changed);
+    VERIFY_ARE_EQUAL(request2, conversation.Row(matched)->Answers);
+    VERIFY_IS_FALSE(conversation.Row(matched)->Guessed);
+}
+
+// --------------------------------------------------------------------------- Property Exchange bodies
+
+void MidiCiCoreTests::Mcoded7RoundTrips()
+{
+    std::vector<uint8_t> const data{ 0x81, 0x02, 0x83, 0x04, 0x05, 0x86, 0x07, 0xFF, 0x00, 0x80 };
+    auto const encoded = ci::EncodeMcoded7(data);
+
+    // a full group of seven, then a short group of three
+    VERIFY_ARE_EQUAL(12u, static_cast<uint32_t>(encoded.size()));
+    VERIFY_ARE_EQUAL(0x52, static_cast<int>(encoded[0]));   // 0 1 0 1 0 0 1 0: bytes 1, 3 and 6
+    VERIFY_ARE_EQUAL(0x50, static_cast<int>(encoded[8]));   // 0 1 0 1 0 0 0 0: bytes 1 and 3 of the short group
+    VERIFY_IS_TRUE(std::all_of(encoded.begin(), encoded.end(), [](uint8_t b) { return b < 0x80; }));
+
+    std::vector<uint8_t> decoded{};
+    VERIFY_IS_TRUE(ci::DecodeMcoded7(encoded, decoded));
+    VERIFY_IS_TRUE(decoded == data);
+}
+
+void MidiCiCoreTests::AsciiJsonEscapesEverythingElse()
+{
+    auto const bytes = ci::ToAsciiJson(L"{\"title\":\"Caf\u00e9 \U0001F3B9\"}");
+    std::string const text{ bytes.begin(), bytes.end() };
+
+    VERIFY_IS_TRUE(text == "{\"title\":\"Caf\\u00e9 \\ud83c\\udfb9\"}");
+}
+
+void MidiCiCoreTests::PrettyJsonIndentStaysSmallWhenDeep()
+{
+    // a header can hold 16383 bytes; all of them [ must not format to hundreds of megabytes
+    std::wstring const deep(16383, L'[');
+    auto const pretty = ci::PrettyJson(deep);
+
+    VERIFY_IS_LESS_THAN(pretty.size(), static_cast<size_t>(16383 * 40));
+    VERIFY_IS_TRUE(pretty.find(std::wstring(34, L' ')) == std::wstring::npos);
+}
+
+void MidiCiCoreTests::PrettyJsonKeepsOrder()
+{
+    auto const pretty = ci::PrettyJson(L"{\"z\":1,\"a\":[1,2],\"m\":{},\"s\":\"x, {y}: \\\"q\\\"\"}");
+
+    VerifyText(L"{\n  \"z\": 1,\n  \"a\": [1, 2],\n  \"m\": {},\n  \"s\": \"x, {y}: \\\"q\\\"\"\n}", pretty);
+
+    // something nested, or too long for one line, still opens up
+    auto const nested = ci::PrettyJson(L"[{\"x\":[1]},\"" + std::wstring(120, L'a') + L"\"]");
+    VerifyText(L"[\n  {\n    \"x\": [1]\n  },\n  \"" + std::wstring(120, L'a') + L"\"\n]", nested);
+}
+
+void MidiCiCoreTests::BodyDecodesNamedEncoding()
+{
+    winrt::Windows::Data::Json::JsonObject header{ nullptr };
+    VERIFY_IS_TRUE(winrt::Windows::Data::Json::JsonObject::TryParse(L"{\"status\":200,\"mutualEncoding\":\"Mcoded7\"}", header));
+
+    auto const encoded = ci::EncodeMcoded7(Ascii(R"({"x":1})"));
+    auto const body = ci::DecodePropertyBody(header, encoded);
+
+    VERIFY_IS_TRUE(body.Encoding == ci::PropertyBodyEncoding::Mcoded7);
+    VERIFY_IS_TRUE(body.Decoded);
+    VerifyText(L"{\"x\":1}", body.Text);
+    VERIFY_IS_NOT_NULL(body.Json);
+
+    auto const plain = ci::DecodePropertyBody(nullptr, Ascii("not json"));
+    VERIFY_IS_TRUE(plain.Encoding == ci::PropertyBodyEncoding::Ascii);
+    VERIFY_IS_NULL(plain.Json);
+    VerifyText(L"not json", plain.Text);
+}
+
+// --------------------------------------------------------------------------------- manufacturer names
+
+void MidiCiCoreTests::SysExIdListReadsShippedCopy()
+{
+    midiapp::MidiSysExIdList list{};
+    VERIFY_IS_TRUE(list.Load(ReadUtf8(SourceRoot() / L"user-tools" / L"midi-app-shared" / L"MidiSysExIds.json")));
+    VERIFY_IS_GREATER_THAN(list.Count(), static_cast<size_t>(500));
+    VERIFY_ARE_EQUAL(static_cast<size_t>(10), list.Retrieved().size());
+
+    // MIDI-CI sends three bytes either way
+    uint8_t const microsoft[]{ 0x00, 0x00, 0x41 };
+    uint8_t const roland[]{ 0x41, 0x00, 0x00 };
+    uint8_t const unassigned[]{ 0x00, 0x7F, 0x7F };
+
+    VerifyText(L"Microsoft", list.NameFor(microsoft));
+    VerifyText(L"Roland Corporation", list.NameFor(roland));
+    VerifyText(L"", list.NameFor(unassigned));
+    VERIFY_IS_FALSE(list.Load(L"{\"listFormat\":2,\"manufacturers\":[]}"));
+    VERIFY_IS_TRUE(list.NameFor(microsoft) == L"Microsoft");
+}
+
+void MidiCiCoreTests::SysExIdTableParsesPageRows()
+{
+    std::wstring html{ L"<table><tbody><tr><td><strong>SysEx ID Number</strong></td><td><strong>Company Name</strong></td></tr>"
+        L"<tr><td>00H</td><td>[Used for ID Extensions]</td></tr>"
+        L"<tr>\n<td>01H</td>\n<td>Sequential Circuits</td>\n</tr>"
+        L"<tr><td>40H to 5FH</td><td>[Assigned by AMEI]</td></tr>"
+        L"<tr><td>00H 00H 1AH</td><td>Allen &amp; Heath  Brenell</td></tr>"
+        L"<tr><td>00H 00H 2CH</td><td>Reserved</td></tr>"
+        L"<tr><td>01H</td><td>A repeat is ignored</td></tr>" };
+
+    for (int i = 0; i < 120; i++)
+    {
+        html += std::format(L"<tr><td>00H 21H {:02X}H</td><td>Company {}</td></tr>", i, i);
+    }
+
+    std::vector<midiapp::SysExIdEntry> entries{};
+    VERIFY_IS_TRUE(midiapp::ParseSysExIdTable(html, entries));
+    VERIFY_ARE_EQUAL(122u, static_cast<uint32_t>(entries.size()));
+    VerifyText(L"01", entries[0].Id);
+    VerifyText(L"Sequential Circuits", entries[0].Name);
+    VerifyText(L"00 00 1A", entries[1].Id);
+    VerifyText(L"Allen & Heath Brenell", entries[1].Name);
+
+    // what the app writes, it can read back
+    midiapp::MidiSysExIdList list{};
+    VERIFY_IS_TRUE(list.Load(midiapp::SysExIdListToJson(entries, L"https://midi.org/sysexidtable", L"2026-12-06")));
+    uint8_t const company5[]{ 0x00, 0x21, 0x05 };
+    VerifyText(L"Company 5", list.NameFor(company5));
+
+    // a page that has lost its table doesn't replace a good list
+    VERIFY_IS_FALSE(midiapp::ParseSysExIdTable(L"<html><body>Sorry</body></html>", entries));
+    VERIFY_IS_TRUE(entries.empty());
+}

@@ -1,0 +1,2287 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+
+  <data name="AppDisplayName" xml:space="preserve">
+    <value>Windows MIDI Explorer</value>
+  </data>
+  <data name="PreviewChicletText.Text" xml:space="preserve">
+    <value>PREVIEW</value>
+    <comment>Shown in the title bar. All capitals on purpose, so it reads as a badge.</comment>
+  </data>
+  <data name="WindowTitleFormat" xml:space="preserve">
+    <value>{0} - {1}</value>
+    <comment>{0} is the device name, {1} is the app name</comment>
+  </data>
+  <data name="CommonClose" xml:space="preserve">
+    <value>Close</value>
+  </data>
+
+  <data name="EndpointPickerLabel.Text" xml:space="preserve">
+    <value>MIDI Device</value>
+  </data>
+  <data name="EndpointPicker.PlaceholderText" xml:space="preserve">
+    <value>Choose a device</value>
+  </data>
+  <data name="EndpointPicker.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>MIDI device</value>
+  </data>
+  <data name="GroupPickerLabel.Text" xml:space="preserve">
+    <value>Group</value>
+  </data>
+  <data name="GroupPicker.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Group</value>
+  </data>
+  <data name="ModePickerLabel.Text" xml:space="preserve">
+    <value>Send as</value>
+  </data>
+  <data name="Midi1ModeButton.Content" xml:space="preserve">
+    <value>MIDI 1.0 bytes</value>
+  </data>
+  <data name="UmpModeButton.Content" xml:space="preserve">
+    <value>UMP words</value>
+  </data>
+
+  <data name="GroupChoiceFormat" xml:space="preserve">
+    <value>Group {0}</value>
+  </data>
+  <data name="GroupChoiceNamedFormat" xml:space="preserve">
+    <value>Group {0} - {1}</value>
+  </data>
+  <data name="ChannelChoiceFormat" xml:space="preserve">
+    <value>Channel {0}</value>
+  </data>
+
+  <data name="EditorTextBox.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Message editor</value>
+  </data>
+  <data name="EditorPlaceholderMidi1" xml:space="preserve">
+    <value>Type MIDI 1.0 bytes in hex, for example 90 3C 40. Use # for a comment.</value>
+  </data>
+  <data name="EditorPlaceholderUmp" xml:space="preserve">
+    <value>Type UMP words in hex, eight digits each, for example 20903C40. Use # for a comment.</value>
+  </data>
+
+  <data name="InsertHeader.Text" xml:space="preserve">
+    <value>Insert</value>
+  </data>
+  <data name="NotesExpander.Header" xml:space="preserve">
+    <value>Notes</value>
+  </data>
+  <data name="ControlChangeExpander.Header" xml:space="preserve">
+    <value>Control change</value>
+  </data>
+  <data name="MoreMessagesExpander.Header" xml:space="preserve">
+    <value>More messages</value>
+  </data>
+  <data name="SysExExpander.Header" xml:space="preserve">
+    <value>System exclusive</value>
+  </data>
+  <data name="ChannelPicker.Header" xml:space="preserve">
+    <value>Channel</value>
+  </data>
+  <data name="ChannelPicker.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Channel</value>
+  </data>
+  <data name="NotePicker.Header" xml:space="preserve">
+    <value>Note</value>
+  </data>
+  <data name="NotePicker.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Note</value>
+  </data>
+  <data name="VelocityPicker.Header" xml:space="preserve">
+    <value>Velocity</value>
+  </data>
+  <data name="VelocityPicker.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Velocity</value>
+  </data>
+  <data name="ControllerPicker.Header" xml:space="preserve">
+    <value>Controller</value>
+  </data>
+  <data name="ControllerPicker.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Controller</value>
+  </data>
+  <data name="ControllerValuePicker.Header" xml:space="preserve">
+    <value>Value</value>
+  </data>
+  <data name="ControllerValuePicker.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Controller value</value>
+  </data>
+  <data name="AddNoteOnButton.Content" xml:space="preserve">
+    <value>Note On</value>
+  </data>
+  <data name="AddNoteOffButton.Content" xml:space="preserve">
+    <value>Note Off</value>
+  </data>
+  <data name="AddControlChangeButton.Content" xml:space="preserve">
+    <value>Add control change</value>
+  </data>
+  <data name="AddProgramChangeButton.Content" xml:space="preserve">
+    <value>Program change</value>
+  </data>
+  <data name="AddPitchBendButton.Content" xml:space="preserve">
+    <value>Pitch bend (center)</value>
+  </data>
+  <data name="AddChannelPressureButton.Content" xml:space="preserve">
+    <value>Channel pressure</value>
+  </data>
+  <data name="AddAllNotesOffButton.Content" xml:space="preserve">
+    <value>All notes off</value>
+  </data>
+  <data name="AddIdentityRequestButton.Content" xml:space="preserve">
+    <value>Identity request</value>
+  </data>
+  <data name="AddEmptySysExButton.Content" xml:space="preserve">
+    <value>Empty SysEx block</value>
+  </data>
+
+  <data name="StatusEmpty" xml:space="preserve">
+    <value>Nothing to send yet</value>
+  </data>
+  <data name="StatusMidi1Format" xml:space="preserve">
+    <value>{0} bytes ready to send</value>
+  </data>
+  <data name="StatusUmpFormat" xml:space="preserve">
+    <value>{0} words, {1} packets ready to send</value>
+  </data>
+  <data name="StatusErrorWithLine" xml:space="preserve">
+    <value>Line {0}: {1}</value>
+  </data>
+  <data name="ParseErrorNotHex" xml:space="preserve">
+    <value>"{0}" is not a hexadecimal value</value>
+  </data>
+  <data name="ParseErrorOddDigits" xml:space="preserve">
+    <value>"{0}" has an odd number of digits, so it is not a whole number of bytes</value>
+  </data>
+  <data name="ParseErrorWordLength" xml:space="preserve">
+    <value>"{0}" is not eight digits, so it is not a whole UMP word</value>
+  </data>
+  <data name="ParseErrorIncompletePacket" xml:space="preserve">
+    <value>the last message is missing some of its words</value>
+  </data>
+  <data name="ParseErrorUnknownMessageType" xml:space="preserve">
+    <value>that message type is not recognized</value>
+  </data>
+  <data name="ParseErrorGeneral" xml:space="preserve">
+    <value>the text could not be read</value>
+  </data>
+
+  <data name="RunningStatusToggle.OnContent" xml:space="preserve">
+    <value>Running status</value>
+  </data>
+  <data name="RunningStatusToggle.OffContent" xml:space="preserve">
+    <value>Running status</value>
+  </data>
+  <data name="ClearButton.Content" xml:space="preserve">
+    <value>Clear</value>
+  </data>
+  <data name="SendSelectionButton.Content" xml:space="preserve">
+    <value>Send selection</value>
+  </data>
+  <data name="SendAllButton.Content" xml:space="preserve">
+    <value>Send all</value>
+  </data>
+  <data name="SettingsButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+  <data name="AlwaysOnTopToggle.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Keep this window on top</value>
+  </data>
+
+  <data name="SendSucceededMidi1Format" xml:space="preserve">
+    <value>Sent {0} bytes as {1} UMP words</value>
+  </data>
+  <data name="SendSucceededUmpFormat" xml:space="preserve">
+    <value>Sent {0} UMP words</value>
+  </data>
+  <data name="UmpGroupPicker.Header" xml:space="preserve">
+    <value>Group</value>
+  </data>
+  <data name="UmpChannelPicker.Header" xml:space="preserve">
+    <value>Channel</value>
+  </data>
+  <data name="UmpNotePicker.Header" xml:space="preserve">
+    <value>Note</value>
+  </data>
+  <data name="UmpControllerPicker.Header" xml:space="preserve">
+    <value>Controller</value>
+  </data>
+  <data name="Midi2NotesExpander.Header" xml:space="preserve">
+    <value>MIDI 2.0 notes</value>
+  </data>
+  <data name="Midi2VelocityBox.Header" xml:space="preserve">
+    <value>Velocity (16 bit)</value>
+  </data>
+  <data name="AddMidi2NoteOnButton.Content" xml:space="preserve">
+    <value>Note On</value>
+  </data>
+  <data name="AddMidi2NoteOffButton.Content" xml:space="preserve">
+    <value>Note Off</value>
+  </data>
+  <data name="Midi2ControlChangeExpander.Header" xml:space="preserve">
+    <value>MIDI 2.0 control change</value>
+  </data>
+  <data name="Midi2ControllerValueBox.Header" xml:space="preserve">
+    <value>Value (32 bit)</value>
+  </data>
+  <data name="AddMidi2ControlChangeButton.Content" xml:space="preserve">
+    <value>Add control change</value>
+  </data>
+  <data name="Midi1NotesExpander.Header" xml:space="preserve">
+    <value>MIDI 1.0 notes</value>
+  </data>
+  <data name="Midi1NotePicker.Header" xml:space="preserve">
+    <value>Note</value>
+  </data>
+  <data name="Midi1VelocityBox.Header" xml:space="preserve">
+    <value>Velocity (7 bit)</value>
+  </data>
+  <data name="AddMidi1NoteOnButton.Content" xml:space="preserve">
+    <value>Note On</value>
+  </data>
+  <data name="AddMidi1NoteOffButton.Content" xml:space="preserve">
+    <value>Note Off</value>
+  </data>
+  <data name="Midi1ControlChangeExpander.Header" xml:space="preserve">
+    <value>MIDI 1.0 control change</value>
+  </data>
+  <data name="Midi1ControllerPicker.Header" xml:space="preserve">
+    <value>Controller</value>
+  </data>
+  <data name="Midi1ControllerValueBox.Header" xml:space="preserve">
+    <value>Value (7 bit)</value>
+  </data>
+  <data name="AddMidi1ControlChangeButton.Content" xml:space="preserve">
+    <value>Add control change</value>
+  </data>
+  <data name="EndpointDiscoveryExpander.Header" xml:space="preserve">
+    <value>Endpoint discovery</value>
+  </data>
+  <data name="DiscoverEndpointInfoCheck.Content" xml:space="preserve">
+    <value>Endpoint info</value>
+  </data>
+  <data name="DiscoverDeviceIdentityCheck.Content" xml:space="preserve">
+    <value>Device identity</value>
+  </data>
+  <data name="DiscoverEndpointNameCheck.Content" xml:space="preserve">
+    <value>Endpoint name</value>
+  </data>
+  <data name="DiscoverProductInstanceIdCheck.Content" xml:space="preserve">
+    <value>Product instance id</value>
+  </data>
+  <data name="DiscoverStreamConfigurationCheck.Content" xml:space="preserve">
+    <value>Stream configuration</value>
+  </data>
+  <data name="AddEndpointDiscoveryButton.Content" xml:space="preserve">
+    <value>Add discovery request</value>
+  </data>
+  <data name="SysEx7Expander.Header" xml:space="preserve">
+    <value>System exclusive 7</value>
+  </data>
+  <data name="SysEx7Note.Text" xml:space="preserve">
+    <value>Inserts a packet with zeroed data bytes, ready to edit.</value>
+  </data>
+  <data name="AddSysEx7CompleteButton.Content" xml:space="preserve">
+    <value>Complete in one packet</value>
+  </data>
+  <data name="AddSysEx7StartButton.Content" xml:space="preserve">
+    <value>Start</value>
+  </data>
+  <data name="AddSysEx7ContinueButton.Content" xml:space="preserve">
+    <value>Continue</value>
+  </data>
+  <data name="AddSysEx7EndButton.Content" xml:space="preserve">
+    <value>End</value>
+  </data>
+
+  <data name="AddMidi2NoteOnButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>MIDI 2.0 note on</value>
+  </data>
+  <data name="AddMidi2NoteOffButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>MIDI 2.0 note off</value>
+  </data>
+  <data name="AddMidi2ControlChangeButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Add MIDI 2.0 control change</value>
+  </data>
+  <data name="AddMidi1NoteOnButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>MIDI 1.0 note on</value>
+  </data>
+  <data name="AddMidi1NoteOffButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>MIDI 1.0 note off</value>
+  </data>
+  <data name="AddMidi1ControlChangeButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Add MIDI 1.0 control change</value>
+  </data>
+
+  <data name="SendErrorNoEndpoint" xml:space="preserve">
+    <value>Choose a MIDI device first</value>
+  </data>
+  <data name="SendErrorNoGroup" xml:space="preserve">
+    <value>Choose a group first</value>
+  </data>
+  <data name="SendErrorNothingToSend" xml:space="preserve">
+    <value>There is nothing valid to send</value>
+  </data>
+  <data name="SendErrorSelectionInvalid" xml:space="preserve">
+    <value>The selected text is not a complete set of messages</value>
+  </data>
+  <data name="SendErrorConversionFailed" xml:space="preserve">
+    <value>Those bytes did not convert to MIDI messages</value>
+  </data>
+  <data name="SendErrorNoSession" xml:space="preserve">
+    <value>Unable to start a MIDI session</value>
+  </data>
+  <data name="SendErrorOpenFailed" xml:space="preserve">
+    <value>Unable to open a connection to that device</value>
+  </data>
+  <data name="SendErrorSendFailed" xml:space="preserve">
+    <value>The device did not accept the messages</value>
+  </data>
+
+  <data name="SettingsTitle" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+  <data name="UmpPrimerLink" xml:space="preserve">
+    <value>How to read and understand UMP messages</value>
+  </data>
+  <data name="SettingsThemeLabel" xml:space="preserve">
+    <value>App color mode</value>
+  </data>
+  <data name="SettingsThemeSystem" xml:space="preserve">
+    <value>Use my Windows setting</value>
+  </data>
+  <data name="SettingsThemeLight" xml:space="preserve">
+    <value>Light</value>
+  </data>
+  <data name="SettingsThemeDark" xml:space="preserve">
+    <value>Dark</value>
+  </data>
+  <data name="SettingsBackdropLabel" xml:space="preserve">
+    <value>Window background</value>
+  </data>
+  <data name="SettingsBackdropSolid" xml:space="preserve">
+    <value>Solid</value>
+  </data>
+  <data name="SettingsBackdropMica" xml:space="preserve">
+    <value>Mica</value>
+  </data>
+  <data name="SettingsBackdropAcrylic" xml:space="preserve">
+    <value>Acrylic</value>
+  </data>
+  <data name="SettingsCustomColorCheckBox" xml:space="preserve">
+    <value>Use a custom background color</value>
+  </data>
+  <data name="SettingsColorPickerName" xml:space="preserve">
+    <value>Background color</value>
+  </data>
+
+
+  <data name="CommandLineErrorTooManyEndpoints" xml:space="preserve">
+    <value>More than one device id was supplied: {0}</value>
+  </data>
+  <data name="CommandLineErrorMissingValue" xml:space="preserve">
+    <value>{0} needs a value</value>
+  </data>
+  <data name="CommandLineErrorInvalidGroup" xml:space="preserve">
+    <value>"{0}" is not a group number between 1 and 16</value>
+  </data>
+  <data name="CommandLineErrorInvalidMode" xml:space="preserve">
+    <value>"{0}" is not a mode. Use bytes or ump.</value>
+  </data>
+  <data name="CommandLineErrorUnknownOption" xml:space="preserve">
+    <value>"{0}" is not an option this app understands</value>
+  </data>
+  <data name="CommandLineErrorGroupWithoutEndpoint" xml:space="preserve">
+    <value>A group only makes sense together with a device id</value>
+  </data>
+  <data name="CommandLineErrorGroupWithUmpMode" xml:space="preserve">
+    <value>A group cannot be used with UMP mode, because the group travels inside the message</value>
+  </data>
+  <data name="CommandLineErrorGeneral" xml:space="preserve">
+    <value>The command line could not be read</value>
+  </data>
+  <data name="CommandLineErrorMessagesTooLong" xml:space="preserve">
+    <value>The messages given with --messages are too long. Copy them and paste them in instead.</value>
+  </data>
+  <data name="MidiServiceUnavailableTitle" xml:space="preserve">
+    <value>Windows MIDI Services isn't available</value>
+  </data>
+  <data name="MidiServiceUnavailableLegacyMessage" xml:space="preserve">
+    <value>This PC is set to Legacy API mode, so the MIDI service doesn't run and this app can't use MIDI. To use this app, open MIDI Troubleshooting and Repair, choose Windows MIDI Services on the API mode page, and restart the PC.</value>
+  </data>
+  <data name="MidiServiceUnavailableMessage" xml:space="preserve">
+    <value>The MIDI service couldn't be started, so this app can't use MIDI right now. Check that Windows MIDI Services is installed and that the MIDI service isn't turned off. MIDI Troubleshooting and Repair can help you find the problem.</value>
+  </data>
+  <data name="MidiServiceUnavailableClose" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="MiddleCHeader" xml:space="preserve">
+    <value>Middle C</value>
+  </data>
+  <data name="MiddleCIntro" xml:space="preserve">
+    <value>Middle C is note 60. Music apps don't agree on what to call it, so pick the name you're used to. This only changes the names shown, never the notes sent.</value>
+  </data>
+  <data name="MiddleCDefaultLabel" xml:space="preserve">
+    <value>Default for all Windows MIDI tools</value>
+  </data>
+  <data name="MiddleCDefaultHelp" xml:space="preserve">
+    <value>Other tools that are open now use the new default after you restart them.</value>
+  </data>
+  <data name="MiddleCAppLabel" xml:space="preserve">
+    <value>In this app</value>
+  </data>
+  <data name="MiddleCUseDefault" xml:space="preserve">
+    <value>Use the default, {0}</value>
+    <comment>{0} is the default choice, such as "C3 (Yamaha)".</comment>
+  </data>
+  <data name="MiddleCChoiceC3" xml:space="preserve">
+    <value>C3 (Yamaha)</value>
+    <comment>Middle C named C3, the Yamaha convention. C3 is a note name and is not translated.</comment>
+  </data>
+  <data name="MiddleCChoiceC4" xml:space="preserve">
+    <value>C4 (Roland)</value>
+    <comment>Middle C named C4, the Roland convention. C4 is a note name and is not translated.</comment>
+  </data>
+  <data name="MiddleCChoiceC5" xml:space="preserve">
+    <value>C5</value>
+    <comment>Middle C named C5. A note name, not translated.</comment>
+  </data>
+  <data name="MiddleCInvalidDefault" xml:space="preserve">
+    <value>The registry value DefaultMiddleCOctave is {0}, which isn't valid. Only 3, 4 and 5 are. Tools use {1} until you pick a default here.</value>
+    <comment>{0} is the value found in the registry. {1} is the choice used instead, such as "C3 (Yamaha)". DefaultMiddleCOctave is a registry value name and is not translated.</comment>
+  </data>
+  <data name="MiddleCInvalidOverride" xml:space="preserve">
+    <value>This app's registry value OverrideMiddleCOctave is {0}, which isn't valid. Only 3, 4 and 5 are. This app uses the default until you pick an option here.</value>
+    <comment>{0} is the value found in the registry. OverrideMiddleCOctave is a registry value name and is not translated.</comment>
+  </data>
+  <data name="MiddleCInvalidNotANumber" xml:space="preserve">
+    <value>not a number</value>
+    <comment>Shown in place of a registry value that isn't a number or text.</comment>
+  </data>
+  <data name="MiddleCSaveFailed" xml:space="preserve">
+    <value>The middle C setting couldn't be saved.</value>
+  </data>
+  <data name="CiField_UniversalSysEx" xml:space="preserve">
+    <value>Universal SysEx</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_Universal_NonRealTime" xml:space="preserve">
+    <value>Non-real time</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiField_DeviceId" xml:space="preserve">
+    <value>Device ID</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiField_SubId1" xml:space="preserve">
+    <value>Sub-ID #1</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_SubId1_MidiCi" xml:space="preserve">
+    <value>MIDI-CI</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiField_SubId2" xml:space="preserve">
+    <value>Sub-ID #2</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiField_Version" xml:space="preserve">
+    <value>Message format</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiField_SourceMuid" xml:space="preserve">
+    <value>Source MUID</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiField_DestinationMuid" xml:space="preserve">
+    <value>Destination MUID</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_DeviceId_Channel" xml:space="preserve">
+    <value>Channel {0}</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_DeviceId_Group" xml:space="preserve">
+    <value>The whole group</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_DeviceId_FunctionBlock" xml:space="preserve">
+    <value>The whole function block</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_Version_1" xml:space="preserve">
+    <value>Version 1 (MIDI-CI 1.1)</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_Version_2" xml:space="preserve">
+    <value>Version 2 (MIDI-CI 1.2)</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_Version_Other" xml:space="preserve">
+    <value>Version {0}</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_Category_ProtocolNegotiation" xml:space="preserve">
+    <value>Protocol Negotiation (deprecated)</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_Category_Profiles" xml:space="preserve">
+    <value>Profile Configuration</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_Category_PropertyExchange" xml:space="preserve">
+    <value>Property Exchange</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_Category_ProcessInquiry" xml:space="preserve">
+    <value>Process Inquiry</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_Nak_00" xml:space="preserve">
+    <value>NAK</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_Nak_01" xml:space="preserve">
+    <value>MIDI-CI message not supported</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_Nak_02" xml:space="preserve">
+    <value>MIDI-CI version not supported</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_Nak_03" xml:space="preserve">
+    <value>Channel, group or function block not in use</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_Nak_04" xml:space="preserve">
+    <value>Profile not supported on the requested channel, group or function block</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_Nak_12" xml:space="preserve">
+    <value>Flow control: resend the most recent chunk</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_Nak_20" xml:space="preserve">
+    <value>Transaction ended</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_Nak_21" xml:space="preserve">
+    <value>Property Exchange chunks are out of sequence</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_NakRange_FailNoRetry" xml:space="preserve">
+    <value>A failure. Don&apos;t retry.</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_NakRange_Notification" xml:space="preserve">
+    <value>A notification. More action is recommended.</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_NakRange_FailRetry" xml:space="preserve">
+    <value>A failure. Retrying is recommended.</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_Ack_00" xml:space="preserve">
+    <value>ACK</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_Ack_10" xml:space="preserve">
+    <value>Wait, then try again</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_Ack_11" xml:space="preserve">
+    <value>Flow control: send the next chunks</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_AckRange_Success" xml:space="preserve">
+    <value>Success</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_AckRange_Notification" xml:space="preserve">
+    <value>A notification. More action is needed.</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_Endpoint_ProductInstanceId" xml:space="preserve">
+    <value>Product instance ID</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_ProcessInquiry_MidiMessageReport" xml:space="preserve">
+    <value>MIDI message report</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_DataControl_None" xml:space="preserve">
+    <value>No data, only the start and end replies</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_DataControl_NonDefault" xml:space="preserve">
+    <value>Only values that aren&apos;t the default</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_DataControl_Full" xml:space="preserve">
+    <value>Everything</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_System_MtcQuarterFrame" xml:space="preserve">
+    <value>MTC quarter frame</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_System_SongPosition" xml:space="preserve">
+    <value>Song position</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_System_SongSelect" xml:space="preserve">
+    <value>Song select</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_ChannelController_PitchBend" xml:space="preserve">
+    <value>Pitch bend</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_ChannelController_ControlChange" xml:space="preserve">
+    <value>Control change</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_ChannelController_Registered" xml:space="preserve">
+    <value>Registered controllers (RPN)</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_ChannelController_Assignable" xml:space="preserve">
+    <value>Assignable controllers (NRPN)</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_ChannelController_ProgramChange" xml:space="preserve">
+    <value>Program change</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_ChannelController_ChannelPressure" xml:space="preserve">
+    <value>Channel pressure</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_NoteData_Notes" xml:space="preserve">
+    <value>Notes</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_NoteData_PolyPressure" xml:space="preserve">
+    <value>Poly pressure</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_NoteData_PerNotePitchBend" xml:space="preserve">
+    <value>Per-note pitch bend</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_NoteData_RegisteredPerNote" xml:space="preserve">
+    <value>Registered per-note controllers</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_NoteData_AssignablePerNote" xml:space="preserve">
+    <value>Assignable per-note controllers</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiMessage_ProfileInquiry" xml:space="preserve">
+    <value>What&apos;s turned on</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiMessage_ProfileInquiryReply" xml:space="preserve">
+    <value>Reply: profiles</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiField_EnabledCount" xml:space="preserve">
+    <value>Profiles turned on</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiField_Enabled" xml:space="preserve">
+    <value>Turned on</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiField_DisabledCount" xml:space="preserve">
+    <value>Profiles turned off</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiField_Disabled" xml:space="preserve">
+    <value>Turned off</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiMessage_SetProfileOn" xml:space="preserve">
+    <value>Turn a profile on</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiField_ProfileId" xml:space="preserve">
+    <value>Profile</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiField_ChannelCount" xml:space="preserve">
+    <value>Number of channels</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiMessage_SetProfileOff" xml:space="preserve">
+    <value>Turn a profile off</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiMessage_ProfileEnabledReport" xml:space="preserve">
+    <value>Profile turned on</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiMessage_ProfileDisabledReport" xml:space="preserve">
+    <value>Profile turned off</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiMessage_ProfileAddedReport" xml:space="preserve">
+    <value>Profile added</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiMessage_ProfileRemovedReport" xml:space="preserve">
+    <value>Profile removed</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiMessage_ProfileDetailsInquiry" xml:space="preserve">
+    <value>Profile details</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiField_Target" xml:space="preserve">
+    <value>Inquiry target</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiMessage_ProfileDetailsInquiryReply" xml:space="preserve">
+    <value>Reply: profile details</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiField_DataLength" xml:space="preserve">
+    <value>Data length</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiField_Data" xml:space="preserve">
+    <value>Data</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiMessage_ProfileSpecificData" xml:space="preserve">
+    <value>Profile specific data</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiMessage_PropertyExchangeCapabilitiesInquiry" xml:space="preserve">
+    <value>Capabilities</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiField_SimultaneousRequests" xml:space="preserve">
+    <value>Requests at once</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiField_MajorVersion" xml:space="preserve">
+    <value>Major version</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiField_MinorVersion" xml:space="preserve">
+    <value>Minor version</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiMessage_PropertyExchangeCapabilitiesInquiryReply" xml:space="preserve">
+    <value>Reply to capabilities</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiMessage_PropertyGetDataInquiry" xml:space="preserve">
+    <value>Get a property</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiField_RequestId" xml:space="preserve">
+    <value>Request ID</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiField_HeaderLength" xml:space="preserve">
+    <value>Header length</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiField_Header" xml:space="preserve">
+    <value>Header</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiField_ChunkCount" xml:space="preserve">
+    <value>Number of chunks</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiField_ChunkNumber" xml:space="preserve">
+    <value>Chunk number</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiField_BodyLength" xml:space="preserve">
+    <value>Body length</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiField_Body" xml:space="preserve">
+    <value>Body</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiMessage_PropertyGetDataInquiryReply" xml:space="preserve">
+    <value>Reply: get a property</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiMessage_PropertySetDataInquiry" xml:space="preserve">
+    <value>Set a property</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiMessage_PropertySetDataInquiryReply" xml:space="preserve">
+    <value>Reply: set a property</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiMessage_PropertySubscriptionInquiry" xml:space="preserve">
+    <value>Subscribe</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiMessage_PropertySubscriptionInquiryReply" xml:space="preserve">
+    <value>Reply: subscribe</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiMessage_PropertyNotify" xml:space="preserve">
+    <value>Property notify</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiMessage_ProcessInquiryCapabilities" xml:space="preserve">
+    <value>Process Inquiry capabilities</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiMessage_ProcessInquiryCapabilitiesReply" xml:space="preserve">
+    <value>Reply: Process Inquiry capabilities</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiField_Features" xml:space="preserve">
+    <value>Features</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiMessage_MidiMessageReport" xml:space="preserve">
+    <value>MIDI message report</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiField_MessageDataControl" xml:space="preserve">
+    <value>What to report</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiField_SystemMessages" xml:space="preserve">
+    <value>System messages</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiField_Reserved" xml:space="preserve">
+    <value>Reserved</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiField_ChannelControllerMessages" xml:space="preserve">
+    <value>Channel controller messages</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiField_NoteDataMessages" xml:space="preserve">
+    <value>Note data messages</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiMessage_MidiMessageReportReply" xml:space="preserve">
+    <value>Reply: MIDI message report</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiMessage_MidiMessageReportEnd" xml:space="preserve">
+    <value>End of MIDI message report</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiMessage_Discovery" xml:space="preserve">
+    <value>Discovery</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiField_Manufacturer" xml:space="preserve">
+    <value>Manufacturer</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiField_Family" xml:space="preserve">
+    <value>Device family</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiField_Model" xml:space="preserve">
+    <value>Model number</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiField_SoftwareRevision" xml:space="preserve">
+    <value>Software revision</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiField_Categories" xml:space="preserve">
+    <value>Categories supported</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiField_MaxSysExSize" xml:space="preserve">
+    <value>Largest SysEx it accepts</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiField_OutputPathId" xml:space="preserve">
+    <value>Output path ID</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiMessage_DiscoveryReply" xml:space="preserve">
+    <value>Reply to Discovery</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiField_FunctionBlock" xml:space="preserve">
+    <value>Function block</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiMessage_EndpointInquiry" xml:space="preserve">
+    <value>Endpoint information</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiField_Status" xml:space="preserve">
+    <value>What to send</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiMessage_EndpointInquiryReply" xml:space="preserve">
+    <value>Reply: endpoint information</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiField_StatusSent" xml:space="preserve">
+    <value>What it sent</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiField_InformationLength" xml:space="preserve">
+    <value>Information length</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiField_Information" xml:space="preserve">
+    <value>Information</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiMessage_Ack" xml:space="preserve">
+    <value>ACK</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiField_OriginalSubId2" xml:space="preserve">
+    <value>Answers</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiField_StatusCode" xml:space="preserve">
+    <value>Status code</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiField_StatusData" xml:space="preserve">
+    <value>Status data</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiField_Details" xml:space="preserve">
+    <value>Details</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiField_TextLength" xml:space="preserve">
+    <value>Text length</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiField_Text" xml:space="preserve">
+    <value>Message text</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiMessage_InvalidateMuid" xml:space="preserve">
+    <value>Invalidate MUID</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiField_TargetMuid" xml:space="preserve">
+    <value>MUID to withdraw</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiMessage_Nak" xml:space="preserve">
+    <value>NAK</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiResource_DeviceInfo" xml:space="preserve">
+    <value>Device information</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiDeviceInfo_Manufacturer" xml:space="preserve">
+    <value>Manufacturer</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiDeviceInfo_Family" xml:space="preserve">
+    <value>Family</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiDeviceInfo_Model" xml:space="preserve">
+    <value>Model</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiDeviceInfo_Version" xml:space="preserve">
+    <value>Version</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiDeviceInfo_SerialNumber" xml:space="preserve">
+    <value>Serial number</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiResource_ResourceList" xml:space="preserve">
+    <value>Resources</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiResourceList_Resource" xml:space="preserve">
+    <value>Resource</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiResourceList_CanGet" xml:space="preserve">
+    <value>Get</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiResourceList_CanSet" xml:space="preserve">
+    <value>Set</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiResourceList_CanSubscribe" xml:space="preserve">
+    <value>Subscribe</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiResourceList_CanPaginate" xml:space="preserve">
+    <value>Pages</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiResourceList_RequireResId" xml:space="preserve">
+    <value>Needs resId</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiResource_ChannelList" xml:space="preserve">
+    <value>Channels</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiChannelList_Title" xml:space="preserve">
+    <value>Name</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiChannelList_Channel" xml:space="preserve">
+    <value>Channel</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiChannelList_ProgramTitle" xml:space="preserve">
+    <value>Program</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiChannelList_BankPC" xml:space="preserve">
+    <value>Bank and program</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiResource_ProgramList" xml:space="preserve">
+    <value>Programs</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiProgramList_Title" xml:space="preserve">
+    <value>Name</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiProgramList_BankPC" xml:space="preserve">
+    <value>Bank and program</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiProgramList_Category" xml:space="preserve">
+    <value>Category</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiProgramList_Tags" xml:space="preserve">
+    <value>Tags</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiProfile_Gm2" xml:space="preserve">
+    <value>General MIDI 2</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiProfile_DrawbarOrgan" xml:space="preserve">
+    <value>Drawbar Organ</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiProfile_Gm2SingleChannel" xml:space="preserve">
+    <value>GM2 Single Channel</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiProfile_DrumNoteMap" xml:space="preserve">
+    <value>Default Drum Note Map</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiProfile_DefaultCcMapping" xml:space="preserve">
+    <value>Default Control Change Mapping</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiProfile_OrchestralArticulation" xml:space="preserve">
+    <value>Note On Orchestral Articulation</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiProfile_RotarySpeaker" xml:space="preserve">
+    <value>Rotary Speaker</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiProfile_Mpe" xml:space="preserve">
+    <value>MPE</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiApiCouldNotRead" xml:space="preserve">
+    <value>The Windows MIDI Services API couldn&apos;t read this message, but the catalog could. That usually means the device sent something it shouldn&apos;t.</value>
+  </data>
+  <data name="CiApiReadCatalogDidNot" xml:space="preserve">
+    <value>The Windows MIDI Services API read this message, but the catalog doesn&apos;t describe it yet.</value>
+  </data>
+  <data name="CiBytesCountFormat" xml:space="preserve">
+    <value>{0} bytes</value>
+  </data>
+  <data name="CiBytesNotShownFormat" xml:space="preserve">
+    <value>{0} more bytes aren&apos;t shown. Copy has all of them.</value>
+  </data>
+  <data name="CiBytesRangeFormat" xml:space="preserve">
+    <value>Bytes {0} to {1}, counting F0 as byte 0</value>
+  </data>
+  <data name="CiCatalogFolderName" xml:space="preserve">
+    <value>MIDI-CI Catalogs</value>
+  </data>
+  <data name="CiCatalogProblemBadValue" xml:space="preserve">
+    <value>&quot;{0}&quot; has a value that can&apos;t be used.</value>
+  </data>
+  <data name="CiCatalogProblemDuplicate" xml:space="preserve">
+    <value>&quot;{0}&quot; is already in the built-in catalog, so this one is left out.</value>
+  </data>
+  <data name="CiCatalogProblemFormat" xml:space="preserve">
+    <value>This isn&apos;t catalog format 1.</value>
+  </data>
+  <data name="CiCatalogProblemFormat2" xml:space="preserve">
+    <value>{0}: {1}</value>
+  </data>
+  <data name="CiCatalogProblemLineFormat" xml:space="preserve">
+    <value>{0}, line {1}: {2}</value>
+  </data>
+  <data name="CiCatalogProblemMissingKey" xml:space="preserve">
+    <value>Something here is missing &quot;{0}&quot;.</value>
+  </data>
+  <data name="CiCatalogProblemNotJson" xml:space="preserve">
+    <value>This file isn&apos;t valid JSON.</value>
+  </data>
+  <data name="CiCatalogProblemReadFailed" xml:space="preserve">
+    <value>This file couldn&apos;t be read.</value>
+  </data>
+  <data name="CiCatalogProblemUnknownField" xml:space="preserve">
+    <value>&quot;{0}&quot; names a field that doesn&apos;t come before it.</value>
+  </data>
+  <data name="CiCatalogProblemUnknownKey" xml:space="preserve">
+    <value>&quot;{0}&quot; isn&apos;t a key the catalog format has.</value>
+  </data>
+  <data name="CiCatalogProblemUnknownType" xml:space="preserve">
+    <value>&quot;{0}&quot; isn&apos;t a kind of field the app knows.</value>
+  </data>
+  <data name="CiCatalogProblemUnknownValueSet" xml:space="preserve">
+    <value>&quot;{0}&quot; isn&apos;t a value set in any catalog.</value>
+  </data>
+  <data name="CiCatalogSummaryFormat" xml:space="preserve">
+    <value>The MIDI-CI catalog describes {0} messages, {1} resources and {2} profiles.</value>
+  </data>
+  <data name="CiCategoryNotOfferedFormat" xml:space="preserve">
+    <value>{0}, not offered</value>
+  </data>
+  <data name="CiCategoryProcessInquiry" xml:space="preserve">
+    <value>Process Inquiry</value>
+  </data>
+  <data name="CiCategoryProfiles" xml:space="preserve">
+    <value>Profiles</value>
+  </data>
+  <data name="CiCategoryPropertyExchange" xml:space="preserve">
+    <value>Property Exchange</value>
+  </data>
+  <data name="CiChipChangesDevice" xml:space="preserve">
+    <value>Changes the device</value>
+  </data>
+  <data name="CiChipGuessed" xml:space="preserve">
+    <value>Paired by a guess</value>
+  </data>
+  <data name="CiChunkHeadingFormat" xml:space="preserve">
+    <value>Chunk {0} of {1}</value>
+  </data>
+  <data name="CiColumnBytes" xml:space="preserve">
+    <value>Bytes</value>
+  </data>
+  <data name="CiColumnField" xml:space="preserve">
+    <value>Field</value>
+  </data>
+  <data name="CiColumnValue" xml:space="preserve">
+    <value>Value</value>
+  </data>
+  <data name="CiConversationFileType" xml:space="preserve">
+    <value>MIDI-CI conversation</value>
+  </data>
+  <data name="CiCopy" xml:space="preserve">
+    <value>Copy</value>
+  </data>
+  <data name="CiCustomDescription" xml:space="preserve">
+    <value>Any MIDI-CI message, byte by byte. Use it for a message the catalog doesn&apos;t have, or to see how a device copes with something it doesn&apos;t expect.</value>
+  </data>
+  <data name="CiDeviceDetailsFormat" xml:space="preserve">
+    <value>MUID {0} · MIDI-CI {1} · {2}</value>
+  </data>
+  <data name="CiDeviceIdChannelFormat" xml:space="preserve">
+    <value>Channel {0}</value>
+  </data>
+  <data name="CiDeviceIdFunctionBlock" xml:space="preserve">
+    <value>The whole function block</value>
+  </data>
+  <data name="CiDeviceIdGroup" xml:space="preserve">
+    <value>The whole group</value>
+  </data>
+  <data name="CiDeviceInfoDiffers" xml:space="preserve">
+    <value>DeviceInfo names a different maker or model than this device&apos;s reply to Discovery did.</value>
+  </data>
+  <data name="CiDeviceInfoMatches" xml:space="preserve">
+    <value>Matches the reply to Discovery: the same manufacturer, family and model numbers.</value>
+  </data>
+  <data name="CiDeviceMakerModelFormat" xml:space="preserve">
+    <value>{0} model {1}</value>
+  </data>
+  <data name="CiDirectionReceived" xml:space="preserve">
+    <value>Received</value>
+  </data>
+  <data name="CiDirectionSent" xml:space="preserve">
+    <value>Sent</value>
+  </data>
+  <data name="CiEditOnMessagesPage" xml:space="preserve">
+    <value>Edit on the Messages page</value>
+  </data>
+  <data name="CiEveryone" xml:space="preserve">
+    <value>Everyone</value>
+  </data>
+  <data name="CiFieldAsTextFormat" xml:space="preserve">
+    <value>As text: {0}</value>
+  </data>
+  <data name="CiFieldCutShort" xml:space="preserve">
+    <value>cut short</value>
+  </data>
+  <data name="CiFieldExtraBytes" xml:space="preserve">
+    <value>Bytes after the last field</value>
+  </data>
+  <data name="CiFieldNotSentFormat" xml:space="preserve">
+    <value>Not sent. Added in message format {0}.</value>
+  </data>
+  <data name="CiFieldTheRest" xml:space="preserve">
+    <value>The rest</value>
+  </data>
+  <data name="CiFormBadHex" xml:space="preserve">
+    <value>That isn&apos;t hex bytes, such as 7E 31 00.</value>
+  </data>
+  <data name="CiFormBadHexFormat" xml:space="preserve">
+    <value>{0} isn&apos;t hex bytes, such as 7E 31 00.</value>
+  </data>
+  <data name="CiFormBadSubId2" xml:space="preserve">
+    <value>Sub-ID #2 is one hex byte, from 00 to 7F.</value>
+  </data>
+  <data name="CiFormBody" xml:space="preserve">
+    <value>Body</value>
+  </data>
+  <data name="CiFormBodyHelp" xml:space="preserve">
+    <value>What to set the property to, usually JSON. Characters that aren&apos;t plain ASCII are sent as \u escapes.</value>
+  </data>
+  <data name="CiFormCannotBuild" xml:space="preserve">
+    <value>The message can&apos;t be built from these values.</value>
+  </data>
+  <data name="CiFormChooseDevice" xml:space="preserve">
+    <value>Choose who to send it to. Use Discover to find devices.</value>
+  </data>
+  <data name="CiFormCommand" xml:space="preserve">
+    <value>Command</value>
+  </data>
+  <data name="CiFormCommandEnd" xml:space="preserve">
+    <value>End a subscription</value>
+  </data>
+  <data name="CiFormCommandStart" xml:space="preserve">
+    <value>Start a subscription</value>
+  </data>
+  <data name="CiFormCommandHelp" xml:space="preserve">
+    <value>To end a subscription, edit the header by hand and add the subscribeId the device gave you.</value>
+  </data>
+  <data name="CiFormData" xml:space="preserve">
+    <value>Data after the header</value>
+  </data>
+  <data name="CiFormDataHelp" xml:space="preserve">
+    <value>Hex bytes that follow the two MUIDs. The app adds F0, the header and F7.</value>
+  </data>
+  <data name="CiFormDeviceId" xml:space="preserve">
+    <value>Device ID</value>
+  </data>
+  <data name="CiFormDeviceIdNotAllowed" xml:space="preserve">
+    <value>This message can&apos;t be sent to that Device ID.</value>
+  </data>
+  <data name="CiFormEditHeaderOff" xml:space="preserve">
+    <value>Built from the fields above</value>
+  </data>
+  <data name="CiFormEditHeaderOn" xml:space="preserve">
+    <value>Edit the header by hand</value>
+  </data>
+  <data name="CiFormHeader" xml:space="preserve">
+    <value>Header JSON</value>
+  </data>
+  <data name="CiFormHeaderNotJson" xml:space="preserve">
+    <value>The header isn&apos;t a valid JSON object.</value>
+  </data>
+  <data name="CiFormLimit" xml:space="preserve">
+    <value>How many (limit)</value>
+  </data>
+  <data name="CiFormMissingFormat" xml:space="preserve">
+    <value>{0} needs a value.</value>
+  </data>
+  <data name="CiFormNoDevices" xml:space="preserve">
+    <value>Discover devices first</value>
+  </data>
+  <data name="CiFormNotSevenBit" xml:space="preserve">
+    <value>Every byte has to be 7F or less.</value>
+  </data>
+  <data name="CiFormOffset" xml:space="preserve">
+    <value>Start at (offset)</value>
+  </data>
+  <data name="CiFormPreview" xml:space="preserve">
+    <value>What will be sent</value>
+  </data>
+  <data name="CiFormProfileHelp" xml:space="preserve">
+    <value>Five hex bytes. A standard profile starts with 7E, then its bank, number, version and level.</value>
+  </data>
+  <data name="CiFormRequestIdFormat" xml:space="preserve">
+    <value>Request ID {0}, the next free one</value>
+  </data>
+  <data name="CiFormResId" xml:space="preserve">
+    <value>Resource ID (resId)</value>
+  </data>
+  <data name="CiFormResource" xml:space="preserve">
+    <value>Resource</value>
+  </data>
+  <data name="CiFormResourceHelp" xml:space="preserve">
+    <value>From the device&apos;s ResourceList, or type any name.</value>
+  </data>
+  <data name="CiFormResourcePlaceholder" xml:space="preserve">
+    <value>Choose or type a resource</value>
+  </data>
+  <data name="CiFormSend" xml:space="preserve">
+    <value>Send</value>
+  </data>
+  <data name="CiFormSendFailed" xml:space="preserve">
+    <value>The message couldn&apos;t be sent. Check that the device is still connected.</value>
+  </data>
+  <data name="CiFormSinceVersionFormat" xml:space="preserve">
+    <value>Sent in message format {0} and later.</value>
+  </data>
+  <data name="CiFormSizeFormat" xml:space="preserve">
+    <value>{0} bytes, {1} SysEx messages</value>
+  </data>
+  <data name="CiFormSubId2" xml:space="preserve">
+    <value>Sub-ID #2</value>
+  </data>
+  <data name="CiFormSubId2Help" xml:space="preserve">
+    <value>Which MIDI-CI message, as one hex byte.</value>
+  </data>
+  <data name="CiFormTo" xml:space="preserve">
+    <value>To</value>
+  </data>
+  <data name="CiFormTooLargeFormat" xml:space="preserve">
+    <value>{0} is larger than the field can hold.</value>
+  </data>
+  <data name="CiFormTooLongFormat" xml:space="preserve">
+    <value>This is {0} bytes, and the device accepts at most {1}.</value>
+  </data>
+  <data name="CiFormVersion" xml:space="preserve">
+    <value>Message format</value>
+  </data>
+  <data name="CiFormVersionHelp" xml:space="preserve">
+    <value>Matches the format the device used in its reply to Discovery. Change it to see how the device copes with another one.</value>
+  </data>
+  <data name="CiFormWrongLengthFormat" xml:space="preserve">
+    <value>{0} has the wrong number of bytes.</value>
+  </data>
+  <data name="CiFormatChipFormat" xml:space="preserve">
+    <value>Format {0}</value>
+  </data>
+  <data name="CiInspectorEmptyText" xml:space="preserve">
+    <value>Pick a request on the left to send it, or a message in the conversation to see its fields, JSON, SysEx and UMP.</value>
+  </data>
+  <data name="CiInspectorEmptyTitle" xml:space="preserve">
+    <value>Nothing picked yet</value>
+  </data>
+  <data name="CiJsonAsSent" xml:space="preserve">
+    <value>As sent</value>
+  </data>
+  <data name="CiJsonBody" xml:space="preserve">
+    <value>Body</value>
+  </data>
+  <data name="CiJsonBodyNotDecoded" xml:space="preserve">
+    <value>The encoding couldn&apos;t be undone, so this is what was sent.</value>
+  </data>
+  <data name="CiJsonBodyNotJson" xml:space="preserve">
+    <value>It isn&apos;t valid JSON, so it&apos;s shown as sent.</value>
+  </data>
+  <data name="CiJsonBodyNoteFormat" xml:space="preserve">
+    <value>{0} bytes, sent as {1}.</value>
+  </data>
+  <data name="CiJsonFormatted" xml:space="preserve">
+    <value>Formatted</value>
+  </data>
+  <data name="CiJsonHeader" xml:space="preserve">
+    <value>Header</value>
+  </data>
+  <data name="CiJsonWholeMessage" xml:space="preserve">
+    <value>The whole message</value>
+  </data>
+  <data name="CiJsonWholeMessageNote" xml:space="preserve">
+    <value>Every field, with its bytes and its value. Save conversation writes the same for every message.</value>
+  </data>
+  <data name="CiKindAddress" xml:space="preserve">
+    <value>Device ID</value>
+  </data>
+  <data name="CiKindBody" xml:space="preserve">
+    <value>Body and data</value>
+  </data>
+  <data name="CiKindFrame" xml:space="preserve">
+    <value>SysEx and MIDI-CI framing</value>
+  </data>
+  <data name="CiKindIdentity" xml:space="preserve">
+    <value>Device identity</value>
+  </data>
+  <data name="CiKindJson" xml:space="preserve">
+    <value>JSON</value>
+  </data>
+  <data name="CiKindMuid" xml:space="preserve">
+    <value>MUIDs</value>
+  </data>
+  <data name="CiKindValue" xml:space="preserve">
+    <value>Values</value>
+  </data>
+  <data name="CiListItem" xml:space="preserve">
+    <value>Item</value>
+  </data>
+  <data name="CiMessageCountFormat" xml:space="preserve">
+    <value>{0} messages</value>
+  </data>
+  <data name="CiNo" xml:space="preserve">
+    <value>No</value>
+  </data>
+  <data name="CiYes" xml:space="preserve">
+    <value>Yes</value>
+  </data>
+  <data name="CiNoDeviceOpen" xml:space="preserve">
+    <value>Choose a MIDI device at the top first.</value>
+  </data>
+  <data name="CiNotOffered" xml:space="preserve">
+    <value>not offered</value>
+  </data>
+  <data name="CiNotSent" xml:space="preserve">
+    <value>Not sent</value>
+  </data>
+  <data name="CiPacketBadHeader" xml:space="preserve">
+    <value>Packet {0} isn&apos;t a SysEx7 packet the spec defines.</value>
+  </data>
+  <data name="CiPacketInterrupted" xml:space="preserve">
+    <value>Another message came on this group before the SysEx ended at packet {0}, so it was cut off. Only System Real Time may come in between.</value>
+  </data>
+  <data name="CiPacketNoStart" xml:space="preserve">
+    <value>Packet {0} continues a SysEx that never started.</value>
+  </data>
+  <data name="CiPacketNotSevenBit" xml:space="preserve">
+    <value>Packet {0} has a byte with its top bit set.</value>
+  </data>
+  <data name="CiPacketStartedAgain" xml:space="preserve">
+    <value>A new SysEx started at packet {0} before this one ended.</value>
+  </data>
+  <data name="CiPacketTooLong" xml:space="preserve">
+    <value>The SysEx grew too long at packet {0} and was cut off.</value>
+  </data>
+  <data name="CiPatchbayBadResource" xml:space="preserve">
+    <value>Every entry in resources has to be a JSON object.</value>
+  </data>
+  <data name="CiPatchbayBadResourceName" xml:space="preserve">
+    <value>&quot;{0}&quot; can&apos;t be a resource name. Use up to 64 plain ASCII characters.</value>
+  </data>
+  <data name="CiPatchbayDataTooBig" xml:space="preserve">
+    <value>The data for {0} is over 256 KB.</value>
+  </data>
+  <data name="CiPatchbayEditorName" xml:space="preserve">
+    <value>MIDI-CI file contents</value>
+  </data>
+  <data name="CiPatchbayFileType" xml:space="preserve">
+    <value>MIDI Patchbay MIDI-CI file</value>
+  </data>
+  <data name="CiPatchbayHowToUse" xml:space="preserve">
+    <value>In MIDI Patchbay, add a MIDI-CI responder step to a patch and choose this file. Keep it in the MIDI Patches folder, beside the patch.</value>
+  </data>
+  <data name="CiPatchbayIntroFormat" xml:space="preserve">
+    <value>What {0} said about itself, in the form MIDI Patchbay reads. Change anything you like, such as the program list, before you save it.</value>
+  </data>
+  <data name="CiPatchbayLooksGood" xml:space="preserve">
+    <value>MIDI Patchbay can read this.</value>
+  </data>
+  <data name="CiPatchbayNoData" xml:space="preserve">
+    <value>{0} has no data.</value>
+  </data>
+  <data name="CiPatchbayNotJson" xml:space="preserve">
+    <value>This isn&apos;t valid JSON yet.</value>
+  </data>
+  <data name="CiPatchbayReservedResource" xml:space="preserve">
+    <value>MIDI Patchbay makes {0} itself, so the file can&apos;t have it.</value>
+  </data>
+  <data name="CiPatchbaySave" xml:space="preserve">
+    <value>Save…</value>
+  </data>
+  <data name="CiPatchbayTitle" xml:space="preserve">
+    <value>Save for MIDI Patchbay</value>
+  </data>
+  <data name="CiPatchbayTooManyProfiles" xml:space="preserve">
+    <value>MIDI Patchbay reads at most {0} profiles.</value>
+  </data>
+  <data name="CiPatchbayTooManyResources" xml:space="preserve">
+    <value>MIDI Patchbay reads at most {0} resources.</value>
+  </data>
+  <data name="CiProblemChunksOutOfOrder" xml:space="preserve">
+    <value>The chunks arrived out of order.</value>
+  </data>
+  <data name="CiProblemExtraBytes" xml:space="preserve">
+    <value>There are {0} bytes after the last field the catalog knows.</value>
+  </data>
+  <data name="CiProblemFieldPastEnd" xml:space="preserve">
+    <value>The message ends before {0}.</value>
+  </data>
+  <data name="CiProblemGuessed" xml:space="preserve">
+    <value>This NAK doesn&apos;t say what it answers, because it uses message format 1, so it&apos;s paired with the latest request to this device.</value>
+  </data>
+  <data name="CiProblemLengthPastEnd" xml:space="preserve">
+    <value>{0} says {1} bytes, and only {2} came.</value>
+  </data>
+  <data name="CiProblemMissingChunks" xml:space="preserve">
+    <value>Chunks that never arrived: {0}.</value>
+  </data>
+  <data name="CiProblemNewerVersion" xml:space="preserve">
+    <value>This message uses format {0}, newer than any the catalog describes. Anything after the fields it knows is shown as bytes.</value>
+  </data>
+  <data name="CiProblemNoReply" xml:space="preserve">
+    <value>No reply came within {0} seconds.</value>
+  </data>
+  <data name="CiProblemNotJson" xml:space="preserve">
+    <value>{0} isn&apos;t valid JSON.</value>
+  </data>
+  <data name="CiProblemNotSevenBit" xml:space="preserve">
+    <value>{0} has a byte with its top bit set, which MIDI-CI doesn&apos;t allow.</value>
+  </data>
+  <data name="CiProblemUnknownMessage" xml:space="preserve">
+    <value>This app doesn&apos;t know message {0} yet. The parts every MIDI-CI message shares are shown, and the rest as bytes.</value>
+  </data>
+  <data name="CiProfileManufacturerFormat" xml:space="preserve">
+    <value>a manufacturer&apos;s own profile: {0}</value>
+  </data>
+  <data name="CiProfileStandardFormat" xml:space="preserve">
+    <value>standard profile, version {0}, level {1}</value>
+  </data>
+  <data name="CiRepliesDescriptionFormat" xml:space="preserve">
+    <value>{0} from {1} to {2}</value>
+  </data>
+  <data name="CiReplyAfterFormat" xml:space="preserve">
+    <value>+{0} ms</value>
+  </data>
+  <data name="CiRequestCustom" xml:space="preserve">
+    <value>Custom message</value>
+  </data>
+  <data name="CiRequestsManagement" xml:space="preserve">
+    <value>Management</value>
+  </data>
+  <data name="CiRequestsOther" xml:space="preserve">
+    <value>Other</value>
+  </data>
+  <data name="CiRequestsProcessInquiry" xml:space="preserve">
+    <value>Process Inquiry</value>
+  </data>
+  <data name="CiRequestsProfiles" xml:space="preserve">
+    <value>Profiles</value>
+  </data>
+  <data name="CiRequestsPropertyExchange" xml:space="preserve">
+    <value>Property Exchange</value>
+  </data>
+  <data name="CiResourceItemsFormat" xml:space="preserve">
+    <value>{0} entries</value>
+  </data>
+  <data name="CiResultAnswered" xml:space="preserve">
+    <value>Answered</value>
+  </data>
+  <data name="CiResultChunksFormat" xml:space="preserve">
+    <value>{0} of {1}</value>
+  </data>
+  <data name="CiResultIncomplete" xml:space="preserve">
+    <value>Missing chunks</value>
+  </data>
+  <data name="CiResultNak" xml:space="preserve">
+    <value>NAK</value>
+  </data>
+  <data name="CiResultNoReply" xml:space="preserve">
+    <value>No reply</value>
+  </data>
+  <data name="CiResultOk" xml:space="preserve">
+    <value>OK</value>
+  </data>
+  <data name="CiResultRepliesFormat" xml:space="preserve">
+    <value>{0} replies</value>
+  </data>
+  <data name="CiResultReport" xml:space="preserve">
+    <value>Report</value>
+  </data>
+  <data name="CiResultSent" xml:space="preserve">
+    <value>Sent</value>
+  </data>
+  <data name="CiResultUnasked" xml:space="preserve">
+    <value>Not asked for</value>
+  </data>
+  <data name="CiResultWaiting" xml:space="preserve">
+    <value>Waiting</value>
+  </data>
+  <data name="CiSaveFailed" xml:space="preserve">
+    <value>The file couldn&apos;t be saved.</value>
+  </data>
+  <data name="CiSectionEveryMessage" xml:space="preserve">
+    <value>Every MIDI-CI message</value>
+  </data>
+  <data name="CiSectionHeader" xml:space="preserve">
+    <value>Header</value>
+  </data>
+  <data name="CiSettingsCatalogFormat" xml:space="preserve">
+    <value>Built-in catalog {0}, for {1}: {2} messages, {3} resources, {4} profiles.</value>
+  </data>
+  <data name="CiSettingsExtraFilesFormat" xml:space="preserve">
+    <value>Your own catalog files go in {0}, named .midicatalog.json. Loaded now: {1}.</value>
+  </data>
+  <data name="CiSettingsHeading" xml:space="preserve">
+    <value>MIDI-CI</value>
+  </data>
+  <data name="CiSettingsOpenFolder" xml:space="preserve">
+    <value>Open the folder</value>
+  </data>
+  <data name="CiSettingsReload" xml:space="preserve">
+    <value>Reload catalogs</value>
+  </data>
+  <data name="CiSettingsTimeout" xml:space="preserve">
+    <value>Seconds to wait for a reply</value>
+  </data>
+  <data name="CiSubtitleAnswersFormat" xml:space="preserve">
+    <value> · answers message {0}</value>
+  </data>
+  <data name="CiSubtitleChunksFormat" xml:space="preserve">
+    <value> · {0} chunks</value>
+  </data>
+  <data name="CiSubtitleFromToFormat" xml:space="preserve">
+    <value>From {0} to {1} · Group {2} · {3} bytes in {4} UMP packets</value>
+  </data>
+  <data name="CiSysExHighlightNote" xml:space="preserve">
+    <value>The field you picked on the Fields tab is lit up.</value>
+  </data>
+  <data name="CiSysExIdsDownloadFailedFormat" xml:space="preserve">
+    <value>The list couldn&apos;t be downloaded: {0}</value>
+  </data>
+  <data name="CiSysExIdsPageChanged" xml:space="preserve">
+    <value>The MIDI Association&apos;s page didn&apos;t look like the table, so the list wasn&apos;t changed.</value>
+  </data>
+  <data name="CiSysExIdsRefresh" xml:space="preserve">
+    <value>Refresh SysEx ID list</value>
+  </data>
+  <data name="CiSysExIdsRefreshTip" xml:space="preserve">
+    <value>Downloads the newest manufacturer names from the MIDI Association. Windows may ask whether this app can reach the internet.</value>
+  </data>
+  <data name="CiSysExIdsRefreshing" xml:space="preserve">
+    <value>Downloading the list…</value>
+  </data>
+  <data name="CiSysExIdsSaveFailed" xml:space="preserve">
+    <value>The list couldn&apos;t be saved.</value>
+  </data>
+  <data name="CiSysExIdsSummaryFormat" xml:space="preserve">
+    <value>Manufacturer names: list from {0}, {1} names.</value>
+  </data>
+  <data name="CiThisApp" xml:space="preserve">
+    <value>This app</value>
+  </data>
+  <data name="CiUmpAsReceived" xml:space="preserve">
+    <value>As received, with the service's timestamps</value>
+  </data>
+  <data name="CiUmpAsSent" xml:space="preserve">
+    <value>As sent</value>
+  </data>
+  <data name="CiUmpBadStatus" xml:space="preserve">
+    <value>Not SysEx7</value>
+  </data>
+  <data name="CiUmpComplete" xml:space="preserve">
+    <value>SysEx7 complete</value>
+  </data>
+  <data name="CiUmpContinue" xml:space="preserve">
+    <value>SysEx7 continue</value>
+  </data>
+  <data name="CiUmpEnd" xml:space="preserve">
+    <value>SysEx7 end</value>
+  </data>
+  <data name="CiUmpStart" xml:space="preserve">
+    <value>SysEx7 start</value>
+  </data>
+  <data name="CiUmpPacketFormat" xml:space="preserve">
+    <value>{0} · group {1} · {2} bytes: {3}</value>
+  </data>
+  <data name="CiUmpTimingFormat" xml:space="preserve">
+    <value>{0} packets in {1} ms.</value>
+  </data>
+  <data name="CiUnit_bytes" xml:space="preserve">
+    <value>bytes</value>
+  </data>
+  <data name="CiUnknownMessageFormat" xml:space="preserve">
+    <value>MIDI-CI message {0}</value>
+  </data>
+  <data name="CommonCancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="CiPeStatus_200" xml:space="preserve">
+    <value>OK</value>
+  </data>
+  <data name="CiPeStatus_341" xml:space="preserve">
+    <value>resource unavailable, or an error happened</value>
+  </data>
+  <data name="CiPeStatus_342" xml:space="preserve">
+    <value>bad data</value>
+  </data>
+  <data name="CiPeStatus_343" xml:space="preserve">
+    <value>too many requests</value>
+  </data>
+  <data name="CiPeStatus_400" xml:space="preserve">
+    <value>bad request</value>
+  </data>
+  <data name="CiPeStatus_403" xml:space="preserve">
+    <value>not allowed</value>
+  </data>
+  <data name="CiPeStatus_404" xml:space="preserve">
+    <value>resource not supported</value>
+  </data>
+  <data name="CiPeStatus_405" xml:space="preserve">
+    <value>resource not allowed now</value>
+  </data>
+  <data name="CiPeStatus_406" xml:space="preserve">
+    <value>flow control not supported</value>
+  </data>
+  <data name="CiPeStatus_413" xml:space="preserve">
+    <value>too large</value>
+  </data>
+  <data name="CiPeStatus_415" xml:space="preserve">
+    <value>media type or encoding not supported</value>
+  </data>
+  <data name="CiPeStatus_445" xml:space="preserve">
+    <value>wrong version of data</value>
+  </data>
+  <data name="CiPeStatus_500" xml:space="preserve">
+    <value>error inside the device</value>
+  </data>
+  <data name="RepliesBytesFormat" xml:space="preserve">
+    <value>{0} bytes</value>
+  </data>
+  <data name="RepliesIdentityFormat" xml:space="preserve">
+    <value>{0} · family {1} · model {2} · version {3}</value>
+  </data>
+  <data name="RepliesIdentityReply" xml:space="preserve">
+    <value>Identity Reply</value>
+  </data>
+  <data name="RepliesMidiCi" xml:space="preserve">
+    <value>MIDI-CI</value>
+  </data>
+  <data name="RepliesOpenOnCiPage" xml:space="preserve">
+    <value>Open on the MIDI-CI page</value>
+  </data>
+  <data name="RepliesSysEx" xml:space="preserve">
+    <value>System exclusive</value>
+  </data>
+  <data name="CiClearButton.Label" xml:space="preserve">
+    <value>Clear</value>
+  </data>
+  <data name="CiConversationHeader.Text" xml:space="preserve">
+    <value>Conversation</value>
+  </data>
+  <data name="CiConversationList.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Conversation</value>
+  </data>
+  <data name="CiCopyButton.Label" xml:space="preserve">
+    <value>Copy</value>
+  </data>
+  <data name="CiDevicesHeader.Text" xml:space="preserve">
+    <value>Devices on this group</value>
+  </data>
+  <data name="CiDevicesList.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Devices on this group</value>
+  </data>
+  <data name="CiDiscoverButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Discover</value>
+  </data>
+  <data name="CiDiscoverButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Ask every MIDI-CI device on this group to say who it is</value>
+  </data>
+  <data name="CiDiscoverButtonText.Text" xml:space="preserve">
+    <value>Discover</value>
+  </data>
+  <data name="CiInspectorTabs.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Ways to look at the message</value>
+  </data>
+  <data name="CiMonitorButton.Label" xml:space="preserve">
+    <value>Open in MIDI Monitor</value>
+  </data>
+  <data name="CiPageItemText.Text" xml:space="preserve">
+    <value>MIDI-CI</value>
+  </data>
+  <data name="CiPatchbayButton.Label" xml:space="preserve">
+    <value>Save for MIDI Patchbay</value>
+  </data>
+  <data name="CiRequestsHeader.Text" xml:space="preserve">
+    <value>Send a request</value>
+  </data>
+  <data name="CiRequestsList.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Requests to send</value>
+  </data>
+  <data name="CiSaveButton.Label" xml:space="preserve">
+    <value>Save conversation</value>
+  </data>
+  <data name="CiTabFields.Content" xml:space="preserve">
+    <value>Fields</value>
+  </data>
+  <data name="CiTabJson.Content" xml:space="preserve">
+    <value>JSON</value>
+  </data>
+  <data name="CiTabSysEx.Content" xml:space="preserve">
+    <value>SysEx</value>
+  </data>
+  <data name="CiTabUmp.Content" xml:space="preserve">
+    <value>UMP</value>
+  </data>
+  <data name="MessagesPageItemText.Text" xml:space="preserve">
+    <value>Messages</value>
+  </data>
+  <data name="PagePickerLabel.Text" xml:space="preserve">
+    <value>Page</value>
+  </data>
+  <data name="PageSelector.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Page</value>
+  </data>
+  <data name="RepliesClearButtonText.Text" xml:space="preserve">
+    <value>Clear</value>
+  </data>
+  <data name="RepliesHeader.Text" xml:space="preserve">
+    <value>Replies</value>
+  </data>
+  <data name="RepliesHint.Text" xml:space="preserve">
+    <value>What came back on this group after you sent</value>
+  </data>
+  <data name="RepliesList.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Replies</value>
+  </data>
+  <data name="ShowRepliesToggle.OnContent" xml:space="preserve">
+    <value>Show replies</value>
+  </data>
+  <data name="ShowRepliesToggle.OffContent" xml:space="preserve">
+    <value>Show replies</value>
+  </data>
+  <data name="DecodeLabelNote" xml:space="preserve">
+    <value>Note</value>
+  </data>
+  <data name="DecodeLabelVelocity" xml:space="preserve">
+    <value>Velocity</value>
+  </data>
+  <data name="DecodeLabelPressure" xml:space="preserve">
+    <value>Pressure</value>
+  </data>
+  <data name="DecodeLabelController" xml:space="preserve">
+    <value>Controller</value>
+  </data>
+  <data name="DecodeLabelValue" xml:space="preserve">
+    <value>Value</value>
+  </data>
+  <data name="DecodeLabelProgram" xml:space="preserve">
+    <value>Program</value>
+  </data>
+  <data name="DecodeLabelBank" xml:space="preserve">
+    <value>Bank</value>
+  </data>
+  <data name="DecodeLabelBend" xml:space="preserve">
+    <value>Bend</value>
+  </data>
+  <data name="DecodeLabelIndex" xml:space="preserve">
+    <value>Index</value>
+  </data>
+  <data name="DecodeLabelBytes" xml:space="preserve">
+    <value>Bytes</value>
+  </data>
+  <data name="DecodeLabelStatus" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="DecodeLabelSong" xml:space="preserve">
+    <value>Song</value>
+  </data>
+  <data name="DecodeLabelPosition" xml:space="preserve">
+    <value>Position</value>
+  </data>
+  <data name="DecodeLabelFrame" xml:space="preserve">
+    <value>Frame</value>
+  </data>
+  <data name="DecodeLabelAttribute" xml:space="preserve">
+    <value>Attribute</value>
+  </data>
+  <data name="DecodeLabelText" xml:space="preserve">
+    <value>Text</value>
+  </data>
+  <data name="DecodeLabelName" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="DecodeLabelTicks" xml:space="preserve">
+    <value>Ticks</value>
+  </data>
+  <data name="DecodeLabelTempo" xml:space="preserve">
+    <value>Tempo</value>
+  </data>
+  <data name="DecodeLabelStreamId" xml:space="preserve">
+    <value>Stream</value>
+  </data>
+  <data name="DecodeLabelFunctionBlock" xml:space="preserve">
+    <value>Function block</value>
+  </data>
+  <data name="DecodeLabelForm" xml:space="preserve">
+    <value>Form</value>
+  </data>
+  <data name="DecodeLabelTimeSignature" xml:space="preserve">
+    <value>Time signature</value>
+  </data>
+  <data name="DecodeTimeSignatureNonStandardFormat" xml:space="preserve">
+    <value>{0} beats, non-standard denominator</value>
+  </data>
+  <data name="DecodeLabelKeySignature" xml:space="preserve">
+    <value>Key signature</value>
+  </data>
+  <data name="DecodeLabelPerNote" xml:space="preserve">
+    <value>Per note</value>
+  </data>
+  <data name="DecodeLabelOptions" xml:space="preserve">
+    <value>Options</value>
+  </data>
+  <data name="DecodeLabelNoteOffValue" xml:space="preserve">
+    <value>Note off value</value>
+  </data>
+  <data name="CiPatchbayNotList" xml:space="preserve">
+    <value>"{0}" has to be a list, in square brackets.</value>
+  </data>
+  <data name="CiUmpNotShownFormat" xml:space="preserve">
+    <value>{0} more packets aren't shown. Copy has all of them.</value>
+  </data>
+  <data name="CiValue_FunctionBlock_Number" xml:space="preserve">
+    <value>Block {0}</value>
+  </data>
+  <data name="CiValue_FunctionBlock_None" xml:space="preserve">
+    <value>Not in a function block</value>
+  </data>
+  <data name="CiColumnNumber.Text" xml:space="preserve">
+    <value>#</value>
+  </data>
+  <data name="CiColumnTime.Text" xml:space="preserve">
+    <value>Time</value>
+  </data>
+  <data name="CiColumnMessage.Text" xml:space="preserve">
+    <value>Message</value>
+  </data>
+  <data name="CiColumnFromTo.Text" xml:space="preserve">
+    <value>From / to</value>
+  </data>
+  <data name="CiColumnResult.Text" xml:space="preserve">
+    <value>Result</value>
+  </data>
+  <data name="CiMessageDescription_ProfileInquiry" xml:space="preserve">
+    <value>Asks which profiles are on and off on a channel, a group or the whole function block.</value>
+  </data>
+  <data name="CiMessageDescription_SetProfileOn" xml:space="preserve">
+    <value>Asks the device to turn a profile on, on a channel, a group or the whole function block.</value>
+  </data>
+  <data name="CiFieldDescription_SetProfileOn_channelCount" xml:space="preserve">
+    <value>0 when the message is for a group or a whole function block.</value>
+  </data>
+  <data name="CiMessageDescription_SetProfileOff" xml:space="preserve">
+    <value>Asks the device to turn a profile off.</value>
+  </data>
+  <data name="CiFieldDescription_SetProfileOff_channelCount" xml:space="preserve">
+    <value>0 when the message is for a group or a whole function block.</value>
+  </data>
+  <data name="CiFieldDescription_ProfileEnabledReport_channelCount" xml:space="preserve">
+    <value>0 when the message is for a group or a whole function block.</value>
+  </data>
+  <data name="CiFieldDescription_ProfileDisabledReport_channelCount" xml:space="preserve">
+    <value>0 when the message is for a group or a whole function block.</value>
+  </data>
+  <data name="CiMessageDescription_ProfileDetailsInquiry" xml:space="preserve">
+    <value>Asks for more about one profile, such as how many channels it can use.</value>
+  </data>
+  <data name="CiFieldDescription_ProfileDetailsInquiry_target" xml:space="preserve">
+    <value>Below 0x40 the meaning is the same for every profile. From 0x40 up, the profile's specification defines it.</value>
+  </data>
+  <data name="CiMessageDescription_ProfileSpecificData" xml:space="preserve">
+    <value>Sends data that only one profile understands.</value>
+  </data>
+  <data name="CiMessageDescription_PropertyExchangeCapabilitiesInquiry" xml:space="preserve">
+    <value>Asks how many Property Exchange requests the device can handle at once, and which version it uses. Ask this before any other Property Exchange request.</value>
+  </data>
+  <data name="CiMessageDescription_PropertyGetDataInquiry" xml:space="preserve">
+    <value>Asks the device for a resource, such as its program list or its device information.</value>
+  </data>
+  <data name="CiFieldDescription_PropertyGetDataInquiry_chunkCount" xml:space="preserve">
+    <value>0 means the sender doesn't know yet.</value>
+  </data>
+  <data name="CiFieldDescription_PropertyGetDataInquiryReply_chunkCount" xml:space="preserve">
+    <value>0 means the sender doesn't know yet.</value>
+  </data>
+  <data name="CiMessageDescription_PropertySetDataInquiry" xml:space="preserve">
+    <value>Changes a resource on the device.</value>
+  </data>
+  <data name="CiFieldDescription_PropertySetDataInquiry_chunkCount" xml:space="preserve">
+    <value>0 means the sender doesn't know yet.</value>
+  </data>
+  <data name="CiFieldDescription_PropertySetDataInquiryReply_chunkCount" xml:space="preserve">
+    <value>0 means the sender doesn't know yet.</value>
+  </data>
+  <data name="CiMessageDescription_PropertySubscriptionInquiry" xml:space="preserve">
+    <value>Starts or ends a subscription. A device also sends this to say a subscribed property changed.</value>
+  </data>
+  <data name="CiFieldDescription_PropertySubscriptionInquiry_chunkCount" xml:space="preserve">
+    <value>0 means the sender doesn't know yet.</value>
+  </data>
+  <data name="CiFieldDescription_PropertySubscriptionInquiryReply_chunkCount" xml:space="preserve">
+    <value>0 means the sender doesn't know yet.</value>
+  </data>
+  <data name="CiFieldDescription_PropertyNotify_chunkCount" xml:space="preserve">
+    <value>0 means the sender doesn't know yet.</value>
+  </data>
+  <data name="CiMessageDescription_ProcessInquiryCapabilities" xml:space="preserve">
+    <value>Asks which Process Inquiry features the device has.</value>
+  </data>
+  <data name="CiMessageDescription_MidiMessageReport" xml:space="preserve">
+    <value>Asks the device to send the messages that would put another device in its current state: notes held, controllers, programs and so on.</value>
+  </data>
+  <data name="CiMessageDescription_Discovery" xml:space="preserve">
+    <value>Asks every MIDI-CI device on the group to say who it is and what it can do.</value>
+  </data>
+  <data name="CiFieldDescription_Discovery_softwareRevision" xml:space="preserve">
+    <value>The format is up to the maker.</value>
+  </data>
+  <data name="CiFieldDescription_DiscoveryReply_softwareRevision" xml:space="preserve">
+    <value>The format is up to the maker.</value>
+  </data>
+  <data name="CiMessageDescription_EndpointInquiry" xml:space="preserve">
+    <value>Asks the device for information about its endpoint, such as its product instance ID.</value>
+  </data>
+  <data name="CiFieldDescription_Ack_details" xml:space="preserve">
+    <value>A profile ID for a profile message. For Property Exchange, the request ID and then the chunk number.</value>
+  </data>
+  <data name="CiMessageDescription_InvalidateMuid" xml:space="preserve">
+    <value>Tells every device to forget a MUID, so nothing is sent to it again.</value>
+  </data>
+  <data name="CiFieldDescription_Nak_details" xml:space="preserve">
+    <value>A profile ID for a profile message. For Property Exchange, the request ID and then the chunk number.</value>
+  </data>
+  <data name="CiValueDescription_ackStatus_10" xml:space="preserve">
+    <value>Status data is the time to wait, in tenths of a second.</value>
+  </data>
+  <data name="CiJsonShowAs" xml:space="preserve">
+    <value>Show the JSON</value>
+  </data>
+  <data name="CiUmpPacketOneFormat" xml:space="preserve">
+    <value>{0} · group {1} · 1 byte: {3}</value>
+  </data>
+  <data name="CiUmpWord1" xml:space="preserve">
+    <value>Word 1</value>
+  </data>
+  <data name="CiUmpWord2" xml:space="preserve">
+    <value>Word 2</value>
+  </data>
+  <data name="CiUmpMeaning" xml:space="preserve">
+    <value>What it says</value>
+  </data>
+  <data name="CiFormSizeOneFormat" xml:space="preserve">
+    <value>{0} bytes, 1 SysEx message</value>
+  </data>
+  <data name="CiPatchbayEmpty" xml:space="preserve">
+    <value>There's nothing to save yet. Ask the device for a resource first, such as ProgramList, then come back.</value>
+  </data>
+  <data name="CiFormResIdPlaceholder" xml:space="preserve">
+    <value>Optional</value>
+  </data>
+  <data name="CiFormPagingPlaceholder" xml:space="preserve">
+    <value>All</value>
+  </data>
+  <data name="CiFormSendHint" xml:space="preserve">
+    <value>Ctrl+Enter sends</value>
+  </data>
+  <data name="CiUmpNumber" xml:space="preserve">
+    <value>#</value>
+  </data>
+  <data name="CiEncodingNone" xml:space="preserve">
+    <value>plain JSON, no encoding</value>
+  </data>
+  <data name="CiResultOneReply" xml:space="preserve">
+    <value>1 reply</value>
+  </data>
+  <data name="CiThisAppInSentence" xml:space="preserve">
+    <value>this app</value>
+  </data>
+  <data name="CiFormatChipNamedFormat" xml:space="preserve">
+    <value>Format {0} (MIDI-CI {1})</value>
+  </data>
+  <data name="CiApiAgrees" xml:space="preserve">
+    <value>The Windows MIDI Services API and the catalog read this message the same way.</value>
+  </data>
+  <data name="CiRowBroadcast" xml:space="preserve">
+    <value>broadcast</value>
+  </data>
+  <data name="CiRowRequestIdFormat" xml:space="preserve">
+    <value>request {0}</value>
+  </data>
+  <data name="CiNumberRequestId" xml:space="preserve">
+    <value>Request ID</value>
+  </data>
+  <data name="CiThisAppDetailsFormat" xml:space="preserve">
+    <value>MUID {0} · answers Discovery</value>
+  </data>
+  <data name="CiMoreChunksFormat" xml:space="preserve">
+    <value>{0} more chunks</value>
+  </data>
+  <data name="CiSysExFileType" xml:space="preserve">
+    <value>System exclusive (SysEx)</value>
+  </data>
+  <data name="CiJsonFileType" xml:space="preserve">
+    <value>JSON</value>
+  </data>
+  <data name="CiSave" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="CiSaveSysEx" xml:space="preserve">
+    <value>Save .syx</value>
+  </data>
+  <data name="CiSysExHex" xml:space="preserve">
+    <value>Hex</value>
+  </data>
+  <data name="CiSysExDecimal" xml:space="preserve">
+    <value>Decimal</value>
+  </data>
+  <data name="CiSysExShowAs" xml:space="preserve">
+    <value>Show the bytes as</value>
+  </data>
+  <data name="CiSysExTextHeading" xml:space="preserve">
+    <value>Text in this message</value>
+  </data>
+  <data name="CiSysExPointerHint" xml:space="preserve">
+    <value>Point at a byte to see which field it belongs to.</value>
+  </data>
+  <data name="CiSysExByteFormat" xml:space="preserve">
+    <value>{0}, bytes {1} to {2}: {3}</value>
+  </data>
+  <data name="CiUmpArrivedFormat" xml:space="preserve">
+    <value>Arrived in {0} ms, {1} packets, none missing.</value>
+  </data>
+  <data name="CiUmpTimingHeading" xml:space="preserve">
+    <value>Timing</value>
+  </data>
+  <data name="CiUmpPacket" xml:space="preserve">
+    <value>Packet</value>
+  </data>
+  <data name="CiUmpTimestamp" xml:space="preserve">
+    <value>Timestamp</value>
+  </data>
+  <data name="CiUmpSinceRequest" xml:space="preserve">
+    <value>Since the request went out</value>
+  </data>
+  <data name="CiReplyResourceFormat" xml:space="preserve">
+    <value>Reply: {0}</value>
+  </data>
+  <data name="RepliesClearButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Clear</value>
+  </data>
+  <data name="CiSysExTextNone" xml:space="preserve">
+    <value>None. A Property Exchange message shows its header and body here.</value>
+  </data>
+  <data name="CiSysExFraming" xml:space="preserve">
+    <value>Show F0 and F7</value>
+  </data>
+  <data name="CiSysExWithFraming" xml:space="preserve">
+    <value>With F0 and F7</value>
+  </data>
+  <data name="CiSysExWithoutFraming" xml:space="preserve">
+    <value>Without</value>
+  </data>
+  <data name="CiSysExMoreChunksFormat" xml:space="preserve">
+    <value>{0} more chunks aren't drawn here. Save conversation has all of them.</value>
+  </data>
+  <data name="MessagesPageItem.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Messages</value>
+  </data>
+  <data name="CiPageItem.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>MIDI-CI</value>
+  </data>
+  <data name="CiDevicesSplitter.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Width of the devices and requests</value>
+  </data>
+  <data name="CiInspectorSplitter.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Width of the message details</value>
+  </data>
+  <data name="CiDevicesSplitter.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Drag to change the width. Double-click to put it back.</value>
+  </data>
+  <data name="CiInspectorSplitter.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Drag to change the width. Double-click to put it back.</value>
+  </data>
+  <data name="CiSplitterHelp" xml:space="preserve">
+    <value>Use the Left and Right arrow keys to change the width.</value>
+  </data>
+  <data name="CiSectionExpanded" xml:space="preserve">
+    <value>Open. Select it to fold the group away.</value>
+  </data>
+  <data name="CiSectionCollapsed" xml:space="preserve">
+    <value>Folded. Select it to show the requests in it.</value>
+  </data>
+  <data name="CiRequestCustomItem" xml:space="preserve">
+    <value>Any message, byte by byte</value>
+  </data>
+  <data name="CiTabFailed" xml:space="preserve">
+    <value>This tab couldn't be shown.</value>
+  </data>
+</root>

@@ -83,7 +83,7 @@
     <EventProvider Id="TraceLogging/Microsoft.Windows.Midi2.BluetoothSetup" Name="95d87ae2-f81b-51a8-a4a2-bdc459065b9f" Level="5" NonPagedMemory="false" />
     <EventProvider Id="TraceLogging/Microsoft.Windows.Midi2.LoopbackSetup" Name="779e7e5e-1ce4-54bb-17f0-b57b95f9e41f" Level="5" NonPagedMemory="false" />
     <EventProvider Id="TraceLogging/Microsoft.Windows.Midi2.Monitor" Name="fd60bb52-ed89-5529-9203-76f87e574739" Level="5" NonPagedMemory="false" />
-    <EventProvider Id="TraceLogging/Microsoft.Windows.Midi2.ScratchPad" Name="870ce634-cad0-541e-2eba-206739a2b310" Level="5" NonPagedMemory="false" />
+    <EventProvider Id="TraceLogging/Microsoft.Windows.Midi2.Explorer" Name="eaa77c28-1fc4-56db-b16b-bfbfd9128ac5" Level="5" NonPagedMemory="false" />
     <EventProvider Id="TraceLogging/Microsoft.Windows.Midi2.SysExTool" Name="cebee286-ab08-5aee-b8a4-5183ee4ed779" Level="5" NonPagedMemory="false" />
     <EventProvider Id="TraceLogging/Microsoft.Windows.Midi2.Troubleshooter" Name="3b9d5955-7963-50ee-a951-d1752f852cad" Level="5" NonPagedMemory="false" />
     <EventProvider Id="TraceLogging/Microsoft.Windows.Midi2.Clock" Name="b66ed50c-069b-55bb-3c25-e6a2d8583a2c" Level="5" NonPagedMemory="false" />
@@ -149,7 +149,7 @@
             <EventProviderId Value="TraceLogging/Microsoft.Windows.Midi2.BluetoothSetup" />
             <EventProviderId Value="TraceLogging/Microsoft.Windows.Midi2.LoopbackSetup" />
             <EventProviderId Value="TraceLogging/Microsoft.Windows.Midi2.Monitor" />
-            <EventProviderId Value="TraceLogging/Microsoft.Windows.Midi2.ScratchPad" />
+            <EventProviderId Value="TraceLogging/Microsoft.Windows.Midi2.Explorer" />
             <EventProviderId Value="TraceLogging/Microsoft.Windows.Midi2.SysExTool" />
             <EventProviderId Value="TraceLogging/Microsoft.Windows.Midi2.Troubleshooter" />
             <EventProviderId Value="TraceLogging/Microsoft.Windows.Midi2.Clock" />

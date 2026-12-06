@@ -1533,7 +1533,7 @@
     <value>Copy messages</value>
   </data>
   <data name="MessagesOpenScratchPad" xml:space="preserve">
-    <value>Open in Scratch Pad</value>
+    <value>Open in MIDI Explorer</value>
   </data>
   <data name="MessagesPlay" xml:space="preserve">
     <value>Play</value>
@@ -1545,7 +1545,7 @@
     <value>There are no messages to show yet.</value>
   </data>
   <data name="MessagesScratchPadFailed" xml:space="preserve">
-    <value>MIDI Scratch Pad didn&apos;t open. Copy the messages instead.</value>
+    <value>MIDI Explorer didn&apos;t open. Copy the messages instead.</value>
   </data>
   <data name="MessageAccessibleName" xml:space="preserve">
     <value>{0}, {1}</value>

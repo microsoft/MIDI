@@ -33,7 +33,7 @@ Answers that are notes, chords or keys show the MIDI messages for them underneat
 
 - **Copy messages** copies them as text.
 - **Play** sends them to a MIDI device. Use the arrow beside it to choose the device, group and channel. The Multitool doesn't connect to the MIDI service until you choose a device or play something.
-- **Open in Scratch Pad** opens the [Windows MIDI Scratch Pad]({{ site.baseurl }}/tools/midiscratchpad/) with the messages already in it, so you can change them and send them.
+- **Open in MIDI Explorer** opens [Windows MIDI Explorer]({{ site.baseurl }}/tools/midiexplorer/) with the messages already in it, so you can change them and send them.
 
 ## Compact view
 
@@ -172,7 +172,7 @@ For example, `midimultitool.exe midi2 40904503 C9248AC7` opens the MIDI 2.0 valu
 - [The Universal MIDI Packet (UMP) data format primer]({{ site.baseurl }}/kb/ump-data-format-primer/) explains the MIDI 2.0 messages and values the Multitool works out
 - [Windows MIDI Monitor]({{ site.baseurl }}/tools/midi2monitor/) shows the timestamps and UMP words you can paste into the Multitool
 - [Windows MIDI Sequencer]({{ site.baseurl }}/tools/midisequencer/) uses the same chord names as Chords and scales
-- [Windows MIDI Scratch Pad]({{ site.baseurl }}/tools/midiscratchpad/) opens with the messages from any answer, ready to send
+- [Windows MIDI Explorer]({{ site.baseurl }}/tools/midiexplorer/) opens with the messages from any answer, ready to send
 
 ## App provenance
 

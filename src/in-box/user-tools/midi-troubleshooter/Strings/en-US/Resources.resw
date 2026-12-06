@@ -2455,8 +2455,8 @@ Every application using MIDI loses its connections when the service restarts, so
   <data name="CrashDumpsToolName_midibluetoothsetup" xml:space="preserve">
     <value>Bluetooth MIDI Setup</value>
   </data>
-  <data name="CrashDumpsToolName_midiscratchpad" xml:space="preserve">
-    <value>MIDI Scratch Pad</value>
+  <data name="CrashDumpsToolName_midiexplorer" xml:space="preserve">
+    <value>MIDI Explorer</value>
   </data>
   <data name="CrashDumpsToolName_midikeyboard" xml:space="preserve">
     <value>MIDI Keyboard</value>

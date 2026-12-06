@@ -239,7 +239,7 @@ $GuiTools = @(
     # ShortcutComponent: the Bluetooth MIDI installer this replaces made the same shortcut. Using
     # its component means removing that installer later cannot delete this one's shortcut.
     [pscustomobject]@{ Name = 'midibluetoothsetup'; Display = 'Bluetooth MIDI Setup'; ShortcutComponent = [pscustomobject]@{ Guid = '09b22819-60e9-4362-b105-50025afe5aa3'; RegistryKey = 'SOFTWARE\Microsoft\Windows MIDI Services\Bluetooth MIDI Preview'; RegistryValue = 'BluetoothSetupShortcut' } }
-    [pscustomobject]@{ Name = 'midiscratchpad';     Display = 'MIDI Scratch Pad' }
+    [pscustomobject]@{ Name = 'midiexplorer';       Display = 'MIDI Explorer' }
     [pscustomobject]@{ Name = 'midikeyboard';       Display = 'MIDI Keyboard' }
     [pscustomobject]@{ Name = 'midiplayer';         Display = 'MIDI Player' }
     [pscustomobject]@{ Name = 'midiclock';          Display = 'MIDI Clock' }
