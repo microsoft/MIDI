@@ -2114,9 +2114,46 @@ namespace midipatchbay
 
     RouteEngine::~RouteEngine() noexcept
     {
-        // The window shuts the engine down on a thread of its own, which can still be running
-        // when the process exits. This waits for it, then stops anything it left.
+        // WaitForShutdown should already have run. If it didn't, the thread still holds this
+        // object, so it's joined before anything here is destroyed.
+        WaitForShutdown();
         Shutdown();
+    }
+
+    void RouteEngine::ShutdownInBackground() noexcept
+    {
+        if (m_shutdownThread.joinable())
+        {
+            return;
+        }
+
+        try
+        {
+            m_shutdownThread = std::thread([this]() { Shutdown(); });
+        }
+        catch (...)
+        {
+            // No thread to be had, so the window waits rather than leaving routes running.
+            MIDI_PATCHBAY_LOG_GENERAL_EXCEPTION(L"Unable to start the routing shutdown thread.");
+            Shutdown();
+        }
+    }
+
+    void RouteEngine::WaitForShutdown() noexcept
+    {
+        if (!m_shutdownThread.joinable())
+        {
+            return;
+        }
+
+        try
+        {
+            m_shutdownThread.join();
+        }
+        catch (...)
+        {
+            MIDI_PATCHBAY_LOG_GENERAL_EXCEPTION(L"Unable to wait for the routing shutdown thread.");
+        }
     }
 
     std::unordered_map<std::wstring, RouteStats> RouteEngine::Stats() const noexcept

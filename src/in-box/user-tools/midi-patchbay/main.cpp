@@ -10,6 +10,7 @@
 #include "CommandLineOptions.h"
 #include "DocumentHandoff.h"
 #include "OscHub.h"
+#include "RouteEngine.h"
 #include "CrashHandlerRegistration.h"
 
 // The XAML compiler emits its own wWinMain; we supply this one so startup stays under our
@@ -69,6 +70,10 @@ int __stdcall wWinMain(HINSTANCE, HINSTANCE, PWSTR, int)
         {
             ::winrt::make<::winrt::midipatchbay::implementation::App>();
         });
+
+    // The window shut the routing engine down on a thread of its own. Waiting here, rather than
+    // in the engine's static destructor, means that thread never runs while statics are torn down.
+    ::midipatchbay::RouteEngine::Current().WaitForShutdown();
 
     ::midiapp::SingleInstance::Release();
 

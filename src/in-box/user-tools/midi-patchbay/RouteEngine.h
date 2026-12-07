@@ -73,6 +73,12 @@ namespace midipatchbay
 
         void Shutdown() noexcept;
 
+        // Shuts down on a thread of its own, so the window closing waits for nothing. The thread
+        // is kept, not detached: WaitForShutdown has to be called before the process exits, or
+        // the thread could still be running when this static object is destroyed. UI thread only.
+        void ShutdownInBackground() noexcept;
+        void WaitForShutdown() noexcept;
+
         std::unordered_map<std::wstring, RouteStats> Stats() const noexcept;
 
         winrt::hstring LastErrorMessage() const noexcept;
@@ -164,6 +170,9 @@ namespace midipatchbay
 
         // Held for the whole of Apply and Shutdown, and while a test note finds its connection.
         std::mutex m_lock{};
+
+        // The thread ShutdownInBackground starts. Touched only on the UI thread.
+        std::thread m_shutdownThread{};
 
         // Held only to read or replace what the window asks about.
         mutable std::mutex m_publishLock{};

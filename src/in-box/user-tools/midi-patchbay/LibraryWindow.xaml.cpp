@@ -348,8 +348,8 @@ namespace winrt::midipatchbay::implementation
                     patchbay::EndpointCatalog::Current().Stop();
 
                     // The engine holds service connections, so it is torn down off the UI thread
-                    // and the window waits for nothing.
-                    std::thread([]() { patchbay::RouteEngine::Current().Shutdown(); }).detach();
+                    // and the window waits for nothing. wWinMain waits for it before exiting.
+                    patchbay::RouteEngine::Current().ShutdownInBackground();
                 });
 
             // The catalog is shared with the other MIDI tools, so it cannot reach this app's
