@@ -24,7 +24,7 @@
 
 using namespace ftxui;
 
-namespace midi2console
+namespace midiconsole
 {
     namespace
     {

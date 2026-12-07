@@ -8,7 +8,7 @@
 
 #pragma once
 
-namespace midi2console
+namespace midiconsole
 {
     // This tool is UTF-8 narrow-string end to end, unlike the older console tools which use
     // _O_U16TEXT and std::wstring. FTXUI writes UTF-8 through std::cout, and the two modes

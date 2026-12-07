@@ -10,7 +10,7 @@
 
 #include "midi_file_sequence.h"
 
-namespace midi2console
+namespace midiconsole
 {
     enum class MessageCaptureFormat
     {

@@ -20,7 +20,7 @@
 #include "strings.h"
 #include "text_entry_prompt.h"
 
-namespace midi2console
+namespace midiconsole
 {
     namespace
     {

@@ -30,7 +30,7 @@
 #include "return_codes.h"
 #include "strings.h"
 
-using namespace midi2console;
+using namespace midiconsole;
 
 namespace
 {

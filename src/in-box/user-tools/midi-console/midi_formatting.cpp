@@ -15,7 +15,7 @@
 #include "midi_formatting.h"
 #include "strings.h"
 
-namespace midi2console
+namespace midiconsole
 {
     std::string ToLowerCopy(_In_ std::string_view value)
     {

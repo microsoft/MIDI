@@ -8,7 +8,7 @@
 
 #pragma once
 
-namespace midi2console
+namespace midiconsole
 {
     // Parsing of the UMP word text used by send-message and send-message-file. Accepts 0x / 0b
     // prefixes and h / b / d suffixes, falling back to the format named on the command line.

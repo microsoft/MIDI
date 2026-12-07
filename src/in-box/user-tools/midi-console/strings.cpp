@@ -13,7 +13,7 @@
 #include "console_output.h"
 #include "strings.h"
 
-namespace midi2console
+namespace midiconsole
 {
     std::string const& ResourceString(_In_ UINT resourceId)
     {

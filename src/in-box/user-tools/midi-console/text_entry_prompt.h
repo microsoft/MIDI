@@ -8,7 +8,7 @@
 
 #pragma once
 
-namespace midi2console
+namespace midiconsole
 {
     // Modal single-line text entry. Returns nullopt when the user pressed Escape.
     std::optional<std::string> PromptForText(

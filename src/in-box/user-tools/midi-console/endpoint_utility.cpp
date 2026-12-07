@@ -15,7 +15,7 @@
 #include "endpoint_utility.h"
 #include "midi_formatting.h"
 
-namespace midi2console
+namespace midiconsole
 {
     std::string GetEndpointIcon(_In_ midi2enum::MidiEndpointDevicePurpose purpose)
     {

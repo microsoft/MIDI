@@ -23,7 +23,7 @@
 #include "strings.h"
 #include "word_parsing.h"
 
-namespace midi2console
+namespace midiconsole
 {
     namespace
     {

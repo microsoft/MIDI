@@ -4,7 +4,7 @@
 # in-box Windows MIDI Services command-line and GUI apps that are running when it starts.
 
 # The command-line and GUI apps that the Windows MIDI Services installers ship (see the file
-# lists under src\installers). midisoundmodule and midi2-console are built but not shipped.
+# lists under src\installers). midisoundmodule is built but not shipped.
 # Keep in step with InBoxClientProcessNames() in the MIDI Troubleshooting app (ClientProcesses.cpp).
 $InBoxClientProcessNames = @(
     "midi",

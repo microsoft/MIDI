@@ -8,7 +8,7 @@
 
 #pragma once
 
-namespace midi2console
+namespace midiconsole
 {
     // These values are a contract with scripts, so they match the shipping console exactly.
     enum class ReturnCode : int

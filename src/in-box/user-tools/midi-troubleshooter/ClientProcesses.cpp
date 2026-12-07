@@ -96,8 +96,8 @@ namespace miditroubleshooter
 
     std::vector<std::wstring> const& InBoxClientProcessNames() noexcept
     {
-        // From the file lists in src\installers. midisoundmodule and midi2-console are built
-        // but not shipped, so they are not here.
+        // From the file lists in src\installers. midisoundmodule is built
+        // but not shipped, so it is not here.
         static std::vector<std::wstring> const names{
             L"midi.exe",
             L"midi1enum.exe",
