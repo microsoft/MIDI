@@ -9,36 +9,32 @@
 #include "App.xaml.h"
 #include "AppSettings.h"
 #include "CommandLineOptions.h"
-#include "CrashHandlerRegistration.h"
+#include "MidiAppStartup.h"
 #include "KeyboardInstance.h"
 
-// The XAML compiler emits its own wWinMain; we supply this one so startup stays under our
-// control. The apartment must stay STA: an MTA UI thread makes UI Automation fail with
-// E_UNEXPECTED and then faults, which would leave the app inaccessible to screen readers.
-// The MIDI SDK's session and connection calls block on the service, so they are never made
-// from this thread - see MainWindow::ConnectAsync.
-int __stdcall wWinMain(HINSTANCE, HINSTANCE, PWSTR, int)
+int __stdcall wWinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ PWSTR, _In_ int)
 {
-    // First, so a crash anywhere after this opens MIDI Troubleshooting and Repair.
-    ::midiapp::RegisterCrashHandler();
+    ::midiapp::XamlAppStartup startup{};
 
-    winrt::init_apartment(winrt::apartment_type::single_threaded);
-
-    // Read here because whether to open a window at all depends on it.
-    ::midikeyboard::AppSettings::Current().Load();
-
-    if (!::midikeyboard::KeyboardInstance::AcquireOrActivateExisting(
-            ::midikeyboard::CommandLineOptions::ParseProcessCommandLine()))
-    {
-        return 0;
-    }
-
-    ::winrt::Microsoft::UI::Xaml::Application::Start([](auto&&)
+    // The keyboard has its own single instance rules, because whether to open another window
+    // depends on its settings and on what this launch asked for.
+    startup.BeforeStart = []() -> std::optional<int>
         {
-            ::winrt::make<::winrt::midikeyboard::implementation::App>();
-        });
+            ::midikeyboard::AppSettings::Current().Load();
 
-    ::midikeyboard::KeyboardInstance::Release();
+            if (!::midikeyboard::KeyboardInstance::AcquireOrActivateExisting(
+                    ::midikeyboard::CommandLineOptions::ParseProcessCommandLine()))
+            {
+                return 0;
+            }
 
-    return 0;
+            return std::nullopt;
+        };
+
+    startup.AfterExit = []()
+        {
+            ::midikeyboard::KeyboardInstance::Release();
+        };
+
+    return ::midiapp::RunXamlApp<::winrt::midikeyboard::implementation::App>(startup);
 }

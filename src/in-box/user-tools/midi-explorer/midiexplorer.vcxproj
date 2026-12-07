@@ -146,6 +146,8 @@
     <ClInclude Include="CiPage.h" />
     <ClInclude Include="CiPageParts.h" />
     <ClInclude Include="..\midi-app-shared\MidiAppStrings.h" />
+    <ClInclude Include="..\midi-app-shared\SingleInstance.h" />
+    <ClInclude Include="..\midi-app-shared\MidiAppStartup.h" />
     <ClInclude Include="..\midi-app-shared\MidiAppTelemetry.h" />
     <ClInclude Include="..\midi-app-shared\MidiCiCatalog.h" />
     <ClInclude Include="..\midi-app-shared\MidiCiFieldCodec.h" />
@@ -184,6 +186,7 @@
     <ClCompile Include="AppSettings.cpp" />
     <ClCompile Include="CommandLineOptions.cpp" />
     <ClCompile Include="ScratchPadParser.cpp" />
+    <ClCompile Include="..\midi-app-shared\SingleInstance.cpp" />
     <ClCompile Include="..\midi-app-shared\MidiAppStrings.cpp" />
     <ClCompile Include="App.xaml.cpp">
       <DependentUpon>App.xaml</DependentUpon>

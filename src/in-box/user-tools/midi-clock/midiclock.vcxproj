@@ -139,6 +139,8 @@
     <ClInclude Include="StringResources.h" />
     <ClInclude Include="..\midi-app-shared\MidiAppStrings.h" />
     <ClInclude Include="..\midi-app-shared\MidiAppBackgroundWork.h" />
+    <ClInclude Include="..\midi-app-shared\SingleInstance.h" />
+    <ClInclude Include="..\midi-app-shared\MidiAppStartup.h" />
     <ClInclude Include="..\midi-app-shared\MidiAppTelemetry.h" />
     <ClInclude Include="..\midi-app-shared\TapTempo.h" />
     <ClInclude Include="Telemetry.h" />
@@ -175,6 +177,7 @@
     <ClCompile Include="ClockItems.cpp" />
     <ClCompile Include="ClockStore.cpp" />
     <ClCompile Include="CommandLineOptions.cpp" />
+    <ClCompile Include="..\midi-app-shared\SingleInstance.cpp" />
     <ClCompile Include="..\midi-app-shared\MidiAppStrings.cpp" />
     <ClCompile Include="..\midi-app-shared\TapTempo.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>

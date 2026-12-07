@@ -10,7 +10,7 @@
 
 #include "DocumentHandoff.h"
 #include "StringResources.h"
-#include "CrashHandlerRegistration.h"
+#include "MidiAppStartup.h"
 
 namespace
 {
@@ -171,28 +171,36 @@ namespace
     }
 }
 
-// The XAML compiler emits its own wWinMain; we supply this one so startup stays under our
-// control. The apartment must stay STA: an MTA UI thread makes UI Automation fail with
-// E_UNEXPECTED and then faults, which would leave the app inaccessible to screen readers.
-// Everything that blocks on the MIDI service is run through BackgroundWork instead.
-int __stdcall wWinMain(HINSTANCE, HINSTANCE, PWSTR, int)
+int __stdcall wWinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ PWSTR, _In_ int)
 {
-    // First, so a crash anywhere after this opens MIDI Troubleshooting and Repair.
-    ::midiapp::RegisterCrashHandler();
+    ::midiapp::XamlAppStartup startup{};
 
-    winrt::init_apartment(winrt::apartment_type::single_threaded);
+    // Read once the crash handler is in place, and before the single instance check, because a
+    // launch that finds a running copy hands this to it
+    LaunchRequest request{};
 
-    auto const request = ReadLaunchRequest();
+    startup.BeforeSingleInstance = [&request]() -> std::optional<int>
+        {
+            request = ReadLaunchRequest();
+            return std::nullopt;
+        };
 
     // A second copy would show the customer two views of one machine-wide configuration, which
     // can disagree.
-    if (!::midiapp::SingleInstance::AcquireOrActivateExisting(MIDI_SETTINGS_INSTANCE_KEY))
-    {
-        // The copy which was already running has just been brought forward. A request to open a
-        // dialog is handed over to it rather than dropped, or the customer clicks a button in
-        // another tool and nothing appears to happen.
-        if (auto const existing = ::midiapp::SingleInstance::FindExistingWindow(MIDI_SETTINGS_INSTANCE_KEY))
+    startup.SingleInstanceKey = MIDI_SETTINGS_INSTANCE_KEY;
+
+    // The copy which was already running has just been brought forward. A request to open a
+    // dialog is handed over to it rather than dropped, or the customer clicks a button in another
+    // tool and nothing appears to happen.
+    startup.HandOffToRunningCopy = [&request]()
         {
+            auto const existing = ::midiapp::SingleInstance::FindExistingWindow(MIDI_SETTINGS_INSTANCE_KEY);
+
+            if (existing == nullptr)
+            {
+                return;
+            }
+
             if (request.Notifications)
             {
                 ::PostMessageW(
@@ -222,26 +230,21 @@ int __stdcall wWinMain(HINSTANCE, HINSTANCE, PWSTR, int)
                     PageNumber(request.Page),
                     0);
             }
-        }
+        };
 
-        return 0;
-    }
-
-    ::winrt::midisettings::implementation::App::ShowNotificationsOnLaunch(request.Notifications);
-
-    if (request.Configurations)
-    {
-        ::winrt::midisettings::implementation::App::ConfigurationsOnLaunch(
-            request.Page.empty() ? std::wstring{ MidiSettingsConfigurationsPages[0] } : request.Page,
-            request.Package);
-    }
-
-    ::winrt::Microsoft::UI::Xaml::Application::Start([](auto&&)
+    startup.BeforeStart = [&request]() -> std::optional<int>
         {
-            ::winrt::make<::winrt::midisettings::implementation::App>();
-        });
+            ::winrt::midisettings::implementation::App::ShowNotificationsOnLaunch(request.Notifications);
 
-    ::midiapp::SingleInstance::Release();
+            if (request.Configurations)
+            {
+                ::winrt::midisettings::implementation::App::ConfigurationsOnLaunch(
+                    request.Page.empty() ? std::wstring{ MidiSettingsConfigurationsPages[0] } : request.Page,
+                    request.Package);
+            }
 
-    return 0;
+            return std::nullopt;
+        };
+
+    return ::midiapp::RunXamlApp<::winrt::midisettings::implementation::App>(startup);
 }
