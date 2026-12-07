@@ -333,6 +333,12 @@ namespace winrt::midikeyboard::implementation
                             strong->m_programListQuery = nullptr;
                         }
 
+                        if (strong->m_drumNoteMapQuery != nullptr)
+                        {
+                            strong->m_drumNoteMapQuery->Cancel();
+                            strong->m_drumNoteMapQuery = nullptr;
+                        }
+
                         // Withdraws this app's identifier, which is how anything watching learns
                         // it has gone rather than waiting for it to time out.
                         strong->m_ciPresence.Close();
@@ -626,6 +632,7 @@ namespace winrt::midikeyboard::implementation
             MinimumKeyWidthBox().Value(settings.MinimumWhiteKeyWidth());
 
             ShowNoteNamesCheckBox().IsChecked(settings.ShowNoteNames());
+            ShowDrumNamesCheckBox().IsChecked(settings.ShowDrumNames());
             ShowComputerKeysCheckBox().IsChecked(settings.ShowComputerKeys());
             RetryProgramListCheckBox().IsChecked(settings.RetryProgramListQuery());
             UseMidiCiCheckBox().IsChecked(settings.UseMidiCi());
@@ -1145,6 +1152,12 @@ namespace winrt::midikeyboard::implementation
                 m_programListQuery = nullptr;
             }
 
+            if (m_drumNoteMapQuery != nullptr)
+            {
+                m_drumNoteMapQuery->Cancel();
+                m_drumNoteMapQuery = nullptr;
+            }
+
             co_await native::RunOnBackgroundAsync([strong]()
                 {
                     strong->m_output.Disconnect();
@@ -1407,7 +1420,23 @@ namespace winrt::midikeyboard::implementation
                 key.NoteLabel.TextAlignment(xaml::TextAlignment::Center);
                 key.NoteLabel.HorizontalAlignment(xaml::HorizontalAlignment::Center);
 
+                // the drum name sits between the computer key and the note, turned to run up the key
+                key.DrumLabel = controls::TextBlock{};
+                key.DrumLabel.TextWrapping(xaml::TextWrapping::NoWrap);
+                key.DrumLabel.TextTrimming(xaml::TextTrimming::CharacterEllipsis);
+                key.DrumLabel.RenderTransformOrigin(foundation::Point{ 0.5f, 0.5f });
+
+                media::RotateTransform turn{};
+                turn.Angle(-90.0);
+                key.DrumLabel.RenderTransform(turn);
+
+                key.DrumLabelHost = controls::Canvas{};
+                key.DrumLabelHost.HorizontalAlignment(xaml::HorizontalAlignment::Center);
+                key.DrumLabelHost.Visibility(xaml::Visibility::Collapsed);
+                key.DrumLabelHost.Children().Append(key.DrumLabel);
+
                 labels.Children().Append(key.ComputerKeyLabel);
+                labels.Children().Append(key.DrumLabelHost);
                 labels.Children().Append(key.NoteLabel);
 
                 inner.Children().Append(key.Glow);
@@ -1493,19 +1522,7 @@ namespace winrt::midikeyboard::implementation
                 auto const displayedNote = TransposedNote(geometry.NoteNumber);
 
                 key.NoteLabel.Foreground(textBrush);
-                key.NoteLabel.FontSize(noteFontSize);
-                key.NoteLabel.Margin(xaml::ThicknessHelper::FromLengths(0, 0, 0, geometry.IsBlack ? 6.0 : 8.0));
-
-                if (showNotes && displayedNote >= 0 && displayedNote <= 127)
-                {
-                    key.NoteLabel.Text(winrt::hstring{
-                        std::format(L"{}\n{}", native::NoteName(displayedNote), displayedNote) });
-                    key.NoteLabel.Visibility(xaml::Visibility::Visible);
-                }
-                else
-                {
-                    key.NoteLabel.Visibility(xaml::Visibility::Collapsed);
-                }
+                LayoutNoteLabel(key, geometry, displayedNote, showNotes, noteFontSize);
 
                 auto const computerKey = native::ComputerKeyLabel(
                     geometry.NoteNumber - FirstNoteNumber(), m_keyLabelLayout);
@@ -1524,6 +1541,9 @@ namespace winrt::midikeyboard::implementation
                 {
                     key.ComputerKeyLabel.Visibility(xaml::Visibility::Collapsed);
                 }
+
+                // last, because it takes whatever room the other two leave
+                LayoutDrumLabel(key, geometry, displayedNote, roomForLabels, textBrush);
             }
         }
         MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to lay out the keyboard.")
@@ -2799,6 +2819,13 @@ namespace winrt::midikeyboard::implementation
                 static_cast<uint8_t>(settings.ProgramNumber()),
                 static_cast<uint8_t>(settings.BankMsb()),
                 static_cast<uint8_t>(settings.BankLsb()));
+
+            // A drum kit can turn a channel into a drum channel and a melody program back again,
+            // so what the device said about drums may have changed.
+            if (m_programListQueryRan && m_programListResult != native::ProgramListResult::NoResponse)
+            {
+                StartDrumNoteMapQuery();
+            }
         }
         MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to send the program change.")
     }
@@ -3013,6 +3040,10 @@ namespace winrt::midikeyboard::implementation
             m_programListQueryRan = false;
             m_programListResult = native::ProgramListResult::NoResponse;
 
+            // The drum names belonged to the channel or device just left. Asked again once the
+            // device has been found.
+            ResetDrumNoteMap();
+
             // Whatever name was showing belonged to the list just thrown away.
             UpdatePatchDisplay();
             UpdateProgramListHeader();
@@ -3105,6 +3136,12 @@ namespace winrt::midikeyboard::implementation
             // Whoever answered is now known, so if any of them goes away and comes back it counts
             // as an arrival again.
             m_ciPresence.SuppressAppeared(false);
+
+            // Discovery has run, so the device can now be asked about drums on this channel.
+            if (result != native::ProgramListResult::NoResponse)
+            {
+                StartDrumNoteMapQuery();
+            }
 
             m_programCategories = native::GroupProgramsByCategory(
                 m_programList, std::wstring{ res::GetString(L"ProgramCategoryOther") });

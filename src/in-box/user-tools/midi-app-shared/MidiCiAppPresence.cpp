@@ -167,6 +167,19 @@ namespace midiapp
         }
     }
 
+    MidiEndpointConnection MidiCiPresence::Connection() const noexcept
+    {
+        try
+        {
+            std::lock_guard<std::mutex> guard(m_lock);
+            return m_session == nullptr ? nullptr : m_connection;
+        }
+        catch (...)
+        {
+            return nullptr;
+        }
+    }
+
     _Use_decl_annotations_
     void MidiCiPresence::Group(uint8_t group) noexcept
     {

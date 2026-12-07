@@ -415,6 +415,264 @@
   <data name="ShowNoteNamesCheckBox.Content" xml:space="preserve">
     <value>Show note names and numbers</value>
   </data>
+  <data name="ShowDrumNamesCheckBox.Content" xml:space="preserve">
+    <value>Show drum names when the device has them</value>
+  </data>
+  <data name="ShowDrumNamesHint.Text" xml:space="preserve">
+    <value>Some devices tell this app, over MIDI-CI, that a channel plays drums in the standard General MIDI layout. On that channel, each key shows the drum it plays.</value>
+  </data>
+  <data name="KeyNoteLabelFormat" xml:space="preserve">
+    <value>{0} ({1})</value>
+    <comment>A key's note name, then its MIDI note number. {0} is the name, such as C4, and {1} the number, such as 60.</comment>
+  </data>
+  <data name="DrumName_27" xml:space="preserve">
+    <value>High Q</value>
+    <comment>The drum on MIDI note 27 in the MIDI-CI Default Drum Note Map profile (M2-125-UM). Shown on the key.</comment>
+  </data>
+  <data name="DrumName_28" xml:space="preserve">
+    <value>Slap</value>
+    <comment>The drum on MIDI note 28 in the MIDI-CI Default Drum Note Map profile (M2-125-UM). Shown on the key.</comment>
+  </data>
+  <data name="DrumName_29" xml:space="preserve">
+    <value>Scratch Push</value>
+    <comment>The drum on MIDI note 29 in the MIDI-CI Default Drum Note Map profile (M2-125-UM). Shown on the key.</comment>
+  </data>
+  <data name="DrumName_30" xml:space="preserve">
+    <value>Scratch Pull</value>
+    <comment>The drum on MIDI note 30 in the MIDI-CI Default Drum Note Map profile (M2-125-UM). Shown on the key.</comment>
+  </data>
+  <data name="DrumName_31" xml:space="preserve">
+    <value>Sticks</value>
+    <comment>The drum on MIDI note 31 in the MIDI-CI Default Drum Note Map profile (M2-125-UM). Shown on the key.</comment>
+  </data>
+  <data name="DrumName_32" xml:space="preserve">
+    <value>Square Click</value>
+    <comment>The drum on MIDI note 32 in the MIDI-CI Default Drum Note Map profile (M2-125-UM). Shown on the key.</comment>
+  </data>
+  <data name="DrumName_33" xml:space="preserve">
+    <value>Metronome Click</value>
+    <comment>The drum on MIDI note 33 in the MIDI-CI Default Drum Note Map profile (M2-125-UM). Shown on the key.</comment>
+  </data>
+  <data name="DrumName_34" xml:space="preserve">
+    <value>Metronome Bell</value>
+    <comment>The drum on MIDI note 34 in the MIDI-CI Default Drum Note Map profile (M2-125-UM). Shown on the key.</comment>
+  </data>
+  <data name="DrumName_35" xml:space="preserve">
+    <value>Acoustic Bass Drum</value>
+    <comment>The drum on MIDI note 35 in the MIDI-CI Default Drum Note Map profile (M2-125-UM). Shown on the key.</comment>
+  </data>
+  <data name="DrumName_36" xml:space="preserve">
+    <value>Bass Drum 1</value>
+    <comment>The drum on MIDI note 36 in the MIDI-CI Default Drum Note Map profile (M2-125-UM). Shown on the key.</comment>
+  </data>
+  <data name="DrumName_37" xml:space="preserve">
+    <value>Side Stick</value>
+    <comment>The drum on MIDI note 37 in the MIDI-CI Default Drum Note Map profile (M2-125-UM). Shown on the key.</comment>
+  </data>
+  <data name="DrumName_38" xml:space="preserve">
+    <value>Acoustic Snare</value>
+    <comment>The drum on MIDI note 38 in the MIDI-CI Default Drum Note Map profile (M2-125-UM). Shown on the key.</comment>
+  </data>
+  <data name="DrumName_39" xml:space="preserve">
+    <value>Hand Clap</value>
+    <comment>The drum on MIDI note 39 in the MIDI-CI Default Drum Note Map profile (M2-125-UM). Shown on the key.</comment>
+  </data>
+  <data name="DrumName_40" xml:space="preserve">
+    <value>Electric Snare</value>
+    <comment>The drum on MIDI note 40 in the MIDI-CI Default Drum Note Map profile (M2-125-UM). Shown on the key.</comment>
+  </data>
+  <data name="DrumName_41" xml:space="preserve">
+    <value>Low Floor Tom</value>
+    <comment>The drum on MIDI note 41 in the MIDI-CI Default Drum Note Map profile (M2-125-UM). Shown on the key.</comment>
+  </data>
+  <data name="DrumName_42" xml:space="preserve">
+    <value>Closed Hi-hat</value>
+    <comment>The drum on MIDI note 42 in the MIDI-CI Default Drum Note Map profile (M2-125-UM). Shown on the key.</comment>
+  </data>
+  <data name="DrumName_43" xml:space="preserve">
+    <value>High Floor Tom</value>
+    <comment>The drum on MIDI note 43 in the MIDI-CI Default Drum Note Map profile (M2-125-UM). Shown on the key.</comment>
+  </data>
+  <data name="DrumName_44" xml:space="preserve">
+    <value>Pedal Hi-hat</value>
+    <comment>The drum on MIDI note 44 in the MIDI-CI Default Drum Note Map profile (M2-125-UM). Shown on the key.</comment>
+  </data>
+  <data name="DrumName_45" xml:space="preserve">
+    <value>Low Tom</value>
+    <comment>The drum on MIDI note 45 in the MIDI-CI Default Drum Note Map profile (M2-125-UM). Shown on the key.</comment>
+  </data>
+  <data name="DrumName_46" xml:space="preserve">
+    <value>Open Hi-hat</value>
+    <comment>The drum on MIDI note 46 in the MIDI-CI Default Drum Note Map profile (M2-125-UM). Shown on the key.</comment>
+  </data>
+  <data name="DrumName_47" xml:space="preserve">
+    <value>Low-Mid Tom</value>
+    <comment>The drum on MIDI note 47 in the MIDI-CI Default Drum Note Map profile (M2-125-UM). Shown on the key.</comment>
+  </data>
+  <data name="DrumName_48" xml:space="preserve">
+    <value>High Mid Tom</value>
+    <comment>The drum on MIDI note 48 in the MIDI-CI Default Drum Note Map profile (M2-125-UM). Shown on the key.</comment>
+  </data>
+  <data name="DrumName_49" xml:space="preserve">
+    <value>Crash Cymbal 1</value>
+    <comment>The drum on MIDI note 49 in the MIDI-CI Default Drum Note Map profile (M2-125-UM). Shown on the key.</comment>
+  </data>
+  <data name="DrumName_50" xml:space="preserve">
+    <value>High Tom</value>
+    <comment>The drum on MIDI note 50 in the MIDI-CI Default Drum Note Map profile (M2-125-UM). Shown on the key.</comment>
+  </data>
+  <data name="DrumName_51" xml:space="preserve">
+    <value>Ride Cymbal 1</value>
+    <comment>The drum on MIDI note 51 in the MIDI-CI Default Drum Note Map profile (M2-125-UM). Shown on the key.</comment>
+  </data>
+  <data name="DrumName_52" xml:space="preserve">
+    <value>Chinese Cymbal</value>
+    <comment>The drum on MIDI note 52 in the MIDI-CI Default Drum Note Map profile (M2-125-UM). Shown on the key.</comment>
+  </data>
+  <data name="DrumName_53" xml:space="preserve">
+    <value>Ride Bell</value>
+    <comment>The drum on MIDI note 53 in the MIDI-CI Default Drum Note Map profile (M2-125-UM). Shown on the key.</comment>
+  </data>
+  <data name="DrumName_54" xml:space="preserve">
+    <value>Tambourine</value>
+    <comment>The drum on MIDI note 54 in the MIDI-CI Default Drum Note Map profile (M2-125-UM). Shown on the key.</comment>
+  </data>
+  <data name="DrumName_55" xml:space="preserve">
+    <value>Splash Cymbal</value>
+    <comment>The drum on MIDI note 55 in the MIDI-CI Default Drum Note Map profile (M2-125-UM). Shown on the key.</comment>
+  </data>
+  <data name="DrumName_56" xml:space="preserve">
+    <value>Cowbell</value>
+    <comment>The drum on MIDI note 56 in the MIDI-CI Default Drum Note Map profile (M2-125-UM). Shown on the key.</comment>
+  </data>
+  <data name="DrumName_57" xml:space="preserve">
+    <value>Crash Cymbal 2</value>
+    <comment>The drum on MIDI note 57 in the MIDI-CI Default Drum Note Map profile (M2-125-UM). Shown on the key.</comment>
+  </data>
+  <data name="DrumName_58" xml:space="preserve">
+    <value>Vibra-slap</value>
+    <comment>The drum on MIDI note 58 in the MIDI-CI Default Drum Note Map profile (M2-125-UM). Shown on the key.</comment>
+  </data>
+  <data name="DrumName_59" xml:space="preserve">
+    <value>Ride Cymbal 2</value>
+    <comment>The drum on MIDI note 59 in the MIDI-CI Default Drum Note Map profile (M2-125-UM). Shown on the key.</comment>
+  </data>
+  <data name="DrumName_60" xml:space="preserve">
+    <value>High Bongo</value>
+    <comment>The drum on MIDI note 60 in the MIDI-CI Default Drum Note Map profile (M2-125-UM). Shown on the key.</comment>
+  </data>
+  <data name="DrumName_61" xml:space="preserve">
+    <value>Low Bongo</value>
+    <comment>The drum on MIDI note 61 in the MIDI-CI Default Drum Note Map profile (M2-125-UM). Shown on the key.</comment>
+  </data>
+  <data name="DrumName_62" xml:space="preserve">
+    <value>Mute High Conga</value>
+    <comment>The drum on MIDI note 62 in the MIDI-CI Default Drum Note Map profile (M2-125-UM). Shown on the key.</comment>
+  </data>
+  <data name="DrumName_63" xml:space="preserve">
+    <value>Open High Conga</value>
+    <comment>The drum on MIDI note 63 in the MIDI-CI Default Drum Note Map profile (M2-125-UM). Shown on the key.</comment>
+  </data>
+  <data name="DrumName_64" xml:space="preserve">
+    <value>Low Conga</value>
+    <comment>The drum on MIDI note 64 in the MIDI-CI Default Drum Note Map profile (M2-125-UM). Shown on the key.</comment>
+  </data>
+  <data name="DrumName_65" xml:space="preserve">
+    <value>High Timbale</value>
+    <comment>The drum on MIDI note 65 in the MIDI-CI Default Drum Note Map profile (M2-125-UM). Shown on the key.</comment>
+  </data>
+  <data name="DrumName_66" xml:space="preserve">
+    <value>Low Timbale</value>
+    <comment>The drum on MIDI note 66 in the MIDI-CI Default Drum Note Map profile (M2-125-UM). Shown on the key.</comment>
+  </data>
+  <data name="DrumName_67" xml:space="preserve">
+    <value>High Agogo</value>
+    <comment>The drum on MIDI note 67 in the MIDI-CI Default Drum Note Map profile (M2-125-UM). Shown on the key.</comment>
+  </data>
+  <data name="DrumName_68" xml:space="preserve">
+    <value>Low Agogo</value>
+    <comment>The drum on MIDI note 68 in the MIDI-CI Default Drum Note Map profile (M2-125-UM). Shown on the key.</comment>
+  </data>
+  <data name="DrumName_69" xml:space="preserve">
+    <value>Cabasa</value>
+    <comment>The drum on MIDI note 69 in the MIDI-CI Default Drum Note Map profile (M2-125-UM). Shown on the key.</comment>
+  </data>
+  <data name="DrumName_70" xml:space="preserve">
+    <value>Maracas</value>
+    <comment>The drum on MIDI note 70 in the MIDI-CI Default Drum Note Map profile (M2-125-UM). Shown on the key.</comment>
+  </data>
+  <data name="DrumName_71" xml:space="preserve">
+    <value>Short Whistle</value>
+    <comment>The drum on MIDI note 71 in the MIDI-CI Default Drum Note Map profile (M2-125-UM). Shown on the key.</comment>
+  </data>
+  <data name="DrumName_72" xml:space="preserve">
+    <value>Long Whistle</value>
+    <comment>The drum on MIDI note 72 in the MIDI-CI Default Drum Note Map profile (M2-125-UM). Shown on the key.</comment>
+  </data>
+  <data name="DrumName_73" xml:space="preserve">
+    <value>Short Guiro</value>
+    <comment>The drum on MIDI note 73 in the MIDI-CI Default Drum Note Map profile (M2-125-UM). Shown on the key.</comment>
+  </data>
+  <data name="DrumName_74" xml:space="preserve">
+    <value>Long Guiro</value>
+    <comment>The drum on MIDI note 74 in the MIDI-CI Default Drum Note Map profile (M2-125-UM). Shown on the key.</comment>
+  </data>
+  <data name="DrumName_75" xml:space="preserve">
+    <value>Claves</value>
+    <comment>The drum on MIDI note 75 in the MIDI-CI Default Drum Note Map profile (M2-125-UM). Shown on the key.</comment>
+  </data>
+  <data name="DrumName_76" xml:space="preserve">
+    <value>High Wood Block</value>
+    <comment>The drum on MIDI note 76 in the MIDI-CI Default Drum Note Map profile (M2-125-UM). Shown on the key.</comment>
+  </data>
+  <data name="DrumName_77" xml:space="preserve">
+    <value>Low Wood Block</value>
+    <comment>The drum on MIDI note 77 in the MIDI-CI Default Drum Note Map profile (M2-125-UM). Shown on the key.</comment>
+  </data>
+  <data name="DrumName_78" xml:space="preserve">
+    <value>Mute Cuica</value>
+    <comment>The drum on MIDI note 78 in the MIDI-CI Default Drum Note Map profile (M2-125-UM). Shown on the key.</comment>
+  </data>
+  <data name="DrumName_79" xml:space="preserve">
+    <value>Open Cuica</value>
+    <comment>The drum on MIDI note 79 in the MIDI-CI Default Drum Note Map profile (M2-125-UM). Shown on the key.</comment>
+  </data>
+  <data name="DrumName_80" xml:space="preserve">
+    <value>Mute Triangle</value>
+    <comment>The drum on MIDI note 80 in the MIDI-CI Default Drum Note Map profile (M2-125-UM). Shown on the key.</comment>
+  </data>
+  <data name="DrumName_81" xml:space="preserve">
+    <value>Open Triangle</value>
+    <comment>The drum on MIDI note 81 in the MIDI-CI Default Drum Note Map profile (M2-125-UM). Shown on the key.</comment>
+  </data>
+  <data name="DrumName_82" xml:space="preserve">
+    <value>Shaker</value>
+    <comment>The drum on MIDI note 82 in the MIDI-CI Default Drum Note Map profile (M2-125-UM). Shown on the key.</comment>
+  </data>
+  <data name="DrumName_83" xml:space="preserve">
+    <value>Jingle Bell</value>
+    <comment>The drum on MIDI note 83 in the MIDI-CI Default Drum Note Map profile (M2-125-UM). Shown on the key.</comment>
+  </data>
+  <data name="DrumName_84" xml:space="preserve">
+    <value>Bell Tree</value>
+    <comment>The drum on MIDI note 84 in the MIDI-CI Default Drum Note Map profile (M2-125-UM). Shown on the key.</comment>
+  </data>
+  <data name="DrumName_85" xml:space="preserve">
+    <value>Castanets</value>
+    <comment>The drum on MIDI note 85 in the MIDI-CI Default Drum Note Map profile (M2-125-UM). Shown on the key.</comment>
+  </data>
+  <data name="DrumName_86" xml:space="preserve">
+    <value>Mute Surdo</value>
+    <comment>The drum on MIDI note 86 in the MIDI-CI Default Drum Note Map profile (M2-125-UM). Shown on the key.</comment>
+  </data>
+  <data name="DrumName_87" xml:space="preserve">
+    <value>Open Surdo</value>
+    <comment>The drum on MIDI note 87 in the MIDI-CI Default Drum Note Map profile (M2-125-UM). Shown on the key.</comment>
+  </data>
+  <data name="DrumName_88" xml:space="preserve">
+    <value>Applause</value>
+    <comment>The drum on MIDI note 88 in the MIDI-CI Default Drum Note Map profile (M2-125-UM). Shown on the key.</comment>
+  </data>
   <data name="ShowComputerKeysCheckBox.Content" xml:space="preserve">
     <value>Show computer keyboard keys</value>
   </data>
