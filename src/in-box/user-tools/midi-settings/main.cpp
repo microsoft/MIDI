@@ -10,6 +10,7 @@
 
 #include "DocumentHandoff.h"
 #include "StringResources.h"
+#include "MidiAppCommandLine.h"
 #include "MidiAppStartup.h"
 
 namespace
@@ -25,23 +26,13 @@ namespace
         std::wstring Package{};
     };
 
-    bool IsSwitch(_In_ std::wstring_view const argument) noexcept
-    {
-        return argument.size() >= 2 && (argument[0] == L'-' || argument[0] == L'/');
-    }
-
-    bool SameName(_In_ std::wstring_view const left, _In_ std::wstring_view const right) noexcept
-    {
-        return left.size() == right.size() &&
-            ::CompareStringOrdinal(
-                left.data(), static_cast<int>(left.size()),
-                right.data(), static_cast<int>(right.size()),
-                TRUE) == CSTR_EQUAL;
-    }
+    using ::midiapp::commandline::EqualsIgnoreCase;
+    using ::midiapp::commandline::IsSwitch;
+    using ::midiapp::commandline::IsSwitchNamed;
 
     bool EndsWith(_In_ std::wstring_view const text, _In_ std::wstring_view const suffix) noexcept
     {
-        return text.size() >= suffix.size() && SameName(text.substr(text.size() - suffix.size()), suffix);
+        return text.size() >= suffix.size() && EqualsIgnoreCase(text.substr(text.size() - suffix.size()), suffix);
     }
 
     // Only the names the window has, so nothing else on a command line reaches it.
@@ -49,7 +40,7 @@ namespace
     {
         for (auto const known : MidiSettingsConfigurationsPages)
         {
-            if (SameName(page, known))
+            if (EqualsIgnoreCase(page, known))
             {
                 return std::wstring{ known };
             }
@@ -90,18 +81,12 @@ namespace
 
         try
         {
-            int count{ 0 };
-
-            wil::unique_hlocal_ptr<PWSTR[]> arguments{ ::CommandLineToArgvW(::GetCommandLineW(), &count) };
-
-            if (!arguments)
-            {
-                return request;
-            }
+            auto const arguments = ::midiapp::commandline::ProcessArguments();
+            auto const count = arguments.size();
 
             auto const importPage = std::wstring{ MidiSettingsConfigurationsPages[3] };
 
-            for (int i = 1; i < count; i++)
+            for (size_t i = 0; i < count; i++)
             {
                 std::wstring_view argument{ arguments[i] };
 
@@ -117,29 +102,22 @@ namespace
                     continue;
                 }
 
-                argument.remove_prefix(1);
-
-                if (!argument.empty() && argument[0] == L'-')
-                {
-                    argument.remove_prefix(1);
-                }
-
                 // the value after a switch, when there is one
                 auto const nextValue = [&]()
                     {
                         return i + 1 < count && !IsSwitch(arguments[i + 1]) ? std::wstring{ arguments[++i] } : std::wstring{};
                     };
 
-                if (SameName(argument, MIDI_SETTINGS_SWITCH_NOTIFICATIONS))
+                if (IsSwitchNamed(argument, MIDI_SETTINGS_SWITCH_NOTIFICATIONS))
                 {
                     request.Notifications = true;
                 }
-                else if (SameName(argument, MIDI_SETTINGS_SWITCH_CONFIGURATIONS))
+                else if (IsSwitchNamed(argument, MIDI_SETTINGS_SWITCH_CONFIGURATIONS))
                 {
                     request.Configurations = true;
                     request.Page = KnownPage(nextValue());
                 }
-                else if (SameName(argument, MIDI_SETTINGS_SWITCH_IMPORT))
+                else if (IsSwitchNamed(argument, MIDI_SETTINGS_SWITCH_IMPORT))
                 {
                     auto const path = nextValue();
 
@@ -161,7 +139,7 @@ namespace
     {
         for (size_t index = 0; index < std::size(MidiSettingsConfigurationsPages); index++)
         {
-            if (SameName(page, MidiSettingsConfigurationsPages[index]))
+            if (EqualsIgnoreCase(page, MidiSettingsConfigurationsPages[index]))
             {
                 return static_cast<WPARAM>(index);
             }

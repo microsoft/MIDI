@@ -148,6 +148,7 @@
     <ClInclude Include="..\midi-app-shared\MidiAppStrings.h" />
     <ClInclude Include="..\midi-app-shared\SingleInstance.h" />
     <ClInclude Include="..\midi-app-shared\MidiAppStartup.h" />
+    <ClInclude Include="..\midi-app-shared\MidiAppCommandLine.h" />
     <ClInclude Include="..\midi-app-shared\MidiAppTelemetry.h" />
     <ClInclude Include="..\midi-app-shared\MidiCiCatalog.h" />
     <ClInclude Include="..\midi-app-shared\MidiCiFieldCodec.h" />

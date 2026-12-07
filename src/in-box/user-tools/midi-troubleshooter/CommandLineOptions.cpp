@@ -7,9 +7,12 @@
 
 #include "pch.h"
 #include "CommandLineOptions.h"
+#include "MidiAppCommandLine.h"
 
 namespace miditroubleshooter
 {
+    using ::midiapp::commandline::IsSwitchNamed;
+
     namespace
     {
         std::wstring Lowered(_In_ std::wstring const& value) noexcept
@@ -102,34 +105,34 @@ namespace miditroubleshooter
         {
             for (size_t i = 0; i < arguments.size(); i++)
             {
-                auto const argument = Lowered(arguments[i]);
+                auto const& argument = arguments[i];
 
-                if (argument == L"--help" || argument == L"-h" || argument == L"/?")
+                if (IsSwitchNamed(argument, L"help") || IsSwitchNamed(argument, L"h") || IsSwitchNamed(argument, L"?"))
                 {
                     options.ShowHelp = true;
                 }
-                else if (argument == L"--noelevate")
+                else if (IsSwitchNamed(argument, L"noelevate"))
                 {
                     options.NoElevate = true;
                 }
-                else if (argument == L"--relaunched")
+                else if (IsSwitchNamed(argument, L"relaunched"))
                 {
                     options.Relaunched = true;
                 }
-                else if (argument == L"--page" && i + 1 < arguments.size())
+                else if (IsSwitchNamed(argument, L"page") && i + 1 < arguments.size())
                 {
                     options.StartPage = Lowered(arguments[++i]);
                 }
-                else if (argument == L"--latency-trace" && i + 1 < arguments.size())
+                else if (IsSwitchNamed(argument, L"latency-trace") && i + 1 < arguments.size())
                 {
                     // a path, so its case is kept
                     options.LatencyTracePath = arguments[++i];
                 }
-                else if (argument == L"--crashed-pid" && i + 1 < arguments.size())
+                else if (IsSwitchNamed(argument, L"crashed-pid") && i + 1 < arguments.size())
                 {
                     options.CrashedProcessId = ParseProcessId(arguments[++i]);
                 }
-                else if (argument == L"--crashed-exe" && i + 1 < arguments.size())
+                else if (IsSwitchNamed(argument, L"crashed-exe") && i + 1 < arguments.size())
                 {
                     auto const& name = arguments[++i];
 
@@ -138,15 +141,15 @@ namespace miditroubleshooter
                         options.CrashedExecutable = name;
                     }
                 }
-                else if (argument == L"--werfault-pid" && i + 1 < arguments.size())
+                else if (IsSwitchNamed(argument, L"werfault-pid") && i + 1 < arguments.size())
                 {
                     options.WerFaultProcessId = ParseProcessId(arguments[++i]);
                 }
-                else if (argument == L"--capture-service-dump")
+                else if (IsSwitchNamed(argument, L"capture-service-dump"))
                 {
                     options.CaptureServiceDump = true;
                 }
-                else if (argument == L"--capture-midi-state")
+                else if (IsSwitchNamed(argument, L"capture-midi-state"))
                 {
                     options.CaptureMidiState = true;
                 }
@@ -176,28 +179,6 @@ namespace miditroubleshooter
 
     CommandLineOptions CommandLineOptions::ParseProcessCommandLine() noexcept
     {
-        try
-        {
-            int argumentCount{ 0 };
-            wil::unique_hlocal_ptr<PWSTR[]> argumentValues{ ::CommandLineToArgvW(::GetCommandLineW(), &argumentCount) };
-
-            if (argumentValues == nullptr)
-            {
-                return CommandLineOptions{};
-            }
-
-            std::vector<std::wstring> arguments{};
-
-            // index 0 is the executable path
-            for (int i = 1; i < argumentCount; i++)
-            {
-                arguments.emplace_back(argumentValues[i]);
-            }
-
-            return Parse(arguments);
-        }
-        MIDIAPP_CATCH_AND_LOG(L"Unable to read the process command line.")
-
-        return CommandLineOptions{};
+        return Parse(::midiapp::commandline::ProcessArguments());
     }
 }

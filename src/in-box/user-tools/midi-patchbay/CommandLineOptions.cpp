@@ -7,39 +7,22 @@
 
 #include "pch.h"
 #include "CommandLineOptions.h"
+#include "MidiAppCommandLine.h"
 #include "PatchStore.h"
 
 #include <filesystem>
 
 namespace midipatchbay
 {
-    namespace
-    {
-        bool IsSwitch(_In_ std::wstring_view value, _In_ std::wstring_view name) noexcept
-        {
-            return ::CompareStringOrdinal(
-                value.data(), static_cast<int>(value.size()),
-                name.data(), static_cast<int>(name.size()), TRUE) == CSTR_EQUAL;
-        }
-    }
-
     CommandLineOptions CommandLineOptions::ParseProcessCommandLine() noexcept
     {
         CommandLineOptions options{};
 
         try
         {
-            int argumentCount{ 0 };
+            auto const arguments = ::midiapp::commandline::ProcessArguments();
 
-            wil::unique_hlocal_ptr<PWSTR[]> arguments{
-                ::CommandLineToArgvW(::GetCommandLineW(), &argumentCount) };
-
-            if (!arguments || argumentCount <= 1)
-            {
-                return options;
-            }
-
-            for (int i = 1; i < argumentCount; i++)
+            for (size_t i = 0; i < arguments.size(); i++)
             {
                 std::wstring_view const argument{ arguments[i] };
 
@@ -48,13 +31,13 @@ namespace midipatchbay
                     continue;
                 }
 
-                if (IsSwitch(argument, L"--minimized"))
+                if (::midiapp::commandline::IsSwitchNamed(argument, L"minimized"))
                 {
                     options.StartMinimized = true;
                 }
-                else if (IsSwitch(argument, L"--patch"))
+                else if (::midiapp::commandline::IsSwitchNamed(argument, L"patch"))
                 {
-                    if (i + 1 < argumentCount)
+                    if (i + 1 < arguments.size())
                     {
                         options.PatchName = arguments[++i];
                     }

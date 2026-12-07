@@ -7,18 +7,12 @@
 
 #include "pch.h"
 #include "CommandLineOptions.h"
+#include "MidiAppCommandLine.h"
 
 namespace midisoundmodule
 {
     namespace
     {
-        bool IsSwitch(_In_ std::wstring_view argument, _In_ std::wstring_view name) noexcept
-        {
-            return ::CompareStringOrdinal(
-                argument.data(), static_cast<int>(argument.size()),
-                name.data(), static_cast<int>(name.size()), TRUE) == CSTR_EQUAL;
-        }
-
         // A packaged app started by its startup task gets no arguments, so the activation kind
         // is the only way it can tell.
         bool WasStartedByStartupTask() noexcept
@@ -50,18 +44,11 @@ namespace midisoundmodule
 
         try
         {
-            int count{ 0 };
-
-            wil::unique_hlocal_ptr<PWSTR[]> arguments{ ::CommandLineToArgvW(::GetCommandLineW(), &count) };
-
-            if (arguments)
+            for (auto const& argument : ::midiapp::commandline::ProcessArguments())
             {
-                for (int i = 1; i < count; i++)
+                if (::midiapp::commandline::IsSwitchNamed(argument, L"minimized"))
                 {
-                    if (IsSwitch(arguments.get()[i], L"--minimized"))
-                    {
-                        options.StartMinimized = true;
-                    }
+                    options.StartMinimized = true;
                 }
             }
 

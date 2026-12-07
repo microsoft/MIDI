@@ -7,37 +7,34 @@
 
 #include "pch.h"
 #include "CommandLineOptions.h"
+#include "MidiAppCommandLine.h"
 
 namespace midimultitool
 {
     namespace
     {
-        std::wstring Lower(_In_ std::wstring value) noexcept
+        // The page is named with or without a leading -, -- or /, in any case.
+        std::optional<MultitoolPage> PageFromName(_In_ std::wstring_view argument) noexcept
         {
-            while (!value.empty() && (value[0] == L'-' || value[0] == L'/'))
-            {
-                value.erase(0, 1);
-            }
+            using ::midiapp::commandline::EqualsIgnoreCase;
 
-            std::transform(value.begin(), value.end(), value.begin(),
-                [](wchar_t ch) { return static_cast<wchar_t>(::towlower(ch)); });
+            auto const name = ::midiapp::commandline::IsSwitch(argument)
+                ? ::midiapp::commandline::SwitchName(argument)
+                : argument;
 
-            return value;
-        }
+            auto const is = [name](std::wstring_view const candidate) { return EqualsIgnoreCase(name, candidate); };
 
-        std::optional<MultitoolPage> PageFromName(_In_ std::wstring const& name) noexcept
-        {
-            if (name == L"tempo" || name == L"beats") return MultitoolPage::Tempo;
-            if (name == L"pitch" || name == L"notes" || name == L"note") return MultitoolPage::Pitch;
-            if (name == L"chords" || name == L"chord" || name == L"scales") return MultitoolPage::Chords;
-            if (name == L"timecode" || name == L"smpte" || name == L"samples") return MultitoolPage::Timecode;
-            if (name == L"midi2" || name == L"ump") return MultitoolPage::Midi2;
-            if (name == L"time" || name == L"timestamp" || name == L"windows") return MultitoolPage::WindowsTime;
-            if (name == L"translate" || name == L"translation" || name == L"convert") return MultitoolPage::Translate;
-            if (name == L"fifths" || name == L"circle" || name == L"keys") return MultitoolPage::Fifths;
-            if (name == L"strings" || name == L"guitar" || name == L"fretboard" || name == L"tab") return MultitoolPage::Strings;
-            if (name == L"chart" || name == L"chordchart") return MultitoolPage::ChordChart;
-            if (name == L"history") return MultitoolPage::History;
+            if (is(L"tempo") || is(L"beats")) return MultitoolPage::Tempo;
+            if (is(L"pitch") || is(L"notes") || is(L"note")) return MultitoolPage::Pitch;
+            if (is(L"chords") || is(L"chord") || is(L"scales")) return MultitoolPage::Chords;
+            if (is(L"timecode") || is(L"smpte") || is(L"samples")) return MultitoolPage::Timecode;
+            if (is(L"midi2") || is(L"ump")) return MultitoolPage::Midi2;
+            if (is(L"time") || is(L"timestamp") || is(L"windows")) return MultitoolPage::WindowsTime;
+            if (is(L"translate") || is(L"translation") || is(L"convert")) return MultitoolPage::Translate;
+            if (is(L"fifths") || is(L"circle") || is(L"keys")) return MultitoolPage::Fifths;
+            if (is(L"strings") || is(L"guitar") || is(L"fretboard") || is(L"tab")) return MultitoolPage::Strings;
+            if (is(L"chart") || is(L"chordchart")) return MultitoolPage::ChordChart;
+            if (is(L"history")) return MultitoolPage::History;
             return std::nullopt;
         }
     }
@@ -53,7 +50,7 @@ namespace midimultitool
             {
                 if (!options.Page.has_value())
                 {
-                    if (auto const page = PageFromName(Lower(argument)); page.has_value())
+                    if (auto const page = PageFromName(argument); page.has_value())
                     {
                         options.Page = page;
                         continue;
@@ -84,23 +81,6 @@ namespace midimultitool
 
     CommandLineOptions CommandLineOptions::ParseProcessCommandLine() noexcept
     {
-        try
-        {
-            int count{ 0 };
-            wil::unique_hlocal_ptr<LPWSTR> argv{ ::CommandLineToArgvW(::GetCommandLineW(), &count) };
-
-            std::vector<std::wstring> arguments{};
-
-            for (int i = 1; argv && i < count; ++i)
-            {
-                arguments.emplace_back(argv.get()[i]);
-            }
-
-            return Parse(arguments);
-        }
-        catch (...)
-        {
-            return {};
-        }
+        return Parse(::midiapp::commandline::ProcessArguments());
     }
 }

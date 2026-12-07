@@ -18,6 +18,7 @@
 #include "ThumbnailRenderer.h"
 
 #include <filesystem>
+#include "MidiAppCommandLine.h"
 #include "MidiAppStartup.h"
 
 namespace midiglass
@@ -48,20 +49,20 @@ namespace
     // work with no window, no compositor and no MIDI device.
     int RunThumbnail(_In_ std::vector<std::wstring> const& arguments)
     {
-        // [0] is the executable and [1] is the switch itself, so the layout is [2].
-        if (arguments.size() < 4)
+        // [0] is the switch itself, so the layout is [1].
+        if (arguments.size() < 3)
         {
             return 2;
         }
 
-        auto const width = arguments.size() > 4
-            ? std::max(16, _wtoi(arguments[4].c_str()))
+        auto const width = arguments.size() > 3
+            ? std::max(16, _wtoi(arguments[3].c_str()))
             : glass::LargeThumbnailWidth;
 
         auto const height = static_cast<int32_t>(
             std::lround(width * static_cast<double>(glass::LargeThumbnailHeight) / glass::LargeThumbnailWidth));
 
-        auto const layout = glass::ReadLayoutFile(arguments[2]);
+        auto const layout = glass::ReadLayoutFile(arguments[1]);
 
         if (!layout.Succeeded)
         {
@@ -72,29 +73,7 @@ namespace
 
         auto const plan = glass::PlanThumbnail(layout.Document, theme, width, height);
 
-        return glass::RenderThumbnailToFile(plan, arguments[3]).Succeeded ? 0 : 4;
-    }
-
-    std::vector<std::wstring> CommandLineArguments()
-    {
-        std::vector<std::wstring> arguments{};
-
-        int count{ 0 };
-        auto** raw = ::CommandLineToArgvW(::GetCommandLineW(), &count);
-
-        if (raw == nullptr)
-        {
-            return arguments;
-        }
-
-        for (int i = 0; i < count; ++i)
-        {
-            arguments.emplace_back(raw[i]);
-        }
-
-        ::LocalFree(raw);
-
-        return arguments;
+        return glass::RenderThumbnailToFile(plan, arguments[2]).Succeeded ? 0 : 4;
     }
 }
 
@@ -108,12 +87,11 @@ int __stdcall wWinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ PWSTR, _In_ int)
 
     startup.BeforeSingleInstance = [&runPath]() -> std::optional<int>
         {
-            auto const arguments = CommandLineArguments();
+            auto const arguments = ::midiapp::commandline::ProcessArguments();
 
             // This mode draws a file and exits, so it must not hand itself off to a running copy
             // or start a UI.
-            if (arguments.size() > 1 && ::CompareStringOrdinal(
-                arguments[1].c_str(), -1, L"--thumbnail", -1, TRUE) == CSTR_EQUAL)
+            if (!arguments.empty() && ::midiapp::commandline::IsSwitchNamed(arguments[0], L"thumbnail"))
             {
                 return RunThumbnail(arguments);
             }
@@ -139,14 +117,13 @@ int __stdcall wWinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ PWSTR, _In_ int)
 
             // midiglass --run "<layout file>" opens the layout beside the library. So does the
             // file on its own, which is what a double-click in Explorer sends.
-            if (arguments.size() > 2 && ::CompareStringOrdinal(
-                arguments[1].c_str(), -1, L"--run", -1, TRUE) == CSTR_EQUAL)
-            {
-                runPath = arguments[2];
-            }
-            else if (arguments.size() == 2 && glass::IsLayoutFileName(arguments[1]))
+            if (arguments.size() > 1 && ::midiapp::commandline::IsSwitchNamed(arguments[0], L"run"))
             {
                 runPath = arguments[1];
+            }
+            else if (arguments.size() == 1 && glass::IsLayoutFileName(arguments[0]))
+            {
+                runPath = arguments[0];
             }
 
             if (!runPath.empty())

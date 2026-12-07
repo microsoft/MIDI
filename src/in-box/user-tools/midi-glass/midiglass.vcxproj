@@ -140,6 +140,7 @@
     <ClInclude Include="sync\SyncProtocol.h" />
     <ClInclude Include="..\midi-app-shared\MidiAppStrings.h" />
     <ClInclude Include="..\midi-app-shared\MidiAppStartup.h" />
+    <ClInclude Include="..\midi-app-shared\MidiAppCommandLine.h" />
     <ClInclude Include="..\midi-app-shared\MidiAppTelemetry.h" />
     <ClInclude Include="..\midi-app-shared\MiddleC.h" />
     <ClInclude Include="..\midi-app-shared\MiddleCPanel.h" />

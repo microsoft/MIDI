@@ -7,6 +7,7 @@
 
 #include "pch.h"
 #include "CommandLineOptions.h"
+#include "MidiAppCommandLine.h"
 
 namespace midisequencer
 {
@@ -19,7 +20,7 @@ namespace midisequencer
         {
             for (auto const& argument : arguments)
             {
-                if (_wcsicmp(argument.c_str(), L"--sample") == 0)
+                if (::midiapp::commandline::IsSwitchNamed(argument, L"sample"))
                 {
                     options.Sample = true;
                     continue;
@@ -54,24 +55,6 @@ namespace midisequencer
 
     CommandLineOptions CommandLineOptions::ParseProcessCommandLine() noexcept
     {
-        std::vector<std::wstring> arguments{};
-
-        try
-        {
-            int count = 0;
-
-            wil::unique_hlocal_ptr<PWSTR[]> parsed{ ::CommandLineToArgvW(::GetCommandLineW(), &count) };
-
-            if (parsed)
-            {
-                for (int index = 1; index < count; ++index)
-                {
-                    arguments.emplace_back(parsed[index]);
-                }
-            }
-        }
-        MIDIAPP_CATCH_AND_LOG(L"Unable to read the process command line.")
-
-        return Parse(arguments);
+        return Parse(::midiapp::commandline::ProcessArguments());
     }
 }

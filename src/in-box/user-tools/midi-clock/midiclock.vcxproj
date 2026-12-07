@@ -141,6 +141,7 @@
     <ClInclude Include="..\midi-app-shared\MidiAppBackgroundWork.h" />
     <ClInclude Include="..\midi-app-shared\SingleInstance.h" />
     <ClInclude Include="..\midi-app-shared\MidiAppStartup.h" />
+    <ClInclude Include="..\midi-app-shared\MidiAppCommandLine.h" />
     <ClInclude Include="..\midi-app-shared\MidiAppTelemetry.h" />
     <ClInclude Include="..\midi-app-shared\TapTempo.h" />
     <ClInclude Include="Telemetry.h" />

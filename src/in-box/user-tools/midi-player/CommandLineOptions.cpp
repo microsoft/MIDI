@@ -7,16 +7,11 @@
 
 #include "pch.h"
 #include "CommandLineOptions.h"
+#include "MidiAppCommandLine.h"
 
 namespace midiplayer
 {
-    namespace
-    {
-        bool IsSwitch(std::wstring const& argument, wchar_t const* name) noexcept
-        {
-            return argument == name;
-        }
-    }
+    using ::midiapp::commandline::IsSwitchNamed;
 
     _Use_decl_annotations_
     CommandLineOptions CommandLineOptions::Parse(std::vector<std::wstring> const& arguments) noexcept
@@ -34,25 +29,25 @@ namespace midiplayer
                     continue;
                 }
 
-                if (IsSwitch(argument, L"--help") || IsSwitch(argument, L"-?") || IsSwitch(argument, L"/?"))
+                if (IsSwitchNamed(argument, L"help") || IsSwitchNamed(argument, L"?"))
                 {
                     options.ShowHelp = true;
                     continue;
                 }
 
-                if (IsSwitch(argument, L"--no-play"))
+                if (IsSwitchNamed(argument, L"no-play"))
                 {
                     options.AutoPlay = false;
                     continue;
                 }
 
-                if (IsSwitch(argument, L"--endpoint") && index + 1 < arguments.size())
+                if (IsSwitchNamed(argument, L"endpoint") && index + 1 < arguments.size())
                 {
                     options.EndpointDeviceId = arguments[++index];
                     continue;
                 }
 
-                if (IsSwitch(argument, L"--group") && index + 1 < arguments.size())
+                if (IsSwitchNamed(argument, L"group") && index + 1 < arguments.size())
                 {
                     auto const& value = arguments[++index];
 
@@ -101,25 +96,6 @@ namespace midiplayer
 
     CommandLineOptions CommandLineOptions::ParseProcessCommandLine() noexcept
     {
-        std::vector<std::wstring> arguments{};
-
-        try
-        {
-            int count = 0;
-
-            wil::unique_hlocal_ptr<PWSTR[]> parsed{ ::CommandLineToArgvW(::GetCommandLineW(), &count) };
-
-            if (parsed)
-            {
-                // the first entry is the executable
-                for (int index = 1; index < count; ++index)
-                {
-                    arguments.emplace_back(parsed[index]);
-                }
-            }
-        }
-        MIDIAPP_CATCH_AND_LOG(L"Unable to read the process command line.")
-
-        return Parse(arguments);
+        return Parse(::midiapp::commandline::ProcessArguments());
     }
 }
