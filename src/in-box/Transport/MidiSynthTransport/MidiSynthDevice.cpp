@@ -7,8 +7,9 @@
 // ============================================================================
 
 #include "pch.h"
-
 #include <random>
+
+#include "Feature_Servicing_MIDI2SynthDrumNoteMapProfile.h"
 
 using namespace MidiSynth;
 
@@ -276,6 +277,13 @@ MidiSynthDevice::PrimeDispatcher() noexcept
     // audio device. Nothing here opens one.
     m_dispatcher.Initialize(&m_engine, MIDI_SYNTH_GROUP_INDEX, m_muid);
     m_dispatcher.SetOutput(&m_output, SynthIdentity{});
+
+    if (Feature_Servicing_MIDI2SynthDrumNoteMapProfile::IsEnabled())
+    {
+        // Loaded before a client connects and never reloaded, so MIDI-CI can read the drum kits
+        // in it before the engine is set up with an audio device.
+        m_dispatcher.SetSoundSet(&m_collection);
+    }
 
     // What the endpoint answers UMP Stream discovery with. The name is the same resource string the
     // endpoint was created from, so the in-protocol name and the transport supplied name agree.

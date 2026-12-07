@@ -49,6 +49,7 @@ namespace midiapp::ci
         Flags7,             // one byte of named bits
         MessageRef,         // one byte naming a MIDI-CI message by its Sub-ID #2
         List,               // a count from another field, of one building block
+        Bitmap,             // a fixed length, seven bits a byte, one bit per value from First up
     };
 
     // What a field is about, which is how the app colors it.
@@ -68,6 +69,9 @@ namespace midiapp::ci
         Decimal,
         Hex,
         OneBased,
+
+        // the number, then its name: for values such as note numbers, where both matter
+        DecimalAndMeaning,
     };
 
     // One named value, or a named range of values. Title text may hold {0}: for a range, the
@@ -125,8 +129,16 @@ namespace midiapp::ci
         // $device.muid, $session.nextRequestId
         std::wstring Default{};
 
-        // for List
+        // for List and Bitmap
         std::shared_ptr<FieldDefinition> Item{};
+
+        // for Bitmap: the value bit 0 of the first byte stands for
+        uint32_t First{ 0 };
+
+        // for Bytes: read them with a layout the catalog gives elsewhere. "profileDetails" is the
+        // only one: the details layout of the profile in this message's profileId field, for the
+        // inquiry target in its target field.
+        std::wstring LayoutFrom{};
     };
 
     enum class MessageCategory : uint8_t
@@ -218,6 +230,16 @@ namespace midiapp::ci
         bool BuiltIn{ false };
     };
 
+    // What a reply to Profile Details Inquiry holds for one inquiry target, as its profile's
+    // specification lays it out.
+    struct ProfileDetailLayout
+    {
+        uint8_t Target{ 0 };
+        std::wstring Title{};
+        std::wstring TitleResource{};
+        std::vector<FieldDefinition> Fields{};
+    };
+
     struct ProfileDefinition
     {
         uint8_t Bank{ 0 };
@@ -225,7 +247,21 @@ namespace midiapp::ci
         std::wstring Title{};
         std::wstring TitleResource{};
         std::wstring Spec{};
+        std::vector<ProfileDetailLayout> Details{};
         bool BuiltIn{ false };
+
+        ProfileDetailLayout const* FindDetails(_In_ uint8_t target) const noexcept
+        {
+            for (auto const& details : Details)
+            {
+                if (details.Target == target)
+                {
+                    return &details;
+                }
+            }
+
+            return nullptr;
+        }
     };
 
     enum class CatalogProblemKind : uint8_t

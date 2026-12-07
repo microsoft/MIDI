@@ -113,7 +113,7 @@ A field:
 | `value` | The field as a number, for a field that is one. Multi-byte numbers are already put together from their 7-bit bytes. |
 | `text` | The field as text, for text and JSON fields. |
 | `meaning` | What the value means in words, when the catalog or the manufacturer list knows: a manufacturer's name, a status, the device a MUID belongs to. |
-| `items` | For a list, such as the profiles in a profile reply, each item as a field of its own. |
+| `items` | For a list, such as the profiles in a profile reply, each item as a field of its own. Also for each bit that's set in a bitmap, and for the fields of profile details the catalog knows how to read. |
 | `present` | `false` for a field this message doesn't have, because its message format is older than the one that added the field. |
 
 A message the catalog doesn't know still has every field that every MIDI-CI message shares: Universal SysEx, Device ID, Sub-ID #1, Sub-ID #2, the message format and both MUIDs. The rest is in `sysex`.

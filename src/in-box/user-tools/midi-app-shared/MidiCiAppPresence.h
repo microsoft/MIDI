@@ -63,6 +63,10 @@ namespace midiapp
         winrt::Windows::Devices::Midi2::CapabilityInquiry::MidiCapabilityInquirySession
             Session() const noexcept;
 
+        // The connection the session talks over, for a message the session has no call for, such
+        // as Profile Details Inquiry. Null when there is no connection. Borrowers must not close it.
+        winrt::Windows::Devices::Midi2::MidiEndpointConnection Connection() const noexcept;
+
         // Which group capability inquiry goes out on. Changing it does not disturb the identifier.
         void Group(_In_ uint8_t group) noexcept;
 

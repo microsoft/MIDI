@@ -44,6 +44,7 @@ namespace midiapp::ci
             { FieldType::Flags7, L"flags7" },
             { FieldType::MessageRef, L"messageRef" },
             { FieldType::List, L"list" },
+            { FieldType::Bitmap, L"bitmap" },
         };
 
         // Keys each kind of object may hold. Anything else is reported, because a misspelled key
@@ -51,11 +52,12 @@ namespace midiapp::ci
         std::set<std::wstring_view> const RootKeys{ L"$comment", L"$schema", L"catalogFormat", L"id", L"version", L"title", L"description", L"describes", L"header", L"valueSets", L"messages", L"resources", L"profiles" };
         std::set<std::wstring_view> const ValueSetKeys{ L"$comment", L"flags", L"rangeFormat", L"mapList" };
         std::set<std::wstring_view> const MapEntryKeys{ L"$comment", L"value", L"from", L"to", L"title", L"titleResource", L"description", L"descriptionResource" };
-        std::set<std::wstring_view> const FieldKeys{ L"$comment", L"id", L"title", L"titleResource", L"description", L"descriptionResource", L"type", L"kind", L"display", L"length", L"lengthFrom", L"countFrom", L"lengthOf", L"countOf", L"sinceVersion", L"mapList", L"unit", L"prominent", L"default", L"item" };
+        std::set<std::wstring_view> const FieldKeys{ L"$comment", L"id", L"title", L"titleResource", L"description", L"descriptionResource", L"type", L"kind", L"display", L"length", L"lengthFrom", L"countFrom", L"lengthOf", L"countOf", L"sinceVersion", L"mapList", L"unit", L"prominent", L"default", L"item", L"first", L"layoutFrom" };
         std::set<std::wstring_view> const MessageKeys{ L"$comment", L"id", L"subId2", L"category", L"title", L"titleResource", L"description", L"descriptionResource", L"deviceIds", L"mayBroadcast", L"request", L"report", L"changesDevice", L"chunked", L"form", L"icon", L"answers", L"matchBy", L"followUps", L"fields" };
         std::set<std::wstring_view> const ResourceKeys{ L"$comment", L"resource", L"title", L"titleResource", L"view", L"sdkType", L"schema", L"properties", L"columns", L"checks" };
         std::set<std::wstring_view> const ColumnKeys{ L"$comment", L"path", L"title", L"titleResource", L"bytesFrom", L"default", L"optional" };
-        std::set<std::wstring_view> const ProfileKeys{ L"$comment", L"bank", L"number", L"title", L"titleResource", L"spec" };
+        std::set<std::wstring_view> const ProfileKeys{ L"$comment", L"bank", L"number", L"title", L"titleResource", L"spec", L"details" };
+        std::set<std::wstring_view> const ProfileDetailKeys{ L"$comment", L"target", L"title", L"titleResource", L"fields" };
 
         class Reader
         {
@@ -350,7 +352,21 @@ namespace midiapp::ci
             if (display.empty() || display == L"decimal") field.Display = FieldDisplay::Decimal;
             else if (display == L"hex") field.Display = FieldDisplay::Hex;
             else if (display == L"oneBased") field.Display = FieldDisplay::OneBased;
+            else if (display == L"decimalAndMeaning") field.Display = FieldDisplay::DecimalAndMeaning;
             else reader.Problem(CatalogProblemKind::BadValue, path + L".display", display);
+
+            if (auto const first = reader.Number(object, L"first", path); first.has_value())
+            {
+                field.First = *first;
+            }
+
+            field.LayoutFrom = reader.String(object, L"layoutFrom");
+
+            if (!field.LayoutFrom.empty() && (field.LayoutFrom != L"profileDetails" || field.Type != FieldType::Bytes))
+            {
+                reader.Problem(CatalogProblemKind::BadValue, path + L".layoutFrom", field.LayoutFrom);
+                field.LayoutFrom.clear();
+            }
 
             if (auto const length = reader.Number(object, L"length", path); length.has_value())
             {
@@ -392,7 +408,7 @@ namespace midiapp::ci
                 }
             }
 
-            if (field.Type == FieldType::List)
+            if (field.Type == FieldType::List || field.Type == FieldType::Bitmap)
             {
                 auto const item = object.TryLookup(L"item");
 
@@ -409,17 +425,24 @@ namespace midiapp::ci
                     return false;
                 }
 
-                if (itemField->Type == FieldType::List)
+                if (itemField->Type == FieldType::List || itemField->Type == FieldType::Bitmap)
                 {
-                    reader.Problem(CatalogProblemKind::BadValue, path + L".item.type", L"list");
+                    reader.Problem(CatalogProblemKind::BadValue, path + L".item.type", FieldTypeName(itemField->Type));
                     return false;
                 }
 
                 field.Item = std::move(itemField);
 
-                if (field.CountFrom.empty())
+                if (field.Type == FieldType::List && field.CountFrom.empty())
                 {
                     reader.Problem(CatalogProblemKind::MissingKey, path, L"countFrom");
+                    return false;
+                }
+
+                // a bitmap's values are numbers its item names, so its item has to be one
+                if (field.Type == FieldType::Bitmap && (field.Length == 0 || (field.Item->Type != FieldType::UInt7 && field.Item->Type != FieldType::UInt14 && field.Item->Type != FieldType::UInt28)))
+                {
+                    reader.Problem(CatalogProblemKind::BadValue, path, field.Length == 0 ? L"length" : L"item");
                     return false;
                 }
             }
@@ -810,6 +833,47 @@ namespace midiapp::ci
                     profile.TitleResource = reader.String(object, L"titleResource");
                     profile.Spec = reader.String(object, L"spec");
 
+                    if (auto const details = object.TryLookup(L"details"); details != nullptr)
+                    {
+                        if (details.ValueType() != json::JsonValueType::Array)
+                        {
+                            reader.Problem(CatalogProblemKind::BadValue, path + L".details", L"details");
+                        }
+                        else
+                        {
+                            uint32_t detailIndex{ 0 };
+
+                            for (auto const& detailItem : details.GetArray())
+                            {
+                                auto const detailPath = path + L".details[" + std::to_wstring(detailIndex++) + L"]";
+
+                                if (detailItem.ValueType() != json::JsonValueType::Object)
+                                {
+                                    reader.Problem(CatalogProblemKind::BadValue, detailPath, L"");
+                                    continue;
+                                }
+
+                                auto const detailObject = detailItem.GetObject();
+                                reader.CheckKeys(detailObject, ProfileDetailKeys, detailPath);
+
+                                auto const target = reader.Number(detailObject, L"target", detailPath);
+
+                                if (!target.has_value() || *target > 0x7F)
+                                {
+                                    reader.Problem(CatalogProblemKind::MissingKey, detailPath, L"target");
+                                    continue;
+                                }
+
+                                ProfileDetailLayout layout{};
+                                layout.Target = static_cast<uint8_t>(*target);
+                                layout.Title = reader.String(detailObject, L"title");
+                                layout.TitleResource = reader.String(detailObject, L"titleResource");
+                                layout.Fields = ReadFields(reader, detailObject.TryLookup(L"fields"), detailPath + L".fields");
+                                profile.Details.push_back(std::move(layout));
+                            }
+                        }
+                    }
+
                     if (FindProfile(profile.Bank, profile.Number) != nullptr)
                     {
                         reader.Problem(CatalogProblemKind::DuplicateOfBuiltIn, path, profile.Title);
@@ -826,9 +890,12 @@ namespace midiapp::ci
             {
                 for (auto const& field : fields)
                 {
-                    if (!field.ValueSetId.empty() && FindValueSet(field.ValueSetId) == nullptr)
+                    for (FieldDefinition const* checked : std::initializer_list<FieldDefinition const*>{ &field, field.Item.get() })
                     {
-                        reader.Problem(CatalogProblemKind::UnknownValueSet, path, field.ValueSetId);
+                        if (checked != nullptr && !checked->ValueSetId.empty() && FindValueSet(checked->ValueSetId) == nullptr)
+                        {
+                            reader.Problem(CatalogProblemKind::UnknownValueSet, path, checked->ValueSetId);
+                        }
                     }
                 }
             };
@@ -838,6 +905,14 @@ namespace midiapp::ci
             for (auto const& message : m_messages)
             {
                 checkSets(message.Fields, message.Id);
+            }
+
+            for (auto const& profile : m_profiles)
+            {
+                for (auto const& details : profile.Details)
+                {
+                    checkSets(details.Fields, profile.Title);
+                }
             }
 
             return true;

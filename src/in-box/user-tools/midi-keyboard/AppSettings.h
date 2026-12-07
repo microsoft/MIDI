@@ -184,6 +184,11 @@ namespace midikeyboard
         bool ShowNoteNames() const noexcept { return m_showNoteNames; }
         void ShowNoteNames(bool value) noexcept;
 
+        // Drum names on the keys, when the device says the channel uses the MIDI-CI Default Drum
+        // Note Map. On unless turned off.
+        bool ShowDrumNames() const noexcept { return m_showDrumNames; }
+        void ShowDrumNames(_In_ bool value) noexcept;
+
         ArpeggiatorMode Arpeggiator() const noexcept { return m_arpeggiator; }
         void Arpeggiator(ArpeggiatorMode value) noexcept;
 
@@ -277,6 +282,7 @@ namespace midikeyboard
 
         bool m_showComputerKeys{ true };
         bool m_showNoteNames{ true };
+        bool m_showDrumNames{ true };
 
         uint32_t m_computerKeyboardLayout{ 0 };
 

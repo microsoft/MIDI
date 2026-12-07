@@ -101,14 +101,16 @@ namespace midiapp::ci
             message.Problems.push_back(std::move(problem));
         }
 
-        // Reads one field at offset. Returns the field; offset moves past what it read.
+        // Reads one field at offset, reading nothing at or past end. Returns the field; offset moves
+        // past what it read.
         DecodedField DecodeOne(
             DecodedMessage& message,
             FieldDefinition const& definition,
             uint32_t& offset,
             uint8_t version,
             NumberMap const& numbers,
-            bool versionKnown)
+            bool versionKnown,
+            uint32_t end)
         {
             DecodedField field{};
             field.Definition = &definition;
@@ -120,7 +122,7 @@ namespace midiapp::ci
                 return field;
             }
 
-            auto const size = static_cast<uint32_t>(message.Payload.size());
+            auto const size = std::min(end, static_cast<uint32_t>(message.Payload.size()));
             auto const available = offset <= size ? size - offset : 0;
 
             uint64_t wanted{ FixedSize(definition.Type) };
@@ -152,7 +154,7 @@ namespace midiapp::ci
                         break;
                     }
 
-                    field.Items.push_back(DecodeOne(message, *definition.Item, offset, version, numbers, versionKnown));
+                    field.Items.push_back(DecodeOne(message, *definition.Item, offset, version, numbers, versionKnown, end));
                 }
 
                 field.Length = offset - field.Offset;
@@ -222,6 +224,32 @@ namespace midiapp::ci
                 }
             }
 
+            // one item for each bit that is set, lowest first, so each value can be named
+            if (definition.Type == FieldType::Bitmap && definition.Item)
+            {
+                for (uint32_t i = 0; i < length; i++)
+                {
+                    for (uint32_t bit = 0; bit < 7; bit++)
+                    {
+                        if ((bytes[i] & (1u << bit)) == 0)
+                        {
+                            continue;
+                        }
+
+                        DecodedField item{};
+                        item.Definition = definition.Item.get();
+                        item.Offset = field.Offset + i;
+                        item.Length = 1;
+                        item.HasNumber = true;
+                        item.Number = static_cast<uint64_t>(definition.First) + i * 7 + bit;
+                        field.Items.push_back(std::move(item));
+                    }
+                }
+
+                field.HasNumber = true;
+                field.Number = field.Items.size();
+            }
+
             return field;
         }
 
@@ -231,13 +259,14 @@ namespace midiapp::ci
             std::vector<DecodedField>& fields,
             uint32_t& offset,
             uint8_t version,
-            bool versionKnown)
+            bool versionKnown,
+            uint32_t end)
         {
             NumberMap numbers{};
 
             for (auto const& definition : definitions)
             {
-                auto field = DecodeOne(message, definition, offset, version, numbers, versionKnown);
+                auto field = DecodeOne(message, definition, offset, version, numbers, versionKnown, end);
 
                 if (field.HasNumber)
                 {
@@ -383,7 +412,8 @@ namespace midiapp::ci
             message.IsCapabilityInquiry = true;
 
             uint32_t offset{ 0 };
-            DecodeList(message, catalog.Header(), message.Header, offset, 0, false);
+            auto const payloadEnd = static_cast<uint32_t>(message.Payload.size());
+            DecodeList(message, catalog.Header(), message.Header, offset, 0, false, payloadEnd);
 
             message.DeviceId = static_cast<uint8_t>(message.Number(L"deviceId").value_or(0));
             message.SubId2 = static_cast<uint8_t>(message.Number(L"subId2").value_or(0));
@@ -407,7 +437,43 @@ namespace midiapp::ci
                 return message;
             }
 
-            DecodeList(message, message.Definition->Fields, message.Fields, offset, message.Version, true);
+            DecodeList(message, message.Definition->Fields, message.Fields, offset, message.Version, true, payloadEnd);
+
+            // Bytes whose layout depends on what else the message says, such as the reply to a
+            // profile details inquiry, which its profile's specification lays out
+            for (auto& field : message.Fields)
+            {
+                if (field.Definition == nullptr || field.Definition->LayoutFrom != L"profileDetails" || !field.Present || field.Truncated)
+                {
+                    continue;
+                }
+
+                auto const* profileField = message.Find(L"profileId");
+                auto const target = message.Number(L"target");
+
+                if (profileField == nullptr || !target.has_value())
+                {
+                    continue;
+                }
+
+                auto const id = message.BytesOf(*profileField);
+
+                if (id.size() != 5 || id[0] != UniversalNonRealTime)
+                {
+                    continue;
+                }
+
+                auto const* profile = catalog.FindProfile(id[1], id[2]);
+                auto const* layout = profile == nullptr ? nullptr : profile->FindDetails(static_cast<uint8_t>(*target));
+
+                if (layout == nullptr)
+                {
+                    continue;
+                }
+
+                uint32_t inner{ field.Offset };
+                DecodeList(message, layout->Fields, field.Items, inner, message.Version, true, field.Offset + field.Length);
+            }
 
             uint8_t newest{ 0 };
 
@@ -533,6 +599,7 @@ namespace midiapp::ci
                 break;
 
             case FieldType::List:
+            case FieldType::Bitmap:
                 text.Value = std::to_wstring(field.Items.size());
                 break;
 

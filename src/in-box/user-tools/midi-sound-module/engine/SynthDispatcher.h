@@ -85,7 +85,27 @@ namespace SoundFontSynth
         uint64_t MuidInvalidations{ 0 };
         uint64_t PropertyRequests{ 0 };
         uint64_t MessageReportRequests{ 0 };
+        uint64_t ProfileRepliesSent{ 0 };
     };
+
+    // The MIDI-CI Default Drum Note Map profile, M2-125-UM. A single channel profile, declared at
+    // level 0x01 on every channel that plays a drum kit.
+    namespace DrumNoteMapProfile
+    {
+        constexpr uint8_t Id[WindowsMidiServicesCapabilityInquiry::ProfileIdByteCount]{ 0x7E, 0x20, 0x03, 0x01, 0x01 };
+
+        // Profile Details Inquiry target for the optional features and the notes that have sounds.
+        constexpr uint8_t FeaturesTarget = 0x01;
+        constexpr size_t FeaturesByteCount = 10;
+
+        // The notes the profile maps a sound to, which the features bitmap reports on.
+        constexpr uint8_t FirstNote = 27;
+        constexpr uint8_t LastNote = 88;
+
+        // Byte 1 of the features: D0 MIDI 2.0 Registered Per-Note Controllers, D1 the MIDI 1.0
+        // Key-Based Instrument Controllers.
+        constexpr uint8_t SupportsPerNoteControllers = 0x01;
+    }
 
     class SynthDispatcher
     {
@@ -181,6 +201,20 @@ namespace SoundFontSynth
         void HandleSysEx7(_In_ uint32_t word0, _In_ uint32_t word1) noexcept;
         void HandleCompletedSysEx() noexcept;
         void HandleMidiCi(_In_reads_(size) uint8_t const* message, _In_ size_t size) noexcept;
+
+        // Profile Inquiry, Set Profile On and Off, and Profile Details Inquiry. False when the
+        // message is none of those, so the shared responder handles it as before.
+        bool HandleProfileMessage(_In_ WindowsMidiServicesCapabilityInquiry::ParsedMessage const& parsed) noexcept;
+        void SendProfileInquiryReply(_In_ uint8_t deviceId, _In_ uint32_t destinationMuid, _In_ bool drumNoteMap) noexcept;
+        void SendProfileNak(_In_ WindowsMidiServicesCapabilityInquiry::ParsedMessage const& parsed, _In_ uint8_t statusCode) noexcept;
+
+        // True when the channel plays a drum kit the loaded SoundFont has.
+        bool OffersDrumNoteMap(_In_ uint8_t deviceId) const noexcept;
+
+        // The reply to the features inquiry for a channel that offers the profile.
+        void DrumNoteMapFeatures(
+            _In_ uint8_t channel,
+            _Out_writes_(DrumNoteMapProfile::FeaturesByteCount) uint8_t* features) const noexcept;
         void HandleGlobalParameterControl(_In_reads_(size) uint8_t const* message, _In_ size_t size) noexcept;
         void SendIdentityReply(_In_ uint8_t requestedDeviceId) noexcept;
         void SendSysEx(_In_reads_(count) uint8_t const* payload, _In_ size_t count) noexcept;

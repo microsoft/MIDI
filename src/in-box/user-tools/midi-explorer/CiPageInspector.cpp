@@ -1004,11 +1004,13 @@ namespace midiexplorer
                 auto valueBlock = isJson ? MakeMono(L"", 11) : MakeLabel(L"", 12);
                 valueBlock.IsTextSelectionEnabled(true);
 
-                // a MUID is a number first, with the device it names after it
+                // a MUID is a number first, with the device it names after it, and so is a value
+                // the catalog asks to show that way, such as a note number and its drum
                 bool const isMuid = field.Definition->Type == ci::FieldType::Muid;
+                bool const numberFirst = isMuid || field.Definition->Display == ci::FieldDisplay::DecimalAndMeaning;
 
                 winrt::Microsoft::UI::Xaml::Documents::Run primary{};
-                primary.Text(winrt::hstring{ isMuid || meaning.empty() ? value : meaning });
+                primary.Text(winrt::hstring{ numberFirst || meaning.empty() ? value : meaning });
 
                 if (isMuid)
                 {
@@ -1022,7 +1024,7 @@ namespace midiexplorer
 
                 valueBlock.Inlines().Append(primary);
 
-                if (isMuid && !meaning.empty())
+                if (numberFirst && !meaning.empty())
                 {
                     winrt::Microsoft::UI::Xaml::Documents::Run secondary{};
                     secondary.Text(winrt::hstring{ L"   " + meaning });

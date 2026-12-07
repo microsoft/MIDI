@@ -42,6 +42,7 @@ namespace midikeyboard
         constexpr wchar_t ValueShowComputerKeys[] = L"ShowComputerKeys";
         constexpr wchar_t ValueComputerKeyboardLayout[] = L"ComputerKeyboardLayout";
         constexpr wchar_t ValueShowNoteNames[] = L"ShowNoteNames";
+        constexpr wchar_t ValueShowDrumNames[] = L"ShowDrumNames";
         constexpr wchar_t ValueArpeggiator[] = L"Arpeggiator";
         constexpr wchar_t ValueArpeggiatorBpm[] = L"ArpeggiatorBpm";
         constexpr wchar_t ValueArpeggiatorRate[] = L"ArpeggiatorRate";
@@ -131,6 +132,7 @@ namespace midikeyboard
 
         m_showComputerKeys = ReadDword(ValueShowComputerKeys, 1u) != 0;
         m_showNoteNames = ReadDword(ValueShowNoteNames, 1u) != 0;
+        m_showDrumNames = ReadDword(ValueShowDrumNames, 1u) != 0;
 
         // a layout that has since been uninstalled falls back to automatic in memory only, so
         // the choice comes back when the layout does
@@ -315,6 +317,13 @@ namespace midikeyboard
     {
         m_showNoteNames = value;
         WriteDword(ValueShowNoteNames, value ? 1u : 0u);
+    }
+
+    _Use_decl_annotations_
+    void AppSettings::ShowDrumNames(bool value) noexcept
+    {
+        m_showDrumNames = value;
+        WriteDword(ValueShowDrumNames, value ? 1u : 0u);
     }
 
     void AppSettings::Arpeggiator(ArpeggiatorMode value) noexcept

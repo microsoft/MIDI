@@ -32,6 +32,7 @@ public:
     TEST_METHOD(OlderFormatLeavesOutLaterFields);
     TEST_METHOD(DecodesPropertyExchangeReply);
     TEST_METHOD(DecodesProfileInquiryReplyLists);
+    TEST_METHOD(DecodesDrumNoteMapProfileDetails);
     TEST_METHOD(DescribesNakStatusAndRange);
     TEST_METHOD(ReportsLengthThatRunsPastTheEnd);
     TEST_METHOD(UnknownMessageKeepsItsBytes);

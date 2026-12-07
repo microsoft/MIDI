@@ -828,6 +828,19 @@
                                   Content="Show note names and numbers"
                                   Click="OnShowNoteNamesChanged" />
 
+                        <StackPanel Spacing="2">
+                            <CheckBox x:Name="ShowDrumNamesCheckBox"
+                                      x:Uid="ShowDrumNamesCheckBox"
+                                      AutomationProperties.AutomationId="ShowDrumNamesCheckBox"
+                                      Content="Show drum names when the device has them"
+                                      Click="OnShowDrumNamesChanged" />
+                            <TextBlock x:Uid="ShowDrumNamesHint"
+                                       Text="Some devices tell this app, over MIDI-CI, that a channel plays drums in the standard General MIDI layout. On that channel, each key shows the drum it plays."
+                                       TextWrapping="Wrap"
+                                       Style="{ThemeResource CaptionTextBlockStyle}"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        </StackPanel>
+
                         <!-- filled in code with the shared middle C settings (MiddleCPanel.h) -->
                         <ContentControl x:Name="MiddleCHost"
                                         HorizontalContentAlignment="Stretch"

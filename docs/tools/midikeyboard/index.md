@@ -109,6 +109,12 @@ Asking for the program list sends a few short SysEx messages when the keyboard c
 
 **Send these when reconnecting to this device** re-sends your choice whenever the keyboard reconnects, which is what you want for a device that forgets its patch when it's power-cycled. **Send now** sends it immediately.
 
+## Drum names on the keys
+
+Some instruments tell the keyboard, over MIDI-CI, that a channel plays drums laid out the standard General MIDI way: the bass drum on note 36, the snare on note 38, and so on. This is the MIDI-CI Default Drum Note Map profile. When the channel you're playing on does this, each key shows the drum it plays, written up the key between the computer key letter and the note name. The instrument can also say which notes have a sound in the kit that's loaded, and keys without one stay blank. The built-in [General MIDI synthesizer]({{ site.baseurl }}/kb/in-box-general-midi-synth/) and [Windows MIDI Sound Module]({{ site.baseurl }}/tools/midisoundmodule/) both do this on any channel playing a drum kit.
+
+The keyboard asks again when you change channel, pick a new destination, or send a bank and program, because picking a drum kit can turn a channel into a drum channel. Turn off **Show drum names when the device has them** in settings to hide the names. They also need **Ask the device for its programs with MIDI-CI** to be on.
+
 ## Settings
 
 The gear button at the top right opens the settings panel beside the keys.

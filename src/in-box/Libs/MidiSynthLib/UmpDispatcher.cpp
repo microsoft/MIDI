@@ -12,6 +12,8 @@
 #include "ump_helpers.h"
 #include "midi_ump_message_defs.h"
 
+#include "Feature_Servicing_MIDI2SynthDrumNoteMapProfile.h"
+
 #include <libmidi2/utils.h>
 
 #include <algorithm>
@@ -57,6 +59,20 @@ namespace MidiSynth
 
         // A malformed or hostile stream must not be able to grow this without bound.
         constexpr size_t MaxSysExBytes = 1024;
+
+        // The MIDI-CI Default Drum Note Map profile, M2-125-UM table 4, at level 0x01.
+        constexpr uint8_t DrumNoteMapProfileId[5]{ 0x7E, 0x20, 0x03, 0x01, 0x01 };
+        constexpr uint8_t DrumNoteMapFeaturesTarget = 0x01;
+        constexpr size_t DrumNoteMapFeaturesBytes = 10;
+        constexpr uint8_t DrumNoteMapFirstNote = 27;
+        constexpr uint8_t DrumNoteMapLastNote = 88;
+
+        // Features byte D0: Registered Per-Note Controllers. Volume and pan are acted on.
+        constexpr uint8_t DrumNoteMapSupportsPerNoteControllers = 0x01;
+
+        // NAK status codes from M2-101-UM table 16 that MidiCiMessage.h doesn't name.
+        constexpr uint8_t NakStatusNak = 0x00;
+        constexpr uint8_t NakStatusProfileNotSupported = 0x04;
 
         constexpr uint32_t MessageType(_In_ uint32_t word) noexcept { return (word >> 28) & 0xF; }
 
@@ -694,6 +710,14 @@ namespace MidiSynth
         // A replacement handed over since the last message is this message's to answer with.
         TakeUpReplacementMuid();
 
+        if (Feature_Servicing_MIDI2SynthDrumNoteMapProfile::IsEnabled())
+        {
+            if (HandleProfileMessage(parsed))
+            {
+                return;
+            }
+        }
+
         const auto action = m_responder.ProcessMessage(parsed, reply, sizeof(reply), &replyBytes);
 
         // The responder withdraws its own identifier on an invalidation or a collision, and other
@@ -752,6 +776,243 @@ namespace MidiSynth
         default:
             m_stats.Ignored++;
             return;
+        }
+    }
+
+    _Use_decl_annotations_
+    bool UmpDispatcher::HandleProfileMessage(const WindowsMidiServicesCapabilityInquiry::ParsedMessage& parsed) noexcept
+    {
+        namespace ci = WindowsMidiServicesCapabilityInquiry;
+
+        switch (parsed.Type)
+        {
+        case ci::MessageType::ProfileInquiry:
+        case ci::MessageType::SetProfileOn:
+        case ci::MessageType::SetProfileOff:
+        case ci::MessageType::ProfileDetailsInquiry:
+            break;
+
+        default:
+            return false;
+        }
+
+        const auto muid = m_responder.Muid();
+
+        // Addressed the way the shared responder requires: to us or to everyone, and never a
+        // conversation between two other devices. An identity we were never given would go out
+        // as a device claiming to be nothing.
+        if (muid == 0 || m_output == nullptr || !m_identity.IsConfigured() ||
+            parsed.SourceMuid == muid ||
+            (parsed.DestinationMuid != muid && parsed.DestinationMuid != ci::MuidBroadcast))
+        {
+            m_stats.Ignored++;
+            return true;
+        }
+
+        if (parsed.Type == ci::MessageType::ProfileInquiry)
+        {
+            if (parsed.DeviceId == ci::DeviceIdFunctionBlock)
+            {
+                // M2-102-U section 2.4: each channel's profiles on that channel first, then a reply
+                // to the function block, which has none of its own, to say nothing more follows.
+                for (uint8_t channel = 0; channel < MidiChannelCount; channel++)
+                {
+                    if (DrumKitOnChannel(channel) != nullptr)
+                    {
+                        SendProfileInquiryReply(channel, parsed.SourceMuid, true);
+                    }
+                }
+
+                SendProfileInquiryReply(ci::DeviceIdFunctionBlock, parsed.SourceMuid, false);
+            }
+            else
+            {
+                SendProfileInquiryReply(parsed.DeviceId, parsed.SourceMuid, DrumKitOnChannel(parsed.DeviceId) != nullptr);
+            }
+
+            return true;
+        }
+
+        if (!parsed.HasProfileFields || !parsed.Profile.HasProfileId)
+        {
+            m_stats.Malformed++;
+            return true;
+        }
+
+        // The level, the fifth byte, is left out: an initiator may ask for any level.
+        const bool isDrumNoteMap = std::equal(
+            parsed.Profile.ProfileId, parsed.Profile.ProfileId + ci::ProfileIdByteCount - 1, DrumNoteMapProfileId);
+
+        const auto kit = isDrumNoteMap ? DrumKitOnChannel(parsed.DeviceId) : nullptr;
+
+        if (kit == nullptr)
+        {
+            SendProfileNak(parsed, NakStatusProfileNotSupported);
+            return true;
+        }
+
+        uint8_t buffer[64]{};
+        uint8_t features[DrumNoteMapFeaturesBytes]{};
+
+        ci::ProfileMessageFields fields{};
+        fields.DeviceId = parsed.DeviceId;
+        fields.SourceMuid = muid;
+        std::copy(std::begin(DrumNoteMapProfileId), std::end(DrumNoteMapProfileId), fields.ProfileId);
+        fields.MessageVersion = ci::ReplyVersionFor(parsed.VersionFormat);
+
+        if (parsed.Type == ci::MessageType::ProfileDetailsInquiry)
+        {
+            if (!parsed.Profile.HasInquiryTarget || parsed.Profile.InquiryTarget != DrumNoteMapFeaturesTarget)
+            {
+                SendProfileNak(parsed, NakStatusNak);
+                return true;
+            }
+
+            DrumNoteMapFeatures(*kit, features);
+
+            fields.Type = ci::MessageType::ProfileDetailsInquiryReply;
+            fields.DestinationMuid = parsed.SourceMuid;
+            fields.InquiryTarget = DrumNoteMapFeaturesTarget;
+            fields.Data = features;
+            fields.DataByteCount = static_cast<uint32_t>(DrumNoteMapFeaturesBytes);
+        }
+        else
+        {
+            // The map comes with the drum kit, so it is on for as long as the channel plays one and
+            // can't be turned off. M2-101-UM section 7.10: a device that can't comply with Set
+            // Profile Off says the profile is still on.
+            fields.Type = ci::MessageType::ProfileEnabledReport;
+            fields.DestinationMuid = ci::MuidBroadcast;
+            fields.ChannelCount = 1;
+        }
+
+        const auto written = ci::BuildProfileMessage(fields, buffer, sizeof(buffer));
+
+        if (written == 0)
+        {
+            m_stats.Ignored++;
+            return true;
+        }
+
+        SendSysEx7(buffer, written);
+        return true;
+    }
+
+    _Use_decl_annotations_
+    void UmpDispatcher::SendProfileInquiryReply(uint8_t deviceId, uint32_t destinationMuid, bool drumNoteMap) noexcept
+    {
+        namespace ci = WindowsMidiServicesCapabilityInquiry;
+
+        uint8_t buffer[64]{};
+
+        const auto written = ci::BuildProfileInquiryReply(
+            deviceId, m_responder.Muid(), destinationMuid,
+            drumNoteMap ? DrumNoteMapProfileId : nullptr, drumNoteMap ? 1 : 0,
+            nullptr, 0,
+            buffer, sizeof(buffer));
+
+        if (written == 0)
+        {
+            m_stats.Ignored++;
+            return;
+        }
+
+        SendSysEx7(buffer, written);
+    }
+
+    _Use_decl_annotations_
+    void UmpDispatcher::SendProfileNak(const WindowsMidiServicesCapabilityInquiry::ParsedMessage& parsed, uint8_t statusCode) noexcept
+    {
+        namespace ci = WindowsMidiServicesCapabilityInquiry;
+
+        ci::AcknowledgmentFields fields{};
+        fields.OriginalMessageType = static_cast<uint8_t>(parsed.Type);
+        fields.StatusCode = statusCode;
+
+        if (parsed.HasProfileFields && parsed.Profile.HasProfileId)
+        {
+            std::copy(std::begin(parsed.Profile.ProfileId), std::end(parsed.Profile.ProfileId), fields.Details);
+        }
+
+        uint8_t buffer[ci::AcknowledgmentFixedByteCount]{};
+
+        const auto written = ci::BuildAcknowledgment(
+            ci::MessageType::Nak, parsed.DeviceId, m_responder.Muid(), parsed.SourceMuid,
+            fields, nullptr, 0, buffer, sizeof(buffer));
+
+        if (written == 0)
+        {
+            m_stats.Ignored++;
+            return;
+        }
+
+        SendSysEx7(buffer, written);
+    }
+
+    _Use_decl_annotations_
+    const DlsInstrument* UmpDispatcher::DrumKitOnChannel(uint8_t midiChannel) const noexcept
+    {
+        if (m_engine == nullptr || midiChannel >= MidiChannelCount)
+        {
+            return nullptr;
+        }
+
+        // GS Receive Channel can move a part to another MIDI channel, so this asks which parts act
+        // on the channel rather than assuming the part with the same number does.
+        const auto receiving = m_engine->EngineChannelsReceiving(midiChannel);
+
+        for (uint8_t channel = 0; channel < MidiChannelCount; channel++)
+        {
+            if ((receiving & (1u << channel)) == 0)
+            {
+                continue;
+            }
+
+            const auto state = m_engine->ChannelState(channel);
+
+            if (!state.PlaysDrumKit)
+            {
+                continue;
+            }
+
+            // Whether a channel plays a kit is known from power-up, but the engine only finds the
+            // instrument once it is set up with the sound set, which waits for an audio device. Until
+            // then the kit is looked up the same way the engine will.
+            const DlsInstrument* kit = state.Instrument;
+
+            if (kit == nullptr && m_soundSet != nullptr && !m_soundSet->Instruments().empty())
+            {
+                kit = SynthEngine::FindPlayableInstrument(*m_soundSet, state.VariationBank, state.Program, true);
+            }
+
+            if (kit != nullptr && kit->IsDrumKit)
+            {
+                return kit;
+            }
+        }
+
+        return nullptr;
+    }
+
+    _Use_decl_annotations_
+    void UmpDispatcher::DrumNoteMapFeatures(const DlsInstrument& kit, uint8_t* features) noexcept
+    {
+        std::fill(features, features + DrumNoteMapFeaturesBytes, uint8_t{ 0 });
+
+        features[0] = DrumNoteMapSupportsPerNoteControllers;
+
+        // M2-125-UM table 11: bytes 2 to 10 hold seven notes each, lowest note in bit 0. A note
+        // has a sound when a region of the kit covers it.
+        for (uint8_t note = DrumNoteMapFirstNote; note <= DrumNoteMapLastNote; note++)
+        {
+            const bool sounds = std::any_of(kit.Regions.begin(), kit.Regions.end(),
+                [note](const DlsRegion& region) { return note >= region.KeyLow && note <= region.KeyHigh; });
+
+            if (sounds)
+            {
+                const auto index = static_cast<size_t>(note - DrumNoteMapFirstNote);
+                features[1 + index / 7] |= static_cast<uint8_t>(1u << (index % 7));
+            }
         }
     }
 
@@ -1026,6 +1287,12 @@ namespace MidiSynth
 
         config.ReceivableMaximumSysExSize = MaxSysExBytes;
         config.FunctionBlockNumber = SynthEndpoint::FunctionBlockNumber;
+
+        if (Feature_Servicing_MIDI2SynthDrumNoteMapProfile::IsEnabled())
+        {
+            config.CapabilityCategories = ci::CategoryProfileConfiguration;
+        }
+
         config.SupportsPropertyExchange = true;
         config.SupportsProcessInquiry = true;
 

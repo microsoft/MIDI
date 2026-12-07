@@ -164,6 +164,7 @@
     <ClInclude Include="..\midi-app-shared\SpinButtons.h" />
     <ClInclude Include="..\midi-app-shared\MidiCiAppPresence.h" />
     <ClInclude Include="..\midi-app-shared\MidiCiProgramListQuery.h" />
+    <ClInclude Include="..\midi-app-shared\MidiCiDrumNoteMapQuery.h" />
     <ClInclude Include="..\midi-app-shared\MidiServiceAvailability.h" />
     <ClInclude Include="..\midi-app-shared\XamlErrors.h" />
     <ClInclude Include="..\midi-app-shared\SingleInstance.h" />
@@ -204,6 +205,8 @@
     <ClCompile Include="..\midi-app-shared\AppearanceFlyout.cpp" />
     <ClCompile Include="..\midi-app-shared\MidiCiAppPresence.cpp" />
     <ClCompile Include="..\midi-app-shared\MidiCiProgramListQuery.cpp" />
+    <ClCompile Include="..\midi-app-shared\MidiCiDrumNoteMapQuery.cpp" />
+    <ClCompile Include="MainWindowDrumNames.cpp" />
     <ClCompile Include="..\midi-app-shared\MidiServiceAvailability.cpp" />
     <ClCompile Include="$(GeneratedFilesDir)module.g.cpp" />
   </ItemGroup>

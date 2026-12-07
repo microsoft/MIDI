@@ -15,6 +15,7 @@
 #include "KeyboardLayout.h"
 #include "MidiCiPresence.h"
 #include "MidiCiProgramList.h"
+#include "../midi-app-shared/MidiCiDrumNoteMapQuery.h"
 #include "MidiOutput.h"
 
 namespace winrt::midikeyboard::implementation
@@ -27,6 +28,12 @@ namespace winrt::midikeyboard::implementation
         shapes::Rectangle Glow{ nullptr };
         controls::TextBlock NoteLabel{ nullptr };
         controls::TextBlock ComputerKeyLabel{ nullptr };
+
+        // The drum the key plays, when the channel uses the MIDI-CI Default Drum Note Map. The
+        // text is turned to run up the key. The host is a canvas, which never clips, so the text
+        // can be laid out as wide as the host is tall and then turned.
+        controls::Canvas DrumLabelHost{ nullptr };
+        controls::TextBlock DrumLabel{ nullptr };
         animation::Storyboard FadeOut{ nullptr };
     };
 
@@ -92,6 +99,7 @@ namespace winrt::midikeyboard::implementation
         void OnMinimumKeyWidthChanged(controls::NumberBox const& sender, controls::NumberBoxValueChangedEventArgs const& args);
         void OnTransposeChanged(controls::NumberBox const& sender, controls::NumberBoxValueChangedEventArgs const& args);
         void OnShowNoteNamesChanged(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args);
+        void OnShowDrumNamesChanged(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args);
         void OnRetryProgramListChanged(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args);
         void OnUseMidiCiChanged(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnSingleWindowChanged(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
@@ -161,6 +169,30 @@ namespace winrt::midikeyboard::implementation
         // Asks the connected device for its programs over MIDI-CI. Quietly does nothing when
         // there is no connection; the numeric controls stay usable either way.
         void StartProgramListQuery() noexcept;
+
+        // Asks the device whether the transmitting channel plays drums laid out by the MIDI-CI
+        // Default Drum Note Map, and which notes have a sound, so the keys can show drum names.
+        // Runs after the program list query, which has found the device. In MainWindowDrumNames.cpp.
+        void StartDrumNoteMapQuery() noexcept;
+        void ResetDrumNoteMap() noexcept;
+        void ApplyDrumNoteMap(_In_ ::midiapp::DrumNoteMap const& map) noexcept;
+
+        // Sizes, places and fills in one key's drum name, in the room the key's other labels leave.
+        // Call after those labels are laid out. Hidden when there's nothing to show.
+        void LayoutDrumLabel(
+            _Inout_ KeyVisual& key,
+            _In_ ::midikeyboard::KeyGeometry const& geometry,
+            _In_ int32_t note,
+            _In_ bool roomForLabels,
+            _In_ media::Brush const& textBrush) noexcept;
+
+        // The note's name and number on one line, sized down to fit the key.
+        void LayoutNoteLabel(
+            _Inout_ KeyVisual& key,
+            _In_ ::midikeyboard::KeyGeometry const& geometry,
+            _In_ int32_t note,
+            _In_ bool show,
+            _In_ double fontSize) noexcept;
 
         // Starts answering and asking over MIDI-CI on the connection program names come from.
         // Only called while the MIDI-CI setting is on.
@@ -375,6 +407,10 @@ namespace winrt::midikeyboard::implementation
         bool m_startupPatchSendPending{ true };
 
         std::shared_ptr<::midikeyboard::MidiCiProgramListQuery> m_programListQuery{};
+
+        // What the device said about drums on the transmitting channel, and the query asking.
+        std::shared_ptr<::midiapp::MidiCiDrumNoteMapQuery> m_drumNoteMapQuery{};
+        ::midiapp::DrumNoteMap m_drumNoteMap{};
 
         // One session for as long as a connection lasts, so the identifier this app is known by
         // on the wire does not change every time it asks a question.

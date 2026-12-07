@@ -396,6 +396,23 @@ void MidiCiCoreTests::BuiltInCatalogTitlesAllHaveResources()
     for (auto const& profile : catalog.Profiles())
     {
         check(profile.Title, profile.TitleResource);
+
+        for (auto const& details : profile.Details)
+        {
+            check(details.Title, details.TitleResource);
+            checkFields(details.Fields);
+
+            for (auto const& field : details.Fields)
+            {
+                checkValues(catalog.ValuesFor(field));
+
+                if (field.Item)
+                {
+                    check(field.Item->Title, field.Item->TitleResource);
+                    checkValues(catalog.ValuesFor(*field.Item));
+                }
+            }
+        }
     }
 
     Log::Comment(WEX::Common::String().Format(L"%u titles checked", checked));
@@ -594,6 +611,69 @@ void MidiCiCoreTests::DecodesProfileInquiryReplyLists()
     VERIFY_ARE_EQUAL(1u, static_cast<uint32_t>(disabled->Items.size()));
     VerifyText(L"GM2 Single Channel", ci::DescribeFieldValue(catalog, decoded, disabled->Items[0]).Meaning);
     VerifyText(L"Channel 1", ci::DescribeFieldValue(catalog, decoded, *decoded.Find(L"deviceId")).Meaning);
+}
+
+void MidiCiCoreTests::DecodesDrumNoteMapProfileDetails()
+{
+    auto const catalog = LoadBuiltIn();
+
+    // M2-125-UM table 11: per-note controllers, then notes 27 to 88 seven a byte, lowest in bit 0.
+    // Notes 27 (byte 2 bit 0), 35 and 36 (byte 3 bits 1 and 2) and 88 (byte 10 bit 5).
+    uint8_t const data[10]{ 0x01, 0x01, 0x06, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x20 };
+    uint8_t const drumNoteMap[5]{ 0x7E, 0x20, 0x03, 0x01, 0x01 };
+
+    native::ProfileMessageFields fields{};
+    fields.Type = native::MessageType::ProfileDetailsInquiryReply;
+    fields.DeviceId = 0x09;
+    fields.SourceMuid = SoundModule;
+    fields.DestinationMuid = ThisApp;
+    std::copy(std::begin(drumNoteMap), std::end(drumNoteMap), fields.ProfileId);
+    fields.InquiryTarget = 0x01;
+    fields.Data = data;
+    fields.DataByteCount = sizeof(data);
+
+    uint8_t buffer[64]{};
+    auto const size = native::BuildProfileMessage(fields, buffer, sizeof(buffer));
+    auto const decoded = ci::DecodeCapabilityInquiryMessage(catalog, std::span<uint8_t const>{ buffer, size });
+
+    VerifyNoProblems(decoded);
+
+    auto const body = decoded.Find(L"data");
+    VERIFY_IS_NOT_NULL(body);
+    VERIFY_ARE_EQUAL(2u, static_cast<uint32_t>(body->Items.size()));
+
+    auto const& features = body->Items[0];
+    VERIFY_ARE_EQUAL(body->Offset, features.Offset);
+    VerifyText(L"MIDI 2.0 per-note controllers", ci::DescribeFieldValue(catalog, decoded, features).Meaning);
+
+    auto const& notes = body->Items[1];
+    VERIFY_ARE_EQUAL(body->Offset + 1, notes.Offset);
+    VERIFY_ARE_EQUAL(9u, notes.Length);
+    VerifyText(L"4", ci::DescribeFieldValue(catalog, decoded, notes).Value);
+
+    std::vector<std::pair<uint64_t, std::wstring>> const expected{
+        { 27, L"High Q" }, { 35, L"Acoustic Bass Drum" }, { 36, L"Bass Drum 1" }, { 88, L"Applause" } };
+
+    VERIFY_ARE_EQUAL(static_cast<uint32_t>(expected.size()), static_cast<uint32_t>(notes.Items.size()));
+
+    for (size_t i = 0; i < expected.size(); i++)
+    {
+        VERIFY_ARE_EQUAL(expected[i].first, notes.Items[i].Number);
+        VerifyText(expected[i].second, ci::DescribeFieldValue(catalog, decoded, notes.Items[i]).Meaning);
+    }
+
+    // each note points at the byte its bit is in
+    VERIFY_ARE_EQUAL(body->Offset + 9, notes.Items[3].Offset);
+
+    // a profile the catalog has no details layout for keeps its data as bytes
+    uint8_t const mpe[5]{ 0x7E, 0x31, 0x00, 0x01, 0x01 };
+    std::copy(std::begin(mpe), std::end(mpe), fields.ProfileId);
+
+    auto const otherSize = native::BuildProfileMessage(fields, buffer, sizeof(buffer));
+    auto const other = ci::DecodeCapabilityInquiryMessage(catalog, std::span<uint8_t const>{ buffer, otherSize });
+
+    VerifyNoProblems(other);
+    VERIFY_ARE_EQUAL(0u, static_cast<uint32_t>(other.Find(L"data")->Items.size()));
 }
 
 void MidiCiCoreTests::DescribesNakStatusAndRange()

@@ -978,7 +978,7 @@ namespace midiexplorer
                     }
                     else
                     {
-                        bool const hex = field.Type == ci::FieldType::Bytes || field.Type == ci::FieldType::ManufacturerId || field.Type == ci::FieldType::ProfileId;
+                        bool const hex = field.Type == ci::FieldType::Bytes || field.Type == ci::FieldType::Bitmap || field.Type == ci::FieldType::ManufacturerId || field.Type == ci::FieldType::ProfileId;
                         input.Kind = hex ? Form::Input::Hex : Form::Input::Text;
                         input.Text = controls::TextBox{};
 
