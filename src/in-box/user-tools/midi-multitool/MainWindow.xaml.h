@@ -15,6 +15,7 @@
 #include "FifthsWheel.h"
 #include "FretboardView.h"
 #include "MessagePanel.h"
+#include "NavIcons.h"
 #include "TapTempo.h"
 
 namespace winrt::midimultitool::implementation
@@ -49,6 +50,9 @@ namespace winrt::midimultitool::implementation
         void InitializeWindowChrome() noexcept;
         void ShowPage(_In_ ::midimultitool::MultitoolPage page) noexcept;
         void ApplyStartupOptions() noexcept;
+
+        // the colored pictures in the left menu (MainWindowNav.cpp)
+        void SetUpNavIcons() noexcept;
 
         // Copies to the clipboard, keeps it in History, and says so in the status line.
         void CopyAnswer(_In_ winrt::hstring const& page, _In_ winrt::hstring const& label, _In_ winrt::hstring const& value) noexcept;
@@ -179,6 +183,8 @@ namespace winrt::midimultitool::implementation
 
         midiapp::WindowChrome m_chrome{};
         winrt::Microsoft::UI::Dispatching::DispatcherQueue m_dispatcherQueue{ nullptr };
+
+        ::midiapp::NavIcons m_navIcons{};
 
         bool m_initialized{ false };
         bool m_suppressSession{ false };

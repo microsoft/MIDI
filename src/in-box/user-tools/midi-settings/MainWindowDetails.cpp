@@ -8,10 +8,14 @@
 #include "pch.h"
 #include "MainWindow.xaml.h"
 
+#include <cfgmgr32.h>
+
 #include "BackgroundWork.h"
 #include "CustomizationHelpers.h"
 #include "MidiPanic.h"
 #include "StringResources.h"
+
+#pragma comment(lib, "cfgmgr32.lib")
 
 namespace native = ::midisettings;
 namespace res = ::midisettings::resources;
@@ -21,7 +25,11 @@ namespace winrt::midisettings::implementation
 {
     namespace
     {
-        winrt::hstring TrimmedOrEmpty(winrt::hstring const& value) noexcept
+        // DEVPKEY_Device_DriverDate, defined here so this file does not depend on INITGUID
+        constexpr DEVPROPKEY DriverDatePropertyKey{
+            { 0xa8b865dd, 0x2e3d, 0x4094, { 0xad, 0x97, 0xe5, 0x93, 0xa7, 0x0c, 0x75, 0xd6 } }, 2 };
+
+        winrt::hstring TrimmedOrEmpty(_In_ winrt::hstring const& value) noexcept
         {
             std::wstring text{ value };
 
@@ -38,7 +46,107 @@ namespace winrt::midisettings::implementation
             return winrt::hstring{ text };
         }
 
-        winrt::hstring DescribeGroupAndNumber(midi2legacy::MidiLegacyPortDeviceInformation const& port) noexcept
+        // The API reports the driver's service and INF but not its date, so the date is read
+        // from the same device node the API takes the other driver properties from.
+        winrt::hstring DriverDateText(_In_ winrt::hstring const& driverDeviceInstanceId) noexcept
+        {
+            try
+            {
+                if (driverDeviceInstanceId.empty())
+                {
+                    return {};
+                }
+
+                std::wstring instanceId{ driverDeviceInstanceId };
+                DEVINST node{ 0 };
+
+                if (::CM_Locate_DevNodeW(&node, instanceId.data(), CM_LOCATE_DEVNODE_NORMAL) != CR_SUCCESS)
+                {
+                    return {};
+                }
+
+                DEVPROPTYPE type{ DEVPROP_TYPE_EMPTY };
+                FILETIME date{};
+                ULONG size{ sizeof(date) };
+
+                if (::CM_Get_DevNode_PropertyW(node, &DriverDatePropertyKey, &type,
+                    reinterpret_cast<PBYTE>(&date), &size, 0) != CR_SUCCESS ||
+                    type != DEVPROP_TYPE_FILETIME || size != sizeof(date))
+                {
+                    return {};
+                }
+
+                // a driver date is a calendar date, so no time zone is applied
+                SYSTEMTIME day{};
+
+                if ((date.dwHighDateTime == 0 && date.dwLowDateTime == 0) || !::FileTimeToSystemTime(&date, &day))
+                {
+                    return {};
+                }
+
+                wchar_t buffer[80]{};
+
+                if (::GetDateFormatEx(LOCALE_NAME_USER_DEFAULT, DATE_SHORTDATE, &day, nullptr,
+                    buffer, static_cast<int>(std::size(buffer)), nullptr) == 0)
+                {
+                    return {};
+                }
+
+                return winrt::hstring{ buffer };
+            }
+            catch (...)
+            {
+                return {};
+            }
+        }
+
+        // Service, INF and date on one line, leaving out whatever the device node does not have.
+        winrt::hstring DescribeDriver(_In_ midi2enum::MidiEndpointDeviceInformation const& endpoint) noexcept
+        {
+            try
+            {
+                auto const parent = endpoint.GetParentDeviceInformation();
+
+                if (parent == nullptr)
+                {
+                    return {};
+                }
+
+                auto const driverNodeId = parent.RelatedParentMediaDriverDeviceInstanceId().empty() ?
+                    parent.Id() : parent.RelatedParentMediaDriverDeviceInstanceId();
+
+                std::array<winrt::hstring, 3> const parts{
+                    TrimmedOrEmpty(parent.ServiceName()),
+                    TrimmedOrEmpty(parent.DriverInfPath()),
+                    DriverDateText(driverNodeId) };
+
+                auto const separator = res::GetString(L"DetailDriverPartSeparator");
+                std::wstring text{};
+
+                for (auto const& part : parts)
+                {
+                    if (part.empty())
+                    {
+                        continue;
+                    }
+
+                    if (!text.empty())
+                    {
+                        text += separator;
+                    }
+
+                    text += part;
+                }
+
+                return winrt::hstring{ text };
+            }
+            catch (...)
+            {
+                return {};
+            }
+        }
+
+        winrt::hstring DescribeGroupAndNumber(_In_ midi2legacy::MidiLegacyPortDeviceInformation const& port) noexcept
         {
             try
             {
@@ -334,6 +442,14 @@ namespace winrt::midisettings::implementation
 
             DetailProductInstanceIdText().Text(productInstanceId.empty() ? notSupplied : productInstanceId);
             DetailSerialNumberText().Text(serialNumber.empty() ? notSupplied : serialNumber);
+
+            auto const driverText = DescribeDriver(endpoint);
+            auto const driverVisibility = driverText.empty() ?
+                xaml::Visibility::Collapsed : xaml::Visibility::Visible;
+
+            DetailDriverText().Text(driverText);
+            DetailDriverText().Visibility(driverVisibility);
+            DetailDriverLabel().Visibility(driverVisibility);
 
             DetailEndpointIdText().Text(endpoint.EndpointDeviceId());
 

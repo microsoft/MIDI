@@ -12,8 +12,8 @@
 //   removes one, and a drag along empty space picks every chord it touches. With chords picked,
 //   Left and Right pick the chord before or after, Shift+Left and Shift+Right add it, and Escape
 //   lets go. Delete takes them all out, and dragging one moves them all. Each is one undo step.
-// - Ctrl+C, Ctrl+X and Ctrl+V are for the row once it was clicked last (MainWindowNoteClipboard.cpp
-//   decides). Its right-click menu has Cut, Copy and Paste here.
+// - Ctrl+A picks every chord, and Ctrl+C, Ctrl+X and Ctrl+V are for the row once it was clicked
+//   last (MainWindowNoteClipboard.cpp decides). Its right-click menu has Cut, Copy and Paste here.
 // - Copy puts a MIDI 2.0 Clip File of Set Chord Name messages and the chord names as text on the
 //   Windows clipboard (ChordClipboard.h). Ctrl+V pastes at the playhead, Paste here where the menu
 //   opened, on the Snap grid. Pasted chords replace those in the time they cover and are picked.
@@ -529,6 +529,30 @@ namespace winrt::midisequencer::implementation
     }
 
     // ---------------------------------------------------------------- delete, cut, copy
+
+    // Ctrl+A on the row, once it was clicked last (MainWindowKeyboard.cpp).
+    void MainWindow::SelectAllChords() noexcept
+    {
+        try
+        {
+            if (!m_doc.Harmony)
+            {
+                return;
+            }
+
+            std::vector<size_t> all(m_doc.Harmony->Chords.size());
+
+            for (size_t i = 0; i < all.size(); ++i)
+            {
+                all[i] = i;
+            }
+
+            SetChordSelection(all, m_selectedChord < all.size() ? m_selectedChord : 0);
+            ShowMessage(res::FormatString(L"ChordsAllSelectedFormat", all.size()));
+            InvalidateArrange();
+        }
+        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to pick every chord.")
+    }
 
     void MainWindow::DeleteSelectedChords() noexcept
     {

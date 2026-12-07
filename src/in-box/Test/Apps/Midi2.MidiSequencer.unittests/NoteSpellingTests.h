@@ -23,4 +23,6 @@ public:
     TEST_METHOD(SharpsAndFlatsWinOverTheKey);
     TEST_METHOD(TheChoiceReachesChordNamesButNotTheFile);
     TEST_METHOD(UnknownSavedChoiceFollowsTheKey);
+    TEST_METHOD(CustomSpellsEachBlackKeyAsChosen);
+    TEST_METHOD(CustomNamesChordsButKeysFollowTheKey);
 };

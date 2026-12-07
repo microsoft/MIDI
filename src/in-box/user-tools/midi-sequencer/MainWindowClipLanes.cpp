@@ -142,6 +142,7 @@ namespace winrt::midisequencer::implementation
     void MainWindow::DrawNotesEditor(canvas::CanvasDrawingSession const& ds, float width, float height)
     {
         UpdateGhostNotes();
+        UpdatePlayedNotes();
 
         auto const clip = m_editorClipId.empty() ? nullptr : seq::FindClip(m_doc, m_editorClipId);
 

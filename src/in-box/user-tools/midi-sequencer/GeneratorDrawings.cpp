@@ -6,6 +6,7 @@
 // ============================================================================
 
 #include "pch.h"
+#include "MiddleC.h"
 #include "GeneratorDrawings.h"
 #include "PixelSnap.h"
 
@@ -250,7 +251,7 @@ namespace midisequencer
 
             if (n % 12 == 0)
             {
-                ds.DrawText(winrt::hstring{ std::format(L"C{}", n / 12 - 2) }, foundation::Rect{ x - 6.0f, keys, whiteWidth + 12.0f, 12.0f }, colors.Text2, label);
+                ds.DrawText(winrt::hstring{ std::format(L"C{}", midiapp::middlec::NoteOctave(n)) }, foundation::Rect{ x - 6.0f, keys, whiteWidth + 12.0f, 12.0f }, colors.Text2, label);
             }
         }
 

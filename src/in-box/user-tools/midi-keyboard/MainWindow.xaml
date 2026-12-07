@@ -828,6 +828,11 @@
                                   Content="Show note names and numbers"
                                   Click="OnShowNoteNamesChanged" />
 
+                        <!-- filled in code with the shared middle C settings (MiddleCPanel.h) -->
+                        <ContentControl x:Name="MiddleCHost"
+                                        HorizontalContentAlignment="Stretch"
+                                        IsTabStop="False" />
+
                         <CheckBox x:Name="ShowComputerKeysCheckBox"
                                   x:Uid="ShowComputerKeysCheckBox"
                                   AutomationProperties.AutomationId="ShowComputerKeysCheckBox"

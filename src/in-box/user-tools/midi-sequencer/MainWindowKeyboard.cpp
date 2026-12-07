@@ -8,9 +8,10 @@
 // The timeline and the clip launcher from the keyboard (design section 17). Each is a tab stop.
 // On the timeline, Up and Down pick a track, Left and Right pick a clip on it, Enter opens it,
 // Delete removes it, and the menu key opens its menu, or the track's menu at the playhead when no
-// clip is picked. Ctrl and plus or minus zoom. In the launcher the arrow keys move between cells,
-// Enter plays or stops a cell's clip, and the menu key opens the cell's menu. Each move is read
-// out through the status line, which is a live region.
+// clip is picked. Ctrl and plus or minus zoom, and Ctrl+Left and Ctrl+Right move the playhead
+// by the snap grid. In the launcher the arrow keys move between cells,
+// Enter plays or stops a cell's clip, Delete takes the clip out of the cell, and the menu key opens
+// the cell's menu. Each move is read out through the status line, which is a live region.
 
 #include "pch.h"
 #include "MainWindow.xaml.h"
@@ -247,6 +248,41 @@ namespace winrt::midisequencer::implementation
                 return;
             }
 
+            // Ctrl+Left and Ctrl+Right move the playhead one step of the snap grid
+            // (MainWindowPlayheadPosition.cpp).
+            if (control && (key == VirtualKey::Left || key == VirtualKey::Right))
+            {
+                StepPlayhead(key == VirtualKey::Right);
+                args.Handled(true);
+                return;
+            }
+            // Ctrl+A selects every clip, or every chord once the Key and chords row was clicked
+            // last (MainWindowChordClipboard.cpp), and Alt+Left and Alt+Right move the selected
+            // clips one step of the snap grid (MainWindowClipSelection.cpp, #1375).
+            auto const alt = KeyIsDown(VirtualKey::Menu);
+
+            if (control && !alt && key == VirtualKey::A)
+            {
+                if (ChordRowTakesClipboard())
+                {
+                    SelectAllChords();
+                }
+                else
+                {
+                    SelectAllClips();
+                }
+
+                args.Handled(true);
+                return;
+            }
+
+            if (alt && !control && (key == VirtualKey::Left || key == VirtualKey::Right) && !SelectedClips().empty())
+            {
+                NudgeSelectedClips(key == VirtualKey::Right);
+                args.Handled(true);
+                return;
+            }
+
             auto const rows = KeyboardRows(false);
 
             // Left, Right and Escape on the Key and chords row's chords (MainWindowChordClipboard.cpp).
@@ -268,20 +304,9 @@ namespace winrt::midisequencer::implementation
             {
             case VirtualKey::Up:
             case VirtualKey::Down:
-            {
-                auto index = current == rows.end() ? size_t{ 0 } : static_cast<size_t>(current - rows.begin());
-
-                if (current != rows.end())
-                {
-                    index = key == VirtualKey::Up ? (index > 0 ? index - 1 : 0) : std::min(index + 1, rows.size() - 1);
-                }
-
-                SelectTrack(rows[index]->TrackId);
-                m_selectedPlacement = SIZE_MAX;
-                ShowRowForKeyboard(*rows[index]);
-                AnnounceKeyboardCursor(false);
+                // To the nearest clip on the next track, or the track itself when it has none.
+                MoveKeyboardClipRow(key == VirtualKey::Down);
                 break;
-            }
 
             case VirtualKey::Left:
             case VirtualKey::Right:
@@ -319,6 +344,8 @@ namespace winrt::midisequencer::implementation
                 }
 
                 m_selectedPlacement = pick;
+                m_morePlacements.clear();
+                m_keyboardClipTick = -1;
 
                 auto const x = static_cast<double>(track->Timeline[pick].Tick) * (m_barWidth / TicksPerFourFourBar) - m_scrollX;
 
@@ -372,8 +399,7 @@ namespace winrt::midisequencer::implementation
                     break;
                 }
 
-                m_selectedPlacement = SIZE_MAX;
-                InvalidateArrange();
+                ClearClipSelection();
                 AnnounceKeyboardCursor(false);
                 break;
 
@@ -448,6 +474,22 @@ namespace winrt::midisequencer::implementation
                 else
                 {
                     ShowKeyboardMenu(true);
+                }
+
+                break;
+            }
+
+            case VirtualKey::Delete:
+            {
+                // Takes the clip out of the cell, as the cell's Delete clip does. An empty cell
+                // has nothing to delete, and the timeline's clips are never touched from here.
+                auto const track = seq::FindTrack(m_doc, rows[index]->TrackId);
+
+                if (!moved && track != nullptr && scene < track->Slots.size() && !track->Slots[scene].empty())
+                {
+                    auto const trackId = track->Id;
+                    DeleteSlotClip(trackId, scene);
+                    AnnounceKeyboardCursor(true);
                 }
 
                 break;
@@ -596,7 +638,15 @@ namespace winrt::midisequencer::implementation
                 auto const& placement = track->Timeline[m_selectedPlacement];
                 auto const clip = seq::FindClip(m_doc, placement.ClipId);
                 auto const position = seq::BarPositionAtTick(m_doc.Meter, placement.Tick);
-                ShowMessage(res::FormatString(L"KeyboardPlacementFormat", track->Name, clip != nullptr ? clip->Name : std::wstring{}, position.Bar));
+                auto text = std::wstring{ res::FormatString(L"KeyboardPlacementFormat", track->Name, clip != nullptr ? clip->Name : std::wstring{}, position.Bar, position.Beat) };
+
+                // Several selected: how many, so a screen reader says what the keys act on.
+                if (auto const count = SelectedClips().size(); count > 1)
+                {
+                    text = std::wstring{ res::FormatString(L"KeyboardPlacementsFormat", text, static_cast<uint32_t>(count)) };
+                }
+
+                ShowMessage(winrt::hstring{ text });
                 return;
             }
 

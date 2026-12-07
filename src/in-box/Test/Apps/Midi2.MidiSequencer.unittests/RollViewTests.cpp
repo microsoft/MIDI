@@ -192,3 +192,27 @@ void RollViewTests::RowsZoomAboutTheAnchorAndStayInRange()
     // Every row in view: nothing to scroll.
     VERIFY_IS_TRUE(Near(RollRowsScrollMaximum(RollRows{ 4.0, 127.0 }, 600.0), 0.0));
 }
+
+void RollViewTests::NoteEdgeZonesNeverMeet()
+{
+    // A wide note: 6 pixels at each end, the middle moves it.
+    VERIFY_IS_TRUE(NoteEdgeAt(100.0, 200.0, 101.0) == RollNoteEdge::Start);
+    VERIFY_IS_TRUE(NoteEdgeAt(100.0, 200.0, 105.9) == RollNoteEdge::Start);
+    VERIFY_IS_TRUE(NoteEdgeAt(100.0, 200.0, 106.0) == RollNoteEdge::None);
+    VERIFY_IS_TRUE(NoteEdgeAt(100.0, 200.0, 150.0) == RollNoteEdge::None);
+    VERIFY_IS_TRUE(NoteEdgeAt(100.0, 200.0, 194.0) == RollNoteEdge::End);
+    VERIFY_IS_TRUE(NoteEdgeAt(100.0, 200.0, 200.0) == RollNoteEdge::End);
+
+    // Narrower than 10 pixels: no edges at all.
+    VERIFY_IS_TRUE(NoteEdgeAt(100.0, 109.0, 100.5) == RollNoteEdge::None);
+    VERIFY_IS_TRUE(NoteEdgeAt(100.0, 109.0, 108.5) == RollNoteEdge::None);
+
+    // A short note: each zone is a third, so the middle third still moves it.
+    VERIFY_IS_TRUE(NoteEdgeAt(100.0, 112.0, 103.0) == RollNoteEdge::Start);
+    VERIFY_IS_TRUE(NoteEdgeAt(100.0, 112.0, 106.0) == RollNoteEdge::None);
+    VERIFY_IS_TRUE(NoteEdgeAt(100.0, 112.0, 108.0) == RollNoteEdge::End);
+
+    // Outside the note.
+    VERIFY_IS_TRUE(NoteEdgeAt(100.0, 200.0, 99.0) == RollNoteEdge::None);
+    VERIFY_IS_TRUE(NoteEdgeAt(100.0, 200.0, 201.0) == RollNoteEdge::None);
+}

@@ -26,6 +26,14 @@ namespace midiapp
         _In_ size_t expectedSize,
         _Out_ std::vector<uint8_t>& output) noexcept;
 
+    // Decompresses a whole stream whose size isn't known ahead, such as one wrapped in zlib. False
+    // for a damaged stream or one that would come to more than maximumSize bytes.
+    bool InflateUpTo(
+        _In_reads_bytes_opt_(size) uint8_t const* data,
+        _In_ size_t size,
+        _In_ size_t maximumSize,
+        _Out_ std::vector<uint8_t>& output) noexcept;
+
     // Compresses a stream handed over in pieces, so a large file never has to be in memory at once.
     class DeflateEncoder
     {

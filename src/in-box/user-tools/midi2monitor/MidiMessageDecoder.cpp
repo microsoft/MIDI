@@ -11,6 +11,7 @@
 
 #include "pch.h"
 #include "MidiMessageDecoder.h"
+#include "MonitorCapabilityInquiry.h"
 #include "StringResources.h"
 
 namespace midi2monitor
@@ -143,6 +144,31 @@ namespace midi2monitor
         if (record.Kind != RecordKind::MidiMessage || record.WordCount == 0)
         {
             return {};
+        }
+
+        if (record.CapabilityInquiry != nullptr)
+        {
+            try
+            {
+                // read once: the decoder runs for every visible row
+                static winrt::hstring const ciLabel{ resources::GetString(L"DecodeLabelCapabilityInquiry") };
+                static winrt::hstring const fromLabel{ resources::GetString(L"DecodeLabelFrom") };
+                static winrt::hstring const toLabel{ resources::GetString(L"DecodeLabelTo") };
+                static winrt::hstring const formatLabel{ resources::GetString(L"DecodeLabelMessageFormat") };
+
+                auto const& ci = *record.CapabilityInquiry;
+
+                DecodedFields fields{};
+                fields.Add(ciLabel, ci.Title);
+                fields.Add(fromLabel, CapabilityInquiryMuidText(ci.SourceMuid));
+                fields.Add(toLabel, CapabilityInquiryMuidText(ci.DestinationMuid));
+                fields.Add(formatLabel, std::format(L"0x{:02X}", ci.Version));
+
+                return fields;
+            }
+            catch (...)
+            {
+            }
         }
 
         return midiapp::DescribeUmp(record.Words, record.WordCount, Labels());

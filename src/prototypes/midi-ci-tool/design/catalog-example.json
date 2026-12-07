@@ -1,0 +1,189 @@
+{
+  "$comment": "PROTOTYPE. An example of the MIDI-CI catalog format proposed in README.md. A few entries of each kind, not the whole catalog. Byte layouts are from M2-101-UM MIDI-CI 1.2.1; profile IDs are from M2-119 and M2-120.",
+  "catalogFormat": 1,
+  "id": "microsoft.builtin",
+  "version": "1.0",
+  "describes": "MIDI-CI 1.2.1",
+
+  "valueSets": {
+    "deviceId": {
+      "type": "ranges",
+      "values": [
+        { "from": "0x00", "to": "0x0F", "name": "Channel {value+1}", "nameResource": "CiDeviceId_Channel" },
+        { "value": "0x7E", "name": "The whole group", "nameResource": "CiDeviceId_Group" },
+        { "value": "0x7F", "name": "The whole function block", "nameResource": "CiDeviceId_FunctionBlock" }
+      ]
+    },
+    "ciCategories": {
+      "type": "flags",
+      "values": [
+        { "value": "0x02", "name": "Protocol Negotiation (deprecated)", "nameResource": "CiCategory_ProtocolNegotiation" },
+        { "value": "0x04", "name": "Profile Configuration", "nameResource": "CiCategory_Profiles" },
+        { "value": "0x08", "name": "Property Exchange", "nameResource": "CiCategory_PropertyExchange" },
+        { "value": "0x10", "name": "Process Inquiry", "nameResource": "CiCategory_ProcessInquiry" }
+      ]
+    },
+    "nakStatus": {
+      "type": "ranges",
+      "values": [
+        { "value": "0x00", "name": "NAK", "nameResource": "CiNak_00" },
+        { "value": "0x01", "name": "MIDI-CI message not supported", "nameResource": "CiNak_01" },
+        { "value": "0x02", "name": "MIDI-CI version not supported", "nameResource": "CiNak_02" },
+        { "value": "0x03", "name": "Channel, group or function block not in use", "nameResource": "CiNak_03" },
+        { "value": "0x04", "name": "Profile not supported on the requested channel, group or function block", "nameResource": "CiNak_04" },
+        { "value": "0x12", "name": "Flow control: resend the most recent chunk", "nameResource": "CiNak_12" },
+        { "value": "0x20", "name": "Transaction ended", "nameResource": "CiNak_20" },
+        { "value": "0x21", "name": "Property Exchange chunks are out of sequence", "nameResource": "CiNak_21" },
+        { "from": "0x00", "to": "0x1F", "name": "A failure. Don't retry.", "nameResource": "CiNakRange_FailNoRetry" },
+        { "from": "0x20", "to": "0x3F", "name": "A notification. Further action is recommended.", "nameResource": "CiNakRange_Notification" },
+        { "from": "0x40", "to": "0x5F", "name": "A failure. Retrying is recommended.", "nameResource": "CiNakRange_FailRetry" }
+      ]
+    }
+  },
+
+  "messages": [
+    {
+      "id": "Discovery",
+      "subId2": "0x70",
+      "category": "management",
+      "name": "Discovery",
+      "nameResource": "CiMessage_Discovery",
+      "deviceIds": [ "0x7F" ],
+      "mayBroadcast": true,
+      "replies": [ "DiscoveryReply" ],
+      "sdkBuilder": "BuildDiscovery",
+      "fields": [
+        { "id": "manufacturer", "type": "manufacturerId", "kind": "identity", "default": "$app.manufacturer" },
+        { "id": "family", "type": "uint14", "kind": "identity", "default": "$app.family" },
+        { "id": "model", "type": "uint14", "kind": "identity", "default": "$app.model" },
+        { "id": "softwareRevision", "type": "bytes", "length": 4, "kind": "identity", "default": "$app.softwareRevision" },
+        { "id": "categories", "type": "flags7", "values": "ciCategories", "default": "0x1C" },
+        { "id": "maxSysExSize", "type": "uint28", "unit": "bytes", "default": 4096 },
+        { "id": "outputPathId", "type": "uint7", "sinceVersion": 2, "default": 0 }
+      ]
+    },
+    {
+      "id": "DiscoveryReply",
+      "subId2": "0x71",
+      "category": "management",
+      "name": "Reply to Discovery",
+      "nameResource": "CiMessage_DiscoveryReply",
+      "answers": [ "Discovery" ],
+      "matchBy": "muidAndMessage",
+      "deviceIds": [ "0x7F" ],
+      "fields": [
+        { "id": "manufacturer", "type": "manufacturerId", "kind": "identity" },
+        { "id": "family", "type": "uint14", "kind": "identity" },
+        { "id": "model", "type": "uint14", "kind": "identity" },
+        { "id": "softwareRevision", "type": "bytes", "length": 4, "kind": "identity" },
+        { "id": "categories", "type": "flags7", "values": "ciCategories" },
+        { "id": "maxSysExSize", "type": "uint28", "unit": "bytes" },
+        { "id": "outputPathId", "type": "uint7", "sinceVersion": 2 },
+        { "id": "functionBlock", "type": "uint7", "sinceVersion": 2 }
+      ]
+    },
+    {
+      "id": "PropertyGetDataInquiry",
+      "subId2": "0x34",
+      "category": "propertyExchange",
+      "name": "Get a property",
+      "nameResource": "CiMessage_PropertyGet",
+      "deviceIds": [ "0x7F" ],
+      "replies": [ "PropertyGetDataInquiryReply", "Nak" ],
+      "sdkBuilder": "BuildPropertyGetDataInquiry",
+      "form": "propertyExchangeRequest",
+      "fields": [
+        { "id": "requestId", "type": "uint7", "default": "$session.nextRequestId" },
+        { "id": "headerLength", "type": "uint14", "lengthOf": "header" },
+        { "id": "header", "type": "json", "lengthFrom": "headerLength" },
+        { "id": "chunkCount", "type": "uint14", "default": 1 },
+        { "id": "chunkNumber", "type": "uint14", "default": 1 },
+        { "id": "bodyLength", "type": "uint14", "lengthOf": "body" },
+        { "id": "body", "type": "propertyBody", "lengthFrom": "bodyLength" }
+      ]
+    },
+    {
+      "id": "PropertyGetDataInquiryReply",
+      "subId2": "0x35",
+      "category": "propertyExchange",
+      "name": "Reply to Get a property",
+      "nameResource": "CiMessage_PropertyGetReply",
+      "answers": [ "PropertyGetDataInquiry" ],
+      "matchBy": "muidAndRequestId",
+      "chunked": true,
+      "fields": [ { "sameAs": "PropertyGetDataInquiry" } ]
+    },
+    {
+      "id": "ProfileInquiryReply",
+      "subId2": "0x21",
+      "category": "profiles",
+      "name": "Reply: profiles",
+      "nameResource": "CiMessage_ProfileInquiryReply",
+      "answers": [ "ProfileInquiry" ],
+      "matchBy": "muidMessageAndDeviceId",
+      "deviceIds": [ "0x00-0x0F", "0x7E", "0x7F" ],
+      "fields": [
+        { "id": "enabledCount", "type": "uint14", "countOf": "enabled" },
+        { "id": "enabled", "type": "list", "countFrom": "enabledCount", "of": { "type": "profileId" } },
+        { "id": "disabledCount", "type": "uint14", "countOf": "disabled" },
+        { "id": "disabled", "type": "list", "countFrom": "disabledCount", "of": { "type": "profileId" } }
+      ],
+      "followUps": [ "SetProfileOn", "ProfileDetailsInquiry" ]
+    },
+    {
+      "id": "Nak",
+      "subId2": "0x7F",
+      "category": "management",
+      "name": "NAK",
+      "nameResource": "CiMessage_Nak",
+      "answers": [ "*" ],
+      "matchBy": "muidAndOriginalMessage",
+      "fields": [
+        { "id": "originalSubId2", "type": "messageRef", "sinceVersion": 2 },
+        { "id": "statusCode", "type": "uint7", "values": "nakStatus", "sinceVersion": 2 },
+        { "id": "statusData", "type": "uint7", "sinceVersion": 2 },
+        { "id": "details", "type": "bytes", "length": 5, "sinceVersion": 2, "meaningFrom": "originalSubId2" },
+        { "id": "textLength", "type": "uint14", "lengthOf": "text", "sinceVersion": 2 },
+        { "id": "text", "type": "text", "lengthFrom": "textLength", "sinceVersion": 2, "show": "prominent" }
+      ]
+    }
+  ],
+
+  "resources": [
+    {
+      "resource": "DeviceInfo",
+      "name": "Device information",
+      "nameResource": "CiResource_DeviceInfo",
+      "view": "properties",
+      "sdkType": "MidiDeviceInfo",
+      "properties": [
+        { "path": "manufacturer", "name": "Manufacturer", "nameResource": "CiDeviceInfo_Manufacturer", "withBytes": "manufacturerId" },
+        { "path": "family", "name": "Family", "nameResource": "CiDeviceInfo_Family", "withBytes": "familyId" },
+        { "path": "model", "name": "Model", "nameResource": "CiDeviceInfo_Model", "withBytes": "modelId" },
+        { "path": "version", "name": "Version", "nameResource": "CiDeviceInfo_Version", "withBytes": "versionId" },
+        { "path": "serialNumber", "name": "Serial number", "nameResource": "CiDeviceInfo_SerialNumber", "optional": true }
+      ],
+      "checks": [ "matchesDiscoveryIdentity" ]
+    },
+    {
+      "resource": "ResourceList",
+      "name": "Resources",
+      "nameResource": "CiResource_ResourceList",
+      "view": "table",
+      "sdkType": "MidiResourceList",
+      "columns": [
+        { "path": "resource", "name": "Resource", "nameResource": "CiResourceList_Resource" },
+        { "path": "canGet", "name": "Get", "nameResource": "CiResourceList_CanGet", "default": true },
+        { "path": "canSet", "name": "Set", "nameResource": "CiResourceList_CanSet", "default": "none", "$comment": "A string, not a boolean. Devices use values beyond none, full and partial." },
+        { "path": "canSubscribe", "name": "Subscribe", "nameResource": "CiResourceList_CanSubscribe", "default": false },
+        { "path": "canPaginate", "name": "Pages", "nameResource": "CiResourceList_CanPaginate", "default": false },
+        { "path": "requireResId", "name": "Needs resId", "nameResource": "CiResourceList_RequireResId", "default": false }
+      ]
+    }
+  ],
+
+  "profiles": [
+    { "bank": "0x20", "number": "0x02", "name": "GM2 Single Channel", "nameResource": "CiProfile_Gm2SingleChannel", "spec": "M2-119-UM" },
+    { "bank": "0x31", "number": "0x00", "name": "MPE", "nameResource": "CiProfile_Mpe", "spec": "M2-120-UM" }
+  ]
+}

@@ -219,6 +219,112 @@ void HarmonyFollowTests::NotesClipFollowsTheKey()
     VERIFY_ARE_EQUAL(static_cast<uint8_t>(64), notes[4].second);
 }
 
+void HarmonyFollowTests::EditorShowsTheNotesAsTheyPlay()
+{
+    // Two bars written in G major, with a key change inside the clip where it's first placed.
+    Clip clip{};
+    clip.Kind = ClipKind::Notes;
+    clip.Length = Bar * 2;
+    clip.Loop = false;
+    clip.FollowKey = true;
+    clip.WrittenRoot = G;
+    clip.WrittenScale = ScaleKind::Major;
+    clip.Notes = { MakeNote(0, 67), MakeNote(Beat, 71), MakeNote(Beat * 2, 74), MakeNote(Beat * 3, 66),
+        MakeNote(Bar, 67), MakeNote(Bar + Beat, 72), MakeNote(Bar + Beat * 2, 78), MakeNote(Bar + Beat * 3, 68) };
+
+    auto sequence = OneClip(clip, Bar * 2);
+    sequence.Tracks.front().Timeline.push_back(Placement{ L"clip", Bar * 4, Bar * 2 });
+
+    HarmonyTrack harmony{};
+    harmony.Keys = { Key(G, ScaleKind::Major), Key(D, ScaleKind::Major, Bar), Key(C, ScaleKind::NaturalMinor, Bar * 4), Key(A, ScaleKind::Dorian, Bar * 5) };
+    sequence.Harmony = harmony;
+
+    auto const rendered = NotesOn(sequence, Bar * 6);
+    auto const& followed = sequence.Clips.front();
+
+    // Each placement shows what the playback plays there, note for note.
+    for (auto const placementTick : { int64_t{ 0 }, Bar * 4 })
+    {
+        auto const shown = PlayedNumbers(sequence, followed, placementTick);
+        VERIFY_ARE_EQUAL(followed.Notes.size(), shown.size());
+
+        std::vector<uint8_t> played{};
+
+        for (auto const& [tick, number] : rendered)
+        {
+            if (tick >= placementTick && tick < placementTick + Bar * 2)
+            {
+                played.push_back(number);
+            }
+        }
+
+        VERIFY_IS_TRUE(shown == played);
+    }
+
+    // The first bar is in the written key, so it plays as written; the second is moved.
+    auto const first = PlayedNumbers(sequence, followed, 0);
+    VERIFY_ARE_EQUAL(static_cast<uint8_t>(67), first[0]);
+    VERIFY_ARE_NOT_EQUAL(followed.Notes[5].Number, first[5]);
+
+    // Nothing to show for a clip that plays as written.
+    sequence.Clips.front().FollowKey = false;
+    VERIFY_IS_TRUE(PlayedNumbers(sequence, sequence.Clips.front(), 0).empty());
+}
+
+void HarmonyFollowTests::EditorShowsThePassThePlayheadIsIn()
+{
+    // A bar that loops four times, under a different key each time.
+    Clip clip{};
+    clip.Kind = ClipKind::Notes;
+    clip.Length = Bar;
+    clip.Loop = true;
+    clip.FollowKey = true;
+    clip.WrittenRoot = C;
+    clip.WrittenScale = ScaleKind::Major;
+    clip.Notes = { MakeNote(0, 60), MakeNote(Beat, 64), MakeNote(Beat * 2, 69), MakeNote(Beat * 3, 71) };
+
+    auto sequence = OneClip(clip, Bar * 4);
+    sequence.Tracks.front().Timeline.front().Tick = Bar;
+
+    HarmonyTrack harmony{};
+    harmony.Keys = { Key(C, ScaleKind::Major), Key(E, ScaleKind::NaturalMinor, Bar * 2), Key(F, ScaleKind::Major, Bar * 3), Key(B, ScaleKind::Major, Bar * 4) };
+    sequence.Harmony = harmony;
+
+    auto const rendered = NotesOn(sequence, Bar * 5);
+    auto const& looped = sequence.Clips.front();
+
+    for (int64_t position = 0; position < Bar * 6; position += Beat)
+    {
+        auto const pass = ShownPlacementPass(looped, Bar, Bar * 4, position);
+        auto const inside = position >= Bar && position < Bar * 5;
+
+        // The pass the playhead is in, or the first when it's outside the placement.
+        VERIFY_ARE_EQUAL(inside ? static_cast<uint64_t>((position - Bar) / Bar) : uint64_t{ 0 }, pass);
+
+        auto const passStart = Bar + static_cast<int64_t>(pass) * Bar;
+        auto const shown = PlayedNumbers(sequence, looped, passStart);
+
+        std::vector<uint8_t> played{};
+
+        for (auto const& [tick, number] : rendered)
+        {
+            if (tick >= passStart && tick < passStart + Bar)
+            {
+                played.push_back(number);
+            }
+        }
+
+        VERIFY_IS_TRUE(shown == played);
+    }
+
+    // Each pass plays in its own key.
+    VERIFY_IS_TRUE(PlayedNumbers(sequence, looped, Bar) != PlayedNumbers(sequence, looped, Bar * 2));
+
+    // A clip that doesn't loop has one pass.
+    sequence.Clips.front().Loop = false;
+    VERIFY_ARE_EQUAL(uint64_t{ 0 }, ShownPlacementPass(sequence.Clips.front(), Bar, Bar * 4, Bar * 3));
+}
+
 void HarmonyFollowTests::DrumPatternsNeverFollow()
 {
     Clip clip{};

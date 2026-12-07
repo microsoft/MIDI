@@ -11,6 +11,8 @@
 
 namespace midi2monitor
 {
+    struct CapabilityInquiryDescription;
+
     // No source: simple mode, or a notice.
     inline constexpr uint16_t NoSourceSlot = 0xFFFF;
 
@@ -70,6 +72,9 @@ namespace midi2monitor
 
         winrt::hstring NoticeText{};
         winrt::hstring Comment{};
+
+        // Set on the packet that finished a MIDI-CI SysEx message. Shared, never changed.
+        std::shared_ptr<CapabilityInquiryDescription const> CapabilityInquiry{};
     };
 
     struct MessageStoreSnapshot

@@ -150,12 +150,25 @@ namespace midisequencer
 
         // Where the edited event is now, on the timeline.
         int64_t Tick{ 0 };
+
+        // The note or message as it is after the edit, to find its row again.
+        Note EditedNote{};
+        ClipEvent EditedEvent{};
     };
 
     EventEditResult EditEvent(
         _In_ Sequence const& sequence,
         _In_ EventSource const& source,
         _In_ std::vector<EventFieldText> const& values);
+
+    // The row of an edited event in a list built after the edit was made: the same note, message
+    // or tempo, from the same clip and pass. Two notes alike in every way are the same row.
+    // Nothing when the list doesn't have it.
+    std::optional<size_t> FindEditedEventRow(
+        _In_ Sequence const& sequence,
+        _In_ SequenceEventList const& list,
+        _In_ EventSource const& source,
+        _In_ EventEditResult const& result) noexcept;
 
     struct EventDeleteResult
     {

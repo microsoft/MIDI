@@ -28,6 +28,8 @@ public:
     TEST_METHOD(ATrackIsFoundInsideFolders);
     TEST_METHOD(TextSurvivesUtf8);
     TEST_METHOD(BarStepsFollowTheMeter);
+    TEST_METHOD(GridStepsMoveThePlayhead);
+    TEST_METHOD(TypedPositionsFollowTheMeter);
     TEST_METHOD(EventCountsFollowLoopsAndCuts);
 };
 

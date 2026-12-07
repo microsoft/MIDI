@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en-us">
+<head>
+<meta charset="utf-8">
+<meta name="size" content="1600,1000">
+<title>4. The bytes: SysEx and UMP</title>
+<link rel="stylesheet" href="ci.css">
+<style>
+    .pair { display: flex; gap: 20px; }
+    .pair .insp { width: 770px; height: 640px; }
+</style>
+</head>
+<body>
+<div class="page">
+  <p class="caption-above"><b>4. The bytes.</b> The reply to Discovery from page 1, on the <i>SysEx</i> tab (left) and the <i>UMP</i> tab (right). The mouse is over the Source MUID row on the Fields tab, so its four bytes are lit in both views. Colors match the swatches on the Fields tab, so you can find a field without counting.</p>
+
+  <div class="pair">
+    <!-- ============================================================ SysEx -->
+    <div class="pane insp cardx">
+      <div class="summary">
+        <div class="h"><span class="gl" style="color:var(--success)">&#xE896;</span>Reply to Discovery<span class="chip">0x71</span><span class="chip">Format 2 (MIDI-CI 1.2)</span></div>
+        <div class="s">From Windows MIDI Sound Module to this app &middot; Group 1 &middot; 33 bytes in 6 UMP packets</div>
+      </div>
+      <div class="tabs"><div>Fields</div><div>JSON</div><div class="on">SysEx</div><div>UMP</div></div>
+      <div class="content">
+        <div class="hstack" data-mark="1"><div class="seg"><div class="on">Hex</div><div>Decimal</div></div><div class="seg"><div class="on">With F0 and F7</div><div>Without</div></div><span class="spacer"></span><span class="btn sm"><span class="gl">&#xE8C8;</span>Copy</span><span class="btn sm"><span class="gl">&#xE74E;</span>Save .syx</span></div>
+        <div class="bytes" style="margin-top:6px">
+          <span class="off">0000</span>
+          <span class="fr">F0</span><span class="fr">7E</span><span class="ad">7F</span><span class="fr">0D</span><span class="fr">71</span><span class="fr">02</span><span class="mu hl">74</span><span class="mu hl">3C</span><span class="mu hl">48</span><span class="mu hl">2E</span><span class="mu">1D</span><span class="mu">38</span><span class="mu">6D</span><span class="mu">51</span><span class="id">00</span><span class="id">00</span>
+          <span class="off">0010</span>
+          <span class="id">41</span><span class="id">0B</span><span class="id">00</span><span class="id">03</span><span class="id">00</span><span class="id">01</span><span class="id">00</span><span class="id">00</span><span class="id">00</span><span class="va">18</span><span class="va">00</span><span class="va">08</span><span class="va">00</span><span class="va">00</span><span class="va">00</span><span class="va">00</span>
+          <span class="off">0020</span>
+          <span class="fr">F7</span>
+        </div>
+        <div class="legend" style="margin-top:4px">
+          <span style="--c:var(--f-frame)">SysEx and MIDI-CI framing</span>
+          <span style="--c:var(--f-addr)">Device ID</span>
+          <span style="--c:var(--f-muid)">MUIDs</span>
+          <span style="--c:var(--f-ident)">Device identity</span>
+          <span style="--c:var(--f-value)">Values</span>
+          <span style="--c:var(--f-json)">JSON header</span>
+          <span style="--c:var(--f-body)">Body</span>
+        </div>
+        <div class="infobar" style="margin-top:8px" data-mark="2"><span class="ico">&#xE946;</span><div><b>Source MUID</b>, bytes 6 to 9: <span class="mono">74 3C 48 2E</span>. Seven bits from each byte, lowest first, make 0x05D21E74.</div></div>
+        <div class="blockt" style="margin-top:6px">Text in this message</div>
+        <div class="dim" style="font-size:12px">None. For a Property Exchange message this shows the header and body as text beside the bytes they came from.</div>
+      </div>
+    </div>
+
+    <!-- ============================================================ UMP -->
+    <div class="pane insp cardx">
+      <div class="summary">
+        <div class="h"><span class="gl" style="color:var(--success)">&#xE896;</span>Reply to Discovery<span class="chip">0x71</span><span class="chip">Format 2 (MIDI-CI 1.2)</span></div>
+        <div class="s">From Windows MIDI Sound Module to this app &middot; Group 1 &middot; 33 bytes in 6 UMP packets</div>
+      </div>
+      <div class="tabs"><div>Fields</div><div>JSON</div><div>SysEx</div><div class="on">UMP</div></div>
+      <div class="content">
+        <div class="hstack" data-mark="3"><span class="dim" style="font-size:12px">As received, with the service's timestamps</span><span class="spacer"></span><span class="btn sm"><span class="gl">&#xE8C8;</span>Copy</span><span class="btn sm"><span class="gl">&#xE943;</span>Open on the Messages page</span></div>
+        <div class="words" style="margin-top:6px">
+          <span class="i">#</span><span class="d">Word 1</span><span class="d">Word 2</span><span class="d">What it says</span>
+          <span class="i">1</span><span>30167E7F</span><span>0D710274</span><span class="d">SysEx7 start &middot; group 1 &middot; 6 bytes: 7E 7F 0D 71 02 74</span>
+          <span class="i">2</span><span style="background:rgba(96,205,255,.22); border-radius:3px">30263C48</span><span style="background:rgba(96,205,255,.22); border-radius:3px">2E1D386D</span><span class="d">SysEx7 continue &middot; 6 bytes: 3C 48 2E 1D 38 6D</span>
+          <span class="i">3</span><span>30265100</span><span>00410B00</span><span class="d">SysEx7 continue &middot; 6 bytes: 51 00 00 41 0B 00</span>
+          <span class="i">4</span><span>30260300</span><span>01000000</span><span class="d">SysEx7 continue &middot; 6 bytes: 03 00 01 00 00 00</span>
+          <span class="i">5</span><span>30261800</span><span>08000000</span><span class="d">SysEx7 continue &middot; 6 bytes: 18 00 08 00 00 00</span>
+          <span class="i">6</span><span>30310000</span><span>00000000</span><span class="d">SysEx7 end &middot; 1 byte: 00</span>
+        </div>
+        <div class="infobar" style="margin-top:10px" data-mark="4"><span class="ico">&#xE946;</span><div><b>Arrived in 0.21 ms</b>, 6 packets, none missing, nothing else on group 1 in between. A SysEx that's broken off by another message on the same group, or that loses a packet, is called out here with the packet it went wrong at.</div></div>
+        <div class="blockt" style="margin-top:6px">Timing</div>
+        <table class="fields">
+          <tr><th>Packet</th><th>Timestamp</th><th>Since the request went out</th></tr>
+          <tr><td>1</td><td class="b">5713414203</td><td>0.90 ms</td></tr>
+          <tr><td>6</td><td class="b">5713416288</td><td>1.11 ms</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <ol class="callouts">
+    <li><b>SysEx view.</b> The message as a MIDI 1.0 manual would print it, 16 bytes to a row with offsets, which is the form most device makers test against. <i>Save .syx</i> writes a standard SysEx file that opens in MIDI-OX, the SysEx Tool and most editors. A Property Exchange reply in several chunks gets a chunk picker above the bytes, and an <i>All chunks</i> choice.</li>
+    <li><b>Point at a byte</b> to see which field it belongs to and what it means. Click it to jump to that row on the Fields tab.</li>
+    <li><b>UMP view.</b> The packets exactly as the service delivered them, before they were joined into one SysEx message. <i>Open on the Messages page</i> puts them in the hex editor in UMP words mode, so you can send them back changed.</li>
+    <li><b>Packet problems.</b> The app joins SysEx packets itself, per group, so it can say what went wrong instead of quietly dropping a message: a continue with no start, a new start before the previous end, or any message other than System Real Time on the same group between a start and its end (the UMP spec says that ends the SysEx). This matters most to people writing device firmware.</li>
+  </ol>
+</div>
+</body>
+</html>

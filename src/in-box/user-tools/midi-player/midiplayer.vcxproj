@@ -134,6 +134,8 @@
     <ClInclude Include="BackgroundWork.h" />
     <ClInclude Include="ChordText.h" />
     <ClInclude Include="CommandLineOptions.h" />
+    <ClInclude Include="..\midi-app-shared\MiddleC.h" />
+    <ClInclude Include="..\midi-app-shared\MiddleCPanel.h" />
     <ClInclude Include="..\midi-app-shared\GeneralMidi.h" />
     <ClInclude Include="InstanceHandoff.h" />
     <ClInclude Include="..\..\Inc\midi_file_sequence.h" />
@@ -197,6 +199,10 @@
     <ClCompile Include="TrackItem.cpp" />
     <!-- The file readers, the sequence model and the General MIDI tables are deliberately free of
          pch.h, WinRT and XAML, so the unit test project can compile the same sources. -->
+    <ClCompile Include="..\midi-app-shared\MiddleC.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="..\midi-app-shared\MiddleCPanel.cpp" />
     <ClCompile Include="..\midi-app-shared\GeneralMidi.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
@@ -233,6 +239,7 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="..\midi-app-shared\EventListWindow.cpp" />
+    <ClCompile Include="..\midi-app-shared\EventListWindowCells.cpp" />
     <ClCompile Include="..\midi-app-shared\UmpDescriber.cpp" />
     <ClCompile Include="MainWindowEventList.cpp" />
     <ClCompile Include="MainWindowBarsAndZoom.cpp" />

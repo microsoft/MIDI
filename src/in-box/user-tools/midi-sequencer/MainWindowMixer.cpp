@@ -280,6 +280,7 @@ namespace winrt::midisequencer::implementation
                 strip.Mute.IsChecked(track->Muted);
                 strip.Solo.IsChecked(track->Soloed);
                 strip.Write.IsChecked(m_automationArmed.contains(track->Id));
+                ShowMixerOffset(strip, *track);
             }
 
             UpdateMixer(m_position);

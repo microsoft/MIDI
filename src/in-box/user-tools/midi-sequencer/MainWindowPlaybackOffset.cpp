@@ -7,7 +7,8 @@
 
 // A track's Playback Offset (Pete, December 2 2026: "the milliseconds offset per-track as requested
 // to help account for early/late devices. It's a playback offset only and can be negative or
-// positive up to maybe 250ms."). In the track inspector under Play to. The engine moves the
+// positive up to maybe 250ms."). In the track inspector under Play to, and on the track's mixer
+// strip (MainWindowMixerOffset.cpp). The engine moves the
 // track's messages by it on top of the offset MIDI Settings gives the device
 // (PlaybackEngine::TrackLeadMicroseconds). Recording, echo and exports don't change.
 
@@ -59,31 +60,40 @@ namespace winrt::midisequencer::implementation
             }
 
             // Cleared or not a number: back to what the track has.
-            auto const typed = args.NewValue();
-
-            if (!std::isfinite(typed))
+            if (!SetPlaybackOffset(m_inspectorTrackId, args.NewValue()))
             {
                 sender.Value(static_cast<double>(track->PlaybackOffsetMs));
-                return;
             }
-
-            auto const offset = static_cast<int16_t>(std::clamp<long>(std::lround(typed), -seq::MaximumPlaybackOffsetMs, seq::MaximumPlaybackOffsetMs));
-
-            if (offset == track->PlaybackOffsetMs)
-            {
-                return;
-            }
-
-            auto const id = m_inspectorTrackId;
-
-            EditTracks(std::wstring{ res::GetString(L"UndoPlaybackOffset") }, [&](seq::Sequence& doc)
-            {
-                if (auto t = seq::FindTrack(doc, id); t != nullptr)
-                {
-                    t->PlaybackOffsetMs = offset;
-                }
-            });
         }
         MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to change the track's playback offset.")
+    }
+
+    _Use_decl_annotations_
+    bool MainWindow::SetPlaybackOffset(std::wstring const& trackId, double typed)
+    {
+        auto const track = seq::FindTrack(m_doc, trackId);
+        auto const offset = seq::TypedPlaybackOffset(typed);
+
+        if (track == nullptr || !offset.has_value())
+        {
+            return false;
+        }
+
+        if (*offset == track->PlaybackOffsetMs)
+        {
+            return true;
+        }
+
+        auto const id = trackId;
+
+        EditTracks(std::wstring{ res::GetString(L"UndoPlaybackOffset") }, [&](seq::Sequence& doc)
+        {
+            if (auto t = seq::FindTrack(doc, id); t != nullptr)
+            {
+                t->PlaybackOffsetMs = *offset;
+            }
+        });
+
+        return true;
     }
 }

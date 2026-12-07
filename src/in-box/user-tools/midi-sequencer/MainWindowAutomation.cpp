@@ -28,7 +28,7 @@ namespace winrt::midisequencer::implementation
         constexpr double PencilPixels = 6.0;
 
         // Controllers people know by name. The rest are "Controller N".
-        constexpr std::array<uint16_t, 18> NamedControllers{ 1, 2, 4, 5, 7, 8, 10, 11, 64, 65, 66, 67, 71, 72, 73, 74, 91, 93 };
+        constexpr std::array<uint16_t, 19> NamedControllers{ 1, 2, 4, 5, 7, 8, 10, 11, 64, 65, 66, 67, 71, 72, 73, 74, 91, 93, 94 };
 
         std::wstring ControllerName(uint16_t number)
         {

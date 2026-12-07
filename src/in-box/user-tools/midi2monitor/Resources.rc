@@ -28,3 +28,5 @@
 
 IDI_APPICON ICON "Assets\\AppIcon.ico"
 
+// what MIDI Monitor knows about MIDI-CI, shared with MIDI Explorer; see midi-app-shared\\README.md
+IDR_MIDI_CI_CATALOG RCDATA "..\\midi-app-shared\\MidiCiCatalog.json"

@@ -15,6 +15,7 @@
 #include "App.xaml.h"
 #include "BackgroundWork.h"
 #include "InstanceHandoff.h"
+#include "MiddleCPanel.h"
 #include "PopupBackdrop.h"
 #include "StringResources.h"
 #include "resource.h"
@@ -404,9 +405,33 @@ namespace winrt::midiplayer::implementation
                         strong->m_chrome.ApplyTheme();
                     }
                 },
-                BuildPlaybackSettingsPanel());
+                BuildAppSettingsPanels());
         }
         MIDI_PLAYER_CATCH_AND_LOG(L"Unable to show the appearance settings.")
+    }
+
+    xaml::UIElement MainWindow::BuildAppSettingsPanels() noexcept
+    {
+        try
+        {
+            controls::StackPanel panels{};
+            panels.Spacing(16);
+
+            if (auto const playback = BuildPlaybackSettingsPanel())
+            {
+                panels.Children().Append(playback);
+            }
+
+            // the event list names notes; it shows the new names the next time it draws a row
+            panels.Children().Append(midiapp::MakeMiddleCPanel(
+                [](std::wstring_view key) { return res::GetString(key); },
+                []() {}));
+
+            return panels;
+        }
+        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to build the app settings.")
+
+        return nullptr;
     }
 
     xaml::UIElement MainWindow::BuildPlaybackSettingsPanel() noexcept

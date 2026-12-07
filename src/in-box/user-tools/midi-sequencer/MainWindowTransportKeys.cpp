@@ -8,7 +8,7 @@
 // The transport keys beside Home (#1354): End goes to the end of the song, where its last clip
 // stops, and Page Up and Page Down go to the previous and next bar line, following the meter.
 // The timeline's scroll bar keeps its own Home, End and Page keys while it has focus, and a list
-// or a slider keeps them too.
+// or a slider keeps them too (MainWindowKeyRouting.cpp).
 
 #include "pch.h"
 #include "MainWindow.xaml.h"
@@ -21,40 +21,6 @@ namespace winrt::midisequencer::implementation
     namespace
     {
         constexpr double TicksPerFourFourBar = static_cast<double>(seq::TicksPerQuarterNote * 4);
-    }
-
-    bool MainWindow::FocusTakesPageKeys() noexcept
-    {
-        try
-        {
-            auto const root = Content().XamlRoot();
-
-            if (root == nullptr)
-            {
-                return false;
-            }
-
-            auto const focused = input::FocusManager::GetFocusedElement(root);
-
-            if (focused == nullptr)
-            {
-                return false;
-            }
-
-            if (auto const host = m_timelineBar.Host(); host != nullptr && focused == host)
-            {
-                return true;
-            }
-
-            return focused.try_as<controls::ListViewBase>() != nullptr ||
-                focused.try_as<controls::ListViewItem>() != nullptr ||
-                focused.try_as<controls::ScrollViewer>() != nullptr ||
-                focused.try_as<controls::Slider>() != nullptr;
-        }
-        catch (...)
-        {
-            return false;
-        }
     }
 
     _Use_decl_annotations_

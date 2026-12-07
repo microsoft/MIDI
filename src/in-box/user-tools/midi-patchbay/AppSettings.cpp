@@ -7,6 +7,7 @@
 
 #include "pch.h"
 #include "AppSettings.h"
+#include "MiddleC.h"
 
 namespace midipatchbay
 {
@@ -78,6 +79,7 @@ namespace midipatchbay
     void AppSettings::Load() noexcept
     {
         LoadShared();
+        midiapp::middlec::Initialize(SettingsKeyPath);
 
         m_sortOrder = ReadDword(ValueSortOrder, 0) == 1 ? PatchSortOrder::Name : PatchSortOrder::Newest;
         m_minimizeToNotificationArea = ReadDword(ValueMinimizeToNotificationArea, 0) != 0;

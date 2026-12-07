@@ -30,7 +30,7 @@ namespace midisettings
             { MidiTool::Patchbay,       L"Patchbay",        L"midipatchbay.exe" },
             { MidiTool::Glass,          L"Glass",           L"midiglass.exe" },
             { MidiTool::SysEx,          L"SysEx",           L"midisysextool.exe" },
-            { MidiTool::ScratchPad,     L"ScratchPad",      L"midiscratchpad.exe" },
+            { MidiTool::Explorer,       L"Explorer",        L"midiexplorer.exe" },
             { MidiTool::Keyboard,       L"Keyboard",        L"midikeyboard.exe" },
             { MidiTool::Clock,          L"Clock",           L"midiclock.exe" },
             { MidiTool::Troubleshooter, L"Troubleshooter",  L"miditroubleshooter.exe" },

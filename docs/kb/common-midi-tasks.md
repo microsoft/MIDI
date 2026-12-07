@@ -111,7 +111,7 @@ The steps keep working while another app, such as a game or your DAW, is in fron
 
 Open [Windows MIDI Keyboard]({{ site.baseurl }}/tools/midikeyboard/), pick the synth on the top row, and click or tap the keys. Turn on **Arp** and **Latch** for a steady pattern you don't have to keep playing, so your hands are free for the synth's knobs.
 
-From a command prompt, `midi endpoint play-notes 60 64 67` in the [MIDI Console]({{ site.baseurl }}/tools/console/#endpoint-play-notes) plays three notes. To send an exact message from the synth's manual, use [Windows MIDI Scratch Pad]({{ site.baseurl }}/tools/midiscratchpad/).
+From a command prompt, `midi endpoint play-notes 60 64 67` in the [MIDI Console]({{ site.baseurl }}/tools/console/#endpoint-play-notes) plays three notes. To send an exact message from the synth's manual, use [Windows MIDI Explorer]({{ site.baseurl }}/tools/midiexplorer/).
 
 </details>
 
@@ -492,7 +492,7 @@ Your DAW can keep using the keyboard while you watch. From a command prompt, use
 <details id="send-a-message-by-hand" markdown="1">
 <summary>Send a message from a device's manual</summary>
 
-Type it into [Windows MIDI Scratch Pad]({{ site.baseurl }}/tools/midiscratchpad/) as hexadecimal bytes, the way the manual prints it, such as `B0 07 64`, and select **Send all**. It checks what you type as you go, and **Insert** builds common messages for you.
+Type it into [Windows MIDI Explorer]({{ site.baseurl }}/tools/midiexplorer/) as hexadecimal bytes, the way the manual prints it, such as `B0 07 64`, and select **Send all**. It checks what you type as you go, and **Insert** builds common messages for you.
 
 From a command prompt, `midi endpoint send-message` in the [MIDI Console]({{ site.baseurl }}/tools/console/#endpoint-send-message) sends a message written as UMP words. [A primer for UMP data format]({{ site.baseurl }}/kb/ump-data-format-primer/) explains how to write one.
 

@@ -8,6 +8,7 @@
 // Deliberately free of pch.h and XAML, like the rest of the document layer.
 
 #include "PadGrid.h"
+#include "MiddleC.h"
 
 #include <algorithm>
 #include <cmath>
@@ -762,8 +763,9 @@ namespace glass
 
         auto const names = flats ? flatNames : sharpNames;
 
-        // Middle C, note 60, is C3: the SDK's MidiMessageHelper default, so every MIDI tool names a note alike.
-        return std::wstring{ names[note % 12] } + std::to_wstring((note / 12) - 2);
+        // Middle C, note 60, is in the octave the customer picked in Settings (C3 unless they
+        // changed it), numbered by the SDK's MidiMessageHelper, so every MIDI tool names a note alike.
+        return std::wstring{ names[note % 12] } + std::to_wstring(::midiapp::middlec::NoteOctave(note));
     }
 
     // ---------------------------------------------------------------- root and scale pickers

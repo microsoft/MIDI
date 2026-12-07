@@ -58,4 +58,5 @@ public:
 
     TEST_METHOD(ANoteNameReadsAsItsNumber);
     TEST_METHOD(ANoteThatIsNotOneReadsAsNothing);
+    TEST_METHOD(NoteNamesFollowTheMiddleCPicked);
 };

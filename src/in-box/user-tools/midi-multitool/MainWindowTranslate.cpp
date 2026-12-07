@@ -92,7 +92,7 @@ namespace winrt::midimultitool::implementation
         auto const copy = CopyFor(page);
         auto columns = std::make_shared<ui::CardColumns>();
 
-        // a box with Copy and Open in Scratch Pad under it
+        // a box with Copy and Open in MIDI Explorer under it
         auto const side = [copy](controls::TextBox const& box, winrt::hstring const& label, bool umpWords)
             {
                 controls::StackPanel panel{};
@@ -122,7 +122,7 @@ namespace winrt::midimultitool::implementation
 
                         if (!text.empty())
                         {
-                            ::midiapp::LaunchScratchPadWithMessages(text, umpWords);
+                            ::midiapp::LaunchExplorerWithMessages(text, umpWords);
                         }
                     });
                 buttons.Children().Append(scratchPad);

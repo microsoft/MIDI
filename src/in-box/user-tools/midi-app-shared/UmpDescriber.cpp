@@ -12,6 +12,7 @@
 
 #include "pch.h"
 #include "UmpDescriber.h"
+#include "MiddleC.h"
 
 #include <format>
 
@@ -38,7 +39,7 @@ namespace midiapp
         std::wstring FormatNote(_In_ uint8_t noteIndex)
         {
             auto const name = midi2msg::MidiMessageHelper::GetNoteDisplayNameFromNoteIndex(noteIndex);
-            auto const octave = midi2msg::MidiMessageHelper::GetNoteOctaveFromNoteIndex(noteIndex);
+            auto const octave = middlec::NoteOctave(noteIndex);
 
             return std::format(L"{} ({}{})", noteIndex, name.c_str(), octave);
         }

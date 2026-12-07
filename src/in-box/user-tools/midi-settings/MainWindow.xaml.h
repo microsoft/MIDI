@@ -41,7 +41,7 @@ namespace winrt::midisettings::implementation
         void OnPatchbayClick(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args);
         void OnSysExClick(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args);
         void OnMonitorClick(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args);
-        void OnScratchPadClick(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args);
+        void OnExplorerClick(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args);
         void OnKeyboardClick(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args);
         void OnClockClick(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args);
         void OnGlassClick(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args);

@@ -11,6 +11,7 @@
 
 #include "MainWindow.xaml.h"
 #include "MessageRowPanel.h"
+#include "MiddleCPanel.h"
 #include "SpinButtons.h"
 #include "StringResources.h"
 
@@ -34,6 +35,17 @@ namespace winrt::midi2monitor::implementation
         try
         {
             auto& settings = native::AppSettings::Current();
+
+            MiddleCHost().Content(midiapp::MakeMiddleCPanel(
+                [](std::wstring_view key) { return res::GetString(key); },
+                [weak = get_weak()]()
+                {
+                    // note names are in the message rows, so lay them out again
+                    if (auto strong = weak.get(); strong && strong->m_owner != nullptr)
+                    {
+                        winrt::get_self<MainWindow>(strong->m_owner)->RefreshColumnsAfterReset();
+                    }
+                }));
 
             ThemeComboBox().SelectedIndex(static_cast<int32_t>(settings.Theme()));
             BackdropComboBox().SelectedIndex(static_cast<int32_t>(settings.Backdrop()));

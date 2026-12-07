@@ -7,6 +7,7 @@
 
 #include "pch.h"
 #include "MainWindow.xaml.h"
+#include "MiddleCPanel.h"
 
 #include "StringResources.h"
 #include "ThemeLibrary.h"
@@ -309,6 +310,17 @@ namespace winrt::midisequencer::implementation
 
         // Sharps or flats in note, chord and key names (MainWindowNoteNames.cpp).
         panel.Children().Append(MakeNoteNamesSetting());
+
+        // The octave middle C is named in, shared with the other tools (MiddleCPanel.h).
+        panel.Children().Append(midiapp::MakeMiddleCPanel(
+            [](std::wstring_view key) { return res::GetString(key); },
+            [weak = get_weak()]()
+            {
+                if (auto strong = weak.get())
+                {
+                    strong->RefreshNoteNames();
+                }
+            }));
 
         // Where the Key and chords row plays (MainWindowChordPlayback.cpp).
         panel.Children().Append(MakeDefaultOutputSetting());

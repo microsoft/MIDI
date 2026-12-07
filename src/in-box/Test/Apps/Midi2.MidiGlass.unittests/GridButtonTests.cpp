@@ -19,12 +19,13 @@
 #include "EditorController.h"
 #include "LayoutModel.h"
 #include "LayoutSerializer.h"
+#include "MiddleC.h"
 #include "NoteNames.h"
-
 #include <algorithm>
 #include <array>
 #include <chrono>
 #include <cmath>
+#include <format>
 
 using namespace WEX::Common;
 using namespace WEX::Logging;
@@ -969,4 +970,29 @@ void GridButtonTests::ANoteThatIsNotOneReadsAsNothing()
     {
         VERIFY_IS_FALSE(midiapp::ParseNoteNumber(text).has_value(), text);
     }
+}
+
+void GridButtonTests::NoteNamesFollowTheMiddleCPicked()
+{
+    // From the API: note 0 is in octave -2, -1 or 0 when middle C is C3, C4 or C5.
+    VERIFY_ARE_EQUAL(-2, midiapp::middlec::NoteOctave(0, 3));
+    VERIFY_ARE_EQUAL(-1, midiapp::middlec::NoteOctave(0, 4));
+    VERIFY_ARE_EQUAL(0, midiapp::middlec::NoteOctave(0, 5));
+
+    for (uint8_t middleC = midiapp::middlec::LowestChoice; middleC <= midiapp::middlec::HighestChoice; ++middleC)
+    {
+        auto const lowest = midiapp::middlec::NoteOctave(0, middleC);
+
+        VERIFY_ARE_EQUAL(static_cast<int32_t>(middleC), midiapp::middlec::NoteOctave(60, middleC));
+        VERIFY_ARE_EQUAL(static_cast<int32_t>(middleC) - 1, midiapp::middlec::NoteOctave(59, middleC));
+        VERIFY_ARE_EQUAL(60, midiapp::ParseNoteNumber(std::format(L"C{}", middleC), lowest).value_or(-99));
+        VERIFY_ARE_EQUAL(0, midiapp::ParseNoteNumber(std::format(L"C{}", lowest), lowest).value_or(-99));
+        VERIFY_ARE_EQUAL(127, midiapp::ParseNoteNumber(std::format(L"G{}", lowest + 10), lowest).value_or(-99));
+        VERIFY_IS_FALSE(midiapp::ParseNoteNumber(std::format(L"B{}", lowest - 1), lowest).has_value());
+    }
+
+    // Only 3, 4 and 5 can be picked.
+    VERIFY_IS_FALSE(midiapp::middlec::IsValidChoice(2));
+    VERIFY_IS_TRUE(midiapp::middlec::IsValidChoice(4));
+    VERIFY_IS_FALSE(midiapp::middlec::IsValidChoice(6));
 }

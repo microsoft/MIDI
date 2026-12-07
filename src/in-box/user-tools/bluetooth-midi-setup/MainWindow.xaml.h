@@ -8,6 +8,7 @@
 #pragma once
 
 #include "MainWindow.g.h"
+#include "NavIcons.h"
 
 #include <limits>
 
@@ -157,6 +158,7 @@ namespace winrt::midibluetoothsetup::implementation
             winrt::hstring currentImage);
 
         midiapp::WindowChrome m_chrome{};
+        midiapp::NavIcons m_navIcons{};
 
         // only one dialog can be open at a time, and a second ShowAsync throws
         controls::ContentDialog m_openDialog{ nullptr };

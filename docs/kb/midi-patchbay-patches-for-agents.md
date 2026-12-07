@@ -1529,7 +1529,7 @@ For example:
 | `note` | 0 to 127 | 60 | The one note. |
 | `notes` | a list of numbers from 0 to 127 | empty | The list, such as `[36, 38, 42]`. |
 
-Middle C is 60, which Windows MIDI Patchbay shows as C3. Other apps and manuals may call it C4, so go by the number. Only the keys for the `mode` count. The app saves all of them, so a file it wrote can hold a range, a note, and a list at once.
+Middle C is 60, which Windows MIDI Patchbay shows as C3 unless the customer picked another name in Settings. Other apps and manuals may call it C4, so go by the number. Only the keys for the `mode` count. The app saves all of them, so a file it wrote can hold a range, a note, and a list at once.
 
 ### Control change filter
 

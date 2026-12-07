@@ -21,14 +21,14 @@
 
   "major": 0,
   "minor": 99,
-  "patch": 107,
+  "patch": 108,
 
   "channel": "preview",
-  "channelNumber": 15,
+  "channelNumber": 16,
 
   "build": 0,
 
-  "versionName": "API and Tools Preview 15",
+  "versionName": "API and Tools Preview 16",
 
   "nuGetPackageId": "Windows.Devices.Midi2"
 }

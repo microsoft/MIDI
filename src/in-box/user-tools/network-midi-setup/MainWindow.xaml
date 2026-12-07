@@ -157,6 +157,8 @@
                  44 below the top in a large title font; it only needs the button's height. -->
             <NavigationView.Resources>
                 <Thickness x:Key="NavigationViewMinimalHeaderMargin">0</Thickness>
+                <!-- the menu pictures, the size Windows Settings draws its own -->
+                <x:Double x:Key="NavigationViewItemOnLeftIconBoxHeight">20</x:Double>
             </NavigationView.Resources>
             <NavigationView.MenuItems>
                 <!-- The headers and the RTP-MIDI items are shown in code, and only when the

@@ -27,4 +27,5 @@ public:
     TEST_METHOD(FollowTurnsThePageOnlyWhenThePlayheadLeaves);
     TEST_METHOD(TheZoomSliderRoundTrips);
     TEST_METHOD(RowsZoomAboutTheAnchorAndStayInRange);
+    TEST_METHOD(NoteEdgeZonesNeverMeet);
 };

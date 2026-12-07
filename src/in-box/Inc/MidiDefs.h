@@ -796,6 +796,9 @@ DEFINE_MIDIDEVPROPKEY(PKEY_MIDI_NamingPortNameInputs, 961);            // DEVPRO
 // device identity during UMP Endpoint Discovery.
 #define MIDI_DEVICE_FAMILY_MODEL_NUMBER_BLUETOOTH_MIDI_PERIPHERAL ((uint16_t)5)
 
+// The Windows MIDI Explorer app, when it sends and answers MIDI-CI messages.
+#define MIDI_DEVICE_FAMILY_MODEL_NUMBER_MIDI_EXPLORER       ((uint16_t)6)
+
 
 // for PKEY_MIDI_DeviceIdentification
 struct MidiDeviceIdentityProperty

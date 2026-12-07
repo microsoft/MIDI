@@ -1127,6 +1127,7 @@ namespace midisequencer
             }
 
             result.Tick = source.Offset + note.Tick;
+            result.EditedNote = note;
             result.Changes.push_back(MakeNoteChange(clip.Id, { before }, { note }));
             return result;
         }
@@ -1190,8 +1191,61 @@ namespace midisequencer
         events.insert(at, event);
 
         result.Tick = source.Offset + event.Tick;
+        result.EditedEvent = event;
         result.Changes.push_back(MakeClipEventsChange(clip.Id, clip.Events, std::move(events)));
         return result;
+    }
+
+    _Use_decl_annotations_
+    std::optional<size_t> FindEditedEventRow(Sequence const& sequence, SequenceEventList const& list, EventSource const& source, EventEditResult const& result) noexcept
+    {
+        auto const& rows = list.Snapshot.Rows;
+
+        for (size_t i = 0; i < rows.size(); ++i)
+        {
+            if (rows[i].Tick != result.Tick || rows[i].Source >= list.Sources.size())
+            {
+                continue;
+            }
+
+            auto const& candidate = list.Sources[rows[i].Source];
+
+            if (candidate.Kind != source.Kind || candidate.Clip != source.Clip)
+            {
+                continue;
+            }
+
+            switch (source.Kind)
+            {
+            case EventSourceKind::Note:
+                if (candidate.Clip < sequence.Clips.size() && candidate.Item < sequence.Clips[candidate.Clip].Notes.size() &&
+                    sequence.Clips[candidate.Clip].Notes[candidate.Item] == result.EditedNote)
+                {
+                    return i;
+                }
+                break;
+
+            case EventSourceKind::ClipEvent:
+                if (candidate.Clip < sequence.Clips.size() && candidate.Item < sequence.Clips[candidate.Clip].Events.size() &&
+                    sequence.Clips[candidate.Clip].Events[candidate.Item] == result.EditedEvent)
+                {
+                    return i;
+                }
+                break;
+
+            case EventSourceKind::Tempo:
+                if (candidate.Item == source.Item)
+                {
+                    return i;
+                }
+                break;
+
+            default:
+                break;
+            }
+        }
+
+        return std::nullopt;
     }
 
     _Use_decl_annotations_

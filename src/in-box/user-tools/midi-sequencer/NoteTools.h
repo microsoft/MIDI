@@ -329,6 +329,9 @@ namespace midisequencer
         VelocityRange = 6,
         OutsideKey = 7,
         Invert = 8,
+        StartsBefore = 9,       // notes that start before Tick, so not one that starts at Tick
+        StartsFrom = 10,        // notes that start at Tick or later
+        PitchRange = 11,        // note numbers from Low to High
     };
 
     struct SelectSettings
@@ -336,11 +339,71 @@ namespace midisequencer
         SelectKind Kind{ SelectKind::TopOfChords };
         uint32_t Every{ 2 };            // for EveryNth
         uint32_t Offset{ 0 };
-        double Low{ 0.0 };              // percent, for VelocityRange
+        double Low{ 0.0 };              // percent for VelocityRange, a note number for PitchRange
         double High{ 50.0 };
+        int64_t Tick{ 0 };              // from the clip's start, for StartsBefore and StartsFrom
     };
 
-    // Picks from the selection, or from the whole clip when the selection is empty. SameNotes and
-    // Invert always look at the whole clip.
+    // Picks from the selection, or from the whole clip when the selection is empty. SameNotes,
+    // Invert, StartsBefore and StartsFrom always look at the whole clip.
     std::vector<Note> SelectNotes(_In_ std::vector<Note> const& all, _In_ std::vector<Note> const& selection, _In_ NoteToolContext const& context, _In_ SelectSettings const& settings);
+
+    // ---- editing by hand (#1378) ----
+
+    // Dragging a note's left edge: the start moves by delta ticks and the end stays where it was.
+    // The start never goes before the clip's start, and the note never gets shorter than
+    // minimumLength. A note already shorter than that can get longer but not shorter.
+    Note MoveNoteStart(_In_ Note note, _In_ int64_t delta, _In_ int64_t minimumLength) noexcept;
+
+    // How "Change selected notes" changes one value of every note.
+    enum class ChangeHow : uint8_t
+    {
+        Keep = 0,
+        Set = 1,
+        Add = 2,            // a negative amount takes away
+        Scale = 3,          // by Amount percent
+        Randomize = 4,      // up to Amount either way, most changes small, the way Humanize is
+    };
+
+    struct ChangeField
+    {
+        ChangeHow How{ ChangeHow::Keep };
+        double Amount{ 0.0 };
+    };
+
+    // Velocity counts in MIDI 1.0 steps, 1 to 127, but keeps a 16-bit note's finer value when it
+    // adds, scales or randomizes. Scale makes each note louder or quieter by the percent.
+    //
+    // Length and Start count in ticks. Length scales each note's own length. Set start puts the
+    // first note there and the rest keep their distance from it; Scale start stretches the
+    // distances from the first note. Starts stay from 0 to the clip's end.
+    //
+    // Pitch counts in note numbers (Set) or semitones. Scale pitch stretches the distances from
+    // the lowest note.
+    struct ChangeNotesSettings
+    {
+        ChangeField Velocity{};
+        ChangeField Length{};
+        ChangeField Start{};
+        ChangeField Pitch{};
+        int64_t ClipLength{ 0 };            // 0 when there's no end to keep starts before
+        uint32_t Seed{ 1 };
+    };
+
+    NoteToolResult ChangeNotes(_In_ std::vector<Note> const& notes, _In_ ChangeNotesSettings const& settings);
+
+    // Move selected notes to another track: where they go on the target track so each keeps its
+    // place in the song. Into a notes clip the track already plays there, when one placement of it
+    // covers every note without looping and nothing else uses the clip; otherwise into a new clip
+    // from the start of the bar of the first note to the end of the bar of the last.
+    struct NoteMoveTarget
+    {
+        std::wstring ClipId{};          // empty for a new clip
+        int64_t ClipSongTick{ 0 };      // where that clip, or the new one, starts in the song
+        int64_t NewClipLength{ 0 };     // for a new clip
+        std::vector<Note> Notes{};      // from that clip's start
+    };
+
+    // sourceSongTick is where the notes' own clip starts in the song.
+    NoteMoveTarget PlanNoteMove(_In_ Sequence const& sequence, _In_ Track const& target, _In_ std::vector<Note> const& notes, _In_ int64_t sourceSongTick);
 }

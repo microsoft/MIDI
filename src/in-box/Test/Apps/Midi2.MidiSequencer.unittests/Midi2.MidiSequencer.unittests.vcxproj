@@ -136,6 +136,7 @@
     <ClInclude Include="MusicXmlImportTests.h" />
     <ClInclude Include="BlockChordsTests.h" />
     <ClInclude Include="EventListTests.h" />
+    <ClInclude Include="..\..\..\user-tools\midi-app-shared\MiddleC.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\SequenceEventList.h" />
     <ClInclude Include="..\..\..\user-tools\midi-app-shared\EventListRows.h" />
     <ClInclude Include="HumanizeTests.h" />
@@ -145,6 +146,8 @@
     <ClInclude Include="NoteFieldTests.h" />
     <ClInclude Include="StrumLaneTests.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\StrumLane.h" />
+    <ClInclude Include="PreviewVoicesTests.h" />
+    <ClInclude Include="..\..\..\user-tools\midi-sequencer\PreviewVoices.h" />
     <ClInclude Include="NoteExpressionTests.h" />
     <ClInclude Include="GeneratorKindsTests.h" />
     <ClInclude Include="GeneratorListenTests.h" />
@@ -152,6 +155,13 @@
     <ClInclude Include="TimelineViewTests.h" />
     <ClInclude Include="RollViewTests.h" />
     <ClInclude Include="SequenceMergeTests.h" />
+    <ClInclude Include="ClipSelectionTests.h" />
+    <ClInclude Include="..\..\..\user-tools\midi-sequencer\ClipSelection.h" />
+    <ClInclude Include="KeyRoutingTests.h" />
+    <ClInclude Include="..\..\..\user-tools\midi-sequencer\KeyRouting.h" />
+    <ClInclude Include="BeatDetectTests.h" />
+    <ClInclude Include="..\..\..\user-tools\midi-sequencer\BeatDetect.h" />
+    <ClInclude Include="..\..\..\user-tools\midi-app-shared\BeatFinder.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\MessageTranslation.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\Midi2ProtocolUpgrade.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\PlaybackEngine.h" />
@@ -249,7 +259,12 @@
     <ClCompile Include="NoteSpellingTests.cpp" />
     <ClCompile Include="NoteFieldTests.cpp" />
     <ClCompile Include="StrumLaneTests.cpp" />
+    <ClCompile Include="..\..\..\user-tools\midi-app-shared\MiddleC.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\StrumLane.cpp" />
+    <ClCompile Include="PreviewVoicesTests.cpp" />
+    <ClCompile Include="..\..\..\user-tools\midi-sequencer\PreviewVoices.cpp" />
     <ClCompile Include="NoteExpressionTests.cpp" />
     <ClCompile Include="GeneratorKindsTests.cpp" />
     <ClCompile Include="GeneratorListenTests.cpp" />
@@ -257,6 +272,9 @@
     <ClCompile Include="TimelineViewTests.cpp" />
     <ClCompile Include="RollViewTests.cpp" />
     <ClCompile Include="SequenceMergeTests.cpp" />
+    <ClCompile Include="ClipSelectionTests.cpp" />
+    <ClCompile Include="KeyRoutingTests.cpp" />
+    <ClCompile Include="BeatDetectTests.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\MessageTranslation.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\Midi2ProtocolUpgrade.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-app-shared\UmpProtocolTranslation.cpp">
@@ -290,6 +308,9 @@
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\HarmonySong.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\SequenceProvenance.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\SequenceMerge.cpp" />
+    <ClCompile Include="..\..\..\user-tools\midi-sequencer\ClipSelection.cpp" />
+    <ClCompile Include="..\..\..\user-tools\midi-sequencer\BeatDetect.cpp" />
+    <ClCompile Include="..\..\..\user-tools\midi-app-shared\BeatFinder.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\SequenceEdits.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\RecordingTake.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\RemoteControl.cpp" />

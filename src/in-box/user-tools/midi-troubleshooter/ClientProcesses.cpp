@@ -116,7 +116,7 @@ namespace miditroubleshooter
             L"midinotifications.exe",
             L"midipatchbay.exe",
             L"midiplayer.exe",
-            L"midiscratchpad.exe",
+            L"midiexplorer.exe",
             L"midisequencer.exe",
             L"midisettings.exe",
             L"midisysextool.exe",

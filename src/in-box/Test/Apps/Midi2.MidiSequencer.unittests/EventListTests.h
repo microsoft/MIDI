@@ -27,4 +27,6 @@ public:
     TEST_METHOD(EditsAreCheckedBeforeAnythingChanges);
     TEST_METHOD(MessagesAndTempoEditAndDelete);
     TEST_METHOD(BarsBeatsAndTicksReadBack);
+    TEST_METHOD(EditedEventIsFoundAgain);
+    TEST_METHOD(TypingInRowsPicksTheRightCell);
 };

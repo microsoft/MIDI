@@ -156,6 +156,7 @@ namespace winrt::midiplayer::implementation
 
         // The playback part of the settings flyout, below the shared appearance controls.
         xaml::UIElement BuildPlaybackSettingsPanel() noexcept;
+        xaml::UIElement BuildAppSettingsPanels() noexcept;
 
         // Hands the saved chase choice to the engine.
         void ApplyChaseSetting() noexcept;

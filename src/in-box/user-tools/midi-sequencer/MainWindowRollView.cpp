@@ -302,6 +302,9 @@ namespace winrt::midisequencer::implementation
         });
         strip.Children().Append(follow);
 
+        // Play notes when selecting or moving them (MainWindowPreview.cpp).
+        AddHearNotesToggle(strip, toggleStyle);
+
         auto const toolbar = NoteToolbar();
         controls::ColumnDefinition stripColumn{};
         stripColumn.Width(xaml::GridLengthHelper::Auto());

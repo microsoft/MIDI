@@ -19,7 +19,7 @@ namespace midisettings
         Patchbay,
         Glass,
         SysEx,
-        ScratchPad,
+        Explorer,
         Keyboard,
         Clock,
         Troubleshooter,

@@ -6,8 +6,10 @@
 // ============================================================================
 
 #include "pch.h"
+#include "MiddleC.h"
 #include "PianoRoll.h"
 #include "NoteSpelling.h"
+#include "NoteTools.h"
 #include "PixelSnap.h"
 
 using winrt::Windows::Foundation::Point;
@@ -66,7 +68,7 @@ namespace midisequencer
     _Use_decl_annotations_
     std::wstring NoteLabel(uint8_t number)
     {
-        return std::format(L"{}{} ({})", PlainNoteName(number % 12), static_cast<int32_t>(number / 12) - 2, number);
+        return std::format(L"{}{} ({})", PlainNoteName(number % 12), midiapp::middlec::NoteOctave(number), number);
     }
 
     _Use_decl_annotations_
@@ -403,18 +405,24 @@ namespace midisequencer
     _Use_decl_annotations_
     bool PianoRoll::IsOverNoteEdge(Point point) const noexcept
     {
-        // Erase doesn't stretch notes, so it never shows the resize arrows.
-        auto const index = m_tool == RollTool::Erase ? -1 : NoteIndexAt(point);
+        return NoteEdgeUnder(point) != RollNoteEdge::None;
+    }
+
+    _Use_decl_annotations_
+    RollNoteEdge PianoRoll::NoteEdgeUnder(Point point) const noexcept
+    {
+        // Erase and Preview don't stretch notes, so they never show the resize arrows.
+        auto const index = m_tool == RollTool::Erase || m_tool == RollTool::Preview ? -1 : NoteIndexAt(point);
 
         if (index < 0)
         {
-            return false;
+            return RollNoteEdge::None;
         }
 
         auto const& note = m_clip->Notes[static_cast<size_t>(index)];
         auto const right = XAtTick(static_cast<double>(note.Tick + note.Length));
         auto const left = XAtTick(static_cast<double>(note.Tick));
-        return right - left >= 10.0 && point.X >= right - 6.0;
+        return NoteEdgeAt(left, right, point.X);
     }
 
     _Use_decl_annotations_
@@ -479,7 +487,11 @@ namespace midisequencer
         }
         else if (m_gesture == Gesture::Resize)
         {
-            preview.Length = std::max<int64_t>(std::max<int64_t>(10, m_snap / 4), note.Length + m_deltaLength);
+            preview.Length = std::max<int64_t>(ResizeMinimum(), note.Length + m_deltaLength);
+        }
+        else if (m_gesture == Gesture::ResizeStart)
+        {
+            preview = MoveNoteStart(note, m_deltaStart, ResizeMinimum());
         }
         else if (m_gesture == Gesture::Velocity)
         {
@@ -496,6 +508,16 @@ namespace midisequencer
         return preview;
     }
 
+    std::optional<Note> PianoRoll::HeldNote() const noexcept
+    {
+        if (m_gesture != Gesture::Move && m_gesture != Gesture::Resize && m_gesture != Gesture::ResizeStart)
+        {
+            return std::nullopt;
+        }
+
+        return PreviewOf(m_pressedNote);
+    }
+
     _Use_decl_annotations_
     bool PianoRoll::PointerPressed(Point point, bool shift, bool control, bool rightButton, bool doubleClick)
     {
@@ -504,6 +526,7 @@ namespace midisequencer
         m_deltaTicks = 0;
         m_deltaNotes = 0;
         m_deltaLength = 0;
+        m_deltaStart = 0;
         m_gesture = Gesture::None;
         m_copying = false;
         m_clickDeselects = false;
@@ -615,7 +638,16 @@ namespace midisequencer
                 }
             }
 
-            m_gesture = IsOverNoteEdge(point) ? Gesture::Resize : Gesture::Move;
+            // The right end changes the length, the left end the start; every selected note
+            // changes the same way, each keeping its other end.
+            switch (NoteEdgeUnder(point))
+            {
+            case RollNoteEdge::End: m_gesture = Gesture::Resize; break;
+            case RollNoteEdge::Start: m_gesture = Gesture::ResizeStart; break;
+            default: m_gesture = Gesture::Move; break;
+            }
+
+            m_pressedNote = note;
             m_gestureNotes = m_selected;
             return true;
         }
@@ -673,6 +705,20 @@ namespace midisequencer
 
         case Gesture::Resize:
             m_deltaLength = static_cast<int64_t>(std::llround(tickDelta / grid) * static_cast<int64_t>(grid));
+            return true;
+
+        case Gesture::ResizeStart:
+            // The grabbed note's start goes to the nearest grid line under the pointer, once the
+            // pointer has moved, so a click on the edge of a note off the grid changes nothing.
+            if (std::abs(point.X - m_pressPoint.X) < 3.0f)
+            {
+                m_deltaStart = 0;
+            }
+            else
+            {
+                auto const start = static_cast<int64_t>(std::llround(std::max(0.0, TickAtX(point.X)) / grid) * static_cast<int64_t>(grid));
+                m_deltaStart = start - m_pressedNote.Tick;
+            }
             return true;
 
         case Gesture::Draw:
@@ -785,10 +831,12 @@ namespace midisequencer
 
         case Gesture::Move:
         case Gesture::Resize:
+        case Gesture::ResizeStart:
         case Gesture::Velocity:
         {
             if ((gesture == Gesture::Move && m_deltaTicks == 0 && m_deltaNotes == 0) ||
-                (gesture == Gesture::Resize && m_deltaLength == 0))
+                (gesture == Gesture::Resize && m_deltaLength == 0) ||
+                (gesture == Gesture::ResizeStart && m_deltaStart == 0))
             {
                 if (m_copying && m_clickDeselects)
                 {
@@ -806,6 +854,12 @@ namespace midisequencer
 
             RollEdit change{};
             change.Name = gesture == Gesture::Move ? L"Move" : gesture == Gesture::Resize ? L"Length" : L"Velocity";
+
+            if (gesture == Gesture::ResizeStart)
+            {
+                change.Name = m_strings.ResizeStart.c_str();
+            }
+
             change.Removed = m_gestureNotes;
 
             // A copy leaves the notes it came from where they are.
@@ -1114,7 +1168,9 @@ namespace midisequencer
         {
             auto layer = ds.CreateLayer(1.0f, Rect{ RollLeft(), RollTop(), std::max(0.0f, width - RollLeft()), std::max(0.0f, RollBottom() - RollTop()) });
             DrawGhosts(ds);
+            DrawPlayed(ds);
             DrawNotes(ds);
+            DrawPlayedLabel(ds);
 
             if (m_gesture == Gesture::Band)
             {
@@ -1258,7 +1314,7 @@ namespace midisequencer
 
         auto const visibleFrom = TickAtX(RollLeft());
         auto const visibleTo = TickAtX(m_width);
-        auto const moving = m_gesture == Gesture::Move || m_gesture == Gesture::Resize;
+        auto const moving = m_gesture == Gesture::Move || m_gesture == Gesture::Resize || m_gesture == Gesture::ResizeStart;
 
         auto const drawNote = [&](Note const& note, bool selected)
         {
@@ -1279,7 +1335,7 @@ namespace midisequencer
             // The note's name inside it, when it fits.
             if (h >= 9.0f)
             {
-                auto const name = std::format(L"{}{}", PlainNoteName(static_cast<uint8_t>(note.Number % 12)), static_cast<int32_t>(note.Number / 12) - 2);
+                auto const name = std::format(L"{}{}", PlainNoteName(static_cast<uint8_t>(note.Number % 12)), midiapp::middlec::NoteOctave(note.Number));
 
                 if (w >= static_cast<float>(name.size()) * 5.5f + 6.0f)
                 {
@@ -1298,6 +1354,12 @@ namespace midisequencer
                 if (h >= 8.0f && w >= 8.0f)
                 {
                     ds.FillRoundedRectangle(x + w - 3.0f, y + 2.0f, 2.0f, h - 4.0f, 1.0f, 1.0f, colors.SelectionStroke);
+
+                    // The left end can be dragged too.
+                    if (w >= 12.0f)
+                    {
+                        ds.FillRoundedRectangle(x + 1.0f, y + 2.0f, 2.0f, h - 4.0f, 1.0f, 1.0f, colors.SelectionStroke);
+                    }
                 }
             }
             else
@@ -1382,7 +1444,7 @@ namespace midisequencer
 
                 // Every key is named when the rows are tall enough to read. When they're thin, only
                 // the Cs, at a fixed size so they stay readable; they can spill onto the keys next to them.
-                auto const name = winrt::hstring{ std::format(L"{}{}", PlainNoteName(static_cast<uint8_t>(note % 12)), note / 12 - 2) };
+                auto const name = winrt::hstring{ std::format(L"{}{}", PlainNoteName(static_cast<uint8_t>(note % 12)), midiapp::middlec::NoteOctave(note)) };
 
                 if (h >= 10.0f)
                 {

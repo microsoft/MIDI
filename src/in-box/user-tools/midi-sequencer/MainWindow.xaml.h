@@ -12,6 +12,8 @@
 #include "AppSettings.h"
 #include "ArrangeLayout.h"
 #include "ArrangeRenderer.h"
+#include "BeatDetect.h"
+#include "TapTempo.h"
 #include "DeviceProperties.h"
 #include "MidiCiAppPresence.h"
 #include "MidiCiProgramListQuery.h"
@@ -25,8 +27,10 @@
 #include "GeneratorKinds.h"
 #include "GeneratorView.h"
 #include "HarmonySong.h"
+#include "KeyRouting.h"
 #include "Lyrics.h"
 #include "PianoRoll.h"
+#include "PreviewVoices.h"
 #include "NoteTools.h"
 #include "NoteExpression.h"
 #include "ClipLaneStrip.h"
@@ -113,6 +117,8 @@ namespace winrt::midisequencer::implementation
         void OnMetronomeMenuClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnClockClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnTempoDisplayClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
+        void OnTapTempoClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
+        void OnPositionDisplayClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnLaunchQuantizeChanged(_In_ foundation::IInspectable const& sender, _In_ controls::SelectionChangedEventArgs const& args);
         void OnSnapChanged(_In_ foundation::IInspectable const& sender, _In_ controls::SelectionChangedEventArgs const& args);
         void OnCaptureClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
@@ -148,6 +154,7 @@ namespace winrt::midisequencer::implementation
         void OnEditorDrawClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnEditorSelectClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnEditorEraseClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
+        void OnEditorPreviewClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
 
         // The pattern editor's Select, Draw and Erase (MainWindowPatternTools.cpp).
         void OnPatternSelectClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
@@ -157,6 +164,7 @@ namespace winrt::midisequencer::implementation
         bool OnPatternToolKey(_In_ winrt::Windows::System::VirtualKey key) noexcept;
         void OnEditorGhostClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnEditorFollowKeyClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
+        void OnEditorAsPlayedClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnEditorScaleHighlightClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnEditorScaleSnapClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
 
@@ -251,6 +259,7 @@ namespace winrt::midisequencer::implementation
         xaml::UIElement MakeAutoSaveSetting();
         xaml::UIElement MakeRomanNumeralsSetting();
         xaml::UIElement MakeNoteNamesSetting();
+        void RefreshNoteNames();
         xaml::UIElement MakeStylePreview(_In_ themeengine::ThemeDefinition const& definition, _In_ bool dark, _In_ std::optional<themeengine::Color> tint);
         void ApplyStrips() noexcept;
         void ColorDialogs() noexcept;
@@ -441,11 +450,59 @@ namespace winrt::midisequencer::implementation
         // Duplicate track, in the track header's menu (MainWindowClipEdits.cpp).
         void DuplicateTrack(_In_ std::wstring const& trackId) noexcept;
 
-        // Placements picked with Ctrl, besides the selected one, on the same track; they hold
-        // only while that placement is still the selected one.
-        std::vector<size_t> m_morePlacements{};
+        // Several clips selected at once (MainWindowClipSelection.cpp, ClipSelection.h, #1375).
+        // m_selectedPlacement stays the one the inspector and the editor follow; the rest are in
+        // m_morePlacements while it's still the selected one.
+        std::vector<seq::ClipRow> ClipRows() const;
+        std::vector<seq::ClipRef> SelectedClips() const;
+        void SetClipSelection(_In_ std::vector<seq::ClipRef> const& clips, _In_ seq::ClipRef const& primary) noexcept;
+        void SelectClipRange(_In_ std::wstring const& trackId, _In_ size_t placement) noexcept;
+        void SelectAllClips() noexcept;
+        void ClearClipSelection() noexcept;
+        bool CommitClipChange(_In_ std::wstring const& undoName, _In_ std::vector<seq::Track> before, _In_ std::vector<seq::ClipRef> const& selected, _In_ seq::ChangeList extra = {}) noexcept;
+        void NudgeSelectedClips(_In_ bool later) noexcept;
+        void DeleteSelectedClips(_In_ std::wstring const& undoName) noexcept;
+        void DuplicateSelectedClips() noexcept;
+        bool TimelineTakesClipboard(_In_ winrt::Windows::System::VirtualKey key) const noexcept;
+        bool OnClipClipboardKey(_In_ winrt::Windows::System::VirtualKey key) noexcept;
+        void PasteCopiedClips() noexcept;
+        void FitClipDragGroup() noexcept;
+        void MoveKeyboardClipRow(_In_ bool down) noexcept;
+        void BeginClipBox(_In_ bool pinned, _In_ foundation::Point point, _In_ bool add) noexcept;
+        bool UpdateClipBox(_In_ bool pinned, _In_ input::PointerRoutedEventArgs const& args) noexcept;
+        bool FinishClipBox() noexcept;
+        void DrawClipBox(_In_ canvas::CanvasDrawingSession const& ds, _In_ bool pinned);
+
+        // Placements picked besides the selected one, on any track; they hold only while that
+        // placement is still the selected one.
+        std::vector<seq::ClipRef> m_morePlacements{};
         size_t m_moreAnchor{ SIZE_MAX };
         std::wstring m_moreTrackId{};
+
+        // A box being dragged over empty timeline to pick the clips it touches. Points are from the
+        // top left of everything the canvas scrolls over.
+        struct ClipBox
+        {
+            bool Pressed{ false };
+            bool Active{ false };
+            bool Pinned{ false };
+            bool Add{ false };
+            foundation::Point Start{};
+            foundation::Point End{};
+            std::vector<seq::ClipRef> Before{};
+            seq::ClipRef BeforePrimary{};
+        };
+
+        ClipBox m_clipBox{};
+
+        // Clips copied with Ctrl+C or Ctrl+X, kept in the app. They paste only while nothing newer
+        // was put on the clipboard (m_copiedClipsSequence).
+        std::vector<seq::CopiedClip> m_copiedClips{};
+        std::vector<seq::Clip> m_copiedClipBodies{};
+        uint32_t m_copiedClipsSequence{ 0 };
+
+        // Where Up and Down look for a clip on the next track, kept while they pass tracks with none.
+        int64_t m_keyboardClipTick{ -1 };
 
         bool m_razor{ false };
         std::wstring m_razorTrackId{};
@@ -632,6 +689,21 @@ namespace winrt::midisequencer::implementation
         void UpdateGhostNotes() noexcept;
         std::wstring m_ghostKey{};
 
+        // Where the notes of a clip that follows the song's key really play (MainWindowAsPlayed.cpp):
+        // worked out again only when the sequence, the clip, its placement or the pass shown
+        // changes, never on every frame.
+        void UpdatePlayedNotes() noexcept;
+        void UpdatePlayedHover(_In_ foundation::Point point) noexcept;
+
+        // "F♯3 at bar 9" for a selected note that plays as another note, for the inspector.
+        // Nothing when it plays as written.
+        std::optional<std::wstring> PlaysAsText(_In_ seq::Note const& note) noexcept;
+        std::wstring m_playedKey{};
+        std::vector<seq::PianoRoll::PlayedNote> m_playedNotes{};
+        int64_t m_playedPassStart{ 0 };
+        bool m_playedSeveral{ false };
+        std::optional<seq::PianoRoll::PlayedNote> m_playedHover{};
+
         // The placement the editor shows: the selected one when it's the clip open, or else the
         // clip's first on its track. Nothing for a clip that's only in the launcher.
         std::optional<seq::Placement> EditorPlacement() const noexcept;
@@ -661,6 +733,30 @@ namespace winrt::midisequencer::implementation
         seq::ExpressionResult RunExpression(_In_ NoteTool tool) const;
         void ApplyExpression(_In_ std::wstring name, _In_ seq::ExpressionResult result) noexcept;
         void MoveSelectionToNewTrack() noexcept;
+
+        // ---- clip editor editing (MainWindowNoteEdits.cpp, #1378) ----
+        // Where the playhead is from the open clip's start, or nothing when the clip isn't on the
+        // timeline and isn't playing in the launcher.
+        std::optional<int64_t> RollPlayheadTick() const noexcept;
+        void SelectNotesAroundPlayhead(_In_ bool before) noexcept;
+        winrt::fire_and_forget ShowSelectPitchRangeAsync();
+        winrt::fire_and_forget ShowChangeNotesAsync();
+        winrt::fire_and_forget ShowMoveNotesToTrackAsync();
+        void MoveSelectionToTrack(_In_ std::wstring const& trackId) noexcept;
+
+        // ---- detect beat and insert tempo, and tap tempo (MainWindowBeatDetect.cpp, #1379) ----
+        winrt::fire_and_forget ShowDetectBeatAsync();
+        void ApplyBeatTempo(_In_ seq::BeatTempoSettings const& settings) noexcept;
+        void TapTempoNow() noexcept;
+        void FinishTapTempo() noexcept;
+        seq::BeatTempoSettings m_beatTempo{};
+        midiapp::TapTempo m_tapTempo{ seq::MinimumBeatsPerMinute, seq::MaximumBeatsPerMinute, 0.01 };
+        std::optional<double> m_tappedTempo{};
+        winrt::Microsoft::UI::Dispatching::DispatcherQueueTimer m_tapTempoTimer{ nullptr };
+
+        // Kept while the app runs, so each dialog opens as it was last used.
+        seq::SelectSettings m_selectPitch{ seq::SelectKind::PitchRange, 2, 0, 36.0, 84.0 };
+        seq::ChangeNotesSettings m_changeNotes{};
 
         // ---- notes on the clipboard (MainWindowNoteClipboard.cpp, design section 41) ----
         // Ctrl+C, Ctrl+X and Ctrl+V. False leaves the key to the focused control.
@@ -1206,6 +1302,7 @@ namespace winrt::midisequencer::implementation
         bool ChordRowTakesClipboard() const noexcept;
         bool OnChordClipboardKey(_In_ winrt::Windows::System::VirtualKey key) noexcept;
         bool OnChordRowKey(_In_ winrt::Windows::System::VirtualKey key) noexcept;
+        void SelectAllChords() noexcept;
         void DeleteSelectedChords() noexcept;
         winrt::fire_and_forget CopySelectedChordsAsync(_In_ bool cut);
         winrt::fire_and_forget PasteChordsAsync(_In_ int64_t tick);
@@ -1214,10 +1311,13 @@ namespace winrt::midisequencer::implementation
         std::vector<int64_t> m_chordSelectionTicks{};
         int64_t m_chordSelectionAnchorTick{ -1 };
 
-        // The Key and chords row was clicked last, so Ctrl+C, Ctrl+X and Ctrl+V are for it.
+        // The Key and chords row was clicked last, so Ctrl+A, Ctrl+C, Ctrl+X and Ctrl+V are for it.
         bool m_harmonyRowActive{ false };
 
         HarmonyHit HitTestHarmony(_In_ seq::ArrangeRow const& row, _In_ float top, _In_ foundation::Point point) const;
+
+        // Whether a press here would drag a chord's end, so the pointer can say so before the press.
+        bool IsOverChordEnd(_In_ bool pinned, _In_ seq::ArrangeRow const& row, _In_ foundation::Point point, _In_ winrt::Windows::System::VirtualKeyModifiers modifiers) const;
         xaml::UIElement MakeHarmonyHeader(_In_ seq::ArrangeRow const& row);
         void ShowHarmonyRow() noexcept;
         void HideHarmonyRow() noexcept;
@@ -1339,10 +1439,23 @@ namespace winrt::midisequencer::implementation
         void SetPosition(_In_ int64_t tick) noexcept;
 
         // End, Page Up and Page Down (MainWindowTransportKeys.cpp).
-        bool FocusTakesPageKeys() noexcept;
         void GoToTick(_In_ int64_t tick) noexcept;
         void GoToSongEnd() noexcept;
         void StepBar(_In_ bool forward) noexcept;
+
+        // Which part of the window has the focus, and whether it takes a key the window's own
+        // shortcuts would use (MainWindowKeyRouting.cpp, KeyRouting.h).
+        seq::FocusedPart FocusedWindowPart() noexcept;
+        bool FocusTakesWindowKey(_In_ winrt::Windows::System::VirtualKey key, _In_ bool control) noexcept;
+
+        // Dragging the playhead, stepping it by the grid, typing where it goes, and stopping at
+        // the end of the song (MainWindowPlayheadPosition.cpp).
+        bool HitTestPlayheadHandle(_In_ foundation::Point point) const noexcept;
+        void DragPlayhead(_In_ double x) noexcept;
+        void FinishPlayheadDrag() noexcept;
+        void StepPlayhead(_In_ bool forward) noexcept;
+        void ShowPositionEntry() noexcept;
+        void StopAtSongEndIfDue(_In_ int64_t previous) noexcept;
         void UpdateTransport() noexcept;
         void UpdateDisplays(_In_ int64_t tick) noexcept;
         void StartRecording() noexcept;
@@ -1363,6 +1476,18 @@ namespace winrt::midisequencer::implementation
         // later one is held by the service until then.
         void SendNow(_In_ seq::TrackDestination const& destination, _In_reads_(wordCount) uint32_t const* words, _In_ uint8_t wordCount, _In_ uint64_t timestamp = 0) noexcept;
         void AuditionNote(_In_ uint8_t note, _In_ bool on) noexcept;
+
+        // ---- the Preview tool and hearing notes as they're picked (MainWindowPreview.cpp, #1377) ----
+        void StartEditorPreview(_In_ foundation::Point position) noexcept;
+        void MoveEditorPreview(_In_ foundation::Point position) noexcept;
+        void StopEditorPreview() noexcept;
+        void StartSongPreview(_In_ double x) noexcept;
+        void MoveSongPreview(_In_ double x) noexcept;
+        void StopSongPreview() noexcept;
+        void StopAllPreviews() noexcept;
+        void SendPreviewVoice(_In_ seq::PreviewVoice const& voice, _In_ bool on) noexcept;
+        void HearHeldNote() noexcept;
+        void AddHearNotesToggle(_In_ controls::StackPanel const& strip, _In_ xaml::Style const& toggleStyle);
         void LaunchKeyboard(_In_ std::wstring const& endpointId, _In_ uint8_t group, _In_ int8_t channel, _In_ std::wstring const& programsFromId = {}, _In_ uint8_t programsGroup = 0) noexcept;
         void ShowMetronomeFlyout();
 
@@ -1544,6 +1669,10 @@ namespace winrt::midisequencer::implementation
         void UpdatePlaybackOffset(_In_ seq::Track const& track) noexcept;
         bool m_playbackOffsetReady{ false };
 
+        // A typed Playback Offset, from Track setup or the mixer, kept as one undo step. Returns
+        // false when the typed value isn't a number, so the box can go back to the track's value.
+        bool SetPlaybackOffset(_In_ std::wstring const& trackId, _In_ double typed);
+
         // A clip's end, dragged on the timeline to change its length.
         enum class LaneDrag : uint8_t { None, Resize };
         LaneDrag m_laneDrag{ LaneDrag::None };
@@ -1554,6 +1683,11 @@ namespace winrt::midisequencer::implementation
         std::vector<seq::Track> m_dragTracksBefore{};
         int64_t m_loopDragStart{ 0 };
         bool m_rulerDragging{ false };
+
+        // The playhead's handle on the ruler is being dragged. While playing, the music moves
+        // there when it's let go.
+        bool m_playheadDragging{ false };
+        bool m_positionEntryOpen{ false };
 
         bool m_splitterDragging{ false };
         double m_splitterStartY{ 0 };
@@ -1623,12 +1757,23 @@ namespace winrt::midisequencer::implementation
 
             // Pressed with Ctrl: let go without moving, it's added to or taken from the selection.
             bool ToggleOnClick{ false };
+
+            // Pressed with Shift: let go without moving, the clips from the selected one to this
+            // one are selected. Pressed on one of several selected: only it stays selected.
+            bool RangeOnClick{ false };
+            bool CollapseOnClick{ false };
             int64_t Length{ 0 };
 
             seq::ClipDragView View{};
+
+            // The other selected clips, which move or copy with it on the timeline (#1375).
+            std::vector<seq::ClipRef> Group{};
+            std::vector<seq::ClipDragView> GroupViews{};
         };
 
         ClipDrag m_clipDrag{};
+        bool DropClipDragGroup(_In_ ClipDrag const& drag) noexcept;
+        bool FinishClipClick(_In_ ClipDrag const& drag) noexcept;
         xaml::DispatcherTimer m_dragScrollTimer{ nullptr };
         foundation::Point m_dragPoint{};
         bool m_dragCopy{ false };
@@ -1683,6 +1828,9 @@ namespace winrt::midisequencer::implementation
             primitives::ToggleButton Solo{ nullptr };
             primitives::ToggleButton Write{ nullptr };
 
+            // The track's Playback Offset in milliseconds.
+            controls::NumberBox Offset{ nullptr };
+
             // The outline that shows the track is selected.
             controls::Border Frame{ nullptr };
             bool Selected{ false };
@@ -1706,6 +1854,10 @@ namespace winrt::midisequencer::implementation
         // The name plate's color, with black or white text, whichever reads better on it.
         void ColorMixerPlate(_In_ MixerStripView const& view, _In_ uint32_t rgb);
         void UpdateMixerSelection() noexcept;
+
+        // The track's Playback Offset on its strip, kept in step with Track setup (MainWindowMixerOffset.cpp).
+        xaml::FrameworkElement MakeMixerOffset(_In_ seq::Track const& track, _Inout_ MixerStripView& view);
+        void ShowMixerOffset(_In_ MixerStripView const& view, _In_ seq::Track const& track) noexcept;
 
         // Each meter shows how hard its track's notes play, from the engine's note ons and offs.
         void UpdateMixerMeters() noexcept;
@@ -1989,6 +2141,10 @@ namespace winrt::midisequencer::implementation
         bool m_updatingPatternUi{ false };
         bool m_patternGesture{ false };
 
+        // The arrow keys picked the pattern's selected step, so Space turns it on or off
+        // (MainWindowKeyRouting.cpp). A click on the pattern clears it.
+        bool m_patternStepByKeys{ false };
+
         // The key a melodic template is put in, 0 (C) to 11 (B), until the window closes.
         uint8_t m_templateKey{ 0 };
 
@@ -1999,6 +2155,17 @@ namespace winrt::midisequencer::implementation
         foundation::Point m_lastEditorPressPoint{};
         bool m_editorGesture{ false };
         bool m_editorSizing{ false };
+        bool m_editorHand{ false };
+
+        // The Preview tool (MainWindowPreview.cpp, #1377): the notes sounding under the pointer in
+        // the clip editor, and on the track view's ruler with Ctrl held. Every one is stopped.
+        seq::PreviewVoices m_editorPreview{};
+        seq::PreviewVoices m_songPreview{};
+        bool m_editorPreviewing{ false };
+        bool m_songPreviewing{ false };
+
+        // The pitch last heard while dragging a note, with Play notes when selecting or moving them.
+        std::optional<uint8_t> m_heardNote{};
 
         canvasXaml::CanvasControl m_rulerCanvas{ nullptr };
         canvasXaml::CanvasControl m_pinnedLaneCanvas{ nullptr };

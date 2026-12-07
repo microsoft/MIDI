@@ -7,6 +7,7 @@
 
 #include "pch.h"
 #include "AppSettings.h"
+#include "MiddleC.h"
 
 #include "MidiTimeCode.h"
 
@@ -50,9 +51,13 @@ namespace midisequencer
         constexpr wchar_t ValueLauncherWidth[] = L"LauncherWidth";
         constexpr wchar_t ValueValuesAs[] = L"ValuesAs";
         constexpr wchar_t ValueNoteNames[] = L"NoteNames";
+    constexpr wchar_t ValueNoteNamesCustomFlats[] = L"NoteNamesCustomFlats";
         constexpr wchar_t ValueLastFolder[] = L"LastFolder";
         constexpr wchar_t ValueApplyDeviceOffsets[] = L"ApplyDeviceOffsets";
         constexpr wchar_t ValueHearPatternSteps[] = L"HearPatternSteps";
+        constexpr wchar_t ValueHearRollNotes[] = L"HearRollNotes";
+        constexpr wchar_t ValueShowAsPlayed[] = L"ShowAsPlayed";
+        constexpr wchar_t ValueStopAtSongEnd[] = L"StopAtSongEnd";
         constexpr wchar_t ValueClockOutputs[] = L"ClockOutputs";
         constexpr wchar_t ValueTimeCode[] = L"TimeCode";
         constexpr wchar_t ValueFollowClock[] = L"FollowClock";
@@ -358,6 +363,7 @@ namespace midisequencer
     void AppSettings::Load() noexcept
     {
         LoadShared();
+        midiapp::middlec::Initialize(SettingsKeyPath);
 
         m_metronomeEnabled = ReadDword(ValueMetronomeEnabled, 0) != 0;
         m_metronomeOnlyWhileRecording = ReadDword(ValueMetronomeOnlyWhileRecording, 0) != 0;
@@ -404,10 +410,15 @@ namespace midisequencer
 
         m_noteNames = NoteSpellingFromNumber(ReadDword(ValueNoteNames, 0));
         SetNoteSpelling(m_noteNames);
+        m_customBlackKeys = static_cast<uint8_t>(ReadDword(ValueNoteNamesCustomFlats, CommonBlackKeys) & AllBlackKeysMask);
+        SetCustomBlackKeys(m_customBlackKeys);
 
         m_lastFolder = ReadString(ValueLastFolder, L"");
         m_applyDeviceOffsets = ReadDword(ValueApplyDeviceOffsets, 1) != 0;
         m_hearPatternSteps = ReadDword(ValueHearPatternSteps, 1) != 0;
+        m_hearRollNotes = ReadDword(ValueHearRollNotes, 0) != 0;
+        m_showAsPlayed = ReadDword(ValueShowAsPlayed, 1) != 0;
+        m_stopAtSongEnd = ReadDword(ValueStopAtSongEnd, 0) != 0;
 
         // Devices saved before tempo became a choice for each one keep the setting they all had.
         auto const clockSendsTempo = ReadDword(ValueClockSendsTempo, 1) != 0;
@@ -615,6 +626,14 @@ namespace midisequencer
     }
 
     _Use_decl_annotations_
+    void AppSettings::CustomBlackKeys(uint8_t flats) noexcept
+    {
+        m_customBlackKeys = static_cast<uint8_t>(flats & AllBlackKeysMask);
+        SetCustomBlackKeys(m_customBlackKeys);
+        WriteDword(ValueNoteNamesCustomFlats, m_customBlackKeys);
+    }
+
+    _Use_decl_annotations_
     void AppSettings::LastFolder(std::wstring const& value) noexcept
     {
         m_lastFolder = value;
@@ -631,6 +650,27 @@ namespace midisequencer
     {
         m_hearPatternSteps = value;
         WriteDword(ValueHearPatternSteps, value ? 1 : 0);
+    }
+
+    _Use_decl_annotations_
+    void AppSettings::HearRollNotes(bool value) noexcept
+    {
+        m_hearRollNotes = value;
+        WriteDword(ValueHearRollNotes, value ? 1 : 0);
+    }
+
+    _Use_decl_annotations_
+    void AppSettings::ShowAsPlayed(bool value) noexcept
+    {
+        m_showAsPlayed = value;
+        WriteDword(ValueShowAsPlayed, value ? 1 : 0);
+    }
+
+    _Use_decl_annotations_
+    void AppSettings::StopAtSongEnd(bool value) noexcept
+    {
+        m_stopAtSongEnd = value;
+        WriteDword(ValueStopAtSongEnd, value ? 1 : 0);
     }
 
     _Use_decl_annotations_

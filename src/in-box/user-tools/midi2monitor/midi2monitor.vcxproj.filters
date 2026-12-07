@@ -32,8 +32,14 @@
     <ClCompile Include="MessageRowPanel.cpp" />
     <ClCompile Include="MidiMessageViewModel.cpp" />
     <ClCompile Include="MonitorColumn.cpp" />
+    <ClCompile Include="..\midi-app-shared\MiddleC.cpp" />
+    <ClCompile Include="..\midi-app-shared\MiddleCPanel.cpp" />
     <ClCompile Include="..\midi-app-shared\NamedChoice.cpp" />
     <ClCompile Include="..\midi-app-shared\UmpDescriber.cpp" />
+    <ClCompile Include="..\midi-app-shared\MidiCiCatalog.cpp" />
+    <ClCompile Include="..\midi-app-shared\MidiCiFieldCodec.cpp" />
+    <ClCompile Include="..\midi-app-shared\MidiSysEx7Assembler.cpp" />
+    <ClCompile Include="MonitorCapabilityInquiry.cpp" />
     <ClCompile Include="..\midi-app-shared\MessageFilter.cpp" />
     <ClCompile Include="..\midi-app-shared\EndpointChoice.cpp" />
     <ClCompile Include="..\midi-app-shared\MidiAppSettings.cpp" />
@@ -61,8 +67,14 @@
     <ClInclude Include="MessageRowPanel.h" />
     <ClInclude Include="MidiMessageViewModel.h" />
     <ClInclude Include="MonitorColumn.h" />
+    <ClInclude Include="..\midi-app-shared\MiddleC.h" />
+    <ClInclude Include="..\midi-app-shared\MiddleCPanel.h" />
     <ClInclude Include="..\midi-app-shared\NamedChoice.h" />
     <ClInclude Include="..\midi-app-shared\UmpDescriber.h" />
+    <ClInclude Include="..\midi-app-shared\MidiCiCatalog.h" />
+    <ClInclude Include="..\midi-app-shared\MidiCiFieldCodec.h" />
+    <ClInclude Include="..\midi-app-shared\MidiSysEx7Assembler.h" />
+    <ClInclude Include="MonitorCapabilityInquiry.h" />
     <ClInclude Include="..\midi-app-shared\MessageFilter.h" />
     <ClInclude Include="..\midi-app-shared\EndpointChoice.h" />
     <ClInclude Include="..\midi-app-shared\MidiAppSettings.h" />
@@ -104,6 +116,9 @@
     <ResourceCompile Include="Resources.rc">
       <Filter>Resources</Filter>
     </ResourceCompile>
+    <None Include="..\midi-app-shared\MidiCiCatalog.json">
+      <Filter>Resources</Filter>
+    </None>
   </ItemGroup>
   <ItemGroup>
     <PRIResource Include="Strings\en-US\Resources.resw">

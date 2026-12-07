@@ -7,6 +7,7 @@
 
 #include "pch.h"
 #include "AppSettings.h"
+#include "MiddleC.h"
 
 namespace midiplayer
 {
@@ -38,6 +39,7 @@ namespace midiplayer
     void AppSettings::Load() noexcept
     {
         LoadShared();
+        midiapp::middlec::Initialize(SettingsKeyPath);
 
         m_lastEndpointDeviceId = ReadString(ValueLastEndpointDeviceId, L"");
 

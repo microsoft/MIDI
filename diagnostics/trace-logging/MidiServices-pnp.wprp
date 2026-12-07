@@ -71,7 +71,7 @@
     <EventProvider Id="EventProvider_BluetoothSetupApp" Name="*Microsoft.Windows.Midi2.BluetoothSetup"/>
     <EventProvider Id="EventProvider_LoopbackSetupApp" Name="*Microsoft.Windows.Midi2.LoopbackSetup"/>
     <EventProvider Id="EventProvider_MonitorApp" Name="*Microsoft.Windows.Midi2.Monitor"/>
-    <EventProvider Id="EventProvider_ScratchPadApp" Name="*Microsoft.Windows.Midi2.ScratchPad"/>
+    <EventProvider Id="EventProvider_ExplorerApp" Name="*Microsoft.Windows.Midi2.Explorer"/>
     <EventProvider Id="EventProvider_SysExToolApp" Name="*Microsoft.Windows.Midi2.SysExTool"/>
     <EventProvider Id="EventProvider_TroubleshooterApp" Name="*Microsoft.Windows.Midi2.Troubleshooter"/>
 
@@ -147,7 +147,7 @@
             <EventProviderId Value="EventProvider_BluetoothSetupApp"/>
             <EventProviderId Value="EventProvider_LoopbackSetupApp"/>
             <EventProviderId Value="EventProvider_MonitorApp"/>
-            <EventProviderId Value="EventProvider_ScratchPadApp"/>
+            <EventProviderId Value="EventProvider_ExplorerApp"/>
             <EventProviderId Value="EventProvider_SysExToolApp"/>
             <EventProviderId Value="EventProvider_TroubleshooterApp"/>
 
