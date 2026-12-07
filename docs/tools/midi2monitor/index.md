@@ -51,6 +51,8 @@ The **Details** column is usually the one you want. Rather than working out that
 
 The colored label under each message is a quick visual cue. Notes, controllers, SysEx, and MIDI 2.0 messages each get their own color, so a glance is often enough to see what kind of traffic an instrument is sending.
 
+MIDI-CI messages are named for you. MIDI-CI is how MIDI 2.0 devices find each other and ask about profiles and settings, and it travels as SysEx spread over several packets. On the packet that finishes a MIDI-CI message, the **Details** column shows what the message is, such as `Reply to Discovery`, plus which device sent it and which device it was for. Point at the details to see every field in the message and what its value means. A MIDI-CI message that MIDI Monitor doesn't know shows as `MIDI-CI message` and its number. To send MIDI-CI requests and follow the replies, use [Windows MIDI Explorer]({{ site.baseurl }}/tools/midiexplorer/).
+
 ## Narrowing down what you see
 
 Busy instruments can send a lot. There are a few ways to cut the list down to what matters.

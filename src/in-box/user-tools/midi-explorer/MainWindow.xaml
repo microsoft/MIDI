@@ -1,0 +1,1107 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Window
+    x:Class="midiexplorer.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:midiexplorer"
+    xmlns:shared="using:MidiAppShared"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    mc:Ignorable="d">
+
+    <Grid x:Name="RootGrid" Loaded="OnRootLoaded" SizeChanged="OnRootSizeChanged" Background="Transparent">
+        <Grid.Resources>
+            <!-- MIDI-CI field kinds: one color each, shared by the Fields swatches, the SysEx bytes and the legend -->
+            <ResourceDictionary>
+                <ResourceDictionary.ThemeDictionaries>
+                    <ResourceDictionary x:Key="Default">
+                        <SolidColorBrush x:Key="CiJsonKeyBrush" Color="#9CDCFE" />
+                        <SolidColorBrush x:Key="CiJsonStringBrush" Color="#CE9178" />
+                        <SolidColorBrush x:Key="CiJsonNumberBrush" Color="#B5CEA8" />
+                        <SolidColorBrush x:Key="CiJsonLiteralBrush" Color="#569CD6" />
+                        <SolidColorBrush x:Key="CiKindFrameBrush" Color="#8A8A8A" />
+                        <SolidColorBrush x:Key="CiKindAddressBrush" Color="#4CC2FF" />
+                        <SolidColorBrush x:Key="CiKindMuidBrush" Color="#C38BFF" />
+                        <SolidColorBrush x:Key="CiKindIdentityBrush" Color="#3FD1A6" />
+                        <SolidColorBrush x:Key="CiKindValueBrush" Color="#F7A75C" />
+                        <SolidColorBrush x:Key="CiKindJsonBrush" Color="#FF8FB1" />
+                        <SolidColorBrush x:Key="CiKindBodyBrush" Color="#B9B96A" />
+                    </ResourceDictionary>
+                    <ResourceDictionary x:Key="Light">
+                        <SolidColorBrush x:Key="CiJsonKeyBrush" Color="#0451A5" />
+                        <SolidColorBrush x:Key="CiJsonStringBrush" Color="#A31515" />
+                        <SolidColorBrush x:Key="CiJsonNumberBrush" Color="#098658" />
+                        <SolidColorBrush x:Key="CiJsonLiteralBrush" Color="#0000FF" />
+                        <SolidColorBrush x:Key="CiKindFrameBrush" Color="#6E6E6E" />
+                        <SolidColorBrush x:Key="CiKindAddressBrush" Color="#005FB8" />
+                        <SolidColorBrush x:Key="CiKindMuidBrush" Color="#7A3FC0" />
+                        <SolidColorBrush x:Key="CiKindIdentityBrush" Color="#0B7A5C" />
+                        <SolidColorBrush x:Key="CiKindValueBrush" Color="#A85400" />
+                        <SolidColorBrush x:Key="CiKindJsonBrush" Color="#B8235A" />
+                        <SolidColorBrush x:Key="CiKindBodyBrush" Color="#6B6B24" />
+                    </ResourceDictionary>
+                    <ResourceDictionary x:Key="HighContrast">
+                        <SolidColorBrush x:Key="CiJsonKeyBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+                        <SolidColorBrush x:Key="CiJsonStringBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+                        <SolidColorBrush x:Key="CiJsonNumberBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+                        <SolidColorBrush x:Key="CiJsonLiteralBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+                        <SolidColorBrush x:Key="CiKindFrameBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+                        <SolidColorBrush x:Key="CiKindAddressBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+                        <SolidColorBrush x:Key="CiKindMuidBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+                        <SolidColorBrush x:Key="CiKindIdentityBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+                        <SolidColorBrush x:Key="CiKindValueBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+                        <SolidColorBrush x:Key="CiKindJsonBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+                        <SolidColorBrush x:Key="CiKindBodyBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+                    </ResourceDictionary>
+                </ResourceDictionary.ThemeDictionaries>
+                <!-- The page picker in the header: two choices in a framed box, the chosen one with a light fill and an accent line under it -->
+                <Style x:Key="PageSegmentStyle" TargetType="RadioButton">
+                    <Setter Property="Height" Value="26" />
+                    <Setter Property="MinWidth" Value="0" />
+                    <Setter Property="MinHeight" Value="0" />
+                    <Setter Property="Padding" Value="12,0,12,0" />
+                    <Setter Property="FontSize" Value="13" />
+                    <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
+                    <Setter Property="UseSystemFocusVisuals" Value="True" />
+                    <Setter Property="Template">
+                        <Setter.Value>
+                            <ControlTemplate TargetType="RadioButton">
+                                <Grid x:Name="Root" Background="Transparent">
+                                    <Border x:Name="HoverPlate" CornerRadius="3" Background="{ThemeResource SubtleFillColorSecondaryBrush}" Opacity="0" />
+                                    <Border x:Name="CheckedPlate" CornerRadius="3" Background="{ThemeResource SubtleFillColorSecondaryBrush}" Opacity="0" />
+                                    <Rectangle x:Name="Underline" Height="2" VerticalAlignment="Bottom" Fill="{ThemeResource AccentFillColorDefaultBrush}" Opacity="0" />
+                                    <ContentPresenter x:Name="Presenter" Margin="{TemplateBinding Padding}" VerticalAlignment="Center" HorizontalAlignment="Center"
+                                                      Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
+                                                      Foreground="{TemplateBinding Foreground}" FontSize="{TemplateBinding FontSize}" />
+                                    <VisualStateManager.VisualStateGroups>
+                                        <VisualStateGroup x:Name="CommonStates">
+                                            <VisualState x:Name="Normal" />
+                                            <VisualState x:Name="PointerOver">
+                                                <VisualState.Setters>
+                                                    <Setter Target="HoverPlate.Opacity" Value="1" />
+                                                </VisualState.Setters>
+                                            </VisualState>
+                                            <VisualState x:Name="Pressed" />
+                                            <VisualState x:Name="Disabled">
+                                                <VisualState.Setters>
+                                                    <Setter Target="Root.Opacity" Value="0.45" />
+                                                </VisualState.Setters>
+                                            </VisualState>
+                                        </VisualStateGroup>
+                                        <VisualStateGroup x:Name="CheckStates">
+                                            <VisualState x:Name="Checked">
+                                                <VisualState.Setters>
+                                                    <Setter Target="CheckedPlate.Opacity" Value="1" />
+                                                    <Setter Target="Underline.Opacity" Value="1" />
+                                                    <Setter Target="Presenter.Foreground" Value="{ThemeResource TextFillColorPrimaryBrush}" />
+                                                </VisualState.Setters>
+                                            </VisualState>
+                                            <VisualState x:Name="Unchecked" />
+                                            <VisualState x:Name="Indeterminate" />
+                                        </VisualStateGroup>
+                                    </VisualStateManager.VisualStateGroups>
+                                </Grid>
+                            </ControlTemplate>
+                        </Setter.Value>
+                    </Setter>
+                </Style>
+                <!-- The inspector's tabs: the chosen one in bold with an accent line under its whole width -->
+                <Style x:Key="InspectorTabStyle" TargetType="RadioButton">
+                    <Setter Property="Height" Value="36" />
+                    <Setter Property="MinWidth" Value="0" />
+                    <Setter Property="MinHeight" Value="0" />
+                    <Setter Property="Padding" Value="12,0,12,0" />
+                    <Setter Property="FontSize" Value="13" />
+                    <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
+                    <Setter Property="UseSystemFocusVisuals" Value="True" />
+                    <Setter Property="Template">
+                        <Setter.Value>
+                            <ControlTemplate TargetType="RadioButton">
+                                <Grid x:Name="Root" Background="Transparent">
+                                    <Border x:Name="HoverPlate" CornerRadius="0" Background="{ThemeResource SubtleFillColorSecondaryBrush}" Opacity="0" />
+                                    <Border x:Name="CheckedPlate" CornerRadius="3" Background="{ThemeResource SubtleFillColorSecondaryBrush}" Opacity="0" />
+                                    <Rectangle x:Name="Underline" Height="2" VerticalAlignment="Bottom" Fill="{ThemeResource AccentFillColorDefaultBrush}" Opacity="0" />
+                                    <ContentPresenter x:Name="Presenter" Margin="{TemplateBinding Padding}" VerticalAlignment="Center" HorizontalAlignment="Center"
+                                                      Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
+                                                      Foreground="{TemplateBinding Foreground}" FontSize="{TemplateBinding FontSize}" />
+                                    <VisualStateManager.VisualStateGroups>
+                                        <VisualStateGroup x:Name="CommonStates">
+                                            <VisualState x:Name="Normal" />
+                                            <VisualState x:Name="PointerOver">
+                                                <VisualState.Setters>
+                                                    <Setter Target="HoverPlate.Opacity" Value="1" />
+                                                </VisualState.Setters>
+                                            </VisualState>
+                                            <VisualState x:Name="Pressed" />
+                                            <VisualState x:Name="Disabled">
+                                                <VisualState.Setters>
+                                                    <Setter Target="Root.Opacity" Value="0.45" />
+                                                </VisualState.Setters>
+                                            </VisualState>
+                                        </VisualStateGroup>
+                                        <VisualStateGroup x:Name="CheckStates">
+                                            <VisualState x:Name="Checked">
+                                                <VisualState.Setters>
+                                                    <Setter Target="Presenter.FontWeight" Value="SemiBold" />
+                                                    <Setter Target="Underline.Opacity" Value="1" />
+                                                    <Setter Target="Presenter.Foreground" Value="{ThemeResource TextFillColorPrimaryBrush}" />
+                                                </VisualState.Setters>
+                                            </VisualState>
+                                            <VisualState x:Name="Unchecked" />
+                                            <VisualState x:Name="Indeterminate" />
+                                        </VisualStateGroup>
+                                    </VisualStateManager.VisualStateGroups>
+                                </Grid>
+                            </ControlTemplate>
+                        </Setter.Value>
+                    </Setter>
+                </Style>
+            </ResourceDictionary>
+        </Grid.Resources>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- hidden when a system backdrop is in use, so the material shows through -->
+        <Border x:Name="WindowFill"
+                Grid.Row="0"
+                Grid.RowSpan="4"
+                Background="{ThemeResource ApplicationPageBackgroundThemeBrush}" />
+
+        <!-- a separate layer, so switching back to the default color just hides it and the
+             theme bound fill underneath returns -->
+        <Border x:Name="WindowTint"
+                Grid.Row="0"
+                Grid.RowSpan="4"
+                Visibility="Collapsed" />
+
+        <!-- Theme brushes for what's built in code. XAML re-resolves each of these on every theme
+             change, and midiapp::ThemeBrushes copies them into the brushes the code shares. A key
+             used in code must be listed here. Zero sized rather than collapsed, so nothing here
+             can be skipped as unrealized. -->
+        <Grid x:Name="ThemeBrushSource" Grid.Row="0" Width="0" Height="0"
+              Opacity="0" IsHitTestVisible="False"
+              HorizontalAlignment="Left" VerticalAlignment="Top">
+            <Border x:Name="SystemFillColorCriticalBrush" Background="{ThemeResource SystemFillColorCriticalBrush}" />
+            <Border x:Name="SystemFillColorSuccessBrush" Background="{ThemeResource SystemFillColorSuccessBrush}" />
+            <Border x:Name="TextFillColorSecondaryBrush" Background="{ThemeResource TextFillColorSecondaryBrush}" />
+            <Border x:Name="TextFillColorPrimaryBrush" Background="{ThemeResource TextFillColorPrimaryBrush}" />
+            <Border x:Name="TextFillColorTertiaryBrush" Background="{ThemeResource TextFillColorTertiaryBrush}" />
+            <Border x:Name="TextFillColorDisabledBrush" Background="{ThemeResource TextFillColorDisabledBrush}" />
+            <Border x:Name="AccentTextFillColorPrimaryBrush" Background="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+            <Border x:Name="SystemFillColorAttentionBrush" Background="{ThemeResource SystemFillColorAttentionBrush}" />
+            <Border x:Name="SystemFillColorCautionBrush" Background="{ThemeResource SystemFillColorCautionBrush}" />
+            <Border x:Name="SubtleFillColorSecondaryBrush" Background="{ThemeResource SubtleFillColorSecondaryBrush}" />
+            <Border x:Name="ControlStrokeColorDefaultBrush" Background="{ThemeResource ControlStrokeColorDefaultBrush}" />
+            <Border x:Name="AccentFillColorSelectedTextBackgroundBrush" Background="{ThemeResource AccentFillColorSelectedTextBackgroundBrush}" />
+            <Border x:Name="TextOnAccentFillColorSelectedTextBrush" Background="{ThemeResource TextOnAccentFillColorSelectedTextBrush}" />
+            <Border x:Name="CiJsonKeyBrush" Background="{ThemeResource CiJsonKeyBrush}" />
+            <Border x:Name="CiJsonStringBrush" Background="{ThemeResource CiJsonStringBrush}" />
+            <Border x:Name="CiJsonNumberBrush" Background="{ThemeResource CiJsonNumberBrush}" />
+            <Border x:Name="CiJsonLiteralBrush" Background="{ThemeResource CiJsonLiteralBrush}" />
+            <Border x:Name="ControlFillColorDefaultBrush" Background="{ThemeResource ControlFillColorDefaultBrush}" />
+            <Border x:Name="CiKindFrameBrush" Background="{ThemeResource CiKindFrameBrush}" />
+            <Border x:Name="CiKindAddressBrush" Background="{ThemeResource CiKindAddressBrush}" />
+            <Border x:Name="CiKindMuidBrush" Background="{ThemeResource CiKindMuidBrush}" />
+            <Border x:Name="CiKindIdentityBrush" Background="{ThemeResource CiKindIdentityBrush}" />
+            <Border x:Name="CiKindValueBrush" Background="{ThemeResource CiKindValueBrush}" />
+            <Border x:Name="CiKindJsonBrush" Background="{ThemeResource CiKindJsonBrush}" />
+            <Border x:Name="CiKindBodyBrush" Background="{ThemeResource CiKindBodyBrush}" />
+        </Grid>
+
+        <!-- ============================ Title bar drag region ============================ -->
+        <Grid x:Name="AppTitleBar" Grid.Row="0" Height="40" Background="Transparent">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition x:Name="TitleBarLeftInsetColumn" Width="0" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition x:Name="TitleBarRightInsetColumn" Width="0" />
+            </Grid.ColumnDefinitions>
+
+            <Image x:Name="AppTitleBarIcon"
+                   Grid.Column="1"
+                   Width="16"
+                   Height="16"
+                   Margin="12,0,0,0"
+                   VerticalAlignment="Center" />
+
+            <TextBlock x:Name="AppTitleTextBlock"
+                       Grid.Column="2"
+                       Text="Windows MIDI Explorer"
+                       Margin="12,0,0,0"
+                       VerticalAlignment="Center"
+                       Style="{ThemeResource CaptionTextBlockStyle}" />
+
+            <!-- Spans every column so it sits in the middle of the window rather than the middle
+                 of the stretchy column. Not hit testable, so it stays part of the drag region.
+                 Hidden when this is not a preview build; see midi-app-shared\PreviewBuild.h. -->
+            <Grid x:Name="PreviewChiclet"
+                  Grid.Column="0"
+                  Grid.ColumnSpan="5"
+                  HorizontalAlignment="Center"
+                  VerticalAlignment="Center"
+                  Height="18"
+                  IsHitTestVisible="False">
+                <!-- A shape, not a Border: a Border snaps its corner radius to whole pixels
+                     along with its bounds, so at 125% scaling the arc comes out stepped. -->
+                <Rectangle RadiusX="9"
+                           RadiusY="9"
+                           StrokeThickness="1"
+                           UseLayoutRounding="False"
+                           Stroke="{ThemeResource SystemFillColorCautionBrush}"
+                           Fill="{ThemeResource SystemFillColorCautionBackgroundBrush}" />
+                <TextBlock x:Name="PreviewChicletText"
+                           x:Uid="PreviewChicletText"
+                           Text="PREVIEW"
+                           FontSize="10"
+                           FontWeight="SemiBold"
+                           Margin="9,0,9,0"
+                           VerticalAlignment="Center"
+                           Foreground="{ThemeResource SystemFillColorCautionBrush}" />
+            </Grid>
+
+            <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Top">
+                <StackPanel.Resources>
+                    <SolidColorBrush x:Key="ToggleButtonBackground" Color="Transparent" />
+                    <SolidColorBrush x:Key="ToggleButtonBorderBrush" Color="Transparent" />
+                    <SolidColorBrush x:Key="ToggleButtonBorderBrushPointerOver" Color="Transparent" />
+                    <SolidColorBrush x:Key="ToggleButtonBorderBrushPressed" Color="Transparent" />
+                    <StaticResource x:Key="ToggleButtonBackgroundPointerOver" ResourceKey="SubtleFillColorSecondaryBrush" />
+                    <StaticResource x:Key="ToggleButtonBackgroundPressed" ResourceKey="SubtleFillColorTertiaryBrush" />
+                </StackPanel.Resources>
+
+                <Button x:Name="SettingsButton"
+                        x:Uid="SettingsButton"
+                        Width="46"
+                        Height="32"
+                        Padding="0"
+                        BorderThickness="0"
+                        Background="Transparent"
+                        Click="OnSettingsClick">
+                    <FontIcon Glyph="&#xE713;" FontSize="14" />
+                </Button>
+
+                <ToggleButton x:Name="AlwaysOnTopToggle"
+                              x:Uid="AlwaysOnTopToggle"
+                              Width="46"
+                              Height="32"
+                              Padding="0"
+                              BorderThickness="0"
+                              Click="OnAlwaysOnTopToggled">
+                    <FontIcon Glyph="&#xE718;" FontSize="14" />
+                </ToggleButton>
+            </StackPanel>
+        </Grid>
+
+        <!-- ============================== Destination header ============================= -->
+        <Border x:Name="HeaderCard"
+                Grid.Row="1"
+                Margin="12,4,12,8"
+                Padding="12,10,12,12"
+                CornerRadius="8"
+                BorderThickness="1"
+                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">
+            <Grid x:Name="TopControlsGrid" ColumnSpacing="12" RowSpacing="8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="2*" MinWidth="150" />
+                    <ColumnDefinition x:Name="GroupColumn" Width="*" MinWidth="130" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <StackPanel Grid.Row="0" Grid.Column="0" Spacing="4">
+                    <TextBlock x:Uid="EndpointPickerLabel"
+                               Text="MIDI Device"
+                               TextWrapping="NoWrap"
+                               TextTrimming="CharacterEllipsis"
+                               Style="{ThemeResource CaptionTextBlockStyle}"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    <ComboBox x:Name="EndpointComboBox"
+                              x:Uid="EndpointPicker"
+                              TabIndex="1"
+                              HorizontalAlignment="Stretch"
+                              PlaceholderText="Choose a device"
+                              SelectionChanged="OnEndpointSelectionChanged">
+                        <ComboBox.ItemContainerStyle>
+                            <Style TargetType="ComboBoxItem">
+                                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                            </Style>
+                        </ComboBox.ItemContainerStyle>
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="shared:EndpointChoice">
+                                  <Grid ColumnSpacing="8" Loaded="OnEndpointChoiceLoaded"
+                                        AutomationProperties.Name="{x:Bind DisplayName}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0"
+                                               Text="{x:Bind DisplayName}"
+                                               VerticalAlignment="Center"
+                                               TextTrimming="CharacterEllipsis" />
+                                    <Image x:Name="EndpointChoiceImage"
+                                           Grid.Column="1"
+                                           Height="18"
+                                           MaxWidth="32"
+                                           Source="{x:Bind ImageSource}"
+                                           Visibility="{x:Bind ImageVisibility}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                </StackPanel>
+
+                <StackPanel x:Name="GroupPanel" Grid.Row="0" Grid.Column="1" Spacing="4">
+                    <TextBlock x:Uid="GroupPickerLabel"
+                               Text="Group"
+                               TextWrapping="NoWrap"
+                               TextTrimming="CharacterEllipsis"
+                               Style="{ThemeResource CaptionTextBlockStyle}"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    <ComboBox x:Name="GroupComboBox"
+                              x:Uid="GroupPicker"
+                              TabIndex="2"
+                              HorizontalAlignment="Stretch"
+                              SelectionChanged="OnGroupSelectionChanged">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="shared:NamedChoice">
+                                <TextBlock Text="{x:Bind DisplayName}" TextTrimming="CharacterEllipsis" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                </StackPanel>
+
+                <!-- two pages of one app: typing messages by hand, and MIDI-CI -->
+                <StackPanel Grid.Row="0" Grid.Column="2" Spacing="4" VerticalAlignment="Bottom">
+                    <TextBlock x:Uid="PagePickerLabel"
+                               Text="Page"
+                               TextWrapping="NoWrap"
+                               Style="{ThemeResource CaptionTextBlockStyle}"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    <!-- a framed box the height of the combo boxes beside it, as in the design -->
+                    <Border x:Name="PageSelector"
+                            x:Uid="PageSelector"
+                            Height="32"
+                            Padding="2"
+                            CornerRadius="4"
+                            BorderThickness="1"
+                            BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}"
+                            Background="{ThemeResource ControlFillColorDefaultBrush}">
+                        <StackPanel Orientation="Horizontal" Spacing="2">
+                            <RadioButton x:Name="MessagesPageItem" x:Uid="MessagesPageItem" GroupName="ExplorerPage" Style="{StaticResource PageSegmentStyle}" IsChecked="True" Checked="OnPageChanged">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <FontIcon Glyph="&#xE943;" FontSize="13" />
+                                    <TextBlock x:Uid="MessagesPageItemText" Text="Messages" />
+                                </StackPanel>
+                            </RadioButton>
+                            <RadioButton x:Name="CiPageItem" x:Uid="CiPageItem" GroupName="ExplorerPage" Style="{StaticResource PageSegmentStyle}" Checked="OnPageChanged">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <FontIcon Glyph="&#xE8F1;" FontSize="13" />
+                                    <TextBlock x:Uid="CiPageItemText" Text="MIDI-CI" />
+                                </StackPanel>
+                            </RadioButton>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- ================================== Editor ==================================== -->
+        <Grid x:Name="MessagesPage" Grid.Row="2" Margin="12,0,12,8" ColumnSpacing="12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition x:Name="InsertRailColumn" Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <Grid Grid.Column="0" RowSpacing="8">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+            <Border Grid.Row="0" CornerRadius="8">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <TextBox x:Name="EditorTextBox"
+                             x:Uid="EditorTextBox"
+                             Grid.Row="0"
+                             TabIndex="5"
+                             AcceptsReturn="True"
+                             TextWrapping="Wrap"
+                             IsSpellCheckEnabled="False"
+                             FontFamily="Cascadia Mono, Consolas, Courier New"
+                             FontSize="15"
+                             ScrollViewer.VerticalScrollBarVisibility="Auto"
+                             TextChanged="OnEditorTextChanged"
+                             SelectionChanged="OnEditorSelectionChanged" />
+
+                    <!-- live parse feedback, so a typo shows up while typing rather than on send -->
+                    <Border x:Name="StatusStrip"
+                            Grid.Row="1"
+                            Padding="10,6,10,6"
+                            CornerRadius="0,0,8,8"
+                            Background="{ThemeResource SubtleFillColorSecondaryBrush}">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <FontIcon x:Name="StatusIcon"
+                                      Glyph="&#xE73E;"
+                                      FontSize="14"
+                                      VerticalAlignment="Center"
+                                      Foreground="{ThemeResource SystemFillColorSuccessBrush}" />
+                            <TextBlock x:Name="StatusText"
+                                       VerticalAlignment="Center"
+                                       TextWrapping="NoWrap"
+                                       TextTrimming="CharacterEllipsis"
+                                       Style="{ThemeResource CaptionTextBlockStyle}" />
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </Border>
+
+                <!-- what came back after a send, on the chosen group -->
+                <Border x:Name="RepliesPanel"
+                        Grid.Row="1"
+                        Height="220"
+                        CornerRadius="8"
+                        Padding="10,6,10,6"
+                        Visibility="Collapsed"
+                        Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                        BorderThickness="1">
+                    <Grid RowSpacing="4">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+                        <Grid ColumnSpacing="8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock x:Uid="RepliesHeader" Text="Replies" Style="{ThemeResource BodyStrongTextBlockStyle}" VerticalAlignment="Center" />
+                            <TextBlock x:Name="RepliesHint"
+                                       x:Uid="RepliesHint"
+                                       Grid.Column="1"
+                                       Text="What came back on this group after you sent"
+                                       VerticalAlignment="Center"
+                                       TextTrimming="CharacterEllipsis"
+                                       Style="{ThemeResource CaptionTextBlockStyle}"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            <CheckBox x:Name="RepliesHideTimingCheck"
+                                      x:Uid="RepliesHideTimingCheck"
+                                      Grid.Column="2"
+                                      MinWidth="0"
+                                      Content="Hide timing"
+                                      VerticalAlignment="Center"
+                                      Click="OnRepliesHideTimingClick" />
+                            <Button x:Name="RepliesClearButton" x:Uid="RepliesClearButton" Grid.Column="3" Click="OnRepliesClearClick">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <FontIcon Glyph="&#xE74D;" FontSize="12" />
+                                    <TextBlock x:Uid="RepliesClearButtonText" Text="Clear" />
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+                        <ListView x:Name="RepliesList"
+                                  x:Uid="RepliesList"
+                                  Grid.Row="1"
+                                  SelectionMode="None"
+                                  IsItemClickEnabled="False" />
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <!-- ============================ MIDI 1.0 insert rail ========================= -->
+            <ScrollViewer x:Name="InsertRail"
+                          Grid.Column="1"
+                          Width="230"
+                          VerticalScrollBarVisibility="Auto"
+                          VerticalScrollMode="Auto">
+                <StackPanel Spacing="4" Margin="0,0,4,0">
+                    <TextBlock x:Uid="InsertHeader"
+                               Text="Insert"
+                               Margin="0,0,0,4"
+                               Style="{ThemeResource BodyStrongTextBlockStyle}" />
+
+                    <Expander x:Name="NotesExpander"
+                              x:Uid="NotesExpander"
+                              Header="Notes"
+                              HorizontalAlignment="Stretch"
+                              HorizontalContentAlignment="Stretch"
+                              IsExpanded="True">
+                        <StackPanel Spacing="8">
+                            <ComboBox x:Name="ChannelComboBox" x:Uid="ChannelPicker" Header="Channel" HorizontalAlignment="Stretch" />
+                            <ComboBox x:Name="NoteComboBox" x:Uid="NotePicker" Header="Note" HorizontalAlignment="Stretch" />
+                            <ComboBox x:Name="VelocityComboBox" x:Uid="VelocityPicker" Header="Velocity" HorizontalAlignment="Stretch" />
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <Button x:Name="AddNoteOnButton" x:Uid="AddNoteOnButton" Content="Note On" Click="OnAddNoteOn" />
+                                <Button x:Name="AddNoteOffButton" x:Uid="AddNoteOffButton" Content="Note Off" Click="OnAddNoteOff" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Expander>
+
+                    <Expander x:Name="ControlChangeExpander"
+                              x:Uid="ControlChangeExpander"
+                              Header="Control change"
+                              HorizontalAlignment="Stretch"
+                              HorizontalContentAlignment="Stretch">
+                        <StackPanel Spacing="8">
+                            <ComboBox x:Name="ControllerComboBox" x:Uid="ControllerPicker" Header="Controller" HorizontalAlignment="Stretch" />
+                            <ComboBox x:Name="ControllerValueComboBox" x:Uid="ControllerValuePicker" Header="Value" HorizontalAlignment="Stretch" />
+                            <Button x:Name="AddControlChangeButton" x:Uid="AddControlChangeButton" Content="Add control change" Click="OnAddControlChange" />
+                        </StackPanel>
+                    </Expander>
+
+                    <Expander x:Name="MoreMessagesExpander"
+                              x:Uid="MoreMessagesExpander"
+                              Header="More messages"
+                              HorizontalAlignment="Stretch"
+                              HorizontalContentAlignment="Stretch">
+                        <StackPanel Spacing="6">
+                            <Button x:Name="AddProgramChangeButton" x:Uid="AddProgramChangeButton" Content="Program change" HorizontalAlignment="Stretch" Click="OnAddProgramChange" />
+                            <Button x:Name="AddPitchBendButton" x:Uid="AddPitchBendButton" Content="Pitch bend (center)" HorizontalAlignment="Stretch" Click="OnAddPitchBend" />
+                            <Button x:Name="AddChannelPressureButton" x:Uid="AddChannelPressureButton" Content="Channel pressure" HorizontalAlignment="Stretch" Click="OnAddChannelPressure" />
+                            <Button x:Name="AddAllNotesOffButton" x:Uid="AddAllNotesOffButton" Content="All notes off" HorizontalAlignment="Stretch" Click="OnAddAllNotesOff" />
+                        </StackPanel>
+                    </Expander>
+
+                    <Expander x:Name="SysExExpander"
+                              x:Uid="SysExExpander"
+                              Header="System exclusive"
+                              HorizontalAlignment="Stretch"
+                              HorizontalContentAlignment="Stretch">
+                        <StackPanel Spacing="6">
+                            <Button x:Name="AddIdentityRequestButton" x:Uid="AddIdentityRequestButton" Content="Identity request" HorizontalAlignment="Stretch" Click="OnAddIdentityRequest" />
+                            <Button x:Name="AddEmptySysExButton" x:Uid="AddEmptySysExButton" Content="Empty SysEx block" HorizontalAlignment="Stretch" Click="OnAddEmptySysEx" />
+                        </StackPanel>
+                    </Expander>
+
+                    <Expander x:Name="CiInsertExpander"
+                              x:Uid="CiInsertExpander"
+                              Header="MIDI-CI"
+                              HorizontalAlignment="Stretch"
+                              HorizontalContentAlignment="Stretch">
+                        <StackPanel Spacing="6">
+                            <ComboBox x:Name="CiInsertComboBox" x:Uid="CiInsertComboBox" Header="Message" HorizontalAlignment="Stretch" />
+                            <Button x:Uid="CiInsertButton" Content="Insert" HorizontalAlignment="Stretch" Click="OnCiInsertClick" />
+                            <TextBlock x:Uid="CiInsertNote"
+                                       Text="From this app to the device chosen on the MIDI-CI page, with default values. Change any byte before you send."
+                                       TextWrapping="Wrap"
+                                       Style="{ThemeResource CaptionTextBlockStyle}"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        </StackPanel>
+                    </Expander>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- ============================== UMP insert rail ============================ -->
+            <ScrollViewer x:Name="UmpInsertRail"
+                          Grid.Column="1"
+                          Width="248"
+                          Visibility="Collapsed"
+                          VerticalScrollBarVisibility="Auto"
+                          VerticalScrollMode="Auto">
+                <StackPanel Spacing="4" Margin="0,0,4,0">
+                    <TextBlock x:Uid="InsertHeader"
+                               Text="Insert"
+                               Margin="0,0,0,4"
+                               Style="{ThemeResource BodyStrongTextBlockStyle}" />
+
+                    <!-- the group is inside every UMP message, so it is picked here rather than
+                         in the header -->
+                    <ComboBox x:Name="UmpGroupComboBox"
+                              x:Uid="UmpGroupPicker"
+                              Header="Group"
+                              HorizontalAlignment="Stretch">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="shared:NamedChoice">
+                                <TextBlock Text="{x:Bind DisplayName}" TextTrimming="CharacterEllipsis" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <ComboBox x:Name="UmpChannelComboBox"
+                              x:Uid="UmpChannelPicker"
+                              Header="Channel"
+                              HorizontalAlignment="Stretch"
+                              Margin="0,0,0,4" />
+
+                    <Expander x:Uid="Midi2NotesExpander"
+                              Header="MIDI 2.0 notes"
+                              HorizontalAlignment="Stretch"
+                              HorizontalContentAlignment="Stretch"
+                              IsExpanded="True">
+                        <StackPanel Spacing="8">
+                            <ComboBox x:Name="UmpNoteComboBox" x:Uid="UmpNotePicker" Header="Note" HorizontalAlignment="Stretch" />
+                            <NumberBox x:Name="Midi2VelocityBox"
+                                       x:Uid="Midi2VelocityBox"
+                                       Header="Velocity (16 bit)"
+                                       Value="32768"
+                                       Minimum="0"
+                                       Maximum="65535"
+                                       SpinButtonPlacementMode="Hidden"
+                                       HorizontalAlignment="Stretch" />
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <Button x:Name="AddMidi2NoteOnButton" x:Uid="AddMidi2NoteOnButton" Content="Note On" Click="OnAddMidi2NoteOn" />
+                                <Button x:Name="AddMidi2NoteOffButton" x:Uid="AddMidi2NoteOffButton" Content="Note Off" Click="OnAddMidi2NoteOff" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Expander>
+
+                    <Expander x:Uid="Midi2ControlChangeExpander"
+                              Header="MIDI 2.0 control change"
+                              HorizontalAlignment="Stretch"
+                              HorizontalContentAlignment="Stretch">
+                        <StackPanel Spacing="8">
+                            <ComboBox x:Name="UmpControllerComboBox" x:Uid="UmpControllerPicker" Header="Controller" HorizontalAlignment="Stretch" />
+                            <NumberBox x:Name="Midi2ControllerValueBox"
+                                       x:Uid="Midi2ControllerValueBox"
+                                       Header="Value (32 bit)"
+                                       Value="0"
+                                       Minimum="0"
+                                       Maximum="4294967295"
+                                       SpinButtonPlacementMode="Hidden"
+                                       HorizontalAlignment="Stretch" />
+                            <Button x:Name="AddMidi2ControlChangeButton" x:Uid="AddMidi2ControlChangeButton" Content="Add control change" HorizontalAlignment="Stretch" Click="OnAddMidi2ControlChange" />
+                        </StackPanel>
+                    </Expander>
+
+                    <Expander x:Uid="Midi1NotesExpander"
+                              Header="MIDI 1.0 notes"
+                              HorizontalAlignment="Stretch"
+                              HorizontalContentAlignment="Stretch">
+                        <StackPanel Spacing="8">
+                            <ComboBox x:Name="Midi1NoteComboBox" x:Uid="Midi1NotePicker" Header="Note" HorizontalAlignment="Stretch" />
+                            <NumberBox x:Name="Midi1VelocityBox"
+                                       x:Uid="Midi1VelocityBox"
+                                       Header="Velocity (7 bit)"
+                                       Value="96"
+                                       Minimum="0"
+                                       Maximum="127"
+                                       SpinButtonPlacementMode="Hidden"
+                                       HorizontalAlignment="Stretch" />
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <Button x:Name="AddMidi1NoteOnButton" x:Uid="AddMidi1NoteOnButton" Content="Note On" Click="OnAddMidi1UmpNoteOn" />
+                                <Button x:Name="AddMidi1NoteOffButton" x:Uid="AddMidi1NoteOffButton" Content="Note Off" Click="OnAddMidi1UmpNoteOff" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Expander>
+
+                    <Expander x:Uid="Midi1ControlChangeExpander"
+                              Header="MIDI 1.0 control change"
+                              HorizontalAlignment="Stretch"
+                              HorizontalContentAlignment="Stretch">
+                        <StackPanel Spacing="8">
+                            <ComboBox x:Name="Midi1ControllerComboBox" x:Uid="Midi1ControllerPicker" Header="Controller" HorizontalAlignment="Stretch" />
+                            <NumberBox x:Name="Midi1ControllerValueBox"
+                                       x:Uid="Midi1ControllerValueBox"
+                                       Header="Value (7 bit)"
+                                       Value="64"
+                                       Minimum="0"
+                                       Maximum="127"
+                                       SpinButtonPlacementMode="Hidden"
+                                       HorizontalAlignment="Stretch" />
+                            <Button x:Name="AddMidi1ControlChangeButton" x:Uid="AddMidi1ControlChangeButton" Content="Add control change" HorizontalAlignment="Stretch" Click="OnAddMidi1UmpControlChange" />
+                        </StackPanel>
+                    </Expander>
+
+                    <Expander x:Uid="EndpointDiscoveryExpander"
+                              Header="Endpoint discovery"
+                              HorizontalAlignment="Stretch"
+                              HorizontalContentAlignment="Stretch">
+                        <StackPanel Spacing="2">
+                            <CheckBox x:Name="DiscoverEndpointInfoCheck" x:Uid="DiscoverEndpointInfoCheck" Content="Endpoint info" IsChecked="True" />
+                            <CheckBox x:Name="DiscoverDeviceIdentityCheck" x:Uid="DiscoverDeviceIdentityCheck" Content="Device identity" IsChecked="True" />
+                            <CheckBox x:Name="DiscoverEndpointNameCheck" x:Uid="DiscoverEndpointNameCheck" Content="Endpoint name" IsChecked="True" />
+                            <CheckBox x:Name="DiscoverProductInstanceIdCheck" x:Uid="DiscoverProductInstanceIdCheck" Content="Product instance id" IsChecked="True" />
+                            <CheckBox x:Name="DiscoverStreamConfigurationCheck" x:Uid="DiscoverStreamConfigurationCheck" Content="Stream configuration" IsChecked="True" />
+                            <Button x:Uid="AddEndpointDiscoveryButton"
+                                    Content="Add discovery request"
+                                    HorizontalAlignment="Stretch"
+                                    Margin="0,8,0,0"
+                                    Click="OnAddEndpointDiscovery" />
+                        </StackPanel>
+                    </Expander>
+
+                    <Expander x:Uid="SysEx7Expander"
+                              Header="System exclusive 7"
+                              HorizontalAlignment="Stretch"
+                              HorizontalContentAlignment="Stretch">
+                        <StackPanel Spacing="6">
+                            <TextBlock x:Uid="SysEx7Note"
+                                       Text="Inserts a packet with zeroed data bytes, ready to edit."
+                                       TextWrapping="Wrap"
+                                       Style="{ThemeResource CaptionTextBlockStyle}"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            <Button x:Uid="AddSysEx7CompleteButton" Content="Complete in one packet" HorizontalAlignment="Stretch" Click="OnAddSysEx7Complete" />
+                            <Button x:Uid="AddSysEx7StartButton" Content="Start" HorizontalAlignment="Stretch" Click="OnAddSysEx7Start" />
+                            <Button x:Uid="AddSysEx7ContinueButton" Content="Continue" HorizontalAlignment="Stretch" Click="OnAddSysEx7Continue" />
+                            <Button x:Uid="AddSysEx7EndButton" Content="End" HorizontalAlignment="Stretch" Click="OnAddSysEx7End" />
+                        </StackPanel>
+                    </Expander>
+
+                    <Expander x:Name="CiUmpInsertExpander"
+                              x:Uid="CiInsertExpander"
+                              Header="MIDI-CI"
+                              HorizontalAlignment="Stretch"
+                              HorizontalContentAlignment="Stretch">
+                        <StackPanel Spacing="6">
+                            <ComboBox x:Name="CiUmpInsertComboBox" x:Uid="CiInsertComboBox" Header="Message" HorizontalAlignment="Stretch" />
+                            <Button x:Uid="CiInsertButton" Content="Insert" HorizontalAlignment="Stretch" Click="OnCiUmpInsertClick" />
+                            <TextBlock x:Uid="CiInsertNote"
+                                       Text="From this app to the device chosen on the MIDI-CI page, with default values. Change any byte before you send."
+                                       TextWrapping="Wrap"
+                                       Style="{ThemeResource CaptionTextBlockStyle}"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        </StackPanel>
+                    </Expander>
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+
+        <!-- ================================= Send bar =================================== -->
+        <Grid x:Name="MessagesSendBar" Grid.Row="3" Margin="12,0,12,12" ColumnSpacing="12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                <ToggleSwitch x:Name="RunningStatusToggle"
+                              x:Uid="RunningStatusToggle"
+                              TabIndex="6"
+                              OnContent="Running status"
+                              OffContent="Running status"
+                              Toggled="OnRunningStatusToggled" />
+                <ToggleSwitch x:Name="ShowRepliesToggle"
+                              x:Uid="ShowRepliesToggle"
+                              OnContent="Show replies"
+                              OffContent="Show replies"
+                              Toggled="OnShowRepliesToggled" />
+            </StackPanel>
+
+            <TextBlock x:Name="SendResultText"
+                       Grid.Column="2"
+                       VerticalAlignment="Center"
+                       TextTrimming="CharacterEllipsis"
+                       Style="{ThemeResource CaptionTextBlockStyle}"
+                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+
+        <!-- the mode changes what the group picker means, so these are two views of one
+             document, not two documents. Between the switches and the buttons, with room around it. -->
+        <StackPanel x:Name="ModePanel" Grid.Column="1" Orientation="Horizontal" Spacing="12" Margin="24,0,24,0" VerticalAlignment="Center">
+                <TextBlock x:Uid="ModePickerLabel" VerticalAlignment="Center"
+                           Text="Send as"
+                           TextWrapping="NoWrap"
+                           Style="{ThemeResource CaptionTextBlockStyle}"
+                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                <StackPanel Orientation="Horizontal" Spacing="0">
+                    <RadioButton x:Name="Midi1ModeButton"
+                                 x:Uid="Midi1ModeButton"
+                                 GroupName="ScratchPadMode"
+                                 Content="MIDI 1.0 bytes"
+                                 TabIndex="3"
+                                 Style="{ThemeResource DefaultRadioButtonStyle}"
+                                 Checked="OnModeChanged" />
+                    <RadioButton x:Name="UmpModeButton"
+                                 x:Uid="UmpModeButton"
+                                 GroupName="ScratchPadMode"
+                                 Content="UMP words"
+                                 TabIndex="4"
+                                 Margin="12,0,0,0"
+                                 Checked="OnModeChanged" />
+                </StackPanel>
+            </StackPanel>
+
+            <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="8">
+                <Button x:Name="ClearButton"
+                        x:Uid="ClearButton"
+                        TabIndex="7"
+                        Content="Clear"
+                        Click="OnClearClick" />
+                <Button x:Name="SendSelectionButton"
+                        x:Uid="SendSelectionButton"
+                        TabIndex="8"
+                        Content="Send selection"
+                        Click="OnSendSelectionClick" />
+                <Button x:Name="SendAllButton"
+                        x:Uid="SendAllButton"
+                        TabIndex="9"
+                        MinWidth="120"
+                        Content="Send all"
+                        Style="{ThemeResource AccentButtonStyle}"
+                        Click="OnSendAllClick" />
+            </StackPanel>
+        </Grid>
+
+        <!-- ================================ MIDI-CI page ================================= -->
+        <!-- Lists and the inspector are filled in code; see CiPage.h -->
+        <Grid x:Name="CiPageRoot" Grid.Row="2" Grid.RowSpan="2" Margin="12,0,12,12" ColumnSpacing="8" Visibility="Collapsed">
+            <Grid.Resources>
+                <!-- A chosen segment is a soft accent, as in Windows MIDI Sequencer, rather than solid accent.
+                     Only on this page, so the title bar's pin keeps its own look. High contrast keeps WinUI's colors. -->
+                <ResourceDictionary>
+                    <ResourceDictionary.ThemeDictionaries>
+                    <ResourceDictionary x:Key="Default">
+                        <SolidColorBrush x:Key="ToggleButtonBackgroundChecked" Color="#2960CDFF" />
+                        <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPointerOver" Color="#3860CDFF" />
+                        <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPressed" Color="#1F60CDFF" />
+                        <SolidColorBrush x:Key="ToggleButtonBorderBrushChecked" Color="#7360CDFF" />
+                        <SolidColorBrush x:Key="ToggleButtonBorderBrushCheckedPointerOver" Color="#8C60CDFF" />
+                        <SolidColorBrush x:Key="ToggleButtonBorderBrushCheckedPressed" Color="#5960CDFF" />
+                        <SolidColorBrush x:Key="ToggleButtonForegroundChecked" Color="#FF60CDFF" />
+                        <SolidColorBrush x:Key="ToggleButtonForegroundCheckedPointerOver" Color="#FF60CDFF" />
+                        <SolidColorBrush x:Key="ToggleButtonForegroundCheckedPressed" Color="#CC60CDFF" />
+                    </ResourceDictionary>
+                    <ResourceDictionary x:Key="Light">
+                        <SolidColorBrush x:Key="ToggleButtonBackgroundChecked" Color="#29005FB8" />
+                        <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPointerOver" Color="#38005FB8" />
+                        <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPressed" Color="#1F005FB8" />
+                        <SolidColorBrush x:Key="ToggleButtonBorderBrushChecked" Color="#73005FB8" />
+                        <SolidColorBrush x:Key="ToggleButtonBorderBrushCheckedPointerOver" Color="#8C005FB8" />
+                        <SolidColorBrush x:Key="ToggleButtonBorderBrushCheckedPressed" Color="#59005FB8" />
+                        <SolidColorBrush x:Key="ToggleButtonForegroundChecked" Color="#FF005FB8" />
+                        <SolidColorBrush x:Key="ToggleButtonForegroundCheckedPointerOver" Color="#FF005FB8" />
+                        <SolidColorBrush x:Key="ToggleButtonForegroundCheckedPressed" Color="#CC005FB8" />
+                    </ResourceDictionary>
+                        <ResourceDictionary x:Key="HighContrast" />
+                    </ResourceDictionary.ThemeDictionaries>
+                </ResourceDictionary>
+            </Grid.Resources>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="320" />
+                <ColumnDefinition Width="*" MinWidth="560" />
+                <ColumnDefinition Width="*" MinWidth="380" />
+            </Grid.ColumnDefinitions>
+
+            <!-- devices and the requests that can be sent -->
+            <Border Grid.Column="0"
+                    CornerRadius="8"
+                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                    BorderThickness="1">
+                <Grid RowSpacing="4" Padding="4,8,4,8">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" MaxHeight="260" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <Grid Margin="8,0,4,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock x:Uid="CiDevicesHeader" Text="Devices on this group" Style="{ThemeResource BodyStrongTextBlockStyle}" VerticalAlignment="Center" />
+                        <Button x:Name="CiDiscoverButton" x:Uid="CiDiscoverButton" Grid.Column="1">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <FontIcon Glyph="&#xE72C;" FontSize="12" />
+                                <TextBlock x:Uid="CiDiscoverButtonText" Text="Discover" />
+                            </StackPanel>
+                        </Button>
+                    </Grid>
+                    <ListView x:Name="CiDevicesList" x:Uid="CiDevicesList" Grid.Row="1" SelectionMode="Single" />
+                    <TextBlock x:Name="CiRequestsHeader" x:Uid="CiRequestsHeader"
+                               Grid.Row="2"
+                               Margin="10,12,0,2"
+                               Text="Send a request"
+                               FontSize="11"
+                               FontWeight="SemiBold"
+                               CharacterSpacing="40"
+                               Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+                    <ListView x:Name="CiRequestsList" x:Uid="CiRequestsList" Grid.Row="3" SelectionMode="Single" />
+                    <TextBlock x:Name="CiCatalogText"
+                               Grid.Row="4"
+                               Margin="8,4,8,0"
+                               TextWrapping="Wrap"
+                               Style="{ThemeResource CaptionTextBlockStyle}"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                </Grid>
+            </Border>
+
+            <!-- every MIDI-CI message on the group -->
+            <Border Grid.Column="1"
+                    CornerRadius="8"
+                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                    BorderThickness="1">
+                <Grid RowSpacing="4" Padding="4,8,4,8">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <Grid Margin="8,0,4,0" ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock x:Uid="CiConversationHeader" Text="Conversation" VerticalAlignment="Center" Style="{ThemeResource BodyStrongTextBlockStyle}" />
+                        <!-- beside Filter rather than in the bar below, where it would push Save into the menu -->
+                        <Button x:Name="CiOpenButton" x:Uid="CiOpenButton" Grid.Column="1">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <FontIcon Glyph="&#xE8E5;" FontSize="12" />
+                                <TextBlock x:Uid="CiOpenButtonText" Text="Open" />
+                            </StackPanel>
+                        </Button>
+                        <DropDownButton x:Name="CiFilterButton" x:Uid="CiFilterButton" Grid.Column="2">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <FontIcon Glyph="&#xE71C;" FontSize="12" />
+                                <TextBlock x:Uid="CiFilterButtonText" Text="Filter" />
+                            </StackPanel>
+                            <DropDownButton.Flyout>
+                                <MenuFlyout Placement="BottomEdgeAlignedRight">
+                                    <ToggleMenuFlyoutItem x:Name="CiHideOtherDiscoveryItem" x:Uid="CiHideOtherDiscoveryItem" Text="Hide Discovery from other apps" />
+                                </MenuFlyout>
+                            </DropDownButton.Flyout>
+                        </DropDownButton>
+                    </Grid>
+                    <!-- shown while a saved conversation is open instead of the live one -->
+                    <InfoBar x:Name="CiViewingBar"
+                             Grid.Row="1"
+                             Margin="4,0,4,0"
+                             Severity="Informational"
+                             IsClosable="False"
+                             IsOpen="False">
+                        <InfoBar.ActionButton>
+                            <Button x:Uid="CiViewingBackButton" Content="Back to the live conversation" />
+                        </InfoBar.ActionButton>
+                    </InfoBar>
+                    <!-- column headings; the widths match ConversationColumnWidths in CiPage.h -->
+                    <Grid Grid.Row="2" Margin="16,0,24,0" ColumnSpacing="8" AutomationProperties.AccessibilityView="Raw">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="30" />
+                            <ColumnDefinition Width="92" />
+                            <ColumnDefinition Width="20" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="150" />
+                            <ColumnDefinition Width="96" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock x:Uid="CiColumnNumber" Text="#" HorizontalTextAlignment="Right" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+                        <TextBlock x:Uid="CiColumnTime" Grid.Column="1" Text="Time" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+                        <TextBlock x:Uid="CiColumnMessage" Grid.Column="2" Grid.ColumnSpan="2" Text="Message" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+                        <TextBlock x:Uid="CiColumnFromTo" Grid.Column="4" Text="From / to" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+                        <TextBlock x:Uid="CiColumnResult" Grid.Column="5" Text="Result" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+                    </Grid>
+                    <ListView x:Name="CiConversationList" x:Uid="CiConversationList" Grid.Row="3" SelectionMode="Single" />
+                    <Grid Grid.Row="4" Margin="8,4,4,0" ColumnSpacing="6">
+                        <!-- the bar takes the room that's left, so it knows when to move buttons into its menu -->
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock x:Name="CiCountText" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Style="{ThemeResource CaptionTextBlockStyle}" />
+                        <!-- labels beside the icons; what doesn't fit moves to the "..." menu, Clear first and
+                             Save for MIDI Patchbay last, since that one is why many people come here -->
+                        <CommandBar Grid.Column="1" DefaultLabelPosition="Right" IsDynamicOverflowEnabled="True" Background="Transparent" HorizontalAlignment="Right">
+                            <AppBarButton x:Name="CiClearButton" x:Uid="CiClearButton" DynamicOverflowOrder="1">
+                                <AppBarButton.Icon>
+                                    <FontIcon Glyph="&#xE74D;" />
+                                </AppBarButton.Icon>
+                            </AppBarButton>
+                            <AppBarButton x:Name="CiCopyButton" x:Uid="CiCopyButton" DynamicOverflowOrder="2">
+                                <AppBarButton.Icon>
+                                    <FontIcon Glyph="&#xE8C8;" />
+                                </AppBarButton.Icon>
+                            </AppBarButton>
+                            <AppBarButton x:Name="CiSaveButton" x:Uid="CiSaveButton" DynamicOverflowOrder="4">
+                                <AppBarButton.Icon>
+                                    <FontIcon Glyph="&#xE74E;" />
+                                </AppBarButton.Icon>
+                            </AppBarButton>
+                            <AppBarButton x:Name="CiPatchbayButton" x:Uid="CiPatchbayButton" DynamicOverflowOrder="5">
+                                <AppBarButton.Icon>
+                                    <FontIcon Glyph="&#xE8F1;" />
+                                </AppBarButton.Icon>
+                            </AppBarButton>
+                            <AppBarButton x:Name="CiMonitorButton" x:Uid="CiMonitorButton" DynamicOverflowOrder="3">
+                                <AppBarButton.Icon>
+                                    <FontIcon Glyph="&#xE7B3;" />
+                                </AppBarButton.Icon>
+                            </AppBarButton>
+                        </CommandBar>
+                    </Grid>
+                </Grid>
+            </Border>
+
+            <!-- the selected message, or the form for a request -->
+            <Border Grid.Column="2"
+                    CornerRadius="8"
+                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                    BorderThickness="1">
+                <Grid RowSpacing="4" Padding="14,10,8,8">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <FontIcon x:Name="CiInspectorDirection" FontSize="14" VerticalAlignment="Center" Visibility="Collapsed" />
+                        <TextBlock x:Name="CiInspectorTitle" Style="{ThemeResource SubtitleTextBlockStyle}" FontSize="16" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                        <StackPanel x:Name="CiInspectorChips" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <TextBlock x:Name="CiInspectorSubtitle"
+                               Grid.Row="1"
+                               TextWrapping="Wrap"
+                               Style="{ThemeResource CaptionTextBlockStyle}"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    <Border Grid.Row="2" BorderThickness="0,0,0,1" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}" IsHitTestVisible="False" Visibility="{x:Bind CiInspectorTabs.Visibility, Mode=OneWay}" />
+                    <StackPanel x:Name="CiInspectorTabs" x:Uid="CiInspectorTabs" Grid.Row="2" Orientation="Horizontal" Spacing="2">
+                        <RadioButton x:Uid="CiTabFields" GroupName="CiInspectorTab" Style="{StaticResource InspectorTabStyle}" IsChecked="True" Content="Fields" />
+                        <RadioButton x:Uid="CiTabJson" GroupName="CiInspectorTab" Style="{StaticResource InspectorTabStyle}" Content="JSON" />
+                        <RadioButton x:Uid="CiTabSysEx" GroupName="CiInspectorTab" Style="{StaticResource InspectorTabStyle}" Content="SysEx" />
+                        <RadioButton x:Uid="CiTabUmp" GroupName="CiInspectorTab" Style="{StaticResource InspectorTabStyle}" Content="UMP" />
+                    </StackPanel>
+                    <ScrollViewer x:Name="CiInspectorContent" Grid.Row="3" Padding="0,8,8,0" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" />
+                    <ScrollViewer x:Name="CiFormHost" Grid.Row="2" Grid.RowSpan="2" Padding="0,8,8,0" Visibility="Collapsed" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" />
+                </Grid>
+            </Border>
+
+            <!-- drag to make the pane beside it wider or narrower; placed in the gap between the cards -->
+            <Grid x:Name="CiDevicesSplitter"
+                  x:Uid="CiDevicesSplitter"
+                  Grid.Column="1"
+                  Width="8"
+                  Margin="-8,0,0,0"
+                  HorizontalAlignment="Left"
+                  Background="Transparent"
+                  IsTabStop="True"
+                  UseSystemFocusVisuals="True"
+                  Tag="devices">
+                <Rectangle Width="2" HorizontalAlignment="Center" Opacity="0" IsHitTestVisible="False" Fill="{ThemeResource AccentFillColorDefaultBrush}" />
+            </Grid>
+            <!-- drag to make the pane beside it wider or narrower; placed in the gap between the cards -->
+            <Grid x:Name="CiInspectorSplitter"
+                  x:Uid="CiInspectorSplitter"
+                  Grid.Column="2"
+                  Width="8"
+                  Margin="-8,0,0,0"
+                  HorizontalAlignment="Left"
+                  Background="Transparent"
+                  IsTabStop="True"
+                  UseSystemFocusVisuals="True"
+                  Tag="inspector">
+                <Rectangle Width="2" HorizontalAlignment="Center" Opacity="0" IsHitTestVisible="False" Fill="{ThemeResource AccentFillColorDefaultBrush}" />
+            </Grid>
+        </Grid>
+    </Grid>
+</Window>

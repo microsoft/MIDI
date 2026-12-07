@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en-us">
+<head>
+<meta charset="utf-8">
+<meta name="size" content="1300,900">
+<title>MIDI-CI in MIDI Explorer: design comps</title>
+<link rel="stylesheet" href="ci.css">
+<style>
+    .list { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: 1240px; }
+    a.item { display: block; text-decoration: none; color: var(--text); border-radius: 8px; border: 1px solid var(--stroke-strong); background: var(--card); padding: 14px 16px; }
+    a.item .n { font-size: 14px; font-weight: 600; }
+    a.item .d { font-size: 12px; color: var(--text3); margin-top: 4px; line-height: 1.5; }
+    ol.q { font-size: 13px; color: var(--text2); line-height: 1.6; max-width: 1180px; margin: 0; padding-left: 22px; }
+    ol.q b { color: var(--text); font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="page" style="width:1300px">
+  <h1>MIDI-CI in MIDI Explorer</h1>
+  <p>Comps for sending MIDI-CI messages by hand and reading every reply in plain words, as JSON, and as raw SysEx and UMP. The Scratch Pad gets a MIDI-CI page, and its Messages page gets a Replies pane. Everything the app knows about MIDI-CI comes from a data file, the MIDI-CI catalog, so a new message doesn't need new code. These are the first proposal. The app is now built as Windows MIDI Explorer, and the decisions made since are in <span class="mono">README.md</span> in this folder.</p>
+  <div class="list">
+    <a class="item" href="1-ci-page.html"><div class="n">1. The MIDI-CI page</div><div class="d">Devices that answered Discovery, requests to send, the conversation, and a reply on the Fields tab.</div></a>
+    <a class="item" href="2-request-form.html"><div class="n">2. Filling out a request</div><div class="d">A form built from the catalog, the device's own resource list, and the exact bytes before sending.</div></a>
+    <a class="item" href="3-reply-fields-and-json.html"><div class="n">3. Fields and JSON</div><div class="d">A Property Exchange reply in plain words, its header and body as JSON, and the whole message as JSON.</div></a>
+    <a class="item" href="4-sysex-and-ump.html"><div class="n">4. SysEx and UMP</div><div class="d">Bytes colored by field, and the UMP packets as they arrived, with packet problems called out.</div></a>
+    <a class="item" href="5-profiles-and-nak.html"><div class="n">5. Profiles, and a NAK</div><div class="d">Profiles by name, and a NAK that leads with the device's own explanation.</div></a>
+    <a class="item" href="6-messages-page-replies.html"><div class="n">6. Replies on the Messages page</div><div class="d">The existing page, with a Replies pane and a MIDI-CI section in Insert.</div></a>
+    <a class="item" href="7-catalog-and-unknown-messages.html"><div class="n">7. The catalog</div><div class="d">A message the catalog doesn't know, a catalog entry, and extra catalog files for device makers.</div></a>
+    <a class="item" href="catalog-example.json"><div class="n">Example catalog file</div><div class="d">A few real entries of each kind, in the proposed format.</div></a>
+  </div>
+
+  <h2>Open questions (answered in README.md)</h2>
+  <ol class="q">
+    <li><b>Scratch Pad or a separate app?</b> The recommendation is the Scratch Pad. The shared code is laid out so either works.</li>
+    <li><b>Where extra catalog files live.</b> Proposed: a folder under the user's Documents.</li>
+    <li><b>Manufacturer names.</b> Naming SysEx IDs needs a copy of the MIDI Association's list. OK to ship, and who keeps it current?</li>
+    <li><b>The Scratch Pad's model number</b> in <span class="mono">MidiDefs.h</span>. The next free one is 6.</li>
+    <li><b>Set a property.</b> First version: a JSON editor prefilled from a Get, not a form built from the resource's schema.</li>
+  </ol>
+</div>
+</body>
+</html>

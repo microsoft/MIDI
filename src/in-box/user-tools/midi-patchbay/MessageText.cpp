@@ -7,6 +7,7 @@
 
 #include "pch.h"
 #include "MessageText.h"
+#include "MiddleC.h"
 #include "StringResources.h"
 
 namespace midipatchbay
@@ -60,10 +61,11 @@ namespace midipatchbay
     {
         try
         {
-            // The shipped helper, so this app names notes exactly like the rest of the tools.
-            // Note names are MIDI proper nouns and are not translated.
+            // The shipped helper, with middle C in the octave picked in Settings, so this app
+            // names notes exactly like the rest of the tools. Note names are MIDI proper nouns and
+            // are not translated.
             auto const name = midi2msg::MidiMessageHelper::GetNoteDisplayNameFromNoteIndex(noteIndex);
-            auto const octave = midi2msg::MidiMessageHelper::GetNoteOctaveFromNoteIndex(noteIndex);
+            auto const octave = ::midiapp::middlec::NoteOctave(noteIndex);
 
             return winrt::hstring{ std::wstring{ name } + std::to_wstring(octave) };
         }

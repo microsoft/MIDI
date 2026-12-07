@@ -137,6 +137,11 @@
                         Click="OnResetColumnsClick" />
             </StackPanel>
 
+            <!-- filled in code with the shared middle C settings (MiddleCPanel.h) -->
+            <ContentControl x:Name="MiddleCHost"
+                            HorizontalContentAlignment="Stretch"
+                            IsTabStop="False" />
+
             <StackPanel Spacing="4">
                 <TextBlock x:Uid="SettingsAboutHeader"
                            Text="About"

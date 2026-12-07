@@ -212,4 +212,24 @@ namespace midisequencer
         auto const visible = RollVisibleRows(rows, rollHeight);
         return std::max(0.0, 127.0 - std::min(127.0, visible - 1.0));
     }
+
+    _Use_decl_annotations_
+    RollNoteEdge NoteEdgeAt(double left, double right, double x) noexcept
+    {
+        auto const width = right - left;
+
+        if (!(width >= 10.0) || x < left || x > right)
+        {
+            return RollNoteEdge::None;
+        }
+
+        auto const zone = std::min(6.0, width / 3.0);
+
+        if (x >= right - zone)
+        {
+            return RollNoteEdge::End;
+        }
+
+        return x < left + zone ? RollNoteEdge::Start : RollNoteEdge::None;
+    }
 }

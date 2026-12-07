@@ -50,7 +50,8 @@ namespace midisequencer
         // Automation of mixer and plug-in settings, and of anything a sequence has no lane for.
         size_t OtherAutomation{ 0 };
 
-        // Per-note expressions, such as a note's own pitch or pressure.
+        // A note's own expressions that have no MIDI message, such as its gain or formant. Its
+        // pitch, timbre, pan and pressure come in as per-note messages.
         size_t NoteExpressions{ 0 };
     };
 
@@ -102,9 +103,11 @@ namespace midisequencer
         std::vector<uint8_t> Bytes{};
         bool Succeeded{ false };
 
-        // Messages the format has no place for: system exclusive, per-note messages and the like
-        // in clips, and start-up messages. Controllers, pitch bend, pressure and program changes
-        // in clips go out as automation.
+        // Messages the format has no place for: system exclusive, start-up messages, per-note
+        // controllers other than timbre and pan, per-note management, and a per-note message with
+        // no note to go with. Controllers, pitch bend, pressure and program changes in clips go
+        // out as automation, poly pressure as a lane for its key, and per-note pitch bend, timbre
+        // and pan as the note's own expressions.
         size_t SkippedMessages{ 0 };
 
         // RPN and NRPN lanes, which it has no target for.

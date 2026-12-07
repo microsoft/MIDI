@@ -123,7 +123,7 @@ The gear button at the top right opens the settings panel beside the keys.
 
 The pin button next to the settings button keeps the keyboard above your other windows, which is what you want when you're playing an instrument hosted in a DAW.
 
-**Open only one window** is on unless you turn it off. Starting the keyboard again, for example with a double-click that went through twice, brings the open window forward instead of opening a second one. A keyboard opened for a track from Windows MIDI Sequencer or Windows MIDI Patchbay still gets its own window. Any extra window opens a little down and to the right of the first, so you can see there are two.
+**Open only one window** is off unless you turn it on, so you can open as many keyboards as you like. When it's on, starting the keyboard again, for example with a double-click that went through twice, brings the open window forward instead of opening a second one. A keyboard opened for a track from Windows MIDI Sequencer or Windows MIDI Patchbay still gets its own window. Any extra window opens a little down and to the right of the first, so you can see there are two.
 
 ## Starting from the command line
 

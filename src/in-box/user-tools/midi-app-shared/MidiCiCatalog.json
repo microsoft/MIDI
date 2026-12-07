@@ -1,0 +1,2156 @@
+{
+  "$comment": "The built-in MIDI-CI catalog for Windows MIDI Services tools. Describes every MIDI-CI message, the named values its fields use, the Property Exchange resources with a friendly view, and the published profiles. Layouts follow M2-101-UM MIDI-CI 1.2.1. Key names follow the MIDI Association's UMP schema where one exists (title, description, mapList). See docs/kb/midi-ci-catalog-format.md.",
+  "catalogFormat": 1,
+  "id": "microsoft.builtin",
+  "version": "1.0",
+  "describes": "MIDI-CI 1.2.1",
+  "header": [
+    {
+      "id": "universalSysEx",
+      "title": "Universal SysEx",
+      "titleResource": "CiField_UniversalSysEx",
+      "type": "uint7",
+      "kind": "frame",
+      "display": "hex",
+      "mapList": [
+        {
+          "value": "0x7E",
+          "title": "Non-real time",
+          "titleResource": "CiValue_Universal_NonRealTime"
+        }
+      ]
+    },
+    {
+      "id": "deviceId",
+      "title": "Device ID",
+      "titleResource": "CiField_DeviceId",
+      "type": "uint7",
+      "kind": "address",
+      "display": "hex",
+      "mapList": "deviceId"
+    },
+    {
+      "id": "subId1",
+      "title": "Sub-ID #1",
+      "titleResource": "CiField_SubId1",
+      "type": "uint7",
+      "kind": "frame",
+      "display": "hex",
+      "mapList": [
+        {
+          "value": "0x0D",
+          "title": "MIDI-CI",
+          "titleResource": "CiValue_SubId1_MidiCi"
+        }
+      ]
+    },
+    {
+      "id": "subId2",
+      "title": "Sub-ID #2",
+      "titleResource": "CiField_SubId2",
+      "type": "messageRef",
+      "kind": "frame"
+    },
+    {
+      "id": "version",
+      "title": "Message format",
+      "titleResource": "CiField_Version",
+      "type": "uint7",
+      "kind": "frame",
+      "display": "hex",
+      "mapList": "messageVersion"
+    },
+    {
+      "id": "sourceMuid",
+      "title": "Source MUID",
+      "titleResource": "CiField_SourceMuid",
+      "type": "muid",
+      "kind": "muid"
+    },
+    {
+      "id": "destinationMuid",
+      "title": "Destination MUID",
+      "titleResource": "CiField_DestinationMuid",
+      "type": "muid",
+      "kind": "muid"
+    }
+  ],
+  "valueSets": {
+    "deviceId": {
+      "mapList": [
+        {
+          "from": "0x00",
+          "to": "0x0F",
+          "title": "Channel {0}",
+          "titleResource": "CiValue_DeviceId_Channel"
+        },
+        {
+          "value": "0x7E",
+          "title": "The whole group",
+          "titleResource": "CiValue_DeviceId_Group"
+        },
+        {
+          "value": "0x7F",
+          "title": "The whole function block",
+          "titleResource": "CiValue_DeviceId_FunctionBlock"
+        }
+      ]
+    },
+    "messageVersion": {
+      "mapList": [
+        {
+          "value": "0x01",
+          "title": "Version 1 (MIDI-CI 1.1)",
+          "titleResource": "CiValue_Version_1"
+        },
+        {
+          "value": "0x02",
+          "title": "Version 2 (MIDI-CI 1.2)",
+          "titleResource": "CiValue_Version_2"
+        },
+        {
+          "from": "0x03",
+          "to": "0x7F",
+          "title": "Version {0}",
+          "titleResource": "CiValue_Version_Other"
+        }
+      ],
+      "rangeFormat": "value"
+    },
+    "ciCategories": {
+      "flags": true,
+      "mapList": [
+        {
+          "value": "0x02",
+          "title": "Protocol Negotiation (deprecated)",
+          "titleResource": "CiValue_Category_ProtocolNegotiation"
+        },
+        {
+          "value": "0x04",
+          "title": "Profile Configuration",
+          "titleResource": "CiValue_Category_Profiles"
+        },
+        {
+          "value": "0x08",
+          "title": "Property Exchange",
+          "titleResource": "CiValue_Category_PropertyExchange"
+        },
+        {
+          "value": "0x10",
+          "title": "Process Inquiry",
+          "titleResource": "CiValue_Category_ProcessInquiry"
+        }
+      ]
+    },
+    "nakStatus": {
+      "mapList": [
+        {
+          "value": "0x00",
+          "title": "NAK",
+          "titleResource": "CiValue_Nak_00"
+        },
+        {
+          "value": "0x01",
+          "title": "MIDI-CI message not supported",
+          "titleResource": "CiValue_Nak_01"
+        },
+        {
+          "value": "0x02",
+          "title": "MIDI-CI version not supported",
+          "titleResource": "CiValue_Nak_02"
+        },
+        {
+          "value": "0x03",
+          "title": "Channel, group or function block not in use",
+          "titleResource": "CiValue_Nak_03"
+        },
+        {
+          "value": "0x04",
+          "title": "Profile not supported on the requested channel, group or function block",
+          "titleResource": "CiValue_Nak_04"
+        },
+        {
+          "value": "0x12",
+          "title": "Flow control: resend the most recent chunk",
+          "titleResource": "CiValue_Nak_12"
+        },
+        {
+          "value": "0x20",
+          "title": "Transaction ended",
+          "titleResource": "CiValue_Nak_20"
+        },
+        {
+          "value": "0x21",
+          "title": "Property Exchange chunks are out of sequence",
+          "titleResource": "CiValue_Nak_21"
+        },
+        {
+          "from": "0x00",
+          "to": "0x1F",
+          "title": "A failure. Don't retry.",
+          "titleResource": "CiValue_NakRange_FailNoRetry"
+        },
+        {
+          "from": "0x20",
+          "to": "0x3F",
+          "title": "A notification. More action is recommended.",
+          "titleResource": "CiValue_NakRange_Notification"
+        },
+        {
+          "from": "0x40",
+          "to": "0x5F",
+          "title": "A failure. Retrying is recommended.",
+          "titleResource": "CiValue_NakRange_FailRetry"
+        }
+      ]
+    },
+    "ackStatus": {
+      "mapList": [
+        {
+          "value": "0x00",
+          "title": "ACK",
+          "titleResource": "CiValue_Ack_00"
+        },
+        {
+          "value": "0x10",
+          "title": "Wait, then try again",
+          "titleResource": "CiValue_Ack_10",
+          "description": "Status data is the time to wait, in tenths of a second.",
+          "descriptionResource": "CiValueDescription_ackStatus_10"
+        },
+        {
+          "value": "0x11",
+          "title": "Flow control: send the next chunks",
+          "titleResource": "CiValue_Ack_11"
+        },
+        {
+          "from": "0x00",
+          "to": "0x0F",
+          "title": "Success",
+          "titleResource": "CiValue_AckRange_Success"
+        },
+        {
+          "from": "0x10",
+          "to": "0x1F",
+          "title": "A notification. More action is needed.",
+          "titleResource": "CiValue_AckRange_Notification"
+        }
+      ]
+    },
+    "endpointStatus": {
+      "mapList": [
+        {
+          "value": "0x00",
+          "title": "Product instance ID",
+          "titleResource": "CiValue_Endpoint_ProductInstanceId"
+        }
+      ]
+    },
+    "processInquiryFeatures": {
+      "flags": true,
+      "mapList": [
+        {
+          "value": "0x01",
+          "title": "MIDI message report",
+          "titleResource": "CiValue_ProcessInquiry_MidiMessageReport"
+        }
+      ]
+    },
+    "messageDataControl": {
+      "mapList": [
+        {
+          "value": "0x00",
+          "title": "No data, only the start and end replies",
+          "titleResource": "CiValue_DataControl_None"
+        },
+        {
+          "value": "0x01",
+          "title": "Only values that aren't the default",
+          "titleResource": "CiValue_DataControl_NonDefault"
+        },
+        {
+          "value": "0x7F",
+          "title": "Everything",
+          "titleResource": "CiValue_DataControl_Full"
+        }
+      ]
+    },
+    "systemMessages": {
+      "flags": true,
+      "mapList": [
+        {
+          "value": "0x01",
+          "title": "MTC quarter frame",
+          "titleResource": "CiValue_System_MtcQuarterFrame"
+        },
+        {
+          "value": "0x02",
+          "title": "Song position",
+          "titleResource": "CiValue_System_SongPosition"
+        },
+        {
+          "value": "0x04",
+          "title": "Song select",
+          "titleResource": "CiValue_System_SongSelect"
+        }
+      ]
+    },
+    "channelControllerMessages": {
+      "flags": true,
+      "mapList": [
+        {
+          "value": "0x01",
+          "title": "Pitch bend",
+          "titleResource": "CiValue_ChannelController_PitchBend"
+        },
+        {
+          "value": "0x02",
+          "title": "Control change",
+          "titleResource": "CiValue_ChannelController_ControlChange"
+        },
+        {
+          "value": "0x04",
+          "title": "Registered controllers (RPN)",
+          "titleResource": "CiValue_ChannelController_Registered"
+        },
+        {
+          "value": "0x08",
+          "title": "Assignable controllers (NRPN)",
+          "titleResource": "CiValue_ChannelController_Assignable"
+        },
+        {
+          "value": "0x10",
+          "title": "Program change",
+          "titleResource": "CiValue_ChannelController_ProgramChange"
+        },
+        {
+          "value": "0x20",
+          "title": "Channel pressure",
+          "titleResource": "CiValue_ChannelController_ChannelPressure"
+        }
+      ]
+    },
+    "noteDataMessages": {
+      "flags": true,
+      "mapList": [
+        {
+          "value": "0x01",
+          "title": "Notes",
+          "titleResource": "CiValue_NoteData_Notes"
+        },
+        {
+          "value": "0x02",
+          "title": "Poly pressure",
+          "titleResource": "CiValue_NoteData_PolyPressure"
+        },
+        {
+          "value": "0x04",
+          "title": "Per-note pitch bend",
+          "titleResource": "CiValue_NoteData_PerNotePitchBend"
+        },
+        {
+          "value": "0x08",
+          "title": "Registered per-note controllers",
+          "titleResource": "CiValue_NoteData_RegisteredPerNote"
+        },
+        {
+          "value": "0x10",
+          "title": "Assignable per-note controllers",
+          "titleResource": "CiValue_NoteData_AssignablePerNote"
+        }
+      ]
+    }
+  },
+  "messages": [
+    {
+      "id": "ProfileInquiry",
+      "subId2": "0x20",
+      "category": "profiles",
+      "title": "What's turned on",
+      "titleResource": "CiMessage_ProfileInquiry",
+      "deviceIds": [
+        "channel",
+        "group",
+        "functionBlock"
+      ],
+      "request": true,
+      "icon": "E8F1",
+      "description": "Asks which profiles are on and off on a channel, a group or the whole function block.",
+      "descriptionResource": "CiMessageDescription_ProfileInquiry",
+      "fields": []
+    },
+    {
+      "id": "ProfileInquiryReply",
+      "subId2": "0x21",
+      "category": "profiles",
+      "title": "Reply: profiles",
+      "titleResource": "CiMessage_ProfileInquiryReply",
+      "deviceIds": [
+        "channel",
+        "group",
+        "functionBlock"
+      ],
+      "answers": [
+        "ProfileInquiry"
+      ],
+      "matchBy": "muidMessageAndDeviceId",
+      "followUps": [
+        "SetProfileOn",
+        "SetProfileOff",
+        "ProfileDetailsInquiry"
+      ],
+      "fields": [
+        {
+          "id": "enabledCount",
+          "title": "Profiles turned on",
+          "titleResource": "CiField_EnabledCount",
+          "type": "uint14",
+          "kind": "value",
+          "countOf": "enabled"
+        },
+        {
+          "id": "enabled",
+          "title": "Turned on",
+          "titleResource": "CiField_Enabled",
+          "type": "list",
+          "kind": "identity",
+          "countFrom": "enabledCount",
+          "item": {
+            "type": "profileId",
+            "kind": "identity"
+          }
+        },
+        {
+          "id": "disabledCount",
+          "title": "Profiles turned off",
+          "titleResource": "CiField_DisabledCount",
+          "type": "uint14",
+          "kind": "value",
+          "countOf": "disabled"
+        },
+        {
+          "id": "disabled",
+          "title": "Turned off",
+          "titleResource": "CiField_Disabled",
+          "type": "list",
+          "kind": "identity",
+          "countFrom": "disabledCount",
+          "item": {
+            "type": "profileId",
+            "kind": "identity"
+          }
+        }
+      ]
+    },
+    {
+      "id": "SetProfileOn",
+      "subId2": "0x22",
+      "category": "profiles",
+      "title": "Turn a profile on",
+      "titleResource": "CiMessage_SetProfileOn",
+      "description": "Asks the device to turn a profile on, on a channel, a group or the whole function block.",
+      "descriptionResource": "CiMessageDescription_SetProfileOn",
+      "deviceIds": [
+        "channel",
+        "group",
+        "functionBlock"
+      ],
+      "request": true,
+      "icon": "E7E8",
+      "changesDevice": true,
+      "fields": [
+        {
+          "id": "profileId",
+          "title": "Profile",
+          "titleResource": "CiField_ProfileId",
+          "type": "profileId",
+          "kind": "identity"
+        },
+        {
+          "id": "channelCount",
+          "title": "Number of channels",
+          "titleResource": "CiField_ChannelCount",
+          "type": "uint14",
+          "kind": "value",
+          "sinceVersion": 2,
+          "description": "0 when the message is for a group or a whole function block.",
+          "descriptionResource": "CiFieldDescription_SetProfileOn_channelCount"
+        }
+      ]
+    },
+    {
+      "id": "SetProfileOff",
+      "subId2": "0x23",
+      "category": "profiles",
+      "title": "Turn a profile off",
+      "titleResource": "CiMessage_SetProfileOff",
+      "description": "Asks the device to turn a profile off.",
+      "descriptionResource": "CiMessageDescription_SetProfileOff",
+      "deviceIds": [
+        "channel",
+        "group",
+        "functionBlock"
+      ],
+      "request": true,
+      "icon": "E711",
+      "changesDevice": true,
+      "fields": [
+        {
+          "id": "profileId",
+          "title": "Profile",
+          "titleResource": "CiField_ProfileId",
+          "type": "profileId",
+          "kind": "identity"
+        },
+        {
+          "id": "channelCount",
+          "title": "Number of channels",
+          "titleResource": "CiField_ChannelCount",
+          "type": "uint14",
+          "kind": "value",
+          "sinceVersion": 2,
+          "description": "0 when the message is for a group or a whole function block.",
+          "descriptionResource": "CiFieldDescription_SetProfileOff_channelCount"
+        }
+      ]
+    },
+    {
+      "id": "ProfileEnabledReport",
+      "subId2": "0x24",
+      "category": "profiles",
+      "title": "Profile turned on",
+      "titleResource": "CiMessage_ProfileEnabledReport",
+      "deviceIds": [
+        "channel",
+        "group",
+        "functionBlock"
+      ],
+      "mayBroadcast": true,
+      "answers": [
+        "SetProfileOn"
+      ],
+      "matchBy": "muidMessageAndDeviceId",
+      "report": true,
+      "fields": [
+        {
+          "id": "profileId",
+          "title": "Profile",
+          "titleResource": "CiField_ProfileId",
+          "type": "profileId",
+          "kind": "identity"
+        },
+        {
+          "id": "channelCount",
+          "title": "Number of channels",
+          "titleResource": "CiField_ChannelCount",
+          "type": "uint14",
+          "kind": "value",
+          "sinceVersion": 2,
+          "description": "0 when the message is for a group or a whole function block.",
+          "descriptionResource": "CiFieldDescription_ProfileEnabledReport_channelCount"
+        }
+      ]
+    },
+    {
+      "id": "ProfileDisabledReport",
+      "subId2": "0x25",
+      "category": "profiles",
+      "title": "Profile turned off",
+      "titleResource": "CiMessage_ProfileDisabledReport",
+      "deviceIds": [
+        "channel",
+        "group",
+        "functionBlock"
+      ],
+      "mayBroadcast": true,
+      "answers": [
+        "SetProfileOff"
+      ],
+      "matchBy": "muidMessageAndDeviceId",
+      "report": true,
+      "fields": [
+        {
+          "id": "profileId",
+          "title": "Profile",
+          "titleResource": "CiField_ProfileId",
+          "type": "profileId",
+          "kind": "identity"
+        },
+        {
+          "id": "channelCount",
+          "title": "Number of channels",
+          "titleResource": "CiField_ChannelCount",
+          "type": "uint14",
+          "kind": "value",
+          "sinceVersion": 2,
+          "description": "0 when the message is for a group or a whole function block.",
+          "descriptionResource": "CiFieldDescription_ProfileDisabledReport_channelCount"
+        }
+      ]
+    },
+    {
+      "id": "ProfileAddedReport",
+      "subId2": "0x26",
+      "category": "profiles",
+      "title": "Profile added",
+      "titleResource": "CiMessage_ProfileAddedReport",
+      "deviceIds": [
+        "channel",
+        "group",
+        "functionBlock"
+      ],
+      "mayBroadcast": true,
+      "report": true,
+      "fields": [
+        {
+          "id": "profileId",
+          "title": "Profile",
+          "titleResource": "CiField_ProfileId",
+          "type": "profileId",
+          "kind": "identity"
+        }
+      ]
+    },
+    {
+      "id": "ProfileRemovedReport",
+      "subId2": "0x27",
+      "category": "profiles",
+      "title": "Profile removed",
+      "titleResource": "CiMessage_ProfileRemovedReport",
+      "deviceIds": [
+        "channel",
+        "group",
+        "functionBlock"
+      ],
+      "mayBroadcast": true,
+      "report": true,
+      "fields": [
+        {
+          "id": "profileId",
+          "title": "Profile",
+          "titleResource": "CiField_ProfileId",
+          "type": "profileId",
+          "kind": "identity"
+        }
+      ]
+    },
+    {
+      "id": "ProfileDetailsInquiry",
+      "subId2": "0x28",
+      "category": "profiles",
+      "title": "Profile details",
+      "titleResource": "CiMessage_ProfileDetailsInquiry",
+      "description": "Asks for more about one profile, such as how many channels it can use.",
+      "descriptionResource": "CiMessageDescription_ProfileDetailsInquiry",
+      "deviceIds": [
+        "channel",
+        "group",
+        "functionBlock"
+      ],
+      "request": true,
+      "icon": "E8FD",
+      "fields": [
+        {
+          "id": "profileId",
+          "title": "Profile",
+          "titleResource": "CiField_ProfileId",
+          "type": "profileId",
+          "kind": "identity"
+        },
+        {
+          "id": "target",
+          "title": "Inquiry target",
+          "titleResource": "CiField_Target",
+          "type": "uint7",
+          "kind": "value",
+          "display": "hex",
+          "description": "Below 0x40 the meaning is the same for every profile. From 0x40 up, the profile's specification defines it.",
+          "descriptionResource": "CiFieldDescription_ProfileDetailsInquiry_target"
+        }
+      ]
+    },
+    {
+      "id": "ProfileDetailsInquiryReply",
+      "subId2": "0x29",
+      "category": "profiles",
+      "title": "Reply: profile details",
+      "titleResource": "CiMessage_ProfileDetailsInquiryReply",
+      "deviceIds": [
+        "channel",
+        "group",
+        "functionBlock"
+      ],
+      "answers": [
+        "ProfileDetailsInquiry"
+      ],
+      "matchBy": "muidMessageAndDeviceId",
+      "fields": [
+        {
+          "id": "profileId",
+          "title": "Profile",
+          "titleResource": "CiField_ProfileId",
+          "type": "profileId",
+          "kind": "identity"
+        },
+        {
+          "id": "target",
+          "title": "Inquiry target",
+          "titleResource": "CiField_Target",
+          "type": "uint7",
+          "kind": "value",
+          "display": "hex"
+        },
+        {
+          "id": "dataLength",
+          "title": "Data length",
+          "titleResource": "CiField_DataLength",
+          "type": "uint14",
+          "kind": "value",
+          "unit": "bytes",
+          "lengthOf": "data"
+        },
+        {
+          "id": "data",
+          "title": "Data",
+          "titleResource": "CiField_Data",
+          "type": "bytes",
+          "kind": "body",
+          "lengthFrom": "dataLength",
+          "display": "hex"
+        }
+      ]
+    },
+    {
+      "id": "ProfileSpecificData",
+      "subId2": "0x2F",
+      "category": "profiles",
+      "title": "Profile specific data",
+      "titleResource": "CiMessage_ProfileSpecificData",
+      "description": "Sends data that only one profile understands.",
+      "descriptionResource": "CiMessageDescription_ProfileSpecificData",
+      "deviceIds": [
+        "channel",
+        "group",
+        "functionBlock"
+      ],
+      "mayBroadcast": true,
+      "request": true,
+      "icon": "E8EC",
+      "fields": [
+        {
+          "id": "profileId",
+          "title": "Profile",
+          "titleResource": "CiField_ProfileId",
+          "type": "profileId",
+          "kind": "identity"
+        },
+        {
+          "id": "dataLength",
+          "title": "Data length",
+          "titleResource": "CiField_DataLength",
+          "type": "uint28",
+          "kind": "value",
+          "unit": "bytes",
+          "lengthOf": "data"
+        },
+        {
+          "id": "data",
+          "title": "Data",
+          "titleResource": "CiField_Data",
+          "type": "bytes",
+          "kind": "body",
+          "lengthFrom": "dataLength",
+          "display": "hex"
+        }
+      ]
+    },
+    {
+      "id": "PropertyExchangeCapabilitiesInquiry",
+      "subId2": "0x30",
+      "category": "propertyExchange",
+      "title": "Capabilities",
+      "titleResource": "CiMessage_PropertyExchangeCapabilitiesInquiry",
+      "description": "Asks how many Property Exchange requests the device can handle at once, and which version it uses. Ask this before any other Property Exchange request.",
+      "descriptionResource": "CiMessageDescription_PropertyExchangeCapabilitiesInquiry",
+      "deviceIds": [
+        "functionBlock"
+      ],
+      "request": true,
+      "icon": "E9D9",
+      "fields": [
+        {
+          "id": "simultaneousRequests",
+          "title": "Requests at once",
+          "titleResource": "CiField_SimultaneousRequests",
+          "type": "uint7",
+          "kind": "value",
+          "default": 1
+        },
+        {
+          "id": "majorVersion",
+          "title": "Major version",
+          "titleResource": "CiField_MajorVersion",
+          "type": "uint7",
+          "kind": "value",
+          "sinceVersion": 2,
+          "default": 0
+        },
+        {
+          "id": "minorVersion",
+          "title": "Minor version",
+          "titleResource": "CiField_MinorVersion",
+          "type": "uint7",
+          "kind": "value",
+          "sinceVersion": 2,
+          "default": 0
+        }
+      ]
+    },
+    {
+      "id": "PropertyExchangeCapabilitiesInquiryReply",
+      "subId2": "0x31",
+      "category": "propertyExchange",
+      "title": "Reply to capabilities",
+      "titleResource": "CiMessage_PropertyExchangeCapabilitiesInquiryReply",
+      "deviceIds": [
+        "functionBlock"
+      ],
+      "answers": [
+        "PropertyExchangeCapabilitiesInquiry"
+      ],
+      "matchBy": "muidAndMessage",
+      "fields": [
+        {
+          "id": "simultaneousRequests",
+          "title": "Requests at once",
+          "titleResource": "CiField_SimultaneousRequests",
+          "type": "uint7",
+          "kind": "value"
+        },
+        {
+          "id": "majorVersion",
+          "title": "Major version",
+          "titleResource": "CiField_MajorVersion",
+          "type": "uint7",
+          "kind": "value",
+          "sinceVersion": 2
+        },
+        {
+          "id": "minorVersion",
+          "title": "Minor version",
+          "titleResource": "CiField_MinorVersion",
+          "type": "uint7",
+          "kind": "value",
+          "sinceVersion": 2
+        }
+      ]
+    },
+    {
+      "id": "PropertyGetDataInquiry",
+      "subId2": "0x34",
+      "category": "propertyExchange",
+      "title": "Get a property",
+      "titleResource": "CiMessage_PropertyGetDataInquiry",
+      "description": "Asks the device for a resource, such as its program list or its device information.",
+      "descriptionResource": "CiMessageDescription_PropertyGetDataInquiry",
+      "deviceIds": [
+        "functionBlock"
+      ],
+      "request": true,
+      "icon": "E896",
+      "form": "propertyExchange",
+      "fields": [
+        {
+          "id": "requestId",
+          "title": "Request ID",
+          "titleResource": "CiField_RequestId",
+          "type": "uint7",
+          "kind": "value"
+        },
+        {
+          "id": "headerLength",
+          "title": "Header length",
+          "titleResource": "CiField_HeaderLength",
+          "type": "uint14",
+          "kind": "value",
+          "unit": "bytes",
+          "lengthOf": "header"
+        },
+        {
+          "id": "header",
+          "title": "Header",
+          "titleResource": "CiField_Header",
+          "type": "json",
+          "kind": "json",
+          "lengthFrom": "headerLength"
+        },
+        {
+          "id": "chunkCount",
+          "title": "Number of chunks",
+          "titleResource": "CiField_ChunkCount",
+          "type": "uint14",
+          "kind": "value",
+          "description": "0 means the sender doesn't know yet.",
+          "descriptionResource": "CiFieldDescription_PropertyGetDataInquiry_chunkCount"
+        },
+        {
+          "id": "chunkNumber",
+          "title": "Chunk number",
+          "titleResource": "CiField_ChunkNumber",
+          "type": "uint14",
+          "kind": "value"
+        },
+        {
+          "id": "bodyLength",
+          "title": "Body length",
+          "titleResource": "CiField_BodyLength",
+          "type": "uint14",
+          "kind": "value",
+          "unit": "bytes",
+          "lengthOf": "body"
+        },
+        {
+          "id": "body",
+          "title": "Body",
+          "titleResource": "CiField_Body",
+          "type": "propertyBody",
+          "kind": "body",
+          "lengthFrom": "bodyLength"
+        }
+      ]
+    },
+    {
+      "id": "PropertyGetDataInquiryReply",
+      "subId2": "0x35",
+      "category": "propertyExchange",
+      "title": "Reply: get a property",
+      "titleResource": "CiMessage_PropertyGetDataInquiryReply",
+      "deviceIds": [
+        "functionBlock"
+      ],
+      "answers": [
+        "PropertyGetDataInquiry"
+      ],
+      "matchBy": "muidAndRequestId",
+      "chunked": true,
+      "fields": [
+        {
+          "id": "requestId",
+          "title": "Request ID",
+          "titleResource": "CiField_RequestId",
+          "type": "uint7",
+          "kind": "value"
+        },
+        {
+          "id": "headerLength",
+          "title": "Header length",
+          "titleResource": "CiField_HeaderLength",
+          "type": "uint14",
+          "kind": "value",
+          "unit": "bytes",
+          "lengthOf": "header"
+        },
+        {
+          "id": "header",
+          "title": "Header",
+          "titleResource": "CiField_Header",
+          "type": "json",
+          "kind": "json",
+          "lengthFrom": "headerLength"
+        },
+        {
+          "id": "chunkCount",
+          "title": "Number of chunks",
+          "titleResource": "CiField_ChunkCount",
+          "type": "uint14",
+          "kind": "value",
+          "description": "0 means the sender doesn't know yet.",
+          "descriptionResource": "CiFieldDescription_PropertyGetDataInquiryReply_chunkCount"
+        },
+        {
+          "id": "chunkNumber",
+          "title": "Chunk number",
+          "titleResource": "CiField_ChunkNumber",
+          "type": "uint14",
+          "kind": "value"
+        },
+        {
+          "id": "bodyLength",
+          "title": "Body length",
+          "titleResource": "CiField_BodyLength",
+          "type": "uint14",
+          "kind": "value",
+          "unit": "bytes",
+          "lengthOf": "body"
+        },
+        {
+          "id": "body",
+          "title": "Body",
+          "titleResource": "CiField_Body",
+          "type": "propertyBody",
+          "kind": "body",
+          "lengthFrom": "bodyLength"
+        }
+      ]
+    },
+    {
+      "id": "PropertySetDataInquiry",
+      "subId2": "0x36",
+      "category": "propertyExchange",
+      "title": "Set a property",
+      "titleResource": "CiMessage_PropertySetDataInquiry",
+      "description": "Changes a resource on the device.",
+      "descriptionResource": "CiMessageDescription_PropertySetDataInquiry",
+      "deviceIds": [
+        "functionBlock"
+      ],
+      "request": true,
+      "icon": "E898",
+      "changesDevice": true,
+      "form": "propertyExchange",
+      "chunked": true,
+      "fields": [
+        {
+          "id": "requestId",
+          "title": "Request ID",
+          "titleResource": "CiField_RequestId",
+          "type": "uint7",
+          "kind": "value"
+        },
+        {
+          "id": "headerLength",
+          "title": "Header length",
+          "titleResource": "CiField_HeaderLength",
+          "type": "uint14",
+          "kind": "value",
+          "unit": "bytes",
+          "lengthOf": "header"
+        },
+        {
+          "id": "header",
+          "title": "Header",
+          "titleResource": "CiField_Header",
+          "type": "json",
+          "kind": "json",
+          "lengthFrom": "headerLength"
+        },
+        {
+          "id": "chunkCount",
+          "title": "Number of chunks",
+          "titleResource": "CiField_ChunkCount",
+          "type": "uint14",
+          "kind": "value",
+          "description": "0 means the sender doesn't know yet.",
+          "descriptionResource": "CiFieldDescription_PropertySetDataInquiry_chunkCount"
+        },
+        {
+          "id": "chunkNumber",
+          "title": "Chunk number",
+          "titleResource": "CiField_ChunkNumber",
+          "type": "uint14",
+          "kind": "value"
+        },
+        {
+          "id": "bodyLength",
+          "title": "Body length",
+          "titleResource": "CiField_BodyLength",
+          "type": "uint14",
+          "kind": "value",
+          "unit": "bytes",
+          "lengthOf": "body"
+        },
+        {
+          "id": "body",
+          "title": "Body",
+          "titleResource": "CiField_Body",
+          "type": "propertyBody",
+          "kind": "body",
+          "lengthFrom": "bodyLength"
+        }
+      ]
+    },
+    {
+      "id": "PropertySetDataInquiryReply",
+      "subId2": "0x37",
+      "category": "propertyExchange",
+      "title": "Reply: set a property",
+      "titleResource": "CiMessage_PropertySetDataInquiryReply",
+      "deviceIds": [
+        "functionBlock"
+      ],
+      "answers": [
+        "PropertySetDataInquiry"
+      ],
+      "matchBy": "muidAndRequestId",
+      "fields": [
+        {
+          "id": "requestId",
+          "title": "Request ID",
+          "titleResource": "CiField_RequestId",
+          "type": "uint7",
+          "kind": "value"
+        },
+        {
+          "id": "headerLength",
+          "title": "Header length",
+          "titleResource": "CiField_HeaderLength",
+          "type": "uint14",
+          "kind": "value",
+          "unit": "bytes",
+          "lengthOf": "header"
+        },
+        {
+          "id": "header",
+          "title": "Header",
+          "titleResource": "CiField_Header",
+          "type": "json",
+          "kind": "json",
+          "lengthFrom": "headerLength"
+        },
+        {
+          "id": "chunkCount",
+          "title": "Number of chunks",
+          "titleResource": "CiField_ChunkCount",
+          "type": "uint14",
+          "kind": "value",
+          "description": "0 means the sender doesn't know yet.",
+          "descriptionResource": "CiFieldDescription_PropertySetDataInquiryReply_chunkCount"
+        },
+        {
+          "id": "chunkNumber",
+          "title": "Chunk number",
+          "titleResource": "CiField_ChunkNumber",
+          "type": "uint14",
+          "kind": "value"
+        },
+        {
+          "id": "bodyLength",
+          "title": "Body length",
+          "titleResource": "CiField_BodyLength",
+          "type": "uint14",
+          "kind": "value",
+          "unit": "bytes",
+          "lengthOf": "body"
+        },
+        {
+          "id": "body",
+          "title": "Body",
+          "titleResource": "CiField_Body",
+          "type": "propertyBody",
+          "kind": "body",
+          "lengthFrom": "bodyLength"
+        }
+      ]
+    },
+    {
+      "id": "PropertySubscriptionInquiry",
+      "subId2": "0x38",
+      "category": "propertyExchange",
+      "title": "Subscribe",
+      "titleResource": "CiMessage_PropertySubscriptionInquiry",
+      "deviceIds": [
+        "functionBlock"
+      ],
+      "request": true,
+      "icon": "E8BD",
+      "form": "propertyExchange",
+      "chunked": true,
+      "description": "Starts or ends a subscription. A device also sends this to say a subscribed property changed.",
+      "descriptionResource": "CiMessageDescription_PropertySubscriptionInquiry",
+      "fields": [
+        {
+          "id": "requestId",
+          "title": "Request ID",
+          "titleResource": "CiField_RequestId",
+          "type": "uint7",
+          "kind": "value"
+        },
+        {
+          "id": "headerLength",
+          "title": "Header length",
+          "titleResource": "CiField_HeaderLength",
+          "type": "uint14",
+          "kind": "value",
+          "unit": "bytes",
+          "lengthOf": "header"
+        },
+        {
+          "id": "header",
+          "title": "Header",
+          "titleResource": "CiField_Header",
+          "type": "json",
+          "kind": "json",
+          "lengthFrom": "headerLength"
+        },
+        {
+          "id": "chunkCount",
+          "title": "Number of chunks",
+          "titleResource": "CiField_ChunkCount",
+          "type": "uint14",
+          "kind": "value",
+          "description": "0 means the sender doesn't know yet.",
+          "descriptionResource": "CiFieldDescription_PropertySubscriptionInquiry_chunkCount"
+        },
+        {
+          "id": "chunkNumber",
+          "title": "Chunk number",
+          "titleResource": "CiField_ChunkNumber",
+          "type": "uint14",
+          "kind": "value"
+        },
+        {
+          "id": "bodyLength",
+          "title": "Body length",
+          "titleResource": "CiField_BodyLength",
+          "type": "uint14",
+          "kind": "value",
+          "unit": "bytes",
+          "lengthOf": "body"
+        },
+        {
+          "id": "body",
+          "title": "Body",
+          "titleResource": "CiField_Body",
+          "type": "propertyBody",
+          "kind": "body",
+          "lengthFrom": "bodyLength"
+        }
+      ]
+    },
+    {
+      "id": "PropertySubscriptionInquiryReply",
+      "subId2": "0x39",
+      "category": "propertyExchange",
+      "title": "Reply: subscribe",
+      "titleResource": "CiMessage_PropertySubscriptionInquiryReply",
+      "deviceIds": [
+        "functionBlock"
+      ],
+      "answers": [
+        "PropertySubscriptionInquiry"
+      ],
+      "matchBy": "muidAndRequestId",
+      "fields": [
+        {
+          "id": "requestId",
+          "title": "Request ID",
+          "titleResource": "CiField_RequestId",
+          "type": "uint7",
+          "kind": "value"
+        },
+        {
+          "id": "headerLength",
+          "title": "Header length",
+          "titleResource": "CiField_HeaderLength",
+          "type": "uint14",
+          "kind": "value",
+          "unit": "bytes",
+          "lengthOf": "header"
+        },
+        {
+          "id": "header",
+          "title": "Header",
+          "titleResource": "CiField_Header",
+          "type": "json",
+          "kind": "json",
+          "lengthFrom": "headerLength"
+        },
+        {
+          "id": "chunkCount",
+          "title": "Number of chunks",
+          "titleResource": "CiField_ChunkCount",
+          "type": "uint14",
+          "kind": "value",
+          "description": "0 means the sender doesn't know yet.",
+          "descriptionResource": "CiFieldDescription_PropertySubscriptionInquiryReply_chunkCount"
+        },
+        {
+          "id": "chunkNumber",
+          "title": "Chunk number",
+          "titleResource": "CiField_ChunkNumber",
+          "type": "uint14",
+          "kind": "value"
+        },
+        {
+          "id": "bodyLength",
+          "title": "Body length",
+          "titleResource": "CiField_BodyLength",
+          "type": "uint14",
+          "kind": "value",
+          "unit": "bytes",
+          "lengthOf": "body"
+        },
+        {
+          "id": "body",
+          "title": "Body",
+          "titleResource": "CiField_Body",
+          "type": "propertyBody",
+          "kind": "body",
+          "lengthFrom": "bodyLength"
+        }
+      ]
+    },
+    {
+      "id": "PropertyNotify",
+      "subId2": "0x3F",
+      "category": "propertyExchange",
+      "title": "Property notify",
+      "titleResource": "CiMessage_PropertyNotify",
+      "deviceIds": [
+        "functionBlock"
+      ],
+      "fields": [
+        {
+          "id": "requestId",
+          "title": "Request ID",
+          "titleResource": "CiField_RequestId",
+          "type": "uint7",
+          "kind": "value"
+        },
+        {
+          "id": "headerLength",
+          "title": "Header length",
+          "titleResource": "CiField_HeaderLength",
+          "type": "uint14",
+          "kind": "value",
+          "unit": "bytes",
+          "lengthOf": "header"
+        },
+        {
+          "id": "header",
+          "title": "Header",
+          "titleResource": "CiField_Header",
+          "type": "json",
+          "kind": "json",
+          "lengthFrom": "headerLength"
+        },
+        {
+          "id": "chunkCount",
+          "title": "Number of chunks",
+          "titleResource": "CiField_ChunkCount",
+          "type": "uint14",
+          "kind": "value",
+          "description": "0 means the sender doesn't know yet.",
+          "descriptionResource": "CiFieldDescription_PropertyNotify_chunkCount"
+        },
+        {
+          "id": "chunkNumber",
+          "title": "Chunk number",
+          "titleResource": "CiField_ChunkNumber",
+          "type": "uint14",
+          "kind": "value"
+        },
+        {
+          "id": "bodyLength",
+          "title": "Body length",
+          "titleResource": "CiField_BodyLength",
+          "type": "uint14",
+          "kind": "value",
+          "unit": "bytes",
+          "lengthOf": "body"
+        },
+        {
+          "id": "body",
+          "title": "Body",
+          "titleResource": "CiField_Body",
+          "type": "propertyBody",
+          "kind": "body",
+          "lengthFrom": "bodyLength"
+        }
+      ]
+    },
+    {
+      "id": "ProcessInquiryCapabilities",
+      "subId2": "0x40",
+      "category": "processInquiry",
+      "title": "Process Inquiry capabilities",
+      "titleResource": "CiMessage_ProcessInquiryCapabilities",
+      "description": "Asks which Process Inquiry features the device has.",
+      "descriptionResource": "CiMessageDescription_ProcessInquiryCapabilities",
+      "deviceIds": [
+        "functionBlock"
+      ],
+      "request": true,
+      "icon": "E7B3",
+      "fields": []
+    },
+    {
+      "id": "ProcessInquiryCapabilitiesReply",
+      "subId2": "0x41",
+      "category": "processInquiry",
+      "title": "Reply: Process Inquiry capabilities",
+      "titleResource": "CiMessage_ProcessInquiryCapabilitiesReply",
+      "deviceIds": [
+        "functionBlock"
+      ],
+      "answers": [
+        "ProcessInquiryCapabilities"
+      ],
+      "matchBy": "muidAndMessage",
+      "fields": [
+        {
+          "id": "features",
+          "title": "Features",
+          "titleResource": "CiField_Features",
+          "type": "flags7",
+          "kind": "value",
+          "mapList": "processInquiryFeatures"
+        }
+      ]
+    },
+    {
+      "id": "MidiMessageReport",
+      "subId2": "0x42",
+      "category": "processInquiry",
+      "title": "MIDI message report",
+      "titleResource": "CiMessage_MidiMessageReport",
+      "deviceIds": [
+        "channel",
+        "group",
+        "functionBlock"
+      ],
+      "request": true,
+      "icon": "E8A5",
+      "description": "Asks the device to send the messages that would put another device in its current state: notes held, controllers, programs and so on.",
+      "descriptionResource": "CiMessageDescription_MidiMessageReport",
+      "fields": [
+        {
+          "id": "messageDataControl",
+          "title": "What to report",
+          "titleResource": "CiField_MessageDataControl",
+          "type": "uint7",
+          "kind": "value",
+          "display": "hex",
+          "mapList": "messageDataControl",
+          "default": "0x7F"
+        },
+        {
+          "id": "systemMessages",
+          "title": "System messages",
+          "titleResource": "CiField_SystemMessages",
+          "type": "flags7",
+          "kind": "value",
+          "mapList": "systemMessages",
+          "default": "0x7F"
+        },
+        {
+          "id": "reserved",
+          "title": "Reserved",
+          "titleResource": "CiField_Reserved",
+          "type": "uint7",
+          "kind": "value",
+          "display": "hex",
+          "default": 0
+        },
+        {
+          "id": "channelControllerMessages",
+          "title": "Channel controller messages",
+          "titleResource": "CiField_ChannelControllerMessages",
+          "type": "flags7",
+          "kind": "value",
+          "mapList": "channelControllerMessages",
+          "default": "0x7F"
+        },
+        {
+          "id": "noteDataMessages",
+          "title": "Note data messages",
+          "titleResource": "CiField_NoteDataMessages",
+          "type": "flags7",
+          "kind": "value",
+          "mapList": "noteDataMessages",
+          "default": "0x7F"
+        }
+      ]
+    },
+    {
+      "id": "MidiMessageReportReply",
+      "subId2": "0x43",
+      "category": "processInquiry",
+      "title": "Reply: MIDI message report",
+      "titleResource": "CiMessage_MidiMessageReportReply",
+      "deviceIds": [
+        "channel",
+        "group",
+        "functionBlock"
+      ],
+      "answers": [
+        "MidiMessageReport"
+      ],
+      "matchBy": "muidMessageAndDeviceId",
+      "fields": [
+        {
+          "id": "systemMessages",
+          "title": "System messages",
+          "titleResource": "CiField_SystemMessages",
+          "type": "flags7",
+          "kind": "value",
+          "mapList": "systemMessages"
+        },
+        {
+          "id": "reserved",
+          "title": "Reserved",
+          "titleResource": "CiField_Reserved",
+          "type": "uint7",
+          "kind": "value",
+          "display": "hex"
+        },
+        {
+          "id": "channelControllerMessages",
+          "title": "Channel controller messages",
+          "titleResource": "CiField_ChannelControllerMessages",
+          "type": "flags7",
+          "kind": "value",
+          "mapList": "channelControllerMessages"
+        },
+        {
+          "id": "noteDataMessages",
+          "title": "Note data messages",
+          "titleResource": "CiField_NoteDataMessages",
+          "type": "flags7",
+          "kind": "value",
+          "mapList": "noteDataMessages"
+        }
+      ]
+    },
+    {
+      "id": "MidiMessageReportEnd",
+      "subId2": "0x44",
+      "category": "processInquiry",
+      "title": "End of MIDI message report",
+      "titleResource": "CiMessage_MidiMessageReportEnd",
+      "deviceIds": [
+        "channel",
+        "group",
+        "functionBlock"
+      ],
+      "answers": [
+        "MidiMessageReport"
+      ],
+      "matchBy": "muidMessageAndDeviceId",
+      "fields": []
+    },
+    {
+      "id": "Discovery",
+      "subId2": "0x70",
+      "category": "management",
+      "title": "Discovery",
+      "titleResource": "CiMessage_Discovery",
+      "description": "Asks every MIDI-CI device on the group to say who it is and what it can do.",
+      "descriptionResource": "CiMessageDescription_Discovery",
+      "deviceIds": [
+        "functionBlock"
+      ],
+      "mayBroadcast": true,
+      "request": true,
+      "icon": "E721",
+      "fields": [
+        {
+          "id": "manufacturer",
+          "title": "Manufacturer",
+          "titleResource": "CiField_Manufacturer",
+          "type": "manufacturerId",
+          "kind": "identity"
+        },
+        {
+          "id": "family",
+          "title": "Device family",
+          "titleResource": "CiField_Family",
+          "type": "uint14",
+          "kind": "identity"
+        },
+        {
+          "id": "model",
+          "title": "Model number",
+          "titleResource": "CiField_Model",
+          "type": "uint14",
+          "kind": "identity"
+        },
+        {
+          "id": "softwareRevision",
+          "title": "Software revision",
+          "titleResource": "CiField_SoftwareRevision",
+          "type": "bytes",
+          "kind": "identity",
+          "length": 4,
+          "display": "hex",
+          "description": "The format is up to the maker.",
+          "descriptionResource": "CiFieldDescription_Discovery_softwareRevision"
+        },
+        {
+          "id": "categories",
+          "title": "Categories supported",
+          "titleResource": "CiField_Categories",
+          "type": "flags7",
+          "kind": "value",
+          "mapList": "ciCategories"
+        },
+        {
+          "id": "maxSysExSize",
+          "title": "Largest SysEx it accepts",
+          "titleResource": "CiField_MaxSysExSize",
+          "type": "uint28",
+          "kind": "value",
+          "unit": "bytes"
+        },
+        {
+          "id": "outputPathId",
+          "title": "Output path ID",
+          "titleResource": "CiField_OutputPathId",
+          "type": "uint7",
+          "kind": "value",
+          "sinceVersion": 2,
+          "default": 0
+        }
+      ]
+    },
+    {
+      "id": "DiscoveryReply",
+      "subId2": "0x71",
+      "category": "management",
+      "title": "Reply to Discovery",
+      "titleResource": "CiMessage_DiscoveryReply",
+      "deviceIds": [
+        "functionBlock"
+      ],
+      "answers": [
+        "Discovery"
+      ],
+      "matchBy": "muidAndMessage",
+      "fields": [
+        {
+          "id": "manufacturer",
+          "title": "Manufacturer",
+          "titleResource": "CiField_Manufacturer",
+          "type": "manufacturerId",
+          "kind": "identity"
+        },
+        {
+          "id": "family",
+          "title": "Device family",
+          "titleResource": "CiField_Family",
+          "type": "uint14",
+          "kind": "identity"
+        },
+        {
+          "id": "model",
+          "title": "Model number",
+          "titleResource": "CiField_Model",
+          "type": "uint14",
+          "kind": "identity"
+        },
+        {
+          "id": "softwareRevision",
+          "title": "Software revision",
+          "titleResource": "CiField_SoftwareRevision",
+          "type": "bytes",
+          "kind": "identity",
+          "length": 4,
+          "display": "hex",
+          "description": "The format is up to the maker.",
+          "descriptionResource": "CiFieldDescription_DiscoveryReply_softwareRevision"
+        },
+        {
+          "id": "categories",
+          "title": "Categories supported",
+          "titleResource": "CiField_Categories",
+          "type": "flags7",
+          "kind": "value",
+          "mapList": "ciCategories"
+        },
+        {
+          "id": "maxSysExSize",
+          "title": "Largest SysEx it accepts",
+          "titleResource": "CiField_MaxSysExSize",
+          "type": "uint28",
+          "kind": "value",
+          "unit": "bytes"
+        },
+        {
+          "id": "outputPathId",
+          "title": "Output path ID",
+          "titleResource": "CiField_OutputPathId",
+          "type": "uint7",
+          "kind": "value",
+          "sinceVersion": 2
+        },
+        {
+          "id": "functionBlock",
+          "title": "Function block",
+          "titleResource": "CiField_FunctionBlock",
+          "type": "uint7",
+          "kind": "value",
+          "sinceVersion": 2,
+          "mapList": [
+            {
+              "from": "0x00",
+              "to": "0x1F",
+              "title": "Block {0}",
+              "titleResource": "CiValue_FunctionBlock_Number"
+            },
+            {
+              "value": "0x7F",
+              "title": "Not in a function block",
+              "titleResource": "CiValue_FunctionBlock_None"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "EndpointInquiry",
+      "subId2": "0x72",
+      "category": "management",
+      "title": "Endpoint information",
+      "titleResource": "CiMessage_EndpointInquiry",
+      "description": "Asks the device for information about its endpoint, such as its product instance ID.",
+      "descriptionResource": "CiMessageDescription_EndpointInquiry",
+      "deviceIds": [
+        "functionBlock"
+      ],
+      "request": true,
+      "icon": "E946",
+      "fields": [
+        {
+          "id": "status",
+          "title": "What to send",
+          "titleResource": "CiField_Status",
+          "type": "uint7",
+          "kind": "value",
+          "display": "hex",
+          "mapList": "endpointStatus",
+          "default": 0
+        }
+      ]
+    },
+    {
+      "id": "EndpointInquiryReply",
+      "subId2": "0x73",
+      "category": "management",
+      "title": "Reply: endpoint information",
+      "titleResource": "CiMessage_EndpointInquiryReply",
+      "deviceIds": [
+        "functionBlock"
+      ],
+      "answers": [
+        "EndpointInquiry"
+      ],
+      "matchBy": "muidAndMessage",
+      "fields": [
+        {
+          "id": "status",
+          "title": "What it sent",
+          "titleResource": "CiField_StatusSent",
+          "type": "uint7",
+          "kind": "value",
+          "display": "hex",
+          "mapList": "endpointStatus"
+        },
+        {
+          "id": "informationLength",
+          "title": "Information length",
+          "titleResource": "CiField_InformationLength",
+          "type": "uint14",
+          "kind": "value",
+          "unit": "bytes",
+          "lengthOf": "information"
+        },
+        {
+          "id": "information",
+          "title": "Information",
+          "titleResource": "CiField_Information",
+          "type": "text",
+          "kind": "body",
+          "lengthFrom": "informationLength"
+        }
+      ]
+    },
+    {
+      "id": "Ack",
+      "subId2": "0x7D",
+      "category": "management",
+      "title": "ACK",
+      "titleResource": "CiMessage_Ack",
+      "deviceIds": [
+        "channel",
+        "group",
+        "functionBlock"
+      ],
+      "answers": [
+        "*"
+      ],
+      "matchBy": "muidAndOriginalMessage",
+      "fields": [
+        {
+          "id": "originalSubId2",
+          "title": "Answers",
+          "titleResource": "CiField_OriginalSubId2",
+          "type": "messageRef",
+          "kind": "value",
+          "sinceVersion": 2
+        },
+        {
+          "id": "statusCode",
+          "title": "Status code",
+          "titleResource": "CiField_StatusCode",
+          "type": "uint7",
+          "kind": "value",
+          "display": "hex",
+          "mapList": "ackStatus",
+          "sinceVersion": 2
+        },
+        {
+          "id": "statusData",
+          "title": "Status data",
+          "titleResource": "CiField_StatusData",
+          "type": "uint7",
+          "kind": "value",
+          "display": "hex",
+          "sinceVersion": 2
+        },
+        {
+          "id": "details",
+          "title": "Details",
+          "titleResource": "CiField_Details",
+          "type": "bytes",
+          "kind": "value",
+          "length": 5,
+          "display": "hex",
+          "sinceVersion": 2,
+          "description": "A profile ID for a profile message. For Property Exchange, the request ID and then the chunk number.",
+          "descriptionResource": "CiFieldDescription_Ack_details"
+        },
+        {
+          "id": "textLength",
+          "title": "Text length",
+          "titleResource": "CiField_TextLength",
+          "type": "uint14",
+          "kind": "value",
+          "unit": "bytes",
+          "lengthOf": "text",
+          "sinceVersion": 2
+        },
+        {
+          "id": "text",
+          "title": "Message text",
+          "titleResource": "CiField_Text",
+          "type": "text",
+          "kind": "value",
+          "lengthFrom": "textLength",
+          "sinceVersion": 2,
+          "prominent": true
+        }
+      ]
+    },
+    {
+      "id": "InvalidateMuid",
+      "subId2": "0x7E",
+      "category": "management",
+      "title": "Invalidate MUID",
+      "titleResource": "CiMessage_InvalidateMuid",
+      "description": "Tells every device to forget a MUID, so nothing is sent to it again.",
+      "descriptionResource": "CiMessageDescription_InvalidateMuid",
+      "deviceIds": [
+        "functionBlock"
+      ],
+      "mayBroadcast": true,
+      "request": true,
+      "icon": "E894",
+      "changesDevice": false,
+      "fields": [
+        {
+          "id": "targetMuid",
+          "title": "MUID to withdraw",
+          "titleResource": "CiField_TargetMuid",
+          "type": "muid",
+          "kind": "muid",
+          "default": "$app.muid"
+        }
+      ]
+    },
+    {
+      "id": "Nak",
+      "subId2": "0x7F",
+      "category": "management",
+      "title": "NAK",
+      "titleResource": "CiMessage_Nak",
+      "deviceIds": [
+        "channel",
+        "group",
+        "functionBlock"
+      ],
+      "answers": [
+        "*"
+      ],
+      "matchBy": "muidAndOriginalMessage",
+      "fields": [
+        {
+          "id": "originalSubId2",
+          "title": "Answers",
+          "titleResource": "CiField_OriginalSubId2",
+          "type": "messageRef",
+          "kind": "value",
+          "sinceVersion": 2
+        },
+        {
+          "id": "statusCode",
+          "title": "Status code",
+          "titleResource": "CiField_StatusCode",
+          "type": "uint7",
+          "kind": "value",
+          "display": "hex",
+          "mapList": "nakStatus",
+          "sinceVersion": 2
+        },
+        {
+          "id": "statusData",
+          "title": "Status data",
+          "titleResource": "CiField_StatusData",
+          "type": "uint7",
+          "kind": "value",
+          "display": "hex",
+          "sinceVersion": 2
+        },
+        {
+          "id": "details",
+          "title": "Details",
+          "titleResource": "CiField_Details",
+          "type": "bytes",
+          "kind": "value",
+          "length": 5,
+          "display": "hex",
+          "sinceVersion": 2,
+          "description": "A profile ID for a profile message. For Property Exchange, the request ID and then the chunk number.",
+          "descriptionResource": "CiFieldDescription_Nak_details"
+        },
+        {
+          "id": "textLength",
+          "title": "Text length",
+          "titleResource": "CiField_TextLength",
+          "type": "uint14",
+          "kind": "value",
+          "unit": "bytes",
+          "lengthOf": "text",
+          "sinceVersion": 2
+        },
+        {
+          "id": "text",
+          "title": "Message text",
+          "titleResource": "CiField_Text",
+          "type": "text",
+          "kind": "value",
+          "lengthFrom": "textLength",
+          "sinceVersion": 2,
+          "prominent": true
+        }
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "resource": "DeviceInfo",
+      "title": "Device information",
+      "titleResource": "CiResource_DeviceInfo",
+      "view": "properties",
+      "sdkType": "MidiDeviceInfo",
+      "properties": [
+        {
+          "path": "manufacturer",
+          "title": "Manufacturer",
+          "titleResource": "CiDeviceInfo_Manufacturer",
+          "bytesFrom": "manufacturerId"
+        },
+        {
+          "path": "family",
+          "title": "Family",
+          "titleResource": "CiDeviceInfo_Family",
+          "bytesFrom": "familyId"
+        },
+        {
+          "path": "model",
+          "title": "Model",
+          "titleResource": "CiDeviceInfo_Model",
+          "bytesFrom": "modelId"
+        },
+        {
+          "path": "version",
+          "title": "Version",
+          "titleResource": "CiDeviceInfo_Version",
+          "bytesFrom": "versionId"
+        },
+        {
+          "path": "serialNumber",
+          "title": "Serial number",
+          "titleResource": "CiDeviceInfo_SerialNumber",
+          "optional": true
+        }
+      ],
+      "checks": [
+        "matchesDiscoveryIdentity"
+      ],
+      "schema": "M2-105-S_v1-0_DeviceInfo"
+    },
+    {
+      "resource": "ResourceList",
+      "title": "Resources",
+      "titleResource": "CiResource_ResourceList",
+      "view": "table",
+      "sdkType": "MidiResourceList",
+      "columns": [
+        {
+          "path": "resource",
+          "title": "Resource",
+          "titleResource": "CiResourceList_Resource"
+        },
+        {
+          "path": "canGet",
+          "title": "Get",
+          "titleResource": "CiResourceList_CanGet",
+          "default": true
+        },
+        {
+          "path": "canSet",
+          "title": "Set",
+          "titleResource": "CiResourceList_CanSet",
+          "default": "none"
+        },
+        {
+          "path": "canSubscribe",
+          "title": "Subscribe",
+          "titleResource": "CiResourceList_CanSubscribe",
+          "default": false
+        },
+        {
+          "path": "canPaginate",
+          "title": "Pages",
+          "titleResource": "CiResourceList_CanPaginate",
+          "default": false
+        },
+        {
+          "path": "requireResId",
+          "title": "Needs resId",
+          "titleResource": "CiResourceList_RequireResId",
+          "default": false
+        }
+      ],
+      "schema": "M2-103-S_v1-1_ResourceList"
+    },
+    {
+      "resource": "ChannelList",
+      "title": "Channels",
+      "titleResource": "CiResource_ChannelList",
+      "view": "table",
+      "sdkType": "MidiChannelList",
+      "columns": [
+        {
+          "path": "title",
+          "title": "Name",
+          "titleResource": "CiChannelList_Title"
+        },
+        {
+          "path": "channel",
+          "title": "Channel",
+          "titleResource": "CiChannelList_Channel"
+        },
+        {
+          "path": "programTitle",
+          "title": "Program",
+          "titleResource": "CiChannelList_ProgramTitle"
+        },
+        {
+          "path": "bankPC",
+          "title": "Bank and program",
+          "titleResource": "CiChannelList_BankPC"
+        }
+      ],
+      "schema": "M2-105-S_v1-1_ChannelList"
+    },
+    {
+      "resource": "ProgramList",
+      "title": "Programs",
+      "titleResource": "CiResource_ProgramList",
+      "view": "table",
+      "sdkType": "MidiProgramList",
+      "columns": [
+        {
+          "path": "title",
+          "title": "Name",
+          "titleResource": "CiProgramList_Title"
+        },
+        {
+          "path": "bankPC",
+          "title": "Bank and program",
+          "titleResource": "CiProgramList_BankPC"
+        },
+        {
+          "path": "category",
+          "title": "Category",
+          "titleResource": "CiProgramList_Category"
+        },
+        {
+          "path": "tags",
+          "title": "Tags",
+          "titleResource": "CiProgramList_Tags"
+        }
+      ],
+      "schema": "M2-107-S_v1-0_ProgramList"
+    }
+  ],
+  "profiles": [
+    {
+      "bank": "0x00",
+      "number": "0x00",
+      "title": "General MIDI 2",
+      "titleResource": "CiProfile_Gm2",
+      "spec": "M2-118-UM"
+    },
+    {
+      "bank": "0x20",
+      "number": "0x01",
+      "title": "Drawbar Organ",
+      "titleResource": "CiProfile_DrawbarOrgan",
+      "spec": "M2-121-UM"
+    },
+    {
+      "bank": "0x20",
+      "number": "0x02",
+      "title": "GM2 Single Channel",
+      "titleResource": "CiProfile_Gm2SingleChannel",
+      "spec": "M2-119-UM"
+    },
+    {
+      "bank": "0x20",
+      "number": "0x03",
+      "title": "Default Drum Note Map",
+      "titleResource": "CiProfile_DrumNoteMap",
+      "spec": "M2-125-UM"
+    },
+    {
+      "bank": "0x21",
+      "number": "0x00",
+      "title": "Default Control Change Mapping",
+      "titleResource": "CiProfile_DefaultCcMapping",
+      "spec": "M2-113-UM"
+    },
+    {
+      "bank": "0x21",
+      "number": "0x01",
+      "title": "Note On Orchestral Articulation",
+      "titleResource": "CiProfile_OrchestralArticulation",
+      "spec": "M2-123-UM"
+    },
+    {
+      "bank": "0x22",
+      "number": "0x00",
+      "title": "Rotary Speaker",
+      "titleResource": "CiProfile_RotarySpeaker",
+      "spec": "M2-122-UM"
+    },
+    {
+      "bank": "0x31",
+      "number": "0x00",
+      "title": "MPE",
+      "titleResource": "CiProfile_Mpe",
+      "spec": "M2-120-UM"
+    }
+  ]
+}

@@ -171,6 +171,12 @@ namespace winrt::midisequencer::implementation
                 return OnChordClipboardKey(key);
             }
 
+            // Clips on the timeline, when it has the focus (MainWindowClipSelection.cpp, #1375).
+            if (TimelineTakesClipboard(key))
+            {
+                return OnClipClipboardKey(key);
+            }
+
             if (key == VirtualKey::C || key == VirtualKey::X)
             {
                 if (EditorShowsPattern() || m_roll.Selection().empty() || m_editorClipId.empty() || (key == VirtualKey::X && !RollTakesPaste()))

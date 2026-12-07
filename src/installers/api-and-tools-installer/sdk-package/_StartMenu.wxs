@@ -30,9 +30,9 @@
                   Name="Network MIDI Setup"
                   Target="[#midinetworksetupExe]"
                   WorkingDirectory="TOOLSROOT_INSTALLFOLDER" />
-        <Shortcut Id="Shortcut_midiscratchpad"
-                  Name="MIDI Scratch Pad"
-                  Target="[#midiscratchpadExe]"
+        <Shortcut Id="Shortcut_midiexplorer"
+                  Name="MIDI Explorer"
+                  Target="[#midiexplorerExe]"
                   WorkingDirectory="TOOLSROOT_INSTALLFOLDER" />
         <Shortcut Id="Shortcut_midikeyboard"
                   Name="MIDI Keyboard"

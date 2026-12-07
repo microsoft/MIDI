@@ -8,6 +8,7 @@
 #include "DawProjectTests.h"
 
 #include "DawProject.h"
+#include "NoteExpression.h"
 #include "SequencePattern.h"
 #include "SequenceTestData.h"
 #include "ZipArchive.h"
@@ -426,7 +427,9 @@ void DawProjectTests::AnotherAppsProjectImports()
     VERIFY_ARE_EQUAL(size_t{ 1 }, project.LeftOut.AudioClips);
     VERIFY_ARE_EQUAL(size_t{ 3 }, project.LeftOut.Plugins);
     VERIFY_ARE_EQUAL(size_t{ 1 }, project.LeftOut.OtherAutomation);
-    VERIFY_ARE_EQUAL(size_t{ 1 }, project.LeftOut.NoteExpressions);
+
+    // The pitch bend on one note is that note's own: Per-Note Pitch Bend, centered.
+    VERIFY_ARE_EQUAL(size_t{ 0 }, project.LeftOut.NoteExpressions);
 
     // A loop that starts a beat in is the same loop turned round by a beat.
     VERIFY_ARE_EQUAL(size_t{ 3 }, lead.Timeline.size());
@@ -445,6 +448,10 @@ void DawProjectTests::AnotherAppsProjectImports()
     VERIFY_ARE_EQUAL(Beat / 2, riff.Notes[3].Length);
     VERIFY_ARE_EQUAL(uint16_t{ 32768 }, riff.Notes[3].Velocity);
     VERIFY_ARE_EQUAL(uint16_t{ 65535 }, riff.Notes[2].Velocity);
+    VERIFY_ARE_EQUAL(size_t{ 1 }, riff.Events.size());
+    VERIFY_ARE_EQUAL(int64_t{ 0 }, riff.Events[0].Tick);
+    VERIFY_ARE_EQUAL(uint32_t{ 0x40603D00 }, riff.Events[0].Words[0]);
+    VERIFY_ARE_EQUAL(uint32_t{ 0x80000000 }, riff.Events[0].Words[1]);
 
     // The same content played once is its own clip. Played the same way again, it's linked.
     auto const& once = ClipOf(project, lead.Timeline[1].ClipId);
@@ -617,9 +624,9 @@ void DawProjectTests::ThingsTheFormatCantHoldAreCounted()
     auto const exported = ExportDawProject(sequence, ExportText());
     VERIFY_IS_TRUE(exported.Succeeded);
 
-    // The bass clip's per-note pitch bend and the bass track's two start-up messages, each once,
-    // however many times the clip is placed. Its controller goes out as automation.
-    VERIFY_ARE_EQUAL(size_t{ 3 }, exported.SkippedMessages);
+    // The bass track's two start-up messages, once each, however many times its clip is placed.
+    // The clip's controller goes out as automation, and its per-note pitch bend as its note's own.
+    VERIFY_ARE_EQUAL(size_t{ 2 }, exported.SkippedMessages);
 
     // The clip's RPN lane once, and the track's.
     VERIFY_ARE_EQUAL(size_t{ 2 }, exported.SkippedLanes);
@@ -646,6 +653,218 @@ void DawProjectTests::ThingsTheFormatCantHoldAreCounted()
     VERIFY_IS_TRUE(controller.Points == clip.Lanes[0].Points);
     VerifySameNotes(beat->Notes, clip.Notes);
     VERIFY_IS_TRUE(project.Tracks[0].Lanes.empty());
+}
+
+namespace
+{
+    ClipEvent Wide(int64_t tick, uint32_t word0, uint32_t word1)
+    {
+        ClipEvent event{};
+        event.Tick = tick;
+        event.Words[0] = word0;
+        event.Words[1] = word1;
+        event.WordCount = 2;
+        return event;
+    }
+
+    std::vector<ClipEvent> InOrder(std::vector<ClipEvent> events)
+    {
+        std::sort(events.begin(), events.end(), [](ClipEvent const& a, ClipEvent const& b)
+        {
+            return a.Tick != b.Tick ? a.Tick < b.Tick : a.Words < b.Words;
+        });
+
+        return events;
+    }
+
+    // The values Project.xsd allows, from https://github.com/bitwig/dawproject (MIT License):
+    // expressionType, and unit.
+    constexpr std::string_view SchemaExpressions[] = { "gain", "pan", "transpose", "timbre", "formant", "pressure",
+        "channelController", "channelPressure", "polyPressure", "pitchBend", "programChange" };
+    constexpr std::string_view SchemaUnits[] = { "linear", "normalized", "percent", "decibel", "hertz", "semitones", "seconds", "beats", "bpm" };
+
+    // Every value of the attribute in the XML, such as every expression="...".
+    std::vector<std::string> ValuesOf(std::string const& xml, std::string_view attribute)
+    {
+        std::vector<std::string> values{};
+        auto const opening = " " + std::string{ attribute } + "=\"";
+
+        for (auto at = xml.find(opening); at != std::string::npos; at = xml.find(opening, at + 1))
+        {
+            auto const start = at + opening.size();
+            values.push_back(xml.substr(start, xml.find('"', start) - start));
+        }
+
+        return values;
+    }
+
+    // The line after the one that starts with the text, trimmed.
+    std::string LineAfter(std::string const& xml, std::string_view text)
+    {
+        auto const at = xml.find(text);
+        VERIFY_IS_TRUE(at != std::string::npos);
+
+        auto const next = xml.find('\n', at) + 1;
+        auto const start = xml.find_first_not_of(' ', next);
+        return xml.substr(start, xml.find('\n', start) - start);
+    }
+}
+
+void DawProjectTests::NoteExpressionsAndPolyPressureComeBackFromARoundTrip()
+{
+    Clip clip{};
+    clip.Id = L"c-x";
+    clip.Name = L"Expressive";
+    clip.Length = Bar;
+    clip.Loop = false;
+    clip.Notes = {
+        Note{ 0, Beat * 2, 2, 60, 0xC000, 0x8000 },
+        Note{ Beat, Beat, 2, 64, 0x9000, 0x8000 },
+    };
+
+    // Per-note pitch bend and pan on the first note, timbre on the second, poly pressure on both
+    // keys (one MIDI 2.0, one MIDI 1.0), and two messages with no place: an assignable per-note
+    // controller, and a bend on a key no note plays.
+    clip.Events = {
+        Wide(0, 0x40623C00, 0x60000000),
+        Wide(0, 0x40023C0A, 0x40000000),
+        Wide(Beat / 2, 0x40A23C00, 0xCAFEBABE),
+        Wide(Beat, 0x40623C00, 0xA0000000),
+        Wide(Beat, 0x4002404A, 0x12345678),
+        ClipEvent{ Beat, { 0x20A24040, 0, 0, 0 }, 1 },
+        Wide(Beat + Beat / 2, 0x40124005, 1),
+        Wide(Beat * 3, 0x40624600, 0x90000000),
+    };
+
+    Track track{};
+    track.Id = L"t-1";
+    track.Name = L"Lead";
+    track.Destination.Channel = -1;
+    track.Timeline = { Placement{ L"c-x", 0, 0 } };
+
+    Sequence sequence{};
+    sequence.Clips = { clip };
+    sequence.Tracks = { track };
+    NormalizeSequence(sequence);
+
+    auto const exported = ExportDawProject(sequence, ExportText());
+    VERIFY_IS_TRUE(exported.Succeeded);
+    VERIFY_ARE_EQUAL(size_t{ 2 }, exported.SkippedMessages);
+    VERIFY_ARE_EQUAL(size_t{ 0 }, exported.SkippedLanes);
+
+    // The element and attribute names Project.xsd gives. A note's own expression names its
+    // channel and key; poly pressure is a lane of the clip for one key.
+    auto const xml = Extract(exported.Bytes, L"project.xml");
+    VERIFY_IS_TRUE(xml.find("<Target expression=\"transpose\" channel=\"2\" key=\"60\"/>") != std::string::npos);
+    VERIFY_IS_TRUE(xml.find("<Target expression=\"pan\" channel=\"2\" key=\"60\"/>") != std::string::npos);
+    VERIFY_IS_TRUE(xml.find("<Target expression=\"timbre\" channel=\"2\" key=\"64\"/>") != std::string::npos);
+    VERIFY_IS_TRUE(xml.find("<Target expression=\"polyPressure\" channel=\"2\" key=\"60\"/>") != std::string::npos);
+    VERIFY_IS_TRUE(xml.find("<Target expression=\"polyPressure\" channel=\"2\" key=\"64\"/>") != std::string::npos);
+    VERIFY_IS_TRUE(xml.find("unit=\"semitones\"") != std::string::npos);
+
+    // Pitch in semitones at the default range of 12: a quarter of the way down is 3 semitones.
+    VERIFY_IS_TRUE(xml.find("<RealPoint time=\"0.000000\" value=\"-3.0000000000\" interpolation=\"hold\"/>") != std::string::npos);
+
+    // A note holds one timeline: two expressions go in lanes, one goes straight in.
+    VERIFY_IS_TRUE(LineAfter(xml, "<Note time=\"0.000000\" duration=\"2.000000\" channel=\"2\" key=\"60\"").starts_with("<Lanes id="));
+    VERIFY_IS_TRUE(LineAfter(xml, "<Note time=\"1.000000\" duration=\"1.000000\" channel=\"2\" key=\"64\"").starts_with("<Points id="));
+
+    for (auto const& expression : ValuesOf(xml, "expression"))
+    {
+        VERIFY_IS_TRUE(std::find(std::begin(SchemaExpressions), std::end(SchemaExpressions), expression) != std::end(SchemaExpressions));
+    }
+
+    for (auto const& unit : ValuesOf(xml, "unit"))
+    {
+        VERIFY_IS_TRUE(std::find(std::begin(SchemaUnits), std::end(SchemaUnits), unit) != std::end(SchemaUnits));
+    }
+
+    // Everything but the two comes back exactly, the MIDI 1.0 poly pressure as MIDI 2.0.
+    auto const project = ImportDawProject(exported.Bytes);
+    VERIFY_ARE_EQUAL(static_cast<int>(DawProjectStatus::Read), static_cast<int>(project.Status));
+    VERIFY_ARE_EQUAL(size_t{ 0 }, project.LeftOut.NoteExpressions);
+    VERIFY_ARE_EQUAL(size_t{ 0 }, project.LeftOut.OtherAutomation);
+    VERIFY_ARE_EQUAL(size_t{ 1 }, project.Clips.size());
+
+    auto const& imported = project.Clips[0];
+    VerifySameNotes(clip.Notes, imported.Notes);
+    VERIFY_IS_TRUE(imported.Lanes.empty());
+
+    auto expected = std::vector<ClipEvent>{ clip.Events.begin(), clip.Events.begin() + 5 };
+    expected.push_back(Wide(Beat, 0x40A24000, ScaleUp(0x40, 7, 32)));
+    VERIFY_IS_TRUE(InOrder(expected) == InOrder(imported.Events));
+}
+
+void DawProjectTests::AnotherAppsNoteExpressionsBecomePerNoteMessages()
+{
+    // A note's pitch rises two octaves over a beat, then its pressure comes in. Gain has no
+    // message. Poly pressure in percent on the clip, and on the track, which has no messages.
+    constexpr std::string_view project = R"xml(<?xml version="1.0" encoding="UTF-8"?>
+<Project version="1.0">
+  <Application name="Example DAW" version="1.0"/>
+  <Transport><Tempo unit="bpm" value="120" id="t"/></Transport>
+  <Structure>
+    <Track contentType="notes" id="k" name="Keys"><Channel role="regular" id="kc"/></Track>
+  </Structure>
+  <Arrangement id="a">
+    <Lanes timeUnit="beats" id="l">
+      <Lanes track="k" id="kl">
+        <Points id="tp" unit="normalized">
+          <Target expression="polyPressure" channel="0" key="60"/>
+          <RealPoint time="0" value="1"/>
+        </Points>
+        <Clips id="cs">
+          <Clip time="0" duration="4" playStart="0">
+            <Lanes id="cl">
+              <Notes id="n">
+                <Note time="1" duration="2" channel="3" key="60" vel="0.5">
+                  <Lanes id="nl">
+                    <Points id="p1" unit="semitones">
+                      <Target expression="transpose"/>
+                      <RealPoint time="0" value="0" interpolation="linear"/>
+                      <RealPoint time="1" value="24" interpolation="hold"/>
+                    </Points>
+                    <Points id="p2" unit="normalized">
+                      <Target expression="pressure"/>
+                      <RealPoint time="0.5" value="0.75" interpolation="hold"/>
+                    </Points>
+                    <Points id="p3" unit="normalized">
+                      <Target expression="gain"/>
+                      <RealPoint time="0" value="0.5"/>
+                    </Points>
+                  </Lanes>
+                </Note>
+              </Notes>
+              <Points id="pp" unit="percent">
+                <Target expression="polyPressure" channel="3" key="62"/>
+                <RealPoint time="2" value="50" interpolation="hold"/>
+              </Points>
+            </Lanes>
+          </Clip>
+        </Clips>
+      </Lanes>
+    </Lanes>
+  </Arrangement>
+</Project>
+)xml";
+
+    auto const imported = ImportDawProject(Zip(project));
+    VERIFY_ARE_EQUAL(static_cast<int>(DawProjectStatus::Read), static_cast<int>(imported.Status));
+    VERIFY_ARE_EQUAL(size_t{ 1 }, imported.LeftOut.NoteExpressions);
+    VERIFY_ARE_EQUAL(size_t{ 1 }, imported.LeftOut.OtherAutomation);
+    VERIFY_ARE_EQUAL(size_t{ 1 }, imported.Clips.size());
+
+    auto const& events = imported.Clips[0].Events;
+
+    // The range, two octaves, at the start; the climb in steps of a 32nd of a beat; the pressure
+    // half a beat in; and the clip's poly pressure on its own key.
+    VERIFY_ARE_EQUAL(size_t{ 36 }, events.size());
+    VERIFY_IS_TRUE(PerNoteBendRange(0, 3, 24.0) == events[0]);
+    VERIFY_IS_TRUE(Wide(Beat, 0x40633C00, 0x80000000) == events[1]);
+    VERIFY_IS_TRUE(std::find(events.begin(), events.end(), Wide(Beat + Beat / 2, 0x40633C00, BendValue(12.0, 24.0))) != events.end());
+    VERIFY_IS_TRUE(std::find(events.begin(), events.end(), Wide(Beat * 2, 0x40633C00, 0xFFFFFFFF)) != events.end());
+    VERIFY_IS_TRUE(std::find(events.begin(), events.end(), Wide(Beat + Beat / 2, 0x40A33C00, 0xBFFFFFFF)) != events.end());
+    VERIFY_IS_TRUE(std::find(events.begin(), events.end(), Wide(Beat * 2, 0x40A33E00, 0x80000000)) != events.end());
 }
 
 void DawProjectTests::JunkIsRefused()

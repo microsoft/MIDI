@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en-us">
+<head>
+<meta charset="utf-8">
+<meta name="size" content="1600,1300">
+<title>5. Profiles, and a NAK</title>
+<link rel="stylesheet" href="ci.css">
+<style>
+    .below { display: flex; gap: 20px; align-items: flex-start; }
+    .below .insp { width: 770px; }
+</style>
+</head>
+<body>
+<div class="page">
+  <p class="caption-above"><b>5. Profiles, and what a NAK looks like.</b> A device that offers Profiles (Contoso Expressive Keys is made up for this page). Someone asked what's on channel 1, then tried to turn on the GM2 Single Channel profile for the whole group. The device said no. The reason it gave is the first thing you see.</p>
+
+  <div class="window" style="width:1560px; height:700px">
+    <div class="titlebar">
+      <span class="appglyph gl">&#xE8D6;</span>
+      <div class="title">Contoso Expressive Keys - Windows MIDI Explorer</div>
+      <div class="preview">PREVIEW</div>
+      <div class="spacer"></div>
+      <div class="cap">&#xE713;</div><div class="cap">&#xE718;</div>
+      <div class="sys"><div>&#xE921;</div><div>&#xE922;</div><div>&#xE8BB;</div></div>
+    </div>
+    <div class="topbar cardx">
+      <div class="pick" style="flex:1"><div class="lbl">MIDI Device</div><div class="combo">Contoso Expressive Keys<span class="chev">&#xE70D;</span></div></div>
+      <div class="pick" style="width:340px"><div class="lbl">Group</div><div class="combo">Group 1 - Keys<span class="chev">&#xE70D;</span></div></div>
+      <div class="pick"><div class="lbl">Page</div><div class="seg"><div><span class="gl">&#xE943;</span>Messages</div><div class="on"><span class="gl">&#xE8F1;</span>MIDI-CI</div></div></div>
+    </div>
+    <div class="body">
+      <div class="pane side cardx">
+        <div class="head"><span class="t">Devices on this group</span><span class="spacer"></span><span class="btn sm"><span class="gl">&#xE72C;</span>Discover</span></div>
+        <div class="dev sel"><span class="img">&#xE765;</span><div><div class="nm">Contoso Expressive Keys</div><div class="sub">MUID 0x0377E10B &middot; MIDI-CI 1.2</div><div class="caps"><span>Property Exchange</span><span>Profiles</span><span class="off">Process Inquiry</span></div></div></div>
+        <div class="sect-t" style="margin-top:6px">Send a request</div>
+        <div class="tree">
+          <div class="tn grp"><span class="exp">&#xE76C;</span>Management</div>
+          <div class="tn grp"><span class="exp">&#xE76C;</span>Property Exchange</div>
+          <div class="tn grp"><span class="exp">&#xE70D;</span>Profiles</div>
+          <div class="tn child"><span class="gl ic">&#xE721;</span>What's turned on<span class="hexid">20</span></div>
+          <div class="tn child sel"><span class="gl ic">&#xE7E8;</span>Turn a profile on<span class="hexid">22</span></div>
+          <div class="tn child"><span class="gl ic">&#xE711;</span>Turn a profile off<span class="hexid">23</span></div>
+          <div class="tn child"><span class="gl ic">&#xE946;</span>Profile details<span class="hexid">28</span></div>
+          <div class="tn child"><span class="gl ic">&#xE8A4;</span>Profile specific data<span class="hexid">2F</span></div>
+          <div class="tn grp na"><span class="exp">&#xE76C;</span>Process Inquiry<span class="hexid">not offered</span></div>
+        </div>
+      </div>
+
+      <div class="pane log cardx">
+        <div class="head"><span class="t">Conversation</span></div>
+        <div class="th"><span>#</span><span>Time</span><span></span><span>Message</span><span>From / to</span><span style="text-align:right">Result</span></div>
+        <div class="tr"><span class="n">21</span><span class="t">14:22:40.511</span><span class="dir out">&#xE898;</span><span class="what">What's turned on<small>channel 1</small></span><span class="who">Expressive Keys</span><span class="res"><span class="chip ok">OK</span></span></div>
+        <div class="tr reply alt"><span class="n">22</span><span class="t">+2.3 ms</span><span class="dir in">&#xE896;</span><span class="what">Reply: profiles on channel 1<small>1 on, 1 off</small></span><span class="who">Expressive Keys</span><span class="res"><span class="chip ok">OK</span></span></div>
+        <div class="tr"><span class="n">23</span><span class="t">14:22:51.090</span><span class="dir out">&#xE898;</span><span class="what">Turn on GM2 Single Channel<small>group</small></span><span class="who">Expressive Keys</span><span class="res"><span class="chip bad">NAK</span></span></div>
+        <div class="tr reply sel"><span class="n">24</span><span class="t">+1.9 ms</span><span class="dir in">&#xE896;</span><span class="what">NAK<small>profile not supported there</small></span><span class="who">Expressive Keys</span><span class="res"><span class="chip bad">NAK 04</span></span></div>
+        <div class="tr alt"><span class="n">25</span><span class="t">14:23:02.774</span><span class="dir out">&#xE898;</span><span class="what">Turn on GM2 Single Channel<small>channel 1</small></span><span class="who">Expressive Keys</span><span class="res"><span class="chip ok">On</span></span></div>
+        <div class="tr reply"><span class="n">26</span><span class="t">+3.0 ms</span><span class="dir in">&#xE896;</span><span class="what">Profile turned on<small>channel 1, 1 channel</small></span><span class="who">Expressive Keys</span><span class="res"><span class="chip ok">On</span></span></div>
+        <div class="tr alt" data-mark="4"><span class="n">27</span><span class="t">14:23:02.781</span><span class="dir unsol">&#xE7E7;</span><span class="what">Profile turned off<small>MPE, not asked for</small></span><span class="who">Expressive Keys</span><span class="res"><span class="chip acc">Report</span></span></div>
+        <div class="scroll"></div>
+      </div>
+
+      <div class="pane insp cardx">
+        <div class="summary">
+          <div class="h"><span class="gl" style="color:var(--critical)">&#xE783;</span>NAK<span class="chip">0x7F</span><span class="chip bad">Status 0x04</span></div>
+          <div class="s">From Contoso Expressive Keys &middot; Group 1 &middot; answers message 23 (Turn a profile on)</div>
+        </div>
+        <div class="tabs"><div class="on">Fields</div><div>JSON</div><div>SysEx</div><div>UMP</div></div>
+        <div class="content">
+          <div class="infobar bad" data-mark="1"><span class="ico">&#xE711;</span><div><b>The device says:</b> "GM2 Single Channel works on one channel at a time. Send it to a channel."<br><span class="dim">Status 0x04: the profile isn't supported on the channel, group or function block it was sent to. Don't retry as is.</span></div></div>
+          <table class="fields">
+            <tr><th style="width:190px">Field</th><th style="width:110px">Bytes</th><th>Value</th></tr>
+            <tr><td class="k"><span class="sw" style="background:var(--f-addr)"></span>Device ID</td><td class="b">7E</td><td class="v">The whole group</td></tr>
+            <tr><td class="k"><span class="sw" style="background:var(--f-frame)"></span>Message format</td><td class="b">02</td><td class="v">Version 2 <small>(MIDI-CI 1.2)</small></td></tr>
+            <tr><td class="k"><span class="sw" style="background:var(--f-value)"></span>Answers</td><td class="b">22</td><td class="v">Set Profile On</td></tr>
+            <tr><td class="k"><span class="sw" style="background:var(--f-value)"></span>Status code</td><td class="b">04</td><td class="v">Profile not supported on the requested channel, group or function block</td></tr>
+            <tr><td class="k"><span class="sw" style="background:var(--f-value)"></span>Status data</td><td class="b">00</td><td class="v">None</td></tr>
+            <tr><td class="k"><span class="sw" style="background:var(--f-ident)"></span>Details</td><td class="b">7E 20 02 01 01</td><td class="v">Profile ID: GM2 Single Channel <small>version 1, level 1</small></td></tr>
+            <tr><td class="k"><span class="sw" style="background:var(--f-value)"></span>Text length</td><td class="b">48 00</td><td class="v">72 bytes</td></tr>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="below">
+    <div class="pane insp cardx">
+      <div class="summary">
+        <div class="h"><span class="gl" style="color:var(--success)">&#xE896;</span>Reply: profiles on channel 1<span class="chip">0x21</span></div>
+        <div class="s">Message 22, Fields tab, profile part only</div>
+      </div>
+      <div class="content">
+        <table class="fields" data-mark="2">
+          <tr><th style="width:190px">Profile</th><th style="width:130px">ID</th><th>State</th></tr>
+          <tr><td class="k">MPE</td><td class="b">7E 31 00 01 01</td><td class="v"><span class="chip ok">On</span> <small>standard profile, version 1, level 1</small></td></tr>
+          <tr><td class="k">GM2 Single Channel</td><td class="b">7E 20 02 01 01</td><td class="v"><span class="chip">Off</span> <small>standard profile, version 1, level 1</small></td></tr>
+        </table>
+        <div class="hstack" data-mark="3"><span class="btn sm"><span class="gl">&#xE7E8;</span>Turn on&hellip;</span><span class="btn sm"><span class="gl">&#xE946;</span>Ask for details</span><span class="dim" style="font-size:12px">acts on the selected profile, on channel 1</span></div>
+      </div>
+    </div>
+    <ol class="callouts" style="columns:1; max-width:740px; margin-top:4px">
+      <li><b>A NAK leads with the device's own words.</b> The MIDI-CI spec says the message text is for the person using the app, so it goes at the top in the device's words, followed by what the status code means and whether retrying makes sense. Status codes, their meanings and the retry advice come from the catalog. A code the catalog doesn't know shows the range it falls in ("a failure, don't retry", "a notification", "a failure, retry is recommended"), which the spec defines for every range.</li>
+      <li><b>Profile names</b> come from the catalog's profile list, matched on bank and number. A profile it doesn't know shows its five bytes, and whether it's a standard profile or one belonging to a manufacturer (with that manufacturer's name when the catalog has it). Version and level are shown separately so "version 2 of a profile I know" still gets its name.</li>
+      <li><b>Buttons on a reply.</b> A reply can offer the next obvious request, already filled in. Here that's turning a profile on or asking for its details. These come from the catalog too, as "follow-up" requests, so a new message type can add its own.</li>
+      <li><b>Reports nobody asked for</b>, like row 27 where turning one profile on turned another off, are listed with an orange marker and tied to the request that caused them when the timing makes it clear. The device card on the left could also keep a live list of what's on, per channel, built from every reply and report (not drawn here).</li>
+    </ol>
+  </div>
+</div>
+</body>
+</html>

@@ -234,6 +234,14 @@ namespace midi2monitor
             record.SourceSlot = captured.SourceSlot;
             record.Kind = RecordKind::MidiMessage;
 
+            if (captured.WordCount > 0 && captured.WordCount <= captured.Words.size())
+            {
+                record.CapabilityInquiry = m_capabilityInquiry.Add(
+                    captured.SourceSlot,
+                    std::span<uint32_t const>{ captured.Words.data(), captured.WordCount },
+                    captured.Timestamp);
+            }
+
             auto const info = InspectMessage(captured.Words[0]);
 
             if (!m_hasLastBatchId || captured.BatchId != m_lastBatchId)
@@ -305,6 +313,7 @@ namespace midi2monitor
                     m_hasLastTimestamp = false;
                     m_lastTimestamp = 0;
                     m_hasLastBatchId = false;
+                    m_capabilityInquiry.Reset();
                     break;
 
                 case CommandKind::Notice:

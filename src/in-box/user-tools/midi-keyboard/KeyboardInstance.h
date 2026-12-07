@@ -17,11 +17,10 @@ namespace midikeyboard
 {
     // Decides how many keyboard windows a launch ends up with, and where a new one goes.
     //
-    // Opening this app twice by accident puts two windows on the same loopback, one exactly on
-    // top of the other, and both send their MIDI-CI SysEx at the same moment. So a plain launch
-    // brings the window that is already open forward instead. A launch that names a destination,
-    // which is how MIDI Sequencer and MIDI Patchbay open one keyboard per track, always gets a
-    // window of its own.
+    // Every launch opens a new window unless the user turns on "Open only one window". With it on,
+    // a plain launch brings the window that is already open forward instead. A launch that names a
+    // destination, which is how MIDI Sequencer and MIDI Patchbay open one keyboard per track,
+    // always gets a window of its own.
     class KeyboardInstance
     {
     public:

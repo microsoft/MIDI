@@ -7,6 +7,7 @@
 
 #include "pch.h"
 #include "KeyboardLayout.h"
+#include "MiddleC.h"
 
 namespace midikeyboard
 {
@@ -286,7 +287,7 @@ namespace midikeyboard
         try
         {
             auto const semitone = ((noteNumber % 12) + 12) % 12;
-            auto const octave = static_cast<int32_t>(std::floor(noteNumber / 12.0)) - 2;
+            auto const octave = ::midiapp::middlec::NoteOctave(noteNumber);
 
             return std::format(L"{}{}", NoteLetters[semitone], octave);
         }

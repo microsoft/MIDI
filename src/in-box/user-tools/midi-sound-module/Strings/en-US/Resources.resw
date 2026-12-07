@@ -270,6 +270,10 @@
   </data>
 
   <!-- ================================== Empty state ================================== -->
+  <data name="VirtualDeviceFixWarningBar.Message" xml:space="preserve">
+    <value>If you do not have all of the September, October, and November 2026 KB updates installed, you will not have the Virtual Device bug fix, and a calling application may hang all MIDI when it closes the MIDI endpoint, resolvable only with a reboot. Additionally, even if you are up-to-date on updates, the fix will be enabled at any time between November 19th 2026 and December 31st 2026 if you check for updates, or mid January 2027 if you don't check for updates.</value>
+    <comment>Warning banner on the main window. Shown to everyone, because the app can't detect whether the fix is present.</comment>
+  </data>
   <data name="EmptyStateTitle.Text" xml:space="preserve">
     <value>No synths yet</value>
   </data>

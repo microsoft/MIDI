@@ -24,7 +24,8 @@ namespace winrt::midisequencer::implementation
 
     namespace
     {
-        constexpr double StripWidth = 92.0;
+        // Wide enough for four small knobs side by side: expression, reverb, chorus and delay.
+        constexpr double StripWidth = 112.0;
         constexpr double SmallKnobSize = 24.0;
         constexpr double PanKnobSize = 34.0;
         constexpr double CapWidth = 28.0;
@@ -627,7 +628,7 @@ namespace winrt::midisequencer::implementation
         controls::Grid grid{};
 
         for (auto const height : { xaml::GridLengthHelper::Auto(), xaml::GridLengthHelper::Auto(), xaml::GridLength{ 1, xaml::GridUnitType::Star },
-            xaml::GridLengthHelper::Auto(), xaml::GridLengthHelper::Auto(), xaml::GridLengthHelper::Auto() })
+            xaml::GridLengthHelper::Auto(), xaml::GridLengthHelper::Auto(), xaml::GridLengthHelper::Auto(), xaml::GridLengthHelper::Auto() })
         {
             controls::RowDefinition row{};
             row.Height(height);
@@ -671,14 +672,16 @@ namespace winrt::midisequencer::implementation
         auto const nameControl = [&trackName](controls::Slider const& slider, MixerSlot const& slot)
         {
             automation::AutomationProperties::SetName(slider, res::FormatString(L"MixerControlNameFormat", res::GetString(slot.NameKey), trackName));
-            controls::ToolTipService::SetToolTip(slider, winrt::box_value(res::FormatString(L"MixerControlTipFormat", res::GetString(slot.NameKey), slot.Controller)));
+            controls::ToolTipService::SetToolTip(slider, winrt::box_value(slot.TipKey != nullptr
+                ? res::GetString(slot.TipKey)
+                : res::FormatString(L"MixerControlTipFormat", res::GetString(slot.NameKey), slot.Controller)));
             slider.Value(slot.Standard);
         };
 
-        // ---- expression, reverb and chorus ----
+        // ---- expression, reverb, chorus and delay ----
 
         controls::Grid knobs{};
-        knobs.Padding(xaml::Thickness{ 7, 9, 7, 0 });
+        knobs.Padding(xaml::Thickness{ 4, 9, 4, 0 });
 
         for (size_t i = 0; i < Knobs.size(); ++i)
         {
@@ -1006,7 +1009,11 @@ namespace winrt::midisequencer::implementation
             }
         });
 
-        place(buttons, 4);
+        place(buttons, 5);
+
+        // ---- the track's Playback Offset, the same value Track setup shows ----
+
+        place(MakeMixerOffset(track, view), 4);
 
         // ---- the name plate, in the track's color; selecting it selects the track ----
 
@@ -1047,7 +1054,7 @@ namespace winrt::midisequencer::implementation
             }
         });
 
-        place(plate, 5);
+        place(plate, 6);
 
         view.Name = name;
         view.Destination = destination;

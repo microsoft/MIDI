@@ -12,6 +12,7 @@
 // so the inspector is hidden for generators.
 
 #include "pch.h"
+#include "MiddleC.h"
 #include "MainWindow.xaml.h"
 
 #include "GeneratorKinds.h"
@@ -229,7 +230,7 @@ namespace winrt::midisequencer::implementation
                     }
 
                     // "E2 (52)", "E2", "C#3", "Bb1" or "52", read the way every tool reads a note.
-                    auto const number = midiapp::ParseNoteNumber(value);
+                    auto const number = midiapp::ParseNoteNumber(value, midiapp::middlec::LowestOctave());
                     return number.has_value() ? std::optional<double>{ static_cast<double>(*number) } : std::nullopt;
                 }
                 catch (...)

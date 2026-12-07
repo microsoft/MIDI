@@ -562,6 +562,14 @@ namespace midisequencer
                     projectName = complete;
                 }
             }
+            else if ((message.Words[0] >> 28) == 0xD && ((message.Words[0] >> 8) & 0xFF) == 0x02)
+            {
+                // Lyric and ruby messages, such as the lyrics' language, go with the words at the
+                // clip's start, so the Lyrics row gets them too.
+                auto lyric = message;
+                lyric.Tick = 0;
+                clip.Events.push_back(lyric);
+            }
             else
             {
                 auto startup = message;

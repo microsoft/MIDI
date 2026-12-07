@@ -138,6 +138,8 @@
     <ClInclude Include="sync\SyncMemory.h" />
     <ClInclude Include="sync\SyncPack.h" />
     <ClInclude Include="sync\SyncProtocol.h" />
+    <ClInclude Include="..\midi-app-shared\MiddleC.h" />
+    <ClInclude Include="..\midi-app-shared\MiddleCPanel.h" />
     <ClInclude Include="..\midi-app-shared\AppFirewall.h" />
     <ClInclude Include="..\midi-app-shared\DeviceLinkChannel.h" />
     <ClInclude Include="..\midi-app-shared\DeviceLinkDiscovery.h" />
@@ -265,6 +267,10 @@
     </ClCompile>
     <ClCompile Include="main.cpp" />
     <ClCompile Include="AppSettings.cpp" />
+    <ClCompile Include="..\midi-app-shared\MiddleC.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="..\midi-app-shared\MiddleCPanel.cpp" />
     <ClCompile Include="..\midi-app-shared\FontCatalog.cpp" />
     <ClCompile Include="LibraryItems.cpp" />
     <ClCompile Include="EditorItems.cpp" />

@@ -202,4 +202,47 @@ namespace midiapp
 
         return std::format(L"{}:{:02}.{:03}", minutes, seconds % 60, milliseconds % 1000);
     }
+
+    _Use_decl_annotations_
+    size_t PickEventListCell(std::vector<EventListCell> const& cells, uint32_t id, EventListColumn column, bool anyCell) noexcept
+    {
+        for (size_t i = 0; i < cells.size(); ++i)
+        {
+            if (cells[i].Id == id && id != 0)
+            {
+                return i;
+            }
+        }
+
+        for (size_t i = 0; i < cells.size(); ++i)
+        {
+            if (cells[i].Column == column && column != EventListColumn::None)
+            {
+                return i;
+            }
+        }
+
+        return anyCell && !cells.empty() ? 0 : SIZE_MAX;
+    }
+
+    _Use_decl_annotations_
+    size_t StepEventListCell(std::vector<EventListCell> const& cells, uint32_t id, bool forward) noexcept
+    {
+        for (size_t i = 0; i < cells.size(); ++i)
+        {
+            if (cells[i].Id != id)
+            {
+                continue;
+            }
+
+            if (forward)
+            {
+                return i + 1 < cells.size() ? i + 1 : SIZE_MAX;
+            }
+
+            return i > 0 ? i - 1 : SIZE_MAX;
+        }
+
+        return SIZE_MAX;
+    }
 }

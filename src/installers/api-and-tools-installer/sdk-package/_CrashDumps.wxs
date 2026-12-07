@@ -59,6 +59,12 @@
           <RegistryValue Type="integer" Name="CustomDumpFlags" Value="6949" />
           <RegistryValue Type="integer" Name="DumpCount" Value="10" />
         </RegistryKey>
+        <RegistryKey Root="HKLM" Key="SOFTWARE\Microsoft\Windows\Windows Error Reporting\LocalDumps\midiexplorer.exe" ForceDeleteOnUninstall="yes">
+          <RegistryValue Type="expandable" Name="DumpFolder" Value="%LOCALAPPDATA%\Microsoft\MIDI\CrashDumps\midiexplorer" />
+          <RegistryValue Type="integer" Name="DumpType" Value="0" />
+          <RegistryValue Type="integer" Name="CustomDumpFlags" Value="6949" />
+          <RegistryValue Type="integer" Name="DumpCount" Value="10" />
+        </RegistryKey>
         <RegistryKey Root="HKLM" Key="SOFTWARE\Microsoft\Windows\Windows Error Reporting\LocalDumps\midiglass.exe" ForceDeleteOnUninstall="yes">
           <RegistryValue Type="expandable" Name="DumpFolder" Value="%LOCALAPPDATA%\Microsoft\MIDI\CrashDumps\midiglass" />
           <RegistryValue Type="integer" Name="DumpType" Value="0" />
@@ -109,12 +115,6 @@
         </RegistryKey>
         <RegistryKey Root="HKLM" Key="SOFTWARE\Microsoft\Windows\Windows Error Reporting\LocalDumps\midiplayer.exe" ForceDeleteOnUninstall="yes">
           <RegistryValue Type="expandable" Name="DumpFolder" Value="%LOCALAPPDATA%\Microsoft\MIDI\CrashDumps\midiplayer" />
-          <RegistryValue Type="integer" Name="DumpType" Value="0" />
-          <RegistryValue Type="integer" Name="CustomDumpFlags" Value="6949" />
-          <RegistryValue Type="integer" Name="DumpCount" Value="10" />
-        </RegistryKey>
-        <RegistryKey Root="HKLM" Key="SOFTWARE\Microsoft\Windows\Windows Error Reporting\LocalDumps\midiscratchpad.exe" ForceDeleteOnUninstall="yes">
-          <RegistryValue Type="expandable" Name="DumpFolder" Value="%LOCALAPPDATA%\Microsoft\MIDI\CrashDumps\midiscratchpad" />
           <RegistryValue Type="integer" Name="DumpType" Value="0" />
           <RegistryValue Type="integer" Name="CustomDumpFlags" Value="6949" />
           <RegistryValue Type="integer" Name="DumpCount" Value="10" />

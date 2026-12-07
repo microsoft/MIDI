@@ -351,6 +351,23 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
+    bool MainWindow::IsOverChordEnd(bool pinned, seq::ArrangeRow const& row, foundation::Point point, winrt::Windows::System::VirtualKeyModifiers modifiers) const
+    {
+        using winrt::Windows::System::VirtualKeyModifiers;
+
+        // With Shift or Ctrl a press picks chords instead (OnChordRowPressed).
+        if ((modifiers & (VirtualKeyModifiers::Shift | VirtualKeyModifiers::Control)) != VirtualKeyModifiers::None)
+        {
+            return false;
+        }
+
+        // The same test a press makes (OnHarmonyPressed), so the pointer and the drag agree.
+        auto const top = static_cast<float>(row.Top - (pinned ? 0.0 : m_scrollY));
+        auto const hit = HitTestHarmony(row, top, point);
+        return !hit.KeyBand && hit.Index != SIZE_MAX && hit.OnRightEdge;
+    }
+
+    _Use_decl_annotations_
     void MainWindow::OnHarmonyPressed(bool pinned, seq::ArrangeRow const& row, input::PointerRoutedEventArgs const& args)
     {
         try

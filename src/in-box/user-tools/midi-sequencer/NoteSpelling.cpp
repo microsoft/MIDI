@@ -15,6 +15,39 @@ namespace midisequencer
     namespace
     {
         std::atomic<NoteSpelling> g_spelling{ NoteSpelling::FollowKey };
+        std::atomic<uint8_t> g_customFlats{ CommonBlackKeys };
+    }
+
+    uint8_t CurrentCustomBlackKeys() noexcept
+    {
+        return g_customFlats.load(std::memory_order_relaxed);
+    }
+
+    _Use_decl_annotations_
+    void SetCustomBlackKeys(uint8_t flats) noexcept
+    {
+        g_customFlats.store(static_cast<uint8_t>(flats & AllBlackKeysMask), std::memory_order_relaxed);
+    }
+
+    _Use_decl_annotations_
+    int32_t BlackKeyIndex(uint8_t pitchClass) noexcept
+    {
+        switch (pitchClass % 12)
+        {
+        case 1: return 0;
+        case 3: return 1;
+        case 6: return 2;
+        case 8: return 3;
+        case 10: return 4;
+        default: return -1;
+        }
+    }
+
+    _Use_decl_annotations_
+    bool CustomUsesFlat(uint8_t pitchClass, uint8_t flats) noexcept
+    {
+        auto const index = BlackKeyIndex(pitchClass);
+        return index >= 0 && (flats & (1u << index)) != 0;
     }
 
     NoteSpelling CurrentNoteSpelling() noexcept
@@ -31,7 +64,7 @@ namespace midisequencer
     _Use_decl_annotations_
     NoteSpelling NoteSpellingFromNumber(uint32_t value) noexcept
     {
-        return value <= static_cast<uint32_t>(NoteSpelling::Flats) ? static_cast<NoteSpelling>(value) : NoteSpelling::FollowKey;
+        return value <= static_cast<uint32_t>(NoteSpelling::Custom) ? static_cast<NoteSpelling>(value) : NoteSpelling::FollowKey;
     }
 
     _Use_decl_annotations_
@@ -44,6 +77,9 @@ namespace midisequencer
 
         case NoteSpelling::Flats:
             return midiapp::NoteName(pitchClass % 12, true);
+
+        case NoteSpelling::Custom:
+            return midiapp::NoteName(pitchClass % 12, CustomUsesFlat(pitchClass, CurrentCustomBlackKeys()));
 
         default:
             break;
@@ -67,7 +103,7 @@ namespace midisequencer
     _Use_decl_annotations_
     std::wstring SpellKeyRoot(uint8_t root, ScaleKind scale, NoteSpelling spelling)
     {
-        if (spelling == NoteSpelling::FollowKey)
+        if (spelling == NoteSpelling::FollowKey || spelling == NoteSpelling::Custom)
         {
             return midiapp::NoteName(root % 12, midiapp::KeyUsesFlats(root % 12, scale));
         }
@@ -87,7 +123,9 @@ namespace midisequencer
         static constexpr std::array<wchar_t const*, 12> Sharps{ L"C", L"C#", L"D", L"D#", L"E", L"F", L"F#", L"G", L"G#", L"A", L"A#", L"B" };
         static constexpr std::array<wchar_t const*, 12> Flats{ L"C", L"Db", L"D", L"Eb", L"E", L"F", L"Gb", L"G", L"Ab", L"A", L"Bb", L"B" };
 
-        return (spelling == NoteSpelling::Flats ? Flats : Sharps)[pitchClass % 12];
+        auto const flat = spelling == NoteSpelling::Flats || (spelling == NoteSpelling::Custom && CustomUsesFlat(pitchClass, CurrentCustomBlackKeys()));
+
+        return (flat ? Flats : Sharps)[pitchClass % 12];
     }
 
     _Use_decl_annotations_

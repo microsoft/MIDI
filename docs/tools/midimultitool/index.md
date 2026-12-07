@@ -18,7 +18,7 @@ Keep it open next to your music app. Every answer can be copied with one click, 
 
 ![The Windows MIDI Multitool on the Tempo and beats page, with numbered callouts on the list of pages, the session values, the tap tempo pad, a copy button, History, and the compact view, settings and keep on top buttons]({{ site.baseurl }}/assets/images/midimultitool-quick-start.png)
 
-1. **The pages.** Each one is a set of tools for one kind of question: tempo and beats, notes and pitch, chords and scales, the chord chart, the circle of fifths, guitar and strings, timecode and samples, MIDI 2.0 values, translation between message formats, and Windows timestamps.
+1. **The pages.** Each one is a set of tools for one kind of question, and they're grouped by topic. **MIDI 2.0** has MIDI 2.0 values and translation between message formats. **Notes and chords** has notes and pitch, chords and scales, the circle of fifths, the chord chart, and guitar and strings. **Time** has tempo and beats, timecode and samples, and Windows timestamps. Click a group's name to hide or show its pages.
 2. **The session values** are the tempo, meter, sample rate, tuning and frame rate you're working at. Every page that needs one of them uses these, so set them once to match your project. **Reset** puts back 120 BPM, 4/4, 48,000 Hz, 440 Hz and 24 fps.
 3. **Tap tempo.** Click the pad, or press T or the spacebar, along with the music. The dots show how many taps count, and the line under them says how steady you were. Stop for a moment and the next tap starts over.
 4. **Copy.** Every answer has a copy button. It puts the answer on the clipboard and keeps it in History. In the note lengths table, click any number to copy it.
@@ -33,7 +33,7 @@ Answers that are notes, chords or keys show the MIDI messages for them underneat
 
 - **Copy messages** copies them as text.
 - **Play** sends them to a MIDI device. Use the arrow beside it to choose the device, group and channel. The Multitool doesn't connect to the MIDI service until you choose a device or play something.
-- **Open in Scratch Pad** opens the [Windows MIDI Scratch Pad]({{ site.baseurl }}/tools/midiscratchpad/) with the messages already in it, so you can change them and send them.
+- **Open in MIDI Explorer** opens [Windows MIDI Explorer]({{ site.baseurl }}/tools/midiexplorer/) with the messages already in it, so you can change them and send them.
 
 ## Compact view
 
@@ -149,7 +149,7 @@ History is kept for your account on this PC. Nothing is sent anywhere.
 
 ## Middle C
 
-Middle C is MIDI note 60. The Multitool calls it C3, the same as the Windows MIDI Services API and the other Windows MIDI tools. Many apps call it C4. If yours does, change **Middle C (note 60) is called** in Settings, and every note name in the Multitool follows, including the tuning reference in the session values.
+Middle C is MIDI note 60. The Multitool calls it C3, the same as the Windows MIDI Services API and the other Windows MIDI tools. Many apps call it C4, and a few C5. If yours does, change it under **Middle C** in Settings: **Default for all Windows MIDI tools** changes every tool, and **In this app** changes only the Multitool. Every note name in the Multitool follows right away, including the tuning reference in the session values. See [Where is Middle C?]({{ site.baseurl }}/kb/where-is-middle-c/).
 
 ## Starting from the command line
 
@@ -172,7 +172,7 @@ For example, `midimultitool.exe midi2 40904503 C9248AC7` opens the MIDI 2.0 valu
 - [The Universal MIDI Packet (UMP) data format primer]({{ site.baseurl }}/kb/ump-data-format-primer/) explains the MIDI 2.0 messages and values the Multitool works out
 - [Windows MIDI Monitor]({{ site.baseurl }}/tools/midi2monitor/) shows the timestamps and UMP words you can paste into the Multitool
 - [Windows MIDI Sequencer]({{ site.baseurl }}/tools/midisequencer/) uses the same chord names as Chords and scales
-- [Windows MIDI Scratch Pad]({{ site.baseurl }}/tools/midiscratchpad/) opens with the messages from any answer, ready to send
+- [Windows MIDI Explorer]({{ site.baseurl }}/tools/midiexplorer/) opens with the messages from any answer, ready to send
 
 ## App provenance
 

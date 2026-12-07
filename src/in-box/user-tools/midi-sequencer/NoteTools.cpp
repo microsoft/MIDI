@@ -111,6 +111,12 @@ namespace midisequencer
             return static_cast<uint16_t>(std::clamp<double>(std::round(value), QuietestVelocity, 65535.0));
         }
 
+        // A length by a percent of itself, never shorter than a tick.
+        int64_t ScaledLength(int64_t length, double percent) noexcept
+        {
+            return std::max<int64_t>(1, std::llround(static_cast<double>(length) * std::max(0.0, percent) / 100.0));
+        }
+
         // The changed notes of a one-for-one edit. A note another tool moves in time isn't where a
         // strum put it any more, so it forgets the strum, unless the tool is the strum.
         NoteToolResult Changes(std::vector<Note> const& before, std::vector<Note> after, bool keepStrum = false)
@@ -672,7 +678,7 @@ namespace midisequencer
                 note.Length = std::max<int64_t>(1, settings.Ticks);
                 break;
             case LengthMode::Percent:
-                note.Length = std::max<int64_t>(1, std::llround(static_cast<double>(note.Length) * std::max(0.0, settings.Percent) / 100.0));
+                note.Length = ScaledLength(note.Length, settings.Percent);
                 break;
             }
         }
@@ -1436,6 +1442,25 @@ namespace midisequencer
             }
             break;
 
+        case SelectKind::StartsBefore:
+        case SelectKind::StartsFrom:
+            std::copy_if(all.begin(), all.end(), std::back_inserter(picked), [&](Note const& note)
+            {
+                return (note.Tick < settings.Tick) == (settings.Kind == SelectKind::StartsBefore);
+            });
+            break;
+
+        case SelectKind::PitchRange:
+        {
+            auto const low = std::min(settings.Low, settings.High);
+            auto const high = std::max(settings.Low, settings.High);
+            std::copy_if(source.begin(), source.end(), std::back_inserter(picked), [&](Note const& note)
+            {
+                return static_cast<double>(note.Number) >= low && static_cast<double>(note.Number) <= high;
+            });
+            break;
+        }
+
         case SelectKind::Invert:
         {
             auto remaining = Sorted(selection);
@@ -1458,5 +1483,233 @@ namespace midisequencer
         }
 
         return Sorted(std::move(picked));
+    }
+
+    // ---------------------------------------------------------------- editing by hand
+
+    _Use_decl_annotations_
+    Note MoveNoteStart(Note note, int64_t delta, int64_t minimumLength) noexcept
+    {
+        auto const end = note.Tick + note.Length;
+        auto const latest = std::max(note.Tick, end - std::max<int64_t>(1, minimumLength));
+        auto const tick = std::clamp<int64_t>(note.Tick + delta, 0, latest);
+
+        if (tick != note.Tick)
+        {
+            // It isn't where a strum put it any more.
+            note.StrumOffset = 0;
+        }
+
+        note.Tick = tick;
+        note.Length = end - tick;
+        return note;
+    }
+
+    namespace
+    {
+        // A typed amount as a whole number, kept well inside what a tick can hold.
+        int64_t Whole(double value) noexcept
+        {
+            return std::isfinite(value) ? std::llround(std::clamp(value, -1.0e12, 1.0e12)) : 0;
+        }
+
+        double Finite(double value) noexcept
+        {
+            return std::isfinite(value) ? value : 0.0;
+        }
+
+        // One MIDI 1.0 velocity step in a 16-bit velocity.
+        constexpr double VelocityStep = 512.0;
+    }
+
+    _Use_decl_annotations_
+    NoteToolResult ChangeNotes(std::vector<Note> const& notes, ChangeNotesSettings const& settings)
+    {
+        auto const before = Sorted(notes);
+
+        if (before.empty())
+        {
+            return {};
+        }
+
+        auto const firstTick = before.front().Tick;
+        auto const lowest = std::min_element(before.begin(), before.end(), [](Note const& a, Note const& b) { return a.Number < b.Number; })->Number;
+        auto const lastStart = settings.ClipLength > 0 ? settings.ClipLength - 1 : std::numeric_limits<int64_t>::max();
+
+        std::mt19937 random{ settings.Seed };
+        std::vector<Note> after = before;
+
+        for (auto& note : after)
+        {
+            // Four draws for every note, whichever values change, so randomizing one value
+            // doesn't change what the others did.
+            auto const velocityWobble = Wobble(random);
+            auto const lengthWobble = Wobble(random);
+            auto const startWobble = Wobble(random);
+            auto const pitchWobble = Wobble(random);
+
+            {
+                auto const amount = Finite(settings.Velocity.Amount);
+                auto const value = static_cast<double>(note.Velocity);
+
+                switch (settings.Velocity.How)
+                {
+                case ChangeHow::Set:
+                    note.Velocity = static_cast<uint16_t>(ScaleUp(static_cast<uint32_t>(std::clamp<int64_t>(Whole(amount), 1, 127)), 7, 16));
+                    break;
+                case ChangeHow::Add:
+                    note.Velocity = ClampVelocity(value + amount * VelocityStep);
+                    break;
+                case ChangeHow::Scale:
+                    note.Velocity = ClampVelocity(value * std::max(0.0, amount) / 100.0);
+                    break;
+                case ChangeHow::Randomize:
+                    note.Velocity = ClampVelocity(value + velocityWobble * std::abs(amount) * VelocityStep);
+                    break;
+                case ChangeHow::Keep:
+                default:
+                    break;
+                }
+            }
+
+            {
+                auto const amount = Finite(settings.Length.Amount);
+
+                switch (settings.Length.How)
+                {
+                case ChangeHow::Set:
+                    note.Length = std::max<int64_t>(1, Whole(amount));
+                    break;
+                case ChangeHow::Add:
+                    note.Length = std::max<int64_t>(1, note.Length + Whole(amount));
+                    break;
+                case ChangeHow::Scale:
+                    note.Length = ScaledLength(note.Length, amount);
+                    break;
+                case ChangeHow::Randomize:
+                    note.Length = std::max<int64_t>(1, note.Length + Whole(lengthWobble * std::abs(amount)));
+                    break;
+                case ChangeHow::Keep:
+                default:
+                    break;
+                }
+            }
+
+            if (settings.Start.How != ChangeHow::Keep)
+            {
+                auto const amount = Finite(settings.Start.Amount);
+                auto tick = note.Tick;
+
+                switch (settings.Start.How)
+                {
+                case ChangeHow::Set:
+                    tick = note.Tick + Whole(amount) - firstTick;
+                    break;
+                case ChangeHow::Add:
+                    tick = note.Tick + Whole(amount);
+                    break;
+                case ChangeHow::Scale:
+                    tick = firstTick + Whole(static_cast<double>(note.Tick - firstTick) * std::max(0.0, amount) / 100.0);
+                    break;
+                case ChangeHow::Randomize:
+                    tick = note.Tick + Whole(startWobble * std::abs(amount));
+                    break;
+                default:
+                    break;
+                }
+
+                note.Tick = std::clamp<int64_t>(tick, 0, lastStart);
+            }
+
+            if (settings.Pitch.How != ChangeHow::Keep)
+            {
+                auto const amount = Finite(settings.Pitch.Amount);
+                auto number = static_cast<int64_t>(note.Number);
+
+                switch (settings.Pitch.How)
+                {
+                case ChangeHow::Set:
+                    number = Whole(amount);
+                    break;
+                case ChangeHow::Add:
+                    number += Whole(amount);
+                    break;
+                case ChangeHow::Scale:
+                    number = lowest + Whole(static_cast<double>(note.Number - lowest) * std::max(0.0, amount) / 100.0);
+                    break;
+                case ChangeHow::Randomize:
+                    number += Whole(pitchWobble * std::abs(amount));
+                    break;
+                default:
+                    break;
+                }
+
+                note.Number = static_cast<uint8_t>(std::clamp<int64_t>(number, 0, 127));
+            }
+        }
+
+        return Changes(before, after);
+    }
+
+    _Use_decl_annotations_
+    NoteMoveTarget PlanNoteMove(Sequence const& sequence, Track const& target, std::vector<Note> const& notes, int64_t sourceSongTick)
+    {
+        NoteMoveTarget plan{};
+
+        if (notes.empty())
+        {
+            return plan;
+        }
+
+        auto first = std::numeric_limits<int64_t>::max();
+        auto last = std::numeric_limits<int64_t>::min();
+
+        for (auto const& note : notes)
+        {
+            first = std::min(first, sourceSongTick + note.Tick);
+            last = std::max(last, sourceSongTick + note.Tick + std::max<int64_t>(1, note.Length));
+        }
+
+        for (auto const& placement : target.Timeline)
+        {
+            auto const clip = FindClip(sequence, placement.ClipId);
+
+            // A clip used anywhere else would change there too.
+            if (clip == nullptr || clip->Kind != ClipKind::Notes || CountClipUses(sequence, clip->Id) != 1)
+            {
+                continue;
+            }
+
+            // Only its first time through: past that, a looping placement plays the clip again.
+            auto const plays = placement.Length > 0 ? std::min(placement.Length, clip->Length) : clip->Length;
+
+            if (placement.Tick <= first && last <= placement.Tick + plays)
+            {
+                plan.ClipId = clip->Id;
+                plan.ClipSongTick = placement.Tick;
+                break;
+            }
+        }
+
+        if (plan.ClipId.empty())
+        {
+            static std::vector<MeterChange> const common{ MeterChange{} };
+            auto const& meter = MeterAtTick(sequence.Meter.empty() ? common : sequence.Meter, first);
+            auto const bar = std::max<int64_t>(1, TicksPerBar(meter));
+            auto const into = first - meter.Tick;
+            auto const start = meter.Tick + (into >= 0 ? into / bar : (into - bar + 1) / bar) * bar;
+
+            plan.ClipSongTick = std::max<int64_t>(0, start);
+            plan.NewClipLength = std::max(bar, ((last - plan.ClipSongTick + bar - 1) / bar) * bar);
+        }
+
+        for (auto note : notes)
+        {
+            note.Tick = sourceSongTick + note.Tick - plan.ClipSongTick;
+            plan.Notes.push_back(note);
+        }
+
+        plan.Notes = Sorted(std::move(plan.Notes));
+        return plan;
     }
 }

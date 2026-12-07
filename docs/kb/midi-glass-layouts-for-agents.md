@@ -79,7 +79,7 @@ Take every number from the manual or a published MIDI implementation chart, and 
 | Control change (CC) 74 | `controlChange`, `number` 74 | |
 | NRPN with MSB 7 and LSB 54, sent as CC 99 = 7 and CC 98 = 54 | `assignedController`, `number` 950 | The number is MSB × 128 + LSB. Windows MIDI Glass sends one MIDI 2.0 message, and Windows turns it into CC 99, CC 98, CC 6 and CC 38 for a MIDI 1.0 device. |
 | RPN 0, pitch bend sensitivity, sent as CC 101 = 0 and CC 100 = 0 | `registeredController`, `number` 0 | The same rule, with CC 101 and CC 100. |
-| Note 36 | `note`, `number` 36 | Go by the note number. Manuals don't agree on note names: note 60, middle C, is C3 in some and C4 in others. Windows MIDI Glass calls it C3, the same as the rest of Windows MIDI Services. |
+| Note 36 | `note`, `number` 36 | Go by the note number. Manuals don't agree on note names: note 60, middle C, is C3 in some and C4 in others. Windows MIDI Glass calls it C3 by default, the same as the rest of Windows MIDI Services, but the customer can change that in Settings. |
 | Program 1 to 128 | `programChange`, `number` 0 to 127 | The file uses the number sent on the wire, one less than most manuals print. |
 | Bank select, then a program | Two `controlChange` rows (0 and 32), then a `programChange` row, all on the same trigger | Rows on the same trigger go out in the order they're listed. |
 | Pitch bend | `pitchBend` | No number. The middle is 0.5. |
@@ -873,7 +873,7 @@ A control with a `feedback` block moves or lights up when a device sends somethi
   "messages": [ { "trigger": "changes", "kind": "note", "device": "Synth", "channel": 0 } ] }
 ```
 
-Note numbers follow every Windows MIDI Services tool: 60 is C3, so a guitar's low E is 40, written E1.
+Note numbers follow every Windows MIDI Services tool: 60 is C3 by default, so a guitar's low E is 40, written E1. The file holds numbers, so it doesn't matter which name the customer picked for middle C.
 
 **Switch,** in `switch`: `{ "positions": [ "Saw", "Square", "Sine" ] }`, two to sixteen names, first to last. Give the switch one row per position:
 

@@ -329,6 +329,16 @@ namespace winrt::midisequencer::implementation
                 panel.Children().Append(Note(res::GetString(L"ApplyOffsetsHelp"), secondary));
                 panel.Children().Append(Note(res::GetString(L"ApplyOffsetsWhenOff"), secondary));
 
+                // ---- the end of the song (#1376) ----
+
+                panel.Children().Append(Heading(res::GetString(L"SongEndTitle")));
+
+                controls::CheckBox stopAtEnd{};
+                stopAtEnd.Content(winrt::box_value(res::GetString(L"StopAtSongEndCheck")));
+                stopAtEnd.IsChecked(settings.StopAtSongEnd());
+                panel.Children().Append(stopAtEnd);
+                panel.Children().Append(Note(res::GetString(L"StopAtSongEndHelp"), secondary));
+
                 controls::ScrollViewer scroller{};
                 scroller.Content(panel);
                 scroller.HorizontalScrollBarVisibility(controls::ScrollBarVisibility::Auto);
@@ -442,6 +452,7 @@ namespace winrt::midisequencer::implementation
 
                     auto const applyOffsets = IsChecked(offsets);
                     settings.ApplyDeviceOffsets(applyOffsets);
+                    settings.StopAtSongEnd(IsChecked(stopAtEnd));
                     strong->m_directory->ApplyOffsets(applyOffsets);
 
                     strong->ApplyEngineSettings();

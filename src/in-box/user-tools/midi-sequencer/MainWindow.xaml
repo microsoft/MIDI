@@ -752,6 +752,16 @@
                         <TextBlock x:Name="TimeText" FontFamily="Cascadia Mono, Consolas" FontSize="11" LineHeight="13"
                                    Foreground="{ThemeResource TextFillColorTertiaryBrush}" Text="0:00.000" />
                     </StackPanel>
+                    <!-- The whole display is a button: type a place to go to, or press Ctrl+G. -->
+                    <Button x:Name="PositionEditButton"
+                            x:Uid="PositionEditButton"
+                            HorizontalAlignment="Stretch"
+                            VerticalAlignment="Stretch"
+                            Padding="0"
+                            CornerRadius="5"
+                            BorderThickness="0"
+                            Background="Transparent"
+                            Click="OnPositionDisplayClick" />
                 </Grid>
 
                 <Grid x:Name="TempoDisplay" Height="40" MinWidth="118">
@@ -777,6 +787,15 @@
                             Background="Transparent"
                             Click="OnTempoDisplayClick" />
                 </Grid>
+
+                <!-- Tap the beat (T); the tempo at the playhead is set a moment after the last tap. -->
+                <Button x:Name="TapTempoButton"
+                        x:Uid="TapTempoButton"
+                        Style="{StaticResource SmallButtonStyle}"
+                        ClickMode="Press"
+                        Click="OnTapTempoClick">
+                    <TextBlock x:Name="TapTempoText" x:Uid="TapTempoText" MinWidth="36" TextAlignment="Center" />
+                </Button>
 
                 <Button x:Name="ClockButton" x:Uid="ClockButton" Style="{StaticResource SmallButtonStyle}" Click="OnClockClick">
                     <StackPanel Orientation="Horizontal" Spacing="6">
@@ -1014,6 +1033,8 @@
                     </Canvas.RenderTransform>
                     <Rectangle x:Name="PlayheadLine" Width="1.5" Fill="{ThemeResource SeqPlayheadBrush}" />
                     <Polygon x:Name="PlayheadMarker" Points="0,0 11,0 5.5,8" Fill="{ThemeResource SeqPlayheadBrush}" />
+                    <!-- The handle at the top of the ruler that drags the playhead (OnRulerPressed). -->
+                    <Polygon x:Name="PlayheadHandle" Points="0,0 9,0 9,7 4.5,11 0,7" Fill="{ThemeResource SeqPlayheadBrush}" />
                 </Canvas>
             </Canvas>
 
@@ -1327,8 +1348,12 @@
                             <ToggleButton x:Name="EditorDrawToggle" x:Uid="EditorDrawToggle" Style="{StaticResource SmallToggleStyle}" CornerRadius="0" Margin="-1,0,0,0" Padding="9,0,9,0" Click="OnEditorDrawClick">
                                 <FontIcon Glyph="&#xE70F;" FontSize="13" />
                             </ToggleButton>
-                            <ToggleButton x:Name="EditorEraseToggle" x:Uid="EditorEraseToggle" Style="{StaticResource SmallToggleStyle}" CornerRadius="0,4,4,0" Margin="-1,0,0,0" Padding="9,0,9,0" Click="OnEditorEraseClick">
+                            <ToggleButton x:Name="EditorEraseToggle" x:Uid="EditorEraseToggle" Style="{StaticResource SmallToggleStyle}" CornerRadius="0" Margin="-1,0,0,0" Padding="9,0,9,0" Click="OnEditorEraseClick">
                                 <FontIcon Glyph="&#xE75C;" FontSize="13" />
+                            </ToggleButton>
+                            <!-- Preview: hold and drag to hear the notes under the pointer (MainWindowPreview.cpp). -->
+                            <ToggleButton x:Name="EditorPreviewToggle" x:Uid="EditorPreviewToggle" Style="{StaticResource SmallToggleStyle}" CornerRadius="0,4,4,0" Margin="-1,0,0,0" Padding="9,0,9,0" Click="OnEditorPreviewClick">
+                                <FontIcon Glyph="&#xE767;" FontSize="13" />
                             </ToggleButton>
                         </StackPanel>
 
@@ -1359,6 +1384,14 @@
                             <StackPanel Orientation="Horizontal" Spacing="6">
                                 <FontIcon Glyph="&#xE81E;" FontSize="12" />
                                 <TextBlock x:Uid="EditorGhostText" />
+                            </StackPanel>
+                        </ToggleButton>
+
+                        <!-- Where the notes of a clip that follows the key really play (MainWindowAsPlayed.cpp). Shown only for those clips. -->
+                        <ToggleButton x:Name="EditorAsPlayedToggle" x:Uid="EditorAsPlayedToggle" Style="{StaticResource SubtleSmallToggleStyle}" Visibility="Collapsed" Click="OnEditorAsPlayedClick">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <FontIcon Glyph="&#xE890;" FontSize="12" />
+                                <TextBlock x:Uid="EditorAsPlayedText" />
                             </StackPanel>
                         </ToggleButton>
 

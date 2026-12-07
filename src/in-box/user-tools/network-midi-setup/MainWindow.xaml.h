@@ -8,6 +8,7 @@
 #pragma once
 
 #include "MainWindow.g.h"
+#include "NavIcons.h"
 
 #include "AppSettings.h"
 #include "NetworkItems.h"
@@ -526,6 +527,7 @@ namespace winrt::midinetworksetup::implementation
         static winrt::hstring DisplayAddressForLocalHost(winrt::hstring const& actualAddress) noexcept;
 
         midiapp::WindowChrome m_chrome{};
+        midiapp::NavIcons m_navIcons{};
 
         controls::ContentDialog m_openDialog{ nullptr };
 

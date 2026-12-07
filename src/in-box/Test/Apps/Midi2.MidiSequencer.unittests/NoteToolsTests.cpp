@@ -589,3 +589,227 @@ void NoteToolsTests::SelectingTopBottomEveryNthAndInvert()
     VERIFY_IS_TRUE((pick(SelectKind::Invert, selection) == std::vector<int32_t>{ 67, 72, 55, 61 }));
     VERIFY_IS_TRUE((pick(SelectKind::SameNotes, { all[0] }) == std::vector<int32_t>{ 60 }));
 }
+
+void NoteToolsTests::SelectingAroundThePlayheadAndByPitch()
+{
+    NoteToolContext context{};
+
+    // The first note still sounds at 960, but it starts before it.
+    std::vector<Note> all{ MakeNote(0, 2000, 60), MakeNote(480, 240, 64), MakeNote(960, 240, 67), MakeNote(960, 240, 72), MakeNote(1440, 240, 48) };
+
+    auto const pick = [&](SelectKind kind, std::vector<Note> const& selection, double low = 0.0, double high = 0.0)
+    {
+        SelectSettings settings{};
+        settings.Kind = kind;
+        settings.Tick = 960;
+        settings.Low = low;
+        settings.High = high;
+        return Numbers(SelectNotes(all, selection, context, settings));
+    };
+
+    VERIFY_IS_TRUE((pick(SelectKind::StartsBefore, {}) == std::vector<int32_t>{ 60, 64 }));
+    VERIFY_IS_TRUE((pick(SelectKind::StartsFrom, {}) == std::vector<int32_t>{ 67, 72, 48 }));
+
+    // The playhead choices look at the whole clip, whatever is selected.
+    VERIFY_IS_TRUE((pick(SelectKind::StartsFrom, { all[0] }) == std::vector<int32_t>{ 67, 72, 48 }));
+
+    VERIFY_IS_TRUE((pick(SelectKind::PitchRange, {}, 60, 70) == std::vector<int32_t>{ 60, 64, 67 }));
+    VERIFY_IS_TRUE((pick(SelectKind::PitchRange, {}, 70, 60) == std::vector<int32_t>{ 60, 64, 67 }));
+
+    // The pitch range picks from the selection, the way the velocity range does.
+    VERIFY_IS_TRUE((pick(SelectKind::PitchRange, { all[1], all[3] }, 60, 70) == std::vector<int32_t>{ 64 }));
+}
+
+void NoteToolsTests::MovingANoteStartKeepsItsEnd()
+{
+    auto const note = MakeNote(960, 480, 60);
+
+    auto moved = MoveNoteStart(note, -240, 60);
+    VERIFY_ARE_EQUAL(720, moved.Tick);
+    VERIFY_ARE_EQUAL(720, moved.Length);
+
+    moved = MoveNoteStart(note, 240, 60);
+    VERIFY_ARE_EQUAL(1200, moved.Tick);
+    VERIFY_ARE_EQUAL(240, moved.Length);
+
+    // Never shorter than the minimum, and never before the clip's start.
+    moved = MoveNoteStart(note, 1000, 60);
+    VERIFY_ARE_EQUAL(1380, moved.Tick);
+    VERIFY_ARE_EQUAL(60, moved.Length);
+
+    moved = MoveNoteStart(note, -2000, 60);
+    VERIFY_ARE_EQUAL(0, moved.Tick);
+    VERIFY_ARE_EQUAL(1440, moved.Length);
+
+    // A note already shorter than the minimum can get longer, not shorter.
+    auto const tiny = MakeNote(960, 30, 60);
+    VERIFY_IS_TRUE(MoveNoteStart(tiny, 100, 60) == tiny);
+    moved = MoveNoteStart(tiny, -100, 60);
+    VERIFY_ARE_EQUAL(860, moved.Tick);
+    VERIFY_ARE_EQUAL(130, moved.Length);
+
+    // It isn't where a strum put it any more.
+    auto strummed = note;
+    strummed.StrumOffset = 20;
+    VERIFY_ARE_EQUAL(0, MoveNoteStart(strummed, -240, 60).StrumOffset);
+    VERIFY_ARE_EQUAL(20, MoveNoteStart(strummed, 0, 60).StrumOffset);
+}
+
+void NoteToolsTests::ChangeNotesSetsAddsAndScalesInRange()
+{
+    std::vector<Note> const notes{ MakeNote(480, 240, 60, 0xC000), MakeNote(960, 480, 120, 600) };
+
+    auto const change = [&](ChangeNotesSettings settings)
+    {
+        settings.ClipLength = 3840;
+        auto const result = ChangeNotes(notes, settings);
+        VERIFY_ARE_EQUAL(size_t{ 2 }, result.Added.size());
+        return result.Added;
+    };
+
+    ChangeNotesSettings settings{};
+    settings.Velocity = { ChangeHow::Set, 100 };
+    auto changed = change(settings);
+    VERIFY_ARE_EQUAL(static_cast<uint16_t>(ScaleUp(100, 7, 16)), changed[0].Velocity);
+    VERIFY_ARE_EQUAL(static_cast<uint16_t>(ScaleUp(100, 7, 16)), changed[1].Velocity);
+
+    // Only what was asked for changes.
+    VERIFY_ARE_EQUAL(int64_t{ 240 }, changed[0].Length);
+    VERIFY_ARE_EQUAL(int64_t{ 480 }, changed[0].Tick);
+    VERIFY_ARE_EQUAL(60, static_cast<int32_t>(changed[0].Number));
+
+    settings.Velocity = { ChangeHow::Add, 127 };
+    VERIFY_ARE_EQUAL(uint16_t{ 65535 }, change(settings)[1].Velocity);
+    settings.Velocity = { ChangeHow::Add, -127 };
+    VERIFY_ARE_EQUAL(uint16_t{ 512 }, change(settings)[0].Velocity);
+    settings.Velocity = { ChangeHow::Scale, 50 };
+    VERIFY_ARE_EQUAL(uint16_t{ 0x6000 }, change(settings)[0].Velocity);
+
+    settings = {};
+    settings.Length = { ChangeHow::Add, -1000 };
+    changed = change(settings);
+    VERIFY_ARE_EQUAL(int64_t{ 1 }, changed[0].Length);
+    VERIFY_ARE_EQUAL(int64_t{ 1 }, changed[1].Length);
+    settings.Length = { ChangeHow::Scale, 50 };
+    changed = change(settings);
+    VERIFY_ARE_EQUAL(int64_t{ 120 }, changed[0].Length);
+    VERIFY_ARE_EQUAL(int64_t{ 240 }, changed[1].Length);
+
+    // Set start moves the first note there and the rest keep their distance from it.
+    settings = {};
+    settings.Start = { ChangeHow::Set, 0 };
+    changed = change(settings);
+    VERIFY_ARE_EQUAL(int64_t{ 0 }, changed[0].Tick);
+    VERIFY_ARE_EQUAL(int64_t{ 480 }, changed[1].Tick);
+    settings.Start = { ChangeHow::Add, -1000 };
+    changed = change(settings);
+    VERIFY_ARE_EQUAL(int64_t{ 0 }, changed[0].Tick);
+    VERIFY_ARE_EQUAL(int64_t{ 0 }, changed[1].Tick);
+    settings.Start = { ChangeHow::Add, 5000 };
+    VERIFY_ARE_EQUAL(int64_t{ 3839 }, change(settings)[1].Tick);
+    settings.Start = { ChangeHow::Scale, 200 };
+    auto const stretched = ChangeNotes(notes, settings);
+    VERIFY_ARE_EQUAL(size_t{ 1 }, stretched.Added.size());
+    VERIFY_ARE_EQUAL(int64_t{ 1440 }, stretched.Added[0].Tick);
+
+    settings = {};
+    settings.Pitch = { ChangeHow::Add, 12 };
+    changed = change(settings);
+    VERIFY_ARE_EQUAL(72, static_cast<int32_t>(changed[0].Number));
+    VERIFY_ARE_EQUAL(127, static_cast<int32_t>(changed[1].Number));
+
+    // Scale pitch stretches the distances from the lowest note, which stays.
+    settings.Pitch = { ChangeHow::Scale, 50 };
+    auto const squeezed = ChangeNotes(notes, settings);
+    VERIFY_ARE_EQUAL(size_t{ 1 }, squeezed.Added.size());
+    VERIFY_ARE_EQUAL(90, static_cast<int32_t>(squeezed.Added[0].Number));
+    settings.Pitch = { ChangeHow::Set, 200 };
+    VERIFY_ARE_EQUAL(127, static_cast<int32_t>(change(settings)[0].Number));
+}
+
+void NoteToolsTests::ChangeNotesRandomizesTheSameWayEachTime()
+{
+    std::vector<Note> notes{};
+
+    for (int64_t i = 0; i < 20; ++i)
+    {
+        notes.push_back(MakeNote(i * 240, 240, 60, 0x8000));
+    }
+
+    ChangeNotesSettings settings{};
+    settings.Velocity = { ChangeHow::Randomize, 10 };
+    settings.Pitch = { ChangeHow::Randomize, 2 };
+    settings.Seed = 5;
+
+    auto const first = Applied(notes, ChangeNotes(notes, settings));
+    VERIFY_IS_TRUE(first == Applied(notes, ChangeNotes(notes, settings)));
+
+    auto pitchMoved{ false };
+
+    for (auto const& note : first)
+    {
+        VERIFY_IS_LESS_THAN_OR_EQUAL(std::abs(static_cast<int32_t>(note.Number) - 60), 2);
+        VERIFY_IS_LESS_THAN_OR_EQUAL(std::abs(static_cast<int32_t>(note.Velocity) - 0x8000), 10 * 512 + 1);
+        pitchMoved = pitchMoved || note.Number != 60;
+    }
+
+    VERIFY_IS_TRUE(pitchMoved);
+
+    // Another seed, another result.
+    settings.Seed = 6;
+    VERIFY_IS_FALSE(first == Applied(notes, ChangeNotes(notes, settings)));
+
+    // Randomizing pitch too doesn't change what the velocities got.
+    settings.Seed = 5;
+    settings.Pitch = {};
+    auto const velocityOnly = ChangeNotes(notes, settings);
+    auto const both = ChangeNotes(notes, ChangeNotesSettings{ { ChangeHow::Randomize, 10 }, {}, {}, { ChangeHow::Randomize, 2 }, 0, 5 });
+    VERIFY_ARE_EQUAL(velocityOnly.Added.size(), both.Added.size());
+
+    for (size_t i = 0; i < velocityOnly.Added.size() && i < both.Added.size(); ++i)
+    {
+        VERIFY_ARE_EQUAL(velocityOnly.Added[i].Velocity, both.Added[i].Velocity);
+    }
+}
+
+void NoteToolsTests::MovedNotesKeepTheirPlaceInTheSong()
+{
+    Sequence sequence{};
+
+    Clip target{};
+    target.Id = L"target";
+    target.Length = 7680;
+    sequence.Clips.push_back(target);
+
+    Track track{};
+    track.Id = L"t";
+    track.Timeline.push_back(Placement{ L"target", 3840, 0 });
+    sequence.Tracks.push_back(track);
+
+    // From a clip that starts at bar 2, beat 2 of the song: song ticks 4800 to 6000.
+    std::vector<Note> const notes{ MakeNote(0, 480, 60), MakeNote(960, 240, 62) };
+    auto const sourceSongTick = int64_t{ 4800 };
+
+    // The target track's clip covers them: they go into it, at the same song time.
+    auto plan = PlanNoteMove(sequence, sequence.Tracks[0], notes, sourceSongTick);
+    VERIFY_IS_TRUE(plan.ClipId == L"target");
+    VERIFY_ARE_EQUAL(int64_t{ 3840 }, plan.ClipSongTick);
+    VERIFY_ARE_EQUAL(size_t{ 2 }, plan.Notes.size());
+    VERIFY_ARE_EQUAL(int64_t{ 960 }, plan.Notes[0].Tick);
+    VERIFY_ARE_EQUAL(int64_t{ 1920 }, plan.Notes[1].Tick);
+
+    // A clip used somewhere else too would change there: a new clip from the bar's start.
+    sequence.Tracks[0].Slots.push_back(L"target");
+    plan = PlanNoteMove(sequence, sequence.Tracks[0], notes, sourceSongTick);
+    VERIFY_IS_TRUE(plan.ClipId.empty());
+    VERIFY_ARE_EQUAL(int64_t{ 3840 }, plan.ClipSongTick);
+    VERIFY_ARE_EQUAL(int64_t{ 3840 }, plan.NewClipLength);
+    VERIFY_ARE_EQUAL(int64_t{ 960 }, plan.Notes[0].Tick);
+
+    // A placement that only covers them by looping doesn't count either.
+    sequence.Tracks[0].Slots.clear();
+    sequence.Clips[0].Length = 1920;
+    sequence.Tracks[0].Timeline[0].Length = 15360;
+    plan = PlanNoteMove(sequence, sequence.Tracks[0], notes, sourceSongTick);
+    VERIFY_IS_TRUE(plan.ClipId.empty());
+}

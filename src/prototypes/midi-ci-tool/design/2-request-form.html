@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en-us">
+<head>
+<meta charset="utf-8">
+<meta name="size" content="1600,1180">
+<title>2. Filling out a request</title>
+<link rel="stylesheet" href="ci.css">
+</head>
+<body>
+<div class="page">
+  <p class="caption-above"><b>2. Filling out a request.</b> Picking <i>Get a property</i> on the left opens its form where the inspector was. Every field on the form comes from the catalog entry for that message. The app fills in what it knows, such as the MUIDs, the next request ID and the resources the device listed, and shows the exact bytes before anything is sent.</p>
+
+  <div class="window" style="width:1560px; height:860px">
+    <div class="titlebar">
+      <span class="appglyph gl">&#xE8D6;</span>
+      <div class="title">Windows MIDI Sound Module - Windows MIDI Explorer</div>
+      <div class="preview">PREVIEW</div>
+      <div class="spacer"></div>
+      <div class="cap">&#xE713;</div><div class="cap">&#xE718;</div>
+      <div class="sys"><div>&#xE921;</div><div>&#xE922;</div><div>&#xE8BB;</div></div>
+    </div>
+
+    <div class="topbar cardx">
+      <div class="pick" style="flex:1"><div class="lbl">MIDI Device</div><div class="combo">Windows MIDI Sound Module<span class="chev">&#xE70D;</span></div></div>
+      <div class="pick" style="width:340px"><div class="lbl">Group</div><div class="combo">Group 1 - Synth<span class="chev">&#xE70D;</span></div></div>
+      <div class="pick"><div class="lbl">Page</div><div class="seg"><div><span class="gl">&#xE943;</span>Messages</div><div class="on"><span class="gl">&#xE8F1;</span>MIDI-CI</div></div></div>
+    </div>
+
+    <div class="body">
+      <div class="pane side cardx">
+        <div class="head"><span class="t">Devices on this group</span><span class="spacer"></span><span class="btn sm"><span class="gl">&#xE72C;</span>Discover</span></div>
+        <div class="dev sel"><span class="img">&#xE8D6;</span><div><div class="nm">Windows MIDI Sound Module</div><div class="sub">MUID 0x05D21E74 &middot; MIDI-CI 1.2 &middot; Microsoft</div><div class="caps"><span>Property Exchange</span><span class="off">Profiles</span><span>Process Inquiry</span></div></div></div>
+        <div class="dev"><span class="img">&#xE765;</span><div><div class="nm">Windows MIDI Keyboard</div><div class="sub">MUID 0x01F4A2C9 &middot; MIDI-CI 1.2 &middot; Microsoft</div></div></div>
+        <div class="sect-t" style="margin-top:6px">Send a request</div>
+        <div class="tree">
+          <div class="tn grp"><span class="exp">&#xE76C;</span>Management</div>
+          <div class="tn grp"><span class="exp">&#xE70D;</span>Property Exchange</div>
+          <div class="tn child"><span class="gl ic">&#xE9D9;</span>Capabilities<span class="hexid">30</span></div>
+          <div class="tn child sel"><span class="gl ic">&#xE896;</span>Get a property<span class="hexid">34</span></div>
+          <div class="tn child"><span class="gl ic">&#xE898;</span>Set a property<span class="hexid">36</span></div>
+          <div class="tn child"><span class="gl ic">&#xE8BD;</span>Subscribe<span class="hexid">38</span></div>
+          <div class="tn grp na"><span class="exp">&#xE76C;</span>Profiles<span class="hexid">not offered</span></div>
+          <div class="tn grp"><span class="exp">&#xE76C;</span>Process Inquiry</div>
+          <div class="tn grp"><span class="exp">&#xE76C;</span>Custom message</div>
+        </div>
+      </div>
+
+      <div class="pane log cardx" style="opacity:.55">
+        <div class="head"><span class="t">Conversation</span></div>
+        <div class="th"><span>#</span><span>Time</span><span></span><span>Message</span><span>From / to</span><span style="text-align:right">Result</span></div>
+        <div class="tr"><span class="n">1</span><span class="t">12:01:03.114</span><span class="dir out">&#xE898;</span><span class="what">Discovery<small>broadcast</small></span><span class="who">Everyone</span><span class="res"><span class="chip">2 replies</span></span></div>
+        <div class="tr reply alt"><span class="n">2</span><span class="t">+0.9 ms</span><span class="dir in">&#xE896;</span><span class="what">Reply to Discovery</span><span class="who">Sound Module</span><span class="res"><span class="chip ok">OK</span></span></div>
+        <div class="tr reply"><span class="n">3</span><span class="t">+1.4 ms</span><span class="dir in">&#xE896;</span><span class="what">Reply to Discovery</span><span class="who">Keyboard</span><span class="res"><span class="chip ok">OK</span></span></div>
+        <div class="tr alt"><span class="n">4</span><span class="t">12:01:03.118</span><span class="dir out">&#xE898;</span><span class="what">Property Exchange capabilities</span><span class="who">Sound Module</span><span class="res"><span class="chip ok">OK</span></span></div>
+        <div class="tr reply"><span class="n">5</span><span class="t">+0.6 ms</span><span class="dir in">&#xE896;</span><span class="what">Reply to capabilities</span><span class="who">Sound Module</span><span class="res"><span class="chip ok">OK</span></span></div>
+        <div class="tr alt"><span class="n">6</span><span class="t">12:01:05.402</span><span class="dir out">&#xE898;</span><span class="what">Get ResourceList</span><span class="who">Sound Module</span><span class="res"><span class="chip ok">200</span></span></div>
+        <div class="tr reply"><span class="n">7</span><span class="t">+1.8 ms</span><span class="dir in">&#xE896;</span><span class="what">Reply: ResourceList<small>5 resources</small></span><span class="who">Sound Module</span><span class="res"><span class="chip ok">200</span></span></div>
+        <div class="scroll"></div>
+      </div>
+
+      <!-- ============================================================ the form -->
+      <div class="pane insp cardx" style="position:relative">
+        <div class="summary">
+          <div class="h"><span class="gl" style="color:var(--accent)">&#xE896;</span>Get a property<span class="chip">0x34</span></div>
+          <div class="s">Asks a device for the current contents of one of its resources. The reply can arrive in several chunks; the app joins them for you.</div>
+        </div>
+        <div class="form">
+          <div class="row2">
+            <div data-mark="1"><div class="lbl">To</div><div class="combo">Windows MIDI Sound Module <small>0x05D21E74</small><span class="chev">&#xE70D;</span></div><div class="help">Property Exchange always goes to the whole function block (Device ID 7F).</div></div>
+            <div data-mark="2"><div class="lbl">Resource</div><div class="combo" style="border-bottom:2px solid var(--accent)">DeviceInfo<span class="chev">&#xE70D;</span></div><div class="help">From the device's ResourceList, or type any name.</div></div>
+          </div>
+          <div class="row3">
+            <div><div class="lbl">Resource ID (resId)</div><div class="field ph">Not used by DeviceInfo</div></div>
+            <div><div class="lbl">Start at (offset)</div><div class="field ph">Can't be paged</div></div>
+            <div><div class="lbl">How many (limit)</div><div class="field ph">Can't be paged</div></div>
+          </div>
+          <div class="row2">
+            <div><div class="lbl">Request ID</div><div class="field">2 <span class="dim" style="margin-left:8px; font-size:12px">next free</span></div></div>
+            <div><div class="lbl">Message format</div><div class="combo">Version 2 (MIDI-CI 1.2) <span class="chev">&#xE70D;</span></div><div class="help">Matches the format the device used in its reply to Discovery. Change it to test how the device copes with another one.</div></div>
+          </div>
+          <div data-mark="3">
+            <div class="blockt">Header JSON<span class="spacer"></span><span class="btn sm subtle"><span class="gl">&#xE70F;</span>Edit by hand</span></div>
+            <div class="code" style="margin-top:6px"><span class="p">{</span> <span class="k">"resource"</span><span class="p">:</span> <span class="s">"DeviceInfo"</span> <span class="p">}</span></div>
+          </div>
+          <div data-mark="4">
+            <div class="blockt">What will be sent <span class="dim" style="font-weight:400">49 bytes, 8 UMP packets on group 1</span><span class="spacer"></span><span class="btn sm subtle"><span class="gl">&#xE8C8;</span>Copy</span></div>
+            <div class="code" style="margin-top:6px; white-space:normal; line-height:1.7">F0 7E 7F 0D 34 02 1D 38 6D 51 74 3C 48 2E 02 19 00 7B 22 72 65 73 6F 75 72 63 65 22 3A 22 44 65 76 69 63 65 49 6E 66 6F 22 7D 01 00 01 00 00 00 F7</div>
+          </div>
+          <div class="acts" data-mark="5">
+            <span class="btn accent" style="min-width:120px"><span class="gl">&#xE724;</span>Send</span>
+            <span class="btn"><span class="gl">&#xE943;</span>Edit on the Messages page</span>
+            <span class="spacer"></span>
+            <span class="dim" style="font-size:12px">Ctrl+Enter sends</span>
+          </div>
+        </div>
+
+        <!-- the resource list, open -->
+        <div class="flyout menu" style="left:310px; top:186px; width:280px">
+          <div class="mi"><b style="font-weight:600">DeviceInfo</b><small>get</small></div>
+          <div class="mi hover">ChannelList<small>get, subscribe</small></div>
+          <div class="mi">ProgramList<small>get, pages</small></div>
+          <div class="mi">ChCtrlList<small>get, needs resId</small></div>
+          <div class="mi">ResourceList<small>get</small></div>
+          <div class="msep"></div>
+          <div class="mi" style="color:var(--text2)"><span class="gl">&#xE70F;</span>Type another name</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <ol class="callouts">
+    <li><b>To</b> lists the devices that answered Discovery on this group. A request that may be broadcast, such as Discovery or a Profile Added report, also offers <i>Everyone</i>. Device ID is chosen for you when the message only allows one value, and offered as Channel 1-16, Group or Function block when it allows several.</li>
+    <li><b>Resource</b> comes from the device's own ResourceList, read once when you first open this form, with what each one allows. Choosing one turns the resId and paging fields on or off to match what the device said (<code>requireResId</code>, <code>canPaginate</code>). Resources the catalog knows get a friendly view in the reply (page 3); resources it doesn't know, like a maker's <code>X-</code> resources, still work and show as plain JSON.</li>
+    <li><b>Header JSON</b> is built from the fields above. <i>Edit by hand</i> lets you add anything else, such as <code>mutualEncoding</code> or a made-up field to see how the device reacts. The form checks that it's valid JSON and that it fits the device's largest SysEx size, and the Send button stays off until it does, the same way the Messages page works today.</li>
+    <li><b>What will be sent</b> is the exact SysEx, built by the Windows MIDI Services API's message builder, so what you see here is what the API would send for any app. A long Set request shows how it will be split into chunks.</li>
+    <li><b>Send</b> sends it and selects the new row in the conversation. <b>Edit on the Messages page</b> copies the bytes to the hex editor so you can break them on purpose: a wrong length, a bad MUID, a chunk out of order. Messages sent from there still show up in the conversation, because it listens to everything on the group.</li>
+  </ol>
+</div>
+</body>
+</html>

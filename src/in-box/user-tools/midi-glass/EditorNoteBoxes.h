@@ -8,11 +8,13 @@
 #pragma once
 
 // A note number box that also takes a note's name. Typing "F#0", "Bb1" or "C3" sets 30, 35 or
-// 60, the way every Windows MIDI Services tool names notes (middle C, 60, is C3). Shared with
-// MIDI Sequencer's note boxes through NoteNames.h, so the two apps read a note alike.
+// 60 when middle C is C3, and reads with whatever middle C the customer picked in Settings
+// (MiddleC.h). Shared with MIDI Sequencer's note boxes through NoteNames.h, so the two apps read
+// a note alike.
 
 #include <winrt/Windows.Globalization.NumberFormatting.h>
 
+#include "MiddleC.h"
 #include "NoteNames.h"
 #include "PadGrid.h"
 
@@ -46,19 +48,19 @@ namespace winrt::midiglass::implementation
 
         foundation::IReference<int64_t> ParseInt(winrt::hstring const& text) const
         {
-            auto const note = ::midiapp::ParseNoteNumber(text);
+            auto const note = ::midiapp::ParseNoteNumber(text, ::midiapp::middlec::LowestOctave());
             return note.has_value() ? foundation::IReference<int64_t>{ static_cast<int64_t>(*note) } : nullptr;
         }
 
         foundation::IReference<uint64_t> ParseUInt(winrt::hstring const& text) const
         {
-            auto const note = ::midiapp::ParseNoteNumber(text);
+            auto const note = ::midiapp::ParseNoteNumber(text, ::midiapp::middlec::LowestOctave());
             return note.has_value() ? foundation::IReference<uint64_t>{ static_cast<uint64_t>(*note) } : nullptr;
         }
 
         foundation::IReference<double> ParseDouble(winrt::hstring const& text) const
         {
-            auto const note = ::midiapp::ParseNoteNumber(text);
+            auto const note = ::midiapp::ParseNoteNumber(text, ::midiapp::middlec::LowestOctave());
             return note.has_value() ? foundation::IReference<double>{ static_cast<double>(*note) } : nullptr;
         }
 

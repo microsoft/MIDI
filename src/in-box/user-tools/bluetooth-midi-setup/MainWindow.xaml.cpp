@@ -7,6 +7,7 @@
 
 #include "pch.h"
 #include "MainWindow.xaml.h"
+#include "NavIconPictures.h"
 #include "MainWindow.g.cpp"
 
 #include "App.xaml.h"
@@ -348,6 +349,12 @@ namespace winrt::midibluetoothsetup::implementation
             elements.RightInset = TitleBarRightInsetColumn();
 
             m_chrome.Initialize(elements, native::AppSettings::Current());
+
+            // the colored pictures in the left menu, which follow the theme
+            m_navIcons.Add(DevicesNavigationItem(), midiapp::navpictures::Bluetooth);
+            m_navIcons.Add(ThisPcNavigationItem(), midiapp::navpictures::ThisPc);
+            m_navIcons.Add(SettingsNavigationItem(), midiapp::navpictures::TransportSettings);
+            m_navIcons.Start(RootGrid());
 
             // Lists and other pop-ups take on the context menus' tinted look, so they match the window.
             midiapp::UseMenuBackdropForLists();

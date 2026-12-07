@@ -27,47 +27,6 @@ namespace winrt::midisequencer::implementation
 
         // How often the playhead, the displays and the launcher are redrawn while playing.
         constexpr std::chrono::milliseconds FrameInterval{ 30 };
-
-        bool FocusIsInText(xaml::XamlRoot const& root) noexcept
-        {
-            try
-            {
-                if (root == nullptr)
-                {
-                    return false;
-                }
-
-                auto const focused = input::FocusManager::GetFocusedElement(root);
-
-                return focused.try_as<controls::TextBox>() != nullptr ||
-                    focused.try_as<controls::NumberBox>() != nullptr ||
-                    focused.try_as<controls::ComboBox>() != nullptr;
-            }
-            catch (...)
-            {
-                return false;
-            }
-        }
-
-        // A drawing that takes letters, arrows and Page keys of its own, such as the Strum's lane of
-        // strokes (MainWindowStrumParts.h, TakeOwnKeys).
-        bool FocusTakesOwnKeys(_In_ xaml::XamlRoot const& root) noexcept
-        {
-            try
-            {
-                if (root == nullptr)
-                {
-                    return false;
-                }
-
-                auto const focused = input::FocusManager::GetFocusedElement(root).try_as<xaml::FrameworkElement>();
-                return focused != nullptr && winrt::unbox_value_or<winrt::hstring>(focused.Tag(), L"") == L"TakesOwnKeys";
-            }
-            catch (...)
-            {
-                return false;
-            }
-        }
     }
 
     MainWindow::MainWindow()
@@ -183,6 +142,7 @@ namespace winrt::midisequencer::implementation
             strings.PercentVelocity = res::GetString(L"LaneVelocityPercent");
             strings.EmptyClip = res::GetString(L"EditorNoClip");
             strings.CopyNotes = res::GetString(L"UndoCopyNotes");
+            strings.ResizeStart = res::GetString(L"UndoNoteStart");
             m_roll.SetStrings(strings);
 
             InitializePatternEditor();
@@ -416,9 +376,11 @@ namespace winrt::midisequencer::implementation
             add(VirtualKey::L, VirtualKeyModifiers::None);
             add(VirtualKey::R, VirtualKeyModifiers::None);
             add(VirtualKey::T, VirtualKeyModifiers::Control);
+            add(VirtualKey::T, VirtualKeyModifiers::None);
             add(VirtualKey::V, VirtualKeyModifiers::Control);
             add(VirtualKey::C, VirtualKeyModifiers::Control);
             add(VirtualKey::X, VirtualKeyModifiers::Control);
+            add(VirtualKey::G, VirtualKeyModifiers::Control);
 
             // The keyboard accelerators' own tooltips would repeat what the buttons already say.
             RootGrid().KeyboardAcceleratorPlacementMode(input::KeyboardAcceleratorPlacementMode::Hidden);
@@ -434,15 +396,10 @@ namespace winrt::midisequencer::implementation
             using winrt::Windows::System::VirtualKey;
             using winrt::Windows::System::VirtualKeyModifiers;
 
-            // Typing in a box is typing, not a command.
-            if (FocusIsInText(Content().XamlRoot()))
-            {
-                args.Handled(false);
-                return;
-            }
-
-            // So is a key a drawing takes for itself; Ctrl shortcuts such as Undo still work there.
-            if (sender.Modifiers() == VirtualKeyModifiers::None && FocusTakesOwnKeys(Content().XamlRoot()))
+            // Typing in a box is typing, not a command, and a part of the window that has the
+            // focus keeps the keys it uses itself (MainWindowKeyRouting.cpp). Ctrl shortcuts such
+            // as Undo still work outside a box.
+            if (FocusTakesWindowKey(sender.Key(), sender.Modifiers() == VirtualKeyModifiers::Control))
             {
                 args.Handled(false);
                 return;
@@ -517,11 +474,7 @@ namespace winrt::midisequencer::implementation
             case VirtualKey::PageUp:
             case VirtualKey::PageDown:
                 // MainWindowTransportKeys.cpp
-                if (FocusTakesPageKeys())
-                {
-                    args.Handled(false);
-                }
-                else if (sender.Key() == VirtualKey::End)
+                if (sender.Key() == VirtualKey::End)
                 {
                     GoToSongEnd();
                 }
@@ -547,6 +500,16 @@ namespace winrt::midisequencer::implementation
                 {
                     AddTrack(false);
                 }
+                else
+                {
+                    // Tap tempo (MainWindowBeatDetect.cpp).
+                    TapTempoNow();
+                }
+                break;
+
+            case VirtualKey::G:
+                // Go to position (MainWindowPlayheadPosition.cpp).
+                ShowPositionEntry();
                 break;
 
             default:
@@ -784,16 +747,20 @@ namespace winrt::midisequencer::implementation
                 return;
             }
 
-            auto const playing = m_engine->IsPlaying();
+            auto playing = m_engine->IsPlaying();
             auto const tick = m_engine->PositionTick();
+            auto const previous = m_position;
 
-            if (playing)
+            // While the playhead is dragged, it stays where it's dragged to until it's let go.
+            if (playing && !m_playheadDragging)
             {
                 m_position = tick;
+                StopAtSongEndIfDue(previous);
+                playing = m_engine->IsPlaying();
             }
 
             // Follow the playhead when it runs off the right edge.
-            if (playing)
+            if (playing && !m_playheadDragging)
             {
                 auto const x = static_cast<double>(m_position) * (m_barWidth / 3840.0) - m_scrollX;
                 auto const width = LaneWidth();
@@ -992,6 +959,9 @@ namespace winrt::midisequencer::implementation
 
         // The event list belongs to this window, and goes with it.
         CloseEventList();
+
+        // Before the outputs close, so every note a preview started gets its note off.
+        StopAllPreviews();
 
         try
         {

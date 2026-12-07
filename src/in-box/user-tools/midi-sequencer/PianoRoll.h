@@ -24,6 +24,7 @@ namespace midisequencer
         Draw = 1,
         Strum = 2,          // a drag on a chord strums it (MainWindowNoteTools.cpp handles it)
         Erase = 3,          // a click on a note, or a drag across notes, takes them out
+        Preview = 4,        // a press or drag plays the notes under the pointer; never edits (MainWindowPreview.cpp)
     };
 
     // What a gesture changed. The window applies it as one undo step.
@@ -42,6 +43,7 @@ namespace midisequencer
         winrt::hstring PercentVelocity{};   // "Percent"
         winrt::hstring EmptyClip{};         // shown over an empty clip
         winrt::hstring CopyNotes{};         // the undo step of a Ctrl+drag, which copies
+        winrt::hstring ResizeStart{};       // the undo step of a drag on a note's left edge
     };
 
     class PianoRoll
@@ -75,6 +77,29 @@ namespace midisequencer
         };
 
         void SetGhosts(_In_ std::vector<Ghost> ghosts) { m_ghosts = std::move(ghosts); }
+
+        // Where the notes of a clip that follows the song's key really play, when that's not
+        // where they're written (MainWindowAsPlayed.cpp): an outline on the played row, joined to
+        // the written note by a thin line. Only to look at; the written notes are the ones edited.
+        struct PlayedNote
+        {
+            int64_t Tick{ 0 };
+            int64_t Length{ 0 };
+            uint8_t Written{ 0 };
+            uint8_t Number{ 0 };        // as it plays
+        };
+
+        void SetPlayed(_In_ std::vector<PlayedNote> played) { m_played = std::move(played); }
+
+        // The moved note under a point, on its written row or its played one.
+        std::optional<PlayedNote> PlayedNoteAt(_In_ foundation::Point point) const noexcept;
+
+        // A short line drawn by a moved note ("Plays as F♯3"), or nothing to hide it.
+        void SetPlayedLabel(_In_ std::optional<PlayedNote> note, _In_ winrt::hstring text)
+        {
+            m_playedLabelNote = note;
+            m_playedLabel = std::move(text);
+        }
 
         // The song's key where the clip plays, from the Key and chords row (proposal section 4).
         // Highlight draws the rows in the key lighter and the rest darker, and tints the notes of
@@ -166,11 +191,17 @@ namespace midisequencer
         std::vector<Note> const& Selection() const noexcept { return m_selected; }
         void SetSelection(_In_ std::vector<Note> notes);
 
-        // The pointer shape the window should show at a point: true for the resize arrows.
+        // The pointer shape the window should show at a point: true for the resize arrows, over
+        // either end of a note. A drag on the right end changes the length; on the left end it
+        // moves the start and keeps the end where it is.
         bool IsOverNoteEdge(_In_ foundation::Point point) const noexcept;
 
         // A drag under way, whose change is kept when it's let go.
         bool InGesture() const noexcept { return m_gesture != Gesture::None; }
+
+        // The note a press on a note picked up, at the pitch it's been dragged to so far, for
+        // hearing it. Nothing when no note was pressed.
+        std::optional<Note> HeldNote() const noexcept;
 
         // The note under a point, for the right-click menu.
         std::optional<Note> NoteAt(_In_ foundation::Point point) const noexcept;
@@ -194,6 +225,7 @@ namespace midisequencer
             None,
             Move,
             Resize,
+            ResizeStart,        // a drag on a note's left edge: the start moves, the end stays
             Draw,
             Band,
             Velocity,
@@ -211,6 +243,8 @@ namespace midisequencer
 
         // The note under a point, as an index into the clip, or -1.
         int64_t NoteIndexAt(_In_ foundation::Point point) const noexcept;
+        RollNoteEdge NoteEdgeUnder(_In_ foundation::Point point) const noexcept;
+        int64_t ResizeMinimum() const noexcept { return std::max<int64_t>(10, m_snap / 4); }
         int64_t VelocityStemAt(_In_ foundation::Point point) const noexcept;
 
         bool IsSelected(_In_ Note const& note) const noexcept;
@@ -222,6 +256,9 @@ namespace midisequencer
         void DrawKeys(_In_ canvas::CanvasDrawingSession const& ds);
         void DrawGrid(_In_ canvas::CanvasDrawingSession const& ds, _In_ float top, _In_ float bottom, _In_ bool steps);
         void DrawGhosts(_In_ canvas::CanvasDrawingSession const& ds);
+        void DrawPlayed(_In_ canvas::CanvasDrawingSession const& ds);
+        void DrawPlayedLabel(_In_ canvas::CanvasDrawingSession const& ds);
+        bool ShowsPlayed() const noexcept;
         void DrawNotes(_In_ canvas::CanvasDrawingSession const& ds);
         void DrawVelocityLane(_In_ canvas::CanvasDrawingSession const& ds);
 
@@ -261,6 +298,9 @@ namespace midisequencer
         std::vector<Note> m_previewAdded{};
         bool m_hasPreview{ false };
         std::vector<Ghost> m_ghosts{};
+        std::vector<PlayedNote> m_played{};
+        std::optional<PlayedNote> m_playedLabelNote{};
+        winrt::hstring m_playedLabel{};
         std::optional<RollScale> m_scale{};
         bool m_scaleHighlight{ true };
         bool m_scaleSnap{ false };
@@ -280,6 +320,7 @@ namespace midisequencer
         int64_t m_deltaTicks{ 0 };
         int32_t m_deltaNotes{ 0 };
         int64_t m_deltaLength{ 0 };
+        int64_t m_deltaStart{ 0 };              // for ResizeStart, the same for every note
         Note m_drawing{};
         uint16_t m_dragVelocity{ 0 };
         bool m_bandAdds{ false };

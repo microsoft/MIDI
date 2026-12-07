@@ -50,6 +50,13 @@ namespace midiapp
 
         static constexpr size_t MaximumTapsConsidered = 8;
 
+        // How far an interval may sit either side of the tempo already being tapped before it
+        // is treated as the start of a new one. Wide enough for ordinary human unevenness,
+        // narrow enough to catch a pause or a deliberate change of tempo. BeatFinder.h uses the
+        // same limits for how far a played beat may be from the tempo it starts from.
+        static constexpr double OutlierLowFactor = 0.55;
+        static constexpr double OutlierHighFactor = 1.75;
+
     private:
         // True when this tap does not continue the tempo already being tapped.
         bool IsNewSequence(_In_ std::chrono::steady_clock::time_point const& now) const noexcept;
@@ -57,12 +64,6 @@ namespace midiapp
         // Backstop for when there is only one tap to go on and no tempo to compare against.
         // Longer than a tap at the slowest tempo the MIDI Clock app allows.
         static constexpr std::chrono::milliseconds RestartAfter{ 3500 };
-
-        // How far an interval may sit either side of the tempo already being tapped before it
-        // is treated as the start of a new one. Wide enough for ordinary human unevenness,
-        // narrow enough to catch a pause or a deliberate change of tempo.
-        static constexpr double OutlierLowFactor = 0.55;
-        static constexpr double OutlierHighFactor = 1.75;
 
         double m_minimum;
         double m_maximum;

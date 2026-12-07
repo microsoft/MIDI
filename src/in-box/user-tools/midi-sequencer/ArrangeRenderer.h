@@ -12,6 +12,7 @@
 // XAML elements, so the cost of a frame follows what's on screen, not the size of the sequence.
 
 #include "ArrangeLayout.h"
+#include "ClipSelection.h"
 #include "ClipIcons.h"
 #include "PlaybackEngine.h"
 #include "SequenceModel.h"
@@ -91,8 +92,8 @@ namespace midisequencer
         std::wstring SelectedTrackId{};
         size_t SelectedPlacement{ SIZE_MAX };
 
-        // More placements on the same track, picked with Ctrl, to merge.
-        std::vector<size_t> MorePlacements{};
+        // The other selected placements, on any track (#1375).
+        std::vector<ClipRef> MoreClips{};
 
         // The razor's cut, where the pointer is over a clip while the razor is on, or -1.
         std::wstring RazorTrackId{};
@@ -130,6 +131,9 @@ namespace midisequencer
         std::optional<TempoRange> TempoScale{};
 
         std::optional<ClipDragView> ClipDrag{};
+
+        // The other selected clips, dragged with it.
+        std::vector<ClipDragView> ClipDragGroup{};
 
         double SceneWidth{ 100 };
         double SceneScrollX{ 0 };

@@ -22,26 +22,14 @@ namespace winrt::midisequencer::implementation
 {
     std::vector<size_t> MainWindow::MorePlacements() const
     {
+        // The other selected clips on the selected one's track, which can be merged with it.
         std::vector<size_t> result{};
 
-        // Only while the clip they were picked with is still the selected one.
-        if (m_morePlacements.empty() || m_moreTrackId != m_selectedTrackId || m_moreAnchor != m_selectedPlacement)
+        for (auto const& clip : SelectedClips())
         {
-            return result;
-        }
-
-        auto const track = seq::FindTrack(m_doc, m_moreTrackId);
-
-        if (track == nullptr)
-        {
-            return result;
-        }
-
-        for (auto const index : m_morePlacements)
-        {
-            if (index < track->Timeline.size() && index != m_selectedPlacement)
+            if (clip.TrackId == m_selectedTrackId && clip.Placement != m_selectedPlacement)
             {
-                result.push_back(index);
+                result.push_back(clip.Placement);
             }
         }
 
@@ -53,38 +41,38 @@ namespace winrt::midisequencer::implementation
     {
         try
         {
-            auto const track = seq::FindTrack(m_doc, trackId);
+            seq::ClipRef const clicked{ trackId, placement };
 
-            if (track == nullptr || placement >= track->Timeline.size() || trackId != m_selectedTrackId)
+            if (!seq::IsValidClipRef(m_doc, clicked))
             {
                 return;
             }
 
-            auto more = MorePlacements();
+            auto selected = SelectedClips();
 
-            if (placement == m_selectedPlacement)
+            if (selected.empty())
             {
-                // The one they were picked with: the next picked one takes its place.
-                if (more.empty())
+                SetClipSelection({ clicked }, clicked);
+            }
+            else if (auto it = std::find(selected.begin(), selected.end(), clicked); it != selected.end())
+            {
+                // Taking out the one they were picked with: the next picked one takes its place.
+                if (selected.size() == 1)
                 {
                     return;
                 }
 
-                m_selectedPlacement = more.front();
-                more.erase(more.begin());
-            }
-            else if (auto it = std::find(more.begin(), more.end(), placement); it != more.end())
-            {
-                more.erase(it);
+                selected.erase(it);
+                auto const primary = clicked == seq::ClipRef{ m_selectedTrackId, m_selectedPlacement } ? selected.front() : seq::ClipRef{ m_selectedTrackId, m_selectedPlacement };
+                SetClipSelection(selected, primary);
             }
             else
             {
-                more.push_back(placement);
+                selected.push_back(clicked);
+                SetClipSelection(selected, seq::ClipRef{ m_selectedTrackId, m_selectedPlacement });
             }
 
-            m_morePlacements = std::move(more);
-            m_moreAnchor = m_selectedPlacement;
-            m_moreTrackId = trackId;
+            AnnounceKeyboardCursor(false);
             InvalidateArrange();
         }
         MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to pick a clip.")

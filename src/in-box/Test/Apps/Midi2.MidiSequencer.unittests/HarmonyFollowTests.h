@@ -23,6 +23,8 @@ public:
     TEST_METHOD(ScaleStepsKeepAlterationsAndRange);
     TEST_METHOD(NearestChordTones);
     TEST_METHOD(NotesClipFollowsTheKey);
+    TEST_METHOD(EditorShowsTheNotesAsTheyPlay);
+    TEST_METHOD(EditorShowsThePassThePlayheadIsIn);
     TEST_METHOD(DrumPatternsNeverFollow);
     TEST_METHOD(GeneratorPlaysInTheSongKey);
     TEST_METHOD(ChordTonesOnTheBeat);

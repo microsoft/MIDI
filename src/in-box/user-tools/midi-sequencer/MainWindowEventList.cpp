@@ -65,6 +65,31 @@ namespace winrt::midisequencer::implementation
             }
         }
 
+        // Where each value is typed in its row, and its short name there.
+        midiapp::EventListColumn FieldColumn(_In_ seq::EventField field) noexcept
+        {
+            switch (field)
+            {
+            case seq::EventField::Time:    return midiapp::EventListColumn::Time;
+            case seq::EventField::Channel: return midiapp::EventListColumn::Channel;
+            case seq::EventField::Length:  return midiapp::EventListColumn::Length;
+            default:                       return midiapp::EventListColumn::Details;
+            }
+        }
+
+        std::wstring_view CellNameKey(_In_ seq::EventField field) noexcept
+        {
+            switch (field)
+            {
+            case seq::EventField::Time:     return L"EventListColumnTime";
+            case seq::EventField::Channel:  return L"EventListColumnChannel";
+            case seq::EventField::Velocity: return L"EventListCellVelocity";
+            case seq::EventField::Length:   return L"EventListColumnLength";
+            case seq::EventField::Tempo:    return L"EventListCellTempo";
+            default:                        return FieldNameKey(field);
+            }
+        }
+
         std::wstring_view ReadOnlyKey(_In_ seq::EventSourceKind kind) noexcept
         {
             switch (kind)
@@ -108,6 +133,7 @@ namespace winrt::midisequencer::implementation
             options.IconResourceId = IDI_APPICON;
             options.Scopes = { res::GetString(L"EventListScopeSong"), res::GetString(L"EventListScopeTracks") };
             options.Scope = state->Scope;
+            options.EditInRows = true;
 
             auto const weak = get_weak();
 
@@ -193,7 +219,9 @@ namespace winrt::midisequencer::implementation
                     fields.Fields.push_back(midiapp::EventListEditField{
                         static_cast<uint32_t>(field.Field),
                         res::GetString(FieldNameKey(field.Field)),
-                        winrt::hstring{ field.Text } });
+                        winrt::hstring{ field.Text },
+                        FieldColumn(field.Field),
+                        res::GetString(CellNameKey(field.Field)) });
                 }
 
                 if (fields.Fields.empty())
@@ -274,20 +302,13 @@ namespace winrt::midisequencer::implementation
                 strong->Commit(std::wstring{ res::GetString(L"UndoEditEvent") }, std::move(result.Changes));
                 strong->RefreshEventList();
 
-                // Picks the edited event again, where it is now.
+                // Picks the edited event again, where it is now: the same note or message, not
+                // another one at the same time.
                 if (state->List != nullptr && state->Window != nullptr)
                 {
-                    auto const& rows = state->List->Snapshot.Rows;
-
-                    for (size_t i = 0; i < rows.size(); ++i)
+                    if (auto const found = seq::FindEditedEventRow(strong->m_doc, *state->List, source, result))
                     {
-                        auto const& candidate = state->List->Sources[rows[i].Source];
-
-                        if (rows[i].Tick == result.Tick && candidate.Kind == source.Kind && candidate.Clip == source.Clip)
-                        {
-                            state->Window->SelectRow(i);
-                            break;
-                        }
+                        state->Window->SelectRow(found.value());
                     }
                 }
 
@@ -388,8 +409,10 @@ namespace winrt::midisequencer::implementation
                     return;
                 }
 
-                // Not while a drag is still changing things.
-                if (now - state.ChangedAt >= RebuildDelay && !strong->GestureActive())
+                // Not while a drag is still changing things, or while a value is typed in a row:
+                // new rows would take its box away.
+                if (now - state.ChangedAt >= RebuildDelay && !strong->GestureActive() &&
+                    (state.Window == nullptr || !state.Window->IsEditing()))
                 {
                     strong->RefreshEventList();
                 }

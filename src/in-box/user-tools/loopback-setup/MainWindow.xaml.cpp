@@ -11,6 +11,7 @@
 
 #include "pch.h"
 #include "MainWindow.xaml.h"
+#include "NavIconPictures.h"
 #include "MainWindow.g.cpp"
 
 #include "App.xaml.h"
@@ -260,6 +261,11 @@ namespace winrt::midiloopbacksetup::implementation
             elements.RightInset = TitleBarRightInsetColumn();
 
             m_chrome.Initialize(elements, native::AppSettings::Current());
+
+            // the colored pictures in the left menu, which follow the theme
+            m_navIcons.Add(BasicLoopbacksNavigationItem(), midiapp::navpictures::BasicLoopback);
+            m_navIcons.Add(LoopbacksNavigationItem(), midiapp::navpictures::Midi2Loopback);
+            m_navIcons.Start(RootGrid());
 
             // Lists and other pop-ups take on the context menus' tinted look, so they match the window.
             midiapp::UseMenuBackdropForLists();

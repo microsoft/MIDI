@@ -124,6 +124,7 @@
     <ClInclude Include="ZipArchiveTests.h" />
     <ClInclude Include="TestLayoutFiles.h" />
     <!-- shared by source with midiglass, so the document layer is tested exactly as it ships -->
+    <ClInclude Include="..\..\..\user-tools\midi-app-shared\MiddleC.h" />
     <ClInclude Include="..\..\..\user-tools\midi-glass\document\JsonText.h" />
     <ClInclude Include="..\..\..\user-tools\midi-glass\document\LayoutModel.h" />
     <ClInclude Include="..\..\..\user-tools\midi-glass\document\LayoutSerializer.h" />
@@ -199,6 +200,9 @@
     <ClCompile Include="SysExReviewTests.cpp" />
     <ClCompile Include="ZipArchiveTests.cpp" />
     <ClCompile Include="TestLayoutFiles.cpp" />
+    <ClCompile Include="..\..\..\user-tools\midi-app-shared\MiddleC.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="..\..\..\user-tools\midi-glass\document\JsonText.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-glass\document\LayoutModel.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-glass\document\LayoutSerializer.cpp" />

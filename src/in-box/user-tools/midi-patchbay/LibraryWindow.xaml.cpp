@@ -14,6 +14,7 @@
 #include "App.xaml.h"
 #include "BackgroundWork.h"
 #include "DocumentHandoff.h"
+#include "MiddleCPanel.h"
 #include "MidiServiceAvailability.h"
 #include "PatchCanvas.h"
 #include "PatchLayout.h"
@@ -606,6 +607,16 @@ namespace winrt::midipatchbay::implementation
                         strong->ApplyAssistantVisibility();
                     }
                 });
+
+            // step summaries in the open editors name notes, so they're drawn again
+            auto middleC = midiapp::MakeMiddleCPanel(
+                [](std::wstring_view key) { return resources::GetString(key); },
+                []()
+                {
+                    App::ApplyAppearanceToEditors();
+                });
+            middleC.as<xaml::FrameworkElement>().Margin(xaml::ThicknessHelper::FromLengths(0, 6, 0, 0));
+            panel.Children().Append(middleC);
 
             return panel;
         }

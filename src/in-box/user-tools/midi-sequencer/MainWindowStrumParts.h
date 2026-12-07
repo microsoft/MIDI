@@ -125,7 +125,7 @@ namespace winrt::midisequencer::implementation::strumparts
     inline constexpr std::array<wchar_t const*, 5> StrumShapeKeys{ L"StrumShapeEven", L"StrumShapeSpeedingUp", L"StrumShapeSlowingDown", L"StrumShapeEase", L"StrumShapeRake" };
 
     // A drawing that takes letters, arrows and Page keys of its own, so the window's shortcuts
-    // for those keys leave them to it (MainWindow.xaml.cpp).
+    // for those keys leave them to it (MainWindowKeyRouting.cpp).
     inline void TakeOwnKeys(_In_ xaml::FrameworkElement const& element)
     {
         element.Tag(winrt::box_value(L"TakesOwnKeys"));

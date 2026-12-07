@@ -848,7 +848,7 @@
     <value>Automation of mixer and plug-in settings: {0}</value>
   </data>
   <data name="DawProjectLeftOutExpressionsFormat" xml:space="preserve">
-    <value>Expression on single notes, such as one note's own pitch bend: {0}</value>
+    <value>Expression on single notes that MIDI has no message for, such as one note's gain: {0}</value>
   </data>
   <data name="DawProjectImport" xml:space="preserve">
     <value>Import</value>
@@ -1011,6 +1011,31 @@
     <value>Cho</value>
     <comment>Short for Chorus, beside a small slider.</comment>
   </data>
+  <data name="MixerDelay" xml:space="preserve">
+    <value>Delay</value>
+  </data>
+  <data name="MixerDelayShort" xml:space="preserve">
+    <value>Dly</value>
+    <comment>Short for Delay, beside a small slider.</comment>
+  </data>
+  <data name="MixerDelayTip" xml:space="preserve">
+    <value>Delay (controller 94). Many GS and XG synths use this effect send for delay. Others may use it for something else, or not at all.</value>
+  </data>
+  <data name="MixerOffsetShort" xml:space="preserve">
+    <value>Offset</value>
+    <comment>Short for Playback Offset, beside a small number box on a mixer strip.</comment>
+  </data>
+  <data name="MixerOffsetUnit" xml:space="preserve">
+    <value>ms</value>
+    <comment>Milliseconds, after the Playback Offset box on a mixer strip.</comment>
+  </data>
+  <data name="MixerOffsetNameFormat" xml:space="preserve">
+    <value>Playback Offset for {0}, in milliseconds</value>
+    <comment>{0} is the track's name.</comment>
+  </data>
+  <data name="MixerOffsetTip" xml:space="preserve">
+    <value>Playback Offset: plays this track up to 250 milliseconds sooner (below 0) or later (above 0), for a device that sounds late or early. It's the same setting as in Track setup.</value>
+  </data>
   <data name="MixerPanCenter" xml:space="preserve">
     <value>C</value>
     <comment>Pan in the middle, short for center.</comment>
@@ -1070,10 +1095,10 @@
     <value>Clip launcher</value>
   </data>
   <data name="TimelineCanvasHelp" xml:space="preserve">
-    <value>Up and Down pick a track, and Left and Right pick a clip on it. Enter opens the clip, Delete removes it, and Shift+F10 opens its menu, or the track's menu at the playhead. Ctrl and plus or minus zoom in and out.</value>
+    <value>Up and Down go to the nearest clip on the track above or below, or to the track when it has none. Left and Right pick a clip on the track. Enter opens the clip, Delete removes it, and Shift+F10 opens its menu, or the track's menu at the playhead. Ctrl+A selects every clip, or every chord once you click the Key and chords row, Escape selects none, and Alt+Left and Alt+Right move the selected clips one step of the snap grid. Ctrl+C, Ctrl+X and Ctrl+V copy, cut and paste the selected clips. Ctrl+Left and Ctrl+Right move the playhead one step of the snap grid. Ctrl and plus or minus zoom in and out.</value>
   </data>
   <data name="LauncherCanvasHelp" xml:space="preserve">
-    <value>The arrow keys move between the cells. Enter plays or stops the clip in a cell, and Shift+F10 opens the cell's menu.</value>
+    <value>The arrow keys move between the cells. Enter plays or stops the clip in a cell, Delete takes the clip out of the cell, and Shift+F10 opens the cell's menu.</value>
   </data>
   <data name="KeyboardTimelineStart" xml:space="preserve">
     <value>Timeline. Press Down to pick a track.</value>
@@ -1085,7 +1110,7 @@
     <value>{0}, folder</value>
   </data>
   <data name="KeyboardPlacementFormat" xml:space="preserve">
-    <value>{0}: {1}, from bar {2}</value>
+    <value>{0}: {1}, from bar {2}, beat {3}</value>
   </data>
   <data name="KeyboardTrackFormat" xml:space="preserve">
     <value>{0}. Clips on the timeline: {1}.</value>
@@ -1436,6 +1461,30 @@
   <data name="EditorGhostToggle.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Show other tracks' notes</value>
   </data>
+  <data name="EditorAsPlayedText.Text" xml:space="preserve">
+    <value>As played</value>
+  </data>
+  <data name="EditorAsPlayedToggle.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Outline where each note really plays, when the song's key moves it to another note</value>
+  </data>
+  <data name="EditorAsPlayedToggle.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Show notes as played</value>
+  </data>
+  <data name="RollPlaysAsFormat" xml:space="preserve">
+    <value>Plays as {0}</value>
+    <comment>{0} is a note name, such as F♯3.</comment>
+  </data>
+  <data name="RollPlaysAsAtFormat" xml:space="preserve">
+    <value>Plays as {0} at bar {1}</value>
+    <comment>{0} is a note name, such as F♯3. {1} is the bar number in the song where that note plays.</comment>
+  </data>
+  <data name="NoteFieldPlaysAs" xml:space="preserve">
+    <value>Plays as</value>
+  </data>
+  <data name="NotePlaysAtFormat" xml:space="preserve">
+    <value>{0} at bar {1}</value>
+    <comment>{0} is a note name, such as F♯3. {1} is the bar number in the song where that note plays.</comment>
+  </data>
   <data name="EditorAutomationButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Add automation to this clip</value>
   </data>
@@ -1644,6 +1693,9 @@
   </data>
   <data name="ControllerName93" xml:space="preserve">
     <value>Chorus</value>
+  </data>
+  <data name="ControllerName94" xml:space="preserve">
+    <value>Delay</value>
   </data>
 
   <!-- ==================================== Tempo and meter ==================================== -->
@@ -1879,6 +1931,63 @@
   </data>
   <data name="UndoCopyClip" xml:space="preserve">
     <value>Copy clip</value>
+  </data>
+  <data name="MenuDuplicateClipsFormat" xml:space="preserve">
+    <value>Duplicate {0} clips (Ctrl+D)</value>
+  </data>
+  <data name="MenuDeleteClipsFormat" xml:space="preserve">
+    <value>Delete {0} clips</value>
+  </data>
+  <data name="UndoDeleteClips" xml:space="preserve">
+    <value>Delete clips</value>
+  </data>
+  <data name="UndoDuplicateClips" xml:space="preserve">
+    <value>Duplicate clips</value>
+  </data>
+  <data name="UndoMoveClips" xml:space="preserve">
+    <value>Move clips</value>
+  </data>
+  <data name="UndoCopyClips" xml:space="preserve">
+    <value>Copy clips</value>
+  </data>
+  <data name="UndoNudgeClip" xml:space="preserve">
+    <value>Nudge clip</value>
+  </data>
+  <data name="UndoNudgeClips" xml:space="preserve">
+    <value>Nudge clips</value>
+  </data>
+  <data name="UndoCutClip" xml:space="preserve">
+    <value>Cut clip</value>
+  </data>
+  <data name="UndoCutClips" xml:space="preserve">
+    <value>Cut clips</value>
+  </data>
+  <data name="UndoPasteClip" xml:space="preserve">
+    <value>Paste clip</value>
+  </data>
+  <data name="UndoPasteClips" xml:space="preserve">
+    <value>Paste clips</value>
+  </data>
+  <data name="ClipCopied" xml:space="preserve">
+    <value>Clip copied. Ctrl+V on the timeline pastes it at the playhead, on the selected track.</value>
+  </data>
+  <data name="ClipsCopiedFormat" xml:space="preserve">
+    <value>{0} clips copied. Ctrl+V on the timeline pastes them at the playhead, starting on the selected track.</value>
+  </data>
+  <data name="ClipCut" xml:space="preserve">
+    <value>Clip cut. Ctrl+V on the timeline pastes it at the playhead, on the selected track.</value>
+  </data>
+  <data name="ClipsCutFormat" xml:space="preserve">
+    <value>{0} clips cut. Ctrl+V on the timeline pastes them at the playhead, starting on the selected track.</value>
+  </data>
+  <data name="ClipsPasteNoTrack" xml:space="preserve">
+    <value>Select a track to paste the clips onto.</value>
+  </data>
+  <data name="ClipsPasteNoRoom" xml:space="preserve">
+    <value>The clips can't go there, because one of them would land on a folder. Select another track and paste again.</value>
+  </data>
+  <data name="KeyboardPlacementsFormat" xml:space="preserve">
+    <value>{0}. {1} clips selected.</value>
   </data>
   <data name="UndoRecordAutomation" xml:space="preserve">
     <value>Record automation</value>
@@ -2248,6 +2357,12 @@
   </data>
   <data name="EditorEraseToggle.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
     <value>Erase notes (E). Click a note to remove it, or drag across notes to remove each one you pass over.</value>
+  </data>
+  <data name="EditorPreviewToggle.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Preview notes</value>
+  </data>
+  <data name="EditorPreviewToggle.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Preview (P). Hold the mouse button down and drag left or right to hear the notes under the pointer. Nothing in the clip changes.</value>
   </data>
   <data name="EditorToolGroup.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Piano roll tool</value>
@@ -3441,6 +3556,10 @@
   <data name="DawProjectNoLyrics" xml:space="preserve">
     <value>DAWproject has no place for lyrics, so they were left out.</value>
     <comment>DAWproject is the name of a file format that DAWs share. Don't translate it.</comment>
+  </data>
+  <data name="ImportLyricsLeftOut" xml:space="preserve">
+    <value>This sequence already has lyrics, so the file's lyrics were left out.</value>
+    <comment>Added to the status line after an import. A sequence has one set of lyrics.</comment>
   </data>
   <data name="MenuSequenceInfo.Text" xml:space="preserve">
     <value>Sequence details…</value>
@@ -6694,7 +6813,23 @@ Other events it plays: {2}</value>
     <value>Flats (D♭)</value>
   </data>
   <data name="NoteNamesHelp" xml:space="preserve">
-    <value>How note, chord and key names are written. Follow the key spells them the way the song's key does. Sharps or Flats always uses that one, even where the key would use the other.</value>
+    <value>How note, chord and key names are written. Follow the key spells them the way the song's key does. Sharps or Flats always uses that one, even where the key would use the other. Custom lets you pick sharp or flat for each black key. With Custom, key names still follow the key.</value>
+  </data>
+  <data name="NoteNamesCustom" xml:space="preserve">
+    <value>Custom</value>
+  </data>
+  <data name="HeaderSoundFormat" xml:space="preserve">
+    <value>{0} · {1}</value>
+    <comment>A track's destination, then the sound it starts with, such as "General MIDI Synth · Ch 1 · 1 Acoustic Grand Piano".</comment>
+  </data>
+  <data name="NoteNamesCustomKeyFormat" xml:space="preserve">
+    <value>Write this black key as {0} or {1}</value>
+  </data>
+  <data name="NoteNamesCommon" xml:space="preserve">
+    <value>Common</value>
+  </data>
+  <data name="NoteNamesCommonHelp" xml:space="preserve">
+    <value>Use the most common names: C♯, E♭, F♯, A♭ and B♭.</value>
   </data>
   <data name="RollZoomOutName" xml:space="preserve">
     <value>Zoom out</value>
@@ -6743,6 +6878,15 @@ Other events it plays: {2}</value>
   </data>
   <data name="RollFollowTip" xml:space="preserve">
     <value>While the sequence plays, turn the page when the playhead leaves the view</value>
+  </data>
+  <data name="RollHearNotesText" xml:space="preserve">
+    <value>Hear</value>
+  </data>
+  <data name="RollHearNotesName" xml:space="preserve">
+    <value>Play notes when selecting or moving them</value>
+  </data>
+  <data name="RollHearNotesTip" xml:space="preserve">
+    <value>Play notes when selecting or moving them: a click on a note plays it, and dragging it up or down plays each new pitch</value>
   </data>
   <data name="RollAcrossBarName" xml:space="preserve">
     <value>Scroll through the clip</value>
@@ -7441,6 +7585,10 @@ Other events it plays: {2}</value>
     <value>{0}. Chords picked: {1}.</value>
     <comment>{0} is a chord's name, such as Am7. {1} is how many chords are picked.</comment>
   </data>
+  <data name="ChordsAllSelectedFormat" xml:space="preserve">
+    <value>Every chord picked. Chords picked: {0}.</value>
+    <comment>Read out after Ctrl+A on the Key and chords row. {0} is how many chords are picked.</comment>
+  </data>
   <data name="ChordsCopiedFormat" xml:space="preserve">
     <value>Chords copied: {0}.</value>
   </data>
@@ -7593,10 +7741,22 @@ Other events it plays: {2}</value>
     <value>Change the event (Enter). Esc puts the boxes back.</value>
   </data>
   <data name="EventListEditPickOne" xml:space="preserve">
-    <value>Pick an event to edit it. Enter jumps playback to it, F2 edits it, and Delete removes it.</value>
+    <value>Pick an event to edit it here. You can also double-click a value in its row, or press Enter or F2, and type. Ctrl+Enter jumps playback to it, and Delete removes it.</value>
   </data>
   <data name="EventListEditPickedMany" xml:space="preserve">
     <value>Several events are picked. Delete removes them all. Pick one to edit it.</value>
+  </data>
+  <data name="EventListCellNameFormat" xml:space="preserve">
+    <value>{0}, row {1}</value>
+  </data>
+  <data name="EventListEditStale" xml:space="preserve">
+    <value>The list changed before that value was saved, so it wasn&apos;t changed. Try again.</value>
+  </data>
+  <data name="EventListCellVelocity" xml:space="preserve">
+    <value>Velocity</value>
+  </data>
+  <data name="EventListCellTempo" xml:space="preserve">
+    <value>Tempo</value>
   </data>
   <data name="DecodeLabelNote" xml:space="preserve">
     <value>Note</value>
@@ -8569,5 +8729,312 @@ Other events it plays: {2}</value>
   </data>
   <data name="UndoAddAcidLine" xml:space="preserve">
     <value>Add New acid line</value>
+  </data>
+  <data name="PositionEditButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Position, go to a position</value>
+  </data>
+  <data name="PositionEditButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Type where the playhead goes, as bar.beat.tick (Ctrl+G)</value>
+  </data>
+  <data name="PositionEntryTitle" xml:space="preserve">
+    <value>Go to position</value>
+  </data>
+  <data name="PositionEntryBoxName" xml:space="preserve">
+    <value>Position, as bar.beat.tick</value>
+  </data>
+  <data name="PositionEntryHelp" xml:space="preserve">
+    <value>Type a bar, a bar and a beat, or a bar, beat and tick, like 9, 9.3 or 9.3.240. Then press Enter.</value>
+  </data>
+  <data name="PositionEntryGo" xml:space="preserve">
+    <value>Go</value>
+  </data>
+  <data name="PositionEntryBadFormat" xml:space="preserve">
+    <value>"{0}" isn't a place in this song. Type a bar, a bar and a beat, or a bar, beat and tick, like 9.3.240.</value>
+  </data>
+  <data name="PositionEntryMovedFormat" xml:space="preserve">
+    <value>Playhead at {0}</value>
+  </data>
+  <data name="SongEndTitle" xml:space="preserve">
+    <value>End of the song</value>
+  </data>
+  <data name="StopAtSongEndCheck" xml:space="preserve">
+    <value>Stop at the end of the song</value>
+  </data>
+  <data name="StopAtSongEndHelp" xml:space="preserve">
+    <value>Playback stops where the last clip ends. When the loop is on, it still goes round instead.</value>
+  </data>
+  <data name="UndoNoteStart" xml:space="preserve">
+    <value>Change note start</value>
+  </data>
+  <data name="NoteMenuSelectBeforePlayhead" xml:space="preserve">
+    <value>Notes before the playhead</value>
+  </data>
+  <data name="NoteMenuSelectAfterPlayhead" xml:space="preserve">
+    <value>Notes after the playhead</value>
+  </data>
+  <data name="NoteMenuSelectPitch" xml:space="preserve">
+    <value>By pitch range...</value>
+  </data>
+  <data name="NoteMenuChangeNotes" xml:space="preserve">
+    <value>Change selected notes...</value>
+  </data>
+  <data name="NoteMenuMoveToOtherTrack" xml:space="preserve">
+    <value>Move to another track...</value>
+  </data>
+  <data name="SelectPitchTitle" xml:space="preserve">
+    <value>Select by pitch range</value>
+  </data>
+  <data name="SelectPitchHelp" xml:space="preserve">
+    <value>Selects the notes from one note to another, such as the bass notes of a piano part. When notes are selected, it picks from those.</value>
+  </data>
+  <data name="SelectPitchFrom" xml:space="preserve">
+    <value>From note</value>
+  </data>
+  <data name="SelectPitchFromTip" xml:space="preserve">
+    <value>The lowest note to select, from 0 to 127</value>
+  </data>
+  <data name="SelectPitchTo" xml:space="preserve">
+    <value>To note</value>
+  </data>
+  <data name="SelectPitchToTip" xml:space="preserve">
+    <value>The highest note to select, from 0 to 127</value>
+  </data>
+  <data name="ChangeNotesTitle" xml:space="preserve">
+    <value>Change selected notes</value>
+  </data>
+  <data name="ChangeNotesHelp" xml:space="preserve">
+    <value>Changes the velocity, length, start or pitch of every selected note at once, as one step you can undo. Lengths and starts are in ticks: a quarter note is 960 ticks.</value>
+  </data>
+  <data name="ChangeNotesVelocity" xml:space="preserve">
+    <value>Velocity (1-127)</value>
+  </data>
+  <data name="ChangeNotesLength" xml:space="preserve">
+    <value>Length (ticks)</value>
+  </data>
+  <data name="ChangeNotesStart" xml:space="preserve">
+    <value>Start (ticks)</value>
+  </data>
+  <data name="ChangeNotesPitch" xml:space="preserve">
+    <value>Pitch</value>
+  </data>
+  <data name="ChangeHowKeep" xml:space="preserve">
+    <value>Keep</value>
+  </data>
+  <data name="ChangeHowSet" xml:space="preserve">
+    <value>Set to</value>
+  </data>
+  <data name="ChangeHowAdd" xml:space="preserve">
+    <value>Add</value>
+  </data>
+  <data name="ChangeHowScale" xml:space="preserve">
+    <value>Scale by %</value>
+  </data>
+  <data name="ChangeHowRandomize" xml:space="preserve">
+    <value>Randomize ±</value>
+  </data>
+  <data name="ChangeNotesHowFormat" xml:space="preserve">
+    <value>How to change {0}</value>
+  </data>
+  <data name="ChangeNotesAmountFormat" xml:space="preserve">
+    <value>Amount for {0}</value>
+  </data>
+  <data name="ChangeNotesHowTip" xml:space="preserve">
+    <value>Keep leaves it alone. Set to gives every note the same value. Add adds to each note, and a negative number takes away. Scale by % makes each one bigger or smaller. Randomize ± moves each note by a different amount, up to the number.</value>
+  </data>
+  <data name="ChangeNotesAmountTip" xml:space="preserve">
+    <value>The number to set, add, scale by or randomize by</value>
+  </data>
+  <data name="ChangeNotesApply" xml:space="preserve">
+    <value>Change</value>
+  </data>
+  <data name="UndoChangeNotes" xml:space="preserve">
+    <value>Change notes</value>
+  </data>
+  <data name="MoveNotesTitle" xml:space="preserve">
+    <value>Move notes to another track</value>
+  </data>
+  <data name="MoveNotesHelp" xml:space="preserve">
+    <value>The notes keep their place in the song. They go into a clip the other track already plays there, or into a new clip on it.</value>
+  </data>
+  <data name="MoveNotesTrack" xml:space="preserve">
+    <value>Track</value>
+  </data>
+  <data name="MoveNotesTrackTip" xml:space="preserve">
+    <value>The track to move the selected notes to</value>
+  </data>
+  <data name="MoveNotesApply" xml:space="preserve">
+    <value>Move</value>
+  </data>
+  <data name="MoveNotesNoTracks" xml:space="preserve">
+    <value>There's no other track to move the notes to.</value>
+  </data>
+  <data name="MoveNotesNeedsTimeline" xml:space="preserve">
+    <value>To move notes to another track, put the clip on the timeline first, so the notes have a place in the song.</value>
+  </data>
+  <data name="UndoMoveNotesToOtherTrack" xml:space="preserve">
+    <value>Move notes to another track</value>
+  </data>
+  <data name="MovedNoteToOtherTrackFormat" xml:space="preserve">
+    <value>Moved 1 note to {0}.</value>
+  </data>
+  <data name="MovedNotesToOtherTrackFormat" xml:space="preserve">
+    <value>Moved {0} notes to {1}.</value>
+  </data>
+  <data name="NoteMenuDetectBeat" xml:space="preserve">
+    <value>Detect beat and insert tempo...</value>
+  </data>
+  <data name="DetectBeatTitle" xml:space="preserve">
+    <value>Detect beat and insert tempo</value>
+  </data>
+  <data name="DetectBeatHelp" xml:space="preserve">
+    <value>Played without the metronome? This finds the beat you played and adds tempo changes so each beat lands on a beat of the song. Your notes move with the new tempo, so they still sound exactly when you played them.</value>
+  </data>
+  <data name="DetectBeatUsesSelectedFormat" xml:space="preserve">
+    <value>Listens to the {0} selected notes.</value>
+  </data>
+  <data name="DetectBeatUsesAllFormat" xml:space="preserve">
+    <value>Listens to all {0} notes in the clip. Select some notes first to use only those.</value>
+  </data>
+  <data name="DetectBeatBeat" xml:space="preserve">
+    <value>The beat you played</value>
+  </data>
+  <data name="DetectBeatBeatTip" xml:space="preserve">
+    <value>The note value you felt as the beat while you played</value>
+  </data>
+  <data name="DetectBeatQuarter" xml:space="preserve">
+    <value>Quarter notes</value>
+  </data>
+  <data name="DetectBeatEighth" xml:space="preserve">
+    <value>Eighth notes</value>
+  </data>
+  <data name="DetectBeatHalf" xml:space="preserve">
+    <value>Half notes</value>
+  </data>
+  <data name="DetectBeatTempo" xml:space="preserve">
+    <value>About how fast you started (BPM)</value>
+  </data>
+  <data name="DetectBeatTempoTip" xml:space="preserve">
+    <value>A rough guess is fine. The beat is looked for near this tempo, in quarter notes a minute.</value>
+  </data>
+  <data name="DetectBeatDrift" xml:space="preserve">
+    <value>How much the tempo moves</value>
+  </data>
+  <data name="DetectBeatDriftTip" xml:space="preserve">
+    <value>Steady keeps one smooth tempo. Free follows every beat you played.</value>
+  </data>
+  <data name="DetectBeatDriftSteady" xml:space="preserve">
+    <value>Steady</value>
+  </data>
+  <data name="DetectBeatDriftSome" xml:space="preserve">
+    <value>Some</value>
+  </data>
+  <data name="DetectBeatDriftFree" xml:space="preserve">
+    <value>Free</value>
+  </data>
+  <data name="DetectBeatOthers" xml:space="preserve">
+    <value>Other tracks</value>
+  </data>
+  <data name="DetectBeatOthersTip" xml:space="preserve">
+    <value>What happens to everything else in the song when the tempo changes</value>
+  </data>
+  <data name="DetectBeatOthersOnBeats" xml:space="preserve">
+    <value>Keep other tracks on their beats</value>
+  </data>
+  <data name="DetectBeatOthersInTime" xml:space="preserve">
+    <value>Keep other tracks at the same real time</value>
+  </data>
+  <data name="DetectBeatApply" xml:space="preserve">
+    <value>Insert tempo</value>
+  </data>
+  <data name="DetectBeatNeedsTimeline" xml:space="preserve">
+    <value>To detect the beat, put the clip on the timeline first, so its notes have a place in the song.</value>
+  </data>
+  <data name="DetectBeatShared" xml:space="preserve">
+    <value>This clip plays in more than one place, so there&apos;s no one tempo to line it up with. Make a copy of it with its own notes first.</value>
+  </data>
+  <data name="DetectBeatLoops" xml:space="preserve">
+    <value>This clip loops, so its notes play at more than one time. Make the clip as long as it plays first.</value>
+  </data>
+  <data name="DetectBeatNotNotes" xml:space="preserve">
+    <value>Detect beat works on notes clips.</value>
+  </data>
+  <data name="DetectBeatTooFewNotes" xml:space="preserve">
+    <value>There are too few notes to find a beat. Play or select at least four.</value>
+  </data>
+  <data name="DetectBeatNoBeat" xml:space="preserve">
+    <value>Couldn&apos;t find a steady beat near that tempo. Try another tempo or beat value.</value>
+  </data>
+  <data name="DetectBeatDoneFormat" xml:space="preserve">
+    <value>Found {0} beats and added {1} tempo changes, from {2} to {3} BPM.</value>
+  </data>
+  <data name="UndoDetectBeat" xml:space="preserve">
+    <value>Detect beat and insert tempo</value>
+  </data>
+  <data name="TapTempoButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Tap tempo</value>
+  </data>
+  <data name="TapTempoButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Tap the beat four times or more to set the tempo at the playhead (T)</value>
+  </data>
+  <data name="TapTempoText.Text" xml:space="preserve">
+    <value>Tap</value>
+  </data>
+  <data name="TapTempoIdle" xml:space="preserve">
+    <value>Tap</value>
+  </data>
+  <data name="TapTempoTooFew" xml:space="preserve">
+    <value>Tap at least four times to set the tempo.</value>
+  </data>
+  <data name="TapTempoSetFormat" xml:space="preserve">
+    <value>Tempo set to {0} BPM.</value>
+  </data>
+  <data name="UndoTapTempo" xml:space="preserve">
+    <value>Tap tempo</value>
+  </data>
+  <data name="MiddleCHeader" xml:space="preserve">
+    <value>Middle C</value>
+  </data>
+  <data name="MiddleCIntro" xml:space="preserve">
+    <value>Middle C is note 60. Music apps don't agree on what to call it, so pick the name you're used to. This only changes the names shown, never the notes sent.</value>
+  </data>
+  <data name="MiddleCDefaultLabel" xml:space="preserve">
+    <value>Default for all Windows MIDI tools</value>
+  </data>
+  <data name="MiddleCDefaultHelp" xml:space="preserve">
+    <value>Other tools that are open now use the new default after you restart them.</value>
+  </data>
+  <data name="MiddleCAppLabel" xml:space="preserve">
+    <value>In this app</value>
+  </data>
+  <data name="MiddleCUseDefault" xml:space="preserve">
+    <value>Use the default, {0}</value>
+    <comment>{0} is the default choice, such as "C3 (Yamaha)".</comment>
+  </data>
+  <data name="MiddleCChoiceC3" xml:space="preserve">
+    <value>C3 (Yamaha)</value>
+    <comment>Middle C named C3, the Yamaha convention. C3 is a note name and is not translated.</comment>
+  </data>
+  <data name="MiddleCChoiceC4" xml:space="preserve">
+    <value>C4 (Roland)</value>
+    <comment>Middle C named C4, the Roland convention. C4 is a note name and is not translated.</comment>
+  </data>
+  <data name="MiddleCChoiceC5" xml:space="preserve">
+    <value>C5</value>
+    <comment>Middle C named C5. A note name, not translated.</comment>
+  </data>
+  <data name="MiddleCInvalidDefault" xml:space="preserve">
+    <value>The registry value DefaultMiddleCOctave is {0}, which isn't valid. Only 3, 4 and 5 are. Tools use {1} until you pick a default here.</value>
+    <comment>{0} is the value found in the registry. {1} is the choice used instead, such as "C3 (Yamaha)". DefaultMiddleCOctave is a registry value name and is not translated.</comment>
+  </data>
+  <data name="MiddleCInvalidOverride" xml:space="preserve">
+    <value>This app's registry value OverrideMiddleCOctave is {0}, which isn't valid. Only 3, 4 and 5 are. This app uses the default until you pick an option here.</value>
+    <comment>{0} is the value found in the registry. OverrideMiddleCOctave is a registry value name and is not translated.</comment>
+  </data>
+  <data name="MiddleCInvalidNotANumber" xml:space="preserve">
+    <value>not a number</value>
+    <comment>Shown in place of a registry value that isn't a number or text.</comment>
+  </data>
+  <data name="MiddleCSaveFailed" xml:space="preserve">
+    <value>The middle C setting couldn't be saved.</value>
   </data>
 </root>

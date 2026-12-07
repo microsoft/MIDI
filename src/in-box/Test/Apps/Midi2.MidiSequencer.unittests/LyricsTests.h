@@ -35,4 +35,5 @@ public:
     TEST_METHOD(RubyIsTypedInBrackets);
     TEST_METHOD(RubyTravelsInFilesAndMessages);
     TEST_METHOD(ClipFilesBringTheirLyrics);
+    TEST_METHOD(ClipFileLyricsFromAnotherAppComeInOnce);
 };

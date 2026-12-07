@@ -804,6 +804,37 @@ namespace midiapp
         }
     }
 
+    namespace
+    {
+        // Every block of a stream, into output as already sized; written says how much it filled.
+        bool InflateBlocks(uint8_t const* data, size_t size, std::vector<uint8_t>& output, size_t& written) noexcept;
+    }
+
+    _Use_decl_annotations_
+    bool InflateUpTo(uint8_t const* data, size_t size, size_t maximumSize, std::vector<uint8_t>& output) noexcept
+    {
+        output.clear();
+
+        try
+        {
+            output.resize(maximumSize);
+        }
+        catch (...)
+        {
+            return Fail(output);
+        }
+
+        size_t written{ 0 };
+
+        if (!InflateBlocks(data, size, output, written))
+        {
+            return Fail(output);
+        }
+
+        output.resize(written);
+        return true;
+    }
+
     _Use_decl_annotations_
     bool Inflate(uint8_t const* data, size_t size, size_t expectedSize, std::vector<uint8_t>& output) noexcept
     {
@@ -818,9 +849,23 @@ namespace midiapp
             return Fail(output);
         }
 
+        size_t written{ 0 };
+
+        if (!InflateBlocks(data, size, output, written) || written != expectedSize)
+        {
+            return Fail(output);
+        }
+
+        return true;
+    }
+
+    namespace
+    {
+    bool InflateBlocks(uint8_t const* data, size_t size, std::vector<uint8_t>& output, size_t& written) noexcept
+    {
         BitReader reader{ data, size };
 
-        size_t written{ 0 };
+        written = 0;
         bool last{ false };
 
         while (!last)
@@ -868,12 +913,8 @@ namespace midiapp
             }
         }
 
-        if (written != expectedSize)
-        {
-            return Fail(output);
-        }
-
         return true;
+    }
     }
 
     _Use_decl_annotations_

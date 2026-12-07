@@ -211,6 +211,11 @@ namespace midisequencer
         NoteSpelling NoteNames() const noexcept { return m_noteNames; }
         void NoteNames(_In_ NoteSpelling value) noexcept;
 
+        // For Custom note names: one bit for each black key, set means flat (NoteSpelling.h). The
+        // Common preset until the person picks their own.
+        uint8_t CustomBlackKeys() const noexcept { return m_customBlackKeys; }
+        void CustomBlackKeys(_In_ uint8_t flats) noexcept;
+
         std::wstring const& LastFolder() const noexcept { return m_lastFolder; }
         void LastFolder(_In_ std::wstring const& value) noexcept;
 
@@ -222,6 +227,21 @@ namespace midisequencer
         // Whether turning a pattern step on plays its note, so a drum can be heard as it's added.
         bool HearPatternSteps() const noexcept { return m_hearPatternSteps; }
         void HearPatternSteps(bool value) noexcept;
+
+        // Whether clicking a note in the piano roll plays it, and dragging it to another pitch
+        // plays the new pitch (#1377). Off by default.
+        bool HearRollNotes() const noexcept { return m_hearRollNotes; }
+        void HearRollNotes(_In_ bool value) noexcept;
+
+        // Whether the piano roll also outlines where the notes of a clip that follows the song's
+        // key really play, when that's a different note. On by default.
+        bool ShowAsPlayed() const noexcept { return m_showAsPlayed; }
+        void ShowAsPlayed(_In_ bool value) noexcept;
+
+        // Whether playback stops where the song ends, unless the loop takes it back first. Off
+        // by default, so playback runs on past the last clip as it always has.
+        bool StopAtSongEnd() const noexcept { return m_stopAtSongEnd; }
+        void StopAtSongEnd(_In_ bool value) noexcept;
 
         // The devices that follow this sequencer's clock, and where time code goes.
         std::vector<ClockOutputSetting> const& ClockOutputs() const noexcept { return m_clockOutputs; }
@@ -297,9 +317,13 @@ namespace midisequencer
         double m_launcherWidth{ DefaultLauncherWidth };
         ValueDisplay m_valuesAs{ ValueDisplay::Midi2 };
         NoteSpelling m_noteNames{ NoteSpelling::FollowKey };
+        uint8_t m_customBlackKeys{ CommonBlackKeys };
         std::wstring m_lastFolder{};
         bool m_applyDeviceOffsets{ true };
         bool m_hearPatternSteps{ true };
+        bool m_hearRollNotes{ false };
+        bool m_showAsPlayed{ true };
+        bool m_stopAtSongEnd{ false };
         std::vector<ClockOutputSetting> m_clockOutputs{};
         std::vector<PortSetting> m_portsOff{};
         TimeCodeSetting m_timeCode{};

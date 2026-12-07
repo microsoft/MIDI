@@ -9,6 +9,7 @@
 
 #include "MessageCapture.h"
 #include "MessageStore.h"
+#include "MonitorCapabilityInquiry.h"
 
 namespace midi2monitor
 {
@@ -135,5 +136,8 @@ namespace midi2monitor
         uint32_t m_lastBatchId{ 0 };
         bool m_hasLastBatchId{ false };
         bool m_batchParity{ false };
+
+        // joins SysEx packets so MIDI-CI messages can be named
+        CapabilityInquiryTracker m_capabilityInquiry{};
     };
 }

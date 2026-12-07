@@ -133,6 +133,12 @@ namespace winrt::midi2monitor::implementation
 
         xaml::Visibility CommentGlyphVisibility() const noexcept { return VisibleWhen(!m_comment.empty()); }
 
+        // the fields of a MIDI-CI message, on the row that finished it; null on every other row
+        foundation::IInspectable DetailsToolTip() const noexcept
+        {
+            return m_detailsToolTip.empty() ? nullptr : winrt::box_value(m_detailsToolTip);
+        }
+
         winrt::hstring SourceText() const noexcept { return m_sourceText; }
         winrt::hstring SourceGroupText() const noexcept { return m_sourceGroupText; }
         media::Brush SourceBrush() const noexcept { return m_sourceBrush; }
@@ -177,6 +183,7 @@ namespace winrt::midi2monitor::implementation
         winrt::hstring m_messageName{};
         winrt::hstring m_noticeText{};
         winrt::hstring m_comment{};
+        winrt::hstring m_detailsToolTip{};
         winrt::hstring m_sourceText{};
         winrt::hstring m_sourceGroupText{};
         uint32_t m_repeatCount{ 0 };

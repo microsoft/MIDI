@@ -8,7 +8,7 @@
 #pragma once
 
 // The MIDI messages the Multitool shows under its answers: notes as MIDI 2.0 and MIDI 1.0 UMP
-// and as MIDI 1.0 bytes, and text the Scratch Pad reads. Plain C++ with no WinRT or XAML, so the
+// and as MIDI 1.0 bytes, and text MIDI Explorer reads. Plain C++ with no WinRT or XAML, so the
 // unit tests compile it unchanged.
 //
 // Source: M2-104-UM v1.1.2. MIDI 2.0 Note On and Note Off are message type 0x4, two words, with
@@ -28,7 +28,7 @@
 
 namespace midicalc
 {
-    // How messages are shown and handed to the Scratch Pad. The value is saved, so only add.
+    // How messages are shown and handed to MIDI Explorer. The value is saved, so only add.
     enum class MessageFormat : int32_t
     {
         Midi2 = 0,          // MIDI 2.0 Protocol UMP
@@ -102,11 +102,11 @@ namespace midicalc
     // "90 3C 64"
     std::wstring FormatBytes(_In_ std::span<uint8_t const> bytes);
 
-    // The messages as the Scratch Pad's editor takes them: each label as a # comment, then the
+    // The messages as MIDI Explorer's Messages page takes them: each label as a # comment, then the
     // words or bytes on their own line. Messages with nothing in the format are left out.
     std::wstring ScratchPadText(_In_ std::span<MidiMessage const> messages, _In_ MessageFormat format);
 
-    // Hex typed or pasted the way the Scratch Pad takes it: values separated by spaces, commas or
+    // Hex typed or pasted the way MIDI Explorer takes it: values separated by spaces, commas or
     // line breaks, each with or without 0x, and # or // starting a comment that runs to the end
     // of the line. For bytes, a run of digits without spaces is read two at a time ("903C64").
     struct ParsedHex

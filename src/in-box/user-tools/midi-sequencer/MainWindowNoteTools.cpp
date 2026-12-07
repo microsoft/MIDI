@@ -386,9 +386,18 @@ namespace winrt::midisequencer::implementation
             add(items, L"NoteMenuSelectOnBeat", hasNotes, select(seq::SelectKind::OnBeats));
             add(items, L"NoteMenuSelectOffBeat", hasNotes, select(seq::SelectKind::OffBeats));
             add(items, L"NoteMenuSelectVelocity", hasNotes, tool(NoteTool::SelectVelocity));
+            add(items, L"NoteMenuSelectPitch", hasNotes, [](MainWindow& window) { window.ShowSelectPitchRangeAsync(); });
             add(items, L"NoteMenuSelectOutsideKey", hasNotes && hasKey, select(seq::SelectKind::OutsideKey));
             separator();
+            {
+                auto const hasPlayhead = hasNotes && RollPlayheadTick().has_value();
+                add(items, L"NoteMenuSelectBeforePlayhead", hasPlayhead, [](MainWindow& window) { window.SelectNotesAroundPlayhead(true); });
+                add(items, L"NoteMenuSelectAfterPlayhead", hasPlayhead, [](MainWindow& window) { window.SelectNotesAroundPlayhead(false); });
+            }
+            separator();
+            add(items, L"NoteMenuChangeNotes", hasSelection, [](MainWindow& window) { window.ShowChangeNotesAsync(); });
             add(items, L"NoteMenuMoveToTrack", hasSelection, [](MainWindow& window) { window.MoveSelectionToNewTrack(); });
+            add(items, L"NoteMenuMoveToOtherTrack", hasSelection, [](MainWindow& window) { window.ShowMoveNotesToTrackAsync(); });
             break;
 
         case NoteMenu::Timing:
@@ -399,6 +408,10 @@ namespace winrt::midisequencer::implementation
             add(items, L"NoteMenuTimeFeel", hasNotes, tool(NoteTool::TimeFeel));
             add(items, L"NoteMenuRatchet", hasNotes, tool(NoteTool::Ratchet));
             add(items, L"NoteMenuTrill", hasNotes, tool(NoteTool::Trill));
+            items.Append(controls::MenuFlyoutSeparator{});
+
+            // Tempo changes that line a part played freely up with the beats (MainWindowBeatDetect.cpp).
+            add(items, L"NoteMenuDetectBeat", hasNotes, [](MainWindow& window) { window.ShowDetectBeatAsync(); });
             items.Append(controls::MenuFlyoutSeparator{});
 
             // Back to front in time, so it's with the timing tools (Invert, its pitch partner, is under Pitch).
@@ -1663,11 +1676,16 @@ namespace winrt::midisequencer::implementation
         {
             m_roll.SetTool(tool);
 
-            // Select, Draw and Erase are one group: one is always on. Strum is on its own, and
-            // while it's on none of the three is.
+            // A preview under way stops with its tool, and the pointer shows the new one.
+            StopEditorPreview();
+            ShowEditorSizing(false);
+
+            // Select, Draw, Erase and Preview are one group: one is always on. Strum is on its own,
+            // and while it's on none of the four is.
             EditorSelectToggle().IsChecked(tool == seq::RollTool::Select);
             EditorDrawToggle().IsChecked(tool == seq::RollTool::Draw);
             EditorEraseToggle().IsChecked(tool == seq::RollTool::Erase);
+            EditorPreviewToggle().IsChecked(tool == seq::RollTool::Preview);
             NoteStrumToggle().IsChecked(tool == seq::RollTool::Strum);
         }
         MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to change the piano roll's tool.")

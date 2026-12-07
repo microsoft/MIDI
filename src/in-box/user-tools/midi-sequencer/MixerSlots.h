@@ -21,6 +21,9 @@ namespace winrt::midisequencer::implementation::mixer
         // Where a General MIDI synth starts, shown until the track sets it, and where a
         // double-click puts the control back.
         uint8_t Standard{ 0 };
+
+        // A tooltip of its own, for a control that needs more than its name and number.
+        wchar_t const* TipKey{ nullptr };
     };
 
     inline constexpr MixerSlot Volume{ 7, L"MixerVolume", L"MixerVolume", 100 };
@@ -29,8 +32,11 @@ namespace winrt::midisequencer::implementation::mixer
     inline constexpr MixerSlot Reverb{ 91, L"MixerReverb", L"MixerReverbShort", 40 };
     inline constexpr MixerSlot Chorus{ 93, L"MixerChorus", L"MixerChorusShort", 0 };
 
+    // General MIDI doesn't name controller 94, but many GS and XG synths use it as the delay send.
+    inline constexpr MixerSlot Delay{ 94, L"MixerDelay", L"MixerDelayShort", 0, L"MixerDelayTip" };
+
     // The small knobs along the top of a strip.
-    inline constexpr std::array<MixerSlot, 3> Knobs{ Expression, Reverb, Chorus };
+    inline constexpr std::array<MixerSlot, 4> Knobs{ Expression, Reverb, Chorus, Delay };
 
     inline MixerSlot const& SlotFor(uint8_t const controller) noexcept
     {

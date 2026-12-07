@@ -7,6 +7,7 @@
 
 #include "pch.h"
 #include "MainWindow.xaml.h"
+#include "NavIconPictures.h"
 #include "MainWindow.g.cpp"
 
 #include "App.xaml.h"
@@ -108,6 +109,22 @@ namespace winrt::miditroubleshooter::implementation
             elements.RightInset = TitleBarRightInsetColumn();
 
             m_chrome.Initialize(elements, native::AppSettings::Current());
+
+            // the colored pictures in the left menu, which follow the theme
+            m_navIcons.Add(OverviewNavigationItem(), midiapp::navpictures::Overview);
+            m_navIcons.Add(ApiModeNavigationItem(), midiapp::navpictures::ApiMode);
+            m_navIcons.Add(DiagnosticsNavigationItem(), midiapp::navpictures::Diagnostics);
+            m_navIcons.Add(CaptureNavigationItem(), midiapp::navpictures::Capture);
+            m_navIcons.Add(CrashDumpsNavigationItem(), midiapp::navpictures::CrashDumps);
+            m_navIcons.Add(RegistryNavigationItem(), midiapp::navpictures::Registry);
+            m_navIcons.Add(DriversNavigationItem(), midiapp::navpictures::Drivers);
+            m_navIcons.Add(SystemSettingsNavigationItem(), midiapp::navpictures::SystemSettings);
+            m_navIcons.Add(LatencyCheckNavigationItem(), midiapp::navpictures::DpcLatency);
+            m_navIcons.Add(UsbTestNavigationItem(), midiapp::navpictures::UsbTest);
+            m_navIcons.Add(SessionsNavigationItem(), midiapp::navpictures::Sessions);
+            m_navIcons.Add(TransportsNavigationItem(), midiapp::navpictures::Transports);
+            m_navIcons.Add(ServiceNavigationItem(), midiapp::navpictures::Service);
+            m_navIcons.Start(RootGrid());
 
             // Lists and other pop-ups take on the context menus' tinted look, so they match the window.
             midiapp::UseMenuBackdropForLists();

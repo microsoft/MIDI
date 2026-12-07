@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <cwctype>
 
+#include "MiddleC.h"
 #include "NoteNames.h"
 
 namespace midisequencer
@@ -114,7 +115,7 @@ namespace midisequencer
             }
         }
 
-        return PlainNoteName(static_cast<uint8_t>(number % 12), spelling) + std::to_wstring(static_cast<int32_t>(number / 12) - 2);
+        return PlainNoteName(static_cast<uint8_t>(number % 12), spelling) + std::to_wstring(midiapp::middlec::NoteOctave(number));
     }
 
     _Use_decl_annotations_
@@ -155,14 +156,14 @@ namespace midisequencer
             auto const head = Trim(text.substr(0, space));
 
             if (number.has_value() && *number <= 127 && !head.empty() &&
-                (midiapp::ParseNoteNumber(head).has_value() || (drums && !FindDrums(head, drumNames).empty())))
+                (midiapp::ParseNoteNumber(head, midiapp::middlec::LowestOctave()).has_value() || (drums && !FindDrums(head, drumNames).empty())))
             {
                 return static_cast<uint8_t>(*number);
             }
         }
 
         // A number, or a name: "52", "E2", "c#3", "Db3", "E2 (52)".
-        if (auto const number = midiapp::ParseNoteNumber(text); number.has_value())
+        if (auto const number = midiapp::ParseNoteNumber(text, midiapp::middlec::LowestOctave()); number.has_value())
         {
             return static_cast<uint8_t>(*number);
         }

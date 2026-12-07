@@ -24,6 +24,7 @@
 #include "cmd_system.h"
 #include "console_output.h"
 #include "help_formatter.h"
+#include "MiddleC.h"
 #include "midi_formatting.h"
 #include "monitor_command.h"
 #include "return_codes.h"
@@ -161,6 +162,10 @@ namespace
 int main()
 {
     winrt::init_apartment(winrt::apartment_type::multi_threaded);
+
+    // the octave note names use for middle C: the tools' default, or this console's own
+    // OverrideMiddleCOctave (there's no command for it; the GUI tools set the default)
+    midiapp::middlec::Initialize(LR"(Software\Microsoft\Windows MIDI Services\Tools\midiconsole)");
 
     InitializeConsole();
 

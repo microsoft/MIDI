@@ -171,14 +171,14 @@
   <data name="MonitorButtonText.Text" xml:space="preserve">
     <value>Monitor</value>
   </data>
-  <data name="ScratchPadButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
-    <value>MIDI Scratch Pad</value>
+  <data name="ExplorerButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>MIDI Explorer</value>
   </data>
-  <data name="ScratchPadButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
-    <value>MIDI Scratch Pad</value>
+  <data name="ExplorerButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>MIDI Explorer</value>
   </data>
-  <data name="ScratchPadButtonText.Text" xml:space="preserve">
-    <value>Scratch Pad</value>
+  <data name="ExplorerButtonText.Text" xml:space="preserve">
+    <value>Explorer</value>
   </data>
   <data name="KeyboardButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>MIDI Keyboard</value>
@@ -471,7 +471,7 @@
     <value>Not supplied</value>
   </data>
   <data name="Midi1PortDetailFormat" xml:space="preserve">
-    <value>Group {0}, port {1}</value>
+    <value>UMP Group {0}, WinMM Port {1}</value>
   </data>
 
   <!-- Endpoint details -->
@@ -511,6 +511,12 @@
   <data name="DetailSerialNumberLabel.Text" xml:space="preserve">
     <value>Serial number</value>
   </data>
+  <data name="DetailDriverLabel.Text" xml:space="preserve">
+    <value>Driver</value>
+  </data>
+  <data name="DetailDriverPartSeparator" xml:space="preserve">
+    <value>  ·  </value>
+  </data>
   <data name="DetailEndpointIdLabel.Text" xml:space="preserve">
     <value>Endpoint device ID</value>
   </data>
@@ -536,7 +542,7 @@
     <value>This device reports an identifier of its own, so your customizations stay with it when it is plugged into a different port.</value>
   </data>
   <data name="UniqueIdMissing" xml:space="preserve">
-    <value>This device does not report a serial number or product instance ID. Customizations are matched by the port it is plugged into, so they may not follow it elsewhere.</value>
+    <value>The manufacturer of this device has chosen not to report a serial number or product instance ID which would help uniquely identify this device. Customizations are matched by the port it is plugged into, so they may not follow it elsewhere.</value>
   </data>
   <data name="EndpointIdCopied" xml:space="preserve">
     <value>Copied to the clipboard.</value>

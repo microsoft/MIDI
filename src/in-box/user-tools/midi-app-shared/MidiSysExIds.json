@@ -1,0 +1,3336 @@
+{
+  "$comment": "Manufacturer SysEx IDs assigned by the MIDI Association and AMEI, from the source page below. Written by build\\update-midi-sysex-ids.ps1; refresh it before each release. MIDI Explorer can also refresh its own copy.",
+  "listFormat": 1,
+  "source": "https://midi.org/sysexidtable",
+  "retrieved": "2026-12-06",
+  "manufacturers": [
+    {
+      "id": "01",
+      "name": "Sequential Circuits"
+    },
+    {
+      "id": "02",
+      "name": "IDP"
+    },
+    {
+      "id": "03",
+      "name": "Voyetra Turtle Beach, Inc."
+    },
+    {
+      "id": "04",
+      "name": "Moog Music"
+    },
+    {
+      "id": "05",
+      "name": "Passport Designs"
+    },
+    {
+      "id": "06",
+      "name": "Lexicon Inc."
+    },
+    {
+      "id": "07",
+      "name": "Kurzweil / Young Chang"
+    },
+    {
+      "id": "08",
+      "name": "Fender"
+    },
+    {
+      "id": "09",
+      "name": "MIDI9"
+    },
+    {
+      "id": "0A",
+      "name": "AKG Acoustics"
+    },
+    {
+      "id": "0B",
+      "name": "Voyce Music"
+    },
+    {
+      "id": "0C",
+      "name": "WaveFrame (Timeline)"
+    },
+    {
+      "id": "0D",
+      "name": "ADA Signal Processors, Inc."
+    },
+    {
+      "id": "0E",
+      "name": "Garfield Electronics"
+    },
+    {
+      "id": "0F",
+      "name": "Ensoniq"
+    },
+    {
+      "id": "10",
+      "name": "Oberheim"
+    },
+    {
+      "id": "11",
+      "name": "Apple"
+    },
+    {
+      "id": "12",
+      "name": "Grey Matter Response"
+    },
+    {
+      "id": "13",
+      "name": "Digidesign Inc."
+    },
+    {
+      "id": "14",
+      "name": "Palmtree Instruments"
+    },
+    {
+      "id": "15",
+      "name": "JLCooper Electronics"
+    },
+    {
+      "id": "16",
+      "name": "Lowrey Organ Company"
+    },
+    {
+      "id": "17",
+      "name": "Adams-Smith"
+    },
+    {
+      "id": "18",
+      "name": "E-mu"
+    },
+    {
+      "id": "19",
+      "name": "Harmony Systems"
+    },
+    {
+      "id": "1A",
+      "name": "ART"
+    },
+    {
+      "id": "1B",
+      "name": "Baldwin"
+    },
+    {
+      "id": "1C",
+      "name": "Eventide"
+    },
+    {
+      "id": "1D",
+      "name": "Inventronics"
+    },
+    {
+      "id": "1E",
+      "name": "Key Concepts"
+    },
+    {
+      "id": "1F",
+      "name": "Clarity"
+    },
+    {
+      "id": "20",
+      "name": "Passac"
+    },
+    {
+      "id": "21",
+      "name": "Proel Labs (SIEL)"
+    },
+    {
+      "id": "22",
+      "name": "Synthaxe (UK)"
+    },
+    {
+      "id": "23",
+      "name": "Stepp"
+    },
+    {
+      "id": "24",
+      "name": "Hohner"
+    },
+    {
+      "id": "25",
+      "name": "Twister"
+    },
+    {
+      "id": "26",
+      "name": "Ketron s.r.l."
+    },
+    {
+      "id": "27",
+      "name": "Jellinghaus MS"
+    },
+    {
+      "id": "28",
+      "name": "Southworth Music Systems"
+    },
+    {
+      "id": "29",
+      "name": "PPG (Germany)"
+    },
+    {
+      "id": "2A",
+      "name": "CESYG Ltd."
+    },
+    {
+      "id": "2B",
+      "name": "Solid State Logic Organ Systems"
+    },
+    {
+      "id": "2C",
+      "name": "Audio Veritrieb-P. Struven"
+    },
+    {
+      "id": "2D",
+      "name": "Neve"
+    },
+    {
+      "id": "2E",
+      "name": "Soundtracs Ltd."
+    },
+    {
+      "id": "2F",
+      "name": "Elka"
+    },
+    {
+      "id": "30",
+      "name": "Dynacord"
+    },
+    {
+      "id": "31",
+      "name": "Viscount International Spa (Intercontinental Electronics)"
+    },
+    {
+      "id": "32",
+      "name": "Drawmer"
+    },
+    {
+      "id": "33",
+      "name": "Clavia Digital Instruments"
+    },
+    {
+      "id": "34",
+      "name": "Audio Architecture"
+    },
+    {
+      "id": "35",
+      "name": "Generalmusic Corp SpA"
+    },
+    {
+      "id": "36",
+      "name": "Cheetah Marketing"
+    },
+    {
+      "id": "37",
+      "name": "C.T.M."
+    },
+    {
+      "id": "38",
+      "name": "Simmons UK"
+    },
+    {
+      "id": "39",
+      "name": "Soundcraft Electronics"
+    },
+    {
+      "id": "3A",
+      "name": "Steinberg Media Technologies GmbH"
+    },
+    {
+      "id": "3B",
+      "name": "Wersi Gmbh"
+    },
+    {
+      "id": "3C",
+      "name": "AVAB Niethammer AB"
+    },
+    {
+      "id": "3D",
+      "name": "Digigram"
+    },
+    {
+      "id": "3E",
+      "name": "Waldorf Electronics GmbH"
+    },
+    {
+      "id": "3F",
+      "name": "Quasimidi"
+    },
+    {
+      "id": "00 00 01",
+      "name": "Time/Warner Interactive"
+    },
+    {
+      "id": "00 00 02",
+      "name": "Advanced Gravis Comp. Tech Ltd."
+    },
+    {
+      "id": "00 00 03",
+      "name": "Media Vision"
+    },
+    {
+      "id": "00 00 04",
+      "name": "Dornes Research Group"
+    },
+    {
+      "id": "00 00 05",
+      "name": "K-Muse"
+    },
+    {
+      "id": "00 00 06",
+      "name": "Stypher"
+    },
+    {
+      "id": "00 00 07",
+      "name": "Digital Music Corp."
+    },
+    {
+      "id": "00 00 08",
+      "name": "IOTA Systems"
+    },
+    {
+      "id": "00 00 09",
+      "name": "New England Digital"
+    },
+    {
+      "id": "00 00 0A",
+      "name": "Artisyn"
+    },
+    {
+      "id": "00 00 0B",
+      "name": "IVL Technologies Ltd."
+    },
+    {
+      "id": "00 00 0C",
+      "name": "Southern Music Systems"
+    },
+    {
+      "id": "00 00 0D",
+      "name": "Lake Butler Sound Company"
+    },
+    {
+      "id": "00 00 0E",
+      "name": "Alesis Studio Electronics"
+    },
+    {
+      "id": "00 00 0F",
+      "name": "Sound Creation"
+    },
+    {
+      "id": "00 00 10",
+      "name": "DOD Electronics Corp."
+    },
+    {
+      "id": "00 00 11",
+      "name": "Studer-Editech"
+    },
+    {
+      "id": "00 00 12",
+      "name": "Sonus"
+    },
+    {
+      "id": "00 00 13",
+      "name": "Temporal Acuity Products"
+    },
+    {
+      "id": "00 00 14",
+      "name": "Perfect Fretworks"
+    },
+    {
+      "id": "00 00 15",
+      "name": "KAT Inc."
+    },
+    {
+      "id": "00 00 16",
+      "name": "Opcode Systems"
+    },
+    {
+      "id": "00 00 17",
+      "name": "Rane Corporation"
+    },
+    {
+      "id": "00 00 18",
+      "name": "Anadi Electronique"
+    },
+    {
+      "id": "00 00 19",
+      "name": "KMX"
+    },
+    {
+      "id": "00 00 1A",
+      "name": "Allen & Heath Brenell"
+    },
+    {
+      "id": "00 00 1B",
+      "name": "Peavey Electronics"
+    },
+    {
+      "id": "00 00 1C",
+      "name": "360 Systems"
+    },
+    {
+      "id": "00 00 1D",
+      "name": "Spectrum Design and Development"
+    },
+    {
+      "id": "00 00 1E",
+      "name": "Marquis Music"
+    },
+    {
+      "id": "00 00 1F",
+      "name": "Zeta Systems"
+    },
+    {
+      "id": "00 00 20",
+      "name": "Axxes (Brian Parsonett)"
+    },
+    {
+      "id": "00 00 21",
+      "name": "Orban"
+    },
+    {
+      "id": "00 00 22",
+      "name": "Indian Valley Mfg."
+    },
+    {
+      "id": "00 00 23",
+      "name": "Triton"
+    },
+    {
+      "id": "00 00 24",
+      "name": "KTI"
+    },
+    {
+      "id": "00 00 25",
+      "name": "Breakaway Technologies"
+    },
+    {
+      "id": "00 00 26",
+      "name": "Leprecon / CAE Inc."
+    },
+    {
+      "id": "00 00 27",
+      "name": "Harrison Systems Inc."
+    },
+    {
+      "id": "00 00 28",
+      "name": "Future Lab/Mark Kuo"
+    },
+    {
+      "id": "00 00 29",
+      "name": "Rocktron Corporation"
+    },
+    {
+      "id": "00 00 2A",
+      "name": "PianoDisc"
+    },
+    {
+      "id": "00 00 2B",
+      "name": "Cannon Research Group"
+    },
+    {
+      "id": "00 00 2D",
+      "name": "Rodgers Instrument LLC"
+    },
+    {
+      "id": "00 00 2E",
+      "name": "Blue Sky Logic"
+    },
+    {
+      "id": "00 00 2F",
+      "name": "Encore Electronics"
+    },
+    {
+      "id": "00 00 30",
+      "name": "Uptown"
+    },
+    {
+      "id": "00 00 31",
+      "name": "Voce"
+    },
+    {
+      "id": "00 00 32",
+      "name": "CTI Audio, Inc. (Musically Intel. Devs.)"
+    },
+    {
+      "id": "00 00 33",
+      "name": "S3 Incorporated"
+    },
+    {
+      "id": "00 00 34",
+      "name": "Broderbund / Red Orb"
+    },
+    {
+      "id": "00 00 35",
+      "name": "Allen Organ Co."
+    },
+    {
+      "id": "00 00 37",
+      "name": "Music Quest"
+    },
+    {
+      "id": "00 00 38",
+      "name": "Aphex"
+    },
+    {
+      "id": "00 00 39",
+      "name": "Gallien Krueger"
+    },
+    {
+      "id": "00 00 3A",
+      "name": "IBM"
+    },
+    {
+      "id": "00 00 3B",
+      "name": "Mark Of The Unicorn"
+    },
+    {
+      "id": "00 00 3C",
+      "name": "Hotz Corporation"
+    },
+    {
+      "id": "00 00 3D",
+      "name": "ETA Lighting"
+    },
+    {
+      "id": "00 00 3E",
+      "name": "NSI Corporation"
+    },
+    {
+      "id": "00 00 3F",
+      "name": "Ad Lib, Inc."
+    },
+    {
+      "id": "00 00 40",
+      "name": "Richmond Sound Design"
+    },
+    {
+      "id": "00 00 41",
+      "name": "Microsoft"
+    },
+    {
+      "id": "00 00 42",
+      "name": "Mindscape (Software Toolworks)"
+    },
+    {
+      "id": "00 00 43",
+      "name": "Russ Jones Marketing / Niche"
+    },
+    {
+      "id": "00 00 44",
+      "name": "Intone"
+    },
+    {
+      "id": "00 00 45",
+      "name": "Advanced Remote Technologies"
+    },
+    {
+      "id": "00 00 46",
+      "name": "White Instruments"
+    },
+    {
+      "id": "00 00 47",
+      "name": "GT Electronics/Groove Tubes"
+    },
+    {
+      "id": "00 00 48",
+      "name": "Pacific Research & Engineering"
+    },
+    {
+      "id": "00 00 49",
+      "name": "Timeline Vista, Inc."
+    },
+    {
+      "id": "00 00 4A",
+      "name": "Mesa Boogie Ltd."
+    },
+    {
+      "id": "00 00 4B",
+      "name": "FSLI"
+    },
+    {
+      "id": "00 00 4C",
+      "name": "Sequoia Development Group"
+    },
+    {
+      "id": "00 00 4D",
+      "name": "Studio Electronics"
+    },
+    {
+      "id": "00 00 4E",
+      "name": "Euphonix, Inc"
+    },
+    {
+      "id": "00 00 4F",
+      "name": "InterMIDI, Inc."
+    },
+    {
+      "id": "00 00 50",
+      "name": "MIDI Solutions Inc."
+    },
+    {
+      "id": "00 00 51",
+      "name": "3DO Company"
+    },
+    {
+      "id": "00 00 52",
+      "name": "Lightwave Research / High End Systems"
+    },
+    {
+      "id": "00 00 53",
+      "name": "Micro-W Corporation"
+    },
+    {
+      "id": "00 00 54",
+      "name": "Spectral Synthesis, Inc."
+    },
+    {
+      "id": "00 00 55",
+      "name": "Lone Wolf"
+    },
+    {
+      "id": "00 00 56",
+      "name": "Studio Technologies Inc."
+    },
+    {
+      "id": "00 00 57",
+      "name": "Peterson Electro-Musical Product, Inc."
+    },
+    {
+      "id": "00 00 58",
+      "name": "Atari Corporation"
+    },
+    {
+      "id": "00 00 59",
+      "name": "Marion Systems Corporation"
+    },
+    {
+      "id": "00 00 5A",
+      "name": "Design Event"
+    },
+    {
+      "id": "00 00 5B",
+      "name": "Winjammer Software Ltd."
+    },
+    {
+      "id": "00 00 5C",
+      "name": "AT&T Bell Laboratories"
+    },
+    {
+      "id": "00 00 5E",
+      "name": "Symetrix"
+    },
+    {
+      "id": "00 00 5F",
+      "name": "MIDI the World"
+    },
+    {
+      "id": "00 00 60",
+      "name": "Spatializer"
+    },
+    {
+      "id": "00 00 61",
+      "name": "Micros ‘N MIDI"
+    },
+    {
+      "id": "00 00 62",
+      "name": "Accordians International"
+    },
+    {
+      "id": "00 00 63",
+      "name": "EuPhonics (now 3Com)"
+    },
+    {
+      "id": "00 00 64",
+      "name": "Musonix"
+    },
+    {
+      "id": "00 00 65",
+      "name": "Turtle Beach Systems (Voyetra)"
+    },
+    {
+      "id": "00 00 66",
+      "name": "Loud Technologies / Mackie"
+    },
+    {
+      "id": "00 00 67",
+      "name": "Compuserve"
+    },
+    {
+      "id": "00 00 68",
+      "name": "BEC Technologies"
+    },
+    {
+      "id": "00 00 69",
+      "name": "QRS Music Inc"
+    },
+    {
+      "id": "00 00 6A",
+      "name": "P.G. Music"
+    },
+    {
+      "id": "00 00 6B",
+      "name": "Sierra Semiconductor"
+    },
+    {
+      "id": "00 00 6C",
+      "name": "EpiGraf"
+    },
+    {
+      "id": "00 00 6D",
+      "name": "Electronics Diversified Inc"
+    },
+    {
+      "id": "00 00 6E",
+      "name": "Tune 1000"
+    },
+    {
+      "id": "00 00 6F",
+      "name": "Advanced Micro Devices"
+    },
+    {
+      "id": "00 00 70",
+      "name": "Mediamation"
+    },
+    {
+      "id": "00 00 71",
+      "name": "Sabine Musical Mfg. Co. Inc."
+    },
+    {
+      "id": "00 00 72",
+      "name": "Woog Labs"
+    },
+    {
+      "id": "00 00 73",
+      "name": "Micropolis Corp"
+    },
+    {
+      "id": "00 00 74",
+      "name": "Ta Horng Musical Instrument"
+    },
+    {
+      "id": "00 00 75",
+      "name": "e-Tek Labs (Forte Tech)"
+    },
+    {
+      "id": "00 00 76",
+      "name": "Electro-Voice"
+    },
+    {
+      "id": "00 00 77",
+      "name": "Midisoft Corporation"
+    },
+    {
+      "id": "00 00 78",
+      "name": "QSound Labs"
+    },
+    {
+      "id": "00 00 79",
+      "name": "Westrex"
+    },
+    {
+      "id": "00 00 7A",
+      "name": "Nvidia"
+    },
+    {
+      "id": "00 00 7B",
+      "name": "ESS Technology"
+    },
+    {
+      "id": "00 00 7C",
+      "name": "Media Trix Peripherals"
+    },
+    {
+      "id": "00 00 7D",
+      "name": "Brooktree Corp"
+    },
+    {
+      "id": "00 00 7E",
+      "name": "Otari Corp"
+    },
+    {
+      "id": "00 00 7F",
+      "name": "Key Electronics, Inc."
+    },
+    {
+      "id": "00 01 00",
+      "name": "Shure Incorporated"
+    },
+    {
+      "id": "00 01 01",
+      "name": "AuraSound"
+    },
+    {
+      "id": "00 01 02",
+      "name": "Crystal Semiconductor"
+    },
+    {
+      "id": "00 01 03",
+      "name": "Conexant (Rockwell)"
+    },
+    {
+      "id": "00 01 04",
+      "name": "Silicon Graphics"
+    },
+    {
+      "id": "00 01 05",
+      "name": "M-Audio (Midiman)"
+    },
+    {
+      "id": "00 01 06",
+      "name": "PreSonus"
+    },
+    {
+      "id": "00 01 08",
+      "name": "Topaz Enterprises"
+    },
+    {
+      "id": "00 01 09",
+      "name": "Cast Lighting"
+    },
+    {
+      "id": "00 01 0A",
+      "name": "Microsoft Consumer Division"
+    },
+    {
+      "id": "00 01 0B",
+      "name": "Sonic Foundry"
+    },
+    {
+      "id": "00 01 0C",
+      "name": "Line 6 (Fast Forward) (Yamaha)"
+    },
+    {
+      "id": "00 01 0D",
+      "name": "Beatnik Inc"
+    },
+    {
+      "id": "00 01 0E",
+      "name": "Van Koevering Company"
+    },
+    {
+      "id": "00 01 0F",
+      "name": "Altech Systems"
+    },
+    {
+      "id": "00 01 10",
+      "name": "S & S Research"
+    },
+    {
+      "id": "00 01 11",
+      "name": "VLSI Technology"
+    },
+    {
+      "id": "00 01 12",
+      "name": "Chromatic Research"
+    },
+    {
+      "id": "00 01 13",
+      "name": "Sapphire"
+    },
+    {
+      "id": "00 01 14",
+      "name": "IDRC"
+    },
+    {
+      "id": "00 01 15",
+      "name": "Justonic Tuning"
+    },
+    {
+      "id": "00 01 16",
+      "name": "TorComp Research Inc."
+    },
+    {
+      "id": "00 01 17",
+      "name": "Newtek Inc."
+    },
+    {
+      "id": "00 01 18",
+      "name": "Sound Sculpture"
+    },
+    {
+      "id": "00 01 19",
+      "name": "Walker Technical"
+    },
+    {
+      "id": "00 01 1A",
+      "name": "Digital Harmony (PAVO)"
+    },
+    {
+      "id": "00 01 1B",
+      "name": "InVision Interactive"
+    },
+    {
+      "id": "00 01 1C",
+      "name": "T-Square Design"
+    },
+    {
+      "id": "00 01 1D",
+      "name": "Nemesys Music Technology"
+    },
+    {
+      "id": "00 01 1E",
+      "name": "DBX Professional (Harman Intl)"
+    },
+    {
+      "id": "00 01 1F",
+      "name": "Syndyne Corporation"
+    },
+    {
+      "id": "00 01 20",
+      "name": "Bitheadz"
+    },
+    {
+      "id": "00 01 21",
+      "name": "BandLab Technologies"
+    },
+    {
+      "id": "00 01 22",
+      "name": "Analog Devices"
+    },
+    {
+      "id": "00 01 23",
+      "name": "National Semiconductor"
+    },
+    {
+      "id": "00 01 24",
+      "name": "Boom Theory / Adinolfi Alternative Percussion"
+    },
+    {
+      "id": "00 01 25",
+      "name": "Virtual DSP Corporation"
+    },
+    {
+      "id": "00 01 26",
+      "name": "Antares Systems"
+    },
+    {
+      "id": "00 01 27",
+      "name": "Angel Software"
+    },
+    {
+      "id": "00 01 28",
+      "name": "St Louis Music"
+    },
+    {
+      "id": "00 01 29",
+      "name": "Passport Music Software LLC (Gvox)"
+    },
+    {
+      "id": "00 01 2A",
+      "name": "Ashley Audio Inc."
+    },
+    {
+      "id": "00 01 2B",
+      "name": "Vari-Lite Inc."
+    },
+    {
+      "id": "00 01 2C",
+      "name": "Summit Audio Inc."
+    },
+    {
+      "id": "00 01 2D",
+      "name": "Aureal Semiconductor Inc."
+    },
+    {
+      "id": "00 01 2E",
+      "name": "SeaSound LLC"
+    },
+    {
+      "id": "00 01 2F",
+      "name": "U.S. Robotics"
+    },
+    {
+      "id": "00 01 30",
+      "name": "Aurisis Research"
+    },
+    {
+      "id": "00 01 31",
+      "name": "Nearfield Research"
+    },
+    {
+      "id": "00 01 32",
+      "name": "FM7 Inc"
+    },
+    {
+      "id": "00 01 33",
+      "name": "Swivel Systems"
+    },
+    {
+      "id": "00 01 34",
+      "name": "Hyperactive Audio Systems"
+    },
+    {
+      "id": "00 01 35",
+      "name": "MidiLite (Castle Studios Productions)"
+    },
+    {
+      "id": "00 01 36",
+      "name": "Radikal Technologies"
+    },
+    {
+      "id": "00 01 37",
+      "name": "Roger Linn Design"
+    },
+    {
+      "id": "00 01 38",
+      "name": "TC-Helicon Vocal Technologies"
+    },
+    {
+      "id": "00 01 39",
+      "name": "Event Electronics"
+    },
+    {
+      "id": "00 01 3A",
+      "name": "Sonic Network Inc"
+    },
+    {
+      "id": "00 01 3B",
+      "name": "Realtime Music Solutions"
+    },
+    {
+      "id": "00 01 3C",
+      "name": "Apogee Digital"
+    },
+    {
+      "id": "00 01 3D",
+      "name": "Classical Organs, Inc."
+    },
+    {
+      "id": "00 01 3E",
+      "name": "Microtools Inc."
+    },
+    {
+      "id": "00 01 3F",
+      "name": "Numark Industries"
+    },
+    {
+      "id": "00 01 40",
+      "name": "Frontier Design Group, LLC"
+    },
+    {
+      "id": "00 01 41",
+      "name": "Recordare LLC"
+    },
+    {
+      "id": "00 01 42",
+      "name": "Starr Labs"
+    },
+    {
+      "id": "00 01 43",
+      "name": "Voyager Sound Inc."
+    },
+    {
+      "id": "00 01 44",
+      "name": "Manifold Labs"
+    },
+    {
+      "id": "00 01 45",
+      "name": "Aviom Inc."
+    },
+    {
+      "id": "00 01 46",
+      "name": "Mixmeister Technology"
+    },
+    {
+      "id": "00 01 47",
+      "name": "Notation Software"
+    },
+    {
+      "id": "00 01 48",
+      "name": "Mercurial Communications"
+    },
+    {
+      "id": "00 01 49",
+      "name": "Wave Arts"
+    },
+    {
+      "id": "00 01 4A",
+      "name": "Logic Sequencing Devices"
+    },
+    {
+      "id": "00 01 4B",
+      "name": "Axess Electronics"
+    },
+    {
+      "id": "00 01 4C",
+      "name": "Muse Research"
+    },
+    {
+      "id": "00 01 4D",
+      "name": "Open Labs"
+    },
+    {
+      "id": "00 01 4E",
+      "name": "Guillemot Corp"
+    },
+    {
+      "id": "00 01 4F",
+      "name": "Samson Technologies"
+    },
+    {
+      "id": "00 01 50",
+      "name": "Electronic Theatre Controls"
+    },
+    {
+      "id": "00 01 51",
+      "name": "Blackberry (RIM)"
+    },
+    {
+      "id": "00 01 52",
+      "name": "Mobileer"
+    },
+    {
+      "id": "00 01 53",
+      "name": "Synthogy"
+    },
+    {
+      "id": "00 01 54",
+      "name": "Lynx Studio Technology Inc."
+    },
+    {
+      "id": "00 01 55",
+      "name": "Damage Control Engineering LLC"
+    },
+    {
+      "id": "00 01 56",
+      "name": "Yost Engineering, Inc."
+    },
+    {
+      "id": "00 01 57",
+      "name": "Brooks & Forsman Designs LLC / DrumLite"
+    },
+    {
+      "id": "00 01 58",
+      "name": "Infinite Response"
+    },
+    {
+      "id": "00 01 59",
+      "name": "Garritan Corp"
+    },
+    {
+      "id": "00 01 5A",
+      "name": "Plogue Art et Technologie, Inc"
+    },
+    {
+      "id": "00 01 5B",
+      "name": "RJM Music Technology"
+    },
+    {
+      "id": "00 01 5C",
+      "name": "Custom Solutions Software"
+    },
+    {
+      "id": "00 01 5D",
+      "name": "Sonarcana LLC / Highly Liquid"
+    },
+    {
+      "id": "00 01 5E",
+      "name": "Centrance"
+    },
+    {
+      "id": "00 01 5F",
+      "name": "Kesumo LLC"
+    },
+    {
+      "id": "00 01 60",
+      "name": "Stanton (Gibson Brands)"
+    },
+    {
+      "id": "00 01 61",
+      "name": "Livid Instruments"
+    },
+    {
+      "id": "00 01 62",
+      "name": "First Act / 745 Media"
+    },
+    {
+      "id": "00 01 63",
+      "name": "Pygraphics, Inc."
+    },
+    {
+      "id": "00 01 64",
+      "name": "Panadigm Innovations Ltd"
+    },
+    {
+      "id": "00 01 65",
+      "name": "Avedis Zildjian Co"
+    },
+    {
+      "id": "00 01 66",
+      "name": "Auvital Music Corp"
+    },
+    {
+      "id": "00 01 67",
+      "name": "You Rock Guitar (was: Inspired Instruments)"
+    },
+    {
+      "id": "00 01 68",
+      "name": "Chris Grigg Designs"
+    },
+    {
+      "id": "00 01 69",
+      "name": "Slate Digital LLC"
+    },
+    {
+      "id": "00 01 6A",
+      "name": "Mixware"
+    },
+    {
+      "id": "00 01 6B",
+      "name": "Social Entropy"
+    },
+    {
+      "id": "00 01 6C",
+      "name": "Source Audio LLC"
+    },
+    {
+      "id": "00 01 6D",
+      "name": "Ernie Ball / Music Man"
+    },
+    {
+      "id": "00 01 6E",
+      "name": "Fishman"
+    },
+    {
+      "id": "00 01 6F",
+      "name": "Custom Audio Electronics"
+    },
+    {
+      "id": "00 01 70",
+      "name": "American Audio/DJ"
+    },
+    {
+      "id": "00 01 71",
+      "name": "Mega Control Systems"
+    },
+    {
+      "id": "00 01 72",
+      "name": "Kilpatrick Audio"
+    },
+    {
+      "id": "00 01 73",
+      "name": "iConnectivity"
+    },
+    {
+      "id": "00 01 74",
+      "name": "Fractal Audio"
+    },
+    {
+      "id": "00 01 75",
+      "name": "NetLogic Microsystems"
+    },
+    {
+      "id": "00 01 76",
+      "name": "Music Computing"
+    },
+    {
+      "id": "00 01 77",
+      "name": "Nektar Technology Inc"
+    },
+    {
+      "id": "00 01 78",
+      "name": "Zenph Sound Innovations"
+    },
+    {
+      "id": "00 01 79",
+      "name": "DJTechTools.com"
+    },
+    {
+      "id": "00 01 7A",
+      "name": "Rezonance Labs"
+    },
+    {
+      "id": "00 01 7B",
+      "name": "Decibel Eleven"
+    },
+    {
+      "id": "00 01 7C",
+      "name": "CNMAT"
+    },
+    {
+      "id": "00 01 7D",
+      "name": "Media Overkill"
+    },
+    {
+      "id": "00 01 7E",
+      "name": "Confusion Studios"
+    },
+    {
+      "id": "00 01 7F",
+      "name": "moForte Inc"
+    },
+    {
+      "id": "00 02 00",
+      "name": "Miselu Inc"
+    },
+    {
+      "id": "00 02 01",
+      "name": "Amelia’s Compass LLC"
+    },
+    {
+      "id": "00 02 02",
+      "name": "Zivix LLC"
+    },
+    {
+      "id": "00 02 03",
+      "name": "Artiphon"
+    },
+    {
+      "id": "00 02 04",
+      "name": "Synclavier Digital"
+    },
+    {
+      "id": "00 02 05",
+      "name": "Light & Sound Control Devices LLC"
+    },
+    {
+      "id": "00 02 06",
+      "name": "Retronyms Inc"
+    },
+    {
+      "id": "00 02 07",
+      "name": "JS Technologies"
+    },
+    {
+      "id": "00 02 08",
+      "name": "Quicco Sound"
+    },
+    {
+      "id": "00 02 09",
+      "name": "A-Designs Audio"
+    },
+    {
+      "id": "00 02 0A",
+      "name": "McCarthy Music Corp"
+    },
+    {
+      "id": "00 02 0B",
+      "name": "Denon DJ"
+    },
+    {
+      "id": "00 02 0C",
+      "name": "Keith Robert Murray"
+    },
+    {
+      "id": "00 02 0D",
+      "name": "Google"
+    },
+    {
+      "id": "00 02 0E",
+      "name": "ISP Technologies"
+    },
+    {
+      "id": "00 02 0F",
+      "name": "Abstrakt Instruments LLC"
+    },
+    {
+      "id": "00 02 10",
+      "name": "Meris LLC"
+    },
+    {
+      "id": "00 02 11",
+      "name": "Sensorpoint LLC"
+    },
+    {
+      "id": "00 02 12",
+      "name": "Hi-Z Labs"
+    },
+    {
+      "id": "00 02 13",
+      "name": "Imitone"
+    },
+    {
+      "id": "00 02 14",
+      "name": "Intellijel Designs Inc."
+    },
+    {
+      "id": "00 02 15",
+      "name": "Dasz Instruments Inc."
+    },
+    {
+      "id": "00 02 16",
+      "name": "Remidi"
+    },
+    {
+      "id": "00 02 17",
+      "name": "Disaster Area Designs LLC"
+    },
+    {
+      "id": "00 02 18",
+      "name": "Universal Audio"
+    },
+    {
+      "id": "00 02 19",
+      "name": "Carter Duncan Corp"
+    },
+    {
+      "id": "00 02 1A",
+      "name": "Essential Technology"
+    },
+    {
+      "id": "00 02 1B",
+      "name": "Cantux Research LLC"
+    },
+    {
+      "id": "00 02 1C",
+      "name": "Hummel Technologies"
+    },
+    {
+      "id": "00 02 1D",
+      "name": "Sensel Inc"
+    },
+    {
+      "id": "00 02 1E",
+      "name": "DBML Group"
+    },
+    {
+      "id": "00 02 1F",
+      "name": "Madrona Labs"
+    },
+    {
+      "id": "00 02 20",
+      "name": "Mesa Boogie"
+    },
+    {
+      "id": "00 02 21",
+      "name": "Effigy Labs"
+    },
+    {
+      "id": "00 02 22",
+      "name": "Amenote"
+    },
+    {
+      "id": "00 02 23",
+      "name": "Red Panda LLC"
+    },
+    {
+      "id": "00 02 24",
+      "name": "OnSong LLC"
+    },
+    {
+      "id": "00 02 25",
+      "name": "Jamboxx Inc."
+    },
+    {
+      "id": "00 02 26",
+      "name": "Electro-Harmonix"
+    },
+    {
+      "id": "00 02 27",
+      "name": "RnD64 Inc"
+    },
+    {
+      "id": "00 02 28",
+      "name": "Neunaber Technology LLC"
+    },
+    {
+      "id": "00 02 29",
+      "name": "Kaom Inc."
+    },
+    {
+      "id": "00 02 2A",
+      "name": "Hallowell EMC"
+    },
+    {
+      "id": "00 02 2B",
+      "name": "Sound Devices, LLC"
+    },
+    {
+      "id": "00 02 2C",
+      "name": "Spectrasonics, Inc"
+    },
+    {
+      "id": "00 02 2D",
+      "name": "Second Sound, LLC"
+    },
+    {
+      "id": "00 02 2E",
+      "name": "8eo (Horn)"
+    },
+    {
+      "id": "00 02 2F",
+      "name": "VIDVOX LLC"
+    },
+    {
+      "id": "00 02 30",
+      "name": "Matthews Effects"
+    },
+    {
+      "id": "00 02 31",
+      "name": "Bright Blue Beetle"
+    },
+    {
+      "id": "00 02 32",
+      "name": "Audio Impressions"
+    },
+    {
+      "id": "00 02 33",
+      "name": "Looperlative"
+    },
+    {
+      "id": "00 02 34",
+      "name": "Steinway"
+    },
+    {
+      "id": "00 02 35",
+      "name": "Ingenious Arts and Technologies LLC"
+    },
+    {
+      "id": "00 02 36",
+      "name": "DCA Audio"
+    },
+    {
+      "id": "00 02 37",
+      "name": "Buchla USA"
+    },
+    {
+      "id": "00 02 38",
+      "name": "Sinicon"
+    },
+    {
+      "id": "00 02 39",
+      "name": "Isla Instruments"
+    },
+    {
+      "id": "00 02 3A",
+      "name": "Soundiron LLC"
+    },
+    {
+      "id": "00 02 3B",
+      "name": "Sonoclast, LLC"
+    },
+    {
+      "id": "00 02 3C",
+      "name": "Copper and Cedar"
+    },
+    {
+      "id": "00 02 3D",
+      "name": "Whirled Notes"
+    },
+    {
+      "id": "00 02 3E",
+      "name": "Cejetvole, LLC"
+    },
+    {
+      "id": "00 02 3F",
+      "name": "DAWn Audio LLC"
+    },
+    {
+      "id": "00 02 40",
+      "name": "Space Brain Circuits"
+    },
+    {
+      "id": "00 02 41",
+      "name": "Caedence"
+    },
+    {
+      "id": "00 02 42",
+      "name": "HCN Designs, LLC (The MIDI Maker)"
+    },
+    {
+      "id": "00 02 43",
+      "name": "PTZOptics"
+    },
+    {
+      "id": "00 02 44",
+      "name": "Noise Engineering"
+    },
+    {
+      "id": "00 02 45",
+      "name": "Synthesia LLC"
+    },
+    {
+      "id": "00 02 46",
+      "name": "Jeff Whitehead Lutherie LLC"
+    },
+    {
+      "id": "00 02 47",
+      "name": "Wampler Pedals Inc."
+    },
+    {
+      "id": "00 02 48",
+      "name": "Tapis Magique"
+    },
+    {
+      "id": "00 02 49",
+      "name": "Leaf Secrets"
+    },
+    {
+      "id": "00 02 4A",
+      "name": "Groove Synthesis"
+    },
+    {
+      "id": "00 02 4B",
+      "name": "Audiocipher Technologies LLC"
+    },
+    {
+      "id": "00 02 4C",
+      "name": "Mellotron Inc."
+    },
+    {
+      "id": "00 02 4D",
+      "name": "Hologram Electronics LLC"
+    },
+    {
+      "id": "00 02 4E",
+      "name": "iCON Americas, LLC"
+    },
+    {
+      "id": "00 02 4F",
+      "name": "Singular Sound"
+    },
+    {
+      "id": "00 02 50",
+      "name": "Genovation Inc"
+    },
+    {
+      "id": "00 02 51",
+      "name": "Method Red"
+    },
+    {
+      "id": "00 02 52",
+      "name": "Brain Inventions"
+    },
+    {
+      "id": "00 02 53",
+      "name": "Synervoz Communications Inc."
+    },
+    {
+      "id": "00 02 54",
+      "name": "Hypertriangle Inc"
+    },
+    {
+      "id": "00 02 55",
+      "name": "DigiBrass LLC"
+    },
+    {
+      "id": "00 02 56",
+      "name": "MIDI2 Marketing LLC"
+    },
+    {
+      "id": "00 02 57",
+      "name": "TAQS.IM"
+    },
+    {
+      "id": "00 02 58",
+      "name": "CSS Designs"
+    },
+    {
+      "id": "00 02 59",
+      "name": "Mozaic Beats"
+    },
+    {
+      "id": "00 02 5A",
+      "name": "PianoDisc"
+    },
+    {
+      "id": "00 02 5B",
+      "name": "Uwyn"
+    },
+    {
+      "id": "00 02 5C",
+      "name": "FSK Audio"
+    },
+    {
+      "id": "00 02 5D",
+      "name": "Eternal Research LLC"
+    },
+    {
+      "id": "00 02 5E",
+      "name": "Azoteq Inc"
+    },
+    {
+      "id": "00 02 5F",
+      "name": "Hy Music"
+    },
+    {
+      "id": "00 02 60",
+      "name": "Sound Magic Co.,Ltd"
+    },
+    {
+      "id": "00 02 61",
+      "name": "Dirtywave"
+    },
+    {
+      "id": "00 02 62",
+      "name": "Kinotone"
+    },
+    {
+      "id": "00 02 63",
+      "name": "Yoder Precision Instruments"
+    },
+    {
+      "id": "00 02 64",
+      "name": "McLaren Labs"
+    },
+    {
+      "id": "00 02 65",
+      "name": "Gigperfomer"
+    },
+    {
+      "id": "00 02 66",
+      "name": "Groove Synthesis"
+    },
+    {
+      "id": "00 02 68",
+      "name": "Stellr Audio"
+    },
+    {
+      "id": "00 02 69",
+      "name": "Essential technology"
+    },
+    {
+      "id": "00 02 6A",
+      "name": "Lookc Music"
+    },
+    {
+      "id": "00 02 6B",
+      "name": "Homey Music"
+    },
+    {
+      "id": "00 02 6C",
+      "name": "Lorre Mill"
+    },
+    {
+      "id": "00 02 6D",
+      "name": "Playtime Engineering"
+    },
+    {
+      "id": "00 02 6E",
+      "name": "pipeorgan.tech"
+    },
+    {
+      "id": "00 02 6F",
+      "name": "Seer Systems"
+    },
+    {
+      "id": "00 02 70",
+      "name": "AM Components, LLC"
+    },
+    {
+      "id": "00 02 71",
+      "name": "Music Technologies Group"
+    },
+    {
+      "id": "00 02 72",
+      "name": "GLX Audio Co"
+    },
+    {
+      "id": "00 02 73",
+      "name": "Free Software Foundation, Inc"
+    },
+    {
+      "id": "00 02 74",
+      "name": "JDS Labs Inc"
+    },
+    {
+      "id": "00 02 75",
+      "name": "Koda"
+    },
+    {
+      "id": "00 02 76",
+      "name": "THD-Labs"
+    },
+    {
+      "id": "00 02 77",
+      "name": "BandM8"
+    },
+    {
+      "id": "00 02 78",
+      "name": "DDV Studios"
+    },
+    {
+      "id": "00 02 79",
+      "name": "Gray Instruments"
+    },
+    {
+      "id": "00 02 7A",
+      "name": "Walrus Audio"
+    },
+    {
+      "id": "00 02 7B",
+      "name": "MidiSizer"
+    },
+    {
+      "id": "00 02 7C",
+      "name": "Gestures Inc."
+    },
+    {
+      "id": "00 02 7D",
+      "name": "All Intelligent Music"
+    },
+    {
+      "id": "00 02 7E",
+      "name": "MAGFest, Inc."
+    },
+    {
+      "id": "00 02 7F",
+      "name": "Schiit Audio"
+    },
+    {
+      "id": "00 03 00",
+      "name": "Sparklane Inc"
+    },
+    {
+      "id": "00 03 01",
+      "name": "Tilton Studios"
+    },
+    {
+      "id": "00 03 02",
+      "name": "Invisible Artforms"
+    },
+    {
+      "id": "00 03 03",
+      "name": "XY"
+    },
+    {
+      "id": "00 03 04",
+      "name": "Moises Systems, Inc"
+    },
+    {
+      "id": "00 03 05",
+      "name": "Antinote"
+    },
+    {
+      "id": "00 03 06",
+      "name": "tetrakite"
+    },
+    {
+      "id": "00 03 07",
+      "name": "Distropolis Goods"
+    },
+    {
+      "id": "00 03 08",
+      "name": "Eric Frampton Music"
+    },
+    {
+      "id": "00 03 09",
+      "name": "Ampete Engineering"
+    },
+    {
+      "id": "00 03 0A",
+      "name": "AJAX 3D LLC"
+    },
+    {
+      "id": "00 03 0B",
+      "name": "Visionary Instruments LLC"
+    },
+    {
+      "id": "00 03 0C",
+      "name": "Grooveloom Inc"
+    },
+    {
+      "id": "00 03 0D",
+      "name": "Superlative"
+    },
+    {
+      "id": "00 03 0E",
+      "name": "WMD"
+    },
+    {
+      "id": "00 03 0F",
+      "name": "Mowry Stringed Instruments"
+    },
+    {
+      "id": "00 03 10",
+      "name": "Amiteque"
+    },
+    {
+      "id": "00 20 00",
+      "name": "Dream SAS"
+    },
+    {
+      "id": "00 20 01",
+      "name": "Strand Lighting"
+    },
+    {
+      "id": "00 20 02",
+      "name": "Amek Div of Harman Industries"
+    },
+    {
+      "id": "00 20 03",
+      "name": "Casa Di Risparmio Di Loreto"
+    },
+    {
+      "id": "00 20 04",
+      "name": "Böhm electronic GmbH"
+    },
+    {
+      "id": "00 20 05",
+      "name": "Syntec Digital Audio"
+    },
+    {
+      "id": "00 20 06",
+      "name": "Trident Audio Developments"
+    },
+    {
+      "id": "00 20 07",
+      "name": "Real World Studio"
+    },
+    {
+      "id": "00 20 08",
+      "name": "Evolution Synthesis, Ltd"
+    },
+    {
+      "id": "00 20 09",
+      "name": "Yes Technology"
+    },
+    {
+      "id": "00 20 0A",
+      "name": "Audiomatica"
+    },
+    {
+      "id": "00 20 0B",
+      "name": "Bontempi SpA (Sigma)"
+    },
+    {
+      "id": "00 20 0C",
+      "name": "F.B.T. Elettronica SpA"
+    },
+    {
+      "id": "00 20 0D",
+      "name": "MidiTemp GmbH"
+    },
+    {
+      "id": "00 20 0E",
+      "name": "LA Audio (Larking Audio)"
+    },
+    {
+      "id": "00 20 0F",
+      "name": "Zero 88 Lighting Limited"
+    },
+    {
+      "id": "00 20 10",
+      "name": "Micon Audio Electronics GmbH"
+    },
+    {
+      "id": "00 20 11",
+      "name": "Forefront Technology"
+    },
+    {
+      "id": "00 20 12",
+      "name": "Studio Audio and Video Ltd."
+    },
+    {
+      "id": "00 20 13",
+      "name": "Kenton Electronics"
+    },
+    {
+      "id": "00 20 14",
+      "name": "Celco/ Electrosonic"
+    },
+    {
+      "id": "00 20 15",
+      "name": "ADB"
+    },
+    {
+      "id": "00 20 16",
+      "name": "Marshall Products Limited"
+    },
+    {
+      "id": "00 20 17",
+      "name": "DDA"
+    },
+    {
+      "id": "00 20 18",
+      "name": "BSS Audio Ltd."
+    },
+    {
+      "id": "00 20 19",
+      "name": "MA Lighting Technology"
+    },
+    {
+      "id": "00 20 1A",
+      "name": "Fatar SRL c/o Music Industries"
+    },
+    {
+      "id": "00 20 1B",
+      "name": "QSC Audio Products Inc."
+    },
+    {
+      "id": "00 20 1C",
+      "name": "Artisan Clasic Organ Inc."
+    },
+    {
+      "id": "00 20 1D",
+      "name": "Orla Spa"
+    },
+    {
+      "id": "00 20 1E",
+      "name": "Pinnacle Audio (Klark Teknik PLC)"
+    },
+    {
+      "id": "00 20 1F",
+      "name": "TC Electronics"
+    },
+    {
+      "id": "00 20 20",
+      "name": "Doepfer Musikelektronik GmbH"
+    },
+    {
+      "id": "00 20 21",
+      "name": "Creative ATC / E-mu"
+    },
+    {
+      "id": "00 20 22",
+      "name": "Seyddo/Minami"
+    },
+    {
+      "id": "00 20 23",
+      "name": "LG Electronics (Goldstar)"
+    },
+    {
+      "id": "00 20 24",
+      "name": "Midisoft sas di M.Cima & C"
+    },
+    {
+      "id": "00 20 25",
+      "name": "Samick Musical Inst. Co. Ltd."
+    },
+    {
+      "id": "00 20 26",
+      "name": "Penny and Giles (Bowthorpe PLC)"
+    },
+    {
+      "id": "00 20 27",
+      "name": "Acorn Computer"
+    },
+    {
+      "id": "00 20 28",
+      "name": "LSC Electronics Pty. Ltd."
+    },
+    {
+      "id": "00 20 29",
+      "name": "Focusrite/Novation"
+    },
+    {
+      "id": "00 20 2A",
+      "name": "Samkyung Mechatronics"
+    },
+    {
+      "id": "00 20 2B",
+      "name": "Medeli Electronics Co."
+    },
+    {
+      "id": "00 20 2C",
+      "name": "Charlie Lab SRL"
+    },
+    {
+      "id": "00 20 2D",
+      "name": "Blue Chip Music Technology"
+    },
+    {
+      "id": "00 20 2E",
+      "name": "BEE OH Corp"
+    },
+    {
+      "id": "00 20 2F",
+      "name": "LG Semicon America"
+    },
+    {
+      "id": "00 20 30",
+      "name": "TESI"
+    },
+    {
+      "id": "00 20 31",
+      "name": "EMAGIC"
+    },
+    {
+      "id": "00 20 32",
+      "name": "Behringer GmbH"
+    },
+    {
+      "id": "00 20 33",
+      "name": "Access Music Electronics"
+    },
+    {
+      "id": "00 20 34",
+      "name": "Synoptic"
+    },
+    {
+      "id": "00 20 35",
+      "name": "Hanmesoft"
+    },
+    {
+      "id": "00 20 36",
+      "name": "Terratec Electronic GmbH"
+    },
+    {
+      "id": "00 20 37",
+      "name": "Proel SpA"
+    },
+    {
+      "id": "00 20 38",
+      "name": "IBK MIDI"
+    },
+    {
+      "id": "00 20 39",
+      "name": "IRCAM"
+    },
+    {
+      "id": "00 20 3A",
+      "name": "Propellerhead Software"
+    },
+    {
+      "id": "00 20 3B",
+      "name": "Red Sound Systems Ltd"
+    },
+    {
+      "id": "00 20 3C",
+      "name": "Elektron ESI AB"
+    },
+    {
+      "id": "00 20 3D",
+      "name": "Sintefex Audio"
+    },
+    {
+      "id": "00 20 3E",
+      "name": "MAM (Music and More)"
+    },
+    {
+      "id": "00 20 3F",
+      "name": "Amsaro GmbH"
+    },
+    {
+      "id": "00 20 40",
+      "name": "CDS Advanced Technology BV (Lanbox)"
+    },
+    {
+      "id": "00 20 41",
+      "name": "Mode Machines (Touched By Sound GmbH)"
+    },
+    {
+      "id": "00 20 42",
+      "name": "DSP Arts"
+    },
+    {
+      "id": "00 20 43",
+      "name": "Phil Rees Music Tech"
+    },
+    {
+      "id": "00 20 44",
+      "name": "Stamer Musikanlagen GmbH"
+    },
+    {
+      "id": "00 20 45",
+      "name": "Musical Muntaner S.A. dba Soundart"
+    },
+    {
+      "id": "00 20 46",
+      "name": "C-Mexx Software"
+    },
+    {
+      "id": "00 20 47",
+      "name": "Klavis Technologies"
+    },
+    {
+      "id": "00 20 48",
+      "name": "Noteheads AB"
+    },
+    {
+      "id": "00 20 49",
+      "name": "Algorithmix"
+    },
+    {
+      "id": "00 20 4A",
+      "name": "Skrydstrup R&D"
+    },
+    {
+      "id": "00 20 4B",
+      "name": "Professional Audio Company"
+    },
+    {
+      "id": "00 20 4C",
+      "name": "NewWave Labs (MadWaves)"
+    },
+    {
+      "id": "00 20 4D",
+      "name": "Vermona"
+    },
+    {
+      "id": "00 20 4E",
+      "name": "Nokia"
+    },
+    {
+      "id": "00 20 4F",
+      "name": "Wave Idea"
+    },
+    {
+      "id": "00 20 50",
+      "name": "Hartmann GmbH"
+    },
+    {
+      "id": "00 20 51",
+      "name": "Lion’s Tracs"
+    },
+    {
+      "id": "00 20 52",
+      "name": "Analogue Systems"
+    },
+    {
+      "id": "00 20 53",
+      "name": "Focal-JMlab"
+    },
+    {
+      "id": "00 20 54",
+      "name": "Ringway Electronics (Chang-Zhou) Co Ltd"
+    },
+    {
+      "id": "00 20 55",
+      "name": "Faith Technologies (Digiplug)"
+    },
+    {
+      "id": "00 20 56",
+      "name": "Showworks"
+    },
+    {
+      "id": "00 20 57",
+      "name": "Manikin Electronic"
+    },
+    {
+      "id": "00 20 58",
+      "name": "1 Come Tech"
+    },
+    {
+      "id": "00 20 59",
+      "name": "Phonic Corp"
+    },
+    {
+      "id": "00 20 5A",
+      "name": "Dolby Australia (Lake)"
+    },
+    {
+      "id": "00 20 5B",
+      "name": "Silansys Technologies"
+    },
+    {
+      "id": "00 20 5C",
+      "name": "Winbond Electronics"
+    },
+    {
+      "id": "00 20 5D",
+      "name": "Cinetix Medien und Interface GmbH"
+    },
+    {
+      "id": "00 20 5E",
+      "name": "A&G Soluzioni Digitali"
+    },
+    {
+      "id": "00 20 5F",
+      "name": "Sequentix GmbH"
+    },
+    {
+      "id": "00 20 60",
+      "name": "Oram Pro Audio"
+    },
+    {
+      "id": "00 20 61",
+      "name": "Be4 Ltd"
+    },
+    {
+      "id": "00 20 62",
+      "name": "Infection Music"
+    },
+    {
+      "id": "00 20 63",
+      "name": "Central Music Co. (CME)"
+    },
+    {
+      "id": "00 20 64",
+      "name": "genoQs Machines GmbH"
+    },
+    {
+      "id": "00 20 65",
+      "name": "Medialon"
+    },
+    {
+      "id": "00 20 66",
+      "name": "Waves Audio Ltd"
+    },
+    {
+      "id": "00 20 67",
+      "name": "Jerash Labs"
+    },
+    {
+      "id": "00 20 68",
+      "name": "Da Fact"
+    },
+    {
+      "id": "00 20 69",
+      "name": "Elby Designs"
+    },
+    {
+      "id": "00 20 6A",
+      "name": "Spectral Audio"
+    },
+    {
+      "id": "00 20 6B",
+      "name": "Arturia"
+    },
+    {
+      "id": "00 20 6C",
+      "name": "Vixid"
+    },
+    {
+      "id": "00 20 6D",
+      "name": "C-Thru Music"
+    },
+    {
+      "id": "00 20 6E",
+      "name": "Ya Horng Electronic Co LTD"
+    },
+    {
+      "id": "00 20 6F",
+      "name": "SM Pro Audio"
+    },
+    {
+      "id": "00 20 70",
+      "name": "OTO Machines"
+    },
+    {
+      "id": "00 20 71",
+      "name": "ELZAB S.A. (G LAB)"
+    },
+    {
+      "id": "00 20 72",
+      "name": "Blackstar Amplification Ltd"
+    },
+    {
+      "id": "00 20 73",
+      "name": "M3i Technologies GmbH"
+    },
+    {
+      "id": "00 20 74",
+      "name": "Gemalto (from Xiring)"
+    },
+    {
+      "id": "00 20 75",
+      "name": "Prostage SL"
+    },
+    {
+      "id": "00 20 76",
+      "name": "Teenage Engineering"
+    },
+    {
+      "id": "00 20 77",
+      "name": "Tobias Erichsen Consulting"
+    },
+    {
+      "id": "00 20 78",
+      "name": "Nixer Ltd"
+    },
+    {
+      "id": "00 20 79",
+      "name": "Hanpin Electron Co Ltd"
+    },
+    {
+      "id": "00 20 7A",
+      "name": "\"MIDI-hardware\" R.Sowa"
+    },
+    {
+      "id": "00 20 7B",
+      "name": "Beyond Music Industrial Ltd"
+    },
+    {
+      "id": "00 20 7C",
+      "name": "Kiss Box B.V."
+    },
+    {
+      "id": "00 20 7D",
+      "name": "Misa Digital Technologies Ltd"
+    },
+    {
+      "id": "00 20 7E",
+      "name": "AI Musics Technology Inc"
+    },
+    {
+      "id": "00 20 7F",
+      "name": "Serato Inc LP"
+    },
+    {
+      "id": "00 21 00",
+      "name": "Limex"
+    },
+    {
+      "id": "00 21 01",
+      "name": "Kyodday (Tokai)"
+    },
+    {
+      "id": "00 21 02",
+      "name": "Mutable Instruments"
+    },
+    {
+      "id": "00 21 03",
+      "name": "PreSonus Software Ltd"
+    },
+    {
+      "id": "00 21 04",
+      "name": "Ingenico (was Xiring)"
+    },
+    {
+      "id": "00 21 05",
+      "name": "Fairlight Instruments Pty Ltd"
+    },
+    {
+      "id": "00 21 06",
+      "name": "Musicom Lab"
+    },
+    {
+      "id": "00 21 07",
+      "name": "Modal Electronics (Modulus/VacoLoco)"
+    },
+    {
+      "id": "00 21 08",
+      "name": "RWA (Hong Kong) Limited"
+    },
+    {
+      "id": "00 21 09",
+      "name": "Native Instruments"
+    },
+    {
+      "id": "00 21 0A",
+      "name": "Naonext"
+    },
+    {
+      "id": "00 21 0B",
+      "name": "MFB"
+    },
+    {
+      "id": "00 21 0C",
+      "name": "Teknel Research"
+    },
+    {
+      "id": "00 21 0D",
+      "name": "Ploytec GmbH"
+    },
+    {
+      "id": "00 21 0E",
+      "name": "Surfin Kangaroo Studio"
+    },
+    {
+      "id": "00 21 0F",
+      "name": "Philips Electronics HK Ltd"
+    },
+    {
+      "id": "00 21 10",
+      "name": "ROLI Ltd"
+    },
+    {
+      "id": "00 21 11",
+      "name": "Panda-Audio Ltd"
+    },
+    {
+      "id": "00 21 12",
+      "name": "BauM Software"
+    },
+    {
+      "id": "00 21 13",
+      "name": "Machinewerks Ltd."
+    },
+    {
+      "id": "00 21 14",
+      "name": "Xiamen Elane Electronics"
+    },
+    {
+      "id": "00 21 15",
+      "name": "Marshall Amplification PLC"
+    },
+    {
+      "id": "00 21 16",
+      "name": "Kiwitechnics Ltd"
+    },
+    {
+      "id": "00 21 17",
+      "name": "Rob Papen"
+    },
+    {
+      "id": "00 21 18",
+      "name": "Spicetone OU"
+    },
+    {
+      "id": "00 21 19",
+      "name": "V3Sound"
+    },
+    {
+      "id": "00 21 1A",
+      "name": "IK Multimedia"
+    },
+    {
+      "id": "00 21 1B",
+      "name": "Novalia Ltd"
+    },
+    {
+      "id": "00 21 1C",
+      "name": "Modor Music"
+    },
+    {
+      "id": "00 21 1D",
+      "name": "Ableton"
+    },
+    {
+      "id": "00 21 1E",
+      "name": "Dtronics"
+    },
+    {
+      "id": "00 21 1F",
+      "name": "ZAQ Audio"
+    },
+    {
+      "id": "00 21 20",
+      "name": "Muabaobao Education Technology Co Ltd"
+    },
+    {
+      "id": "00 21 21",
+      "name": "Flux Effects"
+    },
+    {
+      "id": "00 21 22",
+      "name": "Audiothingies (MCDA)"
+    },
+    {
+      "id": "00 21 23",
+      "name": "Retrokits"
+    },
+    {
+      "id": "00 21 24",
+      "name": "Morningstar FX Pte Ltd"
+    },
+    {
+      "id": "00 21 25",
+      "name": "Changsha Hotone Audio Co Ltd"
+    },
+    {
+      "id": "00 21 26",
+      "name": "Expressive E"
+    },
+    {
+      "id": "00 21 27",
+      "name": "Expert Sleepers Ltd"
+    },
+    {
+      "id": "00 21 28",
+      "name": "Timecode-Vision Technology"
+    },
+    {
+      "id": "00 21 29",
+      "name": "Hornberg Research GbR"
+    },
+    {
+      "id": "00 21 2A",
+      "name": "Sonic Potions"
+    },
+    {
+      "id": "00 21 2B",
+      "name": "Audiofront"
+    },
+    {
+      "id": "00 21 2C",
+      "name": "Fred’s Lab"
+    },
+    {
+      "id": "00 21 2D",
+      "name": "Audio Modeling"
+    },
+    {
+      "id": "00 21 2E",
+      "name": "C. Bechstein Digital GmbH"
+    },
+    {
+      "id": "00 21 2F",
+      "name": "Motas Electronics Ltd"
+    },
+    {
+      "id": "00 21 30",
+      "name": "Elk Audio"
+    },
+    {
+      "id": "00 21 31",
+      "name": "Sonic Academy Ltd"
+    },
+    {
+      "id": "00 21 32",
+      "name": "Bome Software"
+    },
+    {
+      "id": "00 21 33",
+      "name": "AODYO SAS"
+    },
+    {
+      "id": "00 21 34",
+      "name": "Pianoforce S.R.O"
+    },
+    {
+      "id": "00 21 35",
+      "name": "Dreadbox P.C."
+    },
+    {
+      "id": "00 21 36",
+      "name": "TouchKeys Instruments Ltd"
+    },
+    {
+      "id": "00 21 37",
+      "name": "The Gigrig Ltd"
+    },
+    {
+      "id": "00 21 38",
+      "name": "ALM Co"
+    },
+    {
+      "id": "00 21 39",
+      "name": "CH Sound Design"
+    },
+    {
+      "id": "00 21 3A",
+      "name": "Beat Bars"
+    },
+    {
+      "id": "00 21 3B",
+      "name": "Blokas"
+    },
+    {
+      "id": "00 21 3C",
+      "name": "GEWA Music GmbH"
+    },
+    {
+      "id": "00 21 3D",
+      "name": "dadamachines"
+    },
+    {
+      "id": "00 21 3E",
+      "name": "Augmented Instruments Ltd (Bela)"
+    },
+    {
+      "id": "00 21 3F",
+      "name": "Supercritical Ltd"
+    },
+    {
+      "id": "00 21 40",
+      "name": "Genki Instruments"
+    },
+    {
+      "id": "00 21 41",
+      "name": "Marienberg Devices Germany"
+    },
+    {
+      "id": "00 21 42",
+      "name": "Supperware Ltd"
+    },
+    {
+      "id": "00 21 43",
+      "name": "Imoxplus BVBA"
+    },
+    {
+      "id": "00 21 44",
+      "name": "Swapp Technologies SRL"
+    },
+    {
+      "id": "00 21 45",
+      "name": "Electra One S.R.O."
+    },
+    {
+      "id": "00 21 46",
+      "name": "Digital Clef Limited"
+    },
+    {
+      "id": "00 21 47",
+      "name": "Paul Whittington Group Ltd"
+    },
+    {
+      "id": "00 21 48",
+      "name": "Music Hackspace"
+    },
+    {
+      "id": "00 21 49",
+      "name": "Bitwig GMBH"
+    },
+    {
+      "id": "00 21 4A",
+      "name": "Enhancia"
+    },
+    {
+      "id": "00 21 4B",
+      "name": "KV 331"
+    },
+    {
+      "id": "00 21 4C",
+      "name": "Tehnicadelarte"
+    },
+    {
+      "id": "00 21 4D",
+      "name": "Endlesss Studio"
+    },
+    {
+      "id": "00 21 4E",
+      "name": "Dongguan MIDIPLUS Co., LTD"
+    },
+    {
+      "id": "00 21 4F",
+      "name": "Gracely Pty Ltd."
+    },
+    {
+      "id": "00 21 50",
+      "name": "Embodme"
+    },
+    {
+      "id": "00 21 51",
+      "name": "MuseScore"
+    },
+    {
+      "id": "00 21 52",
+      "name": "EPFL (E-Lab)"
+    },
+    {
+      "id": "00 21 53",
+      "name": "Orb3 Ltd."
+    },
+    {
+      "id": "00 21 54",
+      "name": "Pitch Innovations"
+    },
+    {
+      "id": "00 21 55",
+      "name": "Playces"
+    },
+    {
+      "id": "00 21 56",
+      "name": "UDO Audio LTD"
+    },
+    {
+      "id": "00 21 57",
+      "name": "RSS Sound Design"
+    },
+    {
+      "id": "00 21 58",
+      "name": "Nonlinear Labs GmbH"
+    },
+    {
+      "id": "00 21 59",
+      "name": "Robkoo Information & Technologies Co., Ltd."
+    },
+    {
+      "id": "00 21 5A",
+      "name": "Cari Electronic"
+    },
+    {
+      "id": "00 21 5B",
+      "name": "Oxi Electronic Instruments SL"
+    },
+    {
+      "id": "00 21 5C",
+      "name": "XMPT"
+    },
+    {
+      "id": "00 21 5D",
+      "name": "SHANGHAI HUAXIN MUSICAL INSTRUMENT"
+    },
+    {
+      "id": "00 21 5E",
+      "name": "Shenzhen Huashi Technology Co., Ltd"
+    },
+    {
+      "id": "00 21 60",
+      "name": "Guangzhou Rantion Technology Co., Ltd."
+    },
+    {
+      "id": "00 21 61",
+      "name": "Ryme Music"
+    },
+    {
+      "id": "00 21 62",
+      "name": "GS Music"
+    },
+    {
+      "id": "00 21 63",
+      "name": "Shenzhen Flamma Innovation Co., Ltd"
+    },
+    {
+      "id": "00 21 64",
+      "name": "Shenzhen Mooer Audio Co.,LTD."
+    },
+    {
+      "id": "00 21 65",
+      "name": "Raw Material Software Limited (JUCE)"
+    },
+    {
+      "id": "00 21 66",
+      "name": "Birdkids"
+    },
+    {
+      "id": "00 21 67",
+      "name": "Beijing QianYinHuLian Tech. Co"
+    },
+    {
+      "id": "00 21 68",
+      "name": "Nimikry Music OG"
+    },
+    {
+      "id": "00 21 69",
+      "name": "Newzik"
+    },
+    {
+      "id": "00 21 6A",
+      "name": "Hamburg Wave"
+    },
+    {
+      "id": "00 21 6B",
+      "name": "Grimm Audio"
+    },
+    {
+      "id": "00 21 6C",
+      "name": "Arcana Instruments LTD."
+    },
+    {
+      "id": "00 21 6D",
+      "name": "GameChanger Audio"
+    },
+    {
+      "id": "00 21 6E",
+      "name": "OakTone"
+    },
+    {
+      "id": "00 21 6F",
+      "name": "The Digi-Gurdy: A MIDI Hurdy Gurdy"
+    },
+    {
+      "id": "00 21 70",
+      "name": "MusiKraken"
+    },
+    {
+      "id": "00 21 71",
+      "name": "PhotoSynth > InterFACE"
+    },
+    {
+      "id": "00 21 72",
+      "name": "Instruments of Things"
+    },
+    {
+      "id": "00 21 73",
+      "name": "oodi"
+    },
+    {
+      "id": "00 21 74",
+      "name": "Komires Sp. z o.o."
+    },
+    {
+      "id": "00 21 75",
+      "name": "Lehle GmbH"
+    },
+    {
+      "id": "00 21 76",
+      "name": "Joué Music Instruments"
+    },
+    {
+      "id": "00 21 77",
+      "name": "Guangzhou Pearl River Amason Digital Musical Instrument Co. Ltd"
+    },
+    {
+      "id": "00 21 78",
+      "name": "Rhesus Engineering GmbH"
+    },
+    {
+      "id": "00 21 79",
+      "name": "Bremmers Audio Design"
+    },
+    {
+      "id": "00 21 7A",
+      "name": "Cherub Technology Co., Ltd"
+    },
+    {
+      "id": "00 21 7B",
+      "name": "Synthstrom Audible"
+    },
+    {
+      "id": "00 21 7C",
+      "name": "Neural DSP Technologies Oy"
+    },
+    {
+      "id": "00 21 7D",
+      "name": "2box AB"
+    },
+    {
+      "id": "00 21 7E",
+      "name": "Intuitive Instruments"
+    },
+    {
+      "id": "00 21 7F",
+      "name": "Twisted-electrons"
+    },
+    {
+      "id": "00 22 00",
+      "name": "Wildcard Engineering BV"
+    },
+    {
+      "id": "00 22 01",
+      "name": "Dato Musical Instruments"
+    },
+    {
+      "id": "00 22 02",
+      "name": "JTJ AUDIO"
+    },
+    {
+      "id": "00 22 03",
+      "name": "Melbourne Instruments"
+    },
+    {
+      "id": "00 22 04",
+      "name": "AZMINO"
+    },
+    {
+      "id": "00 22 05",
+      "name": "TELEMIDI (TRIGITAL PTY LTD)"
+    },
+    {
+      "id": "00 22 06",
+      "name": "Tylium"
+    },
+    {
+      "id": "00 22 07",
+      "name": "Engineering Lab"
+    },
+    {
+      "id": "00 22 08",
+      "name": "Archaea Modular Synthesis Ltd."
+    },
+    {
+      "id": "00 22 09",
+      "name": "Tentacle Sync GmbH"
+    },
+    {
+      "id": "00 22 0A",
+      "name": "Misa Digital Pty Ltd"
+    },
+    {
+      "id": "00 22 0B",
+      "name": "Heavy Procrastination Industries ApS"
+    },
+    {
+      "id": "00 22 0C",
+      "name": "Telepathic Pty Ltd"
+    },
+    {
+      "id": "00 22 0D",
+      "name": "Neoharp LLC-FZ"
+    },
+    {
+      "id": "00 22 0E",
+      "name": "Rhodes Music Group"
+    },
+    {
+      "id": "00 22 0F",
+      "name": "Halbestunde GmbH"
+    },
+    {
+      "id": "00 22 11",
+      "name": "FluQe"
+    },
+    {
+      "id": "00 22 12",
+      "name": "Blackmagic Design Pty. Ltd."
+    },
+    {
+      "id": "00 22 13",
+      "name": "Tangible Waves"
+    },
+    {
+      "id": "00 22 14",
+      "name": "Huebner Informationselektronik"
+    },
+    {
+      "id": "00 22 15",
+      "name": "Addictive Instruments"
+    },
+    {
+      "id": "00 22 16",
+      "name": "Lightreft KK"
+    },
+    {
+      "id": "00 22 17",
+      "name": "Morphor"
+    },
+    {
+      "id": "00 22 18",
+      "name": "Filisia Interfaces LtD"
+    },
+    {
+      "id": "00 22 19",
+      "name": "Neuzeit Instruments"
+    },
+    {
+      "id": "00 22 1A",
+      "name": "KOMA Elektronik"
+    },
+    {
+      "id": "00 22 1B",
+      "name": "Freshwater Instruments"
+    },
+    {
+      "id": "00 22 1C",
+      "name": "Full Fat"
+    },
+    {
+      "id": "00 22 1D",
+      "name": "Gooroo Controllers"
+    },
+    {
+      "id": "00 22 1E",
+      "name": "JK"
+    },
+    {
+      "id": "00 22 1F",
+      "name": "Shenzhen Dale Sensor Tech Co., Ltd."
+    },
+    {
+      "id": "00 22 20",
+      "name": "Antescofo"
+    },
+    {
+      "id": "00 22 21",
+      "name": "Nanjing Qinheng Microelectronics Co., Ltd."
+    },
+    {
+      "id": "00 22 22",
+      "name": "PopuMusic Global INC"
+    },
+    {
+      "id": "00 22 23",
+      "name": "SynthHead"
+    },
+    {
+      "id": "00 22 24",
+      "name": "Joël Krähemann"
+    },
+    {
+      "id": "00 22 25",
+      "name": "Thomas Neumann Licht und Ton"
+    },
+    {
+      "id": "00 22 26",
+      "name": "Apaeron"
+    },
+    {
+      "id": "00 22 27",
+      "name": "Logic des Audio"
+    },
+    {
+      "id": "00 22 28",
+      "name": "Viktor Wallner Software Engineering"
+    },
+    {
+      "id": "00 22 29",
+      "name": "Soundventure Ltd."
+    },
+    {
+      "id": "00 22 2A",
+      "name": "ChamSys Limited"
+    },
+    {
+      "id": "00 22 2B",
+      "name": "GlassworksAudio"
+    },
+    {
+      "id": "00 22 2C",
+      "name": "Dubreq Ltd"
+    },
+    {
+      "id": "00 22 2D",
+      "name": "Beyerdynamic GmbH & Co. KG"
+    },
+    {
+      "id": "00 22 2E",
+      "name": "Digit Music"
+    },
+    {
+      "id": "00 22 2F",
+      "name": "5of12"
+    },
+    {
+      "id": "00 22 30",
+      "name": "Cavit Scale"
+    },
+    {
+      "id": "00 22 31",
+      "name": "SHIK"
+    },
+    {
+      "id": "00 22 32",
+      "name": "MODARTT"
+    },
+    {
+      "id": "00 22 33",
+      "name": "深圳市四季宏胜科技有限公司"
+    },
+    {
+      "id": "00 22 34",
+      "name": "Ugreen Group Limited"
+    },
+    {
+      "id": "00 22 35",
+      "name": "PHASE"
+    },
+    {
+      "id": "00 22 36",
+      "name": "Nitrologic"
+    },
+    {
+      "id": "00 22 37",
+      "name": "Realize IT GmbH"
+    },
+    {
+      "id": "00 22 38",
+      "name": "Intech Studio Kft."
+    },
+    {
+      "id": "00 22 39",
+      "name": "Audio System Germany"
+    },
+    {
+      "id": "00 22 3B",
+      "name": "Hermann Seib EDV-Dienstleistungen"
+    },
+    {
+      "id": "00 22 3C",
+      "name": "Softube"
+    },
+    {
+      "id": "00 22 3D",
+      "name": "Collet Instruments Inc."
+    },
+    {
+      "id": "00 22 3E",
+      "name": "Marenius Elektronikutveckling AB"
+    },
+    {
+      "id": "00 22 3F",
+      "name": "Atlas Copco Airpower NV"
+    },
+    {
+      "id": "00 22 40",
+      "name": "Componental ApS"
+    },
+    {
+      "id": "00 22 41",
+      "name": "M2D2 Ltd"
+    },
+    {
+      "id": "00 22 42",
+      "name": "Root Developers SpA"
+    },
+    {
+      "id": "00 22 43",
+      "name": "Kill Room"
+    },
+    {
+      "id": "00 22 44",
+      "name": "Frap Tools srls"
+    },
+    {
+      "id": "00 22 45",
+      "name": "Lenovo Information Products (Shenzhen) Co., Ltd."
+    },
+    {
+      "id": "00 22 46",
+      "name": "CHROMATEQ"
+    },
+    {
+      "id": "00 22 47",
+      "name": "Audio Inventions Ltd"
+    },
+    {
+      "id": "00 22 48",
+      "name": "B4-DISTRIBUTION GmbH"
+    },
+    {
+      "id": "00 22 49",
+      "name": "Veenema Electronics"
+    },
+    {
+      "id": "00 22 4A",
+      "name": "DIRE Studio"
+    },
+    {
+      "id": "00 22 4B",
+      "name": "Tangent Yard AB"
+    },
+    {
+      "id": "00 22 4C",
+      "name": "Keshinomi Koubou"
+    },
+    {
+      "id": "00 22 4D",
+      "name": "MARKBASS SPA"
+    },
+    {
+      "id": "00 22 4E",
+      "name": "KT Micro, Inc."
+    },
+    {
+      "id": "00 22 4F",
+      "name": "Injoinic Technology Co., Ltd"
+    },
+    {
+      "id": "00 22 50",
+      "name": "Alien Consulting (alienmodular)"
+    },
+    {
+      "id": "00 22 51",
+      "name": "Bayes GmbH"
+    },
+    {
+      "id": "40",
+      "name": "Kawai Musical Instruments MFG. CO. Ltd"
+    },
+    {
+      "id": "41",
+      "name": "Roland Corporation"
+    },
+    {
+      "id": "42",
+      "name": "Korg Inc."
+    },
+    {
+      "id": "43",
+      "name": "Yamaha Corporation"
+    },
+    {
+      "id": "44",
+      "name": "Casio Computer Co. Ltd"
+    },
+    {
+      "id": "46",
+      "name": "Kamiya Studio Co. Ltd"
+    },
+    {
+      "id": "47",
+      "name": "Akai Electric Co. Ltd."
+    },
+    {
+      "id": "48",
+      "name": "Victor Company of Japan, Ltd."
+    },
+    {
+      "id": "4B",
+      "name": "Fujitsu Limited"
+    },
+    {
+      "id": "4C",
+      "name": "Sony Corporation"
+    },
+    {
+      "id": "4E",
+      "name": "Teac Corporation"
+    },
+    {
+      "id": "50",
+      "name": "Matsushita Electric Industrial Co. , Ltd"
+    },
+    {
+      "id": "51",
+      "name": "Fostex Corporation"
+    },
+    {
+      "id": "52",
+      "name": "Zoom Corporation"
+    },
+    {
+      "id": "54",
+      "name": "Matsushita Communication Industrial Co., Ltd."
+    },
+    {
+      "id": "55",
+      "name": "Suzuki Musical Instruments MFG. Co., Ltd."
+    },
+    {
+      "id": "56",
+      "name": "Fuji Sound Corporation Ltd."
+    },
+    {
+      "id": "57",
+      "name": "Acoustic Technical Laboratory, Inc."
+    },
+    {
+      "id": "59",
+      "name": "Faith, Inc."
+    },
+    {
+      "id": "5A",
+      "name": "Internet Corporation"
+    },
+    {
+      "id": "5C",
+      "name": "Seekers Co. Ltd."
+    },
+    {
+      "id": "5F",
+      "name": "SD Card Association"
+    },
+    {
+      "id": "00 40 00",
+      "name": "Crimson Technology Inc."
+    },
+    {
+      "id": "00 40 01",
+      "name": "Softbank Mobile Corp"
+    },
+    {
+      "id": "00 40 03",
+      "name": "D&M Holdings Inc."
+    },
+    {
+      "id": "00 40 04",
+      "name": "Xing Inc."
+    },
+    {
+      "id": "00 40 05",
+      "name": "AlphaTheta Corporation"
+    },
+    {
+      "id": "00 40 06",
+      "name": "Pioneer Corporation"
+    },
+    {
+      "id": "00 40 07",
+      "name": "Slik Corporation"
+    },
+    {
+      "id": "00 40 08",
+      "name": "TFab Works"
+    },
+    {
+      "id": "00 48 00",
+      "name": "sigboost Inc."
+    },
+    {
+      "id": "00 48 01",
+      "name": "Lost Technology"
+    },
+    {
+      "id": "00 48 02",
+      "name": "Fan Wind God"
+    },
+    {
+      "id": "00 48 03",
+      "name": "Tsukuba Scientific Co., Ltd."
+    },
+    {
+      "id": "00 48 04",
+      "name": "Sonicware Co., Ltd."
+    },
+    {
+      "id": "00 48 05",
+      "name": "Poppy Seed Studio"
+    },
+    {
+      "id": "00 48 06",
+      "name": "BLACK CORPORATION LLC"
+    },
+    {
+      "id": "00 48 07",
+      "name": "G-TONE Giken Co., Ltd."
+    },
+    {
+      "id": "00 48 08",
+      "name": "NITROPLASMA"
+    }
+  ]
+}

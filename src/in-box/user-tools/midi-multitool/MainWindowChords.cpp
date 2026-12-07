@@ -15,6 +15,7 @@
 #include "MainWindow.xaml.h"
 
 #include "CalcText.h"
+#include "MiddleC.h"
 #include "StringResources.h"
 
 namespace native = ::midimultitool;
@@ -56,7 +57,7 @@ namespace winrt::midimultitool::implementation
         // the customer chose.
         std::wstring NoteWithOctave(uint8_t note, theory::MusicKey const* key)
         {
-            auto const octave = static_cast<int32_t>(note / 12) - (5 - static_cast<int32_t>(native::AppSettings::Current().MiddleCOctave()));
+            auto const octave = midiapp::middlec::NoteOctave(note);
             return theory::NoteNameInKey(static_cast<uint8_t>(note % 12), key) + std::to_wstring(octave);
         }
 

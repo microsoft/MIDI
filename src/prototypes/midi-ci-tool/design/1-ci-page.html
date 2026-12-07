@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en-us">
+<head>
+<meta charset="utf-8">
+<meta name="size" content="1600,1240">
+<title>1. The MIDI-CI page</title>
+<link rel="stylesheet" href="ci.css">
+</head>
+<body>
+<div class="page">
+  <p class="caption-above"><b>1. The MIDI-CI page, after Discovery.</b> The Scratch Pad gets a second page. Pick the device and group at the top as today. On the left are the devices that answered and the requests you can send. In the middle is every MIDI-CI message that went out or came in, with replies under the request they answer. On the right is the selected message, in plain words, as JSON, and as the raw SysEx and UMP that went over the wire.</p>
+
+  <div class="window" style="width:1560px; height:900px">
+    <div class="titlebar">
+      <span class="appglyph gl">&#xE8D6;</span>
+      <div class="title">Windows MIDI Sound Module - Windows MIDI Explorer</div>
+      <div class="preview">PREVIEW</div>
+      <div class="spacer"></div>
+      <div class="cap">&#xE713;</div>
+      <div class="cap">&#xE718;</div>
+      <div class="sys"><div>&#xE921;</div><div>&#xE922;</div><div>&#xE8BB;</div></div>
+    </div>
+
+    <div class="topbar cardx">
+      <div class="pick" style="flex:1"><div class="lbl">MIDI Device</div><div class="combo">Windows MIDI Sound Module<span class="chev">&#xE70D;</span></div></div>
+      <div class="pick" style="width:340px"><div class="lbl">Group</div><div class="combo">Group 1 - Synth<span class="chev">&#xE70D;</span></div></div>
+      <div class="pick new" data-mark="1"><div class="lbl">Page</div><div class="seg"><div><span class="gl">&#xE943;</span>Messages</div><div class="on"><span class="gl">&#xE8F1;</span>MIDI-CI</div></div></div>
+    </div>
+
+    <div class="body">
+      <!-- ============================================================ left -->
+      <div class="pane side cardx">
+        <div class="head"><span class="t">Devices on this group</span><span class="spacer"></span><span class="btn sm" data-mark="2"><span class="gl">&#xE72C;</span>Discover</span></div>
+        <div class="dev sel">
+          <span class="img">&#xE8D6;</span>
+          <div><div class="nm">Windows MIDI Sound Module</div><div class="sub">MUID 0x05D21E74 &middot; MIDI-CI 1.2 &middot; Microsoft</div>
+          <div class="caps"><span>Property Exchange</span><span class="off">Profiles</span><span>Process Inquiry</span></div></div>
+        </div>
+        <div class="dev">
+          <span class="img">&#xE765;</span>
+          <div><div class="nm">Windows MIDI Keyboard</div><div class="sub">MUID 0x01F4A2C9 &middot; MIDI-CI 1.2 &middot; Microsoft</div>
+          <div class="caps"><span class="off">Property Exchange</span><span class="off">Profiles</span><span class="off">Process Inquiry</span></div></div>
+        </div>
+        <div class="dev" style="opacity:.8">
+          <span class="img">&#xE77B;</span>
+          <div><div class="nm">This app</div><div class="sub">MUID 0x0A3B5C1D &middot; answers Discovery</div></div>
+        </div>
+
+        <div class="sect-t" data-mark="3" style="margin-top:6px">Send a request</div>
+        <div class="tree">
+          <div class="tn grp"><span class="exp">&#xE70D;</span>Management</div>
+          <div class="tn child"><span class="gl ic">&#xE721;</span>Discovery<span class="hexid">70</span></div>
+          <div class="tn child"><span class="gl ic">&#xE946;</span>Endpoint information<span class="hexid">72</span></div>
+          <div class="tn child"><span class="gl ic">&#xE894;</span>Invalidate this app's MUID<span class="hexid">7E</span></div>
+          <div class="tn grp"><span class="exp">&#xE70D;</span>Property Exchange</div>
+          <div class="tn child"><span class="gl ic">&#xE9D9;</span>Capabilities<span class="hexid">30</span></div>
+          <div class="tn child sel"><span class="gl ic">&#xE896;</span>Get a property<span class="hexid">34</span></div>
+          <div class="tn child"><span class="gl ic">&#xE898;</span>Set a property<span class="hexid">36</span></div>
+          <div class="tn child"><span class="gl ic">&#xE8BD;</span>Subscribe<span class="hexid">38</span></div>
+          <div class="tn grp na"><span class="exp">&#xE76C;</span>Profiles<span class="hexid">not offered</span></div>
+          <div class="tn grp"><span class="exp">&#xE76C;</span>Process Inquiry</div>
+          <div class="tn grp"><span class="exp">&#xE76C;</span>Custom message</div>
+        </div>
+        <div class="foot"><span class="gl">&#xE946;</span>Requests come from the MIDI-CI catalog</div>
+      </div>
+
+      <!-- ============================================================ middle -->
+      <div class="pane log cardx" data-mark="4">
+        <div class="head"><span class="t">Conversation</span><span class="spacer"></span>
+          <span class="chip">Hide Discovery from other apps</span>
+          <span class="btn sm subtle icon"><span class="gl">&#xE71C;</span></span>
+          <span class="btn sm subtle icon"><span class="gl">&#xE74D;</span></span></div>
+        <div class="th"><span>#</span><span>Time</span><span></span><span>Message</span><span>From / to</span><span style="text-align:right">Result</span></div>
+        <div class="tr"><span class="n">1</span><span class="t">12:01:03.114</span><span class="dir out">&#xE898;</span><span class="what">Discovery<small>broadcast</small></span><span class="who">Everyone</span><span class="res"><span class="chip">2 replies</span></span></div>
+        <div class="tr reply sel"><span class="n">2</span><span class="t">+0.9 ms</span><span class="dir in">&#xE896;</span><span class="what">Reply to Discovery</span><span class="who">Sound Module</span><span class="res"><span class="chip ok">OK</span></span></div>
+        <div class="tr reply alt"><span class="n">3</span><span class="t">+1.4 ms</span><span class="dir in">&#xE896;</span><span class="what">Reply to Discovery</span><span class="who">Keyboard</span><span class="res"><span class="chip ok">OK</span></span></div>
+        <div class="tr"><span class="n">4</span><span class="t">12:01:03.118</span><span class="dir out">&#xE898;</span><span class="what">Property Exchange capabilities</span><span class="who">Sound Module</span><span class="res"><span class="chip ok">OK</span></span></div>
+        <div class="tr reply alt"><span class="n">5</span><span class="t">+0.6 ms</span><span class="dir in">&#xE896;</span><span class="what">Reply to capabilities<small>1 request at a time</small></span><span class="who">Sound Module</span><span class="res"><span class="chip ok">OK</span></span></div>
+        <div class="tr"><span class="n">6</span><span class="t">12:01:05.402</span><span class="dir out">&#xE898;</span><span class="what">Get ResourceList<small>request 1</small></span><span class="who">Sound Module</span><span class="res"><span class="chip ok">200</span></span></div>
+        <div class="tr reply alt"><span class="n">7</span><span class="t">+1.8 ms</span><span class="dir in">&#xE896;</span><span class="what">Reply: ResourceList<small>5 resources, 1 chunk</small></span><span class="who">Sound Module</span><span class="res"><span class="chip ok">200</span></span></div>
+        <div class="tr"><span class="n">8</span><span class="t">12:01:07.660</span><span class="dir out">&#xE898;</span><span class="what">Get DeviceInfo<small>request 2</small></span><span class="who">Sound Module</span><span class="res"><span class="chip ok">200</span></span></div>
+        <div class="tr reply alt"><span class="n">9</span><span class="t">+1.1 ms</span><span class="dir in">&#xE896;</span><span class="what">Reply: DeviceInfo<small>1 chunk</small></span><span class="who">Sound Module</span><span class="res"><span class="chip ok">200</span></span></div>
+        <div class="tr"><span class="n">10</span><span class="t">12:01:09.031</span><span class="dir out">&#xE898;</span><span class="what">Get ProgramList<small>request 3, first 128</small></span><span class="who">Sound Module</span><span class="res"><span class="chip ok">200</span></span></div>
+        <div class="tr reply alt"><span class="n">11</span><span class="t">+14.6 ms</span><span class="dir in">&#xE896;</span><span class="what">Reply: ProgramList<small>128 programs, 9 chunks</small></span><span class="who">Sound Module</span><span class="res"><span class="chip ok">200</span></span></div>
+        <div class="tr"><span class="n">12</span><span class="t">12:01:12.877</span><span class="dir out">&#xE898;</span><span class="what">Get X-Waveforms<small>request 4</small></span><span class="who">Sound Module</span><span class="res"><span class="chip bad">404</span></span></div>
+        <div class="tr reply alt"><span class="n">13</span><span class="t">+0.7 ms</span><span class="dir in">&#xE896;</span><span class="what">Reply: X-Waveforms<small>"Resource not found"</small></span><span class="who">Sound Module</span><span class="res"><span class="chip bad">404</span></span></div>
+        <div class="tr"><span class="n">14</span><span class="t">12:01:14.210</span><span class="dir unsol">&#xE7E7;</span><span class="what">Discovery<small>not asked for</small></span><span class="who">Keyboard</span><span class="res"><span class="chip acc">Answered</span></span></div>
+        <div class="tr reply alt"><span class="n">15</span><span class="t">+0.3 ms</span><span class="dir out">&#xE898;</span><span class="what">Reply to Discovery<small>sent by this app</small></span><span class="who">Keyboard</span><span class="res"><span class="chip ok">Sent</span></span></div>
+        <div class="tr"><span class="n">16</span><span class="t">12:01:20.004</span><span class="dir out">&#xE898;</span><span class="what">Get ChannelList<small>request 5</small></span><span class="who">Sound Module</span><span class="res"><span class="chip warn">Waiting</span></span></div>
+        <div class="scroll"></div>
+        <div class="foot"><span>16 messages</span><span class="spacer"></span>
+          <span class="btn sm"><span class="gl">&#xE8C8;</span>Copy</span>
+          <span class="btn sm" data-mark="5"><span class="gl">&#xE74E;</span>Save conversation</span>
+          <span class="btn sm"><span class="gl">&#xE7B3;</span>Open in MIDI Monitor</span></div>
+      </div>
+
+      <!-- ============================================================ right -->
+      <div class="pane insp cardx">
+        <div class="summary">
+          <div class="h"><span class="gl" style="color:var(--success)">&#xE896;</span>Reply to Discovery<span class="chip">0x71</span><span class="chip">Format 2 (MIDI-CI 1.2)</span></div>
+          <div class="s">From Windows MIDI Sound Module to this app &middot; Group 1 &middot; 33 bytes in 6 UMP packets &middot; answers message 1</div>
+        </div>
+        <div class="tabs" data-mark="6"><div class="on">Fields</div><div>JSON</div><div>SysEx</div><div>UMP</div></div>
+        <div class="content">
+          <table class="fields">
+            <tr><th style="width:170px">Field</th><th style="width:100px">Bytes</th><th>Value</th></tr>
+            <tr class="group"><td colspan="3">Every MIDI-CI message</td></tr>
+            <tr><td class="k"><span class="sw" style="background:var(--f-frame)"></span>Universal SysEx</td><td class="b">7E</td><td class="v">Non-real time</td></tr>
+            <tr><td class="k"><span class="sw" style="background:var(--f-addr)"></span>Device ID</td><td class="b">7F</td><td class="v">The whole function block</td></tr>
+            <tr><td class="k"><span class="sw" style="background:var(--f-frame)"></span>Sub-ID #1</td><td class="b">0D</td><td class="v">MIDI-CI</td></tr>
+            <tr><td class="k"><span class="sw" style="background:var(--f-frame)"></span>Sub-ID #2</td><td class="b">71</td><td class="v">Reply to Discovery</td></tr>
+            <tr><td class="k"><span class="sw" style="background:var(--f-frame)"></span>Message format</td><td class="b">02</td><td class="v">Version 2 <small>(MIDI-CI 1.2), the same as the Discovery it answers</small></td></tr>
+            <tr class="hl"><td class="k"><span class="sw" style="background:var(--f-muid)"></span>Source MUID</td><td class="b">74 3C 48 2E</td><td class="v">0x05D21E74 <small>Windows MIDI Sound Module</small></td></tr>
+            <tr><td class="k"><span class="sw" style="background:var(--f-muid)"></span>Destination MUID</td><td class="b">1D 38 6D 51</td><td class="v">0x0A3B5C1D <small>this app</small></td></tr>
+            <tr class="group"><td colspan="3">Reply to Discovery</td></tr>
+            <tr><td class="k"><span class="sw" style="background:var(--f-ident)"></span>Manufacturer</td><td class="b">00 00 41</td><td class="v">Microsoft</td></tr>
+            <tr><td class="k"><span class="sw" style="background:var(--f-ident)"></span>Device family</td><td class="b">0B 00</td><td class="v">11</td></tr>
+            <tr><td class="k"><span class="sw" style="background:var(--f-ident)"></span>Model number</td><td class="b">03 00</td><td class="v">3</td></tr>
+            <tr><td class="k"><span class="sw" style="background:var(--f-ident)"></span>Software revision</td><td class="b">01 00 00 00</td><td class="v">01 00 00 00 <small>the format is up to the maker</small></td></tr>
+            <tr><td class="k"><span class="sw" style="background:var(--f-value)"></span>Categories supported</td><td class="b">18</td><td class="v">Property Exchange, Process Inquiry</td></tr>
+            <tr><td class="k"><span class="sw" style="background:var(--f-value)"></span>Largest SysEx it accepts</td><td class="b">00 08 00 00</td><td class="v">1,024 bytes</td></tr>
+            <tr><td class="k"><span class="sw" style="background:var(--f-value)"></span>Output path ID</td><td class="b">00</td><td class="v">0 <small>echoed from this app's Discovery</small></td></tr>
+            <tr><td class="k"><span class="sw" style="background:var(--f-value)"></span>Function block</td><td class="b">00</td><td class="v">Block 1 <small>Synth</small></td></tr>
+          </table>
+          <div class="infobar"><span class="ico">&#xE946;</span><div>The Windows MIDI Services API and the catalog read this message the same way.</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <ol class="callouts">
+    <li><b>A second page, not a second app.</b> The Scratch Pad already picks a device and a group and sends by hand. MIDI-CI needs both of those plus a way to see what comes back. The Messages page stays exactly as it is (page 6 adds replies to it too). The title bar, settings and window position are shared.</li>
+    <li><b>Discover</b> sends a broadcast Discovery from this app's own MUID and lists every function block that answers. A device's capabilities come from its reply, so requests it doesn't offer are grayed out with "not offered" and can still be sent from <b>Custom message</b> when you want to see how a device copes with something it says it can't do. The app's own MUID is listed, because device makers ask "who is 0x0A3B5C1D?" when they read their own logs.</li>
+    <li><b>Send a request</b> is built from the MIDI-CI catalog, a data file (page 7). Picking one opens its form in the right-hand pane (page 2). The hex value is the Sub-ID #2, for people who think in those.</li>
+    <li><b>Conversation.</b> Requests and the replies that answer them are grouped: Property Exchange by MUID and request ID, everything else by MUID and message type. Messages nobody asked for, like another app's Discovery, get an orange marker. A request with no answer says <i>Waiting</i>, then <i>No reply</i> after the timeout in Settings. Every MIDI-CI message on the group is listed, including the ones this app answers on its own, so nothing is hidden.</li>
+    <li><b>Save conversation</b> writes everything (decoded fields, JSON and the raw SysEx and UMP) to one JSON file you can attach to a bug report. <b>Copy</b> puts the selected rows on the clipboard as text. <b>Open in MIDI Monitor</b> opens the Monitor on the same device and group.</li>
+    <li><b>Four views of one message.</b> <i>Fields</i> labels every header field and says what it means, including fields that are missing because the device uses an older message format (that would show as "Not sent. Added in message format 2."). <i>JSON</i> (page 3) shows Property Exchange headers and bodies, and the whole decoded message as JSON. <i>SysEx</i> and <i>UMP</i> (page 4) show the bytes exactly as they arrived. Pointing at a row here lights up its bytes in the SysEx view, and the other way round.</li>
+  </ol>
+</div>
+</body>
+</html>

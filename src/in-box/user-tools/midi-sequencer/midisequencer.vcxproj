@@ -192,6 +192,8 @@
     <ClInclude Include="MusicXmlImport.h" />
     <ClInclude Include="SequenceBlockChords.h" />
     <ClInclude Include="SequenceEventList.h" />
+    <ClInclude Include="..\midi-app-shared\MiddleC.h" />
+    <ClInclude Include="..\midi-app-shared\MiddleCPanel.h" />
     <ClInclude Include="..\midi-app-shared\EventListRows.h" />
     <ClInclude Include="..\midi-app-shared\EventListWindow.h" />
     <ClInclude Include="..\midi-app-shared\UmpDescriber.h" />
@@ -203,11 +205,17 @@
     <ClInclude Include="NoteFieldText.h" />
     <ClInclude Include="GeneratorParts.h" />
     <ClInclude Include="StrumLane.h" />
+    <ClInclude Include="PreviewVoices.h" />
+    <ClInclude Include="ClipSelection.h" />
+    <ClInclude Include="BeatDetect.h" />
+    <ClInclude Include="..\midi-app-shared\BeatFinder.h" />
+    <ClInclude Include="..\midi-app-shared\TapTempo.h" />
     <ClInclude Include="MainWindowStrumParts.h" />
     <ClInclude Include="MainWindowGeneratorPictures.h" />
     <ClInclude Include="NoteField.h" />
     <ClInclude Include="SequenceCounts.h" />
     <ClInclude Include="TransportSteps.h" />
+    <ClInclude Include="KeyRouting.h" />
     <ClInclude Include="NoteExpression.h" />
     <ClInclude Include="DawProject.h" />
     <ClInclude Include="CaptureImport.h" />
@@ -290,6 +298,7 @@
     <ClCompile Include="DeviceProperties.cpp" />
     <ClCompile Include="EndpointDirectory.cpp" />
     <ClCompile Include="PianoRoll.cpp" />
+    <ClCompile Include="PianoRollPlayed.cpp" />
     <ClCompile Include="ClipLaneStrip.cpp" />
     <ClCompile Include="PatternEditor.cpp" />
     <ClCompile Include="SourceMonitor.cpp" />
@@ -311,6 +320,10 @@
     <ClCompile Include="MainWindowChordSuggest.cpp" />
     <ClCompile Include="MainWindowChordFollow.cpp" />
     <ClCompile Include="MainWindowChordAssistant.cpp" />
+    <ClCompile Include="..\midi-app-shared\MiddleC.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="..\midi-app-shared\MiddleCPanel.cpp" />
     <ClCompile Include="..\midi-app-shared\FrameTicker.cpp" />
     <ClCompile Include="..\midi-app-shared\ChordTheory.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
@@ -321,7 +334,9 @@
     <ClCompile Include="MainWindowAutoSave.cpp" />
     <ClCompile Include="MainWindowClipEdits.cpp" />
     <ClCompile Include="MainWindowGhostNotes.cpp" />
+    <ClCompile Include="MainWindowAsPlayed.cpp" />
     <ClCompile Include="MainWindowPlaybackOffset.cpp" />
+    <ClCompile Include="MainWindowMixerOffset.cpp" />
     <ClCompile Include="MainWindowPatternTools.cpp" />
     <ClCompile Include="MainWindowTrackColor.cpp" />
     <ClCompile Include="..\theme-engine\ThemePlates.cpp" />
@@ -400,6 +415,7 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="MainWindowNoteTools.cpp" />
+    <ClCompile Include="MainWindowNoteEdits.cpp" />
     <ClCompile Include="SequenceStrum.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
@@ -427,6 +443,7 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="..\midi-app-shared\EventListWindow.cpp" />
+    <ClCompile Include="..\midi-app-shared\EventListWindowCells.cpp" />
     <ClCompile Include="..\midi-app-shared\UmpDescriber.cpp" />
     <ClCompile Include="MainWindowEventList.cpp" />
     <ClCompile Include="SequenceBlockChords.cpp">
@@ -465,6 +482,10 @@
     <ClCompile Include="StrumLane.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
+    <ClCompile Include="PreviewVoices.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="MainWindowPreview.cpp" />
     <ClCompile Include="MainWindowStrumLane.cpp" />
     <ClCompile Include="MainWindowStrumNeck.cpp" />
     <ClCompile Include="MainWindowStrumCurve.cpp" />
@@ -479,6 +500,22 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="MainWindowTransportKeys.cpp" />
+    <ClCompile Include="MainWindowKeyRouting.cpp" />
+    <ClCompile Include="MainWindowPlayheadPosition.cpp" />
+    <ClCompile Include="ClipSelection.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="MainWindowClipSelection.cpp" />
+    <ClCompile Include="BeatDetect.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="..\midi-app-shared\BeatFinder.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="..\midi-app-shared\TapTempo.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="MainWindowBeatDetect.cpp" />
     <ClCompile Include="MainWindowCounts.cpp" />
     <ClCompile Include="MainWindowNoteNames.cpp" />
     <ClCompile Include="MainWindowRollView.cpp" />

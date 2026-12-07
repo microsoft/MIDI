@@ -143,6 +143,10 @@
                         OpenPaneLength="240"
                         PaneDisplayMode="Left"
                         SelectionChanged="OnNavigationSelectionChanged">
+            <!-- the menu pictures, the size Windows Settings draws its own -->
+            <NavigationView.Resources>
+                <x:Double x:Key="NavigationViewItemOnLeftIconBoxHeight">20</x:Double>
+            </NavigationView.Resources>
             <NavigationView.MenuItems>
                 <!-- Basic first: it is the kind of loopback most customers already know. -->
                 <NavigationViewItem x:Name="BasicLoopbacksNavigationItem"

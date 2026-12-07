@@ -17,7 +17,7 @@ namespace midiapp
     namespace
     {
         constexpr wchar_t MonitorExecutableName[] = L"midi2monitor.exe";
-        constexpr wchar_t ScratchPadExecutableName[] = L"midiscratchpad.exe";
+        constexpr wchar_t ExplorerExecutableName[] = L"midiexplorer.exe";
 
         // The folder under %ProgramFiles%\Windows MIDI Services\Tools where earlier previews
         // installed a tool. The installers now put every tool in Tools itself, which the sibling
@@ -27,11 +27,6 @@ namespace midiapp
             if (executableName == MonitorExecutableName)
             {
                 return L"Monitor";
-            }
-
-            if (executableName == ScratchPadExecutableName)
-            {
-                return L"ScratchPad";
             }
 
             return {};
@@ -270,17 +265,17 @@ namespace midiapp
         }
     }
 
-    bool IsScratchPadAvailable() noexcept
+    bool IsExplorerAvailable() noexcept
     {
-        return !ResolveTool(ScratchPadExecutableName).empty();
+        return !ResolveTool(ExplorerExecutableName).empty();
     }
 
     _Use_decl_annotations_
-    bool LaunchScratchPadWithMessages(std::wstring_view messages, bool umpWords) noexcept
+    bool LaunchExplorerWithMessages(std::wstring_view messages, bool umpWords) noexcept
     {
         try
         {
-            // the Scratch Pad reads "\n" as a line break
+            // MIDI Explorer reads "\n" as a line break
             std::wstring text{};
             text.reserve(messages.size() + 16);
 
@@ -301,13 +296,13 @@ namespace midiapp
                 }
             }
 
-            if (text.size() > MaximumScratchPadMessagesLength)
+            if (text.size() > MaximumExplorerMessagesLength)
             {
                 return false;
             }
 
             auto const arguments = std::wstring{ L"--mode " } + (umpWords ? L"ump" : L"bytes") + L" --messages " + QuoteArgument(text);
-            return StartProcess(ResolveTool(ScratchPadExecutableName), arguments);
+            return StartProcess(ResolveTool(ExplorerExecutableName), arguments);
         }
         CATCH_LOG()
 

@@ -15,6 +15,7 @@
 #include "CalcMidi2.h"
 #include "CalcPitch.h"
 #include "CalcText.h"
+#include "MiddleC.h"
 #include "StringResources.h"
 
 namespace native = ::midimultitool;
@@ -559,7 +560,7 @@ namespace winrt::midimultitool::implementation
             auto const octave = static_cast<int32_t>(NumberOr(m_tableOctave, 3));
 
             // the note number of C in that octave, with the customer's own octave numbering
-            auto const firstNote = (octave + 5 - middleC) * 12;
+            auto const firstNote = midiapp::middlec::FirstNoteOfOctave(octave);
 
             for (int32_t i = 0; i < 12; ++i)
             {

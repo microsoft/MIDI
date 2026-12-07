@@ -378,6 +378,10 @@
                         OpenPaneLength="230"
                         PaneDisplayMode="Left"
                         SelectionChanged="OnNavigationSelectionChanged">
+            <!-- the menu pictures, the size Windows Settings draws its own -->
+            <NavigationView.Resources>
+                <x:Double x:Key="NavigationViewItemOnLeftIconBoxHeight">20</x:Double>
+            </NavigationView.Resources>
             <NavigationView.MenuItems>
                 <NavigationViewItem x:Name="OverviewNavigationItem" x:Uid="OverviewNavigationItem"
                                     Content="Overview" Tag="overview">

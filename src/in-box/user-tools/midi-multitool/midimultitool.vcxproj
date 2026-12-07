@@ -153,6 +153,10 @@
     <ClInclude Include="CalcHistory.h" />
     <ClInclude Include="CardBuilder.h" />
     <ClInclude Include="MessagePanel.h" />
+    <ClInclude Include="..\midi-app-shared\MiddleC.h" />
+    <ClInclude Include="..\midi-app-shared\MiddleCPanel.h" />
+    <ClInclude Include="..\midi-app-shared\NavIcons.h" />
+    <ClInclude Include="..\midi-app-shared\NavIconPictures.h" />
     <ClInclude Include="FifthsWheel.h" />
     <ClInclude Include="FretboardView.h" />
     <ClInclude Include="ChordPictures.h" />
@@ -198,6 +202,11 @@
     <ClCompile Include="CalcHistory.cpp" />
     <ClCompile Include="CardBuilder.cpp" />
     <ClCompile Include="MessagePanel.cpp" />
+    <ClCompile Include="..\midi-app-shared\MiddleC.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="..\midi-app-shared\MiddleCPanel.cpp" />
+    <ClCompile Include="..\midi-app-shared\NavIcons.cpp" />
     <ClCompile Include="MidiOutput.cpp" />
     <ClCompile Include="OutputPicker.cpp" />
     <ClCompile Include="..\midi-app-shared\MidiEndpointHelpers.cpp" />
@@ -273,6 +282,9 @@
     </ClCompile>
     <ClCompile Include="FifthsWheel.cpp" />
     <ClCompile Include="FretboardView.cpp" />
+    <ClCompile Include="MainWindowNav.cpp">
+      <DependentUpon>MainWindow.xaml</DependentUpon>
+    </ClCompile>
     <ClCompile Include="MainWindowListen.cpp">
       <DependentUpon>MainWindow.xaml</DependentUpon>
     </ClCompile>

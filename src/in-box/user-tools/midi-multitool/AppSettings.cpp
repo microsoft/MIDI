@@ -7,6 +7,7 @@
 
 #include "pch.h"
 #include "AppSettings.h"
+#include "MiddleC.h"
 
 namespace midimultitool
 {
@@ -23,7 +24,11 @@ namespace midimultitool
         constexpr wchar_t ValueFrameRate[] = L"FrameRate";
         constexpr wchar_t ValueTemperament[] = L"Temperament";
         constexpr wchar_t ValueTemperamentRoot[] = L"TemperamentRoot";
-        constexpr wchar_t ValueMiddleCOctave[] = L"MiddleCOctave";
+
+        // Before the shared middle C setting, this app had its own, 1 to 7. Load moves a 3, 4 or 5
+        // to OverrideMiddleCOctave and deletes it.
+        constexpr wchar_t ValueLegacyMiddleCOctave[] = L"MiddleCOctave";
+
         constexpr wchar_t ValueTicksPerQuarterNote[] = L"TicksPerQuarterNote";
         constexpr wchar_t ValueLastPage[] = L"LastPage";
         constexpr wchar_t ValueMessageFormat[] = L"MessageFormat";
@@ -157,8 +162,8 @@ namespace midimultitool
 
         m_temperamentRoot = static_cast<int32_t>(ReadDword(ValueTemperamentRoot, 0) % 12);
 
-        auto const middleC = ReadDword(ValueMiddleCOctave, midicalc::DefaultMiddleCOctave);
-        m_middleCOctave = (middleC >= 1 && middleC <= 7) ? static_cast<uint8_t>(middleC) : midicalc::DefaultMiddleCOctave;
+        MoveLegacyMiddleC();
+        midiapp::middlec::Initialize(SettingsKeyPath);
 
         auto const ticks = ReadDword(ValueTicksPerQuarterNote, DefaultTicksPerQuarterNote);
         m_ticksPerQuarterNote = (ticks >= 1 && ticks <= 65535) ? ticks : DefaultTicksPerQuarterNote;
@@ -342,11 +347,35 @@ namespace midimultitool
         WriteDword(ValueTemperamentRoot, static_cast<uint32_t>(m_temperamentRoot));
     }
 
-    _Use_decl_annotations_
-    void AppSettings::MiddleCOctave(uint8_t value) noexcept
+    uint8_t AppSettings::MiddleCOctave() const noexcept
     {
-        m_middleCOctave = (value >= 1 && value <= 7) ? value : midicalc::DefaultMiddleCOctave;
-        WriteDword(ValueMiddleCOctave, m_middleCOctave);
+        return midiapp::middlec::Octave();
+    }
+
+    void AppSettings::MoveLegacyMiddleC() noexcept
+    {
+        try
+        {
+            auto const exists = [](wchar_t const* name) noexcept
+            {
+                return ::RegGetValueW(HKEY_CURRENT_USER, SettingsKeyPath, name, RRF_RT_ANY, nullptr, nullptr, nullptr) == ERROR_SUCCESS;
+            };
+
+            if (!exists(ValueLegacyMiddleCOctave))
+            {
+                return;
+            }
+
+            auto const legacy = ReadDword(ValueLegacyMiddleCOctave, 0);
+
+            if (midiapp::middlec::IsValidChoice(legacy) && !exists(midiapp::middlec::OverrideValueName))
+            {
+                WriteDword(midiapp::middlec::OverrideValueName, legacy);
+            }
+
+            LOG_IF_WIN32_ERROR(::RegDeleteKeyValueW(HKEY_CURRENT_USER, SettingsKeyPath, ValueLegacyMiddleCOctave));
+        }
+        CATCH_LOG()
     }
 
     _Use_decl_annotations_
