@@ -32,24 +32,7 @@ namespace winrt::midisysextool::implementation
     {
         UNREFERENCED_PARAMETER(sender);
 
-        try
-        {
-            TraceLoggingWrite(
-                MIDIAPP_TELEMETRY_PROVIDER::Provider(),
-                MIDIAPP_TRACE_EVENT_ERROR,
-                TraceLoggingString(__FUNCTION__, MIDIAPP_TRACE_LOCATION_FIELD),
-                TraceLoggingLevel(WINEVENT_LEVEL_ERROR),
-                TraceLoggingWideString(L"Unhandled XAML exception. Continuing.", MIDIAPP_TRACE_MESSAGE_FIELD),
-                TraceLoggingHResult(static_cast<HRESULT>(args.Exception()), MIDIAPP_TRACE_HRESULT_FIELD),
-                TraceLoggingWideString(args.Message().c_str(), MIDIAPP_TRACE_ERROR_FIELD));
-
-            // the app stays usable rather than terminating in front of the customer, except after an
-            // error XAML can't recover from: then it crashes, so the crash dump shows what happened
-            args.Handled(!::midiapp::IsUnrecoverableXamlError(static_cast<HRESULT>(args.Exception())));
-        }
-        catch (...)
-        {
-        }
+        ::midiapp::HandleUnhandledXamlException(args, ::midiapp::XamlErrorPolicy::CrashWhenUnrecoverable);
     }
 
     _Use_decl_annotations_

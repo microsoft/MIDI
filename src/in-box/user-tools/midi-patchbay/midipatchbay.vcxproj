@@ -136,6 +136,8 @@
     <ClInclude Include="CordPath.h" />
     <ClInclude Include="DialogParts.h" />
     <ClInclude Include="..\midi-app-shared\MidiAppStrings.h" />
+    <ClInclude Include="..\midi-app-shared\MidiAppBackgroundWork.h" />
+    <ClInclude Include="..\midi-app-shared\XamlErrors.h" />
     <ClInclude Include="..\midi-app-shared\MidiAppTelemetry.h" />
     <ClInclude Include="..\midi-app-shared\MiddleC.h" />
     <ClInclude Include="..\midi-app-shared\MiddleCPanel.h" />
@@ -237,7 +239,7 @@
     </ClCompile>
     <ClCompile Include="main.cpp" />
     <ClCompile Include="AppSettings.cpp" />
-    <ClCompile Include="BackgroundWork.cpp" />
+    <ClCompile Include="..\midi-app-shared\MidiAppBackgroundWork.cpp" />
     <ClCompile Include="CommandLineOptions.cpp" />
     <!-- The patch model is free of pch.h and XAML so the unit tests compile it exactly as it ships. -->
     <ClCompile Include="..\midi-app-shared\MiddleC.cpp">

@@ -6,9 +6,9 @@
 // ============================================================================
 
 #include "pch.h"
-#include "BackgroundWork.h"
+#include "MidiAppBackgroundWork.h"
 
-namespace midiplayer
+namespace midiapp
 {
     namespace
     {
@@ -24,9 +24,18 @@ namespace midiplayer
                 return Queue == nullptr;
             }
 
-            bool await_suspend(std::coroutine_handle<> handle) const noexcept
+            bool await_suspend(_In_ std::coroutine_handle<> handle) const noexcept
             {
-                return Queue.TryEnqueue([handle]() { handle(); });
+                try
+                {
+                    return Queue.TryEnqueue([handle]() { handle(); });
+                }
+                catch (...)
+                {
+                    // Expected while the window closes: resuming in place is the fallback
+                }
+
+                return false;
             }
 
             void await_resume() const noexcept

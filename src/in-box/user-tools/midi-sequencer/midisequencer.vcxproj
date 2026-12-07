@@ -193,6 +193,7 @@
     <ClInclude Include="SequenceBlockChords.h" />
     <ClInclude Include="SequenceEventList.h" />
     <ClInclude Include="..\midi-app-shared\MidiAppStrings.h" />
+    <ClInclude Include="..\midi-app-shared\MidiAppBackgroundWork.h" />
     <ClInclude Include="..\midi-app-shared\MidiAppTelemetry.h" />
     <ClInclude Include="..\midi-app-shared\MiddleC.h" />
     <ClInclude Include="..\midi-app-shared\MiddleCPanel.h" />
@@ -294,7 +295,7 @@
     <ClCompile Include="AppSettings.cpp" />
     <ClCompile Include="ArrangeRenderer.cpp" />
     <ClCompile Include="GeneratorView.cpp" />
-    <ClCompile Include="BackgroundWork.cpp" />
+    <ClCompile Include="..\midi-app-shared\MidiAppBackgroundWork.cpp" />
     <ClCompile Include="CommandLineOptions.cpp" />
     <ClCompile Include="DeviceChoice.cpp" />
     <ClCompile Include="DeviceProperties.cpp" />

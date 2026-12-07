@@ -7,11 +7,11 @@
 
 #pragma once
 
+// Shared by every tool. See midi-app-shared\MidiAppBackgroundWork.h.
+
+#include "MidiAppBackgroundWork.h"
+
 namespace midisettings
 {
-    // Runs the callable on the thread pool and then puts the caller back on the thread that
-    // asked for the work, so a continuation which touches XAML is always on the UI thread.
-    // Everything this app asks of the MIDI service blocks on an RPC call, and none of that may
-    // happen on the XAML thread.
-    winrt::Windows::Foundation::IAsyncAction RunOnBackgroundAsync(std::function<void()> work) noexcept;
+    using ::midiapp::RunOnBackgroundAsync;
 }

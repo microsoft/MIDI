@@ -14,7 +14,6 @@
     <ClCompile Include="pch.cpp" />
     <ClCompile Include="main.cpp" />
     <ClCompile Include="AppSettings.cpp" />
-    <ClCompile Include="BackgroundWork.cpp" />
     <ClCompile Include="ClockEngine.cpp" />
     <ClCompile Include="ClockItems.cpp" />
     <ClCompile Include="ClockStore.cpp" />

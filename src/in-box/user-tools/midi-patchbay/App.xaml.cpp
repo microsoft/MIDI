@@ -7,6 +7,7 @@
 
 #include "pch.h"
 #include "App.xaml.h"
+#include "XamlErrors.h"
 #include "LibraryWindow.xaml.h"
 #include "MainWindow.xaml.h"
 
@@ -139,24 +140,8 @@ namespace winrt::midipatchbay::implementation
     {
         UNREFERENCED_PARAMETER(sender);
 
-        try
-        {
-            TraceLoggingWrite(
-                MIDIAPP_TELEMETRY_PROVIDER::Provider(),
-                MIDIAPP_TRACE_EVENT_ERROR,
-                TraceLoggingString(__FUNCTION__, MIDIAPP_TRACE_LOCATION_FIELD),
-                TraceLoggingLevel(WINEVENT_LEVEL_ERROR),
-                TraceLoggingWideString(L"Unhandled XAML exception. Continuing.", MIDIAPP_TRACE_MESSAGE_FIELD),
-                TraceLoggingHResult(static_cast<HRESULT>(args.Exception()), MIDIAPP_TRACE_HRESULT_FIELD),
-                TraceLoggingWideString(args.Message().c_str(), MIDIAPP_TRACE_ERROR_FIELD));
-
-            // the app stays usable rather than terminating in front of the customer, and the
-            // routes it is running stay up
-            args.Handled(true);
-        }
-        catch (...)
-        {
-        }
+        // The routes this app runs stay up whatever happens in a window.
+        ::midiapp::HandleUnhandledXamlException(args, ::midiapp::XamlErrorPolicy::KeepRunning);
     }
 
     _Use_decl_annotations_
