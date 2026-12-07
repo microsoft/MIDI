@@ -458,6 +458,181 @@ public:
         // Property exchange and process inquiry are declared, because both are answered.
         VERIFY_ARE_EQUAL(static_cast<int>(ci::CategoryPropertyExchange), raw[24] & ci::CategoryPropertyExchange);
         VERIFY_ARE_EQUAL(static_cast<int>(ci::CategoryProcessInquiry), raw[24] & ci::CategoryProcessInquiry);
+
+        // And profiles, for the drum note map.
+        VERIFY_ARE_EQUAL(static_cast<int>(ci::CategoryProfileConfiguration), raw[24] & ci::CategoryProfileConfiguration);
+    }
+
+    // Default Drum Note Map, M2-125-UM. Channel 10 plays the test font's kit, which covers notes 35
+    // to 81; channel 1 plays the piano.
+    static constexpr uint8_t DrumChannel = 9;
+    static constexpr uint8_t PianoChannel = 0;
+    static constexpr uint8_t DrumNoteMapId[5]{ 0x7E, 0x20, 0x03, 0x01, 0x01 };
+
+    static std::vector<std::vector<uint8_t>> SendProfileMessage(
+        _Inout_ SynthCore& core,
+        _In_ ci::MessageType type,
+        _In_ uint8_t deviceId,
+        _In_ uint32_t synthMuid,
+        _In_ uint8_t inquiryTarget = 0)
+    {
+        ci::ProfileMessageFields fields{};
+        fields.Type = type;
+        fields.DeviceId = deviceId;
+        fields.SourceMuid = InitiatorMuid;
+        fields.DestinationMuid = synthMuid;
+        std::copy(std::begin(DrumNoteMapId), std::end(DrumNoteMapId), fields.ProfileId);
+        fields.ChannelCount = 1;
+        fields.InquiryTarget = inquiryTarget;
+
+        uint8_t buffer[64]{};
+        auto const size = ci::BuildProfileMessage(fields, buffer, sizeof(buffer));
+        VERIFY_IS_TRUE(size > 0);
+
+        CaptureSink sink;
+        QueueSysEx(core, Bytes(size, buffer));
+        Pump(core, sink);
+
+        return sink.Messages;
+    }
+
+    TEST_METHOD(ProfileInquiryOnTheFunctionBlockListsTheDrumNoteMapOnTheDrumChannel)
+    {
+        auto core = MakeCore();
+        VERIFY_IS_NOT_NULL(core.get());
+
+        CaptureSink discoverySink;
+        auto const synthMuid = Discover(*core, discoverySink);
+        VERIFY_IS_TRUE(core->Engine().IsDrumChannel(DrumChannel));
+
+        auto const replies = SendProfileMessage(*core, ci::MessageType::ProfileInquiry, ci::DeviceIdFunctionBlock, synthMuid);
+
+        // M2-102-U section 2.4: the channel first, then an empty reply on the function block.
+        VERIFY_ARE_EQUAL(size_t{ 2 }, replies.size());
+
+        ci::ParsedMessage channel{};
+        VERIFY_IS_TRUE(ci::ParseStatus::Ok == ci::Parse(replies[0].data(), replies[0].size(), channel));
+        VERIFY_IS_TRUE(ci::MessageType::ProfileInquiryReply == channel.Type);
+        VERIFY_ARE_EQUAL(static_cast<int>(DrumChannel), static_cast<int>(channel.DeviceId));
+        VERIFY_ARE_EQUAL(InitiatorMuid, channel.DestinationMuid);
+        VERIFY_ARE_EQUAL(uint16_t{ 1 }, channel.Profile.EnabledProfileCount);
+        VERIFY_ARE_EQUAL(uint16_t{ 0 }, channel.Profile.DisabledProfileCount);
+        VERIFY_IS_TRUE(std::equal(std::begin(DrumNoteMapId), std::end(DrumNoteMapId), replies[0].begin() + channel.Profile.EnabledProfileOffset));
+
+        ci::ParsedMessage last{};
+        VERIFY_IS_TRUE(ci::ParseStatus::Ok == ci::Parse(replies[1].data(), replies[1].size(), last));
+        VERIFY_IS_TRUE(ci::MessageType::ProfileInquiryReply == last.Type);
+        VERIFY_ARE_EQUAL(static_cast<int>(ci::DeviceIdFunctionBlock), static_cast<int>(last.DeviceId));
+        VERIFY_ARE_EQUAL(uint16_t{ 0 }, last.Profile.EnabledProfileCount);
+        VERIFY_ARE_EQUAL(uint16_t{ 0 }, last.Profile.DisabledProfileCount);
+    }
+
+    TEST_METHOD(ProfileInquiryOnAMelodicChannelListsNothing)
+    {
+        auto core = MakeCore();
+        VERIFY_IS_NOT_NULL(core.get());
+
+        CaptureSink discoverySink;
+        auto const synthMuid = Discover(*core, discoverySink);
+
+        auto const replies = SendProfileMessage(*core, ci::MessageType::ProfileInquiry, PianoChannel, synthMuid);
+        VERIFY_ARE_EQUAL(size_t{ 1 }, replies.size());
+
+        ci::ParsedMessage reply{};
+        VERIFY_IS_TRUE(ci::ParseStatus::Ok == ci::Parse(replies[0].data(), replies[0].size(), reply));
+        VERIFY_IS_TRUE(ci::MessageType::ProfileInquiryReply == reply.Type);
+        VERIFY_ARE_EQUAL(static_cast<int>(PianoChannel), static_cast<int>(reply.DeviceId));
+        VERIFY_ARE_EQUAL(uint16_t{ 0 }, reply.Profile.EnabledProfileCount);
+        VERIFY_ARE_EQUAL(uint16_t{ 0 }, reply.Profile.DisabledProfileCount);
+    }
+
+    TEST_METHOD(ProfileDetailsListTheNotesTheKitPlays)
+    {
+        auto core = MakeCore();
+        VERIFY_IS_NOT_NULL(core.get());
+
+        CaptureSink discoverySink;
+        auto const synthMuid = Discover(*core, discoverySink);
+
+        auto const replies = SendProfileMessage(*core, ci::MessageType::ProfileDetailsInquiry, DrumChannel, synthMuid, 0x01);
+        VERIFY_ARE_EQUAL(size_t{ 1 }, replies.size());
+
+        ci::ParsedMessage reply{};
+        VERIFY_IS_TRUE(ci::ParseStatus::Ok == ci::Parse(replies[0].data(), replies[0].size(), reply));
+        VERIFY_IS_TRUE(ci::MessageType::ProfileDetailsInquiryReply == reply.Type);
+        VERIFY_ARE_EQUAL(static_cast<int>(DrumChannel), static_cast<int>(reply.DeviceId));
+        VERIFY_ARE_EQUAL(0x01, static_cast<int>(reply.Profile.InquiryTarget));
+        VERIFY_ARE_EQUAL(10u, reply.Profile.TargetDataByteCount);
+
+        auto const data = replies[0].data() + reply.Profile.TargetDataOffset;
+
+        // Per-note volume and pan are supported; the Key-Based Instrument Controllers are not.
+        VERIFY_ARE_EQUAL(0x01, static_cast<int>(data[0]));
+
+        // M2-125-UM table 11: bytes 2 to 10 hold notes 27 to 88, seven a byte, lowest in bit 0.
+        for (uint8_t note = 27; note <= 88; note++)
+        {
+            auto const index = note - 27;
+            bool const set = (data[1 + index / 7] & (1 << (index % 7))) != 0;
+
+            VERIFY_ARE_EQUAL(note >= 35 && note <= 81, set, String().Format(L"note %d", note));
+        }
+
+        VERIFY_ARE_EQUAL(0, data[9] & 0x40, L"the last bit is reserved");
+    }
+
+    TEST_METHOD(ProfileDetailsRefuseOtherTargetsAndChannels)
+    {
+        auto core = MakeCore();
+        VERIFY_IS_NOT_NULL(core.get());
+
+        CaptureSink discoverySink;
+        auto const synthMuid = Discover(*core, discoverySink);
+
+        ci::ParsedMessage reply{};
+
+        auto const otherTarget = SendProfileMessage(*core, ci::MessageType::ProfileDetailsInquiry, DrumChannel, synthMuid, 0x00);
+        VERIFY_ARE_EQUAL(size_t{ 1 }, otherTarget.size());
+        VERIFY_IS_TRUE(ci::ParseStatus::Ok == ci::Parse(otherTarget[0].data(), otherTarget[0].size(), reply));
+        VERIFY_IS_TRUE(ci::MessageType::Nak == reply.Type);
+
+        // NAK status 0x04: the profile isn't supported on that channel.
+        auto const piano = SendProfileMessage(*core, ci::MessageType::ProfileDetailsInquiry, PianoChannel, synthMuid, 0x01);
+        VERIFY_ARE_EQUAL(size_t{ 1 }, piano.size());
+        VERIFY_IS_TRUE(ci::ParseStatus::Ok == ci::Parse(piano[0].data(), piano[0].size(), reply));
+        VERIFY_IS_TRUE(ci::MessageType::Nak == reply.Type);
+        VERIFY_ARE_EQUAL(0x04, static_cast<int>(reply.Acknowledgment.StatusCode));
+        VERIFY_ARE_EQUAL(static_cast<int>(ci::MessageType::ProfileDetailsInquiry), static_cast<int>(reply.Acknowledgment.OriginalMessageType));
+    }
+
+    TEST_METHOD(DrumNoteMapStaysOnAndCantBeTurnedOnForAPiano)
+    {
+        auto core = MakeCore();
+        VERIFY_IS_NOT_NULL(core.get());
+
+        CaptureSink discoverySink;
+        auto const synthMuid = Discover(*core, discoverySink);
+
+        ci::ParsedMessage reply{};
+
+        // M2-101-UM section 7.10: a device that can't turn a profile off says it is still on.
+        auto const off = SendProfileMessage(*core, ci::MessageType::SetProfileOff, DrumChannel, synthMuid);
+        VERIFY_ARE_EQUAL(size_t{ 1 }, off.size());
+        VERIFY_IS_TRUE(ci::ParseStatus::Ok == ci::Parse(off[0].data(), off[0].size(), reply));
+        VERIFY_IS_TRUE(ci::MessageType::ProfileEnabledReport == reply.Type);
+        VERIFY_ARE_EQUAL(static_cast<uint32_t>(ci::MuidBroadcast), reply.DestinationMuid);
+        VERIFY_ARE_EQUAL(static_cast<int>(DrumChannel), static_cast<int>(reply.DeviceId));
+
+        auto const on = SendProfileMessage(*core, ci::MessageType::SetProfileOn, DrumChannel, synthMuid);
+        VERIFY_ARE_EQUAL(size_t{ 1 }, on.size());
+        VERIFY_IS_TRUE(ci::ParseStatus::Ok == ci::Parse(on[0].data(), on[0].size(), reply));
+        VERIFY_IS_TRUE(ci::MessageType::ProfileEnabledReport == reply.Type);
+
+        auto const piano = SendProfileMessage(*core, ci::MessageType::SetProfileOn, PianoChannel, synthMuid);
+        VERIFY_ARE_EQUAL(size_t{ 1 }, piano.size());
+        VERIFY_IS_TRUE(ci::ParseStatus::Ok == ci::Parse(piano[0].data(), piano[0].size(), reply));
+        VERIFY_IS_TRUE(ci::MessageType::Nak == reply.Type);
+        VERIFY_ARE_EQUAL(0x04, static_cast<int>(reply.Acknowledgment.StatusCode));
     }
 
     TEST_METHOD(AnswersEndpointInquiryWithTheProductInstanceId)

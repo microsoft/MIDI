@@ -67,6 +67,8 @@ Every synth listens on group 1, on all 16 channels. Most apps never need more th
 
 **MIDI-CI.** The synths answer the same MIDI Capability Inquiry messages as the built-in General MIDI synthesizer. An app that asks can get the list of programs and drum kits in the bank, by name, and the controllers each channel responds to. [Windows MIDI Keyboard]({{ site.baseurl }}/tools/midikeyboard/) uses this to fill in its program list, and [How to read a device's patch list]({{ site.baseurl }}/kb/how-to-read-a-device-patch-list/) explains how it works.
 
+**Drum note map.** Every channel that plays a drum kit also says it supports the MIDI-CI Default Drum Note Map profile. That's the standard General MIDI layout of drums on notes, such as the bass drum on note 36 and the snare on note 38. An app can ask a drum channel which of the notes from 27 to 88 have a sound in the loaded bank, and [Windows MIDI Explorer]({{ site.baseurl }}/tools/midiexplorer/) shows the answer by note number and drum name. The profile stays on for as long as the channel plays a drum kit. It can't be turned off, or turned on for a melody channel. The bank you load decides which drums are there, so a bank whose kits don't follow the General MIDI layout will still say they do.
+
 ## Settings
 
 The gear button at the top right opens settings.
