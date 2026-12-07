@@ -92,8 +92,9 @@ The **Add** pane groups the controls by what they do.
 
 A few of them need a word of explanation:
 
+- A **Button** is on while you hold it, and off when you let go. A **Toggle** turns on with one press and off with the next. A **Pad** works like a button, and with **Pressure sensitive** on, on its **Behavior** tab, it plays harder the harder you press, on a pen or a screen that measures pressure.
 - A **Page tab** switches to another page of the layout when you press it.
-- A **Switch** has two or more positions, and each position sends its own message.
+- A **Switch** has two to sixteen positions, each with a name that shows on the switch. Tap a position to pick it, and the switch shows which one is picked. Each position sends its own message, so a switch can pick a synth's waveform or a looper's mode. A **Press a control** rule, from [MIDI remote control]({{ site.baseurl }}/kb/midi-glass-remote-control/), steps it to its next position, so one foot switch can step through them.
 - An **XY pad** or a **Joystick** sends two values at once: one for across and one for up and down.
 - A **Ribbon** is a strip you slide a finger along. It sends one value, like a fader.
 - **Generators** play by themselves once they start. **Beat clock** sends MIDI clock at the tempo you set. **LFO** sweeps a value up and down. **Steps** plays a short pattern of notes, one step at a time.
@@ -114,6 +115,7 @@ A few of them need a word of explanation:
 - **Output** decides how the strings reach your instrument. **Channel per string** puts each string on its own channel, counting up from the note row's channel, the way MIDI guitar pickups do. Most guitar instruments expect this, and it bends each string on its own. **MPE** uses the note row's channel as the manager channel and plays each string on a channel above it. Set your instrument up for MPE on those channels. **Per-note bend** keeps every string on one channel and bends with MIDI 2.0, so a MIDI 1.0 instrument hears no bends.
 - To change a fretboard while you play, select it and then **Add fretboard buttons**. That adds a **Tuning** switch beside it and a row under it: **Capo down**, a readout that shows the capo, **Capo up**, **Down the neck**, **Up the neck** and **Mute**. Each one changes only that fretboard. You can make your own with a button's **Pad grid** row, too. Nothing they change is saved.
 - **Meter**, **Lamp** and **Readout** show values that arrive from a device. You set that up on their **Listens** tab. A **Stopwatch** counts up from when the layout starts, so you can see how long you've been playing. Tap it to start again from zero.
+- **Text** shows the words you type, such as a heading or a reminder. It doesn't change while the layout runs. To show which of several states something is in, such as a looper's record, play and overdub, use a **Switch** with a position for each.
 - A **Group** control draws a frame around controls that belong together, and a **Line** divides one part of a page from another. Neither sends anything. Don't mix up the **Group** control with **Group** on the toolbar, which ties the selected controls together.
 
 ![A mono keyboard with Show note names on, showing each key's name and number from C2 48 to C4 72]({{ site.baseurl }}/assets/images/midiglass-keyboard-note-names.png)
@@ -150,6 +152,21 @@ The **Sends** tab has an **Action list**. Each row in it says when to send, what
 - **Trigger** is one of these: **Value change**, **On**, **Off**, **Touch** or **Release**. A fader usually sends on **Value change**. A button usually sends one message on **On** and another on **Off**.
 - **Type** can be a note, a control change, a program change, pitch bend, channel pressure, a per-note controller, an RPN or NRPN, or system exclusive.
 - **To** is one of the layout's devices, with its group and channel.
+
+**On** and **Off** follow the control: whether it's on or off. **Touch** and **Release** follow your finger: when it goes down on the control, and when it comes up. On a button, both pairs happen at the same moments, so use whichever reads better. They differ on a toggle, and on a knob or a fader, which never turns on or off.
+
+| Control | When your finger goes down | While it moves | When your finger comes up |
+| --- | --- | --- | --- |
+| Button, Pad | **On** and **Touch** | | **Off** and **Release** |
+| Toggle, the first press | **On** and **Touch** | | **Release** |
+| Toggle, the next press | **Off** and **Touch** | | **Release** |
+| Knob, Fader, Wheel, Ribbon, XY pad, Joystick | **Touch** | **Value change** | **Release** |
+
+- **Value change** on a button, a toggle or a pad sends the row's top value when it turns on, and its bottom value when it turns off.
+- **On** and **Touch** send the row's top value. **Off** and **Release** send its bottom value.
+- Use **Touch** and **Release** on a fader to tell a DAW when you've grabbed it, the way a touch-sensitive motorized fader does, so the DAW doesn't move the fader out from under your finger.
+- Rows on the same trigger go out in the order they're listed.
+- There's no trigger for a long press or a double press.
 
 A few types need more than a number:
 
