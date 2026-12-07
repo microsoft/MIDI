@@ -204,6 +204,7 @@
     <ClInclude Include="..\mididiag\mididiag_driver_checks.h" />
     <ClInclude Include="..\mididiag\mididiag_system_checks.h" />
     <!-- shared with the other Windows MIDI Services user tools; see midi-app-shared\README.md -->
+    <ClInclude Include="..\midi-app-shared\MidiAppStrings.h" />
     <ClInclude Include="..\midi-app-shared\MidiAppTelemetry.h" />
     <ClInclude Include="..\midi-app-shared\LiveRegion.h" />
     <ClInclude Include="..\midi-app-shared\PreviewBuild.h" />
@@ -243,7 +244,7 @@
       <DependentUpon>MainWindow.xaml</DependentUpon>
     </ClCompile>
     <ClCompile Include="ServiceControl.cpp" />
-    <ClCompile Include="StringResources.cpp" />
+    <ClCompile Include="..\midi-app-shared\MidiAppStrings.cpp" />
     <ClCompile Include="SystemInfo.cpp" />
     <ClCompile Include="ToolPaths.cpp" />
     <ClCompile Include="TroubleshooterItems.cpp">

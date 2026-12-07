@@ -134,6 +134,7 @@
     <ClInclude Include="BackgroundWork.h" />
     <ClInclude Include="ChordText.h" />
     <ClInclude Include="CommandLineOptions.h" />
+    <ClInclude Include="..\midi-app-shared\MidiAppStrings.h" />
     <ClInclude Include="..\midi-app-shared\MidiAppTelemetry.h" />
     <ClInclude Include="..\midi-app-shared\MiddleC.h" />
     <ClInclude Include="..\midi-app-shared\MiddleCPanel.h" />
@@ -194,7 +195,7 @@
     <ClCompile Include="KeyboardRollRenderer.cpp" />
     <ClCompile Include="PlayQueue.cpp" />
     <ClCompile Include="QueueItem.cpp" />
-    <ClCompile Include="StringResources.cpp" />
+    <ClCompile Include="..\midi-app-shared\MidiAppStrings.cpp" />
     <ClCompile Include="TimeSlider.cpp" />
     <ClCompile Include="TimeSliderAutomationPeer.cpp" />
     <ClCompile Include="TrackItem.cpp" />

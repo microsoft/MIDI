@@ -151,6 +151,7 @@
       <DependentUpon>MainWindow.xaml</DependentUpon>
     </ClInclude>
     <!-- shared with the other Windows MIDI Services user tools; see midi-app-shared\README.md -->
+    <ClInclude Include="..\midi-app-shared\MidiAppStrings.h" />
     <ClInclude Include="..\midi-app-shared\MidiAppTelemetry.h" />
     <ClInclude Include="..\midi-app-shared\AppearanceFlyout.h" />
     <ClInclude Include="..\midi-app-shared\PopupBackdrop.h" />
@@ -173,7 +174,7 @@
     <ClCompile Include="CommandLineOptions.cpp" />
     <ClCompile Include="FileDialogs.cpp" />
     <ClCompile Include="StartupRegistration.cpp" />
-    <ClCompile Include="StringResources.cpp" />
+    <ClCompile Include="..\midi-app-shared\MidiAppStrings.cpp" />
     <ClCompile Include="SynthHost.cpp" />
     <ClCompile Include="SynthItem.cpp" />
     <ClCompile Include="SynthListProblemDialog.cpp" />

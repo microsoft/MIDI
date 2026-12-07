@@ -149,6 +149,7 @@
       <DependentUpon>MainWindow.xaml</DependentUpon>
     </ClInclude>
     <!-- shared with the other Windows MIDI Services user tools; see midi-app-shared\README.md -->
+    <ClInclude Include="..\midi-app-shared\MidiAppStrings.h" />
     <ClInclude Include="..\midi-app-shared\MidiAppTelemetry.h" />
     <ClInclude Include="..\midi-app-shared\LiveRegion.h" />
     <ClInclude Include="..\midi-app-shared\PreviewBuild.h" />
@@ -182,7 +183,7 @@
     <ClCompile Include="LoopbackItems.cpp">
       <DependentUpon>LoopbackItems.idl</DependentUpon>
     </ClCompile>
-    <ClCompile Include="StringResources.cpp" />
+    <ClCompile Include="..\midi-app-shared\MidiAppStrings.cpp" />
     <ClCompile Include="App.xaml.cpp">
       <DependentUpon>App.xaml</DependentUpon>
     </ClCompile>

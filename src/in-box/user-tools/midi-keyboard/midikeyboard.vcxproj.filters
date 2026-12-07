@@ -24,7 +24,6 @@
     <ClCompile Include="..\midi-app-shared\SingleInstance.cpp" />
     <ClCompile Include="KeyColors.cpp" />
     <ClCompile Include="MidiOutput.cpp" />
-    <ClCompile Include="StringResources.cpp" />
     <ClCompile Include="..\midi-app-shared\NamedChoice.cpp" />
     <ClCompile Include="..\midi-app-shared\EndpointChoice.cpp" />
     <ClCompile Include="..\midi-app-shared\MidiAppSettings.cpp" />

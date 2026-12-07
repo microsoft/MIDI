@@ -138,6 +138,7 @@
     <ClInclude Include="sync\SyncMemory.h" />
     <ClInclude Include="sync\SyncPack.h" />
     <ClInclude Include="sync\SyncProtocol.h" />
+    <ClInclude Include="..\midi-app-shared\MidiAppStrings.h" />
     <ClInclude Include="..\midi-app-shared\MidiAppTelemetry.h" />
     <ClInclude Include="..\midi-app-shared\MiddleC.h" />
     <ClInclude Include="..\midi-app-shared\MiddleCPanel.h" />
@@ -275,7 +276,7 @@
     <ClCompile Include="..\midi-app-shared\FontCatalog.cpp" />
     <ClCompile Include="LibraryItems.cpp" />
     <ClCompile Include="EditorItems.cpp" />
-    <ClCompile Include="StringResources.cpp" />
+    <ClCompile Include="..\midi-app-shared\MidiAppStrings.cpp" />
     <ClCompile Include="App.xaml.cpp">
       <DependentUpon>App.xaml</DependentUpon>
     </ClCompile>

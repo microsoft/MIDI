@@ -18,7 +18,6 @@
     <ClCompile Include="MessageListSource.cpp" />
     <ClCompile Include="MidiMessageDecoder.cpp" />
     <ClCompile Include="MonitorPalette.cpp" />
-    <ClCompile Include="StringResources.cpp" />
     <ClCompile Include="TimestampFormatter.cpp" />
     <ClCompile Include="MainWindow.Monitoring.cpp" />
     <ClCompile Include="MainWindow.Clipboard.cpp" />

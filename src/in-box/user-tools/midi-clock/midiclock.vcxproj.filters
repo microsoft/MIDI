@@ -20,7 +20,6 @@
     <ClCompile Include="ClockStore.cpp" />
     <ClCompile Include="CommandLineOptions.cpp" />
     <ClCompile Include="MainWindowEditor.cpp" />
-    <ClCompile Include="StringResources.cpp" />
     <ClCompile Include="..\midi-app-shared\TapTempo.cpp" />
     <ClCompile Include="WindowVisibility.cpp" />
     <ClCompile Include="..\midi-app-shared\NamedChoice.cpp" />

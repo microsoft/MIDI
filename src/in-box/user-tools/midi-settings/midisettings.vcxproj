@@ -169,6 +169,7 @@
     <ClInclude Include="config-engine\ImportPlan.h" />
     <ClInclude Include="config-engine\ImportApply.h" />
     <!-- shared with the other Windows MIDI Services user tools; see midi-app-shared\README.md -->
+    <ClInclude Include="..\midi-app-shared\MidiAppStrings.h" />
     <ClInclude Include="..\midi-app-shared\MidiAppTelemetry.h" />
     <ClInclude Include="..\midi-app-shared\LiveRegion.h" />
     <ClInclude Include="..\midi-app-shared\PreviewBuild.h" />
@@ -204,7 +205,7 @@
     <ClCompile Include="MidiPanic.cpp" />
     <ClCompile Include="NotificationSettings.cpp" />
     <ClCompile Include="MainWindowNotifications.cpp" />
-    <ClCompile Include="StringResources.cpp" />
+    <ClCompile Include="..\midi-app-shared\MidiAppStrings.cpp" />
     <ClCompile Include="ToolLauncher.cpp" />
     <ClCompile Include="SettingsItems.cpp">
       <DependentUpon>SettingsItems.idl</DependentUpon>

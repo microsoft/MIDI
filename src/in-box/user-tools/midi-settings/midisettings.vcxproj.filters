@@ -18,7 +18,6 @@
     <ClCompile Include="Elevation.cpp" />
     <ClCompile Include="MidiConfig.cpp" />
     <ClCompile Include="MidiPanic.cpp" />
-    <ClCompile Include="StringResources.cpp" />
     <ClCompile Include="ToolLauncher.cpp" />
     <ClCompile Include="..\midi-app-shared\NamedChoice.cpp" />
     <ClCompile Include="..\midi-app-shared\EndpointChoice.cpp" />
