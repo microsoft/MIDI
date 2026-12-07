@@ -864,8 +864,15 @@ namespace glass
         m_destinationSignature = signature;
 
         // Every device name resolves to an index here, once, so nothing on the path a finger
-        // takes ever compares a string.
-        m_engine.Prepare(m_document, m_devices.BuildDestinations());
+        // takes ever compares a string. Feedback reads the engine on the service's thread, so the
+        // rebuild waits for any lookup in progress and none can start until it's done.
+        {
+            auto destinations = m_devices.BuildDestinations();
+
+            std::unique_lock engineGuard{ m_engineLock };
+            m_engine.Prepare(m_document, std::move(destinations));
+        }
+
         m_plans.Prepare(m_document, m_engine.Destinations());
 
         if (DevicesChanged)
@@ -1782,9 +1789,16 @@ namespace glass
             size_t controlIndex{ 0 };
             double value{ 0.0 };
             bool blinks{ false };
+            bool resolved{ false };
 
-            if (FeedbackMoved && m_engine.TryResolveFeedback(
-                words + position, length, destinationIndex, controlIndex, value, blinks))
+            if (FeedbackMoved)
+            {
+                std::shared_lock engineGuard{ m_engineLock };
+                resolved = m_engine.TryResolveFeedback(
+                    words + position, length, destinationIndex, controlIndex, value, blinks);
+            }
+
+            if (resolved)
             {
                 moves.push_back({ static_cast<uint32_t>(controlIndex), value, blinks });
             }
@@ -1792,9 +1806,13 @@ namespace glass
             if (ActivitySeen)
             {
                 std::array<BindingEngine::FeedbackHit, 32> watching{};
+                uint32_t count{ 0 };
 
-                auto const count = m_engine.CollectFeedbackHits(
-                    words + position, length, destinationIndex, watching);
+                {
+                    std::shared_lock engineGuard{ m_engineLock };
+                    count = static_cast<uint32_t>(m_engine.CollectFeedbackHits(
+                        words + position, length, destinationIndex, watching));
+                }
 
                 for (uint32_t i = 0; i < count; ++i)
                 {
