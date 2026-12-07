@@ -273,7 +273,7 @@ namespace winrt::midiglass::implementation
 
             return true;
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to fit the window to its page.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to fit the window to its page.")
 
         return false;
     }
@@ -368,7 +368,7 @@ namespace winrt::midiglass::implementation
                 FitWindowToPage();
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to set up the window.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to set up the window.")
     }
 
     _Use_decl_annotations_
@@ -394,7 +394,7 @@ namespace winrt::midiglass::implementation
 
             m_updatingChrome = previous;
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to keep the window in front.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to keep the window in front.")
     }
 
     void RuntimeWindow::ApplySeeThrough()
@@ -437,7 +437,7 @@ namespace winrt::midiglass::implementation
             WindowFill().Visibility(xaml::Visibility::Collapsed);
             WindowTint().Visibility(xaml::Visibility::Collapsed);
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to make the window see-through.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to make the window see-through.")
     }
 
     void RuntimeWindow::ClearDeckOverlays()
@@ -447,7 +447,7 @@ namespace winrt::midiglass::implementation
             xaml::Hosting::ElementCompositionPreview::SetElementChildVisual(SurfaceGrain(), nullptr);
             xaml::Hosting::ElementCompositionPreview::SetElementChildVisual(SurfaceDeck(), nullptr);
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to clear the deck.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to clear the deck.")
     }
 
     // ---------------------------------------------------------------- the handle
@@ -488,7 +488,7 @@ namespace winrt::midiglass::implementation
             m_handlePointerStart = { static_cast<int32_t>(screen.x), static_cast<int32_t>(screen.y) };
             m_handleWindowStart = AppWindow().Position();
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to start moving the toolbar.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to start moving the toolbar.")
     }
 
     _Use_decl_annotations_
@@ -526,7 +526,7 @@ namespace winrt::midiglass::implementation
 
             AppWindow().Move({ m_handleWindowStart.X + deltaX, m_handleWindowStart.Y + deltaY });
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to move the toolbar.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to move the toolbar.")
     }
 
     _Use_decl_annotations_
@@ -612,7 +612,7 @@ namespace winrt::midiglass::implementation
 
             ToolbarFlyout().ShowAt(ToolbarHandle(), options);
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to open the toolbar menu.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to open the toolbar menu.")
     }
 
     // ---------------------------------------------------------------- the menu
@@ -632,7 +632,7 @@ namespace winrt::midiglass::implementation
 
             ToolbarKeepOnTopItem().IsChecked(m_keepOnTop);
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to fill the toolbar menu.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to fill the toolbar menu.")
     }
 
     void RuntimeWindow::FillSizeMenu()
@@ -692,7 +692,7 @@ namespace winrt::midiglass::implementation
             ApplyScale();
             RememberScale();
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to resize the toolbar.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to resize the toolbar.")
     }
 
     _Use_decl_annotations_
@@ -720,6 +720,6 @@ namespace winrt::midiglass::implementation
         {
             Close();
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to close the toolbar.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to close the toolbar.")
     }
 }

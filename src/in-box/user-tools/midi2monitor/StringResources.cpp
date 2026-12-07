@@ -25,7 +25,7 @@ namespace midi2monitor::resources
                     {
                         g_loader = ResourceLoader();
                     }
-                    MIDI_MONITOR_CATCH_AND_LOG(L"Unable to create the resource loader. Falling back to resource keys.")
+                    MIDIAPP_CATCH_AND_LOG(L"Unable to create the resource loader. Falling back to resource keys.")
                 });
 
             return g_loader;

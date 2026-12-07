@@ -370,7 +370,7 @@ namespace midipatchbay
             if (!device->Open(shape, madeEndpoint))
             {
                 tryAgain = !madeEndpoint;
-                MIDI_PATCHBAY_LOG_WARNING(L"Unable to show an OSC connection to other apps as a MIDI device.");
+                MIDIAPP_LOG_WARNING(L"Unable to show an OSC connection to other apps as a MIDI device.");
                 return nullptr;
             }
 
@@ -380,7 +380,7 @@ namespace midipatchbay
         {
             // Not known how far it got.
             tryAgain = false;
-            MIDI_PATCHBAY_LOG_WARNING(L"Unable to show an OSC connection to other apps as a MIDI device.");
+            MIDIAPP_LOG_WARNING(L"Unable to show an OSC connection to other apps as a MIDI device.");
             return nullptr;
         }
     }

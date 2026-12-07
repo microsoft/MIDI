@@ -70,7 +70,7 @@ namespace midipatchbay
                 }
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to parse the command line.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to parse the command line.")
 
         return options;
     }

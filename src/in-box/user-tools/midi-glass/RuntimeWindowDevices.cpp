@@ -279,7 +279,7 @@ namespace winrt::midiglass::implementation
 
             MarkUnreachableControls(devices);
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to show the device status.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the device status.")
     }
 
     // A control whose device is not here is struck through on the surface. The status line says
@@ -330,7 +330,7 @@ namespace winrt::midiglass::implementation
                 m_renderer.SetUnavailable(item, unreachable);
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to mark the controls whose device is missing.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to mark the controls whose device is missing.")
     }
 
     _Use_decl_annotations_
@@ -484,7 +484,7 @@ namespace winrt::midiglass::implementation
 
             m_input.RefreshPadGrids();
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to show the key that was picked.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the key that was picked.")
     }
 
     _Use_decl_annotations_

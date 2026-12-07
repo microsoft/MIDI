@@ -329,7 +329,7 @@ namespace winrt::midipatchbay::implementation
         catch (...)
         {
             StopLearning();
-            MIDI_PATCHBAY_LOG_GENERAL_EXCEPTION(L"Unable to edit the step.");
+            MIDIAPP_LOG_GENERAL_EXCEPTION(L"Unable to edit the step.");
         }
     }
 
@@ -349,7 +349,7 @@ namespace winrt::midipatchbay::implementation
             settings.Transform = m_editingTransform;
             settings.Transform.IsActive = true;
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to collect the step's settings.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to collect the step's settings.")
 
         return settings;
     }
@@ -368,7 +368,7 @@ namespace winrt::midipatchbay::implementation
             RefreshMessageTypeSections();
             RefreshMaskBits();
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to summarize the step.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to summarize the step.")
     }
 
     void MainWindow::BuildBlockDialog() noexcept
@@ -457,7 +457,7 @@ namespace winrt::midipatchbay::implementation
 
             UpdateBlockSummary();
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to build the step dialog.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to build the step dialog.")
     }
 
     void MainWindow::BuildMessageTypeSections() noexcept
@@ -617,7 +617,7 @@ namespace winrt::midipatchbay::implementation
                 BlockDialogContent().Children().Append(Card(body));
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to build the message type sections.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to build the message type sections.")
     }
 
     void MainWindow::RefreshMessageTypeSections() noexcept
@@ -653,7 +653,7 @@ namespace winrt::midipatchbay::implementation
             show(m_systemGrid, m_systemOffText,
                 types[static_cast<size_t>(patchbay::UmpMessageType::System)]);
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to show which message type sections apply.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show which message type sections apply.")
     }
 
     void MainWindow::BuildValueSetSection() noexcept
@@ -950,7 +950,7 @@ namespace winrt::midipatchbay::implementation
 
             RefreshValueSetUi();
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to build the value section.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to build the value section.")
     }
 
     _Use_decl_annotations_
@@ -994,7 +994,7 @@ namespace winrt::midipatchbay::implementation
             RefreshValueSetUi();
             UpdateBlockSummary();
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to pick a value.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to pick a value.")
     }
 
     void MainWindow::RefreshValueSetUi() noexcept
@@ -1102,7 +1102,7 @@ namespace winrt::midipatchbay::implementation
                 toggle.IsChecked(values.Contains(number));
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to refresh the value picker.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to refresh the value picker.")
     }
 
     _Use_decl_annotations_
@@ -1164,7 +1164,7 @@ namespace winrt::midipatchbay::implementation
                 }
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to find what feeds the step.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to find what feeds the step.")
 
         return sources;
     }
@@ -1309,7 +1309,7 @@ namespace winrt::midipatchbay::implementation
 
             m_learnSession = session;
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to start learning.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to start learning.")
     }
 
     void MainWindow::StopLearning() noexcept
@@ -1341,7 +1341,7 @@ namespace winrt::midipatchbay::implementation
                     });
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to stop learning.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to stop learning.")
     }
 
     _Use_decl_annotations_
@@ -1388,7 +1388,7 @@ namespace winrt::midipatchbay::implementation
             RefreshValueSetUi();
             UpdateBlockSummary();
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to use a learned value.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to use a learned value.")
     }
 
     void MainWindow::BuildMaskSection() noexcept
@@ -1543,7 +1543,7 @@ namespace winrt::midipatchbay::implementation
 
             RebuildMaskConditions();
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to build the mask section.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to build the mask section.")
     }
 
     void MainWindow::RebuildMaskConditions() noexcept
@@ -2015,6 +2015,6 @@ namespace winrt::midipatchbay::implementation
 
             RefreshMaskBits();
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to list the mask conditions.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to list the mask conditions.")
     }
 }

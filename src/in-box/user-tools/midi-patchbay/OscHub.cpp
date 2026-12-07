@@ -2470,7 +2470,7 @@ namespace midipatchbay
 
             AdvertiseLocked();
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to open the OSC ports.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to open the OSC ports.")
     }
 
     void OscHub::AdvertiseLocked() noexcept
@@ -2541,7 +2541,7 @@ namespace midipatchbay
 
             OscDiscovery::Current().Advertise(std::move(wanted));
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to advertise the OSC connections.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to advertise the OSC connections.")
     }
 
     _Use_decl_annotations_
@@ -2620,7 +2620,7 @@ namespace midipatchbay
 
                 if (!connection->Start())
                 {
-                    MIDI_PATCHBAY_LOG_WARNING(L"Unable to start an OSC connection.");
+                    MIDIAPP_LOG_WARNING(L"Unable to start an OSC connection.");
                     continue;
                 }
 
@@ -2642,7 +2642,7 @@ namespace midipatchbay
 
             ApplyPortsLocked();
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to set up the OSC connections.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to set up the OSC connections.")
 
         for (auto const& connection : stopping)
         {
@@ -2687,7 +2687,7 @@ namespace midipatchbay
             stopping.swap(m_connections);
             m_configured.clear();
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to close the OSC connections.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to close the OSC connections.")
 
         // Not under the lock: see Configure.
         for (auto const& [id, connection] : stopping)
@@ -2808,7 +2808,7 @@ namespace midipatchbay
                 AdvertiseLocked();
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to read Windows Firewall.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to read Windows Firewall.")
     }
 
     midiapp::firewall::FirewallState OscHub::Firewall() const noexcept

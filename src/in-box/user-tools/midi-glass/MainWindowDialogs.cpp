@@ -281,7 +281,7 @@ namespace winrt::midiglass::implementation
                                     strongDevices->Refresh();
                                 }
                             }
-                            MIDI_GLASS_CATCH_AND_LOG(L"Unable to refresh the device list.")
+                            MIDIAPP_CATCH_AND_LOG(L"Unable to refresh the device list.")
                         });
                 });
 
@@ -350,7 +350,7 @@ namespace winrt::midiglass::implementation
                 App::OpenEditorWindow(path);
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to create a layout.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to create a layout.")
     }
 
     _Use_decl_annotations_
@@ -434,7 +434,7 @@ namespace winrt::midiglass::implementation
 
             RefreshLibrary();
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to rename the layout.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to rename the layout.")
     }
 
     _Use_decl_annotations_
@@ -476,7 +476,7 @@ namespace winrt::midiglass::implementation
                 RefreshLibrary();
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to change the description.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the description.")
     }
 
     _Use_decl_annotations_
@@ -528,7 +528,7 @@ namespace winrt::midiglass::implementation
 
             RefreshLibrary();
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to delete the layout.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to delete the layout.")
     }
 
     _Use_decl_annotations_
@@ -609,6 +609,6 @@ namespace winrt::midiglass::implementation
             co_await midiapp::ShowAssistantPromptAsync(
                 Content().XamlRoot(), strings, buildPrompt, foundation::Uri{ guide });
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to show the AI assistant prompt.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the AI assistant prompt.")
     }
 }

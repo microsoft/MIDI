@@ -385,7 +385,7 @@ namespace winrt::midisequencer::implementation
                         target.IsChecked(true);
                     }
                 }
-                MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to move between instruments.")
+                MIDIAPP_CATCH_AND_LOG(L"Unable to move between instruments.")
             });
 
             controls::Grid::SetColumn(button, static_cast<int32_t>(i));
@@ -577,7 +577,7 @@ namespace winrt::midisequencer::implementation
                     canvas.Invalidate();
                     args.Handled(true);
                 }
-                MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to start moving on the neck.")
+                MIDIAPP_CATCH_AND_LOG(L"Unable to start moving on the neck.")
             });
 
             neck.PointerMoved([state](foundation::IInspectable const& sender, input::PointerRoutedEventArgs const& args)
@@ -605,7 +605,7 @@ namespace winrt::midisequencer::implementation
                     canvas.Invalidate();
                     args.Handled(true);
                 }
-                MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to move on the neck.")
+                MIDIAPP_CATCH_AND_LOG(L"Unable to move on the neck.")
             });
 
             auto const letGo = [state, commit](foundation::IInspectable const& sender, input::PointerRoutedEventArgs const&)
@@ -628,7 +628,7 @@ namespace winrt::midisequencer::implementation
                         commit();
                     }
                 }
-                MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to finish moving on the neck.")
+                MIDIAPP_CATCH_AND_LOG(L"Unable to finish moving on the neck.")
             };
 
             neck.PointerReleased(letGo);
@@ -672,7 +672,7 @@ namespace winrt::midisequencer::implementation
 
                     commit();
                 }
-                MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to move on the neck from the keyboard.")
+                MIDIAPP_CATCH_AND_LOG(L"Unable to move on the neck from the keyboard.")
             });
 
             content.Children().Append(neck);

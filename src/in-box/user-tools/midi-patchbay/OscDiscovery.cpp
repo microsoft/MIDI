@@ -81,7 +81,7 @@ namespace midipatchbay
 
                 if (FAILED(hr))
                 {
-                    MIDI_PATCHBAY_LOG_WARNING(L"Unable to look for OSC apps on the network.");
+                    MIDIAPP_LOG_WARNING(L"Unable to look for OSC apps on the network.");
                 }
             }
 
@@ -168,7 +168,7 @@ namespace midipatchbay
 
             m_changed.notify_all();
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to advertise the OSC connections.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to advertise the OSC connections.")
     }
 
     void OscDiscovery::Shutdown() noexcept
@@ -353,7 +353,7 @@ namespace midipatchbay
                     {
                         // A timeout leaves the request with the DNS client, which may finish it,
                         // so it's kept to be withdrawn later either way.
-                        MIDI_PATCHBAY_LOG_WARNING(L"Unable to advertise an OSC connection on the network.");
+                        MIDIAPP_LOG_WARNING(L"Unable to advertise an OSC connection on the network.");
                     }
 
                     current.push_back(std::move(entry));
@@ -372,7 +372,7 @@ namespace midipatchbay
         }
         catch (...)
         {
-            MIDI_PATCHBAY_LOG_WARNING(L"Advertising the OSC connections stopped.");
+            MIDIAPP_LOG_WARNING(L"Advertising the OSC connections stopped.");
         }
 
         for (auto& entry : current)

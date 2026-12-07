@@ -246,7 +246,7 @@ namespace midisoundmodule
 
             if (list.Problem != SynthListProblem::None)
             {
-                MIDI_SF2SYNTH_LOG_WARNING(L"The synth list could not be read. It is left as it is.");
+                MIDIAPP_LOG_WARNING(L"The synth list could not be read. It is left as it is.");
                 return list;
             }
 
@@ -260,7 +260,7 @@ namespace midisoundmodule
         }
         catch (...)
         {
-            MIDI_SF2SYNTH_LOG_GENERAL_EXCEPTION(L"Unable to load the synth list.");
+            MIDIAPP_LOG_GENERAL_EXCEPTION(L"Unable to load the synth list.");
 
             list = SynthList{};
             list.Problem = SynthListProblem::CannotOpen;
@@ -313,7 +313,7 @@ namespace midisoundmodule
 
             return WriteAllText(folder + L"\\" + FileName, winrt::to_string(root.Stringify()));
         }
-        MIDI_SF2SYNTH_CATCH_AND_LOG(L"Unable to save the synth list.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to save the synth list.")
 
         return false;
     }

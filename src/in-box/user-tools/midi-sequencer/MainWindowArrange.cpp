@@ -276,7 +276,7 @@ namespace winrt::midisequencer::implementation
                         strong->m_renderer.DrawRuler(ds, static_cast<float>(sender.ActualWidth()), static_cast<float>(sender.ActualHeight()), context);
                     });
                 }
-                MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to draw the ruler.")
+                MIDIAPP_CATCH_AND_LOG(L"Unable to draw the ruler.")
             }
         });
 
@@ -299,7 +299,7 @@ namespace winrt::midisequencer::implementation
                             strong->DrawKeyboardFocus(ds, sender);
                         });
                     }
-                    MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to draw the timeline.")
+                    MIDIAPP_CATCH_AND_LOG(L"Unable to draw the timeline.")
                 }
             };
         };
@@ -325,7 +325,7 @@ namespace winrt::midisequencer::implementation
                             strong->DrawKeyboardFocus(ds, sender);
                         });
                     }
-                    MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to draw the clip launcher.")
+                    MIDIAPP_CATCH_AND_LOG(L"Unable to draw the clip launcher.")
                 }
             };
         };
@@ -351,7 +351,7 @@ namespace winrt::midisequencer::implementation
                         }
                     });
                 }
-                MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to draw the clip editor.")
+                MIDIAPP_CATCH_AND_LOG(L"Unable to draw the clip editor.")
             }
         });
 
@@ -470,7 +470,7 @@ namespace winrt::midisequencer::implementation
                     }
                 }
             }
-            MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to end a drag on the ruler.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to end a drag on the ruler.")
         });
 
         m_rulerCanvas.PointerWheelChanged([weak](auto&&, input::PointerRoutedEventArgs const& args)
@@ -590,7 +590,7 @@ namespace winrt::midisequencer::implementation
             InvalidateArrange();
             InvalidateLaunchers();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to lay out the timeline.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to lay out the timeline.")
     }
 
     seq::ArrangeDrawContext MainWindow::DrawContext()
@@ -790,7 +790,7 @@ namespace winrt::midisequencer::implementation
             InvalidateArrange();
             InvalidateLaunchers();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to lay out the tracks.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to lay out the tracks.")
     }
 
     void MainWindow::RebuildHeaders() noexcept
@@ -822,7 +822,7 @@ namespace winrt::midisequencer::implementation
             PositionHeaders();
             UpdateLaneChips(m_position);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to build the track headers.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to build the track headers.")
     }
 
     void MainWindow::PositionHeaders() noexcept
@@ -1798,7 +1798,7 @@ namespace winrt::midisequencer::implementation
             m_sceneHeaderPanel.Children().Append(add);
             SceneHeaderHost().Children().Append(m_sceneHeaderPanel);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to build the scene headers.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to build the scene headers.")
     }
 
     void MainWindow::UpdateScrollBars() noexcept
@@ -1859,7 +1859,7 @@ namespace winrt::midisequencer::implementation
             auto const tick = (anchorX + m_scrollX) / (m_barWidth / TicksPerFourFourBar);
             SetTimelineView(seq::ZoomAbout(TimelineView(), barWidth / m_barWidth, tick, TimelineLimits()));
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to zoom the timeline.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to zoom the timeline.")
     }
 
     _Use_decl_annotations_
@@ -1964,7 +1964,7 @@ namespace winrt::midisequencer::implementation
 
             InvalidateArrange();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to select a track.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to select a track.")
     }
 
     _Use_decl_annotations_
@@ -1994,7 +1994,7 @@ namespace winrt::midisequencer::implementation
                 m_autosaveTimer.Start();
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to open or close a folder.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to open or close a folder.")
     }
 
     _Use_decl_annotations_
@@ -2046,7 +2046,7 @@ namespace winrt::midisequencer::implementation
                 }
             });
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to change a track.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change a track.")
     }
 
     _Use_decl_annotations_
@@ -2345,7 +2345,7 @@ namespace winrt::midisequencer::implementation
                 }
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to add a track.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to add a track.")
     }
 
     _Use_decl_annotations_
@@ -2382,7 +2382,7 @@ namespace winrt::midisequencer::implementation
 
             Commit(std::wstring{ res::GetString(L"UndoDeleteTrack") }, std::move(changes));
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to delete a track.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to delete a track.")
     }
 
     _Use_decl_annotations_
@@ -2416,7 +2416,7 @@ namespace winrt::midisequencer::implementation
                 });
             });
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to rename a track.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to rename a track.")
     }
 
     _Use_decl_annotations_
@@ -2441,7 +2441,7 @@ namespace winrt::midisequencer::implementation
             ApplyArrangeColumns();
             InvalidateLaunchers();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show or hide the clip launcher.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show or hide the clip launcher.")
     }
 
     _Use_decl_annotations_
@@ -2733,7 +2733,7 @@ namespace winrt::midisequencer::implementation
             InvalidateArrange();
             args.Handled(true);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to handle a click on the timeline.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to handle a click on the timeline.")
     }
 
     _Use_decl_annotations_
@@ -2885,7 +2885,7 @@ namespace winrt::midisequencer::implementation
 
             InvalidateArrange();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to drag a clip.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to drag a clip.")
     }
 
     _Use_decl_annotations_
@@ -2983,7 +2983,7 @@ namespace winrt::midisequencer::implementation
 
             Commit(std::wstring{ res::GetString(L"UndoResizeClip") }, std::move(changes));
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to finish dragging a clip.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to finish dragging a clip.")
     }
 
     _Use_decl_annotations_
@@ -3023,7 +3023,7 @@ namespace winrt::midisequencer::implementation
 
             args.Handled(true);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to scroll the timeline.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to scroll the timeline.")
     }
 
     _Use_decl_annotations_
@@ -3050,7 +3050,7 @@ namespace winrt::midisequencer::implementation
 
             OnLaneWheel(args);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to scroll the clip launcher.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to scroll the clip launcher.")
     }
 
     _Use_decl_annotations_
@@ -3229,7 +3229,7 @@ namespace winrt::midisequencer::implementation
 
             args.Handled(true);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to handle a double click on the timeline.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to handle a double click on the timeline.")
     }
 
     _Use_decl_annotations_
@@ -3285,7 +3285,7 @@ namespace winrt::midisequencer::implementation
 
             args.Handled(true);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show the timeline menu.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the timeline menu.")
     }
 
     _Use_decl_annotations_
@@ -3554,7 +3554,7 @@ namespace winrt::midisequencer::implementation
             m_rulerCanvas.CapturePointer(args.Pointer());
             args.Handled(true);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to handle a click on the ruler.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to handle a click on the ruler.")
     }
 
     _Use_decl_annotations_
@@ -3648,7 +3648,7 @@ namespace winrt::midisequencer::implementation
             LoopToggle().IsChecked(true);
             InvalidateArrange();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to drag on the ruler.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to drag on the ruler.")
     }
 
     _Use_decl_annotations_
@@ -3698,7 +3698,7 @@ namespace winrt::midisequencer::implementation
             auto const tick = std::max<int64_t>(0, static_cast<int64_t>((x + m_scrollX) / (m_barWidth / TicksPerFourFourBar)));
             SetPosition(seq::SnapTick(tick, std::max<int64_t>(SnapGrid(), 1)));
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to finish a click on the ruler.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to finish a click on the ruler.")
     }
 
     // ---------------------------------------------------------------- clips on the timeline
@@ -3765,7 +3765,7 @@ namespace winrt::midisequencer::implementation
             FollowSelectionInInspector();
             OpenClipInEditor(clipId, trackId);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to make a clip.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to make a clip.")
     }
 
     void MainWindow::DeleteSelectedPlacement() noexcept
@@ -3806,7 +3806,7 @@ namespace winrt::midisequencer::implementation
 
             Commit(std::wstring{ res::GetString(L"UndoDeleteClip") }, std::move(changes));
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to delete a clip.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to delete a clip.")
     }
 
     void MainWindow::DuplicateSelectedPlacement() noexcept
@@ -3857,7 +3857,7 @@ namespace winrt::midisequencer::implementation
                 InvalidateArrange();
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to duplicate a clip.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to duplicate a clip.")
     }
 
     _Use_decl_annotations_
@@ -3898,7 +3898,7 @@ namespace winrt::midisequencer::implementation
             Commit(std::wstring{ res::GetString(L"UndoMakeUnique") }, std::move(changes));
             OpenClipInEditor(copyId, trackId);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to make a clip unique.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to make a clip unique.")
     }
 
     _Use_decl_annotations_
@@ -3942,7 +3942,7 @@ namespace winrt::midisequencer::implementation
                 }
             });
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to add a tag.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to add a tag.")
     }
 
     _Use_decl_annotations_
@@ -3982,7 +3982,7 @@ namespace winrt::midisequencer::implementation
                 strong->DocumentChanged();
             });
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to rename a clip.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to rename a clip.")
     }
 
     // ---------------------------------------------------------------- scenes and the launcher
@@ -4007,7 +4007,7 @@ namespace winrt::midisequencer::implementation
             // The new scene is the last, so the end of the launcher shows it and the button again.
             ScrollScenes(std::numeric_limits<double>::max());
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to add a scene.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to add a scene.")
     }
 
     _Use_decl_annotations_
@@ -4053,7 +4053,7 @@ namespace winrt::midisequencer::implementation
             m_selectedSlot = SIZE_MAX;
             Commit(std::wstring{ res::GetString(L"UndoDeleteScene") }, std::move(changes));
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to delete a scene.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to delete a scene.")
     }
 
     _Use_decl_annotations_
@@ -4090,7 +4090,7 @@ namespace winrt::midisequencer::implementation
             m_engine->LaunchScene(launches, LaunchQuantize(), static_cast<int32_t>(scene));
             RefreshLaunchViews();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to launch a scene.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to launch a scene.")
     }
 
     _Use_decl_annotations_
@@ -4138,7 +4138,7 @@ namespace winrt::midisequencer::implementation
 
             RefreshLaunchViews();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to launch a clip.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to launch a clip.")
     }
 
     _Use_decl_annotations_
@@ -4192,7 +4192,7 @@ namespace winrt::midisequencer::implementation
             Commit(std::wstring{ res::GetString(L"UndoNewClip") }, std::move(changes));
             OpenClipInEditor(clipId, trackId);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to make a clip in a slot.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to make a clip in a slot.")
     }
 
     _Use_decl_annotations_
@@ -4220,7 +4220,7 @@ namespace winrt::midisequencer::implementation
                 }
             });
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to place a clip on the timeline.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to place a clip on the timeline.")
     }
 
     _Use_decl_annotations_
@@ -4253,7 +4253,7 @@ namespace winrt::midisequencer::implementation
 
             Commit(std::wstring{ res::GetString(L"UndoDeleteClip") }, std::move(changes));
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to delete a clip from a slot.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to delete a clip from a slot.")
     }
 
     _Use_decl_annotations_
@@ -4379,7 +4379,7 @@ namespace winrt::midisequencer::implementation
             InvalidateLaunchers();
             args.Handled(true);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to handle a click in the clip launcher.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to handle a click in the clip launcher.")
     }
 
     _Use_decl_annotations_
@@ -4419,7 +4419,7 @@ namespace winrt::midisequencer::implementation
             // it; the double click itself does nothing more, or it would undo the second.
             args.Handled(true);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to handle a double click in the clip launcher.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to handle a double click in the clip launcher.")
     }
 
     _Use_decl_annotations_
@@ -4443,7 +4443,7 @@ namespace winrt::midisequencer::implementation
             ShowSlotMenu(hit->first, hit->second, canvas, position);
             args.Handled(true);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show the clip launcher menu.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the clip launcher menu.")
     }
 
     _Use_decl_annotations_
@@ -4596,7 +4596,7 @@ namespace winrt::midisequencer::implementation
                     done(text);
                 }
             }
-            MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to ask for text.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to ask for text.")
         }(get_strong(), title, initial, std::move(done));
     }
 }

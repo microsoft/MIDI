@@ -54,12 +54,12 @@ namespace winrt::midisequencer::implementation
         {
             midiapp::SetEndpointErrorHandler([](std::wstring_view message)
             {
-                MIDI_SEQUENCER_LOG_INFO(std::wstring{ message }.c_str());
+                MIDIAPP_LOG_INFO(std::wstring{ message }.c_str());
             });
 
             midiapp::SetMidiCiErrorHandler([](std::wstring_view message, winrt::hresult)
             {
-                MIDI_SEQUENCER_LOG_INFO(std::wstring{ message }.c_str());
+                MIDIAPP_LOG_INFO(std::wstring{ message }.c_str());
             });
 
             InitializeStaticText();
@@ -245,7 +245,7 @@ namespace winrt::midisequencer::implementation
                 m_scrollLaneCanvas.Focus(xaml::FocusState::Programmatic);
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to finish loading the window.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to finish loading the window.")
     }
 
     void MainWindow::InitializeStaticText() noexcept
@@ -255,7 +255,7 @@ namespace winrt::midisequencer::implementation
             Title(res::GetString(L"AppDisplayName"));
             AppTitleTextBlock().Text(res::GetString(L"AppDisplayName"));
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to set the window text.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to set the window text.")
     }
 
     void MainWindow::InitializeWindowChrome() noexcept
@@ -307,7 +307,7 @@ namespace winrt::midisequencer::implementation
                 }
             });
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to set up the window chrome.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to set up the window chrome.")
     }
 
     void MainWindow::ApplyPalette() noexcept
@@ -326,7 +326,7 @@ namespace winrt::midisequencer::implementation
             ApplyStrips();
             ApplyPlates();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to apply the theme colors.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to apply the theme colors.")
     }
 
     HWND MainWindow::WindowHandle() noexcept
@@ -385,7 +385,7 @@ namespace winrt::midisequencer::implementation
             // The keyboard accelerators' own tooltips would repeat what the buttons already say.
             RootGrid().KeyboardAcceleratorPlacementMode(input::KeyboardAcceleratorPlacementMode::Hidden);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to set up the keyboard shortcuts.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to set up the keyboard shortcuts.")
     }
 
     _Use_decl_annotations_
@@ -517,7 +517,7 @@ namespace winrt::midisequencer::implementation
                 break;
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to run a keyboard shortcut.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to run a keyboard shortcut.")
     }
 
     _Use_decl_annotations_
@@ -572,7 +572,7 @@ namespace winrt::midisequencer::implementation
                 nullptr,
                 MakeStylePicker());
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show the appearance settings.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the appearance settings.")
     }
 
     _Use_decl_annotations_
@@ -583,7 +583,7 @@ namespace winrt::midisequencer::implementation
             seq::AppSettings::Current().AlwaysOnTop(AlwaysOnTopToggle().IsChecked().GetBoolean());
             m_chrome.ApplyAlwaysOnTop();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to change the always on top setting.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the always on top setting.")
     }
 
     void MainWindow::UpdateTitle() noexcept
@@ -601,7 +601,7 @@ namespace winrt::midisequencer::implementation
             Title(title);
             AppTitleTextBlock().Text(title);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to update the window title.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update the window title.")
     }
 
     _Use_decl_annotations_
@@ -670,7 +670,7 @@ namespace winrt::midisequencer::implementation
 
             ClockOutStatusText().Text(L"");
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to update the status bar.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update the status bar.")
     }
 
     // Where the tempo comes from and where the clock goes.
@@ -730,7 +730,7 @@ namespace winrt::midisequencer::implementation
                 followers == 1 ? res::FormatString(L"ClockStatusSendingOneFormat", bpmText) :
                 res::FormatString(L"ClockStatusSendingFormat", bpmText, followers));
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to update the clock status.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update the clock status.")
     }
 
     void MainWindow::OnServiceTimer() noexcept
@@ -824,7 +824,7 @@ namespace winrt::midisequencer::implementation
                 InvalidateArrange();
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to update the playback display.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update the playback display.")
     }
 
     _Use_decl_annotations_
@@ -837,7 +837,7 @@ namespace winrt::midisequencer::implementation
                 args.Cancel(true);
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to handle closing the window.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to handle closing the window.")
     }
 
     bool MainWindow::ReadyToClose() noexcept
@@ -912,7 +912,7 @@ namespace winrt::midisequencer::implementation
                 Close();
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to close the window after saving.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to close the window after saving.")
     }
 
     winrt::fire_and_forget MainWindow::AskAboutUnsavedChanges()
@@ -946,7 +946,7 @@ namespace winrt::midisequencer::implementation
                 Close();
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to ask about unsaved changes.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to ask about unsaved changes.")
     }
     void MainWindow::Shutdown() noexcept
     {
@@ -1008,7 +1008,7 @@ namespace winrt::midisequencer::implementation
             m_chrome.SavePlacement();
             m_chrome.Shutdown();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to shut down cleanly.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to shut down cleanly.")
     }
 
     _Use_decl_annotations_
@@ -1021,7 +1021,7 @@ namespace winrt::midisequencer::implementation
                 args.AcceptedOperation(winrt::Windows::ApplicationModel::DataTransfer::DataPackageOperation::Copy);
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to accept a drag.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to accept a drag.")
     }
 
     _Use_decl_annotations_
@@ -1069,7 +1069,7 @@ namespace winrt::midisequencer::implementation
                 }
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to open a dropped file.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to open a dropped file.")
     }
 
     _Use_decl_annotations_
@@ -1084,6 +1084,6 @@ namespace winrt::midisequencer::implementation
                 Close();
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to close the window.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to close the window.")
     }
 }

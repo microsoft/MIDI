@@ -68,7 +68,7 @@ namespace midi2monitor
 
             return static_cast<uint16_t>(g_entries.size() - 1);
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to add a source.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to add a source.")
 
         return NoSourceSlot;
     }
@@ -178,7 +178,7 @@ namespace midi2monitor
                 ? winrt::hstring{ std::format(L"{}", groupNumber) }
                 : resources::FormatString(L"SourceGroupNamedFormat", groupNumber, std::wstring{ name });
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to describe a source group.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to describe a source group.")
 
         return {};
     }
@@ -198,7 +198,7 @@ namespace midi2monitor
 
             return resources::FormatString(L"SourceDescriptionFormat", std::wstring{ name }, std::wstring{ group });
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to describe a source.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to describe a source.")
 
         return {};
     }

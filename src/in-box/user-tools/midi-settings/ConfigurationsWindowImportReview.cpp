@@ -331,7 +331,7 @@ namespace winrt::midisettings::implementation
             RenderImportParts();
             RenderImportFooter();
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to show what an import will do.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show what an import will do.")
     }
 
     void ConfigurationsWindow::RenderImportTarget() noexcept
@@ -365,7 +365,7 @@ namespace winrt::midisettings::implementation
             ImportIntoInUseCard().Style(StyleNamed(intoNew ? L"CfgChoiceCardStyle" : L"CfgChoiceCardSelectedStyle"));
             ImportIntoNewCard().Style(StyleNamed(intoNew ? L"CfgChoiceCardSelectedStyle" : L"CfgChoiceCardStyle"));
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to show where an import goes.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show where an import goes.")
     }
 
     _Use_decl_annotations_
@@ -385,7 +385,7 @@ namespace winrt::midisettings::implementation
 
             ReRenderImportPartsLater({});
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to change where an import goes.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change where an import goes.")
     }
 
     _Use_decl_annotations_
@@ -425,7 +425,7 @@ namespace winrt::midisettings::implementation
                 m_renderImportPending = false;
             }
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to redraw what an import will do.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to redraw what an import will do.")
     }
 
     void ConfigurationsWindow::RenderImportParts() noexcept
@@ -476,7 +476,7 @@ namespace winrt::midisettings::implementation
 
             m_importFocusKey.clear();
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to show the parts of a package.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the parts of a package.")
     }
 
     _Use_decl_annotations_
@@ -1162,7 +1162,7 @@ namespace winrt::midisettings::implementation
 
             ApplyWorkState();
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to show what Import will do.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show what Import will do.")
     }
 
     _Use_decl_annotations_

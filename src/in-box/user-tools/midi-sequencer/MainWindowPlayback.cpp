@@ -203,7 +203,7 @@ namespace winrt::midisequencer::implementation
             // A launch or Play pressed while MIDI was starting.
             RunWaitingForMidi();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to start MIDI.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to start MIDI.")
     }
 
     void MainWindow::RefreshEndpoints() noexcept
@@ -347,7 +347,7 @@ namespace winrt::midisequencer::implementation
                 }
             }(get_strong());
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to refresh the endpoints.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to refresh the endpoints.")
     }
 
     winrt::fire_and_forget MainWindow::PrepareConnectionsAsync()
@@ -598,7 +598,7 @@ namespace winrt::midisequencer::implementation
             m_engine->SetSettings(engine);
             m_engine->SetFollowing(settings.FollowClock().IsOn());
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to apply the playback settings.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to apply the playback settings.")
     }
 
     // ---------------------------------------------------------------- the transport
@@ -636,7 +636,7 @@ namespace winrt::midisequencer::implementation
             StartFrames();
             UpdateTransport();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to play.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to play.")
     }
 
     void MainWindow::Stop() noexcept
@@ -674,7 +674,7 @@ namespace winrt::midisequencer::implementation
             UpdateLeds();
             InvalidateEditor();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to stop.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to stop.")
     }
 
     void MainWindow::Silence() noexcept
@@ -730,7 +730,7 @@ namespace winrt::midisequencer::implementation
             RefreshLaunchViews();
             ShowMessage(res::GetString(L"Silenced"));
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to silence the devices.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to silence the devices.")
     }
 
     _Use_decl_annotations_
@@ -756,7 +756,7 @@ namespace winrt::midisequencer::implementation
             InvalidateArrange();
             InvalidateEditor();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to move the playhead.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to move the playhead.")
     }
 
     void MainWindow::UpdateTransport() noexcept
@@ -792,7 +792,7 @@ namespace winrt::midisequencer::implementation
             MetronomeToggle().IsChecked(on);
             ColorMetronome();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to update the transport.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update the transport.")
     }
 
     _Use_decl_annotations_
@@ -815,7 +815,7 @@ namespace winrt::midisequencer::implementation
             UpdateLaneChips(tick);
             UpdateMixer(tick);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to update the displays.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update the displays.")
     }
 
     // ---------------------------------------------------------------- recording
@@ -871,7 +871,7 @@ namespace winrt::midisequencer::implementation
             StartFrames();
             UpdateTransport();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to start recording.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to start recording.")
     }
 
     void MainWindow::StopRecording() noexcept
@@ -956,7 +956,7 @@ namespace winrt::midisequencer::implementation
             Commit(std::wstring{ res::GetString(L"UndoRecord") }, std::move(changes));
             ShowMessage(res::FormatString(L"RecordedFormat", notes));
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to finish recording.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to finish recording.")
     }
 
     // ---------------------------------------------------------------- recording into a slot
@@ -1041,7 +1041,7 @@ namespace winrt::midisequencer::implementation
             UpdateTransport();
             InvalidateLaunchers();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to start recording into the slot.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to start recording into the slot.")
     }
 
     std::optional<seq::SlotRecording> MainWindow::SlotRecordingView() const
@@ -1157,7 +1157,7 @@ namespace winrt::midisequencer::implementation
                 RecordingStatusText().Text(res::FormatString(L"SlotRecordingStatusFormat", name, sceneText, bar, bars));
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to update the recording.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update the recording.")
     }
 
     _Use_decl_annotations_
@@ -1293,7 +1293,7 @@ namespace winrt::midisequencer::implementation
             UpdateTransport();
             ShowMessage(res::FormatString(L"RecordedIntoSlotFormat", clip.Notes.size(), take.Scene + 1));
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to finish recording into the slot.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to finish recording into the slot.")
     }
 
     _Use_decl_annotations_
@@ -1528,7 +1528,7 @@ namespace winrt::midisequencer::implementation
             UpdateTransport();
             UpdateClockStatus();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to follow the other device's transport.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to follow the other device's transport.")
     }
 
     void MainWindow::UpdateEchoRoutes() noexcept
@@ -1601,7 +1601,7 @@ namespace winrt::midisequencer::implementation
                 SendNow(destination, off.data(), OffWordCount(off));
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to update what's echoed.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update what's echoed.")
     }
 
     _Use_decl_annotations_
@@ -1680,7 +1680,7 @@ namespace winrt::midisequencer::implementation
 
             SendNow(track->Destination, words, 2);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to play a note.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to play a note.")
     }
 
     _Use_decl_annotations_
@@ -1762,7 +1762,7 @@ namespace winrt::midisequencer::implementation
                 ShowMessage(res::GetString(L"KeyboardNotFound"));
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to open MIDI Keyboard.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to open MIDI Keyboard.")
     }
 
     seq::LaunchQuantize MainWindow::LaunchQuantize() const noexcept
@@ -2083,7 +2083,7 @@ namespace winrt::midisequencer::implementation
         {
             ShowMetronomeFlyout();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show the metronome settings.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the metronome settings.")
     }
 
     _Use_decl_annotations_
@@ -2093,7 +2093,7 @@ namespace winrt::midisequencer::implementation
         {
             ShowClockDialog();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show the clock settings.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the clock settings.")
     }
 
     _Use_decl_annotations_
@@ -2223,7 +2223,7 @@ namespace winrt::midisequencer::implementation
             Commit(std::wstring{ res::GetString(L"UndoCapture") }, std::move(changes));
             ShowMessage(res::FormatString(L"CapturedFormat", notes));
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to capture what was played.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to capture what was played.")
     }
 
     _Use_decl_annotations_
@@ -2262,7 +2262,7 @@ namespace winrt::midisequencer::implementation
                 });
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to start drawing frames.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to start drawing frames.")
     }
 
     void MainWindow::StopFrames() noexcept

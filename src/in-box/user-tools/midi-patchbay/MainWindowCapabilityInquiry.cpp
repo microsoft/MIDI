@@ -608,7 +608,7 @@ namespace winrt::midipatchbay::implementation
         catch (...)
         {
             m_updatingStepSettings = false;
-            MIDI_PATCHBAY_LOG_GENERAL_EXCEPTION(L"Unable to build the MIDI-CI responder's settings.");
+            MIDIAPP_LOG_GENERAL_EXCEPTION(L"Unable to build the MIDI-CI responder's settings.");
         }
     }
 
@@ -701,7 +701,7 @@ namespace winrt::midipatchbay::implementation
         catch (...)
         {
             m_updatingStepSettings = false;
-            MIDI_PATCHBAY_LOG_GENERAL_EXCEPTION(L"Unable to build the MIDI-CI filter's settings.");
+            MIDIAPP_LOG_GENERAL_EXCEPTION(L"Unable to build the MIDI-CI filter's settings.");
         }
     }
 
@@ -799,7 +799,7 @@ namespace winrt::midipatchbay::implementation
 
             return winrt::hstring{ text };
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to describe the MIDI-CI step.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to describe the MIDI-CI step.")
 
         return {};
     }
@@ -910,7 +910,7 @@ namespace winrt::midipatchbay::implementation
         catch (...)
         {
             m_updatingStepSettings = false;
-            MIDI_PATCHBAY_LOG_GENERAL_EXCEPTION(L"Unable to choose a MIDI-CI file.");
+            MIDIAPP_LOG_GENERAL_EXCEPTION(L"Unable to choose a MIDI-CI file.");
         }
     }
 }

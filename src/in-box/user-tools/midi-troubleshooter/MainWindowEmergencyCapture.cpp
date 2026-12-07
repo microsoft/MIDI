@@ -67,7 +67,7 @@ namespace winrt::miditroubleshooter::implementation
                     }
                 });
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to set up capturing the MIDI state.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to set up capturing the MIDI state.")
     }
 
     _Use_decl_annotations_
@@ -96,7 +96,7 @@ namespace winrt::miditroubleshooter::implementation
 
             CaptureMidiStateAsync();
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to start capturing the MIDI state.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to start capturing the MIDI state.")
     }
 
     bool MainWindow::RelaunchElevatedForStateCapture() noexcept
@@ -115,7 +115,7 @@ namespace winrt::miditroubleshooter::implementation
 
             ::midiapp::SingleInstance::Reacquire();
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to relaunch with administrator rights to capture the MIDI state.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to relaunch with administrator rights to capture the MIDI state.")
 
         return false;
     }
@@ -300,7 +300,7 @@ namespace winrt::miditroubleshooter::implementation
             // a capture that went wrong partway through still mustn't leave its dumps behind
             emergency::DeleteFolder(folder);
 
-            MIDI_TSHOOT_LOG_GENERAL_EXCEPTION(L"Unable to capture the MIDI state.");
+            MIDIAPP_LOG_GENERAL_EXCEPTION(L"Unable to capture the MIDI state.");
         }
     }
 

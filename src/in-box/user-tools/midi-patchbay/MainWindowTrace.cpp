@@ -535,7 +535,7 @@ namespace winrt::midipatchbay::implementation
             FeedTraceToWatchWindows();
             ShowTraceStep();
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to trace the messages.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to trace the messages.")
     }
 
     void MainWindow::ShowTraceStep() noexcept
@@ -659,7 +659,7 @@ namespace winrt::midipatchbay::implementation
             TraceNextButton().IsEnabled(m_traceIndex + 1 < m_trace.Steps.size());
             TraceBar().IsOpen(true);
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to show the trace.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the trace.")
     }
 
     void MainWindow::ClearTrace() noexcept
@@ -675,7 +675,7 @@ namespace winrt::midipatchbay::implementation
                 bar.IsOpen(false);
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to put the canvas back after a trace.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to put the canvas back after a trace.")
     }
 
     // ---------------------------------------------------------------- live routing
@@ -717,7 +717,7 @@ namespace winrt::midipatchbay::implementation
             OnLiveRoutingTick();
             m_liveRoutingTimer.Start();
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to show the live routing.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the live routing.")
     }
 
     void MainWindow::OnLiveRoutingTick() noexcept
@@ -783,6 +783,6 @@ namespace winrt::midipatchbay::implementation
                 m_canvas.LightUp(lit);
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to light up the live routing.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to light up the live routing.")
     }
 }

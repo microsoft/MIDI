@@ -682,7 +682,7 @@ namespace winrt::midimultitool::implementation
                 m_tcResult.Detail.Text(res::FormatString(L"TcDetailTimecode", text::SignedWhole(result), RealTime(seconds)));
             }
         }
-        MIDI_MULTITOOL_CATCH_AND_LOG(L"Unable to work out the timecode calculator.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to work out the timecode calculator.")
     }
 
     _Use_decl_annotations_
@@ -774,7 +774,7 @@ namespace winrt::midimultitool::implementation
                 m_tcTape.Children().RemoveAtEnd();
             }
         }
-        MIDI_MULTITOOL_CATCH_AND_LOG(L"Unable to add to the timecode tape.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to add to the timecode tape.")
     }
 
     void MainWindow::UpdateTimecodeConvert() noexcept
@@ -847,7 +847,7 @@ namespace winrt::midimultitool::implementation
             leftover.Foreground(Brush(L"TextFillColorTertiaryBrush"));
             m_cvTarget.Inlines().Append(leftover);
         }
-        MIDI_MULTITOOL_CATCH_AND_LOG(L"Unable to convert the timecode.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to convert the timecode.")
     }
 
     void MainWindow::UpdateSamples() noexcept
@@ -891,6 +891,6 @@ namespace winrt::midimultitool::implementation
                 }
             }
         }
-        MIDI_MULTITOOL_CATCH_AND_LOG(L"Unable to work out the samples and buffers.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to work out the samples and buffers.")
     }
 }

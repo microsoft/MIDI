@@ -264,7 +264,7 @@ namespace winrt::midisequencer::implementation
                             options.Position(at);
                             flyout.ShowAt(anchor, options);
                         }
-                        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show the drum.")
+                        MIDIAPP_CATCH_AND_LOG(L"Unable to show the drum.")
                     });
                 });
 

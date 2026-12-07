@@ -148,7 +148,7 @@ namespace winrt::midisequencer::implementation
             settings.Tick = *playhead;
             SelectNotesWith(settings);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to select the notes around the playhead.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to select the notes around the playhead.")
     }
 
     // ---------------------------------------------------------------- by pitch range
@@ -229,7 +229,7 @@ namespace winrt::midisequencer::implementation
             m_selectPitch.High = std::round(std::clamp(BoxValue(to, 127.0), 0.0, 127.0));
             SelectNotesWith(m_selectPitch);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to select notes by pitch.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to select notes by pitch.")
     }
 
     // ---------------------------------------------------------------- change selected notes
@@ -412,7 +412,7 @@ namespace winrt::midisequencer::implementation
 
             ApplyNoteToolResult(std::wstring{ res::GetString(L"UndoChangeNotes") }, seq::ChangeNotes(m_roll.Selection(), settings));
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to change the selected notes.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the selected notes.")
     }
 
     // ---------------------------------------------------------------- move to another track
@@ -484,7 +484,7 @@ namespace winrt::midisequencer::implementation
                 MoveSelectionToTrack(ids[static_cast<size_t>(index)]);
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to choose a track for the notes.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to choose a track for the notes.")
     }
 
     _Use_decl_annotations_
@@ -558,6 +558,6 @@ namespace winrt::midisequencer::implementation
             ShowMessage(selection.size() == 1 ? res::FormatString(L"MovedNoteToOtherTrackFormat", targetName)
                 : res::FormatString(L"MovedNotesToOtherTrackFormat", selection.size(), targetName));
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to move the notes to another track.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to move the notes to another track.")
     }
 }

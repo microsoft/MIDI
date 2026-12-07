@@ -410,7 +410,7 @@ namespace winrt::midisequencer::implementation
 
             args.Handled(handled);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to use the keyboard on the timeline.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to use the keyboard on the timeline.")
     }
 
     // ---------------------------------------------------------------- the launcher
@@ -512,7 +512,7 @@ namespace winrt::midisequencer::implementation
 
             args.Handled(handled);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to use the keyboard in the clip launcher.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to use the keyboard in the clip launcher.")
     }
 
     // ---------------------------------------------------------------- menus and announcements
@@ -570,7 +570,7 @@ namespace winrt::midisequencer::implementation
             auto const x = static_cast<double>(m_position) * pixelsPerTick - m_scrollX;
             ShowLaneMenu(*row, m_position, canvas, RowPoint(*row, std::clamp(x, 0.0, LaneWidth() - 12.0)));
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to open a menu from the keyboard.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to open a menu from the keyboard.")
     }
 
     _Use_decl_annotations_
@@ -654,6 +654,6 @@ namespace winrt::midisequencer::implementation
                 ? res::FormatString(L"KeyboardTrackEmptyFormat", track->Name)
                 : res::FormatString(L"KeyboardTrackFormat", track->Name, track->Timeline.size()));
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to describe where the keyboard is.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to describe where the keyboard is.")
     }
 }

@@ -17,74 +17,7 @@ class MidiPatchbayTelemetryProvider : public wil::TraceLoggingProvider
         (0x63051d43, 0xf3c0, 0x5fc5, 0x8e, 0x54, 0x6f, 0xf2, 0xad, 0x94, 0x80, 0xce))
 };
 
-#define MIDI_PATCHBAY_TRACE_EVENT_ERROR                  "MidiPatchbay.Error"
-#define MIDI_PATCHBAY_TRACE_EVENT_WARNING                "MidiPatchbay.Warning"
-#define MIDI_PATCHBAY_TRACE_EVENT_INFO                   "MidiPatchbay.Info"
+#define MIDIAPP_TELEMETRY_PROVIDER      MidiPatchbayTelemetryProvider
+#define MIDIAPP_TELEMETRY_EVENT_PREFIX  "MidiPatchbay"
 
-#define MIDI_PATCHBAY_TRACE_LOCATION_FIELD               "location"
-#define MIDI_PATCHBAY_TRACE_MESSAGE_FIELD                "message"
-#define MIDI_PATCHBAY_TRACE_HRESULT_FIELD                "hresult"
-#define MIDI_PATCHBAY_TRACE_ERROR_FIELD                  "error"
-#define MIDI_PATCHBAY_TRACE_ENDPOINT_DEVICE_ID_FIELD     "endpoint id"
-
-#define MIDI_PATCHBAY_LOG_INFO(messageText)                                                         \
-    TraceLoggingWrite(                                                                              \
-        MidiPatchbayTelemetryProvider::Provider(),                                                  \
-        MIDI_PATCHBAY_TRACE_EVENT_INFO,                                                             \
-        TraceLoggingString(__FUNCTION__, MIDI_PATCHBAY_TRACE_LOCATION_FIELD),                       \
-        TraceLoggingLevel(WINEVENT_LEVEL_INFO),                                                     \
-        TraceLoggingWideString((messageText), MIDI_PATCHBAY_TRACE_MESSAGE_FIELD)                    \
-    )
-
-#define MIDI_PATCHBAY_LOG_INFO_WITH_ENDPOINT(messageText, endpointId)                               \
-    TraceLoggingWrite(                                                                              \
-        MidiPatchbayTelemetryProvider::Provider(),                                                  \
-        MIDI_PATCHBAY_TRACE_EVENT_INFO,                                                             \
-        TraceLoggingString(__FUNCTION__, MIDI_PATCHBAY_TRACE_LOCATION_FIELD),                       \
-        TraceLoggingLevel(WINEVENT_LEVEL_INFO),                                                     \
-        TraceLoggingWideString((messageText), MIDI_PATCHBAY_TRACE_MESSAGE_FIELD),                   \
-        TraceLoggingWideString((endpointId), MIDI_PATCHBAY_TRACE_ENDPOINT_DEVICE_ID_FIELD)          \
-    )
-
-#define MIDI_PATCHBAY_LOG_WARNING(messageText)                                                      \
-    TraceLoggingWrite(                                                                              \
-        MidiPatchbayTelemetryProvider::Provider(),                                                  \
-        MIDI_PATCHBAY_TRACE_EVENT_WARNING,                                                          \
-        TraceLoggingString(__FUNCTION__, MIDI_PATCHBAY_TRACE_LOCATION_FIELD),                       \
-        TraceLoggingLevel(WINEVENT_LEVEL_WARNING),                                                  \
-        TraceLoggingWideString((messageText), MIDI_PATCHBAY_TRACE_MESSAGE_FIELD)                    \
-    )
-
-#define MIDI_PATCHBAY_LOG_HRESULT_EXCEPTION(ex, messageText)                                        \
-    LOG_IF_FAILED(static_cast<HRESULT>((ex).code()));                                               \
-    TraceLoggingWrite(                                                                              \
-        MidiPatchbayTelemetryProvider::Provider(),                                                  \
-        MIDI_PATCHBAY_TRACE_EVENT_ERROR,                                                            \
-        TraceLoggingString(__FUNCTION__, MIDI_PATCHBAY_TRACE_LOCATION_FIELD),                       \
-        TraceLoggingLevel(WINEVENT_LEVEL_ERROR),                                                    \
-        TraceLoggingWideString((messageText), MIDI_PATCHBAY_TRACE_MESSAGE_FIELD),                   \
-        TraceLoggingHResult(static_cast<HRESULT>((ex).code()), MIDI_PATCHBAY_TRACE_HRESULT_FIELD),  \
-        TraceLoggingWideString((ex).message().c_str(), MIDI_PATCHBAY_TRACE_ERROR_FIELD)             \
-    )
-
-#define MIDI_PATCHBAY_LOG_GENERAL_EXCEPTION(messageText)                                            \
-    LOG_IF_FAILED(E_FAIL);                                                                          \
-    TraceLoggingWrite(                                                                              \
-        MidiPatchbayTelemetryProvider::Provider(),                                                  \
-        MIDI_PATCHBAY_TRACE_EVENT_ERROR,                                                            \
-        TraceLoggingString(__FUNCTION__, MIDI_PATCHBAY_TRACE_LOCATION_FIELD),                       \
-        TraceLoggingLevel(WINEVENT_LEVEL_ERROR),                                                    \
-        TraceLoggingWideString((messageText), MIDI_PATCHBAY_TRACE_MESSAGE_FIELD)                    \
-    )
-
-// Every public entry point reachable from XAML, from a timer, from a device watcher or from the
-// service callback threads is wrapped so an escaping exception can never terminate the process.
-#define MIDI_PATCHBAY_CATCH_AND_LOG(messageText)                                                    \
-    catch (winrt::hresult_error const& ex)                                                          \
-    {                                                                                               \
-        MIDI_PATCHBAY_LOG_HRESULT_EXCEPTION(ex, messageText);                                       \
-    }                                                                                               \
-    catch (...)                                                                                     \
-    {                                                                                               \
-        MIDI_PATCHBAY_LOG_GENERAL_EXCEPTION(messageText);                                           \
-    }
+#include "MidiAppTelemetry.h"

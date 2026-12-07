@@ -489,10 +489,10 @@ namespace winrt::midisequencer::implementation
                     host.Children().Clear();
                     strong->AddDeviceProperties(host, kind, properties);
                 }
-                MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to read a device's details.")
+                MIDIAPP_CATCH_AND_LOG(L"Unable to read a device's details.")
             }(get_strong(), summary->Live.EndpointDeviceId, more, kind);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show a device's details.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show a device's details.")
     }
 
     _Use_decl_annotations_
@@ -723,7 +723,7 @@ namespace winrt::midisequencer::implementation
                 ShowMessage(res::GetString(L"MidiSettingsNotFound"));
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to open MIDI Settings.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to open MIDI Settings.")
     }
 
     _Use_decl_annotations_
@@ -766,7 +766,7 @@ namespace winrt::midisequencer::implementation
                 ShowMessage(res::GetString(L"MonitorNotFound"));
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to open MIDI Monitor.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to open MIDI Monitor.")
     }
 
     void MainWindow::UpdateDeviceDescriptions() noexcept
@@ -806,7 +806,7 @@ namespace winrt::midisequencer::implementation
             SourceDetailsButton().IsEnabled(track != nullptr && !track->Source.Endpoint.IsEmpty());
             DestinationDetailsButton().IsEnabled(track != nullptr && !track->Destination.Endpoint.IsEmpty());
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show what the track's devices are.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show what the track's devices are.")
     }
 
     _Use_decl_annotations_
@@ -819,7 +819,7 @@ namespace winrt::midisequencer::implementation
                 ShowDeviceDetails(track->Source.Endpoint, sender.as<xaml::FrameworkElement>());
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show the source's details.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the source's details.")
     }
 
     _Use_decl_annotations_
@@ -832,6 +832,6 @@ namespace winrt::midisequencer::implementation
                 ShowDeviceDetails(track->Destination.Endpoint, sender.as<xaml::FrameworkElement>());
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show the destination's details.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the destination's details.")
     }
 }

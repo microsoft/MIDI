@@ -84,7 +84,7 @@ namespace midiplayer
 
             xaml::Hosting::ElementCompositionPreview::SetElementChildVisual(host, m_root);
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to set up the keyboard display.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to set up the keyboard display.")
     }
 
     void KeyboardRollRenderer::Shutdown() noexcept
@@ -108,7 +108,7 @@ namespace midiplayer
 
             m_sequence.reset();
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to tear down the keyboard display.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to tear down the keyboard display.")
     }
 
     _Use_decl_annotations_
@@ -490,7 +490,7 @@ namespace midiplayer
                     NoteRollRenderer::TrackColor(static_cast<uint16_t>(track)))));
             }
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to draw the keyboard display.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to draw the keyboard display.")
     }
 
     _Use_decl_annotations_

@@ -216,7 +216,7 @@ namespace winrt::midipatchbay::implementation
 
             return settings;
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to change the step's settings.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the step's settings.")
 
         return std::nullopt;
     }
@@ -247,7 +247,7 @@ namespace winrt::midipatchbay::implementation
                     }
                 });
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to go to the step's settings.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to go to the step's settings.")
     }
 
     _Use_decl_annotations_
@@ -1011,7 +1011,7 @@ namespace winrt::midipatchbay::implementation
         catch (...)
         {
             m_updatingStepSettings = false;
-            MIDI_PATCHBAY_LOG_GENERAL_EXCEPTION(L"Unable to build the step's settings.");
+            MIDIAPP_LOG_GENERAL_EXCEPTION(L"Unable to build the step's settings.");
         }
     }
 }

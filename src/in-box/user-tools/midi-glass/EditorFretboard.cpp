@@ -400,7 +400,7 @@ namespace winrt::midiglass::implementation
             ApplyControlEdit(id, [&](std::wstring const& controlId)
                 { return m_editor.SetControlFretboard(controlId, spec); });
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to change this fretboard.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change this fretboard.")
     }
 
     void EditorWindow::ApplyFretboardEdit()
@@ -573,6 +573,6 @@ namespace winrt::midiglass::implementation
             UpdateStatusBar();
             MarkChanged();
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to add the fretboard buttons.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to add the fretboard buttons.")
     }
 }

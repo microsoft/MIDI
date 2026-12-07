@@ -138,7 +138,7 @@ namespace glass
                 m_session.DisconnectEndpointConnection(entry.Connection.ConnectionId());
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to disconnect an endpoint connection.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to disconnect an endpoint connection.")
 
         entry.Hub = nullptr;
         entry.Raw = nullptr;
@@ -193,7 +193,7 @@ namespace glass
                     m_session = nullptr;
                 }
             }
-            MIDI_GLASS_CATCH_AND_LOG(L"Unable to close the MIDI session.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to close the MIDI session.")
 
             return true;
         }
@@ -202,7 +202,7 @@ namespace glass
         {
             if (!midi2::MidiApi::EnsureServiceAvailable())
             {
-                MIDI_GLASS_LOG_INFO(L"The MIDI service is not available, so nothing can be sent.");
+                MIDIAPP_LOG_INFO(L"The MIDI service is not available, so nothing can be sent.");
                 return false;
             }
 
@@ -210,7 +210,7 @@ namespace glass
 
             if (m_session == nullptr)
             {
-                MIDI_GLASS_LOG_INFO(L"A MIDI session could not be created.");
+                MIDIAPP_LOG_INFO(L"A MIDI session could not be created.");
                 return false;
             }
         }
@@ -230,7 +230,7 @@ namespace glass
             {
                 entry.Connection = m_session.CreateEndpointConnection(winrt::hstring{ id });
             }
-            MIDI_GLASS_CATCH_AND_LOG(L"Unable to create an endpoint connection.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to create an endpoint connection.")
 
             if (entry.Connection == nullptr)
             {
@@ -243,7 +243,7 @@ namespace glass
 
             if (entry.Raw == nullptr)
             {
-                MIDI_GLASS_LOG_INFO_WITH_ENDPOINT(L"This SDK has no raw send path for the endpoint.", id.c_str());
+                MIDIAPP_LOG_INFO_WITH_ENDPOINT(L"This SDK has no raw send path for the endpoint.", id.c_str());
                 continue;
             }
 
@@ -271,7 +271,7 @@ namespace glass
             {
                 opened = entry.Connection.Open();
             }
-            MIDI_GLASS_CATCH_AND_LOG(L"Unable to open an endpoint connection.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to open an endpoint connection.")
 
             if (!opened)
             {

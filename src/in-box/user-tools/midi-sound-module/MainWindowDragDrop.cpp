@@ -39,7 +39,7 @@ namespace winrt::midisoundmodule::implementation
                 args.DragUIOverride().IsContentVisible(true);
             }
         }
-        MIDI_SF2SYNTH_CATCH_AND_LOG(L"Unable to handle the drag.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to handle the drag.")
     }
 
     _Use_decl_annotations_
@@ -105,6 +105,6 @@ namespace winrt::midisoundmodule::implementation
                 }
             }
         }
-        MIDI_SF2SYNTH_CATCH_AND_LOG(L"Unable to add the dropped files.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to add the dropped files.")
     }
 }

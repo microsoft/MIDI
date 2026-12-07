@@ -93,7 +93,7 @@ namespace midiglass::sharing
 
                 co_await dialog.ShowAsync();
             }
-            MIDI_GLASS_CATCH_AND_LOG(L"Unable to show a notice.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to show a notice.")
         }
 
         std::wstring PickPath(
@@ -549,7 +549,7 @@ namespace midiglass::sharing
 
                         *provenance = edited;
                     }
-                    MIDI_GLASS_CATCH_AND_LOG(L"Unable to read the share form.")
+                    MIDIAPP_CATCH_AND_LOG(L"Unable to read the share form.")
                 });
 
             if (co_await dialog.ShowAsync() != controls::ContentDialogResult::Primary)
@@ -714,7 +714,7 @@ namespace midiglass::sharing
                 resources::GetString(outcome.Succeeded ? L"PackDoneTitle" : L"PackFailedTitle"),
                 outcome.Succeeded ? DescribeOutcome(outcome, target) : outcome.Failure);
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to pack the layout.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to pack the layout.")
     }
 
     _Use_decl_annotations_
@@ -790,7 +790,7 @@ namespace midiglass::sharing
                 resources::GetString(outcome.Succeeded ? L"PackDoneTitle" : L"PackFailedTitle"),
                 outcome.Succeeded ? DescribeOutcome(outcome, target) : outcome.Failure);
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to pack the theme.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to pack the theme.")
     }
 
     _Use_decl_annotations_
@@ -822,7 +822,7 @@ namespace midiglass::sharing
 
             co_await ImportOpenedPackAsync(root, std::move(opened), PackImportOptions{}, std::move(installed));
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to import the pack.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to import the pack.")
     }
 
     _Use_decl_annotations_
@@ -1059,7 +1059,7 @@ namespace midiglass::sharing
                     : resources::FormatString(L"ImportDoneFormat",
                         std::filesystem::path{ result.Path }.filename().wstring(), std::to_wstring(result.Files.size())));
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to import the pack.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to import the pack.")
     }
 
     _Use_decl_annotations_
@@ -1131,7 +1131,7 @@ namespace midiglass::sharing
                 changeInEditor();
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to show the layout's details.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the layout's details.")
     }
 
     _Use_decl_annotations_
@@ -1240,7 +1240,7 @@ namespace midiglass::sharing
                             args.Cancel(true);
                         }
                     }
-                    MIDI_GLASS_CATCH_AND_LOG(L"Unable to read who made the theme.")
+                    MIDIAPP_CATCH_AND_LOG(L"Unable to read who made the theme.")
                 });
 
             if (co_await dialog.ShowAsync() != controls::ContentDialogResult::Primary)
@@ -1267,7 +1267,7 @@ namespace midiglass::sharing
 
             co_return true;
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to show the theme's details.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the theme's details.")
 
         co_return false;
     }
@@ -1339,6 +1339,6 @@ namespace midiglass::sharing
 
             midiapp::SaveAuthorProfile(updated);
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to change your info.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change your info.")
     }
 }

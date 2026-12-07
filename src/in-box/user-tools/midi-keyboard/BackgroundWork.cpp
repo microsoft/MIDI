@@ -54,7 +54,7 @@ namespace midikeyboard
                 work();
             }
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Background work failed.")
+        MIDIAPP_CATCH_AND_LOG(L"Background work failed.")
 
         co_await resumeOnCaller;
     }

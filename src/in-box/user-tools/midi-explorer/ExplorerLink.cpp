@@ -103,10 +103,10 @@ namespace midiexplorer
             m_group = groupIndex;
             m_presence.Open(m_connection, groupIndex, nullptr);
 
-            MIDI_EXPLORER_LOG_INFO_WITH_ENDPOINT(L"Opened the device.", endpointDeviceId.c_str());
+            MIDIAPP_LOG_INFO_WITH_ENDPOINT(L"Opened the device.", endpointDeviceId.c_str());
             return true;
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to open the device.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to open the device.")
 
         return false;
     }
@@ -127,7 +127,7 @@ namespace midiexplorer
                 }
             }
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to close the device.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to close the device.")
 
         if (m_inbox)
         {
@@ -166,7 +166,7 @@ namespace midiexplorer
             auto const after = Muid();
             return after != 0 && after != before;
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to take a new MUID.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to take a new MUID.")
 
         return false;
     }
@@ -185,7 +185,7 @@ namespace midiexplorer
                 return session.SourceMuid().AsCombined28BitValue();
             }
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to read this app's MUID.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to read this app's MUID.")
 
         return 0;
     }
@@ -207,7 +207,7 @@ namespace midiexplorer
 
             return midi2::MidiEndpointConnection::SendMessageSucceeded(result);
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to send to the device.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to send to the device.")
 
         return false;
     }
@@ -224,7 +224,7 @@ namespace midiexplorer
                 taken.swap(m_inbox->Queue);
             }
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to read what the device sent.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to read what the device sent.")
 
         return taken;
     }

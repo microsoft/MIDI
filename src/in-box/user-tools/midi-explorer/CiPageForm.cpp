@@ -161,7 +161,7 @@ namespace midiexplorer
 
             UpdateFormPreview();
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to show the request ID.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the request ID.")
     }
 
     // ------------------------------------------------------------------------------ Set bodies
@@ -248,7 +248,7 @@ namespace midiexplorer
 
             ShowBodyAs(form.ModeChosen ? form.ShowFields : fits);
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to fill in the body.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to fill in the body.")
     }
 
     _Use_decl_annotations_
@@ -278,7 +278,7 @@ namespace midiexplorer
             form.BodyFields.Visibility(fields ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
             form.Body.Visibility(fields ? xaml::Visibility::Collapsed : xaml::Visibility::Visible);
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to switch how the body is edited.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to switch how the body is edited.")
     }
 
     void CiPage::WriteBodyFromFields() noexcept
@@ -292,7 +292,7 @@ namespace midiexplorer
 
             m_form->Body.Text(winrt::hstring{ ci::PropertyEditModelJson(m_form->Model) });
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to write the body.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to write the body.")
     }
 
     void CiPage::BuildBodyFields() noexcept
@@ -473,7 +473,7 @@ namespace midiexplorer
             });
             host.Children().Append(add);
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to show the body as fields.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the body as fields.")
     }
 
     std::optional<std::wstring> CiPage::CloseFormForReload() noexcept
@@ -1200,7 +1200,7 @@ namespace midiexplorer
             UpdateFormPreview();
             UpdateCount();
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to show the request form.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the request form.")
     }
 
     void CiPage::UpdateFormResources() noexcept
@@ -1251,7 +1251,7 @@ namespace midiexplorer
 
             UpdateFormPreview();
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to list the device's resources.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to list the device's resources.")
     }
 
     _Use_decl_annotations_
@@ -1293,7 +1293,7 @@ namespace midiexplorer
                 SetFormRequestId(m_nextRequestId);
             }
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to ask for the resource list.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to ask for the resource list.")
     }
 
     _Use_decl_annotations_
@@ -1561,7 +1561,7 @@ namespace midiexplorer
             payloads.push_back(std::move(payload));
             return problem.empty();
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to build the message.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to build the message.")
 
         problem = res::GetString(L"CiFormCannotBuild");
         return false;
@@ -1612,7 +1612,7 @@ namespace midiexplorer
             m_form->Send.IsEnabled(ok && !m_viewingFile);
             m_form->Edit.IsEnabled(!payloads.empty());
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to update the preview.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update the preview.")
     }
 
     void CiPage::SendForm() noexcept
@@ -1657,6 +1657,6 @@ namespace midiexplorer
                 }
             }
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to send the request.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to send the request.")
     }
 }

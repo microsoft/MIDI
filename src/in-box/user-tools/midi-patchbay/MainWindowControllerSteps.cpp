@@ -1092,7 +1092,7 @@ namespace winrt::midipatchbay::implementation
 
             FillControllerStepSettings(block, host);
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to build the game controller step's settings.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to build the game controller step's settings.")
     }
 
     _Use_decl_annotations_
@@ -1493,7 +1493,7 @@ namespace winrt::midipatchbay::implementation
 
             m_stepSettingsFocus = FindTagged(host, L"player");
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to show the game controller step's settings.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the game controller step's settings.")
     }
 
     _Use_decl_annotations_
@@ -1602,7 +1602,7 @@ namespace winrt::midipatchbay::implementation
                 m_controllerLearnBlockId = blockId;
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to start learning a game controller control.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to start learning a game controller control.")
     }
 
     void MainWindow::StopControllerLearn() noexcept
@@ -1689,7 +1689,7 @@ namespace winrt::midipatchbay::implementation
                     });
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to use the learned game controller control.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to use the learned game controller control.")
     }
 
     _Use_decl_annotations_
@@ -1733,7 +1733,7 @@ namespace winrt::midipatchbay::implementation
             return resources::FormatString(hub.Read(player).Connected ? L"ControllerConnectedFormat" : L"ControllerMissingFormat",
                 patchbay::DescribeControllerPlayer(player));
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to describe the game controller.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to describe the game controller.")
 
         return {};
     }

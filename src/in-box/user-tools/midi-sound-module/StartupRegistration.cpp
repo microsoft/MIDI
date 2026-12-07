@@ -138,7 +138,7 @@ namespace midisoundmodule
 
             co_return static_cast<int32_t>(FromTaskState(task.State()));
         }
-        MIDI_SF2SYNTH_CATCH_AND_LOG(L"Unable to read whether the app starts with Windows.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to read whether the app starts with Windows.")
 
         co_return static_cast<int32_t>(StartupState::Off);
     }
@@ -170,7 +170,7 @@ namespace midisoundmodule
 
             co_return static_cast<int32_t>(FromTaskState(state));
         }
-        MIDI_SF2SYNTH_CATCH_AND_LOG(L"Unable to change whether the app starts with Windows.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change whether the app starts with Windows.")
 
         co_return static_cast<int32_t>(StartupState::Off);
     }

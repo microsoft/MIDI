@@ -677,7 +677,7 @@ namespace winrt::midiglass::implementation
                 MarkChanged();
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to remove the page.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to remove the page.")
 
         m_openDialog = nullptr;
     }
@@ -727,7 +727,7 @@ namespace winrt::midiglass::implementation
                 MarkChanged();
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to rename the page.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to rename the page.")
 
         m_openDialog = nullptr;
     }
@@ -1267,7 +1267,7 @@ namespace winrt::midiglass::implementation
                 MarkChanged();
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to change the device table.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the device table.")
 
         m_openDialog = nullptr;
     }
@@ -1349,7 +1349,7 @@ namespace winrt::midiglass::implementation
                 MarkChanged();
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to remove the device.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to remove the device.")
 
         m_openDialog = nullptr;
     }
@@ -1404,7 +1404,7 @@ namespace winrt::midiglass::implementation
                 MarkChanged();
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to rename the device.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to rename the device.")
 
         m_openDialog = nullptr;
     }

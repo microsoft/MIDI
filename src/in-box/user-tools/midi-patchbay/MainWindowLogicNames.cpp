@@ -92,7 +92,7 @@ namespace winrt::midipatchbay::implementation
                 ShowLogicNames(shown);
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to show or hide the memories and tags.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show or hide the memories and tags.")
     }
 
     _Use_decl_annotations_
@@ -125,7 +125,7 @@ namespace winrt::midipatchbay::implementation
                 m_canvas.Highlight({});
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to show or hide the memories and tags.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show or hide the memories and tags.")
     }
 
     void MainWindow::RefreshLogicNames() noexcept
@@ -336,7 +336,7 @@ namespace winrt::midipatchbay::implementation
 
             UpdateLogicNameValues();
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to list the memories and tags.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to list the memories and tags.")
     }
 
     void MainWindow::UpdateLogicNameValues() noexcept
@@ -369,7 +369,7 @@ namespace winrt::midipatchbay::implementation
                 }
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to show what the memories hold.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show what the memories hold.")
     }
 
     _Use_decl_annotations_
@@ -387,6 +387,6 @@ namespace winrt::midipatchbay::implementation
             m_canvas.Select(patchbay::CanvasSelectionKind::Block, blockId);
             m_canvas.BringIntoView(blockId);
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to go to the step.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to go to the step.")
     }
 }

@@ -227,7 +227,7 @@ namespace winrt::midiglass::implementation
                                     inner->RefreshLibrary();
                                 }
                             }
-                            MIDI_GLASS_CATCH_AND_LOG(L"Unable to show the device change.")
+                            MIDIAPP_CATCH_AND_LOG(L"Unable to show the device change.")
                         });
                 });
 
@@ -273,7 +273,7 @@ namespace winrt::midiglass::implementation
 
             Closed({ this, &MainWindow::OnWindowClosed });
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to set up the window chrome.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to set up the window chrome.")
     }
 
     _Use_decl_annotations_
@@ -299,7 +299,7 @@ namespace winrt::midiglass::implementation
             ::midiapp::ThemeBrushes::Current().RemoveSource(ThemeBrushSource());
             m_chrome.Shutdown();
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to shut the window down cleanly.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to shut the window down cleanly.")
     }
 
     _Use_decl_annotations_
@@ -340,7 +340,7 @@ namespace winrt::midiglass::implementation
                 BuildAppSettingsPanel(),
                 midiapp::MakeUmpPrimerLink(resources::GetString(L"UmpPrimerLink")));
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to show the appearance flyout.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the appearance flyout.")
     }
 
     xaml::UIElement MainWindow::BuildAppSettingsPanel() noexcept
@@ -381,7 +381,7 @@ namespace winrt::midiglass::implementation
                             strong->ApplyAssistantVisibility();
                         }
                     }
-                    MIDI_GLASS_CATCH_AND_LOG(L"Unable to change the AI assistant setting.")
+                    MIDIAPP_CATCH_AND_LOG(L"Unable to change the AI assistant setting.")
                 });
 
             panel.Children().Append(toggle);
@@ -402,7 +402,7 @@ namespace winrt::midiglass::implementation
 
             return panel;
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to build the app settings panel.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to build the app settings panel.")
 
         return nullptr;
     }
@@ -417,7 +417,7 @@ namespace winrt::midiglass::implementation
 
             AssistantButton().Visibility(visibility);
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to show or hide Ask an AI assistant.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show or hide Ask an AI assistant.")
     }
 
     _Use_decl_annotations_
@@ -434,7 +434,7 @@ namespace winrt::midiglass::implementation
 
             m_chrome.ApplyAlwaysOnTop();
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to change the always on top setting.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the always on top setting.")
     }
 
     _Use_decl_annotations_

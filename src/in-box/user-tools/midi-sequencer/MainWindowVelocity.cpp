@@ -405,6 +405,6 @@ namespace winrt::midisequencer::implementation
                 m_velocityHighBox.Value(Percent(std::max(found->Generator->VelocityLow, found->Generator->VelocityHigh)));
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to change the velocity range.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the velocity range.")
     }
 }

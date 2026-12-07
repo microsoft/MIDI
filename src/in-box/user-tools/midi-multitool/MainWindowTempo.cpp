@@ -484,7 +484,7 @@ namespace winrt::midimultitool::implementation
                 m_tapDetail.Text(res::FormatString(L"TapCountFormat", m_tapTempo.TapCount()));
             }
         }
-        MIDI_MULTITOOL_CATCH_AND_LOG(L"Unable to tap the tempo.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to tap the tempo.")
     }
 
     void MainWindow::UpdateBeatCalculator() noexcept
@@ -595,7 +595,7 @@ namespace winrt::midimultitool::implementation
             }
             }
         }
-        MIDI_MULTITOOL_CATCH_AND_LOG(L"Unable to work out the beat calculator.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to work out the beat calculator.")
     }
 
     void MainWindow::UpdateNoteLengths() noexcept
@@ -643,7 +643,7 @@ namespace winrt::midimultitool::implementation
             m_sixteenBars.Text(res::FormatString(L"NoteSixteenValue", text::Duration(bar * 16.0), text::Whole(static_cast<uint64_t>(std::llround(bar * 16.0 * rate)))));
             m_preDelay.Text(res::FormatString(L"MillisecondsValue", text::Number(::midicalc::NoteMilliseconds(::midicalc::NoteValue::SixtyFourth, ::midicalc::NoteFeel::Straight, tempo), 2)));
         }
-        MIDI_MULTITOOL_CATCH_AND_LOG(L"Unable to work out the note lengths.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to work out the note lengths.")
     }
 
     _Use_decl_annotations_

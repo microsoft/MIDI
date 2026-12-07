@@ -266,7 +266,7 @@ namespace winrt::midi2monitor::implementation
                 StartMonitoring();
             }
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to build the sources list.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to build the sources list.")
     }
 
     _Use_decl_annotations_
@@ -453,7 +453,7 @@ namespace winrt::midi2monitor::implementation
                 SourcesListPanel().Children().Append(groupGrid);
             }
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to build a row in the sources list.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to build a row in the sources list.")
     }
 
     void MainWindow::UpdateSourceRowStates() noexcept
@@ -523,7 +523,7 @@ namespace winrt::midi2monitor::implementation
         catch (...)
         {
             m_suppressSourceEvents = false;
-            MIDI_MONITOR_LOG_GENERAL_EXCEPTION(L"Unable to update the sources list.");
+            MIDIAPP_LOG_GENERAL_EXCEPTION(L"Unable to update the sources list.");
         }
     }
 
@@ -575,7 +575,7 @@ namespace winrt::midi2monitor::implementation
                 }
             }
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to filter the sources list.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to filter the sources list.")
     }
 
     _Use_decl_annotations_
@@ -624,7 +624,7 @@ namespace winrt::midi2monitor::implementation
             RebuildChips();
             UpdateCommandStates();
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to change which groups are listened to.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change which groups are listened to.")
     }
 
     _Use_decl_annotations_
@@ -649,7 +649,7 @@ namespace winrt::midi2monitor::implementation
             UpdateSourceRowStates();
             ApplySourcesSearchAndActivity();
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to show or hide an endpoint's groups.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show or hide an endpoint's groups.")
     }
 
     void MainWindow::UpdateSourcesSummary() noexcept
@@ -672,6 +672,6 @@ namespace winrt::midi2monitor::implementation
                 ? res::GetString(L"SourcesSummaryNone")
                 : res::FormatString(L"SourcesSummaryFormat", groups, endpoints));
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to update the sources summary.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update the sources summary.")
     }
 }

@@ -182,7 +182,7 @@ namespace winrt::midisequencer::implementation
             m_chordSelectionAnchorTick = chords[m_selectedChord].Tick;
             m_selectedKey = SIZE_MAX;
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to pick chords.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to pick chords.")
     }
 
     void MainWindow::ClearChordSelection() noexcept
@@ -411,7 +411,7 @@ namespace winrt::midisequencer::implementation
             Commit(std::wstring{ res::GetString(L"UndoMoveChords") }, std::move(changes));
             InvalidateArrange();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to move the chords.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to move the chords.")
 
         return true;
     }
@@ -551,7 +551,7 @@ namespace winrt::midisequencer::implementation
             ShowMessage(res::FormatString(L"ChordsAllSelectedFormat", all.size()));
             InvalidateArrange();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to pick every chord.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to pick every chord.")
     }
 
     void MainWindow::DeleteSelectedChords() noexcept
@@ -571,7 +571,7 @@ namespace winrt::midisequencer::implementation
                 seq::DeleteChords(harmony, selected);
             });
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to delete the chords.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to delete the chords.")
     }
 
     _Use_decl_annotations_
@@ -646,7 +646,7 @@ namespace winrt::midisequencer::implementation
 
             ShowMessage(res::FormatString(cut ? L"ChordsCutFormat" : L"ChordsCopiedFormat", count));
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to copy the chords.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to copy the chords.")
     }
 
     // ---------------------------------------------------------------- paste
@@ -745,7 +745,7 @@ namespace winrt::midisequencer::implementation
                 ShowMessage(res::FormatString(L"ChordsPastedFormat", placed.size()));
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to paste chords.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to paste chords.")
     }
 
     // ---------------------------------------------------------------- the menu

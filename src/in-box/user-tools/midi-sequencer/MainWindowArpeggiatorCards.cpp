@@ -303,7 +303,7 @@ namespace winrt::midisequencer::implementation
                 canvas.Invalidate();
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show what the arpeggiator plays from.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show what the arpeggiator plays from.")
     }
 
     // ---------------------------------------------------------------- Octaves
@@ -574,7 +574,7 @@ namespace winrt::midisequencer::implementation
                 canvas.Invalidate();
                 args.Handled(true);
             }
-            MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to change how long the arpeggiator's notes sound.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to change how long the arpeggiator's notes sound.")
         });
 
         preview.PointerPressed([drag, endAt](foundation::IInspectable const& sender, input::PointerRoutedEventArgs const& args)
@@ -597,7 +597,7 @@ namespace winrt::midisequencer::implementation
                 canvas.CapturePointer(args.Pointer());
                 args.Handled(true);
             }
-            MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to start changing how long the arpeggiator's notes sound.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to start changing how long the arpeggiator's notes sound.")
         });
 
         auto const letGo = [drag, edit](foundation::IInspectable const& sender, input::PointerRoutedEventArgs const&)
@@ -619,7 +619,7 @@ namespace winrt::midisequencer::implementation
                     edit([length](seq::GeneratorSettings& edited) { edited.NoteLength = length; });
                 }
             }
-            MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to finish changing how long the arpeggiator's notes sound.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to finish changing how long the arpeggiator's notes sound.")
         };
 
         preview.PointerReleased(letGo);

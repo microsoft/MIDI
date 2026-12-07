@@ -60,7 +60,7 @@ namespace midisettings
 
                 return g_session;
             }
-            MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to create the MIDI session.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to create the MIDI session.")
 
             return nullptr;
         }
@@ -186,12 +186,12 @@ namespace midisettings
         catch (winrt::hresult_error const& ex)
         {
             errorMessage = ex.message();
-            MIDI_SETTINGS_LOG_HRESULT_EXCEPTION(ex, L"Unable to send MIDI panic.");
+            MIDIAPP_LOG_HRESULT_EXCEPTION(ex, L"Unable to send MIDI panic.");
         }
         catch (...)
         {
             errorMessage = L"An unexpected error occurred.";
-            MIDI_SETTINGS_LOG_GENERAL_EXCEPTION(L"Unable to send MIDI panic.");
+            MIDIAPP_LOG_GENERAL_EXCEPTION(L"Unable to send MIDI panic.");
         }
 
         try
@@ -220,6 +220,6 @@ namespace midisettings
                 g_session = nullptr;
             }
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to close the MIDI session.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to close the MIDI session.")
     }
 }

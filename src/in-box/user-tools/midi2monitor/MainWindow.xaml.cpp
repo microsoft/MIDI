@@ -115,7 +115,7 @@ namespace winrt::midi2monitor::implementation
         {
             EndpointComboBox().Focus(xaml::FocusState::Programmatic);
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to set the initial focus.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to set the initial focus.")
     }
 
     void MainWindow::InitializeCollections() noexcept
@@ -137,7 +137,7 @@ namespace winrt::midi2monitor::implementation
             m_listSource = winrt::make_self<native::MessageListSource>(m_pipeline);
             MessagesListView().ItemsSource(m_listSource.as<foundation::IInspectable>());
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to create the window collections.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to create the window collections.")
     }
 
     void MainWindow::InitializePipeline() noexcept
@@ -178,7 +178,7 @@ namespace winrt::midi2monitor::implementation
                     }
                 });
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to start the capture pipeline.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to start the capture pipeline.")
     }
 
     void MainWindow::InitializeWindowChrome() noexcept
@@ -237,7 +237,7 @@ namespace winrt::midi2monitor::implementation
                     }
                 });
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to set up the window chrome.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to set up the window chrome.")
     }
 
     void MainWindow::RestoreWindowPlacement() noexcept
@@ -303,7 +303,7 @@ namespace winrt::midi2monitor::implementation
             TotalCountText().Visibility(showCounts);
             RealTimeCountText().Visibility(showCounts);
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to lay out the status bar.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to lay out the status bar.")
     }
 
     void MainWindow::UpdateTitleBarInsets() noexcept
@@ -325,7 +325,7 @@ namespace winrt::midi2monitor::implementation
                 m_listSource->Reset();
             }
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to apply the theme.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to apply the theme.")
     }
 
     void MainWindow::ApplyRetention() noexcept
@@ -391,7 +391,7 @@ namespace winrt::midi2monitor::implementation
         catch (...)
         {
             m_suppressZoomHandling = false;
-            MIDI_MONITOR_LOG_GENERAL_EXCEPTION(L"Unable to apply the table zoom.");
+            MIDIAPP_LOG_GENERAL_EXCEPTION(L"Unable to apply the table zoom.");
         }
     }
 
@@ -425,7 +425,7 @@ namespace winrt::midi2monitor::implementation
                 ApplyZoom(percent, true, true);
             }
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to change the zoom level.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the zoom level.")
     }
 
     _Use_decl_annotations_
@@ -472,7 +472,7 @@ namespace winrt::midi2monitor::implementation
                 OnAlwaysOnTopToggled(nullptr, nullptr);
             }
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to apply saved settings to the window.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to apply saved settings to the window.")
     }
 
     void MainWindow::InitializeColumns() noexcept
@@ -482,7 +482,7 @@ namespace winrt::midi2monitor::implementation
             native::ColumnLayoutState::Deserialize(native::AppSettings::Current().ColumnLayout());
             RebuildColumnFlyoutItems();
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to build the column list.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to build the column list.")
     }
 
     void MainWindow::RebuildColumnFlyoutItems() noexcept
@@ -519,7 +519,7 @@ namespace winrt::midi2monitor::implementation
                     entry.IsVisible));
             }
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to refresh the column list.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to refresh the column list.")
     }
 
     void MainWindow::PersistColumnLayout() noexcept
@@ -545,7 +545,7 @@ namespace winrt::midi2monitor::implementation
                 m_listSource->Reset();
             }
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to invalidate the message row layout.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to invalidate the message row layout.")
     }
 
     void MainWindow::BuildChannelList() noexcept
@@ -563,7 +563,7 @@ namespace winrt::midi2monitor::implementation
 
             ChannelComboBox().SelectedIndex(0);
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to build the channel list.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to build the channel list.")
     }
 
     // ------------------------------------------------------------------------------------
@@ -604,7 +604,7 @@ namespace winrt::midi2monitor::implementation
 
             EmptyStatePanel().Visibility(hasRows ? xaml::Visibility::Collapsed : xaml::Visibility::Visible);
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to refresh the message list.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to refresh the message list.")
     }
 
     controls::ScrollViewer MainWindow::MessageListScrollViewer() noexcept
@@ -644,7 +644,7 @@ namespace winrt::midi2monitor::implementation
 
             return m_messagesScrollViewer;
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to find the message list scroll viewer.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to find the message list scroll viewer.")
 
         return nullptr;
     }
@@ -663,7 +663,7 @@ namespace winrt::midi2monitor::implementation
 
             return viewer.VerticalOffset() >= viewer.ScrollableHeight() - 4.0;
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to read the message list scroll position.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to read the message list scroll position.")
 
         return false;
     }
@@ -691,7 +691,7 @@ namespace winrt::midi2monitor::implementation
                     }
                 });
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to scroll the message list to the end.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to scroll the message list to the end.")
     }
 
     void MainWindow::UpdateStatusLine() noexcept
@@ -732,7 +732,7 @@ namespace winrt::midi2monitor::implementation
 
             ClearButton().IsEnabled(snapshot.VisibleCount > 0 || snapshot.TotalMessageCount > 0);
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to update the status line.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update the status line.")
     }
 
     // ------------------------------------------------------------------------------------
@@ -774,7 +774,7 @@ namespace winrt::midi2monitor::implementation
             native::AppSettings::Current().ShowClockMessages(IsToggleOn(ShowClockToggle()));
             ApplyHiddenTraits();
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to change the clock message filter.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the clock message filter.")
     }
 
     _Use_decl_annotations_
@@ -790,7 +790,7 @@ namespace winrt::midi2monitor::implementation
             native::AppSettings::Current().ShowActiveSenseMessages(IsToggleOn(ShowActiveSenseToggle()));
             ApplyHiddenTraits();
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to change the active sense message filter.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the active sense message filter.")
     }
 
     _Use_decl_annotations_
@@ -817,7 +817,7 @@ namespace winrt::midi2monitor::implementation
                 presenter.IsAlwaysOnTop(isOn);
             }
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to change the always on top setting.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the always on top setting.")
     }
 
     _Use_decl_annotations_
@@ -840,7 +840,7 @@ namespace winrt::midi2monitor::implementation
             native::AppSettings::Current().TimestampFormat(static_cast<native::TimestampDisplayFormat>(index));
             ApplyMessageNameSetting();
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to change the timestamp format.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the timestamp format.")
     }
 
     _Use_decl_annotations_
@@ -881,7 +881,7 @@ namespace winrt::midi2monitor::implementation
             PersistColumnLayout();
             InvalidateRowLayout();
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to change column visibility.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change column visibility.")
     }
 
     _Use_decl_annotations_
@@ -951,7 +951,7 @@ namespace winrt::midi2monitor::implementation
             RebuildColumnFlyoutItems();
             InvalidateRowLayout();
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to move the column.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to move the column.")
     }
 
     _Use_decl_annotations_
@@ -972,7 +972,7 @@ namespace winrt::midi2monitor::implementation
 
             InvalidateRowLayout();
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to change the automatic column hiding setting.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the automatic column hiding setting.")
     }
 
     _Use_decl_annotations_
@@ -990,7 +990,7 @@ namespace winrt::midi2monitor::implementation
             native::AppSettings::Current().ShowMessageNameChiclets(isChecked != nullptr && isChecked.Value());
             ApplyMessageNameSetting();
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to change the message name setting.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the message name setting.")
     }
 
     _Use_decl_annotations_
@@ -1000,7 +1000,7 @@ namespace winrt::midi2monitor::implementation
         {
             controls::Primitives::FlyoutBase::ShowAttachedFlyout(HeaderRowBorder());
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to show the column options.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the column options.")
     }
 
     _Use_decl_annotations_
@@ -1010,7 +1010,7 @@ namespace winrt::midi2monitor::implementation
         {
             controls::Primitives::FlyoutBase::ShowAttachedFlyout(HeaderRowPanel());
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to show the display options.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the display options.")
     }
 
     _Use_decl_annotations_
@@ -1037,7 +1037,7 @@ namespace winrt::midi2monitor::implementation
             item.Comment(text);
             m_pipeline.TrySetComment(item.Sequence(), text);
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to save the message comment.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to save the message comment.")
     }
 
     // ------------------------------------------------------------------------------------
@@ -1116,7 +1116,7 @@ namespace winrt::midi2monitor::implementation
                 m_pipeline.PostClear();
             }
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to clear the capture.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to clear the capture.")
     }
 
     _Use_decl_annotations_
@@ -1151,7 +1151,7 @@ namespace winrt::midi2monitor::implementation
             midiapp::OpenTowardWindowMiddle(flyout, SettingsButton());
             flyout.ShowAt(SettingsButton());
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to open the settings.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to open the settings.")
     }
 
     _Use_decl_annotations_
@@ -1171,7 +1171,7 @@ namespace winrt::midi2monitor::implementation
                 }
             }
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to prepare the comment flyout.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to prepare the comment flyout.")
     }
 
     _Use_decl_annotations_
@@ -1202,7 +1202,7 @@ namespace winrt::midi2monitor::implementation
 
             co_await dialog.ShowAsync();
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to show a message dialog.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show a message dialog.")
     }
 
     // ------------------------------------------------------------------------------------
@@ -1233,7 +1233,7 @@ namespace winrt::midi2monitor::implementation
 
             // the rest is applied once the watcher has enumerated, in RefreshEndpointList
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to apply the command line options.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to apply the command line options.")
     }
 
     winrt::fire_and_forget MainWindow::ShowCommandLineHelpAsync()
@@ -1265,7 +1265,7 @@ namespace winrt::midi2monitor::implementation
 
             co_await dialog.ShowAsync();
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to show the command line help.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the command line help.")
     }
 
     HWND MainWindow::WindowHandle() const noexcept
@@ -1283,7 +1283,7 @@ namespace winrt::midi2monitor::implementation
 
             return handle;
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to retrieve the window handle.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to retrieve the window handle.")
 
         return nullptr;
     }

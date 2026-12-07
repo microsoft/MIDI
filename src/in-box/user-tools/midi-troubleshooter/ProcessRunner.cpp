@@ -130,7 +130,7 @@ namespace miditroubleshooter
 
                 return true;
             }
-            MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to pass on output as it arrived.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to pass on output as it arrived.")
 
             return false;
         }
@@ -379,12 +379,12 @@ namespace miditroubleshooter
             catch (winrt::hresult_error const& ex)
             {
                 result.ErrorMessage = ex.message();
-                MIDI_TSHOOT_LOG_HRESULT_EXCEPTION(ex, L"Unable to run an external program.");
+                MIDIAPP_LOG_HRESULT_EXCEPTION(ex, L"Unable to run an external program.");
             }
             catch (...)
             {
                 result.ErrorMessage = resources::GetString(L"ProcessErrorRunUnexpected");
-                MIDI_TSHOOT_LOG_GENERAL_EXCEPTION(L"Unable to run an external program.");
+                MIDIAPP_LOG_GENERAL_EXCEPTION(L"Unable to run an external program.");
             }
 
             return result;
@@ -508,12 +508,12 @@ namespace miditroubleshooter
         catch (winrt::hresult_error const& ex)
         {
             result.ErrorMessage = ex.message();
-            MIDI_TSHOOT_LOG_HRESULT_EXCEPTION(ex, L"Unable to start an external program.");
+            MIDIAPP_LOG_HRESULT_EXCEPTION(ex, L"Unable to start an external program.");
         }
         catch (...)
         {
             result.ErrorMessage = resources::GetString(L"ProcessErrorStartUnexpected");
-            MIDI_TSHOOT_LOG_GENERAL_EXCEPTION(L"Unable to start an external program.");
+            MIDIAPP_LOG_GENERAL_EXCEPTION(L"Unable to start an external program.");
         }
 
         return result;

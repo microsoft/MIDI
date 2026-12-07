@@ -234,7 +234,7 @@ namespace winrt::midi2monitor::implementation
                 m_messageFilter = ::midiapp::FilterFromJson(object);
             }
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to read the saved filter.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to read the saved filter.")
     }
 
     void MainWindow::ApplyMessageFilter() noexcept
@@ -255,7 +255,7 @@ namespace winrt::midi2monitor::implementation
 
             RebuildChips();
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to apply the filter.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to apply the filter.")
     }
 
     // ------------------------------------------------------------------------------------
@@ -274,7 +274,7 @@ namespace winrt::midi2monitor::implementation
                 m_filterFlyout.ShowAt(FilterButton());
             }
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to open the filter.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to open the filter.")
     }
 
     // Built each time it opens, so it always shows the filter as it is now, including changes
@@ -330,7 +330,7 @@ namespace winrt::midi2monitor::implementation
                             strong->m_filterFlyout.Hide();
                         }
                     }
-                    MIDI_MONITOR_CATCH_AND_LOG(L"Unable to show everything.")
+                    MIDIAPP_CATCH_AND_LOG(L"Unable to show everything.")
                 });
 
             heading.Children().Append(title);
@@ -374,7 +374,7 @@ namespace winrt::midi2monitor::implementation
                                 update(*strong, value != nullptr && value.Value());
                                 strong->ApplyMessageFilter();
                             }
-                            MIDI_MONITOR_CATCH_AND_LOG(L"Unable to change the filter.")
+                            MIDIAPP_CATCH_AND_LOG(L"Unable to change the filter.")
                         });
 
                     return box;
@@ -667,7 +667,7 @@ namespace winrt::midi2monitor::implementation
 
             m_filterFlyout = flyout;
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to build the filter.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to build the filter.")
     }
 
     // ------------------------------------------------------------------------------------
@@ -742,7 +742,7 @@ namespace winrt::midi2monitor::implementation
                             {
                                 remove();
                             }
-                            MIDI_MONITOR_CATCH_AND_LOG(L"Unable to remove a chip.")
+                            MIDIAPP_CATCH_AND_LOG(L"Unable to remove a chip.")
                         });
 
                     content.Children().Append(close);
@@ -881,6 +881,6 @@ namespace winrt::midi2monitor::implementation
             FilterCountText().Text(std::format(L"{}", ruleCount));
             FilterCountBadge().Visibility(ruleCount > 0 ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to show the filter chips.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the filter chips.")
     }
 }

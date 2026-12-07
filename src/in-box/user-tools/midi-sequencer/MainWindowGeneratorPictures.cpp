@@ -229,7 +229,7 @@ namespace winrt::midisequencer::implementation
                         draw(args.DrawingSession(), s->m_palette, static_cast<float>(sender.ActualWidth()), static_cast<float>(sender.ActualHeight()), chosen);
                     }
                 }
-                MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to draw a picture tile.")
+                MIDIAPP_CATCH_AND_LOG(L"Unable to draw a picture tile.")
             });
 
             controls::StackPanel face{};
@@ -271,7 +271,7 @@ namespace winrt::midisequencer::implementation
                         choose(i);
                     }
                 }
-                MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to choose a tile.")
+                MIDIAPP_CATCH_AND_LOG(L"Unable to choose a tile.")
             });
 
             button.KeyDown([weak, buttons, i, columns, focusKey](auto&&, input::KeyRoutedEventArgs const& args)
@@ -310,7 +310,7 @@ namespace winrt::midisequencer::implementation
                         target.IsChecked(true);
                     }
                 }
-                MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to move between tiles.")
+                MIDIAPP_CATCH_AND_LOG(L"Unable to move between tiles.")
             });
 
             controls::Grid::SetColumn(button, static_cast<int32_t>(i % columns));

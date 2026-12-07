@@ -17,65 +17,7 @@ class MidiKeyboardTelemetryProvider : public wil::TraceLoggingProvider
         (0x4d757852, 0xa6e6, 0x5490, 0x86, 0xd9, 0x4a, 0xc9, 0x79, 0x40, 0x15, 0xe1))
 };
 
-#define MIDI_KEYBOARD_TRACE_EVENT_ERROR                  "MidiKeyboard.Error"
-#define MIDI_KEYBOARD_TRACE_EVENT_WARNING                "MidiKeyboard.Warning"
-#define MIDI_KEYBOARD_TRACE_EVENT_INFO                   "MidiKeyboard.Info"
+#define MIDIAPP_TELEMETRY_PROVIDER      MidiKeyboardTelemetryProvider
+#define MIDIAPP_TELEMETRY_EVENT_PREFIX  "MidiKeyboard"
 
-#define MIDI_KEYBOARD_TRACE_LOCATION_FIELD               "location"
-#define MIDI_KEYBOARD_TRACE_MESSAGE_FIELD                "message"
-#define MIDI_KEYBOARD_TRACE_HRESULT_FIELD                "hresult"
-#define MIDI_KEYBOARD_TRACE_ERROR_FIELD                  "error"
-#define MIDI_KEYBOARD_TRACE_ENDPOINT_DEVICE_ID_FIELD     "endpoint id"
-
-#define MIDI_KEYBOARD_LOG_INFO(messageText)                                                      \
-    TraceLoggingWrite(                                                                           \
-        MidiKeyboardTelemetryProvider::Provider(),                                               \
-        MIDI_KEYBOARD_TRACE_EVENT_INFO,                                                          \
-        TraceLoggingString(__FUNCTION__, MIDI_KEYBOARD_TRACE_LOCATION_FIELD),                    \
-        TraceLoggingLevel(WINEVENT_LEVEL_INFO),                                                  \
-        TraceLoggingWideString((messageText), MIDI_KEYBOARD_TRACE_MESSAGE_FIELD)                 \
-    )
-
-#define MIDI_KEYBOARD_LOG_INFO_WITH_ENDPOINT(messageText, endpointId)                            \
-    TraceLoggingWrite(                                                                           \
-        MidiKeyboardTelemetryProvider::Provider(),                                               \
-        MIDI_KEYBOARD_TRACE_EVENT_INFO,                                                          \
-        TraceLoggingString(__FUNCTION__, MIDI_KEYBOARD_TRACE_LOCATION_FIELD),                    \
-        TraceLoggingLevel(WINEVENT_LEVEL_INFO),                                                  \
-        TraceLoggingWideString((messageText), MIDI_KEYBOARD_TRACE_MESSAGE_FIELD),                 \
-        TraceLoggingWideString((endpointId), MIDI_KEYBOARD_TRACE_ENDPOINT_DEVICE_ID_FIELD)       \
-    )
-
-#define MIDI_KEYBOARD_LOG_HRESULT_EXCEPTION(ex, messageText)                                     \
-    LOG_IF_FAILED(static_cast<HRESULT>((ex).code()));                                            \
-    TraceLoggingWrite(                                                                           \
-        MidiKeyboardTelemetryProvider::Provider(),                                               \
-        MIDI_KEYBOARD_TRACE_EVENT_ERROR,                                                         \
-        TraceLoggingString(__FUNCTION__, MIDI_KEYBOARD_TRACE_LOCATION_FIELD),                    \
-        TraceLoggingLevel(WINEVENT_LEVEL_ERROR),                                                 \
-        TraceLoggingWideString((messageText), MIDI_KEYBOARD_TRACE_MESSAGE_FIELD),                 \
-        TraceLoggingHResult(static_cast<HRESULT>((ex).code()), MIDI_KEYBOARD_TRACE_HRESULT_FIELD),\
-        TraceLoggingWideString((ex).message().c_str(), MIDI_KEYBOARD_TRACE_ERROR_FIELD)          \
-    )
-
-#define MIDI_KEYBOARD_LOG_GENERAL_EXCEPTION(messageText)                                         \
-    LOG_IF_FAILED(E_FAIL);                                                                       \
-    TraceLoggingWrite(                                                                           \
-        MidiKeyboardTelemetryProvider::Provider(),                                               \
-        MIDI_KEYBOARD_TRACE_EVENT_ERROR,                                                         \
-        TraceLoggingString(__FUNCTION__, MIDI_KEYBOARD_TRACE_LOCATION_FIELD),                    \
-        TraceLoggingLevel(WINEVENT_LEVEL_ERROR),                                                 \
-        TraceLoggingWideString((messageText), MIDI_KEYBOARD_TRACE_MESSAGE_FIELD)                 \
-    )
-
-// Every public entry point that can be reached from XAML, from a pointer or keyboard event, or
-// from a MIDI callback is wrapped so that an escaping exception can never terminate the process.
-#define MIDI_KEYBOARD_CATCH_AND_LOG(messageText)                                                 \
-    catch (winrt::hresult_error const& ex)                                                       \
-    {                                                                                            \
-        MIDI_KEYBOARD_LOG_HRESULT_EXCEPTION(ex, messageText);                                    \
-    }                                                                                            \
-    catch (...)                                                                                  \
-    {                                                                                            \
-        MIDI_KEYBOARD_LOG_GENERAL_EXCEPTION(messageText);                                        \
-    }
+#include "MidiAppTelemetry.h"

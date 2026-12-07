@@ -248,7 +248,7 @@ namespace winrt::midisequencer::implementation
 
             m_noteToolPlates.Add(NoteStrumToggle(), L"button.subtle", OnStates());
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to set up the style's plates.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to set up the style's plates.")
     }
 
     void MainWindow::ApplyPlates() noexcept
@@ -288,7 +288,7 @@ namespace winrt::midisequencer::implementation
                 }
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to apply the style's plates.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to apply the style's plates.")
     }
 
     void MainWindow::RefreshPlates() noexcept
@@ -422,7 +422,7 @@ namespace winrt::midisequencer::implementation
                 m_headerPlates.Add(led, L"header.led", options(std::move(plate)));
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to draw a track header in the style.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to draw a track header in the style.")
     }
 
     // A scene header as the style draws it: a key of its own (Tactile) or a ruled cell, with the
@@ -479,6 +479,6 @@ namespace winrt::midisequencer::implementation
             plate.ClipTo = SceneHeaderHost();
             m_headerPlates.Add(button, L"scene", std::move(plate));
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to draw a scene header in the style.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to draw a scene header in the style.")
     }
 }

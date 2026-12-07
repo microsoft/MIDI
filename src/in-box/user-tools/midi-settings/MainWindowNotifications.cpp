@@ -70,7 +70,7 @@ namespace winrt::midisettings::implementation
                 m_launchRequestWindow = window;
             }
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to listen for requests from the other MIDI tools.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to listen for requests from the other MIDI tools.")
     }
 
     void MainWindow::StopListeningForLaunchRequests() noexcept
@@ -250,7 +250,7 @@ namespace winrt::midisettings::implementation
 
             co_await NotificationsDialog().ShowAsync();
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to show the notification settings.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the notification settings.")
     }
 
     _Use_decl_annotations_
@@ -277,7 +277,7 @@ namespace winrt::midisettings::implementation
                 native::NotificationSettings::EnsureAppRunning();
             }
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to change the notification setting.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the notification setting.")
     }
 
     _Use_decl_annotations_
@@ -292,7 +292,7 @@ namespace winrt::midisettings::implementation
         {
             native::NotificationSettings::NetworkApprovalEnabled(NotificationsNetworkToggle().IsOn());
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to change the notification setting.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the notification setting.")
     }
 
     _Use_decl_annotations_
@@ -307,7 +307,7 @@ namespace winrt::midisettings::implementation
         {
             native::NotificationSettings::LoopbackFeedbackEnabled(NotificationsLoopbackFeedbackToggle().IsOn());
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to change the notification setting.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the notification setting.")
     }
 
     _Use_decl_annotations_
@@ -322,7 +322,7 @@ namespace winrt::midisettings::implementation
         {
             native::NotificationSettings::NetworkHostAdapterEnabled(NotificationsHostAdapterToggle().IsOn());
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to change the notification setting.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the notification setting.")
     }
 
     _Use_decl_annotations_
@@ -357,7 +357,7 @@ namespace winrt::midisettings::implementation
             NotificationsStatusText().Text(
                 res::GetString(L"NotificationsStartupChangeFailed"));
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to change the startup setting.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the startup setting.")
     }
 
     _Use_decl_annotations_
@@ -394,7 +394,7 @@ namespace winrt::midisettings::implementation
             NotificationsStatusText().Text(
                 res::GetString(L"NotificationsAllUsersChangeFailed"));
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to change the startup setting for everyone.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the startup setting for everyone.")
     }
 
     _Use_decl_annotations_
@@ -417,6 +417,6 @@ namespace winrt::midisettings::implementation
                 NotificationsStatusText().Text(res::GetString(L"ElevationDeclined"));
             }
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to relaunch with administrator rights.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to relaunch with administrator rights.")
     }
 }

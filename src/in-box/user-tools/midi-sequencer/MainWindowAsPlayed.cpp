@@ -145,7 +145,7 @@ namespace winrt::midisequencer::implementation
                 });
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to work out how the notes play.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to work out how the notes play.")
     }
 
     _Use_decl_annotations_
@@ -223,6 +223,6 @@ namespace winrt::midisequencer::implementation
             UpdateNoteInspector();
             InvalidateEditor();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show or hide the notes as played.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show or hide the notes as played.")
     }
 }

@@ -135,7 +135,7 @@ namespace winrt::midisequencer::implementation
             RebuildLayout();
             InvalidateArrange();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show the Key and chords row.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the Key and chords row.")
     }
 
     void MainWindow::HideHarmonyRow() noexcept
@@ -159,7 +159,7 @@ namespace winrt::midisequencer::implementation
             RebuildLayout();
             InvalidateArrange();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to hide the Key and chords row.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to hide the Key and chords row.")
     }
 
     _Use_decl_annotations_
@@ -183,7 +183,7 @@ namespace winrt::midisequencer::implementation
             Commit(std::wstring{ undoName }, std::move(changes));
             InvalidateArrange();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to change the Key and chords row.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the Key and chords row.")
     }
 
     // ---------------------------------------------------------------- the header
@@ -429,7 +429,7 @@ namespace winrt::midisequencer::implementation
             InvalidateArrange();
             args.Handled(true);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to handle a click on the Key and chords row.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to handle a click on the Key and chords row.")
     }
 
     _Use_decl_annotations_
@@ -495,7 +495,7 @@ namespace winrt::midisequencer::implementation
             InvalidateArrange();
             args.Handled(true);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to drag on the Key and chords row.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to drag on the Key and chords row.")
     }
 
     void MainWindow::OnHarmonyDragReleased()
@@ -552,7 +552,7 @@ namespace winrt::midisequencer::implementation
             Commit(std::wstring{ undoName }, std::move(changes));
             InvalidateArrange();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to finish a drag on the Key and chords row.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to finish a drag on the Key and chords row.")
     }
 
     // ---------------------------------------------------------------- adding and deleting
@@ -597,7 +597,7 @@ namespace winrt::midisequencer::implementation
                 ShowChordPicker(m_selectedChord, canvas, point);
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to handle a double click on the Key and chords row.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to handle a double click on the Key and chords row.")
     }
 
     _Use_decl_annotations_
@@ -649,7 +649,7 @@ namespace winrt::midisequencer::implementation
                 InvalidateArrange();
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to add a chord.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to add a chord.")
     }
 
     _Use_decl_annotations_
@@ -686,7 +686,7 @@ namespace winrt::midisequencer::implementation
                 InvalidateArrange();
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to add a key change.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to add a key change.")
     }
 
     void MainWindow::DeleteSelectedHarmony() noexcept
@@ -721,7 +721,7 @@ namespace winrt::midisequencer::implementation
                 });
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to delete from the Key and chords row.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to delete from the Key and chords row.")
     }
 
     // ---------------------------------------------------------------- the menu

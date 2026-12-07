@@ -135,6 +135,7 @@
     <ClInclude Include="CommandLineOptions.h" />
     <ClInclude Include="CordPath.h" />
     <ClInclude Include="DialogParts.h" />
+    <ClInclude Include="..\midi-app-shared\MidiAppTelemetry.h" />
     <ClInclude Include="..\midi-app-shared\MiddleC.h" />
     <ClInclude Include="..\midi-app-shared\MiddleCPanel.h" />
     <ClInclude Include="..\midi-app-shared\MessageFilter.h" />

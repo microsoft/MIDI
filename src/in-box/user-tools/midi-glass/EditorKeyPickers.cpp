@@ -175,7 +175,7 @@ namespace winrt::midiglass::implementation
             RefreshInspector();
             MarkChanged();
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to change what this switch picks.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change what this switch picks.")
     }
 
     void EditorWindow::ApplyPickerScales()
@@ -218,7 +218,7 @@ namespace winrt::midiglass::implementation
                 RefreshPreview(*refreshed);
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to change the scales this switch offers.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the scales this switch offers.")
     }
 
     _Use_decl_annotations_
@@ -257,7 +257,7 @@ namespace winrt::midiglass::implementation
             UpdateStatusBar();
             MarkChanged();
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to add the root and scale pickers.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to add the root and scale pickers.")
     }
 
     // ---------------------------------------------------------------- Try mode
@@ -282,7 +282,7 @@ namespace winrt::midiglass::implementation
 
             m_input.RefreshPadGrids();
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to show the key that was picked.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the key that was picked.")
     }
 
     // Edit mode shows the layout as it is saved, which is the key it opens in.
@@ -308,6 +308,6 @@ namespace winrt::midiglass::implementation
                 }
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to put the pads back in their saved key.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to put the pads back in their saved key.")
     }
 }

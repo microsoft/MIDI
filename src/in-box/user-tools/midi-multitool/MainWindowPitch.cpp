@@ -596,6 +596,6 @@ namespace winrt::midimultitool::implementation
                 }
             }
         }
-        MIDI_MULTITOOL_CATCH_AND_LOG(L"Unable to fill in the note table.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to fill in the note table.")
     }
 }

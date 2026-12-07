@@ -410,7 +410,7 @@ namespace winrt::midisequencer::implementation
                 StartupList().Children().Append(none);
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show the track's sound.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the track's sound.")
     }
 
     _Use_decl_annotations_
@@ -904,7 +904,7 @@ namespace winrt::midisequencer::implementation
                     strong->SendNow(state->Destination, message.Words.data(), message.WordCount);
                 }
             }
-            MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show the sound dialog.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to show the sound dialog.")
         }(get_strong());
     }
 
@@ -981,7 +981,7 @@ namespace winrt::midisequencer::implementation
                 }
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to close the MIDI-CI connections.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to close the MIDI-CI connections.")
     }
 
     _Use_decl_annotations_
@@ -1055,7 +1055,7 @@ namespace winrt::midisequencer::implementation
                 OnDeviceSounds(key, midiapp::ProgramListResult::NoResponse, {});
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to ask a device for its sounds.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to ask a device for its sounds.")
     }
 
     _Use_decl_annotations_
@@ -1111,6 +1111,6 @@ namespace winrt::midisequencer::implementation
 
             state->Status.StartBringIntoView();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show a device's sounds.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show a device's sounds.")
     }
 }

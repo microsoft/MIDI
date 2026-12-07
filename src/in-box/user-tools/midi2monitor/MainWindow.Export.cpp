@@ -608,6 +608,6 @@ namespace winrt::midi2monitor::implementation
                     }
                 });
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to export the capture.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to export the capture.")
     }
 }

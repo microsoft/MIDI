@@ -142,7 +142,7 @@ namespace winrt::midisettings::implementation
         catch (...)
         {
             m_suppressShareHandling = false;
-            MIDI_SETTINGS_LOG_GENERAL_EXCEPTION(L"Unable to show what can be shared.");
+            MIDIAPP_LOG_GENERAL_EXCEPTION(L"Unable to show what can be shared.");
         }
     }
 
@@ -270,7 +270,7 @@ namespace winrt::midisettings::implementation
                 m_shareChecks.emplace_back(row.Part, check);
             }
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to show what to include.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show what to include.")
     }
 
     _Use_decl_annotations_
@@ -297,7 +297,7 @@ namespace winrt::midisettings::implementation
 
             RenderSharePage();
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to change what's shared.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change what's shared.")
     }
 
     _Use_decl_annotations_
@@ -397,7 +397,7 @@ namespace winrt::midisettings::implementation
         catch (...)
         {
             EndWork();
-            MIDI_SETTINGS_LOG_GENERAL_EXCEPTION(L"Unable to save a package.");
+            MIDIAPP_LOG_GENERAL_EXCEPTION(L"Unable to save a package.");
         }
     }
 

@@ -373,7 +373,7 @@ namespace winrt::midisequencer::implementation
                 m_listenSources.Focus(xaml::FocusState::Programmatic);
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to learn from a clip or a track.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to learn from a clip or a track.")
     }
 
     _Use_decl_annotations_

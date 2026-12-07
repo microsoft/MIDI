@@ -77,7 +77,7 @@ namespace winrt::midisettings::implementation
                 native::AppSettings::Current().ConfigurationsPlacement(placement);
             }
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to remember where the Configurations window was.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to remember where the Configurations window was.")
     }
 
     HWND ConfigurationsWindow::WindowHandle() noexcept
@@ -93,7 +93,7 @@ namespace winrt::midisettings::implementation
 
             return handle;
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to get the Configurations window handle.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to get the Configurations window handle.")
 
         return nullptr;
     }
@@ -105,7 +105,7 @@ namespace winrt::midisettings::implementation
         {
             m_chrome.UpdateTitleBarInsets();
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to update the title bar insets.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update the title bar insets.")
     }
 
     _Use_decl_annotations_
@@ -222,7 +222,7 @@ namespace winrt::midisettings::implementation
                 OpenPackage(path);
             }
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to set up the Configurations window.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to set up the Configurations window.")
     }
 
     void ConfigurationsWindow::BringToFront() noexcept
@@ -242,7 +242,7 @@ namespace winrt::midisettings::implementation
 
             Activate();
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to bring the Configurations window forward.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to bring the Configurations window forward.")
     }
 
     void ConfigurationsWindow::ApplyAppearance() noexcept
@@ -280,7 +280,7 @@ namespace winrt::midisettings::implementation
 
             SelectPage(page);
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to show a Configurations page.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show a Configurations page.")
     }
 
     _Use_decl_annotations_
@@ -305,7 +305,7 @@ namespace winrt::midisettings::implementation
             // runs on, and reports, by itself
             OpenPackageAsync(path);
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to open a configuration package.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to open a configuration package.")
     }
 
     _Use_decl_annotations_
@@ -335,7 +335,7 @@ namespace winrt::midisettings::implementation
             // raises SelectionChanged, which shows the page
             Navigation().SelectedItem(item);
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to select a Configurations page.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to select a Configurations page.")
     }
 
     std::wstring ConfigurationsWindow::CurrentPageName() noexcept
@@ -390,7 +390,7 @@ namespace winrt::midisettings::implementation
             SharePage().Visibility(show(PageShare));
             ImportPage().Visibility(show(PageImport));
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to change the Configurations page.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the Configurations page.")
     }
 
     _Use_decl_annotations_
@@ -423,7 +423,7 @@ namespace winrt::midisettings::implementation
 
             ShowStatus(bar, controls::InfoBarSeverity::Warning, res::GetString(L"CfgElevationDeclinedTitle"), res::GetString(L"CfgElevationDeclinedMessage"));
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to reopen with administrator rights.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to reopen with administrator rights.")
     }
 
     winrt::fire_and_forget ConfigurationsWindow::Refresh() noexcept
@@ -434,7 +434,7 @@ namespace winrt::midisettings::implementation
         {
             co_await RefreshAsync();
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to read the configurations.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to read the configurations.")
     }
 
     foundation::IAsyncAction ConfigurationsWindow::RefreshAsync()
@@ -518,7 +518,7 @@ namespace winrt::midisettings::implementation
             }
             while (m_refreshAgain && !m_closing);
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to read the configurations.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to read the configurations.")
 
         m_refreshing = false;
     }
@@ -542,7 +542,7 @@ namespace winrt::midisettings::implementation
                 RenderImportTarget();
             }
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to show the configurations.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the configurations.")
     }
 
     bool ConfigurationsWindow::BeginWork() noexcept
@@ -597,7 +597,7 @@ namespace winrt::midisettings::implementation
             ImportButton().IsEnabled(canChange && m_importHasWork);
             UndoImportButton().IsEnabled(canChange);
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to update the buttons.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update the buttons.")
     }
 
     _Use_decl_annotations_
@@ -616,7 +616,7 @@ namespace winrt::midisettings::implementation
             bar.Message(message);
             bar.IsOpen(true);
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to show a message.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show a message.")
     }
 
     _Use_decl_annotations_
@@ -648,7 +648,7 @@ namespace winrt::midisettings::implementation
 
             bar.ActionButton(button);
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to show where a package was saved.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show where a package was saved.")
     }
 
     _Use_decl_annotations_
@@ -689,7 +689,7 @@ namespace winrt::midisettings::implementation
 
             dialog.CloseButtonText(close);
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to make a dialog.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to make a dialog.")
 
         return dialog;
     }
@@ -711,7 +711,7 @@ namespace winrt::midisettings::implementation
                 block.Foreground(::midiapp::ThemeBrushes::Current().Get(L"TextFillColorTertiaryBrush"));
             }
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to make dialog text.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to make dialog text.")
 
         return block;
     }
@@ -930,7 +930,7 @@ namespace winrt::midisettings::implementation
         catch (...)
         {
             EndWork();
-            MIDI_SETTINGS_LOG_GENERAL_EXCEPTION(L"Unable to restart the MIDI service.");
+            MIDIAPP_LOG_GENERAL_EXCEPTION(L"Unable to restart the MIDI service.");
         }
     }
 
@@ -952,7 +952,7 @@ namespace winrt::midisettings::implementation
 
             m_pending = cfg::ReadPendingRestart(serviceProcessId);
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to remember that the MIDI service needs a restart.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to remember that the MIDI service needs a restart.")
     }
 
     _Use_decl_annotations_

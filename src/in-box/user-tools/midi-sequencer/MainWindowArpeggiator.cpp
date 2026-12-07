@@ -156,7 +156,7 @@ namespace winrt::midisequencer::implementation
             Commit(std::wstring{ res::GetString(L"UndoMakeNotes") }, std::move(changes));
             OpenClipInEditor(firstId, trackId);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to make notes from the arpeggiator.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to make notes from the arpeggiator.")
     }
 
     // ---------------------------------------------------------------- the keys
@@ -207,7 +207,7 @@ namespace winrt::midisequencer::implementation
             std::scoped_lock guard{ m_inputLock };
             m_arpeggiatorRoutes = std::move(routes);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to update what the arpeggiators listen to.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update what the arpeggiators listen to.")
     }
 
     _Use_decl_annotations_
@@ -354,6 +354,6 @@ namespace winrt::midisequencer::implementation
                 }
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to record what the arpeggiators played.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to record what the arpeggiators played.")
     }
 }

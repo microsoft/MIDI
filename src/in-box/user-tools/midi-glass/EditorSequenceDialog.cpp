@@ -1142,7 +1142,7 @@ namespace winrt::midiglass::implementation
                 MarkChanged();
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to edit the sequence.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to edit the sequence.")
     }
 
     // The Win32 common item dialog, not Windows.Storage.Pickers: this is a desktop app and the

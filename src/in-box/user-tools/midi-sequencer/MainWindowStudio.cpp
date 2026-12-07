@@ -1106,7 +1106,7 @@ namespace winrt::midisequencer::implementation
                 // The rows' controls refer back to the list; let them go with the dialog.
                 views->clear();
             }
-            MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show Studio setup.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to show Studio setup.")
         }(get_strong());
     }
 

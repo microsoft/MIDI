@@ -222,7 +222,7 @@ namespace miditroubleshooter::crashdumps
                     LOG_IF_WIN32_BOOL_FALSE(::DeleteFileW(dumps[i].Path.c_str()));
                 }
             }
-            MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to remove old MIDI service dumps.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to remove old MIDI service dumps.")
         }
 
         std::wstring Timestamp()
@@ -248,7 +248,7 @@ namespace miditroubleshooter::crashdumps
 
             return std::wstring{ localAppData.get() } + LR"(\Microsoft\MIDI\CrashDumps)";
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to find the crash dump folder.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to find the crash dump folder.")
 
         return {};
     }
@@ -299,7 +299,7 @@ namespace miditroubleshooter::crashdumps
 
             return root.empty() ? std::wstring{} : root + L"\\" + ExecutableStem(executableName);
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to find a tool's crash dump folder.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to find a tool's crash dump folder.")
 
         return {};
     }
@@ -331,7 +331,7 @@ namespace miditroubleshooter::crashdumps
 
             std::sort(dumps.begin(), dumps.end(), [](DumpFile const& a, DumpFile const& b) { return a.WriteTime > b.WriteTime; });
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to list the crash dumps.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to list the crash dumps.")
 
         return dumps;
     }
@@ -392,7 +392,7 @@ namespace miditroubleshooter::crashdumps
                 ::Sleep(PollMilliseconds);
             }
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to wait for a crash dump.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to wait for a crash dump.")
 
         return result;
     }
@@ -462,7 +462,7 @@ namespace miditroubleshooter::crashdumps
 
             return ::DeleteFileW(path.c_str()) != FALSE;
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to delete a crash dump.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to delete a crash dump.")
 
         return false;
     }
@@ -525,7 +525,7 @@ namespace miditroubleshooter::crashdumps
 
             return reinterpret_cast<INT_PTR>(::ShellExecuteW(nullptr, L"open", folder.c_str(), nullptr, nullptr, SW_SHOWNORMAL)) > 32;
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to open the crash dump folder.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to open the crash dump folder.")
 
         return false;
     }
@@ -547,7 +547,7 @@ namespace miditroubleshooter::crashdumps
 
             return SUCCEEDED(hr);
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to show a crash dump.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show a crash dump.")
 
         return false;
     }

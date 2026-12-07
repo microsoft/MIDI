@@ -116,10 +116,10 @@ namespace midi2monitor
 
                         if (!loaded.Load(LoadCatalogText(), L"MidiCiCatalog.json", true))
                         {
-                            MIDI_MONITOR_LOG_INFO(L"The built-in MIDI-CI catalog could not be read.");
+                            MIDIAPP_LOG_INFO(L"The built-in MIDI-CI catalog could not be read.");
                         }
                     }
-                    MIDI_MONITOR_CATCH_AND_LOG(L"Unable to load the MIDI-CI catalog.")
+                    MIDIAPP_CATCH_AND_LOG(L"Unable to load the MIDI-CI catalog.")
 
                     return loaded;
                 }();

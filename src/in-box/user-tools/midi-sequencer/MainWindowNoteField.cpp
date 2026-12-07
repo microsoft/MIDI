@@ -259,7 +259,7 @@ namespace winrt::midisequencer::implementation
                 {
                     apply(value);
                 }
-                MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to change a note.")
+                MIDIAPP_CATCH_AND_LOG(L"Unable to change a note.")
             });
         };
 
@@ -336,7 +336,7 @@ namespace winrt::midisequencer::implementation
                     state->Spec.Focused();
                 }
             }
-            MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to focus a note.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to focus a note.")
         });
 
         box.LostFocus([state, show, commit, drums, weak](foundation::IInspectable const& sender, auto&&)
@@ -366,7 +366,7 @@ namespace winrt::midisequencer::implementation
                     show();
                 }
             }
-            MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to read a note.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to read a note.")
         });
 
         box.PreviewKeyDown([state, show, commit, drums, weak, textFor](foundation::IInspectable const& sender, input::KeyRoutedEventArgs const& args)
@@ -443,7 +443,7 @@ namespace winrt::midisequencer::implementation
                     break;
                 }
             }
-            MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to change a note.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to change a note.")
         });
 
         RefocusIfAsked(box, key);
@@ -624,7 +624,7 @@ namespace winrt::midisequencer::implementation
                             [chosen](int32_t note) { return note == chosen; }, picker->Focused ? picker->Cursor : -1);
                     }
                 }
-                MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to draw the keyboard.")
+                MIDIAPP_CATCH_AND_LOG(L"Unable to draw the keyboard.")
             });
 
             keys.GotFocus([picker](foundation::IInspectable const& sender, auto&&)
@@ -670,7 +670,7 @@ namespace winrt::midisequencer::implementation
 
                     choose(note);
                 }
-                MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to pick a note.")
+                MIDIAPP_CATCH_AND_LOG(L"Unable to pick a note.")
             });
 
             keys.KeyDown([weak, picker, moveCursor, choose](foundation::IInspectable const&, input::KeyRoutedEventArgs const& args)
@@ -717,7 +717,7 @@ namespace winrt::midisequencer::implementation
 
                     args.Handled(true);
                 }
-                MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to pick a note.")
+                MIDIAPP_CATCH_AND_LOG(L"Unable to pick a note.")
             });
 
             flyout.Opened([keys](auto&&, auto&&)
@@ -869,7 +869,7 @@ namespace winrt::midisequencer::implementation
                 {
                     fill(std::wstring_view{ sender.as<controls::TextBox>().Text() });
                 }
-                MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to find a drum.")
+                MIDIAPP_CATCH_AND_LOG(L"Unable to find a drum.")
             });
 
             find.KeyDown([list, choose](foundation::IInspectable const&, input::KeyRoutedEventArgs const& args)
@@ -903,7 +903,7 @@ namespace winrt::midisequencer::implementation
                         }
                     }
                 }
-                MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to pick a drum.")
+                MIDIAPP_CATCH_AND_LOG(L"Unable to pick a drum.")
             });
 
             list.ItemClick([choose](auto&&, controls::ItemClickEventArgs const& args)
@@ -912,7 +912,7 @@ namespace winrt::midisequencer::implementation
                 {
                     choose(TagNumber(args.ClickedItem()));
                 }
-                MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to pick a drum.")
+                MIDIAPP_CATCH_AND_LOG(L"Unable to pick a drum.")
             });
 
             flyout.Opened([find, list](auto&&, auto&&)
@@ -1001,7 +1001,7 @@ namespace winrt::midisequencer::implementation
                     drums ? showDrums(anchor) : showKeyboard(anchor);
                 }
             }
-            MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show the note picker.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to show the note picker.")
         });
 
         listen.Click([weak, state, setListening, commit, textFor](foundation::IInspectable const& sender, auto&&)
@@ -1046,7 +1046,7 @@ namespace winrt::midisequencer::implementation
                     }
                 });
             }
-            MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to listen for a key.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to listen for a key.")
         });
 
         // Esc stops listening wherever the focus is in the field.
@@ -1146,7 +1146,7 @@ namespace winrt::midisequencer::implementation
             m_previewTimer.Stop();
             m_previewTimer.Start();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to play a note.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to play a note.")
     }
 
     // ---------------------------------------------------------------- Listen
@@ -1213,7 +1213,7 @@ namespace winrt::midisequencer::implementation
             m_noteListenTimer.Start();
             PrepareConnectionsAsync();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to listen for a key.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to listen for a key.")
     }
 
     void MainWindow::StopNoteListen() noexcept
@@ -1247,7 +1247,7 @@ namespace winrt::midisequencer::implementation
                 PrepareConnectionsAsync();
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to stop listening for a key.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to stop listening for a key.")
     }
 
     _Use_decl_annotations_
@@ -1282,7 +1282,7 @@ namespace winrt::midisequencer::implementation
 
             PrepareConnectionsAsync();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to use the key played.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to use the key played.")
     }
 
     _Use_decl_annotations_

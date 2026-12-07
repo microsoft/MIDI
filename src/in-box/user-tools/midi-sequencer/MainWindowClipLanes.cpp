@@ -317,7 +317,7 @@ namespace winrt::midisequencer::implementation
             changes.push_back(seq::MakeClipLanesChange(m_editorClipId, std::move(edit->Before), clip->Lanes));
             Commit(std::wstring{ res::GetString(edit->Drawn ? L"UndoDrawAutomation" : L"UndoEditAutomation") }, std::move(changes));
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to finish an edit on a clip's lane.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to finish an edit on a clip's lane.")
 
         return true;
     }
@@ -346,7 +346,7 @@ namespace winrt::midisequencer::implementation
 
             return true;
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to delete a point on a clip's lane.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to delete a point on a clip's lane.")
 
         return false;
     }
@@ -361,7 +361,7 @@ namespace winrt::midisequencer::implementation
                 ShowAddLaneDialog(m_editorClipId);
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to add automation to a clip.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to add automation to a clip.")
     }
 
     // ---------------------------------------------------------------- keyboard
@@ -501,7 +501,7 @@ namespace winrt::midisequencer::implementation
             InvalidateEditor();
             return true;
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to use the keyboard on a clip's lane.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to use the keyboard on a clip's lane.")
 
         return true;
     }
@@ -567,6 +567,6 @@ namespace winrt::midisequencer::implementation
 
             ShowLaneRowMenu(m_editorClipId, lane.Id, at, m_editorCanvas, m_clipLanes.LaneAnchor(laneIndex));
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to open a lane's menu from the keyboard.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to open a lane's menu from the keyboard.")
     }
 }

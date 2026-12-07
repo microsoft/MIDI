@@ -145,6 +145,7 @@
     <ClInclude Include="ExplorerLink.h" />
     <ClInclude Include="CiPage.h" />
     <ClInclude Include="CiPageParts.h" />
+    <ClInclude Include="..\midi-app-shared\MidiAppTelemetry.h" />
     <ClInclude Include="..\midi-app-shared\MidiCiCatalog.h" />
     <ClInclude Include="..\midi-app-shared\MidiCiFieldCodec.h" />
     <ClInclude Include="..\midi-app-shared\MidiCiConversation.h" />

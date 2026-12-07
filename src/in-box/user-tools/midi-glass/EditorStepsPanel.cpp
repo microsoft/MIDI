@@ -268,7 +268,7 @@ namespace winrt::midiglass::implementation
                 m_stepRows.push_back({ plays, note, noteName, velocity });
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to show the steps.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the steps.")
     }
 
     void EditorWindow::ApplyStepsSettingsEdit()

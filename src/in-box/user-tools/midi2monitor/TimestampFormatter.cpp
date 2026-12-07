@@ -128,7 +128,7 @@ namespace midi2monitor
                         return static_cast<double>(ticksPerSecond);
                     }
                 }
-                MIDI_MONITOR_CATCH_AND_LOG(L"Unable to read the MIDI clock frequency. Falling back to QPC.")
+                MIDIAPP_CATCH_AND_LOG(L"Unable to read the MIDI clock frequency. Falling back to QPC.")
 
                 LARGE_INTEGER performanceFrequency{};
 
@@ -167,7 +167,7 @@ namespace midi2monitor
                 return { winrt::hstring{ FormatGroupedInteger(timestampTicks) }, {} };
             }
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to format the message timestamp.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to format the message timestamp.")
 
         return {};
     }
@@ -201,7 +201,7 @@ namespace midi2monitor
 
             return { winrt::hstring{ FormatFixed(microseconds / 3600000000.0, 2) }, Units().Hours };
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to format the message delta time.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to format the message delta time.")
 
         return {};
     }

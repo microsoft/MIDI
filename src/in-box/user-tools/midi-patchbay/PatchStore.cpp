@@ -251,11 +251,11 @@ namespace midipatchbay
 
                 if (m_folder == previous)
                 {
-                    MIDI_PATCHBAY_LOG_WARNING(L"The earlier patch folder could not be moved yet, so it is still the one in use.");
+                    MIDIAPP_LOG_WARNING(L"The earlier patch folder could not be moved yet, so it is still the one in use.");
                 }
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to resolve the patch folder.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to resolve the patch folder.")
     }
 
     PatchStore& PatchStore::Current() noexcept
@@ -291,7 +291,7 @@ namespace midipatchbay
 
             return true;
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to create the patch folder.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to create the patch folder.")
 
         m_lastError = resources::GetString(L"ErrorNoPatchFolder");
         return false;
@@ -315,7 +315,7 @@ namespace midipatchbay
 
             ::ShellExecuteExW(&info);
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to open the patch folder.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to open the patch folder.")
     }
 
     _Use_decl_annotations_
@@ -356,7 +356,7 @@ namespace midipatchbay
                 }
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to build a patch file name.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to build a patch file name.")
 
         return {};
     }
@@ -382,7 +382,7 @@ namespace midipatchbay
 
             return patch;
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to read a patch file.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to read a patch file.")
 
         return std::nullopt;
     }
@@ -425,7 +425,7 @@ namespace midipatchbay
                 }
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to keep a copy of an earlier patch file.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to keep a copy of an earlier patch file.")
 
         return false;
     }
@@ -493,7 +493,7 @@ namespace midipatchbay
 
             return true;
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to enumerate the patch folder.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to enumerate the patch folder.")
 
         m_lastError = resources::GetString(L"ErrorReadPatches");
         return false;
@@ -546,7 +546,7 @@ namespace midipatchbay
                 ::MoveFileExW(from.c_str(), to.c_str(), 0);
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to rename the older patch files.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to rename the older patch files.")
     }
 
     _Use_decl_annotations_
@@ -652,7 +652,7 @@ namespace midipatchbay
 
             return patch;
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to import a patch.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to import a patch.")
 
         m_lastError = resources::GetString(L"ErrorSavePatch");
         return std::nullopt;
@@ -711,7 +711,7 @@ namespace midipatchbay
 
             return true;
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to save the patch.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to save the patch.")
 
         m_lastError = resources::GetString(L"ErrorSavePatch");
         return false;
@@ -738,7 +738,7 @@ namespace midipatchbay
 
             return true;
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to delete the patch.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to delete the patch.")
 
         m_lastError = resources::GetString(L"ErrorDeletePatch");
         return false;

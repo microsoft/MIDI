@@ -118,7 +118,7 @@ namespace winrt::midisequencer::implementation
             m_moreTrackId = primary.TrackId;
             InvalidateArrange();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to select clips.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to select clips.")
     }
 
     _Use_decl_annotations_
@@ -138,7 +138,7 @@ namespace winrt::midisequencer::implementation
             SetClipSelection(range, seq::IsValidClipRef(m_doc, anchor) ? anchor : clicked);
             AnnounceKeyboardCursor(false);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to select a range of clips.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to select a range of clips.")
     }
 
     void MainWindow::SelectAllClips() noexcept
@@ -158,7 +158,7 @@ namespace winrt::midisequencer::implementation
             SetClipSelection(all, keep ? current : all.front());
             AnnounceKeyboardCursor(false);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to select every clip.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to select every clip.")
     }
 
     void MainWindow::ClearClipSelection() noexcept
@@ -202,7 +202,7 @@ namespace winrt::midisequencer::implementation
             InvalidateArrange();
             return true;
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to change the clips.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the clips.")
         return false;
     }
 
@@ -245,7 +245,7 @@ namespace winrt::midisequencer::implementation
 
             AnnounceKeyboardCursor(false);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to nudge clips.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to nudge clips.")
     }
 
     _Use_decl_annotations_
@@ -264,7 +264,7 @@ namespace winrt::midisequencer::implementation
             seq::RemoveClips(m_doc, selected);
             CommitClipChange(undoName, std::move(before), {});
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to delete clips.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to delete clips.")
     }
 
     void MainWindow::DuplicateSelectedClips() noexcept
@@ -281,7 +281,7 @@ namespace winrt::midisequencer::implementation
 
             CommitClipChange(std::wstring{ res::GetString(L"UndoDuplicateClips") }, std::move(before), copies);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to duplicate clips.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to duplicate clips.")
     }
 
     // ---------------------------------------------------------------- cut, copy and paste
@@ -402,7 +402,7 @@ namespace winrt::midisequencer::implementation
             CommitClipChange(std::wstring{ res::GetString(pasted->size() > 1 ? L"UndoPasteClips" : L"UndoPasteClip") }, std::move(before), *pasted, std::move(added));
             AnnounceKeyboardCursor(false);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to paste clips.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to paste clips.")
     }
 
     // ---------------------------------------------------------------- dragging several clips
@@ -481,7 +481,7 @@ namespace winrt::midisequencer::implementation
                 drag.GroupViews.push_back(std::move(ghost));
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show where the clips would go.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show where the clips would go.")
     }
 
     _Use_decl_annotations_
@@ -527,7 +527,7 @@ namespace winrt::midisequencer::implementation
 
             return true;
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to move clips.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to move clips.")
         return true;
     }
 
@@ -560,7 +560,7 @@ namespace winrt::midisequencer::implementation
                 return true;
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to pick clips.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to pick clips.")
         return false;
     }
 
@@ -622,7 +622,7 @@ namespace winrt::midisequencer::implementation
             ShowRowForKeyboard(row);
             AnnounceKeyboardCursor(false);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to move to another track.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to move to another track.")
     }
 
     // ---------------------------------------------------------------- the box
@@ -648,7 +648,7 @@ namespace winrt::midisequencer::implementation
 
             m_clipBox = std::move(box);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to start a selection box.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to start a selection box.")
     }
 
     _Use_decl_annotations_
@@ -729,7 +729,7 @@ namespace winrt::midisequencer::implementation
             args.Handled(true);
             return true;
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to draw a selection box.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to draw a selection box.")
         return false;
     }
 
@@ -748,7 +748,7 @@ namespace winrt::midisequencer::implementation
 
             return box.Active;
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to finish a selection box.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to finish a selection box.")
         return false;
     }
 

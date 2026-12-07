@@ -160,7 +160,7 @@ namespace winrt::midisoundmodule::implementation
                 ::ShowWindow(handle, SW_MINIMIZE);
             }
         }
-        MIDI_SF2SYNTH_CATCH_AND_LOG(L"Unable to start minimized.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to start minimized.")
     }
 
     _Use_decl_annotations_
@@ -255,7 +255,7 @@ namespace winrt::midisoundmodule::implementation
             // The title bar buttons are first in tab order, so focus would otherwise start there.
             AddSynthButton().Focus(xaml::FocusState::Programmatic);
         }
-        MIDI_SF2SYNTH_CATCH_AND_LOG(L"Unable to finish loading the window.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to finish loading the window.")
     }
 
     void MainWindow::InitializeWindowChrome() noexcept
@@ -309,7 +309,7 @@ namespace winrt::midisoundmodule::implementation
             ExitDialog().PrimaryButtonText(res::GetString(L"ExitDialogClose"));
             ExitDialog().CloseButtonText(res::GetString(L"DialogCancel"));
         }
-        MIDI_SF2SYNTH_CATCH_AND_LOG(L"Unable to set up the window chrome.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to set up the window chrome.")
     }
 
     void MainWindow::HookWindowEvents() noexcept
@@ -391,7 +391,7 @@ namespace winrt::midisoundmodule::implementation
                     strong->m_chrome.Shutdown();
                 });
         }
-        MIDI_SF2SYNTH_CATCH_AND_LOG(L"Unable to hook the window events.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to hook the window events.")
     }
 
     // ------------------------------------------------------------------------------- title bar
@@ -406,7 +406,7 @@ namespace winrt::midisoundmodule::implementation
             native::AppSettings::Current().AlwaysOnTop(isChecked && isChecked.Value());
             m_chrome.ApplyAlwaysOnTop();
         }
-        MIDI_SF2SYNTH_CATCH_AND_LOG(L"Unable to change the always on top setting.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the always on top setting.")
     }
 
     _Use_decl_annotations_
@@ -451,7 +451,7 @@ namespace winrt::midisoundmodule::implementation
                 },
                 BuildSettingsPanel());
         }
-        MIDI_SF2SYNTH_CATCH_AND_LOG(L"Unable to show the settings.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the settings.")
     }
 
     xaml::UIElement MainWindow::BuildSettingsPanel() noexcept
@@ -549,7 +549,7 @@ namespace winrt::midisoundmodule::implementation
                             strong->ApplyAudioSettings();
                         }
                     }
-                    MIDI_SF2SYNTH_CATCH_AND_LOG(L"Unable to change the audio device.")
+                    MIDIAPP_CATCH_AND_LOG(L"Unable to change the audio device.")
                 });
 
             panel.Children().Append(deviceBox);
@@ -599,7 +599,7 @@ namespace winrt::midisoundmodule::implementation
                             strong->ApplyAudioSettings();
                         }
                     }
-                    MIDI_SF2SYNTH_CATCH_AND_LOG(L"Unable to change the audio mode.")
+                    MIDIAPP_CATCH_AND_LOG(L"Unable to change the audio mode.")
                 });
 
             bufferBox.SelectionChanged([weak](foundation::IInspectable const& sender, auto&&)
@@ -620,7 +620,7 @@ namespace winrt::midisoundmodule::implementation
                             strong->ApplyAudioSettings();
                         }
                     }
-                    MIDI_SF2SYNTH_CATCH_AND_LOG(L"Unable to change the audio buffer.")
+                    MIDIAPP_CATCH_AND_LOG(L"Unable to change the audio buffer.")
                 });
 
             panel.Children().Append(modeBox);
@@ -688,7 +688,7 @@ namespace winrt::midisoundmodule::implementation
                                     }
                                 }
                             }
-                            MIDI_SF2SYNTH_CATCH_AND_LOG(L"Unable to change whether the app starts with Windows.")
+                            MIDIAPP_CATCH_AND_LOG(L"Unable to change whether the app starts with Windows.")
                         }(weak, toggle, value, startupGuard);
                 });
 
@@ -704,7 +704,7 @@ namespace winrt::midisoundmodule::implementation
                         control.IsOn(state == native::StartupState::On);
                         control.IsEnabled(state != native::StartupState::ControlledByPolicy);
                     }
-                    MIDI_SF2SYNTH_CATCH_AND_LOG(L"Unable to read whether the app starts with Windows.")
+                    MIDIAPP_CATCH_AND_LOG(L"Unable to read whether the app starts with Windows.")
 
                     *guard = false;
                 }(startupToggle, startupGuard);
@@ -738,7 +738,7 @@ namespace winrt::midisoundmodule::implementation
 
             return panel;
         }
-        MIDI_SF2SYNTH_CATCH_AND_LOG(L"Unable to build the settings panel.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to build the settings panel.")
 
         return nullptr;
     }
@@ -756,7 +756,7 @@ namespace winrt::midisoundmodule::implementation
 
             native::SynthHost::Current().ApplyAudioSettings(audio);
         }
-        MIDI_SF2SYNTH_CATCH_AND_LOG(L"Unable to apply the audio settings.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to apply the audio settings.")
     }
 
     // ---------------------------------------------------------------------------- the synths
@@ -830,7 +830,7 @@ namespace winrt::midisoundmodule::implementation
             item->SetVolume(definition.VolumeDb, VolumeText(definition.VolumeDb));
             item->SetIsOn(definition.Enabled);
         }
-        MIDI_SF2SYNTH_CATCH_AND_LOG(L"Unable to show a synth.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show a synth.")
     }
 
     void MainWindow::UpdateEmptyState() noexcept
@@ -842,7 +842,7 @@ namespace winrt::midisoundmodule::implementation
             EmptyStatePanel().Visibility(empty ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
             SynthScroller().Visibility(empty ? xaml::Visibility::Collapsed : xaml::Visibility::Visible);
         }
-        MIDI_SF2SYNTH_CATCH_AND_LOG(L"Unable to update the empty state.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update the empty state.")
     }
 
     void MainWindow::RequestSave() noexcept
@@ -1018,7 +1018,7 @@ namespace winrt::midisoundmodule::implementation
                 SaveNow();
             }
         }
-        MIDI_SF2SYNTH_CATCH_AND_LOG(L"Unable to refresh the synths.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to refresh the synths.")
     }
 
     _Use_decl_annotations_
@@ -1053,7 +1053,7 @@ namespace winrt::midisoundmodule::implementation
 
             UpdateTray();
         }
-        MIDI_SF2SYNTH_CATCH_AND_LOG(L"Unable to turn a synth on or off.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to turn a synth on or off.")
     }
 
     _Use_decl_annotations_
@@ -1072,7 +1072,7 @@ namespace winrt::midisoundmodule::implementation
             // already have is the customer's.
             SetSynthEnabled(TagOf(sender), toggle.IsOn());
         }
-        MIDI_SF2SYNTH_CATCH_AND_LOG(L"Unable to turn a synth on or off.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to turn a synth on or off.")
     }
 
     _Use_decl_annotations_
@@ -1106,7 +1106,7 @@ namespace winrt::midisoundmodule::implementation
 
             RequestSave();
         }
-        MIDI_SF2SYNTH_CATCH_AND_LOG(L"Unable to change a synth's volume.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change a synth's volume.")
     }
 
     _Use_decl_annotations_
@@ -1159,7 +1159,7 @@ namespace winrt::midisoundmodule::implementation
 
             AddSynthFromFile(path);
         }
-        MIDI_SF2SYNTH_CATCH_AND_LOG(L"Unable to choose a sound bank.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to choose a sound bank.")
     }
 
     // Shared by the Add synth button and by files dropped on the window.
@@ -1222,7 +1222,7 @@ namespace winrt::midisoundmodule::implementation
 
             return true;
         }
-        MIDI_SF2SYNTH_CATCH_AND_LOG(L"Unable to add a synth.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to add a synth.")
 
         return false;
     }
@@ -1259,7 +1259,7 @@ namespace winrt::midisoundmodule::implementation
                             {
                                 action();
                             }
-                            MIDI_SF2SYNTH_CATCH_AND_LOG(L"A synth menu command failed.")
+                            MIDIAPP_CATCH_AND_LOG(L"A synth menu command failed.")
                         });
 
                     menu.Items().Append(item);
@@ -1293,7 +1293,7 @@ namespace winrt::midisoundmodule::implementation
 
             menu.ShowAt(anchor);
         }
-        MIDI_SF2SYNTH_CATCH_AND_LOG(L"Unable to show the synth menu.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the synth menu.")
     }
 
     _Use_decl_annotations_
@@ -1303,7 +1303,7 @@ namespace winrt::midisoundmodule::implementation
         {
             RenameDialog().IsPrimaryButtonEnabled(!CleanName(std::wstring{ RenameTextBox().Text() }).empty());
         }
-        MIDI_SF2SYNTH_CATCH_AND_LOG(L"Unable to check the new name.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to check the new name.")
     }
 
     _Use_decl_annotations_
@@ -1353,7 +1353,7 @@ namespace winrt::midisoundmodule::implementation
 
             RefreshFromHost();
         }
-        MIDI_SF2SYNTH_CATCH_AND_LOG(L"Unable to rename a synth.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to rename a synth.")
     }
 
     _Use_decl_annotations_
@@ -1406,7 +1406,7 @@ namespace winrt::midisoundmodule::implementation
             SaveNow();
             UpdateTray();
         }
-        MIDI_SF2SYNTH_CATCH_AND_LOG(L"Unable to remove a synth.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to remove a synth.")
     }
 
     _Use_decl_annotations_
@@ -1428,7 +1428,7 @@ namespace winrt::midisoundmodule::implementation
                 ShowNotice(res::GetString(L"FailureFileNotFound"), controls::InfoBarSeverity::Warning);
             }
         }
-        MIDI_SF2SYNTH_CATCH_AND_LOG(L"Unable to show the file in its folder.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the file in its folder.")
     }
 
     _Use_decl_annotations_
@@ -1440,7 +1440,7 @@ namespace winrt::midisoundmodule::implementation
             NoticeBar().Message(message);
             NoticeBar().IsOpen(true);
         }
-        MIDI_SF2SYNTH_CATCH_AND_LOG(L"Unable to show a notice.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show a notice.")
     }
 
     // --------------------------------------------------------------------- notification area
@@ -1498,7 +1498,7 @@ namespace winrt::midisoundmodule::implementation
                 }
             }
         }
-        MIDI_SF2SYNTH_CATCH_AND_LOG(L"Unable to set up the notification area.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to set up the notification area.")
     }
 
     bool MainWindow::TryHideToNotificationArea() noexcept
@@ -1533,7 +1533,7 @@ namespace winrt::midisoundmodule::implementation
 
             return true;
         }
-        MIDI_SF2SYNTH_CATCH_AND_LOG(L"Unable to hide the window to the notification area.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to hide the window to the notification area.")
 
         return false;
     }
@@ -1563,7 +1563,7 @@ namespace winrt::midisoundmodule::implementation
 
             ::SetForegroundWindow(handle);
         }
-        MIDI_SF2SYNTH_CATCH_AND_LOG(L"Unable to show the window from the notification area.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the window from the notification area.")
     }
 
     void MainWindow::UpdateTray() noexcept
@@ -1607,7 +1607,7 @@ namespace winrt::midisoundmodule::implementation
                 std::wstring{ res::FormatString(L"TrayTooltipFormat", onCount, m_definitions.size()) },
                 std::move(items));
         }
-        MIDI_SF2SYNTH_CATCH_AND_LOG(L"Unable to update the notification area.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update the notification area.")
     }
 
     winrt::fire_and_forget MainWindow::ConfirmExitAsync()
@@ -1652,7 +1652,7 @@ namespace winrt::midisoundmodule::implementation
 
             ExitApp();
         }
-        MIDI_SF2SYNTH_CATCH_AND_LOG(L"Unable to close the app.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to close the app.")
     }
 
     void MainWindow::ExitApp() noexcept
@@ -1662,6 +1662,6 @@ namespace winrt::midisoundmodule::implementation
             m_exiting = true;
             Close();
         }
-        MIDI_SF2SYNTH_CATCH_AND_LOG(L"Unable to close the app.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to close the app.")
     }
 }

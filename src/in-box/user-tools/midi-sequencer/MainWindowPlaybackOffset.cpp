@@ -39,7 +39,7 @@ namespace winrt::midisequencer::implementation
                 PlaybackOffsetBox().Value(value);
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show the track's playback offset.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the track's playback offset.")
     }
 
     _Use_decl_annotations_
@@ -65,7 +65,7 @@ namespace winrt::midisequencer::implementation
                 sender.Value(static_cast<double>(track->PlaybackOffsetMs));
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to change the track's playback offset.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the track's playback offset.")
     }
 
     _Use_decl_annotations_

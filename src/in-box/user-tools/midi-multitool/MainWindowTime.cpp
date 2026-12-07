@@ -462,7 +462,7 @@ namespace winrt::midimultitool::implementation
 
             m_lengthResult.Text(res::FormatString(L"TimeLengthValue", text::Number(ticks / perSecond * 1000.0, 3)));
         }
-        MIDI_MULTITOOL_CATCH_AND_LOG(L"Unable to convert the length.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to convert the length.")
     }
 
     void MainWindow::UpdateTimePage() noexcept
@@ -599,7 +599,7 @@ namespace winrt::midimultitool::implementation
                 m_tsClock.Text(res::GetString(L"TimeClockOtherPc"));
             }
         }
-        MIDI_MULTITOOL_CATCH_AND_LOG(L"Unable to convert the timestamp.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to convert the timestamp.")
     }
 
     _Use_decl_annotations_
@@ -646,7 +646,7 @@ namespace winrt::midimultitool::implementation
                 m_betweenAdded.Text(L"\u2014");
             }
         }
-        MIDI_MULTITOOL_CATCH_AND_LOG(L"Unable to work out the time between the timestamps.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to work out the time between the timestamps.")
     }
 
     void MainWindow::UpdateOtherTimes() noexcept
@@ -710,6 +710,6 @@ namespace winrt::midimultitool::implementation
             m_otherTimestamp.Text(timestamp.has_value() ? winrt::hstring{ std::to_wstring(*timestamp) } : res::GetString(L"TimeBeforeStart"));
             m_otherSinceStart.Text(timestamp.has_value() ? winrt::hstring{ std::to_wstring(*timestamp * 1000 / now.TicksPerSecond) } : res::GetString(L"TimeBeforeStart"));
         }
-        MIDI_MULTITOOL_CATCH_AND_LOG(L"Unable to convert the time value.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to convert the time value.")
     }
 }

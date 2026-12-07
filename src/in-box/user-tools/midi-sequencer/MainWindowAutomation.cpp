@@ -371,7 +371,7 @@ namespace winrt::midisequencer::implementation
                 m_autosaveTimer.Start();
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show or hide automation.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show or hide automation.")
     }
 
     _Use_decl_annotations_
@@ -402,7 +402,7 @@ namespace winrt::midisequencer::implementation
 
             Commit(name, std::move(changes));
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to change the automation.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the automation.")
     }
 
     _Use_decl_annotations_
@@ -619,7 +619,7 @@ namespace winrt::midisequencer::implementation
                     lanes.push_back(lane);
                 });
             }
-            MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to add an automation lane.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to add an automation lane.")
         }(get_strong(), trackId);
     }
 
@@ -1015,7 +1015,7 @@ namespace winrt::midisequencer::implementation
                 ShowTempoFlyout(anchor);
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show the tempo settings.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the tempo settings.")
     }
 
     _Use_decl_annotations_
@@ -1276,7 +1276,7 @@ namespace winrt::midisequencer::implementation
                 }
             });
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to delete a point.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to delete a point.")
     }
 
     // ---------------------------------------------------------------- pointing at points
@@ -1647,7 +1647,7 @@ namespace winrt::midisequencer::implementation
             changes.push_back(seq::MakeTrackLanesChange(drag.TrackId, std::move(drag.LanesBefore), track->Lanes));
             Commit(std::wstring{ res::GetString(drag.What == PointDrag::Kind::Pencil ? L"UndoDrawAutomation" : L"UndoEditAutomation") }, std::move(changes));
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to finish an automation edit.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to finish an automation edit.")
     }
 
     _Use_decl_annotations_

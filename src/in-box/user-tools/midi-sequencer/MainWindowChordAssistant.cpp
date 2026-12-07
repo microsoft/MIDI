@@ -357,7 +357,7 @@ namespace winrt::midisequencer::implementation
                     strong->ApplySongPlan(**checkedPlan, *checkedStart, where.SelectedIndex() == 0);
                 }
             }
-            MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show Ask an AI assistant.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to show Ask an AI assistant.")
         }(get_strong());
     }
 
@@ -449,6 +449,6 @@ namespace winrt::midisequencer::implementation
             auto const summary = seq::SummarizeSong(plan);
             ShowMessage(res::FormatString(L"SongAppliedFormat", summary.Sections, summary.Bars, summary.Chords));
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to put the assistant's song on the Key and chords row.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to put the assistant's song on the Key and chords row.")
     }
 }

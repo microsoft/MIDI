@@ -310,7 +310,7 @@ namespace midipatchbay
                 }
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to draw the connections.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to draw the connections.")
 
         RedrawAnswerPaths();
         RedrawWatchMarks();

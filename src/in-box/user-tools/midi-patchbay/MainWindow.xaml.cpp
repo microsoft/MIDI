@@ -116,7 +116,7 @@ namespace winrt::midipatchbay::implementation
                                 changed.Visibility(changed.IsOpen() ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
                             }
                         }
-                        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to show or hide a message bar.")
+                        MIDIAPP_CATCH_AND_LOG(L"Unable to show or hide a message bar.")
                     });
             }
         }
@@ -156,7 +156,7 @@ namespace winrt::midipatchbay::implementation
 
             midiapp::WindowChrome::RestorePlacement(*this, saved, DefaultEditorWidth, DefaultEditorHeight);
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to restore the editor window placement.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to restore the editor window placement.")
     }
 
     void MainWindow::SaveEditorPlacement() noexcept
@@ -171,7 +171,7 @@ namespace winrt::midipatchbay::implementation
                 patchbay::AppSettings::Current().EditorPlacement(placement);
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to remember where the editor was.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to remember where the editor was.")
     }
 
     void MainWindow::ApplyAppearance() noexcept
@@ -190,7 +190,7 @@ namespace winrt::midipatchbay::implementation
             RefreshInspector();
             RebuildPalette();
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to apply the appearance to an editor.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to apply the appearance to an editor.")
     }
 
     _Use_decl_annotations_
@@ -323,7 +323,7 @@ namespace winrt::midipatchbay::implementation
             RootGrid().UpdateLayout();
             m_canvas.FitToContent();
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to finish loading the editor.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to finish loading the editor.")
     }
 
     _Use_decl_annotations_
@@ -451,7 +451,7 @@ namespace winrt::midipatchbay::implementation
                 args.Handled(true);
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to act on a key.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to act on a key.")
     }
 
     void MainWindow::InitializeWindowChrome() noexcept
@@ -490,7 +490,7 @@ namespace winrt::midipatchbay::implementation
 
             UpdateTitle();
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to set up the window chrome.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to set up the window chrome.")
     }
 
     void MainWindow::UpdateTitle() noexcept
@@ -506,7 +506,7 @@ namespace winrt::midipatchbay::implementation
             Title(title);
             AppTitleTextBlock().Text(title);
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to set the window title.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to set the window title.")
     }
 
     void MainWindow::InitializeStaticText() noexcept
@@ -530,7 +530,7 @@ namespace winrt::midipatchbay::implementation
             setTip(DeleteButton(), L"DeleteButtonTip");
             setTip(LibraryButton(), L"LibraryButtonTip");
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to set the static text.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to set the static text.")
     }
 
     _Use_decl_annotations_
@@ -638,7 +638,7 @@ namespace winrt::midipatchbay::implementation
                 break;
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to catch up with a change to the patches.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to catch up with a change to the patches.")
     }
 
     _Use_decl_annotations_
@@ -681,7 +681,7 @@ namespace winrt::midipatchbay::implementation
 
             patchbay::PatchLibrary::Current().Changed(m_patchKey, routingAffected);
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to record a change to the patch.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to record a change to the patch.")
 
         if (redraw)
         {
@@ -737,7 +737,7 @@ namespace winrt::midipatchbay::implementation
 
             return text;
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to keep the patch for undo.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to keep the patch for undo.")
 
         return {};
     }
@@ -766,7 +766,7 @@ namespace winrt::midipatchbay::implementation
             patch->Connections = std::move(restored->Connections);
             patch->WaitForSendComplete = restored->WaitForSendComplete;
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to put the patch back.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to put the patch back.")
     }
 
     void MainWindow::Undo() noexcept
@@ -794,7 +794,7 @@ namespace winrt::midipatchbay::implementation
 
             patchbay::PatchLibrary::Current().Changed(m_patchKey, true);
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to undo.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to undo.")
 
         RebuildCanvas();
         RefreshInspector();
@@ -827,7 +827,7 @@ namespace winrt::midipatchbay::implementation
 
             patchbay::PatchLibrary::Current().Changed(m_patchKey, true);
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to redo.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to redo.")
 
         RebuildCanvas();
         RefreshInspector();
@@ -850,7 +850,7 @@ namespace winrt::midipatchbay::implementation
             CopyButton().IsEnabled(hasNodes);
             DeleteButton().IsEnabled(hasNodes || hasConnection);
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to update the commands.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update the commands.")
     }
 
     _Use_decl_annotations_
@@ -922,7 +922,7 @@ namespace winrt::midipatchbay::implementation
 
             return patchbay::WritePatchJson(copy);
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to copy the selection.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to copy the selection.")
 
         return {};
     }
@@ -996,7 +996,7 @@ namespace winrt::midipatchbay::implementation
             m_canvas.ClearSelection();
             CommitChange(true);
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to cut the selection.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to cut the selection.")
     }
 
     void MainWindow::DuplicateSelection() noexcept
@@ -1223,7 +1223,7 @@ namespace winrt::midipatchbay::implementation
 
             return true;
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to paste.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to paste.")
 
         return false;
     }
@@ -1290,7 +1290,7 @@ namespace winrt::midipatchbay::implementation
             // The rebuild took away any highlight, and the names may have changed.
             RefreshLogicNames();
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to rebuild the canvas.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to rebuild the canvas.")
     }
 
     void MainWindow::OnCanvasSelectionChanged() noexcept
@@ -1325,7 +1325,7 @@ namespace winrt::midipatchbay::implementation
                 static_cast<float>(scroller.ViewportWidth() / zoom),
                 static_cast<float>(scroller.ViewportHeight() / zoom) };
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to find what is in view.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to find what is in view.")
 
         return foundation::Rect{ 0, 0, 800, 600 };
     }
@@ -1426,7 +1426,7 @@ namespace winrt::midipatchbay::implementation
 
             return true;
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to check a connection.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to check a connection.")
 
         return false;
     }
@@ -1456,7 +1456,7 @@ namespace winrt::midipatchbay::implementation
 
             m_canvas.Select(patchbay::CanvasSelectionKind::Connection, id);
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to add the connection.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to add the connection.")
     }
 
     _Use_decl_annotations_
@@ -1484,7 +1484,7 @@ namespace winrt::midipatchbay::implementation
 
             m_canvas.Select(patchbay::CanvasSelectionKind::Connection, connectionId);
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to move the connection.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to move the connection.")
     }
 
     // ------------------------------------------------------------------ palette
@@ -1852,7 +1852,7 @@ namespace winrt::midipatchbay::implementation
                 content.Children().Append(loopback);
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to build the palette.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to build the palette.")
     }
 
     _Use_decl_annotations_
@@ -1937,7 +1937,7 @@ namespace winrt::midipatchbay::implementation
 
             return tile;
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to build a palette tile.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to build a palette tile.")
 
         return nullptr;
     }
@@ -2041,7 +2041,7 @@ namespace winrt::midipatchbay::implementation
 
             return tile;
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to build an endpoint tile.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to build an endpoint tile.")
 
         return nullptr;
     }
@@ -2098,7 +2098,7 @@ namespace winrt::midipatchbay::implementation
 
             return id;
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to add a step.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to add a step.")
 
         return {};
     }
@@ -2196,7 +2196,7 @@ namespace winrt::midipatchbay::implementation
 
             m_canvas.Select(patchbay::CanvasSelectionKind::Block, id);
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to put a step into the connection.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to put a step into the connection.")
     }
 
     _Use_decl_annotations_
@@ -2259,7 +2259,7 @@ namespace winrt::midipatchbay::implementation
                 }
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to add the endpoint that was dropped.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to add the endpoint that was dropped.")
     }
 
     _Use_decl_annotations_
@@ -2279,7 +2279,7 @@ namespace winrt::midipatchbay::implementation
 
             CommitChange(true);
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to bypass the step.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to bypass the step.")
     }
 
     _Use_decl_annotations_
@@ -2303,7 +2303,7 @@ namespace winrt::midipatchbay::implementation
 
             m_canvas.FitToContent(patchbay::PatchCanvas::MaximumZoom);
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to fit the canvas to the screen.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to fit the canvas to the screen.")
     }
 
     _Use_decl_annotations_
@@ -2338,7 +2338,7 @@ namespace winrt::midipatchbay::implementation
 
             UpdateZoomText(snapped);
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to change the zoom.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the zoom.")
     }
 
     _Use_decl_annotations_
@@ -2349,7 +2349,7 @@ namespace winrt::midipatchbay::implementation
             ZoomText().Text(resources::FormatString(L"ZoomPercentFormat",
                 static_cast<int>(std::lround(zoom * 100))));
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to show the zoom level.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the zoom level.")
     }
 
     _Use_decl_annotations_
@@ -2367,7 +2367,7 @@ namespace winrt::midipatchbay::implementation
         catch (...)
         {
             m_settingZoomBox = false;
-            MIDI_PATCHBAY_LOG_GENERAL_EXCEPTION(L"Unable to show the zoom box.");
+            MIDIAPP_LOG_GENERAL_EXCEPTION(L"Unable to show the zoom box.");
         }
     }
 
@@ -2406,7 +2406,7 @@ namespace winrt::midipatchbay::implementation
 
             ZoomFlyout().Hide();
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to apply the zoom.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to apply the zoom.")
     }
 
     _Use_decl_annotations_
@@ -2436,6 +2436,6 @@ namespace winrt::midipatchbay::implementation
             m_canvas.Select(patchbay::CanvasSelectionKind::Connection, analysis.Loops.front().ConnectionIds.front());
             m_canvas.FitToContent();
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to show the loop.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the loop.")
     }
 }

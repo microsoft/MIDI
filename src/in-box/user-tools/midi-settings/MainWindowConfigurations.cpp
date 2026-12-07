@@ -73,7 +73,7 @@ namespace winrt::midisettings::implementation
 
             window->BringToFront();
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to open the Configurations window.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to open the Configurations window.")
     }
 
     _Use_decl_annotations_
@@ -88,7 +88,7 @@ namespace winrt::midisettings::implementation
                 winrt::get_self<ConfigurationsWindow>(m_configurationsWindow)->OpenPackage(path);
             }
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to open a configuration package.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to open a configuration package.")
     }
 
     void MainWindow::CloseConfigurations() noexcept
@@ -100,7 +100,7 @@ namespace winrt::midisettings::implementation
             {
                 window.Close();
             }
-            MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to close the Configurations window.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to close the Configurations window.")
         }
     }
 
@@ -137,7 +137,7 @@ namespace winrt::midisettings::implementation
 
             ::midiapp::SingleInstance::Reacquire();
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to relaunch with administrator rights.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to relaunch with administrator rights.")
 
         return false;
     }

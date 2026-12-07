@@ -408,7 +408,7 @@ namespace winrt::midiglass::implementation
             // changing theme a six color operation instead of a redesign.
             RefreshHueSwatches();
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to build the inspector choices.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to build the inspector choices.")
     }
 
     // Rebuilt rather than recolored, because a theme can arrive with a neutral where the last
@@ -522,7 +522,7 @@ namespace winrt::midiglass::implementation
                 HueSlotHost().Items().Append(custom);
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to lay out the color swatches.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to lay out the color swatches.")
     }
 
     glass::Control const* EditorWindow::SingleSelectedControl() const
@@ -803,7 +803,7 @@ namespace winrt::midiglass::implementation
 
             m_updatingInspector = previous;
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to show where the selected controls send and listen.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show where the selected controls send and listen.")
     }
 
     _Use_decl_annotations_
@@ -868,7 +868,7 @@ namespace winrt::midiglass::implementation
             // The groups on offer follow the device, so the panel is filled in again either way.
             RefreshManyDestinations();
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to change where the selected controls send.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change where the selected controls send.")
     }
 
     _Use_decl_annotations_
@@ -927,7 +927,7 @@ namespace winrt::midiglass::implementation
 
             RefreshManyDestinations();
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to change where the selected controls listen.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change where the selected controls listen.")
     }
 
     // The position and size boxes and nothing else, for the pointer-move path.
@@ -962,7 +962,7 @@ namespace winrt::midiglass::implementation
 
             m_updatingInspector = previous;
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to refresh the position and size.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to refresh the position and size.")
     }
 
     void EditorWindow::RefreshInspector()
@@ -1201,7 +1201,7 @@ namespace winrt::midiglass::implementation
 
             m_updatingInspector = previous;
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to refresh the inspector.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to refresh the inspector.")
     }
 
     void EditorWindow::RefreshMessageList()
@@ -1330,7 +1330,7 @@ namespace winrt::midiglass::implementation
 
             RefreshMessageFields();
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to refresh the message list.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to refresh the message list.")
     }
 
     void EditorWindow::RefreshMessageFields()
@@ -1457,7 +1457,7 @@ namespace winrt::midiglass::implementation
 
             m_updatingInspector = previous;
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to refresh the message fields.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to refresh the message fields.")
     }
 
     _Use_decl_annotations_
@@ -2064,7 +2064,7 @@ namespace winrt::midiglass::implementation
                 MarkChanged();
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to set the control bounds.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to set the control bounds.")
     }
 
     _Use_decl_annotations_
@@ -2298,7 +2298,7 @@ namespace winrt::midiglass::implementation
                 MarkChanged();
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to change the control style.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the control style.")
     }
 
     _Use_decl_annotations_
@@ -2343,7 +2343,7 @@ namespace winrt::midiglass::implementation
                 m_updatingInspector = previous;
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to return the control style to the theme.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to return the control style to the theme.")
     }
 
     _Use_decl_annotations_
@@ -2499,7 +2499,7 @@ namespace winrt::midiglass::implementation
             show(MidiInPane(), index == 2);
             show(BehaviorPane(), index == 3);
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to change the inspector tab.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the inspector tab.")
     }
 
     _Use_decl_annotations_
@@ -2558,7 +2558,7 @@ namespace winrt::midiglass::implementation
             show(PalettePane(), index == 0);
             show(OutlinePane(), index == 1);
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to change the left pane tab.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the left pane tab.")
     }
 
     _Use_decl_annotations_
@@ -2690,7 +2690,7 @@ namespace winrt::midiglass::implementation
                     element, xaml::Automation::Peers::AccessibilityView::Raw);
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to draw the preview.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to draw the preview.")
     }
 
     _Use_decl_annotations_
@@ -2881,7 +2881,7 @@ namespace winrt::midiglass::implementation
                 MarkChanged();
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to change the message.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the message.")
     }
 
     _Use_decl_annotations_
@@ -3022,7 +3022,7 @@ namespace winrt::midiglass::implementation
                 MarkChanged();
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to change the message parameter.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the message parameter.")
     }
 
     _Use_decl_annotations_
@@ -3076,7 +3076,7 @@ namespace winrt::midiglass::implementation
                 MarkChanged();
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to change the per-note controller.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the per-note controller.")
     }
 
     _Use_decl_annotations_
@@ -3152,7 +3152,7 @@ namespace winrt::midiglass::implementation
 
             m_updatingInspector = previous;
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to change the note attribute.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the note attribute.")
     }
 
     // ---------------------------------------------------------------- behavior
@@ -3411,7 +3411,7 @@ namespace winrt::midiglass::implementation
                 ? resources::GetString(L"SysExEmpty")
                 : resources::FormatString(L"SysExByteCountFormat", static_cast<int32_t>(bytes.size())));
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to read the system exclusive bytes.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to read the system exclusive bytes.")
     }
 
     _Use_decl_annotations_
@@ -3440,7 +3440,7 @@ namespace winrt::midiglass::implementation
                     return true;
                 });
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to read the raw words.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to read the raw words.")
     }
 
     _Use_decl_annotations_
@@ -3481,7 +3481,7 @@ namespace winrt::midiglass::implementation
                 RefreshSequenceChoices(name);
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to choose the sequence.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to choose the sequence.")
     }
 
     _Use_decl_annotations_
@@ -3519,7 +3519,7 @@ namespace winrt::midiglass::implementation
                     return true;
                 });
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to choose the page.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to choose the page.")
     }
 
     _Use_decl_annotations_
@@ -3545,7 +3545,7 @@ namespace winrt::midiglass::implementation
 
             RefreshMessageFields();
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to read the system exclusive file.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to read the system exclusive file.")
     }
 
     _Use_decl_annotations_
@@ -3576,7 +3576,7 @@ namespace winrt::midiglass::implementation
 
             ShowSequenceDialog(name);
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to add a sequence.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to add a sequence.")
     }
 
     _Use_decl_annotations_
@@ -3673,7 +3673,7 @@ namespace winrt::midiglass::implementation
                 MarkChanged();
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to delete the sequence.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to delete the sequence.")
 
         if (asked)
         {

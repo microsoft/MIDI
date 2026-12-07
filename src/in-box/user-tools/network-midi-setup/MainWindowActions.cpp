@@ -751,7 +751,7 @@ namespace winrt::midinetworksetup::implementation
                 true,
                 choices->Midi1Ports);
         }
-        MIDI_NETSETUP_CATCH_AND_LOG(L"Unable to start connecting to a remote device.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to start connecting to a remote device.")
     }
 
     _Use_decl_annotations_
@@ -771,7 +771,7 @@ namespace winrt::midinetworksetup::implementation
                 SetRemoteStatus(res::GetString(L"StatusMonitorNotAvailable"));
             }
         }
-        MIDI_NETSETUP_CATCH_AND_LOG(L"Unable to open the MIDI monitor for a remote device.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to open the MIDI monitor for a remote device.")
     }
 
     _Use_decl_annotations_
@@ -791,7 +791,7 @@ namespace winrt::midinetworksetup::implementation
                 SetLocalStatus(res::GetString(L"StatusMonitorNotAvailable"));
             }
         }
-        MIDI_NETSETUP_CATCH_AND_LOG(L"Unable to open the MIDI monitor for a connected client.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to open the MIDI monitor for a connected client.")
     }
 
     _Use_decl_annotations_
@@ -844,7 +844,7 @@ namespace winrt::midinetworksetup::implementation
                     Midi1PortLayout{});
             }
         }
-        MIDI_NETSETUP_CATCH_AND_LOG(L"Unable to retry a remote device.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to retry a remote device.")
 
         co_return;
     }
@@ -1699,7 +1699,7 @@ namespace winrt::midinetworksetup::implementation
 
             RequestRefreshAsync();
         }
-        MIDI_NETSETUP_CATCH_AND_LOG(L"Unable to report the result of customizing a device.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to report the result of customizing a device.")
     }
 
     // Changes the speed of an entry this PC connects with, without disconnecting it
@@ -1860,7 +1860,7 @@ namespace winrt::midinetworksetup::implementation
 
             CustomizeImageBox().Text(importedName);
         }
-        MIDI_NETSETUP_CATCH_AND_LOG(L"Unable to choose an image.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to choose an image.")
     }
 
     _Use_decl_annotations_
@@ -1872,7 +1872,7 @@ namespace winrt::midinetworksetup::implementation
             // endpoint may well be using it.
             CustomizeImageBox().Text(winrt::hstring{});
         }
-        MIDI_NETSETUP_CATCH_AND_LOG(L"Unable to clear the image.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to clear the image.")
     }
 
     _Use_decl_annotations_
@@ -3785,7 +3785,7 @@ namespace winrt::midinetworksetup::implementation
                 self->ReduceSendSpeedAutomatically(),
                 self->SkipInBetweenValuesToCatchUp());
         }
-        MIDI_NETSETUP_CATCH_AND_LOG(L"Unable to change the sending speed for a connected device.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the sending speed for a connected device.")
     }
 
     _Use_decl_annotations_
@@ -3813,7 +3813,7 @@ namespace winrt::midinetworksetup::implementation
                 item.ReduceSendSpeedAutomatically(),
                 item.SkipInBetweenValuesToCatchUp());
         }
-        MIDI_NETSETUP_CATCH_AND_LOG(L"Unable to change a device's own sending speed.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change a device's own sending speed.")
     }
 
     _Use_decl_annotations_
@@ -3838,7 +3838,7 @@ namespace winrt::midinetworksetup::implementation
                 false,
                 true);
         }
-        MIDI_NETSETUP_CATCH_AND_LOG(L"Unable to put a device back on the host's sending speed.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to put a device back on the host's sending speed.")
     }
 
 
@@ -4012,7 +4012,7 @@ namespace winrt::midinetworksetup::implementation
 
             DisconnectRemoteClientAsync(item);
         }
-        MIDI_NETSETUP_CATCH_AND_LOG(L"Unable to disconnect a remote client.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to disconnect a remote client.")
     }
 
     _Use_decl_annotations_
@@ -4036,7 +4036,7 @@ namespace winrt::midinetworksetup::implementation
 
             AnswerRemoteClientAsync(item, false, false);
         }
-        MIDI_NETSETUP_CATCH_AND_LOG(L"Unable to block a remote client.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to block a remote client.")
     }
 
     _Use_decl_annotations_
@@ -4153,7 +4153,7 @@ namespace winrt::midinetworksetup::implementation
                 choices->SendRecoveryJournal,
                 choices->OfflineRetentionSeconds);
         }
-        MIDI_NETSETUP_CATCH_AND_LOG(L"Unable to start connecting to an RTP-MIDI device.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to start connecting to an RTP-MIDI device.")
     }
 
     _Use_decl_annotations_
@@ -4407,7 +4407,7 @@ namespace winrt::midinetworksetup::implementation
 
             RequestRefreshAsync();
         }
-        MIDI_NETSETUP_CATCH_AND_LOG(L"Unable to report the result of customizing an RTP-MIDI device.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to report the result of customizing an RTP-MIDI device.")
     }
 
     // RTP-MIDI has no verb for changing a client entry. Creating it again with the same id
@@ -4577,7 +4577,7 @@ namespace winrt::midinetworksetup::implementation
                 SetRtpRemoteStatus(res::GetString(L"StatusMonitorNotAvailable"));
             }
         }
-        MIDI_NETSETUP_CATCH_AND_LOG(L"Unable to open the MIDI monitor for an RTP-MIDI device.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to open the MIDI monitor for an RTP-MIDI device.")
     }
 
     _Use_decl_annotations_
@@ -4597,7 +4597,7 @@ namespace winrt::midinetworksetup::implementation
                 SetRtpLocalStatus(res::GetString(L"StatusMonitorNotAvailable"));
             }
         }
-        MIDI_NETSETUP_CATCH_AND_LOG(L"Unable to open the MIDI monitor for a connected RTP-MIDI device.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to open the MIDI monitor for a connected RTP-MIDI device.")
     }
 
     _Use_decl_annotations_

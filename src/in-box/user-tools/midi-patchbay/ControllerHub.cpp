@@ -130,7 +130,7 @@ namespace midipatchbay
 
             return subscription->Token;
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to listen to game controllers.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to listen to game controllers.")
 
         return 0;
     }
@@ -254,7 +254,7 @@ namespace midipatchbay
                             }
                             catch (...)
                             {
-                                MIDI_PATCHBAY_LOG_GENERAL_EXCEPTION(L"A game controller listener failed.");
+                                MIDIAPP_LOG_GENERAL_EXCEPTION(L"A game controller listener failed.");
                             }
                         }
                     }
@@ -284,7 +284,7 @@ namespace midipatchbay
         }
         catch (...)
         {
-            MIDI_PATCHBAY_LOG_GENERAL_EXCEPTION(L"Game controllers stopped being read.");
+            MIDIAPP_LOG_GENERAL_EXCEPTION(L"Game controllers stopped being read.");
         }
     }
 }

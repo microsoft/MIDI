@@ -99,7 +99,7 @@ namespace winrt::miditroubleshooter::implementation
 
             m_initialized = true;
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to set up the crash dumps page.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to set up the crash dumps page.")
     }
 
     void CrashDumpsPanel::OnShown() noexcept
@@ -176,7 +176,7 @@ namespace winrt::miditroubleshooter::implementation
 
             WaitForCrashDumpAsync();
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to show a crash.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show a crash.")
     }
 
     void CrashDumpsPanel::ShowCrashState() noexcept
@@ -222,7 +222,7 @@ namespace winrt::miditroubleshooter::implementation
 
             bar.IsOpen(true);
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to show the crash banner.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the crash banner.")
     }
 
     winrt::fire_and_forget CrashDumpsPanel::WaitForCrashDumpAsync() noexcept
@@ -259,7 +259,7 @@ namespace winrt::miditroubleshooter::implementation
             ShowCrashState();
             RefreshAsync();
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to wait for a crash dump.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to wait for a crash dump.")
     }
 
     _Use_decl_annotations_
@@ -272,7 +272,7 @@ namespace winrt::miditroubleshooter::implementation
                 dumps::ShowFileInExplorer(m_crashDumpPath);
             }
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to show the crash dump.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the crash dump.")
     }
 
     // ------------------------------------------------------------------------ MIDI service dump
@@ -304,7 +304,7 @@ namespace winrt::miditroubleshooter::implementation
 
             SaveServiceDumpAsync();
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to start a MIDI service dump.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to start a MIDI service dump.")
     }
 
     void CrashDumpsPanel::SaveServiceDumpNow() noexcept
@@ -366,7 +366,7 @@ namespace winrt::miditroubleshooter::implementation
         catch (...)
         {
             m_serviceDumpBusy = false;
-            MIDI_TSHOOT_LOG_GENERAL_EXCEPTION(L"Unable to save a MIDI service dump.");
+            MIDIAPP_LOG_GENERAL_EXCEPTION(L"Unable to save a MIDI service dump.");
         }
     }
 
@@ -426,7 +426,7 @@ namespace winrt::miditroubleshooter::implementation
         catch (...)
         {
             SetListBusy(false);
-            MIDI_TSHOOT_LOG_GENERAL_EXCEPTION(L"Unable to list the crash dumps.");
+            MIDIAPP_LOG_GENERAL_EXCEPTION(L"Unable to list the crash dumps.");
         }
     }
 
@@ -443,7 +443,7 @@ namespace winrt::miditroubleshooter::implementation
 
             UpdateListButtons();
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to show the crash dump list as busy.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the crash dump list as busy.")
     }
 
     void CrashDumpsPanel::UpdateListButtons() noexcept
@@ -455,7 +455,7 @@ namespace winrt::miditroubleshooter::implementation
             ZipButton().IsEnabled(anySelected && !m_listBusy);
             DeleteButton().IsEnabled(anySelected && !m_listBusy);
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to update the crash dump buttons.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update the crash dump buttons.")
     }
 
     _Use_decl_annotations_
@@ -466,7 +466,7 @@ namespace winrt::miditroubleshooter::implementation
             ListStatusText().Text(text);
             ListStatusText().Visibility(text.empty() ? xaml::Visibility::Collapsed : xaml::Visibility::Visible);
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to show the crash dump status.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the crash dump status.")
     }
 
     std::vector<dumps::DumpFile> CrashDumpsPanel::SelectedDumps()
@@ -520,7 +520,7 @@ namespace winrt::miditroubleshooter::implementation
                 ShowListStatus(res::GetString(L"CrashDumpsOpenFolderFailed"));
             }
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to open the crash dump folder.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to open the crash dump folder.")
     }
 
     _Use_decl_annotations_
@@ -575,7 +575,7 @@ namespace winrt::miditroubleshooter::implementation
         catch (...)
         {
             SetListBusy(false);
-            MIDI_TSHOOT_LOG_GENERAL_EXCEPTION(L"Unable to zip the crash dumps.");
+            MIDIAPP_LOG_GENERAL_EXCEPTION(L"Unable to zip the crash dumps.");
         }
     }
 
@@ -636,7 +636,7 @@ namespace winrt::miditroubleshooter::implementation
         catch (...)
         {
             SetListBusy(false);
-            MIDI_TSHOOT_LOG_GENERAL_EXCEPTION(L"Unable to delete crash dumps.");
+            MIDIAPP_LOG_GENERAL_EXCEPTION(L"Unable to delete crash dumps.");
         }
     }
 
@@ -701,7 +701,7 @@ namespace winrt::miditroubleshooter::implementation
 
             return std::wstring{ path.get() };
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to show the save dialog.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the save dialog.")
 
         return {};
     }

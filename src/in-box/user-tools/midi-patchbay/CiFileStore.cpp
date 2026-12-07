@@ -106,7 +106,7 @@ namespace midipatchbay
             state.Description = ParseCiDescription(std::wstring_view{ text }, problems);
             state.Problems = std::move(problems);
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to read a MIDI-CI file.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to read a MIDI-CI file.")
 
         return state;
     }
@@ -141,7 +141,7 @@ namespace midipatchbay
 
             return entry.State;
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to look up a MIDI-CI file.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to look up a MIDI-CI file.")
 
         return {};
     }
@@ -168,7 +168,7 @@ namespace midipatchbay
 
             return changed;
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to check the MIDI-CI files.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to check the MIDI-CI files.")
 
         return false;
     }

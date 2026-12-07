@@ -719,7 +719,7 @@ namespace midiclock
 
             return true;
         }
-        MIDI_CLOCK_CATCH_AND_LOG(L"Unable to read the saved clocks.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to read the saved clocks.")
 
         m_lastError = res::GetString(L"ClockStoreReadError");
 
@@ -795,7 +795,7 @@ namespace midiclock
 
             return true;
         }
-        MIDI_CLOCK_CATCH_AND_LOG(L"Unable to save the clocks.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to save the clocks.")
 
         m_lastError = res::GetString(L"ClockStoreWriteError");
 

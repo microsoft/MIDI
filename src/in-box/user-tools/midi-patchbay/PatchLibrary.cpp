@@ -82,7 +82,7 @@ namespace midipatchbay
             ApplyRouting();
             Notify(LibraryChange::PatchList, {});
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to load the patches.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to load the patches.")
     }
 
     std::vector<PatchDocument*> PatchLibrary::Patches() noexcept
@@ -96,7 +96,7 @@ namespace midipatchbay
                 result.push_back(patch.get());
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to list the patches.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to list the patches.")
 
         return result;
     }
@@ -144,7 +144,7 @@ namespace midipatchbay
 
             return name;
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to name a patch.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to name a patch.")
 
         return preferredName;
     }
@@ -163,7 +163,7 @@ namespace midipatchbay
 
             return Add(std::move(patch), true);
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to create a patch.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to create a patch.")
 
         return nullptr;
     }
@@ -201,7 +201,7 @@ namespace midipatchbay
 
             return m_patches.back().get();
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to add a patch.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to add a patch.")
 
         return nullptr;
     }
@@ -246,7 +246,7 @@ namespace midipatchbay
 
             return true;
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to remove a patch.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to remove a patch.")
 
         return false;
     }
@@ -279,7 +279,7 @@ namespace midipatchbay
             ApplyRouting();
             Notify(LibraryChange::Routing, key);
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to change whether a patch is routing.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change whether a patch is routing.")
     }
 
     void PatchLibrary::StopAllRouting() noexcept
@@ -291,7 +291,7 @@ namespace midipatchbay
             ApplyRouting();
             Notify(LibraryChange::Routing, {});
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to stop routing.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to stop routing.")
     }
 
     size_t PatchLibrary::RoutingCount() const noexcept
@@ -326,7 +326,7 @@ namespace midipatchbay
 
             Notify(LibraryChange::Patch, key);
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to record a change to a patch.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to record a change to a patch.")
     }
 
     _Use_decl_annotations_
@@ -366,7 +366,7 @@ namespace midipatchbay
                 Save(key);
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to save the patches automatically.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to save the patches automatically.")
     }
 
     _Use_decl_annotations_
@@ -396,7 +396,7 @@ namespace midipatchbay
 
             return saved;
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to save a patch.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to save a patch.")
 
         return false;
     }
@@ -422,7 +422,7 @@ namespace midipatchbay
                 return found->second;
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to look up a patch's loops.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to look up a patch's loops.")
 
         return EmptyAnalysis();
     }
@@ -434,7 +434,7 @@ namespace midipatchbay
         {
             m_analysis[patch.SessionKey] = AnalyzePatch(patch, m_liveEndpoints);
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to check a patch for loops.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to check a patch for loops.")
     }
 
     void PatchLibrary::EndpointsChanged() noexcept
@@ -451,7 +451,7 @@ namespace midipatchbay
             ApplyRouting();
             Notify(LibraryChange::Endpoints, {});
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to catch up with the endpoints.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to catch up with the endpoints.")
     }
 
     void PatchLibrary::ApplyRouting() noexcept
@@ -536,7 +536,7 @@ namespace midipatchbay
                     RouteEngine::Current().Apply(std::move(graph));
                 });
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to apply the routing.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to apply the routing.")
     }
 
     void PatchLibrary::RefreshActivity() noexcept
@@ -554,7 +554,7 @@ namespace midipatchbay
 
             Notify(LibraryChange::Activity, {});
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to fetch the routing counts.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to fetch the routing counts.")
     }
 
     _Use_decl_annotations_
@@ -574,7 +574,7 @@ namespace midipatchbay
                 }
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to read a patch's counts.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to read a patch's counts.")
 
         return result;
     }
@@ -590,7 +590,7 @@ namespace midipatchbay
                 total += Delivered(patch->SessionKey);
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to add up the routing counts.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to add up the routing counts.")
 
         return total;
     }
@@ -627,7 +627,7 @@ namespace midipatchbay
                 }
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to add up a patch's routing counts.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to add up a patch's routing counts.")
 
         return total;
     }
@@ -660,7 +660,7 @@ namespace midipatchbay
             return std::any_of(patch->Endpoints.begin(), patch->Endpoints.end(),
                 [](PatchEndpoint const& e) { return IsEndpointMissing(e); });
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to check a patch's endpoints.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to check a patch's endpoints.")
 
         return false;
     }
@@ -674,7 +674,7 @@ namespace midipatchbay
             m_listeners.emplace_back(token, std::move(listener));
             return token;
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to listen for patch changes.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to listen for patch changes.")
 
         return 0;
     }
@@ -708,6 +708,6 @@ namespace midipatchbay
                 }
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to tell the windows about a change.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to tell the windows about a change.")
     }
 }

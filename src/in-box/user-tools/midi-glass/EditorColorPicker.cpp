@@ -145,7 +145,7 @@ namespace winrt::midiglass::implementation
                     strong->ShowColorFlyout(button, std::wstring{ box.Text() }, allowEmpty, apply);
                 });
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to attach a color picker.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to attach a color picker.")
     }
 
     _Use_decl_annotations_
@@ -268,6 +268,6 @@ namespace winrt::midiglass::implementation
             midiapp::OpenTowardWindowMiddle(flyout, anchor);
             flyout.ShowAt(anchor);
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to show the color picker.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the color picker.")
     }
 }

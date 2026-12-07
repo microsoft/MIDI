@@ -94,7 +94,7 @@ namespace midiplayer
                 options.Files.push_back(full);
             }
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to read the command line.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to read the command line.")
 
         return options;
     }
@@ -118,7 +118,7 @@ namespace midiplayer
                 }
             }
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to read the process command line.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to read the process command line.")
 
         return Parse(arguments);
     }

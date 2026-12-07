@@ -44,7 +44,7 @@ namespace winrt::miditroubleshooter::implementation
             PillText().Text(value);
             xaml::Automation::AutomationProperties::SetName(*this, value);
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to set the status pill text.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to set the status pill text.")
     }
 
     void StatusPill::ApplyState() noexcept
@@ -65,6 +65,6 @@ namespace winrt::miditroubleshooter::implementation
 
             xaml::VisualStateManager::GoToState(*this, state, false);
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to set the status pill state.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to set the status pill state.")
     }
 }

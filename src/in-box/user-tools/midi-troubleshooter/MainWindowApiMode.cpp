@@ -50,7 +50,7 @@ namespace winrt::miditroubleshooter::implementation
 
             ApplyApiModeButton().IsEnabled(false);
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to read the current API mode.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to read the current API mode.")
     }
 
     _Use_decl_annotations_
@@ -73,7 +73,7 @@ namespace winrt::miditroubleshooter::implementation
 
             UpdateOverview();
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to summarize the API mode.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to summarize the API mode.")
     }
 
     _Use_decl_annotations_
@@ -105,7 +105,7 @@ namespace winrt::miditroubleshooter::implementation
                 res::FormatString(L"ApiModeCurrentFormat", ApiModeName(current)) :
                 res::FormatString(L"ApiModePendingFormat", ApiModeName(selected)));
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to handle the API mode selection.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to handle the API mode selection.")
     }
 
     _Use_decl_annotations_
@@ -146,6 +146,6 @@ namespace winrt::miditroubleshooter::implementation
 
             co_await OfferRestartAsync(res::FormatString(L"ApiModeRestartMessageFormat", ApiModeName(selected)));
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to change the API mode.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the API mode.")
     }
 }

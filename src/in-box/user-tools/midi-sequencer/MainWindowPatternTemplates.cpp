@@ -148,7 +148,7 @@ namespace winrt::midisequencer::implementation
                 group.Items().Append(item);
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to list the templates.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to list the templates.")
     }
 
     _Use_decl_annotations_
@@ -170,7 +170,7 @@ namespace winrt::midisequencer::implementation
             UseMadePattern(made, std::wstring{ res::FormatString(L"UndoUseTemplateFormat", name) }, std::wstring{ res::FormatString(L"UndoAddTemplateFormat", name) },
                 res::FormatString(L"PatternTemplateAskTitleFormat", name), res::GetString(L"PatternTemplateAskText"));
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to use the template.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to use the template.")
     }
 
     void MainWindow::UseNewAcidLine() noexcept
@@ -192,7 +192,7 @@ namespace winrt::midisequencer::implementation
             UseMadePattern(made, std::wstring{ res::GetString(L"UndoUseAcidLine") }, std::wstring{ res::GetString(L"UndoAddAcidLine") },
                 res::GetString(L"PatternAcidLineAskTitle"), res::GetString(L"PatternAcidLineAskText"));
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to make an acid line.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to make an acid line.")
     }
 
     _Use_decl_annotations_
@@ -289,10 +289,10 @@ namespace winrt::midisequencer::implementation
                         answer(false);
                     }
                 }
-                MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to ask how to use the template.")
+                MIDIAPP_CATCH_AND_LOG(L"Unable to ask how to use the template.")
             }(get_strong(), askTitle, askText, use);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to use the template.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to use the template.")
     }
 
     // ---------------------------------------------------------------- hearing steps
@@ -303,7 +303,7 @@ namespace winrt::midisequencer::implementation
         {
             seq::AppSettings::Current().HearPatternSteps(PatternHearToggle().IsChecked().GetBoolean());
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to change whether steps are heard.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change whether steps are heard.")
     }
 
     _Use_decl_annotations_
@@ -344,6 +344,6 @@ namespace winrt::midisequencer::implementation
             auto const later = midi2::MidiClock::Now() + midi2::MidiClock::TimestampFrequency() * StepPreviewMilliseconds / 1000;
             SendNow(track->Destination, off, 2, later);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to play a step.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to play a step.")
     }
 }

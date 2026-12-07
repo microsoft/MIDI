@@ -556,7 +556,7 @@ namespace midiglass::sharing
                         ShowAiFields(*strong);
                     }
                 }
-                MIDI_GLASS_CATCH_AND_LOG(L"Unable to show the AI fields.")
+                MIDIAPP_CATCH_AND_LOG(L"Unable to show the AI fields.")
             });
 
         FillProvenanceForm(*form, fields);
@@ -692,7 +692,7 @@ namespace midiglass::sharing
                         filled();
                     }
                 }
-                MIDI_GLASS_CATCH_AND_LOG(L"Unable to fill in your info.")
+                MIDIAPP_CATCH_AND_LOG(L"Unable to fill in your info.")
             });
 
         return button;
@@ -720,7 +720,7 @@ namespace midiglass::sharing
                         changed();
                     }
                 }
-                MIDI_GLASS_CATCH_AND_LOG(L"Unable to take a change to who made it.")
+                MIDIAPP_CATCH_AND_LOG(L"Unable to take a change to who made it.")
             };
 
         for (auto const& box : { form->Author, form->Organization, form->Website, form->License, form->Version, form->Model })

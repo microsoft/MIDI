@@ -85,7 +85,7 @@ namespace winrt::midisequencer::implementation
                         two.MinHeight(height);
                     }
                 }
-                MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to line up the Strum's cards.")
+                MIDIAPP_CATCH_AND_LOG(L"Unable to line up the Strum's cards.")
             };
 
             for (auto const& card : { first, second })
@@ -175,7 +175,7 @@ namespace winrt::midisequencer::implementation
                 format.WordWrapping(canvasText::CanvasWordWrapping::NoWrap);
                 ds.DrawText(winrt::hstring{ SpreadText(state->Spread, state->Ticks) }, last.X + 12.0f, last.Y - 9.0f, colors.Text, format);
             }
-            MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to draw the strum curve.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to draw the strum curve.")
         });
 
         auto const spreadAt = [state](canvasXaml::CanvasControl const& sender, input::PointerRoutedEventArgs const& args)
@@ -202,7 +202,7 @@ namespace winrt::midisequencer::implementation
 
                 args.Handled(true);
             }
-            MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to start changing the strum.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to start changing the strum.")
         });
 
         canvas.PointerMoved([state, spreadAt, changed](foundation::IInspectable const& sender, input::PointerRoutedEventArgs const& args)
@@ -230,7 +230,7 @@ namespace winrt::midisequencer::implementation
 
                 args.Handled(true);
             }
-            MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to change the strum.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to change the strum.")
         });
 
         // The edit is made once, when the drag ends, so the panel isn't built again under it.
@@ -254,7 +254,7 @@ namespace winrt::midisequencer::implementation
                     committed(state->Spread);
                 }
             }
-            MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to finish changing the strum.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to finish changing the strum.")
         };
 
         canvas.PointerReleased(letGo);
@@ -312,7 +312,7 @@ namespace winrt::midisequencer::implementation
 
                     choose(i);
                 }
-                MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to choose a segment.")
+                MIDIAPP_CATCH_AND_LOG(L"Unable to choose a segment.")
             });
 
             // The arrows move to the next segment and choose it, as in a radio group.
@@ -359,7 +359,7 @@ namespace winrt::midisequencer::implementation
                         target.IsChecked(true);
                     }
                 }
-                MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to move between segments.")
+                MIDIAPP_CATCH_AND_LOG(L"Unable to move between segments.")
             });
 
             strip.Children().Append(segment);

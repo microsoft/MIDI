@@ -794,7 +794,7 @@ namespace winrt::midisequencer::implementation
                 canvas.CapturePointer(args.Pointer());
                 args.Handled(true);
             }
-            MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to start moving the transpose.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to start moving the transpose.")
         });
 
         keyboard.PointerMoved([drag, playing, keyAt, transpose, value = winrt::make_weak(value)](foundation::IInspectable const& sender, input::PointerRoutedEventArgs const& args)
@@ -841,7 +841,7 @@ namespace winrt::midisequencer::implementation
 
                 args.Handled(true);
             }
-            MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to move the transpose.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to move the transpose.")
         });
 
         auto const letGo = [drag, edit](foundation::IInspectable const& sender, input::PointerRoutedEventArgs const&)
@@ -865,7 +865,7 @@ namespace winrt::midisequencer::implementation
                     edit([semitones](seq::GeneratorSettings& edited) { edited.Transpose = semitones; });
                 }
             }
-            MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to finish moving the transpose.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to finish moving the transpose.")
         };
 
         keyboard.PointerReleased(letGo);

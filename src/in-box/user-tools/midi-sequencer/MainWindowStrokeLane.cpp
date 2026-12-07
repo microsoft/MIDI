@@ -633,7 +633,7 @@ namespace winrt::midisequencer::implementation
                 canvas.CapturePointer(args.Pointer());
                 canvas.Invalidate();
             }
-            MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to start changing the lane.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to start changing the lane.")
         });
 
         lane.PointerMoved([weak, panel, state](foundation::IInspectable const& sender, input::PointerRoutedEventArgs const& args)
@@ -694,7 +694,7 @@ namespace winrt::midisequencer::implementation
                 canvas.Invalidate();
                 args.Handled(true);
             }
-            MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to change the lane.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to change the lane.")
         });
 
         // One edit when the drag ends, so a paint across many steps is one undo step.
@@ -753,7 +753,7 @@ namespace winrt::midisequencer::implementation
                     break;
                 }
             }
-            MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to finish changing the lane.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to finish changing the lane.")
         };
 
         lane.PointerReleased(letGo);
@@ -874,7 +874,7 @@ namespace winrt::midisequencer::implementation
 
                 args.Handled(true);
             }
-            MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to change the lane from the keyboard.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to change the lane from the keyboard.")
         });
 
         lane.CharacterReceived([weak, panel, state, commitPattern](foundation::IInspectable const&, input::CharacterReceivedRoutedEventArgs const& args)
@@ -897,7 +897,7 @@ namespace winrt::midisequencer::implementation
                 focus = std::min(at + 1, state->Pattern.size() - 1);
                 commitPattern(seq::SetStrumStep(state->Pattern, at, *stroke), true);
             }
-            MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to type a step.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to type a step.")
         });
 
         lane.ContextRequested([weak, panel, state, showMenu](foundation::IInspectable const& sender, input::ContextRequestedEventArgs const& args)
@@ -927,7 +927,7 @@ namespace winrt::midisequencer::implementation
                 auto const at = std::min(((*s).*panel).LaneStep, steps - 1);
                 showMenu(canvas, at, foundation::Point{ seq::StepLeft(layout, at) + layout.Cell / 2, layout.LaneTop + 20 }, true);
             }
-            MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to open the stroke menu.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to open the stroke menu.")
         });
 
         return lane;
@@ -1043,7 +1043,7 @@ namespace winrt::midisequencer::implementation
 
                             menu.ShowAt(sender.as<xaml::FrameworkElement>());
                         }
-                        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show the strings to paint.")
+                        MIDIAPP_CATCH_AND_LOG(L"Unable to show the strings to paint.")
                     });
                 }
                 else

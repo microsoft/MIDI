@@ -166,7 +166,7 @@ namespace winrt::midiglass::implementation
 
             return std::wstring{ path.get() };
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to choose a background picture.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to choose a background picture.")
 
         return {};
     }
@@ -416,7 +416,7 @@ namespace winrt::midiglass::implementation
                 MarkChanged();
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to change the background picture.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the background picture.")
 
         m_openDialog = nullptr;
     }

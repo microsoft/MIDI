@@ -131,7 +131,7 @@ namespace winrt::miditroubleshooter::implementation
                     static_cast<uint32_t>(packages.size()),
                     winrt::hstring{ names }));
             }
-            MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to show a driver package card.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to show a driver package card.")
         }
 
         void ApplyInMusicPackageCard(
@@ -188,7 +188,7 @@ namespace winrt::miditroubleshooter::implementation
 
                 status.Text(winrt::hstring{ text });
             }
-            MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to show the inMusic driver package card.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to show the inMusic driver package card.")
         }
 
         // Both Windows MIDI Services SDK applications and WinMM applications register a session:
@@ -229,7 +229,7 @@ namespace winrt::miditroubleshooter::implementation
                     }
                 }
             }
-            MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to list the active MIDI sessions.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to list the active MIDI sessions.")
 
             return clients;
         }
@@ -299,7 +299,7 @@ namespace winrt::miditroubleshooter::implementation
         {
             m_openDialog = nullptr;
 
-            MIDI_TSHOOT_LOG_GENERAL_EXCEPTION(L"Unable to offer the follow-up for a driver change.");
+            MIDIAPP_LOG_GENERAL_EXCEPTION(L"Unable to offer the follow-up for a driver change.");
         }
     }
 
@@ -316,7 +316,7 @@ namespace winrt::miditroubleshooter::implementation
             DriverFollowUpInfoBar().Message(res::GetString(messageKey));
             DriverFollowUpInfoBar().IsOpen(true);
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to show the driver change outcome.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the driver change outcome.")
     }
 
     void MainWindow::OnMidiServiceRestarted() noexcept
@@ -341,7 +341,7 @@ namespace winrt::miditroubleshooter::implementation
                 L"DriverFollowUpNoneTitle",
                 L"DriverChangeServiceRestartedMessage");
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to retire the driver change outcome.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to retire the driver change outcome.")
     }
 
     _Use_decl_annotations_
@@ -445,7 +445,7 @@ namespace winrt::miditroubleshooter::implementation
         {
             m_openDialog = nullptr;
 
-            MIDI_TSHOOT_LOG_GENERAL_EXCEPTION(L"Unable to offer a restart of the service.");
+            MIDIAPP_LOG_GENERAL_EXCEPTION(L"Unable to offer a restart of the service.");
         }
     }
 
@@ -534,7 +534,7 @@ namespace winrt::miditroubleshooter::implementation
             SummarizeDevicesForOverview(devices, !korgUsbPackages.empty(), !korgBlePackages.empty(), flaggedPackages);
             UpdateOverview();
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to show the driver devices.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the driver devices.")
     }
 
     _Use_decl_annotations_
@@ -620,7 +620,7 @@ namespace winrt::miditroubleshooter::implementation
 
             ApplyDriverDevices(devices, korgUsbPackages, korgBlePackages, flaggedPackages);
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to enumerate the devices.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to enumerate the devices.")
     }
 
     _Use_decl_annotations_
@@ -699,7 +699,7 @@ namespace winrt::miditroubleshooter::implementation
                 co_await OfferDriverChangeFollowUpAsync(result.FollowUp);
             }
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to switch the device to the new class driver.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to switch the device to the new class driver.")
     }
 
     _Use_decl_annotations_
@@ -778,7 +778,7 @@ namespace winrt::miditroubleshooter::implementation
                 co_await OfferDriverChangeFollowUpAsync(result.FollowUp);
             }
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to switch the device to the classic class driver.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to switch the device to the classic class driver.")
     }
 
     _Use_decl_annotations_
@@ -919,6 +919,6 @@ namespace winrt::miditroubleshooter::implementation
                     isInMusic ? L"InMusicRemoveRestartMessage" : isEsi ? L"EsiRemoveRestartMessage" : L"KorgRemoveRestartMessage"));
             }
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to remove an old driver package.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to remove an old driver package.")
     }
 }

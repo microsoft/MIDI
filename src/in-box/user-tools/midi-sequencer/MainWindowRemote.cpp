@@ -346,7 +346,7 @@ namespace winrt::midisequencer::implementation
 
             UpdateRemoteFeedback();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to act on a remote control message.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to act on a remote control message.")
     }
 
     // ---------------------------------------------------------------- what goes back
@@ -426,7 +426,7 @@ namespace winrt::midisequencer::implementation
         {
             ShowRemoteControlDialog();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show the remote control settings.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the remote control settings.")
     }
 
     void MainWindow::ShowRemoteControlDialog()
@@ -525,7 +525,7 @@ namespace winrt::midisequencer::implementation
 
                 co_await dialog.ShowAsync();
             }
-            MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show the remote control settings.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to show the remote control settings.")
         }(get_strong());
     }
 
@@ -638,6 +638,6 @@ namespace winrt::midisequencer::implementation
 
             ::ShellExecuteExW(&info);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to make a MIDI Glass layout.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to make a MIDI Glass layout.")
     }
 }

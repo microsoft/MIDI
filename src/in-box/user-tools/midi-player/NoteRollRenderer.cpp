@@ -187,7 +187,7 @@ namespace midiplayer
 
             xaml::Hosting::ElementCompositionPreview::SetElementChildVisual(host, m_root);
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to set up the note display.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to set up the note display.")
     }
 
     void NoteRollRenderer::Shutdown() noexcept
@@ -208,7 +208,7 @@ namespace midiplayer
 
             m_sequence.reset();
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to tear down the note display.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to tear down the note display.")
     }
 
     _Use_decl_annotations_
@@ -427,7 +427,7 @@ namespace midiplayer
 
             HideFrom(used);
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to draw the note display.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to draw the note display.")
     }
 
     _Use_decl_annotations_
@@ -497,7 +497,7 @@ namespace midiplayer
                 ++used;
             }
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to draw the bar lines.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to draw the bar lines.")
 
         HideGridFrom(used);
     }

@@ -169,7 +169,7 @@ namespace winrt::midisequencer::implementation
             m_beatTempo = settings;
             ApplyBeatTempo(settings);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to detect the beat.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to detect the beat.")
     }
 
     _Use_decl_annotations_
@@ -236,7 +236,7 @@ namespace winrt::midisequencer::implementation
             ShowMessage(res::FormatString(L"DetectBeatDoneFormat", edit.Beats, edit.TempoChanges,
                 Tempo(edit.SlowestBeatsPerMinute), Tempo(edit.FastestBeatsPerMinute)));
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to insert the tempo changes.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to insert the tempo changes.")
     }
 
     // ---------------------------------------------------------------- tap tempo
@@ -275,7 +275,7 @@ namespace winrt::midisequencer::implementation
             m_tapTempoTimer.Stop();
             m_tapTempoTimer.Start();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to tap the tempo.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to tap the tempo.")
     }
 
     void MainWindow::FinishTapTempo() noexcept
@@ -321,6 +321,6 @@ namespace winrt::midisequencer::implementation
 
             ShowMessage(res::FormatString(L"TapTempoSetFormat", Tempo(value)));
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to set the tapped tempo.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to set the tapped tempo.")
     }
 }

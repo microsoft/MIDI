@@ -463,7 +463,7 @@ namespace winrt::midisequencer::implementation
                 EditGeneratorInPlace([text = *m_generatorTextPending](seq::GeneratorSettings& edited) { edited.Text = text; });
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to keep the words typed.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to keep the words typed.")
     }
 
     _Use_decl_annotations_
@@ -503,6 +503,6 @@ namespace winrt::midisequencer::implementation
                 timer.Start();
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to keep the words typed.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to keep the words typed.")
     }
 }

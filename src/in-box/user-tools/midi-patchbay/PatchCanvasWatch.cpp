@@ -96,7 +96,7 @@ namespace midipatchbay
 
             RedrawWatchMarks();
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to show which connections are watched.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show which connections are watched.")
     }
 
     void PatchCanvas::RedrawWatchMarks() noexcept
@@ -135,6 +135,6 @@ namespace midipatchbay
                 dot.Root.Visibility(xaml::Visibility::Visible);
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to place the watched connections' dots.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to place the watched connections' dots.")
     }
 }

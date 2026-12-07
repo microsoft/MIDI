@@ -902,7 +902,7 @@ namespace winrt::midipatchbay::implementation
 
             FillConverterStepSettings(block, host);
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to build the message converter's settings.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to build the message converter's settings.")
     }
 
     _Use_decl_annotations_
@@ -1092,6 +1092,6 @@ namespace winrt::midipatchbay::implementation
 
             m_stepSettingsFocus = rows.empty() ? controls::Control{ add } : FindTagged(host, L"row0From");
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to fill in the message converter's settings.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to fill in the message converter's settings.")
     }
 }

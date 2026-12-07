@@ -90,7 +90,7 @@ namespace winrt::midiglass::implementation
                 m_updatingInspector = previous;
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to change this control's properties.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change this control's properties.")
     }
 
     // ---------------------------------------------------------------- marks and stops
@@ -262,7 +262,7 @@ namespace winrt::midiglass::implementation
 
             return std::wstring{ path.get() };
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to choose a picture.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to choose a picture.")
 
         return {};
     }
@@ -339,7 +339,7 @@ namespace winrt::midiglass::implementation
             ApplyControlEdit(id, [&](std::wstring const& controlId)
                 { return m_editor.SetControlPicture(controlId, picture); });
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to set this control's picture.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to set this control's picture.")
     }
 
     // A picture is copied next to the layout so the two travel together, which is fine for a
@@ -394,7 +394,7 @@ namespace winrt::midiglass::implementation
 
             co_return result == controls::ContentDialogResult::Primary;
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to ask about the size of the picture.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to ask about the size of the picture.")
 
         co_return false;
     }
@@ -1271,7 +1271,7 @@ namespace winrt::midiglass::implementation
                 RefreshInspector();
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to turn the line.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to turn the line.")
     }
 
     _Use_decl_annotations_
@@ -1538,7 +1538,7 @@ namespace winrt::midiglass::implementation
 
             AddDetentStopButton().IsEnabled(stops.size() < glass::MaximumDetentStops);
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to show the stops.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the stops.")
     }
 
     _Use_decl_annotations_
@@ -1926,7 +1926,7 @@ namespace winrt::midiglass::implementation
                 rows.Children().Append(row);
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to show the switch positions.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the switch positions.")
     }
 
     _Use_decl_annotations_

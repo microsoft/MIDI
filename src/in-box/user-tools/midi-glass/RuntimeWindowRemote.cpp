@@ -40,7 +40,7 @@ namespace winrt::midiglass::implementation
                 }
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to show which controls are turned off.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show which controls are turned off.")
     }
 
     _Use_decl_annotations_
@@ -64,7 +64,7 @@ namespace winrt::midiglass::implementation
                 }
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to show a control a rule turned off.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show a control a rule turned off.")
     }
 
     _Use_decl_annotations_

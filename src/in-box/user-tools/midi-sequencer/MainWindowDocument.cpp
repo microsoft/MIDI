@@ -277,7 +277,7 @@ namespace winrt::midisequencer::implementation
             seq::NormalizeSequence(doc);
             ShowNewDocument(std::move(doc));
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to start a new sequence.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to start a new sequence.")
     }
 
     void MainWindow::OpenSample() noexcept
@@ -331,7 +331,7 @@ namespace winrt::midisequencer::implementation
 
             ShowNewDocument(seq::MakeSampleSequence(text, synth));
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to open the sample sequence.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to open the sample sequence.")
     }
 
     _Use_decl_annotations_
@@ -381,7 +381,7 @@ namespace winrt::midisequencer::implementation
             UpdateTransport();
             UpdateDisplays(0);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show a new sequence.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show a new sequence.")
     }
 
     bool MainWindow::CanReplaceDocument() const noexcept
@@ -408,7 +408,7 @@ namespace winrt::midisequencer::implementation
                 return false;
             });
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to open the first clip.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to open the first clip.")
     }
 
     _Use_decl_annotations_
@@ -438,7 +438,7 @@ namespace winrt::midisequencer::implementation
 
             ::ShellExecuteExW(&info);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to open another window.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to open another window.")
     }
 
     _Use_decl_annotations_
@@ -455,7 +455,7 @@ namespace winrt::midisequencer::implementation
                 OpenInNewWindow(std::wstring{});
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to start a new sequence.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to start a new sequence.")
     }
 
     _Use_decl_annotations_
@@ -472,7 +472,7 @@ namespace winrt::midisequencer::implementation
                 OpenInNewWindow(std::wstring{}, true);
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to open the sample sequence.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to open the sample sequence.")
     }
 
     _Use_decl_annotations_
@@ -509,7 +509,7 @@ namespace winrt::midisequencer::implementation
                 OpenInNewWindow(path);
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to open a sequence.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to open a sequence.")
     }
 
     _Use_decl_annotations_
@@ -555,7 +555,7 @@ namespace winrt::midisequencer::implementation
 
             OpenSequenceText(path, seq::FromUtf8(utf8));
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to open a sequence file.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to open a sequence file.")
     }
 
     _Use_decl_annotations_
@@ -637,7 +637,7 @@ namespace winrt::midisequencer::implementation
 
             return true;
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to read a sequence.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to read a sequence.")
 
         return false;
     }
@@ -780,7 +780,7 @@ namespace winrt::midisequencer::implementation
             ShowMessage(message);
             PrepareConnectionsAsync();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to import a Standard MIDI File.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to import a Standard MIDI File.")
     }
 
     _Use_decl_annotations_
@@ -875,7 +875,7 @@ namespace winrt::midisequencer::implementation
             ShowMessage(message);
             PrepareConnectionsAsync();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to import a MIDI 2.0 clip file.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to import a MIDI 2.0 clip file.")
     }
 
     _Use_decl_annotations_
@@ -891,7 +891,7 @@ namespace winrt::midisequencer::implementation
                 ImportStandardMidiFile(path);
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to import a Standard MIDI File.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to import a Standard MIDI File.")
     }
 
     _Use_decl_annotations_
@@ -907,7 +907,7 @@ namespace winrt::midisequencer::implementation
                 ImportClipFile(path);
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to import a MIDI 2.0 clip file.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to import a MIDI 2.0 clip file.")
     }
 
     // ---------------------------------------------------------------- export
@@ -952,7 +952,7 @@ namespace winrt::midisequencer::implementation
                 ShowMessage(res::FormatString(L"ExportedFormat", FileStem(path)));
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to export a Standard MIDI File.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to export a Standard MIDI File.")
     }
 
     _Use_decl_annotations_
@@ -1013,7 +1013,7 @@ namespace winrt::midisequencer::implementation
                 ShowMessage(res::FormatString(L"ExportedClipFilesFormat", written));
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to export MIDI 2.0 clip files.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to export MIDI 2.0 clip files.")
     }
 
     // ---------------------------------------------------------------- save
@@ -1146,7 +1146,7 @@ namespace winrt::midisequencer::implementation
             RunPendingSave();
             CloseIfAsked();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to save the sequence.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to save the sequence.")
     }
 
     void MainWindow::RunPendingSave() noexcept
@@ -1160,7 +1160,7 @@ namespace winrt::midisequencer::implementation
                 SaveAsync(chooseName);
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to start a save that was waiting.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to start a save that was waiting.")
     }
 
     winrt::fire_and_forget MainWindow::AutosaveAsync()
@@ -1216,7 +1216,7 @@ namespace winrt::midisequencer::implementation
             RunPendingSave();
             CloseIfAsked();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to save the sequence automatically.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to save the sequence automatically.")
     }
 
     void MainWindow::UpdateSavedState() noexcept
@@ -1279,7 +1279,7 @@ namespace winrt::midisequencer::implementation
                 SavedStatusText().Text(L"");
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show whether the sequence is saved.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show whether the sequence is saved.")
     }
 
     // ---------------------------------------------------------------- dialogs
@@ -1376,7 +1376,7 @@ namespace winrt::midisequencer::implementation
 
             return std::wstring{ path.get() };
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show a file dialog.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show a file dialog.")
 
         return {};
     }
@@ -1428,7 +1428,7 @@ namespace winrt::midisequencer::implementation
             changes.push_back(seq::MakeTracksChange(before, m_doc.Tracks));
             Commit(name, std::move(changes));
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to change the tracks.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the tracks.")
     }
 
     void MainWindow::DocumentChanged() noexcept
@@ -1473,7 +1473,7 @@ namespace winrt::midisequencer::implementation
                 m_autosaveTimer.Start();
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show a change to the sequence.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show a change to the sequence.")
     }
 
     void MainWindow::Publish() noexcept
@@ -1488,7 +1488,7 @@ namespace winrt::midisequencer::implementation
             UpdateEchoRoutes();
             PrepareConnectionsAsync();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to hand the sequence to the engine.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to hand the sequence to the engine.")
     }
 
     bool MainWindow::GestureActive() const noexcept
@@ -1527,7 +1527,7 @@ namespace winrt::midisequencer::implementation
                 DocumentChanged();
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to undo.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to undo.")
     }
 
     void MainWindow::Redo() noexcept
@@ -1557,7 +1557,7 @@ namespace winrt::midisequencer::implementation
                 DocumentChanged();
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to redo.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to redo.")
     }
 
     void MainWindow::UpdateUndoButtons() noexcept
@@ -1579,7 +1579,7 @@ namespace winrt::midisequencer::implementation
             automation::AutomationProperties::SetHelpText(UndoButton(), undoText);
             automation::AutomationProperties::SetHelpText(RedoButton(), redoText);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to update the undo buttons.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update the undo buttons.")
     }
 
     _Use_decl_annotations_

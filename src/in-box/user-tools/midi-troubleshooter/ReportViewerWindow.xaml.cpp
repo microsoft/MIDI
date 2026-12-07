@@ -723,7 +723,7 @@ namespace miditroubleshooter
                                     presenter->RevealSection(sectionIndex);
                                 }
                             }
-                            MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to show a report section.")
+                            MIDIAPP_CATCH_AND_LOG(L"Unable to show a report section.")
                         });
 
                     row.Children().Append(glyph);
@@ -795,7 +795,7 @@ namespace miditroubleshooter
                         sender.Content(presenter->BuildSectionContent(presenter->m_report->Sections[sectionIndex]));
                     }
                 }
-                MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to show a report section.")
+                MIDIAPP_CATCH_AND_LOG(L"Unable to show a report section.")
             });
 
         return expander;
@@ -899,7 +899,7 @@ namespace miditroubleshooter
                         sender.Content(presenter->BuildFields(recordPointer->Fields));
                     }
                 }
-                MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to show a report entry.")
+                MIDIAPP_CATCH_AND_LOG(L"Unable to show a report entry.")
             });
 
         m_recordExpanders.push_back(expander);
@@ -1155,7 +1155,7 @@ namespace miditroubleshooter
                             table.Width(width);
                         }
                     }
-                    MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to fit a report table to the window.")
+                    MIDIAPP_CATCH_AND_LOG(L"Unable to fit a report table to the window.")
                 });
         }
 
@@ -1224,7 +1224,7 @@ namespace winrt::miditroubleshooter::implementation
                 native::AppSettings::Current().ReportViewerPlacement(placement);
             }
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to remember where the report viewer was.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to remember where the report viewer was.")
     }
 
     _Use_decl_annotations_
@@ -1234,7 +1234,7 @@ namespace winrt::miditroubleshooter::implementation
         {
             m_chrome.UpdateTitleBarInsets();
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to update the title bar insets.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update the title bar insets.")
     }
 
     _Use_decl_annotations_
@@ -1290,7 +1290,7 @@ namespace winrt::miditroubleshooter::implementation
                 RenderReport();
             }
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to set up the report viewer.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to set up the report viewer.")
     }
 
     _Use_decl_annotations_
@@ -1310,7 +1310,7 @@ namespace winrt::miditroubleshooter::implementation
                 RenderReport();
             }
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to show a report.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show a report.")
     }
 
     void ReportViewerWindow::RenderReport() noexcept
@@ -1356,7 +1356,7 @@ namespace winrt::miditroubleshooter::implementation
             Title(title);
             AppTitleTextBlock().Text(title);
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to show a report.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show a report.")
     }
 
     _Use_decl_annotations_
@@ -1369,7 +1369,7 @@ namespace winrt::miditroubleshooter::implementation
             LoadErrorInfoBar().Message(message);
             LoadErrorInfoBar().IsOpen(true);
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to report a file that couldn't be opened.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to report a file that couldn't be opened.")
     }
 
     void ReportViewerWindow::BringToFront() noexcept
@@ -1389,7 +1389,7 @@ namespace winrt::miditroubleshooter::implementation
 
             Activate();
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to bring the report viewer forward.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to bring the report viewer forward.")
     }
 
     void ReportViewerWindow::ApplyAppearance() noexcept
@@ -1421,7 +1421,7 @@ namespace winrt::miditroubleshooter::implementation
 
             return handle;
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to get the window handle.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to get the window handle.")
 
         return nullptr;
     }
@@ -1493,7 +1493,7 @@ namespace winrt::miditroubleshooter::implementation
 
             ShowReport(std::move(loaded));
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to open a report.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to open a report.")
     }
 
     _Use_decl_annotations_
@@ -1506,7 +1506,7 @@ namespace winrt::miditroubleshooter::implementation
                 m_presenter->SetAllExpanded(true);
             }
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to open every report section.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to open every report section.")
     }
 
     _Use_decl_annotations_
@@ -1519,6 +1519,6 @@ namespace winrt::miditroubleshooter::implementation
                 m_presenter->SetAllExpanded(false);
             }
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to close every report section.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to close every report section.")
     }
 }

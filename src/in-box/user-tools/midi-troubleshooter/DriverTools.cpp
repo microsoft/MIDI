@@ -349,7 +349,7 @@ namespace miditroubleshooter
                     choices.push_back(choice);
                 }
             }
-            MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to build the driver list for a device.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to build the driver list for a device.")
 
             return choices;
         }
@@ -661,7 +661,7 @@ namespace miditroubleshooter
                     return _wcsicmp(left.Name.c_str(), right.Name.c_str()) < 0;
                 });
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to enumerate the MIDI hardware devices.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to enumerate the MIDI hardware devices.")
 
         return devices;
     }
@@ -785,12 +785,12 @@ namespace miditroubleshooter
         catch (winrt::hresult_error const& ex)
         {
             result.Message = std::wstring{ ex.message() };
-            MIDI_TSHOOT_LOG_HRESULT_EXCEPTION(ex, L"Unable to change a device driver.");
+            MIDIAPP_LOG_HRESULT_EXCEPTION(ex, L"Unable to change a device driver.");
         }
         catch (...)
         {
             result.Message = res::GetString(L"DriversErrorUnexpected");
-            MIDI_TSHOOT_LOG_GENERAL_EXCEPTION(L"Unable to change a device driver.");
+            MIDIAPP_LOG_GENERAL_EXCEPTION(L"Unable to change a device driver.");
         }
 
         return result;
@@ -860,7 +860,7 @@ namespace miditroubleshooter
             }
             while (::FindNextFileW(findHandle.get(), &findData));
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to enumerate the installed driver packages.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to enumerate the installed driver packages.")
 
         return packages;
     }
@@ -893,7 +893,7 @@ namespace miditroubleshooter
                 }
             }
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to list the flagged driver packages.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to list the flagged driver packages.")
 
         return found;
     }
@@ -969,12 +969,12 @@ namespace miditroubleshooter
         catch (winrt::hresult_error const& ex)
         {
             result.Message = std::wstring{ ex.message() };
-            MIDI_TSHOOT_LOG_HRESULT_EXCEPTION(ex, L"Unable to remove a driver package.");
+            MIDIAPP_LOG_HRESULT_EXCEPTION(ex, L"Unable to remove a driver package.");
         }
         catch (...)
         {
             result.Message = res::GetString(L"DriversErrorUnexpected");
-            MIDI_TSHOOT_LOG_GENERAL_EXCEPTION(L"Unable to remove a driver package.");
+            MIDIAPP_LOG_GENERAL_EXCEPTION(L"Unable to remove a driver package.");
         }
 
         return result;

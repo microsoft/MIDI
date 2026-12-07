@@ -85,7 +85,7 @@ namespace winrt::midisequencer::implementation
 
             SetPosition(at);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to drag the playhead.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to drag the playhead.")
     }
 
     void MainWindow::FinishPlayheadDrag() noexcept
@@ -99,7 +99,7 @@ namespace winrt::midisequencer::implementation
                 SetPosition(m_position);
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to finish dragging the playhead.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to finish dragging the playhead.")
     }
 
     _Use_decl_annotations_
@@ -112,7 +112,7 @@ namespace winrt::midisequencer::implementation
             auto const label = seq::PositionLabel(m_doc.Meter, m_position);
             ShowMessage(res::FormatString(L"PositionEntryMovedFormat", label));
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to step the playhead.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to step the playhead.")
     }
 
     _Use_decl_annotations_
@@ -217,7 +217,7 @@ namespace winrt::midisequencer::implementation
                                 }
                             }
                         }
-                        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to read the position.")
+                        MIDIAPP_CATCH_AND_LOG(L"Unable to read the position.")
                     });
 
                     dialog.PrimaryButtonClick([check](auto&&, controls::ContentDialogButtonClickEventArgs const& args)
@@ -229,7 +229,7 @@ namespace winrt::midisequencer::implementation
                                 args.Cancel(true);
                             }
                         }
-                        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to read the position.")
+                        MIDIAPP_CATCH_AND_LOG(L"Unable to read the position.")
                     });
 
                     co_await dialog.ShowAsync();
@@ -248,14 +248,14 @@ namespace winrt::midisequencer::implementation
                 catch (...)
                 {
                     strong->m_positionEntryOpen = false;
-                    MIDI_SEQUENCER_LOG_GENERAL_EXCEPTION(L"Unable to go to the position.");
+                    MIDIAPP_LOG_GENERAL_EXCEPTION(L"Unable to go to the position.");
                 }
             }(get_strong());
         }
         catch (...)
         {
             m_positionEntryOpen = false;
-            MIDI_SEQUENCER_LOG_GENERAL_EXCEPTION(L"Unable to show Go to position.");
+            MIDIAPP_LOG_GENERAL_EXCEPTION(L"Unable to show Go to position.");
         }
     }
 
@@ -293,6 +293,6 @@ namespace winrt::midisequencer::implementation
             Stop();
             SetPosition(end);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to stop at the end of the song.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to stop at the end of the song.")
     }
 }

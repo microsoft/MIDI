@@ -194,7 +194,7 @@ namespace winrt::midiplayer::implementation
             // The title bar gear is first in tab order, so focus would otherwise start there.
             OpenFilesButton().Focus(xaml::FocusState::Programmatic);
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to finish loading the window.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to finish loading the window.")
     }
 
     void MainWindow::SingleInstancePublish() noexcept
@@ -214,7 +214,7 @@ namespace winrt::midiplayer::implementation
 
             ::SetWindowSubclass(handle, &MainWindow::SubclassProcedure, SubclassId, 0);
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to publish the window handle.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to publish the window handle.")
     }
 
     _Use_decl_annotations_
@@ -283,7 +283,7 @@ namespace winrt::midiplayer::implementation
             // already going.
             AddFilesAsync(playable, true);
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to open the files handed over by another copy of the player.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to open the files handed over by another copy of the player.")
     }
 
     HWND MainWindow::WindowHandle() noexcept
@@ -312,7 +312,7 @@ namespace winrt::midiplayer::implementation
             Title(res::GetString(L"AppDisplayName"));
             AppTitleTextBlock().Text(res::GetString(L"AppDisplayName"));
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to set the window text.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to set the window text.")
     }
 
     void MainWindow::InitializeWindowChrome() noexcept
@@ -354,7 +354,7 @@ namespace winrt::midiplayer::implementation
 
             AlwaysOnTopToggle().IsChecked(native::AppSettings::Current().AlwaysOnTop());
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to set up the window chrome.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to set up the window chrome.")
     }
 
     _Use_decl_annotations_
@@ -365,7 +365,7 @@ namespace winrt::midiplayer::implementation
             native::AppSettings::Current().AlwaysOnTop(AlwaysOnTopToggle().IsChecked().GetBoolean());
             m_chrome.ApplyAlwaysOnTop();
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to change the always on top setting.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the always on top setting.")
     }
 
     _Use_decl_annotations_
@@ -407,7 +407,7 @@ namespace winrt::midiplayer::implementation
                 },
                 BuildAppSettingsPanels());
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to show the appearance settings.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the appearance settings.")
     }
 
     xaml::UIElement MainWindow::BuildAppSettingsPanels() noexcept
@@ -429,7 +429,7 @@ namespace winrt::midiplayer::implementation
 
             return panels;
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to build the app settings.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to build the app settings.")
 
         return nullptr;
     }
@@ -483,7 +483,7 @@ namespace winrt::midiplayer::implementation
                             strong->ApplyChaseSetting();
                         }
                     }
-                    MIDI_PLAYER_CATCH_AND_LOG(L"Unable to change the held notes setting.")
+                    MIDIAPP_CATCH_AND_LOG(L"Unable to change the held notes setting.")
                 });
 
             panel.Children().Append(toggle);
@@ -501,7 +501,7 @@ namespace winrt::midiplayer::implementation
 
             return panel;
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to build the playback settings.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to build the playback settings.")
 
         return nullptr;
     }
@@ -573,7 +573,7 @@ namespace winrt::midiplayer::implementation
 
             RefreshEndpointList();
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to start the endpoint device watcher.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to start the endpoint device watcher.")
     }
 
     void MainWindow::StopEndpointWatcher() noexcept
@@ -593,7 +593,7 @@ namespace winrt::midiplayer::implementation
             m_watcher.Stop();
             m_watcher = nullptr;
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to stop the endpoint device watcher.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to stop the endpoint device watcher.")
     }
 
     void MainWindow::RefreshEndpointList() noexcept
@@ -696,7 +696,7 @@ namespace winrt::midiplayer::implementation
 
             UpdateTransportState();
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to refresh the endpoint list.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to refresh the endpoint list.")
     }
 
     void MainWindow::RefreshGroupList(int32_t desiredGroupIndex) noexcept
@@ -752,7 +752,7 @@ namespace winrt::midiplayer::implementation
 
             m_suppressGroupHandlers = false;
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to refresh the group list.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to refresh the group list.")
     }
 
     std::optional<midi2enum::MidiEndpointDeviceInformation> MainWindow::SelectedEndpoint() noexcept
@@ -825,7 +825,7 @@ namespace winrt::midiplayer::implementation
 
             UpdateTransportState();
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to change the endpoint.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the endpoint.")
     }
 
     _Use_decl_annotations_
@@ -865,7 +865,7 @@ namespace winrt::midiplayer::implementation
 
             StartCurrentAsync(m_engine.State() == native::PlaybackState::Playing);
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to change the group.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the group.")
     }
 
     void MainWindow::ApplyStartupOptions() noexcept
@@ -913,6 +913,6 @@ namespace winrt::midiplayer::implementation
                 AddFilesAsync(options.Files, options.AutoPlay);
             }
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to apply the startup options.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to apply the startup options.")
     }
 }

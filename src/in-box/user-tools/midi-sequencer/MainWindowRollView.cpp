@@ -99,7 +99,7 @@ namespace winrt::midisequencer::implementation
 
                 strong->m_editorCanvas.Invalidate();
             }
-            MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to scroll the clip editor across.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to scroll the clip editor across.")
         });
 
         m_editorDownBar.ValueChanged([weak](auto&&, primitives::RangeBaseValueChangedEventArgs const& args)
@@ -126,7 +126,7 @@ namespace winrt::midisequencer::implementation
 
                 strong->m_editorCanvas.Invalidate();
             }
-            MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to scroll the clip editor down.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to scroll the clip editor down.")
         });
 
         // The bars follow what was drawn, once the drawing has its size.
@@ -190,7 +190,7 @@ namespace winrt::midisequencer::implementation
 
                 args.Handled(true);
             }
-            MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to zoom the clip editor.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to zoom the clip editor.")
         });
 
         // The zoom and row controls, at the right end of the notes toolbar.
@@ -298,7 +298,7 @@ namespace winrt::midisequencer::implementation
                     seq::AppSettings::Current().RollFollowPlayhead(toggle.IsChecked() != nullptr && toggle.IsChecked().GetBoolean());
                 }
             }
-            MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to change whether the piano roll follows the playhead.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to change whether the piano roll follows the playhead.")
         });
         strip.Children().Append(follow);
 
@@ -325,7 +325,7 @@ namespace winrt::midisequencer::implementation
             auto const perBar = m_doc.Meter.empty() ? seq::TicksPerBar(seq::MeterChange{}) : seq::TicksPerBar(m_doc.Meter.front());
             m_roll.OpenView(static_cast<float>(m_editorCanvas.ActualWidth()), NotesEditorRollHeight(), perBar, m_roll.Playhead());
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show the clip in the editor.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the clip in the editor.")
     }
 
     void MainWindow::UpdateRollViewBars() noexcept
@@ -559,7 +559,7 @@ namespace winrt::midisequencer::implementation
                 static_cast<float>(m_editorCanvas.ActualWidth()), NotesEditorRollHeight());
             InvalidateEditor();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to zoom the piano roll.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to zoom the piano roll.")
     }
 
     _Use_decl_annotations_
@@ -577,7 +577,7 @@ namespace winrt::midisequencer::implementation
                 static_cast<float>(m_editorCanvas.ActualWidth()), NotesEditorRollHeight());
             InvalidateEditor();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to change the piano roll's row height.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the piano roll's row height.")
     }
 
     void MainWindow::FitRoll() noexcept
@@ -592,6 +592,6 @@ namespace winrt::midisequencer::implementation
             m_roll.FitToClip(static_cast<float>(m_editorCanvas.ActualWidth()), NotesEditorRollHeight());
             InvalidateEditor();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to fit the clip in the piano roll.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to fit the clip in the piano roll.")
     }
 }

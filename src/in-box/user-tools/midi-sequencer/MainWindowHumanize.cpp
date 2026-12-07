@@ -198,7 +198,7 @@ namespace winrt::midisequencer::implementation
 
                         sender.as<controls::Flyout>().Content(panel);
                     }
-                    MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show the humanize settings.")
+                    MIDIAPP_CATCH_AND_LOG(L"Unable to show the humanize settings.")
                 });
 
                 button.Flyout(flyout);
@@ -211,7 +211,7 @@ namespace winrt::midisequencer::implementation
             m_generatorHumanizeButton = make();
             GeneratorTools().Children().Append(m_generatorHumanizeButton);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to add the humanize buttons.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to add the humanize buttons.")
     }
 
     void MainWindow::UpdateHumanizeButtons() noexcept
@@ -245,7 +245,7 @@ namespace winrt::midisequencer::implementation
                 show(m_generatorHumanizeButton, clip->Generator->Humanize);
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show the humanize amount.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the humanize amount.")
     }
 
     _Use_decl_annotations_
@@ -277,9 +277,9 @@ namespace winrt::midisequencer::implementation
                         strong->EditGenerator(name, [&change](seq::GeneratorSettings& generator) { change(generator.Humanize); });
                     }
                 }
-                MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to change humanize.")
+                MIDIAPP_CATCH_AND_LOG(L"Unable to change humanize.")
             });
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to change humanize.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change humanize.")
     }
 }

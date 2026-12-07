@@ -446,7 +446,7 @@ namespace winrt::midisequencer::implementation
                 canvas.Invalidate();
                 args.Handled(true);
             }
-            MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to start changing the strum.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to start changing the strum.")
         });
 
         curve.PointerMoved([state](foundation::IInspectable const& sender, input::PointerRoutedEventArgs const& args)
@@ -474,7 +474,7 @@ namespace winrt::midisequencer::implementation
                 canvas.Invalidate();
                 args.Handled(true);
             }
-            MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to change the strum.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to change the strum.")
         });
 
         // The edit is made once, when the drag ends, so the panel isn't built again under it.
@@ -504,7 +504,7 @@ namespace winrt::midisequencer::implementation
                     commitBend(state->Bend, false);
                 }
             }
-            MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to finish changing the strum.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to finish changing the strum.")
         };
 
         curve.PointerReleased(letGo);
@@ -556,7 +556,7 @@ namespace winrt::midisequencer::implementation
 
                 args.Handled(true);
             }
-            MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to change the strum from the keyboard.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to change the strum from the keyboard.")
         });
 
         // Louder first strings: a slider at the right of the curve.

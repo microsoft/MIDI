@@ -448,7 +448,7 @@ namespace winrt::midisequencer::implementation
 
             RefreshEventList();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show the event list.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the event list.")
     }
 
     void MainWindow::RefreshEventList() noexcept
@@ -495,7 +495,7 @@ namespace winrt::midisequencer::implementation
 
             state.Window->SetSnapshot(std::shared_ptr<midiapp::EventListSnapshot const>(list, &list->Snapshot));
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to fill the event list.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to fill the event list.")
     }
 
     void MainWindow::CloseEventList() noexcept
@@ -507,6 +507,6 @@ namespace winrt::midisequencer::implementation
                 state->Window->Close();
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to close the event list.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to close the event list.")
     }
 }

@@ -50,7 +50,7 @@ namespace midisoundmodule
                 work();
             }
         }
-        MIDI_SF2SYNTH_CATCH_AND_LOG(L"Background work failed.")
+        MIDIAPP_CATCH_AND_LOG(L"Background work failed.")
 
         co_await resumeOnCaller;
     }

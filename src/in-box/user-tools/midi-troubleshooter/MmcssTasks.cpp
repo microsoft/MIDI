@@ -209,7 +209,7 @@ namespace miditroubleshooter
                     entry.Comment = ::miditroubleshooter::resources::GetString(L"RegistryCommentMmcssOk");
                 }
             }
-            MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to check an MMCSS task.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to check an MMCSS task.")
 
             return entry;
         }
@@ -254,7 +254,7 @@ namespace miditroubleshooter
                     L"RegistryCommentMmcssMaxThreadsSetFormat", DefaultMaxThreadsPerProcess);
                 entry.Severity = EntrySeverity::Warning;
             }
-            MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to check the MMCSS thread limit.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to check the MMCSS thread limit.")
 
             return entry;
         }
@@ -273,7 +273,7 @@ namespace miditroubleshooter
 
             entries.push_back(ScanMaxThreads());
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to check the MMCSS tasks.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to check the MMCSS tasks.")
 
         return entries;
     }

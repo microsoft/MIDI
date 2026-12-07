@@ -64,7 +64,7 @@ namespace winrt::midiglass::implementation
             RefreshInspector();
             UpdateStatusBar();
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to change the keyboard order mode.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the keyboard order mode.")
     }
 
     void EditorWindow::UpdateKeyboardOrderBar()
@@ -166,7 +166,7 @@ namespace winrt::midiglass::implementation
 
             SetKeyboardOrderMode(false);
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to apply the keyboard order.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to apply the keyboard order.")
     }
 
     _Use_decl_annotations_

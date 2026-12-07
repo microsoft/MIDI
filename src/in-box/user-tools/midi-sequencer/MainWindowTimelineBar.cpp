@@ -121,7 +121,7 @@ namespace winrt::midisequencer::implementation
 
             PlaceTimelineBar();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to set up the timeline's scroll bar.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to set up the timeline's scroll bar.")
     }
 
     void MainWindow::PlaceTimelineBar() noexcept
@@ -148,7 +148,7 @@ namespace winrt::midisequencer::implementation
 
             m_timelineBar.Invalidate();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to place the timeline's scroll bar.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to place the timeline's scroll bar.")
     }
 
     _Use_decl_annotations_
@@ -220,7 +220,7 @@ namespace winrt::midisequencer::implementation
             UpdateScrollBars();
             InvalidateArrange();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to move the timeline.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to move the timeline.")
     }
 
     _Use_decl_annotations_
@@ -237,7 +237,7 @@ namespace winrt::midisequencer::implementation
 
             SetTimelineView(seq::ZoomAbout(view, factor, anchor, TimelineLimits()));
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to zoom the timeline.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to zoom the timeline.")
     }
 
     void MainWindow::ZoomTimelineToFit() noexcept
@@ -253,7 +253,7 @@ namespace winrt::midisequencer::implementation
 
             SetTimelineView(seq::FitView(0.0, end, static_cast<int64_t>(TicksPerFourFourBar), fit));
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to zoom the timeline to fit.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to zoom the timeline to fit.")
     }
 
     void MainWindow::ZoomTimelineToSelection() noexcept
@@ -281,7 +281,7 @@ namespace winrt::midisequencer::implementation
 
             ZoomTimelineToFit();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to zoom the timeline to the selection.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to zoom the timeline to the selection.")
     }
 
     _Use_decl_annotations_
@@ -306,7 +306,7 @@ namespace winrt::midisequencer::implementation
 
             args.Handled(true);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to zoom the timeline.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to zoom the timeline.")
     }
 
     // ---------------------------------------------------------------- what the bar shows

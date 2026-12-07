@@ -336,7 +336,7 @@ namespace winrt::midiglass::implementation
 
             m_remoteBringIntoView = -1;
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to show the MIDI remote control rules.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the MIDI remote control rules.")
     }
 
     void EditorWindow::AddRemoteRuleCards()
@@ -1301,7 +1301,7 @@ namespace winrt::midiglass::implementation
                     });
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to change a MIDI remote control rule.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change a MIDI remote control rule.")
     }
 
     // ---------------------------------------------------------------- hearing and learning
@@ -1339,7 +1339,7 @@ namespace winrt::midiglass::implementation
                 m_remoteFlashTimer.Start();
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to light a MIDI remote control rule.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to light a MIDI remote control rule.")
     }
 
     void EditorWindow::SweepRemoteFlashes()
@@ -1372,7 +1372,7 @@ namespace winrt::midiglass::implementation
                 m_remoteFlashTimer.Stop();
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to put a MIDI remote control rule out.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to put a MIDI remote control rule out.")
     }
 
     _Use_decl_annotations_
@@ -1416,7 +1416,7 @@ namespace winrt::midiglass::implementation
                     });
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to start learning a MIDI remote control rule.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to start learning a MIDI remote control rule.")
     }
 
     _Use_decl_annotations_
@@ -1463,7 +1463,7 @@ namespace winrt::midiglass::implementation
 
             SetRemoteLearnRule(-1);
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to use what arrived for a MIDI remote control rule.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to use what arrived for a MIDI remote control rule.")
 
         return true;
     }
@@ -1517,7 +1517,7 @@ namespace winrt::midiglass::implementation
                 m_surfaceStatesShown = true;
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to show which controls are turned off.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show which controls are turned off.")
     }
 
     _Use_decl_annotations_
@@ -1559,7 +1559,7 @@ namespace winrt::midiglass::implementation
                 m_surfaceStatesShown = true;
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to show a control a rule turned off.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show a control a rule turned off.")
     }
 
     void EditorWindow::ForgetTryControlStates()
@@ -1639,7 +1639,7 @@ namespace winrt::midiglass::implementation
             m_settingsPane = L"remote";
             ShowLayoutSettings(true);
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to add a MIDI remote control rule for this control.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to add a MIDI remote control rule for this control.")
     }
 
     _Use_decl_annotations_

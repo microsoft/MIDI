@@ -261,7 +261,7 @@ namespace winrt::midipatchbay::implementation
 
             RebuildMaskBits();
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to build the mask's bits.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to build the mask's bits.")
 
         return section;
     }
@@ -490,7 +490,7 @@ namespace winrt::midipatchbay::implementation
 
             RefreshMaskBits();
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to draw the mask's bits.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to draw the mask's bits.")
     }
 
     void MainWindow::RefreshMaskBits() noexcept
@@ -599,7 +599,7 @@ namespace winrt::midipatchbay::implementation
 
             m_maskVerdictText.Text(verdict);
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to show the mask's bits.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the mask's bits.")
     }
 
     _Use_decl_annotations_
@@ -650,7 +650,7 @@ namespace winrt::midipatchbay::implementation
 
             UpdateBlockSummary();
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to pick a bit.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to pick a bit.")
     }
 
     _Use_decl_annotations_
@@ -682,7 +682,7 @@ namespace winrt::midipatchbay::implementation
 
             UpdateBlockSummary();
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to pick bits.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to pick bits.")
     }
 
     void MainWindow::EndMaskBitDrag() noexcept
@@ -725,7 +725,7 @@ namespace winrt::midipatchbay::implementation
             RebuildMaskConditions();
             UpdateBlockSummary();
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to pick a field.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to pick a field.")
     }
 
     _Use_decl_annotations_

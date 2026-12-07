@@ -25,7 +25,7 @@ namespace midisoundmodule::resources
                     {
                         g_loader = ResourceLoader();
                     }
-                    MIDI_SF2SYNTH_CATCH_AND_LOG(L"Unable to create the resource loader. Falling back to resource keys.")
+                    MIDIAPP_CATCH_AND_LOG(L"Unable to create the resource loader. Falling back to resource keys.")
                 });
 
             return g_loader;

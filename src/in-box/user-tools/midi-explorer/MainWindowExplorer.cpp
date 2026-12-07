@@ -169,11 +169,11 @@ namespace winrt::midiexplorer::implementation
             midiapp::SetMidiCiErrorHandler([](std::wstring_view message, winrt::hresult code)
             {
                 TraceLoggingWrite(
-                    MidiExplorerTelemetryProvider::Provider(),
-                    MIDI_EXPLORER_TRACE_EVENT_ERROR,
+                    MIDIAPP_TELEMETRY_PROVIDER::Provider(),
+                    MIDIAPP_TRACE_EVENT_ERROR,
                     TraceLoggingLevel(WINEVENT_LEVEL_ERROR),
-                    TraceLoggingCountedWideString(message.data(), static_cast<ULONG>(message.size()), MIDI_EXPLORER_TRACE_MESSAGE_FIELD),
-                    TraceLoggingHResult(static_cast<HRESULT>(code), MIDI_EXPLORER_TRACE_HRESULT_FIELD));
+                    TraceLoggingCountedWideString(message.data(), static_cast<ULONG>(message.size()), MIDIAPP_TRACE_MESSAGE_FIELD),
+                    TraceLoggingHResult(static_cast<HRESULT>(code), MIDIAPP_TRACE_HRESULT_FIELD));
             });
 
             m_ciPage = std::make_unique<::midiexplorer::CiPage>();
@@ -201,7 +201,7 @@ namespace winrt::midiexplorer::implementation
 
             ApplyPage();
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to set up MIDI Explorer's pages.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to set up MIDI Explorer's pages.")
     }
 
     void MainWindow::ShutdownExplorer() noexcept
@@ -215,7 +215,7 @@ namespace winrt::midiexplorer::implementation
 
             m_link.Close();
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to close the device.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to close the device.")
     }
 
     void MainWindow::OpenLinkForSelection() noexcept
@@ -271,7 +271,7 @@ namespace winrt::midiexplorer::implementation
                 ApplyPage();
             }
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to open the chosen device.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to open the chosen device.")
     }
 
     void MainWindow::OnLinkReceived() noexcept
@@ -295,7 +295,7 @@ namespace winrt::midiexplorer::implementation
                 AddReplies(messages);
             }
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to take in what the device sent.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to take in what the device sent.")
     }
 
     bool MainWindow::IsCiPage() noexcept
@@ -331,7 +331,7 @@ namespace winrt::midiexplorer::implementation
 
             RepliesPanel().Visibility(!ci && m_repliesActive && ShowRepliesToggle().IsOn() ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to switch pages.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to switch pages.")
     }
 
     _Use_decl_annotations_
@@ -366,7 +366,7 @@ namespace winrt::midiexplorer::implementation
         {
             native::AppSettings::Current().RepliesHideTiming(winrt::unbox_value_or<bool>(RepliesHideTimingCheck().IsChecked(), true));
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to save the Replies filter.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to save the Replies filter.")
     }
 
     void MainWindow::OnRepliesClearClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
@@ -389,7 +389,7 @@ namespace winrt::midiexplorer::implementation
             m_repliesSince = midi2::MidiClock::Now();
             ApplyPage();
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to start listening for replies.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to start listening for replies.")
     }
 
     _Use_decl_annotations_
@@ -489,7 +489,7 @@ namespace winrt::midiexplorer::implementation
                     ::midiapp::ci::HexBytes(bytes), {}, timestamp);
             }
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to list the replies.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to list the replies.")
     }
 
     _Use_decl_annotations_
@@ -609,7 +609,7 @@ namespace winrt::midiexplorer::implementation
 
             ApplyPage();
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to add a reply.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to add a reply.")
     }
 
     _Use_decl_annotations_
@@ -639,7 +639,7 @@ namespace winrt::midiexplorer::implementation
             EditorTextBox().Text(winrt::hstring{ current });
             EditorTextBox().Focus(xaml::FocusState::Programmatic);
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to put the message on the Messages page.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to put the message on the Messages page.")
     }
 
     // ------------------------------------------------------------------------------------
@@ -670,7 +670,7 @@ namespace winrt::midiexplorer::implementation
                 box.SelectedIndex(box.Items().Size() > 0 ? 0 : -1);
             }
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to list the MIDI-CI messages to insert.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to list the MIDI-CI messages to insert.")
     }
 
     _Use_decl_annotations_
@@ -683,7 +683,7 @@ namespace winrt::midiexplorer::implementation
                 return m_ciPage->DefaultPayload(winrt::unbox_value_or<winrt::hstring>(item.Tag(), L""));
             }
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to build the MIDI-CI message.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to build the MIDI-CI message.")
 
         return {};
     }
@@ -723,7 +723,7 @@ namespace winrt::midiexplorer::implementation
                 AppendPacket(packet);
             }
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to insert the MIDI-CI message.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to insert the MIDI-CI message.")
     }
 
     void MainWindow::OpenMonitorForSelection() noexcept
@@ -737,6 +737,6 @@ namespace winrt::midiexplorer::implementation
                 midiapp::LaunchMonitorForEndpoint(endpointId);
             }
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to open MIDI Monitor.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to open MIDI Monitor.")
     }
 }

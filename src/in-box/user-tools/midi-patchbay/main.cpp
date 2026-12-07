@@ -43,7 +43,7 @@ int __stdcall wWinMain(HINSTANCE, HINSTANCE, PWSTR, int)
 
         if (FAILED(result))
         {
-            MIDI_PATCHBAY_LOG_WARNING(L"Unable to allow Windows MIDI Patchbay through Windows Firewall.");
+            MIDIAPP_LOG_WARNING(L"Unable to allow Windows MIDI Patchbay through Windows Firewall.");
         }
 
         return static_cast<int>(result);

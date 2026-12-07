@@ -386,7 +386,7 @@ namespace winrt::midiplayer::implementation
                 ShowEventList();
             }
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to open the event list from the keyboard.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to open the event list from the keyboard.")
     }
 
     void MainWindow::ShowEventList() noexcept
@@ -476,7 +476,7 @@ namespace winrt::midiplayer::implementation
 
             RefreshEventListAsync();
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to show the event list.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the event list.")
     }
 
     winrt::fire_and_forget MainWindow::RefreshEventListAsync()
@@ -552,7 +552,7 @@ namespace winrt::midiplayer::implementation
             m_eventListSequence = sequence;
             m_eventListWindow->SetSnapshot(snapshot != nullptr ? snapshot : std::make_shared<midiapp::EventListSnapshot>());
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to fill the event list.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to fill the event list.")
     }
 
     void MainWindow::CloseEventList() noexcept
@@ -567,6 +567,6 @@ namespace winrt::midiplayer::implementation
             m_eventListSequence = nullptr;
             m_eventListSequenceId.clear();
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to close the event list.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to close the event list.")
     }
 }

@@ -48,7 +48,7 @@ namespace winrt::midiglass::implementation
                     ? xaml::VerticalAlignment::Top
                     : xaml::VerticalAlignment::Bottom);
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to place the corner button.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to place the corner button.")
     }
 
     void RuntimeWindow::ShowFullScreenChrome()
@@ -104,7 +104,7 @@ namespace winrt::midiglass::implementation
 
             ShowEscapeToast();
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to show the full screen chrome.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the full screen chrome.")
     }
 
     void RuntimeWindow::ShowEscapeToast()
@@ -139,7 +139,7 @@ namespace winrt::midiglass::implementation
 
             m_toastTimer.Start();
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to show the full screen note.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the full screen note.")
     }
 
     _Use_decl_annotations_
@@ -156,7 +156,7 @@ namespace winrt::midiglass::implementation
         {
             CornerButton().Opacity(1.0);
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to light the corner button.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to light the corner button.")
     }
 
     _Use_decl_annotations_
@@ -176,7 +176,7 @@ namespace winrt::midiglass::implementation
                 m_cornerFadeTimer.Start();
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to settle the corner button.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to settle the corner button.")
     }
 
     _Use_decl_annotations_
@@ -193,7 +193,7 @@ namespace winrt::midiglass::implementation
 
             FillPagesMenu(CornerPagesItem());
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to fill the corner menu.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to fill the corner menu.")
     }
 
     // One item per page, rebuilt each time, because a page can be added while the layout is
@@ -302,7 +302,7 @@ namespace winrt::midiglass::implementation
                 ShowPage(static_cast<size_t>(std::stoul(tag.substr(4))));
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to act on the corner menu.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to act on the corner menu.")
     }
 
     // While a layout is running full screen the machine must not blank the screen. A performer's

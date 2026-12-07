@@ -75,7 +75,7 @@ namespace winrt::midisequencer::implementation
             AnnounceKeyboardCursor(false);
             InvalidateArrange();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to pick a clip.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to pick a clip.")
     }
 
     void MainWindow::MergeSelectedPlacements() noexcept
@@ -122,7 +122,7 @@ namespace winrt::midisequencer::implementation
             InvalidateArrange();
             OpenClipInEditor(merged->Made.Id, trackId);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to merge clips.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to merge clips.")
     }
 
     _Use_decl_annotations_
@@ -189,7 +189,7 @@ namespace winrt::midisequencer::implementation
 
             InvalidateArrange();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to split a clip.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to split a clip.")
     }
 
     _Use_decl_annotations_
@@ -208,7 +208,7 @@ namespace winrt::midisequencer::implementation
 
             InvalidateArrange();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to change the razor.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the razor.")
     }
 
     _Use_decl_annotations_
@@ -251,7 +251,7 @@ namespace winrt::midisequencer::implementation
                 InvalidateArrange();
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to move the razor.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to move the razor.")
     }
 
     _Use_decl_annotations_
@@ -280,7 +280,7 @@ namespace winrt::midisequencer::implementation
             UpdateRazor(pinned, point);
             return true;
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to cut a clip.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to cut a clip.")
 
         return false;
     }
@@ -344,7 +344,7 @@ namespace winrt::midisequencer::implementation
                 ShowMessage(res::FormatString(L"MergeTrackLanesSkippedFormat", static_cast<uint32_t>(result.LanesSkipped)));
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to merge tracks.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to merge tracks.")
     }
 
     _Use_decl_annotations_
@@ -379,7 +379,7 @@ namespace winrt::midisequencer::implementation
             Commit(std::wstring{ res::GetString(L"UndoDuplicateTrack") }, std::move(changes));
             SelectTrack(result.TrackId);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to duplicate the track.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to duplicate the track.")
     }
 
     _Use_decl_annotations_

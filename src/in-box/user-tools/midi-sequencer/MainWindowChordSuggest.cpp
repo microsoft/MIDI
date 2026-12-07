@@ -108,7 +108,7 @@ namespace winrt::midisequencer::implementation
 
             InvalidateArrange();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to suggest chords.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to suggest chords.")
     }
 
     _Use_decl_annotations_
@@ -146,7 +146,7 @@ namespace winrt::midisequencer::implementation
             m_selectedKey = SIZE_MAX;
             InvalidateArrange();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to fill a progression.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to fill a progression.")
     }
 
     _Use_decl_annotations_

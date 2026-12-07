@@ -1283,7 +1283,7 @@ namespace winrt::midipatchbay::implementation
 
             FillLogicStepSettings(block, host);
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to build the logic step's settings.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to build the logic step's settings.")
     }
 
     _Use_decl_annotations_
@@ -1803,7 +1803,7 @@ namespace winrt::midipatchbay::implementation
         catch (...)
         {
             m_updatingStepSettings = false;
-            MIDI_PATCHBAY_LOG_GENERAL_EXCEPTION(L"Unable to show the logic step's settings.");
+            MIDIAPP_LOG_GENERAL_EXCEPTION(L"Unable to show the logic step's settings.");
         }
     }
 
@@ -1910,7 +1910,7 @@ namespace winrt::midipatchbay::implementation
 
             return winrt::hstring{ text };
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to describe the logic step.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to describe the logic step.")
 
         return {};
     }

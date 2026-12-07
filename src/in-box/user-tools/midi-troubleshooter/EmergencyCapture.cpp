@@ -677,7 +677,7 @@ namespace miditroubleshooter::emergency
 
             report(Step::Done);
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to capture the MIDI state.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to capture the MIDI state.")
 
         return result;
     }
@@ -728,7 +728,7 @@ namespace miditroubleshooter::emergency
 
             return true;
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to zip the MIDI state capture.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to zip the MIDI state capture.")
 
         ::DeleteFileW(zipPath.c_str());
 

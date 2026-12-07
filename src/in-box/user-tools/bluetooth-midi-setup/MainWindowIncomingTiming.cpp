@@ -104,7 +104,7 @@ namespace winrt::midibluetoothsetup::implementation
                     res::FormatString(L"SmoothingDelayFormat", delay) :
                     winrt::hstring{});
         }
-        MIDI_BTSETUP_CATCH_AND_LOG(L"Unable to show a device's incoming timing.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show a device's incoming timing.")
     }
 
     _Use_decl_annotations_
@@ -130,7 +130,7 @@ namespace winrt::midibluetoothsetup::implementation
 
             DefaultIncomingTimingCombo().SelectedIndex(DefaultComboIndexFromValue(snapshot.DefaultIncomingTiming));
         }
-        MIDI_BTSETUP_CATCH_AND_LOG(L"Unable to show the default incoming timing.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the default incoming timing.")
     }
 
     _Use_decl_annotations_

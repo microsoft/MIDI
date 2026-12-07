@@ -70,7 +70,7 @@ namespace miditroubleshooter
                     }
                 }
             }
-            MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to read the operating system version.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to read the operating system version.")
 
             return std::wstring{ resources::GetString(L"ValueUnknown") };
         }
@@ -112,7 +112,7 @@ namespace miditroubleshooter
 
                 return edition;
             }
-            MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to read the Windows edition.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to read the Windows edition.")
 
             return {};
         }
@@ -192,7 +192,7 @@ namespace miditroubleshooter
                     }
                 }
             }
-            MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to read the Windows App SDK version.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to read the Windows App SDK version.")
 
             return std::wstring{ resources::GetString(L"SystemInfoNotLoaded") };
         }
@@ -256,7 +256,7 @@ namespace miditroubleshooter
                     }
                 }
             }
-            MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to read the MIDI SDK version.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to read the MIDI SDK version.")
 
             // Only the capture summary file shows this, and that file is in English for support.
             return L"Not installed";
@@ -273,7 +273,7 @@ namespace miditroubleshooter
 
                 return value.has_value() && value.value() > 0;
             }
-            MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to read the developer mode setting.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to read the developer mode setting.")
 
             return false;
         }
@@ -319,7 +319,7 @@ namespace miditroubleshooter
                 HIWORD(fixedInfo->dwFileVersionLS),
                 LOWORD(fixedInfo->dwFileVersionLS));
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to read a file version.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to read a file version.")
 
         return {};
     }
@@ -370,7 +370,7 @@ namespace miditroubleshooter
                 information.ComputerName = computerName;
             }
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to gather system information.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to gather system information.")
 
         return information;
     }

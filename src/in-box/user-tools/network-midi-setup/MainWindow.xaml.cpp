@@ -368,7 +368,7 @@ namespace winrt::midinetworksetup::implementation
 
             FinishLoadingAsync();
         }
-        MIDI_NETSETUP_CATCH_AND_LOG(L"Unable to finish loading the window.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to finish loading the window.")
     }
 
     // Everything from here asks the MIDI service, and in Legacy API mode, or with the service
@@ -501,7 +501,7 @@ namespace winrt::midinetworksetup::implementation
 
             RequestRefreshAsync();
         }
-        MIDI_NETSETUP_CATCH_AND_LOG(L"Unable to finish loading the window.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to finish loading the window.")
     }
 
     // A transport which is missing or too old means none of its pages would work, and hiding them
@@ -617,11 +617,11 @@ namespace winrt::midinetworksetup::implementation
                 if (!midi2svc::MidiServiceTransportPluginConfigManager::QueryCapability(transportId, capability))
                 {
                     TraceLoggingWrite(
-                        MidiNetworkSetupTelemetryProvider::Provider(),
-                        MIDI_NETSETUP_TRACE_EVENT_WARNING,
-                        TraceLoggingString(__FUNCTION__, MIDI_NETSETUP_TRACE_LOCATION_FIELD),
+                        MIDIAPP_TELEMETRY_PROVIDER::Provider(),
+                        MIDIAPP_TRACE_EVENT_WARNING,
+                        TraceLoggingString(__FUNCTION__, MIDIAPP_TRACE_LOCATION_FIELD),
                         TraceLoggingLevel(WINEVENT_LEVEL_WARNING),
-                        TraceLoggingWideString(L"Required network transport capability is missing.", MIDI_NETSETUP_TRACE_MESSAGE_FIELD),
+                        TraceLoggingWideString(L"Required network transport capability is missing.", MIDIAPP_TRACE_MESSAGE_FIELD),
                         TraceLoggingWideString(capability, "capability")
                     );
 
@@ -661,11 +661,11 @@ namespace winrt::midinetworksetup::implementation
                 if (!midi2svc::MidiServiceTransportPluginConfigManager::QueryCapability(transportId, capability))
                 {
                     TraceLoggingWrite(
-                        MidiNetworkSetupTelemetryProvider::Provider(),
-                        MIDI_NETSETUP_TRACE_EVENT_WARNING,
-                        TraceLoggingString(__FUNCTION__, MIDI_NETSETUP_TRACE_LOCATION_FIELD),
+                        MIDIAPP_TELEMETRY_PROVIDER::Provider(),
+                        MIDIAPP_TRACE_EVENT_WARNING,
+                        TraceLoggingString(__FUNCTION__, MIDIAPP_TRACE_LOCATION_FIELD),
                         TraceLoggingLevel(WINEVENT_LEVEL_WARNING),
-                        TraceLoggingWideString(L"Required RTP-MIDI transport capability is missing.", MIDI_NETSETUP_TRACE_MESSAGE_FIELD),
+                        TraceLoggingWideString(L"Required RTP-MIDI transport capability is missing.", MIDIAPP_TRACE_MESSAGE_FIELD),
                         TraceLoggingWideString(capability, "capability")
                     );
 
@@ -802,7 +802,7 @@ namespace winrt::midinetworksetup::implementation
 
             m_chrome.ApplyAlwaysOnTop();
         }
-        MIDI_NETSETUP_CATCH_AND_LOG(L"Unable to change the always on top setting.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the always on top setting.")
     }
 
     // Nothing on this PC watches for a connection request unless the customer has asked for it,
@@ -839,7 +839,7 @@ namespace winrt::midinetworksetup::implementation
 
             NotificationsBar().IsOpen(true);
         }
-        MIDI_NETSETUP_CATCH_AND_LOG(L"Unable to show the notifications banner.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the notifications banner.")
     }
 
     _Use_decl_annotations_
@@ -864,7 +864,7 @@ namespace winrt::midinetworksetup::implementation
                 break;
             }
         }
-        MIDI_NETSETUP_CATCH_AND_LOG(L"Unable to open the notification settings.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to open the notification settings.")
     }
 
     _Use_decl_annotations_
@@ -954,7 +954,7 @@ namespace winrt::midinetworksetup::implementation
                 },
                 extra);
         }
-        MIDI_NETSETUP_CATCH_AND_LOG(L"Unable to open the settings.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to open the settings.")
     }
 
     _Use_decl_annotations_
@@ -1008,7 +1008,7 @@ namespace winrt::midinetworksetup::implementation
 
             RequestRefreshAsync();
         }
-        MIDI_NETSETUP_CATCH_AND_LOG(L"Unable to change pages.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change pages.")
     }
 
     _Use_decl_annotations_
@@ -1240,7 +1240,7 @@ namespace winrt::midinetworksetup::implementation
 
             m_watcher.Start();
         }
-        MIDI_NETSETUP_CATCH_AND_LOG(L"Unable to start watching for network hosts.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to start watching for network hosts.")
     }
 
     void MainWindow::StopWatcher() noexcept
@@ -1297,7 +1297,7 @@ namespace winrt::midinetworksetup::implementation
 
             m_refreshTimer.Start();
         }
-        MIDI_NETSETUP_CATCH_AND_LOG(L"Unable to start the refresh timer.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to start the refresh timer.")
     }
 
     void MainWindow::StopRefreshTimer() noexcept
@@ -1593,7 +1593,7 @@ namespace winrt::midinetworksetup::implementation
 
             ApplyPendingInvitations(snapshot);
         }
-        MIDI_NETSETUP_CATCH_AND_LOG(L"Unable to show the current network state.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the current network state.")
     }
 
 
@@ -1743,7 +1743,7 @@ namespace winrt::midinetworksetup::implementation
 
             PendingInvitationsBar().IsOpen(m_pendingInvitations.Size() > 0);
         }
-        MIDI_NETSETUP_CATCH_AND_LOG(L"Unable to show pending invitations.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show pending invitations.")
     }
 
 
@@ -2402,7 +2402,7 @@ namespace winrt::midinetworksetup::implementation
             NoRemoteHostsText().Visibility(
                 m_remoteHosts.Size() == 0 ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
         }
-        MIDI_NETSETUP_CATCH_AND_LOG(L"Unable to show the network devices.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the network devices.")
     }
 
 
@@ -2907,7 +2907,7 @@ namespace winrt::midinetworksetup::implementation
             NoLocalHostsText().Visibility(
                 m_localHosts.Size() == 0 ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
         }
-        MIDI_NETSETUP_CATCH_AND_LOG(L"Unable to show this PC's hosts.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show this PC's hosts.")
     }
 
 
@@ -3535,7 +3535,7 @@ namespace winrt::midinetworksetup::implementation
             NoRtpRemoteHostsText().Visibility(
                 m_rtpRemoteHosts.Size() == 0 ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
         }
-        MIDI_NETSETUP_CATCH_AND_LOG(L"Unable to show the RTP-MIDI devices.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the RTP-MIDI devices.")
     }
 
     void MainWindow::ApplyRtpLocalHosts(ServiceSnapshot const& snapshot) noexcept
@@ -3856,6 +3856,6 @@ namespace winrt::midinetworksetup::implementation
             NoRtpLocalHostsText().Visibility(
                 m_rtpLocalHosts.Size() == 0 ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
         }
-        MIDI_NETSETUP_CATCH_AND_LOG(L"Unable to show this PC's RTP-MIDI hosts.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show this PC's RTP-MIDI hosts.")
     }
 }

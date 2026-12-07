@@ -328,7 +328,7 @@ namespace winrt::midipatchbay::implementation
         catch (...)
         {
             m_updatingStepSettings = false;
-            MIDI_PATCHBAY_LOG_GENERAL_EXCEPTION(L"Unable to build the mapping table.");
+            MIDIAPP_LOG_GENERAL_EXCEPTION(L"Unable to build the mapping table.");
         }
     }
 
@@ -455,7 +455,7 @@ namespace winrt::midipatchbay::implementation
         catch (...)
         {
             m_updatingStepSettings = false;
-            MIDI_PATCHBAY_LOG_GENERAL_EXCEPTION(L"Unable to build the mapping lists.");
+            MIDIAPP_LOG_GENERAL_EXCEPTION(L"Unable to build the mapping lists.");
         }
     }
 
@@ -663,7 +663,7 @@ namespace winrt::midipatchbay::implementation
                 host.Children().Append(row);
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to list the mappings.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to list the mappings.")
     }
 
     _Use_decl_annotations_
@@ -689,6 +689,6 @@ namespace winrt::midipatchbay::implementation
                     }
                 });
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to keep the mappings.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to keep the mappings.")
     }
 }

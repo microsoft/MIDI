@@ -63,7 +63,7 @@ namespace winrt::midimultitool::implementation
 
             UpdateReferenceLabel();
         }
-        MIDI_MULTITOOL_CATCH_AND_LOG(L"Unable to show the session values.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the session values.")
     }
 
     void MainWindow::UpdateReferenceLabel() noexcept
@@ -204,7 +204,7 @@ namespace winrt::midimultitool::implementation
 
             SessionChanged();
         }
-        MIDI_MULTITOOL_CATCH_AND_LOG(L"Unable to reset the session values.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to reset the session values.")
     }
 
     _Use_decl_annotations_
@@ -218,6 +218,6 @@ namespace winrt::midimultitool::implementation
             native::History::Current().Add(std::wstring{ page }, std::wstring{ question }, std::wstring{ answer });
             ShowStatus(res::FormatString(L"StatusSessionTempo", std::wstring_view{ answer }));
         }
-        MIDI_MULTITOOL_CATCH_AND_LOG(L"Unable to set the session tempo.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to set the session tempo.")
     }
 }

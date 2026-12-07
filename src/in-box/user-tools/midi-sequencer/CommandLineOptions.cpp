@@ -47,7 +47,7 @@ namespace midisequencer
                 }
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to read the command line.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to read the command line.")
 
         return options;
     }
@@ -70,7 +70,7 @@ namespace midisequencer
                 }
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to read the process command line.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to read the process command line.")
 
         return Parse(arguments);
     }

@@ -313,7 +313,7 @@ namespace midisettings::configurations
                     return midiapp::EndpointImageAssets::CopyIntoFolder(sourcePath, errorMessage);
                 };
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to describe this PC to the configuration engine.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to describe this PC to the configuration engine.")
 
         return environment;
     }
@@ -351,7 +351,7 @@ namespace midisettings::configurations
 
             return status.dwCurrentState == SERVICE_STOPPED ? 0 : status.dwProcessId;
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to ask for the MIDI service's process.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to ask for the MIDI service's process.")
 
         return 0;
     }
@@ -382,7 +382,7 @@ namespace midisettings::configurations
 
             return false;
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to ask which transports are installed.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to ask which transports are installed.")
 
         return true;
     }
@@ -414,7 +414,7 @@ namespace midisettings::configurations
         }
         catch (...)
         {
-            MIDI_SETTINGS_LOG_GENERAL_EXCEPTION(L"Unable to list the endpoints that are here.");
+            MIDIAPP_LOG_GENERAL_EXCEPTION(L"Unable to list the endpoints that are here.");
             endpoints.clear();
         }
 
@@ -439,7 +439,7 @@ namespace midisettings::configurations
 
             return pending;
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to read whether the MIDI service needs a restart.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to read whether the MIDI service needs a restart.")
 
         return {};
     }
@@ -460,7 +460,7 @@ namespace midisettings::configurations
 
             WritePendingRestart(serviceProcessId, pending);
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to remember that the MIDI service needs a restart.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to remember that the MIDI service needs a restart.")
     }
 
     _Use_decl_annotations_
@@ -476,7 +476,7 @@ namespace midisettings::configurations
 
             AppSettings::Current().PendingRestart(serviceProcessId, pending.Kinds, pending.RunningFileName);
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to remember that the MIDI service needs a restart.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to remember that the MIDI service needs a restart.")
     }
 
     void ClearPendingRestart() noexcept
@@ -485,7 +485,7 @@ namespace midisettings::configurations
         {
             AppSettings::Current().PendingRestart(0, 0, {});
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to forget a MIDI service restart.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to forget a MIDI service restart.")
     }
 
     _Use_decl_annotations_
@@ -523,7 +523,7 @@ namespace midisettings::configurations
 
             AppSettings::Current().ImportedConfigurations(text);
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to remember where a configuration came from.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to remember where a configuration came from.")
     }
 
     _Use_decl_annotations_
@@ -546,7 +546,7 @@ namespace midisettings::configurations
                 }
             }
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to read where a configuration came from.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to read where a configuration came from.")
 
         return false;
     }
@@ -1021,6 +1021,6 @@ namespace midisettings::configurations
 
             ::ILFree(item);
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to show a package in its folder.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show a package in its folder.")
     }
 }

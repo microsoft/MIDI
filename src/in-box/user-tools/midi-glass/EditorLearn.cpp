@@ -125,7 +125,7 @@ namespace winrt::midiglass::implementation
 
             UpdateLearnStatus();
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to change the learn mode.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the learn mode.")
     }
 
     std::vector<std::wstring> EditorWindow::ControlsInKeyboardOrder() const
@@ -189,7 +189,7 @@ namespace winrt::midiglass::implementation
                 break;
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to describe what learn is doing.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to describe what learn is doing.")
     }
 
     _Use_decl_annotations_
@@ -272,7 +272,7 @@ namespace winrt::midiglass::implementation
 
             UpdateLearnStatus();
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to use what arrived.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to use what arrived.")
     }
 
     std::wstring EditorWindow::SelectedLearnTargetId() const

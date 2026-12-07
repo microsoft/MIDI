@@ -425,7 +425,7 @@ namespace winrt::midisequencer::implementation
             {
                 draw(args.DrawingSession(), static_cast<float>(sender.ActualWidth()), static_cast<float>(sender.ActualHeight()));
             }
-            MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to draw a generator.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to draw a generator.")
         });
 
         m_generatorCanvases.push_back(canvas);
@@ -564,7 +564,7 @@ namespace winrt::midisequencer::implementation
             FitGeneratorPanel();
             UpdatePassCaption();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show the generator.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the generator.")
     }
 
     // Shown again when devices come and go, so a track that gets its device after the sequence
@@ -1108,7 +1108,7 @@ namespace winrt::midisequencer::implementation
             RefreshRingRows();
             args.Handled(true);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to pick up a ring.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to pick up a ring.")
     }
 
     _Use_decl_annotations_
@@ -1154,7 +1154,7 @@ namespace winrt::midisequencer::implementation
 
             args.Handled(true);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to turn a ring.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to turn a ring.")
     }
 
     void MainWindow::OnRingReleased()
@@ -1198,7 +1198,7 @@ namespace winrt::midisequencer::implementation
 
             QueueGeneratorPanelUpdate();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to turn a ring.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to turn a ring.")
     }
 
     _Use_decl_annotations_
@@ -1266,7 +1266,7 @@ namespace winrt::midisequencer::implementation
                 }
             });
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to change a ring.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change a ring.")
     }
 
     // ---------------------------------------------------------------- a chance melody
@@ -1613,7 +1613,7 @@ namespace winrt::midisequencer::implementation
             DocumentChanged();
             RefreshEditor();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to change the generator.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the generator.")
     }
 
     _Use_decl_annotations_
@@ -1709,7 +1709,7 @@ namespace winrt::midisequencer::implementation
             DocumentChanged();
             RefreshEditor();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to change the generator's length.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the generator's length.")
     }
 
     _Use_decl_annotations_
@@ -1763,7 +1763,7 @@ namespace winrt::midisequencer::implementation
             m_stepChoicesForArp = arpeggiator;
             m_updatingPatternUi = updating;
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to list the step sizes.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to list the step sizes.")
     }
 
     _Use_decl_annotations_
@@ -1851,6 +1851,6 @@ namespace winrt::midisequencer::implementation
             DocumentChanged();
             RefreshEditor();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to change the seed.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the seed.")
     }
 }

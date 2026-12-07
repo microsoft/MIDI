@@ -837,7 +837,7 @@ namespace winrt::midinetworksetup::implementation
 
             ManualConnectMidi1PortsText().Text(Midi1PortsLineText(*layout));
         }
-        MIDI_NETSETUP_CATCH_AND_LOG(L"Unable to choose the MIDI 1.0 ports for a connection by address.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to choose the MIDI 1.0 ports for a connection by address.")
     }
 
     // Applies to the connection straight away, without disconnecting it
@@ -1067,7 +1067,7 @@ namespace winrt::midinetworksetup::implementation
                 self->HasOwnMidi1Ports(),
                 self->OwnMidi1Ports());
         }
-        MIDI_NETSETUP_CATCH_AND_LOG(L"Unable to change the MIDI 1.0 ports for a connected device.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the MIDI 1.0 ports for a connected device.")
     }
 
     _Use_decl_annotations_
@@ -1091,7 +1091,7 @@ namespace winrt::midinetworksetup::implementation
                 self->HasOwnMidi1Ports(),
                 self->OwnMidi1Ports());
         }
-        MIDI_NETSETUP_CATCH_AND_LOG(L"Unable to change a device's own MIDI 1.0 ports.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change a device's own MIDI 1.0 ports.")
     }
 
     _Use_decl_annotations_

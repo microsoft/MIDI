@@ -162,7 +162,7 @@ namespace winrt::midisequencer::implementation
             SelectTrack(trackId);
             PrepareConnectionsAsync();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to copy the chords to a new track.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to copy the chords to a new track.")
     }
 
     xaml::UIElement MainWindow::MakeDefaultOutputSetting()

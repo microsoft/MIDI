@@ -38,7 +38,7 @@ namespace midiexplorer
 
             return Utf8ToWide(std::string_view{ data, size });
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to read built-in data.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to read built-in data.")
 
         return {};
     }
@@ -183,7 +183,7 @@ namespace midiexplorer
             bytes.resize(read);
             return Utf8ToWide(bytes);
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to read a file.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to read a file.")
 
         return {};
     }
@@ -218,7 +218,7 @@ namespace midiexplorer
 
             return ::MoveFileExW(temporary.c_str(), path.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH) != FALSE;
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to write a file.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to write a file.")
 
         return false;
     }
@@ -437,7 +437,7 @@ namespace midiexplorer
             package.SetText(text);
             winrt::Windows::ApplicationModel::DataTransfer::Clipboard::SetContent(package);
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to copy to the clipboard.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to copy to the clipboard.")
     }
 
     _Use_decl_annotations_
@@ -508,7 +508,7 @@ namespace midiexplorer
                         choose(i);
                     }
                 }
-                MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to choose a segment.")
+                MIDIAPP_CATCH_AND_LOG(L"Unable to choose a segment.")
             });
 
             strip.Children().Append(segment);

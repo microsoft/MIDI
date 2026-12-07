@@ -84,23 +84,23 @@ namespace midinetworksetup::firewall
         if (SUCCEEDED(result))
         {
             TraceLoggingWrite(
-                MidiNetworkSetupTelemetryProvider::Provider(),
-                MIDI_NETSETUP_TRACE_EVENT_INFO,
-                TraceLoggingString(__FUNCTION__, MIDI_NETSETUP_TRACE_LOCATION_FIELD),
+                MIDIAPP_TELEMETRY_PROVIDER::Provider(),
+                MIDIAPP_TRACE_EVENT_INFO,
+                TraceLoggingString(__FUNCTION__, MIDIAPP_TRACE_LOCATION_FIELD),
                 TraceLoggingLevel(WINEVENT_LEVEL_INFO),
-                TraceLoggingWideString(L"Allowed the MIDI service through Windows Firewall.", MIDI_NETSETUP_TRACE_MESSAGE_FIELD),
+                TraceLoggingWideString(L"Allowed the MIDI service through Windows Firewall.", MIDIAPP_TRACE_MESSAGE_FIELD),
                 TraceLoggingLong(networks, "networks"));
         }
         else
         {
             TraceLoggingWrite(
-                MidiNetworkSetupTelemetryProvider::Provider(),
-                MIDI_NETSETUP_TRACE_EVENT_ERROR,
-                TraceLoggingString(__FUNCTION__, MIDI_NETSETUP_TRACE_LOCATION_FIELD),
+                MIDIAPP_TELEMETRY_PROVIDER::Provider(),
+                MIDIAPP_TRACE_EVENT_ERROR,
+                TraceLoggingString(__FUNCTION__, MIDIAPP_TRACE_LOCATION_FIELD),
                 TraceLoggingLevel(WINEVENT_LEVEL_ERROR),
-                TraceLoggingWideString(L"Unable to allow the MIDI service through Windows Firewall.", MIDI_NETSETUP_TRACE_MESSAGE_FIELD),
+                TraceLoggingWideString(L"Unable to allow the MIDI service through Windows Firewall.", MIDIAPP_TRACE_MESSAGE_FIELD),
                 TraceLoggingLong(networks, "networks"),
-                TraceLoggingHResult(result, MIDI_NETSETUP_TRACE_HRESULT_FIELD));
+                TraceLoggingHResult(result, MIDIAPP_TRACE_HRESULT_FIELD));
         }
 
         exitCode = static_cast<int>(result);

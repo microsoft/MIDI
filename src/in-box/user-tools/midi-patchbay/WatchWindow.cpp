@@ -442,7 +442,7 @@ namespace midipatchbay
                         // The chrome keeps the app's own on-top setting; this window has its own pin.
                         self->ApplyAlwaysOnTop();
                     }
-                    MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to set up a monitor window's chrome.")
+                    MIDIAPP_CATCH_AND_LOG(L"Unable to set up a monitor window's chrome.")
                 });
 
             m_window.Closed([weak](auto&&, auto&&)
@@ -482,7 +482,7 @@ namespace midipatchbay
 
             return true;
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to open a monitor window.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to open a monitor window.")
 
         return false;
     }
@@ -630,7 +630,7 @@ namespace midipatchbay
             UpdateCount();
             UpdateEmptyState();
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to build a monitor window.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to build a monitor window.")
     }
 
     void WatchWindow::PlaceNearOwner() noexcept
@@ -678,7 +678,7 @@ namespace midipatchbay
 
             midiapp::WindowChrome::MoveAndResizeOnMonitor(m_window.AppWindow(), { x, y, width, height });
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to place a monitor window.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to place a monitor window.")
     }
 
     void WatchWindow::ApplyAlwaysOnTop() noexcept
@@ -698,7 +698,7 @@ namespace midipatchbay
                 }
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to keep a monitor window on top.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to keep a monitor window on top.")
     }
 
     void WatchWindow::OnClosed() noexcept
@@ -726,7 +726,7 @@ namespace midipatchbay
 
             m_chrome.Shutdown();
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to close a monitor window.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to close a monitor window.")
 
         if (m_closed)
         {
@@ -734,7 +734,7 @@ namespace midipatchbay
             {
                 m_closed(m_number);
             }
-            MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to forget a monitor window.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to forget a monitor window.")
         }
     }
 
@@ -755,7 +755,7 @@ namespace midipatchbay
 
             m_window.Activate();
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to bring a monitor window forward.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to bring a monitor window forward.")
     }
 
     void WatchWindow::Close() noexcept
@@ -767,7 +767,7 @@ namespace midipatchbay
                 m_window.Close();
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to close a monitor window.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to close a monitor window.")
 
         // In case closing raised nothing.
         OnClosed();
@@ -967,7 +967,7 @@ namespace midipatchbay
                 m_list.ScrollIntoView(m_items.GetAt(m_items.Size() - 1));
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to refresh a monitor window.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to refresh a monitor window.")
     }
 
     void WatchWindow::ShowState() noexcept
@@ -1005,7 +1005,7 @@ namespace midipatchbay
             m_removedBar.IsOpen(m_state == State::Removed);
             m_removedBar.Visibility(m_state == State::Removed ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to show a monitor window's state.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show a monitor window's state.")
     }
 
     void WatchWindow::OnTick() noexcept
@@ -1039,7 +1039,7 @@ namespace midipatchbay
 
             ShowNewRows();
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to show what a watched connection carried.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show what a watched connection carried.")
     }
 
     controls::ScrollViewer WatchWindow::ListScroller() noexcept
@@ -1073,7 +1073,7 @@ namespace midipatchbay
                 }
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to find a monitor window's scroll bar.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to find a monitor window's scroll bar.")
 
         return m_scroller;
     }
@@ -1150,7 +1150,7 @@ namespace midipatchbay
                 scroller.ChangeView(nullptr, foundation::IReference<double>{ offset }, nullptr, true);
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to show a monitor window's new rows.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show a monitor window's new rows.")
     }
 
     _Use_decl_annotations_
@@ -1185,7 +1185,7 @@ namespace midipatchbay
             m_pendingRemoved += m_history.Add(copy);
             m_pendingAdded++;
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to add a message to a monitor window.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to add a message to a monitor window.")
     }
 
     _Use_decl_annotations_
@@ -1216,7 +1216,7 @@ namespace midipatchbay
             // The list catches up once the whole test is in, in ShowNewRows.
             TakeIn(watched);
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to add a test message to a monitor window.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to add a test message to a monitor window.")
     }
 
     void WatchWindow::UpdateCount() noexcept
@@ -1238,7 +1238,7 @@ namespace midipatchbay
                 std::wstring{ FormatCount(m_total + dropped) },
                 std::wstring{ FormatCount(dropped) }));
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to count a monitor window's messages.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to count a monitor window's messages.")
     }
 
     void WatchWindow::UpdateEmptyState() noexcept
@@ -1251,7 +1251,7 @@ namespace midipatchbay
             m_table.Visibility(nothingYet ? xaml::Visibility::Collapsed : xaml::Visibility::Visible);
             m_toolbar.Visibility(nothingYet ? xaml::Visibility::Collapsed : xaml::Visibility::Visible);
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to show a monitor window's empty state.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show a monitor window's empty state.")
     }
 
     void WatchWindow::Clear() noexcept
@@ -1268,7 +1268,7 @@ namespace midipatchbay
             UpdateCount();
             UpdateEmptyState();
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to clear a monitor window.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to clear a monitor window.")
     }
 
     _Use_decl_annotations_
@@ -1282,7 +1282,7 @@ namespace midipatchbay
             m_pauseButton.IsChecked(paused);
             SetTip(m_pauseButton, resources::GetString(paused ? L"WatchResumeTip" : L"WatchPauseTip"));
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to pause a monitor window.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to pause a monitor window.")
     }
 
     _Use_decl_annotations_
@@ -1307,7 +1307,7 @@ namespace midipatchbay
                 args.Handled(true);
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to act on a key in a monitor window.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to act on a key in a monitor window.")
     }
 
     _Use_decl_annotations_
@@ -1403,7 +1403,7 @@ namespace midipatchbay
                 details.Inlines().Append(value);
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to show a monitor window row.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show a monitor window row.")
     }
 
     _Use_decl_annotations_
@@ -1491,7 +1491,7 @@ namespace midipatchbay
                     {
                         CopyText(words);
                     }
-                    MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to copy a message.")
+                    MIDIAPP_CATCH_AND_LOG(L"Unable to copy a message.")
                 });
 
             controls::MenuFlyoutItem copyRow{};
@@ -1502,7 +1502,7 @@ namespace midipatchbay
                     {
                         CopyText(whole);
                     }
-                    MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to copy a message.")
+                    MIDIAPP_CATCH_AND_LOG(L"Unable to copy a message.")
                 });
 
             menu.Items().Append(copyWords);
@@ -1513,7 +1513,7 @@ namespace midipatchbay
 
             menu.ShowAt(item, options);
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to show a monitor window row's menu.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show a monitor window row's menu.")
     }
 
     // ----------------------------------------------------------------- every window of one editor
@@ -1573,7 +1573,7 @@ namespace midipatchbay
                 m_marksChanged();
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to open a monitor window.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to open a monitor window.")
     }
 
     _Use_decl_annotations_
@@ -1592,7 +1592,7 @@ namespace midipatchbay
                 }
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to refresh the monitor windows.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to refresh the monitor windows.")
     }
 
     _Use_decl_annotations_
@@ -1629,7 +1629,7 @@ namespace midipatchbay
                 }
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to show a test in the monitor windows.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show a test in the monitor windows.")
     }
 
     std::vector<PatchCanvas::WatchMark> WatchWindows::Marks() const noexcept
@@ -1651,7 +1651,7 @@ namespace midipatchbay
                 }
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to list the watched connections.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to list the watched connections.")
 
         return marks;
     }
@@ -1685,7 +1685,7 @@ namespace midipatchbay
 
             m_windows.clear();
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to close the monitor windows.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to close the monitor windows.")
     }
 
     _Use_decl_annotations_
@@ -1703,6 +1703,6 @@ namespace midipatchbay
                 m_marksChanged();
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to forget a monitor window.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to forget a monitor window.")
     }
 }

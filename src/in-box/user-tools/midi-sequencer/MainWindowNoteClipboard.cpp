@@ -313,7 +313,7 @@ namespace winrt::midisequencer::implementation
 
             ShowMessage(cut ? res::FormatString(L"NotesCutFormat", count) : res::FormatString(L"NotesCopiedFormat", count));
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to copy the notes.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to copy the notes.")
     }
 
     // ---------------------------------------------------------------- paste
@@ -433,7 +433,7 @@ namespace winrt::midisequencer::implementation
                 ShowMessage(res::FormatString(L"PastedNotesSkippedFormat", count, pasted.SkippedNotes));
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to paste notes.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to paste notes.")
     }
 
     _Use_decl_annotations_
@@ -494,7 +494,7 @@ namespace winrt::midisequencer::implementation
             InvalidateEditor();
             ShowMessage(res::FormatString(L"NotesPastedFormat", notes.size()));
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to paste the notes into the clip.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to paste the notes into the clip.")
     }
 
     _Use_decl_annotations_
@@ -551,7 +551,7 @@ namespace winrt::midisequencer::implementation
             OpenClipInEditor(clipId, trackId);
             ShowMessage(res::FormatString(L"NotesPastedAsClipFormat", notes.size(), trackName));
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to paste the notes as a clip.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to paste the notes as a clip.")
     }
 
     // ---------------------------------------------------------------- menus
@@ -620,6 +620,6 @@ namespace winrt::midisequencer::implementation
             menu.Items().Clear();
             AppendNoteClipboardItems(menu.Items(), std::nullopt);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to open the Edit menu.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to open the Edit menu.")
     }
 }

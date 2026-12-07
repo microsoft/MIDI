@@ -73,7 +73,7 @@ namespace winrt::midiglass::implementation
 
             co_await dialog.ShowAsync();
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to show a notice.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show a notice.")
     }
 
     // A video on a layout can be larger than everything else this app has ever written put
@@ -205,7 +205,7 @@ namespace winrt::midiglass::implementation
                 co_return answer(PackageChoice::Cancel);
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to ask about the size of the package.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to ask about the size of the package.")
 
         co_return answer(PackageChoice::Cancel);
     }
@@ -277,7 +277,7 @@ namespace winrt::midiglass::implementation
                     std::filesystem::path{ result.Path }.filename().wstring(),
                     std::to_wstring(result.FileCount)) });
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to back the layout up.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to back the layout up.")
     }
 
     // ---------------------------------------------------------------- restore
@@ -403,7 +403,7 @@ namespace winrt::midiglass::implementation
                 std::wstring{ resources::GetString(L"RestoreDoneTitle") },
                 std::wstring{ resources::GetString(L"RestoreDoneBody") });
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to restore the layout.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to restore the layout.")
     }
 
     // ---------------------------------------------------------------- package
@@ -446,7 +446,7 @@ namespace winrt::midiglass::implementation
             m_cardSignature.clear();
             RefreshLibrary();
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to package the layout.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to package the layout.")
     }
 
     // ---------------------------------------------------------------- import
@@ -509,7 +509,7 @@ namespace winrt::midiglass::implementation
                     std::filesystem::path{ result.Path }.filename().wstring(),
                     std::to_wstring(result.FileCount)) });
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to import the layout package.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to import the layout package.")
     }
 
     _Use_decl_annotations_
@@ -543,7 +543,7 @@ namespace winrt::midiglass::implementation
                     }
                 });
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to show the layout's details.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the layout's details.")
     }
 
     _Use_decl_annotations_
@@ -558,7 +558,7 @@ namespace winrt::midiglass::implementation
         {
             ::midiglass::sharing::EditAuthorProfileAsync(RootGrid().XamlRoot());
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to change your info.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change your info.")
     }
 
     // ---------------------------------------------------- the app-wide options
@@ -588,7 +588,7 @@ namespace winrt::midiglass::implementation
                 ::ILFree(list);
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to show the backups folder.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the backups folder.")
     }
 
     _Use_decl_annotations_
@@ -607,6 +607,6 @@ namespace winrt::midiglass::implementation
             ::midiglass::AppSettings::Current().KeepAwakeWhileRunning(
                 KeepAwakeMenuItem().IsChecked());
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to change the keep awake setting.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the keep awake setting.")
     }
 }

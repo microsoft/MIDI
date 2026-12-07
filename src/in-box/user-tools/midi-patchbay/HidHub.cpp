@@ -238,7 +238,7 @@ namespace midipatchbay
 
             return Add(std::move(subscription));
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to listen to a game controller.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to listen to a game controller.")
 
         return 0;
     }
@@ -259,7 +259,7 @@ namespace midipatchbay
 
             return Add(std::move(subscription));
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to listen to game controllers.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to listen to game controllers.")
 
         return 0;
     }
@@ -288,7 +288,7 @@ namespace midipatchbay
 
             return m_subscriptions.back()->Token;
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to listen to game controllers.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to listen to game controllers.")
 
         return 0;
     }
@@ -801,7 +801,7 @@ namespace midipatchbay
             }
             catch (...)
             {
-                MIDI_PATCHBAY_LOG_GENERAL_EXCEPTION(L"A game controller listener failed.");
+                MIDIAPP_LOG_GENERAL_EXCEPTION(L"A game controller listener failed.");
             }
         }
     }
@@ -832,7 +832,7 @@ namespace midipatchbay
 
             if (window == nullptr)
             {
-                MIDI_PATCHBAY_LOG_WARNING(L"Unable to make the window that reads game controllers.");
+                MIDIAPP_LOG_WARNING(L"Unable to make the window that reads game controllers.");
                 return;
             }
 
@@ -877,7 +877,7 @@ namespace midipatchbay
 
                     if (!registered)
                     {
-                        MIDI_PATCHBAY_LOG_WARNING(L"Unable to register for game controller input.");
+                        MIDIAPP_LOG_WARNING(L"Unable to register for game controller input.");
                     }
 
                     // Nothing says which controllers came or went while input was stopped.
@@ -924,7 +924,7 @@ namespace midipatchbay
         }
         catch (...)
         {
-            MIDI_PATCHBAY_LOG_GENERAL_EXCEPTION(L"Game controllers stopped being read.");
+            MIDIAPP_LOG_GENERAL_EXCEPTION(L"Game controllers stopped being read.");
         }
 
         if (registered)

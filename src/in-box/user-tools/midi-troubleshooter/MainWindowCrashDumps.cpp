@@ -80,7 +80,7 @@ namespace winrt::miditroubleshooter::implementation
                 LOG_IF_WIN32_BOOL_FALSE(::ChangeWindowMessageFilterEx(window, WM_COPYDATA, MSGFLT_ALLOW, nullptr));
             }
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to set up the crash dumps page.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to set up the crash dumps page.")
     }
 
     void MainWindow::ApplyCrashStartupOptions() noexcept
@@ -106,7 +106,7 @@ namespace winrt::miditroubleshooter::implementation
                 CaptureMidiStateAsync();
             }
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to apply the crash options.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to apply the crash options.")
     }
 
     _Use_decl_annotations_
@@ -132,7 +132,7 @@ namespace winrt::miditroubleshooter::implementation
 
             winrt::get_self<CrashDumpsPanel>(CrashDumpsPagePanel())->ShowCrash(options);
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to show a crash report.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show a crash report.")
     }
 
     bool MainWindow::RelaunchElevatedForServiceDump() noexcept
@@ -160,7 +160,7 @@ namespace winrt::miditroubleshooter::implementation
 
             ::midiapp::SingleInstance::Reacquire();
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to relaunch with administrator rights for a service dump.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to relaunch with administrator rights for a service dump.")
 
         return false;
     }
@@ -209,7 +209,7 @@ namespace winrt::miditroubleshooter::implementation
                                             strong->ShowCrashReport(options);
                                         }
                                     }
-                                    MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to show a crash passed on by another copy.")
+                                    MIDIAPP_CATCH_AND_LOG(L"Unable to show a crash passed on by another copy.")
                                 });
                         }
                     }

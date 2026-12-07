@@ -27,7 +27,7 @@ namespace winrt::midisettings::implementation
         {
             FirstRunBar().IsOpen(native::config::CurrentFullPath().empty());
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to check for a configuration file.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to check for a configuration file.")
     }
 
     void MainWindow::RefreshGlobalSettings() noexcept
@@ -88,7 +88,7 @@ namespace winrt::midisettings::implementation
         {
             m_suppressPortNamingHandling = false;
 
-            MIDI_SETTINGS_LOG_GENERAL_EXCEPTION(L"Unable to load the global settings.");
+            MIDIAPP_LOG_GENERAL_EXCEPTION(L"Unable to load the global settings.");
         }
     }
 
@@ -188,7 +188,7 @@ namespace winrt::midisettings::implementation
             SynthOptionsPanel().Visibility(xaml::Visibility::Collapsed);
             SynthStatusText().Text(res::GetString(L"SynthNotAvailable"));
 
-            MIDI_SETTINGS_LOG_GENERAL_EXCEPTION(L"Unable to read the synthesizer settings.");
+            MIDIAPP_LOG_GENERAL_EXCEPTION(L"Unable to read the synthesizer settings.");
         }
     }
 
@@ -254,7 +254,7 @@ namespace winrt::midisettings::implementation
                 ? res::GetString(enabled ? L"SynthStateOn" : L"SynthStateOff")
                 : res::GetString(L"SynthNotSaved"));
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to change the synthesizer setting.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the synthesizer setting.")
 
         co_return;
     }
@@ -336,7 +336,7 @@ namespace winrt::midisettings::implementation
 
             ShowFirstRunInvitation();
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to show the global settings.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the global settings.")
     }
 
     _Use_decl_annotations_
@@ -349,7 +349,7 @@ namespace winrt::midisettings::implementation
 
             ShowConfigurations({});
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to open the Configurations window.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to open the Configurations window.")
     }
 
     _Use_decl_annotations_
@@ -392,7 +392,7 @@ namespace winrt::midisettings::implementation
 
             GlobalStatusText().Text(res::GetString(L"PortNamingChangedRestartNeeded"));
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to change the default MIDI 1.0 port naming.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the default MIDI 1.0 port naming.")
 
         co_return;
     }
@@ -435,7 +435,7 @@ namespace winrt::midisettings::implementation
 
             CheckServiceHealthAsync();
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to restart the MIDI service.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to restart the MIDI service.")
     }
 
     _Use_decl_annotations_
@@ -458,6 +458,6 @@ namespace winrt::midisettings::implementation
                 GlobalStatusText().Text(res::GetString(L"ElevationDeclined"));
             }
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to relaunch with administrator rights.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to relaunch with administrator rights.")
     }
 }

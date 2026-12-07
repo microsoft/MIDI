@@ -70,7 +70,7 @@ namespace winrt::miditroubleshooter::implementation
             TitleText().Text(value);
             xaml::Automation::AutomationProperties::SetName(*this, value);
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to set the summary title.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to set the summary title.")
     }
 
     _Use_decl_annotations_
@@ -83,7 +83,7 @@ namespace winrt::miditroubleshooter::implementation
             MessageText().Text(value);
             MessageText().Visibility(value.empty() ? xaml::Visibility::Collapsed : xaml::Visibility::Visible);
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to set the summary message.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to set the summary message.")
     }
 
     _Use_decl_annotations_
@@ -103,7 +103,7 @@ namespace winrt::miditroubleshooter::implementation
             ChipsPresenter().Content(value);
             ChipsPresenter().Visibility(value == nullptr ? xaml::Visibility::Collapsed : xaml::Visibility::Visible);
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to set the summary chips.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to set the summary chips.")
     }
 
     _Use_decl_annotations_
@@ -115,7 +115,7 @@ namespace winrt::miditroubleshooter::implementation
         {
             ActionPresenter().Content(value);
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to set the summary action.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to set the summary action.")
     }
 
     void SummaryBanner::ApplyState() noexcept
@@ -125,6 +125,6 @@ namespace winrt::miditroubleshooter::implementation
             BadgeGlyph().Glyph(m_glyph.empty() ? winrt::hstring{ DefaultGlyph(m_severity) } : m_glyph);
             xaml::VisualStateManager::GoToState(*this, StateName(m_severity), false);
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to set the summary state.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to set the summary state.")
     }
 }

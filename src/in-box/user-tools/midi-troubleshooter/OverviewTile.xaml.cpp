@@ -47,7 +47,7 @@ namespace winrt::miditroubleshooter::implementation
         {
             IconGlyph().Glyph(value);
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to set the tile glyph.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to set the tile glyph.")
     }
 
     _Use_decl_annotations_
@@ -60,7 +60,7 @@ namespace winrt::miditroubleshooter::implementation
             LabelText().Text(value);
             ApplyAccessibleName();
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to set the tile label.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to set the tile label.")
     }
 
     _Use_decl_annotations_
@@ -72,7 +72,7 @@ namespace winrt::miditroubleshooter::implementation
         {
             Pill().Severity(value);
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to set the tile pill severity.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to set the tile pill severity.")
     }
 
     _Use_decl_annotations_
@@ -85,7 +85,7 @@ namespace winrt::miditroubleshooter::implementation
             Pill().Text(value);
             Pill().Visibility(value.empty() ? xaml::Visibility::Collapsed : xaml::Visibility::Visible);
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to set the tile pill text.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to set the tile pill text.")
     }
 
     _Use_decl_annotations_
@@ -98,7 +98,7 @@ namespace winrt::miditroubleshooter::implementation
             ValueRun().Text(value);
             ApplyAccessibleName();
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to set the tile value.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to set the tile value.")
     }
 
     _Use_decl_annotations_
@@ -112,7 +112,7 @@ namespace winrt::miditroubleshooter::implementation
             ValueSuffixRun().Text(value.empty() ? winrt::hstring{} : winrt::hstring{ L" " + std::wstring{ value } });
             ApplyAccessibleName();
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to set the tile value suffix.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to set the tile value suffix.")
     }
 
     _Use_decl_annotations_
@@ -124,7 +124,7 @@ namespace winrt::miditroubleshooter::implementation
         {
             ValueRun().FontSize(value ? 20.0 : 28.0);
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to set the tile value size.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to set the tile value size.")
     }
 
     _Use_decl_annotations_
@@ -137,7 +137,7 @@ namespace winrt::miditroubleshooter::implementation
             DetailText().Text(value);
             DetailText().Visibility(value.empty() ? xaml::Visibility::Collapsed : xaml::Visibility::Visible);
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to set the tile detail.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to set the tile detail.")
     }
 
     _Use_decl_annotations_
@@ -153,7 +153,7 @@ namespace winrt::miditroubleshooter::implementation
             // a tile with nothing to link to has no empty link to tab to
             LinkButton().Visibility(value.empty() ? xaml::Visibility::Collapsed : xaml::Visibility::Visible);
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to set the tile link.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to set the tile link.")
     }
 
     _Use_decl_annotations_
@@ -166,7 +166,7 @@ namespace winrt::miditroubleshooter::implementation
             ExtraPresenter().Content(value);
             ExtraPresenter().Visibility(value == nullptr ? xaml::Visibility::Collapsed : xaml::Visibility::Visible);
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to set the tile content.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to set the tile content.")
     }
 
     _Use_decl_annotations_
@@ -189,7 +189,7 @@ namespace winrt::miditroubleshooter::implementation
         {
             m_linkClick(*this, nullptr);
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to follow a tile link.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to follow a tile link.")
     }
 
     void OverviewTile::ApplyState() noexcept
@@ -210,7 +210,7 @@ namespace winrt::miditroubleshooter::implementation
 
             xaml::VisualStateManager::GoToState(*this, state, false);
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to set the tile state.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to set the tile state.")
     }
 
     // A screen reader hears the card as one sentence, such as "Transports, 11 loaded".
@@ -225,6 +225,6 @@ namespace winrt::miditroubleshooter::implementation
             xaml::Automation::AutomationProperties::SetName(*this,
                 res::FormatString(L"OverviewTileAccessibleNameFormat", m_label, value));
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to set the tile name.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to set the tile name.")
     }
 }

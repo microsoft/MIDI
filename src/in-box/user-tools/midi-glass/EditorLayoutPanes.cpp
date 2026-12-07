@@ -588,7 +588,7 @@ namespace winrt::midiglass::implementation
 
             m_updatingSettings = false;
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to show the layout behavior.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the layout behavior.")
     }
 
     // ------------------------------------------------------ name and description
@@ -612,7 +612,7 @@ namespace winrt::midiglass::implementation
 
             m_updatingSettings = false;
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to show the layout name.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the layout name.")
     }
 
     _Use_decl_annotations_
@@ -636,7 +636,7 @@ namespace winrt::midiglass::implementation
                 UpdateStatusBar();
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to rename the layout.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to rename the layout.")
     }
 
     _Use_decl_annotations_
@@ -659,7 +659,7 @@ namespace winrt::midiglass::implementation
                 MarkChanged();
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to change the description.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the description.")
     }
 
     // ------------------------------------------------------- accessibility check
@@ -835,7 +835,7 @@ namespace winrt::midiglass::implementation
                 resources::GetString(L"CheckHighContrastTitle"),
                 resources::GetString(L"CheckHighContrastDetail"));
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to run the accessibility check.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to run the accessibility check.")
     }
 
     // ------------------------------------------------------- saving a theme out
@@ -948,7 +948,7 @@ namespace winrt::midiglass::implementation
                         *showsNew = !*showsNew;
                         ::midiglass::sharing::FillProvenanceForm(*form, glass::FieldsOf(*showsNew ? asNew : asItself));
                     }
-                    MIDI_GLASS_CATCH_AND_LOG(L"Unable to follow the theme name.")
+                    MIDIAPP_CATCH_AND_LOG(L"Unable to follow the theme name.")
                 });
 
             controls::ScrollViewer scroller{};
@@ -982,7 +982,7 @@ namespace winrt::midiglass::implementation
                             args.Cancel(true);
                         }
                     }
-                    MIDI_GLASS_CATCH_AND_LOG(L"Unable to check who made the theme.")
+                    MIDIAPP_CATCH_AND_LOG(L"Unable to check who made the theme.")
                 });
 
             if (co_await dialog.ShowAsync() != controls::ContentDialogResult::Primary)
@@ -1063,7 +1063,7 @@ namespace winrt::midiglass::implementation
                 resources::GetString(L"SaveThemeDoneTitle"),
                 resources::FormatString(L"SaveThemeDoneFormat", name));
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to save the theme.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to save the theme.")
     }
 
     _Use_decl_annotations_
@@ -1182,7 +1182,7 @@ namespace winrt::midiglass::implementation
 
             RefreshAppearancePane();
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to import a theme.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to import a theme.")
     }
 
     // ------------------------------------------------------------------ export
@@ -1229,7 +1229,7 @@ namespace winrt::midiglass::implementation
                     return !strong->m_saveFailed;
                 });
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to export the layout.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to export the layout.")
     }
 
     // A plain "here is what happened". Not a status bar line: something written to disk that
@@ -1258,6 +1258,6 @@ namespace winrt::midiglass::implementation
 
             co_await dialog.ShowAsync();
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to show a notice.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show a notice.")
     }
 }

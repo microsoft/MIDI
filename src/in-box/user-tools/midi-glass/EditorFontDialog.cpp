@@ -414,6 +414,6 @@ namespace winrt::midiglass::implementation
                 MarkChanged();
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to change the label font.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the label font.")
     }
 }

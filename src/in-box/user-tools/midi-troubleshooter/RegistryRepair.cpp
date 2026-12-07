@@ -175,7 +175,7 @@ namespace miditroubleshooter
                     info.ModuleVersion = GetFileVersionString(resolved);
                 }
             }
-            MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to resolve a registered COM server.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to resolve a registered COM server.")
         }
 
         void ScanDrivers32(
@@ -339,7 +339,7 @@ namespace miditroubleshooter
                     entries.push_back(entry);
                 }
             }
-            MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to scan a Drivers32 key.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to scan a Drivers32 key.")
         }
 
         void ScanTransports(_Inout_ std::vector<TransportRegistrationInfo>& transports) noexcept
@@ -422,7 +422,7 @@ namespace miditroubleshooter
                     transports.push_back(info);
                 }
             }
-            MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to scan the registered transports.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to scan the registered transports.")
         }
 
         void ScanServiceRoot(_Inout_ std::vector<RegistryEntryInfo>& entries) noexcept
@@ -464,7 +464,7 @@ namespace miditroubleshooter
 
                 entries.push_back(configEntry);
             }
-            MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to scan the MIDI service registry root.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to scan the MIDI service registry root.")
         }
     }
 
@@ -479,7 +479,7 @@ namespace miditroubleshooter
                 return static_cast<ApiMode>(value.value());
             }
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to read the API mode.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to read the API mode.")
 
         // not set, out of range, or unreadable: the default is in effect
         return ApiMode::WindowsMidiServices;
@@ -493,7 +493,7 @@ namespace miditroubleshooter
             return SUCCEEDED(wil::reg::set_value_dword_nothrow(
                 HKEY_LOCAL_MACHINE, Drivers32Key, ValueUseLegacyMidi, static_cast<DWORD>(mode)));
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to write the API mode.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to write the API mode.")
 
         return false;
     }
@@ -532,7 +532,7 @@ namespace miditroubleshooter
             return SUCCEEDED(wil::reg::set_value_dword_nothrow(
                 key.get(), ValueTransportEnabled, enabled ? 1u : 0u));
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to change whether a transport is enabled.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change whether a transport is enabled.")
 
         return false;
     }
@@ -664,7 +664,7 @@ namespace miditroubleshooter
                     L"RepairDeleteValueFormat", winrt::hstring{ name }, res::GetString(L"RegistryScope32Bit")));
             }
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to scan the registry.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to scan the registry.")
 
         return scan;
     }
@@ -750,7 +750,7 @@ namespace miditroubleshooter
             }
             catch (...)
             {
-                MIDI_TSHOOT_LOG_GENERAL_EXCEPTION(L"Unable to apply registry repairs.");
+                MIDIAPP_LOG_GENERAL_EXCEPTION(L"Unable to apply registry repairs.");
                 allSucceeded = false;
             }
 
@@ -825,7 +825,7 @@ namespace miditroubleshooter
                 EWX_REBOOT | EWX_RESTARTAPPS,
                 SHTDN_REASON_MAJOR_OPERATINGSYSTEM | SHTDN_REASON_MINOR_RECONFIG | SHTDN_REASON_FLAG_PLANNED) != FALSE;
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to restart the computer.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to restart the computer.")
 
         return false;
     }

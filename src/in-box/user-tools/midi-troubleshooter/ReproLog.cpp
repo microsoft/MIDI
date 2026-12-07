@@ -119,7 +119,7 @@ namespace miditroubleshooter
 
                 return stream.good();
             }
-            MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to write a text file into the capture folder.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to write a text file into the capture folder.")
 
             return false;
         }
@@ -169,7 +169,7 @@ namespace miditroubleshooter
 
                 ::RemoveDirectoryW(folder.c_str());
             }
-            MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to remove the capture working folder.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to remove the capture working folder.")
         }
 
         std::wstring DescribeServiceState(_In_ ServiceState const state) noexcept
@@ -217,7 +217,7 @@ namespace miditroubleshooter
                 report += L"service_image            : " + service.ImagePath + L"\r\n";
                 report += L"service_image_version    : " + service.ImageVersion + L"\r\n";
             }
-            MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to build the capture summary.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to build the capture summary.")
 
             return report;
         }
@@ -377,12 +377,12 @@ namespace miditroubleshooter
         catch (winrt::hresult_error const& ex)
         {
             result.ErrorMessage = std::wstring{ ex.message() };
-            MIDI_TSHOOT_LOG_HRESULT_EXCEPTION(ex, L"Unable to start the repro capture.");
+            MIDIAPP_LOG_HRESULT_EXCEPTION(ex, L"Unable to start the repro capture.");
         }
         catch (...)
         {
             result.ErrorMessage = res::GetString(L"CaptureErrorUnexpected");
-            MIDI_TSHOOT_LOG_GENERAL_EXCEPTION(L"Unable to start the repro capture.");
+            MIDIAPP_LOG_GENERAL_EXCEPTION(L"Unable to start the repro capture.");
         }
 
         return result;
@@ -406,7 +406,7 @@ namespace miditroubleshooter
                 m_timeTravelTracingStarted = false;
             }
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to stop time travel tracing.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to stop time travel tracing.")
     }
 
     void ReproCapture::RemoveWorkingFolder() noexcept
@@ -572,12 +572,12 @@ namespace miditroubleshooter
         catch (winrt::hresult_error const& ex)
         {
             result.ErrorMessage = std::wstring{ ex.message() };
-            MIDI_TSHOOT_LOG_HRESULT_EXCEPTION(ex, L"Unable to finish the repro capture.");
+            MIDIAPP_LOG_HRESULT_EXCEPTION(ex, L"Unable to finish the repro capture.");
         }
         catch (...)
         {
             result.ErrorMessage = res::GetString(L"CaptureErrorUnexpected");
-            MIDI_TSHOOT_LOG_GENERAL_EXCEPTION(L"Unable to finish the repro capture.");
+            MIDIAPP_LOG_GENERAL_EXCEPTION(L"Unable to finish the repro capture.");
         }
 
         return result;
@@ -611,12 +611,12 @@ namespace miditroubleshooter
         catch (winrt::hresult_error const& ex)
         {
             result.ErrorMessage = std::wstring{ ex.message() };
-            MIDI_TSHOOT_LOG_HRESULT_EXCEPTION(ex, L"Unable to cancel the repro capture.");
+            MIDIAPP_LOG_HRESULT_EXCEPTION(ex, L"Unable to cancel the repro capture.");
         }
         catch (...)
         {
             result.ErrorMessage = res::GetString(L"CaptureErrorUnexpected");
-            MIDI_TSHOOT_LOG_GENERAL_EXCEPTION(L"Unable to cancel the repro capture.");
+            MIDIAPP_LOG_GENERAL_EXCEPTION(L"Unable to cancel the repro capture.");
         }
 
         return result;

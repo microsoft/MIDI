@@ -138,7 +138,7 @@ namespace glass
             {
                 handler();
             }
-            MIDI_GLASS_CATCH_AND_LOG(L"A device change handler failed.")
+            MIDIAPP_CATCH_AND_LOG(L"A device change handler failed.")
         }
     }
 

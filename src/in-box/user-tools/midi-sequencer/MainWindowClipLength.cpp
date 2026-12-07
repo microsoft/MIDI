@@ -108,7 +108,7 @@ namespace winrt::midisequencer::implementation
                 InvalidateArrange();
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to ask how to change a clip's length.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to ask how to change a clip's length.")
     }
 
     _Use_decl_annotations_
@@ -171,7 +171,7 @@ namespace winrt::midisequencer::implementation
             RefreshEditor();
             InvalidateArrange();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to change a clip's length.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change a clip's length.")
     }
 
     // ---------------------------------------------------------------- the length chip
@@ -269,7 +269,7 @@ namespace winrt::midisequencer::implementation
             flyout.Placement(controls::Primitives::FlyoutPlacementMode::BottomEdgeAlignedLeft);
             flyout.ShowAt(sender.as<xaml::FrameworkElement>());
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show the clip's length.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the clip's length.")
     }
 
     _Use_decl_annotations_
@@ -300,7 +300,7 @@ namespace winrt::midisequencer::implementation
             RefreshEditor();
             InvalidateArrange();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to change the clip's length.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the clip's length.")
     }
 
     _Use_decl_annotations_
@@ -326,6 +326,6 @@ namespace winrt::midisequencer::implementation
             RefreshEditor();
             InvalidateArrange();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to turn the clip's looping on or off.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to turn the clip's looping on or off.")
     }
 }

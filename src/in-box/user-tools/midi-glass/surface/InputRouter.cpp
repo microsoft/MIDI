@@ -99,7 +99,7 @@ namespace glass
                     {
                         OnPressed(index, args);
                     }
-                    MIDI_GLASS_CATCH_AND_LOG(L"Unable to handle a press on the surface.")
+                    MIDIAPP_CATCH_AND_LOG(L"Unable to handle a press on the surface.")
                 });
 
             binding.MovedHandler = PointerEventHandler(
@@ -109,7 +109,7 @@ namespace glass
                     {
                         OnMoved(index, args);
                     }
-                    MIDI_GLASS_CATCH_AND_LOG(L"Unable to handle a move on the surface.")
+                    MIDIAPP_CATCH_AND_LOG(L"Unable to handle a move on the surface.")
                 });
 
             binding.ReleasedHandler = PointerEventHandler(
@@ -119,7 +119,7 @@ namespace glass
                     {
                         OnReleased(index, args);
                     }
-                    MIDI_GLASS_CATCH_AND_LOG(L"Unable to handle a release on the surface.")
+                    MIDIAPP_CATCH_AND_LOG(L"Unable to handle a release on the surface.")
                 });
 
             binding.CaptureLostHandler = PointerEventHandler(
@@ -143,7 +143,7 @@ namespace glass
 
                         OnCaptureLost(index);
                     }
-                    MIDI_GLASS_CATCH_AND_LOG(L"Unable to handle a lost pointer on the surface.")
+                    MIDIAPP_CATCH_AND_LOG(L"Unable to handle a lost pointer on the surface.")
                 });
 
             binding.PressedToken = binding.Element.PointerPressed(binding.PressedHandler);

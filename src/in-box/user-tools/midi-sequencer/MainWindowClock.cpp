@@ -466,7 +466,7 @@ namespace winrt::midisequencer::implementation
                     strong->ShowStudioSetup();
                 }
             }
-            MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show the clock settings.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to show the clock settings.")
         }(get_strong());
     }
 }

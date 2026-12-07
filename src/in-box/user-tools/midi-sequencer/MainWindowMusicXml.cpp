@@ -122,7 +122,7 @@ namespace winrt::midisequencer::implementation
 
             co_await dialog.ShowAsync();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to import a MusicXML score.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to import a MusicXML score.")
     }
 
     // Like a Standard MIDI File: the score's parts become tracks, with one undo step.
@@ -288,7 +288,7 @@ namespace winrt::midisequencer::implementation
 
             return {};
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to add a MusicXML score.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to add a MusicXML score.")
 
         return {};
     }
@@ -306,6 +306,6 @@ namespace winrt::midisequencer::implementation
                 ImportMusicXmlAsync(path);
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to import a MusicXML score.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to import a MusicXML score.")
     }
 }

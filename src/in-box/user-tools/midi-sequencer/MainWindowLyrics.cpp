@@ -171,7 +171,7 @@ namespace winrt::midisequencer::implementation
                 options.Position(args.GetPosition(anchor));
                 menu.ShowAt(anchor, options);
             }
-            MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show the lyrics menu.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to show the lyrics menu.")
         });
 
         return grid;
@@ -243,7 +243,7 @@ namespace winrt::midisequencer::implementation
             Commit(undoName, std::move(changes));
             UpdateLyricsBar();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to change the lyrics.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the lyrics.")
     }
 
     // ---------------------------------------------------------------- the editor
@@ -436,7 +436,7 @@ namespace winrt::midisequencer::implementation
 
                 strong->ApplyLyrics(std::move(lyrics), std::wstring{ res::GetString(L"UndoEditLyrics") });
             }
-            MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to edit the lyrics.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to edit the lyrics.")
         }(get_strong());
     }
 
@@ -667,6 +667,6 @@ namespace winrt::midisequencer::implementation
 
             ShowMessage(res::FormatString(L"ExportedFormat", FileStem(path)));
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to export the lyrics.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to export the lyrics.")
     }
 }

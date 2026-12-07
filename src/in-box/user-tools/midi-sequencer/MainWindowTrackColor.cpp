@@ -117,6 +117,6 @@ namespace winrt::midisequencer::implementation
                 flyout.ShowAt(anchor.as<xaml::FrameworkElement>());
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show the track color picker.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the track color picker.")
     }
 }

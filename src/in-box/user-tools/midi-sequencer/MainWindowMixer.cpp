@@ -166,7 +166,7 @@ namespace winrt::midisequencer::implementation
                 m_mixerStrips.clear();
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show or hide the mixer.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show or hide the mixer.")
     }
 
     _Use_decl_annotations_
@@ -232,7 +232,7 @@ namespace winrt::midisequencer::implementation
 
             UpdateMixer(m_position);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to build the mixer.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to build the mixer.")
     }
 
     void MainWindow::RefreshMixer() noexcept
@@ -285,7 +285,7 @@ namespace winrt::midisequencer::implementation
 
             UpdateMixer(m_position);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to refresh the mixer.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to refresh the mixer.")
     }
 
     _Use_decl_annotations_
@@ -398,7 +398,7 @@ namespace winrt::midisequencer::implementation
             auto const message = ControllerMessage(TrackChannel(track), controller, value);
             SendNow(track.Destination, message.Words.data(), message.WordCount);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to send a mixer move.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to send a mixer move.")
     }
 
     void MainWindow::SendWaitingMixerValues() noexcept
@@ -455,7 +455,7 @@ namespace winrt::midisequencer::implementation
                 ScheduleMixerSend(*next);
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to send a mixer move.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to send a mixer move.")
     }
 
     _Use_decl_annotations_
@@ -490,7 +490,7 @@ namespace winrt::midisequencer::implementation
             m_mixerSendTimer.Interval(std::chrono::duration_cast<foundation::TimeSpan>(wait));
             m_mixerSendTimer.Start();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to send a mixer move.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to send a mixer move.")
     }
 
     // ---------------------------------------------------------------- moving a control
@@ -678,7 +678,7 @@ namespace winrt::midisequencer::implementation
             m_mixerCommitTimer.Stop();
             m_mixerCommitTimer.Start();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to change a mixer control.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change a mixer control.")
     }
 
     bool MainWindow::RecordMixerEdit() noexcept
@@ -726,7 +726,7 @@ namespace winrt::midisequencer::implementation
             m_undo.Commit(name, std::move(changes));
             return true;
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to keep a mixer change.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to keep a mixer change.")
 
         return false;
     }

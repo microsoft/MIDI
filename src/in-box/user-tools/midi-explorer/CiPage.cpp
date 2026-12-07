@@ -183,7 +183,7 @@ namespace midiexplorer
             UpdateCount();
             ShowRow(0);
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to set up the MIDI-CI page.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to set up the MIDI-CI page.")
     }
 
     void CiPage::LoadCatalog() noexcept
@@ -194,12 +194,12 @@ namespace midiexplorer
 
             if (!m_catalog.Load(text, L"MidiCiCatalog.json", true))
             {
-                MIDI_EXPLORER_LOG_INFO(L"The built-in MIDI-CI catalog could not be read.");
+                MIDIAPP_LOG_INFO(L"The built-in MIDI-CI catalog could not be read.");
             }
 
             LoadExtraCatalogs();
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to load the MIDI-CI catalog.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to load the MIDI-CI catalog.")
     }
 
     void CiPage::LoadSysExIds() noexcept
@@ -217,7 +217,7 @@ namespace midiexplorer
                 m_sysExIds = std::move(refreshed);
             }
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to load the manufacturer names.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to load the manufacturer names.")
     }
 
     // -------------------------------------------------------------------------------- receiving
@@ -254,7 +254,7 @@ namespace midiexplorer
             // after the loop, since sending adds to the conversation too
             AnswerSubscriptions(ours);
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to read what the device sent.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to read what the device sent.")
     }
 
     _Use_decl_annotations_
@@ -286,7 +286,7 @@ namespace midiexplorer
                 }
             }
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to answer a subscription update.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to answer a subscription update.")
     }
 
     _Use_decl_annotations_
@@ -322,7 +322,7 @@ namespace midiexplorer
                 }
             }
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to record what was sent.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to record what was sent.")
     }
 
     _Use_decl_annotations_
@@ -388,7 +388,7 @@ namespace midiexplorer
                 ShowRow(m_selectedRow);
             }
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to add a message to the conversation.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to add a message to the conversation.")
     }
 
     _Use_decl_annotations_
@@ -509,7 +509,7 @@ namespace midiexplorer
                 }
             }
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to learn from a reply.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to learn from a reply.")
     }
 
     // ------------------------------------------------------------------------------------ lists
@@ -564,7 +564,7 @@ namespace midiexplorer
                 m_controls.ConversationList.ScrollIntoView(item);
             }
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to show a conversation row.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show a conversation row.")
     }
 
     void CiPage::RefreshDevices() noexcept
@@ -620,7 +620,7 @@ namespace midiexplorer
 
             RefreshRequests();
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to list the devices.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to list the devices.")
 
         m_suppressSelection = false;
     }
@@ -727,7 +727,7 @@ namespace midiexplorer
 
             m_controls.RequestsList.SelectedIndex(selected);
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to list the requests.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to list the requests.")
 
         m_suppressSelection = false;
     }
@@ -752,7 +752,7 @@ namespace midiexplorer
             m_controls.CopyButton.IsEnabled(m_selectedRow != 0);
             m_controls.PatchbayButton.IsEnabled(!m_devices.empty());
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to update the message count.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update the message count.")
     }
 
     // ---------------------------------------------------------------------------------- sending
@@ -801,7 +801,7 @@ namespace midiexplorer
             AddMessage(ci::MessageDirection::Sent, group, now, sysEx);
             return true;
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to send the MIDI-CI message.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to send the MIDI-CI message.")
 
         return false;
     }
@@ -837,7 +837,7 @@ namespace midiexplorer
 
             SendPayload(payload);
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to send Discovery.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to send Discovery.")
     }
 
     void CiPage::DeviceChanged() noexcept
@@ -862,7 +862,7 @@ namespace midiexplorer
             // an open form was built for the old device, or for none; build it again for this one
             ReopenFormAfterReload(CloseFormForReload());
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to start again for a new device.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to start again for a new device.")
     }
 
     // ---------------------------------------------------------------------------- pane widths
@@ -949,7 +949,7 @@ namespace midiexplorer
                         self.CapturePointer(args.Pointer());
                         args.Handled(true);
                     }
-                    MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to start dragging a pane edge.")
+                    MIDIAPP_CATCH_AND_LOG(L"Unable to start dragging a pane edge.")
                 });
 
                 splitter.PointerMoved([this, devices](foundation::IInspectable const& sender, winrt::Microsoft::UI::Xaml::Input::PointerRoutedEventArgs const& args)
@@ -965,7 +965,7 @@ namespace midiexplorer
                         auto const moved = x - m_dragStartX;
                         SetPaneWidth(devices, devices ? m_dragStartWidth + moved : m_dragStartWidth - moved, false);
                     }
-                    MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to drag a pane edge.")
+                    MIDIAPP_CATCH_AND_LOG(L"Unable to drag a pane edge.")
                 });
 
                 auto finish = [this, devices](foundation::IInspectable const& sender)
@@ -1017,7 +1017,7 @@ namespace midiexplorer
                 });
             }
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to set up the pane edges.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to set up the pane edges.")
     }
 
     _Use_decl_annotations_
@@ -1056,7 +1056,7 @@ namespace midiexplorer
                 }
             }
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to change a pane's width.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change a pane's width.")
     }
 
     void CiPage::ApplyPaneWidths() noexcept
@@ -1105,7 +1105,7 @@ namespace midiexplorer
             columns.GetAt(1).Width(xaml::GridLengthHelper::FromValueAndType(1, xaml::GridUnitType::Star));
             columns.GetAt(2).Width(xaml::GridLengthHelper::FromPixels(std::round(inspector)));
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to fit the panes to the window.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to fit the panes to the window.")
     }
 
     void CiPage::UpdateAvailability() noexcept
@@ -1123,7 +1123,7 @@ namespace midiexplorer
                 UpdateFormPreview();
             }
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to update what can be sent.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update what can be sent.")
     }
 
     void CiPage::ClearConversation() noexcept
@@ -1142,7 +1142,7 @@ namespace midiexplorer
 
             UpdateCount();
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to clear the conversation.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to clear the conversation.")
     }
 
     void CiPage::Tick() noexcept
@@ -1170,7 +1170,7 @@ namespace midiexplorer
                 ShowRow(m_selectedRow);
             }
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to time out requests.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to time out requests.")
     }
 
     // ---------------------------------------------------------------------------------- helpers
@@ -1383,7 +1383,7 @@ namespace midiexplorer
 
             UpdateCount();
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to filter the conversation.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to filter the conversation.")
     }
 
     void CiPage::RebuildConversationList() noexcept
@@ -1409,7 +1409,7 @@ namespace midiexplorer
 
             UpdateCount();
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to show the conversation.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the conversation.")
 
         m_suppressSelection = false;
     }
@@ -1440,7 +1440,7 @@ namespace midiexplorer
 
             Discover();
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to take a new MUID.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to take a new MUID.")
     }
 
     std::vector<std::pair<std::wstring, std::wstring>> CiPage::InsertChoices() const
@@ -1516,7 +1516,7 @@ namespace midiexplorer
             ci::EncodeCapabilityInquiryMessage(m_catalog, *message, header, values, payload, problems);
             return payload;
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to build a MIDI-CI message to insert.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to build a MIDI-CI message to insert.")
 
         return {};
     }
@@ -1566,6 +1566,6 @@ namespace midiexplorer
                 }
             }
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to select the message.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to select the message.")
     }
 }

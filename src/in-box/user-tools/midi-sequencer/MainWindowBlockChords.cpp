@@ -143,7 +143,7 @@ namespace winrt::midisequencer::implementation
                         previewCard.MinHeight(height);
                     }
                 }
-                MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to line up the Block chords cards.")
+                MIDIAPP_CATCH_AND_LOG(L"Unable to line up the Block chords cards.")
             };
 
             plays.SizeChanged(fit);

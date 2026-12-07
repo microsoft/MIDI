@@ -37,13 +37,13 @@ namespace winrt::miditroubleshooter::implementation
         try
         {
             TraceLoggingWrite(
-                MidiTroubleshooterTelemetryProvider::Provider(),
-                MIDI_TSHOOT_TRACE_EVENT_ERROR,
-                TraceLoggingString(__FUNCTION__, MIDI_TSHOOT_TRACE_LOCATION_FIELD),
+                MIDIAPP_TELEMETRY_PROVIDER::Provider(),
+                MIDIAPP_TRACE_EVENT_ERROR,
+                TraceLoggingString(__FUNCTION__, MIDIAPP_TRACE_LOCATION_FIELD),
                 TraceLoggingLevel(WINEVENT_LEVEL_ERROR),
-                TraceLoggingWideString(L"Unhandled XAML exception. Continuing.", MIDI_TSHOOT_TRACE_MESSAGE_FIELD),
-                TraceLoggingHResult(static_cast<HRESULT>(args.Exception()), MIDI_TSHOOT_TRACE_HRESULT_FIELD),
-                TraceLoggingWideString(args.Message().c_str(), MIDI_TSHOOT_TRACE_ERROR_FIELD));
+                TraceLoggingWideString(L"Unhandled XAML exception. Continuing.", MIDIAPP_TRACE_MESSAGE_FIELD),
+                TraceLoggingHResult(static_cast<HRESULT>(args.Exception()), MIDIAPP_TRACE_HRESULT_FIELD),
+                TraceLoggingWideString(args.Message().c_str(), MIDIAPP_TRACE_ERROR_FIELD));
 
             // the app stays usable rather than terminating in front of the customer, except after an
             // error XAML can't recover from: then it crashes, so the crash dump shows what happened
@@ -104,6 +104,6 @@ namespace winrt::miditroubleshooter::implementation
             m_window = window.as<xaml::Window>();
             m_window.Activate();
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to create the main window.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to create the main window.")
     }
 }

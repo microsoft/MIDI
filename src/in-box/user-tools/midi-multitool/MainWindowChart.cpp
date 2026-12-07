@@ -210,6 +210,6 @@ namespace winrt::midimultitool::implementation
                 m_chartFamilies.Children().Append(tiles);
             }
         }
-        MIDI_MULTITOOL_CATCH_AND_LOG(L"Unable to draw the chord chart.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to draw the chord chart.")
     }
 }

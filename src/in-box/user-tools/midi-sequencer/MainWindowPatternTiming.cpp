@@ -206,7 +206,7 @@ namespace winrt::midisequencer::implementation
                                         t->EditPattern(std::wstring{ res::GetString(L"UndoPatternTiming") }, change);
                                     }
                                 }
-                                MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to change the pattern's timing.")
+                                MIDIAPP_CATCH_AND_LOG(L"Unable to change the pattern's timing.")
                             });
                         }
                     };
@@ -345,14 +345,14 @@ namespace winrt::midisequencer::implementation
 
                     sender.as<controls::Flyout>().Content(panel);
                 }
-                MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show the pattern's timing.")
+                MIDIAPP_CATCH_AND_LOG(L"Unable to show the pattern's timing.")
             });
 
             button.Flyout(flyout);
             m_patternTimingButton = button;
             PatternToolbarItems().Children().Append(button);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to add the timing button.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to add the timing button.")
     }
 
     void MainWindow::UpdatePatternTimingButton() noexcept
@@ -382,7 +382,7 @@ namespace winrt::midisequencer::implementation
 
             automation::AutomationProperties::SetItemStatus(m_patternTimingButton, text);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show the pattern's timing.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the pattern's timing.")
     }
 
     _Use_decl_annotations_
@@ -413,10 +413,10 @@ namespace winrt::midisequencer::implementation
                         }
                     });
                 }
-                MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to change the lane's timing.")
+                MIDIAPP_CATCH_AND_LOG(L"Unable to change the lane's timing.")
             });
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to change the lane's timing.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the lane's timing.")
     }
 
     _Use_decl_annotations_
@@ -493,7 +493,7 @@ namespace winrt::midisequencer::implementation
                     push.Minimum(-most(ticks));
                     push.Maximum(most(ticks));
                 }
-                MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to change what the push is measured in.")
+                MIDIAPP_CATCH_AND_LOG(L"Unable to change what the push is measured in.")
             });
 
             panel.Children().Append(push);
@@ -526,7 +526,7 @@ namespace winrt::midisequencer::implementation
                     swing.IsEnabled(on);
                     edit([on, amount](seq::PatternSettings& edited, size_t index) { edited.Lanes[index].Swing = on ? amount : uint8_t{ 0 }; });
                 }
-                MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to change the lane's swing.")
+                MIDIAPP_CATCH_AND_LOG(L"Unable to change the lane's swing.")
             });
 
             panel.Children().Append(own);
@@ -578,7 +578,7 @@ namespace winrt::midisequencer::implementation
             options.Position(point);
             flyout.ShowAt(m_editorCanvas, options);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show the lane's timing.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the lane's timing.")
     }
 
     _Use_decl_annotations_

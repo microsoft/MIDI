@@ -84,7 +84,7 @@ namespace winrt::midisequencer::implementation
                     }
                 }
             }
-            MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to change the track's playback offset from the mixer.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to change the track's playback offset from the mixer.")
         });
 
         controls::Grid::SetColumn(box, 1);

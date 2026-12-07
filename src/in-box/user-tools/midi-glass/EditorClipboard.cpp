@@ -112,7 +112,7 @@ namespace winrt::midiglass::implementation
                 MarkChanged();
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to put the selection on the clipboard.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to put the selection on the clipboard.")
     }
 
     _Use_decl_annotations_
@@ -197,7 +197,7 @@ namespace winrt::midiglass::implementation
                 MarkChanged();
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to paste.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to paste.")
     }
 
     _Use_decl_annotations_
@@ -315,7 +315,7 @@ namespace winrt::midiglass::implementation
 
             CanvasPasteItem().IsEnabled(canPaste);
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to fill in the canvas menu.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to fill in the canvas menu.")
     }
 
     _Use_decl_annotations_
@@ -344,7 +344,7 @@ namespace winrt::midiglass::implementation
                 MarkChanged();
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to group or ungroup the selection.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to group or ungroup the selection.")
     }
 
     _Use_decl_annotations_
@@ -375,7 +375,7 @@ namespace winrt::midiglass::implementation
                 MarkChanged();
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to lock or unlock the selection.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to lock or unlock the selection.")
     }
 
     _Use_decl_annotations_

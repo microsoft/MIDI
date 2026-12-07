@@ -197,7 +197,7 @@ namespace winrt::midisequencer::implementation
 
             m_updatingPatternUi = false;
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to set up the pattern editor.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to set up the pattern editor.")
     }
 
     _Use_decl_annotations_
@@ -342,7 +342,7 @@ namespace winrt::midisequencer::implementation
 
             m_pattern.SetFooter(std::move(left), std::move(middle), std::move(right));
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to describe the pattern.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to describe the pattern.")
     }
 
     // ---------------------------------------------------------------- the step inspector
@@ -638,7 +638,7 @@ namespace winrt::midisequencer::implementation
                 section(slide, 10);
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show the selected step.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the selected step.")
     }
 
     // ---------------------------------------------------------------- edits
@@ -677,7 +677,7 @@ namespace winrt::midisequencer::implementation
             DocumentChanged();
             RefreshEditor();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to change the pattern.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the pattern.")
     }
 
     _Use_decl_annotations_
@@ -699,7 +699,7 @@ namespace winrt::midisequencer::implementation
 
             ApplyPatternEdit(std::move(change));
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to change the pattern.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the pattern.")
     }
 
     _Use_decl_annotations_
@@ -774,7 +774,7 @@ namespace winrt::midisequencer::implementation
                 pattern.Lanes.push_back(seq::MakePatternLane(note, pattern.StepCount));
             });
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to add a lane.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to add a lane.")
     }
 
     _Use_decl_annotations_
@@ -881,7 +881,7 @@ namespace winrt::midisequencer::implementation
                         options.Position(point);
                         flyout.ShowAt(again->m_editorCanvas, options);
                     }
-                    MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show the lane's note.")
+                    MIDIAPP_CATCH_AND_LOG(L"Unable to show the lane's note.")
                 });
             }
         });
@@ -991,7 +991,7 @@ namespace winrt::midisequencer::implementation
             DocumentChanged();
             RefreshEditor();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to vary the pattern.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to vary the pattern.")
     }
 
     void MainWindow::MakeNotesFromPattern() noexcept
@@ -1079,7 +1079,7 @@ namespace winrt::midisequencer::implementation
             Commit(std::wstring{ res::GetString(L"UndoMakeNotes") }, std::move(changes));
             OpenClipInEditor(notesId, trackId);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to make notes from the pattern.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to make notes from the pattern.")
     }
 
     // ---------------------------------------------------------------- pointer and keys

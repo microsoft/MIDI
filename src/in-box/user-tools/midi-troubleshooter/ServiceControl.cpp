@@ -292,11 +292,11 @@ namespace miditroubleshooter
         catch (winrt::hresult_error const& ex)
         {
             status.ErrorMessage = ex.message();
-            MIDI_TSHOOT_LOG_HRESULT_EXCEPTION(ex, L"Unable to query the MIDI service.");
+            MIDIAPP_LOG_HRESULT_EXCEPTION(ex, L"Unable to query the MIDI service.");
         }
         catch (...)
         {
-            MIDI_TSHOOT_LOG_GENERAL_EXCEPTION(L"Unable to query the MIDI service.");
+            MIDIAPP_LOG_GENERAL_EXCEPTION(L"Unable to query the MIDI service.");
         }
 
         return status;
@@ -379,12 +379,12 @@ namespace miditroubleshooter
         catch (winrt::hresult_error const& ex)
         {
             result.ErrorMessage = ex.message();
-            MIDI_TSHOOT_LOG_HRESULT_EXCEPTION(ex, L"Unable to restart the MIDI service.");
+            MIDIAPP_LOG_HRESULT_EXCEPTION(ex, L"Unable to restart the MIDI service.");
         }
         catch (...)
         {
             result.ErrorMessage = resources::GetString(L"ServiceErrorUnexpected");
-            MIDI_TSHOOT_LOG_GENERAL_EXCEPTION(L"Unable to restart the MIDI service.");
+            MIDIAPP_LOG_GENERAL_EXCEPTION(L"Unable to restart the MIDI service.");
         }
 
         return result;
@@ -437,12 +437,12 @@ namespace miditroubleshooter
         catch (winrt::hresult_error const& ex)
         {
             result.ErrorMessage = ex.message();
-            MIDI_TSHOOT_LOG_HRESULT_EXCEPTION(ex, L"Unable to change the MIDI service start mode.");
+            MIDIAPP_LOG_HRESULT_EXCEPTION(ex, L"Unable to change the MIDI service start mode.");
         }
         catch (...)
         {
             result.ErrorMessage = resources::GetString(L"ServiceErrorUnexpected");
-            MIDI_TSHOOT_LOG_GENERAL_EXCEPTION(L"Unable to change the MIDI service start mode.");
+            MIDIAPP_LOG_GENERAL_EXCEPTION(L"Unable to change the MIDI service start mode.");
         }
 
         return result;
@@ -523,12 +523,12 @@ namespace miditroubleshooter
         catch (winrt::hresult_error const& ex)
         {
             result.ErrorMessage = ex.message();
-            MIDI_TSHOOT_LOG_HRESULT_EXCEPTION(ex, L"Unable to write a memory dump of the MIDI service.");
+            MIDIAPP_LOG_HRESULT_EXCEPTION(ex, L"Unable to write a memory dump of the MIDI service.");
         }
         catch (...)
         {
             result.ErrorMessage = FormatSystemError(ERROR_GEN_FAILURE);
-            MIDI_TSHOOT_LOG_GENERAL_EXCEPTION(L"Unable to write a memory dump of the MIDI service.");
+            MIDIAPP_LOG_GENERAL_EXCEPTION(L"Unable to write a memory dump of the MIDI service.");
         }
 
         return result;

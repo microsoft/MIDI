@@ -46,7 +46,7 @@ namespace winrt::miditroubleshooter::implementation
         {
             m_chrome.UpdateTitleBarInsets();
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to update the title bar insets.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update the title bar insets.")
     }
 
     _Use_decl_annotations_
@@ -266,26 +266,26 @@ namespace winrt::miditroubleshooter::implementation
                         {
                             winrt::get_self<LatencyCheckPanel>(strong->LatencyPanel())->Shutdown();
                         }
-                        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to stop the DPC latency check.")
+                        MIDIAPP_CATCH_AND_LOG(L"Unable to stop the DPC latency check.")
 
                         try
                         {
                             winrt::get_self<CrashDumpsPanel>(strong->CrashDumpsPagePanel())->Shutdown();
                         }
-                        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to stop the crash dumps page.")
+                        MIDIAPP_CATCH_AND_LOG(L"Unable to stop the crash dumps page.")
 
                         try
                         {
                             winrt::get_self<SystemSettingsPanel>(strong->SystemSettingsPagePanel())->Shutdown();
                         }
-                        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to stop the system settings page.")
+                        MIDIAPP_CATCH_AND_LOG(L"Unable to stop the system settings page.")
 
                         // its trace session would keep going until Windows restarts
                         try
                         {
                             winrt::get_self<UsbTestPanel>(strong->UsbTestPagePanel())->Shutdown();
                         }
-                        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to stop the USB device test.")
+                        MIDIAPP_CATCH_AND_LOG(L"Unable to stop the USB device test.")
 
                         strong->m_chrome.SavePlacement();
                         strong->m_chrome.Shutdown();
@@ -298,7 +298,7 @@ namespace winrt::miditroubleshooter::implementation
                             {
                                 viewer.Close();
                             }
-                            MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to close the report viewer.")
+                            MIDIAPP_CATCH_AND_LOG(L"Unable to close the report viewer.")
                         }
                     }
                 });
@@ -346,7 +346,7 @@ namespace winrt::miditroubleshooter::implementation
             // every check the Overview shows, in the background
             RunStartupChecks();
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to finish loading the window.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to finish loading the window.")
     }
 
     void MainWindow::ApplySystemInformation() noexcept
@@ -377,7 +377,7 @@ namespace winrt::miditroubleshooter::implementation
                     winrt::hstring{ information.ComputerName },
                     winrt::hstring{ information.ToolVersion })));
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to show the system information.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the system information.")
     }
 
     void MainWindow::ApplyElevationState() noexcept
@@ -386,7 +386,7 @@ namespace winrt::miditroubleshooter::implementation
         {
             ElevationBar().IsOpen(!m_elevated);
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to show the elevation state.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the elevation state.")
     }
 
     _Use_decl_annotations_
@@ -415,7 +415,7 @@ namespace winrt::miditroubleshooter::implementation
                 ElevationBar().Message(res::GetString(L"ElevationDeclined"));
             }
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to relaunch with administrator rights.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to relaunch with administrator rights.")
     }
 
     bool MainWindow::RequireElevation() noexcept
@@ -430,7 +430,7 @@ namespace winrt::miditroubleshooter::implementation
             ElevationBar().IsOpen(true);
             ElevationBar().Message(res::GetString(L"ElevationRequiredForAction"));
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to show the elevation requirement.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the elevation requirement.")
 
         return false;
     }
@@ -476,7 +476,7 @@ namespace winrt::miditroubleshooter::implementation
             default:                                        return OverviewNavigationItem();
             }
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to resolve a navigation item.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to resolve a navigation item.")
 
         return nullptr;
     }
@@ -502,7 +502,7 @@ namespace winrt::miditroubleshooter::implementation
 
             native::AppSettings::Current().SelectedPageIndex(pageIndex);
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to switch pages.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to switch pages.")
     }
 
     _Use_decl_annotations_
@@ -572,7 +572,7 @@ namespace winrt::miditroubleshooter::implementation
                 OnRefreshDriversClick(nullptr, nullptr);
             }
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to show the requested page.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the requested page.")
     }
 
     bool MainWindow::ServiceHealthPageVisible() const noexcept
@@ -605,7 +605,7 @@ namespace winrt::miditroubleshooter::implementation
             m_refreshTimer.Interval(std::chrono::seconds{ seconds == 0 ? 1 : seconds });
             m_refreshTimer.Start();
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to start the refresh timer.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to start the refresh timer.")
     }
 
     void MainWindow::StopRefreshTimer() noexcept
@@ -617,7 +617,7 @@ namespace winrt::miditroubleshooter::implementation
                 m_refreshTimer.Stop();
             }
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to stop the refresh timer.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to stop the refresh timer.")
     }
 
     _Use_decl_annotations_
@@ -636,7 +636,7 @@ namespace winrt::miditroubleshooter::implementation
                 winrt::get_self<ReportViewerWindow>(m_reportViewer)->ApplyAlwaysOnTop();
             }
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to change the always on top setting.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the always on top setting.")
     }
 
     _Use_decl_annotations_
@@ -728,7 +728,7 @@ namespace winrt::miditroubleshooter::implementation
                 },
                 extra);
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to open the settings.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to open the settings.")
     }
 
     _Use_decl_annotations_
@@ -805,7 +805,7 @@ namespace winrt::miditroubleshooter::implementation
 
             return handle;
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to get the window handle.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to get the window handle.")
 
         return nullptr;
     }
@@ -864,7 +864,7 @@ namespace winrt::miditroubleshooter::implementation
 
             return std::wstring{ path.get() };
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to show the save dialog.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the save dialog.")
 
         return {};
     }
@@ -885,6 +885,6 @@ namespace winrt::miditroubleshooter::implementation
 
             winrt::Windows::ApplicationModel::DataTransfer::Clipboard::SetContent(package);
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to copy to the clipboard.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to copy to the clipboard.")
     }
 }

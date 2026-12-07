@@ -147,7 +147,7 @@ namespace midipatchbay
 
                 return true;
             }
-            MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to start a send thread.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to start a send thread.")
 
             return false;
         }
@@ -179,7 +179,7 @@ namespace midipatchbay
                     m_thread.join();
                 }
             }
-            MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to stop a send thread.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to stop a send thread.")
         }
 
         void Wake() noexcept
@@ -211,7 +211,7 @@ namespace midipatchbay
                     }
                 }
             }
-            MIDI_PATCHBAY_CATCH_AND_LOG(L"A send thread failed.")
+            MIDIAPP_CATCH_AND_LOG(L"A send thread failed.")
         }
 
         // Takes from each link in turn, so a busy one cannot hold up the others. Returns how
@@ -394,7 +394,7 @@ namespace midipatchbay
 
                 return true;
             }
-            MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to start a throttle thread.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to start a throttle thread.")
 
             m_running.store(false);
             return false;
@@ -423,7 +423,7 @@ namespace midipatchbay
                     m_thread.join();
                 }
             }
-            MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to stop a throttle thread.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to stop a throttle thread.")
         }
 
         // Any thread. False when there is no room, or nothing is running to empty the queue.
@@ -470,7 +470,7 @@ namespace midipatchbay
                     }
                 }
             }
-            MIDI_PATCHBAY_CATCH_AND_LOG(L"A throttle thread failed.")
+            MIDIAPP_CATCH_AND_LOG(L"A throttle thread failed.")
 
             m_running.store(false);
         }
@@ -822,7 +822,7 @@ namespace midipatchbay
                 m_liveSignature = BlockSettingsSignature(m_kind, settings);
                 return true;
             }
-            MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to create a generator.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to create a generator.")
 
             return false;
         }
@@ -854,7 +854,7 @@ namespace midipatchbay
 
                 return true;
             }
-            MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to start a generator.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to start a generator.")
 
             return false;
         }
@@ -895,7 +895,7 @@ namespace midipatchbay
                     m_controller->Update(settings);
                 }
             }
-            MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to change a running generator.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to change a running generator.")
         }
 
         // Its last messages, such as a clock's stop, go through the graph it has now. Returns
@@ -931,7 +931,7 @@ namespace midipatchbay
                     m_controller.reset();
                 }
             }
-            MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to stop a generator.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to stop a generator.")
 
             return last;
         }
@@ -1322,7 +1322,7 @@ namespace midipatchbay
                 slot.store(fan, std::memory_order_release);
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to point the links at the windows watching them.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to point the links at the windows watching them.")
     }
 
     _Use_decl_annotations_
@@ -1362,7 +1362,7 @@ namespace midipatchbay
 
             return lease;
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to start watching a connection.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to start watching a connection.")
 
         return {};
     }
@@ -1389,7 +1389,7 @@ namespace midipatchbay
                 InstallWatchesLocked(*m_runtime);
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to change what a window watches.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change what a window watches.")
     }
 
     _Use_decl_annotations_
@@ -1420,7 +1420,7 @@ namespace midipatchbay
             // window's lease keeps those out of its list.
             m_freeWatchBuffers.push_back(buffer);
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to stop watching a connection.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to stop watching a connection.")
     }
 
     _Use_decl_annotations_
@@ -1451,7 +1451,7 @@ namespace midipatchbay
                 m_session.DisconnectEndpointConnection(connection.Endpoint.ConnectionId());
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to disconnect an endpoint connection.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to disconnect an endpoint connection.")
     }
 
     void RouteEngine::TearDownLocked() noexcept
@@ -1504,7 +1504,7 @@ namespace midipatchbay
             m_connections.clear();
             m_blockStates.clear();
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to stop routing.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to stop routing.")
     }
 
     _Use_decl_annotations_
@@ -1702,7 +1702,7 @@ namespace midipatchbay
                 {
                     // an endpoint that went away between planning and here is not an error:
                     // its routes simply stay idle until it comes back
-                    MIDI_PATCHBAY_LOG_INFO_WITH_ENDPOINT(L"Endpoint connection could not be created.", id.c_str());
+                    MIDIAPP_LOG_INFO_WITH_ENDPOINT(L"Endpoint connection could not be created.", id.c_str());
                     continue;
                 }
 
@@ -1973,7 +1973,7 @@ namespace midipatchbay
                     continue;
                 }
 
-                MIDI_PATCHBAY_LOG_INFO_WITH_ENDPOINT(L"Endpoint connection could not be opened.", key.first.c_str());
+                MIDIAPP_LOG_INFO_WITH_ENDPOINT(L"Endpoint connection could not be opened.", key.first.c_str());
 
                 for (size_t i = 0; i < routes.Leaves.size(); i++)
                 {
@@ -2076,14 +2076,14 @@ namespace midipatchbay
         }
         catch (winrt::hresult_error const& ex)
         {
-            MIDI_PATCHBAY_LOG_HRESULT_EXCEPTION(ex, L"Unable to apply the routing plan.");
+            MIDIAPP_LOG_HRESULT_EXCEPTION(ex, L"Unable to apply the routing plan.");
             TearDownLocked();
             SetLastError(resources::GetString(L"ErrorRoutingFailed"));
             m_signature.clear();
         }
         catch (...)
         {
-            MIDI_PATCHBAY_LOG_GENERAL_EXCEPTION(L"Unable to apply the routing plan.");
+            MIDIAPP_LOG_GENERAL_EXCEPTION(L"Unable to apply the routing plan.");
             TearDownLocked();
             SetLastError(resources::GetString(L"ErrorRoutingFailed"));
             m_signature.clear();
@@ -2109,7 +2109,7 @@ namespace midipatchbay
 
             m_signature.clear();
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to shut down the routing engine.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to shut down the routing engine.")
     }
 
     RouteEngine::~RouteEngine() noexcept
@@ -2134,7 +2134,7 @@ namespace midipatchbay
         catch (...)
         {
             // No thread to be had, so the window waits rather than leaving routes running.
-            MIDI_PATCHBAY_LOG_GENERAL_EXCEPTION(L"Unable to start the routing shutdown thread.");
+            MIDIAPP_LOG_GENERAL_EXCEPTION(L"Unable to start the routing shutdown thread.");
             Shutdown();
         }
     }
@@ -2152,7 +2152,7 @@ namespace midipatchbay
         }
         catch (...)
         {
-            MIDI_PATCHBAY_LOG_GENERAL_EXCEPTION(L"Unable to wait for the routing shutdown thread.");
+            MIDIAPP_LOG_GENERAL_EXCEPTION(L"Unable to wait for the routing shutdown thread.");
         }
     }
 
@@ -2212,7 +2212,7 @@ namespace midipatchbay
                 }
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to read the routing counts.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to read the routing counts.")
 
         return result;
     }
@@ -2246,7 +2246,7 @@ namespace midipatchbay
 
             return UnpackLogicValue(found->second->load(std::memory_order_relaxed));
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to read a memory.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to read a memory.")
 
         return std::nullopt;
     }
@@ -2272,7 +2272,7 @@ namespace midipatchbay
                 found->second->store(PackLogicValue({}), std::memory_order_relaxed);
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to reset a memory.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to reset a memory.")
     }
 
     _Use_decl_annotations_
@@ -2306,7 +2306,7 @@ namespace midipatchbay
                 }
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to read what a step tested last.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to read what a step tested last.")
 
         return std::nullopt;
     }
@@ -2343,7 +2343,7 @@ namespace midipatchbay
                 }
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to read what a MIDI-CI step has been doing.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to read what a MIDI-CI step has been doing.")
 
         return std::nullopt;
     }
@@ -2432,7 +2432,7 @@ namespace midipatchbay
                             temporarySession.Close();
                         }
                     }
-                    MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to close the test note's session.")
+                    MIDIAPP_CATCH_AND_LOG(L"Unable to close the test note's session.")
                 });
 
             if (raw == nullptr)
@@ -2448,7 +2448,7 @@ namespace midipatchbay
 
             return sent;
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to play the test note.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to play the test note.")
 
         return false;
     }

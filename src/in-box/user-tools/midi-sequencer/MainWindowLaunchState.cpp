@@ -49,7 +49,7 @@ namespace winrt::midisequencer::implementation
                 StartFrames();
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show what the launcher plays.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show what the launcher plays.")
     }
 
     // For a new or opened sequence, once playback has stopped. The engine outlives the sequence,
@@ -67,7 +67,7 @@ namespace winrt::midisequencer::implementation
 
             m_launchViews.clear();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to reset playback for the sequence.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to reset playback for the sequence.")
     }
 
     _Use_decl_annotations_
@@ -89,7 +89,7 @@ namespace winrt::midisequencer::implementation
             m_waitingForMidi.push_back(std::move(action));
             ShowMessage(res::GetString(L"MidiStarting"));
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to wait for MIDI.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to wait for MIDI.")
 
         return true;
     }
@@ -111,6 +111,6 @@ namespace winrt::midisequencer::implementation
                 action();
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to do what waited for MIDI.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to do what waited for MIDI.")
     }
 }

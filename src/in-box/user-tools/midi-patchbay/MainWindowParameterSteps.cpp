@@ -282,7 +282,7 @@ namespace winrt::midipatchbay::implementation
 
             RebuildParameterRows();
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to build the (N)RPN filter section.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to build the (N)RPN filter section.")
     }
 
     // ---------------------------------------------------------------- (N)RPN transform
@@ -331,7 +331,7 @@ namespace winrt::midipatchbay::implementation
 
             RebuildParameterRows();
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to build the (N)RPN transform section.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to build the (N)RPN transform section.")
     }
 
     void MainWindow::RebuildParameterRows() noexcept
@@ -665,7 +665,7 @@ namespace winrt::midipatchbay::implementation
 
             DrawShapePreviews();
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to show the parameters.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the parameters.")
     }
 
     // --------------------------------------------------------------------------- gate
@@ -724,7 +724,7 @@ namespace winrt::midipatchbay::implementation
 
             content.Children().Append(Card(options));
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to build the gate sections.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to build the gate sections.")
     }
 
     _Use_decl_annotations_
@@ -916,6 +916,6 @@ namespace winrt::midipatchbay::implementation
                 panel.Children().Append(midiapp::MakeUmpPrimerLink(resources::GetString(L"UmpPrimerLink")));
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to show the gate trigger.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the gate trigger.")
     }
 }

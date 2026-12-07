@@ -28,7 +28,7 @@ namespace winrt::midisequencer::implementation
             PatternDrawToggle().IsChecked(tool == seq::PatternTool::Draw);
             PatternEraseToggle().IsChecked(tool == seq::PatternTool::Erase);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to change the pattern editor's tool.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the pattern editor's tool.")
     }
 
     _Use_decl_annotations_

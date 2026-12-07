@@ -67,7 +67,7 @@ namespace midisoundmodule
 
             options.StartMinimized = options.StartMinimized || WasStartedByStartupTask();
         }
-        MIDI_SF2SYNTH_CATCH_AND_LOG(L"Unable to read the command line.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to read the command line.")
 
         return options;
     }

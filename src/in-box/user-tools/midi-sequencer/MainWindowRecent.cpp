@@ -132,7 +132,7 @@ namespace winrt::midisequencer::implementation
                 seq::RememberSequence(list, path, Now());
             });
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to remember a recent sequence.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to remember a recent sequence.")
     }
 
     _Use_decl_annotations_
@@ -154,7 +154,7 @@ namespace winrt::midisequencer::implementation
                 OpenInNewWindow(path);
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to open a recent sequence.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to open a recent sequence.")
     }
 
     void MainWindow::ShowRecentSequences()
@@ -496,7 +496,7 @@ namespace winrt::midisequencer::implementation
                     strong->OpenRecentSequence(state->Chosen);
                 }
             }
-            MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show the recent sequences.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to show the recent sequences.")
         }(get_strong());
     }
 

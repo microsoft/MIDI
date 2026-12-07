@@ -143,7 +143,7 @@ namespace winrt::midisequencer::implementation
                 ImportStandardMidiFile(path);
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to import a file.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to import a file.")
     }
 
     // An imported track plays to the synth until it's given a device. Right after the window opens
@@ -299,7 +299,7 @@ namespace winrt::midisequencer::implementation
 
             PrepareConnectionsAsync();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to import a capture.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to import a capture.")
     }
 
     _Use_decl_annotations_
@@ -315,7 +315,7 @@ namespace winrt::midisequencer::implementation
                 ImportCaptureAsync(path);
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to import a capture.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to import a capture.")
     }
 
     _Use_decl_annotations_
@@ -466,7 +466,7 @@ namespace winrt::midisequencer::implementation
                 res::FormatString(L"PastedSkippedFormat", messages.size(), trackName, skipped) :
                 res::FormatString(L"PastedFormat", messages.size(), trackName));
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to paste messages.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to paste messages.")
     }
 
     // Read away from the window, because a project can be large. Then the person picks a device
@@ -708,7 +708,7 @@ namespace winrt::midisequencer::implementation
 
             AddDawProject(std::move(imported), path);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to import a DAWproject file.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to import a DAWproject file.")
     }
 
     // Added to the sequence like a Standard MIDI File, with one undo step. The file's scenes come
@@ -838,7 +838,7 @@ namespace winrt::midisequencer::implementation
             ShowMessage(res::FormatString(L"ImportedFormat", FileStem(path), added));
             PrepareConnectionsAsync();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to add a DAWproject file.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to add a DAWproject file.")
     }
 
     _Use_decl_annotations_
@@ -854,7 +854,7 @@ namespace winrt::midisequencer::implementation
                 ImportDawProjectAsync(path);
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to import a DAWproject file.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to import a DAWproject file.")
     }
 
     _Use_decl_annotations_
@@ -916,6 +916,6 @@ namespace winrt::midisequencer::implementation
 
             ShowMessage(message);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to export a DAWproject file.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to export a DAWproject file.")
     }
 }

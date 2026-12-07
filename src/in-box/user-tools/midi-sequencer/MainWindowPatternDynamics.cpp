@@ -155,7 +155,7 @@ namespace winrt::midisequencer::implementation
                                         t->EditPattern(std::wstring{ res::GetString(L"UndoPatternDynamics") }, change);
                                     }
                                 }
-                                MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to change the pattern's dynamics.")
+                                MIDIAPP_CATCH_AND_LOG(L"Unable to change the pattern's dynamics.")
                             });
                         }
                     };
@@ -205,7 +205,7 @@ namespace winrt::midisequencer::implementation
 
                     sender.as<controls::Flyout>().Content(panel);
                 }
-                MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show the pattern's dynamics.")
+                MIDIAPP_CATCH_AND_LOG(L"Unable to show the pattern's dynamics.")
             });
 
             button.Flyout(flyout);
@@ -228,13 +228,13 @@ namespace winrt::midisequencer::implementation
                         strong->InvalidateEditor();
                     }
                 }
-                MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show the velocity bars.")
+                MIDIAPP_CATCH_AND_LOG(L"Unable to show the velocity bars.")
             });
 
             m_patternVelocityToggle = bars;
             PatternToolbarItems().Children().Append(bars);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to add the dynamics buttons.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to add the dynamics buttons.")
     }
 
     void MainWindow::UpdatePatternDynamicsButtons() noexcept
@@ -246,7 +246,7 @@ namespace winrt::midisequencer::implementation
                 m_patternVelocityToggle.IsChecked(m_pattern.VelocityStripShown());
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show the pattern's dynamics.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the pattern's dynamics.")
     }
 
     _Use_decl_annotations_
@@ -433,7 +433,7 @@ namespace winrt::midisequencer::implementation
                 }
             });
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to change the lane.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the lane.")
     }
 
     _Use_decl_annotations_
@@ -474,7 +474,7 @@ namespace winrt::midisequencer::implementation
 
             ShowMessage(res::FormatString(L"PatternStepsCopiedFormat", name));
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to copy the lane.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to copy the lane.")
     }
 
     _Use_decl_annotations_
@@ -509,7 +509,7 @@ namespace winrt::midisequencer::implementation
                 return seq::PasteLaneSteps(pattern, index, copy);
             });
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to paste the steps.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to paste the steps.")
     }
 
     _Use_decl_annotations_
@@ -542,7 +542,7 @@ namespace winrt::midisequencer::implementation
                             action(*again);
                         }
                     }
-                    MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to change the lane.")
+                    MIDIAPP_CATCH_AND_LOG(L"Unable to change the lane.")
                 });
             }
         };

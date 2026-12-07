@@ -65,7 +65,7 @@ namespace winrt::midisequencer::implementation
 
             SendNow(voice.Destination, words, 2);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to play a previewed note.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to play a previewed note.")
     }
 
     // ---------------------------------------------------------------- the clip editor
@@ -105,7 +105,7 @@ namespace winrt::midisequencer::implementation
         {
             // Whatever went wrong, nothing is left sounding.
             m_editorPreview.StopAll(send);
-            MIDI_SEQUENCER_LOG_GENERAL_EXCEPTION(L"Unable to preview the notes under the pointer.");
+            MIDIAPP_LOG_GENERAL_EXCEPTION(L"Unable to preview the notes under the pointer.");
         }
     }
 
@@ -142,7 +142,7 @@ namespace winrt::midisequencer::implementation
         catch (...)
         {
             m_songPreview.StopAll(send);
-            MIDI_SEQUENCER_LOG_GENERAL_EXCEPTION(L"Unable to preview the notes under the pointer.");
+            MIDIAPP_LOG_GENERAL_EXCEPTION(L"Unable to preview the notes under the pointer.");
         }
     }
 
@@ -201,7 +201,7 @@ namespace winrt::midisequencer::implementation
             auto const later = midi2::MidiClock::Now() + midi2::MidiClock::TimestampFrequency() * HeardNoteMilliseconds / 1000;
             SendNow(track->Destination, off, 2, later);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to play a note.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to play a note.")
     }
 
     _Use_decl_annotations_
@@ -222,7 +222,7 @@ namespace winrt::midisequencer::implementation
                     seq::AppSettings::Current().HearRollNotes(toggle.IsChecked() != nullptr && toggle.IsChecked().GetBoolean());
                 }
             }
-            MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to change whether notes are heard as they're picked.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to change whether notes are heard as they're picked.")
         });
         strip.Children().Append(hear);
     }

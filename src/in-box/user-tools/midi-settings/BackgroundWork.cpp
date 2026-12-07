@@ -54,7 +54,7 @@ namespace midisettings
                 work();
             }
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Background work failed.")
+        MIDIAPP_CATCH_AND_LOG(L"Background work failed.")
 
         co_await resumeOnCaller;
     }

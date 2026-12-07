@@ -272,7 +272,7 @@ namespace winrt::midimultitool::implementation
             UpdateTab();
             UpdateCapo();
         }
-        MIDI_MULTITOOL_CATCH_AND_LOG(L"Unable to change the instrument.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the instrument.")
     }
 
     void MainWindow::UpdateFretboard() noexcept
@@ -304,7 +304,7 @@ namespace winrt::midimultitool::implementation
                     res::GetString(L"NotesMessagesCopyLabel"));
             }
         }
-        MIDI_MULTITOOL_CATCH_AND_LOG(L"Unable to name the notes on the fretboard.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to name the notes on the fretboard.")
     }
 
     void MainWindow::UpdateShapes() noexcept
@@ -376,7 +376,7 @@ namespace winrt::midimultitool::implementation
                 m_fretboard->Show(shapes.front());
             }
         }
-        MIDI_MULTITOOL_CATCH_AND_LOG(L"Unable to find the chord's shapes.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to find the chord's shapes.")
     }
 
     std::vector<::midicalc::MidiMessage> MainWindow::TabMessages(std::optional<::midicalc::MessageFormat> formatOverride)
@@ -449,7 +449,7 @@ namespace winrt::midimultitool::implementation
             m_tabResult.Text(lines);
             m_tabMessages->Show(TabMessages(std::nullopt), res::GetString(L"StringsTabCopyLabel"));
         }
-        MIDI_MULTITOOL_CATCH_AND_LOG(L"Unable to read the tab.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to read the tab.")
     }
 
     void MainWindow::UpdateCapo() noexcept
@@ -477,6 +477,6 @@ namespace winrt::midimultitool::implementation
                 m_fretDistances[i].Text(res::FormatString(L"StringsFretValue", text::Number(fromNut, 1), text::Number(fromNut / 25.4, 2), text::Number(fromLast, 1)));
             }
         }
-        MIDI_MULTITOOL_CATCH_AND_LOG(L"Unable to place the capo and frets.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to place the capo and frets.")
     }
 }

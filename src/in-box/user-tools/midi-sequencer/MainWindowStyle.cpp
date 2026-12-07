@@ -61,10 +61,10 @@ namespace winrt::midisequencer::implementation
         {
             m_styles = themeengine::LoadThemesFromResources(BuiltInStyles, [](uint16_t id, std::wstring const& problem)
             {
-                MIDI_SEQUENCER_LOG_INFO(std::format(L"Theme resource {}: {}", id, problem).c_str());
+                MIDIAPP_LOG_INFO(std::format(L"Theme resource {}: {}", id, problem).c_str());
             });
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to load the styles.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to load the styles.")
     }
 
     void MainWindow::ApplyStyle() noexcept
@@ -110,7 +110,7 @@ namespace winrt::midisequencer::implementation
             ApplyStrips();
             ColorDialogs();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to apply the style.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to apply the style.")
     }
 
     void MainWindow::RefreshStyle() noexcept
@@ -127,7 +127,7 @@ namespace winrt::midisequencer::implementation
             // The strips take their colors from the theme when they're built.
             RebuildMixer();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show the style.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the style.")
     }
 
     // A style whose title bar, transport and status bar are a dark strip in light too (Aluminum)
@@ -186,7 +186,7 @@ namespace winrt::midisequencer::implementation
                 }
             });
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to apply the style's strips.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to apply the style's strips.")
     }
 
     // The metronome's own drawing, lit in the accent while it's on, in the transport's colors.
@@ -200,7 +200,7 @@ namespace winrt::midisequencer::implementation
             MetronomeIconPath().Stroke(BrushFor(on ? colors.Accent : colors.Text2));
             MetronomeIconWeight().Fill(BrushFor(on ? colors.Accent : colors.Text2));
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to color the metronome.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to color the metronome.")
     }
 
     xaml::UIElement MainWindow::MakeStylePicker()
@@ -296,7 +296,7 @@ namespace winrt::midisequencer::implementation
                 strong->RefreshStyle();
                 updateNote();
             }
-            MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to change the style.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to change the style.")
         });
 
         // The timeline's scroll bar: which kind, and where (MainWindowTimelineBar.cpp).

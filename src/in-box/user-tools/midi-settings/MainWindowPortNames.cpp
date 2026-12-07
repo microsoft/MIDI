@@ -98,7 +98,7 @@ namespace winrt::midisettings::implementation
 
             CustomizeDialog().Hide();
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to open the port names dialog.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to open the port names dialog.")
 
         co_return;
     }
@@ -141,7 +141,7 @@ namespace winrt::midisettings::implementation
                 break;
             }
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to update the port naming caption.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update the port naming caption.")
     }
 
     _Use_decl_annotations_
@@ -160,7 +160,7 @@ namespace winrt::midisettings::implementation
             // reading forgets the cleared names the endpoint no longer shows
             SaveClearedPortNames();
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to read the endpoint's settings.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to read the endpoint's settings.")
     }
 
     void MainWindow::SaveClearedPortNames() noexcept
@@ -174,7 +174,7 @@ namespace winrt::midisettings::implementation
                 native::AppSettings::Current().ClearedPortNameList(text);
             }
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to save the cleared port names.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to save the cleared port names.")
     }
 
     _Use_decl_annotations_
@@ -263,7 +263,7 @@ namespace winrt::midisettings::implementation
             Midi1PortNamesNoDestinationsText().Visibility(
                 m_midi1PortNameDestinations.Size() == 0 ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to read the MIDI 1.0 port names.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to read the MIDI 1.0 port names.")
     }
 
     _Use_decl_annotations_
@@ -397,6 +397,6 @@ namespace winrt::midisettings::implementation
                 StatusText().Text(res::GetString(L"Midi1PortNamesSaved"));
             }
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to show the MIDI 1.0 port names dialog.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the MIDI 1.0 port names dialog.")
     }
 }

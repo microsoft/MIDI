@@ -86,7 +86,7 @@ namespace winrt::midiglass::implementation
             m_splitterPointerId = point.PointerId();
             m_draggingSplitter = element.CapturePointer(args.Pointer());
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to start a pane drag.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to start a pane drag.")
     }
 
     _Use_decl_annotations_
@@ -142,7 +142,7 @@ namespace winrt::midiglass::implementation
                 MonitorRow().Height(xaml::GridLengthHelper::FromPixels(height));
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to drag a pane divider.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to drag a pane divider.")
     }
 
     _Use_decl_annotations_
@@ -168,7 +168,7 @@ namespace winrt::midiglass::implementation
             ApplyCanvasScale();
             RebuildGrid();
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to finish a pane drag.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to finish a pane drag.")
     }
 
     // A divider that looks exactly like the line beside it gives nobody a reason to try dragging
@@ -198,7 +198,7 @@ namespace winrt::midiglass::implementation
             apply(InspectorSplitter(), true);
             apply(MonitorSplitter(), false);
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to give the dividers a resize cursor.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to give the dividers a resize cursor.")
     }
 
     // ---------------------------------------------------------------- remembering the place
@@ -221,7 +221,7 @@ namespace winrt::midiglass::implementation
             midiapp::WindowChrome::RestorePlacement(
                 *this, saved, DefaultEditorWidth, DefaultEditorHeight);
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to restore the editor window placement.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to restore the editor window placement.")
     }
 
     // The dividers and the zoom are part of where somebody left off, the same as the window
@@ -259,7 +259,7 @@ namespace winrt::midiglass::implementation
                 m_canvasScale = std::clamp(zoom / 100.0, MinimumRememberedScale, MaximumRememberedScale);
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to restore the editor panes.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to restore the editor panes.")
     }
 
     void EditorWindow::SaveEditorPlacement()
@@ -288,7 +288,7 @@ namespace winrt::midiglass::implementation
                 static_cast<int32_t>(std::lround(m_monitorHeight)),
                 m_zoomIsFit ? 0 : static_cast<int32_t>(std::lround(m_canvasScale * 100.0)));
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to remember where the editor was.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to remember where the editor was.")
     }
 
     namespace
@@ -320,7 +320,7 @@ namespace winrt::midiglass::implementation
         {
             PaintSplitterLine(sender, L"AccentFillColorDefaultBrush");
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to highlight a divider.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to highlight a divider.")
     }
 
     _Use_decl_annotations_
@@ -339,7 +339,7 @@ namespace winrt::midiglass::implementation
 
             PaintSplitterLine(sender, L"DividerStrokeColorDefaultBrush");
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to clear a divider highlight.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to clear a divider highlight.")
     }
 
     // ---------------------------------------------------------------- folding the left pane
@@ -365,7 +365,7 @@ namespace winrt::midiglass::implementation
             ApplyCanvasScale();
             RebuildGrid();
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to fold the left pane away.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to fold the left pane away.")
     }
 
     _Use_decl_annotations_
@@ -393,6 +393,6 @@ namespace winrt::midiglass::implementation
             ApplyCanvasScale();
             RebuildGrid();
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to open the left pane.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to open the left pane.")
     }
 }

@@ -88,7 +88,7 @@ namespace winrt::midisequencer::implementation
 
             InvalidateEditor();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to open a clip in the editor.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to open a clip in the editor.")
     }
 
     void MainWindow::CloseEditor() noexcept
@@ -113,7 +113,7 @@ namespace winrt::midisequencer::implementation
             // The mixer keeps the panel while it's shown.
             EditorPanel().Visibility(MixerShown() ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to close the editor.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to close the editor.")
     }
 
     void MainWindow::RefreshEditor() noexcept
@@ -181,7 +181,7 @@ namespace winrt::midisequencer::implementation
 
             InvalidateEditor();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to refresh the editor.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to refresh the editor.")
     }
 
     seq::Track const* MainWindow::EditorTrack() const noexcept
@@ -333,7 +333,7 @@ namespace winrt::midisequencer::implementation
             automation::AutomationProperties::SetName(EditorKeyboardButton(), keyboardName);
             controls::ToolTipService::SetToolTip(EditorKeyboardButton(), winrt::box_value(keyboardName));
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to update the editor header.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update the editor header.")
     }
 
     void MainWindow::UpdateNoteInspector() noexcept
@@ -448,7 +448,7 @@ namespace winrt::midisequencer::implementation
             addRow(res::GetString(L"NoteFieldLength"), seq::LengthLabel(end - start));
             addRow(res::GetString(L"NoteFieldVelocity"), quietest == loudest ? VelocityText(quietest, display) : VelocityText(quietest, display) + L" \u2013 " + VelocityText(loudest, display));
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show the selected notes.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the selected notes.")
     }
 
     _Use_decl_annotations_
@@ -479,7 +479,7 @@ namespace winrt::midisequencer::implementation
             UpdateNoteInspector();
             InvalidateEditor();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to change the notes.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the notes.")
     }
 
     void MainWindow::InvalidateEditor() noexcept
@@ -679,7 +679,7 @@ namespace winrt::midisequencer::implementation
             m_editorCanvas.CapturePointer(args.Pointer());
             args.Handled(true);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to handle a click in the editor.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to handle a click in the editor.")
     }
 
     _Use_decl_annotations_
@@ -759,7 +759,7 @@ namespace winrt::midisequencer::implementation
             auto const overRuler = m_roll.HasClip() && position.Y < seq::PianoRoll::RulerHeight && position.X >= seq::PianoRoll::KeysWidth;
             ShowEditorSizing(overRuler || (!control && m_roll.IsOverNoteEdge(position)));
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to handle a drag in the editor.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to handle a drag in the editor.")
     }
 
     _Use_decl_annotations_
@@ -862,7 +862,7 @@ namespace winrt::midisequencer::implementation
                 InvalidateEditor();
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to finish a gesture in the editor.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to finish a gesture in the editor.")
     }
 
     _Use_decl_annotations_
@@ -876,7 +876,7 @@ namespace winrt::midisequencer::implementation
                 args.Handled(true);
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to scroll the editor.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to scroll the editor.")
     }
 
     _Use_decl_annotations_
@@ -1028,7 +1028,7 @@ namespace winrt::midisequencer::implementation
 
             args.Handled(handled);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to handle a key in the editor.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to handle a key in the editor.")
     }
 
     // ---------------------------------------------------------------- header buttons
@@ -1064,7 +1064,7 @@ namespace winrt::midisequencer::implementation
 
             ApplyRollEdit(m_roll.QuantizeSelection(SnapGrid() > 0 ? SnapGrid() : 240));
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to quantize.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to quantize.")
     }
 
     _Use_decl_annotations_
@@ -1081,7 +1081,7 @@ namespace winrt::midisequencer::implementation
 
             LaunchKeyboard(m_directory->ResolveId(track->Destination.Endpoint), track->Destination.Group, track->Destination.Channel);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to open MIDI Keyboard.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to open MIDI Keyboard.")
     }
 
     _Use_decl_annotations_
@@ -1111,7 +1111,7 @@ namespace winrt::midisequencer::implementation
 
             InvalidateEditor();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to change how values are shown.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change how values are shown.")
     }
 
     _Use_decl_annotations_
@@ -1133,7 +1133,7 @@ namespace winrt::midisequencer::implementation
             EditorSplitter().CapturePointer(args.Pointer());
             args.Handled(true);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to start resizing the editor.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to start resizing the editor.")
     }
 
     _Use_decl_annotations_
@@ -1152,7 +1152,7 @@ namespace winrt::midisequencer::implementation
 
             EditorPanel().Height(height);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to resize the editor.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to resize the editor.")
     }
 
     _Use_decl_annotations_
@@ -1169,7 +1169,7 @@ namespace winrt::midisequencer::implementation
             EditorSplitter().ReleasePointerCaptures();
             seq::AppSettings::Current().EditorHeight(EditorPanel().Height());
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to finish resizing the editor.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to finish resizing the editor.")
     }
 
     _Use_decl_annotations_

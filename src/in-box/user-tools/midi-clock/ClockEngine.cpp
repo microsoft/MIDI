@@ -182,9 +182,9 @@ namespace midiclock
                 }
             }
 
-            MIDI_CLOCK_LOG_INFO(L"Clocks started.");
+            MIDIAPP_LOG_INFO(L"Clocks started.");
         }
-        MIDI_CLOCK_CATCH_AND_LOG(L"Unable to start one or more clocks.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to start one or more clocks.")
 
         return results;
     }
@@ -237,7 +237,7 @@ namespace midiclock
 
             m_running.erase(entry);
         }
-        MIDI_CLOCK_CATCH_AND_LOG(L"Unable to stop a clock cleanly.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to stop a clock cleanly.")
     }
 
     _Use_decl_annotations_
@@ -282,7 +282,7 @@ namespace midiclock
                 StopUnderLock(id);
             }
         }
-        MIDI_CLOCK_CATCH_AND_LOG(L"Unable to stop the clocks.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to stop the clocks.")
     }
 
     _Use_decl_annotations_
@@ -299,7 +299,7 @@ namespace midiclock
                 entry->second.Generator->BeatsPerMinute(beatsPerMinute);
             }
         }
-        MIDI_CLOCK_CATCH_AND_LOG(L"Unable to change the tempo of a running clock.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the tempo of a running clock.")
     }
 
     _Use_decl_annotations_
@@ -316,7 +316,7 @@ namespace midiclock
                 entry->second.Generator->ClockRatio(numerator, denominator);
             }
         }
-        MIDI_CLOCK_CATCH_AND_LOG(L"Unable to change the ratio of a running clock.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the ratio of a running clock.")
     }
 
     _Use_decl_annotations_
@@ -333,7 +333,7 @@ namespace midiclock
                 entry->second.Generator->SwingPercent(swingPercent);
             }
         }
-        MIDI_CLOCK_CATCH_AND_LOG(L"Unable to change the swing of a running clock.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the swing of a running clock.")
     }
 
     _Use_decl_annotations_

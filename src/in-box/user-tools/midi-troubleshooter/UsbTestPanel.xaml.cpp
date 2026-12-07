@@ -260,7 +260,7 @@ namespace winrt::miditroubleshooter::implementation
 
             m_initialized = true;
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to set up the USB device test page.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to set up the USB device test page.")
     }
 
     void UsbTestPanel::OnShown() noexcept
@@ -334,7 +334,7 @@ namespace winrt::miditroubleshooter::implementation
                 co_await m_host.OfferServiceRestart(res::GetString(L"UsbTestRestartServiceMessage"), ServiceStatusText(), BusyRing());
             }
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to restart the MIDI service after the USB device test.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to restart the MIDI service after the USB device test.")
     }
 
     winrt::fire_and_forget UsbTestPanel::RefreshDevicesAsync() noexcept
@@ -398,7 +398,7 @@ namespace winrt::miditroubleshooter::implementation
             StartButton().IsEnabled(!m_devices.empty());
             RefreshDevicesButton().IsEnabled(true);
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to list the USB MIDI devices.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to list the USB MIDI devices.")
     }
 
     _Use_decl_annotations_
@@ -739,7 +739,7 @@ namespace winrt::miditroubleshooter::implementation
                 ShowVerdict(controls::InfoBarSeverity::Success, L"UsbTestVerdictPassedTitle", res::GetString(L"UsbTestVerdictPassedMessage"), false);
             }
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to run the USB device test.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to run the USB device test.")
     }
 
     _Use_decl_annotations_
@@ -754,7 +754,7 @@ namespace winrt::miditroubleshooter::implementation
             DeviceCombo().IsEnabled(!running);
             RefreshDevicesButton().IsEnabled(!running);
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to update the USB device test buttons.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update the USB device test buttons.")
     }
 
     _Use_decl_annotations_
@@ -766,7 +766,7 @@ namespace winrt::miditroubleshooter::implementation
             BusyRing().IsActive(busy);
             InstructionCard().Visibility(text.empty() ? xaml::Visibility::Collapsed : xaml::Visibility::Visible);
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to show the USB device test instruction.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the USB device test instruction.")
     }
 
     _Use_decl_annotations_
@@ -783,7 +783,7 @@ namespace winrt::miditroubleshooter::implementation
             m_steps.push_back({ text, severity, StepPillText(severity) });
             RenderSteps();
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to add a USB device test step.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to add a USB device test step.")
     }
 
     void UsbTestPanel::RenderSteps() noexcept
@@ -834,7 +834,7 @@ namespace winrt::miditroubleshooter::implementation
                 list.Children().Append(card);
             }
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to show the USB device test steps.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the USB device test steps.")
     }
 
     _Use_decl_annotations_
@@ -853,6 +853,6 @@ namespace winrt::miditroubleshooter::implementation
 
             RestartServiceButton().Visibility(offerRestart ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to show the USB device test result.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the USB device test result.")
     }
 }

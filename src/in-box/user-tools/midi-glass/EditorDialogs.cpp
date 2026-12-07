@@ -379,7 +379,7 @@ namespace winrt::midiglass::implementation
                 MarkChanged();
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to repeat the selection.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to repeat the selection.")
 
         m_openDialog = nullptr;
     }
@@ -662,7 +662,7 @@ namespace winrt::midiglass::implementation
                 MarkChanged();
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to change the page size.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the page size.")
 
         m_openDialog = nullptr;
     }
@@ -734,7 +734,7 @@ namespace winrt::midiglass::implementation
                 MarkChanged();
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to rename the layout.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to rename the layout.")
 
         m_openDialog = nullptr;
     }

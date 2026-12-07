@@ -32,9 +32,9 @@ namespace midi2monitor
 
             m_worker = std::thread([this]() { WorkerLoop(); });
 
-            MIDI_MONITOR_LOG_INFO(L"Capture worker thread started.");
+            MIDIAPP_LOG_INFO(L"Capture worker thread started.");
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to start the capture worker thread.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to start the capture worker thread.")
     }
 
     void MessagePipeline::Stop() noexcept
@@ -65,7 +65,7 @@ namespace midi2monitor
 
             ContentChangedHandler(nullptr);
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to stop the capture worker thread cleanly.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to stop the capture worker thread cleanly.")
     }
 
     _Use_decl_annotations_
@@ -148,7 +148,7 @@ namespace midi2monitor
                 m_wakeEvent.SetEvent();
             }
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to queue a capture command.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to queue a capture command.")
     }
 
     void MessagePipeline::AcknowledgeContentChanged() noexcept
@@ -201,7 +201,7 @@ namespace midi2monitor
                 IngestStagedMessages();
                 ProcessCommands();
             }
-            MIDI_MONITOR_CATCH_AND_LOG(L"Exception in the capture worker loop. Continuing.")
+            MIDIAPP_CATCH_AND_LOG(L"Exception in the capture worker loop. Continuing.")
         }
     }
 
@@ -390,7 +390,7 @@ namespace midi2monitor
                 records.push_back(m_store.RetainedAt(i));
             }
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to copy the retained messages for export.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to copy the retained messages for export.")
 
         return records;
     }

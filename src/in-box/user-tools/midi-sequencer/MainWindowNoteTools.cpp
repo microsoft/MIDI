@@ -204,7 +204,7 @@ namespace winrt::midisequencer::implementation
                 NoteOverlapText().Text(overlaps == 1 ? res::GetString(L"NoteOverlapOne") : res::FormatString(L"NoteOverlapManyFormat", overlaps));
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to update the note tools.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update the note tools.")
     }
 
     _Use_decl_annotations_
@@ -236,7 +236,7 @@ namespace winrt::midisequencer::implementation
             menu.Items().Clear();
             FillNoteMenu(kind, menu.Items());
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to open a note tools menu.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to open a note tools menu.")
     }
 
     _Use_decl_annotations_
@@ -265,7 +265,7 @@ namespace winrt::midisequencer::implementation
 
             ApplyNoteToolResult(std::wstring{ res::GetString(L"UndoNoteFixOverlaps") }, seq::CleanUp(clip->Notes, context, settings));
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to fix overlapping notes.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to fix overlapping notes.")
     }
 
     // ---------------------------------------------------------------- menus
@@ -572,7 +572,7 @@ namespace winrt::midisequencer::implementation
             options.Position(position);
             menu.ShowAt(m_editorCanvas, options);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to open the note tools menu.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to open the note tools menu.")
     }
 
     // ---------------------------------------------------------------- running a tool
@@ -736,7 +736,7 @@ namespace winrt::midisequencer::implementation
             UpdateNoteInspector();
             InvalidateEditor();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to apply a note tool.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to apply a note tool.")
     }
 
     _Use_decl_annotations_
@@ -788,7 +788,7 @@ namespace winrt::midisequencer::implementation
             m_roll.SetPreview(std::move(result.Removed), std::move(result.Added));
             InvalidateEditor();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show what a note tool will do.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show what a note tool will do.")
     }
 
     _Use_decl_annotations_
@@ -816,7 +816,7 @@ namespace winrt::midisequencer::implementation
             UpdateNoteInspector();
             InvalidateEditor();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to select notes.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to select notes.")
     }
 
     void MainWindow::MoveSelectionToNewTrack() noexcept
@@ -883,7 +883,7 @@ namespace winrt::midisequencer::implementation
             InvalidateArrange();
             ShowMessage(selection.size() == 1 ? res::GetString(L"MovedNoteToTrack") : res::FormatString(L"MovedNotesToTrackFormat", selection.size()));
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to move the notes to a new track.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to move the notes to a new track.")
     }
 
 // ---------------------------------------------------------------- glide and vibrato
@@ -930,7 +930,7 @@ namespace winrt::midisequencer::implementation
             DocumentChanged();
             RefreshEditor();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to change the clip's pitch bends.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the clip's pitch bends.")
     }
 
     // ---------------------------------------------------------------- a tool's panel
@@ -1665,7 +1665,7 @@ namespace winrt::midisequencer::implementation
 
             refresh();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show a note tool.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show a note tool.")
     }
 
     // ---------------------------------------------------------------- strumming by dragging
@@ -1688,7 +1688,7 @@ namespace winrt::midisequencer::implementation
             EditorPreviewToggle().IsChecked(tool == seq::RollTool::Preview);
             NoteStrumToggle().IsChecked(tool == seq::RollTool::Strum);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to change the piano roll's tool.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the piano roll's tool.")
     }
 
     _Use_decl_annotations_
@@ -1791,7 +1791,7 @@ namespace winrt::midisequencer::implementation
             m_roll.SetPreview(drag.Result.Removed, drag.Result.Added);
             InvalidateEditor();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show the strum.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the strum.")
     }
 
     void MainWindow::StrumDragReleased() noexcept
@@ -1826,6 +1826,6 @@ namespace winrt::midisequencer::implementation
 
             ApplyNoteToolResult(std::wstring{ res::GetString(L"UndoNoteStrum") }, std::move(drag.Result));
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to strum.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to strum.")
     }
 }

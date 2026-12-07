@@ -245,7 +245,7 @@ namespace winrt::midisequencer::implementation
             provenance.DigitalSourceType = ::midisequencer::SuggestDigitalSourceType(m_doc);
             m_doc.Provenance = std::move(provenance);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to fill in who made the sequence.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to fill in who made the sequence.")
     }
 
     _Use_decl_annotations_
@@ -604,7 +604,7 @@ namespace winrt::midisequencer::implementation
 
                 strong->Commit(std::wstring{ res::GetString(L"UndoSequenceInfo") }, std::move(changes));
             }
-            MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show the sequence info.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to show the sequence info.")
         }(get_strong());
     }
 }

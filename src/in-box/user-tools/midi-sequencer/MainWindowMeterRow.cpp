@@ -59,7 +59,7 @@ namespace winrt::midisequencer::implementation
             RebuildLayout();
             InvalidateArrange();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show or hide the Meter row.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show or hide the Meter row.")
     }
 
     // ---------------------------------------------------------------- the header
@@ -174,7 +174,7 @@ namespace winrt::midisequencer::implementation
             InvalidateArrange();
             args.Handled(true);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to handle a click on the Meter row.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to handle a click on the Meter row.")
     }
 
     _Use_decl_annotations_
@@ -220,7 +220,7 @@ namespace winrt::midisequencer::implementation
             InvalidateArrange();
             args.Handled(true);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to drag on the Meter row.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to drag on the Meter row.")
     }
 
     void MainWindow::OnMeterDragReleased() noexcept
@@ -263,7 +263,7 @@ namespace winrt::midisequencer::implementation
             m_selectedMeter = selected;
             InvalidateArrange();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to finish a drag on the Meter row.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to finish a drag on the Meter row.")
     }
 
     // ---------------------------------------------------------------- adding, changing and removing
@@ -283,7 +283,7 @@ namespace winrt::midisequencer::implementation
 
             PromptForMeter(std::max<int64_t>(1, NearestBar(m_doc.Meter, tick)));
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to handle a double click on the Meter row.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to handle a double click on the Meter row.")
     }
 
     void MainWindow::DeleteSelectedMeter() noexcept
@@ -304,7 +304,7 @@ namespace winrt::midisequencer::implementation
             changes.push_back(seq::MakeMeterChange(std::move(before), m_doc.Meter));
             Commit(std::wstring{ res::GetString(L"UndoChangeMeter") }, std::move(changes));
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to remove a meter change.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to remove a meter change.")
     }
 
     // ---------------------------------------------------------------- the menu

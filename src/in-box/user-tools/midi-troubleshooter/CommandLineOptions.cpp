@@ -169,7 +169,7 @@ namespace miditroubleshooter
                 options.StartPage = L"crashdumps";
             }
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to parse the command line.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to parse the command line.")
 
         return options;
     }
@@ -196,7 +196,7 @@ namespace miditroubleshooter
 
             return Parse(arguments);
         }
-        MIDI_TSHOOT_CATCH_AND_LOG(L"Unable to read the process command line.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to read the process command line.")
 
         return CommandLineOptions{};
     }

@@ -133,7 +133,7 @@ namespace midi2monitor
         {
             return midi2msg::MidiMessageHelper::GetMessageDisplayNameFromFirstWord(word0);
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to retrieve the message display name.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to retrieve the message display name.")
 
         return {};
     }

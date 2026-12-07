@@ -217,7 +217,7 @@ namespace winrt::midisettings::implementation
         catch (...)
         {
             m_suppressBackupHandling = false;
-            MIDI_SETTINGS_LOG_GENERAL_EXCEPTION(L"Unable to show the backups.");
+            MIDIAPP_LOG_GENERAL_EXCEPTION(L"Unable to show the backups.");
         }
     }
 
@@ -318,7 +318,7 @@ namespace winrt::midisettings::implementation
         catch (...)
         {
             m_suppressBackupHandling = false;
-            MIDI_SETTINGS_LOG_GENERAL_EXCEPTION(L"Unable to list the backups.");
+            MIDIAPP_LOG_GENERAL_EXCEPTION(L"Unable to list the backups.");
         }
     }
 
@@ -387,7 +387,7 @@ namespace winrt::midisettings::implementation
 
             RenderBackupList();
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to filter the backups.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to filter the backups.")
     }
 
     _Use_decl_annotations_
@@ -399,7 +399,7 @@ namespace winrt::midisettings::implementation
 
             RenderBackupList();
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to show the older backups.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the older backups.")
     }
 
     _Use_decl_annotations_
@@ -464,7 +464,7 @@ namespace winrt::midisettings::implementation
 
             LoadBackupDetailAsync(backup);
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to show a backup.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show a backup.")
     }
 
     _Use_decl_annotations_
@@ -529,7 +529,7 @@ namespace winrt::midisettings::implementation
 
             RenderBackupDetail();
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to read a backup.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to read a backup.")
     }
 
     void ConfigurationsWindow::RenderBackupDetail() noexcept
@@ -654,7 +654,7 @@ namespace winrt::midisettings::implementation
                 BackupDetailKind().Text(cfg::CountText(L"CfgBackupFullPictures", m_selectedBackupPictures));
             }
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to show what's in a backup.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show what's in a backup.")
     }
 
     _Use_decl_annotations_
@@ -792,7 +792,7 @@ namespace winrt::midisettings::implementation
         catch (...)
         {
             EndWork();
-            MIDI_SETTINGS_LOG_GENERAL_EXCEPTION(L"Unable to restore a backup.");
+            MIDIAPP_LOG_GENERAL_EXCEPTION(L"Unable to restore a backup.");
         }
     }
 
@@ -849,7 +849,7 @@ namespace winrt::midisettings::implementation
         catch (...)
         {
             EndWork();
-            MIDI_SETTINGS_LOG_GENERAL_EXCEPTION(L"Unable to share a backup.");
+            MIDIAPP_LOG_GENERAL_EXCEPTION(L"Unable to share a backup.");
         }
     }
 
@@ -912,7 +912,7 @@ namespace winrt::midisettings::implementation
         catch (...)
         {
             EndWork();
-            MIDI_SETTINGS_LOG_GENERAL_EXCEPTION(L"Unable to delete a backup.");
+            MIDIAPP_LOG_GENERAL_EXCEPTION(L"Unable to delete a backup.");
         }
     }
 
@@ -1048,7 +1048,7 @@ namespace winrt::midisettings::implementation
         catch (...)
         {
             EndWork();
-            MIDI_SETTINGS_LOG_GENERAL_EXCEPTION(L"Unable to delete old backups.");
+            MIDIAPP_LOG_GENERAL_EXCEPTION(L"Unable to delete old backups.");
         }
     }
 }

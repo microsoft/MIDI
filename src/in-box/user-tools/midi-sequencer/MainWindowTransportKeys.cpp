@@ -38,7 +38,7 @@ namespace winrt::midisequencer::implementation
                 ScrollToTick(m_position);
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to move the playhead.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to move the playhead.")
     }
 
     void MainWindow::GoToSongEnd() noexcept

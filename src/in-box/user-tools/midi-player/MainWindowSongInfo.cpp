@@ -142,7 +142,7 @@ namespace winrt::midiplayer::implementation
             // An open event list follows the current file.
             RefreshEventListAsync();
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to update the song information button.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update the song information button.")
     }
 
     // The sequence the flyout describes: the one loaded to play when it is the current file,
@@ -193,7 +193,7 @@ namespace winrt::midiplayer::implementation
                 SongInfoFlyout().ShowAt(SongInfoButton());
             }
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to open the song information.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to open the song information.")
     }
 
     // Filled in each time it opens, so it always describes the file playing now.
@@ -246,6 +246,6 @@ namespace winrt::midiplayer::implementation
 
             SongInfoEncodingText().Text(DescribeEncoding(sequence->TextEncoding));
         }
-        MIDI_PLAYER_CATCH_AND_LOG(L"Unable to show the song information.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the song information.")
     }
 }

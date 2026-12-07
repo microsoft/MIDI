@@ -55,7 +55,7 @@ namespace winrt::midisequencer::implementation
 
                 sender.as<controls::ToolTip>().Content(winrt::box_value(winrt::hstring{ text }));
             }
-            MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to count the track's events.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to count the track's events.")
         });
 
         controls::ToolTipService::SetToolTip(element, tip);

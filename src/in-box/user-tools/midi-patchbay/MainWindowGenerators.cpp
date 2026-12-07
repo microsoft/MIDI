@@ -530,7 +530,7 @@ namespace winrt::midipatchbay::implementation
             RefreshLfoMessageUi();
             RefreshGeneratorCaptions();
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to build the LFO sections.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to build the LFO sections.")
     }
 
     void MainWindow::RefreshLfoMessageUi() noexcept
@@ -575,7 +575,7 @@ namespace winrt::midipatchbay::implementation
                 m_lfoProtocolButtons.IsEnabled(!banked);
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to update the LFO message settings.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update the LFO message settings.")
     }
 
     // An LFO with anything connected to its In follows that clock, the same rule the routing uses.
@@ -626,6 +626,6 @@ namespace winrt::midipatchbay::implementation
                 m_lfoIntervalCaption.Text(resources::FormatString(L"GeneratorIntervalCaptionFormat", perSecond));
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to update the step's captions.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update the step's captions.")
     }
 }

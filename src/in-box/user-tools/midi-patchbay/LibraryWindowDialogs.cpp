@@ -154,7 +154,7 @@ namespace winrt::midipatchbay::implementation
             groupCombo.SelectedIndex(0);
             groupCombo.IsEnabled(groups.size() > 1);
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to list the groups for the quick patch.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to list the groups for the quick patch.")
     }
 
     void LibraryWindow::ValidateQuickPatch() noexcept
@@ -191,7 +191,7 @@ namespace winrt::midipatchbay::implementation
 
             QuickPatchDialog().IsPrimaryButtonEnabled(problem.empty());
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to check the quick patch.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to check the quick patch.")
     }
 
     winrt::fire_and_forget LibraryWindow::ShowQuickPatchDialogAsync()
@@ -251,7 +251,7 @@ namespace winrt::midipatchbay::implementation
         catch (...)
         {
             m_fillingQuickPatch = false;
-            MIDI_PATCHBAY_LOG_GENERAL_EXCEPTION(L"Unable to show the quick patch dialog.");
+            MIDIAPP_LOG_GENERAL_EXCEPTION(L"Unable to show the quick patch dialog.");
         }
     }
 
@@ -341,7 +341,7 @@ namespace winrt::midipatchbay::implementation
 
             OpenPatch(key);
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to create the quick patch.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to create the quick patch.")
     }
 
     // ------------------------------------------------------ ask an AI assistant
@@ -431,6 +431,6 @@ namespace winrt::midipatchbay::implementation
             co_await midiapp::ShowAssistantPromptAsync(
                 Content().XamlRoot(), strings, buildPrompt, foundation::Uri{ guide });
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to show the AI assistant prompt.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the AI assistant prompt.")
     }
 }

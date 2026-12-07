@@ -77,7 +77,7 @@ namespace winrt::midi2monitor::implementation
             args.Handled(true);
             ConfirmClearCaptureAsync();
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to handle the clear shortcut.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to handle the clear shortcut.")
     }
 
     _Use_decl_annotations_
@@ -98,7 +98,7 @@ namespace winrt::midi2monitor::implementation
             args.Handled(true);
             OnCopyUmpWordsClick(nullptr, nullptr);
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to handle the copy shortcut.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to handle the copy shortcut.")
     }
 
     bool MainWindow::ShouldRememberSelection() noexcept
@@ -109,7 +109,7 @@ namespace winrt::midi2monitor::implementation
 
             return options.EndpointDeviceId.empty();
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to read the startup options.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to read the startup options.")
 
         return false;
     }
@@ -137,7 +137,7 @@ namespace winrt::midi2monitor::implementation
                 SelectedGroupNumber(),
                 SelectedChannelNumber());
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to remember the selected device.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to remember the selected device.")
     }
 
     void MainWindow::ColorDialogs() noexcept
@@ -169,6 +169,6 @@ namespace winrt::midi2monitor::implementation
             SetAppBrush(resources, DialogTopKey, surface);
             SetAppBrush(resources, DialogButtonsKey, buttons);
         }
-        MIDI_MONITOR_CATCH_AND_LOG(L"Unable to color the dialogs.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to color the dialogs.")
     }
 }

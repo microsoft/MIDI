@@ -115,7 +115,7 @@ namespace winrt::midimultitool::implementation
 
             ShowStatus(res::FormatString(L"PlaySent", settings.OutputEndpointName()));
         }
-        MIDI_MULTITOOL_CATCH_AND_LOG(L"Unable to play the notes.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to play the notes.")
     }
 
     _Use_decl_annotations_

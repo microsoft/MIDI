@@ -79,7 +79,7 @@ namespace winrt::midisequencer::implementation
             RefreshInspector();
             OnArrangeSizeChanged();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show the track setup.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the track setup.")
     }
 
     // Track setup, while it's open, shows the track selected last, by its name or by one of its
@@ -115,7 +115,7 @@ namespace winrt::midisequencer::implementation
             TrackNameBox().Text(winrt::hstring{ track->Name });
             m_inspectorUpdating = false;
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show the selected track's setup.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the selected track's setup.")
     }
 
     void MainWindow::HideInspector() noexcept
@@ -127,7 +127,7 @@ namespace winrt::midisequencer::implementation
             InspectorColumn().Width(xaml::GridLength{ 0, xaml::GridUnitType::Pixel });
             OnArrangeSizeChanged();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to hide the track setup.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to hide the track setup.")
     }
 
     void MainWindow::RefreshInspector() noexcept
@@ -509,7 +509,7 @@ namespace winrt::midisequencer::implementation
 
             ProtocolNote().Text(winrt::hstring{ note });
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to describe the protocol.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to describe the protocol.")
     }
 
     // ---------------------------------------------------------------- inspector events
@@ -557,7 +557,7 @@ namespace winrt::midisequencer::implementation
                 }
             });
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to rename the track.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to rename the track.")
     }
 
     _Use_decl_annotations_
@@ -661,7 +661,7 @@ namespace winrt::midisequencer::implementation
                 }
             });
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to change where the track records from.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change where the track records from.")
     }
 
     _Use_decl_annotations_
@@ -750,7 +750,7 @@ namespace winrt::midisequencer::implementation
 
             LaunchKeyboard(sideA->EndpointDeviceId, 0, channel, programsFrom, programsGroup);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to record from MIDI Keyboard.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to record from MIDI Keyboard.")
     }
 
     _Use_decl_annotations_
@@ -836,7 +836,7 @@ namespace winrt::midisequencer::implementation
 
             RefreshEndpoints();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to change where the track plays.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change where the track plays.")
     }
 
     _Use_decl_annotations_
@@ -853,6 +853,6 @@ namespace winrt::midisequencer::implementation
 
             LaunchKeyboard(m_directory->ResolveId(track->Destination.Endpoint), track->Destination.Group, track->Destination.Channel);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to open MIDI Keyboard.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to open MIDI Keyboard.")
     }
 }

@@ -36,6 +36,6 @@ namespace winrt::midimultitool::implementation
 
             m_navIcons.Start(RootGrid());
         }
-        MIDI_MULTITOOL_CATCH_AND_LOG(L"Unable to set up the menu pictures.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to set up the menu pictures.")
     }
 }

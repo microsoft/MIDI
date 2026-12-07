@@ -1085,7 +1085,7 @@ namespace winrt::midisequencer::implementation
                 strip.Frame.BorderBrush(selected ? BrushFor(m_palette.Accent) : Brush(winrt::Microsoft::UI::Colors::Transparent()));
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show which track is selected in the mixer.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show which track is selected in the mixer.")
     }
 
     void MainWindow::UpdateMixerMeters() noexcept

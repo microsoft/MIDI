@@ -32,13 +32,13 @@ namespace winrt::midisoundmodule::implementation
         try
         {
             TraceLoggingWrite(
-                MidiSoundModuleTelemetryProvider::Provider(),
-                MIDI_SF2SYNTH_TRACE_EVENT_ERROR,
-                TraceLoggingString(__FUNCTION__, MIDI_SF2SYNTH_TRACE_LOCATION_FIELD),
+                MIDIAPP_TELEMETRY_PROVIDER::Provider(),
+                MIDIAPP_TRACE_EVENT_ERROR,
+                TraceLoggingString(__FUNCTION__, MIDIAPP_TRACE_LOCATION_FIELD),
                 TraceLoggingLevel(WINEVENT_LEVEL_ERROR),
-                TraceLoggingWideString(L"Unhandled XAML exception. Continuing.", MIDI_SF2SYNTH_TRACE_MESSAGE_FIELD),
-                TraceLoggingHResult(static_cast<HRESULT>(args.Exception()), MIDI_SF2SYNTH_TRACE_HRESULT_FIELD),
-                TraceLoggingWideString(args.Message().c_str(), MIDI_SF2SYNTH_TRACE_ERROR_FIELD));
+                TraceLoggingWideString(L"Unhandled XAML exception. Continuing.", MIDIAPP_TRACE_MESSAGE_FIELD),
+                TraceLoggingHResult(static_cast<HRESULT>(args.Exception()), MIDIAPP_TRACE_HRESULT_FIELD),
+                TraceLoggingWideString(args.Message().c_str(), MIDIAPP_TRACE_ERROR_FIELD));
 
             // The app stays up rather than terminating in front of the customer, and every synth
             // other apps are playing through stays up with it.
@@ -73,6 +73,6 @@ namespace winrt::midisoundmodule::implementation
                 window->MinimizeAtStartup();
             }
         }
-        MIDI_SF2SYNTH_CATCH_AND_LOG(L"Unable to create the main window.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to create the main window.")
     }
 }

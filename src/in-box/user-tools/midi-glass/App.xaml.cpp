@@ -60,7 +60,7 @@ namespace winrt::midiglass::implementation
                 g_libraryWindow.Activate();
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to bring the library forward.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to bring the library forward.")
     }
 
     void App::ApplyAppearanceToAllWindows() noexcept
@@ -77,7 +77,7 @@ namespace winrt::midiglass::implementation
                 winrt::get_self<EditorWindow>(editor)->ApplyAppearance();
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to apply the appearance to every window.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to apply the appearance to every window.")
     }
 
     _Use_decl_annotations_
@@ -140,7 +140,7 @@ namespace winrt::midiglass::implementation
 
             projected.Activate();
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to open the editor.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to open the editor.")
     }
 
     _Use_decl_annotations_
@@ -188,7 +188,7 @@ namespace winrt::midiglass::implementation
 
             projected.Activate();
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to open a runtime window.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to open a runtime window.")
     }
 
     _Use_decl_annotations_
@@ -206,7 +206,7 @@ namespace winrt::midiglass::implementation
                 }
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to tell a runtime window about an update.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to tell a runtime window about an update.")
     }
 
     _Use_decl_annotations_
@@ -233,7 +233,7 @@ namespace winrt::midiglass::implementation
 
             OpenRuntimeWindow(filePath);
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to load the new copy of a layout.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to load the new copy of a layout.")
     }
     App::App()
     {
@@ -251,13 +251,13 @@ namespace winrt::midiglass::implementation
         try
         {
             TraceLoggingWrite(
-                MidiGlassTelemetryProvider::Provider(),
-                MIDI_GLASS_TRACE_EVENT_ERROR,
-                TraceLoggingString(__FUNCTION__, MIDI_GLASS_TRACE_LOCATION_FIELD),
+                MIDIAPP_TELEMETRY_PROVIDER::Provider(),
+                MIDIAPP_TRACE_EVENT_ERROR,
+                TraceLoggingString(__FUNCTION__, MIDIAPP_TRACE_LOCATION_FIELD),
                 TraceLoggingLevel(WINEVENT_LEVEL_ERROR),
-                TraceLoggingWideString(L"Unhandled XAML exception. Continuing.", MIDI_GLASS_TRACE_MESSAGE_FIELD),
-                TraceLoggingHResult(static_cast<HRESULT>(args.Exception()), MIDI_GLASS_TRACE_HRESULT_FIELD),
-                TraceLoggingWideString(args.Message().c_str(), MIDI_GLASS_TRACE_ERROR_FIELD));
+                TraceLoggingWideString(L"Unhandled XAML exception. Continuing.", MIDIAPP_TRACE_MESSAGE_FIELD),
+                TraceLoggingHResult(static_cast<HRESULT>(args.Exception()), MIDIAPP_TRACE_HRESULT_FIELD),
+                TraceLoggingWideString(args.Message().c_str(), MIDIAPP_TRACE_ERROR_FIELD));
 
             // the app stays usable rather than terminating in front of the customer, except after an
             // error XAML can't recover from: then it crashes, so the crash dump shows what happened
@@ -309,6 +309,6 @@ namespace winrt::midiglass::implementation
                 OpenRuntimeWindow(command);
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to create the main window.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to create the main window.")
     }
 }

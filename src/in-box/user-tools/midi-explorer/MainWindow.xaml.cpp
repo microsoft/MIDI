@@ -145,7 +145,7 @@ namespace winrt::midiexplorer::implementation
             // tabbing begin without drawing a focus rectangle on launch
             EndpointComboBox().Focus(xaml::FocusState::Programmatic);
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to finish loading the window.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to finish loading the window.")
     }
 
     void MainWindow::InitializeWindowChrome() noexcept
@@ -187,7 +187,7 @@ namespace winrt::midiexplorer::implementation
             // 32px source for a 16px slot, so it stays crisp on a high DPI display
             AppTitleBarIcon().Source(midiapp::WindowChrome::LoadIconImageSource(IDI_APPICON, 32));
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to set up the window chrome.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to set up the window chrome.")
     }
 
     void MainWindow::InitializeCollections() noexcept
@@ -282,7 +282,7 @@ namespace winrt::midiexplorer::implementation
             // set in code: the XAML literal is parsed as float, which rounds 0xFFFFFFFF up to 2^32
             Midi2ControllerValueBox().Maximum(4294967295.0);
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to build the pick lists.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to build the pick lists.")
     }
 
     void MainWindow::InitializeControlsFromSettings() noexcept
@@ -328,7 +328,7 @@ namespace winrt::midiexplorer::implementation
                 EditorTextBox().Text(winrt::hstring{ options.Messages });
             }
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to apply the saved settings.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to apply the saved settings.")
     }
 
     // ------------------------------------------------------------------------------------
@@ -384,7 +384,7 @@ namespace winrt::midiexplorer::implementation
 
             RefreshEndpointList();
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to start the endpoint device watcher.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to start the endpoint device watcher.")
     }
 
     void MainWindow::StopEndpointWatcher() noexcept
@@ -403,7 +403,7 @@ namespace winrt::midiexplorer::implementation
             m_watcher.Stop();
             m_watcher = nullptr;
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to stop the endpoint device watcher.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to stop the endpoint device watcher.")
     }
 
     void MainWindow::RefreshEndpointList() noexcept
@@ -462,7 +462,7 @@ namespace winrt::midiexplorer::implementation
 
             EndpointComboBox().SelectedIndex(selectedIndex);
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to refresh the endpoint list.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to refresh the endpoint list.")
     }
 
     void MainWindow::RefreshGroupList() noexcept
@@ -538,7 +538,7 @@ namespace winrt::midiexplorer::implementation
             // the UMP rail shares the item list, so it needs its own selection kept valid
             UmpGroupComboBox().SelectedIndex(m_groups.Size() > 0 ? std::max(selectedIndex, 0) : -1);
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to refresh the group list.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to refresh the group list.")
     }
 
     winrt::hstring MainWindow::SelectedEndpointDeviceId() noexcept
@@ -550,7 +550,7 @@ namespace winrt::midiexplorer::implementation
                 return choice.EndpointDeviceId();
             }
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to read the selected endpoint.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to read the selected endpoint.")
 
         return {};
     }
@@ -564,7 +564,7 @@ namespace winrt::midiexplorer::implementation
                 return static_cast<uint8_t>(std::clamp(choice.Value(), 0, 16));
             }
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to read the selected group.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to read the selected group.")
 
         return 0;
     }
@@ -648,7 +648,7 @@ namespace winrt::midiexplorer::implementation
             // removal rather than collapse: the binding re-evaluates when the DataContext changes
             panel.Children().RemoveAt(imageIndex);
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to adjust the endpoint item template.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to adjust the endpoint item template.")
     }
 
     // ------------------------------------------------------------------------------------
@@ -666,7 +666,7 @@ namespace winrt::midiexplorer::implementation
                 return native::ScratchPadMode::UmpWords;
             }
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to read the current mode.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to read the current mode.")
 
         return native::ScratchPadMode::Midi1Bytes;
     }
@@ -697,7 +697,7 @@ namespace winrt::midiexplorer::implementation
             // the MIDI-CI page shows the group picker whatever the mode
             ApplyPage();
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to lay out for the current mode.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to lay out for the current mode.")
     }
 
     _Use_decl_annotations_
@@ -717,7 +717,7 @@ namespace winrt::midiexplorer::implementation
             UpdateCommandStates();
             UpdateWindowTitle();
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to change the mode.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the mode.")
     }
 
     _Use_decl_annotations_
@@ -740,7 +740,7 @@ namespace winrt::midiexplorer::implementation
             m_selectionText = EditorTextBox().SelectedText();
             UpdateCommandStates();
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to track the editor selection.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to track the editor selection.")
     }
 
     void MainWindow::UpdateParseStatus() noexcept
@@ -793,7 +793,7 @@ namespace winrt::midiexplorer::implementation
                     static_cast<int32_t>(m_lastParse.PacketCount)));
             }
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to update the parse status.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update the parse status.")
     }
 
     void MainWindow::UpdateCommandStates() noexcept
@@ -810,7 +810,7 @@ namespace winrt::midiexplorer::implementation
             SendSelectionButton().IsEnabled(sendable && !m_selectionText.empty());
             ClearButton().IsEnabled(!EditorTextBox().Text().empty());
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to update the command states.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update the command states.")
     }
 
     void MainWindow::UpdateWindowTitle() noexcept
@@ -835,7 +835,7 @@ namespace winrt::midiexplorer::implementation
             Title(title);
             AppTitleTextBlock().Text(title);
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to update the window title.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update the window title.")
     }
 
     // ------------------------------------------------------------------------------------
@@ -865,7 +865,7 @@ namespace winrt::midiexplorer::implementation
             EditorTextBox().Select(static_cast<int32_t>(current.size()), 0);
             EditorTextBox().Focus(xaml::FocusState::Programmatic);
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to insert the message.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to insert the message.")
     }
 
     _Use_decl_annotations_
@@ -947,7 +947,7 @@ namespace winrt::midiexplorer::implementation
                 return midi2::MidiGroup{ static_cast<uint8_t>(number - 1) };
             }
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to read the UMP group.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to read the UMP group.")
 
         return midi2::MidiGroup{ static_cast<uint8_t>(0) };
     }
@@ -992,7 +992,7 @@ namespace winrt::midiexplorer::implementation
 
             AppendText(text);
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to insert the UMP message.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to insert the UMP message.")
     }
 
     _Use_decl_annotations_
@@ -1007,7 +1007,7 @@ namespace winrt::midiexplorer::implementation
                 0, UmpGroup(), midi2msg::Midi2ChannelVoiceMessageStatus::NoteOn, UmpChannel(),
                 static_cast<uint16_t>(note << 8), velocity));
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to build the MIDI 2.0 note on.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to build the MIDI 2.0 note on.")
     }
 
     _Use_decl_annotations_
@@ -1022,7 +1022,7 @@ namespace winrt::midiexplorer::implementation
                 0, UmpGroup(), midi2msg::Midi2ChannelVoiceMessageStatus::NoteOff, UmpChannel(),
                 static_cast<uint16_t>(note << 8), velocity));
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to build the MIDI 2.0 note off.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to build the MIDI 2.0 note off.")
     }
 
     _Use_decl_annotations_
@@ -1037,7 +1037,7 @@ namespace winrt::midiexplorer::implementation
                 0, UmpGroup(), midi2msg::Midi2ChannelVoiceMessageStatus::ControlChange, UmpChannel(),
                 static_cast<uint16_t>(controller << 8), value));
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to build the MIDI 2.0 control change.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to build the MIDI 2.0 control change.")
     }
 
     _Use_decl_annotations_
@@ -1050,7 +1050,7 @@ namespace winrt::midiexplorer::implementation
                 static_cast<uint8_t>(SelectedIndexOrZero(Midi1NoteComboBox())),
                 static_cast<uint8_t>(Midi1VelocityBox().Value())));
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to build the MIDI 1.0 note on.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to build the MIDI 1.0 note on.")
     }
 
     _Use_decl_annotations_
@@ -1062,7 +1062,7 @@ namespace winrt::midiexplorer::implementation
                 0, UmpGroup(), midi2msg::Midi1ChannelVoiceMessageStatus::NoteOff, UmpChannel(),
                 static_cast<uint8_t>(SelectedIndexOrZero(Midi1NoteComboBox())), 0));
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to build the MIDI 1.0 note off.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to build the MIDI 1.0 note off.")
     }
 
     _Use_decl_annotations_
@@ -1075,7 +1075,7 @@ namespace winrt::midiexplorer::implementation
                 static_cast<uint8_t>(SelectedIndexOrZero(Midi1ControllerComboBox())),
                 static_cast<uint8_t>(Midi1ControllerValueBox().Value())));
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to build the MIDI 1.0 control change.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to build the MIDI 1.0 control change.")
     }
 
     _Use_decl_annotations_
@@ -1105,7 +1105,7 @@ namespace winrt::midiexplorer::implementation
             // UMP 1.1, the version these endpoints negotiate with
             AppendPacket(midi2msg::MidiStreamMessageBuilder::BuildEndpointDiscoveryMessage(0, 1, 1, requests));
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to build the endpoint discovery request.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to build the endpoint discovery request.")
     }
 
     void MainWindow::AddSysEx7Packet(uint8_t status) noexcept
@@ -1115,7 +1115,7 @@ namespace winrt::midiexplorer::implementation
             AppendPacket(midi2msg::MidiMessageBuilder::BuildSystemExclusive7Message(
                 0, UmpGroup(), status, 6, 0, 0, 0, 0, 0, 0));
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to build the SysEx7 message.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to build the SysEx7 message.")
     }
 
     _Use_decl_annotations_
@@ -1155,7 +1155,7 @@ namespace winrt::midiexplorer::implementation
             SendResultText().Text(L"");
             EditorTextBox().Focus(xaml::FocusState::Programmatic);
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to clear the editor.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to clear the editor.")
     }
 
     _Use_decl_annotations_
@@ -1267,7 +1267,7 @@ namespace winrt::midiexplorer::implementation
                 : res::FormatString(L"SendSucceededUmpFormat", static_cast<int32_t>(words.size())),
                 false);
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to send the messages.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to send the messages.")
     }
 
     void MainWindow::ShowSendResult(winrt::hstring const& message, bool isError) noexcept
@@ -1278,7 +1278,7 @@ namespace winrt::midiexplorer::implementation
 
             SendResultText().Foreground(::midiapp::ThemeBrushes::Current().Get(isError ? L"SystemFillColorCriticalBrush" : L"TextFillColorSecondaryBrush"));
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to show the send result.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the send result.")
     }
 
     // ------------------------------------------------------------------------------------
@@ -1314,7 +1314,7 @@ namespace winrt::midiexplorer::implementation
 
             m_chrome.ApplyAlwaysOnTop();
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to change the always on top setting.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the always on top setting.")
     }
 
     _Use_decl_annotations_
@@ -1372,7 +1372,7 @@ namespace winrt::midiexplorer::implementation
                     }), m_ciPage ? m_ciPage->MakeSettingsPanel() : nullptr),
                 midiapp::MakeUmpPrimerLink(res::GetString(L"UmpPrimerLink")));
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to open the settings.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to open the settings.")
     }
 
     void MainWindow::ApplyStartupOptions() noexcept
@@ -1396,7 +1396,7 @@ namespace winrt::midiexplorer::implementation
 
             return panel;
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to build the settings.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to build the settings.")
 
         return middleC;
     }
@@ -1419,6 +1419,6 @@ namespace winrt::midiexplorer::implementation
             dialog.Content(body);
             dialog.ShowAsync();
         }
-        MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to show the message.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the message.")
     }
 }

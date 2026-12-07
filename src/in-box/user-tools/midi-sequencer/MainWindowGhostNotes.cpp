@@ -98,7 +98,7 @@ namespace winrt::midisequencer::implementation
 
             m_roll.SetGhosts(std::move(ghosts));
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to find the other tracks' notes.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to find the other tracks' notes.")
     }
 
     _Use_decl_annotations_
@@ -110,6 +110,6 @@ namespace winrt::midisequencer::implementation
             m_ghostKey = L"-";
             InvalidateEditor();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show or hide the other tracks' notes.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show or hide the other tracks' notes.")
     }
 }

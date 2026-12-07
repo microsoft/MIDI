@@ -49,7 +49,7 @@ namespace winrt::midipatchbay::implementation
                     });
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to start the monitor windows.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to start the monitor windows.")
 
         return m_watchWindows;
     }
@@ -86,7 +86,7 @@ namespace winrt::midipatchbay::implementation
                 windows->Watch(patchbay::WatchSubject{ connectionId, {} }, CurrentWatchState());
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to watch a connection.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to watch a connection.")
     }
 
     _Use_decl_annotations_
@@ -106,7 +106,7 @@ namespace winrt::midipatchbay::implementation
                 windows->Watch(patchbay::WatchSubject{ {}, nodeId }, CurrentWatchState());
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to watch what comes out of a step.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to watch what comes out of a step.")
     }
 
     void MainWindow::WatchSelection() noexcept
@@ -139,7 +139,7 @@ namespace winrt::midipatchbay::implementation
             m_watchWindows->Refresh(CurrentWatchState());
             m_canvas.SetWatchMarks(m_watchWindows->Marks());
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to refresh the monitor windows.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to refresh the monitor windows.")
     }
 
     void MainWindow::FeedTraceToWatchWindows() noexcept
@@ -191,7 +191,7 @@ namespace winrt::midipatchbay::implementation
             menu.Items().InsertAt(0, watch);
             menu.Items().InsertAt(1, controls::MenuFlyoutSeparator{});
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to add Watch to the menu.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to add Watch to the menu.")
     }
 
     _Use_decl_annotations_
@@ -292,6 +292,6 @@ namespace winrt::midipatchbay::implementation
 
             menu.ShowAt(CanvasScroller(), options);
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to show the connection's menu.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the connection's menu.")
     }
 }

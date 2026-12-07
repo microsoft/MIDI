@@ -192,7 +192,7 @@ namespace winrt::midisequencer::implementation
             controls::ToolTipService::SetToolTip(EditorFollowKeyToggle(), winrt::box_value(tip));
             automation::AutomationProperties::SetHelpText(EditorFollowKeyToggle(), tip);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show Follow key.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show Follow key.")
     }
 
     _Use_decl_annotations_
@@ -283,7 +283,7 @@ namespace winrt::midisequencer::implementation
 
             m_roll.SetScale(std::move(scale), settings.ScaleHighlight(), settings.ScaleSnap());
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show the song's key in the editor.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the song's key in the editor.")
     }
 
     _Use_decl_annotations_
@@ -322,7 +322,7 @@ namespace winrt::midisequencer::implementation
             Commit(std::wstring{ res::GetString(L"UndoFindKey") }, std::move(changes));
             ShowMessage(res::FormatString(L"FoundKeyFormat", std::wstring{ KeyDisplayName(key) }));
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to use the key found.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to use the key found.")
     }
 
     _Use_decl_annotations_
@@ -357,6 +357,6 @@ namespace winrt::midisequencer::implementation
             RefreshEditor();
             InvalidateArrange();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to turn Follow key on or off.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to turn Follow key on or off.")
     }
 }

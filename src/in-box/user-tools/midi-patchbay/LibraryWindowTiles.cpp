@@ -461,7 +461,7 @@ namespace winrt::midipatchbay::implementation
             m_serviceRunning = midiapp::IsMidiServiceRunning();
             UpdateServiceChip();
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to set up the library.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to set up the library.")
     }
 
     void LibraryWindow::ApplyViewMode() noexcept
@@ -473,7 +473,7 @@ namespace winrt::midipatchbay::implementation
             GridViewToggle().IsChecked(!list);
             ListViewToggle().IsChecked(list);
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to show the library view choice.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the library view choice.")
     }
 
     // ------------------------------------------------------------------ changes
@@ -517,7 +517,7 @@ namespace winrt::midipatchbay::implementation
                 break;
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to catch up with a change to the patches.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to catch up with a change to the patches.")
     }
 
     _Use_decl_annotations_
@@ -560,7 +560,7 @@ namespace winrt::midipatchbay::implementation
 
             PatchesCount().Text(winrt::to_hstring(patches.size()));
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to count the patches.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to count the patches.")
     }
 
     // ------------------------------------------------------------------ the patches
@@ -677,7 +677,7 @@ namespace winrt::midipatchbay::implementation
                 ? xaml::Visibility::Visible
                 : xaml::Visibility::Collapsed);
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to show the patches.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the patches.")
     }
 
     void LibraryWindow::RefreshTileStates() noexcept
@@ -719,7 +719,7 @@ namespace winrt::midipatchbay::implementation
 
             UpdateFilterCounts();
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to refresh the patch tiles.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to refresh the patch tiles.")
     }
 
     void LibraryWindow::UpdateTileRates() noexcept
@@ -755,7 +755,7 @@ namespace winrt::midipatchbay::implementation
                 sample.At = now;
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to show the patch rates.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the patch rates.")
     }
 
     _Use_decl_annotations_
@@ -771,7 +771,7 @@ namespace winrt::midipatchbay::implementation
                 }
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to show a tile's buttons.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show a tile's buttons.")
     }
 
     _Use_decl_annotations_
@@ -1129,7 +1129,7 @@ namespace winrt::midipatchbay::implementation
 
             return tile;
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to build a patch tile.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to build a patch tile.")
 
         return nullptr;
     }
@@ -1343,7 +1343,7 @@ namespace winrt::midipatchbay::implementation
 
             return row;
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to build a patch row.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to build a patch row.")
 
         return nullptr;
     }
@@ -1397,7 +1397,7 @@ namespace winrt::midipatchbay::implementation
 
             return tile;
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to build the new patch tile.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to build the new patch tile.")
 
         return nullptr;
     }
@@ -1446,7 +1446,7 @@ namespace winrt::midipatchbay::implementation
 
             menu.ShowAt(anchor);
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to show the new patch choices.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the new patch choices.")
     }
 
     void LibraryWindow::ApplyRowWidths() noexcept
@@ -1472,7 +1472,7 @@ namespace winrt::midipatchbay::implementation
                 }
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to size the patch rows.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to size the patch rows.")
     }
 
     _Use_decl_annotations_
@@ -1612,7 +1612,7 @@ namespace winrt::midipatchbay::implementation
                 canvas.Children().Append(node);
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to draw a patch map.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to draw a patch map.")
 
         return canvas;
     }
@@ -1681,7 +1681,7 @@ namespace winrt::midipatchbay::implementation
 
             addItem(resources::GetString(L"MenuDeletePatch"), [key](LibraryWindow& window) { window.DeletePatchAsync(key); });
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to build a patch menu.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to build a patch menu.")
 
         return menu;
     }
@@ -1724,7 +1724,7 @@ namespace winrt::midipatchbay::implementation
             patchbay::AppSettings::Current().SortOrder(order);
             RebuildTiles();
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to change the sort order.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the sort order.")
     }
 
     _Use_decl_annotations_
@@ -1783,7 +1783,7 @@ namespace winrt::midipatchbay::implementation
                 RebuildTiles();
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to filter the patches.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to filter the patches.")
     }
 
     _Use_decl_annotations_
@@ -1811,7 +1811,7 @@ namespace winrt::midipatchbay::implementation
                 OpenPatch(key);
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to open the patch.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to open the patch.")
     }
 
     _Use_decl_annotations_
@@ -1869,7 +1869,7 @@ namespace winrt::midipatchbay::implementation
             m_lastRateSample = now;
             m_lastDelivered = delivered;
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to update the status strip.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update the status strip.")
     }
 
     void LibraryWindow::CheckServiceState() noexcept
@@ -1890,7 +1890,7 @@ namespace winrt::midipatchbay::implementation
                 UpdateServiceChip();
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to check the MIDI service.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to check the MIDI service.")
     }
 
     void LibraryWindow::UpdateServiceChip() noexcept
@@ -1910,6 +1910,6 @@ namespace winrt::midipatchbay::implementation
             ServiceChipIcon().Foreground(foreground);
             ServiceChipText().Foreground(foreground);
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Unable to show the MIDI service state.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the MIDI service state.")
     }
 }

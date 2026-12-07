@@ -204,7 +204,7 @@ namespace winrt::midiglass::implementation
 
             ShowSettingsPane(std::wstring{ tag });
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to switch settings pane.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to switch settings pane.")
     }
 
     // A rail item cannot be turned off by clicking it again - there is always somewhere to be.
@@ -238,7 +238,7 @@ namespace winrt::midiglass::implementation
                 m_updatingSettings = false;
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to keep a settings pane selected.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to keep a settings pane selected.")
     }
 
     _Use_decl_annotations_
@@ -332,7 +332,7 @@ namespace winrt::midiglass::implementation
             RefreshThemePreview();
             RefreshThemeInUse();
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to show the theme.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the theme.")
     }
 
     // A theme card is a painted miniature of its own deck, not a row of swatches. Six colors in
@@ -453,7 +453,7 @@ namespace winrt::midiglass::implementation
         {
             RebuildThemeGallery();
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to group the themes.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to group the themes.")
     }
 
     _Use_decl_annotations_
@@ -651,7 +651,7 @@ namespace winrt::midiglass::implementation
             // Packing can write what the theme says about who made it.
             RebuildThemeGallery();
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to pack the theme.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to pack the theme.")
     }
 
     // The miniature inside a theme card, drawn from the theme's own numbers: a knob, two faders,
@@ -790,7 +790,7 @@ namespace winrt::midiglass::implementation
                 return;
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to change the theme.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the theme.")
     }
 
     // Six rows: the swatch, what the color is called, its code, how many controls are sitting on
@@ -1043,7 +1043,7 @@ namespace winrt::midiglass::implementation
             ApplyThemeEverywhere();
             RefreshThemeInUse();
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to change the theme.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the theme.")
     }
 
     void EditorWindow::ApplyThemeEverywhere()
@@ -1064,7 +1064,7 @@ namespace winrt::midiglass::implementation
                 RefreshAccessibilityPane();
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to repaint the surface for the new theme.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to repaint the surface for the new theme.")
     }
 
     // One page holding one of most things, drawn by the same renderer the surface uses. An
@@ -1165,6 +1165,6 @@ namespace winrt::midiglass::implementation
                 ThemePreviewCanvas(), m_theme, PreviewPageWidth, PreviewPageHeight, 1.0,
                 glass::DeckOverlayLayer::AboveControls);
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to draw the theme preview.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to draw the theme preview.")
     }
 }

@@ -221,7 +221,7 @@ namespace winrt::midisettings::implementation
 
             NoOtherConfigurationsText().Visibility(others == 0 && inUse != nullptr ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to show the configurations.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the configurations.")
     }
 
     _Use_decl_annotations_
@@ -257,7 +257,7 @@ namespace winrt::midisettings::implementation
             InUseChangedText().Text(ChangedText(entry, true));
             FillContentsText(InUseContentsText(), entry.Inventory);
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to show the configuration in use.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the configuration in use.")
     }
 
     _Use_decl_annotations_
@@ -630,7 +630,7 @@ namespace winrt::midisettings::implementation
         catch (...)
         {
             EndWork();
-            MIDI_SETTINGS_LOG_GENERAL_EXCEPTION(L"Unable to switch configurations.");
+            MIDIAPP_LOG_GENERAL_EXCEPTION(L"Unable to switch configurations.");
         }
     }
 
@@ -691,7 +691,7 @@ namespace winrt::midisettings::implementation
         catch (...)
         {
             EndWork();
-            MIDI_SETTINGS_LOG_GENERAL_EXCEPTION(L"Unable to keep the configuration in use.");
+            MIDIAPP_LOG_GENERAL_EXCEPTION(L"Unable to keep the configuration in use.");
         }
     }
 
@@ -793,7 +793,7 @@ namespace winrt::midisettings::implementation
         catch (...)
         {
             EndWork();
-            MIDI_SETTINGS_LOG_GENERAL_EXCEPTION(L"Unable to rename a configuration.");
+            MIDIAPP_LOG_GENERAL_EXCEPTION(L"Unable to rename a configuration.");
         }
     }
 
@@ -876,7 +876,7 @@ namespace winrt::midisettings::implementation
         catch (...)
         {
             EndWork();
-            MIDI_SETTINGS_LOG_GENERAL_EXCEPTION(L"Unable to create a configuration.");
+            MIDIAPP_LOG_GENERAL_EXCEPTION(L"Unable to create a configuration.");
         }
     }
 
@@ -929,7 +929,7 @@ namespace winrt::midisettings::implementation
         catch (...)
         {
             EndWork();
-            MIDI_SETTINGS_LOG_GENERAL_EXCEPTION(L"Unable to back up a configuration.");
+            MIDIAPP_LOG_GENERAL_EXCEPTION(L"Unable to back up a configuration.");
         }
     }
 
@@ -1003,7 +1003,7 @@ namespace winrt::midisettings::implementation
         catch (...)
         {
             EndWork();
-            MIDI_SETTINGS_LOG_GENERAL_EXCEPTION(L"Unable to delete a configuration.");
+            MIDIAPP_LOG_GENERAL_EXCEPTION(L"Unable to delete a configuration.");
         }
     }
 
@@ -1025,6 +1025,6 @@ namespace winrt::midisettings::implementation
             RenderSharePage();
             SelectPage(L"share");
         }
-        MIDI_SETTINGS_CATCH_AND_LOG(L"Unable to share a configuration.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to share a configuration.")
     }
 }

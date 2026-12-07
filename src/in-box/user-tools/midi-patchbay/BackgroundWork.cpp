@@ -62,7 +62,7 @@ namespace midipatchbay
                 work();
             }
         }
-        MIDI_PATCHBAY_CATCH_AND_LOG(L"Background work failed.")
+        MIDIAPP_CATCH_AND_LOG(L"Background work failed.")
 
         co_await resumeOnCaller;
     }

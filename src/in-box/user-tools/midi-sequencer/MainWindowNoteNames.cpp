@@ -99,7 +99,7 @@ namespace winrt::midisequencer::implementation
                     seq::AppSettings::Current().CustomBlackKeys(next);
                     strong->RefreshNoteNames();
                 }
-                MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to change how a black key is named.")
+                MIDIAPP_CATCH_AND_LOG(L"Unable to change how a black key is named.")
             });
 
             keys.Children().Append(choice);
@@ -138,7 +138,7 @@ namespace winrt::midisequencer::implementation
 
                 strong->RefreshNoteNames();
             }
-            MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to use the common note names.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to use the common note names.")
         });
 
         keys.Children().Append(common);
@@ -173,7 +173,7 @@ namespace winrt::midisequencer::implementation
                 seq::AppSettings::Current().NoteNames(spelling);
                 strong->RefreshNoteNames();
             }
-            MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to change how notes are named.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to change how notes are named.")
         });
 
         controls::StackPanel panel{};

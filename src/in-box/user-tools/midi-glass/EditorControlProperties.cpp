@@ -410,7 +410,7 @@ namespace winrt::midiglass::implementation
 
             BuildPicturePanel();
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to build the control property choices.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to build the control property choices.")
     }
 
     _Use_decl_annotations_
@@ -753,7 +753,7 @@ namespace winrt::midiglass::implementation
 
             SpringTargetCombo().SelectedIndex(springIndex);
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to show this control's own properties.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show this control's own properties.")
     }
 
     // The pads on a note pad or hex pad control. Called with the inspector already marked as
@@ -962,7 +962,7 @@ namespace winrt::midiglass::implementation
 
             m_updatingInspector = previous;
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to list the controls a clock can follow.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to list the controls a clock can follow.")
     }
 
     _Use_decl_annotations_
@@ -1029,7 +1029,7 @@ namespace winrt::midiglass::implementation
                 RefreshBeatSourceChoices(control);
             }
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to show what this control listens for.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show what this control listens for.")
     }
 
     _Use_decl_annotations_
@@ -1064,7 +1064,7 @@ namespace winrt::midiglass::implementation
 
             m_updatingInspector = previous;
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to list the devices a control can listen to.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to list the devices a control can listen to.")
     }
 
     _Use_decl_annotations_
@@ -1092,7 +1092,7 @@ namespace winrt::midiglass::implementation
 
             m_updatingInspector = previous;
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to list the groups a control can listen to.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to list the groups a control can listen to.")
     }
 
     // Every clock generator on the layout, plus "whatever arrives from the device".
@@ -1138,6 +1138,6 @@ namespace winrt::midiglass::implementation
 
             m_updatingInspector = previous;
         }
-        MIDI_GLASS_CATCH_AND_LOG(L"Unable to list the clocks a control can follow.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to list the clocks a control can follow.")
     }
 }

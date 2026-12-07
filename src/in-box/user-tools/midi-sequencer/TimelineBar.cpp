@@ -164,7 +164,7 @@ namespace midisequencer
                         Draw(ds, sender, static_cast<float>(sender.ActualWidth()), static_cast<float>(sender.ActualHeight()));
                     });
                 }
-                MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to draw the timeline's scroll bar.")
+                MIDIAPP_CATCH_AND_LOG(L"Unable to draw the timeline's scroll bar.")
             }
         });
 
@@ -202,7 +202,7 @@ namespace midisequencer
             {
                 if (alive.lock() && !m_dragging) { SetHover(Hit::None); }
             }
-            MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to update the timeline's scroll bar.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to update the timeline's scroll bar.")
         });
 
         m_canvas.PointerWheelChanged([alive, this](auto&&, input::PointerRoutedEventArgs const& args)
@@ -357,7 +357,7 @@ namespace midisequencer
                 m_actions.ZoomToFit();
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to zoom the timeline to fit.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to zoom the timeline to fit.")
     }
 
     TimelineBarModel TimelineBar::CurrentModel() const
@@ -1164,7 +1164,7 @@ namespace midisequencer
             m_layersCurrent = false;
             m_canvas.Invalidate();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to start a drag on the timeline's scroll bar.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to start a drag on the timeline's scroll bar.")
     }
 
     _Use_decl_annotations_
@@ -1220,7 +1220,7 @@ namespace midisequencer
 
             args.Handled(true);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to drag on the timeline's scroll bar.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to drag on the timeline's scroll bar.")
     }
 
     _Use_decl_annotations_
@@ -1267,7 +1267,7 @@ namespace midisequencer
             m_layersCurrent = false;
             m_canvas.Invalidate();
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to finish a drag on the timeline's scroll bar.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to finish a drag on the timeline's scroll bar.")
     }
 
     _Use_decl_annotations_
@@ -1302,7 +1302,7 @@ namespace midisequencer
 
             args.Handled(true);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to scroll the timeline.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to scroll the timeline.")
     }
 
     _Use_decl_annotations_
@@ -1324,7 +1324,7 @@ namespace midisequencer
 
             args.Handled(true);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to zoom the timeline.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to zoom the timeline.")
     }
 
     _Use_decl_annotations_
@@ -1349,7 +1349,7 @@ namespace midisequencer
                 args.Handled(true);
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to zoom the timeline to fit.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to zoom the timeline to fit.")
     }
 
     _Use_decl_annotations_
@@ -1411,7 +1411,7 @@ namespace midisequencer
                 args.Handled(true);
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to move the timeline from the keyboard.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to move the timeline from the keyboard.")
     }
 
     _Use_decl_annotations_
@@ -1462,6 +1462,6 @@ namespace midisequencer
             menu.ShowAt(m_canvas, options);
             args.Handled(true);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show the timeline scroll bar's menu.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the timeline scroll bar's menu.")
     }
 }

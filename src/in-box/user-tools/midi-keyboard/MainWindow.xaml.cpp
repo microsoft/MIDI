@@ -225,7 +225,7 @@ namespace winrt::midikeyboard::implementation
                 controls::ToolTipService::SetToolTip(block,
                     tip.empty() ? nullptr : winrt::box_value(tip));
             }
-            MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to set the status text.")
+            MIDIAPP_CATCH_AND_LOG(L"Unable to set the status text.")
         }
     }
 
@@ -241,7 +241,7 @@ namespace winrt::midikeyboard::implementation
         {
             std::wstring const text{ message };
             winrt::hresult_error const error{ code };
-            MIDI_KEYBOARD_LOG_HRESULT_EXCEPTION(error, text.c_str());
+            MIDIAPP_LOG_HRESULT_EXCEPTION(error, text.c_str());
         });
     }
 
@@ -380,7 +380,7 @@ namespace winrt::midikeyboard::implementation
 
             midiapp::EnsureMidiServiceOrExplainAsync(RootGrid().XamlRoot(), serviceStrings);
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to finish loading the window.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to finish loading the window.")
     }
 
     void MainWindow::InitializeBrushes() noexcept
@@ -441,7 +441,7 @@ namespace winrt::midikeyboard::implementation
             m_modRibbon.Light = ModRibbonLight();
             m_modRibbon.GlowHost = ModRibbonGlowHost();
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to create the keyboard brushes.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to create the keyboard brushes.")
     }
 
     void MainWindow::ApplyKeyColors() noexcept
@@ -467,7 +467,7 @@ namespace winrt::midikeyboard::implementation
                     ? native::MakeKeyPalette(settings.BlackKeyColorArgb())
                     : WithKeyLines(BuiltInBlackKeys, native::AppSettings::DefaultBlackKeyColorArgb));
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to change the key colors.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the key colors.")
     }
 
     void MainWindow::InitializeWindowChrome() noexcept
@@ -513,7 +513,7 @@ namespace winrt::midikeyboard::implementation
             // 32px source for a 16px slot, so it stays crisp on a high DPI display
             AppTitleBarIcon().Source(midiapp::WindowChrome::LoadIconImageSource(IDI_APPICON, 32));
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to set up the window chrome.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to set up the window chrome.")
     }
 
     void MainWindow::InitializeChoiceLists() noexcept
@@ -576,7 +576,7 @@ namespace winrt::midikeyboard::implementation
             AppendChoice(pressureModes, L"KeyPressureModWheel");
             KeyPressureComboBox().ItemsSource(pressureModes);
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to build the choice lists.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to build the choice lists.")
     }
 
     void MainWindow::InitializeControlsFromSettings() noexcept
@@ -610,7 +610,7 @@ namespace winrt::midikeyboard::implementation
             UpdateVelocityLayout();
             UpdateRibbonLayout();
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to apply the saved settings.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to apply the saved settings.")
     }
 
     void MainWindow::InitializeSettingsPanelControls() noexcept
@@ -690,7 +690,7 @@ namespace winrt::midikeyboard::implementation
 
             ReleaseFlagWhenIdle(&MainWindow::m_suppressSettingHandlers);
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to fill in the settings panel.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to fill in the settings panel.")
     }
 
     // Templates are applied during the layout pass that follows, and the controls raise their
@@ -715,7 +715,7 @@ namespace winrt::midikeyboard::implementation
                     });
             }
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to queue the settings handler release.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to queue the settings handler release.")
 
         if (!released)
         {
@@ -783,7 +783,7 @@ namespace winrt::midikeyboard::implementation
 
             RefreshEndpointList();
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to start the endpoint device watcher.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to start the endpoint device watcher.")
     }
 
     void MainWindow::StopEndpointWatcher() noexcept
@@ -802,7 +802,7 @@ namespace winrt::midikeyboard::implementation
             m_watcher.Stop();
             m_watcher = nullptr;
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to stop the endpoint device watcher.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to stop the endpoint device watcher.")
     }
 
     void MainWindow::RefreshEndpointList() noexcept
@@ -950,7 +950,7 @@ namespace winrt::midikeyboard::implementation
                 UpdateConnectionDisplay(m_lastConnectResult);
             }
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to refresh the endpoint list.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to refresh the endpoint list.")
     }
 
     void MainWindow::RefreshGroupList() noexcept
@@ -1017,7 +1017,7 @@ namespace winrt::midikeyboard::implementation
                     m_groups.GetAt(static_cast<uint32_t>(selectedIndex)).Value()));
             }
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to refresh the group list.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to refresh the group list.")
     }
 
     _Use_decl_annotations_
@@ -1043,7 +1043,7 @@ namespace winrt::midikeyboard::implementation
                 StartProgramListQuery();
             }
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to change the group.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the group.")
     }
 
     // ------------------------------------------------------------------------------------
@@ -1087,7 +1087,7 @@ namespace winrt::midikeyboard::implementation
                         {
                             if (m_programsConnection.ConnectEndpoint(programsId) != native::ConnectResult::Success)
                             {
-                                MIDI_KEYBOARD_LOG_INFO_WITH_ENDPOINT(L"Unable to connect to the device for program names.", programsId.c_str());
+                                MIDIAPP_LOG_INFO_WITH_ENDPOINT(L"Unable to connect to the device for program names.", programsId.c_str());
                             }
                         }
                         else
@@ -1130,12 +1130,12 @@ namespace winrt::midikeyboard::implementation
         catch (winrt::hresult_error const& ex)
         {
             m_reconnectInProgress = false;
-            MIDI_KEYBOARD_LOG_HRESULT_EXCEPTION(ex, L"Unable to connect.");
+            MIDIAPP_LOG_HRESULT_EXCEPTION(ex, L"Unable to connect.");
         }
         catch (...)
         {
             m_reconnectInProgress = false;
-            MIDI_KEYBOARD_LOG_GENERAL_EXCEPTION(L"Unable to connect.");
+            MIDIAPP_LOG_GENERAL_EXCEPTION(L"Unable to connect.");
         }
     }
 
@@ -1164,7 +1164,7 @@ namespace winrt::midikeyboard::implementation
                     strong->m_programsConnection.Disconnect();
                 });
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to close the MIDI connection.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to close the MIDI connection.")
     }
 
     void MainWindow::ShowConnectingState() noexcept
@@ -1174,7 +1174,7 @@ namespace winrt::midikeyboard::implementation
             ConnectionStateDot().Fill(LookupBrush(L"SystemFillColorCautionBrush"));
             SetStripText(ConnectionStatusText(), res::GetString(L"ConnectionConnecting"));
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to show the connecting state.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the connecting state.")
     }
 
     _Use_decl_annotations_
@@ -1237,7 +1237,7 @@ namespace winrt::midikeyboard::implementation
             ConnectionStateDot().Fill(LookupBrush(L"SystemFillColorCriticalBrush"));
             SetStripText(ConnectionStatusText(), res::GetString(key));
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to show the connection state.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the connection state.")
     }
 
     void MainWindow::UpdateVelocityLayout() noexcept
@@ -1255,7 +1255,7 @@ namespace winrt::midikeyboard::implementation
             PerNoteControllerBox().Visibility(settings.KeyPressure() == native::KeyPressureMode::PerNoteController
                 ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to update the velocity layout.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update the velocity layout.")
     }
 
     void MainWindow::UpdateRibbonLayout() noexcept
@@ -1287,7 +1287,7 @@ namespace winrt::midikeyboard::implementation
                 RibbonPanel().Margin(xaml::ThicknessHelper::FromLengths(4, 0, 12, 12));
             }
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to position the ribbons.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to position the ribbons.")
     }
 
     void MainWindow::UpdateOctaveDisplay() noexcept
@@ -1305,7 +1305,7 @@ namespace winrt::midikeyboard::implementation
             OctaveDownButton().IsEnabled(settings.BaseOctave() > native::AppSettings::MinimumBaseOctave);
             OctaveUpButton().IsEnabled(settings.BaseOctave() < native::AppSettings::MaximumBaseOctave);
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to update the octave display.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update the octave display.")
     }
 
     // ------------------------------------------------------------------------------------
@@ -1366,7 +1366,7 @@ namespace winrt::midikeyboard::implementation
             bar.Value(m_keyboardScrollOffset);
             bar.Visibility(xaml::Visibility::Visible);
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to update the keyboard scroll bar.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update the keyboard scroll bar.")
     }
 
     void MainWindow::RebuildKeyboard() noexcept
@@ -1454,7 +1454,7 @@ namespace winrt::midikeyboard::implementation
 
             LayoutKeyboard();
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to build the keyboard.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to build the keyboard.")
     }
 
     void MainWindow::LayoutKeyboard() noexcept
@@ -1546,7 +1546,7 @@ namespace winrt::midikeyboard::implementation
                 LayoutDrumLabel(key, geometry, displayedNote, roomForLabels, textBrush);
             }
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to lay out the keyboard.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to lay out the keyboard.")
     }
 
     _Use_decl_annotations_
@@ -1602,7 +1602,7 @@ namespace winrt::midikeyboard::implementation
 
             key.Glow.Opacity(opacity);
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to light the key.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to light the key.")
     }
 
     _Use_decl_annotations_
@@ -1634,7 +1634,7 @@ namespace winrt::midikeyboard::implementation
 
             SetKeyGlow(key, 0.0, true);
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to refresh the key.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to refresh the key.")
     }
 
     // ------------------------------------------------------------------------------------
@@ -1705,7 +1705,7 @@ namespace winrt::midikeyboard::implementation
             ProgramListComboBox().Header(winrt::box_value(header));
             xaml::Automation::AutomationProperties::SetName(ProgramListComboBox(), header);
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to say where the program names come from.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to say where the program names come from.")
     }
 
     _Use_decl_annotations_
@@ -1776,7 +1776,7 @@ namespace winrt::midikeyboard::implementation
 
             RefreshKeyGlow(noteNumber);
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to start the note.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to start the note.")
     }
 
     _Use_decl_annotations_
@@ -1814,7 +1814,7 @@ namespace winrt::midikeyboard::implementation
 
             RefreshKeyGlow(noteNumber);
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to stop the note.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to stop the note.")
     }
 
     _Use_decl_annotations_
@@ -1869,7 +1869,7 @@ namespace winrt::midikeyboard::implementation
                 ApplyModValue(0.0, true);
             }
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to reset the channel expression.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to reset the channel expression.")
     }
 
     void MainWindow::ReleaseLatchedNotes() noexcept
@@ -1906,7 +1906,7 @@ namespace winrt::midikeyboard::implementation
 
             ReleaseChannelExpressionIfIdle();
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to release the latched notes.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to release the latched notes.")
     }
 
     void MainWindow::EndAllNotes() noexcept
@@ -1940,7 +1940,7 @@ namespace winrt::midikeyboard::implementation
 
             m_output.SendAllNotesOff(TransmitGroupIndex(), TransmitChannelIndex());
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to stop all notes.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to stop all notes.")
     }
 
     _Use_decl_annotations_
@@ -2007,7 +2007,7 @@ namespace winrt::midikeyboard::implementation
                 break;
             }
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to send the key pressure.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to send the key pressure.")
     }
 
     // ------------------------------------------------------------------------------------
@@ -2042,7 +2042,7 @@ namespace winrt::midikeyboard::implementation
 
             LayoutKeyboard();
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to scroll the keyboard.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to scroll the keyboard.")
     }
 
     _Use_decl_annotations_
@@ -2085,7 +2085,7 @@ namespace winrt::midikeyboard::implementation
 
             args.Handled(true);
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to handle the key press.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to handle the key press.")
     }
 
     _Use_decl_annotations_
@@ -2154,7 +2154,7 @@ namespace winrt::midikeyboard::implementation
 
             args.Handled(true);
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to handle the key drag.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to handle the key drag.")
     }
 
     _Use_decl_annotations_
@@ -2182,7 +2182,7 @@ namespace winrt::midikeyboard::implementation
 
             args.Handled(true);
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to handle the key release.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to handle the key release.")
     }
 
     // ------------------------------------------------------------------------------------
@@ -2205,7 +2205,7 @@ namespace winrt::midikeyboard::implementation
                 focused.try_as<controls::ComboBox>() != nullptr ||
                 focused.try_as<controls::AutoSuggestBox>() != nullptr;
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to check the focused element.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to check the focused element.")
 
         return false;
     }
@@ -2306,7 +2306,7 @@ namespace winrt::midikeyboard::implementation
 
             args.Handled(true);
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to handle the computer key press.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to handle the computer key press.")
     }
 
     _Use_decl_annotations_
@@ -2332,7 +2332,7 @@ namespace winrt::midikeyboard::implementation
 
             args.Handled(true);
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to handle the computer key release.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to handle the computer key release.")
     }
 
     void MainWindow::FocusKeyboard() noexcept
@@ -2341,7 +2341,7 @@ namespace winrt::midikeyboard::implementation
         {
             KeyboardCanvas().Focus(xaml::FocusState::Programmatic);
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to move the focus to the keyboard.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to move the focus to the keyboard.")
     }
 
     _Use_decl_annotations_
@@ -2366,7 +2366,7 @@ namespace winrt::midikeyboard::implementation
             ComputerKeysPausedHint().Visibility(
                 keysPlay ? xaml::Visibility::Collapsed : xaml::Visibility::Visible);
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to update the computer key state.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update the computer key state.")
     }
 
     uint32_t MainWindow::ResolveKeyLabelLayout() const noexcept
@@ -2387,7 +2387,7 @@ namespace winrt::midikeyboard::implementation
 
             LayoutKeyboard();
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to refresh the computer key labels.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to refresh the computer key labels.")
     }
 
     // ------------------------------------------------------------------------------------
@@ -2407,7 +2407,7 @@ namespace winrt::midikeyboard::implementation
 
             UpdateRibbonsFromValues();
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to lay out the ribbons.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to lay out the ribbons.")
     }
 
     void MainWindow::UpdateRibbonsFromValues() noexcept
@@ -2452,7 +2452,7 @@ namespace winrt::midikeyboard::implementation
 
             ribbon.GlowVisual = sprite;
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to create the ribbon glow.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to create the ribbon glow.")
     }
 
     _Use_decl_annotations_
@@ -2494,7 +2494,7 @@ namespace winrt::midikeyboard::implementation
                 ribbon.GlowVisual.Size({ static_cast<float>(width), static_cast<float>(RibbonLightHeight) });
             }
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to move the ribbon light.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to move the ribbon light.")
     }
 
     _Use_decl_annotations_
@@ -2574,7 +2574,7 @@ namespace winrt::midikeyboard::implementation
 
             args.Handled(true);
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to start the pitch bend.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to start the pitch bend.")
     }
 
     _Use_decl_annotations_
@@ -2595,7 +2595,7 @@ namespace winrt::midikeyboard::implementation
 
             args.Handled(true);
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to bend the pitch.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to bend the pitch.")
     }
 
     _Use_decl_annotations_
@@ -2619,7 +2619,7 @@ namespace winrt::midikeyboard::implementation
 
             args.Handled(true);
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to release the pitch bend.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to release the pitch bend.")
     }
 
     _Use_decl_annotations_
@@ -2638,7 +2638,7 @@ namespace winrt::midikeyboard::implementation
 
             args.Handled(true);
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to start the modulation.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to start the modulation.")
     }
 
     _Use_decl_annotations_
@@ -2659,7 +2659,7 @@ namespace winrt::midikeyboard::implementation
 
             args.Handled(true);
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to change the modulation.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the modulation.")
     }
 
     _Use_decl_annotations_
@@ -2681,7 +2681,7 @@ namespace winrt::midikeyboard::implementation
             // modulation stays where it was left, the way a wheel does
             args.Handled(true);
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to release the modulation.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to release the modulation.")
     }
 
     // ------------------------------------------------------------------------------------
@@ -2709,7 +2709,7 @@ namespace winrt::midikeyboard::implementation
             RebuildKeyboard();
             UpdateOctaveDisplay();
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to shift down an octave.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to shift down an octave.")
     }
 
     _Use_decl_annotations_
@@ -2733,7 +2733,7 @@ namespace winrt::midikeyboard::implementation
             RebuildKeyboard();
             UpdateOctaveDisplay();
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to shift up an octave.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to shift up an octave.")
     }
 
     _Use_decl_annotations_
@@ -2776,7 +2776,7 @@ namespace winrt::midikeyboard::implementation
                         static_cast<int32_t>(settings.BankMsb()),
                         static_cast<int32_t>(settings.BankLsb()))));
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to show the bank and program.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the bank and program.")
     }
 
     std::wstring MainWindow::CurrentProgramTitle() const noexcept
@@ -2827,7 +2827,7 @@ namespace winrt::midikeyboard::implementation
                 StartDrumNoteMapQuery();
             }
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to send the program change.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to send the program change.")
     }
 
     void MainWindow::SendStartupPatchIfRequested() noexcept
@@ -2857,9 +2857,9 @@ namespace winrt::midikeyboard::implementation
 
             SendPatchNow();
 
-            MIDI_KEYBOARD_LOG_INFO(L"Sent the saved bank and program on startup.");
+            MIDIAPP_LOG_INFO(L"Sent the saved bank and program on startup.");
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to send the startup program change.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to send the startup program change.")
     }
 
     _Use_decl_annotations_
@@ -2900,7 +2900,7 @@ namespace winrt::midikeyboard::implementation
 
             ReleaseFlagWhenIdle(&MainWindow::m_suppressPatchHandlers);
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to fill in the bank and program controls.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to fill in the bank and program controls.")
     }
 
     _Use_decl_annotations_
@@ -2928,7 +2928,7 @@ namespace winrt::midikeyboard::implementation
             SyncProgramListSelection();
             SendPatchNow();
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to change the program.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the program.")
     }
 
     _Use_decl_annotations_
@@ -2956,7 +2956,7 @@ namespace winrt::midikeyboard::implementation
             SyncProgramListSelection();
             SendPatchNow();
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to change the bank.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the bank.")
     }
 
     _Use_decl_annotations_
@@ -2984,7 +2984,7 @@ namespace winrt::midikeyboard::implementation
             SyncProgramListSelection();
             SendPatchNow();
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to change the bank.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the bank.")
     }
 
     _Use_decl_annotations_
@@ -3007,7 +3007,7 @@ namespace winrt::midikeyboard::implementation
 
             native::AppSettings::Current().SendPatchOnStartup(send);
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to change the startup program setting.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the startup program setting.")
     }
 
     _Use_decl_annotations_
@@ -3119,7 +3119,7 @@ namespace winrt::midikeyboard::implementation
                         });
                 });
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to ask the device for its program list.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to ask the device for its program list.")
     }
 
     _Use_decl_annotations_
@@ -3180,7 +3180,7 @@ namespace winrt::midikeyboard::implementation
 
             RefreshProgramViews();
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to show the device's program list.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the device's program list.")
     }
 
     void MainWindow::UpdateProgramListRetry() noexcept
@@ -3238,7 +3238,7 @@ namespace winrt::midikeyboard::implementation
 
             m_programListRetryTimer.Start();
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to schedule another look for the device's programs.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to schedule another look for the device's programs.")
     }
 
     void MainWindow::HideProgramLists() noexcept
@@ -3249,7 +3249,7 @@ namespace winrt::midikeyboard::implementation
             ProgramListComboBox().Visibility(xaml::Visibility::Collapsed);
             ProgramCategoryGrid().Visibility(xaml::Visibility::Collapsed);
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to hide the program list.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to hide the program list.")
     }
 
     void MainWindow::RefreshProgramViews() noexcept
@@ -3314,7 +3314,7 @@ namespace winrt::midikeyboard::implementation
 
             SyncProgramListSelection();
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to show the device's program list.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the device's program list.")
     }
 
     _Use_decl_annotations_
@@ -3348,7 +3348,7 @@ namespace winrt::midikeyboard::implementation
                     winrt::hstring{ label }, winrt::hstring{ entry.Tags }));
             }
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to show the programs in that category.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the programs in that category.")
     }
 
     int32_t MainWindow::CurrentProgramIndex() const noexcept
@@ -3444,7 +3444,7 @@ namespace winrt::midikeyboard::implementation
 
             m_suppressPatchHandlers = suppress;
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to match the current program to the list.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to match the current program to the list.")
     }
 
     _Use_decl_annotations_
@@ -3478,7 +3478,7 @@ namespace winrt::midikeyboard::implementation
             UpdatePatchDisplay();
             SendPatchNow();
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to select that program.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to select that program.")
     }
 
     _Use_decl_annotations_
@@ -3500,7 +3500,7 @@ namespace winrt::midikeyboard::implementation
                 SelectProgram(static_cast<size_t>(index));
             }
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to select that program.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to select that program.")
     }
 
     _Use_decl_annotations_
@@ -3528,7 +3528,7 @@ namespace winrt::midikeyboard::implementation
 
             RefreshProgramViews();
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to change how the programs are shown.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change how the programs are shown.")
     }
 
     _Use_decl_annotations_
@@ -3579,7 +3579,7 @@ namespace winrt::midikeyboard::implementation
 
             m_suppressPatchHandlers = suppress;
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to show the programs in that category.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the programs in that category.")
     }
 
     _Use_decl_annotations_
@@ -3612,7 +3612,7 @@ namespace winrt::midikeyboard::implementation
 
             SelectProgram(indexes[static_cast<size_t>(withinIndex)]);
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to select that program.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to select that program.")
     }
 
     _Use_decl_annotations_
@@ -3644,7 +3644,7 @@ namespace winrt::midikeyboard::implementation
             native::AppSettings::Current().Arpeggiator(mode);
             m_arpeggiator.Mode(mode);
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to change the arpeggiator mode.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the arpeggiator mode.")
     }
 
     _Use_decl_annotations_
@@ -3675,7 +3675,7 @@ namespace winrt::midikeyboard::implementation
             settings.ArpeggiatorRate(division);
             m_arpeggiator.Rate(settings.ArpeggiatorBpm(), settings.ArpeggiatorRate());
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to change the arpeggiator rate.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the arpeggiator rate.")
     }
 
     _Use_decl_annotations_
@@ -3701,7 +3701,7 @@ namespace winrt::midikeyboard::implementation
             settings.ArpeggiatorBpm(bpm);
             m_arpeggiator.Rate(settings.ArpeggiatorBpm(), settings.ArpeggiatorRate());
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to change the arpeggiator tempo.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the arpeggiator tempo.")
     }
 
     _Use_decl_annotations_
@@ -3730,7 +3730,7 @@ namespace winrt::midikeyboard::implementation
 
             ReleaseLatchedNotes();
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to change the latch.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the latch.")
     }
 
     // ------------------------------------------------------------------------------------
@@ -3757,7 +3757,7 @@ namespace winrt::midikeyboard::implementation
                 FocusKeyboard();
             }
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to show the settings.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the settings.")
     }
 
     // ------------------------------------------------------------------------------------
@@ -3803,7 +3803,7 @@ namespace winrt::midikeyboard::implementation
             ReconnectAsync();
             RefreshGroupList();
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to change the destination.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the destination.")
     }
 
     _Use_decl_annotations_
@@ -3823,7 +3823,7 @@ namespace winrt::midikeyboard::implementation
                 ChangeTransmitGroup(static_cast<uint32_t>(choice.Value()));
             }
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to change the group.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the group.")
     }
 
     _Use_decl_annotations_
@@ -3859,7 +3859,7 @@ namespace winrt::midikeyboard::implementation
             // that was fetched for the old channel no longer applies
             StartProgramListQuery();
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to change the channel.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the channel.")
     }
 
     // ------------------------------------------------------------------------------------
@@ -3891,7 +3891,7 @@ namespace winrt::midikeyboard::implementation
             RebuildKeyboard();
             UpdateOctaveDisplay();
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to change the base octave.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the base octave.")
     }
 
     _Use_decl_annotations_
@@ -3919,7 +3919,7 @@ namespace winrt::midikeyboard::implementation
             RebuildKeyboard();
             UpdateOctaveDisplay();
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to change the octave count.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the octave count.")
     }
 
     _Use_decl_annotations_
@@ -3948,7 +3948,7 @@ namespace winrt::midikeyboard::implementation
 
             LayoutKeyboard();
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to change the smallest key width.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the smallest key width.")
     }
 
     _Use_decl_annotations_
@@ -3976,7 +3976,7 @@ namespace winrt::midikeyboard::implementation
             LayoutKeyboard();
             UpdateOctaveDisplay();
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to change the transposition.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the transposition.")
     }
 
     _Use_decl_annotations_
@@ -4001,7 +4001,7 @@ namespace winrt::midikeyboard::implementation
 
             LayoutKeyboard();
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to change the note name display.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the note name display.")
     }
 
     _Use_decl_annotations_
@@ -4034,7 +4034,7 @@ namespace winrt::midikeyboard::implementation
                 UpdateProgramListRetry();
             }
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to change how the programs are looked for.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change how the programs are looked for.")
     }
 
     void MainWindow::OpenMidiCi() noexcept
@@ -4065,7 +4065,7 @@ namespace winrt::midikeyboard::implementation
                         });
                 });
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to start MIDI-CI.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to start MIDI-CI.")
     }
 
     _Use_decl_annotations_
@@ -4112,7 +4112,7 @@ namespace winrt::midikeyboard::implementation
             // Either asks now, or clears what an earlier answer left showing and says why.
             StartProgramListQuery();
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to turn MIDI-CI on or off.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to turn MIDI-CI on or off.")
     }
 
     _Use_decl_annotations_
@@ -4130,7 +4130,7 @@ namespace winrt::midikeyboard::implementation
             // Takes effect at the next launch. The window already open stays as it is.
             native::AppSettings::Current().SingleWindow(checked != nullptr && checked.Value());
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to change whether only one window opens.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change whether only one window opens.")
     }
 
     _Use_decl_annotations_
@@ -4155,7 +4155,7 @@ namespace winrt::midikeyboard::implementation
 
             LayoutKeyboard();
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to change the computer key display.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the computer key display.")
     }
 
     _Use_decl_annotations_
@@ -4193,7 +4193,7 @@ namespace winrt::midikeyboard::implementation
 
             LayoutKeyboard();
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to change the computer keyboard layout.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the computer keyboard layout.")
     }
 
     _Use_decl_annotations_
@@ -4226,7 +4226,7 @@ namespace winrt::midikeyboard::implementation
 
             UpdateRibbonLayout();
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to move the ribbons.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to move the ribbons.")
     }
 
     _Use_decl_annotations_
@@ -4259,7 +4259,7 @@ namespace winrt::midikeyboard::implementation
 
             UpdateVelocityLayout();
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to change the velocity mode.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the velocity mode.")
     }
 
     _Use_decl_annotations_
@@ -4288,7 +4288,7 @@ namespace winrt::midikeyboard::implementation
                 m_suppressSettingHandlers = previousSuppress;
             }
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to change the softest velocity.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the softest velocity.")
     }
 
     _Use_decl_annotations_
@@ -4317,7 +4317,7 @@ namespace winrt::midikeyboard::implementation
                 m_suppressSettingHandlers = previousSuppress;
             }
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to change the hardest velocity.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the hardest velocity.")
     }
 
     _Use_decl_annotations_
@@ -4334,7 +4334,7 @@ namespace winrt::midikeyboard::implementation
 
             native::AppSettings::Current().FixedVelocity(static_cast<uint32_t>(std::lround(args.NewValue())));
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to change the fixed velocity.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the fixed velocity.")
     }
 
     _Use_decl_annotations_
@@ -4368,7 +4368,7 @@ namespace winrt::midikeyboard::implementation
 
             UpdateVelocityLayout();
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to change the key pressure mode.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the key pressure mode.")
     }
 
     _Use_decl_annotations_
@@ -4392,7 +4392,7 @@ namespace winrt::midikeyboard::implementation
 
             native::AppSettings::Current().PerNoteControllerIndex(controllerIndex);
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to change the per-note controller.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the per-note controller.")
     }
 
     // ------------------------------------------------------------------------------------
@@ -4416,7 +4416,7 @@ namespace winrt::midikeyboard::implementation
 
             m_chrome.ApplyAlwaysOnTop();
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to change the always on top setting.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change the always on top setting.")
     }
 
     _Use_decl_annotations_
@@ -4496,6 +4496,6 @@ namespace winrt::midikeyboard::implementation
                 nullptr,
                 colorTabs);
         }
-        MIDI_KEYBOARD_CATCH_AND_LOG(L"Unable to open the appearance settings.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to open the appearance settings.")
     }
 }

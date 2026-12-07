@@ -162,7 +162,7 @@ namespace winrt::midisequencer::implementation
                                         t->UpdatePatternSlideButton();
                                     }
                                 }
-                                MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to change the pattern's slide.")
+                                MIDIAPP_CATCH_AND_LOG(L"Unable to change the pattern's slide.")
                             });
                         }
                     };
@@ -236,7 +236,7 @@ namespace winrt::midisequencer::implementation
                             showFor(style);
                             edit([style](seq::PatternSettings& edited) { edited.SlideStyle = style; });
                         }
-                        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to change the slide style.")
+                        MIDIAPP_CATCH_AND_LOG(L"Unable to change the slide style.")
                     });
 
                     time.ValueChanged([edit](controls::NumberBox const&, controls::NumberBoxValueChangedEventArgs const& args)
@@ -251,7 +251,7 @@ namespace winrt::midisequencer::implementation
                                 edit([ms](seq::PatternSettings& edited) { edited.SlideMs = ms; });
                             }
                         }
-                        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to change the slide time.")
+                        MIDIAPP_CATCH_AND_LOG(L"Unable to change the slide time.")
                     });
 
                     range.ValueChanged([edit](controls::NumberBox const&, controls::NumberBoxValueChangedEventArgs const& args)
@@ -266,19 +266,19 @@ namespace winrt::midisequencer::implementation
                                 edit([semitones](seq::PatternSettings& edited) { edited.SlideBendRange = semitones; });
                             }
                         }
-                        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to change the bend range.")
+                        MIDIAPP_CATCH_AND_LOG(L"Unable to change the bend range.")
                     });
 
                     sender.as<controls::Flyout>().Content(panel);
                 }
-                MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show the pattern's slide.")
+                MIDIAPP_CATCH_AND_LOG(L"Unable to show the pattern's slide.")
             });
 
             button.Flyout(flyout);
             m_patternSlideButton = button;
             PatternToolbarItems().Children().Append(button);
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to add the slide button.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to add the slide button.")
     }
 
     void MainWindow::UpdatePatternSlideButton() noexcept
@@ -308,6 +308,6 @@ namespace winrt::midisequencer::implementation
                 automation::AutomationProperties::SetItemStatus(m_patternSlideButton, text);
             }
         }
-        MIDI_SEQUENCER_CATCH_AND_LOG(L"Unable to show the pattern's slide.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the pattern's slide.")
     }
 }
