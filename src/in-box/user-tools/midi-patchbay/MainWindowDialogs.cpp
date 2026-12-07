@@ -30,7 +30,7 @@ namespace winrt::midipatchbay::implementation
         // which is what makes testing a route a launch rather than a feature to rebuild here.
         constexpr wchar_t MonitorExeName[] = L"midi2monitor.exe";
         constexpr wchar_t KeyboardExeName[] = L"midikeyboard.exe";
-        constexpr wchar_t ScratchPadExeName[] = L"midiexplorer.exe";
+        constexpr wchar_t ExplorerExeName[] = L"midiexplorer.exe";
 
         using patchbay::SameText;
 
@@ -952,7 +952,7 @@ namespace winrt::midipatchbay::implementation
 
                 addTool(resources::GetString(L"TestOpenMonitor"), MonitorExeName);
                 addTool(resources::GetString(L"TestOpenKeyboard"), KeyboardExeName);
-                addTool(resources::GetString(L"TestOpenScratchPad"), ScratchPadExeName);
+                addTool(resources::GetString(L"TestOpenScratchPad"), ExplorerExeName);
 
                 menu.Items().Append(submenu);
                 tools++;
@@ -1075,7 +1075,7 @@ namespace winrt::midipatchbay::implementation
                     addItem(resources::GetString(L"TestOpenKeyboard"),
                         [deviceId](MainWindow& window) { window.LaunchTool(KeyboardExeName, deviceId); });
                     addItem(resources::GetString(L"TestOpenScratchPad"),
-                        [deviceId](MainWindow& window) { window.LaunchTool(ScratchPadExeName, deviceId); });
+                        [deviceId](MainWindow& window) { window.LaunchTool(ExplorerExeName, deviceId); });
 
                     addSeparator();
                 }
@@ -1153,7 +1153,7 @@ namespace winrt::midipatchbay::implementation
             auto const toolsRoot = std::filesystem::path{ folder }.parent_path();
             auto const stem = std::filesystem::path{ toolExeName }.stem().wstring();
 
-            for (auto const& entry : { L"Monitor", L"Keyboard", L"ScratchPad" })
+            for (auto const& entry : { L"Monitor", L"Keyboard" })
             {
                 candidates.push_back(toolsRoot / entry / toolExeName);
             }
