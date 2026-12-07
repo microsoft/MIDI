@@ -82,6 +82,7 @@
     <ClInclude Include="MidiSynthCompatibleModeTests.h" />
     <ClInclude Include="MidiSynthDataEntryTests.h" />
     <ClInclude Include="MidiSynthMuidTests.h" />
+    <ClInclude Include="MidiSynthDrumNoteMapTests.h" />
     <ClInclude Include="MidiSynthWithoutAudioTests.h" />
     <ClInclude Include="MidiSynthDlsTests.h" />
     <ClInclude Include="MidiSynthExactPitchTests.h" />
@@ -101,6 +102,7 @@
     <ClCompile Include="MidiSynthCompatibleModeTests.cpp" />
     <ClCompile Include="MidiSynthDataEntryTests.cpp" />
     <ClCompile Include="MidiSynthMuidTests.cpp" />
+    <ClCompile Include="MidiSynthDrumNoteMapTests.cpp" />
     <ClCompile Include="MidiSynthWithoutAudioTests.cpp" />
     <ClCompile Include="MidiSynthDlsTests.cpp" />
     <ClCompile Include="MidiSynthExactPitchTests.cpp" />

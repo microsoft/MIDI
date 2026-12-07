@@ -288,8 +288,8 @@ The synthesizer is a MIDI-CI responder. It never starts a conversation; it answe
 | --- | --- |
 | MIDI-CI version | 1.2, and it replies in whichever version the initiator asked in |
 | Device ID in replies | Function block (`7F`). MIDI Message Report replies use the device ID they were asked with |
-| Capability categories declared | Property Exchange and Process Inquiry |
-| Profile Configuration | Not declared, not supported |
+| Capability categories declared | Profile Configuration, Property Exchange, and Process Inquiry |
+| Profile Configuration | Declared. The Default Drum Note Map profile on every channel that plays a drum kit. See [Profiles](#profiles) |
 | Process Inquiry | Declared. MIDI Message Report is supported |
 | Protocol Negotiation | Not declared. This is an endpoint reached through UMP Stream, where protocol is negotiated there instead |
 | Maximum receivable SysEx size declared | 1024 bytes |
@@ -306,7 +306,9 @@ These are the messages it acts on. Anything addressed to another device's MUID i
 | `0x34` Inquiry: Get Property Data | Yes, answered with `0x35` |
 | `0x38` Subscription | Yes, answered with `0x39` |
 | `0x36` Inquiry: Set Property Data | No, answered with a NAK |
-| `0x20` Profile Inquiry, `0x22` Set Profile On, `0x23` Set Profile Off, `0x28` Profile Details Inquiry | No, answered with a NAK |
+| `0x20` Profile Inquiry | Yes, answered with `0x21`. See [Profiles](#profiles) |
+| `0x22` Set Profile On, `0x23` Set Profile Off | Yes, for the Default Drum Note Map on a drum channel, answered with a `0x24` Profile Enabled Report. Anything else is answered with a NAK with status `0x04` |
+| `0x28` Profile Details Inquiry | Yes, for the Default Drum Note Map on a drum channel with inquiry target `0x01`, answered with `0x29`. Anything else is answered with a NAK |
 | `0x40` Inquiry: Process Inquiry Capabilities | Yes, answered with `0x41`, which declares MIDI Message Report |
 | `0x42` Inquiry: MIDI Message Report | Yes, answered with `0x43`, then the messages that report the current values, then `0x44`. See [Process Inquiry](#process-inquiry) |
 | Profile reports, process inquiry replies, and anything else that is not an inquiry | Ignored |
@@ -368,6 +370,20 @@ Three lists, one for melodic channels and two for drum channels. The list with r
 
 Every entry says `"transmit":"none"`, because the synthesizer only receives controllers. Each default is the value a reset returns to, written as a 32-bit MIDI 2.0 value. For example, the default volume of 100 is `3374617161`.
 
+### Profiles
+
+The synthesizer supports one profile, the MIDI-CI Default Drum Note Map (M2-125-UM), with profile ID `7E 20 03 01 01`. It says the drums sit on the notes General MIDI gives them: the bass drum on 36, the snare on 38, and so on. An app such as [MIDI Keyboard]({{ site.baseurl }}/tools/midikeyboard/) uses it to show each key's drum.
+
+| Item | Value |
+| --- | --- |
+| Where it applies | Every channel that's playing a drum kit, the same channels `ChannelList` calls "Percussion". It's a single channel profile |
+| Profile Inquiry to a channel | A drum channel lists the profile as on. Any other channel lists no profiles |
+| Profile Inquiry to the function block (`7F`) | One reply on each drum channel, then a reply on the function block with no profiles, which says nothing more follows |
+| Profile Inquiry to the group (`7E`) | A reply with no profiles |
+| Set Profile On or Off | A drum channel answers with a Profile Enabled Report, because the map comes with the kit and can't be turned off. Any other channel gets a NAK with status `0x04`, "profile not supported on this channel" |
+| Profile Details Inquiry, target `0x01` | Ten bytes. The first says per-note controllers are supported, because per-note volume and pan are. The rest have one bit for each note from 27 to 88 that the kit has a sound on, seven notes to a byte, lowest note first |
+| Reports when a program change moves a channel to or from a drum kit | Not sent. Ask again after changing the program |
+
 ### Process Inquiry
 
 The synthesizer supports MIDI Message Report. An app that connects after a song has started can use it to find out what each channel is set to, without having sent those messages itself.
@@ -387,7 +403,7 @@ An inquiry with a reserved message data control value, or one that's cut off bef
 
 ### Not-implemented MIDI-CI features
 
-- **Profiles.** No profile is published, and no profile message is acted on. The most likely candidate if this changes is the Default Control Change Mapping profile, whose reset behavior the synthesizer already follows.
+- **Profiles other than the Default Drum Note Map.** The most likely next one is the Default Control Change Mapping profile, whose reset behavior the synthesizer already follows.
 - **Set Property Data**, so nothing here can be written over Property Exchange, only read.
 - **Any resource beyond the five above**, including `JSONSchema`, `LocalOn`, `CMList`, and proprietary `X-` resources.
 

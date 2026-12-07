@@ -110,6 +110,10 @@ namespace MidiSynth
         // Supplying an output lets the dispatcher answer an Identity Request.
         void SetOutput(_In_opt_ IUmpOutput* output, _In_ const SynthIdentity& identity) noexcept;
 
+        // The sound set the engine will play, so MIDI-CI can say which drums a kit has before the
+        // engine is set up with it. Must outlive the dispatcher and not change while it is in use.
+        void SetSoundSet(_In_opt_ const DlsCollection* soundSet) noexcept { m_soundSet = soundSet; }
+
         // What this endpoint answers UMP Stream Endpoint Discovery with, and MIDI-CI Inquiry:
         // Endpoint too. Both are UTF-8 and are truncated rather than refused, because a name that is
         // too long is still worth reporting. An empty product instance id suppresses that
@@ -218,6 +222,21 @@ namespace MidiSynth
         void HandleSysEx7(_In_ uint32_t word0, _In_ uint32_t word1) noexcept;
         void HandleCompletedSysEx() noexcept;
         void HandleMidiCi(_In_reads_(size) const uint8_t* message, _In_ size_t size) noexcept;
+
+        // The Default Drum Note Map profile (M2-125-UM) on the channels that play a drum kit.
+        // Profile Inquiry, Set Profile On and Off, and Profile Details Inquiry. False when the
+        // message is none of those, so the shared responder handles it.
+        bool HandleProfileMessage(_In_ const WindowsMidiServicesCapabilityInquiry::ParsedMessage& parsed) noexcept;
+        void SendProfileInquiryReply(_In_ uint8_t deviceId, _In_ uint32_t destinationMuid, _In_ bool drumNoteMap) noexcept;
+        void SendProfileNak(_In_ const WindowsMidiServicesCapabilityInquiry::ParsedMessage& parsed, _In_ uint8_t statusCode) noexcept;
+
+        // The drum kit a MIDI channel plays, or null when it plays none the collection has.
+        _Ret_maybenull_ const DlsInstrument* DrumKitOnChannel(_In_ uint8_t midiChannel) const noexcept;
+
+        // Ten bytes: the features, then one bit for each note from 27 to 88 the kit has a sound on.
+        static void DrumNoteMapFeatures(
+            _In_ const DlsInstrument& kit,
+            _Out_writes_(10) uint8_t* features) noexcept;
         void HandleGlobalParameterControl(_In_reads_(size) const uint8_t* message, _In_ size_t size) noexcept;
         void SendIdentityReply(_In_ uint8_t requestedDeviceId) noexcept;
         void SendSysEx7(_In_reads_(count) const uint8_t* payload, _In_ size_t count) noexcept;
@@ -258,6 +277,7 @@ namespace MidiSynth
         void ParkMessageReport(_In_ const WindowsMidiServicesCapabilityInquiry::ParsedMessage& parsed) noexcept;
 
         SynthEngine* m_engine{ nullptr };
+        const DlsCollection* m_soundSet{ nullptr };
         IUmpOutput* m_output{ nullptr };
         SynthIdentity m_identity{};
         uint8_t m_group{ 0 };
