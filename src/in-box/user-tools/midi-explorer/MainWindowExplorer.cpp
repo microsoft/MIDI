@@ -256,13 +256,20 @@ namespace winrt::midiexplorer::implementation
 
             m_linkGroup = group;
 
-            if (changed && m_ciPage)
+            if (changed)
             {
-                m_ciPage->DeviceChanged();
-            }
+                if (m_ciPage)
+                {
+                    m_ciPage->DeviceChanged();
+                }
 
-            m_repliesActive = false;
-            RepliesList().Items().Clear();
+                // the endpoint list is rebuilt whenever a device's properties change, which
+                // stream replies such as endpoint info and function blocks cause, so the
+                // same device being chosen again must keep the replies coming in
+                m_repliesActive = false;
+                RepliesList().Items().Clear();
+                ApplyPage();
+            }
         }
         MIDI_EXPLORER_CATCH_AND_LOG(L"Unable to open the chosen device.")
     }
