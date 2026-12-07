@@ -171,7 +171,7 @@ PinPropertyAllocate(
 
     if (hr == HRESULT_FROM_WIN32(ERROR_MORE_DATA) && bytesRequired > 0)
     {
-        std::unique_ptr<BYTE> data;
+        std::unique_ptr<BYTE[]> data;
 
         data.reset(new (std::nothrow) BYTE[bytesRequired]);
         RETURN_IF_NULL_ALLOC(data);
