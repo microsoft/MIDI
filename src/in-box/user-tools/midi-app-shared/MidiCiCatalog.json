@@ -359,6 +359,335 @@
           "titleResource": "CiValue_NoteData_AssignablePerNote"
         }
       ]
+    },
+    "drumNoteMapFeatures": {
+      "flags": true,
+      "mapList": [
+        {
+          "value": "0x01",
+          "title": "MIDI 2.0 per-note controllers",
+          "titleResource": "CiValue_DrumNoteMapFeature_PerNoteControllers"
+        },
+        {
+          "value": "0x02",
+          "title": "MIDI 1.0 key-based instrument controllers",
+          "titleResource": "CiValue_DrumNoteMapFeature_KeyBasedControllers"
+        }
+      ]
+    },
+    "drumNoteMap": {
+      "mapList": [
+        {
+          "value": "27",
+          "title": "High Q",
+          "titleResource": "CiValue_DrumNote_27"
+        },
+        {
+          "value": "28",
+          "title": "Slap",
+          "titleResource": "CiValue_DrumNote_28"
+        },
+        {
+          "value": "29",
+          "title": "Scratch Push",
+          "titleResource": "CiValue_DrumNote_29"
+        },
+        {
+          "value": "30",
+          "title": "Scratch Pull",
+          "titleResource": "CiValue_DrumNote_30"
+        },
+        {
+          "value": "31",
+          "title": "Sticks",
+          "titleResource": "CiValue_DrumNote_31"
+        },
+        {
+          "value": "32",
+          "title": "Square Click",
+          "titleResource": "CiValue_DrumNote_32"
+        },
+        {
+          "value": "33",
+          "title": "Metronome Click",
+          "titleResource": "CiValue_DrumNote_33"
+        },
+        {
+          "value": "34",
+          "title": "Metronome Bell",
+          "titleResource": "CiValue_DrumNote_34"
+        },
+        {
+          "value": "35",
+          "title": "Acoustic Bass Drum",
+          "titleResource": "CiValue_DrumNote_35"
+        },
+        {
+          "value": "36",
+          "title": "Bass Drum 1",
+          "titleResource": "CiValue_DrumNote_36"
+        },
+        {
+          "value": "37",
+          "title": "Side Stick",
+          "titleResource": "CiValue_DrumNote_37"
+        },
+        {
+          "value": "38",
+          "title": "Acoustic Snare",
+          "titleResource": "CiValue_DrumNote_38"
+        },
+        {
+          "value": "39",
+          "title": "Hand Clap",
+          "titleResource": "CiValue_DrumNote_39"
+        },
+        {
+          "value": "40",
+          "title": "Electric Snare",
+          "titleResource": "CiValue_DrumNote_40"
+        },
+        {
+          "value": "41",
+          "title": "Low Floor Tom",
+          "titleResource": "CiValue_DrumNote_41"
+        },
+        {
+          "value": "42",
+          "title": "Closed Hi-hat",
+          "titleResource": "CiValue_DrumNote_42"
+        },
+        {
+          "value": "43",
+          "title": "High Floor Tom",
+          "titleResource": "CiValue_DrumNote_43"
+        },
+        {
+          "value": "44",
+          "title": "Pedal Hi-hat",
+          "titleResource": "CiValue_DrumNote_44"
+        },
+        {
+          "value": "45",
+          "title": "Low Tom",
+          "titleResource": "CiValue_DrumNote_45"
+        },
+        {
+          "value": "46",
+          "title": "Open Hi-hat",
+          "titleResource": "CiValue_DrumNote_46"
+        },
+        {
+          "value": "47",
+          "title": "Low-Mid Tom",
+          "titleResource": "CiValue_DrumNote_47"
+        },
+        {
+          "value": "48",
+          "title": "High Mid Tom",
+          "titleResource": "CiValue_DrumNote_48"
+        },
+        {
+          "value": "49",
+          "title": "Crash Cymbal 1",
+          "titleResource": "CiValue_DrumNote_49"
+        },
+        {
+          "value": "50",
+          "title": "High Tom",
+          "titleResource": "CiValue_DrumNote_50"
+        },
+        {
+          "value": "51",
+          "title": "Ride Cymbal 1",
+          "titleResource": "CiValue_DrumNote_51"
+        },
+        {
+          "value": "52",
+          "title": "Chinese Cymbal",
+          "titleResource": "CiValue_DrumNote_52"
+        },
+        {
+          "value": "53",
+          "title": "Ride Bell",
+          "titleResource": "CiValue_DrumNote_53"
+        },
+        {
+          "value": "54",
+          "title": "Tambourine",
+          "titleResource": "CiValue_DrumNote_54"
+        },
+        {
+          "value": "55",
+          "title": "Splash Cymbal",
+          "titleResource": "CiValue_DrumNote_55"
+        },
+        {
+          "value": "56",
+          "title": "Cowbell",
+          "titleResource": "CiValue_DrumNote_56"
+        },
+        {
+          "value": "57",
+          "title": "Crash Cymbal 2",
+          "titleResource": "CiValue_DrumNote_57"
+        },
+        {
+          "value": "58",
+          "title": "Vibra-slap",
+          "titleResource": "CiValue_DrumNote_58"
+        },
+        {
+          "value": "59",
+          "title": "Ride Cymbal 2",
+          "titleResource": "CiValue_DrumNote_59"
+        },
+        {
+          "value": "60",
+          "title": "High Bongo",
+          "titleResource": "CiValue_DrumNote_60"
+        },
+        {
+          "value": "61",
+          "title": "Low Bongo",
+          "titleResource": "CiValue_DrumNote_61"
+        },
+        {
+          "value": "62",
+          "title": "Mute High Conga",
+          "titleResource": "CiValue_DrumNote_62"
+        },
+        {
+          "value": "63",
+          "title": "Open High Conga",
+          "titleResource": "CiValue_DrumNote_63"
+        },
+        {
+          "value": "64",
+          "title": "Low Conga",
+          "titleResource": "CiValue_DrumNote_64"
+        },
+        {
+          "value": "65",
+          "title": "High Timbale",
+          "titleResource": "CiValue_DrumNote_65"
+        },
+        {
+          "value": "66",
+          "title": "Low Timbale",
+          "titleResource": "CiValue_DrumNote_66"
+        },
+        {
+          "value": "67",
+          "title": "High Agogo",
+          "titleResource": "CiValue_DrumNote_67"
+        },
+        {
+          "value": "68",
+          "title": "Low Agogo",
+          "titleResource": "CiValue_DrumNote_68"
+        },
+        {
+          "value": "69",
+          "title": "Cabasa",
+          "titleResource": "CiValue_DrumNote_69"
+        },
+        {
+          "value": "70",
+          "title": "Maracas",
+          "titleResource": "CiValue_DrumNote_70"
+        },
+        {
+          "value": "71",
+          "title": "Short Whistle",
+          "titleResource": "CiValue_DrumNote_71"
+        },
+        {
+          "value": "72",
+          "title": "Long Whistle",
+          "titleResource": "CiValue_DrumNote_72"
+        },
+        {
+          "value": "73",
+          "title": "Short Guiro",
+          "titleResource": "CiValue_DrumNote_73"
+        },
+        {
+          "value": "74",
+          "title": "Long Guiro",
+          "titleResource": "CiValue_DrumNote_74"
+        },
+        {
+          "value": "75",
+          "title": "Claves",
+          "titleResource": "CiValue_DrumNote_75"
+        },
+        {
+          "value": "76",
+          "title": "High Wood Block",
+          "titleResource": "CiValue_DrumNote_76"
+        },
+        {
+          "value": "77",
+          "title": "Low Wood Block",
+          "titleResource": "CiValue_DrumNote_77"
+        },
+        {
+          "value": "78",
+          "title": "Mute Cuica",
+          "titleResource": "CiValue_DrumNote_78"
+        },
+        {
+          "value": "79",
+          "title": "Open Cuica",
+          "titleResource": "CiValue_DrumNote_79"
+        },
+        {
+          "value": "80",
+          "title": "Mute Triangle",
+          "titleResource": "CiValue_DrumNote_80"
+        },
+        {
+          "value": "81",
+          "title": "Open Triangle",
+          "titleResource": "CiValue_DrumNote_81"
+        },
+        {
+          "value": "82",
+          "title": "Shaker",
+          "titleResource": "CiValue_DrumNote_82"
+        },
+        {
+          "value": "83",
+          "title": "Jingle Bell",
+          "titleResource": "CiValue_DrumNote_83"
+        },
+        {
+          "value": "84",
+          "title": "Bell Tree",
+          "titleResource": "CiValue_DrumNote_84"
+        },
+        {
+          "value": "85",
+          "title": "Castanets",
+          "titleResource": "CiValue_DrumNote_85"
+        },
+        {
+          "value": "86",
+          "title": "Mute Surdo",
+          "titleResource": "CiValue_DrumNote_86"
+        },
+        {
+          "value": "87",
+          "title": "Open Surdo",
+          "titleResource": "CiValue_DrumNote_87"
+        },
+        {
+          "value": "88",
+          "title": "Applause",
+          "titleResource": "CiValue_DrumNote_88"
+        }
+      ]
     }
   },
   "messages": [
@@ -716,7 +1045,8 @@
           "type": "bytes",
           "kind": "body",
           "lengthFrom": "dataLength",
-          "display": "hex"
+          "display": "hex",
+          "layoutFrom": "profileDetails"
         }
       ]
     },
@@ -2122,7 +2452,41 @@
       "number": "0x03",
       "title": "Default Drum Note Map",
       "titleResource": "CiProfile_DrumNoteMap",
-      "spec": "M2-125-UM"
+      "spec": "M2-125-UM",
+      "details": [
+        {
+          "target": "0x01",
+          "fields": [
+            {
+              "id": "features",
+              "title": "Features",
+              "titleResource": "CiField_Features",
+              "type": "flags7",
+              "kind": "value",
+              "mapList": "drumNoteMapFeatures"
+            },
+            {
+              "id": "notes",
+              "title": "Notes with a sound",
+              "titleResource": "CiField_DrumNotes",
+              "type": "bitmap",
+              "kind": "value",
+              "length": 9,
+              "first": 27,
+              "description": "One bit for each note from 27 to 88. A note is listed when the device has a sound on it right now.",
+              "descriptionResource": "CiFieldDescription_DrumNoteMap_notes",
+              "item": {
+                "title": "Note",
+                "titleResource": "CiField_Note",
+                "type": "uint7",
+                "kind": "value",
+                "display": "decimalAndMeaning",
+                "mapList": "drumNoteMap"
+              }
+            }
+          ]
+        }
+      ]
     },
     {
       "bank": "0x21",

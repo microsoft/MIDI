@@ -199,6 +199,8 @@ Pick any message to see it on the right, in four ways:
 
 A Property Exchange body sent in Mcoded7, or compressed with zlib and then sent in Mcoded7, is decoded for you. If a zlib body is damaged, the app says so and shows it as it was sent.
 
+The reply to **Profile details** holds data that each profile's specification lays out its own way. When the catalog knows the layout, the **Fields** tab reads it for you. For example, send **Profile details** with **Inquiry target** `0x01` and the Default Drum Note Map profile (`7E 20 03 01 01`) to a drum channel, and the reply lists the notes that have a drum sound, by number and name. For a profile the catalog doesn't know, the data shows as bytes.
+
 ![The JSON tab for a ProgramList reply, with the header and the body in color]({{ site.baseurl }}/assets/images/midiexplorer-ci-json.png)
 
 ![The SysEx tab for a reply, with its bytes colored by field]({{ site.baseurl }}/assets/images/midiexplorer-ci-sysex.png)

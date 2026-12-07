@@ -1162,6 +1162,274 @@
     <value>MPE</value>
     <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
   </data>
+  <data name="CiValue_DrumNoteMapFeature_PerNoteControllers" xml:space="preserve">
+    <value>MIDI 2.0 per-note controllers</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_DrumNoteMapFeature_KeyBasedControllers" xml:space="preserve">
+    <value>MIDI 1.0 key-based instrument controllers</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_DrumNote_27" xml:space="preserve">
+    <value>High Q</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_DrumNote_28" xml:space="preserve">
+    <value>Slap</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_DrumNote_29" xml:space="preserve">
+    <value>Scratch Push</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_DrumNote_30" xml:space="preserve">
+    <value>Scratch Pull</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_DrumNote_31" xml:space="preserve">
+    <value>Sticks</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_DrumNote_32" xml:space="preserve">
+    <value>Square Click</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_DrumNote_33" xml:space="preserve">
+    <value>Metronome Click</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_DrumNote_34" xml:space="preserve">
+    <value>Metronome Bell</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_DrumNote_35" xml:space="preserve">
+    <value>Acoustic Bass Drum</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_DrumNote_36" xml:space="preserve">
+    <value>Bass Drum 1</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_DrumNote_37" xml:space="preserve">
+    <value>Side Stick</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_DrumNote_38" xml:space="preserve">
+    <value>Acoustic Snare</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_DrumNote_39" xml:space="preserve">
+    <value>Hand Clap</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_DrumNote_40" xml:space="preserve">
+    <value>Electric Snare</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_DrumNote_41" xml:space="preserve">
+    <value>Low Floor Tom</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_DrumNote_42" xml:space="preserve">
+    <value>Closed Hi-hat</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_DrumNote_43" xml:space="preserve">
+    <value>High Floor Tom</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_DrumNote_44" xml:space="preserve">
+    <value>Pedal Hi-hat</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_DrumNote_45" xml:space="preserve">
+    <value>Low Tom</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_DrumNote_46" xml:space="preserve">
+    <value>Open Hi-hat</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_DrumNote_47" xml:space="preserve">
+    <value>Low-Mid Tom</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_DrumNote_48" xml:space="preserve">
+    <value>High Mid Tom</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_DrumNote_49" xml:space="preserve">
+    <value>Crash Cymbal 1</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_DrumNote_50" xml:space="preserve">
+    <value>High Tom</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_DrumNote_51" xml:space="preserve">
+    <value>Ride Cymbal 1</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_DrumNote_52" xml:space="preserve">
+    <value>Chinese Cymbal</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_DrumNote_53" xml:space="preserve">
+    <value>Ride Bell</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_DrumNote_54" xml:space="preserve">
+    <value>Tambourine</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_DrumNote_55" xml:space="preserve">
+    <value>Splash Cymbal</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_DrumNote_56" xml:space="preserve">
+    <value>Cowbell</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_DrumNote_57" xml:space="preserve">
+    <value>Crash Cymbal 2</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_DrumNote_58" xml:space="preserve">
+    <value>Vibra-slap</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_DrumNote_59" xml:space="preserve">
+    <value>Ride Cymbal 2</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_DrumNote_60" xml:space="preserve">
+    <value>High Bongo</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_DrumNote_61" xml:space="preserve">
+    <value>Low Bongo</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_DrumNote_62" xml:space="preserve">
+    <value>Mute High Conga</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_DrumNote_63" xml:space="preserve">
+    <value>Open High Conga</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_DrumNote_64" xml:space="preserve">
+    <value>Low Conga</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_DrumNote_65" xml:space="preserve">
+    <value>High Timbale</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_DrumNote_66" xml:space="preserve">
+    <value>Low Timbale</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_DrumNote_67" xml:space="preserve">
+    <value>High Agogo</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_DrumNote_68" xml:space="preserve">
+    <value>Low Agogo</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_DrumNote_69" xml:space="preserve">
+    <value>Cabasa</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_DrumNote_70" xml:space="preserve">
+    <value>Maracas</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_DrumNote_71" xml:space="preserve">
+    <value>Short Whistle</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_DrumNote_72" xml:space="preserve">
+    <value>Long Whistle</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_DrumNote_73" xml:space="preserve">
+    <value>Short Guiro</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_DrumNote_74" xml:space="preserve">
+    <value>Long Guiro</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_DrumNote_75" xml:space="preserve">
+    <value>Claves</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_DrumNote_76" xml:space="preserve">
+    <value>High Wood Block</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_DrumNote_77" xml:space="preserve">
+    <value>Low Wood Block</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_DrumNote_78" xml:space="preserve">
+    <value>Mute Cuica</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_DrumNote_79" xml:space="preserve">
+    <value>Open Cuica</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_DrumNote_80" xml:space="preserve">
+    <value>Mute Triangle</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_DrumNote_81" xml:space="preserve">
+    <value>Open Triangle</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_DrumNote_82" xml:space="preserve">
+    <value>Shaker</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_DrumNote_83" xml:space="preserve">
+    <value>Jingle Bell</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_DrumNote_84" xml:space="preserve">
+    <value>Bell Tree</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_DrumNote_85" xml:space="preserve">
+    <value>Castanets</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_DrumNote_86" xml:space="preserve">
+    <value>Mute Surdo</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_DrumNote_87" xml:space="preserve">
+    <value>Open Surdo</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiValue_DrumNote_88" xml:space="preserve">
+    <value>Applause</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiField_DrumNotes" xml:space="preserve">
+    <value>Notes with a sound</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiFieldDescription_DrumNoteMap_notes" xml:space="preserve">
+    <value>One bit for each note from 27 to 88. A note is listed when the device has a sound on it right now.</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
+  <data name="CiField_Note" xml:space="preserve">
+    <value>Note</value>
+    <comment>MIDI-CI catalog name. The key matches titleResource in midi-app-shared\MidiCiCatalog.json.</comment>
+  </data>
   <data name="CiApiCouldNotRead" xml:space="preserve">
     <value>The Windows MIDI Services API couldn&apos;t read this message, but the catalog could. That usually means the device sent something it shouldn&apos;t.</value>
   </data>

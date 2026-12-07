@@ -78,8 +78,8 @@ A field is one part of a message, in the order it's sent.
 | `title`, `description` | What the app shows. |
 | `type` | Required. What the bytes are. See the next table. |
 | `kind` | What the field is about, which sets its color: `frame`, `address`, `muid`, `identity`, `value` (the default), `json` or `body`. |
-| `display` | How to show a number: `decimal` (the default), `hex`, or `oneBased` for things people count from 1, such as channels. |
-| `length` | The number of bytes, for `bytes` and `text`. |
+| `display` | How to show a number: `decimal` (the default), `hex`, `oneBased` for things people count from 1, such as channels, or `decimalAndMeaning` to show the number and then its name, such as a note number and its drum. |
+| `length` | The number of bytes, for `bytes`, `text` and `bitmap`. |
 | `lengthFrom` | The `id` of an earlier field that holds the number of bytes. |
 | `countFrom` | The `id` of an earlier field that holds the number of items, for `list`. |
 | `lengthOf`, `countOf` | When the app builds a message, it fills this field with the length or count of the field named here. |
@@ -88,7 +88,9 @@ A field is one part of a message, in the order it's sent.
 | `unit` | A unit to show after the value. Today that's `bytes`. |
 | `prominent` | `true` to show the field near the top. |
 | `default` | The value a request form starts with. It can also be `"$app.muid"`, `"$device.muid"` or `"$session.nextRequestId"`, which the app fills in. |
-| `item` | For `list`: the field each item is. |
+| `item` | For `list`: the field each item is. For `bitmap`: the number each set bit stands for, a `uint7`, `uint14` or `uint28` with its own `title` and `mapList`. |
+| `first` | For `bitmap`: the number that bit 0 of the first byte stands for. The default is 0. |
+| `layoutFrom` | For `bytes`: read the bytes with a layout from somewhere else in the catalog. Today the only one is `profileDetails`. See [Profiles](#profiles). |
 
 A `bytes` or `text` field with no `length` and no `lengthFrom` takes the rest of the message.
 
@@ -107,6 +109,7 @@ A `bytes` or `text` field with no `length` and no `lengthFrom` takes the rest of
 | `json` | any | ASCII JSON, such as a Property Exchange header. |
 | `propertyBody` | any | A Property Exchange body, in the encoding its header names. |
 | `list` | any | `countFrom` items, each one the field in `item`. |
+| `bitmap` | `length` | Seven bits in each byte, lowest bit first, one bit for each number counted up from `first`. The app lists each bit that's set as an `item`. |
 
 ## Value sets
 
@@ -191,6 +194,29 @@ A column or property has a `path`, the JSON key to show, and a `title`. Add `"op
 ## Profiles
 
 A profile entry gives a standard profile a name. A standard profile ID starts with `7E`, then the bank, number, version and level. The entry has the profile's `bank` and `number`, a `title`, and `spec`, the document that defines it. The app adds the version and level from the profile ID itself.
+
+A profile can also say how to read the reply to a Profile Details Inquiry. Each profile's specification decides what that reply holds, so without help the app can only show its bytes. Add `details`, with one entry for each inquiry target the profile defines. Each entry has the `target` and the `fields` its data holds. The reply's `data` field in the built-in catalog has `"layoutFrom": "profileDetails"`, which tells the app to look up the profile and target the reply names and read the data with those fields.
+
+This is how the built-in catalog reads the Default Drum Note Map profile (M2-125-UM). Target `0x01` returns one byte of features, then one bit for each note from 27 to 88 that has a sound right now. The app lists those notes by number and drum name:
+
+```json
+{
+  "bank": "0x20",
+  "number": "0x03",
+  "title": "Default Drum Note Map",
+  "spec": "M2-125-UM",
+  "details": [
+    {
+      "target": "0x01",
+      "fields": [
+        { "id": "features", "title": "Features", "type": "flags7", "mapList": "drumNoteMapFeatures" },
+        { "id": "notes", "title": "Notes with a sound", "type": "bitmap", "length": 9, "first": 27,
+          "item": { "title": "Note", "type": "uint7", "display": "decimalAndMeaning", "mapList": "drumNoteMap" } }
+      ]
+    }
+  ]
+}
+```
 
 A manufacturer's own profile starts with the manufacturer's SysEx ID instead. The catalog can't name those yet, so the app shows its bytes.
 
