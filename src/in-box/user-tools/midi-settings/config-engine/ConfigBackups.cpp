@@ -22,8 +22,12 @@
 #include "ConfigPictures.h"
 #include "ConfigWrite.h"
 
+#include <aclapi.h>
+#include <sddl.h>
+
 #include <algorithm>
 #include <map>
+#include <memory>
 
 namespace midisettings::configengine
 {
@@ -85,21 +89,135 @@ namespace midisettings::configengine
             return stem.empty() ? std::wstring{ L"Configuration" } : stem;
         }
 
-        bool EnsureFolder(_In_ std::wstring const& folder) noexcept
+        bool IsElevated() noexcept
         {
-            if (folder.empty())
+            HANDLE token{ nullptr };
+
+            if (!::OpenProcessToken(::GetCurrentProcess(), TOKEN_QUERY, &token))
             {
                 return false;
             }
 
-            if (::CreateDirectoryW(folder.c_str(), nullptr))
+            TOKEN_ELEVATION elevation{};
+            DWORD size{ 0 };
+
+            auto const read = ::GetTokenInformation(token, TokenElevation, &elevation, sizeof(elevation), &size);
+
+            ::CloseHandle(token);
+
+            return read && elevation.TokenIsElevated != 0;
+        }
+
+        struct LocalMemoryDeleter
+        {
+            void operator()(_In_opt_ void* memory) const noexcept { ::LocalFree(memory); }
+        };
+
+        // Administrators and SYSTEM can change it; every signed-in user can read it, so MIDI
+        // Settings can list backups without elevation.
+        constexpr wchar_t BackupFolderSecurity[]{ L"D:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;FRFX;;;AU)" };
+
+        // Backups are written elevated, into a folder inside one every signed-in user can add
+        // folders to. So a Backups folder that is a link is never used, and when elevated, one
+        // an administrator didn't make is refused and the folder is closed to writes by users.
+        // Then nobody but an administrator can delete or swap it, so it can't change under us
+        // between this check and the writes that follow.
+        DWORD EnsureBackupFolder(_In_ std::wstring const& folder) noexcept
+        {
+            if (folder.empty())
             {
-                return true;
+                return ERROR_PATH_NOT_FOUND;
             }
 
-            auto const attributes = ::GetFileAttributesW(folder.c_str());
+            auto const elevated = IsElevated();
 
-            return attributes != INVALID_FILE_ATTRIBUTES && (attributes & FILE_ATTRIBUTE_DIRECTORY) != 0;
+            PSECURITY_DESCRIPTOR rawDescriptor{ nullptr };
+
+            if (!::ConvertStringSecurityDescriptorToSecurityDescriptorW(BackupFolderSecurity, SDDL_REVISION_1, &rawDescriptor, nullptr))
+            {
+                return ::GetLastError();
+            }
+
+            std::unique_ptr<void, LocalMemoryDeleter> const descriptor{ rawDescriptor };
+
+            SECURITY_ATTRIBUTES security{ sizeof(SECURITY_ATTRIBUTES), descriptor.get(), FALSE };
+
+            if (!::CreateDirectoryW(folder.c_str(), elevated ? &security : nullptr) && ::GetLastError() != ERROR_ALREADY_EXISTS)
+            {
+                return ::GetLastError();
+            }
+
+            // The folder itself, not whatever a link in its place points at
+            HANDLE const rawHandle = ::CreateFileW(
+                folder.c_str(),
+                READ_CONTROL | FILE_READ_ATTRIBUTES | (elevated ? WRITE_DAC : 0),
+                FILE_SHARE_READ | FILE_SHARE_WRITE,
+                nullptr,
+                OPEN_EXISTING,
+                FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT,
+                nullptr);
+
+            if (rawHandle == INVALID_HANDLE_VALUE)
+            {
+                return ::GetLastError();
+            }
+
+            std::unique_ptr<void, decltype(&::CloseHandle)> const handle{ rawHandle, &::CloseHandle };
+
+            FILE_BASIC_INFO basic{};
+
+            if (!::GetFileInformationByHandleEx(handle.get(), FileBasicInfo, &basic, sizeof(basic)))
+            {
+                return ::GetLastError();
+            }
+
+            if ((basic.FileAttributes & FILE_ATTRIBUTE_DIRECTORY) == 0 ||
+                (basic.FileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) != 0)
+            {
+                return ERROR_REPARSE_POINT_ENCOUNTERED;
+            }
+
+            if (!elevated)
+            {
+                return ERROR_SUCCESS;
+            }
+
+            PSID owner{ nullptr };
+            PSECURITY_DESCRIPTOR rawCurrent{ nullptr };
+
+            auto const read = ::GetSecurityInfo(handle.get(), SE_FILE_OBJECT, OWNER_SECURITY_INFORMATION, &owner, nullptr, nullptr, nullptr, &rawCurrent);
+
+            if (read != ERROR_SUCCESS)
+            {
+                return read;
+            }
+
+            std::unique_ptr<void, LocalMemoryDeleter> const current{ rawCurrent };
+
+            if (owner == nullptr ||
+                (!::IsWellKnownSid(owner, WinBuiltinAdministratorsSid) && !::IsWellKnownSid(owner, WinLocalSystemSid)))
+            {
+                return ERROR_INVALID_OWNER;
+            }
+
+            // An earlier MIDI Settings made the folder with write access for every user
+            BOOL present{ FALSE };
+            BOOL defaulted{ FALSE };
+            PACL dacl{ nullptr };
+
+            if (!::GetSecurityDescriptorDacl(descriptor.get(), &present, &dacl, &defaulted) || !present || dacl == nullptr)
+            {
+                return ERROR_INVALID_SECURITY_DESCR;
+            }
+
+            return ::SetSecurityInfo(
+                handle.get(),
+                SE_FILE_OBJECT,
+                DACL_SECURITY_INFORMATION | PROTECTED_DACL_SECURITY_INFORMATION,
+                nullptr,
+                nullptr,
+                dacl,
+                nullptr);
         }
 
         std::wstring ConfigNameFromBytes(_In_ std::string_view const bytes)
@@ -295,10 +413,10 @@ namespace midisettings::configengine
                 return result;
             }
 
-            if (!EnsureFolder(environment.BackupFolder))
+            if (auto const folderError = EnsureBackupFolder(environment.BackupFolder); folderError != ERROR_SUCCESS)
             {
                 result.Error = ConfigError::NoFolder;
-                result.SystemError = ::GetLastError();
+                result.SystemError = folderError;
                 return result;
             }
 
