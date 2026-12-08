@@ -213,13 +213,9 @@ namespace
             auto const state = FindPerformanceState(Document, id);
             VERIFY_IS_NOT_NULL(state);
 
-            // As the window does, the engine gets a new sequence only when something changed.
             std::vector<StateSend> sends{};
-
-            if (ApplyPerformanceStateTracks(Document.Tracks, *state, sends))
-            {
-                f.Engine.SetSequence(std::make_shared<Sequence const>(Document));
-            }
+            ApplyPerformanceStateTracks(Document.Tracks, *state, sends);
+            f.Engine.SetSequence(std::make_shared<Sequence const>(Document));
 
             f.Engine.MarkPerformanceState(state->Name);
             Recalled.emplace_back(id, f.Engine.UnwrappedPositionTick());
@@ -478,10 +474,9 @@ void PerformanceStatesTests::AThenRecallsItsScenesStateOnTheBar()
     VERIFY_ARE_EQUAL(size_t{ 2 }, NoteOnsFor(sent, 60).size());
     VERIFY_ARE_EQUAL(size_t{ 0 }, NoteOnsFor(sent, 64).size());
 
-    // On its beat: a new sequence while playing keeps the music where it is, to the tick.
     auto const pad = NoteOnsFor(sent, 48);
     VERIFY_ARE_EQUAL(size_t{ 4 }, pad.size());
-    VERIFY_IS_TRUE(std::llabs(static_cast<long long>(pad[2].Timestamp) - static_cast<long long>(At(Bar * 2 + Beat))) < 1000);
+    VERIFY_ARE_EQUAL(At(Bar * 2 + Beat), pad[2].Timestamp);
 
     f.Engine.Stop();
     VerifyEveryNoteEnded(f.Output.All());

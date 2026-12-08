@@ -102,11 +102,18 @@ namespace midisequencer
 
         if (m_playing && m_clock.Now)
         {
-            // Keep the music where it is: the new tempo map takes over from here. What was already
-            // handed over stays handed over.
+            // Keep the music where it is. A segment pins a whole tick to the moment it plays, so
+            // the place is the last whole tick at or before now (or the start, in the moment
+            // between Play and the music's start), at the time the map in use gives it: not now,
+            // which is part way through that tick. Pinning the tick to now moved everything still
+            // to come later by the part of a tick gone by, or, before the start, earlier by the
+            // time left until it.
             auto const now = m_clock.Now();
-            auto const tick = TickAtTimestamp(now);
+            auto const anchor = std::max(now, m_segment.StartTimestamp);
+            auto const tick = std::max(m_segment.StartTick, TickAtTimestamp(anchor));
+            auto const tickAt = std::min(anchor, TimestampAtTick(tick));
             auto const unwrapped = Unwrap(tick);
+            auto const tempoBefore = m_tempoPoints;
 
             // A note whose track is gone, or plays somewhere else now, ends now: nothing in the new
             // sequence would end it, and the connection it went out on may close next.
@@ -135,8 +142,19 @@ namespace midisequencer
 
             m_sequence = std::move(sequence);
             ++m_editCount;
+            RebuildTempoLocked();
+
+            // The same tempo map: the stretch of playback goes on exactly as it was.
+            if (m_tempoPoints == tempoBefore)
+            {
+                PlanSceneThenLocked();
+                return;
+            }
+
+            // A new tempo map takes over from that tick. What was already handed over stays
+            // handed over.
             m_segment.StartTick = tick;
-            m_segment.StartTimestamp = now;
+            m_segment.StartTimestamp = tickAt;
             m_segment.UnwrappedStart = unwrapped;
             RebuildTempoLocked();
             m_segment.StartSeconds = m_tempo.SecondsAtTick(tick);
@@ -148,7 +166,7 @@ namespace midisequencer
             {
                 PerformanceEvent tempo{};
                 tempo.Kind = PerformanceEventKind::Tempo;
-                tempo.Timestamp = now;
+                tempo.Timestamp = tickAt;
                 tempo.BeatsPerMinute = m_tempo.BeatsPerMinuteAtTick(tick);
                 TapEvent(std::move(tempo));
             }

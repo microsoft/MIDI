@@ -21,6 +21,7 @@ public:
     TEST_METHOD(NotesGoOutAtTheirTimes);
     TEST_METHOD(OnlyTheLookAheadIsHandedOver);
     TEST_METHOD(AMuteIsHeardAtTheNextSweep);
+    TEST_METHOD(AnEditWhilePlayingKeepsTheTiming);
     TEST_METHOD(SoloLeavesOnlyTheSoloedTracks);
     TEST_METHOD(AMidi1DestinationGetsMidi1);
     TEST_METHOD(StopEndsWhatItStarted);

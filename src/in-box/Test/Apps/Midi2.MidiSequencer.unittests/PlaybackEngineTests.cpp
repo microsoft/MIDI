@@ -250,6 +250,62 @@ void PlaybackEngineTests::AMuteIsHeardAtTheNextSweep()
     VERIFY_ARE_EQUAL(0x40904000u, ons[1].Words[0]);
 }
 
+void PlaybackEngineTests::AnEditWhilePlayingKeepsTheTiming()
+{
+    // An edit in the 20 ms between Play and the music's start, and one part way through a tick,
+    // leave every later note exactly on its beat.
+    for (auto const editAt : { PlayPressedAt + 5000, MusicStartsAt + 300400 })
+    {
+        Fixture f{};
+        auto sequence = KeysSequence();
+        f.Engine.SetSequence(Snapshot(sequence));
+        f.Engine.Play(0);
+
+        f.Now = editAt;
+        f.Engine.Sweep();
+        sequence.Tracks[0].Name = L"Edited";
+        f.Engine.SetSequence(Snapshot(sequence));
+
+        for (f.Now = editAt; f.Now < 2100000; f.Now += 5000)
+        {
+            f.Engine.Sweep();
+        }
+
+        auto const ons = NoteOns(f.Output.All());
+        VERIFY_ARE_EQUAL(size_t{ 3 }, ons.size());
+        VERIFY_ARE_EQUAL(At(0), ons[0].Timestamp);
+        VERIFY_ARE_EQUAL(At(960), ons[1].Timestamp);
+        VERIFY_ARE_EQUAL(At(1920), ons[2].Timestamp);
+
+        auto const all = f.Output.All();
+        VERIFY_IS_TRUE(std::any_of(all.begin(), all.end(), [](SentMessage const& message)
+        {
+            return message.Words[0] == 0x40803E00u && message.Timestamp == At(1440);
+        }));
+    }
+
+    // A tempo change while playing takes over from the tick playing then, which keeps the time
+    // it had: half speed from tick 1200, so beat 3 is played at 60 BPM from there.
+    Fixture f{};
+    auto sequence = KeysSequence();
+    f.Engine.SetSequence(Snapshot(sequence));
+    f.Engine.Play(0);
+
+    f.Now = At(960) + 400;
+    f.Engine.Sweep();
+    sequence.Tempo = { TempoPoint{ 0, 120.0, false }, TempoPoint{ 1200, 60.0, false } };
+    f.Engine.SetSequence(Snapshot(sequence));
+
+    for (; f.Now < 3100000; f.Now += 5000)
+    {
+        f.Engine.Sweep();
+    }
+
+    auto const ons = NoteOns(f.Output.All());
+    VERIFY_ARE_EQUAL(size_t{ 3 }, ons.size());
+    VERIFY_ARE_EQUAL(At(1200) + 1000000 * 720 / TicksPerQuarterNote, ons[2].Timestamp);
+}
+
 void PlaybackEngineTests::SoloLeavesOnlyTheSoloedTracks()
 {
     auto sequence = KeysSequence();
