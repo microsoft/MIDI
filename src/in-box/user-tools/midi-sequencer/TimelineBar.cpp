@@ -899,9 +899,9 @@ namespace midisequencer
             if (model.Playhead >= 0)
             {
                 // On whole physical pixels, so it keeps its width as it moves (PixelSnap.h).
-                auto const scale = ds.Dpi() / 96.0f;
-                auto const lineWidth = WholePixels(1.5f, scale);
-                ds.FillRectangle(SnapToPixel(x(static_cast<double>(model.Playhead)) - lineWidth / 2.0f, scale), track.Y, lineWidth, track.Height, playheadColor);
+                auto const dpiScale = ds.Dpi() / 96.0f;
+                auto const lineWidth = WholePixels(1.5f, dpiScale);
+                ds.FillRectangle(SnapToPixel(x(static_cast<double>(model.Playhead)) - lineWidth / 2.0f, dpiScale), track.Y, lineWidth, track.Height, playheadColor);
             }
 
             // what's outside the view, veiled
