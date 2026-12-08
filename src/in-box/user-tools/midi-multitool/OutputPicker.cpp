@@ -71,7 +71,7 @@ namespace midimultitool::ui
                 }
 
                 auto& settings = AppSettings::Current();
-                std::wstring const name{ winrt::unbox_value_or<winrt::hstring>(m_device.SelectedItem(), L"") };
+                std::wstring const name{ m_deviceNames[index] };
 
                 if (m_forInput)
                 {
@@ -152,6 +152,19 @@ namespace midimultitool::ui
 
         m_device.Items().Clear();
         m_deviceIds.clear();
+        m_deviceNames.clear();
+
+        // each choice is its own ComboBoxItem rather than a boxed string. Two devices can have the
+        // same name, and UI Automation treats equal strings in a list as one element, so a tool that
+        // walks the open list (a screen reader, a test tool) loops on them and freezes the window
+        auto const addDevice = [this](winrt::hstring const& name, std::wstring const& id)
+            {
+                controls::ComboBoxItem item{};
+                item.Content(winrt::box_value(name));
+                m_device.Items().Append(item);
+                m_deviceIds.push_back(id);
+                m_deviceNames.push_back(name);
+            };
 
         auto const state = m_output ? m_output->CurrentState() : MidiOutput::State::NotStarted;
         int32_t selected{ -1 };
@@ -159,8 +172,7 @@ namespace midimultitool::ui
         // a device to listen to can be none at all
         if (m_forInput)
         {
-            m_device.Items().Append(winrt::box_value(res::GetString(L"InputDeviceNone")));
-            m_deviceIds.emplace_back();
+            addDevice(res::GetString(L"InputDeviceNone"), std::wstring{});
             selected = savedId.empty() ? 0 : -1;
         }
 
@@ -173,16 +185,14 @@ namespace midimultitool::ui
                     selected = static_cast<int32_t>(m_deviceIds.size());
                 }
 
-                m_device.Items().Append(winrt::box_value(endpoint.Name));
-                m_deviceIds.emplace_back(endpoint.Id);
+                addDevice(endpoint.Name, std::wstring{ endpoint.Id });
             }
         }
         else if (!savedId.empty() && !savedName.empty())
         {
             // before the list is read, the saved device by the name it had
             selected = static_cast<int32_t>(m_deviceIds.size());
-            m_device.Items().Append(winrt::box_value(winrt::hstring{ savedName }));
-            m_deviceIds.push_back(savedId);
+            addDevice(winrt::hstring{ savedName }, savedId);
         }
 
         switch (state)
