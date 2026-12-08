@@ -119,6 +119,7 @@ The context passed to every command is:
 - The selection (4.1).
 - Which pane is focused, and its `FocusedPart` value.
 - The focused clip editor and its context (4.3), if there is one.
+- Whether the song was saved by a newer version (today's `m_readOnly`). This is about protecting the file when saving (section 6.8). It doesn't turn off commands that change the song.
 
 ### 4.1 Selection
 
@@ -130,7 +131,7 @@ The context passed to every command is:
 - The Mixer and Event list show and act on the track selection. They change it only through a selection command, like any other pane.
 - A command reads the selection once, when it is invoked, and works on that copy.
 - If a clip-scoped command has no focused clip editor, it is disabled with the reason "No clip editor is focused", not hidden.
-- A read-only song (one saved by a newer version) disables every command that changes the song, with a reason.
+- A song saved by a newer version doesn't disable song changes as a group. Each operation keeps the permission it has today, including the few that already do nothing for such a song (section 6.8).
 
 ### 4.2 Placement identity
 
@@ -193,7 +194,7 @@ There is one song-switch service, owned by C. Every way of switching calls it. T
 Today the switch (`MainWindow::OpenSequence`) does this, in this order, and the new design keeps it:
 
 1. Stops playback and forgets the playback state.
-2. Replaces the song and its path. Sets "unsaved changes" to false. Sets the read-only flag if the file came from a newer version. Resets the setlist tempo and the autosave state.
+2. Replaces the song and its path. Sets "unsaved changes" to false. Marks the song if the file came from a newer version, which changes how it's saved (section 6.8). Resets the setlist tempo and the autosave state.
 3. Clears the undo history, live-control state, state recalls, track and clip selection, mixer edit in progress, armed automation, playhead position and scroll.
 4. Counts a new document version.
 5. Closes the clip editor, rebuilds the layout, publishes the song to the engine, opens the first clip in the editor, rebuilds the track headers, the Mixer and the Event list, and starts getting the device connections ready in the background.
@@ -276,6 +277,36 @@ These keep working, and commands call them rather than copying what they do:
 - Saved layouts store pane kinds, places and sizes, not clip IDs or songs. They carry a format version. A layout from a newer version, or one that is damaged, is not used and not deleted: the app starts with the default layout and leaves the file as it is.
 - With two windows open, the last to close writes the layout. Neither window may leave a partial file behind (write to a temporary file, then replace).
 - Nothing reads or writes the MIDI Services configuration file. Anything that needs that configuration uses the Windows MIDI Services API.
+
+### 6.8 Songs saved by a newer version
+
+A song file can say that a newer version of the app saved it. Today the app marks that song (`m_readOnly`, set when the file is opened) so it isn't saved over by mistake: the newer version may have saved things this version doesn't know about. This protects the file. It isn't a ban on editing, and the migration doesn't add one. Line numbers below are at the baseline.
+
+What happens today, and stays the same:
+
+- **Opening** shows the `OpenedNewerVersion` message: the person can play and change the song, but should save it under a new name. The saved-state chip shows `ChipReadOnly`.
+- **Save** works like Save As (`MainWindowDocument.cpp:1030`): it opens the file picker with a suggested name. Today's code doesn't stop the person from choosing the original file in the picker, and the new design doesn't add that check. After a save succeeds, the song is no longer marked.
+- **Saving by itself is off** for that song (`MainWindowDocument.cpp:1158`). The autosave timer isn't started for it either.
+- **Closing** asks about unsaved changes instead of saving in place (`MainWindow.xaml.cpp:933`). Choosing Save opens the file picker (`MainWindow.xaml.cpp:986`). Canceling the picker cancels the close, as today.
+- **A setlist song switch** asks instead of saving in place (`MainWindowSetlist.cpp:550`). Its save, cancel and timing behavior don't change.
+- **Most edits go ahead.** For example, notes, pattern steps, clip automation lanes, generator settings, pasted notes, a Hooktheory paste, and editing or deleting rows in the Event list. Several of these show the `ReadOnlyEdit` message ("saving asks for a new name") and then make the edit with its undo step as usual. Others, such as moving clips in the arrangement, make the edit without the message.
+
+A few gestures already behave differently. These stay exactly as they are:
+
+| Where | What happens today |
+| --- | --- |
+| Life generator board, press (`MainWindowLife.cpp:155`) | Does nothing. Other Life controls, such as Start here (`:443`), still change the generator. |
+| Generator velocity range drawing, press and drag (`MainWindowVelocity.cpp:174`) | Does nothing. The wheel on the drawing (`:297`) and the two velocity boxes still change it. |
+| Key and range keyboards, press and drag (`MainWindowGeneratorKit.cpp:590`) | Does nothing. The wheel on the keyboards (`:723`) still changes it. |
+| Euclid ring, press and drag (`MainWindowGenerator.cpp:1072`) and wheel (`:1207`) | Does nothing. |
+| A MIDI Mixer control (`MainWindowMixer.cpp:508` to `512`) | Sends the new value out right away, so it's heard, then stops. Nothing is written to the song, and there is no undo step. |
+
+Rules for the migration:
+
+- E and F keep each of these as it is. They don't add a block where there isn't one, and they don't remove one that's there.
+- These are limits on a gesture, not on the operation behind it. Where the same setting can still be changed another way today, the command for it stays available.
+- The flag in the command context (section 4) is about saving. A command isn't turned off just because it's set. A command may refuse only where today's operation does nothing for such a song, and only after its owner checks that in the source and records it in the ledger.
+- Whether `CommandNotAvailableReadOnly` stays in the resource file depends on such a checked case. Today none of these gestures shows a message.
 
 ## 7. Keyboard focus
 
