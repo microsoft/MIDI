@@ -362,6 +362,7 @@ namespace winrt::midisequencer::implementation
         // about unsaved changes. path and result are for a song from a file; New and Sample pass
         // them empty.
         seq::CommandResult SwitchSong(_In_ seq::SongSource source, _In_ seq::Sequence doc, _In_ std::wstring const& path, _In_ seq::SequenceReadResult const& result) noexcept;
+        void EnsureSongReplacementSubscriptions();
         void OpenFirstClipInEditor() noexcept;
         winrt::fire_and_forget OpenFileAsync(std::wstring path);
         winrt::fire_and_forget ImportStandardMidiFileAsync(std::wstring path);
@@ -2017,6 +2018,7 @@ namespace winrt::midisequencer::implementation
         // replace the song, and who's told once it has (SongSwitch.h).
         seq::SongSwitchRequests m_songOpens{};
         seq::SongReplacedNotifier m_songReplaced{};
+        bool m_songReplacementSubscribed{ false };
 
         // A new sequence's first track plays to the General MIDI Synth once it's been found.
         bool m_wantsDefaultDestination{ false };

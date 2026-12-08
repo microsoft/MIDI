@@ -242,6 +242,101 @@ namespace winrt::midisequencer::implementation
         MIDIAPP_CATCH_AND_LOG(L"Unable to open the sample sequence.")
     }
 
+    void MainWindow::EnsureSongReplacementSubscriptions()
+    {
+        if (m_songReplacementSubscribed)
+        {
+            return;
+        }
+
+        // Install all the consumers together, before the first switch can change the document.
+        // Weak references keep these subscriptions from keeping the window alive.
+        seq::SongReplacedNotifier subscribers{};
+        auto const weak = get_weak();
+
+        subscribers.Add([weak](seq::SongReplaced const& replaced)
+        {
+            if (auto strong = weak.get(); strong != nullptr && !strong->m_closing && strong->m_document.Id() == replaced.After)
+            {
+                strong->RebuildLayout();
+            }
+        });
+
+        // Publication belongs to the application, not to any view subscription.
+        subscribers.Add([weak](seq::SongReplaced const& replaced)
+        {
+            if (auto strong = weak.get(); strong != nullptr && !strong->m_closing && strong->m_document.Id() == replaced.After)
+            {
+                strong->Publish();
+            }
+        });
+
+        subscribers.Add([weak](seq::SongReplaced const& replaced)
+        {
+            if (auto strong = weak.get(); strong != nullptr && !strong->m_closing && strong->m_document.Id() == replaced.After)
+            {
+                strong->OpenFirstClipInEditor();
+                strong->RebuildHeaders();
+            }
+        });
+
+        subscribers.Add([weak](seq::SongReplaced const& replaced)
+        {
+            if (auto strong = weak.get(); strong != nullptr && !strong->m_closing && strong->m_document.Id() == replaced.After)
+            {
+                strong->RefreshMixer();
+            }
+        });
+
+        subscribers.Add([weak](seq::SongReplaced const& replaced)
+        {
+            if (auto strong = weak.get(); strong != nullptr && !strong->m_closing && strong->m_document.Id() == replaced.After)
+            {
+                // Keep an open Event list window and its filters, but replace its song snapshot now.
+                strong->RefreshEventList();
+            }
+        });
+
+        // Connection preparation also stays application-owned, in its existing order.
+        subscribers.Add([weak](seq::SongReplaced const& replaced)
+        {
+            if (auto strong = weak.get(); strong != nullptr && !strong->m_closing && strong->m_document.Id() == replaced.After)
+            {
+                auto const fromFile = seq::SongComesFromFile(replaced.Source);
+
+                if (fromFile)
+                {
+                    strong->PrepareConnectionsAsync();
+                }
+                else
+                {
+                    strong->RefreshEndpoints();
+                }
+            }
+        });
+
+        subscribers.Add([weak](seq::SongReplaced const& replaced)
+        {
+            if (auto strong = weak.get(); strong != nullptr && !strong->m_closing && strong->m_document.Id() == replaced.After)
+            {
+                strong->UpdateTitle();
+                strong->UpdateSavedState();
+                strong->UpdateUndoButtons();
+
+                if (!seq::SongComesFromFile(replaced.Source))
+                {
+                    strong->UpdateTransport();
+                }
+
+                // The toolbar displays, Mixer values and the existing Stage view.
+                strong->UpdateDisplays(0);
+            }
+        });
+
+        m_songReplaced = std::move(subscribers);
+        m_songReplacementSubscribed = true;
+    }
+
     _Use_decl_annotations_
     seq::CommandResult MainWindow::SwitchSong(seq::SongSource source, seq::Sequence doc, std::wstring const& path, seq::SequenceReadResult const& result) noexcept
     {
@@ -257,6 +352,27 @@ namespace winrt::midisequencer::implementation
                 MIDIAPP_LOG_WARNING(seq::DescribeForLog(L"song.switch", failed).c_str());
                 return failed;
             }
+
+            if (m_closing)
+            {
+                auto canceled = seq::CommandCanceled(seq::CanceledReason::Closing);
+                MIDIAPP_LOG_INFO(seq::DescribeForLog(L"song.switch", canceled).c_str());
+                return canceled;
+            }
+
+            EnsureSongReplacementSubscriptions();
+
+            // The caller has made the save decision. Cancel anything still pending before the
+            // old clip storage goes away, even when the next song happens to reuse its clip IDs.
+            if (m_generatorTextTimer != nullptr)
+            {
+                m_generatorTextTimer.Stop();
+            }
+
+            m_generatorTextPending.reset();
+            m_generatorTextClip.clear();
+            m_mixerEdit = MixerEdit{};
+            CloseEditor();
 
             auto const stopPlayback = [this]()
             {
@@ -299,7 +415,6 @@ namespace winrt::midisequencer::implementation
             // to the new song.
             m_selection.Clear();
             m_editorPlacementsBefore.clear();
-            m_mixerEdit = MixerEdit{};
             m_automationArmed.clear();
             m_mixerTrackIds.clear();
 
@@ -315,37 +430,12 @@ namespace winrt::midisequencer::implementation
             m_scrollX = 0;
             m_scrollY = 0;
 
-            if (fromFile)
+            auto const failed = m_songReplaced.Raise(seq::SongReplaced{ before, m_document.Id(), source });
+
+            if (failed > 0)
             {
-                CloseEditor();
+                MIDIAPP_LOG_WARNING((L"song.switch: " + std::to_wstring(failed) + L" listener(s) failed").c_str());
             }
-
-            RebuildLayout();
-            Publish();
-            OpenFirstClipInEditor();
-            RebuildHeaders();
-            RefreshMixer();
-
-            if (fromFile)
-            {
-                PrepareConnectionsAsync();
-            }
-            else
-            {
-                // Put the synth on the new tracks straight away when it's already been found.
-                RefreshEndpoints();
-            }
-
-            UpdateTitle();
-            UpdateSavedState();
-            UpdateUndoButtons();
-
-            if (!fromFile)
-            {
-                UpdateTransport();
-            }
-
-            UpdateDisplays(0);
 
             if (fromFile)
             {
@@ -369,11 +459,11 @@ namespace winrt::midisequencer::implementation
                 RememberRecentSequence(path);
             }
 
-            // Nothing listens yet: the panes that show the song are still refreshed above, in the
-            // order they always were, until they move into the docking shell.
-            if (auto const failed = m_songReplaced.Raise(seq::SongReplaced{ before, m_document.Id(), source }); failed > 0)
+            if (failed > 0)
             {
-                MIDIAPP_LOG_WARNING((L"song.switch: " + std::to_wstring(failed) + L" listener(s) failed").c_str());
+                auto failure = seq::CommandFailed(seq::UnexpectedFailureMessageKey, L"song replaced, but a view could not refresh");
+                ShowMessage(res::GetString(failure.MessageKey));
+                return failure;
             }
 
             return seq::CommandDone();

@@ -80,7 +80,8 @@ namespace midisequencer
         uint64_t m_latest{ 0 };
     };
 
-    // Sent once the new song is in and on screen.
+    // Sent synchronously after the new song and its app-owned state are installed, so consumers
+    // can release their old view state and show the new song before the switch returns.
     struct SongReplaced
     {
         DocumentId Before{ NoDocument };
@@ -88,10 +89,9 @@ namespace midisequencer
         SongSource Source{ SongSource::New };
     };
 
-    // Who wants to know that the song was replaced. The panes that show the song (the Mixer, the
-    // Event list, the toolbar and the Stage view) rebind through this once they're in the docking
-    // shell, instead of being rebuilt by a direct call (section 5). Until then the window still
-    // refreshes them itself, in the switch's own order.
+    // The arrangement/editor, Mixer, Event list, toolbar and Stage view rebind through this
+    // (section 5). MainWindow subscribes the existing views before its first switch; later pane
+    // hosts can subscribe for their own lifetimes without changing the song-switch operation.
     class SongReplacedNotifier
     {
     public:
