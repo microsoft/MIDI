@@ -7,6 +7,7 @@
 
 #include "OscRules.h"
 #include "OscAddress.h"
+#include "MidiAppUtf8.h"
 
 #include <algorithm>
 #include <charconv>
@@ -377,7 +378,7 @@ namespace midipatchbay::osc
             return std::to_wstring(offset);
         }
 
-        std::wstring text = L"{" + std::wstring{ number.Part.begin(), number.Part.end() } + L"}";
+        std::wstring text = L"{" + midiapp::Utf8ToWide(number.Part) + L"}";
 
         if (offset > 0)
         {

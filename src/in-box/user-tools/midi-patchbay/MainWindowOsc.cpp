@@ -22,6 +22,7 @@
 #include "SpinButtons.h"
 #include "StringResources.h"
 #include "ThemeBrushes.h"
+#include "MidiAppUtf8.h"
 
 #include <midi_timestamp.h>
 
@@ -1124,7 +1125,7 @@ namespace winrt::midipatchbay::implementation
                         controls::TextBox root{};
                         root.Header(winrt::box_value(resources::GetString(L"OscRootHeader")));
                         root.PlaceholderText(resources::GetString(L"OscRootPlaceholder"));
-                        root.Text(winrt::hstring{ std::wstring{ row.Root.begin(), row.Root.end() } });
+                        root.Text(winrt::hstring{ midiapp::Utf8ToWide(row.Root) });
 
                         auto rootError = Line(resources::GetString(L"OscRootInvalid"), 11, L"SystemFillColorCriticalBrush");
                         rootError.Visibility(xaml::Visibility::Collapsed);
@@ -1209,7 +1210,7 @@ namespace winrt::midipatchbay::implementation
                             controls::TextBox address{};
                             address.Header(winrt::box_value(resources::GetString(L"OscRuleAddressHeader")));
                             address.PlaceholderText(resources::GetString(L"OscRuleAddressPlaceholder"));
-                            address.Text(winrt::hstring{ std::wstring{ rule.Address.begin(), rule.Address.end() } });
+                            address.Text(winrt::hstring{ midiapp::Utf8ToWide(rule.Address) });
 
                             auto addressError = Line(resources::GetString(L"OscRuleAddressInvalid"), 11, L"SystemFillColorCriticalBrush");
                             addressError.TextWrapping(xaml::TextWrapping::Wrap);
@@ -2038,7 +2039,7 @@ namespace winrt::midipatchbay::implementation
                     {
                         controls::HyperlinkButton add{};
                         add.Content(winrt::box_value(resources::FormatString(L"OscHeardAddRuleFormat",
-                            std::wstring{ rule.Address.begin(), rule.Address.end() }, patchbay::OscRuleSummary(rule))));
+                            midiapp::Utf8ToWide(rule.Address), patchbay::OscRuleSummary(rule))));
                         add.Padding(xaml::ThicknessHelper::FromLengths(0, 2, 0, 2));
 
                         add.Click([weak, endpointId, rule](auto&&, auto&&)

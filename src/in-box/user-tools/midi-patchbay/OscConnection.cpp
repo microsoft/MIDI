@@ -5,6 +5,8 @@
 // Further information: https://aka.ms/midi
 // ============================================================================
 
+// First, because it brings in windows.h, whose GetObject macro has to be seen before the JSON headers
+#include "MidiAppUtf8.h"
 #include "OscConnection.h"
 #include "OscAddress.h"
 #include "OscRules.h"
@@ -435,7 +437,7 @@ namespace midipatchbay
         {
             json::JsonObject item{};
 
-            item.Insert(L"address", json::JsonValue::CreateStringValue(std::wstring{ rule.Address.begin(), rule.Address.end() }));
+            item.Insert(L"address", json::JsonValue::CreateStringValue(midiapp::Utf8ToWide(rule.Address)));
             item.Insert(L"argument", json::JsonValue::CreateNumberValue(rule.Argument));
             item.Insert(L"direction", json::JsonValue::CreateStringValue(KeyOf(RuleDirectionNames, rule.Direction)));
             item.Insert(L"message", json::JsonValue::CreateStringValue(KeyOf(RuleMessageNames, rule.Message)));
@@ -682,7 +684,7 @@ namespace midipatchbay
             return L"/";
         }
 
-        return std::wstring{ row.Root.begin(), row.Root.end() };
+        return midiapp::Utf8ToWide(row.Root);
     }
 
     _Use_decl_annotations_
@@ -877,7 +879,7 @@ namespace midipatchbay
             json::JsonObject item{};
 
             item.Insert(L"group", json::JsonValue::CreateNumberValue(row.Group));
-            item.Insert(L"root", json::JsonValue::CreateStringValue(std::wstring{ row.Root.begin(), row.Root.end() }));
+            item.Insert(L"root", json::JsonValue::CreateStringValue(midiapp::Utf8ToWide(row.Root)));
             item.Insert(L"format", json::JsonValue::CreateStringValue(KeyOf(FormatNames, row.Format)));
 
             if (row.Format == OscFormat::Arguments)
@@ -1078,7 +1080,7 @@ namespace midipatchbay
             {
                 text += std::format(L"|g{}:{}:{}:{}:{}:{}:{}:{}:{}:{}:{}:{}",
                     row.Group,
-                    std::wstring{ row.Root.begin(), row.Root.end() },
+                    midiapp::Utf8ToWide(row.Root),
                     static_cast<int32_t>(row.Format),
                     static_cast<int32_t>(row.Names),
                     row.ChannelsFromZero ? 1 : 0,
@@ -1093,7 +1095,7 @@ namespace midipatchbay
                 for (auto const& rule : row.Rules)
                 {
                     text += std::format(L"|u{}:{}:{}:{}:{}:{}:{}:{}",
-                        std::wstring{ rule.Address.begin(), rule.Address.end() },
+                        midiapp::Utf8ToWide(rule.Address),
                         rule.Argument,
                         static_cast<int32_t>(rule.Direction),
                         static_cast<int32_t>(rule.Message),
