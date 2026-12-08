@@ -1298,7 +1298,7 @@ namespace winrt::midisettings::implementation
 
         for (auto const& option : options)
         {
-            combo.Items().Append(winrt::box_value(option));
+            ::midiapp::AppendChoice(combo.Items(), option);
         }
 
         combo.SelectedIndex(selected);

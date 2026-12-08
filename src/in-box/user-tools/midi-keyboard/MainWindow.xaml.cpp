@@ -169,9 +169,9 @@ namespace winrt::midikeyboard::implementation
             return static_cast<uint32_t>(std::llround(normalized * MaximumUnsignedValue));
         }
 
-        void AppendChoice(collections::IVector<foundation::IInspectable> const& items, std::wstring_view key) noexcept
+        void AppendResourceChoice(_In_ collections::IVector<foundation::IInspectable> const& items, _In_ std::wstring_view key) noexcept
         {
-            items.Append(winrt::box_value(res::GetString(key)));
+            ::midiapp::AppendChoice(items, res::GetString(key));
         }
 
         bool IsIndexValid(int32_t index, size_t count) noexcept
@@ -528,52 +528,50 @@ namespace winrt::midikeyboard::implementation
 
             EndpointComboBox().PlaceholderText(res::GetString(L"EndpointComboBoxPlaceholder"));
 
-            // boxed IInspectable rather than IVector<hstring>: the stock item container renders
-            // the former without needing a template
             auto channels = winrt::single_threaded_vector<foundation::IInspectable>();
             for (int32_t channel = 1; channel <= 16; channel++)
             {
-                channels.Append(winrt::box_value(res::FormatString(L"ChannelChoiceFormat", channel)));
+                ::midiapp::AppendChoice(channels, res::FormatString(L"ChannelChoiceFormat", channel));
             }
             ChannelComboBox().ItemsSource(channels);
 
             auto arpModes = winrt::single_threaded_vector<foundation::IInspectable>();
-            AppendChoice(arpModes, L"ArpModeOff");
-            AppendChoice(arpModes, L"ArpModeUp");
-            AppendChoice(arpModes, L"ArpModeUpDown");
-            AppendChoice(arpModes, L"ArpModeUpDownRepeat");
-            AppendChoice(arpModes, L"ArpModeDown");
-            AppendChoice(arpModes, L"ArpModeRandom");
-            AppendChoice(arpModes, L"ArpModeAsPlayed");
+            AppendResourceChoice(arpModes, L"ArpModeOff");
+            AppendResourceChoice(arpModes, L"ArpModeUp");
+            AppendResourceChoice(arpModes, L"ArpModeUpDown");
+            AppendResourceChoice(arpModes, L"ArpModeUpDownRepeat");
+            AppendResourceChoice(arpModes, L"ArpModeDown");
+            AppendResourceChoice(arpModes, L"ArpModeRandom");
+            AppendResourceChoice(arpModes, L"ArpModeAsPlayed");
             ArpModeComboBox().ItemsSource(arpModes);
 
             auto arpRates = winrt::single_threaded_vector<foundation::IInspectable>();
-            AppendChoice(arpRates, L"ArpRateQuarter");
-            AppendChoice(arpRates, L"ArpRateEighth");
-            AppendChoice(arpRates, L"ArpRateEighthTriplet");
-            AppendChoice(arpRates, L"ArpRateSixteenth");
-            AppendChoice(arpRates, L"ArpRateSixteenthTriplet");
-            AppendChoice(arpRates, L"ArpRateThirtySecond");
+            AppendResourceChoice(arpRates, L"ArpRateQuarter");
+            AppendResourceChoice(arpRates, L"ArpRateEighth");
+            AppendResourceChoice(arpRates, L"ArpRateEighthTriplet");
+            AppendResourceChoice(arpRates, L"ArpRateSixteenth");
+            AppendResourceChoice(arpRates, L"ArpRateSixteenthTriplet");
+            AppendResourceChoice(arpRates, L"ArpRateThirtySecond");
             ArpRateComboBox().ItemsSource(arpRates);
 
             auto ribbons = winrt::single_threaded_vector<foundation::IInspectable>();
-            AppendChoice(ribbons, L"RibbonPositionLeft");
-            AppendChoice(ribbons, L"RibbonPositionRight");
-            AppendChoice(ribbons, L"RibbonPositionDisabled");
+            AppendResourceChoice(ribbons, L"RibbonPositionLeft");
+            AppendResourceChoice(ribbons, L"RibbonPositionRight");
+            AppendResourceChoice(ribbons, L"RibbonPositionDisabled");
             RibbonPositionComboBox().ItemsSource(ribbons);
 
             auto velocityModes = winrt::single_threaded_vector<foundation::IInspectable>();
-            AppendChoice(velocityModes, L"VelocityModeKeyLocation");
-            AppendChoice(velocityModes, L"VelocityModeFixed");
-            AppendChoice(velocityModes, L"VelocityModeOff");
+            AppendResourceChoice(velocityModes, L"VelocityModeKeyLocation");
+            AppendResourceChoice(velocityModes, L"VelocityModeFixed");
+            AppendResourceChoice(velocityModes, L"VelocityModeOff");
             VelocityModeComboBox().ItemsSource(velocityModes);
 
             auto pressureModes = winrt::single_threaded_vector<foundation::IInspectable>();
-            AppendChoice(pressureModes, L"KeyPressureOff");
-            AppendChoice(pressureModes, L"KeyPressurePerNote");
-            AppendChoice(pressureModes, L"KeyPressureChannel");
-            AppendChoice(pressureModes, L"KeyPressurePoly");
-            AppendChoice(pressureModes, L"KeyPressureModWheel");
+            AppendResourceChoice(pressureModes, L"KeyPressureOff");
+            AppendResourceChoice(pressureModes, L"KeyPressurePerNote");
+            AppendResourceChoice(pressureModes, L"KeyPressureChannel");
+            AppendResourceChoice(pressureModes, L"KeyPressurePoly");
+            AppendResourceChoice(pressureModes, L"KeyPressureModWheel");
             KeyPressureComboBox().ItemsSource(pressureModes);
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to build the choice lists.")
@@ -656,7 +654,7 @@ namespace winrt::midikeyboard::implementation
                 }));
 
             auto layoutChoices = winrt::single_threaded_vector<foundation::IInspectable>();
-            AppendChoice(layoutChoices, L"ComputerKeyboardLayoutAutomatic");
+            AppendResourceChoice(layoutChoices, L"ComputerKeyboardLayoutAutomatic");
 
             m_keyboardLayoutChoices = native::InstalledKeyboardLayouts();
 
@@ -666,7 +664,7 @@ namespace winrt::midikeyboard::implementation
             {
                 auto const& layout = m_keyboardLayoutChoices[i];
 
-                layoutChoices.Append(winrt::box_value(DescribeKeyboardLayout(layout)));
+                ::midiapp::AppendChoice(layoutChoices, DescribeKeyboardLayout(layout));
 
                 if (layout.Identifier == settings.ComputerKeyboardLayout())
                 {
@@ -3287,7 +3285,7 @@ namespace winrt::midikeyboard::implementation
 
                 for (auto const& group : m_programCategories)
                 {
-                    categories.Append(winrt::box_value(winrt::hstring{ group.Name }));
+                    ::midiapp::AppendChoice(categories, winrt::hstring{ group.Name });
                 }
             }
             else

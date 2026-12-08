@@ -130,3 +130,4 @@ namespace json = ::winrt::Windows::Data::Json;
 // be reachable from every translation unit.
 #include "EndpointChoice.h"
 #include "NamedChoice.h"
+#include "ChoiceList.h"

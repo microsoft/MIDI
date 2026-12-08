@@ -166,6 +166,8 @@
     <ClInclude Include="..\midi-app-shared\MiddleC.h" />
     <ClInclude Include="..\midi-app-shared\MiddleCPanel.h" />
     <ClInclude Include="..\midi-app-shared\PreviewBuild.h" />
+    <ClInclude Include="..\midi-app-shared\ChoiceList.h" />
+    <ClInclude Include="..\midi-app-shared\ChoiceProperty.h" />
     <ClInclude Include="..\midi-app-shared\NamedChoice.h" />
     <ClInclude Include="..\midi-app-shared\UmpDescriber.h" />
     <ClInclude Include="..\midi-app-shared\MidiCiCatalog.h" />

@@ -100,6 +100,9 @@
 #include <microsoft.ui.xaml.window.h>
 #include <shobjidl.h>
 
+// projection for the shared user tool types, generated from midi-app-shared\MidiAppShared.idl
+#include <winrt/MidiAppShared.h>
+
 namespace foundation = ::winrt::Windows::Foundation;
 namespace collections = ::winrt::Windows::Foundation::Collections;
 namespace json = ::winrt::Windows::Data::Json;
@@ -112,5 +115,12 @@ namespace midi2 = ::winrt::Windows::Devices::Midi2;
 namespace midi2enum = ::winrt::Windows::Devices::Midi2::Enumeration;
 namespace midi2virt = ::winrt::Windows::Devices::Midi2::Transports::Virtual;
 namespace midi2msg = ::winrt::Windows::Devices::Midi2::Utilities::Messages;
+namespace appshared = ::winrt::MidiAppShared;
 
 #include "Telemetry.h"
+
+// XAML generated type info activates these shared types by name, so their declarations have to
+// be reachable from every translation unit.
+#include "EndpointChoice.h"
+#include "NamedChoice.h"
+#include "ChoiceList.h"

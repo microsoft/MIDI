@@ -1221,7 +1221,7 @@ namespace midiexplorer
             {
                 for (auto const& resource : device->Resources)
                 {
-                    box.Items().Append(winrt::box_value(winrt::hstring{ resource.Name }));
+                    ::midiapp::AppendChoice(box.Items(), winrt::hstring{ resource.Name });
                 }
             }
 
@@ -1231,12 +1231,12 @@ namespace midiexplorer
 
                 for (auto const& item : box.Items())
                 {
-                    found = found || winrt::unbox_value_or<winrt::hstring>(item, L"") == name;
+                    found = found || ::midiapp::ChoiceDisplayName(item) == name;
                 }
 
                 if (!found)
                 {
-                    box.Items().Append(winrt::box_value(winrt::hstring{ name }));
+                    ::midiapp::AppendChoice(box.Items(), winrt::hstring{ name });
                 }
             }
 

@@ -495,13 +495,13 @@ namespace winrt::midisoundmodule::implementation
             controls::ComboBox deviceBox{};
             deviceBox.Header(winrt::box_value(res::GetString(L"SettingsAudioDevice")));
             deviceBox.HorizontalAlignment(xaml::HorizontalAlignment::Stretch);
-            deviceBox.Items().Append(winrt::box_value(res::GetString(L"SettingsAudioDeviceDefault")));
+            ::midiapp::AppendChoice(deviceBox.Items(), res::GetString(L"SettingsAudioDeviceDefault"));
 
             int32_t selectedDevice{ 0 };
 
             for (size_t i = 0; i < devices->size(); i++)
             {
-                deviceBox.Items().Append(winrt::box_value(winrt::hstring{ (*devices)[i].Name }));
+                ::midiapp::AppendKeyedChoice(deviceBox.Items(), (*devices)[i].Name, (*devices)[i].Id);
 
                 if ((*devices)[i].Id == settings.AudioDeviceId())
                 {
@@ -513,7 +513,7 @@ namespace winrt::midisoundmodule::implementation
             // is shown rather than quietly replaced.
             if (selectedDevice == 0 && !settings.AudioDeviceId().empty())
             {
-                deviceBox.Items().Append(winrt::box_value(res::GetString(L"SettingsAudioDeviceMissing")));
+                ::midiapp::AppendChoice(deviceBox.Items(), res::GetString(L"SettingsAudioDeviceMissing"));
                 selectedDevice = static_cast<int32_t>(deviceBox.Items().Size() - 1);
             }
 
@@ -557,8 +557,8 @@ namespace winrt::midisoundmodule::implementation
             controls::ComboBox modeBox{};
             modeBox.Header(winrt::box_value(res::GetString(L"SettingsAudioMode")));
             modeBox.HorizontalAlignment(xaml::HorizontalAlignment::Stretch);
-            modeBox.Items().Append(winrt::box_value(res::GetString(L"AudioModeShared")));
-            modeBox.Items().Append(winrt::box_value(res::GetString(L"AudioModeExclusive")));
+            ::midiapp::AppendChoice(modeBox.Items(), res::GetString(L"AudioModeShared"));
+            ::midiapp::AppendChoice(modeBox.Items(), res::GetString(L"AudioModeExclusive"));
             modeBox.SelectedIndex(settings.ExclusiveMode() ? 1 : 0);
 
             controls::ComboBox bufferBox{};
@@ -569,7 +569,7 @@ namespace winrt::midisoundmodule::implementation
 
             for (size_t i = 0; i < std::size(ExclusiveBufferChoices); i++)
             {
-                bufferBox.Items().Append(winrt::box_value(res::FormatString(L"MillisecondsFormat", ExclusiveBufferChoices[i])));
+                ::midiapp::AppendChoice(bufferBox.Items(), res::FormatString(L"MillisecondsFormat", ExclusiveBufferChoices[i]));
 
                 if (ExclusiveBufferChoices[i] == settings.ExclusiveBufferMilliseconds())
                 {

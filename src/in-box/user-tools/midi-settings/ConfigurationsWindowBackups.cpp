@@ -944,7 +944,7 @@ namespace winrt::midisettings::implementation
 
             for (auto const key : { L"CfgCleanupKeep7", L"CfgCleanupKeep30", L"CfgCleanupKeep90", L"CfgCleanupKeepYear" })
             {
-                keep.Items().Append(winrt::box_value(res::GetString(key)));
+                ::midiapp::AppendChoice(keep.Items(), res::GetString(key));
             }
 
             keep.SelectedIndex(DefaultKeepIndex);

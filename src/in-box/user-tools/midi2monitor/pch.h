@@ -122,3 +122,4 @@ namespace appshared = ::winrt::MidiAppShared;
 #include "MidiMessageViewModel.h"
 #include "MonitorColumn.h"
 #include "NamedChoice.h"
+#include "ChoiceList.h"

@@ -200,12 +200,10 @@ namespace winrt::midiexplorer::implementation
             EndpointComboBox().ItemsSource(m_endpoints);
             GroupComboBox().ItemsSource(m_groups);
 
-            // boxed IInspectable rather than IVector<hstring>: the stock item container renders
-            // the former without needing a template
             auto channels = winrt::single_threaded_vector<foundation::IInspectable>();
             for (int32_t channel = 1; channel <= 16; channel++)
             {
-                channels.Append(winrt::box_value(res::FormatString(L"ChannelChoiceFormat", channel)));
+                ::midiapp::AppendChoice(channels, res::FormatString(L"ChannelChoiceFormat", channel));
             }
             ChannelComboBox().ItemsSource(channels);
             ChannelComboBox().SelectedIndex(0);
@@ -217,10 +215,10 @@ namespace winrt::midiexplorer::implementation
 
             for (uint8_t i = 0; i < 128; i++)
             {
-                notes.Append(winrt::box_value(winrt::hstring{ NoteDisplayName(i) }));
-                velocities.Append(winrt::box_value(winrt::hstring{ std::format(L"{}", i) }));
-                controllers.Append(winrt::box_value(winrt::hstring{ ControllerDisplayName(i) }));
-                controllerValues.Append(winrt::box_value(winrt::hstring{ std::format(L"{}", i) }));
+                ::midiapp::AppendChoice(notes, winrt::hstring{ NoteDisplayName(i) });
+                ::midiapp::AppendChoice(velocities, winrt::hstring{ std::format(L"{}", i) });
+                ::midiapp::AppendChoice(controllers, winrt::hstring{ ControllerDisplayName(i) });
+                ::midiapp::AppendChoice(controllerValues, winrt::hstring{ std::format(L"{}", i) });
             }
 
             NoteComboBox().ItemsSource(notes);
@@ -242,7 +240,7 @@ namespace winrt::midiexplorer::implementation
             auto umpChannels = winrt::single_threaded_vector<foundation::IInspectable>();
             for (int32_t channel = 1; channel <= 16; channel++)
             {
-                umpChannels.Append(winrt::box_value(res::FormatString(L"ChannelChoiceFormat", channel)));
+                ::midiapp::AppendChoice(umpChannels, res::FormatString(L"ChannelChoiceFormat", channel));
             }
             UmpChannelComboBox().ItemsSource(umpChannels);
             UmpChannelComboBox().SelectedIndex(0);
@@ -252,8 +250,8 @@ namespace winrt::midiexplorer::implementation
 
             for (uint8_t i = 0; i < 128; i++)
             {
-                umpNotes.Append(winrt::box_value(winrt::hstring{ NoteDisplayName(i) }));
-                umpControllers.Append(winrt::box_value(winrt::hstring{ ControllerDisplayName(i) }));
+                ::midiapp::AppendChoice(umpNotes, winrt::hstring{ NoteDisplayName(i) });
+                ::midiapp::AppendChoice(umpControllers, winrt::hstring{ ControllerDisplayName(i) });
             }
 
             UmpNoteComboBox().ItemsSource(umpNotes);
@@ -269,8 +267,8 @@ namespace winrt::midiexplorer::implementation
 
             for (uint8_t i = 0; i < 128; i++)
             {
-                midi1Notes.Append(winrt::box_value(winrt::hstring{ NoteDisplayName(i) }));
-                midi1Controllers.Append(winrt::box_value(winrt::hstring{ ControllerDisplayName(i) }));
+                ::midiapp::AppendChoice(midi1Notes, winrt::hstring{ NoteDisplayName(i) });
+                ::midiapp::AppendChoice(midi1Controllers, winrt::hstring{ ControllerDisplayName(i) });
             }
 
             Midi1NoteComboBox().ItemsSource(midi1Notes);
@@ -1362,7 +1360,7 @@ namespace winrt::midiexplorer::implementation
 
                                 for (uint8_t i = 0; i < 128; i++)
                                 {
-                                    notes.Append(winrt::box_value(winrt::hstring{ NoteDisplayName(i) }));
+                                    ::midiapp::AppendChoice(notes, winrt::hstring{ NoteDisplayName(i) });
                                 }
 
                                 box.ItemsSource(notes);

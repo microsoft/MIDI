@@ -558,7 +558,7 @@ namespace winrt::midi2monitor::implementation
             {
                 auto const name = winrt::box_value(winrt::hstring{ NoteName(note) });
                 lowest.Items().Append(name);
-                highest.Items().Append(winrt::box_value(winrt::hstring{ NoteName(note) }));
+                ::midiapp::AppendChoice(highest.Items(), winrt::hstring{ NoteName(note) });
             }
 
             lowest.SelectedIndex(m_messageFilter.LowestAllowedNote);
