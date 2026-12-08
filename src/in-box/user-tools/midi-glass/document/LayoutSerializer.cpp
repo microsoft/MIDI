@@ -2376,7 +2376,13 @@ namespace glass
             {
                 if (control.Original != nullptr)
                 {
-                    writer.WriteArrayRaw(CanonicalJson(control.Original, writer.Depth()));
+                    auto const text = CanonicalJson(control.Original, writer.Depth());
+
+                    // nested too deeply to walk, so it isn't written back
+                    if (!text.empty())
+                    {
+                        writer.WriteArrayRaw(text);
+                    }
                 }
 
                 return;

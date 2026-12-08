@@ -16,6 +16,7 @@
 #include <winrt/Windows.Foundation.Collections.h>
 
 #include "MidiCiPropertyEditor.h"
+#include "MidiAppJson.h"
 
 namespace json = ::winrt::Windows::Data::Json;
 
@@ -128,7 +129,7 @@ namespace midiapp::ci
             {
                 json::JsonValue parsed{ nullptr };
 
-                if (json::JsonValue::TryParse(cell.Text, parsed))
+                if (midiapp::TryParseJsonValue(cell.Text, parsed))
                 {
                     return parsed;
                 }
@@ -150,7 +151,7 @@ namespace midiapp::ci
 
                 json::JsonValue parsed{ nullptr };
 
-                if ((cell.Text.starts_with(L"[") || cell.Text.starts_with(L"{")) && json::JsonValue::TryParse(cell.Text, parsed))
+                if ((cell.Text.starts_with(L"[") || cell.Text.starts_with(L"{")) && midiapp::TryParseJsonValue(cell.Text, parsed))
                 {
                     return parsed;
                 }

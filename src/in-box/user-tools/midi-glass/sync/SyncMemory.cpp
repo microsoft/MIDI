@@ -16,6 +16,7 @@
 #include "ContentPack.h"
 #include "DeviceLinkFrames.h"
 #include "MidiAppFileIo.h"
+#include "MidiAppJson.h"
 
 #include <windows.h>
 
@@ -159,7 +160,7 @@ namespace glass::sync
 
         mjson::JsonObject root{ nullptr };
 
-        if (!valid || !mjson::JsonObject::TryParse(text, root) || root == nullptr ||
+        if (!valid || !midiapp::TryParseJsonObject(text, root) ||
             !root.HasKey(KeyRecords) || root.GetNamedValue(KeyRecords).ValueType() != mjson::JsonValueType::Array)
         {
             return records;

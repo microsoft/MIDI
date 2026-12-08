@@ -10,6 +10,7 @@
 #include "SignedItems.h"
 #include "ContentPack.h"
 #include "MidiAppFileIo.h"
+#include "MidiAppJson.h"
 #include "MidiAppUtf8.h"
 
 #include <windows.h>
@@ -131,7 +132,7 @@ namespace glass
 
             mjson::JsonObject root{ nullptr };
 
-            if (!mjson::JsonObject::TryParse(winrt::hstring{ text }, root) || root == nullptr)
+            if (!midiapp::TryParseJsonObject(text, root))
             {
                 return items;
             }

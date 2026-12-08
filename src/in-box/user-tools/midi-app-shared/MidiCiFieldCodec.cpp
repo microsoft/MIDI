@@ -15,6 +15,7 @@
 #include <winrt/Windows.Data.Json.h>
 
 #include "MidiCiFieldCodec.h"
+#include "MidiAppJson.h"
 
 namespace midiapp::ci
 {
@@ -218,7 +219,7 @@ namespace midiapp::ci
             {
                 ::winrt::Windows::Data::Json::JsonValue parsed{ nullptr };
 
-                if (!::winrt::Windows::Data::Json::JsonValue::TryParse(field.Text, parsed))
+                if (!midiapp::TryParseJsonValue(field.Text, parsed))
                 {
                     Problem(message, DecodeProblemKind::NotJson, definition.Id, field.Offset);
                 }

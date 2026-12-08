@@ -10,10 +10,13 @@
 
 #include <winrt/Windows.Foundation.h>
 
+#include <format>
+
 #include "LayoutModel.h"
 #include "LayoutSerializer.h"
 #include "HexText.h"
 #include "JsonText.h"
+#include "MidiAppJson.h"
 #include "ThemeModel.h"
 
 using namespace WEX::Common;
@@ -1584,4 +1587,79 @@ void LayoutDocumentTests::APageTabGoesWhereItsFirstPageRowSays()
     tab.Messages = { note, page, later };
 
     VERIFY_ARE_EQUAL(std::wstring{ L"p2" }, glass::PageTabTarget(tab));
+}
+
+// ------------------------------------------------------------------------------- JSON nesting
+
+namespace
+{
+    std::wstring NestedArrays(size_t depth)
+    {
+        return std::wstring(depth, L'[') + std::wstring(depth, L']');
+    }
+}
+
+// Measures how deep the platform parser goes, since layouts are untrusted input. It takes 512
+// levels; past that, TryParse throws rather than returning false, which is why the tools parse
+// through midiapp::TryParseJsonObject and TryParseJsonValue.
+void LayoutDocumentTests::WindowsDataJsonStopsAt512Levels()
+{
+    for (size_t const depth : { size_t{ 512 }, size_t{ 513 }, size_t{ 1000 }, size_t{ 10000 }, size_t{ 100000 } })
+    {
+        auto const text = NestedArrays(depth);
+
+        std::wstring outcome{};
+
+        try
+        {
+            winrt::Windows::Data::Json::JsonValue raw{ nullptr };
+            outcome = winrt::Windows::Data::Json::JsonValue::TryParse(text, raw) ? L"parsed" : L"returned false";
+        }
+        catch (winrt::hresult_error const& e)
+        {
+            outcome = std::format(L"threw 0x{:08X}", static_cast<uint32_t>(e.code()));
+        }
+
+        Log::Comment(String().Format(L"Windows.Data.Json, %zu nested arrays: %s", depth, outcome.c_str()));
+
+        winrt::Windows::Data::Json::JsonValue value{ nullptr };
+        auto const parsed = midiapp::TryParseJsonValue(text, value);
+
+        VERIFY_ARE_EQUAL(depth <= static_cast<size_t>(midiapp::PlatformJsonNestingLimit), parsed);
+    }
+}
+
+void LayoutDocumentTests::CanonicalJsonStopsAtTheNestingLimit()
+{
+    auto const limit = static_cast<size_t>(midiapp::MaximumJsonNestingDepth);
+
+    auto const atLimit = winrt::Windows::Data::Json::JsonValue::Parse(NestedArrays(limit));
+    auto const pastLimit = winrt::Windows::Data::Json::JsonValue::Parse(NestedArrays(limit + 1));
+
+    VERIFY_IS_FALSE(glass::CanonicalJson(atLimit, 0).empty());
+    VERIFY_IS_TRUE(glass::CanonicalJson(pastLimit, 0).empty());
+
+    // the same inside an object
+    auto const nestedObject = winrt::Windows::Data::Json::JsonObject::Parse(L"{\"a\":" + NestedArrays(limit) + L"}");
+    VERIFY_IS_TRUE(glass::CanonicalJson(nestedObject, 0).empty());
+}
+
+void LayoutDocumentTests::AnUnknownFieldNestedTooDeeplyIsLeftOutOnSave()
+{
+    auto const limit = static_cast<size_t>(midiapp::MaximumJsonNestingDepth);
+
+    auto const unknown = winrt::Windows::Data::Json::JsonObject::Parse(
+        L"{\"deep\":" + NestedArrays(limit + 1) + L",\"kept\":" + NestedArrays(limit) + L",\"plain\":1}");
+
+    glass::JsonTextWriter writer{};
+    writer.BeginObject();
+    glass::WriteUnknown(writer, unknown);
+    writer.EndObject();
+
+    // still a whole JSON document, with only the deep one gone
+    winrt::Windows::Data::Json::JsonObject reread{ nullptr };
+    VERIFY_IS_TRUE(midiapp::TryParseJsonObject(writer.Text(), reread));
+    VERIFY_IS_FALSE(reread.HasKey(L"deep"));
+    VERIFY_IS_TRUE(reread.HasKey(L"kept"));
+    VERIFY_IS_TRUE(reread.HasKey(L"plain"));
 }

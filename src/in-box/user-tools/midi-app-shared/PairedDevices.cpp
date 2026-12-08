@@ -8,6 +8,7 @@
 #include "PairedDevices.h"
 #include "DeviceLinkPairing.h"
 #include "MidiAppFileIo.h"
+#include "MidiAppJson.h"
 
 // windows.h defines this as GetObjectW, which turns IJsonValue::GetObject() into a compile error.
 #undef GetObject
@@ -84,7 +85,7 @@ namespace midiapp
 
             mjson::JsonObject root{ nullptr };
 
-            if (!mjson::JsonObject::TryParse(text, root) || root == nullptr)
+            if (!midiapp::TryParseJsonObject(text, root))
             {
                 return devices;
             }

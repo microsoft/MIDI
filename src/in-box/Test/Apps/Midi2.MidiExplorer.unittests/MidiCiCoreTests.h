@@ -24,6 +24,7 @@ public:
     TEST_METHOD(BuiltInCatalogCoversEveryMessageTypeInTheApi);
     TEST_METHOD(BuiltInCatalogTitlesAllHaveResources);
     TEST_METHOD(ExtraCatalogReportsMistakesWithTheirLine);
+    TEST_METHOD(ExtraCatalogStopsAtAListInsideAListItem);
     TEST_METHOD(ExtraCatalogCannotReplaceBuiltInEntries);
     TEST_METHOD(ExtraCatalogAddsAMessage);
 

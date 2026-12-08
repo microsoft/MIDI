@@ -75,6 +75,8 @@ MIDI Monitor uses `MidiCiCatalog`, `MidiCiFieldCodec` and `MidiSysEx7Assembler` 
 
 `MidiAppUtf8.h` is header only and plain Win32 too. `midiapp::Utf8ToWide` and `midiapp::WideToUtf8` convert between UTF-8 and the UTF-16 that Windows uses, and never throw. Bytes that aren't UTF-8 become the replacement character (U+FFFD), so a damaged name still shows. Use `midiapp::TryUtf8ToWide` instead when bad bytes mean the whole file should be refused. `midiapp::WithoutUtf8ByteOrderMark` drops the mark some editors put at the start of a UTF-8 file. Never convert by copying one character at a time, the way `std::wstring(text.begin(), text.end())` does. That turns every character outside ASCII into garbage.
 
+`MidiAppJson.h` is header only, with no pch. `Windows.Data.Json` reads arrays and objects nested up to 512 deep (`midiapp::PlatformJsonNestingLimit`). One level deeper and its `TryParse` throws instead of returning false, so parse anything a tool didn't write itself with `midiapp::TryParseJsonObject` or `midiapp::TryParseJsonValue`, which never throw. Code that walks a JSON value by calling itself stops at `midiapp::MaximumJsonNestingDepth` (64) and treats anything deeper as broken.
+
 ## What a consuming project has to do
 
 There is no `.props` file and no MSBuild import. Each app's `.vcxproj` lists these files with

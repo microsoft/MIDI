@@ -410,6 +410,14 @@ namespace midiapp::ci
 
             if (field.Type == FieldType::List || field.Type == FieldType::Bitmap)
             {
+                // An item can't be a list or a bitmap itself. Caught here, before reading its item,
+                // so a catalog nesting items inside items is never walked any deeper.
+                if (isItem)
+                {
+                    reader.Problem(CatalogProblemKind::BadValue, path + L".type", FieldTypeName(field.Type));
+                    return false;
+                }
+
                 auto const item = object.TryLookup(L"item");
 
                 if (item == nullptr || item.ValueType() != json::JsonValueType::Object)
@@ -422,12 +430,6 @@ namespace midiapp::ci
 
                 if (!ReadField(reader, item.GetObject(), path + L".item", true, *itemField))
                 {
-                    return false;
-                }
-
-                if (itemField->Type == FieldType::List || itemField->Type == FieldType::Bitmap)
-                {
-                    reader.Problem(CatalogProblemKind::BadValue, path + L".item.type", FieldTypeName(itemField->Type));
                     return false;
                 }
 

@@ -116,4 +116,9 @@ public:
     TEST_METHOD(TheWindowSettingsSurviveARoundTrip);
     TEST_METHOD(AFontNameThatIsReallyAPathIsDropped);
     TEST_METHOD(APageTabGoesWhereItsFirstPageRowSays);
+
+    // ---- JSON nesting ----
+    TEST_METHOD(WindowsDataJsonStopsAt512Levels);
+    TEST_METHOD(CanonicalJsonStopsAtTheNestingLimit);
+    TEST_METHOD(AnUnknownFieldNestedTooDeeplyIsLeftOutOnSave);
 };

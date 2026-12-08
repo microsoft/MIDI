@@ -462,6 +462,31 @@ void MidiCiCoreTests::ExtraCatalogReportsMistakesWithTheirLine()
     VERIFY_IS_FALSE(message->BuiltIn);
 }
 
+void MidiCiCoreTests::ExtraCatalogStopsAtAListInsideAListItem()
+{
+    auto catalog = LoadBuiltIn();
+
+    // items inside items, far deeper than the catalog allows: only the first is read
+    std::wstring item{ L"{ \"type\": \"uint7\" }" };
+
+    for (int i = 0; i < 100; i++)
+    {
+        item = L"{ \"type\": \"list\", \"countFrom\": \"count\", \"item\": " + item + L" }";
+    }
+
+    std::wstring const extra =
+        L"{ \"catalogFormat\": 1, \"messages\": [ { \"id\": \"ContosoNested\", \"subId2\": \"0x51\", \"category\": \"management\", \"title\": \"Nested\","
+        L"  \"fields\": [ { \"id\": \"count\", \"type\": \"uint7\", \"countOf\": \"items\" }, { \"id\": \"items\", \"type\": \"list\", \"countFrom\": \"count\", \"item\": " + item + L" } ] } ] }";
+
+    VERIFY_IS_TRUE(catalog.Load(extra, L"contoso.midicatalog.json", false));
+    LogProblems(catalog);
+
+    auto const& problems = catalog.Problems();
+
+    VERIFY_ARE_EQUAL(1, static_cast<int>(std::count_if(problems.begin(), problems.end(),
+        [](auto const& p) { return p.Kind == ci::CatalogProblemKind::BadValue && p.Path.ends_with(L".item.type"); })));
+}
+
 void MidiCiCoreTests::ExtraCatalogCannotReplaceBuiltInEntries()
 {
     auto catalog = LoadBuiltIn();

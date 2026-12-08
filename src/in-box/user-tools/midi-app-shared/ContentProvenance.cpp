@@ -6,6 +6,7 @@
 // ============================================================================
 
 #include "ContentProvenance.h"
+#include "MidiAppJson.h"
 
 #include <windows.h>
 
@@ -122,14 +123,26 @@ namespace midiapp
             return indent;
         }
 
-        // Matches the sorted-key form MIDI Glass writes unknown fields in.
-        std::wstring CanonicalText(_In_ mjson::IJsonValue const& value, _In_ int32_t depth) noexcept
+        // Matches the sorted-key form MIDI Glass writes unknown fields in, including leaving out a
+        // value that nests deeper than MaximumJsonNestingDepth: tooDeep is set and the text is empty.
+        std::wstring CanonicalText(
+            _In_ mjson::IJsonValue const& value,
+            _In_ int32_t depth,
+            _In_ int32_t nesting,
+            _Inout_ bool& tooDeep) noexcept
         {
             try
             {
                 if (value == nullptr)
                 {
                     return L"null";
+                }
+
+                if ((value.ValueType() == mjson::JsonValueType::Object || value.ValueType() == mjson::JsonValueType::Array) &&
+                    nesting >= MaximumJsonNestingDepth)
+                {
+                    tooDeep = true;
+                    return {};
                 }
 
                 auto const indent = Indent(depth);
@@ -162,7 +175,12 @@ namespace midiapp
                         text += inner;
                         text += QuoteJson(keys[i]);
                         text += L": ";
-                        text += CanonicalText(object.Lookup(winrt::hstring{ keys[i] }), depth + 1);
+                        text += CanonicalText(object.Lookup(winrt::hstring{ keys[i] }), depth + 1, nesting + 1, tooDeep);
+
+                        if (tooDeep)
+                        {
+                            return {};
+                        }
                     }
 
                     text += L"\n";
@@ -187,7 +205,12 @@ namespace midiapp
                     {
                         text += (i > 0) ? L",\n" : L"\n";
                         text += inner;
-                        text += CanonicalText(array.GetAt(i), depth + 1);
+                        text += CanonicalText(array.GetAt(i), depth + 1, nesting + 1, tooDeep);
+
+                        if (tooDeep)
+                        {
+                            return {};
+                        }
                     }
 
                     text += L"\n";
@@ -265,7 +288,13 @@ namespace midiapp
 
                     for (auto const& key : keys)
                     {
-                        Raw(key, CanonicalText(unknown.Lookup(winrt::hstring{ key }), m_depth + 1));
+                        bool tooDeep{ false };
+                        auto const text = CanonicalText(unknown.Lookup(winrt::hstring{ key }), m_depth + 1, 0, tooDeep);
+
+                        if (!tooDeep)
+                        {
+                            Raw(key, text);
+                        }
                     }
                 }
                 catch (...)
