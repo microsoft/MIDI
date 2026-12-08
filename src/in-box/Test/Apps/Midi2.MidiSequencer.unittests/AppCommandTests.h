@@ -31,4 +31,5 @@ public:
     TEST_METHOD(AReferenceFollowsAMoveToAnotherTrack);
     TEST_METHOD(AnExpectedTrackIsCheckedAfterResolving);
     TEST_METHOD(PreconditionsCheckTheSongThenTheVersionThenThePlacements);
+    TEST_METHOD(WorkAfterADialogChecksOnlyTheSong);
 };

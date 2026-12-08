@@ -275,3 +275,23 @@ void AppCommandTests::PreconditionsCheckTheSongThenTheVersionThenThePlacements()
     preconditions.ExpectedTrackId = L"b";
     VERIFY_ARE_EQUAL(static_cast<int>(StaleReason::TrackChanged), static_cast<int>(CheckPreconditions(song, Open, 99, preconditions)));
 }
+
+void AppCommandTests::WorkAfterADialogChecksOnlyTheSong()
+{
+    // What an import or a dialog checks before it changes the song: the song it started with.
+    PlacementIdSource ids{};
+    auto const song = Song(ids);
+    auto const preconditions = EditPreconditions{ .Document = Open };
+
+    // Edits made meanwhile, even many, don't refuse it.
+    VERIFY_ARE_EQUAL(static_cast<int>(StaleReason::None), static_cast<int>(CheckPreconditions(song, Open, 0, preconditions)));
+    VERIFY_ARE_EQUAL(static_cast<int>(StaleReason::None), static_cast<int>(CheckPreconditions(song, Open, 500, preconditions)));
+
+    // A different song, or none, does, and says why.
+    VERIFY_ARE_EQUAL(static_cast<int>(StaleReason::DocumentChanged), static_cast<int>(CheckPreconditions(song, Open + 1, 0, preconditions)));
+    VERIFY_ARE_EQUAL(static_cast<int>(StaleReason::DocumentChanged), static_cast<int>(CheckPreconditions(song, NoDocument, 0, preconditions)));
+
+    auto const stale = CommandStale(StaleReason::DocumentChanged);
+    VERIFY_ARE_EQUAL(static_cast<int>(CommandStatus::Stale), static_cast<int>(stale.Status));
+    VERIFY_ARE_EQUAL(std::wstring{ L"CommandStaleDocumentChanged" }, stale.MessageKey);
+}
