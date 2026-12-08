@@ -60,31 +60,7 @@ namespace winrt::midisequencer::implementation
 
     std::vector<seq::ClipRef> MainWindow::SelectedClips() const
     {
-        std::vector<seq::ClipRef> selected{};
-        seq::ClipRef const primary{ m_selectedTrackId, m_selectedPlacement };
-
-        if (m_selectedPlacement == SIZE_MAX || !seq::IsValidClipRef(m_doc, primary))
-        {
-            return selected;
-        }
-
-        selected.push_back(primary);
-
-        // Only while the clip they were picked with is still the selected one.
-        if (m_moreAnchor != m_selectedPlacement || m_moreTrackId != m_selectedTrackId)
-        {
-            return selected;
-        }
-
-        for (auto const& more : m_morePlacements)
-        {
-            if (seq::IsValidClipRef(m_doc, more) && std::find(selected.begin(), selected.end(), more) == selected.end())
-            {
-                selected.push_back(more);
-            }
-        }
-
-        return selected;
+        return m_selection.Clips(m_doc);
     }
 
     _Use_decl_annotations_
@@ -167,6 +143,31 @@ namespace winrt::midisequencer::implementation
         m_morePlacements.clear();
         m_keyboardClipTick = -1;
         InvalidateArrange();
+    }
+
+    _Use_decl_annotations_
+    void MainWindow::RestoreClipSelection(seq::RememberedSelection const& remembered) noexcept
+    {
+        try
+        {
+            auto const restored = seq::AppSelection::Resolve(remembered, m_document.Id(), m_doc);
+
+            if (restored.Main)
+            {
+                SetClipSelection(restored.Clips, *restored.Main);
+            }
+
+            // Said like any other change to what's selected (contracts.md section 4.1).
+            if (restored.Dropped == 1)
+            {
+                ShowMessage(res::GetString(L"SelectionClipGone"));
+            }
+            else if (restored.Dropped > 1)
+            {
+                ShowMessage(res::FormatString(L"SelectionClipsGoneFormat", restored.Dropped));
+            }
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to select the clips again.")
     }
 
     // ---------------------------------------------------------------- edits to several clips

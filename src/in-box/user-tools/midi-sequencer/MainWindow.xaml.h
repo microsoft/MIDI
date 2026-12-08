@@ -10,6 +10,7 @@
 #include "MainWindow.g.h"
 
 #include "AppDocument.h"
+#include "AppSelection.h"
 #include "AppSettings.h"
 #include "ArrangeLayout.h"
 #include "ArrangeRenderer.h"
@@ -531,6 +532,10 @@ namespace winrt::midisequencer::implementation
         void SelectClipRange(_In_ std::wstring const& trackId, _In_ size_t placement) noexcept;
         void SelectAllClips() noexcept;
         void ClearClipSelection() noexcept;
+
+        // After undo or redo: selects the placements again wherever they are now, and says how many
+        // aren't there any more.
+        void RestoreClipSelection(_In_ seq::RememberedSelection const& remembered) noexcept;
         bool CommitClipChange(_In_ std::wstring const& undoName, _In_ std::vector<seq::Track> before, _In_ std::vector<seq::ClipRef> const& selected, _In_ seq::ChangeList extra = {}) noexcept;
         void NudgeSelectedClips(_In_ bool later) noexcept;
         void DeleteSelectedClips(_In_ std::wstring const& undoName) noexcept;
@@ -545,11 +550,20 @@ namespace winrt::midisequencer::implementation
         bool FinishClipBox() noexcept;
         void DrawClipBox(_In_ canvas::CanvasDrawingSession const& ds, _In_ bool pinned);
 
+        // What's selected, and the clip open in the editor (AppSelection.h). The window owns it, not
+        // a pane. The members below and further down are its fields under their old names, and
+        // come after it so they're made after it.
+        seq::AppSelection m_selection{};
+
+        // The ids of the editor's clip's placements on its track before the edit going through, so
+        // DocumentChanged can have the editor follow one that moved to another track.
+        std::vector<seq::PlacementId> m_editorPlacementsBefore{};
+
         // Placements picked besides the selected one, on any track; they hold only while that
         // placement is still the selected one.
-        std::vector<seq::ClipRef> m_morePlacements{};
-        size_t m_moreAnchor{ SIZE_MAX };
-        std::wstring m_moreTrackId{};
+        std::vector<seq::ClipRef>& m_morePlacements{ m_selection.More };
+        size_t& m_moreAnchor{ m_selection.MoreAnchor };
+        std::wstring& m_moreTrackId{ m_selection.MoreTrackId };
 
         // A box being dragged over empty timeline to pick the clips it touches. Points are from the
         // top left of everything the canvas scrolls over.
@@ -2038,12 +2052,12 @@ namespace winrt::midisequencer::implementation
         std::vector<SceneThenParts> m_sceneThenParts{};
         std::optional<seq::SceneThenView> m_sceneThenShown{};
 
-        std::wstring m_selectedTrackId{};
-        size_t m_selectedPlacement{ SIZE_MAX };
-        std::wstring m_selectedSlotTrackId{};
-        size_t m_selectedSlot{ SIZE_MAX };
-        std::wstring m_editorClipId{};
-        std::wstring m_editorTrackId{};
+        std::wstring& m_selectedTrackId{ m_selection.TrackId };
+        size_t& m_selectedPlacement{ m_selection.Placement };
+        std::wstring& m_selectedSlotTrackId{ m_selection.SlotTrackId };
+        size_t& m_selectedSlot{ m_selection.Slot };
+        std::wstring& m_editorClipId{ m_selection.EditorClipId };
+        std::wstring& m_editorTrackId{ m_selection.EditorTrackId };
         std::wstring m_inspectorTrackId{};
         bool m_inspectorUpdating{ false };
 
@@ -2097,8 +2111,8 @@ namespace winrt::midisequencer::implementation
         RowResize m_rowResize{};
 
         // Every selected track, m_selectedTrackId among them, and where Shift+click runs from.
-        std::vector<std::wstring> m_selectedTrackIds{};
-        std::wstring m_selectionAnchorId{};
+        std::vector<std::wstring>& m_selectedTrackIds{ m_selection.TrackIds };
+        std::wstring& m_selectionAnchorId{ m_selection.AnchorTrackId };
 
         // A track header being dragged, and where its tracks would go: into FolderId (the top level
         // when empty), before BeforeId (the end when empty). IntoFolderId is the folder whose own
