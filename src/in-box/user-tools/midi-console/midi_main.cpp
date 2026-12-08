@@ -159,7 +159,9 @@ namespace
     }
 }
 
-int main()
+// Everything runs inside main's try, so an exception from any command, from the API mode and
+// service checks, or from building the parser is reported instead of ending the process.
+static int RunConsole()
 {
     winrt::init_apartment(winrt::apartment_type::multi_threaded);
 
@@ -946,4 +948,47 @@ int main()
     }
 
     return 0;
+}
+
+static void ReportUnhandledException() noexcept
+{
+    try
+    {
+        try
+        {
+            throw;
+        }
+        catch (winrt::hresult_error const& e)
+        {
+            WriteErrorLine(FormatResourceString(IDS_ERROR_UNHANDLED,
+                fmt::format("{:08X}", static_cast<uint32_t>(e.code())), ToUtf8(e.message())));
+        }
+        catch (std::exception const& e)
+        {
+            WriteErrorLine(FormatResourceString(IDS_ERROR_UNHANDLED,
+                fmt::format("{:08X}", static_cast<uint32_t>(wil::ResultFromCaughtException())), e.what()));
+        }
+        catch (...)
+        {
+            WriteErrorLine(ResourceString(IDS_ERROR_GENERAL_FAILURE));
+        }
+    }
+    catch (...)
+    {
+        // Writing the error failed too. The exit code still reports the failure.
+    }
+}
+
+int main()
+{
+    try
+    {
+        return RunConsole();
+    }
+    catch (...)
+    {
+        ReportUnhandledException();
+    }
+
+    return AsExitCode(ReturnCode::ErrorGeneralFailure);
 }

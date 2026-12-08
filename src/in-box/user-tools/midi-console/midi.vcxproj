@@ -152,6 +152,7 @@
     <ClInclude Include="midi_formatting.h" />
     <ClInclude Include="midi_message_table.h" />
     <ClInclude Include="monitor_command.h" />
+    <ClInclude Include="receive_handler_drain.h" />
     <ClInclude Include="pch.h" />
     <ClInclude Include="pickers.h" />
     <ClInclude Include="resource.h" />
