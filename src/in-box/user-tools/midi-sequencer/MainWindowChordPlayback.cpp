@@ -18,6 +18,7 @@
 
 #include "Harmony.h"
 #include "HarmonyFollow.h"
+#include "Intensity.h"
 #include "StringResources.h"
 
 namespace res = ::midisequencer::resources;
@@ -89,12 +90,19 @@ namespace winrt::midisequencer::implementation
     {
         auto const destination = ChordsDestination();
 
-        if (destination.IsEmpty())
+        // Generators that follow Variation play varied (design section 75).
+        if (destination.IsEmpty() && m_doc.Variation == seq::DefaultVariation)
         {
             return std::make_shared<seq::Sequence const>(m_doc);
         }
 
         auto playable = std::make_shared<seq::Sequence>(m_doc);
+        seq::ApplyVariation(*playable);
+
+        if (destination.IsEmpty())
+        {
+            return playable;
+        }
 
         auto clip = seq::ChordsAsNotes(m_doc.Harmony->Chords, ChordVelocity);
         clip.Id = ChordsClipId;

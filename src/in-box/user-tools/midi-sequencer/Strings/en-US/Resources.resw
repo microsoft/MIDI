@@ -218,7 +218,7 @@
     <value>Channels 1 to 15 are tracks 1 to 15, in the order of the track list, with folders left out. On a track's channel, notes 0 to 63 launch the clips in scenes 1 to 64, note 64 stops the track, and note 65 sends it back to the timeline. Controllers 20, 21, 22 and 23 mute, solo, arm and live transpose it.</value>
   </data>
   <data name="RemoteMapSequence" xml:space="preserve">
-    <value>Channel 16 is the whole sequence. Notes 0 to 63 launch scenes 1 to 64, note 64 stops every track, 65 sends every track back to the timeline, 96 plays, 97 stops, 98 records, 99 turns the loop on or off, 100 turns the metronome on or off, 101 goes back to the start, and 102 turns live transpose on or off. Notes 103 to 107 hold Repeat 1/4, Repeat 1/8, Repeat 1/16, Half time and Fill for as long as they're held down.</value>
+    <value>Channel 16 is the whole sequence. Notes 0 to 63 launch scenes 1 to 64, note 64 stops every track, 65 sends every track back to the timeline, 96 plays, 97 stops, 98 records, 99 turns the loop on or off, 100 turns the metronome on or off, 101 goes back to the start, and 102 turns live transpose on or off. Notes 103 to 107 hold Repeat 1/4, Repeat 1/8, Repeat 1/16, Half time and Fill for as long as they're held down. Controllers 24 and 25 set Intensity and Variation, from the bottom of their travel to the top.</value>
   </data>
   <data name="RemoteMapMore" xml:space="preserve">
     <value>Tracks 16 and up are on group 2 and up. A MIDI 1.0 controller can send all of these. Keep remote control on in only one sequencer window at a time: other apps find the endpoint by its name.</value>
@@ -9706,5 +9706,59 @@ Other events it plays: {2}</value>
   </data>
   <data name="EffectsButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
     <value>Performance effects: hold to repeat, play at half time or play a fill</value>
+  </data>
+  <data name="IntensityName" xml:space="preserve">
+    <value>Intensity</value>
+  </data>
+  <data name="VariationName" xml:space="preserve">
+    <value>Variation</value>
+  </data>
+  <data name="IntensityTip" xml:space="preserve">
+    <value>How hard the tracks that follow Intensity play, from 0% to 150%. Double-click for 100%. Right-click to learn a controller.</value>
+  </data>
+  <data name="VariationTip" xml:space="preserve">
+    <value>How busy the generators that follow Variation are, from 0% to 200%. Double-click for 100%. Right-click to learn a controller.</value>
+  </data>
+  <data name="IntensityPercentFormat" xml:space="preserve">
+    <value>{0}%</value>
+  </data>
+  <data name="IntensityStripName" xml:space="preserve">
+    <value>Intensity and Variation</value>
+  </data>
+  <data name="MixerFollowsIntensityFormat" xml:space="preserve">
+    <value>{0} follows Intensity</value>
+  </data>
+  <data name="UndoFollowIntensity" xml:space="preserve">
+    <value>Follow Intensity</value>
+  </data>
+  <data name="UndoIgnoreIntensity" xml:space="preserve">
+    <value>Don't follow Intensity</value>
+  </data>
+  <data name="UndoFollowVariation" xml:space="preserve">
+    <value>Follow Variation</value>
+  </data>
+  <data name="UndoIgnoreVariation" xml:space="preserve">
+    <value>Don't follow Variation</value>
+  </data>
+  <data name="GeneratorVariationText.Text" xml:space="preserve">
+    <value>Variation</value>
+  </data>
+  <data name="GeneratorVariationToggle.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Follow the sequence's Variation</value>
+  </data>
+  <data name="GeneratorVariationToggle.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>When this is on, the sequence's Variation makes this generator busier or quieter while it plays</value>
+  </data>
+  <data name="FollowsIntensitySwitch.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Follow Intensity</value>
+  </data>
+  <data name="FollowsIntensityTitle.Text" xml:space="preserve">
+    <value>Follow Intensity</value>
+  </data>
+  <data name="FollowsIntensitySub.Text" xml:space="preserve">
+    <value>The sequence's Intensity makes this track's notes louder or softer while it plays</value>
+  </data>
+  <data name="FollowsIntensitySwitch.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>When this is on, the sequence's Intensity makes this track's notes louder or softer while it plays</value>
   </data>
 </root>

@@ -1259,6 +1259,19 @@
                                            ValueChanged="OnPlaybackOffsetChanged" />
                                 <TextBlock x:Uid="PlaybackOffsetUnit" Grid.Column="2" FontSize="12" VerticalAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                             </Grid>
+                            <!-- Whether the sequence's Intensity scales this track's velocities (design section 75, MainWindowIntensity.cpp). -->
+                            <Grid ColumnSpacing="12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <ToggleSwitch x:Name="FollowsIntensitySwitch" x:Uid="FollowsIntensitySwitch" OnContent="" OffContent="" MinWidth="0" Width="44"
+                                              Toggled="OnFollowsIntensityToggled" />
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                    <TextBlock x:Uid="FollowsIntensityTitle" FontSize="13" TextWrapping="Wrap" />
+                                    <TextBlock x:Uid="FollowsIntensitySub" FontSize="11" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+                                </StackPanel>
+                            </Grid>
                             <Button x:Name="TrySoundButton" x:Uid="TrySoundButton" Style="{StaticResource SmallButtonStyle}" Click="OnTrySoundClick">
                                 <StackPanel Orientation="Horizontal" Spacing="6">
                                     <Viewbox Width="14" Height="14">
@@ -1561,6 +1574,13 @@
                             <StackPanel Orientation="Horizontal" Spacing="6">
                                 <FontIcon Glyph="&#xE718;" FontSize="12" />
                                 <TextBlock x:Uid="GeneratorFreezeText" />
+                            </StackPanel>
+                        </ToggleButton>
+                        <!-- Whether the sequence's Variation scales how busy it is (design section 75, MainWindowIntensity.cpp). -->
+                        <ToggleButton x:Name="GeneratorVariationToggle" x:Uid="GeneratorVariationToggle" Style="{StaticResource SubtleSmallToggleStyle}" Click="OnGeneratorVariationClick" Visibility="Collapsed">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <FontIcon Glyph="&#xE9E9;" FontSize="12" />
+                                <TextBlock x:Uid="GeneratorVariationText" />
                             </StackPanel>
                         </ToggleButton>
                     </StackPanel>

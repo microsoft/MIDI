@@ -2039,6 +2039,12 @@ namespace winrt::midisequencer::implementation
                 return;
             }
 
+            if (flag == L'I')
+            {
+                SetTrackFollowsIntensity(trackId, value);
+                return;
+            }
+
             if (flag == L'R')
             {
                 if (value)

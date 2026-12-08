@@ -9,6 +9,7 @@
 #include "GeneratorKinds.h"
 #include "GeneratorListen.h"
 #include "Harmony.h"
+#include "Intensity.h"
 #include "LiveControls.h"
 #include "Lyrics.h"
 #include "SequenceGenerator.h"
@@ -43,6 +44,12 @@ namespace midisequencer
         constexpr wchar_t KeyTempoHeight[] = L"tempoHeight";
         constexpr wchar_t KeyMeterRow[] = L"meterRow";
         constexpr wchar_t KeyLiveTranspose[] = L"liveTranspose";
+
+        // Intensity and Variation (design section 75), and following them.
+        constexpr wchar_t KeyIntensity[] = L"intensity";
+        constexpr wchar_t KeyVariation[] = L"variation";
+        constexpr wchar_t KeyFollowsIntensity[] = L"followsIntensity";
+        constexpr wchar_t KeyFollowsVariation[] = L"followsVariation";
         constexpr wchar_t KeyMeter[] = L"meter";
         constexpr wchar_t KeyTags[] = L"tags";
         constexpr wchar_t KeyScenes[] = L"scenes";
@@ -826,10 +833,11 @@ namespace midisequencer
 
             track.Tags = ReadTags(context, ReadArray(object, KeyTags), tagCount);
             track.PlaybackOffsetMs = static_cast<int16_t>(ReadInteger(object, KeyPlaybackOffset, 0, -MaximumPlaybackOffsetMs, MaximumPlaybackOffsetMs));
+            track.FollowsIntensity = ReadBool(object, KeyFollowsIntensity, true);
 
             track.Unknown = UnknownKeys(object, {
                 KeyId, KeyKind, KeyName, KeyColor, KeyPinned, KeyMute, KeySolo, KeyTranspose, KeyOpen, KeyHeight, KeyTags, KeyPlaybackOffset,
-                KeySource, KeyDestination, KeyStartup, KeySoundName, KeyTimeline, KeySlots, KeyTracks, KeyLanes, KeyLanesOpen });
+                KeySource, KeyDestination, KeyStartup, KeySoundName, KeyTimeline, KeySlots, KeyTracks, KeyLanes, KeyLanesOpen, KeyFollowsIntensity });
 
             if (track.IsFolder)
             {
@@ -1516,6 +1524,7 @@ namespace midisequencer
             ReadSectionTwentyEight(context, object, generator);
             generator.Humanize = ReadHumanize(object);
             generator.Controllers = ReadControllerMappings(context, ReadArray(object, KeyControllers));
+            generator.FollowsVariation = ReadBool(object, KeyFollowsVariation, true);
 
             generator.Unknown = UnknownKeys(object, {
                 KeyType, KeyStepTicks, KeyEachPass, KeyChannel, KeyNoteLength, KeyRings, KeyScale, KeyRoot, KeyLow, KeyHigh, KeyBusy, KeyKeep, KeyVelocity,
@@ -1526,7 +1535,7 @@ namespace midisequencer
                 KeyInstrument, KeyStrumPattern, KeySpreadMs, KeySpreadTicks, KeySpreadIn, KeyCurve, KeyBend, KeyLands, KeyKeepBass, KeyRing, KeyTilt, KeyHand,
                 KeyBurst, KeyBurstCurve, KeyMuted, KeyMuteKey, KeyOpenKey, KeyCapo, KeyPosition,
                 KeyRhythm, KeyHits, KeyPlay, KeyVoicing, KeyOnChordChange, KeyHold, KeyTranspose, KeyOctaveBounce,
-                KeyHumanizeMs, KeyHumanizeVelocity, KeyHumanizeTighter, KeyControllers });
+                KeyHumanizeMs, KeyHumanizeVelocity, KeyHumanizeTighter, KeyControllers, KeyFollowsVariation });
 
             return generator;
         }
@@ -2085,6 +2094,7 @@ namespace midisequencer
             if (track.Transpose && !track.IsFolder) members.Bool(KeyTranspose, true);
             if (track.Height > 0) members.Integer(KeyHeight, track.Height);
             if (!track.IsFolder && track.PlaybackOffsetMs != 0) members.Integer(KeyPlaybackOffset, track.PlaybackOffsetMs);
+            if (!track.IsFolder && !track.FollowsIntensity) members.Bool(KeyFollowsIntensity, false);
 
             if (track.IsFolder)
             {
@@ -2871,6 +2881,11 @@ namespace midisequencer
                 members.Raw(KeyControllers, ControllerMappingsText(generator.Controllers));
             }
 
+            if (!generator.FollowsVariation)
+            {
+                members.Bool(KeyFollowsVariation, false);
+            }
+
             members.Unknown(generator.Unknown);
             members.Close();
         }
@@ -3266,10 +3281,14 @@ namespace midisequencer
         sequence.TempoRowHeight = static_cast<uint16_t>(ReadInteger(root, KeyTempoHeight, 0, 0, MaximumTrackRowHeight));
         sequence.ShowMeterRow = ReadBool(root, KeyMeterRow, false);
         sequence.LiveTranspose = ReadBool(root, KeyLiveTranspose, true);
+        sequence.Intensity = static_cast<uint8_t>(ReadInteger(root, KeyIntensity, DefaultIntensity, MinimumIntensity, MaximumIntensity));
+        sequence.Variation = static_cast<uint8_t>(ReadInteger(root, KeyVariation, DefaultVariation, MinimumVariation, MaximumVariation));
+        sequence.Controllers = ReadControllerMappings(context, ReadArray(root, KeyControllers));
 
         sequence.Unknown = UnknownKeys(root, {
             KeyFileVersion, KeyName, midiapp::ProvenanceKey, KeyTicksPerQuarterNote, KeyTempo, KeyMeter,
-            KeyTags, KeyScenes, KeyTracks, KeyClips, LyricsKey, HarmonyKey, KeyCopyright, KeyTempoHeight, KeyMeterRow, KeyLiveTranspose });
+            KeyTags, KeyScenes, KeyTracks, KeyClips, LyricsKey, HarmonyKey, KeyCopyright, KeyTempoHeight, KeyMeterRow, KeyLiveTranspose,
+            KeyIntensity, KeyVariation, KeyControllers });
 
         NormalizeSequence(sequence);
 
@@ -3325,6 +3344,21 @@ namespace midisequencer
         if (!sequence.LiveTranspose)
         {
             root.Bool(KeyLiveTranspose, false);
+        }
+
+        if (sequence.Intensity != DefaultIntensity)
+        {
+            root.Integer(KeyIntensity, sequence.Intensity);
+        }
+
+        if (sequence.Variation != DefaultVariation)
+        {
+            root.Integer(KeyVariation, sequence.Variation);
+        }
+
+        if (!sequence.Controllers.empty())
+        {
+            root.Raw(KeyControllers, ControllerMappingsText(sequence.Controllers));
         }
 
         root.Key(KeyTempo);

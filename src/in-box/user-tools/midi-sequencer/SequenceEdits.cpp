@@ -1328,4 +1328,14 @@ namespace midisequencer
             [](Sequence& sequence) -> bool* { return &sequence.ShowMeterRow; },
             before, after, sizeof(SequenceChange) + 16);
     }
+
+    _Use_decl_annotations_
+    std::unique_ptr<SequenceChange> MakeSequenceControllersChange(std::vector<ControllerMapping> before, std::vector<ControllerMapping> after)
+    {
+        auto const cost = sizeof(SequenceChange) + (before.size() + after.size()) * (sizeof(ControllerMapping) + 64);
+
+        return std::make_unique<SnapshotChange<std::vector<ControllerMapping>>>(
+            [](Sequence& sequence) -> std::vector<ControllerMapping>* { return &sequence.Controllers; },
+            std::move(before), std::move(after), cost);
+    }
 }

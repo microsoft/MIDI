@@ -519,7 +519,7 @@ Select **MIDI Mixer** to show a strip for each track where the editor goes. It d
 - **While the sequence plays**, a lane keeps playing what it has. So a change to a control that has a lane is only heard, not kept, unless **W** is on.
 - **To record your moves**, select **W** on a strip, then play the sequence and move the controls. Your moves are written into the track's automation lane for that control. If the track doesn't have one, it gets one.
 
-A control shows where a lane has it at the playhead, so you can watch it move as the sequence plays. A faded control means the track hasn't set that value yet, so it shows where most synths start. **M** and **S** mute and solo the track, and **T** turns on its [live transpose](#live-transpose), the same as in the track list.
+A control shows where a lane has it at the playhead, so you can watch it move as the sequence plays. A faded control means the track hasn't set that value yet, so it shows where most synths start. **M** and **S** mute and solo the track, **T** turns on its [live transpose](#live-transpose), the same as in the track list, and **I** says whether the track follows [Intensity](#intensity-and-variation). After the last track's strip, the **Intensity** and **Variation** sliders change the whole sequence.
 
 To move a knob or the fader, drag it up or down, or use the mouse wheel. Hold Shift to move it in smaller steps. Double-click a control to put it back where most synths start. With the keyboard, press Tab to get to a control, then use the arrow keys.
 
@@ -695,6 +695,26 @@ Hold a button while the music plays and the music changes. Let go and it goes ba
 
 The sequencer hands notes to Windows a moment ahead, so an effect starts at the next spot on the grid that hasn't been sent yet. Press a little before the beat you want.
 
+### Intensity and Variation
+
+Two sliders change the whole song at once, so you can build it up and bring it down with one hand. They're at the right of the stage view, and at the end of the [MIDI Mixer](#the-midi-mixer)'s strips.
+
+<!-- screenshot needed: the stage view's side panel with Intensity at 120% and Variation at 60% -->
+
+<!-- screenshot needed: the end of the MIDI Mixer, with the Intensity and Variation strip after the last track's strip, and the I button lit on a track's strip -->
+
+- **Intensity** makes notes louder or softer, from 0% to 150%. At 100%, notes play as written. At 50%, they play half as hard. A note never gets so soft that it doesn't play, and never louder than the loudest a note can be.
+- **Variation** makes generators busier or quieter, from 0% to 200%. It changes **How busy** for the chance melody, Evolve and the infinity series, **Density** for Life, and the chance of each Euclidean ring. At 0%, they go almost silent. At 200%, they play about twice as many notes, up to as many as they can.
+- **Which tracks and generators.** Every track follows Intensity until you turn its **I** off in the mixer, or turn off **Follow Intensity** in **Track setup**. Every generator follows Variation until you turn off **Variation** in the generator's header. Turn Intensity off for a drum track that should stay steady, for example.
+- **When you hear it.** Intensity changes notes as they're sent, so you hear it right away. Variation changes the next notes a generator works out. The editor still shows the generator's own settings.
+- **Back to 100%.** Double-click or double-tap a slider. With the keyboard, use the arrow keys, Page Up and Page Down, or Home and End.
+- **Kept with the sequence.** Both are saved with the sequence. Moving them isn't an edit, so Undo doesn't change them.
+- **Use a knob or a fader.** Right-click a slider and select **Learn controller**, then move the control. See [Play a generator live](#play-a-generator-live).
+- **Remote control.** Controller 24 on channel 16 of group 1 sets Intensity, and controller 25 sets Variation, from the bottom of the control's travel to the top. The sequencer sends the values back, so a motorized fader follows.
+- **Record performance** records notes as loud as you heard them.
+
+Notes you play into an armed track are left as you play them.
+
 ## Live transpose
 
 Live transpose lets you play a song in a new key while it plays, by moving chosen tracks up or down. It works only while the sequence plays. Editing, trying a sound and the piano roll's keys are never moved.
@@ -809,7 +829,7 @@ Windows MIDI Keyboard is different. When it opens on a device, it asks the devic
 
 **Stop at the end of the song** is in **Clock and sync** too. It's off at first, so playback keeps going past the last clip, as it always has. Turn it on and playback stops where the last clip ends, and the playhead waits there. When the loop is on, playback goes round the loop instead. A clip you started from the launcher, recording, or following another device's clock keeps playing.
 
-**Remote control…** on the File menu makes a MIDI endpoint for the sequencer, called **MIDI Sequencer**. A controller, another app, or a MIDI Glass layout can send to it to play, stop, launch clips and scenes, mute, solo or arm tracks, turn live transpose on or off for a track or the whole sequence, freeze a track's generators, and hold the [performance effects](#performance-effects). The sequencer sends back what's playing, so a surface can light up. That dialog can also make a [Windows MIDI Glass]({{ site.baseurl }}/tools/midiglass/) layout for the sequence.
+**Remote control…** on the File menu makes a MIDI endpoint for the sequencer, called **MIDI Sequencer**. A controller, another app, or a MIDI Glass layout can send to it to play, stop, launch clips and scenes, mute, solo or arm tracks, turn live transpose on or off for a track or the whole sequence, freeze a track's generators, hold the [performance effects](#performance-effects), and set [Intensity and Variation](#intensity-and-variation). The sequencer sends back what's playing, so a surface can light up. That dialog can also make a [Windows MIDI Glass]({{ site.baseurl }}/tools/midiglass/) layout for the sequence.
 
 ## Importing and exporting
 
@@ -982,6 +1002,7 @@ Keys without Ctrl, such as Space, L or Delete, don't work while you're typing in
 | Space, with no pad picked | Play, or stop if it's playing | Stage view |
 | Esc or F11 | Leave the stage view | Stage view |
 | Space or Enter, held on an effect button | Hold that performance effect | Stage view and the Effects pop-up |
+| Arrow keys, Page Up, Page Down, Home or End, on Intensity or Variation | Move it a little, a lot, or to the bottom or top | Stage view and the MIDI Mixer |
 | V | Use the Select tool | Clip editor |
 | B | Use the Draw tool | Clip editor |
 | E | Use the Erase tool. Press it again to go back to Draw | Clip editor |
@@ -1090,8 +1111,8 @@ Keys without Ctrl, such as Space, L or Delete, don't work while you're typing in
 | Mouse wheel over a Euclidean ring | Add or take away a hit. Hold Shift to add or take away a step | Generators |
 | Enter, in the Seed box | Keep the seed you typed | Generators |
 | Esc, in the Seed box | Put the old seed back | Generators |
-| Shift+F10 or the Menu key, on a setting | Open Learn controller and Forget controller | Generators |
-| Esc, while Learn controller listens | Stop listening | Generators |
+| Shift+F10 or the Menu key, on a setting | Open Learn controller and Forget controller | Generators, Intensity and Variation |
+| Esc, while Learn controller listens | Stop listening | Generators, Intensity and Variation |
 | Enter, in an L-system's rule boxes | Keep what you typed | Generators |
 | Up arrow or Down arrow | Move the note up or down a semitone | Note fields |
 | Page Up or Page Down | Move the note up or down an octave | Note fields |

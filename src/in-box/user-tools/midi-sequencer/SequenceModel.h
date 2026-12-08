@@ -806,6 +806,10 @@ namespace midisequencer
 
         // Keys this version doesn't know, kept as written.
         winrt::Windows::Data::Json::JsonObject Unknown{ nullptr };
+
+        // The sequence's Variation (design section 75) scales how busy it is, its density or its
+        // rings' chance while it plays. Off leaves it as set.
+        bool FollowsVariation{ true };
     };
 
     struct Clip
@@ -982,6 +986,10 @@ namespace midisequencer
         std::vector<Track> Children{};
 
         winrt::Windows::Data::Json::JsonObject Unknown{ nullptr };
+
+        // The sequence's Intensity (design section 75) scales the velocity of the notes the track
+        // plays. On for every track, since only notes are changed.
+        bool FollowsIntensity{ true };
     };
 
     // What a scene does by itself once it has played a while (design section 71): launch
@@ -1183,6 +1191,15 @@ namespace midisequencer
         std::optional<HarmonyTrack> Harmony{};
 
         winrt::Windows::Data::Json::JsonObject Unknown{ nullptr };
+
+        // Intensity and Variation (design section 75), in percent: the velocity of tracks that
+        // follow Intensity (0 to 150), and how busy generators that follow Variation are (0 to
+        // 200). Kept in the file like the live transpose button, and not edits to undo either.
+        uint8_t Intensity{ 100 };
+        uint8_t Variation{ 100 };
+
+        // Controllers learned for Intensity and Variation, at most one for each.
+        std::vector<ControllerMapping> Controllers{};
     };
 
     // ---- finding things ----

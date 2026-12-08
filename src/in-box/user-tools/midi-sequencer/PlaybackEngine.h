@@ -390,6 +390,11 @@ namespace midisequencer
         // goes to its start. While stopped, only Fill is kept, for the next Play. Any thread.
         void SetPerformanceEffects(_In_ EffectsNow const& effects);
 
+        // Intensity (design section 75): the percent, 0 to 150, the velocity of every note on is
+        // scaled by as it's sent, on tracks that follow Intensity. SetSequence takes the
+        // sequence's; this changes it in between, from the next message sent. Any thread.
+        void SetIntensity(_In_ int32_t percent);
+
         // Starts and stops the engine's own thread, which calls Sweep every few milliseconds.
         void StartThread();
         void StopThread() noexcept;
@@ -702,6 +707,9 @@ namespace midisequencer
 
         // Generators frozen on a pass, which every render while playing is given.
         FrozenPasses m_frozen{};
+
+        // Intensity, in percent.
+        int32_t m_intensity{ 100 };
 
         // Performance effects: what the buttons ask for, the time effect playback started with and
         // each change after it, oldest first, the same for Fill, what each track with T on is

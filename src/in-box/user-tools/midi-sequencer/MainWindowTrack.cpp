@@ -319,6 +319,7 @@ namespace winrt::midisequencer::implementation
             UpdateDeviceDescriptions();
             UpdateProtocolNote();
             UpdatePlaybackOffset(*track);
+            FollowsIntensitySwitch().IsOn(track->FollowsIntensity);
 
             // The sound, and the other start-up messages in words.
             UpdateSoundSection();

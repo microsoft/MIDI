@@ -110,6 +110,15 @@ namespace midisequencer
 
             RemoteCommand command{};
 
+            // Intensity and Variation follow a fader or a knob (design section 75).
+            if (controller && (number == RemoteControllerIntensity || number == RemoteControllerVariation))
+            {
+                command.Action = number == RemoteControllerIntensity ? RemoteAction::Intensity : RemoteAction::Variation;
+                command.Wide = type == 0x4;
+                command.Value = command.Wide ? words[1] : (word0 & 0x7F);
+                return command;
+            }
+
             // A performance effect is held while its note is on.
             if (number >= RemoteNoteFirstEffect && number < RemoteNoteFirstEffect + RemoteEffectCount && (noteOn || noteOff))
             {
@@ -263,6 +272,16 @@ namespace midisequencer
         for (size_t effect = 0; effect < RemoteEffectCount; ++effect)
         {
             transport(now.Effects[effect], before != nullptr && before->Effects[effect], static_cast<uint8_t>(RemoteNoteFirstEffect + effect));
+        }
+
+        if (before == nullptr || before->Intensity != now.Intensity)
+        {
+            messages.push_back(Midi1Word(0, 0xB, RemoteSequenceChannel, RemoteControllerIntensity, now.Intensity));
+        }
+
+        if (before == nullptr || before->Variation != now.Variation)
+        {
+            messages.push_back(Midi1Word(0, 0xB, RemoteSequenceChannel, RemoteControllerVariation, now.Variation));
         }
 
         return messages;

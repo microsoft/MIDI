@@ -55,8 +55,14 @@ namespace midisequencer
 
     // A controller's travel is split into equal parts, one for each of the setting's values, so
     // the bottom gives Minimum and the top gives Maximum, for a 7-bit and a 32-bit controller
-    // alike. A MIDI 1.0 value made into a MIDI 2.0 one lands on the same setting.
+    // alike. A MIDI 1.0 value made into a MIDI 2.0 one lands on the same setting. A setting with
+    // more values than a 7-bit controller has steps gets the steps spread from bottom to top.
     int32_t ScaleController(_In_ HeardController const& heard, _In_ LiveControlRange const& range) noexcept;
+
+    // Where a 7-bit controller sits for a setting's value, for what the remote control sends back
+    // to a surface. For any value a 7-bit controller can give, ScaleController gives that value
+    // again, so a moved fader isn't sent somewhere else.
+    uint8_t ControllerPosition(_In_ LiveControlRange const& range, _In_ int32_t value) noexcept;
 
     // Whether a mapping hears a controller. The app matches the device, by its id now; this
     // matches where it came from (a device or the remote control), the group, the channel and

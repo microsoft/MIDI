@@ -56,12 +56,36 @@ namespace midisequencer
         auto const values = static_cast<uint64_t>(static_cast<int64_t>(high) - static_cast<int64_t>(low)) + 1;
 
         // The part of the travel the value is in: 2^32 values for a 32-bit controller, 128 for a
-        // 7-bit one.
+        // 7-bit one. A 7-bit controller has fewer steps than a setting with more than 128 values,
+        // so its 128 steps are spread over the range from the bottom to the top.
+        if (!heard.Wide && values > 128)
+        {
+            auto const spread = (static_cast<uint64_t>(std::min<uint32_t>(heard.Value, 127)) * (values - 1) + 63) / 127;
+            return static_cast<int32_t>(static_cast<int64_t>(low) + static_cast<int64_t>(std::min(spread, values - 1)));
+        }
+
         auto const part = heard.Wide
             ? (static_cast<uint64_t>(heard.Value) * values) >> 32
             : (static_cast<uint64_t>(std::min<uint32_t>(heard.Value, 127)) * values) / 128;
 
         return static_cast<int32_t>(static_cast<int64_t>(low) + static_cast<int64_t>(std::min(part, values - 1)));
+    }
+
+    _Use_decl_annotations_
+    uint8_t ControllerPosition(LiveControlRange const& range, int32_t value) noexcept
+    {
+        auto const low = std::min(range.Minimum, range.Maximum);
+        auto const high = std::max(range.Minimum, range.Maximum);
+        auto const values = static_cast<uint64_t>(static_cast<int64_t>(high) - static_cast<int64_t>(low)) + 1;
+        auto const offset = static_cast<uint64_t>(static_cast<int64_t>(std::clamp(value, low, high)) - static_cast<int64_t>(low));
+
+        if (values > 128)
+        {
+            return static_cast<uint8_t>(std::min<uint64_t>((offset * 127 + (values - 1) / 2) / (values - 1), 127));
+        }
+
+        // The first 7-bit value of the value's part of the travel.
+        return static_cast<uint8_t>(std::min<uint64_t>((offset * 128 + values - 1) / values, 127));
     }
 
     _Use_decl_annotations_

@@ -1469,6 +1469,9 @@ namespace winrt::midisequencer::implementation
 
             // The sequence's live transpose button, which a new or opened sequence sets too.
             UpdateLiveTransposeButton();
+
+            // And its Intensity and Variation (MainWindowIntensity.cpp).
+            UpdateIntensityControls();
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to hand the sequence to the engine.")
     }

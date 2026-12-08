@@ -17,6 +17,7 @@
 #include "MainWindow.xaml.h"
 
 #include "GeneratorControls.h"
+#include "Intensity.h"
 #include "LiveControls.h"
 #include "StringResources.h"
 
@@ -67,6 +68,8 @@ namespace winrt::midisequencer::implementation
             if (target == seq::GeneratorControlStrumShape) return res::GetString(L"LiveControlNameStrumShape");
             if (target == seq::GeneratorControlKey) return res::GetString(L"LiveControlNameKey");
             if (target == seq::GeneratorControlOctave) return res::GetString(L"LiveControlNameOctave");
+            if (target == seq::SequenceControlIntensity) return res::GetString(L"IntensityName");
+            if (target == seq::SequenceControlVariation) return res::GetString(L"VariationName");
             return winrt::hstring{ target };
         }
 
@@ -144,15 +147,25 @@ namespace winrt::midisequencer::implementation
                     return;
                 }
 
-                auto const clipId = s->m_editorClipId;
-                auto const clip = seq::FindClip(s->m_doc, clipId);
+                // Intensity and Variation belong to the sequence, not to the clip the editor shows
+                // (design section 75). Their mappings are the sequence's, and their clip id is empty.
+                auto const forSequence = seq::SequenceControlRange(target).has_value();
+                auto const clipId = forSequence ? std::wstring{} : s->m_editorClipId;
+                std::vector<seq::ControllerMapping> const* mappings{ &s->m_doc.Controllers };
 
-                if (clip == nullptr || !clip->Generator.has_value())
+                if (!forSequence)
                 {
-                    return;
+                    auto const clip = seq::FindClip(s->m_doc, clipId);
+
+                    if (clip == nullptr || !clip->Generator.has_value())
+                    {
+                        return;
+                    }
+
+                    mappings = &clip->Generator->Controllers;
                 }
 
-                auto const mapping = seq::FindMapping(clip->Generator->Controllers, target);
+                auto const mapping = seq::FindMapping(*mappings, target);
 
                 controls::MenuFlyoutItem what{};
                 what.Text(ControllerText(mapping));
@@ -201,9 +214,16 @@ namespace winrt::midisequencer::implementation
         {
             StopControllerLearn(false);
 
-            auto const clip = seq::FindClip(m_doc, clipId);
-
-            if (clip == nullptr || !clip->Generator.has_value() || !seq::GeneratorControlRange(*clip->Generator, target).has_value())
+            // An empty clip id is the sequence's Intensity or Variation (design section 75).
+            if (clipId.empty())
+            {
+                if (!seq::SequenceControlRange(target).has_value())
+                {
+                    return;
+                }
+            }
+            else if (auto const clip = seq::FindClip(m_doc, clipId);
+                clip == nullptr || !clip->Generator.has_value() || !seq::GeneratorControlRange(*clip->Generator, target).has_value())
             {
                 return;
             }
@@ -317,13 +337,6 @@ namespace winrt::midisequencer::implementation
 
             auto const clipId = std::exchange(m_controlLearnClip, {});
             auto const target = std::exchange(m_controlLearnTarget, {});
-            auto const clip = seq::FindClip(m_doc, clipId);
-
-            if (clip == nullptr || !clip->Generator.has_value() || !seq::GeneratorControlRange(*clip->Generator, target).has_value())
-            {
-                PrepareConnectionsAsync();
-                return;
-            }
 
             // The device by its name, so the sequence finds it on another PC, with its id as a hint.
             seq::EndpointRef endpoint{ std::wstring{}, endpointId };
@@ -334,6 +347,41 @@ namespace winrt::midisequencer::implementation
                 {
                     endpoint.Name = summary->Live.Name;
                 }
+            }
+
+            // Intensity or Variation: the sequence's own mappings (design section 75).
+            if (clipId.empty())
+            {
+                if (!seq::SequenceControlRange(target).has_value())
+                {
+                    PrepareConnectionsAsync();
+                    return;
+                }
+
+                auto after = m_doc.Controllers;
+
+                if (!seq::SetMapping(after, seq::LearnedMapping(target, endpoint, remote, heard)))
+                {
+                    ShowMessage(res::GetString(L"LiveControlLearnFull"));
+                    PrepareConnectionsAsync();
+                    return;
+                }
+
+                seq::ChangeList changes{};
+                changes.push_back(seq::MakeSequenceControllersChange(m_doc.Controllers, std::move(after)));
+                m_undo.ApplyAndCommit(m_doc, std::wstring{ res::GetString(L"UndoLearnController") }, std::move(changes));
+                DocumentChanged();
+
+                ShowMessage(res::FormatString(L"LiveControlLearnedFormat", ControlName(target), static_cast<int32_t>(heard.Number), heard.Channel + 1));
+                return;
+            }
+
+            auto const clip = seq::FindClip(m_doc, clipId);
+
+            if (clip == nullptr || !clip->Generator.has_value() || !seq::GeneratorControlRange(*clip->Generator, target).has_value())
+            {
+                PrepareConnectionsAsync();
+                return;
             }
 
             auto after = *clip->Generator;
@@ -360,6 +408,25 @@ namespace winrt::midisequencer::implementation
     {
         try
         {
+            // Intensity or Variation (design section 75).
+            if (clipId.empty())
+            {
+                auto after = m_doc.Controllers;
+
+                if (!seq::ForgetMapping(after, target))
+                {
+                    return;
+                }
+
+                seq::ChangeList changes{};
+                changes.push_back(seq::MakeSequenceControllersChange(m_doc.Controllers, std::move(after)));
+                m_undo.ApplyAndCommit(m_doc, std::wstring{ res::GetString(L"UndoForgetController") }, std::move(changes));
+                DocumentChanged();
+
+                ShowMessage(res::FormatString(L"LiveControlForgottenFormat", ControlName(target)));
+                return;
+            }
+
             auto const clip = seq::FindClip(m_doc, clipId);
 
             if (clip == nullptr || !clip->Generator.has_value())
@@ -601,6 +668,20 @@ namespace winrt::midisequencer::implementation
         {
             std::vector<LiveControlRoute> routes{};
 
+            // Intensity and Variation, with no clip (design section 75).
+            for (auto const& mapping : m_doc.Controllers)
+            {
+                LiveControlRoute route{};
+                route.Mapping = mapping;
+
+                if (!mapping.Remote && m_directory != nullptr)
+                {
+                    route.SourceId = m_directory->ResolveId(mapping.Endpoint);
+                }
+
+                routes.push_back(std::move(route));
+            }
+
             for (auto const& clip : m_doc.Clips)
             {
                 if (!clip.Generator.has_value())
@@ -636,6 +717,17 @@ namespace winrt::midisequencer::implementation
         if (m_directory == nullptr)
         {
             return sources;
+        }
+
+        for (auto const& mapping : m_doc.Controllers)
+        {
+            if (!mapping.Remote)
+            {
+                if (auto id = m_directory->ResolveId(mapping.Endpoint); !id.empty())
+                {
+                    sources.emplace_back(std::move(id), mapping.Group);
+                }
+            }
         }
 
         for (auto const& clip : m_doc.Clips)
@@ -680,6 +772,17 @@ namespace winrt::midisequencer::implementation
 
             for (auto const& move : moves)
             {
+                // Intensity or Variation (design section 75): the sequence's own, without a step.
+                if (move.ClipId.empty())
+                {
+                    if (auto const range = seq::SequenceControlRange(move.Target); range.has_value())
+                    {
+                        SetSequenceControl(move.Target, seq::ScaleController(move.Heard, *range));
+                    }
+
+                    continue;
+                }
+
                 auto const clip = seq::FindClip(m_doc, move.ClipId);
 
                 if (clip == nullptr || clip->Kind != seq::ClipKind::Generator || !clip->Generator.has_value())
@@ -907,6 +1010,9 @@ namespace winrt::midisequencer::implementation
         catch (...)
         {
         }
+
+        // The Variation switch beside it (MainWindowIntensity.cpp).
+        UpdateVariationButton();
     }
 
     _Use_decl_annotations_

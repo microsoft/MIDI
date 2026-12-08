@@ -225,6 +225,10 @@ namespace winrt::midisequencer::implementation
         void OnGeneratorSameClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnGeneratorChangesClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnGeneratorFreezeClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
+
+        // Intensity and Variation (MainWindowIntensity.cpp, design section 75).
+        void OnGeneratorVariationClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
+        void OnFollowsIntensityToggled(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnGeneratorSeedKeyDown(_In_ foundation::IInspectable const& sender, _In_ input::KeyRoutedEventArgs const& args);
         void OnGeneratorSeedCommitted(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnSplitterPressed(_In_ foundation::IInspectable const& sender, _In_ input::PointerRoutedEventArgs const& args);
@@ -1617,6 +1621,26 @@ namespace winrt::midisequencer::implementation
         void ReleaseEffects(_In_ seq::EffectSource source) noexcept;
         void UpdateEffectButtons() noexcept;
 
+        // ---- Intensity and Variation (MainWindowIntensity.cpp, design section 75) ----
+        // A slider for each: upright in the mixer's strip at the end, big in the stage view's side
+        // panel. Setting one changes the sequence without an undo step; the engine hears
+        // Intensity at once and Variation a few times a second at most.
+        xaml::FrameworkElement MakeIntensityControl(_In_ bool variation, _In_ bool forStage);
+        xaml::UIElement MakeMixerIntensityStrip();
+        void FillStageIntensity();
+        void SetIntensity(_In_ int32_t percent) noexcept;
+        void SetVariation(_In_ int32_t percent) noexcept;
+
+        // Intensity or Variation by its controller target id. False for any other target.
+        bool SetSequenceControl(_In_ std::wstring_view target, _In_ int32_t value) noexcept;
+        void SequenceControlsChanged() noexcept;
+        void CatchUpVariation() noexcept;
+        void UpdateIntensityControls() noexcept;
+
+        // A track's I, in the mixer and in Track setup, and a generator's Variation switch.
+        void SetTrackFollowsIntensity(_In_ std::wstring const& trackId, _In_ bool on) noexcept;
+        void UpdateVariationButton() noexcept;
+
         // ---- the transpose source (MainWindowTransposeSource.cpp, design section 67) ----
         // Set transpose source…; back to Studio setup afterward when opened from there.
         void ShowSetTransposeSource(_In_ bool backToStudio);
@@ -1652,7 +1676,8 @@ namespace winrt::midisequencer::implementation
         void InitializeLiveControls() noexcept;
 
         // Right-click (or Shift+F10) on a setting: Learn controller and Forget controller, for the
-        // clip the editor shows. Target is a GeneratorControls.h id.
+        // clip the editor shows. Target is a GeneratorControls.h id, or an Intensity.h id for the
+        // sequence's Intensity and Variation, whose clip id is empty.
         void AttachControllerMenu(_In_ xaml::UIElement const& element, _In_ std::wstring const& target);
         void StartControllerLearn(_In_ std::wstring const& clipId, _In_ std::wstring const& target) noexcept;
         void StopControllerLearn(_In_ bool sayWhy) noexcept;
@@ -2042,6 +2067,9 @@ namespace winrt::midisequencer::implementation
             primitives::ToggleButton Transpose{ nullptr };
             primitives::ToggleButton Write{ nullptr };
 
+            // Whether the track follows Intensity (design section 75).
+            primitives::ToggleButton Follows{ nullptr };
+
             // The track's Playback Offset in milliseconds.
             controls::NumberBox Offset{ nullptr };
 
@@ -2218,6 +2246,21 @@ namespace winrt::midisequencer::implementation
         std::chrono::steady_clock::time_point m_controlCaughtUpAt{};
         bool m_controlBehind{ false };
         winrt::Microsoft::UI::Dispatching::DispatcherQueueTimer m_controlTimer{ nullptr };
+
+        // Intensity and Variation (MainWindowIntensity.cpp): every slider showing one, whether
+        // the window is setting them (so it isn't taken for a move), and the engine catching up
+        // with Variation.
+        struct IntensityControlView
+        {
+            controls::Slider Slider{ nullptr };
+            controls::TextBlock Value{ nullptr };
+            bool Variation{ false };
+            bool Stage{ false };
+        };
+
+        std::vector<IntensityControlView> m_intensityViews{};
+        bool m_showingIntensity{ false };
+        winrt::Microsoft::UI::Dispatching::DispatcherQueueTimer m_variationTimer{ nullptr };
 
         // A mixer change being made: kept as one edit once the control rests.
         struct MixerEdit

@@ -7,6 +7,7 @@
 
 #include "PlaybackEngine.h"
 
+#include "Intensity.h"
 #include "MessageTranslation.h"
 #include "MidiClipFile.h"
 #include "SequenceRender.h"
@@ -96,6 +97,8 @@ namespace midisequencer
         {
             return;
         }
+
+        m_intensity = std::clamp<int32_t>(sequence->Intensity, 0, 150);
 
         if (m_playing && m_clock.Now)
         {
@@ -1290,6 +1293,13 @@ namespace midisequencer
 
             if (message.Kind == RenderedKind::NoteOn)
             {
+                // Intensity (design section 75), so what's recorded is what's heard. A note's end
+                // keeps its number, so it still ends the note.
+                if (track.FollowsIntensity && m_intensity != 100)
+                {
+                    ScaleNoteVelocity(message.Words.data(), message.WordCount, m_intensity);
+                }
+
                 // A MIDI 2.0 velocity is 16 bits; a MIDI 1.0 one is scaled up to match.
                 auto const type = message.Words[0] >> 28;
                 auto const velocity = type == 0x4 ? static_cast<uint16_t>(message.Words[1] >> 16)
@@ -1301,6 +1311,13 @@ namespace midisequencer
             SendTo(track.Destination.Endpoint, info.SpeaksMidi2, timestamp, message.Words.data(), message.WordCount);
             TapMessage(track, TimestampAtTick(message.Tick), message.Words.data(), message.WordCount);
         }
+    }
+
+    _Use_decl_annotations_
+    void PlaybackEngine::SetIntensity(int32_t percent)
+    {
+        std::scoped_lock guard{ m_lock };
+        m_intensity = std::clamp(percent, 0, 150);
     }
 
     // ---------------------------------------------------------------- live transpose

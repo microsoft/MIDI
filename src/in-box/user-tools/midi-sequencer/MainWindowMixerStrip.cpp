@@ -923,18 +923,18 @@ namespace winrt::midisequencer::implementation
         volumeControl.LaneMark = volumeMark;
         m_mixerControls.push_back(std::move(volumeControl));
 
-        // ---- M, S, T and W ----
+        // ---- M, S, T, I and W ----
 
         controls::StackPanel buttons{};
         buttons.Orientation(controls::Orientation::Horizontal);
         buttons.HorizontalAlignment(xaml::HorizontalAlignment::Center);
-        buttons.Spacing(3);
+        buttons.Spacing(2);
         buttons.Margin(xaml::Thickness{ 0, 8, 0, 8 });
 
         auto const makeFlag = [&](wchar_t const* caption, bool on, seq::Color onFill, seq::Color onText, winrt::hstring const& tip, std::function<void(bool)> changed)
         {
             primitives::ToggleButton toggle{};
-            toggle.Width(22);
+            toggle.Width(20);
             toggle.Height(20);
             toggle.MinWidth(0);
             toggle.MinHeight(0);
@@ -996,6 +996,12 @@ namespace winrt::midisequencer::implementation
         view.Transpose = makeFlag(L"T", track.Transpose, m_palette.Transpose, m_palette.Light ? seq::FromRgb(0xFFFFFF) : dark, TransposeFlagName(track), [weak, trackId](bool on)
         {
             if (auto strong = weak.get()) { strong->ToggleTrackFlag(trackId, L'T', on); }
+        });
+
+        // Intensity (design section 75): whether the sequence's Intensity scales its velocities.
+        view.Follows = makeFlag(L"I", track.FollowsIntensity, m_palette.Accent, m_palette.Light ? seq::FromRgb(0xFFFFFF) : dark, res::FormatString(L"MixerFollowsIntensityFormat", track.Name), [weak, trackId](bool on)
+        {
+            if (auto strong = weak.get()) { strong->ToggleTrackFlag(trackId, L'I', on); }
         });
 
         view.Write = makeFlag(L"W", m_automationArmed.contains(trackId), m_palette.Record, seq::FromRgb(0xFFFFFF), res::FormatString(L"MixerWriteFormat", track.Name), [weak, trackId](bool on)

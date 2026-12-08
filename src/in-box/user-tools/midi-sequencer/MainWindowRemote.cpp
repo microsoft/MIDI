@@ -10,6 +10,7 @@
 
 #include "BackgroundWork.h"
 #include "GlassLayoutWriter.h"
+#include "Intensity.h"
 #include "RemoteControl.h"
 #include "StringResources.h"
 
@@ -306,6 +307,16 @@ namespace winrt::midisequencer::implementation
                 SetLiveTransposeOn(!m_doc.LiveTranspose);
                 break;
 
+            case seq::RemoteAction::Intensity:
+            case seq::RemoteAction::Variation:
+            {
+                // Intensity and Variation (design section 75), from the bottom of the travel to the top.
+                auto const target = command->Action == seq::RemoteAction::Intensity ? seq::SequenceControlIntensity : seq::SequenceControlVariation;
+                seq::HeardController const heard{ 0, seq::RemoteSequenceChannel, 0, command->Value, command->Wide };
+                SetSequenceControl(target, seq::ScaleController(heard, *seq::SequenceControlRange(target)));
+                break;
+            }
+
             case seq::RemoteAction::Effect:
                 // Held while the note is on (MainWindowEffects.cpp).
                 if (command->Effect < seq::PerformanceEffectCount)
@@ -436,6 +447,9 @@ namespace winrt::midisequencer::implementation
         {
             state.Effects[effect] = m_effectsHeld.IsHeld(static_cast<seq::PerformanceEffect>(effect));
         }
+
+        state.Intensity = seq::ControllerPosition(*seq::SequenceControlRange(seq::SequenceControlIntensity), m_doc.Intensity);
+        state.Variation = seq::ControllerPosition(*seq::SequenceControlRange(seq::SequenceControlVariation), m_doc.Variation);
 
         return state;
     }

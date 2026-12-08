@@ -164,6 +164,7 @@ namespace winrt::midisequencer::implementation
                 m_mixerControls.clear();
                 m_mixerTrackIds.clear();
                 m_mixerStrips.clear();
+                std::erase_if(m_intensityViews, [](IntensityControlView const& view) { return !view.Stage; });
             }
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to show or hide the mixer.")
@@ -230,6 +231,9 @@ namespace winrt::midisequencer::implementation
                 MixerStrips().Children().Append(empty);
             }
 
+            // Intensity and Variation, for the whole sequence (MainWindowIntensity.cpp).
+            MixerStrips().Children().Append(MakeMixerIntensityStrip());
+
             UpdateMixer(m_position);
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to build the mixer.")
@@ -280,6 +284,7 @@ namespace winrt::midisequencer::implementation
                 strip.Mute.IsChecked(track->Muted);
                 strip.Solo.IsChecked(track->Soloed);
                 strip.Transpose.IsChecked(track->Transpose);
+                strip.Follows.IsChecked(track->FollowsIntensity);
                 strip.Write.IsChecked(m_automationArmed.contains(track->Id));
                 ShowMixerOffset(strip, *track);
             }

@@ -26,11 +26,14 @@
 //     102 live transpose on or off
 //     note 103 to 107  performance effects while held: repeat 1/4, repeat 1/8, repeat 1/16, half
 //                      time, fill (design section 74). Note on holds, note off lets go.
+//     controller 24    Intensity, 0 to 150%, and 25 Variation, 0 to 200% (design section 75),
+//                      from the bottom of the controller's travel to the top
 //
 // Notes act when they go on. A note off, or a note on at velocity 0, does nothing, except for the
 // performance effects. What goes back is the same notes and controllers: a note on at 127 for a
 // clip that's playing or recording, for a transport button that's on and for an effect that's
-// held, and a note off when it isn't; controllers at 127 or 0.
+// held, and a note off when it isn't; controllers at 127 or 0, and Intensity and Variation where
+// a fader would be for them.
 //
 // Free of pch.h and XAML, so the unit tests use it unchanged.
 
@@ -71,6 +74,10 @@ namespace midisequencer
     inline constexpr uint8_t RemoteControllerTranspose = 23;
     inline constexpr uint8_t RemoteControllerFreeze = 24;
 
+    // On the sequence's channel (design section 75). Controller 24 on a track's channel is Freeze.
+    inline constexpr uint8_t RemoteControllerIntensity = 24;
+    inline constexpr uint8_t RemoteControllerVariation = 25;
+
     enum class RemoteAction : uint8_t
     {
         LaunchSlot,
@@ -98,6 +105,10 @@ namespace midisequencer
 
         // Hold a performance effect, or let go of it (design section 74). Effect is which.
         Effect,
+
+        // Set Intensity or Variation (design section 75) from Value.
+        Intensity,
+        Variation,
     };
 
     struct RemoteCommand
@@ -113,6 +124,10 @@ namespace midisequencer
 
         // For an effect: 0 to 4, in PerformanceEffect order.
         uint8_t Effect{ 0 };
+
+        // For Intensity and Variation: the controller's value, 7 bits, or 32 when Wide (MIDI 2.0).
+        uint32_t Value{ 0 };
+        bool Wide{ false };
 
         bool operator==(RemoteCommand const&) const = default;
     };
@@ -141,6 +156,10 @@ namespace midisequencer
 
         // Which performance effects are held, in PerformanceEffect order.
         std::array<bool, RemoteEffectCount> Effects{};
+
+        // Where a fader for Intensity and Variation would sit, 0 to 127 (ControllerPosition).
+        uint8_t Intensity{ 0 };
+        uint8_t Variation{ 0 };
 
         bool operator==(RemoteState const&) const = default;
     };
