@@ -43,6 +43,7 @@
 #include "RemoteEndpoint.h"
 #include "SequenceEdits.h"
 #include "SequenceModel.h"
+#include "SequenceSerializer.h"
 #include "SequenceUndo.h"
 #include "SessionEngineOutput.h"
 #include "SourceMonitor.h"
@@ -309,9 +310,9 @@ namespace winrt::midisequencer::implementation
         void ShowNewDocument(_In_ seq::Sequence doc) noexcept;
         void OpenFirstClipInEditor() noexcept;
         winrt::fire_and_forget OpenFileAsync(std::wstring path);
-        bool OpenSequenceText(_In_ std::wstring const& path, _In_ std::wstring const& text) noexcept;
-        void ImportStandardMidiFile(_In_ std::wstring const& path) noexcept;
-        void ImportClipFile(_In_ std::wstring const& path) noexcept;
+        bool OpenSequence(_In_ std::wstring const& path, _In_ seq::Sequence doc, _In_ seq::SequenceReadResult const& result) noexcept;
+        winrt::fire_and_forget ImportStandardMidiFileAsync(std::wstring path);
+        winrt::fire_and_forget ImportClipFileAsync(std::wstring path);
 
         // A file that isn't a sequence, by its extension: a clip file, a DAWproject file, a
         // MusicXML score, a capture from MIDI Monitor or the console, or a Standard MIDI File.

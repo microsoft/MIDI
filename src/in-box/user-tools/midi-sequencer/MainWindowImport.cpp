@@ -123,7 +123,7 @@ namespace winrt::midisequencer::implementation
 
             if (_wcsicmp(extension.c_str(), L".midi2") == 0)
             {
-                ImportClipFile(path);
+                ImportClipFileAsync(path);
             }
             else if (_wcsicmp(extension.c_str(), L".dawproject") == 0)
             {
@@ -140,7 +140,7 @@ namespace winrt::midisequencer::implementation
             }
             else
             {
-                ImportStandardMidiFile(path);
+                ImportStandardMidiFileAsync(path);
             }
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to import a file.")

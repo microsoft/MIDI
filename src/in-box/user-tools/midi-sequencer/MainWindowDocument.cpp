@@ -436,14 +436,32 @@ namespace winrt::midisequencer::implementation
                 co_return;
             }
 
-            std::vector<uint8_t> bytes{};
+            seq::Sequence doc{};
+            seq::SequenceReadResult result{};
             bool read{ false };
+            bool parsed{ false };
 
+            // Read and parsed away from the window, because a sequence file can be large
             co_await ::midisequencer::RunOnBackgroundAsync([&]()
             {
                 auto file = midiapp::ReadFileBytes(path, MaximumSequenceFileBytes);
                 read = file.Succeeded();
-                bytes = std::move(file.Bytes);
+
+                if (!read)
+                {
+                    return;
+                }
+
+                std::string_view utf8{ reinterpret_cast<char const*>(file.Bytes.data()), file.Bytes.size() };
+
+                // A byte order mark is allowed, and ignored.
+                if (utf8.size() >= 3 && static_cast<uint8_t>(utf8[0]) == 0xEF && static_cast<uint8_t>(utf8[1]) == 0xBB && static_cast<uint8_t>(utf8[2]) == 0xBF)
+                {
+                    utf8.remove_prefix(3);
+                }
+
+                result = seq::ReadSequenceJson(seq::FromUtf8(utf8), doc);
+                parsed = true;
             });
 
             // The window may have closed while the file was read.
@@ -452,33 +470,23 @@ namespace winrt::midisequencer::implementation
                 co_return;
             }
 
-            if (!read)
+            // A parse that threw leaves a result that looks like a success, so it's checked apart
+            if (!read || !parsed)
             {
                 ShowMessage(res::FormatString(L"OpenFailedFormat", FileStem(path)));
                 co_return;
             }
 
-            std::string_view utf8{ reinterpret_cast<char const*>(bytes.data()), bytes.size() };
-
-            // A byte order mark is allowed, and ignored.
-            if (utf8.size() >= 3 && static_cast<uint8_t>(utf8[0]) == 0xEF && static_cast<uint8_t>(utf8[1]) == 0xBB && static_cast<uint8_t>(utf8[2]) == 0xBF)
-            {
-                utf8.remove_prefix(3);
-            }
-
-            OpenSequenceText(path, seq::FromUtf8(utf8));
+            OpenSequence(path, std::move(doc), result);
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to open a sequence file.")
     }
 
     _Use_decl_annotations_
-    bool MainWindow::OpenSequenceText(std::wstring const& path, std::wstring const& text) noexcept
+    bool MainWindow::OpenSequence(std::wstring const& path, seq::Sequence doc, seq::SequenceReadResult const& result) noexcept
     {
         try
         {
-            seq::Sequence doc{};
-            auto const result = seq::ReadSequenceJson(text, doc);
-
             if (!result.Succeeded())
             {
                 ShowMessage(res::FormatString(L"OpenNotASequenceFormat", FileStem(path)));
@@ -557,27 +565,48 @@ namespace winrt::midisequencer::implementation
 
     // ---------------------------------------------------------------- import
 
+    // Read and converted away from the window, because a Standard MIDI File can be large.
     _Use_decl_annotations_
-    void MainWindow::ImportStandardMidiFile(std::wstring const& path) noexcept
+    winrt::fire_and_forget MainWindow::ImportStandardMidiFileAsync(std::wstring path)
     {
+        auto strong = get_strong();
+
         try
         {
-            midifile::MidiSequence file{};
-            auto const result = midifile::ReadStandardMidiFile(path, file);
+            auto const fileName = std::filesystem::path{ path }.filename().wstring();
+            seq::ImportedStandardMidiFile imported{};
+            bool read{ false };
 
-            if (!result.Succeeded())
+            co_await ::midisequencer::RunOnBackgroundAsync([&]()
             {
-                ShowMessage(res::FormatString(L"ImportFailedFormat", FileStem(path)));
-                return;
+                midifile::MidiSequence file{};
+
+                if (!midifile::ReadStandardMidiFile(path, file).Succeeded())
+                {
+                    return;
+                }
+
+                imported = seq::ImportStandardMidiFile(file, fileName);
+                read = true;
+            });
+
+            if (m_closing)
+            {
+                co_return;
             }
 
-            auto imported = seq::ImportStandardMidiFile(file, std::filesystem::path{ path }.filename().wstring());
+            if (!read)
+            {
+                ShowMessage(res::FormatString(L"ImportFailedFormat", FileStem(path)));
+                co_return;
+            }
+
             BoundImportedTiming(imported.Tempo, imported.Meter);
 
             if (imported.Tracks.empty())
             {
                 ShowMessage(res::FormatString(L"ImportNothingFormat", FileStem(path)));
-                return;
+                co_return;
             }
 
             seq::ChangeList changes{};
@@ -696,30 +725,48 @@ namespace winrt::midisequencer::implementation
         MIDIAPP_CATCH_AND_LOG(L"Unable to import a Standard MIDI File.")
     }
 
+    // Read and converted away from the window, the same as a Standard MIDI File.
     _Use_decl_annotations_
-    void MainWindow::ImportClipFile(std::wstring const& path) noexcept
+    winrt::fire_and_forget MainWindow::ImportClipFileAsync(std::wstring path)
     {
+        auto strong = get_strong();
+
         try
         {
-            auto read = midiapp::ReadFileBytes(path, MaximumClipFileBytes);
+            seq::ImportedClipFile imported{};
+            bool read{ false };
 
-            if (!read.Succeeded())
+            co_await ::midisequencer::RunOnBackgroundAsync([&]()
             {
-                ShowMessage(res::FormatString(L"ImportFailedFormat", FileStem(path)));
-                return;
+                auto bytes = midiapp::ReadFileBytes(path, MaximumClipFileBytes);
+
+                if (!bytes.Succeeded())
+                {
+                    return;
+                }
+
+                seq::ClipFile file{};
+
+                if (!seq::ReadClipFile(bytes.Bytes, file).Succeeded())
+                {
+                    return;
+                }
+
+                imported = seq::ImportClipFile(file);
+                read = true;
+            });
+
+            if (m_closing)
+            {
+                co_return;
             }
 
-            auto bytes = std::move(read.Bytes);
-            seq::ClipFile file{};
-            auto const result = seq::ReadClipFile(bytes, file);
-
-            if (!result.Succeeded())
+            if (!read)
             {
                 ShowMessage(res::FormatString(L"ImportFailedFormat", FileStem(path)));
-                return;
+                co_return;
             }
 
-            auto imported = seq::ImportClipFile(file);
             BoundImportedTiming(imported.Tempo, imported.Meter);
 
             seq::ChangeList changes{};
@@ -802,7 +849,7 @@ namespace winrt::midisequencer::implementation
 
             if (!path.empty())
             {
-                ImportStandardMidiFile(path);
+                ImportStandardMidiFileAsync(path);
             }
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to import a Standard MIDI File.")
@@ -818,7 +865,7 @@ namespace winrt::midisequencer::implementation
 
             if (!path.empty())
             {
-                ImportClipFile(path);
+                ImportClipFileAsync(path);
             }
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to import a MIDI 2.0 clip file.")
@@ -958,6 +1005,11 @@ namespace winrt::midisequencer::implementation
                 co_return;
             }
 
+            // Set before the file dialog, which runs the window's timers while it's open, so an
+            // autosave can't write the same file while this one is choosing where to write.
+            m_saving = true;
+            auto writing = wil::scope_exit([this]() noexcept { m_saving = false; });
+
             // A mixer change still waiting, and words still being typed, go on the history before
             // they go in the file.
             CommitMixerEdit();
@@ -982,6 +1034,18 @@ namespace winrt::midisequencer::implementation
                 if (path.empty())
                 {
                     m_closeConfirmed = false;
+
+                    // Whatever waited for this one, and an autosave it held off, can go now.
+                    writing.reset();
+
+                    if (m_dirty && m_autosaveTimer != nullptr)
+                    {
+                        m_autosaveTimer.Stop();
+                        m_autosaveTimer.Start();
+                    }
+
+                    RunPendingSave();
+                    CloseIfAsked();
                     co_return;
                 }
             }
@@ -999,8 +1063,6 @@ namespace winrt::midisequencer::implementation
             auto const text = seq::ToUtf8(seq::WriteSequenceJson(m_doc));
             bool saved{ false };
 
-            m_saving = true;
-            auto writing = wil::scope_exit([this]() noexcept { m_saving = false; });
             co_await ::midisequencer::RunOnBackgroundAsync([&]() { saved = midiapp::WriteFileBytes(path, text.data(), text.size()).Succeeded(); });
             writing.reset();
 

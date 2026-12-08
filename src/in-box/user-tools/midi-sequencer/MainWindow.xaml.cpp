@@ -1029,6 +1029,31 @@ namespace winrt::midisequencer::implementation
     {
         auto strong = get_strong();
 
+        // Held until the items are read: without it, the data can go away once this returns
+        // at the first await
+        xaml::DragOperationDeferral deferral{ nullptr };
+
+        try
+        {
+            deferral = args.GetDeferral();
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to hold a drop while its files are read.")
+
+        auto complete = wil::scope_exit([&deferral]() noexcept
+            {
+                try
+                {
+                    if (deferral != nullptr)
+                    {
+                        deferral.Complete();
+                    }
+                }
+                catch (...)
+                {
+                    // Expected when the drag source has already gone
+                }
+            });
+
         try
         {
             auto const view = args.DataView();
