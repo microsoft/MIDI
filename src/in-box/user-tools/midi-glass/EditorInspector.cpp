@@ -19,6 +19,7 @@
 #include "HexText.h"
 #include "PadGrid.h"
 #include "EditorPadGridKeys.h"
+#include "DeviceChoices.h"
 
 #include <format>
 
@@ -336,48 +337,48 @@ namespace winrt::midiglass::implementation
 
             for (auto const* const key : KindResourceKeys)
             {
-                KindCombo().Items().Append(box_value(resources::GetString(key)));
+                ::midiapp::AppendChoice(KindCombo().Items(), resources::GetString(key));
             }
 
             for (auto const* const key : LabelPlacedResourceKeys)
             {
-                LabelPlacedCombo().Items().Append(box_value(resources::GetString(key)));
+                ::midiapp::AppendChoice(LabelPlacedCombo().Items(), resources::GetString(key));
             }
 
             for (auto const* const key : ShowValueResourceKeys)
             {
-                ShowValueCombo().Items().Append(box_value(resources::GetString(key)));
+                ::midiapp::AppendChoice(ShowValueCombo().Items(), resources::GetString(key));
             }
 
             for (auto const* const key : TriggerResourceKeys)
             {
-                TriggerCombo().Items().Append(box_value(resources::GetString(key)));
+                ::midiapp::AppendChoice(TriggerCombo().Items(), resources::GetString(key));
             }
 
-            GroupCombo().Items().Append(box_value(resources::GetString(L"GroupAll")));
+            ::midiapp::AppendChoice(GroupCombo().Items(), resources::GetString(L"GroupAll"));
 
             for (int32_t channel = 1; channel <= 16; ++channel)
             {
                 auto const name = resources::FormatString(L"ChannelNumberFormat", std::to_wstring(channel));
 
-                ChannelCombo().Items().Append(box_value(name));
-                ManySendChannelCombo().Items().Append(box_value(name));
-                ManyListenChannelCombo().Items().Append(box_value(name));
+                ::midiapp::AppendChoice(ChannelCombo().Items(), name);
+                ::midiapp::AppendChoice(ManySendChannelCombo().Items(), name);
+                ::midiapp::AppendChoice(ManyListenChannelCombo().Items(), name);
             }
 
             // Listening takes any group, or one of all sixteen: what arrives is not limited to
             // the groups a device declares for sending.
-            ManyListenGroupCombo().Items().Append(box_value(resources::GetString(L"GroupAny")));
+            ::midiapp::AppendChoice(ManyListenGroupCombo().Items(), resources::GetString(L"GroupAny"));
 
             for (int32_t group = 1; group <= glass::MaximumGroupCount; ++group)
             {
-                ManyListenGroupCombo().Items().Append(box_value(
-                    resources::FormatString(L"GroupNumberFormat", std::to_wstring(group))));
+                ::midiapp::AppendChoice(ManyListenGroupCombo().Items(), 
+                    resources::FormatString(L"GroupNumberFormat", std::to_wstring(group)));
             }
 
             for (auto const* const key : { L"PickupJump", L"PickupCatch", L"PickupRelative" })
             {
-                PickupCombo().Items().Append(box_value(resources::GetString(key)));
+                ::midiapp::AppendChoice(PickupCombo().Items(), resources::GetString(key));
             }
 
             // The registered per-note controllers by name. Picking one fills in its number.
@@ -702,7 +703,7 @@ namespace winrt::midiglass::implementation
 
             for (size_t index = 0; index < devices.size(); ++index)
             {
-                ManySendDeviceCombo().Items().Append(box_value(winrt::hstring{ devices[index].Name }));
+                ::midiglass::AppendDeviceChoice(ManySendDeviceCombo().Items(), devices[index]);
 
                 if (send.Fields.DeviceName == devices[index].Name)
                 {
@@ -721,7 +722,7 @@ namespace winrt::midiglass::implementation
             ManySendGroupCombo().Items().Clear();
             m_manySendGroupChoices.clear();
 
-            ManySendGroupCombo().Items().Append(box_value(resources::GetString(L"GroupAll")));
+            ::midiapp::AppendChoice(ManySendGroupCombo().Items(), resources::GetString(L"GroupAll"));
             m_manySendGroupChoices.push_back(glass::AllGroups);
 
             auto sendGroupIndex = sendGroup == glass::AllGroups ? 0 : -1;
@@ -733,8 +734,8 @@ namespace winrt::midiglass::implementation
                     continue;
                 }
 
-                ManySendGroupCombo().Items().Append(box_value(
-                    resources::FormatString(L"GroupNumberFormat", std::to_wstring(group + 1))));
+                ::midiapp::AppendChoice(ManySendGroupCombo().Items(), 
+                    resources::FormatString(L"GroupNumberFormat", std::to_wstring(group + 1)));
 
                 m_manySendGroupChoices.push_back(group);
 
@@ -768,7 +769,7 @@ namespace winrt::midiglass::implementation
             ManyListenDeviceCombo().Items().Clear();
             m_manyListenDeviceNames.clear();
 
-            ManyListenDeviceCombo().Items().Append(box_value(resources::GetString(L"FeedbackAnyDevice")));
+            ::midiapp::AppendChoice(ManyListenDeviceCombo().Items(), resources::GetString(L"FeedbackAnyDevice"));
             m_manyListenDeviceNames.push_back({});
 
             auto listenDevice = listen.Fields.DeviceName == std::wstring{} ? 0 : -1;
@@ -780,7 +781,7 @@ namespace winrt::midiglass::implementation
                     listenDevice = static_cast<int32_t>(m_manyListenDeviceNames.size());
                 }
 
-                ManyListenDeviceCombo().Items().Append(box_value(winrt::hstring{ device.Name }));
+                ::midiglass::AppendDeviceChoice(ManyListenDeviceCombo().Items(), device);
                 m_manyListenDeviceNames.push_back(device.Name);
             }
 
@@ -1346,7 +1347,7 @@ namespace winrt::midiglass::implementation
 
             for (auto const& device : m_editor.Document().Devices)
             {
-                DeviceCombo().Items().Append(box_value(winrt::hstring{ device.Name }));
+                ::midiglass::AppendDeviceChoice(DeviceCombo().Items(), device);
             }
 
             auto const* const control = SingleSelectedControl();
@@ -1409,7 +1410,7 @@ namespace winrt::midiglass::implementation
             if (isSwitch)
             {
                 SwitchPositionCombo().Items().Clear();
-                SwitchPositionCombo().Items().Append(box_value(resources::GetString(L"SwitchPositionEvery")));
+                ::midiapp::AppendChoice(SwitchPositionCombo().Items(), resources::GetString(L"SwitchPositionEvery"));
 
                 auto const positions = glass::SwitchPositionCount(*control);
 
@@ -1419,8 +1420,8 @@ namespace winrt::midiglass::implementation
                         ? control->Switch.Positions[static_cast<size_t>(position)]
                         : std::wstring{};
 
-                    SwitchPositionCombo().Items().Append(box_value(winrt::hstring{ resources::FormatString(
-                        L"SwitchPositionItemFormat", std::to_wstring(position + 1), name) }));
+                    ::midiapp::AppendChoice(SwitchPositionCombo().Items(), winrt::hstring{ resources::FormatString(
+                        L"SwitchPositionItemFormat", std::to_wstring(position + 1), name) });
                 }
 
                 SwitchPositionCombo().SelectedIndex(std::clamp(message.Position + 1, 0, positions));
@@ -1504,7 +1505,7 @@ namespace winrt::midiglass::implementation
         GroupCombo().Items().Clear();
         m_groupChoices.clear();
 
-        GroupCombo().Items().Append(box_value(resources::GetString(L"GroupAll")));
+        ::midiapp::AppendChoice(GroupCombo().Items(), resources::GetString(L"GroupAll"));
         m_groupChoices.push_back(glass::AllGroups);
 
         auto chosen = 0;
@@ -1516,8 +1517,8 @@ namespace winrt::midiglass::implementation
                 continue;
             }
 
-            GroupCombo().Items().Append(box_value(
-                resources::FormatString(L"GroupNumberFormat", std::to_wstring(group + 1))));
+            ::midiapp::AppendChoice(GroupCombo().Items(), 
+                resources::FormatString(L"GroupNumberFormat", std::to_wstring(group + 1)));
 
             m_groupChoices.push_back(group);
 
@@ -1769,7 +1770,7 @@ namespace winrt::midiglass::implementation
             {
                 auto const& page = m_editor.Document().Pages[index];
 
-                TargetPageCombo().Items().Append(box_value(winrt::hstring{ page.Name }));
+                ::midiapp::AppendKeyedChoice(TargetPageCombo().Items(), page.Name, page.Id);
 
                 if (page.Id == message.TargetPageId)
                 {
@@ -1815,7 +1816,7 @@ namespace winrt::midiglass::implementation
                     }
                     else
                     {
-                        KindMessageCombo().Items().Append(box_value(MackieFunctionName(entry.Function)));
+                        ::midiapp::AppendChoice(KindMessageCombo().Items(), MackieFunctionName(entry.Function));
                     }
 
                     m_whatChoices.emplace_back(glass::MessageKind::MackieControl, entry.Function);
@@ -1824,8 +1825,8 @@ namespace winrt::midiglass::implementation
                 // What a button can do inside the layout does not depend on the device.
                 for (auto const kind : { glass::MessageKind::Sequence, glass::MessageKind::GoToPage, glass::MessageKind::PadGrid })
                 {
-                    KindMessageCombo().Items().Append(box_value(
-                        resources::GetString(MessageKindResourceKeys[IndexOf(MessageKindOrder, kind)])));
+                    ::midiapp::AppendChoice(KindMessageCombo().Items(), 
+                        resources::GetString(MessageKindResourceKeys[IndexOf(MessageKindOrder, kind)]));
 
                     m_whatChoices.emplace_back(kind, 0u);
                 }
@@ -1839,7 +1840,7 @@ namespace winrt::midiglass::implementation
                         continue;
                     }
 
-                    KindMessageCombo().Items().Append(box_value(resources::GetString(MessageKindResourceKeys[index])));
+                    ::midiapp::AppendChoice(KindMessageCombo().Items(), resources::GetString(MessageKindResourceKeys[index]));
                     m_whatChoices.emplace_back(MessageKindOrder[index], 0u);
                 }
             }
@@ -1986,7 +1987,7 @@ namespace winrt::midiglass::implementation
         {
             auto const& sequence = m_editor.Document().Sequences[index];
 
-            SequenceCombo().Items().Append(box_value(winrt::hstring{ sequence.Name }));
+            ::midiapp::AppendKeyedChoice(SequenceCombo().Items(), sequence.Name, sequence.Name);
 
             if (sequence.Name == selectedName)
             {

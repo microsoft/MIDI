@@ -280,7 +280,7 @@ namespace midiglass::sharing
             form->Certificate = controls::ComboBox{};
             form->Certificate.Header(box_value(resources::GetString(L"ShareCertificateLabel")));
             form->Certificate.HorizontalAlignment(xaml::HorizontalAlignment::Stretch);
-            form->Certificate.Items().Append(box_value(resources::GetString(L"ShareSignNone")));
+            ::midiapp::AppendChoice(form->Certificate.Items(), resources::GetString(L"ShareSignNone"));
             automation::AutomationProperties::SetName(form->Certificate, resources::GetString(L"ShareCertificateLabel"));
 
             auto const remembered = ::midiglass::AppSettings::Current().SigningThumbprint();
@@ -290,8 +290,8 @@ namespace midiglass::sharing
             {
                 auto const& certificate = form->Certificates[i];
 
-                form->Certificate.Items().Append(box_value(resources::FormatString(
-                    L"ShareCertificateFormat", certificate.Name, certificate.Issuer, FormatDate(certificate.ValidTo))));
+                ::midiapp::AppendChoice(form->Certificate.Items(), resources::FormatString(
+                    L"ShareCertificateFormat", certificate.Name, certificate.Issuer, FormatDate(certificate.ValidTo)));
 
                 if (!remembered.empty() && HexOf(certificate.Sha1Thumbprint) == remembered)
                 {

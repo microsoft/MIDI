@@ -84,7 +84,7 @@ namespace winrt::midiglass::implementation
         {
             for (auto const* const key : keys)
             {
-                combo.Items().Append(box_value(resources::GetString(key)));
+                ::midiapp::AppendChoice(combo.Items(), resources::GetString(key));
             }
         }
 
@@ -93,7 +93,7 @@ namespace winrt::midiglass::implementation
         {
             for (auto const* const key : keys)
             {
-                combo.Items().Append(box_value(resources::GetString(key)));
+                ::midiapp::AppendChoice(combo.Items(), resources::GetString(key));
             }
         }
 
@@ -120,8 +120,8 @@ namespace winrt::midiglass::implementation
     {
         for (auto tuning = 0; tuning <= static_cast<int32_t>(glass::FretTuning::Custom); ++tuning)
         {
-            FretTuningCombo().Items().Append(box_value(
-                resources::GetString(glass::TuningNameResourceKey(static_cast<glass::FretTuning>(tuning)))));
+            ::midiapp::AppendChoice(FretTuningCombo().Items(), 
+                resources::GetString(glass::TuningNameResourceKey(static_cast<glass::FretTuning>(tuning))));
         }
 
         Fill(FretStrumSideCombo(), StrumSideKeys);
@@ -134,12 +134,12 @@ namespace winrt::midiglass::implementation
 
         for (int32_t root = 0; root < 12; ++root)
         {
-            FretKeyCombo().Items().Append(box_value(winrt::hstring{ glass::RootPickerName(root) }));
+            ::midiapp::AppendChoice(FretKeyCombo().Items(), winrt::hstring{ glass::RootPickerName(root) });
         }
 
         for (auto const scale : glass::PadScaleOrder)
         {
-            FretScaleCombo().Items().Append(box_value(resources::GetString(glass::ScaleNameResourceKey(scale))));
+            ::midiapp::AppendChoice(FretScaleCombo().Items(), resources::GetString(glass::ScaleNameResourceKey(scale)));
         }
     }
 

@@ -57,17 +57,17 @@ namespace winrt::midiglass::implementation
     {
         for (auto const* const key : ArrangementKeys)
         {
-            PadArrangementCombo().Items().Append(box_value(resources::GetString(key)));
+            ::midiapp::AppendChoice(PadArrangementCombo().Items(), resources::GetString(key));
         }
 
         for (auto const* const key : PadGridFunctionKeys)
         {
-            PadGridFunctionCombo().Items().Append(box_value(resources::GetString(key)));
+            ::midiapp::AppendChoice(PadGridFunctionCombo().Items(), resources::GetString(key));
         }
 
         for (auto const* const key : ReadoutSourceKeys)
         {
-            ReadoutSourceCombo().Items().Append(box_value(resources::GetString(key)));
+            ::midiapp::AppendChoice(ReadoutSourceCombo().Items(), resources::GetString(key));
         }
     }
 

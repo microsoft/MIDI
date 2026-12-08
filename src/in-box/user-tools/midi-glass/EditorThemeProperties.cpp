@@ -232,7 +232,7 @@ namespace winrt::midiglass::implementation
 
         for (auto const* key : itemKeys)
         {
-            combo.Items().Append(box_value(resources::GetString(key)));
+            ::midiapp::AppendChoice(combo.Items(), resources::GetString(key));
         }
 
         combo.SelectedIndex(std::clamp<int32_t>(selected, 0, static_cast<int32_t>(itemKeys.size()) - 1));

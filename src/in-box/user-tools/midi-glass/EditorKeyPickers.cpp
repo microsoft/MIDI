@@ -34,7 +34,7 @@ namespace winrt::midiglass::implementation
         for (auto const* const key : { L"SwitchPicksNothing", L"SwitchPicksRootNote", L"SwitchPicksScale",
             L"SwitchPicksInKeyOnly", L"SwitchPicksRowOffset", L"SwitchPicksOctave", L"SwitchPicksTuning" })
         {
-            SwitchPicksCombo().Items().Append(box_value(resources::GetString(key)));
+            ::midiapp::AppendChoice(SwitchPicksCombo().Items(), resources::GetString(key));
         }
 
         // One box per scale, in the order of PadScaleOrder, which is how they are read back.

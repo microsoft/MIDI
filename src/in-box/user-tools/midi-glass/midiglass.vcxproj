@@ -160,6 +160,7 @@
     <ClInclude Include="CommandLine.h" />
     <ClInclude Include="LibraryItems.h" />
     <ClInclude Include="EditorItems.h" />
+    <ClInclude Include="DeviceChoices.h" />
     <ClInclude Include="StringResources.h" />
     <ClInclude Include="Telemetry.h" />
     <ClInclude Include="App.xaml.h">
@@ -181,6 +182,8 @@
     <ClInclude Include="..\midi-app-shared\PreviewBuild.h" />
     <ClInclude Include="..\midi-app-shared\SingleInstance.h" />
     <ClInclude Include="..\midi-app-shared\DocumentHandoff.h" />
+    <ClInclude Include="..\midi-app-shared\ChoiceList.h" />
+    <ClInclude Include="..\midi-app-shared\ChoiceProperty.h" />
     <ClInclude Include="..\midi-app-shared\NamedChoice.h" />
     <ClInclude Include="..\midi-app-shared\EndpointChoice.h" />
     <ClInclude Include="..\midi-app-shared\MidiAppSettings.h" />

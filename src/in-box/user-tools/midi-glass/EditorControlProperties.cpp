@@ -22,6 +22,7 @@
 #include "PadGrid.h"
 #include "Fretboard.h"
 #include "InputRules.h"
+#include "DeviceChoices.h"
 
 #include <shobjidl.h>
 #include <cwctype>
@@ -256,39 +257,39 @@ namespace winrt::midiglass::implementation
         {
             for (auto const* const key : FeedbackModeKeys)
             {
-                FeedbackModeCombo().Items().Append(box_value(resources::GetString(key)));
+                ::midiapp::AppendChoice(FeedbackModeCombo().Items(), resources::GetString(key));
             }
 
             for (auto const* const key : PictureFitKeys)
             {
-                PictureFitCombo().Items().Append(box_value(resources::GetString(key)));
+                ::midiapp::AppendChoice(PictureFitCombo().Items(), resources::GetString(key));
             }
 
             for (auto const* const key : DragAxisKeys)
             {
-                DragAxisCombo().Items().Append(box_value(resources::GetString(key)));
+                ::midiapp::AppendChoice(DragAxisCombo().Items(), resources::GetString(key));
             }
 
             for (auto const* const key : LfoWaveKeys)
             {
-                LfoWaveCombo().Items().Append(box_value(resources::GetString(key)));
+                ::midiapp::AppendChoice(LfoWaveCombo().Items(), resources::GetString(key));
             }
 
             for (auto const* const key : LfoRateKeys)
             {
-                LfoRateCombo().Items().Append(box_value(resources::GetString(key)));
+                ::midiapp::AppendChoice(LfoRateCombo().Items(), resources::GetString(key));
             }
 
             BuildStepsChoices();
 
             for (auto const* const key : SpringTargetKeys)
             {
-                SpringTargetCombo().Items().Append(box_value(resources::GetString(key)));
+                ::midiapp::AppendChoice(SpringTargetCombo().Items(), resources::GetString(key));
             }
 
             for (auto const scale : glass::PadScaleOrder)
             {
-                PadScaleCombo().Items().Append(box_value(resources::GetString(glass::ScaleNameResourceKey(scale))));
+                ::midiapp::AppendChoice(PadScaleCombo().Items(), resources::GetString(glass::ScaleNameResourceKey(scale)));
             }
 
             BuildKeyPickerChoices();
@@ -297,38 +298,38 @@ namespace winrt::midiglass::implementation
 
             for (auto const* const key : PadNoteNamesKeys)
             {
-                PadNamesCombo().Items().Append(box_value(resources::GetString(key)));
+                ::midiapp::AppendChoice(PadNamesCombo().Items(), resources::GetString(key));
             }
 
             for (auto const* const key : PadGlideKeys)
             {
-                PadGlideCombo().Items().Append(box_value(resources::GetString(key)));
+                ::midiapp::AppendChoice(PadGlideCombo().Items(), resources::GetString(key));
             }
 
             for (auto const* const key : PadHexLayoutKeys)
             {
-                PadHexLayoutCombo().Items().Append(box_value(resources::GetString(key)));
+                ::midiapp::AppendChoice(PadHexLayoutCombo().Items(), resources::GetString(key));
             }
 
             for (auto const* const key : PadRowKeys)
             {
-                PadRowCombo().Items().Append(box_value(resources::GetString(key)));
+                ::midiapp::AppendChoice(PadRowCombo().Items(), resources::GetString(key));
             }
 
-            PadRowStepsCombo().Items().Append(box_value(resources::GetString(L"PadRowCarryOn")));
-            PadRowStepsCombo().Items().Append(box_value(resources::GetString(L"PadRowStepsOne")));
+            ::midiapp::AppendChoice(PadRowStepsCombo().Items(), resources::GetString(L"PadRowCarryOn"));
+            ::midiapp::AppendChoice(PadRowStepsCombo().Items(), resources::GetString(L"PadRowStepsOne"));
 
             for (int32_t steps = 2; steps < glass::PadRowStepChoiceCount; ++steps)
             {
-                PadRowStepsCombo().Items().Append(box_value(
-                    resources::FormatString(L"PadRowStepsFormat", std::to_wstring(steps))));
+                ::midiapp::AppendChoice(PadRowStepsCombo().Items(), 
+                    resources::FormatString(L"PadRowStepsFormat", std::to_wstring(steps)));
             }
 
-            PadKeyCombo().Items().Append(box_value(resources::GetString(L"PadKeyNone")));
+            ::midiapp::AppendChoice(PadKeyCombo().Items(), resources::GetString(L"PadKeyNone"));
 
             for (int32_t root = 0; root < 12; ++root)
             {
-                PadKeyCombo().Items().Append(box_value(winrt::hstring{ KeyChoiceName(root) }));
+                ::midiapp::AppendChoice(PadKeyCombo().Items(), winrt::hstring{ KeyChoiceName(root) });
             }
 
             // The message kinds a control can be driven by. A subset of what it can send:
@@ -336,30 +337,30 @@ namespace winrt::midiglass::implementation
             for (auto const* const key : { L"MessageControlChange", L"MessageNote",
                 L"MessagePitchBend", L"MessageChannelPressure" })
             {
-                FeedbackKindCombo().Items().Append(box_value(resources::GetString(key)));
+                ::midiapp::AppendChoice(FeedbackKindCombo().Items(), resources::GetString(key));
             }
 
             for (auto const* const key : { L"DetentModeContinuous", L"DetentModeEvenSteps",
                 L"DetentModeList" })
             {
-                DetentModeCombo().Items().Append(box_value(resources::GetString(key)));
+                ::midiapp::AppendChoice(DetentModeCombo().Items(), resources::GetString(key));
             }
 
             for (int32_t channel = 1; channel <= 16; ++channel)
             {
-                FeedbackChannelCombo().Items().Append(box_value(
-                    resources::FormatString(L"ChannelNumberFormat", std::to_wstring(channel))));
+                ::midiapp::AppendChoice(FeedbackChannelCombo().Items(), 
+                    resources::FormatString(L"ChannelNumberFormat", std::to_wstring(channel)));
             }
 
             // In the order of the two answers a line's rectangle can give, and of LineEnds.
             for (auto const* const key : { L"LineDirectionAcross", L"LineDirectionDown" })
             {
-                LineDirectionCombo().Items().Append(box_value(resources::GetString(key)));
+                ::midiapp::AppendChoice(LineDirectionCombo().Items(), resources::GetString(key));
             }
 
             for (auto const* const key : { L"LineEndsUseTheme", L"LineEndsSquare", L"LineEndsFaded" })
             {
-                LineEndsCombo().Items().Append(box_value(resources::GetString(key)));
+                ::midiapp::AppendChoice(LineEndsCombo().Items(), resources::GetString(key));
             }
 
             // Every color code in the inspector gets the same swatch button beside it. Blank is
@@ -924,7 +925,7 @@ namespace winrt::midiglass::implementation
             ClockSourceCombo().Items().Clear();
             m_tempoSourceIds.clear();
 
-            ClockSourceCombo().Items().Append(box_value(resources::GetString(L"ClockSourceNone")));
+            ::midiapp::AppendChoice(ClockSourceCombo().Items(), resources::GetString(L"ClockSourceNone"));
             m_tempoSourceIds.push_back({});
 
             auto selected = 0;
@@ -951,8 +952,8 @@ namespace winrt::midiglass::implementation
                         selected = static_cast<int32_t>(m_tempoSourceIds.size());
                     }
 
-                    ClockSourceCombo().Items().Append(box_value(winrt::hstring{
-                        candidate.Label.empty() ? candidate.Id : candidate.Label }));
+                    ::midiapp::AppendKeyedChoice(ClockSourceCombo().Items(),
+                        candidate.Label.empty() ? candidate.Id : candidate.Label, candidate.Id);
 
                     m_tempoSourceIds.push_back(candidate.Id);
                 }
@@ -1043,8 +1044,7 @@ namespace winrt::midiglass::implementation
             FeedbackDeviceCombo().Items().Clear();
             m_feedbackDeviceNames.clear();
 
-            FeedbackDeviceCombo().Items().Append(
-                box_value(resources::GetString(L"FeedbackAnyDevice")));
+            ::midiapp::AppendChoice(FeedbackDeviceCombo().Items(), resources::GetString(L"FeedbackAnyDevice"));
             m_feedbackDeviceNames.push_back({});
 
             auto selected = 0;
@@ -1056,7 +1056,7 @@ namespace winrt::midiglass::implementation
                     selected = static_cast<int32_t>(m_feedbackDeviceNames.size());
                 }
 
-                FeedbackDeviceCombo().Items().Append(box_value(winrt::hstring{ device.Name }));
+                ::midiglass::AppendDeviceChoice(FeedbackDeviceCombo().Items(), device);
                 m_feedbackDeviceNames.push_back(device.Name);
             }
 
@@ -1077,12 +1077,12 @@ namespace winrt::midiglass::implementation
 
             FeedbackGroupCombo().Items().Clear();
 
-            FeedbackGroupCombo().Items().Append(box_value(resources::GetString(L"GroupAny")));
+            ::midiapp::AppendChoice(FeedbackGroupCombo().Items(), resources::GetString(L"GroupAny"));
 
             for (int32_t group = 1; group <= glass::MaximumGroupCount; ++group)
             {
-                FeedbackGroupCombo().Items().Append(box_value(
-                    resources::FormatString(L"GroupNumberFormat", std::to_wstring(group))));
+                ::midiapp::AppendChoice(FeedbackGroupCombo().Items(), 
+                    resources::FormatString(L"GroupNumberFormat", std::to_wstring(group)));
             }
 
             FeedbackGroupCombo().SelectedIndex(
@@ -1107,8 +1107,7 @@ namespace winrt::midiglass::implementation
             FeedbackTempoCombo().Items().Clear();
             m_beatSourceIds.clear();
 
-            FeedbackTempoCombo().Items().Append(
-                box_value(resources::GetString(L"BeatSourceIncoming")));
+            ::midiapp::AppendChoice(FeedbackTempoCombo().Items(), resources::GetString(L"BeatSourceIncoming"));
             m_beatSourceIds.push_back({});
 
             auto selected = 0;
@@ -1127,8 +1126,8 @@ namespace winrt::midiglass::implementation
                         selected = static_cast<int32_t>(m_beatSourceIds.size());
                     }
 
-                    FeedbackTempoCombo().Items().Append(box_value(winrt::hstring{
-                        candidate.Label.empty() ? candidate.Id : candidate.Label }));
+                    ::midiapp::AppendKeyedChoice(FeedbackTempoCombo().Items(),
+                        candidate.Label.empty() ? candidate.Id : candidate.Label, candidate.Id);
 
                     m_beatSourceIds.push_back(candidate.Id);
                 }

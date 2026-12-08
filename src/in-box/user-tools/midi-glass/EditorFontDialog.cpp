@@ -102,7 +102,7 @@ namespace winrt::midiglass::implementation
 
                     families->clear();
                     family.Items().Clear();
-                    family.Items().Append(box_value(resources::GetString(L"FontFamilyTheme")));
+                    ::midiapp::AppendChoice(family.Items(), resources::GetString(L"FontFamilyTheme"));
 
                     auto const listed = std::any_of(offered.begin(), offered.end(),
                         [&](std::wstring const& name) { return sameName(name, keep); });
@@ -110,15 +110,15 @@ namespace winrt::midiglass::implementation
                     if (!keep.empty() && !listed)
                     {
                         families->push_back(keep);
-                        family.Items().Append(box_value(fonts::IsInstalled(keep)
+                        ::midiapp::AppendChoice(family.Items(), fonts::IsInstalled(keep)
                             ? winrt::hstring{ keep }
-                            : resources::FormatString(L"FontMissingFormat", keep)));
+                            : resources::FormatString(L"FontMissingFormat", keep));
                     }
 
                     for (auto const& name : offered)
                     {
                         families->push_back(name);
-                        family.Items().Append(box_value(winrt::hstring{ name }));
+                        ::midiapp::AppendChoice(family.Items(), winrt::hstring{ name });
                     }
 
                     auto selected = 0;
@@ -153,11 +153,11 @@ namespace winrt::midiglass::implementation
             controls::ComboBox size{};
             size.Header(box_value(resources::GetString(L"FontSizeHeader")));
             size.HorizontalAlignment(xaml::HorizontalAlignment::Stretch);
-            size.Items().Append(box_value(resources::GetString(L"FontSizeTheme")));
+            ::midiapp::AppendChoice(size.Items(), resources::GetString(L"FontSizeTheme"));
 
             for (auto const value : LabelSizes)
             {
-                size.Items().Append(box_value(winrt::to_hstring(static_cast<int32_t>(value))));
+                ::midiapp::AppendChoice(size.Items(), winrt::to_hstring(static_cast<int32_t>(value)));
             }
 
             size.SelectedIndex(0);
@@ -179,7 +179,7 @@ namespace winrt::midiglass::implementation
 
             for (auto const& choice : LabelWeights)
             {
-                weight.Items().Append(box_value(resources::GetString(choice.NameKey)));
+                ::midiapp::AppendChoice(weight.Items(), resources::GetString(choice.NameKey));
             }
 
             weight.SelectedIndex(0);

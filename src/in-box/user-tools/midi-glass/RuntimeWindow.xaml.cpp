@@ -144,9 +144,9 @@ namespace winrt::midiglass::implementation
 
             m_updatingChrome = true;
 
-            ScaleSelector().Items().Append(box_value(resources::GetString(L"ScaleActualSize")));
-            ScaleSelector().Items().Append(box_value(resources::GetString(L"ScaleFitToScreen")));
-            ScaleSelector().Items().Append(box_value(resources::GetString(L"ScaleCustom")));
+            ::midiapp::AppendChoice(ScaleSelector().Items(), resources::GetString(L"ScaleActualSize"));
+            ::midiapp::AppendChoice(ScaleSelector().Items(), resources::GetString(L"ScaleFitToScreen"));
+            ::midiapp::AppendChoice(ScaleSelector().Items(), resources::GetString(L"ScaleCustom"));
             ScaleSelector().SelectedIndex(static_cast<int32_t>(m_document.Scale));
 
             m_listedPages = glass::PagesToChooseFrom(m_document);
@@ -157,8 +157,8 @@ namespace winrt::midiglass::implementation
                 {
                     auto const& page = m_document.Pages[index];
 
-                    PageSelector().Items().Append(box_value(winrt::hstring{
-                        page.Name.empty() ? page.Id : page.Name }));
+                    ::midiapp::AppendKeyedChoice(PageSelector().Items(),
+                        page.Name.empty() ? page.Id : page.Name, page.Id);
                 }
 
                 PageSelector().SelectedIndex(0);

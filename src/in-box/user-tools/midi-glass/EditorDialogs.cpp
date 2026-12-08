@@ -73,7 +73,7 @@ namespace winrt::midiglass::implementation
 
             for (auto const& option : options)
             {
-                combo.Items().Append(box_value(option));
+                ::midiapp::AppendChoice(combo.Items(), option);
             }
 
             combo.SelectedIndex(selected);

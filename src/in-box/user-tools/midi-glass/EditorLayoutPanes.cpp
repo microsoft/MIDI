@@ -25,6 +25,7 @@
 #include "ProvenanceForm.h"
 #include "SharingDialogs.h"
 #include "SpinButtons.h"
+#include "DeviceChoices.h"
 
 #include <algorithm>
 #include <filesystem>
@@ -215,7 +216,7 @@ namespace winrt::midiglass::implementation
 
                 for (auto const* key : { L"ScaleActualSize", L"ScaleFitToScreen", L"ScaleCustom" })
                 {
-                    scale.Items().Append(box_value(resources::GetString(key)));
+                    ::midiapp::AppendChoice(scale.Items(), resources::GetString(key));
                 }
 
                 scale.SelectedIndex(static_cast<int32_t>(document.Scale));
@@ -260,7 +261,7 @@ namespace winrt::midiglass::implementation
 
                 for (auto const* key : { L"SettingsCornerTopLeft", L"SettingsCornerTopRight", L"SettingsCornerBottomLeft", L"SettingsCornerBottomRight" })
                 {
-                    corner.Items().Append(box_value(resources::GetString(key)));
+                    ::midiapp::AppendChoice(corner.Items(), resources::GetString(key));
                 }
 
                 corner.SelectedIndex(static_cast<int32_t>(document.FullScreenButtonCorner));
@@ -382,7 +383,7 @@ namespace winrt::midiglass::implementation
                 for (auto const& entry : document.Devices)
                 {
                     deviceNames.push_back(entry.Name);
-                    device.Items().Append(box_value(winrt::hstring{ entry.Name }));
+                    ::midiglass::AppendDeviceChoice(device.Items(), entry);
                 }
 
                 device.Header(box_value(resources::GetString(L"BehaviorTempoDeviceLabel")));
@@ -440,7 +441,7 @@ namespace winrt::midiglass::implementation
 
                 for (auto const* key : { L"TempoInternal", L"TempoFollowIncoming" })
                 {
-                    source.Items().Append(box_value(resources::GetString(key)));
+                    ::midiapp::AppendChoice(source.Items(), resources::GetString(key));
                 }
 
                 source.SelectedIndex(static_cast<int32_t>(document.Tempo.Kind));

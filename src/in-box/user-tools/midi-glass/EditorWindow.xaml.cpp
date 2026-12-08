@@ -148,8 +148,8 @@ namespace winrt::midiglass::implementation
 
             for (auto const size : { 4, 8, 16, 32 })
             {
-                GridSizeCombo().Items().Append(box_value(
-                    resources::FormatString(L"GridSizeFormat", std::to_wstring(size))));
+                ::midiapp::AppendChoice(GridSizeCombo().Items(), 
+                    resources::FormatString(L"GridSizeFormat", std::to_wstring(size)));
             }
 
             GridSizeCombo().SelectedIndex(1);

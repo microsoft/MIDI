@@ -610,10 +610,11 @@ namespace winrt::midiglass::implementation
             {
                 auto const& page = document.Pages[other];
 
-                destinationCombo.Items().Append(box_value(winrt::hstring{
+                ::midiapp::AppendKeyedChoice(destinationCombo.Items(),
                     page.Name.empty()
                         ? std::wstring{ resources::GetString(L"UntitledPage") }
-                        : page.Name }));
+                        : page.Name,
+                    page.Id);
             }
 
             destinationCombo.SelectedIndex(0);
@@ -1157,6 +1158,9 @@ namespace winrt::midiglass::implementation
                 row.Children().Append(picture);
                 row.Children().Append(text);
 
+                // the row is the item, so it carries the endpoint it stands for
+                row.Tag(box_value(winrt::hstring{ endpoint.EndpointDeviceId }));
+
                 endpointList.Items().Append(row);
             }
 
@@ -1188,7 +1192,7 @@ namespace winrt::midiglass::implementation
 
             for (auto const* const key : MatchModeKeys)
             {
-                modeCombo.Items().Append(box_value(resources::GetString(key)));
+                ::midiapp::AppendChoice(modeCombo.Items(), resources::GetString(key));
             }
 
             modeCombo.SelectedIndex(0);

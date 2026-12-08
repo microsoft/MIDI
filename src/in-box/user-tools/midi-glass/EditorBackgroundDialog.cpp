@@ -231,7 +231,7 @@ namespace winrt::midiglass::implementation
 
             for (auto const* const key : FitKeys)
             {
-                fitCombo.Items().Append(box_value(resources::GetString(key)));
+                ::midiapp::AppendChoice(fitCombo.Items(), resources::GetString(key));
             }
 
             fitCombo.SelectedIndex(IndexOfFit(m_editor.Document().BackgroundFitMode));

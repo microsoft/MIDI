@@ -172,7 +172,7 @@ namespace midiglass::sharing
 
             for (size_t i = 0; i < Count; ++i)
             {
-                box.Items().Append(box_value(resources::GetString(keys[i])));
+                ::midiapp::AppendChoice(box.Items(), resources::GetString(keys[i]));
 
                 if (term == terms[i])
                 {
@@ -185,7 +185,7 @@ namespace midiglass::sharing
             if (selected < 0 && !term.empty())
             {
                 other = term;
-                box.Items().Append(box_value(otherLabel));
+                ::midiapp::AppendChoice(box.Items(), otherLabel);
                 selected = static_cast<int32_t>(Count);
             }
 

@@ -164,7 +164,7 @@ namespace winrt::midiglass::implementation
 
                     for (size_t i = 0; i < Endpoints.size(); ++i)
                     {
-                        Picker.Items().Append(box_value(winrt::hstring{ Endpoints[i].Name }));
+                        ::midiapp::AppendEndpointChoice(Picker.Items(), Endpoints[i].Name, Endpoints[i].EndpointDeviceId);
 
                         // The device somebody already picked stays picked.
                         if (!chosen.empty() && Endpoints[i].EndpointDeviceId == chosen)

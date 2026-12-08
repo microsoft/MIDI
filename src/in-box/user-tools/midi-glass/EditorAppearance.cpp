@@ -347,9 +347,9 @@ namespace winrt::midiglass::implementation
         if (ThemeGroupPicker().Items().Size() == 0)
         {
             m_updatingSettings = true;
-            ThemeGroupPicker().Items().Append(box_value(resources::GetString(L"ThemeGroupNone")));
-            ThemeGroupPicker().Items().Append(box_value(resources::GetString(L"ThemeGroupAuthor")));
-            ThemeGroupPicker().Items().Append(box_value(resources::GetString(L"ThemeGroupSigner")));
+            ::midiapp::AppendChoice(ThemeGroupPicker().Items(), resources::GetString(L"ThemeGroupNone"));
+            ::midiapp::AppendChoice(ThemeGroupPicker().Items(), resources::GetString(L"ThemeGroupAuthor"));
+            ::midiapp::AppendChoice(ThemeGroupPicker().Items(), resources::GetString(L"ThemeGroupSigner"));
             ThemeGroupPicker().SelectedIndex(0);
             m_updatingSettings = false;
         }

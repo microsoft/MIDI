@@ -175,7 +175,7 @@ namespace winrt::midiglass::implementation
             {
                 auto const text = resources::GetString(key);
 
-                SortSelector().Items().Append(box_value(text));
+                ::midiapp::AppendChoice(SortSelector().Items(), text);
 
                 controls::TextBlock probe{};
                 probe.Text(text);
