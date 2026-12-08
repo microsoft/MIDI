@@ -276,9 +276,9 @@ void AppCommandTests::PreconditionsCheckTheSongThenTheVersionThenThePlacements()
     VERIFY_ARE_EQUAL(static_cast<int>(StaleReason::TrackChanged), static_cast<int>(CheckPreconditions(song, Open, 99, preconditions)));
 }
 
-void AppCommandTests::WorkAfterADialogChecksOnlyTheSong()
+void AppCommandTests::IndependentAppendChecksOnlyTheSong()
 {
-    // What an import or a dialog checks before it changes the song: the song it started with.
+    // Work with no captured target or computed timing can opt into a document-only check.
     PlacementIdSource ids{};
     auto const song = Song(ids);
     auto const preconditions = EditPreconditions{ .Document = Open };
@@ -294,4 +294,76 @@ void AppCommandTests::WorkAfterADialogChecksOnlyTheSong()
     auto const stale = CommandStale(StaleReason::DocumentChanged);
     VERIFY_ARE_EQUAL(static_cast<int>(CommandStatus::Stale), static_cast<int>(stale.Status));
     VERIFY_ARE_EQUAL(std::wstring{ L"CommandStaleDocumentChanged" }, stale.MessageKey);
+}
+
+void AppCommandTests::CapturedTimingAllowsUnrelatedEditsButNotDifferentMaps()
+{
+    PlacementIdSource ids{};
+    auto song = Song(ids);
+    song.Tempo = { TempoPoint{ 0, 120.0 } };
+    song.Meter = { MeterChange{ 0, 4, 4 } };
+    EditPreconditions const timing{ .Document = Open, .Tempo = song.Tempo, .Meter = song.Meter };
+
+    song.Tracks[0].Name = L"Renamed while reading";
+    VERIFY_ARE_EQUAL(static_cast<int>(StaleReason::None), static_cast<int>(CheckPreconditions(song, Open, 500, timing)));
+    song.Tempo[0].BeatsPerMinute = 90;
+    VERIFY_ARE_EQUAL(static_cast<int>(StaleReason::VersionChanged), static_cast<int>(CheckPreconditions(song, Open, 501, timing)));
+    song.Tempo = *timing.Tempo;
+    song.Meter[0].Numerator = 3;
+    VERIFY_ARE_EQUAL(static_cast<int>(StaleReason::VersionChanged), static_cast<int>(CheckPreconditions(song, Open, 502, timing)));
+}
+
+void AppCommandTests::ACapturedTrackIsNotRedirectedAfterOtherTracksChange()
+{
+    PlacementIdSource ids{};
+    auto song = Song(ids);
+    EditPreconditions const destination{ .Document = Open, .Tracks = { L"a" } };
+
+    std::swap(song.Tracks[0], song.Tracks[1]);
+    FindTrack(song, L"a")->Name = L"New name";
+    VERIFY_ARE_EQUAL(static_cast<int>(StaleReason::None), static_cast<int>(CheckPreconditions(song, Open, 10, destination)));
+
+    song.Tracks.erase(song.Tracks.begin() + 1);
+    VERIFY_ARE_EQUAL(static_cast<int>(StaleReason::ObjectGone), static_cast<int>(CheckPreconditions(song, Open, 11, destination)));
+    VERIFY_ARE_EQUAL(static_cast<int>(StaleReason::DocumentChanged), static_cast<int>(CheckPreconditions(song, Open + 1, 11, destination)));
+}
+
+void AppCommandTests::ResizePreviewIsWithdrawnBeforeWaiting()
+{
+    PlacementIdSource ids{};
+    auto song = Song(ids);
+    auto const original = song.Tracks[0].Timeline[0];
+    PlacementRef const ref{ Open, original.RuntimeId };
+    song.Tracks[0].Timeline[0].Length = 9600;
+    song.Tracks[0].Timeline[1].Tick = original.Tick;
+    song.Tracks[0].Timeline[1].Length = 9600;
+    song.Tracks[1].Name = L"An unrelated edit";
+    std::swap(song.Tracks[0].Timeline[0], song.Tracks[0].Timeline[1]);
+
+    VERIFY_ARE_EQUAL(static_cast<int>(StaleReason::None), static_cast<int>(RevertPlacementLengthPreview(song, Open, ref, original.Length, 9600)));
+    auto const at = ResolvePlacement(song, Open, ref).Where;
+    VERIFY_ARE_EQUAL(original.Length, FindTrack(song, at.TrackId)->Timeline[at.Index].Length);
+    VERIFY_ARE_EQUAL(int64_t{ 9600 }, song.Tracks[0].Timeline[0].Length);
+    VERIFY_ARE_EQUAL(std::wstring{ L"An unrelated edit" }, song.Tracks[1].Name);
+
+    EditPreconditions const resize{ .Document = Open, .Version = 1, .Placements = { ref }, .ExpectedTrackId = at.TrackId };
+    VERIFY_ARE_EQUAL(static_cast<int>(StaleReason::None), static_cast<int>(CheckPreconditions(song, Open, 1, resize)));
+    song.Tracks[1].Name = L"Another edit during the dialog";
+    VERIFY_ARE_EQUAL(static_cast<int>(StaleReason::VersionChanged), static_cast<int>(CheckPreconditions(song, Open, 2, resize)));
+    VERIFY_ARE_EQUAL(original.Length, FindTrack(song, at.TrackId)->Timeline[at.Index].Length);
+    VERIFY_ARE_EQUAL(std::wstring{ L"Another edit during the dialog" }, song.Tracks[1].Name);
+}
+
+void AppCommandTests::ResizePreviewNeverOverwritesAnotherLengthOrSong()
+{
+    PlacementIdSource ids{};
+    auto song = Song(ids);
+    auto const original = song.Tracks[0].Timeline[0];
+    PlacementRef const ref{ Open, original.RuntimeId };
+    song.Tracks[0].Timeline[0].Length = 4800;
+
+    VERIFY_ARE_EQUAL(static_cast<int>(StaleReason::VersionChanged), static_cast<int>(RevertPlacementLengthPreview(song, Open, ref, original.Length, 9600)));
+    VERIFY_ARE_EQUAL(int64_t{ 4800 }, song.Tracks[0].Timeline[0].Length);
+    VERIFY_ARE_EQUAL(static_cast<int>(StaleReason::DocumentChanged), static_cast<int>(RevertPlacementLengthPreview(song, Open + 1, ref, original.Length, 4800)));
+    VERIFY_ARE_EQUAL(int64_t{ 4800 }, song.Tracks[0].Timeline[0].Length);
 }

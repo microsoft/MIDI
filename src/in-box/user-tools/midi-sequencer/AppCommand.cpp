@@ -301,6 +301,46 @@ namespace midisequencer
             }
         }
 
+        for (auto const& id : preconditions.Tracks)
+        {
+            if (FindTrack(sequence, id) == nullptr)
+            {
+                return StaleReason::ObjectGone;
+            }
+        }
+
+        if ((preconditions.Tempo && *preconditions.Tempo != sequence.Tempo) ||
+            (preconditions.Meter && *preconditions.Meter != sequence.Meter))
+        {
+            return StaleReason::VersionChanged;
+        }
+
+        return StaleReason::None;
+    }
+
+    _Use_decl_annotations_
+    StaleReason RevertPlacementLengthPreview(
+        Sequence& sequence,
+        DocumentId openDocument,
+        PlacementRef const& reference,
+        int64_t originalLength,
+        int64_t previewLength)
+    {
+        auto const resolved = ResolvePlacement(sequence, openDocument, reference);
+
+        if (!resolved.Resolved())
+        {
+            return resolved.Problem;
+        }
+
+        auto& placement = FindTrack(sequence, resolved.Where.TrackId)->Timeline[resolved.Where.Index];
+
+        if (placement.Length != previewLength)
+        {
+            return StaleReason::VersionChanged;
+        }
+
+        placement.Length = originalLength;
         return StaleReason::None;
     }
 }

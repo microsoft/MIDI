@@ -31,5 +31,9 @@ public:
     TEST_METHOD(AReferenceFollowsAMoveToAnotherTrack);
     TEST_METHOD(AnExpectedTrackIsCheckedAfterResolving);
     TEST_METHOD(PreconditionsCheckTheSongThenTheVersionThenThePlacements);
-    TEST_METHOD(WorkAfterADialogChecksOnlyTheSong);
+    TEST_METHOD(IndependentAppendChecksOnlyTheSong);
+    TEST_METHOD(CapturedTimingAllowsUnrelatedEditsButNotDifferentMaps);
+    TEST_METHOD(ACapturedTrackIsNotRedirectedAfterOtherTracksChange);
+    TEST_METHOD(ResizePreviewIsWithdrawnBeforeWaiting);
+    TEST_METHOD(ResizePreviewNeverOverwritesAnotherLengthOrSong);
 };

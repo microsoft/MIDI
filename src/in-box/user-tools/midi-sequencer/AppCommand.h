@@ -277,6 +277,12 @@ namespace midisequencer
 
         // When not empty, every placement must still be on this track.
         std::wstring ExpectedTrackId{};
+
+        std::vector<std::wstring> Tracks{};
+
+        // Only operations that computed their result from these maps capture them.
+        std::optional<std::vector<TempoPoint>> Tempo{};
+        std::optional<std::vector<MeterChange>> Meter{};
     };
 
     // StaleReason::None when the work can be applied. The song is checked first, then the version,
@@ -286,4 +292,13 @@ namespace midisequencer
         _In_ DocumentId openDocument,
         _In_ uint64_t openVersion,
         _In_ EditPreconditions const& preconditions);
+
+    // Withdraws only this drag's provisional length before a dialog can suspend. Other edits
+    // and track ordering are left alone. A length changed by someone else is not overwritten.
+    StaleReason RevertPlacementLengthPreview(
+        _Inout_ Sequence& sequence,
+        _In_ DocumentId openDocument,
+        _In_ PlacementRef const& reference,
+        _In_ int64_t originalLength,
+        _In_ int64_t previewLength);
 }
