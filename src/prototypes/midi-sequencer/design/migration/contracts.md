@@ -82,7 +82,7 @@ A command is one thing a person can ask the app to do. Menus, toolbar buttons, s
 | `mixer`, `eventlist`, `perform`, `stage` | Mixer, Event list, live performance, setlists, Stage view | F |
 | `settings`, `studio` | Settings pages, studio setup | D |
 
-The ledger's command ID column is a list of candidates, not frozen IDs. Every ID in it, whether the script made it (source `auto`) or a person wrote it (source `curated`), stays a candidate until its owner maps it to one canonical operation: the one model or service call that every way of starting it (menu, button, key, context menu, remote control, Stage view) uses. Rows that do the same thing get one ID. When the owner maps an ID, the ledger row says so, and from then on the ID is permanent under the rules above.
+The ledger's command ID column is a list of candidates, not frozen IDs. Every ID in it, whether the script made it (source `auto`) or a person wrote it (source `curated`), stays a candidate until its owner maps it to one canonical operation: the one model or service call that every way of starting it (menu, button, key, context menu, remote control, Stage view) uses. Rows that do the same thing get one ID. When the owner maps an ID, it goes at the end of `MappedCommandList` in `AppCommand.cpp`, and the ledger script gives its rows the source `mapped`. From then on the ID is permanent under the rules above. `mapped` means the ID was checked against the source. It doesn't mean the behavior was checked, so the row's evidence status doesn't change.
 
 ### 3.2 What a command has
 
