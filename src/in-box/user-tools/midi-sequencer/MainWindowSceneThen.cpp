@@ -7,7 +7,7 @@
 
 // A scene's Then (design section 71): what a scene does by itself once it has played a while.
 //
-// - Each scene header's right-click menu has Then…, which opens a small editor: what to do
+// - Each scene header's menu (right-click, Shift+F10 or the Menu key) has Then…, which opens a small editor: what to do
 //   (Nothing, Next scene, Previous scene, First scene, A scene you pick, Random scene, Random
 //   other scene, Stop) and when (after a number of bars, or when its longest clip ends). It's
 //   saved with the scene, and changing it is a step to undo.
@@ -69,7 +69,8 @@ namespace winrt::midisequencer::implementation
 
         controls::TextBlock next{};
         next.FontSize(11);
-        next.MaxWidth(72);
+        // Narrow, so the scene's own name keeps most of the 100 pixel header.
+        next.MaxWidth(44);
         next.TextTrimming(xaml::TextTrimming::CharacterEllipsis);
         next.VerticalAlignment(xaml::VerticalAlignment::Center);
         next.Foreground(BrushFor(m_palette.Text3));
@@ -92,7 +93,7 @@ namespace winrt::midisequencer::implementation
         controls::Grid::SetColumnSpan(progress, 3);
         content.Children().Append(progress);
 
-        m_sceneThenParts.push_back(SceneThenParts{ header, progress, next, label });
+        m_sceneThenParts.push_back(SceneThenParts{ header, progress, next, play, label });
     }
 
     void MainWindow::UpdateSceneThen() noexcept
@@ -136,6 +137,12 @@ namespace winrt::midisequencer::implementation
 
                 parts.Progress.Visibility(shown);
                 parts.Next.Visibility(shown);
+
+                // The play glyph gives its room to the next scene's name while it counts.
+                if (parts.Play != nullptr)
+                {
+                    parts.Play.Visibility(counting ? xaml::Visibility::Collapsed : xaml::Visibility::Visible);
+                }
 
                 if (!counting)
                 {
@@ -392,5 +399,90 @@ namespace winrt::midisequencer::implementation
             Commit(std::wstring{ res::GetString(L"UndoSceneThen") }, std::move(changes));
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to change what a scene does next.")
+    }
+
+    _Use_decl_annotations_
+    void MainWindow::ShowSceneMenu(size_t scene, xaml::UIElement const& anchor, std::optional<foundation::Point> const& point)
+    {
+        try
+        {
+            if (anchor == nullptr || scene >= m_doc.Scenes.size())
+            {
+                return;
+            }
+
+            auto weak = get_weak();
+            controls::MenuFlyout menu{};
+
+            controls::MenuFlyoutItem rename{};
+            rename.Text(res::GetString(L"MenuRenameScene"));
+            rename.Click([weak, scene](auto&&, auto&&)
+            {
+                try
+                {
+                    if (auto window = weak.get(); window && scene < window->m_doc.Scenes.size())
+                    {
+                        window->ShowTextPrompt(res::GetString(L"RenameSceneTitle"), winrt::hstring{ window->m_doc.Scenes[scene].Name }, [weak, scene](std::wstring const& text)
+                        {
+                            if (auto inner = weak.get(); inner && scene < inner->m_doc.Scenes.size())
+                            {
+                                auto scenes = inner->m_doc.Scenes;
+                                scenes[scene].Name = text.substr(0, 100);
+
+                                seq::ChangeList changes{};
+                                changes.push_back(seq::MakeScenesChange(inner->m_doc.Scenes, scenes));
+                                inner->m_doc.Scenes = std::move(scenes);
+                                inner->Commit(std::wstring{ res::GetString(L"UndoRenameScene") }, std::move(changes));
+                            }
+                        });
+                    }
+                }
+                MIDIAPP_CATCH_AND_LOG(L"Unable to rename a scene.")
+            });
+            menu.Items().Append(rename);
+
+            controls::MenuFlyoutItem then{};
+            then.Text(SceneThenSummary(scene));
+            then.Click([weak, scene](auto&&, auto&&)
+            {
+                if (auto window = weak.get()) { window->ShowSceneThenEditor(scene); }
+            });
+            menu.Items().Append(then);
+
+            // The performance state it recalls (MainWindowPerformanceStates.cpp).
+            menu.Items().Append(MakeSceneStateMenu(scene));
+
+            controls::MenuFlyoutItem add{};
+            add.Text(res::GetString(L"MenuAddScene"));
+            add.Click([weak](auto&&, auto&&)
+            {
+                if (auto window = weak.get()) { window->AddScene(); }
+            });
+            menu.Items().Append(add);
+
+            controls::MenuFlyoutItem remove{};
+            remove.Text(res::GetString(L"MenuDeleteScene"));
+            remove.IsEnabled(m_doc.Scenes.size() > 1);
+            remove.Click([weak, scene](auto&&, auto&&)
+            {
+                if (auto window = weak.get()) { window->DeleteScene(scene); }
+            });
+            menu.Items().Append(remove);
+
+            // From the keyboard there's no point, so the menu opens under the header.
+            winrt::Microsoft::UI::Xaml::Controls::Primitives::FlyoutShowOptions options{};
+
+            if (point.has_value())
+            {
+                options.Position(*point);
+            }
+            else
+            {
+                options.Placement(winrt::Microsoft::UI::Xaml::Controls::Primitives::FlyoutPlacementMode::BottomEdgeAlignedLeft);
+            }
+
+            menu.ShowAt(anchor, options);
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show a scene's menu.")
     }
 }

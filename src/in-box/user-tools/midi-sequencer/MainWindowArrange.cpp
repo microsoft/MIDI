@@ -1265,6 +1265,8 @@ namespace winrt::midisequencer::implementation
                 }
                 else
                 {
+                    PassSpaceToTransport(toggle);
+
                     toggle.Click([weak = get_weak(), id = track->Id, flag](foundation::IInspectable const& sender, auto&&)
                     {
                         if (auto strong = weak.get())
@@ -1736,73 +1738,33 @@ namespace winrt::midisequencer::implementation
                     if (auto strong = weak.get()) { strong->LaunchScene(scene); }
                 });
 
-                button.RightTapped([weak = get_weak(), scene, element = winrt::make_weak(button)](auto&&, input::RightTappedRoutedEventArgs const& args)
+                // The scene's menu (MainWindowSceneThen.cpp): a right-click, a long press,
+                // Shift+F10 or the Menu key, so Then and Recall a state work from the keyboard too.
+                button.ContextRequested([weak = get_weak(), scene, element = winrt::make_weak(button)](auto&&, input::ContextRequestedEventArgs const& args)
                 {
-                    auto strong = weak.get();
-                    auto anchor = element.get();
-
-                    if (!strong || !anchor)
+                    try
                     {
-                        return;
-                    }
+                        auto strong = weak.get();
+                        auto anchor = element.get();
 
-                    controls::MenuFlyout menu{};
-
-                    controls::MenuFlyoutItem rename{};
-                    rename.Text(res::GetString(L"MenuRenameScene"));
-                    rename.Click([weak, scene](auto&&, auto&&)
-                    {
-                        if (auto window = weak.get(); window && scene < window->m_doc.Scenes.size())
+                        if (!strong || !anchor)
                         {
-                            window->ShowTextPrompt(res::GetString(L"RenameSceneTitle"), winrt::hstring{ window->m_doc.Scenes[scene].Name }, [weak, scene](std::wstring const& text)
-                            {
-                                if (auto inner = weak.get(); inner && scene < inner->m_doc.Scenes.size())
-                                {
-                                    auto scenes = inner->m_doc.Scenes;
-                                    scenes[scene].Name = text.substr(0, 100);
-
-                                    seq::ChangeList changes{};
-                                    changes.push_back(seq::MakeScenesChange(inner->m_doc.Scenes, scenes));
-                                    inner->m_doc.Scenes = std::move(scenes);
-                                    inner->Commit(std::wstring{ res::GetString(L"UndoRenameScene") }, std::move(changes));
-                                }
-                            });
+                            return;
                         }
-                    });
-                    menu.Items().Append(rename);
 
-                    controls::MenuFlyoutItem then{};
-                    then.Text(strong->SceneThenSummary(scene));
-                    then.Click([weak, scene](auto&&, auto&&)
-                    {
-                        if (auto window = weak.get()) { window->ShowSceneThenEditor(scene); }
-                    });
-                    menu.Items().Append(then);
+                        args.Handled(true);
 
-                    // The performance state it recalls (MainWindowPerformanceStates.cpp).
-                    menu.Items().Append(strong->MakeSceneStateMenu(scene));
+                        foundation::Point point{};
+                        std::optional<foundation::Point> at{};
 
-                    controls::MenuFlyoutItem add{};
-                    add.Text(res::GetString(L"MenuAddScene"));
-                    add.Click([weak](auto&&, auto&&)
-                    {
-                        if (auto window = weak.get()) { window->AddScene(); }
-                    });
-                    menu.Items().Append(add);
+                        if (args.TryGetPosition(anchor, point))
+                        {
+                            at = point;
+                        }
 
-                    controls::MenuFlyoutItem remove{};
-                    remove.Text(res::GetString(L"MenuDeleteScene"));
-                    remove.IsEnabled(strong->m_doc.Scenes.size() > 1);
-                    remove.Click([weak, scene](auto&&, auto&&)
-                    {
-                        if (auto window = weak.get()) { window->DeleteScene(scene); }
-                    });
-                    menu.Items().Append(remove);
-
-                    primitives::FlyoutShowOptions options{};
-                    options.Position(args.GetPosition(anchor));
-                    menu.ShowAt(anchor, options);
-                    args.Handled(true);
+                        strong->ShowSceneMenu(scene, anchor, at);
+                    }
+                    MIDIAPP_CATCH_AND_LOG(L"Unable to show a scene's menu.")
                 });
 
                 m_sceneHeaderPanel.Children().Append(button);

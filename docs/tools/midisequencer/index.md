@@ -668,7 +668,7 @@ The launcher plays clips without following the timeline. Select **Launcher** to 
 
 A scene can start another scene by itself once it has played for a while. That way a song can play its own verse, chorus and bridge, and you only step in when you want to change something.
 
-Right-click a scene's name at the top of the launcher and select **Then…**. Choose what happens:
+Right-click a scene's name at the top of the launcher (or press Shift+F10 or the Menu key while it has the focus) and select **Then…**. Choose what happens:
 
 - **Nothing**: the scene keeps playing. This is how every scene starts out.
 - **Next scene** or **Previous scene**: the scene to the right or left. After the last scene comes the first, and before the first comes the last.
@@ -832,7 +832,7 @@ A performance state is a snapshot of your mix with a name, like "Chorus lift" or
 - **Recall one.** Select it in the list. While the music plays, it's heard from the next bar line. Turn off **Wait for the next bar while playing** to hear it straight away. While stopped, it happens right away. The state you recalled last has a colored edge.
 - **Undo.** Recalling a state is one step to undo for the tracks' mute, solo, T, I and mixer values. The transpose amount, the live transpose button, Intensity and Variation aren't edits, so Undo doesn't change them back.
 - **Change one.** Right-click a state for **Recall now**, **Update to what's set now**, **Rename…** and **Delete**.
-- **Let a scene recall one.** Right-click a scene's name at the top of the launcher, select **Recall a state**, and pick one. When the scene launches, by you, by a remote control, or by another scene's **Then**, its state is recalled where the scene starts.
+- **Let a scene recall one.** Right-click a scene's name at the top of the launcher (or press Shift+F10 or the Menu key on it), select **Recall a state**, and pick one. When the scene launches, by you, by a remote control, or by another scene's **Then**, its state is recalled where the scene starts.
 - **Remote control.** Notes 110 to 117 on channel 16 of group 1 recall states 1 to 8, in the order the list shows them. The first eight states have their number in front of their name, so you know which note is which.
 - **Record performance** puts a marker where each state is recalled, like **State: Chorus lift**.
 - **Saved with the sequence.** A sequence can keep up to 64 states. A track you add later isn't in the states you saved before, so recalling them leaves it alone.
@@ -1122,6 +1122,7 @@ Keys without Ctrl, such as Space, L or Delete, don't work while you're typing in
 | Enter | Play or stop the clip in the cell. On an empty cell, open its menu | Clip launcher |
 | Delete | Take the clip out of the cell, as the cell's Delete clip does. An empty cell has nothing to delete | Clip launcher |
 | Shift+F10 or the Menu key | Open the cell's menu | Clip launcher |
+| Shift+F10 or the Menu key, on a scene's name | Open the scene's menu: Rename, Then, Recall a state, Add and Delete | Clip launcher |
 | Shift+mouse wheel | Scroll through the scenes | Clip launcher |
 | Arrow keys | Move between the scene pads | Stage view |
 | Enter or Space, on a pad | Launch its scene | Stage view |

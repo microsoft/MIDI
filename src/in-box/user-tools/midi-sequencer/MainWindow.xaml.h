@@ -94,6 +94,7 @@ namespace winrt::midisequencer::implementation
         void OnSetlistMenuClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnSetlistPreviousClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnSetlistNextClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
+        void OnTransportSizeChanged(_In_ foundation::IInspectable const& sender, _In_ xaml::SizeChangedEventArgs const& args);
         void OnSetlistBarClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
 
         void OnSaveClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
@@ -422,6 +423,10 @@ namespace winrt::midisequencer::implementation
         winrt::hstring SceneLabel(_In_ size_t scene) const;
         winrt::hstring SceneThenSummary(_In_ size_t scene) const noexcept;
         winrt::fire_and_forget ShowSceneThenEditor(_In_ size_t scene);
+
+        // The scene header's menu (Rename, Then, Recall a state, Add, Delete). It opens on a
+        // right-click, a long press, Shift+F10 and the Menu key, at the point when there is one.
+        void ShowSceneMenu(_In_ size_t scene, _In_ xaml::UIElement const& anchor, _In_ std::optional<foundation::Point> const& point);
         void SetSceneThen(_In_ size_t scene, _In_ seq::SceneThen const& then) noexcept;
         void PositionHeaders() noexcept;
         void UpdateScrollBars() noexcept;
@@ -1652,6 +1657,14 @@ namespace winrt::midisequencer::implementation
         void ClickTrackFlag(_In_ std::wstring const& trackId, _In_ wchar_t flag) noexcept;
         void ShowHeldMuteSolo() noexcept;
 
+        // Space on a focused track switch (M, S, R, T, I, E or W) plays and stops, as it does
+        // everywhere else, instead of clicking the switch. Enter still clicks it.
+        void PassSpaceToTransport(_In_ primitives::ToggleButton const& toggle);
+
+        // Hides the words on Capture, Stage and MIDI Mixer, in that order, when the transport is
+        // too narrow for everything (the setlist bar takes room too). Their names stay for UIA.
+        void FitTransport() noexcept;
+
         // The track's mute group, in Track setup and on its mixer strip. Each change is an undo step.
         void FillMuteGroupChoices(_In_ controls::ComboBox const& combo, _In_ uint8_t selected);
 
@@ -1998,6 +2011,7 @@ namespace winrt::midisequencer::implementation
             controls::Button Header{ nullptr };
             controls::ProgressBar Progress{ nullptr };
             controls::TextBlock Next{ nullptr };
+            controls::FontIcon Play{ nullptr };
             winrt::hstring Label{};
         };
 

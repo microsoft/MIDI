@@ -537,6 +537,7 @@
 
         <!-- ================================ Transport ================================ -->
         <Grid x:Name="TransportBar"
+              SizeChanged="OnTransportSizeChanged"
               Grid.Row="1"
               Background="{ThemeResource SeqStripBrush}"
               Height="52"
@@ -896,12 +897,12 @@
                 <Button x:Name="CaptureButton" x:Uid="CaptureButton" Style="{StaticResource SmallButtonStyle}" Click="OnCaptureClick">
                     <StackPanel Orientation="Horizontal" Spacing="6">
                         <FontIcon Glyph="&#xE81C;" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                        <TextBlock x:Uid="CaptureButtonText" />
+                        <TextBlock x:Name="CaptureButtonLabel" x:Uid="CaptureButtonText" />
                     </StackPanel>
                 </Button>
             </StackPanel>
 
-            <StackPanel x:Name="TransportRight" Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+            <StackPanel x:Name="TransportRight" Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" SizeChanged="OnTransportSizeChanged">
                 <!-- The setlist (design section 79): its place, Previous and Next, while one is open. -->
                 <StackPanel x:Name="SetlistBar" Orientation="Horizontal" Spacing="2" Visibility="Collapsed">
                     <Button x:Name="SetlistPreviousButton" x:Uid="SetlistPreviousButton" Style="{StaticResource SmallButtonStyle}" Click="OnSetlistPreviousClick">
@@ -919,7 +920,7 @@
                 <Button x:Name="StageViewButton" x:Uid="StageViewButton" Style="{StaticResource SmallButtonStyle}" Click="OnStageViewClick">
                     <StackPanel Orientation="Horizontal" Spacing="6">
                         <FontIcon Glyph="&#xE740;" FontSize="12" />
-                        <TextBlock x:Uid="StageViewButtonText" />
+                        <TextBlock x:Name="StageViewButtonLabel" x:Uid="StageViewButtonText" />
                     </StackPanel>
                 </Button>
 
@@ -930,7 +931,7 @@
                               Click="OnMixerToggleClick">
                     <StackPanel Orientation="Horizontal" Spacing="6">
                         <FontIcon Glyph="&#xE9E9;" FontSize="12" />
-                        <TextBlock x:Uid="MixerToggleText" />
+                        <TextBlock x:Name="MixerToggleLabel" x:Uid="MixerToggleText" />
                     </StackPanel>
                 </ToggleButton>
 

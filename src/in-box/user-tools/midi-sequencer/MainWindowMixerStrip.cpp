@@ -968,6 +968,8 @@ namespace winrt::midisequencer::implementation
             // M and S have no handler here: AttachMomentaryFlag gives them theirs.
             if (changed)
             {
+                PassSpaceToTransport(toggle);
+
                 toggle.Click([changed](foundation::IInspectable const& sender, auto&&)
                 {
                     auto const button = sender.try_as<primitives::ToggleButton>();

@@ -181,9 +181,17 @@ namespace winrt::midisequencer::implementation
         // Big enough to read from a few feet away and to press with a finger.
         auto const bigButton = [](auto const& button, wchar_t const* textKey, wchar_t const* tipKey)
         {
-            button.Content(winrt::box_value(res::GetString(textKey)));
+            // Two buttons share a row of the 280 pixel side panel, so the words wrap rather than
+            // being cut off (Double tempo, Back to song tempo).
+            controls::TextBlock words{};
+            words.Text(res::GetString(textKey));
+            words.TextWrapping(xaml::TextWrapping::Wrap);
+            words.TextAlignment(xaml::TextAlignment::Center);
+            button.Content(words);
+            button.HorizontalContentAlignment(xaml::HorizontalAlignment::Center);
+            button.Padding(xaml::Thickness{ 6, 6, 6, 6 });
             button.MinHeight(56);
-            button.FontSize(18);
+            button.FontSize(16);
             button.HorizontalAlignment(xaml::HorizontalAlignment::Stretch);
             Describe(button, textKey, tipKey);
         };

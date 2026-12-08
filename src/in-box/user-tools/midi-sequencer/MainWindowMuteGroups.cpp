@@ -51,6 +51,65 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
+    void MainWindow::PassSpaceToTransport(primitives::ToggleButton const& toggle)
+    {
+        // A ToggleButton clicks itself on Space before the window's Space shortcut gets the key,
+        // so the switch takes Space first and plays or stops, as Space does everywhere else.
+        // Enter isn't touched: it still clicks the switch (or holds M and S).
+        toggle.PreviewKeyDown([weak = get_weak()](auto&&, input::KeyRoutedEventArgs const& args)
+        {
+            try
+            {
+                using winrt::Windows::System::VirtualKey;
+                using winrt::Windows::UI::Core::CoreVirtualKeyStates;
+
+                if (args.Key() != VirtualKey::Space)
+                {
+                    return;
+                }
+
+                for (auto const modifier : { VirtualKey::Control, VirtualKey::Shift, VirtualKey::Menu })
+                {
+                    auto const state = winrt::Microsoft::UI::Input::InputKeyboardSource::GetKeyStateForCurrentThread(modifier);
+
+                    if ((state & CoreVirtualKeyStates::Down) == CoreVirtualKeyStates::Down)
+                    {
+                        return;
+                    }
+                }
+
+                args.Handled(true);
+
+                auto strong = weak.get();
+
+                if (!strong || args.KeyStatus().WasKeyDown)
+                {
+                    return;
+                }
+
+                if (strong->m_engine != nullptr && strong->m_engine->IsPlaying())
+                {
+                    strong->Stop();
+                }
+                else
+                {
+                    strong->Play(strong->m_position);
+                }
+            }
+            MIDIAPP_CATCH_AND_LOG(L"Unable to play or stop from a track switch.")
+        });
+
+        // The button's own click comes on the key going up.
+        toggle.PreviewKeyUp([](auto&&, input::KeyRoutedEventArgs const& args)
+        {
+            if (args.Key() == winrt::Windows::System::VirtualKey::Space)
+            {
+                args.Handled(true);
+            }
+        });
+    }
+
+    _Use_decl_annotations_
     void MainWindow::AttachMomentaryFlag(primitives::ToggleButton const& toggle, std::wstring const& trackId, wchar_t flag, seq::MomentarySource source)
     {
         std::erase_if(m_momentaryButtons, [](MomentaryButton const& entry) { return entry.Button.get() == nullptr; });
@@ -58,6 +117,7 @@ namespace winrt::midisequencer::implementation
 
         // Space plays and stops while it has the focus (FocusedPart::TrackFlag, MainWindowKeyRouting.cpp).
         toggle.Tag(winrt::box_value(L"MomentaryFlag"));
+        PassSpaceToTransport(toggle);
 
         auto const help = res::GetString(flag == L'M' ? L"MomentaryMuteHelp" : L"MomentarySoloHelp");
         automation::AutomationProperties::SetHelpText(toggle, help);
@@ -501,8 +561,9 @@ namespace winrt::midisequencer::implementation
     xaml::FrameworkElement MainWindow::MakeMixerMuteGroup(seq::Track const& track, MixerStripView& view)
     {
         controls::Grid row{};
-        row.Margin(xaml::Thickness{ 6, 5, 6, 0 });
-        row.ColumnSpacing(4);
+        // Tight, so None fits beside Group in the strip's 108 pixels instead of being cut off.
+        row.Margin(xaml::Thickness{ 4, 5, 4, 0 });
+        row.ColumnSpacing(3);
 
         for (auto const width : { xaml::GridLengthHelper::Auto(), xaml::GridLength{ 1, xaml::GridUnitType::Star } })
         {
@@ -523,7 +584,7 @@ namespace winrt::midisequencer::implementation
         box.MinWidth(0);
         box.HorizontalAlignment(xaml::HorizontalAlignment::Stretch);
         box.VerticalAlignment(xaml::VerticalAlignment::Center);
-        box.Padding(xaml::Thickness{ 6, 2, 0, 2 });
+        box.Padding(xaml::Thickness{ 4, 2, 0, 2 });
         box.Resources().Insert(winrt::box_value(L"ComboBoxThemeMinWidth"), winrt::box_value(0.0));
         box.ItemTemplate(RootGrid().Resources().Lookup(winrt::box_value(L"NamedChoiceTemplate")).as<xaml::DataTemplate>());
 

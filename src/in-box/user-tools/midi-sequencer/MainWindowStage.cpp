@@ -405,14 +405,15 @@ namespace winrt::midisequencer::implementation
 
         m_stageTempo = BigText(36, true);
         m_stageTempo.FontFamily(media::FontFamily{ L"Cascadia Mono, Consolas" });
-        automation::AutomationProperties::SetName(m_stageTempo, res::GetString(L"StageTempoName"));
+        // A name would hide the number from a screen reader, so the label is help text.
+        automation::AutomationProperties::SetHelpText(m_stageTempo, res::GetString(L"StageTempoName"));
         readouts.Children().Append(m_stageTempo);
 
         m_stagePosition = BigText(36, true);
         m_stagePosition.FontFamily(media::FontFamily{ L"Cascadia Mono, Consolas" });
         m_stagePosition.MinWidth(120);
         m_stagePosition.TextAlignment(xaml::TextAlignment::Right);
-        automation::AutomationProperties::SetName(m_stagePosition, res::GetString(L"StagePositionName"));
+        automation::AutomationProperties::SetHelpText(m_stagePosition, res::GetString(L"StagePositionName"));
         readouts.Children().Append(m_stagePosition);
 
         strip.Children().Append(readouts);
@@ -434,7 +435,8 @@ namespace winrt::midisequencer::implementation
         now.Spacing(4);
 
         m_stageNow = BigText(64, true);
-        automation::AutomationProperties::SetName(m_stageNow, res::GetString(L"StageNowName"));
+        // Its own text is what the live region announces; a name would replace it.
+        automation::AutomationProperties::SetHelpText(m_stageNow, res::GetString(L"StageNowName"));
         midiapp::MakeLiveStatusRegion(m_stageNow);
         now.Children().Append(m_stageNow);
 
