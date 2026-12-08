@@ -147,6 +147,7 @@ namespace winrt::midisequencer::implementation
 
             InitializePatternEditor();
             InitializeGeneratorEditor();
+            InitializeLiveControls();
 
             if (settings.ShowMixer())
             {

@@ -6,6 +6,7 @@
 // ============================================================================
 
 #include "SequenceRender.h"
+#include "GeneratorControls.h"
 #include "Harmony.h"
 #include "HarmonyFollow.h"
 #include "Lyrics.h"
@@ -251,6 +252,9 @@ namespace midisequencer
             auto const fromSteps = clip.Kind == ClipKind::Pattern && clip.Pattern.has_value();
             auto const generated = clip.Kind == ClipKind::Generator && clip.Generator.has_value();
 
+            // A frozen generator plays the pass it was frozen on (design section 72).
+            auto const generatorPass = generated && options.Frozen != nullptr ? options.Frozen->PassToPlay(clip.Id, pass) : pass;
+
             auto const addNote = [&](Note const& note)
             {
                 uint32_t words[2]{};
@@ -326,7 +330,7 @@ namespace midisequencer
             }
             else if (generated && clip.Generator->Type == GeneratorType::Arpeggiator)
             {
-                ForEachArpeggiatorNote(sequence, clip, passStart, passEnd, pass, windowStart, windowEnd, options.Arpeggiator, [&](Note const& note)
+                ForEachArpeggiatorNote(sequence, clip, passStart, passEnd, generatorPass, windowStart, windowEnd, options.Arpeggiator, [&](Note const& note)
                 {
                     auto const first = messages.size();
                     addNote(note);
@@ -344,7 +348,7 @@ namespace midisequencer
                 // Played from keys held, it's recorded as it plays, as an arpeggiator's notes are.
                 auto const fromKeys = PlaysHeldKeys(clip);
 
-                ForEachStrumNote(sequence, clip, passStart, passEnd, pass, windowStart, windowEnd, [&](Note const& note)
+                ForEachStrumNote(sequence, clip, passStart, passEnd, generatorPass, windowStart, windowEnd, [&](Note const& note)
                 {
                     auto const first = messages.size();
                     addNote(note);
@@ -359,7 +363,7 @@ namespace midisequencer
             }
             else if (generated && clip.Generator->Type == GeneratorType::BlockChords)
             {
-                ForEachBlockChordNote(sequence, clip, passStart, passEnd, pass, windowStart, windowEnd, [&](Note const& note)
+                ForEachBlockChordNote(sequence, clip, passStart, passEnd, generatorPass, windowStart, windowEnd, [&](Note const& note)
                 {
                     auto const first = messages.size();
                     addNote(note);
@@ -375,7 +379,7 @@ namespace midisequencer
                 // the notes that start a beat to the chord playing then.
                 auto const inKey = ClipInSongKey(sequence, clip, songTick(passStart), keyLive);
                 auto const first = messages.size();
-                ForEachGeneratorNote(inKey ? *inKey : clip, passStart, passEnd, pass, windowStart, windowEnd, true, addNote, &listen, &humanize);
+                ForEachGeneratorNote(inKey ? *inKey : clip, passStart, passEnd, generatorPass, windowStart, windowEnd, true, addNote, &listen, &humanize);
                 markSkips(first);
             }
 

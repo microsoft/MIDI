@@ -72,15 +72,7 @@ namespace winrt::midisequencer::implementation
         // The step sizes the header offers: an arpeggiator also gets the chip speeds, first.
         std::vector<int64_t> StepChoices(bool arpeggiator)
         {
-            std::vector<int64_t> choices{};
-
-            if (arpeggiator)
-            {
-                choices.assign(std::begin(seq::ArpeggiatorChipRates), std::end(seq::ArpeggiatorChipRates));
-            }
-
-            choices.insert(choices.end(), std::begin(seq::PatternStepSizes), std::end(seq::PatternStepSizes));
-            return choices;
+            return seq::GeneratorStepChoices(arpeggiator);
         }
 
         double Percent(uint32_t value) noexcept
@@ -391,6 +383,9 @@ namespace winrt::midisequencer::implementation
             GeneratorSeedTools().Visibility((generator.Type != seq::GeneratorType::Arpeggiator || generator.ArpOrder == seq::ArpeggiatorOrder::Random) &&
                 (generator.Type != seq::GeneratorType::BlockChords || seq::GeneratorUsesSeed(generator))
                 ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
+
+            // Freeze shows for a generator that changes each pass (MainWindowLiveControls.cpp).
+            UpdateFreezeButton();
 
             m_updatingPatternUi = false;
         }
@@ -1444,6 +1439,8 @@ namespace winrt::midisequencer::implementation
         {
             edit([value](seq::GeneratorSettings& edited) { edited.Busy = static_cast<uint8_t>(std::clamp(std::lround(value), 0L, 100L)); });
         });
+        AttachControllerMenu(busy, seq::GeneratorControlBusy);
+        AttachControllerMenu(key, seq::GeneratorControlKey);
         pair(busy, busyValue, nullptr);
 
         heading(L"GeneratorKeep");

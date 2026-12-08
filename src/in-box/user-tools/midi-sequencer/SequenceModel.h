@@ -375,6 +375,34 @@ namespace midisequencer
         winrt::Windows::Data::Json::JsonObject Unknown{ nullptr };
     };
 
+    // Matched by name, the way MIDI Glass and MIDI Patchbay do it, so a sequence moves between
+    // PCs. The id is a hint for the PC that saved it.
+    struct EndpointRef
+    {
+        std::wstring Name{};
+        std::wstring Id{};
+
+        bool IsEmpty() const noexcept { return Name.empty() && Id.empty(); }
+
+        bool operator==(EndpointRef const&) const = default;
+    };
+
+    // A controller learned for a setting (design section 72): a knob or slider that moves the
+    // setting while the music plays. Target names the setting (GeneratorControls.h for a
+    // generator's). The controller comes from a device, matched by name like a track's source, or
+    // from the sequencer's own remote control endpoint.
+    struct ControllerMapping
+    {
+        std::wstring Target{};
+        bool Remote{ false };
+        EndpointRef Endpoint{};
+        uint8_t Group{ 0 };             // 0 to 15
+        uint8_t Channel{ 0 };           // 0 to 15
+        uint8_t Controller{ 0 };        // 0 to 127
+
+        bool operator==(ControllerMapping const&) const = default;
+    };
+
     // ---- generator clips ----
 
     enum class GeneratorType : uint8_t
@@ -773,6 +801,9 @@ namespace midisequencer
         // Every type: how loose its timing and velocity are.
         HumanizeAmount Humanize{};
 
+        // Controllers learned for its settings (design section 72), at most one for each setting.
+        std::vector<ControllerMapping> Controllers{};
+
         // Keys this version doesn't know, kept as written.
         winrt::Windows::Data::Json::JsonObject Unknown{ nullptr };
     };
@@ -839,18 +870,6 @@ namespace midisequencer
         std::optional<uint32_t> Color{};
 
         bool operator==(Tag const&) const = default;
-    };
-
-    // Matched by name, the way MIDI Glass and MIDI Patchbay do it, so a sequence moves between
-    // PCs. The id is a hint for the PC that saved it.
-    struct EndpointRef
-    {
-        std::wstring Name{};
-        std::wstring Id{};
-
-        bool IsEmpty() const noexcept { return Name.empty() && Id.empty(); }
-
-        bool operator==(EndpointRef const&) const = default;
     };
 
     enum class ProtocolChoice : uint8_t

@@ -218,6 +218,7 @@ namespace winrt::midisequencer::implementation
         bool m_stepChoicesForArp{ false };
         void OnGeneratorSameClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnGeneratorChangesClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
+        void OnGeneratorFreezeClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnGeneratorSeedKeyDown(_In_ foundation::IInspectable const& sender, _In_ input::KeyRoutedEventArgs const& args);
         void OnGeneratorSeedCommitted(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnSplitterPressed(_In_ foundation::IInspectable const& sender, _In_ input::PointerRoutedEventArgs const& args);
@@ -1604,6 +1605,50 @@ namespace winrt::midisequencer::implementation
         // that calls open.
         xaml::FrameworkElement TransposeSourceCell(_In_ std::function<void()> open);
 
+        // ---- live controllers, Freeze and New seed (MainWindowLiveControls.cpp, design section 72) ----
+        void InitializeLiveControls() noexcept;
+
+        // Right-click (or Shift+F10) on a setting: Learn controller and Forget controller, for the
+        // clip the editor shows. Target is a GeneratorControls.h id.
+        void AttachControllerMenu(_In_ xaml::UIElement const& element, _In_ std::wstring const& target);
+        void StartControllerLearn(_In_ std::wstring const& clipId, _In_ std::wstring const& target) noexcept;
+        void StopControllerLearn(_In_ bool sayWhy) noexcept;
+        void ForgetController(_In_ std::wstring const& clipId, _In_ std::wstring const& target) noexcept;
+        void ControllerLearned(_In_ uint64_t token, _In_ std::wstring const& endpointId, _In_ bool remote, _In_ seq::HeardController heard) noexcept;
+
+        // On the service's thread: true when the message was Learn's or moved a setting, and
+        // goes no further.
+        bool HearControllerLearn(_In_ std::wstring const& endpointId, _In_reads_(wordCount) uint32_t const* words, _In_ uint8_t wordCount) noexcept;
+        bool HearLiveControls(_In_ std::wstring const& endpointId, _In_reads_(wordCount) uint32_t const* words, _In_ uint8_t wordCount) noexcept;
+
+        // The remote control's messages, on the UI thread, before its own map.
+        bool HearRemoteControls(_In_reads_(wordCount) uint32_t const* words, _In_ uint8_t wordCount) noexcept;
+
+        // Tells the service's thread which controllers move which settings. After each edit.
+        void UpdateLiveControlRoutes() noexcept;
+        std::vector<std::wstring> ControllerLearnSources();
+        std::vector<std::pair<std::wstring, uint8_t>> LiveControlSources();
+
+        // The moves the service's thread kept, put into the sequence without an undo step; then the
+        // engine, the panel and the timeline catch up, a few times a second at most.
+        void ApplyLiveControls() noexcept;
+        void CatchUpLiveControls() noexcept;
+
+        // All the moves since the last step become one step, "Controller moves". The undo history
+        // calls Record before any other edit, Undo or Redo. Commit records and shows it, for Stop
+        // and for a rest while stopped.
+        bool RecordLiveControlEdit() noexcept;
+        void CommitLiveControlEdit() noexcept;
+
+        // A new or opened sequence: nothing waits, nothing listens, nothing's frozen.
+        void ForgetLiveControls() noexcept;
+
+        // Freeze, from the generator's header or the remote control.
+        void UpdateFreezeButton() noexcept;
+        std::vector<std::wstring> TrackGeneratorClips(_In_ std::wstring const& trackId) const;
+        void FreezeTrack(_In_ std::wstring const& trackId, _In_ bool frozen) noexcept;
+        bool TrackFrozen(_In_ std::wstring const& trackId) const;
+
         // ---- clock and sync (MainWindowClock.cpp) ----
         void ShowClockDialog();
 
@@ -2036,6 +2081,41 @@ namespace winrt::midisequencer::implementation
         std::function<void(std::wstring const&, seq::HeardNote const&)> m_transposeLearnHeard{};
         std::function<void()> m_transposeLearnEnded{};
         winrt::Microsoft::UI::Dispatching::DispatcherQueueTimer m_transposeLearnTimer{ nullptr };
+
+        // Live controllers (MainWindowLiveControls.cpp, design section 72). The routes, Learn's
+        // sources and token, and the moves waiting for the UI thread are read and written on the
+        // service's thread under m_inputLock; the rest is the UI thread's.
+        struct LiveControlRoute
+        {
+            std::wstring ClipId{};
+            seq::ControllerMapping Mapping{};
+            std::wstring SourceId{};
+        };
+
+        struct LiveControlMove
+        {
+            std::wstring ClipId{};
+            std::wstring Target{};
+            seq::HeardController Heard{};
+        };
+
+        std::vector<LiveControlRoute> m_controlRoutes{};
+        std::vector<LiveControlMove> m_controlMoves{};
+        bool m_controlMovesQueued{ false };
+        std::vector<std::wstring> m_controlLearnIds{};
+        bool m_controlLearnRemote{ false };
+        uint64_t m_controlLearnToken{ 0 };
+        std::wstring m_controlLearnClip{};
+        std::wstring m_controlLearnTarget{};
+        winrt::Microsoft::UI::Dispatching::DispatcherQueueTimer m_controlLearnTimer{ nullptr };
+
+        // Each clip's generator before the first move since the last step, and as the last move
+        // left it; when the last move was; and whether the engine and the panel have caught up.
+        std::map<std::wstring, std::pair<seq::GeneratorSettings, seq::GeneratorSettings>> m_controlEdits{};
+        std::chrono::steady_clock::time_point m_controlMovedAt{};
+        std::chrono::steady_clock::time_point m_controlCaughtUpAt{};
+        bool m_controlBehind{ false };
+        winrt::Microsoft::UI::Dispatching::DispatcherQueueTimer m_controlTimer{ nullptr };
 
         // A mixer change being made: kept as one edit once the control rests.
         struct MixerEdit

@@ -9470,4 +9470,88 @@ Other events it plays: {2}</value>
   <data name="UndoSceneThen" xml:space="preserve">
     <value>Change what a scene does next</value>
   </data>
+  <data name="GeneratorFreezeText.Text" xml:space="preserve">
+    <value>Freeze</value>
+  </data>
+  <data name="GeneratorFreezeToggle.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Freeze this pass</value>
+  </data>
+  <data name="GeneratorFreezeToggle.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Keep playing the pass that&apos;s playing now, over and over, until you turn this off</value>
+  </data>
+  <data name="LiveControlLearn" xml:space="preserve">
+    <value>Learn controller</value>
+  </data>
+  <data name="LiveControlForget" xml:space="preserve">
+    <value>Forget controller</value>
+  </data>
+  <data name="LiveControlNone" xml:space="preserve">
+    <value>No controller learned</value>
+  </data>
+  <data name="LiveControlDeviceFormat" xml:space="preserve">
+    <value>Controller {0} on channel {1} of {2}</value>
+  </data>
+  <data name="LiveControlDeviceGroupFormat" xml:space="preserve">
+    <value>Controller {0} on group {1}, channel {2} of {3}</value>
+  </data>
+  <data name="LiveControlRemoteFormat" xml:space="preserve">
+    <value>Controller {0} on channel {1} of the remote control</value>
+  </data>
+  <data name="LiveControlListeningFormat" xml:space="preserve">
+    <value>Move a knob or slider for {0}. Press Esc to stop listening.</value>
+  </data>
+  <data name="LiveControlLearnedFormat" xml:space="preserve">
+    <value>{0} now follows controller {1} on channel {2}.</value>
+  </data>
+  <data name="LiveControlLearnFull" xml:space="preserve">
+    <value>This generator can&apos;t keep any more controllers. Forget one first.</value>
+  </data>
+  <data name="LiveControlLearnTimedOut" xml:space="preserve">
+    <value>Nothing moved, so Learn stopped.</value>
+  </data>
+  <data name="LiveControlLearnStopped" xml:space="preserve">
+    <value>Learn stopped.</value>
+  </data>
+  <data name="LiveControlForgottenFormat" xml:space="preserve">
+    <value>{0} doesn&apos;t follow a controller now.</value>
+  </data>
+  <data name="LiveControlNameBusy" xml:space="preserve">
+    <value>How busy</value>
+  </data>
+  <data name="LiveControlNameDensity" xml:space="preserve">
+    <value>Density</value>
+  </data>
+  <data name="LiveControlNameLifeRule" xml:space="preserve">
+    <value>Rule</value>
+  </data>
+  <data name="LiveControlNameMutations" xml:space="preserve">
+    <value>Changes to each copy</value>
+  </data>
+  <data name="LiveControlNameRate" xml:space="preserve">
+    <value>Step</value>
+  </data>
+  <data name="LiveControlNameBlockRhythm" xml:space="preserve">
+    <value>Rhythm</value>
+  </data>
+  <data name="LiveControlNameStrumShape" xml:space="preserve">
+    <value>Strum shape</value>
+  </data>
+  <data name="LiveControlNameKey" xml:space="preserve">
+    <value>Key</value>
+  </data>
+  <data name="LiveControlNameOctave" xml:space="preserve">
+    <value>Range octave</value>
+  </data>
+  <data name="UndoLearnController" xml:space="preserve">
+    <value>Learn controller</value>
+  </data>
+  <data name="UndoForgetController" xml:space="preserve">
+    <value>Forget controller</value>
+  </data>
+  <data name="UndoControllerMoves" xml:space="preserve">
+    <value>Controller moves</value>
+  </data>
+  <data name="UndoNewSeed" xml:space="preserve">
+    <value>New seed</value>
+  </data>
 </root>

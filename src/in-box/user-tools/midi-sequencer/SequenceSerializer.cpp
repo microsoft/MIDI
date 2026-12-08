@@ -9,6 +9,7 @@
 #include "GeneratorKinds.h"
 #include "GeneratorListen.h"
 #include "Harmony.h"
+#include "LiveControls.h"
 #include "Lyrics.h"
 #include "SequenceGenerator.h"
 #include "SequencePattern.h"
@@ -250,6 +251,10 @@ namespace midisequencer
         constexpr wchar_t KeyHold[] = L"hold";
         constexpr wchar_t KeyTranspose[] = L"transpose";
         constexpr wchar_t KeyOctaveBounce[] = L"octaveBounce";
+
+        // Controllers learned for a generator's settings (design section 72).
+        constexpr wchar_t KeyControllers[] = L"controllers";
+        constexpr wchar_t KeyRemote[] = L"remote";
 
         // Humanize, on a pattern's or a generator's settings (SequenceHumanize.h).
         constexpr wchar_t KeyHumanizeMs[] = L"humanizeMs";
@@ -618,6 +623,54 @@ namespace midisequencer
             }
 
             return endpoint;
+        }
+
+        // Controllers learned for settings (design section 72). A mapping without a target, or
+        // with a controller number that isn't one, is left out.
+        std::vector<ControllerMapping> ReadControllerMappings(_Inout_ ReadContext& context, _In_ mjson::JsonArray const& array)
+        {
+            std::vector<ControllerMapping> mappings{};
+
+            if (array == nullptr)
+            {
+                return mappings;
+            }
+
+            for (auto const& value : array)
+            {
+                if (!IsType(value, mjson::JsonValueType::Object) || mappings.size() >= MaximumControllerMappings)
+                {
+                    ++context.Skipped;
+                    continue;
+                }
+
+                auto const object = value.GetObject();
+                auto const target = ReadRawString(object, KeyTarget);
+                auto const number = ReadNumber(object, KeyNumber);
+
+                if (!target.has_value() || target->empty() || target->size() > MaximumControlTargetLength || !number.has_value() || *number < 0 || *number > 127)
+                {
+                    ++context.Skipped;
+                    continue;
+                }
+
+                ControllerMapping mapping{};
+                mapping.Target = *target;
+                mapping.Remote = ReadBool(object, KeyRemote, false);
+
+                if (!mapping.Remote)
+                {
+                    mapping.Endpoint = ReadEndpoint(context, ReadObject(object, KeyEndpoint));
+                }
+
+                mapping.Group = static_cast<uint8_t>(ReadInteger(object, KeyGroup, 0, 0, 15));
+                mapping.Channel = static_cast<uint8_t>(ReadInteger(object, KeyChannel, 0, 0, 15));
+                mapping.Controller = static_cast<uint8_t>(std::llround(*number));
+                mappings.push_back(std::move(mapping));
+            }
+
+            NormalizeMappings(mappings);
+            return mappings;
         }
 
         std::vector<ClipEvent> ReadUmpTextArray(_Inout_ ReadContext& context, _In_ mjson::JsonArray const& array, _In_ size_t maximum)
@@ -1462,6 +1515,7 @@ namespace midisequencer
             }
             ReadSectionTwentyEight(context, object, generator);
             generator.Humanize = ReadHumanize(object);
+            generator.Controllers = ReadControllerMappings(context, ReadArray(object, KeyControllers));
 
             generator.Unknown = UnknownKeys(object, {
                 KeyType, KeyStepTicks, KeyEachPass, KeyChannel, KeyNoteLength, KeyRings, KeyScale, KeyRoot, KeyLow, KeyHigh, KeyBusy, KeyKeep, KeyVelocity,
@@ -1472,7 +1526,7 @@ namespace midisequencer
                 KeyInstrument, KeyStrumPattern, KeySpreadMs, KeySpreadTicks, KeySpreadIn, KeyCurve, KeyBend, KeyLands, KeyKeepBass, KeyRing, KeyTilt, KeyHand,
                 KeyBurst, KeyBurstCurve, KeyMuted, KeyMuteKey, KeyOpenKey, KeyCapo, KeyPosition,
                 KeyRhythm, KeyHits, KeyPlay, KeyVoicing, KeyOnChordChange, KeyHold, KeyTranspose, KeyOctaveBounce,
-                KeyHumanizeMs, KeyHumanizeVelocity, KeyHumanizeTighter });
+                KeyHumanizeMs, KeyHumanizeVelocity, KeyHumanizeTighter, KeyControllers });
 
             return generator;
         }
@@ -1880,6 +1934,37 @@ namespace midisequencer
             }
 
             members.Close();
+            return text;
+        }
+
+        std::wstring ControllerMappingsText(_In_ std::vector<ControllerMapping> const& mappings)
+        {
+            std::wstring text{ L"[" };
+
+            for (size_t i = 0; i < mappings.size(); ++i)
+            {
+                auto const& mapping = mappings[i];
+                text += i == 0 ? L"{" : L", {";
+
+                Members members{ text, 0, true };
+                members.Text(KeyTarget, mapping.Target);
+
+                if (mapping.Remote)
+                {
+                    members.Bool(KeyRemote, true);
+                }
+                else
+                {
+                    members.Raw(KeyEndpoint, EndpointText(mapping.Endpoint));
+                }
+
+                members.Integer(KeyGroup, mapping.Group);
+                members.Integer(KeyChannel, mapping.Channel);
+                members.Integer(KeyNumber, mapping.Controller);
+                members.Close();
+            }
+
+            text += L"]";
             return text;
         }
 
@@ -2780,6 +2865,12 @@ namespace midisequencer
             }
 
             WriteHumanize(members, generator.Humanize);
+
+            if (!generator.Controllers.empty())
+            {
+                members.Raw(KeyControllers, ControllerMappingsText(generator.Controllers));
+            }
+
             members.Unknown(generator.Unknown);
             members.Close();
         }

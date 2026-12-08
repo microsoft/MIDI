@@ -209,6 +209,13 @@ namespace winrt::midisequencer::implementation
     {
         try
         {
+            // A controller learned for a generator's setting, or one Learn is waiting for, before the
+            // map (MainWindowLiveControls.cpp).
+            if (!m_closing && m_remote != nullptr && HearRemoteControls(words, wordCount))
+            {
+                return;
+            }
+
             auto const command = seq::ParseRemoteMessage(words, wordCount);
 
             if (!command.has_value() || m_closing || m_remote == nullptr)
@@ -223,7 +230,7 @@ namespace winrt::midisequencer::implementation
                 command->Action == seq::RemoteAction::LaunchSlot || command->Action == seq::RemoteAction::StopTrack ||
                 command->Action == seq::RemoteAction::TrackToTimeline || command->Action == seq::RemoteAction::Mute ||
                 command->Action == seq::RemoteAction::Solo || command->Action == seq::RemoteAction::Arm ||
-                command->Action == seq::RemoteAction::Transpose;
+                command->Action == seq::RemoteAction::Transpose || command->Action == seq::RemoteAction::Freeze;
 
             if (forTrack && trackId.empty())
             {
@@ -278,6 +285,14 @@ namespace winrt::midisequencer::implementation
                 if (auto const track = seq::FindTrack(m_doc, trackId); track != nullptr && !track->IsFolder && track->Transpose != command->On)
                 {
                     ToggleTrackFlag(trackId, L'T', command->On);
+                }
+                break;
+
+            case seq::RemoteAction::Freeze:
+                // The generators the track plays now (design section 72). A surface sends its switch's state.
+                if (TrackFrozen(trackId) != command->On)
+                {
+                    FreezeTrack(trackId, command->On);
                 }
                 break;
 
@@ -394,6 +409,7 @@ namespace winrt::midisequencer::implementation
             state.Soloed.push_back(track != nullptr && track->Soloed);
             state.Armed.push_back(m_armed.contains(id));
             state.Transpose.push_back(track != nullptr && track->Transpose);
+            state.Frozen.push_back(TrackFrozen(id));
         }
 
         state.Playing = m_engine != nullptr && m_engine->IsPlaying();

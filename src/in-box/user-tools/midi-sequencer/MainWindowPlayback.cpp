@@ -461,6 +461,29 @@ namespace winrt::midisequencer::implementation
                     listensTo[id] = 0xFFFF;
                 }
 
+                // What controller Learn waits on, and the devices whose controllers move generators'
+                // settings, on the group each was learned on (MainWindowLiveControls.cpp).
+                for (auto const& id : ControllerLearnSources())
+                {
+                    if (std::find(sources.begin(), sources.end(), id) == sources.end())
+                    {
+                        sources.push_back(id);
+                    }
+
+                    listensTo[id] = 0xFFFF;
+                }
+
+                for (auto const& [id, group] : LiveControlSources())
+                {
+                    if (std::find(sources.begin(), sources.end(), id) == sources.end())
+                    {
+                        sources.push_back(id);
+                    }
+
+                    auto& groups = listensTo[id];
+                    groups = static_cast<uint16_t>(groups | (1u << (group & 0x0F)));
+                }
+
                 // The Key and chords row's own chords, when Play chords is on (MainWindowHarmony.cpp).
                 if (auto const chords = ChordsDestination(); !chords.IsEmpty())
                 {
@@ -703,6 +726,9 @@ namespace winrt::midisequencer::implementation
 
             // Writing from the mixer ends with the music.
             CommitMixerEdit();
+
+            // A controller's moves while playing become one step (MainWindowLiveControls.cpp).
+            CommitLiveControlEdit();
 
             // What each track will play when playback starts again.
             RefreshLaunchViews();
@@ -1367,6 +1393,13 @@ namespace winrt::midisequencer::implementation
                 return;
             }
 
+            // Controller Learn, then the controllers that move generators' settings
+            // (MainWindowLiveControls.cpp): neither plays nor records.
+            if (HearControllerLearn(endpointId, words, wordCount) || HearLiveControls(endpointId, words, wordCount))
+            {
+                return;
+            }
+
             // A note field waiting for a key (MainWindowNoteField.cpp). The key still plays on.
             HearNoteListen(endpointId, words, wordCount);
 
@@ -1580,6 +1613,7 @@ namespace winrt::midisequencer::implementation
     {
         UpdateArpeggiatorRoutes();
         UpdateTransposeRoute();
+        UpdateLiveControlRoutes();
 
         try
         {

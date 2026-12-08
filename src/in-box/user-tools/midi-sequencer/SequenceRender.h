@@ -25,6 +25,7 @@
 namespace midisequencer
 {
     struct ArpeggiatorInput;
+    class FrozenPasses;
 
     enum class RenderedKind : uint8_t
     {
@@ -124,6 +125,10 @@ namespace midisequencer
         std::optional<KeyboardChord> LiveChord{};
         int64_t LiveChordStart{ std::numeric_limits<int64_t>::min() };
         int64_t ChordsEndBy{ std::numeric_limits<int64_t>::max() };
+
+        // Freeze (design section 72): a frozen generator plays the pass it was frozen on, however
+        // often it goes round. Only playback has it.
+        FrozenPasses* Frozen{ nullptr };
 
         size_t MaximumMessages{ MaximumRenderedMessages };
 

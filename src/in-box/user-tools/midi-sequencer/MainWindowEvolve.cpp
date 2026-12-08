@@ -181,15 +181,19 @@ namespace winrt::midisequencer::implementation
         controls::StackPanel busy{};
         busy.Margin(xaml::Thickness{ 0, 10, 0, 0 });
         settings.Children().Append(busy);
+        AttachControllerMenu(busy, seq::GeneratorControlBusy);
 
         slider(busy, res::GetString(L"GeneratorBusy"), 100, generator.Busy, [edit](double value)
         {
             edit([value](seq::GeneratorSettings& edited) { edited.Busy = static_cast<uint8_t>(std::clamp(std::lround(value), 0L, 100L)); });
         });
 
-        AddGeneratorSection(settings, L"EvolveMutations").Children().Append(MakeChipRow(
-            { L"1", L"2", L"3", L"4" }, static_cast<size_t>(generator.Mutations) - 1, res::GetString(L"EvolveMutations"),
-            [edit](size_t index) { edit([index](seq::GeneratorSettings& edited) { edited.Mutations = static_cast<uint8_t>(index + 1); }); }));
+        {
+            auto mutations = MakeChipRow({ L"1", L"2", L"3", L"4" }, static_cast<size_t>(generator.Mutations) - 1, res::GetString(L"EvolveMutations"),
+                [edit](size_t index) { edit([index](seq::GeneratorSettings& edited) { edited.Mutations = static_cast<uint8_t>(index + 1); }); });
+            AttachControllerMenu(mutations, seq::GeneratorControlMutations);
+            AddGeneratorSection(settings, L"EvolveMutations").Children().Append(mutations);
+        }
 
         controls::StackPanel side{};
         AddKeyAndRange(side, clip, edit, false);

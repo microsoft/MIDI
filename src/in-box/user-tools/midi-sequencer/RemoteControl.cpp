@@ -166,6 +166,7 @@ namespace midisequencer
         case RemoteControllerSolo: command.Action = RemoteAction::Solo; break;
         case RemoteControllerArm: command.Action = RemoteAction::Arm; break;
         case RemoteControllerTranspose: command.Action = RemoteAction::Transpose; break;
+        case RemoteControllerFreeze: command.Action = RemoteAction::Freeze; break;
         default: return std::nullopt;
         }
 
@@ -219,6 +220,7 @@ namespace midisequencer
             sendSwitch(now.Soloed, before != nullptr ? &before->Soloed : nullptr, RemoteControllerSolo);
             sendSwitch(now.Armed, before != nullptr ? &before->Armed : nullptr, RemoteControllerArm);
             sendSwitch(now.Transpose, before != nullptr ? &before->Transpose : nullptr, RemoteControllerTranspose);
+            sendSwitch(now.Frozen, before != nullptr ? &before->Frozen : nullptr, RemoteControllerFreeze);
         }
 
         auto const transport = [&](bool on, bool was, uint8_t note)

@@ -102,6 +102,8 @@ namespace midisequencer
     _Use_decl_annotations_
     void UndoStack::Commit(std::wstring name, std::vector<std::unique_ptr<SequenceChange>> changes)
     {
+        BeforeEdit();
+
         std::erase_if(changes, [](std::unique_ptr<SequenceChange> const& change) { return change == nullptr; });
 
         if (changes.empty())
@@ -130,6 +132,8 @@ namespace midisequencer
     _Use_decl_annotations_
     void UndoStack::ApplyAndCommit(Sequence& sequence, std::wstring name, std::vector<std::unique_ptr<SequenceChange>> changes)
     {
+        BeforeEdit();
+
         for (auto const& change : changes)
         {
             if (change != nullptr)
@@ -144,6 +148,8 @@ namespace midisequencer
     _Use_decl_annotations_
     bool UndoStack::Undo(Sequence& sequence)
     {
+        BeforeEdit();
+
         if (m_undo.empty())
         {
             return false;
@@ -165,6 +171,8 @@ namespace midisequencer
     _Use_decl_annotations_
     bool UndoStack::Redo(Sequence& sequence)
     {
+        BeforeEdit();
+
         if (m_redo.empty())
         {
             return false;
@@ -207,5 +215,28 @@ namespace midisequencer
             m_cost -= std::min(m_cost, m_undo.front().Cost);
             m_undo.erase(m_undo.begin());
         }
+    }
+
+    void UndoStack::BeforeEdit()
+    {
+        // The hook commits through this same stack, which mustn't call it again.
+        if (!m_beforeEdit || m_inBeforeEdit)
+        {
+            return;
+        }
+
+        m_inBeforeEdit = true;
+
+        try
+        {
+            m_beforeEdit();
+        }
+        catch (...)
+        {
+            m_inBeforeEdit = false;
+            throw;
+        }
+
+        m_inBeforeEdit = false;
     }
 }

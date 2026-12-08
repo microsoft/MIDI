@@ -164,6 +164,8 @@
     <ClInclude Include="LiveChords.h" />
     <ClInclude Include="TransposeSteps.h" />
     <ClInclude Include="SceneThen.h" />
+    <ClInclude Include="LiveControls.h" />
+    <ClInclude Include="GeneratorControls.h" />
     <ClInclude Include="PerformanceRecorder.h" />
     <ClInclude Include="RemoteEndpoint.h" />
     <ClInclude Include="GlassLayoutWriter.h" />
@@ -402,6 +404,7 @@
     <ClCompile Include="MainWindowTransposeSource.cpp" />
     <ClCompile Include="MainWindowLiveChords.cpp" />
     <ClCompile Include="MainWindowSceneThen.cpp" />
+    <ClCompile Include="MainWindowLiveControls.cpp" />
     <ClCompile Include="MainWindowPerformance.cpp" />
     <ClCompile Include="MainWindowPattern.cpp" />
     <ClCompile Include="MainWindowGenerator.cpp" />
@@ -598,6 +601,15 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="PlaybackEngineSceneThen.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="LiveControls.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GeneratorControls.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="PlaybackEngineFreeze.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="PerformanceRecorder.cpp">

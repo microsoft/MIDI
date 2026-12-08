@@ -575,6 +575,7 @@ namespace winrt::midisequencer::implementation
             });
 
             density.Width(220);
+            AttachControllerMenu(density, seq::GeneratorControlDensity);
 
             controls::StackPanel row{};
             row.Orientation(controls::Orientation::Horizontal);
@@ -588,9 +589,12 @@ namespace winrt::midisequencer::implementation
         // A clip or a track whose notes land on the board as cells: once, at the start, or every pass.
         AddListenSource(AddGeneratorSection(settings, L"ListenTo"), clip, edit);
 
-        AddGeneratorSection(settings, L"LifeRule").Children().Append(MakeChipRow(
-            Strings({ L"LifeRuleLife", L"LifeRuleHighLife", L"LifeRuleSeeds" }), static_cast<size_t>(generator.Rule), res::GetString(L"LifeRule"),
-            [edit](size_t index) { edit([index](seq::GeneratorSettings& edited) { edited.Rule = static_cast<seq::LifeRule>(index); }); }));
+        {
+            auto rules = MakeChipRow(Strings({ L"LifeRuleLife", L"LifeRuleHighLife", L"LifeRuleSeeds" }), static_cast<size_t>(generator.Rule), res::GetString(L"LifeRule"),
+                [edit](size_t index) { edit([index](seq::GeneratorSettings& edited) { edited.Rule = static_cast<seq::LifeRule>(index); }); });
+            AttachControllerMenu(rules, seq::GeneratorControlLifeRule);
+            AddGeneratorSection(settings, L"LifeRule").Children().Append(rules);
+        }
 
         if (!drums)
         {

@@ -929,6 +929,7 @@ namespace midisequencer
         auto& keys = m_keys[track.Id];
         keys.Used = false;
         options.Arpeggiator = &keys;
+        options.Frozen = &m_frozen;
 
         // Lanes send where they are after a start, the loop going round, an edit made while
         // playing, or a mute ending. Otherwise they send only where they change.

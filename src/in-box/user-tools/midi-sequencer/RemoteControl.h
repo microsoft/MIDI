@@ -17,7 +17,8 @@
 //     note 0 to 63     launch the clip in scenes 1 to 64 (an empty slot stops the track)
 //     note 64          stop the track
 //     note 65          back to the timeline
-//     controller 20    mute, 21 solo, 22 record arm, 23 live transpose (64 and up is on)
+//     controller 20    mute, 21 solo, 22 record arm, 23 live transpose, 24 freeze the generators
+//                      the track plays (64 and up is on)
 //   Channel 16 of group 1 is the whole sequence:
 //     note 0 to 63     launch scenes 1 to 64
 //     note 64          stop every track, 65 every track back to the timeline
@@ -61,6 +62,7 @@ namespace midisequencer
     inline constexpr uint8_t RemoteControllerSolo = 21;
     inline constexpr uint8_t RemoteControllerArm = 22;
     inline constexpr uint8_t RemoteControllerTranspose = 23;
+    inline constexpr uint8_t RemoteControllerFreeze = 24;
 
     enum class RemoteAction : uint8_t
     {
@@ -83,6 +85,9 @@ namespace midisequencer
         // A track's T, and the sequence's live transpose button (design section 66).
         Transpose,
         LiveTranspose,
+
+        // Freeze the generators a track plays (design section 72).
+        Freeze,
     };
 
     struct RemoteCommand
@@ -93,7 +98,7 @@ namespace midisequencer
         size_t Track{ 0 };
         size_t Scene{ 0 };
 
-        // For mute, solo, arm and a track's T.
+        // For mute, solo, arm, a track's T and Freeze.
         bool On{ false };
 
         bool operator==(RemoteCommand const&) const = default;
@@ -114,6 +119,7 @@ namespace midisequencer
         std::vector<bool> Soloed{};
         std::vector<bool> Armed{};
         std::vector<bool> Transpose{};
+        std::vector<bool> Frozen{};
         bool Playing{ false };
         bool Recording{ false };
         bool Loop{ false };

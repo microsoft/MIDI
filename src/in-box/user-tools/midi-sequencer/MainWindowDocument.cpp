@@ -254,6 +254,7 @@ namespace winrt::midisequencer::implementation
             m_savedAt.reset();
             m_autosaved = false;
             m_undo.Clear();
+            ForgetLiveControls();
             m_selectedTrackId.clear();
             m_selectedTrackIds.clear();
             m_selectionAnchorId.clear();
@@ -511,6 +512,7 @@ namespace winrt::midisequencer::implementation
             m_savedAt.reset();
             m_autosaved = false;
             m_undo.Clear();
+            ForgetLiveControls();
             m_wantsDefaultDestination = false;
             m_selectedTrackId.clear();
             m_selectedTrackIds.clear();
@@ -1462,6 +1464,7 @@ namespace winrt::midisequencer::implementation
             }
 
             UpdateEchoRoutes();
+            UpdateLiveControlRoutes();
             PrepareConnectionsAsync();
 
             // The sequence's live transpose button, which a new or opened sequence sets too.

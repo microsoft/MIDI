@@ -44,6 +44,7 @@
 #include "LiveChords.h"
 #include "PerformanceRecorder.h"
 #include "SceneThen.h"
+#include "GeneratorControls.h"
 
 #include "ClockFollower.h"
 #include "MidiTimeCode.h"
@@ -368,6 +369,17 @@ namespace midisequencer
         // the old one gets a Stop. Clock, time code and the metronome never go in. Any thread.
         void SetPerformanceTap(_In_ std::shared_ptr<PerformanceTap> tap);
 
+        // Freeze (design section 72, PlaybackEngineFreeze.cpp). A frozen generator clip keeps
+        // playing the pass it's on, on every track that plays it, until it's thawed. Frozen while
+        // stopped, it keeps the first pass it plays. Stop doesn't thaw it. Any thread.
+        void SetGeneratorFrozen(_In_ std::wstring const& clipId, _In_ bool frozen);
+        bool IsGeneratorFrozen(_In_ std::wstring const& clipId) const;
+
+        // The pass a frozen clip keeps playing, once it has played one.
+        std::optional<uint64_t> FrozenPass(_In_ std::wstring const& clipId) const;
+
+        void ThawAllGenerators();
+
         // Starts and stops the engine's own thread, which calls Sweep every few milliseconds.
         void StartThread();
         void StopThread() noexcept;
@@ -644,6 +656,9 @@ namespace midisequencer
         // A scene's Then, and plain random numbers for Random and Random other.
         SceneFollow m_sceneFollow{};
         std::minstd_rand m_sceneRandom{ static_cast<uint32_t>(std::chrono::steady_clock::now().time_since_epoch().count()) };
+
+        // Generators frozen on a pass, which every render while playing is given.
+        FrozenPasses m_frozen{};
 
         // Record performance: where everything goes, how far through this stretch of playback the
         // tempo, meter, key and tags have gone in, markers waiting for the unwrapped tick they

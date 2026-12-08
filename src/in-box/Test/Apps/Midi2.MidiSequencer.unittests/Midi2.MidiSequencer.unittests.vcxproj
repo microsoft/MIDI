@@ -119,6 +119,7 @@
     <ClInclude Include="LiveChordsTests.h" />
     <ClInclude Include="TransposeStepsTests.h" />
     <ClInclude Include="SceneThenTests.h" />
+    <ClInclude Include="LiveControlsTests.h" />
     <ClInclude Include="PerformanceRecorderTests.h" />
     <ClInclude Include="DawProjectTests.h" />
     <ClInclude Include="CaptureImportTests.h" />
@@ -248,6 +249,7 @@
     <ClCompile Include="LiveChordsTests.cpp" />
     <ClCompile Include="TransposeStepsTests.cpp" />
     <ClCompile Include="SceneThenTests.cpp" />
+    <ClCompile Include="LiveControlsTests.cpp" />
     <ClCompile Include="PerformanceRecorderTests.cpp" />
     <ClCompile Include="DawProjectTests.cpp" />
     <ClCompile Include="CaptureImportTests.cpp" />
@@ -340,6 +342,9 @@
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\PlaybackEngineLiveChords.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\SceneThen.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\PlaybackEngineSceneThen.cpp" />
+    <ClCompile Include="..\..\..\user-tools\midi-sequencer\PlaybackEngineFreeze.cpp" />
+    <ClCompile Include="..\..\..\user-tools\midi-sequencer\LiveControls.cpp" />
+    <ClCompile Include="..\..\..\user-tools\midi-sequencer\GeneratorControls.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\PerformanceRecorder.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\GlassLayoutWriter.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\ArrangeLayout.cpp" />

@@ -987,7 +987,7 @@ namespace winrt::midisequencer::implementation
             seq::ChangeList changes{};
             changes.push_back(seq::MakeClipSettingsChange(*clip, varied));
 
-            m_undo.ApplyAndCommit(m_doc, std::wstring{ res::GetString(L"UndoVary") }, std::move(changes));
+            m_undo.ApplyAndCommit(m_doc, std::wstring{ res::GetString(clip->Generator.has_value() ? L"UndoNewSeed" : L"UndoVary") }, std::move(changes));
             DocumentChanged();
             RefreshEditor();
         }

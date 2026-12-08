@@ -486,7 +486,8 @@ namespace midisequencer
             a.StrumBurst == b.StrumBurst && a.StrumBurstCurve == b.StrumBurstCurve && a.StrumMute == b.StrumMute &&
             a.StrumMuteKey == b.StrumMuteKey && a.StrumOpenKey == b.StrumOpenKey && a.StrumCapo == b.StrumCapo && a.StrumPosition == b.StrumPosition &&
             a.BlockHits == b.BlockHits && a.BlockPattern == b.BlockPattern && a.BlockNotes == b.BlockNotes && a.BlockVoice == b.BlockVoice &&
-            a.BlockOnChange == b.BlockOnChange && a.BlockHold == b.BlockHold && a.Transpose == b.Transpose && a.OctaveBounce == b.OctaveBounce && a.Humanize == b.Humanize;
+            a.BlockOnChange == b.BlockOnChange && a.BlockHold == b.BlockHold && a.Transpose == b.Transpose && a.OctaveBounce == b.OctaveBounce && a.Humanize == b.Humanize &&
+            a.Controllers == b.Controllers;
     }
 
     _Use_decl_annotations_

@@ -364,6 +364,22 @@ Learn, Life, Life drums, Evolve, and change ringing can **Listen to** another cl
 
 A generator plays the same notes on every pass, unless you set **Each pass** to **Changes**. The ones that grow, learn, and spell start out changing. The **Seed** is where its chances start. The same seed always plays the same way. You can type words as the seed, such as "Midnight drive," and the same words play the same way on any PC. To hear something different, select the button next to the seed to pick a new one.
 
+### Play a generator live
+
+You can move a generator's settings with the knobs and sliders on a MIDI controller while the music plays, keep a pass you like, and roll a new seed.
+
+- **Learn a controller.** Right-click a setting (or press Shift+F10 or the Menu key on it), and select **Learn controller**. Then move a knob or slider on your controller. That knob now moves the setting. The menu shows which controller it is, and **Forget controller** takes it off again. Learn listens to every MIDI device on the PC and to the sequencer's own remote control endpoint. Press Esc to stop listening. It stops by itself after 30 seconds.
+- **What you can learn:** **How busy** (the chance melody, Evolve and the infinity series), Life's **Density** and **Rule**, Evolve's **Changes to each copy**, **Each step** in the generator's header (the arpeggiator's rate, and every other generator's step), the **Rhythm** of Block chords, the Strum's shape, and in **Key and range**, the **Key** and the keyboard that shows the range. The keyboard moves the whole range an octave at a time. Moving the key turns **Song key** off, since the controller picks the key.
+- **Each setting gets one controller.** The controllers are saved in the sequence, with the generator. The device is found by its name, so the sequence works on another PC with the same device.
+- **What you hear.** A move is heard within about a tenth of a second, from the next step the sequencer hasn't sent yet. Notes already playing finish as they started, so nothing gets stuck. A controller that moves a setting isn't played or recorded on a track. A controller learned from the remote control endpoint moves the setting instead of doing what the remote control map says.
+- **Undo.** Every move between Play and Stop is one step called **Controller moves**. It's made when you press Stop, or as soon as you change something else or press Undo. While stopped, it's made a second after the knob stops moving.
+- **Both kinds of controller work.** A MIDI 1.0 controller has 128 positions and a MIDI 2.0 controller has about four billion, so a MIDI 2.0 knob can reach every value of a long setting. The bottom of a knob's travel is the lowest value and the top is the highest, and choices such as Life's rules each get an equal share of the travel.
+- **Freeze** in the generator's header keeps playing the pass that's playing now, over and over, until you turn it off. It shows when **Each pass** is **Changes**. Moving a setting while a generator is frozen changes that pass, and turning Freeze off goes back to the passes as they come. Freeze isn't saved, and Stop doesn't turn it off. A generator that listens to another track still hears it while frozen, so its frozen pass can change when the track does.
+- **New seed** is the button next to the seed. It picks a new seed, so chance and choices come out differently. You can undo it.
+- **Remote control.** Controller 24 on a track's channel freezes the generators the track is playing (64 and up is on), and the sequencer sends it back, so a surface can light up.
+
+<!-- screenshot needed: a generator setting's right-click menu with Learn controller and Forget controller, and the Freeze button in the generator's header -->
+
 ### Parts the chord generators share
 
 The Arpeggiator, the Strum and Block chords are laid out the same way. Where the chords come from is always at the top of the first column, and **Transpose** is at the bottom. On a narrow window, the right column moves under the rhythm.
@@ -759,7 +775,7 @@ Windows MIDI Keyboard is different. When it opens on a device, it asks the devic
 
 **Stop at the end of the song** is in **Clock and sync** too. It's off at first, so playback keeps going past the last clip, as it always has. Turn it on and playback stops where the last clip ends, and the playhead waits there. When the loop is on, playback goes round the loop instead. A clip you started from the launcher, recording, or following another device's clock keeps playing.
 
-**Remote control…** on the File menu makes a MIDI endpoint for the sequencer, called **MIDI Sequencer**. A controller, another app, or a MIDI Glass layout can send to it to play, stop, launch clips and scenes, mute, solo or arm tracks, and turn live transpose on or off for a track or the whole sequence. The sequencer sends back what's playing, so a surface can light up. That dialog can also make a [Windows MIDI Glass]({{ site.baseurl }}/tools/midiglass/) layout for the sequence.
+**Remote control…** on the File menu makes a MIDI endpoint for the sequencer, called **MIDI Sequencer**. A controller, another app, or a MIDI Glass layout can send to it to play, stop, launch clips and scenes, mute, solo or arm tracks, turn live transpose on or off for a track or the whole sequence, and freeze a track's generators. The sequencer sends back what's playing, so a surface can light up. That dialog can also make a [Windows MIDI Glass]({{ site.baseurl }}/tools/midiglass/) layout for the sequence.
 
 ## Importing and exporting
 
@@ -1034,6 +1050,8 @@ Keys without Ctrl, such as Space, L or Delete, don't work while you're typing in
 | Mouse wheel over a Euclidean ring | Add or take away a hit. Hold Shift to add or take away a step | Generators |
 | Enter, in the Seed box | Keep the seed you typed | Generators |
 | Esc, in the Seed box | Put the old seed back | Generators |
+| Shift+F10 or the Menu key, on a setting | Open Learn controller and Forget controller | Generators |
+| Esc, while Learn controller listens | Stop listening | Generators |
 | Enter, in an L-system's rule boxes | Keep what you typed | Generators |
 | Up arrow or Down arrow | Move the note up or down a semitone | Note fields |
 | Page Up or Page Down | Move the note up or down an octave | Note fields |

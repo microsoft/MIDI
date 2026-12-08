@@ -129,6 +129,7 @@ namespace winrt::midisequencer::implementation
             });
 
             slider.Width(220);
+            AttachControllerMenu(slider, seq::GeneratorControlBusy);
 
             controls::StackPanel row{};
             row.Orientation(controls::Orientation::Horizontal);

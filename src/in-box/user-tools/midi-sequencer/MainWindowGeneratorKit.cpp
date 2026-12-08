@@ -464,6 +464,12 @@ namespace winrt::midisequencer::implementation
 
         if (m_engine != nullptr && m_engine->IsPlaying() && m_editorPlayhead >= 0)
         {
+            // A frozen generator shows the pass it keeps playing (design section 72).
+            if (auto const frozen = m_engine->FrozenPass(clip.Id); frozen.has_value())
+            {
+                return std::min(*frozen, seq::MaximumSteppedPasses);
+            }
+
             return m_editorPass;
         }
 
@@ -526,6 +532,7 @@ namespace winrt::midisequencer::implementation
 
         // Song key first, then the roots (MainWindowChordFollow.cpp).
         FillGeneratorKeyPickers(key, scale, clip, edit);
+        AttachControllerMenu(key, seq::GeneratorControlKey);
 
         controls::StackPanel keyRow{};
         keyRow.Orientation(controls::Orientation::Horizontal);
@@ -572,6 +579,9 @@ namespace winrt::midisequencer::implementation
         automation::AutomationProperties::SetName(keyboard, res::GetString(L"GeneratorRangeKeyboard"));
         controls::ToolTipService::SetToolTip(keyboard, winrt::box_value(res::GetString(L"GeneratorRangeKeyboard")));
 
+        // Right-click it to learn a controller that moves the range an octave at a time.
+        AttachControllerMenu(keyboard, seq::GeneratorControlOctave);
+
         keyboard.PointerPressed([weak](foundation::IInspectable const& sender, input::PointerRoutedEventArgs const& args)
         {
             auto s = weak.get();
@@ -583,6 +593,13 @@ namespace winrt::midisequencer::implementation
             }
 
             auto const canvas = sender.as<canvasXaml::CanvasControl>();
+
+            // The right button opens the controller menu instead.
+            if (args.GetCurrentPoint(canvas).Properties().IsRightButtonPressed())
+            {
+                return;
+            }
+
             auto const point = args.GetCurrentPoint(canvas).Position();
             auto const& settings = *found->Generator;
             auto const span = seq::MeasureKeyboard(settings.LowNote, settings.HighNote);

@@ -113,6 +113,7 @@ namespace winrt::midisequencer::implementation
             edit([chosen](seq::GeneratorSettings& edited) { edited.BlockHits = static_cast<seq::BlockRhythm>(chosen); });
         });
         controls::ToolTipService::SetToolTip(strip, winrt::box_value(res::GetString(std::wstring{ RhythmKeys[rhythm] } + L"Help")));
+        AttachControllerMenu(strip, seq::GeneratorControlBlockRhythm);
         place(strip, 1);
 
         auto stepLabel = Text(res::GetString(L"StrumEachStep"), secondary, 11);

@@ -115,6 +115,11 @@ namespace midisequencer
 
         void Clear() noexcept;
 
+        // Something that changed the sequence but isn't on the history yet, such as a controller
+        // moving a setting while the music plays (design section 72). The hook commits it as a
+        // step of its own before any new step, an Undo or a Redo, so it lands in the right order.
+        void SetBeforeEdit(_In_ std::function<void()> hook) { m_beforeEdit = std::move(hook); }
+
     private:
         struct Step
         {
@@ -124,10 +129,13 @@ namespace midisequencer
         };
 
         void Trim() noexcept;
+        void BeforeEdit();
 
         std::vector<Step> m_undo{};
         std::vector<Step> m_redo{};
         size_t m_cost{ 0 };
         size_t m_maximumCost{ 0 };
+        std::function<void()> m_beforeEdit{};
+        bool m_inBeforeEdit{ false };
     };
 }
