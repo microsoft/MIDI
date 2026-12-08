@@ -116,6 +116,8 @@ namespace winrt::midisequencer::implementation
         void OnLoopClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnMetronomeClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnMetronomeMenuClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
+        void OnLiveTransposeClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
+        void OnLiveTransposeMenuClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnClockClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnTempoDisplayClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnTapTempoClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
@@ -1492,6 +1494,21 @@ namespace winrt::midisequencer::implementation
         void LaunchKeyboard(_In_ std::wstring const& endpointId, _In_ uint8_t group, _In_ int8_t channel, _In_ std::wstring const& programsFromId = {}, _In_ uint8_t programsGroup = 0) noexcept;
         void ShowMetronomeFlyout();
 
+        // ---- live transpose (MainWindowTranspose.cpp, design section 66) ----
+        void UpdateLiveTransposeButton() noexcept;
+        void ShowLiveTransposeMenu();
+        void SetLiveTransposeOn(_In_ bool on) noexcept;
+        void SetTransposeTakesEffect(_In_ seq::TransposeTakesEffect when) noexcept;
+        void BackToNoTranspose() noexcept;
+        void SetTrackTranspose(_In_ std::wstring const& trackId, _In_ bool on) noexcept;
+
+        // What a track's T says: its name, and the amount while it's moving notes.
+        winrt::hstring TransposeFlagName(_In_ seq::Track const& track) const;
+
+        // The Key and chords row header's key: as written, or "Playing in F major (+5)" while
+        // playback moves the music.
+        winrt::hstring HarmonyHeaderKeyText(_In_ seq::KeyChange const& key);
+
         // ---- clock and sync (MainWindowClock.cpp) ----
         void ShowClockDialog();
 
@@ -1827,6 +1844,7 @@ namespace winrt::midisequencer::implementation
             shapes::Rectangle Bar{ nullptr };
             primitives::ToggleButton Mute{ nullptr };
             primitives::ToggleButton Solo{ nullptr };
+            primitives::ToggleButton Transpose{ nullptr };
             primitives::ToggleButton Write{ nullptr };
 
             // The track's Playback Offset in milliseconds.
@@ -1865,6 +1883,13 @@ namespace winrt::midisequencer::implementation
 
         // Tracks whose mixer moves are written into lanes while the sequence plays. Not saved.
         std::unordered_set<std::wstring> m_automationArmed{};
+
+        // Live transpose (MainWindowTranspose.cpp): how the transpose keyboard is played, kept per
+        // window for now, and the amount the transport button last showed, so the headers are
+        // rebuilt only when it changes.
+        seq::LiveTransposeSettings m_transposeSettings{};
+        int32_t m_shownTransposeAmount{ 0 };
+        bool m_shownTransposePlaying{ false };
 
         // A mixer change being made: kept as one edit once the control rests.
         struct MixerEdit

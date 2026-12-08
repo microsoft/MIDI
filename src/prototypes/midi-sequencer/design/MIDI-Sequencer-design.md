@@ -1856,3 +1856,177 @@ Pete asked for the key conflicts a code reading found to be fixed, with a GUI pa
 - **The fix.** `UpdateUndoButtons` puts the same text in each button's `AutomationProperties.HelpText` as in its tooltip, every time the undo list changes. The buttons' names stay "Undo" and "Redo".
 - Code: MainWindowDocument.cpp. Nothing new in the sequence file, no new strings.
 - Needs a GUI check: Narrator on the Undo button after an edit reads the step's name.
+
+## 66. Proposal, December 7: live transpose, recording a performance, and more for the stage
+
+Pete's asks, December 7 2026: a live transpose that a keyboard drives, a T switch on each track header, a "Set transpose source…" window with MIDI Learn, a Transpose source column in Studio setup, a global on/off button by the transport, a "Record performance to MIDI" function, and other ideas for making playback more live. Pete's decisions of the same day are written in below where they apply. It's built in units, one after another; what unit 1 built is listed at the end, and each later unit adds its own section after this one.
+
+Pete's words for the transpose and recording asks: "Include a transpose function for live performance. Show as T on any given track header, next to the other toggles. When enabled, it uses the global Transpose MIDI input (Endpoint, Group, Channel) to transpose all tracks that have the Transpose function enabled. This includes both clips on the track and in the launcher for those tracks. Add a menu item "Set transpose source..." which pops up a window which lets you pick a MIDI Input from the Studio Setup. It must also support picking the Group and channel, and support MIDI Learn. In that setup, you can use MIDI learn to get the transpose root note for the sequence by asking the user to press the key that represents no transpose. Anything relying on keys/chords is also transposed by this. Show this transpose device in the Studio Setup and add a new column for "Transpose Source". Make the popup wider if necessary. Transpose is only active during playback. A global button next to the transport, defaulting to on, decides if it is globally enabled or not during that playback. Add a "Record performance to MIDI" function which will record the entire performance, including all generator output, transposed notes, MIDI input into an armed track etc. and render a MIDI file."
+
+### 66.1 Live transpose
+
+#### What it does
+
+While the sequence plays, pressing a key on the transpose keyboard moves every track with **T** on up or down. The amount is the distance from the "no transpose" key: with C3 as that key, pressing F3 moves those tracks up 5 semitones, and pressing A2 moves them down 3. It reaches everything the track plays: its timeline clips, clips launched from the launcher, patterns, and generators.
+
+#### On the track header
+
+- **T** sits after **R**, so a row reads M S R T. Same size and shape as the others, with its own color from the palette (a new `Transpose` color, violet, so it can't be mistaken for Solo's blue, Mute's yellow or Record's red). Tooltip and screen reader name: "Live transpose: Bass".
+- **Saved in the sequence**, like Mute: `"transpose": true` on the track, left out when off. Turning it on or off is an edit to undo, like Mute.
+- **Off for new tracks.** A drum track moved by a fifth plays the wrong drums, so nothing is on until someone turns it on.
+- **Folders** get no T in the first version. They keep a blank where R and T would be.
+- **Mixer strips** get the same T beside M and S, so it can be changed from either place.
+- **While it's moving notes**, the T on a track shows the amount in its tooltip ("Live transpose: Bass, +5 now").
+
+#### The global button
+
+- A toggle button after the metronome's, before the first divider in the transport bar. It shows a transpose symbol and the amount: "0", "+5", "−3". It's lit when on.
+- **Remembered per sequence** (Pete, December 7). Saved in the sequence file as `"liveTranspose": false` on the sequence, left out when on, so a new sequence and every older file start with it on. Turning it on or off isn't an edit to undo, like a track's height.
+- **Off:** tracks with T play as written. Turning it off or on while playing takes effect from the next note. The amount is kept, so turning it back on goes back to where the keyboard left it.
+- **Its drop-down** (a small arrow beside it, like the metronome's) has: Set transpose source…, Back to no transpose, and the choice of when a key takes effect (below).
+- **Remote control:** note 102 on the sequence's channel (channel 16 of group 1) turns it on and off, and controller 23 on a track's channel is that track's T, following section 16's map. The MIDI Glass layout the sequencer writes gets a T button per track and the global button.
+
+#### Only while playing
+
+- Editing, auditioning, the Preview tool and the piano roll's keys never transpose. Nothing changes while stopped.
+- **Keys pressed while stopped** set the amount the next Play starts with. The button shows it dimmed, so the performer can set the key before the count-in.
+- **Stop goes back to no transpose** (Pete, December 7). Each Play starts as written unless a key was pressed while stopped.
+
+#### When a pressed key takes effect
+
+A choice in the drop-down and in the Set transpose source window:
+
+- **Right away** (default): from the next note that starts.
+- **Next beat** or **Next bar**: pressed any time during the bar, it lands on the next downbeat. Easier to play in time, and it sidesteps most of the look-ahead below.
+
+The engine hands notes to the service 40 ms ahead (`LookAheadMicroseconds`), plus each device's offset. A note already handed over can't be taken back, so with **Right away**, a key pressed less than about 40 ms before a note misses that note. Pressing a little early, or using **Next bar**, avoids it. The docs say this in plain words.
+
+#### Hold or latch
+
+- **Stays** (default): the amount stays after the key is let go, the way a step sequencer's transpose works.
+- **While held**: back to no transpose once every key is up.
+
+#### What gets moved
+
+| What | On a track with T on | Notes |
+|---|---|---|
+| Notes clips, patterns, generators, timeline and launcher | Moved by the amount | Moved once, as the last step before sending. |
+| Clips with Follow key on | Moved by the amount | Once, not twice: the key they follow is the written one, then the result is moved. |
+| Generators that read the Key and chords row (Strum, Block chords, the Arpeggiator from chords, Chord tones, and generators with Song key) | They read the chords and keys moved by the amount, then aren't moved again (Pete, December 7) | So they keep their range and voicing rules, instead of a voicing shoved up a fifth. |
+| Play chords (the chords heard from the Key and chords row) | Moved whenever the global button is on | It plays nothing but the chords, so it counts as T on. |
+| Per-note messages (poly pressure, per-note controllers, per-note pitch bend, per-note management) | Moved with their note | They name a note number, so they have to follow it, or they'd land on a note that isn't playing. |
+| Channel messages (controllers, pitch bend, channel pressure, program change) | Unchanged | |
+| What's played live on an armed track's source (echo) | Not moved (Pete, December 7) | The player is already playing the notes they mean. |
+| An arpeggiator or Strum playing held keys | Not moved (Pete, December 7) | Same reason. |
+| Tracks with T off, the metronome, clock, time code | Unchanged | |
+
+- **Out of range.** A note moved past 0 or 127 is moved back by octaves until it fits, rather than dropped.
+- **Notes already playing** keep their pitch. The engine remembers the number each note was sent with, so its note off always matches, however often the amount changes. A track can never be left with a stuck note.
+- **The Key and chords row** shows the chords as written. While the amount isn't 0, the row's header adds "Playing in F major (+5)". The clip editor's As played outlines (section 62) keep showing the song's key, not the live amount, because the amount changes too fast to be useful there.
+- **Recording into clips** keeps what was heard: a launched clip recorded into a take with T on is recorded moved. Echoed notes are recorded as played.
+
+#### Set transpose source…
+
+A dialog, opened from the menu that holds Studio setup… and from the global button's drop-down.
+
+- **Device.** A list of every MIDI device on the PC that sends, with pictures and descriptions, the same list Studio setup's Add a device uses. Includes devices no track uses.
+- **Group**: Any, or 1 to 16, named by its function block when the device has one, as elsewhere. **Channel**: Any, or 1 to 16.
+- **Learn** beside the device list: "Play any key on the keyboard you want to transpose with." The first note on fills in the device, group and channel. Esc or Cancel stops listening. Note offs, velocity-0 note ons, clock and active sensing are ignored.
+- **No-transpose key.** A note name (spelled with the Middle C setting, so "C3" or "C4" as the person chose) with a note list, and its own **Learn**: "Press the key that means no transpose." Default: middle C (note 60).
+- **Only these keys** (optional, off by default): a lowest and highest key, each with Learn. Keys outside the range are left alone, so one keyboard can transpose with its bottom octave and play with the rest.
+- **Keys used for transposing aren't played or recorded.** If an armed track records from the same device, group and channel, it doesn't hear the transpose keys. The dialog says so when that's the case: "Keys from C1 to B1 set the transpose. The rest go to Lead as usual."
+- **Try it.** A line at the bottom shows what a pressed key would do: "F3: up 5". Nothing plays.
+- **When a key takes effect** and **Stays / While held**, as above.
+- **No source** is a choice too, which turns the feature off without losing the tracks' T switches.
+- **Saved in the PC's settings**, like the clock choices in Studio setup, because it describes the studio, not the music. Every sequence uses it.
+- **Record from off.** If Studio setup has Record from off for that device and group, the dialog says the transpose keyboard won't be heard, and links to Studio setup.
+
+#### Studio setup
+
+- **A new "Transpose source" column**, after the existing Record from switch. On the row for the transpose device and group, it shows the channel ("Ch 1", or "Any channel"), the no-transpose key, and a button that opens Set transpose source….
+- **Its own row when nothing else uses it**, placed after the clock the sequence follows, like the metronome's. A source set to Any group gets a row for each group the device sends on, the same rule as a track that records from any group.
+- `StudioInputs` gets `TransposeSource` and `TransposeSourceGroup`. `StudioRow` gets `bool Transpose`, and `RecordedFrom()` counts it, so the Record from switch and opening the device follow the existing rules. The tests for StudioRows get the new row order and the any-group case.
+- **Wider pop-up.** About 130 DIPs more. If that no longer fits the window's smallest width, the table scrolls sideways rather than squeezing the columns.
+
+#### How the engine does it
+
+- An amount and the place it takes effect, in the engine, set from the input thread with the key's timestamp (`PlaybackEngine::SetTransposeAmount`). The amount is moved once per track, just before what the track rendered is recorded and sent, and the number each note was sent with is kept, so its note off matches.
+- Generators that read chords get the amount through `RenderOptions::HarmonyShift`. A remembered pass from a different amount isn't reused, because what they remember is keyed by what they read.
+- The input path already checks each incoming message against `m_echoRoutes`. The transpose source is checked first, and a key it takes doesn't continue to echo, recording or the arpeggiators.
+- No servicing gate: the Sequencer is a user tool under `src/in-box/user-tools/`, so this is app code. Strings are all in Resources.resw; the code is split into the new MainWindowTranspose.cpp and LiveTranspose.h/.cpp (no XAML, so the tests use it).
+- Tests: the amount from a key and a root; octave folding at 0 and 127; note offs matching after several changes; per-note messages following their note; Follow key moved once; Next bar timing; keys in and out of the range; T off untouched; StudioRows with the transpose source.
+
+### 66.2 Record performance to MIDI
+
+#### What it does
+
+Records everything the sequencer sends to devices while the music plays, as it was heard, and saves it as a MIDI file. That includes every track's timeline and launched clips, generators and arpeggiators as they played that time, live transpose, Play chords, what was played into armed tracks (echo), mixer moves and automation.
+
+#### Turning it on
+
+- **File > Record performance**, a check item, and a toggle button in the transport bar after Record, with a distinct symbol (a record dot inside a frame) so it's never confused with Record.
+- **Not saved.** Off each time a window opens.
+- On while stopped: it starts recording at the next Play. On while playing: it starts now.
+- The status bar shows "Recording performance 03:12" with the same red text Record uses.
+
+#### What one recording is
+
+- **One file per Play to Stop** (Pete, December 7). Stopping between songs in a set gives one file per song.
+- **Wall-clock time from Play.** Jumping the playhead, the timeline loop and launches don't break it up: the file just keeps going, unrolled, the way it was heard.
+- **Tempo as played.** The tempo map in the file is the sequence's tempo as it played, including tap tempo and changes while playing. When following another device's clock, it's the tempo measured from its pulses.
+
+#### What's in the file and what isn't
+
+- **In:** notes, controllers, pitch bend, pressure, program changes, each track's start-up messages and what playback sent to catch up a channel when Play started part way in, per-note expression (in the MIDI 2.0 file), lyrics, the meter, and the key from the Key and chords row (as written).
+- **Markers** (meta event 6): each scene launch ("Scene: Chorus"), each transpose change ("Transpose +5"), each timeline tag passed, and each jump of the playhead.
+- **Out:** clock, start, stop, song position, time code, the metronome, remote control feedback, MIDI-CI, and anything sent while stopped. A group with Play to off in Studio setup isn't sent anything, so nothing is recorded for it.
+- **Notes still held at Stop** get their note off at the moment of Stop.
+
+#### File formats
+
+- **Standard MIDI File, type 1** (default): one track per sequencer track, named after it, with the device's name (meta event 9). Tempo, meter, key and markers go in the first track. MIDI 2.0 messages are turned into MIDI 1.0 with the same translation the sequencer already uses for MIDI 1.0 devices. 960 ticks per quarter note.
+- **MIDI 2.0 clip file** (a choice): keeps groups, 16-bit velocity, 32-bit controllers and per-note expression, through the existing MidiClipFile code.
+
+#### Where it's saved
+
+- **No dialog at Stop** (Pete, December 7). A dialog in the middle of a set is the last thing a performer needs. Each file goes to Documents\Windows MIDI Sequencer\Performances, named after the sequence and the time: "Midnight drive 2026-12-07 21.14.mid". The folder can be changed in Settings.
+- **When it's saved**, the status bar says "Performance saved" with Open folder and Open as a new sequence. Open as a new sequence imports it like any MIDI file.
+- **Nothing lost to a crash.** While recording, what's captured is written to a working file every second. If the app or the PC stops, the next start offers to finish the recording. A Windows update in the middle of a gig shouldn't take the whole set with it.
+
+#### How
+
+- The engine already keeps what armed tracks play from launched clips (`SetRecordedTracks`, `TakePlayed`). This generalizes it: a performance tap that receives every message for every track with its track id, from the engine after live transpose, the Play chords track, and the app's `SendNow` calls for echo and mixer moves.
+- The tap records the beat time, the timestamp before the device's offset and the track's Playback offset were taken off, so the file lines up with the music and not with what each device needed to sound in time.
+- A new `PerformanceRecorder.h/.cpp` with no XAML, writing through StandardMidiFileBridge and MidiClipFile, so the tests can check: unrolled loops, a jump, held notes ended at Stop, tempo changes, markers, the type 1 track split and the MIDI 2.0 to MIDI 1.0 translation.
+
+### 66.3 Other ideas for making playback more live
+
+Ordered by how much they'd add for the effort. Pete wants 1 to 8 and 10 to 13 (December 7). Number 9, live swing, isn't wanted, and is kept here only so the numbers stay the same.
+
+1. **Chords from the keyboard.** A second use of the transpose keyboard: hold a chord and it replaces the Key and chords row while held, so the Strum, Block chords, Arpeggiator and Follow key tracks follow what's played. It's the Arpeggiator's Held source for the whole song.
+2. **Stay in the key.** A second transpose mode: the amount moves by steps of the song's scale, not semitones, so every moved note stays in the key. C to D in C major moves C E G to D F A, not D F♯ A.
+3. **Next scene by itself.** On each scene: after a number of bars, go to the next scene, a chosen one, a random one, or stop. A song plays its own form, and the performer only steps in to change it. Ableton calls these follow actions; plain words here would be "Then".
+4. **Live knobs for generators.** MIDI Learn on any generator setting (chance, density, Life's rule, Evolve's mutation, the Arpeggiator's rate), plus a **Freeze** button that keeps the pass playing now, and **New seed**. The generator panels already have the settings; this lets a controller reach them.
+5. **A stage view.** A full-window view for the gig: the scene grid as big pads, the current and next scene in large type ("Chorus, then Bridge in 3 bars"), the transpose amount, the tempo and a bar counter, readable from a few feet away and usable by touch. Esc goes back.
+6. **Performance effects on what tracks send.** Hold to repeat the last 1/4, 1/8 or 1/16 of every T track (a beat repeat), hold for half time, hold for a fill that switches drum patterns to their fill steps (section 40's fills).
+7. **Intensity.** One master fader that scales the velocity of chosen tracks, and a matching control for generator chance, so a whole arrangement can build and drop with one hand.
+8. **Momentary mute and solo.** Hold M or S (or a remote control button) to mute or solo only while held, and mute groups where turning one on turns the others off.
+9. **Swing live.** Not wanted (Pete, December 7).
+10. **Tempo to a target.** Ramp to a tempo over a number of bars, and a half-time / double-time switch, for DJ-style transitions.
+11. **Keep played notes in the key.** On an armed track, notes played live snap to the song's scale or the current chord before they're echoed and recorded, for players who don't know the key.
+12. **Setlist.** A list of sequences, each with a starting transpose and tempo, stepped through by a footswitch, with the next one loaded in the background so there's no wait between songs.
+13. **Performance states.** Save the mixer, the T switches and the transpose amount as a named state, and recall it from a scene or a remote button.
+
+### 66.4 As built in unit 1, December 7: the live transpose engine, the T switches and the global button
+
+- **The file.** `Track::Transpose` (`"transpose": true`, left out when off, never written or read for a folder) and `Sequence::LiveTranspose` (`"liveTranspose": false`, left out when on). Older files open with every T off and the button on.
+- **The arithmetic** is in the new LiveTranspose.h/.cpp: the amount from a key and the no-transpose key, moving a note number with octave folding, which UMP messages name a note (MIDI 1.0 and 2.0 note on, note off and poly pressure, and MIDI 2.0 per-note controllers, per-note pitch bend and per-note management; a MIDI 2.0 note with a pitch 7.9 attribute has the pitch moved too), where a key takes effect (now, the next beat or the next bar, from the meter), a key and a chord moved by an amount, the amount as text, and `TransposeKeyboard` for Stays and While held. `LiveTransposeSettings` holds when a key takes effect, Stays or While held, and the no-transpose key, with defaults Right away, Stays and middle C.
+- **The engine.** `PlaybackEngine::SetTransposeAmount(timestamp, amount, rightAway)` is the entry point unit 2's keyboard input calls, and `SetTransposeSettings` takes the settings. While stopped, the amount waits for Play; Stop goes back to 0; a jump while playing keeps the amount. Each change is kept at the place it takes effect, on the unwrapped timeline so the loop doesn't confuse it, and a track's sweep is split there, so each piece renders at one amount. A key past the loop's end lands where the loop goes round.
+- **Moved in one place.** `MoveForLiveTranspose` runs on what a track rendered, before it's recorded into a take and sent, only for tracks with T on while the button is on. A note's end comes out of the same render as its start, so each end gets the number its start was sent with; the `SoundingNote` the engine keeps holds that end, so Stop, the loop, a launch and Silence end the moved note. A per-track map of the number each note was last started as moves per-note messages with their note, even after the amount changes or T is turned off.
+- **What the code says differs from the proposal.** "Generators that read the row" also includes generators with Song key, since they read the song's key. A generator with Chord tones and no Song key plays its own key, so it's moved afterward; for a semitone move, snapping to the written chord then moving gives the same notes as snapping to the moved chord. An arpeggiator, Strum or Block chords that follows another track is moved afterward too, like any notes. Generator memos needed no new field: Song key hands the generator a copy in the moved key, so its fingerprint differs, and the Strum's shape cache is keyed by the notes it voices. A chord-reading generator ignores whole octaves: up 12 plays as written, re-voiced within its range.
+- **The window.** T after R on each track header (folders get two blanks), with the amount in its tooltip while it moves notes, and T on each mixer strip (the strip's buttons are 22 wide instead of 24 so four fit). The button after the metronome's shows the amount, dimmed while stopped with an amount waiting, and its drop-down has Set transpose source… (shown but turned off until unit 2 builds the window), Back to no transpose (right away, whatever the timing choice), and When a key takes effect (Right away, Next beat, Next bar; kept per window for now, unit 2 saves it). The Key and chords row header says "Playing in F major (+5)" while the amount isn't 0 during playback; the headers are rebuilt only when the amount changes, so the key shown is the one at the playhead then. Play chords' hidden track has T on.
+- **The palette.** A new `Transpose` color, violet (#C5A3FF dark, #8661C5 light), and a `transpose` theme token.
+- **Remote control and Glass.** Note 102 on channel 16 of group 1 turns the button on and off, controller 23 on a track's channel is its T, both with feedback. The Glass layout gets a Transpose button after the metronome's, and a T beside Mute, Solo and Arm (the four switches are 40 wide on a 48 pitch so they still fit before Stop).
+- **Not built in unit 1.** The keyboard input, the Set transpose source window, its saved settings and Studio setup's column are unit 2. Nothing in this unit sets an amount other than 0 from the window, so the amount display, the dimmed amount and "Playing in" can't be seen until then.
+- Code: LiveTranspose.h/.cpp (new), MainWindowTranspose.cpp (new), PlaybackEngine.h/.cpp, SequenceRender.h/.cpp, HarmonyFollow.h/.cpp, SequenceArpeggiator.h/.cpp, SequenceStrum.h/.cpp, SequenceBlockChords.h/.cpp, SequenceModel.h, SequenceSerializer.cpp, ThemePalette.h/.cpp, RemoteControl.h/.cpp, GlassLayoutWriter.h/.cpp, MainWindow.xaml(.h, .cpp), MainWindowArrange.cpp, MainWindowMixer.cpp, MainWindowMixerStrip.cpp, MainWindowHarmony.cpp, MainWindowChordPlayback.cpp, MainWindowRemote.cpp, MainWindowPlates.cpp, MainWindowPlayback.cpp, MainWindowDocument.cpp, Resources.resw (17 strings). Tests: the new LiveTransposeTests (13) and RemoteControlTests (one new, three changed).
+- Not seen on screen. Checked by the builds and unit tests only.

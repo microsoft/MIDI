@@ -41,6 +41,7 @@ namespace midisequencer
         constexpr wchar_t KeyTempo[] = L"tempo";
         constexpr wchar_t KeyTempoHeight[] = L"tempoHeight";
         constexpr wchar_t KeyMeterRow[] = L"meterRow";
+        constexpr wchar_t KeyLiveTranspose[] = L"liveTranspose";
         constexpr wchar_t KeyMeter[] = L"meter";
         constexpr wchar_t KeyTags[] = L"tags";
         constexpr wchar_t KeyScenes[] = L"scenes";
@@ -740,6 +741,7 @@ namespace midisequencer
             track.Pinned = ReadBool(object, KeyPinned, false);
             track.Muted = ReadBool(object, KeyMute, false);
             track.Soloed = ReadBool(object, KeySolo, false);
+            track.Transpose = !track.IsFolder && ReadBool(object, KeyTranspose, false);
             track.Open = ReadBool(object, KeyOpen, true);
             track.Height = static_cast<uint16_t>(ReadInteger(object, KeyHeight, 0, 0, MaximumTrackRowHeight));
 
@@ -752,7 +754,7 @@ namespace midisequencer
             track.PlaybackOffsetMs = static_cast<int16_t>(ReadInteger(object, KeyPlaybackOffset, 0, -MaximumPlaybackOffsetMs, MaximumPlaybackOffsetMs));
 
             track.Unknown = UnknownKeys(object, {
-                KeyId, KeyKind, KeyName, KeyColor, KeyPinned, KeyMute, KeySolo, KeyOpen, KeyHeight, KeyTags, KeyPlaybackOffset,
+                KeyId, KeyKind, KeyName, KeyColor, KeyPinned, KeyMute, KeySolo, KeyTranspose, KeyOpen, KeyHeight, KeyTags, KeyPlaybackOffset,
                 KeySource, KeyDestination, KeyStartup, KeySoundName, KeyTimeline, KeySlots, KeyTracks, KeyLanes, KeyLanesOpen });
 
             if (track.IsFolder)
@@ -1968,6 +1970,7 @@ namespace midisequencer
             if (track.Pinned) members.Bool(KeyPinned, true);
             if (track.Muted) members.Bool(KeyMute, true);
             if (track.Soloed) members.Bool(KeySolo, true);
+            if (track.Transpose && !track.IsFolder) members.Bool(KeyTranspose, true);
             if (track.Height > 0) members.Integer(KeyHeight, track.Height);
             if (!track.IsFolder && track.PlaybackOffsetMs != 0) members.Integer(KeyPlaybackOffset, track.PlaybackOffsetMs);
 
@@ -3125,10 +3128,11 @@ namespace midisequencer
 
         sequence.TempoRowHeight = static_cast<uint16_t>(ReadInteger(root, KeyTempoHeight, 0, 0, MaximumTrackRowHeight));
         sequence.ShowMeterRow = ReadBool(root, KeyMeterRow, false);
+        sequence.LiveTranspose = ReadBool(root, KeyLiveTranspose, true);
 
         sequence.Unknown = UnknownKeys(root, {
             KeyFileVersion, KeyName, midiapp::ProvenanceKey, KeyTicksPerQuarterNote, KeyTempo, KeyMeter,
-            KeyTags, KeyScenes, KeyTracks, KeyClips, LyricsKey, HarmonyKey, KeyCopyright, KeyTempoHeight, KeyMeterRow });
+            KeyTags, KeyScenes, KeyTracks, KeyClips, LyricsKey, HarmonyKey, KeyCopyright, KeyTempoHeight, KeyMeterRow, KeyLiveTranspose });
 
         NormalizeSequence(sequence);
 
@@ -3179,6 +3183,11 @@ namespace midisequencer
         if (sequence.ShowMeterRow)
         {
             root.Bool(KeyMeterRow, true);
+        }
+
+        if (!sequence.LiveTranspose)
+        {
+            root.Bool(KeyLiveTranspose, false);
         }
 
         root.Key(KeyTempo);

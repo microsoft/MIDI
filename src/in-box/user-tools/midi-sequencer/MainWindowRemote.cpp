@@ -222,7 +222,8 @@ namespace winrt::midisequencer::implementation
             auto const forTrack =
                 command->Action == seq::RemoteAction::LaunchSlot || command->Action == seq::RemoteAction::StopTrack ||
                 command->Action == seq::RemoteAction::TrackToTimeline || command->Action == seq::RemoteAction::Mute ||
-                command->Action == seq::RemoteAction::Solo || command->Action == seq::RemoteAction::Arm;
+                command->Action == seq::RemoteAction::Solo || command->Action == seq::RemoteAction::Arm ||
+                command->Action == seq::RemoteAction::Transpose;
 
             if (forTrack && trackId.empty())
             {
@@ -270,6 +271,18 @@ namespace winrt::midisequencer::implementation
                 {
                     ToggleTrackFlag(trackId, L'R', command->On);
                 }
+                break;
+
+            case seq::RemoteAction::Transpose:
+                // Like mute and solo, only a change is an edit to undo.
+                if (auto const track = seq::FindTrack(m_doc, trackId); track != nullptr && !track->IsFolder && track->Transpose != command->On)
+                {
+                    ToggleTrackFlag(trackId, L'T', command->On);
+                }
+                break;
+
+            case seq::RemoteAction::LiveTranspose:
+                SetLiveTransposeOn(!m_doc.LiveTranspose);
                 break;
 
             case seq::RemoteAction::LaunchScene:
@@ -380,12 +393,14 @@ namespace winrt::midisequencer::implementation
             state.Muted.push_back(track != nullptr && track->Muted);
             state.Soloed.push_back(track != nullptr && track->Soloed);
             state.Armed.push_back(m_armed.contains(id));
+            state.Transpose.push_back(track != nullptr && track->Transpose);
         }
 
         state.Playing = m_engine != nullptr && m_engine->IsPlaying();
         state.Recording = m_recording || m_slotRecording;
         state.Loop = LoopToggle().IsChecked() != nullptr && LoopToggle().IsChecked().GetBoolean();
         state.Metronome = MetronomeToggle().IsChecked() != nullptr && MetronomeToggle().IsChecked().GetBoolean();
+        state.LiveTranspose = m_doc.LiveTranspose;
         return state;
     }
 
@@ -558,12 +573,14 @@ namespace winrt::midisequencer::implementation
             text.Record = res::GetString(L"GlassRecord");
             text.Loop = res::GetString(L"GlassLoop");
             text.Metronome = res::GetString(L"GlassMetronome");
+            text.LiveTranspose = res::GetString(L"GlassLiveTranspose");
             text.GoToStart = res::GetString(L"GlassGoToStart");
             text.StopAll = res::GetString(L"GlassStopAll");
             text.BackToTimeline = res::GetString(L"GlassBackToTimeline");
             text.Mute = res::GetString(L"GlassMute");
             text.Solo = res::GetString(L"GlassSolo");
             text.Arm = res::GetString(L"GlassArm");
+            text.Transpose = res::GetString(L"GlassTranspose");
             text.StopTrack = res::GetString(L"GlassStopTrack");
             text.EmptySlot = res::GetString(L"GlassEmptySlot");
             text.SceneName = [](size_t scene) { return std::wstring{ res::FormatString(L"SceneNumberFormat", scene + 1) }; };

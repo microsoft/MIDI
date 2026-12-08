@@ -1,0 +1,224 @@
+// Copyright (c) Microsoft Corporation and Contributors.
+// Licensed under the MIT License
+// ============================================================================
+// This is part of Windows MIDI Services
+// Further information: https://aka.ms/midi
+// ============================================================================
+
+// Live transpose (design section 66): the button by the transport and its menu, a track's T, and
+// what the headers say while the music is moved. The engine does the moving (PlaybackEngine's
+// SetTransposeAmount); LiveTranspose.h has the arithmetic.
+
+#include "pch.h"
+#include "MainWindow.xaml.h"
+
+#include "LiveTranspose.h"
+#include "StringResources.h"
+
+namespace res = ::midisequencer::resources;
+
+namespace winrt::midisequencer::implementation
+{
+    _Use_decl_annotations_
+    void MainWindow::OnLiveTransposeClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
+    {
+        try
+        {
+            auto const checked = LiveTransposeToggle().IsChecked();
+            SetLiveTransposeOn(checked != nullptr && checked.GetBoolean());
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to turn live transpose on or off.")
+    }
+
+    _Use_decl_annotations_
+    void MainWindow::OnLiveTransposeMenuClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
+    {
+        try
+        {
+            ShowLiveTransposeMenu();
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the live transpose menu.")
+    }
+
+    _Use_decl_annotations_
+    void MainWindow::SetLiveTransposeOn(bool on) noexcept
+    {
+        try
+        {
+            if (m_doc.LiveTranspose != on)
+            {
+                // Kept in the file so the sequence opens the way it was left, but not an edit to
+                // undo, like a row's height.
+                m_doc.LiveTranspose = on;
+                m_dirty = true;
+                ++m_version;
+
+                Publish();
+                UpdateTitle();
+                UpdateSavedState();
+
+                if (m_autosaveTimer != nullptr && !m_path.empty() && !m_readOnly)
+                {
+                    m_autosaveTimer.Stop();
+                    m_autosaveTimer.Start();
+                }
+
+                // The T tooltips and the Key and chords row say the amount only while it moves notes.
+                RebuildHeaders();
+            }
+
+            UpdateLiveTransposeButton();
+            UpdateRemoteFeedback();
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to turn live transpose on or off.")
+    }
+
+    _Use_decl_annotations_
+    void MainWindow::SetTrackTranspose(std::wstring const& trackId, bool on) noexcept
+    {
+        try
+        {
+            auto const track = seq::FindTrack(m_doc, trackId);
+
+            if (track == nullptr || track->IsFolder || track->Transpose == on)
+            {
+                RebuildHeaders();
+                return;
+            }
+
+            EditTracks(std::wstring{ res::GetString(on ? L"UndoLiveTransposeOn" : L"UndoLiveTransposeOff") }, [&](seq::Sequence& doc)
+            {
+                if (auto changed = seq::FindTrack(doc, trackId); changed != nullptr && !changed->IsFolder)
+                {
+                    changed->Transpose = on;
+                }
+            });
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change a track's live transpose.")
+    }
+
+    void MainWindow::BackToNoTranspose() noexcept
+    {
+        try
+        {
+            if (m_engine != nullptr)
+            {
+                m_engine->SetTransposeAmount(0, 0, true);
+            }
+
+            UpdateLiveTransposeButton();
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to go back to no transpose.")
+    }
+
+    _Use_decl_annotations_
+    void MainWindow::SetTransposeTakesEffect(seq::TransposeTakesEffect when) noexcept
+    {
+        try
+        {
+            // Kept for this window for now. The Set transpose source window saves it.
+            m_transposeSettings.TakesEffect = when;
+
+            if (m_engine != nullptr)
+            {
+                m_engine->SetTransposeSettings(m_transposeSettings);
+            }
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change when a transpose key takes effect.")
+    }
+
+    void MainWindow::ShowLiveTransposeMenu()
+    {
+        controls::MenuFlyout menu{};
+        auto weak = get_weak();
+
+        // Set transpose source… opens with the window that picks the keyboard, which comes next.
+        controls::MenuFlyoutItem source{};
+        source.Text(res::GetString(L"MenuSetTransposeSource"));
+        source.IsEnabled(false);
+        menu.Items().Append(source);
+
+        controls::MenuFlyoutItem none{};
+        none.Text(res::GetString(L"MenuBackToNoTranspose"));
+        none.IsEnabled(m_engine != nullptr && m_engine->TransposeAmount() != 0);
+        none.Click([weak](auto&&, auto&&) { if (auto s = weak.get()) { s->BackToNoTranspose(); } });
+        menu.Items().Append(none);
+
+        menu.Items().Append(controls::MenuFlyoutSeparator{});
+
+        controls::MenuFlyoutSubItem when{};
+        when.Text(res::GetString(L"MenuTransposeTakesEffect"));
+
+        std::array<std::pair<seq::TransposeTakesEffect, wchar_t const*>, 3> const choices{ {
+            { seq::TransposeTakesEffect::RightAway, L"MenuTransposeRightAway" },
+            { seq::TransposeTakesEffect::NextBeat, L"MenuTransposeNextBeat" },
+            { seq::TransposeTakesEffect::NextBar, L"MenuTransposeNextBar" },
+        } };
+
+        for (auto const& [choice, key] : choices)
+        {
+            controls::RadioMenuFlyoutItem item{};
+            item.Text(res::GetString(key));
+            item.GroupName(L"TransposeTakesEffect");
+            item.IsChecked(m_transposeSettings.TakesEffect == choice);
+            item.Click([weak, choice](auto&&, auto&&) { if (auto s = weak.get()) { s->SetTransposeTakesEffect(choice); } });
+            when.Items().Append(item);
+        }
+
+        menu.Items().Append(when);
+        menu.ShowAt(LiveTransposeMenuButton());
+    }
+
+    void MainWindow::UpdateLiveTransposeButton() noexcept
+    {
+        try
+        {
+            auto const playing = m_engine != nullptr && m_engine->IsPlaying();
+            auto const amount = m_engine != nullptr ? m_engine->TransposeAmount() : 0;
+
+            LiveTransposeToggle().IsChecked(m_doc.LiveTranspose);
+            LiveTransposeAmountText().Text(winrt::hstring{ seq::TransposeAmountText(amount) });
+
+            // While stopped, an amount waiting for Play is shown dimmed.
+            LiveTransposeAmountText().Opacity(!playing && amount != 0 ? 0.55 : 1.0);
+
+            if (amount == m_shownTransposeAmount && playing == m_shownTransposePlaying)
+            {
+                return;
+            }
+
+            // The headers say the amount only while it moves notes: rebuilt when that changes.
+            auto const wasMoving = m_shownTransposePlaying && m_shownTransposeAmount != 0;
+            m_shownTransposeAmount = amount;
+            m_shownTransposePlaying = playing;
+
+            if (wasMoving || (playing && amount != 0))
+            {
+                RebuildHeaders();
+            }
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the live transpose amount.")
+    }
+
+    _Use_decl_annotations_
+    winrt::hstring MainWindow::TransposeFlagName(seq::Track const& track) const
+    {
+        if (m_shownTransposePlaying && m_shownTransposeAmount != 0 && m_doc.LiveTranspose && track.Transpose)
+        {
+            return res::FormatString(L"LiveTransposeTrackAmountFormat", track.Name, seq::TransposeAmountText(m_shownTransposeAmount));
+        }
+
+        return res::FormatString(L"LiveTransposeTrackFormat", track.Name);
+    }
+
+    _Use_decl_annotations_
+    winrt::hstring MainWindow::HarmonyHeaderKeyText(seq::KeyChange const& key)
+    {
+        if (m_shownTransposePlaying && m_shownTransposeAmount != 0 && m_doc.LiveTranspose)
+        {
+            return res::FormatString(L"KeyAndChordsPlayingInFormat", KeyDisplayName(seq::TransposedKey(key, m_shownTransposeAmount)), seq::TransposeAmountText(m_shownTransposeAmount));
+        }
+
+        return KeyDisplayName(key);
+    }
+}

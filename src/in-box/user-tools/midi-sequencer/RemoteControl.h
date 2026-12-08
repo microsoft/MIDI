@@ -17,11 +17,12 @@
 //     note 0 to 63     launch the clip in scenes 1 to 64 (an empty slot stops the track)
 //     note 64          stop the track
 //     note 65          back to the timeline
-//     controller 20    mute, 21 solo, 22 record arm (64 and up is on)
+//     controller 20    mute, 21 solo, 22 record arm, 23 live transpose (64 and up is on)
 //   Channel 16 of group 1 is the whole sequence:
 //     note 0 to 63     launch scenes 1 to 64
 //     note 64          stop every track, 65 every track back to the timeline
-//     note 96 play, 97 stop, 98 record, 99 loop, 100 metronome, 101 go to the start
+//     note 96 play, 97 stop, 98 record, 99 loop, 100 metronome, 101 go to the start,
+//     102 live transpose on or off
 //
 // Notes act when they go on. A note off, or a note on at velocity 0, does nothing. What goes back
 // is the same notes and controllers: a note on at 127 for a clip that's playing or recording and
@@ -54,10 +55,12 @@ namespace midisequencer
     inline constexpr uint8_t RemoteNoteLoop = 99;
     inline constexpr uint8_t RemoteNoteMetronome = 100;
     inline constexpr uint8_t RemoteNoteGoToStart = 101;
+    inline constexpr uint8_t RemoteNoteLiveTranspose = 102;
 
     inline constexpr uint8_t RemoteControllerMute = 20;
     inline constexpr uint8_t RemoteControllerSolo = 21;
     inline constexpr uint8_t RemoteControllerArm = 22;
+    inline constexpr uint8_t RemoteControllerTranspose = 23;
 
     enum class RemoteAction : uint8_t
     {
@@ -76,6 +79,10 @@ namespace midisequencer
         Loop,
         Metronome,
         GoToStart,
+
+        // A track's T, and the sequence's live transpose button (design section 66).
+        Transpose,
+        LiveTranspose,
     };
 
     struct RemoteCommand
@@ -86,7 +93,7 @@ namespace midisequencer
         size_t Track{ 0 };
         size_t Scene{ 0 };
 
-        // For mute, solo and arm.
+        // For mute, solo, arm and a track's T.
         bool On{ false };
 
         bool operator==(RemoteCommand const&) const = default;
@@ -106,10 +113,12 @@ namespace midisequencer
         std::vector<bool> Muted{};
         std::vector<bool> Soloed{};
         std::vector<bool> Armed{};
+        std::vector<bool> Transpose{};
         bool Playing{ false };
         bool Recording{ false };
         bool Loop{ false };
         bool Metronome{ false };
+        bool LiveTranspose{ false };
 
         bool operator==(RemoteState const&) const = default;
     };

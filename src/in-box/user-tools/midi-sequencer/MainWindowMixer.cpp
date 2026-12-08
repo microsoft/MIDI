@@ -279,6 +279,7 @@ namespace winrt::midisequencer::implementation
                 ColorMixerPlate(strip, track->Color);
                 strip.Mute.IsChecked(track->Muted);
                 strip.Solo.IsChecked(track->Soloed);
+                strip.Transpose.IsChecked(track->Transpose);
                 strip.Write.IsChecked(m_automationArmed.contains(track->Id));
                 ShowMixerOffset(strip, *track);
             }

@@ -108,6 +108,9 @@ namespace winrt::midisequencer::implementation
         track.Destination.Channel = 0;
         track.Timeline.push_back(seq::Placement{ clip.Id, start, clip.Length });
 
+        // It plays nothing but the chords, so live transpose moves it whenever the button is on.
+        track.Transpose = true;
+
         playable->Clips.push_back(std::move(clip));
         playable->Tracks.push_back(std::move(track));
         return playable;

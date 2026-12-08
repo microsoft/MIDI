@@ -206,7 +206,7 @@
     <value>Remote control</value>
   </data>
   <data name="RemoteDialogIntroFormat" xml:space="preserve">
-    <value>Turn this on, and the sequencer makes its own MIDI endpoint, {0}. MIDI Glass, another app, or a controller routed through MIDI Patchbay can send to it to launch clips and scenes, run the transport, and mute, solo or arm tracks. The sequencer sends back what's playing, so a surface can light up.</value>
+    <value>Turn this on, and the sequencer makes its own MIDI endpoint, {0}. MIDI Glass, another app, or a controller routed through MIDI Patchbay can send to it to launch clips and scenes, run the transport, and mute, solo, arm or live transpose tracks. The sequencer sends back what's playing, so a surface can light up.</value>
   </data>
   <data name="RemoteSwitchHeader" xml:space="preserve">
     <value>Remote control endpoint</value>
@@ -215,10 +215,10 @@
     <value>Mappings</value>
   </data>
   <data name="RemoteMapTracks" xml:space="preserve">
-    <value>Channels 1 to 15 are tracks 1 to 15, in the order of the track list, with folders left out. On a track's channel, notes 0 to 63 launch the clips in scenes 1 to 64, note 64 stops the track, and note 65 sends it back to the timeline. Controllers 20, 21 and 22 mute, solo and arm it.</value>
+    <value>Channels 1 to 15 are tracks 1 to 15, in the order of the track list, with folders left out. On a track's channel, notes 0 to 63 launch the clips in scenes 1 to 64, note 64 stops the track, and note 65 sends it back to the timeline. Controllers 20, 21, 22 and 23 mute, solo, arm and live transpose it.</value>
   </data>
   <data name="RemoteMapSequence" xml:space="preserve">
-    <value>Channel 16 is the whole sequence. Notes 0 to 63 launch scenes 1 to 64, note 64 stops every track, 65 sends every track back to the timeline, 96 plays, 97 stops, 98 records, 99 turns the loop on or off, 100 turns the metronome on or off, and 101 goes back to the start.</value>
+    <value>Channel 16 is the whole sequence. Notes 0 to 63 launch scenes 1 to 64, note 64 stops every track, 65 sends every track back to the timeline, 96 plays, 97 stops, 98 records, 99 turns the loop on or off, 100 turns the metronome on or off, 101 goes back to the start, and 102 turns live transpose on or off.</value>
   </data>
   <data name="RemoteMapMore" xml:space="preserve">
     <value>Tracks 16 and up are on group 2 and up. A MIDI 1.0 controller can send all of these. Keep remote control on in only one sequencer window at a time: other apps find the endpoint by its name.</value>
@@ -227,7 +227,7 @@
     <value>Create MIDI Glass layout…</value>
   </data>
   <data name="RemoteMakeLayoutHelp" xml:space="preserve">
-    <value>A layout with a pad for each clip, a button for each scene, the transport, and mute, solo and arm for each track. It opens in MIDI Glass and turns remote control on. After you add tracks or scenes, make it again: a new file leaves the old one alone.</value>
+    <value>A layout with a pad for each clip, a button for each scene, the transport and live transpose, and mute, solo, arm and live transpose for each track. It opens in MIDI Glass and turns remote control on. After you add tracks or scenes, make it again: a new file leaves the old one alone.</value>
   </data>
   <data name="GlassLayoutFilter" xml:space="preserve">
     <value>MIDI Glass layout</value>
@@ -367,6 +367,57 @@
   </data>
   <data name="MetronomeMenuButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
     <value>Metronome settings</value>
+  </data>
+  <data name="LiveTransposeToggle.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Live transpose</value>
+  </data>
+  <data name="LiveTransposeToggle.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Live transpose: while the sequence plays, the transpose keyboard moves the tracks with T on</value>
+  </data>
+  <data name="LiveTransposeMenuButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Live transpose settings</value>
+  </data>
+  <data name="LiveTransposeMenuButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Live transpose settings</value>
+  </data>
+  <data name="LiveTransposeTrackFormat" xml:space="preserve">
+    <value>Live transpose: {0}</value>
+  </data>
+  <data name="LiveTransposeTrackAmountFormat" xml:space="preserve">
+    <value>Live transpose: {0}, {1} now</value>
+  </data>
+  <data name="UndoLiveTransposeOn" xml:space="preserve">
+    <value>Live transpose on</value>
+  </data>
+  <data name="UndoLiveTransposeOff" xml:space="preserve">
+    <value>Live transpose off</value>
+  </data>
+  <data name="MenuSetTransposeSource" xml:space="preserve">
+    <value>Set transpose source…</value>
+  </data>
+  <data name="MenuBackToNoTranspose" xml:space="preserve">
+    <value>Back to no transpose</value>
+  </data>
+  <data name="MenuTransposeTakesEffect" xml:space="preserve">
+    <value>When a key takes effect</value>
+  </data>
+  <data name="MenuTransposeRightAway" xml:space="preserve">
+    <value>Right away</value>
+  </data>
+  <data name="MenuTransposeNextBeat" xml:space="preserve">
+    <value>Next beat</value>
+  </data>
+  <data name="MenuTransposeNextBar" xml:space="preserve">
+    <value>Next bar</value>
+  </data>
+  <data name="KeyAndChordsPlayingInFormat" xml:space="preserve">
+    <value>Playing in {0} ({1})</value>
+  </data>
+  <data name="GlassLiveTranspose" xml:space="preserve">
+    <value>Transpose</value>
+  </data>
+  <data name="GlassTranspose" xml:space="preserve">
+    <value>T</value>
   </data>
   <data name="BpmUnit.Text" xml:space="preserve">
     <value>BPM</value>

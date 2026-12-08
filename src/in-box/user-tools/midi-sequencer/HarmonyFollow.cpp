@@ -7,6 +7,7 @@
 
 #include "HarmonyFollow.h"
 #include "Harmony.h"
+#include "LiveTranspose.h"
 #include "SequenceGenerator.h"
 
 #ifndef NOMINMAX
@@ -183,14 +184,19 @@ namespace midisequencer
     }
 
     _Use_decl_annotations_
-    std::optional<GeneratorSettings> GeneratorInSongKey(Sequence const& sequence, GeneratorSettings const& generator, int64_t tick)
+    std::optional<GeneratorSettings> GeneratorInSongKey(Sequence const& sequence, GeneratorSettings const& generator, int64_t tick, int32_t harmonyShift)
     {
         if (!generator.SongKey || !GeneratorUsesKey(generator.Type))
         {
             return std::nullopt;
         }
 
-        auto const key = SongKeyAt(sequence, tick);
+        auto key = SongKeyAt(sequence, tick);
+
+        if (key && harmonyShift != 0)
+        {
+            key = TransposedKey(*key, harmonyShift);
+        }
 
         if (!key || (key->Root % 12 == generator.ScaleRoot % 12 && key->Scale == generator.Scale))
         {
@@ -215,14 +221,14 @@ namespace midisequencer
     }
 
     _Use_decl_annotations_
-    std::optional<Clip> ClipInSongKey(Sequence const& sequence, Clip const& clip, int64_t songTick)
+    std::optional<Clip> ClipInSongKey(Sequence const& sequence, Clip const& clip, int64_t songTick, int32_t harmonyShift)
     {
         if (clip.Kind != ClipKind::Generator || !clip.Generator.has_value())
         {
             return std::nullopt;
         }
 
-        auto moved = GeneratorInSongKey(sequence, *clip.Generator, songTick);
+        auto moved = GeneratorInSongKey(sequence, *clip.Generator, songTick, harmonyShift);
 
         if (!moved)
         {
@@ -235,7 +241,14 @@ namespace midisequencer
     }
 
     _Use_decl_annotations_
-    Note AsPlayed(Sequence const& sequence, Clip const& clip, Note note, int64_t songTick) noexcept
+    bool GeneratorReadsSongKey(Sequence const& sequence, Clip const& clip, int64_t songTick) noexcept
+    {
+        return clip.Kind == ClipKind::Generator && clip.Generator.has_value() && clip.Generator->SongKey &&
+            GeneratorUsesKey(clip.Generator->Type) && SongKeyAt(sequence, songTick).has_value();
+    }
+
+    _Use_decl_annotations_
+    Note AsPlayed(Sequence const& sequence, Clip const& clip, Note note, int64_t songTick, int32_t harmonyShift) noexcept
     {
         try
         {
@@ -249,7 +262,7 @@ namespace midisequencer
             {
                 if (auto const chord = ChordAt(*sequence.Harmony, songTick); chord != nullptr)
                 {
-                    note.Number = NearestChordTone(note.Number, *chord);
+                    note.Number = NearestChordTone(note.Number, harmonyShift != 0 ? TransposedChord(*chord, harmonyShift) : *chord);
                 }
             }
         }

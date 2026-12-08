@@ -267,11 +267,31 @@ namespace midisequencer
             // Whether this clip plays anything differently for the row, so the rest skip the work.
             auto const follows = ClipFollowsKey(clip) || (generated && clip.Generator->ChordTones);
 
+            // Live transpose (design section 66): a generator that reads the row reads it moved by
+            // the shift and voices from that, so its notes aren't moved again. Everything else is
+            // made as written and moved by the engine.
+            auto const readsKey = generated && GeneratorReadsSongKey(sequence, clip, songTick(passStart));
+            auto const keyShift = readsKey ? options.HarmonyShift : 0;
+
+            // The arpeggiator, the Strum and Block chords: keys held are played as they're played,
+            // and chords from the row are read moved. Only another track's notes are moved after.
+            auto const chordsShift = generated && clip.Generator->ArpSource != ArpeggiatorSource::Track ? options.HarmonyShift : 0;
+            auto const skipsMove = generated && (clip.Generator->Type == GeneratorType::Arpeggiator || clip.Generator->Type == GeneratorType::Strum ||
+                clip.Generator->Type == GeneratorType::BlockChords) ? clip.Generator->ArpSource != ArpeggiatorSource::Track : readsKey;
+
+            auto const markSkips = [&messages, skipsMove](size_t first)
+            {
+                for (auto i = first; skipsMove && i < messages.size(); ++i)
+                {
+                    messages[i].SkipsLiveTranspose = true;
+                }
+            };
+
             // A pattern's or a generator's notes follow the row where they're written, then Humanize
             // moves them (SequenceHumanize.h).
             std::function<Note(Note const&)> const prepare = [&](Note const& note)
             {
-                return AsPlayed(sequence, clip, note, songTick(note.Tick));
+                return AsPlayed(sequence, clip, note, songTick(note.Tick), keyShift);
             };
 
             HumanizeContext const humanize{ &sequence, options.SongTick, follows ? &prepare : nullptr };
@@ -297,7 +317,9 @@ namespace midisequencer
                     {
                         messages[i].Arpeggiated = true;
                     }
-                }, options.SongTick);
+
+                    markSkips(first);
+                }, options.SongTick, chordsShift);
             }
             else if (generated && clip.Generator->Type == GeneratorType::Strum)
             {
@@ -313,11 +335,18 @@ namespace midisequencer
                     {
                         messages[i].Arpeggiated = true;
                     }
-                }, options.SongTick, options.Arpeggiator);
+
+                    markSkips(first);
+                }, options.SongTick, options.Arpeggiator, chordsShift);
             }
             else if (generated && clip.Generator->Type == GeneratorType::BlockChords)
             {
-                ForEachBlockChordNote(sequence, clip, passStart, passEnd, pass, windowStart, windowEnd, addNote, options.SongTick);
+                ForEachBlockChordNote(sequence, clip, passStart, passEnd, pass, windowStart, windowEnd, [&](Note const& note)
+                {
+                    auto const first = messages.size();
+                    addNote(note);
+                    markSkips(first);
+                }, options.SongTick, chordsShift);
             }
             else if (generated)
             {
@@ -326,8 +355,10 @@ namespace midisequencer
 
                 // Song key plays the pass in the key where it starts. Chord tones (in prepare) moves
                 // the notes that start a beat to the chord playing then.
-                auto const inKey = ClipInSongKey(sequence, clip, songTick(passStart));
+                auto const inKey = ClipInSongKey(sequence, clip, songTick(passStart), keyShift);
+                auto const first = messages.size();
                 ForEachGeneratorNote(inKey ? *inKey : clip, passStart, passEnd, pass, windowStart, windowEnd, true, addNote, &listen, &humanize);
+                markSkips(first);
             }
 
             // A note comes out with its end, even when the end is past the window. The engine holds

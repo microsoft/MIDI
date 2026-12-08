@@ -41,6 +41,10 @@ namespace midisequencer
 
         // Played by an arpeggiator from the keys held, which recording keeps instead of the keys.
         bool Arpeggiated{ false };
+
+        // Live transpose leaves it alone (design section 66): a generator made it from the Key and
+        // chords row already moved by RenderOptions::HarmonyShift, or it's what a player holds.
+        bool SkipsLiveTranspose{ false };
     };
 
     // A file can place a one-tick looping clip for a billion ticks. One render stops here rather
@@ -93,6 +97,12 @@ namespace midisequencer
         // on its own clock, past the timeline's loop; playback maps its ticks back. Left out, a
         // tick is where it is.
         std::function<int64_t(int64_t)> const* SongTick{ nullptr };
+
+        // Live transpose (design section 66): semitones the Key and chords row is moved by for the
+        // generators that read it (Strum, Block chords, the arpeggiator's Chords source, and
+        // generators with Song key). They voice what they read and mark their notes
+        // SkipsLiveTranspose, so the engine doesn't move them again. 0 everywhere but playback.
+        int32_t HarmonyShift{ 0 };
 
         size_t MaximumMessages{ MaximumRenderedMessages };
 

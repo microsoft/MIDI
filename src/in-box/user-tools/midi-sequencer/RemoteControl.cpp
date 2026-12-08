@@ -124,6 +124,7 @@ namespace midisequencer
             case RemoteNoteLoop: command.Action = RemoteAction::Loop; break;
             case RemoteNoteMetronome: command.Action = RemoteAction::Metronome; break;
             case RemoteNoteGoToStart: command.Action = RemoteAction::GoToStart; break;
+            case RemoteNoteLiveTranspose: command.Action = RemoteAction::LiveTranspose; break;
             default: return std::nullopt;
             }
 
@@ -164,6 +165,7 @@ namespace midisequencer
         case RemoteControllerMute: command.Action = RemoteAction::Mute; break;
         case RemoteControllerSolo: command.Action = RemoteAction::Solo; break;
         case RemoteControllerArm: command.Action = RemoteAction::Arm; break;
+        case RemoteControllerTranspose: command.Action = RemoteAction::Transpose; break;
         default: return std::nullopt;
         }
 
@@ -216,6 +218,7 @@ namespace midisequencer
             sendSwitch(now.Muted, before != nullptr ? &before->Muted : nullptr, RemoteControllerMute);
             sendSwitch(now.Soloed, before != nullptr ? &before->Soloed : nullptr, RemoteControllerSolo);
             sendSwitch(now.Armed, before != nullptr ? &before->Armed : nullptr, RemoteControllerArm);
+            sendSwitch(now.Transpose, before != nullptr ? &before->Transpose : nullptr, RemoteControllerTranspose);
         }
 
         auto const transport = [&](bool on, bool was, uint8_t note)
@@ -230,6 +233,7 @@ namespace midisequencer
         transport(now.Recording, before != nullptr && before->Recording, RemoteNoteRecord);
         transport(now.Loop, before != nullptr && before->Loop, RemoteNoteLoop);
         transport(now.Metronome, before != nullptr && before->Metronome, RemoteNoteMetronome);
+        transport(now.LiveTranspose, before != nullptr && before->LiveTranspose, RemoteNoteLiveTranspose);
 
         return messages;
     }

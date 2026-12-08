@@ -162,6 +162,8 @@ namespace winrt::midisequencer::implementation
             key(LoopToggle(), {});
             key(MetronomeToggle(), {});
             key(MetronomeMenuButton(), { L"split" });
+            key(LiveTransposeToggle(), {});
+            key(LiveTransposeMenuButton(), { L"split" });
 
             for (auto const& separator : { TransportSeparator1(), TransportSeparator2(), TransportSeparator3() })
             {

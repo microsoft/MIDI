@@ -920,6 +920,11 @@ namespace midisequencer
         bool Muted{ false };
         bool Soloed{ false };
 
+        // Live transpose (design section 66): while playing, the transpose keyboard moves what
+        // the track plays. Never on a folder. Off for new tracks, because drums moved by a fifth
+        // play the wrong drums.
+        bool Transpose{ false };
+
         // Folders only. Kept in the file so a sequence opens the way it was left.
         bool Open{ true };
 
@@ -1102,6 +1107,10 @@ namespace midisequencer
         // The Meter row under Tempo and meter, with a flag for each meter change (design section 37).
         // Showing or hiding it is an edit to undo, like the Key and chords row.
         bool ShowMeterRow{ false };
+
+        // The global live transpose button by the transport (design section 66). On by default.
+        // Kept in the file like the row heights, and not an edit to undo either.
+        bool LiveTranspose{ true };
 
         // Tags on the Tempo and meter track: about the whole sequence.
         std::vector<Tag> Tags{};

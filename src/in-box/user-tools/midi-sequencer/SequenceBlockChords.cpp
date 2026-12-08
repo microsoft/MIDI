@@ -8,6 +8,7 @@
 #include "SequenceBlockChords.h"
 #include "GeneratorKinds.h"
 #include "Harmony.h"
+#include "LiveTranspose.h"
 #include "SequenceArpeggiator.h"
 #include "SequenceGenerator.h"
 #include "SequenceHumanize.h"
@@ -307,7 +308,8 @@ namespace midisequencer
         int64_t fromTick,
         int64_t toTick,
         std::function<void(Note const&)> const& add,
-        std::function<int64_t(int64_t)> const* songTick)
+        std::function<int64_t(int64_t)> const* songTick,
+        int32_t harmonyShift)
     {
         if (!IsBlockChords(clip))
         {
@@ -379,12 +381,16 @@ namespace midisequencer
             if (!fromTrack)
             {
                 auto const song = toSong(tick);
-                auto const playing = ChordAt(*sequence.Harmony, song);
+                auto const found = ChordAt(*sequence.Harmony, song);
 
-                if (playing == nullptr)
+                if (found == nullptr)
                 {
                     return std::nullopt;
                 }
+
+                // Live transpose moves the chord it reads, and the chord is voiced from that.
+                auto const moved = TransposedChord(*found, harmonyShift);
+                auto const playing = &moved;
 
                 held.Start = tick - (song - playing->Tick);
                 held.End = tick + (playing->Tick + playing->Length - song);

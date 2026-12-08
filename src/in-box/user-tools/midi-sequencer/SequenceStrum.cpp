@@ -8,6 +8,7 @@
 #include "SequenceStrum.h"
 #include "Harmony.h"
 #include "HarmonyFollow.h"
+#include "LiveTranspose.h"
 #include "SequenceArpeggiator.h"
 #include "SequenceBlockChords.h"
 #include "SequenceGenerator.h"
@@ -592,7 +593,8 @@ namespace midisequencer
         int64_t toTick,
         std::function<void(Note const&)> const& add,
         std::function<int64_t(int64_t)> const* songTick,
-        ArpeggiatorInput* keys)
+        ArpeggiatorInput* keys,
+        int32_t harmonyShift)
     {
         if (!IsStrum(clip))
         {
@@ -732,12 +734,16 @@ namespace midisequencer
             if (fromChords)
             {
                 auto const atSong = toSong(tick);
-                auto const playing = ChordAt(*sequence.Harmony, atSong);
+                auto const found = ChordAt(*sequence.Harmony, atSong);
 
-                if (playing == nullptr)
+                if (found == nullptr)
                 {
                     return voiced;
                 }
+
+                // Live transpose moves the chord it reads, and the shape is found for that.
+                auto const moved = TransposedChord(*found, harmonyShift);
+                auto const playing = &moved;
 
                 classes = ChordPitchClasses(*playing);
                 bass = playing->Bass.value_or(playing->Root) % 12;

@@ -37,6 +37,7 @@
 #include "SequenceArpeggiator.h"
 #include "SequenceRender.h"
 #include "GeneratorListen.h"
+#include "LiveTranspose.h"
 
 #include "ClockFollower.h"
 #include "MidiTimeCode.h"
@@ -319,6 +320,19 @@ namespace midisequencer
         // Hands over everything due before now plus the look-ahead.
         void Sweep();
 
+        // Live transpose (design section 66). A key on the transpose keyboard, with the time it
+        // was pressed, sets how many semitones tracks with Transpose on are moved, while the
+        // sequence's live transpose switch is on. It takes effect as the settings say: right away,
+        // at the next beat or at the next bar, unless rightAway asks for now (Back to no
+        // transpose). While stopped, it's the amount the next Play starts with. Stop goes back to
+        // 0. Notes already sounding keep their pitch, and each note's end goes to the note it
+        // started. Any thread; a timestamp of 0 means now.
+        void SetTransposeAmount(_In_ uint64_t timestamp, _In_ int32_t amount, _In_ bool rightAway = false);
+        void SetTransposeSettings(_In_ LiveTransposeSettings const& settings);
+
+        // The amount in effect now while playing, or the one waiting for Play while stopped.
+        int32_t TransposeAmount() const;
+
         // Starts and stops the engine's own thread, which calls Sweep every few milliseconds.
         void StartThread();
         void StopThread() noexcept;
@@ -419,6 +433,15 @@ namespace midisequencer
         void HearLive(_In_ Track const& track, _In_ int64_t fromUnwrapped, _In_ int64_t toUnwrapped, _Inout_ std::vector<Note>& heard);
         uint64_t HearingEpoch() const noexcept;
         void SendRendered(_In_ Track const& track, _In_ DestinationInfo const& info, _In_ int64_t clampOffsAt, _In_ uint64_t now, _Inout_ std::vector<RenderedMessage>& messages);
+
+        // Live transpose. The amount at an unwrapped tick, the first change after one (or until
+        // when there's none), whether a track is moved, and the move itself, made once, just
+        // before what a track rendered is recorded and sent.
+        int32_t TransposeAt(_In_ int64_t unwrapped) const noexcept;
+        int64_t NextTransposeChange(_In_ int64_t afterUnwrapped, _In_ int64_t until) const noexcept;
+        bool TransposesTrack(_In_ Track const& track) const noexcept;
+        void MoveForLiveTranspose(_In_ std::wstring const& trackId, _In_ bool transposes, _In_ int32_t amount, _Inout_ std::vector<RenderedMessage>& messages);
+        void ResetTransposeLocked(_In_ int32_t amount);
         void QueueNoteOff(
             _In_ std::wstring const& trackId,
             _In_ EndpointRef const& endpoint,
@@ -504,6 +527,17 @@ namespace midisequencer
         // Tracks being recorded, and what they played from launched clips (SetRecordedTracks).
         std::unordered_set<std::wstring> m_recorded{};
         std::vector<ArpeggiatedNote> m_played{};
+
+        // Live transpose: the amount playback started with (or that waits for Play), then each
+        // change at the unwrapped tick it takes effect, oldest first.
+        int32_t m_transposeBase{ 0 };
+        std::vector<std::pair<int64_t, int32_t>> m_transposeChanges{};
+        LiveTransposeSettings m_transposeSettings{};
+
+        // For each track, the number each note was last started as, by group, channel and the
+        // number it was written with, so a per-note message lands on the note that's sounding. At
+        // most 16 groups by 16 channels by 128 notes a track.
+        std::unordered_map<std::wstring, std::unordered_map<uint32_t, uint8_t>> m_transposedNotes{};
 
         // Following another device's clock: the pace of its pulses, whether it's running, the
         // number of its next pulse counted from the top (24 a quarter note), and when its last

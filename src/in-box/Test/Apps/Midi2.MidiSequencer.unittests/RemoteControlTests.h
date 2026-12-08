@@ -20,6 +20,7 @@ public:
 
     TEST_METHOD(NotesLaunchClipsAndScenes);
     TEST_METHOD(ControllersSetMuteSoloAndArm);
+    TEST_METHOD(LiveTransposeIsOnTheMap);
     TEST_METHOD(TheTransportIsOnChannel16);
     TEST_METHOD(Midi2MessagesWorkToo);
     TEST_METHOD(NoteOffsAndOtherMessagesDoNothing);

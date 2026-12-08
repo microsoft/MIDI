@@ -741,6 +741,33 @@
                         Content="&#xE70D;"
                         Click="OnMetronomeMenuClick" />
 
+                <!-- Live transpose (design section 66): on or off for this sequence, and the amount now. -->
+                <ToggleButton x:Name="LiveTransposeToggle"
+                              x:Uid="LiveTransposeToggle"
+                              Style="{StaticResource TransportToggleStyle}"
+                              Width="Auto"
+                              MinWidth="44"
+                              Padding="6,0,6,0"
+                              Click="OnLiveTransposeClick">
+                    <StackPanel Orientation="Horizontal" Spacing="4">
+                        <FontIcon Glyph="&#xE8CB;" FontSize="14" />
+                        <TextBlock x:Name="LiveTransposeAmountText"
+                                   Text="0"
+                                   FontFamily="{StaticResource ContentControlThemeFontFamily}"
+                                   FontSize="12"
+                                   VerticalAlignment="Center" />
+                    </StackPanel>
+                </ToggleButton>
+
+                <Button x:Name="LiveTransposeMenuButton"
+                        x:Uid="LiveTransposeMenuButton"
+                        Style="{StaticResource TransportButtonStyle}"
+                        Width="18"
+                        Margin="-5,0,0,0"
+                        FontSize="9"
+                        Content="&#xE70D;"
+                        Click="OnLiveTransposeMenuClick" />
+
                 <Rectangle x:Name="TransportSeparator1" Width="1" Height="24" Margin="6,0,6,0" Fill="{ThemeResource SeqDividerBrush}" />
 
                 <!-- The two displays: where playback is, and the tempo and meter there. -->

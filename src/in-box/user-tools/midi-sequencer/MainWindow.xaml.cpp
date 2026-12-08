@@ -775,6 +775,7 @@ namespace winrt::midisequencer::implementation
 
             UpdatePlayhead();
             UpdateDisplays(m_position);
+            UpdateLiveTransposeButton();
             RecordArpeggiatedNotes();
             RefreshArpeggiatorPanel();
             RecordPlayedNotes();

@@ -8,6 +8,7 @@
 #include "SequenceArpeggiator.h"
 #include "Harmony.h"
 #include "HarmonyFollow.h"
+#include "LiveTranspose.h"
 #include "SequenceGenerator.h"
 #include "SequenceHumanize.h"
 #include "SequenceStrum.h"
@@ -351,7 +352,8 @@ namespace midisequencer
         int64_t toTick,
         ArpeggiatorInput* keys,
         std::function<void(Note const&)> const& add,
-        std::function<int64_t(int64_t)> const* songTick)
+        std::function<int64_t(int64_t)> const* songTick,
+        int32_t harmonyShift)
     {
         if (!IsArpeggiator(clip))
         {
@@ -447,12 +449,16 @@ namespace midisequencer
             else if (fromChords)
             {
                 auto const atSong = songTick != nullptr ? (*songTick)(tick) : tick;
-                auto const playing = ChordAt(*sequence.Harmony, atSong);
+                auto const found = ChordAt(*sequence.Harmony, atSong);
 
-                if (playing == nullptr)
+                if (found == nullptr)
                 {
                     continue;
                 }
+
+                // Live transpose moves the chord it reads, and the notes are stacked from that.
+                auto const moved = TransposedChord(*found, harmonyShift);
+                auto const playing = &moved;
 
                 for (auto const number : ChordNotes(*playing))
                 {

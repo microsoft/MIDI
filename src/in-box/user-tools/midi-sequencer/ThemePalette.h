@@ -65,6 +65,9 @@ namespace midisequencer
         Color RecordText{};
         Color Mute{};
         Color Solo{};
+
+        // A track's T for live transpose: violet, so it isn't taken for Solo or Record.
+        Color Transpose{};
         Color Caution{};
 
         Color LaneBackground{};

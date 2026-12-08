@@ -249,7 +249,7 @@ namespace winrt::midisequencer::implementation
 
             if (auto const key = seq::KeyAt(*m_doc.Harmony, m_position); key != nullptr)
             {
-                keyText = KeyDisplayName(*key);
+                keyText = HarmonyHeaderKeyText(*key);
             }
         }
 

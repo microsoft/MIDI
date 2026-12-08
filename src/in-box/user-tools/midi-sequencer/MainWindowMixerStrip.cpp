@@ -923,18 +923,18 @@ namespace winrt::midisequencer::implementation
         volumeControl.LaneMark = volumeMark;
         m_mixerControls.push_back(std::move(volumeControl));
 
-        // ---- M, S and W ----
+        // ---- M, S, T and W ----
 
         controls::StackPanel buttons{};
         buttons.Orientation(controls::Orientation::Horizontal);
         buttons.HorizontalAlignment(xaml::HorizontalAlignment::Center);
-        buttons.Spacing(4);
+        buttons.Spacing(3);
         buttons.Margin(xaml::Thickness{ 0, 8, 0, 8 });
 
         auto const makeFlag = [&](wchar_t const* caption, bool on, seq::Color onFill, seq::Color onText, winrt::hstring const& tip, std::function<void(bool)> changed)
         {
             primitives::ToggleButton toggle{};
-            toggle.Width(24);
+            toggle.Width(22);
             toggle.Height(20);
             toggle.MinWidth(0);
             toggle.MinHeight(0);
@@ -990,6 +990,12 @@ namespace winrt::midisequencer::implementation
         view.Solo = makeFlag(L"S", track.Soloed, m_palette.Solo, dark, res::FormatString(L"SoloTrackFormat", track.Name), [weak, trackId](bool on)
         {
             if (auto strong = weak.get()) { strong->ToggleTrackFlag(trackId, L'S', on); }
+        });
+
+        // Live transpose (design section 66), the same switch as the T on the track's header.
+        view.Transpose = makeFlag(L"T", track.Transpose, m_palette.Transpose, m_palette.Light ? seq::FromRgb(0xFFFFFF) : dark, TransposeFlagName(track), [weak, trackId](bool on)
+        {
+            if (auto strong = weak.get()) { strong->ToggleTrackFlag(trackId, L'T', on); }
         });
 
         view.Write = makeFlag(L"W", m_automationArmed.contains(trackId), m_palette.Record, seq::FromRgb(0xFFFFFF), res::FormatString(L"MixerWriteFormat", track.Name), [weak, trackId](bool on)

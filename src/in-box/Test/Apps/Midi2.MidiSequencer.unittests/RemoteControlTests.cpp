@@ -66,12 +66,14 @@ namespace
         text.Record = L"Record";
         text.Loop = L"Loop";
         text.Metronome = L"Click";
+        text.LiveTranspose = L"Transpose";
         text.GoToStart = L"Start";
         text.StopAll = L"Stop all";
         text.BackToTimeline = L"Back to timeline";
         text.Mute = L"Mute";
         text.Solo = L"Solo";
         text.Arm = L"Arm";
+        text.Transpose = L"T";
         text.StopTrack = L"Stop";
         text.EmptySlot = L"Empty";
         text.SceneName = [](size_t scene) { return L"Scene " + std::to_wstring(scene + 1); };
@@ -227,6 +229,37 @@ void RemoteControlTests::ControllersSetMuteSoloAndArm()
     VERIFY_IS_FALSE(Parse(Midi1(0, 0xB, 1, 7, 127)).has_value());
 }
 
+void RemoteControlTests::LiveTransposeIsOnTheMap()
+{
+    // Controller 23 on a track's channel is its T.
+    auto const on = Parse(Midi1(0, 0xB, 2, RemoteControllerTranspose, 64));
+    VERIFY_IS_TRUE(on.has_value() && on->Action == RemoteAction::Transpose);
+    VERIFY_ARE_EQUAL(size_t{ 2 }, on->Track);
+    VERIFY_IS_TRUE(on->On);
+
+    auto const off = Parse(Midi1(0, 0xB, 2, RemoteControllerTranspose, 63));
+    VERIFY_IS_TRUE(off.has_value() && off->Action == RemoteAction::Transpose);
+    VERIFY_IS_FALSE(off->On);
+
+    // Note 102 on the sequence's channel turns the global button on and off.
+    auto const global = Parse(Midi1(0, 0x9, RemoteSequenceChannel, RemoteNoteLiveTranspose, 100));
+    VERIFY_IS_TRUE(global.has_value() && global->Action == RemoteAction::LiveTranspose);
+
+    // What goes back: the T switches and the button's light, only when they change.
+    RemoteState before{};
+    before.SlotsLit = { {}, {} };
+    before.Transpose = { false, true };
+
+    auto after = before;
+    after.Transpose = { true, true };
+    after.LiveTranspose = true;
+
+    auto const changes = RemoteFeedback(&before, after);
+    VERIFY_ARE_EQUAL(size_t{ 2 }, changes.size());
+    VERIFY_IS_TRUE(Contains(changes, Midi1(0, 0xB, 0, RemoteControllerTranspose, 127)));
+    VERIFY_IS_TRUE(Contains(changes, Midi1(0, 0x9, RemoteSequenceChannel, RemoteNoteLiveTranspose, 127)));
+}
+
 void RemoteControlTests::TheTransportIsOnChannel16()
 {
     std::array<std::pair<uint8_t, RemoteAction>, 8> const notes{ {
@@ -313,11 +346,14 @@ void RemoteControlTests::FeedbackSendsOnlyWhatChanged()
     first.Muted = { false, true };
     first.Soloed = { false, false };
     first.Armed = { false, false };
+    first.Transpose = { true, false };
     first.Playing = true;
 
-    // A surface that just connected gets everything: 4 slots, 6 switches and 4 transport lights.
+    // A surface that just connected gets everything: 4 slots, 8 switches and 5 transport lights.
     auto const everything = RemoteFeedback(nullptr, first);
-    VERIFY_ARE_EQUAL(size_t{ 14 }, everything.size());
+    VERIFY_ARE_EQUAL(size_t{ 17 }, everything.size());
+    VERIFY_IS_TRUE(Contains(everything, Midi1(0, 0xB, 0, RemoteControllerTranspose, 127)));
+    VERIFY_IS_TRUE(Contains(everything, Midi1(0, 0x8, RemoteSequenceChannel, RemoteNoteLiveTranspose, 0)));
     VERIFY_IS_TRUE(Contains(everything, Midi1(0, 0x9, 0, 1, 127)));
     VERIFY_IS_TRUE(Contains(everything, Midi1(0, 0x8, 0, 0, 0)));
     VERIFY_IS_TRUE(Contains(everything, Midi1(0, 0xB, 1, RemoteControllerMute, 127)));
@@ -369,13 +405,15 @@ void RemoteControlTests::TheGlassLayoutFollowsTheLayoutRules()
 
     VERIFY_ARE_EQUAL(size_t{ 1 }, CheckLayout(text, L"MIDI Sequencer"));
 
-    // A pad for every slot, and a stop pad, mute, solo and arm for every track.
+    // A pad for every slot, and a stop pad, mute, solo, arm and T for every track.
     auto const tracks = RemoteTrackOrder(sequence).size();
     VERIFY_ARE_EQUAL(tracks * sequence.Scenes.size(), CountControls(text, L"-slot-"));
     VERIFY_ARE_EQUAL(tracks, CountControls(text, L"-stop"));
-    VERIFY_ARE_EQUAL(tracks * 3, CountControls(text, L"-switch-"));
+    VERIFY_ARE_EQUAL(tracks * 4, CountControls(text, L"-switch-"));
+    VERIFY_ARE_EQUAL(tracks, CountControls(text, L"-switch-23"));
     VERIFY_ARE_EQUAL(sequence.Scenes.size(), CountControls(text, L"-scene-"));
-    VERIFY_ARE_EQUAL(size_t{ 8 }, CountControls(text, L"transport-"));
+    VERIFY_ARE_EQUAL(size_t{ 9 }, CountControls(text, L"transport-"));
+    VERIFY_ARE_EQUAL(size_t{ 1 }, CountControls(text, L"transport-102"));
 
     // One page needs no tabs.
     VERIFY_ARE_EQUAL(size_t{ 0 }, CountControls(text, L"tab-"));

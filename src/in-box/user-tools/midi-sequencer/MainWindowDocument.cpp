@@ -1463,6 +1463,9 @@ namespace winrt::midisequencer::implementation
 
             UpdateEchoRoutes();
             PrepareConnectionsAsync();
+
+            // The sequence's live transpose button, which a new or opened sequence sets too.
+            UpdateLiveTransposeButton();
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to hand the sequence to the engine.")
     }

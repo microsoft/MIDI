@@ -70,6 +70,7 @@ namespace midisequencer
             p.RecordText = FromRgb(0xFFB3B5);
             p.Mute = FromRgb(0xF7C948);
             p.Solo = FromRgb(0x60CDFF);
+            p.Transpose = FromRgb(0xC5A3FF);
             p.Caution = FromRgb(0xFCE100);
 
             p.LaneBackground = Rgba(0, 0, 0, 0.18);
@@ -128,6 +129,7 @@ namespace midisequencer
             p.RecordText = FromRgb(0xA4262C);
             p.Mute = FromRgb(0xF7C948);
             p.Solo = FromRgb(0x60CDFF);
+            p.Transpose = FromRgb(0x8661C5);
             p.Caution = FromRgb(0x9D5D00);
 
             p.LaneBackground = Rgba(0, 0, 0, 0.022);
@@ -247,6 +249,7 @@ namespace midisequencer
             set(p.RecordText, L"recordText");
             set(p.Mute, L"mute");
             set(p.Solo, L"solo");
+            set(p.Transpose, L"transpose");
             set(p.Caution, L"caution");
 
             set(p.LaneBackground, L"laneBackground");

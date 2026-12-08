@@ -38,8 +38,9 @@ namespace midisequencer
     std::optional<KeyChange> SongKeyAt(_In_ Sequence const& sequence, _In_ int64_t tick) noexcept;
 
     // The generator as it plays at a tick: in the song's key, when it follows it and the song has
-    // one there. Nothing when it plays as written, so the caller can skip the copy.
-    std::optional<GeneratorSettings> GeneratorInSongKey(_In_ Sequence const& sequence, _In_ GeneratorSettings const& generator, _In_ int64_t tick);
+    // one there. Nothing when it plays as written, so the caller can skip the copy. harmonyShift
+    // moves the song's key first, for live transpose (RenderOptions::HarmonyShift).
+    std::optional<GeneratorSettings> GeneratorInSongKey(_In_ Sequence const& sequence, _In_ GeneratorSettings const& generator, _In_ int64_t tick, _In_ int32_t harmonyShift = 0);
 
     // Whether a clip's notes move with the song's key: notes clips and melodic patterns with
     // Follow key on. Drum patterns never follow.
@@ -62,11 +63,18 @@ namespace midisequencer
     //
     // The clip to make a generator's pass from: a copy in the song's key at songTick, when it
     // follows the song's key and that's different from its own. Nothing to play the clip as it is.
-    std::optional<Clip> ClipInSongKey(_In_ Sequence const& sequence, _In_ Clip const& clip, _In_ int64_t songTick);
+    std::optional<Clip> ClipInSongKey(_In_ Sequence const& sequence, _In_ Clip const& clip, _In_ int64_t songTick, _In_ int32_t harmonyShift = 0);
 
     // A note as it plays at songTick: moved into the song's key, for a clip that follows it, and
     // onto the chord there, for a generator with Chord tones when the note starts a beat.
-    Note AsPlayed(_In_ Sequence const& sequence, _In_ Clip const& clip, _In_ Note note, _In_ int64_t songTick) noexcept;
+    // harmonyShift moves that chord first, for live transpose. Follow key always uses the key as
+    // written: live transpose moves those notes afterward.
+    Note AsPlayed(_In_ Sequence const& sequence, _In_ Clip const& clip, _In_ Note note, _In_ int64_t songTick, _In_ int32_t harmonyShift = 0) noexcept;
+
+    // Whether a generator clip reads the song's key at songTick (Song key on, a type that plays
+    // from a key, and a key on the row there), so live transpose moves the key it reads rather
+    // than the notes it makes.
+    bool GeneratorReadsSongKey(_In_ Sequence const& sequence, _In_ Clip const& clip, _In_ int64_t songTick) noexcept;
 
     // The note numbers a clip's notes play at on one pass of a placement on the timeline, in the
     // clip's note order: each from AsPlayed at its place in the song, passStart plus its tick, as

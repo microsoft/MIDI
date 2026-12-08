@@ -1207,7 +1207,7 @@ namespace winrt::midisequencer::implementation
 
         place(info, 4);
 
-        // M, S and R
+        // M, S, R and T
         if (row.Kind != seq::ArrangeRowKind::Tempo && track != nullptr)
         {
             controls::StackPanel buttons{};
@@ -1280,12 +1280,26 @@ namespace winrt::midisequencer::implementation
             if (!track->IsFolder)
             {
                 makeFlag(L'R', m_armed.contains(track->Id), m_palette.Record, seq::FromRgb(0xFFFFFF), m_palette.Light ? m_palette.RecordText : seq::FromRgb(0xFF8A8E), L"ArmTrackFormat", L"record");
+
+                // Live transpose (design section 66). Its name says the amount while it's moving notes.
+                makeFlag(L'T', track->Transpose, m_palette.Transpose, m_palette.Light ? seq::FromRgb(0xFFFFFF) : dark, m_palette.Text3, L"LiveTransposeTrackFormat", L"transpose");
+
+                if (auto const named = toggles.back().first; named != nullptr)
+                {
+                    auto const transposeName = TransposeFlagName(*track);
+                    automation::AutomationProperties::SetName(named, transposeName);
+                    controls::ToolTipService::SetToolTip(named, winrt::box_value(transposeName));
+                }
             }
             else
             {
-                controls::Border blank{};
-                blank.Width(compact ? 20 : 22);
-                buttons.Children().Append(blank);
+                // Folders have no R and no T.
+                for (int32_t blanks = 0; blanks < 2; ++blanks)
+                {
+                    controls::Border blank{};
+                    blank.Width(compact ? 20 : 22);
+                    buttons.Children().Append(blank);
+                }
             }
 
             place(buttons, 5);
@@ -2002,6 +2016,12 @@ namespace winrt::midisequencer::implementation
     {
         try
         {
+            if (flag == L'T')
+            {
+                SetTrackTranspose(trackId, value);
+                return;
+            }
+
             if (flag == L'R')
             {
                 if (value)

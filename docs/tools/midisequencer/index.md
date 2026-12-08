@@ -28,7 +28,7 @@ It doesn't record or play audio. To play sounds, it uses a synth or a device: th
 3. **The position and tempo display** shows where the playhead is, in bars and in time, and the tempo and meter. Select the position to type where the playhead goes, or press Ctrl+G. Select the tempo to change it. **Tap** beside it sets the tempo by tapping: select it, or press T, on each beat, at least four times. It shows the tempo as you tap, and two seconds after your last tap it sets the tempo at the playhead. **Internal clock** opens **Clock and sync**, where the sequence can follow another device's clock or send MIDI Time Code.
 4. **Launch** sets when a clip you launch starts playing, such as at the next bar. **Snap** sets the grid that clips, notes, chords and keys snap to. It goes from 1/64 to 4 bars, with triplets too. To place a clip, a chord or a key off the grid, hold Alt while you drag it. **Capture** makes a clip from what you just played on the armed tracks, even if you weren't recording. **Panic**, in red, stops playback and every note on every device. It's a one-time action, not a mute switch.
 5. **Undo** and **Redo** go back and forward through your changes. The chip at the end says whether the sequence is saved.
-6. **The tracks.** Each track plays to one device. Select a track to set it up. **M**, **S** and **R** mute it, solo it, and arm it to record. Folders hold tracks, and the **Tempo and meter** track at the top holds tempo changes and tags that mark parts of the song.
+6. **The tracks.** Each track plays to one device. Select a track to set it up. **M**, **S** and **R** mute it, solo it, and arm it to record. **T** turns on [live transpose](#live-transpose) for it. Folders hold tracks, and the **Tempo and meter** track at the top holds tempo changes and tags that mark parts of the song.
 7. **The clip launcher** plays clips live. Each column is a scene. Select the triangle at a clip's top left to start it on its track, or a scene at the top to start every clip in its column at once. When there are more scenes than fit, scroll over the scene names, or hold Shift and scroll over the clips, to see the rest.
 8. **The timeline** is the song from start to end. Each block is a clip. A clip can loop, and one clip can be placed in many spots, so a change to it changes every copy.
 9. **The editor** shows the selected clip: a piano roll for notes, a grid of steps for a pattern, or the settings for a generator.
@@ -483,7 +483,7 @@ Select **MIDI Mixer** to show a strip for each track where the editor goes. It d
 - **While the sequence plays**, a lane keeps playing what it has. So a change to a control that has a lane is only heard, not kept, unless **W** is on.
 - **To record your moves**, select **W** on a strip, then play the sequence and move the controls. Your moves are written into the track's automation lane for that control. If the track doesn't have one, it gets one.
 
-A control shows where a lane has it at the playhead, so you can watch it move as the sequence plays. A faded control means the track hasn't set that value yet, so it shows where most synths start. **M** and **S** mute and solo the track, the same as in the track list.
+A control shows where a lane has it at the playhead, so you can watch it move as the sequence plays. A faded control means the track hasn't set that value yet, so it shows where most synths start. **M** and **S** mute and solo the track, and **T** turns on its [live transpose](#live-transpose), the same as in the track list.
 
 To move a knob or the fader, drag it up or down, or use the mouse wheel. Hold Shift to move it in smaller steps. Double-click a control to put it back where most synths start. With the keyboard, press Tab to get to a control, then use the arrow keys.
 
@@ -605,6 +605,27 @@ Exporting a Standard MIDI File writes each key on the row as a key signature. Th
 
 The launcher plays clips without following the timeline. Select **Launcher** to show it. Select the triangle at a clip's top left to play it on its track, and select it again to stop it. Select the rest of the clip to open it in the editor; it keeps playing, or not, as it was. Double-click an empty slot to make a clip there. A track playing a launched clip shows **Playing a launched clip** across its timeline. That stays after you stop, so the next Play carries on with what each track was playing. Select **Back to timeline** to go back to the timeline, whether or not the sequence is playing. **Launch** sets when a launched clip starts: now, or at the next sixteenth note, beat, bar, or more.
 
+## Live transpose
+
+Live transpose lets you play a song in a new key while it plays, by moving chosen tracks up or down. It works only while the sequence plays. Editing, trying a sound and the piano roll's keys are never moved.
+
+<!-- screenshot needed: a track header with M, S, R and T, T lit on a bass track, and the live transpose button by the metronome showing +5 -->
+
+- **T on a track** turns live transpose on for that track. It sits after **R** on the track header, and on the track's strip in the MIDI Mixer. It's off for new tracks, because drums moved up a fifth play the wrong drums. Turn it on for the tracks that play notes in the song's key, such as bass, chords and lead. Folders don't have it. Turning it on or off can be undone, like **M**.
+- **The live transpose button**, next to the metronome's, turns the feature on or off for the whole sequence. It's on unless you turn it off, and each sequence remembers it. It shows how far the music is moved: **0**, **+5** or **−3**. Turned off, every track plays as written, and turning it back on goes back to the same amount.
+- **Stop** goes back to no transpose, so each Play starts as written. An amount set while the sequence is stopped is the one the next Play starts with. The button shows it dimmed until then.
+- **What moves.** Everything a track with **T** plays: its clips on the timeline, clips from the launcher, patterns and generators. Chords heard from the Key and chords row move too. Generators that play from the Key and chords row, such as **Strum**, **Block chords**, the **Arpeggiator** playing the chords, and generators with **Song key**, play the moved chords in their own range, so a strum plays a new chord shape, not the old one slid up the neck. Pressure and other messages for one note move with their note.
+- **What doesn't move.** Tracks with **T** off, notes you play live into an armed track, an arpeggiator or a strum playing the keys you hold, controllers, pitch bend, the metronome and the clock.
+- **Notes that are already playing** keep their pitch, and always end on the note they started on, so nothing gets stuck.
+- A note moved past the top or bottom of the range moves back by an octave until it fits.
+- While the music is moved, the Key and chords row says the key it's playing in, such as **Playing in F major (+5)**, and a track's **T** says how far it's moving that track.
+
+The arrow beside the button has more choices:
+
+- **Back to no transpose** goes back to the music as written.
+- **When a key takes effect**: **Right away**, at the **Next beat**, or at the **Next bar**. The sequencer sends each note to the device a little early, about 40 milliseconds. So with **Right away**, a key pressed just before a note may miss that note. Press a little early, or choose **Next bar** to change key on the downbeat.
+- **Set transpose source…** picks the keyboard that sets the amount. It isn't ready yet.
+
 ## Studio setup
 
 Some devices need more than notes. A drum machine or an arpeggiator can follow the sequence's MIDI clock, and some devices start and stop with it. **Studio setup** lists every device and group the sequence plays to or records from, so you can choose that after you've made your tracks, instead of before. Open it from the File menu, by selecting the number of devices in the status bar, or from **Clock and sync**.
@@ -640,7 +661,7 @@ Windows MIDI Keyboard is different. When it opens on a device, it asks the devic
 
 **Stop at the end of the song** is in **Clock and sync** too. It's off at first, so playback keeps going past the last clip, as it always has. Turn it on and playback stops where the last clip ends, and the playhead waits there. When the loop is on, playback goes round the loop instead. A clip you started from the launcher, recording, or following another device's clock keeps playing.
 
-**Remote control…** on the File menu makes a MIDI endpoint for the sequencer, called **MIDI Sequencer**. A controller, another app, or a MIDI Glass layout can send to it to play, stop, launch clips and scenes, and mute, solo or arm tracks. The sequencer sends back what's playing, so a surface can light up. That dialog can also make a [Windows MIDI Glass]({{ site.baseurl }}/tools/midiglass/) layout for the sequence.
+**Remote control…** on the File menu makes a MIDI endpoint for the sequencer, called **MIDI Sequencer**. A controller, another app, or a MIDI Glass layout can send to it to play, stop, launch clips and scenes, mute, solo or arm tracks, and turn live transpose on or off for a track or the whole sequence. The sequencer sends back what's playing, so a surface can light up. That dialog can also make a [Windows MIDI Glass]({{ site.baseurl }}/tools/midiglass/) layout for the sequence.
 
 ## Importing and exporting
 

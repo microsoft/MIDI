@@ -459,6 +459,9 @@ namespace midisequencer
 
         auto const now = m_clock.Now();
 
+        // Live transpose: a jump keeps the amount playing now, and a start the one set while stopped.
+        ResetTransposeLocked(m_playing && now >= m_segment.StartTimestamp ? TransposeAt(Unwrap(TickAtTimestamp(now))) : TransposeAt(m_segment.UnwrappedStart));
+
         m_segment.StartTick = std::max<int64_t>(0, fromTick);
 
         // Late enough that the device needing its messages earliest still gets them in time.
@@ -670,6 +673,10 @@ namespace midisequencer
         m_history.clear();
         m_sounding.clear();
 
+        // Live transpose goes back to as written (Pete, December 7 2026). A key pressed while
+        // stopped sets where the next Play starts.
+        ResetTransposeLocked(0);
+
         // Keys still down stay down, but nothing latched plays on, and the next keys start their
         // order from the beginning.
         for (auto& [id, keys] : m_keys)
@@ -859,14 +866,31 @@ namespace midisequencer
 
             if (stretchEnd > cursor)
             {
-                messages.clear();
-                options.LaneStartValues = startValues;
-                options.HearEpoch = HearingEpoch();
-                RenderMode(track, state, cursor, stretchEnd, options, messages);
-                startValues = false;
+                // A live transpose change inside the stretch splits it too, so each piece is
+                // rendered, and its generators read the Key and chords row, at one amount.
+                auto const transposes = TransposesTrack(track);
 
-                if (audible)
+                for (auto piece = cursor; piece < stretchEnd;)
                 {
+                    auto const pieceEnd = transposes ? NextTransposeChange(piece, stretchEnd) : stretchEnd;
+                    auto const amount = transposes ? TransposeAt(piece) : 0;
+
+                    messages.clear();
+                    options.LaneStartValues = startValues;
+                    options.HearEpoch = HearingEpoch();
+                    options.HarmonyShift = amount;
+                    RenderMode(track, state, piece, pieceEnd, options, messages);
+                    startValues = false;
+                    piece = pieceEnd;
+
+                    if (!audible)
+                    {
+                        continue;
+                    }
+
+                    // Moved once, here, so what's recorded is what's heard.
+                    MoveForLiveTranspose(track.Id, transposes, amount, messages);
+
                     auto const clampOffsAt = switching ? Wrap(stretchEnd) : SegmentEnd();
 
                     // What an arpeggiator played, for recording, before the destination changes it.
@@ -1131,6 +1155,184 @@ namespace midisequencer
             }
 
             SendTo(track.Destination.Endpoint, info.SpeaksMidi2, timestamp, message.Words.data(), message.WordCount);
+        }
+    }
+
+    // ---------------------------------------------------------------- live transpose
+
+    _Use_decl_annotations_
+    void PlaybackEngine::SetTransposeAmount(uint64_t timestamp, int32_t amount, bool rightAway)
+    {
+        amount = std::clamp(amount, -MaximumLiveTranspose, MaximumLiveTranspose);
+
+        std::scoped_lock guard{ m_lock };
+
+        // Stopped, it's what the next Play starts with.
+        if (!m_playing || !m_clock.Now)
+        {
+            ResetTransposeLocked(amount);
+            return;
+        }
+
+        auto const now = m_clock.Now();
+        auto const at = timestamp == 0 || timestamp > now ? now : timestamp;
+
+        // A key pressed before this stretch of playback began counts from its start.
+        auto const tick = at >= m_segment.StartTimestamp ? std::max(m_segment.StartTick, TickAtTimestamp(at)) : m_segment.StartTick;
+        auto const when = rightAway ? TransposeTakesEffect::RightAway : m_transposeSettings.TakesEffect;
+
+        // A bar line past the loop's end is where the loop goes round.
+        auto const effect = std::min(TransposeTakesEffectAt(m_sequence != nullptr ? m_sequence->Meter : std::vector<MeterChange>{ MeterChange{} }, tick, when), SegmentEnd());
+        auto const unwrapped = Unwrap(effect);
+
+        // A later key replaces one still waiting.
+        std::erase_if(m_transposeChanges, [unwrapped](auto const& change) { return change.first >= unwrapped; });
+        m_transposeChanges.emplace_back(unwrapped, amount);
+
+        // Keys hammered faster than the music plays: the oldest settle into where it started.
+        constexpr size_t MaximumWaiting = 64;
+
+        while (m_transposeChanges.size() > MaximumWaiting)
+        {
+            m_transposeBase = m_transposeChanges.front().second;
+            m_transposeChanges.erase(m_transposeChanges.begin());
+        }
+    }
+
+    _Use_decl_annotations_
+    void PlaybackEngine::SetTransposeSettings(LiveTransposeSettings const& settings)
+    {
+        std::scoped_lock guard{ m_lock };
+        m_transposeSettings = settings;
+    }
+
+    int32_t PlaybackEngine::TransposeAmount() const
+    {
+        std::scoped_lock guard{ m_lock };
+
+        if (!m_playing || !m_clock.Now)
+        {
+            return m_transposeBase;
+        }
+
+        auto const now = m_clock.Now();
+        return now < m_segment.StartTimestamp ? TransposeAt(m_segment.UnwrappedStart) : TransposeAt(Unwrap(TickAtTimestamp(now)));
+    }
+
+    _Use_decl_annotations_
+    void PlaybackEngine::ResetTransposeLocked(int32_t amount)
+    {
+        m_transposeBase = amount;
+        m_transposeChanges.clear();
+        m_transposedNotes.clear();
+    }
+
+    _Use_decl_annotations_
+    int32_t PlaybackEngine::TransposeAt(int64_t unwrapped) const noexcept
+    {
+        auto amount = m_transposeBase;
+
+        for (auto const& [at, changed] : m_transposeChanges)
+        {
+            if (at > unwrapped)
+            {
+                break;
+            }
+
+            amount = changed;
+        }
+
+        return amount;
+    }
+
+    _Use_decl_annotations_
+    int64_t PlaybackEngine::NextTransposeChange(int64_t afterUnwrapped, int64_t until) const noexcept
+    {
+        for (auto const& [at, changed] : m_transposeChanges)
+        {
+            if (at > afterUnwrapped)
+            {
+                return std::min(at, until);
+            }
+        }
+
+        return until;
+    }
+
+    _Use_decl_annotations_
+    bool PlaybackEngine::TransposesTrack(Track const& track) const noexcept
+    {
+        return m_playing && m_sequence != nullptr && m_sequence->LiveTranspose && track.Transpose && !track.IsFolder;
+    }
+
+    _Use_decl_annotations_
+    void PlaybackEngine::MoveForLiveTranspose(std::wstring const& trackId, bool transposes, int32_t amount, std::vector<RenderedMessage>& messages)
+    {
+        auto sent = m_transposedNotes.find(trackId);
+
+        // Nothing moved and nothing still sounding moved: as written.
+        if (!transposes && (sent == m_transposedNotes.end() || sent->second.empty()))
+        {
+            return;
+        }
+
+        if (sent == m_transposedNotes.end())
+        {
+            sent = m_transposedNotes.emplace(trackId, std::unordered_map<uint32_t, uint8_t>{}).first;
+        }
+
+        auto& started = sent->second;
+
+        // A note's end comes out of the same render as its start, so each end goes to the number
+        // its start was sent as, whatever the amount is by then. Oldest first, for a note started
+        // again before it ended.
+        std::unordered_map<uint32_t, std::vector<uint8_t>> ends{};
+
+        for (auto& message : messages)
+        {
+            if (message.SkipsLiveTranspose)
+            {
+                continue;
+            }
+
+            auto const number = MessageNoteNumber(message.Words.data(), message.WordCount);
+
+            if (!number.has_value())
+            {
+                continue;
+            }
+
+            auto const key = (message.Words[0] & 0x0F0F0000u) | (static_cast<uint32_t>(*number) << 8);
+            auto moved = transposes ? TransposeNoteNumber(*number, amount) : *number;
+
+            if (message.Kind == RenderedKind::NoteOn)
+            {
+                if (transposes)
+                {
+                    started[key] = moved;
+                }
+                else
+                {
+                    started.erase(key);
+                }
+
+                ends[key].push_back(moved);
+            }
+            else if (auto const end = ends.find(key); message.Kind == RenderedKind::NoteOff && end != ends.end() && !end->second.empty())
+            {
+                moved = end->second.front();
+                end->second.erase(end->second.begin());
+            }
+            else if (auto const playing = started.find(key); playing != started.end())
+            {
+                // A per-note message, or an end whose start came earlier: the note that's sounding.
+                moved = playing->second;
+            }
+
+            if (moved != *number)
+            {
+                SetMessageNoteNumber(message.Words.data(), message.WordCount, moved);
+            }
         }
     }
 
@@ -1534,6 +1736,18 @@ namespace midisequencer
         SweepMetronome(now);
         SweepClockOutputs(now);
         SweepTimeCodeOutputs(now);
+
+        // Live transpose changes played long ago settle into the amount, so the list stays short.
+        if (now >= m_segment.StartTimestamp)
+        {
+            auto const settled = Unwrap(TickAtTimestamp(now)) - TicksPerQuarterNote * 8;
+
+            while (!m_transposeChanges.empty() && m_transposeChanges.front().first <= settled)
+            {
+                m_transposeBase = m_transposeChanges.front().second;
+                m_transposeChanges.erase(m_transposeChanges.begin());
+            }
+        }
 
         // Notes that have ended don't need ending again. They stay a little longer, so a short one
         // between two of the mixer's looks still shows on its meter.

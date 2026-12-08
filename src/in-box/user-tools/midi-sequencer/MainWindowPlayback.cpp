@@ -596,6 +596,7 @@ namespace winrt::midisequencer::implementation
             }
 
             m_engine->SetSettings(engine);
+            m_engine->SetTransposeSettings(m_transposeSettings);
             m_engine->SetFollowing(settings.FollowClock().IsOn());
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to apply the playback settings.")
@@ -791,6 +792,7 @@ namespace winrt::midisequencer::implementation
             auto const on = seq::AppSettings::Current().MetronomeEnabled();
             MetronomeToggle().IsChecked(on);
             ColorMetronome();
+            UpdateLiveTransposeButton();
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to update the transport.")
     }
