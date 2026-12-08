@@ -1,0 +1,61 @@
+# Sequencer windowing migration: baseline, ledger and contracts
+
+This folder holds the step 0 work for moving the MIDI Sequencer into a window with panes, a command list and saved layouts. Nothing here ships. It is design and tooling only, and no Sequencer source was changed to make it.
+
+The base was the `dec-2026-work` branch at commit `423fe43517b13bc607f2c03414c44f05bfe04e61`.
+
+## What is here
+
+| File | What it is | Made by |
+| --- | --- | --- |
+| [contracts.md](contracts.md) | The draft rules every migration session builds against: pane IDs, command IDs and arguments, selection, object lifetimes, song switching, storage and undo, keyboard order, AutomationId names, file ownership, open decisions. | By hand |
+| [feature-ledger.csv](feature-ledger.csv) | One row for each thing the Sequencer can do today, with the old entry point, the song operation, the proposed command ID, the pane or menu, undo and saving behavior, owner and evidence status. | The script, plus the curated rows |
+| [feature-ledger-summary.md](feature-ledger-summary.md) | Row counts by family, kind, owner and command domain, plus anything the script could not place. | The script |
+| [partial-ownership.md](partial-ownership.md) | Which session owns each `MainWindow*.cpp` file. | The script, from `ledger-map.psd1` |
+| [code-event-inventory.csv](code-event-inventory.csv) | Every event handler the script found in code that XAML cannot see (menus and gestures built in code). It is the list the hand rows were checked against. | The script |
+| [ledger-map.psd1](ledger-map.psd1) | The rules the script uses: which family, owner and pane each source file belongs to, and which key tables to read. | By hand |
+| [ledger-curated.csv](ledger-curated.csv) | Rows the script cannot see (drag gestures, startup and shutdown, the remote-control map, key rules), and corrections to generated rows. | By hand |
+| [ledger-evidence.csv](ledger-evidence.csv) | Where a row's behavior was checked after the move. Empty at step 0. Every row says "not yet checked" until a line is added here. | By hand, steps 1 to 4 |
+| [New-FeatureLedger.ps1](New-FeatureLedger.ps1) | The script that makes the ledger. | By hand |
+| [baseline-test-results.md](baseline-test-results.md) | The Sequencer unit tests before any change: 724 passed, 0 failed, and the 3 tests that were skipped on purpose. | By hand |
+| [performance-baseline.md](performance-baseline.md) | How startup time, memory and responsiveness are measured, with the consent steps. | By hand |
+| [Measure-SequencerBaseline.ps1](Measure-SequencerBaseline.ps1) | The measuring script. It starts the app, so it needs a yes from the product owner every time. | By hand |
+
+## Running the ledger script again
+
+The script only reads source files. It does not start the app, open a MIDI device or touch the service.
+
+From this folder:
+
+```powershell
+.\New-FeatureLedger.ps1
+```
+
+It writes `feature-ledger.csv`, `feature-ledger-summary.md`, `partial-ownership.md` and `code-event-inventory.csv` next to itself, and prints the row count, how many rows came from `ledger-curated.csv`, and the number of problems. It takes about 7 seconds, and the same source gives the same files.
+
+Useful options:
+
+- `-OutputFolder <folder>` writes the files somewhere else, so you can compare before you replace anything.
+- `-SourceRoot <folder>` reads the Sequencer from another checkout.
+- `-Check` writes nothing. It fails if a problem is found or a file in the output folder is out of date, so it can run in a build check.
+- `-CompareWith <csv file or git revision>` also writes `feature-ledger-changes.md`, which lists rows that were added, removed or changed since the earlier ledger. Use it at step 4, with the commit that holds the step 0 ledger, to find behavior that exists in the new code and not the old, or the other way round.
+
+The script reports a problem when a source file has no owner, a handler has no source, a curated row points at nothing, a generator or remote action is missing from the map, or gesture code has no hand-written row. Fix the map or the curated rows. Do not edit the generated files by hand.
+
+When a handler, menu item, setting, key or resource string is added to the Sequencer, run the script and commit the changed files with the code.
+
+## Measuring speed and memory
+
+Read [performance-baseline.md](performance-baseline.md) first. The script starts the Sequencer, plays the sample sequence out loud for about 20 seconds, and does this three times. It needs `-ConsentGiven`, and you may only pass that after the product owner says yes for that run. The same goes for `-SelfTest`, which makes a hidden window.
+
+`-CompareFiles <a.json>, <b.json>` compares two earlier results and starts nothing.
+
+## Where this lives
+
+These files are in `src\prototypes\midi-sequencer\design\migration`, next to the Sequencer design notes. Nothing in the build or the installer refers to the folder.
+
+## Rules for this folder
+
+- Plain, short sentences. en-US spelling. One line for each paragraph, bullet and table row.
+- Nothing about other products. Describe what the Sequencer does and what a person can see.
+- Nothing here reads or writes the MIDI Services configuration file. The measuring script only saves and restores the Sequencer's own settings key.
