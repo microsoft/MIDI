@@ -326,7 +326,7 @@ namespace midisequencer
                     Add(messages, maximum, event.Tick, RenderedKind::Other, event.Words.data(), event.WordCount);
                 };
 
-                ForEachPatternNote(clip, passStart, passEnd, pass, windowStart, windowEnd, true, addNote, &humanize, &addEvent);
+                ForEachPatternNote(clip, passStart, passEnd, pass, windowStart, windowEnd, true, addNote, &humanize, &addEvent, options.Fill);
             }
             else if (generated && clip.Generator->Type == GeneratorType::Arpeggiator)
             {

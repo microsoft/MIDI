@@ -69,6 +69,7 @@ namespace midisequencer
         Jump = 4,           // the playhead jumped: every note still held ends here
         Chord = 5,          // a chord from the keyboard (design section 69): Text is its name, empty back to the row
         TransposeSteps = 6, // Amount is the steps of the song's scale (design section 70)
+        Effect = 7,         // a performance effect started (design section 74): Amount is its PerformanceEffect
     };
 
     struct PerformanceEvent

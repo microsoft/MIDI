@@ -45,6 +45,7 @@
 #include "PerformanceRecorder.h"
 #include "SceneThen.h"
 #include "GeneratorControls.h"
+#include "PerformanceEffects.h"
 
 #include "ClockFollower.h"
 #include "MidiTimeCode.h"
@@ -380,6 +381,15 @@ namespace midisequencer
 
         void ThawAllGenerators();
 
+        // Performance effects (design section 74, PlaybackEngineEffects.cpp): what the effect
+        // buttons held now ask for. Repeat starts at the next slice on the grid and plays the last
+        // slice each track with T on played, again and again; Half time starts at the next beat
+        // and plays those tracks at half speed; letting go goes back to the music where it is now,
+        // at the next sixteenth note. Fill plays every pattern's fill steps from the next
+        // sixteenth note, on every track. Nothing already handed over changes, and each note's end
+        // goes to its start. While stopped, only Fill is kept, for the next Play. Any thread.
+        void SetPerformanceEffects(_In_ EffectsNow const& effects);
+
         // Starts and stops the engine's own thread, which calls Sweep every few milliseconds.
         void StartThread();
         void StopThread() noexcept;
@@ -540,6 +550,39 @@ namespace midisequencer
         // A tick on the timeline for an unwrapped one at or a little past the loop's end.
         int64_t WrapAhead(_In_ int64_t unwrapped) const noexcept;
 
+        // Performance effects (PlaybackEngineEffects.cpp). A change of time effect at the unwrapped
+        // tick it takes effect; what one track with T on is doing (its anchor is where it started
+        // on that track, and a repeat keeps the slice it plays); and what it played lately, which
+        // a repeat takes its slice from.
+        struct TimeEffectChange
+        {
+            int64_t AtUnwrapped{ std::numeric_limits<int64_t>::min() };
+            TimeEffect Time{ TimeEffect::None };
+        };
+
+        struct TrackEffectRun
+        {
+            TimeEffect Time{ TimeEffect::None };
+            int64_t Start{ std::numeric_limits<int64_t>::min() };
+            int64_t Anchor{ 0 };
+            int64_t SliceLength{ 0 };
+            std::vector<RenderedMessage> Slice{};
+        };
+
+        bool EffectsTrack(_In_ Track const& track) const noexcept;
+        TimeEffectChange const& TimeEffectAt(_In_ int64_t unwrapped) const noexcept;
+        int64_t NextTimeEffectChange(_In_ int64_t afterUnwrapped, _In_ int64_t until) const noexcept;
+        bool FillAt(_In_ int64_t unwrapped) const noexcept;
+        int64_t NextFillChange(_In_ int64_t afterUnwrapped, _In_ int64_t until) const noexcept;
+        bool StartEffectRunIfDue(_In_ Track const& track, _In_ int64_t unwrapped, _In_ int64_t leadMicroseconds);
+        void ReanchorEffect(_In_ std::wstring const& trackId, _In_ int64_t unwrapped);
+        void RenderEffect(_In_ Track const& track, _In_ TrackLaunch const& state, _In_ int64_t fromUnwrapped, _In_ int64_t toUnwrapped, _In_ RenderOptions const& options, _Inout_ std::vector<RenderedMessage>& messages);
+        void RenderUnwrapped(_In_ Track const& track, _In_ TrackLaunch const& state, _In_ int64_t fromUnwrapped, _In_ int64_t toUnwrapped, _In_ RenderOptions const& options, _Inout_ std::vector<RenderedMessage>& messages);
+        void KeepEffectPlayed(_In_ Track const& track, _In_ std::vector<RenderedMessage> const& messages, _In_ int64_t untilUnwrapped);
+        void EndTrackNotesAt(_In_ std::wstring const& trackId, _In_ uint64_t timestamp);
+        void ResetEffectsLocked();
+        PerformanceEvent EffectMarker(_In_ PerformanceEffect effect) const;
+
         void QueueNoteOff(
             _In_ std::wstring const& trackId,
             _In_ EndpointRef const& endpoint,
@@ -659,6 +702,17 @@ namespace midisequencer
 
         // Generators frozen on a pass, which every render while playing is given.
         FrozenPasses m_frozen{};
+
+        // Performance effects: what the buttons ask for, the time effect playback started with and
+        // each change after it, oldest first, the same for Fill, what each track with T on is
+        // doing, and what it played lately (unwrapped ticks, before live transpose).
+        EffectsNow m_effectsWanted{};
+        TimeEffectChange m_timeEffectBase{};
+        std::vector<TimeEffectChange> m_timeEffectChanges{};
+        bool m_fillBase{ false };
+        std::vector<std::pair<int64_t, bool>> m_fillChanges{};
+        std::unordered_map<std::wstring, TrackEffectRun> m_effectRuns{};
+        std::unordered_map<std::wstring, std::vector<RenderedMessage>> m_effectPlayed{};
 
         // Record performance: where everything goes, how far through this stretch of playback the
         // tempo, meter, key and tags have gone in, markers waiting for the unwrapped tick they

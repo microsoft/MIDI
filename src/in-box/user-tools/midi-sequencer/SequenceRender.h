@@ -130,6 +130,10 @@ namespace midisequencer
         // often it goes round. Only playback has it.
         FrozenPasses* Frozen{ nullptr };
 
+        // The Fill performance effect (design section 74): patterns play every pass as a fill
+        // pass. Only playback sets it.
+        bool Fill{ false };
+
         size_t MaximumMessages{ MaximumRenderedMessages };
 
         // The passes through looping clips left for renders that share this count, so a file

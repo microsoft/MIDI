@@ -391,7 +391,8 @@ namespace midisequencer
         bool applyChance,
         std::function<void(Note const&)> const& add,
         HumanizeContext const* humanize,
-        std::function<void(ClipEvent const&)> const* addEvent)
+        std::function<void(ClipEvent const&)> const* addEvent,
+        bool fill)
     {
         if (!clip.Pattern.has_value())
         {
@@ -399,6 +400,9 @@ namespace midisequencer
         }
 
         auto const& pattern = *clip.Pattern;
+
+        // Fill and Not fill are the only conditions that read the clip's pass.
+        auto const fillPass = [fill, &pattern](uint64_t pass) noexcept { return fill ? FillPassOf(pass, pattern.FillEvery) : pass; };
         auto const windowStart = std::max(fromTick, passStart);
         auto const windowEnd = std::min(toTick, passEnd);
 
@@ -484,7 +488,7 @@ namespace midisequencer
 
                 auto const lanePass = global / laneSteps;
 
-                if (applyChance ? !StepPlaysOnPass(*step, clip.Seed, lane.Id, lanePass, pass, pattern.FillEvery) : !ConditionHolds(*step, lanePass, pass, pattern.FillEvery))
+                if (applyChance ? !StepPlaysOnPass(*step, clip.Seed, lane.Id, lanePass, fillPass(pass), pattern.FillEvery) : !ConditionHolds(*step, lanePass, fillPass(pass), pattern.FillEvery))
                 {
                     continue;
                 }
@@ -501,8 +505,8 @@ namespace midisequencer
                     auto const beforeLanePass = before / laneSteps;
 
                     if (previous != nullptr && previous->Slide &&
-                        (applyChance ? StepPlaysOnPass(*previous, clip.Seed, lane.Id, beforeLanePass, beforePass, pattern.FillEvery)
-                            : ConditionHolds(*previous, beforeLanePass, beforePass, pattern.FillEvery)))
+                        (applyChance ? StepPlaysOnPass(*previous, clip.Seed, lane.Id, beforeLanePass, fillPass(beforePass), pattern.FillEvery)
+                            : ConditionHolds(*previous, beforeLanePass, fillPass(beforePass), pattern.FillEvery)))
                     {
                         Note from{};
                         from.Tick = std::max(passStart, passStart + into - stepTicks);

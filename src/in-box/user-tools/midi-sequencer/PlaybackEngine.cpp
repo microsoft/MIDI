@@ -505,6 +505,10 @@ namespace midisequencer
         m_history.clear();
         ResetLiveChordLocked(liveChord);
 
+        // Performance effects start again with the music: Fill held carries on, and a time
+        // effect waits to be pressed again.
+        ResetEffectsLocked();
+
         // A start inside the loop's end plays on; the loop applies only from inside it.
         m_renderedUntil.clear();
         m_metronomeUntil = m_segment.StartTick;
@@ -554,6 +558,13 @@ namespace midisequencer
                 auto chord = LiveChordMarker(m_liveChordBase.Chord, startTick);
                 chord.Timestamp = m_segment.StartTimestamp;
                 TapEvent(std::move(chord));
+            }
+
+            if (!wasPlaying && m_fillBase)
+            {
+                auto fill = EffectMarker(PerformanceEffect::Fill);
+                fill.Timestamp = m_segment.StartTimestamp;
+                TapEvent(std::move(fill));
             }
         }
 
@@ -771,6 +782,9 @@ namespace midisequencer
         // So do chords from the keyboard: back to the row.
         ResetLiveChordLocked(std::nullopt);
 
+        // And performance effects end. Only Fill still held is kept, for the next Play.
+        ResetEffectsLocked();
+
         // Keys still down stay down, but nothing latched plays on, and the next keys start their
         // order from the beginning.
         for (auto& [id, keys] : m_keys)
@@ -951,28 +965,46 @@ namespace midisequencer
         auto const end = Unwrap(horizonTick);
 
         // A launch or a stop that falls inside this stretch splits it: what played before, up to
-        // that point, and what plays after, from it. A muted track still moves on, so unmuting it
-        // doesn't play what was skipped.
-        for (int guard = 0; cursor < end && guard < 8; ++guard)
+        // that point, and what plays after, from it. So does a performance effect starting or
+        // ending on a track with T on (PlaybackEngineEffects.cpp). A muted track still moves on, so
+        // unmuting it doesn't play what was skipped.
+        auto const effects = EffectsTrack(track);
+
+        for (int guard = 0; cursor < end && guard < 16; ++guard)
         {
+            if (StartEffectRunIfDue(track, cursor, lead))
+            {
+                startValues = true;
+            }
+
             auto stretchEnd = end;
-            auto const switching = state.Pending && state.PendingAtUnwrapped < end;
+            auto switching = state.Pending && state.PendingAtUnwrapped < end;
 
             if (switching)
             {
                 stretchEnd = std::max(cursor, state.PendingAtUnwrapped);
             }
 
+            // An effect that changes first ends the stretch there, and the launch waits for the next.
+            auto const effectCut = effects ? NextTimeEffectChange(cursor, stretchEnd) : stretchEnd;
+            auto const cutting = effectCut < stretchEnd;
+
+            if (cutting)
+            {
+                stretchEnd = effectCut;
+                switching = false;
+            }
+
             if (stretchEnd > cursor)
             {
                 // A live transpose change inside the stretch splits it too, so each piece is
                 // rendered, and its generators read the Key and chords row, at one amount. So does
-                // a chord from the keyboard, on every track.
+                // a chord from the keyboard, and Fill, on every track.
                 auto const transposes = TransposesTrack(track);
 
                 for (auto piece = cursor; piece < stretchEnd;)
                 {
-                    auto const pieceEnd = NextLiveChordChange(piece, transposes ? NextTransposeChange(piece, stretchEnd) : stretchEnd);
+                    auto const pieceEnd = NextFillChange(piece, NextLiveChordChange(piece, transposes ? NextTransposeChange(piece, stretchEnd) : stretchEnd));
                     auto const amount = transposes ? TransposeAt(piece) : 0;
 
                     messages.clear();
@@ -981,8 +1013,9 @@ namespace midisequencer
                     options.HarmonyShift = amount;
                     options.HarmonyShiftInScaleSteps = m_transposeSettings.Mode == TransposeMode::ScaleSteps;
                     options.NoTransposeKey = m_transposeSettings.NoTransposeKey;
+                    options.Fill = FillAt(piece);
                     SetLiveChordOptions(piece, options);
-                    RenderMode(track, state, piece, pieceEnd, options, messages);
+                    RenderEffect(track, state, piece, pieceEnd, options, messages);
                     startValues = false;
                     piece = pieceEnd;
 
@@ -991,10 +1024,16 @@ namespace midisequencer
                         continue;
                     }
 
+                    // What a repeat takes its slice from: what was heard, before it's moved.
+                    if (effects || m_effectPlayed.contains(track.Id))
+                    {
+                        KeepEffectPlayed(track, messages, pieceEnd);
+                    }
+
                     // Moved once, here, so what's recorded is what's heard.
                     MoveForLiveTranspose(track.Id, transposes, amount, messages);
 
-                    auto const clampOffsAt = switching ? Wrap(stretchEnd) : SegmentEnd();
+                    auto const clampOffsAt = switching || cutting ? Wrap(stretchEnd) : SegmentEnd();
 
                     // What an arpeggiator played, for recording, before the destination changes it.
                     // The window takes these every frame; a window that doesn't loses the oldest.
@@ -1057,6 +1096,7 @@ namespace midisequencer
                 state.ClipStartUnwrapped = state.PendingAtUnwrapped;
                 state.Pending = false;
                 startValues = true;
+                ReanchorEffect(track.Id, stretchEnd);
 
                 // Back on the timeline part way through: each channel gets what it would have by now.
                 if (state.Mode == TrackPlayMode::Timeline && audible)

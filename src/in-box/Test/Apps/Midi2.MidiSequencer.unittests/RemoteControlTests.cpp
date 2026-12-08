@@ -349,9 +349,10 @@ void RemoteControlTests::FeedbackSendsOnlyWhatChanged()
     first.Transpose = { true, false };
     first.Playing = true;
 
-    // A surface that just connected gets everything: 4 slots, 10 switches and 5 transport lights.
+    // A surface that just connected gets everything: 4 slots, 10 switches, 5 transport lights and
+    // 5 performance effects.
     auto const everything = RemoteFeedback(nullptr, first);
-    VERIFY_ARE_EQUAL(size_t{ 19 }, everything.size());
+    VERIFY_ARE_EQUAL(size_t{ 24 }, everything.size());
     VERIFY_IS_TRUE(Contains(everything, Midi1(0, 0xB, 0, RemoteControllerTranspose, 127)));
     VERIFY_IS_TRUE(Contains(everything, Midi1(0, 0x8, RemoteSequenceChannel, RemoteNoteLiveTranspose, 0)));
     VERIFY_IS_TRUE(Contains(everything, Midi1(0, 0x9, 0, 1, 127)));

@@ -168,6 +168,7 @@
     <ClInclude Include="LiveControls.h" />
     <ClInclude Include="GeneratorControls.h" />
     <ClInclude Include="PerformanceRecorder.h" />
+    <ClInclude Include="PerformanceEffects.h" />
     <ClInclude Include="RemoteEndpoint.h" />
     <ClInclude Include="GlassLayoutWriter.h" />
     <ClInclude Include="SampleSequence.h" />
@@ -406,6 +407,7 @@
     <ClCompile Include="MainWindowLiveChords.cpp" />
     <ClCompile Include="MainWindowSceneThen.cpp" />
     <ClCompile Include="MainWindowStage.cpp" />
+    <ClCompile Include="MainWindowEffects.cpp" />
     <ClCompile Include="MainWindowLiveControls.cpp" />
     <ClCompile Include="MainWindowPerformance.cpp" />
     <ClCompile Include="MainWindowPattern.cpp" />
@@ -612,6 +614,12 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="GeneratorControls.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="PlaybackEngineEffects.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="PerformanceEffects.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="PlaybackEngineFreeze.cpp">

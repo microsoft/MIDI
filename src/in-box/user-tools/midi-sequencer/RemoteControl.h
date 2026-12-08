@@ -24,10 +24,13 @@
 //     note 64          stop every track, 65 every track back to the timeline
 //     note 96 play, 97 stop, 98 record, 99 loop, 100 metronome, 101 go to the start,
 //     102 live transpose on or off
+//     note 103 to 107  performance effects while held: repeat 1/4, repeat 1/8, repeat 1/16, half
+//                      time, fill (design section 74). Note on holds, note off lets go.
 //
-// Notes act when they go on. A note off, or a note on at velocity 0, does nothing. What goes back
-// is the same notes and controllers: a note on at 127 for a clip that's playing or recording and
-// for a transport button that's on, and a note off when it isn't; controllers at 127 or 0.
+// Notes act when they go on. A note off, or a note on at velocity 0, does nothing, except for the
+// performance effects. What goes back is the same notes and controllers: a note on at 127 for a
+// clip that's playing or recording, for a transport button that's on and for an effect that's
+// held, and a note off when it isn't; controllers at 127 or 0.
 //
 // Free of pch.h and XAML, so the unit tests use it unchanged.
 
@@ -57,6 +60,10 @@ namespace midisequencer
     inline constexpr uint8_t RemoteNoteMetronome = 100;
     inline constexpr uint8_t RemoteNoteGoToStart = 101;
     inline constexpr uint8_t RemoteNoteLiveTranspose = 102;
+
+    // The first of the five performance effect notes, in PerformanceEffect order.
+    inline constexpr uint8_t RemoteNoteFirstEffect = 103;
+    inline constexpr size_t RemoteEffectCount = 5;
 
     inline constexpr uint8_t RemoteControllerMute = 20;
     inline constexpr uint8_t RemoteControllerSolo = 21;
@@ -88,6 +95,9 @@ namespace midisequencer
 
         // Freeze the generators a track plays (design section 72).
         Freeze,
+
+        // Hold a performance effect, or let go of it (design section 74). Effect is which.
+        Effect,
     };
 
     struct RemoteCommand
@@ -98,8 +108,11 @@ namespace midisequencer
         size_t Track{ 0 };
         size_t Scene{ 0 };
 
-        // For mute, solo, arm, a track's T and Freeze.
+        // For mute, solo, arm, a track's T, Freeze, and an effect held.
         bool On{ false };
+
+        // For an effect: 0 to 4, in PerformanceEffect order.
+        uint8_t Effect{ 0 };
 
         bool operator==(RemoteCommand const&) const = default;
     };
@@ -125,6 +138,9 @@ namespace midisequencer
         bool Loop{ false };
         bool Metronome{ false };
         bool LiveTranspose{ false };
+
+        // Which performance effects are held, in PerformanceEffect order.
+        std::array<bool, RemoteEffectCount> Effects{};
 
         bool operator==(RemoteState const&) const = default;
     };

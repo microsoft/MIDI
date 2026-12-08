@@ -133,6 +133,11 @@ namespace winrt::midisequencer::implementation
         void OnOpenPerformanceClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnDismissPerformanceSavedClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnStageViewClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
+
+        // Performance effects (MainWindowEffects.cpp, design section 74): the transport's Effects
+        // flyout, and an effect's name for a performance recording's marker ("Repeat 1/8").
+        void OnEffectsClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
+        static winrt::hstring PerformanceEffectName(_In_ int32_t effect);
         void OnClockClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnTempoDisplayClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnTapTempoClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
@@ -1600,6 +1605,18 @@ namespace winrt::midisequencer::implementation
         controls::StackPanel StageSidePanel();
         void UpdateStageSlots() noexcept;
 
+        // ---- performance effects (MainWindowEffects.cpp, design section 74) ----
+        // The buttons, in the stage view's strip and the transport's flyout. Each is held by the
+        // pointer, or by Space or Enter (byKey); a screen reader's Invoke turns it on until it's
+        // invoked again. HoldEffect is what every place that holds one calls.
+        void FillStageEffectsStrip();
+        controls::Button MakeEffectButton(_In_ seq::PerformanceEffect effect, _In_ seq::EffectSource source, _In_ bool forStage);
+        void HoldEffectButton(_In_ size_t index, _In_ bool held, _In_ bool byKey) noexcept;
+        void InvokeEffectButton(_In_ size_t index) noexcept;
+        void HoldEffect(_In_ seq::PerformanceEffect effect, _In_ seq::EffectSource source, _In_ bool held) noexcept;
+        void ReleaseEffects(_In_ seq::EffectSource source) noexcept;
+        void UpdateEffectButtons() noexcept;
+
         // ---- the transpose source (MainWindowTransposeSource.cpp, design section 67) ----
         // Set transpose source…; back to Studio setup afterward when opened from there.
         void ShowSetTransposeSource(_In_ bool backToStudio);
@@ -2131,6 +2148,23 @@ namespace winrt::midisequencer::implementation
         controls::TextBlock m_stagePerformanceText{ nullptr };
         controls::StackPanel m_stageEffects{ nullptr };
         controls::StackPanel m_stageSide{ nullptr };
+
+        // Performance effects (MainWindowEffects.cpp): which are held and from where, and each
+        // button, by index, with how it's held now and when the pointer last let go of it.
+        struct EffectButton
+        {
+            controls::Button Button{ nullptr };
+            seq::PerformanceEffect Effect{ seq::PerformanceEffect::Repeat4 };
+            seq::EffectSource Source{ seq::EffectSource::Stage };
+            bool PointerHeld{ false };
+            bool KeyHeld{ false };
+            bool ShownOn{ false };
+            uint64_t ReleasedAt{ 0 };
+        };
+
+        seq::EffectsHeld m_effectsHeld{};
+        std::vector<EffectButton> m_effectButtons{};
+        controls::Flyout m_effectsFlyout{ nullptr };
 
         // The transpose source (MainWindowTransposeSource.cpp, design section 67). The route and
         // Learn's sources and token are read on the service's thread under m_inputLock; the rest is

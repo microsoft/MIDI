@@ -724,6 +724,9 @@ namespace winrt::midisequencer::implementation
             m_position = m_engine->PositionTick();
             m_engine->Stop();
 
+            // An effect a screen reader turned on ends with the music (MainWindowEffects.cpp).
+            ReleaseEffects(seq::EffectSource::Latch);
+
             // Writing from the mixer ends with the music.
             CommitMixerEdit();
 

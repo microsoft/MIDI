@@ -676,6 +676,25 @@ The stage view fills the window with what you need on stage, in type big enough 
 
 The stage view uses the window's style and theme. In high contrast, the pads use your high contrast colors, and the playing pad is highlighted. Messages that normally show in the status bar wait there until you leave the stage view.
 
+### Performance effects
+
+Hold a button while the music plays and the music changes. Let go and it goes back to where the song is now. The buttons are along the bottom of the stage view, and in a small pop-up from the **Effects** button (a lightning bolt) next to the transpose button in the transport.
+
+<!-- screenshot needed: the stage view's effects strip under the pads, with Repeat 1/8 held and showing its accent edge -->
+
+- **Repeat 1/4, Repeat 1/8, Repeat 1/16.** Each track with **T** on plays its last quarter, eighth or sixteenth note again and again, like a stutter. It starts at the next quarter, eighth or sixteenth note, so it stays in time. Hold Repeat 1/8 and then Repeat 1/16 for a roll that speeds up.
+- **Half time.** Each track with **T** on plays at half speed from the next beat. The other tracks keep going as they were.
+- **Fill.** Every pattern plays its **Fill** steps instead of its **Not fill** steps, on every track. See [Accents, ghost notes and fills](#accents-ghost-notes-and-fills). Hold Fill before you press Play and the song starts with a fill.
+- **Which tracks.** Repeat and Half time change the tracks that have **T** on, the same switch live transpose uses. Fill changes every track, because only patterns with fill steps sound different. Turn T off on a drum track you don't want to stutter.
+- **One at a time.** Only one of Repeat and Half time plays at once: the one you pressed last. Let go of it and the one you're still holding takes over. Fill works with either.
+- **Letting go** takes effect at the next sixteenth note. The music carries on from where the song is then, not from where the effect started.
+- **Notes never hang.** A note that's playing when an effect starts or stops ends right there, and Stop ends everything.
+- **Hold it with anything.** Use the mouse, a finger, or Space or Enter while the button has the focus. Several fingers can hold several buttons. A screen reader that can only select a button turns the effect on, and selecting it again turns it off. Stop turns it off too.
+- **Record performance** records the effects as you hear them, and adds a marker such as "Repeat 1/8" where each one starts.
+- **Remote control.** Notes 103 to 107 on channel 16 of group 1 hold Repeat 1/4, Repeat 1/8, Repeat 1/16, Half time and Fill while the note is down. The sequencer lights the note while the effect is held.
+
+The sequencer hands notes to Windows a moment ahead, so an effect starts at the next spot on the grid that hasn't been sent yet. Press a little before the beat you want.
+
 ## Live transpose
 
 Live transpose lets you play a song in a new key while it plays, by moving chosen tracks up or down. It works only while the sequence plays. Editing, trying a sound and the piano roll's keys are never moved.
@@ -790,7 +809,7 @@ Windows MIDI Keyboard is different. When it opens on a device, it asks the devic
 
 **Stop at the end of the song** is in **Clock and sync** too. It's off at first, so playback keeps going past the last clip, as it always has. Turn it on and playback stops where the last clip ends, and the playhead waits there. When the loop is on, playback goes round the loop instead. A clip you started from the launcher, recording, or following another device's clock keeps playing.
 
-**Remote control…** on the File menu makes a MIDI endpoint for the sequencer, called **MIDI Sequencer**. A controller, another app, or a MIDI Glass layout can send to it to play, stop, launch clips and scenes, mute, solo or arm tracks, turn live transpose on or off for a track or the whole sequence, and freeze a track's generators. The sequencer sends back what's playing, so a surface can light up. That dialog can also make a [Windows MIDI Glass]({{ site.baseurl }}/tools/midiglass/) layout for the sequence.
+**Remote control…** on the File menu makes a MIDI endpoint for the sequencer, called **MIDI Sequencer**. A controller, another app, or a MIDI Glass layout can send to it to play, stop, launch clips and scenes, mute, solo or arm tracks, turn live transpose on or off for a track or the whole sequence, freeze a track's generators, and hold the [performance effects](#performance-effects). The sequencer sends back what's playing, so a surface can light up. That dialog can also make a [Windows MIDI Glass]({{ site.baseurl }}/tools/midiglass/) layout for the sequence.
 
 ## Importing and exporting
 
@@ -962,6 +981,7 @@ Keys without Ctrl, such as Space, L or Delete, don't work while you're typing in
 | Enter or Space, on a pad | Launch its scene | Stage view |
 | Space, with no pad picked | Play, or stop if it's playing | Stage view |
 | Esc or F11 | Leave the stage view | Stage view |
+| Space or Enter, held on an effect button | Hold that performance effect | Stage view and the Effects pop-up |
 | V | Use the Select tool | Clip editor |
 | B | Use the Draw tool | Clip editor |
 | E | Use the Erase tool. Press it again to go back to Draw | Clip editor |

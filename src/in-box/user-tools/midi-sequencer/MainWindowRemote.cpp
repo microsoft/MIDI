@@ -196,6 +196,12 @@ namespace winrt::midisequencer::implementation
             }
 
             m_remoteShown.reset();
+
+            // A surface that goes away can't let go of an effect it holds.
+            if (!m_closing)
+            {
+                ReleaseEffects(seq::EffectSource::Remote);
+            }
         }
         catch (...)
         {
@@ -298,6 +304,14 @@ namespace winrt::midisequencer::implementation
 
             case seq::RemoteAction::LiveTranspose:
                 SetLiveTransposeOn(!m_doc.LiveTranspose);
+                break;
+
+            case seq::RemoteAction::Effect:
+                // Held while the note is on (MainWindowEffects.cpp).
+                if (command->Effect < seq::PerformanceEffectCount)
+                {
+                    HoldEffect(static_cast<seq::PerformanceEffect>(command->Effect), seq::EffectSource::Remote, command->On);
+                }
                 break;
 
             case seq::RemoteAction::LaunchScene:
@@ -417,6 +431,12 @@ namespace winrt::midisequencer::implementation
         state.Loop = LoopToggle().IsChecked() != nullptr && LoopToggle().IsChecked().GetBoolean();
         state.Metronome = MetronomeToggle().IsChecked() != nullptr && MetronomeToggle().IsChecked().GetBoolean();
         state.LiveTranspose = m_doc.LiveTranspose;
+
+        for (size_t effect = 0; effect < state.Effects.size() && effect < seq::PerformanceEffectCount; ++effect)
+        {
+            state.Effects[effect] = m_effectsHeld.IsHeld(static_cast<seq::PerformanceEffect>(effect));
+        }
+
         return state;
     }
 

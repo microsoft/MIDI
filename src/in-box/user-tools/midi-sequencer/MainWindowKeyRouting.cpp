@@ -50,11 +50,16 @@ namespace winrt::midisequencer::implementation
                 return seq::FocusedPart::OwnKeys;
             }
 
-            // A scene pad in the stage view (MainWindowStage.cpp): Space launches it.
-            if (auto const element = focused.try_as<xaml::FrameworkElement>();
-                element != nullptr && winrt::unbox_value_or<winrt::hstring>(element.Tag(), L"") == L"StagePad")
+            // A scene pad in the stage view (MainWindowStage.cpp): Space launches it. A performance
+            // effect button (MainWindowEffects.cpp) holds its effect while Space is down.
+            if (auto const element = focused.try_as<xaml::FrameworkElement>(); element != nullptr)
             {
-                return seq::FocusedPart::StagePad;
+                auto const tag = winrt::unbox_value_or<winrt::hstring>(element.Tag(), L"");
+
+                if (tag == L"StagePad" || tag == L"EffectButton")
+                {
+                    return seq::FocusedPart::StagePad;
+                }
             }
 
             if (auto const host = m_timelineBar.Host(); host != nullptr && focused == host)

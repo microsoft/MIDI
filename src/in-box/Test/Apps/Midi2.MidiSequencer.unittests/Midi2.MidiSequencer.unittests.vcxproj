@@ -120,6 +120,7 @@
     <ClInclude Include="TransposeStepsTests.h" />
     <ClInclude Include="SceneThenTests.h" />
     <ClInclude Include="StageViewTests.h" />
+    <ClInclude Include="PerformanceEffectsTests.h" />
     <ClInclude Include="LiveControlsTests.h" />
     <ClInclude Include="PerformanceRecorderTests.h" />
     <ClInclude Include="DawProjectTests.h" />
@@ -197,6 +198,7 @@
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\TransposeSteps.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\SceneThen.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\StageView.h" />
+    <ClInclude Include="..\..\..\user-tools\midi-sequencer\PerformanceEffects.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\PerformanceRecorder.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\GlassLayoutWriter.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\ArrangeLayout.h" />
@@ -252,6 +254,7 @@
     <ClCompile Include="TransposeStepsTests.cpp" />
     <ClCompile Include="SceneThenTests.cpp" />
     <ClCompile Include="StageViewTests.cpp" />
+    <ClCompile Include="PerformanceEffectsTests.cpp" />
     <ClCompile Include="LiveControlsTests.cpp" />
     <ClCompile Include="PerformanceRecorderTests.cpp" />
     <ClCompile Include="DawProjectTests.cpp" />
@@ -347,6 +350,8 @@
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\StageView.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\PlaybackEngineSceneThen.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\PlaybackEngineFreeze.cpp" />
+    <ClCompile Include="..\..\..\user-tools\midi-sequencer\PlaybackEngineEffects.cpp" />
+    <ClCompile Include="..\..\..\user-tools\midi-sequencer\PerformanceEffects.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\LiveControls.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\GeneratorControls.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\PerformanceRecorder.cpp" />

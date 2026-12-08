@@ -16,9 +16,9 @@
 //   so the stage has the style's colors.
 // - Layout, top to bottom: the transport strip; the scene playing in large type with what its
 //   Then does next and a bar that fills, and the chord from the keyboard at the right; the pads,
-//   with a side panel at the right; and a strip of effects under them. The side panel and the
-//   strip are empty for now, and hidden until something is put in them (StageSidePanel and
-//   StageEffectsStrip).
+//   with a side panel at the right; and a strip of effects under them. The strip holds the
+//   performance effects' buttons (MainWindowEffects.cpp). The side panel is empty for now, and
+//   each is hidden while it's empty (StageSidePanel and StageEffectsStrip).
 // - Keys: the arrow keys move between pads, Enter or Space launches the pad with the focus, and
 //   Space plays and stops when no pad has it. Esc or F11 leaves. The window's editing shortcuts
 //   do nothing here, so nothing hidden can be changed by a stray key.
@@ -546,6 +546,9 @@ namespace winrt::midisequencer::implementation
 
         RootGrid().Children().Append(stage);
         m_stage = stage;
+
+        // The performance effects' buttons (MainWindowEffects.cpp).
+        FillStageEffectsStrip();
     }
 
     void MainWindow::RebuildStagePads() noexcept

@@ -795,6 +795,13 @@
                         Content="&#xE70D;"
                         Click="OnLiveTransposeMenuClick" />
 
+                <!-- Performance effects (design section 74): buttons held to repeat, play at half time or play a fill. -->
+                <Button x:Name="EffectsButton"
+                        x:Uid="EffectsButton"
+                        Style="{StaticResource TransportButtonStyle}"
+                        Content="&#xE945;"
+                        Click="OnEffectsClick" />
+
                 <Rectangle x:Name="TransportSeparator1" Width="1" Height="24" Margin="6,0,6,0" Fill="{ThemeResource SeqDividerBrush}" />
 
                 <!-- The two displays: where playback is, and the tempo and meter there. -->
