@@ -9,7 +9,7 @@
 // does with them (drag, drop, tabs, splitters, pins, menus, keys, screen readers).
 //
 // An app registers its panes, gives the manager a starting layout, and the manager makes and
-// owns every window: the main window and each floating window. Panes keep their content (and
+// owns its hosts; it can reuse an app's main window. Panes keep their content (and
 // so their state) when they move between groups and windows.
 //
 //   docking::ui::DockOptions options;
@@ -27,6 +27,7 @@
 #include "EscapeRule.h"
 #include "Geometry.h"
 #include "LayoutHistory.h"
+#include "ShortcutRouting.h"
 
 #include <functional>
 #include <map>
@@ -39,6 +40,7 @@
 #include <winrt/Microsoft.UI.Dispatching.h>
 #include <winrt/Microsoft.UI.Input.h>
 #include <winrt/Microsoft.UI.Xaml.h>
+#include <winrt/Microsoft.UI.Xaml.Controls.h>
 
 namespace commandkit
 {
@@ -127,6 +129,14 @@ namespace docking::ui
     {
         std::wstring appName = L"App";
 
+        // Optional borrowed main window, used only for the main host. Without a content host its
+        // Content is replaced while docked and restored at teardown. With a content host, that
+        // panel must be inside this window's existing Content; only our root is added/removed.
+        // The app owns the window and restores its own title bar after destroying the manager.
+        // Use mainWindowMayClose for the one save/cancel path, not a second Closing handler.
+        winrt::Microsoft::UI::Xaml::Window mainWindow{ nullptr };
+        winrt::Microsoft::UI::Xaml::Controls::Panel mainContentHost{ nullptr };
+
         // Content for the main window's title bar, between the name and the pin button (the
         // app's menus, a layout picker). Interactive controls there still work. A MenuBar, given
         // alone or as a child of a panel given here, is fitted to the title bar's height and font.
@@ -139,6 +149,12 @@ namespace docking::ui
         // The app's command registry. The manager registers its own commands (F6, Ctrl+Tab,
         // Alt+Minus and so on) in it and sends every key press in its windows to it.
         commandkit::CommandRegistry* commands = nullptr;
+
+        // Called for down/up with the originating host and all modifier flags, after active
+        // docking modes and Escape ownership. Registry continues normal handling; Handled
+        // consumes the event; FocusedControl leaves it unhandled without dispatching a command.
+        // Unset preserves existing routing. This callback must not destroy the manager.
+        ShortcutRouter routeShortcut;
 
         IOutsideWindows* outside = nullptr;
 
@@ -438,6 +454,7 @@ namespace docking::ui
 
     private:
         DockOptions m_options;
+        ShortcutRouting m_shortcutRouting;
         Layout m_layout;
         std::wstring m_mainTitle;
         std::wstring m_mainSpoken;

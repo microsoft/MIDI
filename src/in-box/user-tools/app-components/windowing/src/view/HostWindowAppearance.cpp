@@ -337,8 +337,9 @@ namespace docking::ui
         controls::Grid::SetColumn(m_captionButtons, 5);
 
         m_minButton = CaptionButton(L"\uE921", text::Get(L"CaptionMinimize"), false);
-        m_minButton.Click([this](auto&&, auto&&)
+        m_minButton.Click([this, alive = m_alive](auto&&, auto&&)
             {
+                if (!*alive) return;
                 if (auto presenter = Presenter(m_appWindow))
                 {
                     presenter.Minimize();
@@ -348,8 +349,9 @@ namespace docking::ui
         // Windows handles a click here itself (it's a non-client Maximize region); Click only comes
         // if that region isn't in place, and then does the same thing.
         m_maxButton = CaptionButton(L"\uE922", text::Get(L"CaptionMaximize"), false);
-        m_maxButton.Click([this](auto&&, auto&&)
+        m_maxButton.Click([this, alive = m_alive](auto&&, auto&&)
             {
+                if (!*alive) return;
                 if (auto presenter = Presenter(m_appWindow))
                 {
                     presenter.State() == uiwin::OverlappedPresenterState::Maximized ? presenter.Restore() : presenter.Maximize();
@@ -357,8 +359,9 @@ namespace docking::ui
             });
 
         m_closeButton = CaptionButton(L"\uE8BB", text::Get(L"CaptionClose"), true);
-        m_closeButton.Click([this](auto&&, auto&&)
+        m_closeButton.Click([this, alive = m_alive](auto&&, auto&&)
             {
+                if (!*alive) return;
                 // The same path as Alt+F4, so a floating window closes the way the layout says.
                 PostMessageW(m_hwnd, WM_SYSCOMMAND, SC_CLOSE, 0);
             });
@@ -368,11 +371,14 @@ namespace docking::ui
         m_captionButtons.Children().Append(m_closeButton);
         m_titleBar.Children().Append(m_captionButtons);
 
-        m_titleBar.SizeChanged([this](auto&&, auto&&) { Guarded(L"caption regions", [&] { UpdateCaptionRegions(); }); });
-        auto once = std::make_shared<bool>(false);
-        m_root.Loaded([this, once](auto&&, auto&&)
+        m_titleBar.SizeChanged([this, alive = m_alive](auto&&, auto&&)
             {
-                if (*once || !m_maxButton)
+                if (*alive) Guarded(L"caption regions", [&] { UpdateCaptionRegions(); });
+            });
+        auto once = std::make_shared<bool>(false);
+        m_root.Loaded([this, once, alive = m_alive](auto&&, auto&&)
+            {
+                if (!*alive || *once || !m_maxButton)
                 {
                     return;
                 }
@@ -381,8 +387,9 @@ namespace docking::ui
                 Guarded(L"caption setup", [&]
                     {
                         UpdateCaptionRegions();
-                        m_root.XamlRoot().Changed([this](auto&&, auto&&)
+                        m_rootChangedEvent = m_root.XamlRoot().Changed(winrt::auto_revoke, [this, alive = m_alive](auto&&, auto&&)
                             {
+                                if (!*alive) return;
                                 // Moved to a monitor with another scale: the title text is snapped again.
                                 Guarded(L"caption regions", [&] { UpdateCaptionRegions(); FitTitleContent(m_manager->ShownAppearance(), m_manager->Sizes()); });
                             });
@@ -575,9 +582,13 @@ namespace docking::ui
             m_pictureTimer = m_window.DispatcherQueue().CreateTimer();
             m_pictureTimer.Interval(std::chrono::milliseconds(300));
             m_pictureTimer.IsRepeating(false);
-            m_pictureTimer.Tick([this](auto&&, auto&&) { Guarded(L"backdrop picture", [this] { RequestPicture(); }); });
-            m_pictureSizeChanged = m_backdrop.SizeChanged(winrt::auto_revoke, [this](auto&&, auto&&)
+            m_pictureTimer.Tick([this, alive = m_alive](auto&&, auto&&)
                 {
+                    if (*alive) Guarded(L"backdrop picture", [this] { RequestPicture(); });
+                });
+            m_pictureSizeChanged = m_backdrop.SizeChanged(winrt::auto_revoke, [this, alive = m_alive](auto&&, auto&&)
+                {
+                    if (!*alive) return;
                     if (m_picture.kind != BackdropKind::Picture || m_picture.fit != PictureFit::Fill)
                     {
                         return;
@@ -843,9 +854,10 @@ namespace docking::ui
         if (!known && m_titleBar)
         {
             auto token = std::make_shared<winrt::event_token>();
-            *token = m_titleBar.Loaded([this, token](foundation::IInspectable const& sender, auto&&)
+            *token = m_titleBar.Loaded([this, token, alive = m_alive](foundation::IInspectable const& sender, auto&&)
                 {
                     sender.as<controls::Grid>().Loaded(*token);
+                    if (!*alive) return;
                     FitTitleContent(m_manager->ShownAppearance(), m_manager->Sizes());
                 });
         }
@@ -891,13 +903,15 @@ namespace docking::ui
         }
 
         // Items the app adds later (a rebuilt menu) are fitted the same way. One handler per bar.
-        if (!winrt::unbox_value_or<bool>(bar.Tag(), false))
+        if (bar != m_fittedMenu)
         {
-            bar.Tag(winrt::box_value(true));
+            m_menuLayoutEvent.revoke();
+            m_fittedMenu = bar;
             // MenuBar.Items isn't observable, so a cheap check after layout finds new ones.
             winrt::weak_ref<controls::MenuBar> weak = bar;
-            bar.LayoutUpdated([weak, manager = m_manager](auto&&, auto&&)
+            m_menuLayoutEvent = bar.LayoutUpdated(winrt::auto_revoke, [weak, manager = m_manager, alive = m_alive](auto&&, auto&&)
                 {
+                    if (!*alive) return;
                     auto owner = weak.get();
 
                     if (!owner)
@@ -929,16 +943,17 @@ namespace docking::ui
         // When the window first activates, WinUI gives the first tab stop the focus, which is the
         // first menu ("File"), and shows its focus box. The panes should have it instead.
         auto done = std::make_shared<bool>(false);
-        m_window.Activated([this, done](auto&&, xaml::WindowActivatedEventArgs const& args)
+        m_activatedEvent = m_window.Activated(winrt::auto_revoke, [this, done, alive = m_alive](auto&&, xaml::WindowActivatedEventArgs const& args)
             {
-                if (*done || args.WindowActivationState() == xaml::WindowActivationState::Deactivated)
+                if (!*alive || *done || args.WindowActivationState() == xaml::WindowActivationState::Deactivated)
                 {
                     return;
                 }
 
                 *done = true;
-                m_window.DispatcherQueue().TryEnqueue(winrt::Microsoft::UI::Dispatching::DispatcherQueuePriority::Low, [this]
+                m_window.DispatcherQueue().TryEnqueue(winrt::Microsoft::UI::Dispatching::DispatcherQueuePriority::Low, [this, alive = m_alive]
                     {
+                        if (!*alive) return;
                         Guarded(L"start focus", [&]
                             {
                                 // Whatever WinUI focused on activation (the first tab stop, which was the

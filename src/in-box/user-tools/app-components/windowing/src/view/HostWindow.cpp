@@ -62,10 +62,45 @@ namespace docking::ui
     }
 
     _Use_decl_annotations_
-    HostWindow::HostWindow(DockManager* manager, WindowId id, bool isMain, xaml::UIElement titleContent) :
-        m_manager(manager), m_id(id), m_isMain(isMain)
+    HostWindow::HostWindow(DockManager* manager, WindowId id, bool isMain, xaml::UIElement titleContent,
+        xaml::Window existingWindow, controls::Panel contentHost) :
+        m_manager(manager), m_id(id), m_isMain(isMain), m_borrowed(existingWindow != nullptr), m_contentHost(contentHost)
     {
-        m_window = xaml::Window();
+        auto failed = wil::scope_exit([this] { Disconnect(); });
+        if ((existingWindow && !isMain) || (contentHost && !existingWindow))
+        {
+            throw winrt::hresult_invalid_argument();
+        }
+
+        m_window = existingWindow ? existingWindow : xaml::Window();
+        m_appWindow = m_window.AppWindow();
+        if (m_borrowed)
+        {
+            m_previousContent = m_window.Content();
+            m_previousExtendsContent = m_window.ExtendsContentIntoTitleBar();
+            m_previousTitleHeight = m_appWindow.TitleBar().PreferredHeightOption();
+            m_previousBackdrop = m_window.SystemBackdrop();
+        }
+        if (contentHost)
+        {
+            xaml::DependencyObject parent = contentHost;
+            while (parent && parent != m_previousContent)
+            {
+                parent = media::VisualTreeHelper::GetParent(parent);
+            }
+            if (!parent)
+            {
+                throw winrt::hresult_invalid_argument();
+            }
+        }
+
+        auto native = m_window.as<IWindowNative>();
+        winrt::check_hresult(native->get_WindowHandle(&m_hwnd));
+        DWORD_PTR previous = 0;
+        if (GetWindowSubclass(m_hwnd, SubclassProc, 1, &previous))
+        {
+            throw winrt::hresult_invalid_argument();
+        }
 
         m_root = controls::Grid();
         m_root.Style(DockStyle(L"DockWindowRoot"));
@@ -123,8 +158,9 @@ namespace docking::ui
         m_lock.Content(MakeIcon(L"\uE785", 13));
         automation::AutomationProperties::SetName(m_lock, text::Get(L"LockPaneDragging"));
         controls::ToolTipService::SetToolTip(m_lock, winrt::box_value(text::Get(L"LockPaneDragging")));
-        m_lock.Click([this](auto&&, auto&&)
+        m_lock.Click([this, alive = m_alive](auto&&, auto&&)
             {
+                if (!*alive) return;
                 bool wanted = m_lock.IsChecked() && m_lock.IsChecked().Value();
 
                 if (wanted != m_manager->DraggingLocked())
@@ -145,8 +181,9 @@ namespace docking::ui
         m_paneMenu.Height(28);
         m_paneMenu.Content(MakeIcon(L"\uE70D", 12));
         m_paneMenu.Visibility(xaml::Visibility::Collapsed);
-        m_paneMenu.Click([this](auto&&, auto&&)
+        m_paneMenu.Click([this, alive = m_alive](auto&&, auto&&)
             {
+                if (!*alive) return;
                 if (!m_filledPane.empty())
                 {
                     m_manager->ShowPaneMenu(m_filledPane, false);
@@ -154,8 +191,9 @@ namespace docking::ui
             });
         titleButtons.Children().Append(m_paneMenu);
         titleButtons.Children().Append(m_lock);
-        m_pin.Click([this](auto&&, auto&&)
+        m_pin.Click([this, alive = m_alive](auto&&, auto&&)
             {
+                if (!*alive) return;
                 bool wanted = m_pin.IsChecked() && m_pin.IsChecked().Value();
 
                 if (wanted != m_pinned && m_manager->TogglePinned(m_id))
@@ -182,16 +220,18 @@ namespace docking::ui
         controls::Canvas::SetZIndex(m_layer, 100);
         m_root.Children().Append(m_layer);
 
-        m_root.PreviewKeyDown([this](auto&&, input::KeyRoutedEventArgs const& args)
+        m_root.PreviewKeyDown([this, alive = m_alive](auto&&, input::KeyRoutedEventArgs const& args)
             {
+                if (!*alive) return;
                 if (m_manager->OnPreviewKey(m_id, args.Key(), true))
                 {
                     args.Handled(true);
                 }
             });
 
-        m_root.PreviewKeyUp([this](auto&&, input::KeyRoutedEventArgs const& args)
+        m_root.PreviewKeyUp([this, alive = m_alive](auto&&, input::KeyRoutedEventArgs const& args)
             {
+                if (!*alive) return;
                 if (m_manager->OnPreviewKey(m_id, args.Key(), false))
                 {
                     args.Handled(true);
@@ -199,14 +239,25 @@ namespace docking::ui
             });
 
         // Touch or pen widens the splitters' hit areas; a mouse moving narrows them again.
-        auto noteDevice = input::PointerEventHandler([this](auto&&, input::PointerRoutedEventArgs const& args) { m_manager->NoteInputDevice(args.Pointer().PointerDeviceType()); });
+        auto noteDevice = input::PointerEventHandler([this, alive = m_alive](auto&&, input::PointerRoutedEventArgs const& args)
+            {
+                if (*alive) m_manager->NoteInputDevice(args.Pointer().PointerDeviceType());
+            });
         m_root.AddHandler(xaml::UIElement::PointerPressedEvent(), winrt::box_value(noteDevice), true);
         m_root.AddHandler(xaml::UIElement::PointerMovedEvent(), winrt::box_value(noteDevice), true);
 
-        m_window.Content(m_root);
+        if (m_contentHost)
+        {
+            m_contentHost.Children().Append(m_root);
+        }
+        else
+        {
+            m_window.Content(m_root);
+        }
+        m_contentAttached = true;
+        m_chromeChanged = true;
         m_window.ExtendsContentIntoTitleBar(true);
         m_window.SetTitleBar(m_titleBar);
-        m_appWindow = m_window.AppWindow();
 
         // Our own caption buttons replace Windows' (which only come at 32 or 48 epx). If Windows
         // won't hide its own, ours step aside and leave the room for them.
@@ -224,13 +275,11 @@ namespace docking::ui
             m_closeButton = nullptr;
         }
 
-        auto native = m_window.as<IWindowNative>();
-        winrt::check_hresult(native->get_WindowHandle(&m_hwnd));
-        SetWindowSubclass(m_hwnd, SubclassProc, 1, reinterpret_cast<DWORD_PTR>(this));
+        winrt::check_hresult(SetWindowSubclass(m_hwnd, SubclassProc, 1, reinterpret_cast<DWORD_PTR>(this)) ? S_OK : E_FAIL);
 
-        m_appWindow.Closing([this](auto&&, uiwin::AppWindowClosingEventArgs const& args)
+        m_closingEvent = m_appWindow.Closing(winrt::auto_revoke, [this, alive = m_alive](auto&&, uiwin::AppWindowClosingEventArgs const& args)
             {
-                if (closing)
+                if (!*alive || closing || args.Cancel())
                 {
                     return;
                 }
@@ -251,8 +300,9 @@ namespace docking::ui
                 m_manager->OnWindowClosing(m_id);
             });
 
-        m_appWindow.Changed([this](auto&&, uiwin::AppWindowChangedEventArgs const& args)
+        m_changedEvent = m_appWindow.Changed(winrt::auto_revoke, [this, alive = m_alive](auto&&, uiwin::AppWindowChangedEventArgs const& args)
             {
+                if (!*alive) return;
                 if (args.DidPresenterChange() || args.DidSizeChange() || args.DidVisibilityChange())
                 {
                     UpdateMaximizeGlyph();
@@ -273,21 +323,87 @@ namespace docking::ui
         // Windows' tablet mode is read through a window, so look again once the main one exists.
         if (m_isMain)
         {
-            m_window.DispatcherQueue().TryEnqueue([owner = m_manager] { Guarded(L"posture", [owner] { owner->RecheckPosture(); }); });
+            m_window.DispatcherQueue().TryEnqueue([owner = m_manager, alive = m_alive]
+                {
+                    if (*alive) Guarded(L"posture", [owner] { owner->RecheckPosture(); });
+                });
         }
+        failed.release();
     }
 
     HostWindow::~HostWindow()
     {
-        if (m_pictureTimer)
-        {
-            m_pictureTimer.Stop();
-        }
+        Disconnect();
+    }
 
-        if (m_hwnd && IsWindow(m_hwnd))
+    void HostWindow::Disconnect() noexcept
+    {
+        *m_alive = false;
+        m_closingEvent.revoke();
+        m_changedEvent.revoke();
+        m_activatedEvent.revoke();
+        m_rootChangedEvent.revoke();
+        m_menuLayoutEvent.revoke();
+        m_pictureSizeChanged.revoke();
+        try
+        {
+            if (m_pictureTimer) m_pictureTimer.Stop();
+        }
+        CATCH_LOG();
+
+        for (auto child : m_childWindows)
+        {
+            DWORD_PTR owner = 0;
+            if (GetWindowSubclass(child, ChildProc, 2, &owner) && owner == reinterpret_cast<DWORD_PTR>(this))
+            {
+                RemoveWindowSubclass(child, ChildProc, 2);
+            }
+        }
+        m_childWindows.clear();
+
+        DWORD_PTR owner = 0;
+        if (m_hwnd && GetWindowSubclass(m_hwnd, SubclassProc, 1, &owner) && owner == reinterpret_cast<DWORD_PTR>(this))
         {
             RemoveWindowSubclass(m_hwnd, SubclassProc, 1);
         }
+
+        try
+        {
+            if (m_borrowed && m_contentAttached)
+            {
+                if (m_contentHost)
+                {
+                    uint32_t index = 0;
+                    if (m_contentHost.Children().IndexOf(m_root, index)) m_contentHost.Children().RemoveAt(index);
+                }
+                else if (m_window.Content() == m_root)
+                {
+                    m_window.Content(m_previousContent);
+                }
+                m_contentAttached = false;
+            }
+        }
+        CATCH_LOG();
+
+        try
+        {
+            if (m_borrowed && m_chromeChanged && m_hwnd && IsWindow(m_hwnd))
+            {
+                m_window.SetTitleBar(nullptr);
+                m_window.ExtendsContentIntoTitleBar(m_previousExtendsContent);
+                m_appWindow.TitleBar().PreferredHeightOption(m_previousTitleHeight);
+                m_window.SystemBackdrop(m_previousBackdrop);
+                auto source = winrt::Microsoft::UI::Input::InputNonClientPointerSource::GetForWindowId(m_appWindow.Id());
+                source.ClearRegionRects(winrt::Microsoft::UI::Input::NonClientRegionKind::Maximize);
+            }
+        }
+        CATCH_LOG();
+
+        try
+        {
+            if (m_titleBar) m_titleBar.Children().Clear();
+        }
+        CATCH_LOG();
     }
 
     _Use_decl_annotations_
@@ -376,6 +492,7 @@ namespace docking::ui
         if (message == WM_NCDESTROY)
         {
             RemoveWindowSubclass(hwnd, ChildProc, 2);
+            self->m_childWindows.erase(hwnd);
         }
 
         return DefSubclassProc(hwnd, message, wParam, lParam);
@@ -384,8 +501,18 @@ namespace docking::ui
     _Use_decl_annotations_
     BOOL CALLBACK HostWindow::HookChild(HWND child, LPARAM data)
     {
-        // Same id each time, so hooking a window twice just replaces the hook.
-        SetWindowSubclass(child, ChildProc, 2, static_cast<DWORD_PTR>(data));
+        auto self = reinterpret_cast<HostWindow*>(data);
+        Guarded(L"child window hook", [&]
+            {
+                DWORD_PTR owner = 0;
+                GetWindowSubclass(child, ChildProc, 2, &owner);
+                self->m_childWindows.insert(child);
+                winrt::check_hresult(SetWindowSubclass(child, ChildProc, 2, static_cast<DWORD_PTR>(data)) ? S_OK : E_FAIL);
+                if (owner && owner != static_cast<DWORD_PTR>(data))
+                {
+                    reinterpret_cast<HostWindow*>(owner)->m_childWindows.erase(child);
+                }
+            });
         return TRUE;
     }
 

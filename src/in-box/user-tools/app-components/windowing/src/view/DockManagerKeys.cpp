@@ -12,6 +12,7 @@
 #include "pch.h"
 #include "DockManager.h"
 #include "DockText.h"
+#include "DockTrace.h"
 #include "DockControls.h"
 #include "DockState.h"
 #include "GuideOverlay.h"
@@ -67,6 +68,14 @@ namespace docking::ui
     {
         auto vk = static_cast<uint16_t>(key);
         bool shift = KeyIsDown(VK_SHIFT);
+        auto modifiers = static_cast<uint8_t>((KeyIsDown(VK_CONTROL) ? commandkit::Ctrl : 0) | (KeyIsDown(VK_MENU) ? commandkit::Alt : 0) |
+            (shift ? commandkit::Shift : 0) | ((KeyIsDown(VK_LWIN) || KeyIsDown(VK_RWIN)) ? commandkit::Win : 0));
+        ShortcutKeyEvent event{ window, vk, modifiers, down };
+
+        if (m_shortcutRouting.ReleaseToControl(event))
+        {
+            return false;
+        }
 
         if (m_switcher)
         {
@@ -207,6 +216,21 @@ namespace docking::ui
             return true;
         }
 
+        if (m_options.routeShortcut)
+        {
+            if (key == VirtualKey::Escape)
+            {
+                event.escapeOwner = WhoGetsEscape(EscapeStateFor(window));
+            }
+
+            auto route = ShortcutRoute::FocusedControl;
+            Guarded(L"application shortcut routing", [&] { route = m_shortcutRouting.Route(event, m_options.routeShortcut); });
+            if (route != ShortcutRoute::Registry)
+            {
+                return route == ShortcutRoute::Handled;
+            }
+        }
+
         if (!down || !m_options.commands || commandkit::IsModifierKey(vk))
         {
             return false;
@@ -214,8 +238,7 @@ namespace docking::ui
 
         commandkit::KeyChord chord;
         chord.key = vk;
-        chord.modifiers = static_cast<uint8_t>((KeyIsDown(VK_CONTROL) ? commandkit::Ctrl : 0) | (KeyIsDown(VK_MENU) ? commandkit::Alt : 0) |
-            (shift ? commandkit::Shift : 0) | ((KeyIsDown(VK_LWIN) || KeyIsDown(VK_RWIN)) ? commandkit::Win : 0));
+        chord.modifiers = modifiers;
 
         std::vector<std::wstring> scopes;
 

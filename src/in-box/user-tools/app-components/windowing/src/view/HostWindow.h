@@ -27,7 +27,8 @@ namespace docking::ui
     class HostWindow
     {
     public:
-        HostWindow(_In_ DockManager* manager, _In_ WindowId id, _In_ bool isMain, _In_ xaml::UIElement titleContent);
+        HostWindow(_In_ DockManager* manager, _In_ WindowId id, _In_ bool isMain, _In_ xaml::UIElement titleContent,
+            _In_ xaml::Window existingWindow = nullptr, _In_ controls::Panel contentHost = nullptr);
         ~HostWindow();
 
         HostWindow(HostWindow const&) = delete;
@@ -35,6 +36,7 @@ namespace docking::ui
 
         WindowId Id() const { return m_id; }
         bool IsMain() const { return m_isMain; }
+        bool IsBorrowed() const { return m_borrowed; }
         HWND Hwnd() const { return m_hwnd; }
         xaml::Window Window() const { return m_window; }
         uiwin::AppWindow AppWindow() const { return m_appWindow; }
@@ -83,6 +85,7 @@ namespace docking::ui
         static LRESULT CALLBACK SubclassProc(_In_ HWND hwnd, _In_ UINT message, _In_ WPARAM wParam, _In_ LPARAM lParam, _In_ UINT_PTR id, _In_ DWORD_PTR data);
         static LRESULT CALLBACK ChildProc(_In_ HWND hwnd, _In_ UINT message, _In_ WPARAM wParam, _In_ LPARAM lParam, _In_ UINT_PTR id, _In_ DWORD_PTR data);
         static BOOL CALLBACK HookChild(_In_ HWND child, _In_ LPARAM data);
+        void Disconnect() noexcept;
 
     public:
         // WinUI sends keys to child windows of its own. After an Alt shortcut the manager handled,
@@ -94,6 +97,22 @@ namespace docking::ui
         DockManager* m_manager;
         WindowId m_id;
         bool m_isMain;
+        bool m_borrowed = false;
+        bool m_contentAttached = false;
+        bool m_chromeChanged = false;
+        bool m_previousExtendsContent = false;
+        uiwin::TitleBarHeightOption m_previousTitleHeight = uiwin::TitleBarHeightOption::Standard;
+        xaml::UIElement m_previousContent{ nullptr };
+        media::SystemBackdrop m_previousBackdrop{ nullptr };
+        controls::Panel m_contentHost{ nullptr };
+        std::shared_ptr<bool> m_alive = std::make_shared<bool>(true);
+        std::set<HWND> m_childWindows;
+        uiwin::AppWindow::Closing_revoker m_closingEvent;
+        uiwin::AppWindow::Changed_revoker m_changedEvent;
+        xaml::Window::Activated_revoker m_activatedEvent;
+        xaml::XamlRoot::Changed_revoker m_rootChangedEvent;
+        controls::MenuBar m_fittedMenu{ nullptr };
+        xaml::FrameworkElement::LayoutUpdated_revoker m_menuLayoutEvent;
         bool m_pinned = false;
         xaml::Window m_window{ nullptr };
         uiwin::AppWindow m_appWindow{ nullptr };

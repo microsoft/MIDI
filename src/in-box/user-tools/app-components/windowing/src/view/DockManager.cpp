@@ -24,6 +24,10 @@ namespace docking::ui
     DockManager::DockManager(DockOptions options) :
         m_options(std::move(options))
     {
+        if (m_options.mainContentHost && !m_options.mainWindow)
+        {
+            throw winrt::hresult_invalid_argument();
+        }
         SetResourceErrorReporter(m_options.reportError);
         InstallDockResources();
         m_locked = m_options.lockDragging;
@@ -295,7 +299,10 @@ namespace docking::ui
             auto host = std::move(m_hosts[id]);
             m_hosts.erase(id);
             DetachAllContent();
-            host->Close();
+            if (!host->IsBorrowed())
+            {
+                host->Close();
+            }
         }
 
         for (auto const& w : m_layout.Windows())
@@ -316,7 +323,8 @@ namespace docking::ui
                 titleContent = m_options.floatingTitleContent(*w);
             }
 
-            auto host = std::make_unique<HostWindow>(this, w->id, w->isMain, titleContent);
+            auto host = std::make_unique<HostWindow>(this, w->id, w->isMain, titleContent,
+                w->isMain ? m_options.mainWindow : nullptr, w->isMain ? m_options.mainContentHost : nullptr);
             Placement placement = w->placement;
 
             if (placement.bounds.Empty())

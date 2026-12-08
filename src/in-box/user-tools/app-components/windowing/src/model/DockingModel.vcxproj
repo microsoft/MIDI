@@ -93,6 +93,7 @@
     <ClInclude Include="LayoutHistory.h" />
     <ClInclude Include="LayoutStore.h" />
     <ClInclude Include="Splitters.h" />
+    <ClInclude Include="ShortcutRouting.h" />
     <ClInclude Include="TabletPosture.h" />
   </ItemGroup>
   <ItemGroup>
