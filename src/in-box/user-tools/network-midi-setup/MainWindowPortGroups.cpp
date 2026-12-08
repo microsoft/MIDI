@@ -13,6 +13,7 @@
 
 #include "pch.h"
 #include "MainWindow.xaml.h"
+#include "MidiAppBackgroundWork.h"
 
 #include <map>
 
@@ -857,7 +858,17 @@ namespace winrt::midinetworksetup::implementation
 
         // A change also says whether the entry creates MIDI 1.0 ports at all, and only the saved
         // entry records that. Changing an entry which isn't saved would quietly reset it.
-        auto const savedClient = FindSavedNetworkClient(clientId);
+        midi2net::MidiNetworkSavedClient savedClient{ nullptr };
+
+        co_await midiapp::RunOnBackgroundAsync([&savedClient, clientId]()
+            {
+                savedClient = FindSavedNetworkClient(clientId);
+            });
+
+        if (m_closing)
+        {
+            co_return;
+        }
 
         if (savedClient == nullptr)
         {

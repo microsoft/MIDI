@@ -668,6 +668,14 @@ namespace winrt::midibluetoothsetup::implementation
 
             snapshot.DefaultIncomingTiming = midi2bt::MidiBluetoothTransportManager::GetDefaultIncomingTiming();
 
+            // Read on its own, so a service without it still shows everything else
+            try
+            {
+                snapshot.DefaultOfflineRetentionSeconds = static_cast<int32_t>(
+                    midi2bt::MidiBluetoothTransportManager::GetDefaultOfflineRetentionSeconds());
+            }
+            MIDIAPP_CATCH_AND_LOG(L"Unable to read the default offline retention.")
+
             snapshot.Gathered = true;
         }
         catch (...)
@@ -683,15 +691,21 @@ namespace winrt::midibluetoothsetup::implementation
         ApplyDevices(snapshot);
         ApplyPeripheral(snapshot);
         ApplyPendingClients(snapshot);
-        ApplyTransportSettings();
+        ApplyTransportSettings(snapshot);
         ApplyDefaultIncomingTiming(snapshot);
     }
 
-    void MainWindow::ApplyTransportSettings() noexcept
+    _Use_decl_annotations_
+    void MainWindow::ApplyTransportSettings(ServiceSnapshot const& snapshot) noexcept
     {
         try
         {
-            auto const seconds = midi2bt::MidiBluetoothTransportManager::GetDefaultOfflineRetentionSeconds();
+            if (!snapshot.Gathered || !snapshot.DefaultOfflineRetentionSeconds.has_value())
+            {
+                return;
+            }
+
+            auto const seconds = *snapshot.DefaultOfflineRetentionSeconds;
 
             if (seconds == m_defaultOfflineRetentionSeconds)
             {

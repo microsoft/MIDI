@@ -103,6 +103,9 @@ namespace winrt::midibluetoothsetup::implementation
 
             // the transport-wide incoming timing every device set to use the default falls back to
             midi2bt::MidiBluetoothIncomingTiming DefaultIncomingTiming{ midi2bt::MidiBluetoothIncomingTiming::Smooth };
+
+            // the transport-wide offline retention, when it could be read
+            std::optional<int32_t> DefaultOfflineRetentionSeconds{};
         };
 
         void StartRefreshTimer() noexcept;
@@ -183,7 +186,7 @@ namespace winrt::midibluetoothsetup::implementation
         // a tick is skipped rather than queued when the previous refresh is still running
         std::atomic<bool> m_refreshInFlight{ false };
 
-        void ApplyTransportSettings() noexcept;
+        void ApplyTransportSettings(_In_ ServiceSnapshot const& snapshot) noexcept;
 
         bool m_transportUsable{ false };
 

@@ -11,6 +11,7 @@
 
 #include "pch.h"
 #include "MainWindow.xaml.h"
+#include "MidiAppBackgroundWork.h"
 
 #include "StringResources.h"
 
@@ -952,9 +953,22 @@ namespace winrt::midinetworksetup::implementation
 
         auto const entryName = item.DisplayName();
 
+        auto strongThis = get_strong();
+
         // What the customer actually chose, which may be nothing. Using the row's display name
         // here would pin a name the service had only derived from the device.
-        auto const savedClient = FindSavedClient(item.ClientId());
+        midi2net::MidiNetworkSavedClient savedClient{ nullptr };
+
+        co_await midiapp::RunOnBackgroundAsync([&savedClient, clientKey = item.ClientId()]()
+            {
+                savedClient = FindSavedClient(clientKey);
+            });
+
+        if (m_closing)
+        {
+            co_return;
+        }
+
         auto const savedCustomName = savedClient != nullptr ? savedClient.CustomEndpointName() : winrt::hstring{};
 
         // the sending speed is carried over too, for the same reason
@@ -1251,8 +1265,46 @@ namespace winrt::midinetworksetup::implementation
         winrt::hstring currentImage{};
 
         // Only the saved configuration records these two, so they are read before the endpoint
-        // lookup rather than from the endpoint's properties.
-        auto const savedClient = isRtpMidi ? midi2net::MidiNetworkSavedClient{ nullptr } : FindSavedClient(clientKey);
+        // lookup rather than from the endpoint's properties. Every lookup here waits on the
+        // service, so they run on the thread pool.
+        winrt::guid clientEntryId{};
+        auto const hasClientEntry = TryParseKey(clientKey, clientEntryId);
+
+        midi2net::MidiNetworkSavedClient savedClient{ nullptr };
+        midi2rtp::MidiRtpSavedClient savedRtpClient{ nullptr };
+        midi2enum::MidiEndpointDeviceInformation endpointInfo{ nullptr };
+
+        co_await midiapp::RunOnBackgroundAsync(
+            [&savedClient, &savedRtpClient, &endpointInfo, isRtpMidi, hasClientEntry, clientEntryId, clientKey, endpointDeviceId]()
+            {
+                if (!isRtpMidi)
+                {
+                    savedClient = FindSavedClient(clientKey);
+                }
+                else if (hasClientEntry)
+                {
+                    try
+                    {
+                        for (auto const& saved : midi2rtp::MidiRtpTransportManager::GetSavedClients())
+                        {
+                            if (saved != nullptr && saved.ClientId() == clientEntryId)
+                            {
+                                savedRtpClient = saved;
+                                break;
+                            }
+                        }
+                    }
+                    MIDIAPP_CATCH_AND_LOG(L"Unable to read the saved RTP-MIDI clients.")
+                }
+
+                endpointInfo = midi2enum::MidiEndpointDeviceInformation::CreateFromEndpointDeviceId(endpointDeviceId);
+            });
+
+        // a second click may have opened the dialog while this one waited
+        if (m_closing || m_openDialog != nullptr)
+        {
+            co_return false;
+        }
 
         bool const currentCreateMidi1Ports = savedClient == nullptr || !savedClient.CreateOnlyUmpEndpoints();
 
@@ -1281,29 +1333,15 @@ namespace winrt::midinetworksetup::implementation
         // row, only a saved entry can be changed: a Network MIDI 2.0 change also carries the MIDI
         // 1.0 port settings, which only the saved entry records, and an RTP-MIDI entry is changed
         // by creating it again from what was saved.
-        winrt::guid clientEntryId{};
-        auto const hasClientEntry = TryParseKey(clientKey, clientEntryId);
-
         uint32_t currentSendSpeedLimit{ 0 };
         bool currentReduceSendSpeed{ false };
         bool currentSkipInBetweenValues{ true };
         bool canChangeSendSpeed{ false };
 
-        midi2rtp::MidiRtpSavedClient savedRtpClient{ nullptr };
-
         try
         {
             if (hasClientEntry && isRtpMidi)
             {
-                for (auto const& saved : midi2rtp::MidiRtpTransportManager::GetSavedClients())
-                {
-                    if (saved != nullptr && saved.ClientId() == clientEntryId)
-                    {
-                        savedRtpClient = saved;
-                        break;
-                    }
-                }
-
                 // creating it again would switch on an entry which is switched off
                 if (savedRtpClient != nullptr && savedRtpClient.IsEnabled())
                 {
@@ -1327,8 +1365,7 @@ namespace winrt::midinetworksetup::implementation
 
         try
         {
-            auto const info = midi2enum::MidiEndpointDeviceInformation::CreateFromEndpointDeviceId(
-                endpointDeviceId);
+            auto const info = endpointInfo;
 
             if (info == nullptr)
             {
@@ -1719,7 +1756,17 @@ namespace winrt::midinetworksetup::implementation
 
         // A change always carries the MIDI 1.0 port choices with it, and only the saved entry
         // records those. Changing an entry which is not saved would quietly reset them.
-        auto const savedClient = FindSavedClient(item.ClientId());
+        midi2net::MidiNetworkSavedClient savedClient{ nullptr };
+
+        co_await midiapp::RunOnBackgroundAsync([&savedClient, clientKey = item.ClientId()]()
+            {
+                savedClient = FindSavedClient(clientKey);
+            });
+
+        if (m_closing)
+        {
+            co_return;
+        }
 
         if (savedClient == nullptr)
         {
@@ -1982,15 +2029,22 @@ namespace winrt::midinetworksetup::implementation
 
     // The transport clamps anything out of range, so the boxes carry the same bounds only to
     // save the customer from typing a number which would be silently corrected.
-    void MainWindow::LoadTransportSettings() noexcept
+    winrt::fire_and_forget MainWindow::LoadTransportSettingsAsync() noexcept
     {
+        auto strongThis = get_strong();
+
         try
         {
-            auto const settings = midi2net::MidiNetworkTransportManager::GetTransportSettings();
+            midi2net::MidiNetworkTransportSettings settings{ nullptr };
 
-            if (settings == nullptr)
+            co_await midiapp::RunOnBackgroundAsync([&settings]()
+                {
+                    settings = midi2net::MidiNetworkTransportManager::GetTransportSettings();
+                });
+
+            if (settings == nullptr || m_closing)
             {
-                return;
+                co_return;
             }
 
             m_loadingTransportSettings = true;
@@ -2228,73 +2282,91 @@ namespace winrt::midinetworksetup::implementation
     }
 
     // Sent to the service first and only written to the file once it has agreed, the same order
-    // every other change on these pages uses.
+    // every other change on these pages uses. One write runs at a time; a change made while it
+    // runs is written once more when it finishes, so the last values always win.
     winrt::fire_and_forget MainWindow::ApplyTransportSettingsAsync() noexcept
     {
         auto strongThis = get_strong();
 
-        winrt::hstring errorMessage{};
-        bool succeeded{ false };
-
-        try
+        if (m_transportSettingsApplyInFlight)
         {
-            // An empty NumberBox reports NaN, which would otherwise become a huge number on the
-            // way to uint32_t. Keeping the current value means clearing a box does nothing.
-            auto const valueOf = [](controls::NumberBox const& box, uint32_t const fallback)
-                {
-                    auto const value = box.Value();
+            m_transportSettingsApplyAgain = true;
+            co_return;
+        }
 
-                    if (value != value || value < 0.0)
+        m_transportSettingsApplyInFlight = true;
+
+        do
+        {
+            m_transportSettingsApplyAgain = false;
+
+            winrt::hstring errorMessage{};
+            bool succeeded{ false };
+
+            try
+            {
+                // An empty NumberBox reports NaN, which would otherwise become a huge number on the
+                // way to uint32_t. Keeping the current value means clearing a box does nothing.
+                auto const valueOf = [](controls::NumberBox const& box, uint32_t const fallback)
                     {
-                        return fallback;
-                    }
+                        auto const value = box.Value();
 
-                    return static_cast<uint32_t>(value);
-                };
+                        if (value != value || value < 0.0)
+                        {
+                            return fallback;
+                        }
 
-            midi2net::MidiNetworkTransportSettings settings{};
+                        return static_cast<uint32_t>(value);
+                    };
 
-            settings.MaxHostConnections(valueOf(MaxHostConnectionsBox(), settings.MaxHostConnections()));
-            settings.InvitationPendingTimeoutMilliseconds(valueOf(InvitationPendingTimeoutBox(), settings.InvitationPendingTimeoutMilliseconds()));
-            settings.DirectConnectionScanIntervalMilliseconds(valueOf(DirectConnectionScanIntervalBox(), settings.DirectConnectionScanIntervalMilliseconds()));
-            settings.OutboundPingIntervalMilliseconds(valueOf(OutboundPingIntervalBox(), settings.OutboundPingIntervalMilliseconds()));
-            settings.MaxForwardErrorCorrectionCommandPackets(valueOf(MaxFecPacketsBox(), settings.MaxForwardErrorCorrectionCommandPackets()));
-            settings.MaxRetransmitBufferCommandPackets(valueOf(MaxRetransmitBufferBox(), settings.MaxRetransmitBufferCommandPackets()));
+                midi2net::MidiNetworkTransportSettings settings{};
 
-            auto const sendResponse = midi2svc::MidiServiceTransportPluginConfigManager::SendUpdate(settings);
+                settings.MaxHostConnections(valueOf(MaxHostConnectionsBox(), settings.MaxHostConnections()));
+                settings.InvitationPendingTimeoutMilliseconds(valueOf(InvitationPendingTimeoutBox(), settings.InvitationPendingTimeoutMilliseconds()));
+                settings.DirectConnectionScanIntervalMilliseconds(valueOf(DirectConnectionScanIntervalBox(), settings.DirectConnectionScanIntervalMilliseconds()));
+                settings.OutboundPingIntervalMilliseconds(valueOf(OutboundPingIntervalBox(), settings.OutboundPingIntervalMilliseconds()));
+                settings.MaxForwardErrorCorrectionCommandPackets(valueOf(MaxFecPacketsBox(), settings.MaxForwardErrorCorrectionCommandPackets()));
+                settings.MaxRetransmitBufferCommandPackets(valueOf(MaxRetransmitBufferBox(), settings.MaxRetransmitBufferCommandPackets()));
 
-            if (sendResponse != nullptr && sendResponse.Status() == midi2svc::MidiServiceConfigResponseStatus::Success)
-            {
-                auto const saveResponse = midi2svc::MidiServiceTransportPluginConfigManager::SaveUpdate(settings);
+                co_await midiapp::RunOnBackgroundAsync([&settings, &succeeded, &errorMessage]()
+                    {
+                        auto const sendResponse = midi2svc::MidiServiceTransportPluginConfigManager::SendUpdate(settings);
 
-                succeeded = saveResponse != nullptr && saveResponse.Success();
+                        if (sendResponse != nullptr && sendResponse.Status() == midi2svc::MidiServiceConfigResponseStatus::Success)
+                        {
+                            auto const saveResponse = midi2svc::MidiServiceTransportPluginConfigManager::SaveUpdate(settings);
 
-                if (!succeeded && saveResponse != nullptr)
-                {
-                    errorMessage = saveResponse.ErrorMessage();
-                }
+                            succeeded = saveResponse != nullptr && saveResponse.Success();
+
+                            if (!succeeded && saveResponse != nullptr)
+                            {
+                                errorMessage = saveResponse.ErrorMessage();
+                            }
+                        }
+                        else if (sendResponse != nullptr)
+                        {
+                            errorMessage = sendResponse.ServiceErrorMessage();
+                        }
+                    });
             }
-            else if (sendResponse != nullptr)
+            catch (...)
             {
-                errorMessage = sendResponse.ServiceErrorMessage();
+            }
+
+            try
+            {
+                SettingsStatusText().Text(
+                    succeeded ?
+                    res::GetString(L"StatusTransportSettingsSaved") :
+                    (errorMessage.empty() ? res::GetString(L"StatusTransportSettingsFailed") : errorMessage));
+            }
+            catch (...)
+            {
             }
         }
-        catch (...)
-        {
-        }
+        while (m_transportSettingsApplyAgain && !m_closing);
 
-        try
-        {
-            SettingsStatusText().Text(
-                succeeded ?
-                res::GetString(L"StatusTransportSettingsSaved") :
-                (errorMessage.empty() ? res::GetString(L"StatusTransportSettingsFailed") : errorMessage));
-        }
-        catch (...)
-        {
-        }
-
-        co_return;
+        m_transportSettingsApplyInFlight = false;
     }
 
     void MainWindow::UpdateManualConnectButton() noexcept
@@ -4429,20 +4501,21 @@ namespace winrt::midinetworksetup::implementation
         // everything else in the entry is copied from what was saved
         midi2rtp::MidiRtpSavedClient savedClient{ nullptr };
 
-        try
-        {
-            for (auto const& saved : midi2rtp::MidiRtpTransportManager::GetSavedClients())
+        co_await midiapp::RunOnBackgroundAsync([&savedClient, clientId]()
             {
-                if (saved != nullptr && saved.ClientId() == clientId)
+                for (auto const& saved : midi2rtp::MidiRtpTransportManager::GetSavedClients())
                 {
-                    savedClient = saved;
-                    break;
+                    if (saved != nullptr && saved.ClientId() == clientId)
+                    {
+                        savedClient = saved;
+                        break;
+                    }
                 }
-            }
-        }
-        catch (...)
+            });
+
+        if (m_closing)
         {
-            savedClient = nullptr;
+            co_return;
         }
 
         // creating it again would also switch on an entry which is switched off

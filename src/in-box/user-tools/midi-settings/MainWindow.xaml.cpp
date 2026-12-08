@@ -75,7 +75,7 @@ namespace winrt::midisettings::implementation
                 return;
             }
 
-            RefreshSynthSettings();
+            RefreshSynthSettingsAsync();
 
             // The Configurations window may have made the first configuration.
             ShowFirstRunInvitation();

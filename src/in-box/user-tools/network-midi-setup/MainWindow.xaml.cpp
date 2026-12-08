@@ -996,7 +996,7 @@ namespace winrt::midinetworksetup::implementation
 
             if (pageIndex == native::AppSettings::PageIndexTransportSettings)
             {
-                LoadTransportSettings();
+                LoadTransportSettingsAsync();
                 return;
             }
 

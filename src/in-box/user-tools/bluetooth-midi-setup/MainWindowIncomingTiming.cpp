@@ -11,6 +11,7 @@
 
 #include "pch.h"
 #include "MainWindow.xaml.h"
+#include "MidiAppBackgroundWork.h"
 
 #include "StringResources.h"
 
@@ -169,14 +170,16 @@ namespace winrt::midibluetoothsetup::implementation
         winrt::hstring errorMessage{};
         bool succeeded{ false };
 
-        try
-        {
-            midi2bt::MidiBluetoothIncomingTimingConfig config{ timing };
+        co_await midiapp::RunOnBackgroundAsync([&succeeded, &errorMessage, timing]()
+            {
+                midi2bt::MidiBluetoothIncomingTimingConfig config{ timing };
 
-            succeeded = SendAndSaveIncomingTiming(config, errorMessage);
-        }
-        catch (...)
+                succeeded = SendAndSaveIncomingTiming(config, errorMessage);
+            });
+
+        if (m_closing)
         {
+            co_return;
         }
 
         if (succeeded)
@@ -234,17 +237,19 @@ namespace winrt::midibluetoothsetup::implementation
         winrt::hstring errorMessage{};
         bool succeeded{ false };
 
-        try
-        {
-            midi2bt::MidiBluetoothIncomingTimingConfig config{ deviceId, timing };
+        co_await midiapp::RunOnBackgroundAsync([&succeeded, &errorMessage, deviceId, timing]()
+            {
+                midi2bt::MidiBluetoothIncomingTimingConfig config{ deviceId, timing };
 
-            succeeded = SendAndSaveIncomingTiming(config, errorMessage);
-        }
-        catch (...)
-        {
-        }
+                succeeded = SendAndSaveIncomingTiming(config, errorMessage);
+            });
 
         item.IsBusy(false);
+
+        if (m_closing)
+        {
+            co_return;
+        }
 
         if (succeeded)
         {

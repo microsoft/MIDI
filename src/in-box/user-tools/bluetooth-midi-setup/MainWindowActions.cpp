@@ -7,6 +7,7 @@
 
 #include "pch.h"
 #include "MainWindow.xaml.h"
+#include "MidiAppBackgroundWork.h"
 
 #include "StringResources.h"
 #include "AppearanceFlyout.h"
@@ -873,31 +874,33 @@ namespace winrt::midibluetoothsetup::implementation
         winrt::hstring errorMessage{};
         bool succeeded{ false };
 
-        try
-        {
-            midi2bt::MidiBluetoothOfflineRetentionConfig config{ seconds };
-
-            auto const sendResponse = midi2svc::MidiServiceTransportPluginConfigManager::SendUpdate(config);
-
-            if (sendResponse != nullptr &&
-                sendResponse.Status() == midi2svc::MidiServiceConfigResponseStatus::Success)
+        co_await midiapp::RunOnBackgroundAsync([&succeeded, &errorMessage, seconds]()
             {
-                auto const saveResponse = midi2svc::MidiServiceTransportPluginConfigManager::SaveUpdate(config);
+                midi2bt::MidiBluetoothOfflineRetentionConfig config{ seconds };
 
-                succeeded = saveResponse != nullptr && saveResponse.Success();
+                auto const sendResponse = midi2svc::MidiServiceTransportPluginConfigManager::SendUpdate(config);
 
-                if (!succeeded && saveResponse != nullptr)
+                if (sendResponse != nullptr &&
+                    sendResponse.Status() == midi2svc::MidiServiceConfigResponseStatus::Success)
                 {
-                    errorMessage = saveResponse.ErrorMessage();
+                    auto const saveResponse = midi2svc::MidiServiceTransportPluginConfigManager::SaveUpdate(config);
+
+                    succeeded = saveResponse != nullptr && saveResponse.Success();
+
+                    if (!succeeded && saveResponse != nullptr)
+                    {
+                        errorMessage = saveResponse.ErrorMessage();
+                    }
                 }
-            }
-            else if (sendResponse != nullptr)
-            {
-                errorMessage = sendResponse.ServiceErrorMessage();
-            }
-        }
-        catch (...)
+                else if (sendResponse != nullptr)
+                {
+                    errorMessage = sendResponse.ServiceErrorMessage();
+                }
+            });
+
+        if (m_closing)
         {
+            co_return;
         }
 
         if (succeeded)
@@ -955,34 +958,36 @@ namespace winrt::midibluetoothsetup::implementation
         winrt::hstring errorMessage{};
         bool succeeded{ false };
 
-        try
-        {
-            midi2bt::MidiBluetoothOfflineRetentionConfig config{ deviceId, seconds };
-
-            auto const sendResponse = midi2svc::MidiServiceTransportPluginConfigManager::SendUpdate(config);
-
-            if (sendResponse != nullptr &&
-                sendResponse.Status() == midi2svc::MidiServiceConfigResponseStatus::Success)
+        co_await midiapp::RunOnBackgroundAsync([&succeeded, &errorMessage, deviceId, seconds]()
             {
-                auto const saveResponse = midi2svc::MidiServiceTransportPluginConfigManager::SaveUpdate(config);
+                midi2bt::MidiBluetoothOfflineRetentionConfig config{ deviceId, seconds };
 
-                succeeded = saveResponse != nullptr && saveResponse.Success();
+                auto const sendResponse = midi2svc::MidiServiceTransportPluginConfigManager::SendUpdate(config);
 
-                if (!succeeded && saveResponse != nullptr)
+                if (sendResponse != nullptr &&
+                    sendResponse.Status() == midi2svc::MidiServiceConfigResponseStatus::Success)
                 {
-                    errorMessage = saveResponse.ErrorMessage();
+                    auto const saveResponse = midi2svc::MidiServiceTransportPluginConfigManager::SaveUpdate(config);
+
+                    succeeded = saveResponse != nullptr && saveResponse.Success();
+
+                    if (!succeeded && saveResponse != nullptr)
+                    {
+                        errorMessage = saveResponse.ErrorMessage();
+                    }
                 }
-            }
-            else if (sendResponse != nullptr)
-            {
-                errorMessage = sendResponse.ServiceErrorMessage();
-            }
-        }
-        catch (...)
-        {
-        }
+                else if (sendResponse != nullptr)
+                {
+                    errorMessage = sendResponse.ServiceErrorMessage();
+                }
+            });
 
         item.IsBusy(false);
+
+        if (m_closing)
+        {
+            co_return;
+        }
 
         if (succeeded)
         {

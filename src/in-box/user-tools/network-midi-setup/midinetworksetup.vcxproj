@@ -148,6 +148,7 @@
     </ClInclude>
     <!-- shared with the other Windows MIDI Services user tools; see midi-app-shared\README.md -->
     <ClInclude Include="..\midi-app-shared\MidiAppStrings.h" />
+    <ClInclude Include="..\midi-app-shared\MidiAppBackgroundWork.h" />
     <ClInclude Include="..\midi-app-shared\MidiAppStartup.h" />
     <ClInclude Include="..\midi-app-shared\MidiAppFileIo.h" />
     <ClInclude Include="..\midi-app-shared\MidiAppCommandLine.h" />
@@ -183,6 +184,7 @@
       <DependentUpon>NetworkItems.idl</DependentUpon>
     </ClCompile>
     <ClCompile Include="..\midi-app-shared\MidiAppStrings.cpp" />
+    <ClCompile Include="..\midi-app-shared\MidiAppBackgroundWork.cpp" />
     <ClCompile Include="ServiceFirewall.cpp" />
     <ClCompile Include="App.xaml.cpp">
       <DependentUpon>App.xaml</DependentUpon>

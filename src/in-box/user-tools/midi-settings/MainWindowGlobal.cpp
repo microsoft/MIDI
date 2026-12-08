@@ -80,7 +80,7 @@ namespace winrt::midisettings::implementation
 
             m_suppressPortNamingHandling = false;
 
-            RefreshSynthSettings();
+            RefreshSynthSettingsAsync();
 
             GlobalStatusText().Text({});
         }
@@ -134,62 +134,83 @@ namespace winrt::midisettings::implementation
     }
 
 
-    void MainWindow::RefreshSynthSettings() noexcept
+    winrt::fire_and_forget MainWindow::RefreshSynthSettingsAsync() noexcept
     {
-        m_suppressSynthHandling = true;
-
-        auto restore = wil::scope_exit([&]() { m_suppressSynthHandling = false; });
+        auto lifetime = get_strong();
 
         try
         {
-            auto const status = midi2synth::MidiSynthManager::IsTransportAvailable()
-                ? midi2synth::MidiSynthManager::GetStatus()
-                : nullptr;
+            midi2synth::MidiSynthStatus status{ nullptr };
+            midi2synth::MidiSynthSoundSetInfo soundSet{ nullptr };
 
-            // A machine without the synthesizer transport installed is not an error. Hide the
-            // controls rather than showing ones which cannot do anything.
-            if (status == nullptr)
+            co_await native::RunOnBackgroundAsync([&status, &soundSet]()
+                {
+                    if (midi2synth::MidiSynthManager::IsTransportAvailable())
+                    {
+                        status = midi2synth::MidiSynthManager::GetStatus();
+
+                        if (status != nullptr)
+                        {
+                            soundSet = midi2synth::MidiSynthManager::GetSoundSetInfo();
+                        }
+                    }
+                });
+
+            if (m_closing)
+            {
+                co_return;
+            }
+
+            m_suppressSynthHandling = true;
+
+            auto restore = wil::scope_exit([&]() { m_suppressSynthHandling = false; });
+
+            try
+            {
+                // A machine without the synthesizer transport installed is not an error. Hide the
+                // controls rather than showing ones which cannot do anything.
+                if (status == nullptr)
+                {
+                    SynthEnabledToggle().Visibility(xaml::Visibility::Collapsed);
+                    SynthOptionsPanel().Visibility(xaml::Visibility::Collapsed);
+                    SynthStatusText().Text(res::GetString(L"SynthNotAvailable"));
+                    co_return;
+                }
+
+                SynthEnabledToggle().Visibility(xaml::Visibility::Visible);
+                SynthOptionsPanel().Visibility(xaml::Visibility::Visible);
+
+                auto const enabled = status.IsEnabled();
+
+                SynthEnabledToggle().IsOn(enabled);
+                SynthStatusText().Text(res::GetString(enabled ? L"SynthStateOn" : L"SynthStateOff"));
+
+                SynthRenderModeCombo().SelectedIndex(IndexForValue(RenderModeByIndex, status.RenderMode()));
+                SynthAudioModeCombo().SelectedIndex(IndexForValue(AudioModeByIndex, status.AudioOutputMode()));
+                SynthBankSelectCombo().SelectedIndex(IndexForValue(BankSelectByIndex, status.BankSelectMode()));
+
+                SynthVolumeSlider().Value(status.VolumeDecibels());
+                SynthVolumeText().Text(res::FormatString(L"SynthVolumeFormat", status.VolumeDecibels()));
+
+                SynthEffectsCheck().IsChecked(status.AreEffectsEnabled());
+
+                SynthSoundSetText().Text(soundSet == nullptr
+                    ? winrt::hstring{}
+                    : res::FormatString(L"SynthSoundSetFormat",
+                        soundSet.Name(),
+                        soundSet.MelodicInstrumentCount(),
+                        soundSet.DrumKits() == nullptr ? 0u : soundSet.DrumKits().Size()));
+            }
+            catch (...)
             {
                 SynthEnabledToggle().Visibility(xaml::Visibility::Collapsed);
                 SynthOptionsPanel().Visibility(xaml::Visibility::Collapsed);
                 SynthStatusText().Text(res::GetString(L"SynthNotAvailable"));
-                return;
+
+                MIDIAPP_LOG_GENERAL_EXCEPTION(L"Unable to read the synthesizer settings.");
             }
-
-            SynthEnabledToggle().Visibility(xaml::Visibility::Visible);
-            SynthOptionsPanel().Visibility(xaml::Visibility::Visible);
-
-            auto const enabled = status.IsEnabled();
-
-            SynthEnabledToggle().IsOn(enabled);
-            SynthStatusText().Text(res::GetString(enabled ? L"SynthStateOn" : L"SynthStateOff"));
-
-            SynthRenderModeCombo().SelectedIndex(IndexForValue(RenderModeByIndex, status.RenderMode()));
-            SynthAudioModeCombo().SelectedIndex(IndexForValue(AudioModeByIndex, status.AudioOutputMode()));
-            SynthBankSelectCombo().SelectedIndex(IndexForValue(BankSelectByIndex, status.BankSelectMode()));
-
-            SynthVolumeSlider().Value(status.VolumeDecibels());
-            SynthVolumeText().Text(res::FormatString(L"SynthVolumeFormat", status.VolumeDecibels()));
-
-            SynthEffectsCheck().IsChecked(status.AreEffectsEnabled());
-
-            auto const soundSet = midi2synth::MidiSynthManager::GetSoundSetInfo();
-
-            SynthSoundSetText().Text(soundSet == nullptr
-                ? winrt::hstring{}
-                : res::FormatString(L"SynthSoundSetFormat",
-                    soundSet.Name(),
-                    soundSet.MelodicInstrumentCount(),
-                    soundSet.DrumKits() == nullptr ? 0u : soundSet.DrumKits().Size()));
         }
-        catch (...)
-        {
-            SynthEnabledToggle().Visibility(xaml::Visibility::Collapsed);
-            SynthOptionsPanel().Visibility(xaml::Visibility::Collapsed);
-            SynthStatusText().Text(res::GetString(L"SynthNotAvailable"));
-
-            MIDIAPP_LOG_GENERAL_EXCEPTION(L"Unable to read the synthesizer settings.");
-        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to read the synthesizer settings.")
     }
 
 
@@ -199,64 +220,113 @@ namespace winrt::midisettings::implementation
     {
         auto lifetime = get_strong();
 
+        if (m_synthApplyInFlight)
+        {
+            m_synthApplyAgain = true;
+            co_return;
+        }
+
+        m_synthApplyInFlight = true;
+
+        auto const inFlight = wil::scope_exit([this]() noexcept
+            {
+                m_synthApplyInFlight = false;
+            });
+
         try
         {
-            auto const status = midi2synth::MidiSynthManager::GetStatus();
-
-            if (status == nullptr)
+            do
             {
-                SynthStatusText().Text(res::GetString(L"SynthChangeFailed"));
-                co_return;
+                m_synthApplyAgain = false;
+
+                // read on the UI thread, before the service calls
+                auto const enabled = SynthEnabledToggle().IsOn();
+                auto const renderIndex = SynthRenderModeCombo().SelectedIndex();
+                auto const audioIndex = SynthAudioModeCombo().SelectedIndex();
+                auto const bankIndex = SynthBankSelectCombo().SelectedIndex();
+                auto const volume = SynthVolumeSlider().Value();
+                auto const effects = SynthEffectsCheck().IsChecked().GetBoolean();
+
+                bool readStatus{ false };
+                bool sent{ false };
+                bool saved{ false };
+
+                co_await native::RunOnBackgroundAsync(
+                    [&readStatus, &sent, &saved, enabled, renderIndex, audioIndex, bankIndex, volume, effects]()
+                    {
+                        auto const status = midi2synth::MidiSynthManager::GetStatus();
+
+                        if (status == nullptr)
+                        {
+                            return;
+                        }
+
+                        readStatus = true;
+
+                        midi2synth::MidiSynthConfig config{ status };
+
+                        config.IsEnabled(enabled);
+
+                        if (renderIndex >= 0 && renderIndex < static_cast<int32_t>(std::size(RenderModeByIndex)))
+                        {
+                            config.RenderMode(RenderModeByIndex[renderIndex]);
+                        }
+
+                        if (audioIndex >= 0 && audioIndex < static_cast<int32_t>(std::size(AudioModeByIndex)))
+                        {
+                            config.AudioOutputMode(AudioModeByIndex[audioIndex]);
+                        }
+
+                        if (bankIndex >= 0 && bankIndex < static_cast<int32_t>(std::size(BankSelectByIndex)))
+                        {
+                            config.BankSelectMode(BankSelectByIndex[bankIndex]);
+                        }
+
+                        config.VolumeDecibels(volume);
+                        config.AreEffectsEnabled(effects);
+
+                        auto const response =
+                            midi2config::MidiServiceTransportPluginConfigManager::SendUpdate(config);
+
+                        if (response == nullptr ||
+                            response.Status() != midi2config::MidiServiceConfigResponseStatus::Success)
+                        {
+                            return;
+                        }
+
+                        sent = true;
+
+                        auto const saveResponse =
+                            midi2config::MidiServiceTransportPluginConfigManager::SaveUpdate(config);
+
+                        saved = saveResponse != nullptr && saveResponse.Success();
+                    });
+
+                if (m_closing)
+                {
+                    co_return;
+                }
+
+                if (!readStatus)
+                {
+                    SynthStatusText().Text(res::GetString(L"SynthChangeFailed"));
+                    co_return;
+                }
+
+                if (!sent)
+                {
+                    SynthStatusText().Text(res::GetString(L"SynthChangeFailed"));
+                    RefreshSynthSettingsAsync();
+                    co_return;
+                }
+
+                SynthStatusText().Text(saved
+                    ? res::GetString(enabled ? L"SynthStateOn" : L"SynthStateOff")
+                    : res::GetString(L"SynthNotSaved"));
             }
-
-            midi2synth::MidiSynthConfig config{ status };
-
-            auto const enabled = SynthEnabledToggle().IsOn();
-            config.IsEnabled(enabled);
-
-            auto const renderIndex = SynthRenderModeCombo().SelectedIndex();
-            auto const audioIndex = SynthAudioModeCombo().SelectedIndex();
-            auto const bankIndex = SynthBankSelectCombo().SelectedIndex();
-
-            if (renderIndex >= 0 && renderIndex < static_cast<int32_t>(std::size(RenderModeByIndex)))
-            {
-                config.RenderMode(RenderModeByIndex[renderIndex]);
-            }
-
-            if (audioIndex >= 0 && audioIndex < static_cast<int32_t>(std::size(AudioModeByIndex)))
-            {
-                config.AudioOutputMode(AudioModeByIndex[audioIndex]);
-            }
-
-            if (bankIndex >= 0 && bankIndex < static_cast<int32_t>(std::size(BankSelectByIndex)))
-            {
-                config.BankSelectMode(BankSelectByIndex[bankIndex]);
-            }
-
-            config.VolumeDecibels(SynthVolumeSlider().Value());
-            config.AreEffectsEnabled(SynthEffectsCheck().IsChecked().GetBoolean());
-
-            auto const response =
-                midi2config::MidiServiceTransportPluginConfigManager::SendUpdate(config);
-
-            if (response == nullptr ||
-                response.Status() != midi2config::MidiServiceConfigResponseStatus::Success)
-            {
-                SynthStatusText().Text(res::GetString(L"SynthChangeFailed"));
-                RefreshSynthSettings();
-                co_return;
-            }
-
-            auto const saveResponse =
-                midi2config::MidiServiceTransportPluginConfigManager::SaveUpdate(config);
-
-            SynthStatusText().Text((saveResponse != nullptr && saveResponse.Success())
-                ? res::GetString(enabled ? L"SynthStateOn" : L"SynthStateOff")
-                : res::GetString(L"SynthNotSaved"));
+            while (m_synthApplyAgain);
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to change the synthesizer setting.")
-
-        co_return;
     }
 
 
