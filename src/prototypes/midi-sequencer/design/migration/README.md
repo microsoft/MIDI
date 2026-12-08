@@ -52,6 +52,17 @@ Use `-ConsentGiven` only after approval for that one named action. This also app
 
 `-CompareFiles <a.json>, <b.json>` compares two earlier results and starts nothing.
 
+## Starting step 1 before the live baseline
+
+Pete chose to let step 1 start before the live speed and memory baseline is measured. This is an exception to the usual order. It's allowed only because two things are already in place:
+
+- **The untouched baseline build is preserved.** A copy of the Release x64 build of `423fe43517b13bc607f2c03414c44f05bfe04e61`, with the files it needs to run, is kept outside the repository. Every file is read-only and has a recorded SHA-256 hash. The copy has never been run. Check every hash before using it, so the numbers come from the build that was preserved.
+- **The infrastructure contracts are frozen.** See [contracts.md](contracts.md).
+
+What the exception allows: source-only work in step 1. Code can be changed and compiled. It doesn't allow running the app, the unit tests or any tool. Every run still needs a yes from Pete just before, for that one run.
+
+What it doesn't change: the live baseline is still owed. It hasn't passed, and it hasn't been waived. It stays an open gate for feature parity, so the new layout can't be called as fast as the old one until the preserved build and the migrated build have both been measured on the same PC. The Stage view keys (F11 and Esc) and the per-feature command IDs are still open too, as [contracts.md](contracts.md) says.
+
 ## Where this lives
 
 These files are in `src\prototypes\midi-sequencer\design\migration`, next to the Sequencer design notes. Nothing in the build or the installer refers to the folder.

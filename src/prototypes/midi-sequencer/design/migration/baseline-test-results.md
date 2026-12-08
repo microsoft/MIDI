@@ -13,7 +13,7 @@ These are the results of the Sequencer unit tests before the windowing migration
 | Test project | `src\in-box\Test\Apps\Midi2.MidiSequencer.unittests` |
 | Platform and configuration | x64 Release |
 | Test runner | TAEF 10.104k (`TE.exe`, x64) |
-| Build warnings | 0 warning lines in the SDK build and the test build (warnings are errors) |
+| Build warnings | 0 warning lines in the SDK build and the test build. The test project treats warnings as errors. The app build had 2 warnings that are in the baseline source: C4456 at `TimelineBar.cpp(902,28)` and C4864 at `MainWindowGeneratorKit.cpp(97,44)`. The app project uses warning level 4 but doesn't treat warnings as errors, so they didn't stop the build. |
 
 The newest live-performance commits already in the baseline are `423fe4351` (GUI check fixes and the shared popup backdrop), `717c8c8b4`, `b7f4ab659` (Space on the Mute and Solo buttons, and held Enter), `28b469acd` (per-track Effects switch) and `22dc51db3` (engine timing fix). The ledger covers all of them.
 

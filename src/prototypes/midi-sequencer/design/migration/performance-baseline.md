@@ -4,6 +4,8 @@ This page says how to measure three things before the windowing migration starts
 
 **Status: not run. There are no baseline numbers, and the baseline step is not complete.** The script is written, it parses, and its embedded C# compiles. Nobody has run `-CheckOnly`, `-SelfTest` or a measuring run. Each of those needs the person at the PC to say yes first.
 
+Pete chose to put off these measurements while step 1 goes ahead with source-only changes. They're still owed: this gate hasn't passed and hasn't been waived. The untouched baseline build is preserved so it can be measured later. See [README.md](README.md#starting-step-1-before-the-live-baseline).
+
 ## What gets measured
 
 - **Startup.** The time from starting the app to the window showing, and to the sample song's name showing in the title bar.
@@ -76,7 +78,7 @@ When asking, name the label and say what will happen, using the table above. Don
 
 Run these from `src\prototypes\midi-sequencer\design\migration`.
 
-1. Build the app in Release, x64, from the commit being measured. For the baseline that is `423fe43517b13bc607f2c03414c44f05bfe04e61`. Build with low priority and at most four compile processes, since other builds may be running on the same PC.
+1. Use the build being measured. For the baseline, use the preserved copy of the untouched Release x64 build of `423fe43517b13bc607f2c03414c44f05bfe04e61`. Don't build it again. Check every file against its recorded SHA-256 hash first, pass its `midisequencer.exe` with `-Exe`, and write the exe's SHA-256 down with the result, because the script doesn't record it. For a later step, build Release x64 from the commit being measured, with low priority and at most four compile processes, since other builds may be running on the same PC.
 2. Leave any running copy or unfinished performance recording to the person at the PC. Don't close their app or recover a recording on their behalf. Any setup launch or settings change needs separate approval.
 3. With a yes for this check: `.\Measure-SequencerBaseline.ps1 -CheckOnly -ConsentGiven`. If it says a run would be refused, stop. Any necessary settings change must use the app's Settings, not a registry edit, and needs its own approval before proceeding.
 4. With a yes: `.\Measure-SequencerBaseline.ps1 -SelfTest -ConsentGiven`.
@@ -120,7 +122,7 @@ Exit codes: 0 done, 2 no consent, 3 preflight refused, 4 a measurement or report
 
 ## Comparing after a step
 
-Use the same PC, the same power plan, a Release x64 build, and the same window size. Each new launch still needs fresh approval. Run once with a new label, and either compare that measurement on the spot or compare two saved files:
+Use the same PC, the same power plan, a Release x64 build, and the same window size. Also use the same installed Windows MIDI Services SDK runtime and Windows App SDK runtime, and write down their versions with each result. The app doesn't say which `Windows.Devices.Midi2.dll` it loads. If the SDK's classes are registered on the PC, Windows can use that registered copy instead of the one next to the exe, so a different runtime can change the numbers. Each new launch still needs fresh approval. Run once with a new label, and either compare that measurement on the spot or compare two saved files:
 
 - `.\Measure-SequencerBaseline.ps1 -Label after-step-4-run-1 -ConsentGiven -CompareWith G:\midi-scratch\sequencer-baseline\baseline-423fe43-run-1-<time>.json`
 - `.\Measure-SequencerBaseline.ps1 -CompareFiles before.json, after.json` (no app is started)
@@ -135,6 +137,7 @@ Any failed or timed-out ping answer is a defect to investigate. Remember that th
 
 ## What is already prepared
 
-- Build: Release x64 from the baseline commit, finished with no warnings.
+- Build: Release x64 from the baseline commit. It finished with 2 compiler warnings that are in the baseline source (C4456 in `TimelineBar.cpp` and C4864 in `MainWindowGeneratorKit.cpp`). The app project doesn't treat warnings as errors.
+- Preserved build: a copy of that untouched build, with every file it needs to run, is kept outside the repository. Every file is read-only and has a recorded SHA-256 hash. The copy has never been run.
 - Script: `Measure-SequencerBaseline.ps1`. It parses, and its embedded C# compiles. The settings snapshot format was checked with made-up data, without touching the registry, to read back exactly in Windows PowerShell 5.1 and PowerShell 7.
 - Not done: `-CheckOnly`, `-SelfTest`, and any run of the app. There are no baseline numbers yet.
