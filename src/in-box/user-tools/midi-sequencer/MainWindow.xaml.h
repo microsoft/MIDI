@@ -364,7 +364,6 @@ namespace winrt::midisequencer::implementation
         seq::CommandResult SwitchSong(_In_ seq::SongSource source, _In_ seq::Sequence doc, _In_ std::wstring const& path, _In_ seq::SequenceReadResult const& result) noexcept;
         void OpenFirstClipInEditor() noexcept;
         winrt::fire_and_forget OpenFileAsync(std::wstring path);
-        bool OpenSequence(_In_ std::wstring const& path, _In_ seq::Sequence doc, _In_ seq::SequenceReadResult const& result) noexcept;
         winrt::fire_and_forget ImportStandardMidiFileAsync(std::wstring path);
         winrt::fire_and_forget ImportClipFileAsync(std::wstring path);
 

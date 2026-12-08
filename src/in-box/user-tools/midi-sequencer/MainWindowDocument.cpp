@@ -601,13 +601,6 @@ namespace winrt::midisequencer::implementation
         MIDIAPP_CATCH_AND_LOG(L"Unable to open a sequence file.")
     }
 
-    // Only the setlist opens a song this way (MainWindowSetlist.cpp).
-    _Use_decl_annotations_
-    bool MainWindow::OpenSequence(std::wstring const& path, seq::Sequence doc, seq::SequenceReadResult const& result) noexcept
-    {
-        return SwitchSong(seq::SongSource::Setlist, std::move(doc), path, result).IsDone();
-    }
-
     // ---------------------------------------------------------------- import
 
     // Read and converted away from the window, because a Standard MIDI File can be large.
