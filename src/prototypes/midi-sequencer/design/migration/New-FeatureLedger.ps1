@@ -823,7 +823,8 @@ foreach ($name in @($fileNames | Where-Object { $_ -like '*.cpp' -or $_ -like '*
     }
 }
 
-# Resource keys nobody refers to.
+# Resource keys the scanner didn't find in any source file or x:Uid. Code can build a key name at
+# run time, so this doesn't prove a key is unused.
 $unreferenced = New-Object System.Collections.Generic.List[string]
 foreach ($rk in Sort-Ordinal @($resw.Keys)) {
     $base = if ($rk.Contains('.')) { $rk.Substring(0, $rk.IndexOf('.')) } else { $rk }
@@ -915,9 +916,9 @@ else {
     if ($problems.Count -gt 60) { Add-Line "- And $($problems.Count - 60) more." }
 }
 Add-Line
-Add-Line '## Resource keys that no source file uses'
+Add-Line '## Resource keys not found by the scanner'
 Add-Line
-Add-Line "$($unreferenced.Count) of $($resw.Count) keys in Resources.resw are not used by any source file or x:Uid. They are listed so they are not lost; they are not part of the ledger."
+Add-Line "The scanner didn't find $($unreferenced.Count) of $($resw.Count) keys in Resources.resw in any source file or x:Uid. That doesn't mean they're unused: code can build a key name at run time and look it up. Don't remove them because of this list. They're listed so they aren't lost, and they aren't part of the ledger."
 Add-Line
 if ($unreferenced.Count -gt 0) {
     Add-Line (($unreferenced | Select-Object -First 40 | ForEach-Object { "``$_``" }) -join ', ')

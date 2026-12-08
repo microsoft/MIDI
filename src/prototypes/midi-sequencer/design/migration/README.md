@@ -8,7 +8,7 @@ The base was the `dec-2026-work` branch at commit `423fe43517b13bc607f2c03414c44
 
 | File | What it is | Made by |
 | --- | --- | --- |
-| [contracts.md](contracts.md) | The draft rules every migration session builds against: pane IDs, command IDs and arguments, selection, object lifetimes, song switching, storage and undo, keyboard order, AutomationId names, file ownership, open decisions. | By hand |
+| [contracts.md](contracts.md) | The rules every migration session builds against. It separates the infrastructure contracts that are frozen once approved (pane IDs, command shape and results, selection, object lifetimes, song switching, the edit history, keyboard order, AutomationId rules, file ownership) from the per-feature command IDs, which stay candidates until each is mapped to a song operation. It ends with the open decisions. | By hand |
 | [feature-ledger.csv](feature-ledger.csv) | One row for each thing the Sequencer can do today, with the old entry point, the song operation, the proposed command ID, the pane or menu, undo and saving behavior, owner and evidence status. | The script, plus the curated rows |
 | [feature-ledger-summary.md](feature-ledger-summary.md) | Row counts by family, kind, owner and command domain, plus anything the script could not place. | The script |
 | [partial-ownership.md](partial-ownership.md) | Which session owns each `MainWindow*.cpp` file. | The script, from `ledger-map.psd1` |
@@ -19,7 +19,7 @@ The base was the `dec-2026-work` branch at commit `423fe43517b13bc607f2c03414c44
 | [New-FeatureLedger.ps1](New-FeatureLedger.ps1) | The script that makes the ledger. | By hand |
 | [baseline-test-results.md](baseline-test-results.md) | The Sequencer unit tests before any change: 724 passed, 0 failed, and the 3 tests that were skipped on purpose. | By hand |
 | [performance-baseline.md](performance-baseline.md) | How startup time, memory and responsiveness are measured, with the consent steps. | By hand |
-| [Measure-SequencerBaseline.ps1](Measure-SequencerBaseline.ps1) | The measuring script. It starts the app, so it needs a yes from the product owner every time. | By hand |
+| [Measure-SequencerBaseline.ps1](Measure-SequencerBaseline.ps1) | The measuring script. It hasn't been run. A run starts the app and plays to the General MIDI Synth, so every run, and its check and self-test modes, needs a yes from the product owner just before. | By hand |
 
 ## Running the ledger script again
 
@@ -46,7 +46,7 @@ When a handler, menu item, setting, key or resource string is added to the Seque
 
 ## Measuring speed and memory
 
-Read [performance-baseline.md](performance-baseline.md) first. The script starts the Sequencer, plays the sample sequence out loud for about 20 seconds, and does this three times. It needs `-ConsentGiven`, and you may only pass that after the product owner says yes for that run. The same goes for `-SelfTest`, which makes a hidden window.
+Read [performance-baseline.md](performance-baseline.md) first. No baseline numbers exist yet. The script starts the Sequencer, plays the sample sequence out loud through the General MIDI Synth for about 20 seconds, and does this three times. It refuses to start when the app's settings could reach any other device. It needs `-ConsentGiven`, and you may only pass that after the product owner says yes for that one run. The same goes for `-SelfTest`, which makes a hidden window and writes a test key next to the app's settings, and for `-RestoreSettingsFrom`. `-CheckOnly` changes nothing, but it reads the app's settings, so ask before running it too.
 
 `-CompareFiles <a.json>, <b.json>` compares two earlier results and starts nothing.
 
@@ -58,4 +58,4 @@ These files are in `src\prototypes\midi-sequencer\design\migration`, next to the
 
 - Plain, short sentences. en-US spelling. One line for each paragraph, bullet and table row.
 - Nothing about other products. Describe what the Sequencer does and what a person can see.
-- Nothing here reads or writes the MIDI Services configuration file. The measuring script only saves and restores the Sequencer's own settings key.
+- Nothing here reads or writes the MIDI Services configuration file. The measuring script only saves and restores the Sequencer's own settings key, and its self-test only writes and deletes a test key next to it.

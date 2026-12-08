@@ -37,19 +37,23 @@ Every other method ran, and each one passed. No method in the log is missing fro
 
 Build the SDK first, because the tests project needs the Windows.Devices.Midi2 SDK output. Build modestly: low priority, and no more than four compiler processes. If the worktree path is long, build through a short junction. A long path breaks the vcpkg step that builds the MIDI 2.0 library.
 
+During the migration, every test run waits for a yes from the person at the PC, given just before that run. A yes for one run doesn't cover the next.
+
 Then run the tests:
 
 ```
 TE.exe Midi2.MidiSequencer.unittests.dll /logOutput:Low
 ```
 
-To run the three ignored timing tests too, use a quiet PC with the MIDI service running:
+These 724 tests use fake clocks and fake outputs. They open no window and no MIDI Services session.
+
+The three ignored timing tests are different. `HowLateScheduledMessagesArrive` and `TheEnginePlaysThroughTheService` open a real Windows MIDI Services session and send messages through the diagnostics loopback endpoints, so they need the MIDI service running and they add traffic to it. Being headless and using loopbacks doesn't make them safe to run at any time. Run them only after the person at the PC says yes to that named run, and never while MIDI Services is being restarted or while notes are stuck on a device. Use a quiet PC:
 
 ```
 TE.exe Midi2.MidiSequencer.unittests.dll /name:*Timing* /runIgnoredTests
 ```
 
-These tests do not open any windows and do not use hardware. They are not run as part of the baseline.
+They open no window and no hardware device. They are not part of the baseline and have not been run for it.
 
 ## What these tests do not cover
 

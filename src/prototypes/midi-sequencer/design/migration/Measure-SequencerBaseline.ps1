@@ -3,30 +3,56 @@
 Measures how the Windows MIDI Sequencer starts, how much memory it uses, and how well its window keeps up while a song plays.
 
 .DESCRIPTION
-This script launches the Sequencer, so it needs the person at the PC to agree before each run. Read performance-baseline.md in this folder first.
+This script launches the Sequencer, opens a Windows MIDI Services session and plays the sample sequence out loud. Every launch needs the person at the PC to say yes to that named run first. Read performance-baseline.md in this folder before using it.
+
+What a run can reach (checked against the source at the commit this script was written for, not at run time):
+  - The sample sequence's tracks all play to the General MIDI Synth. If the synth isn't found, the tracks have no output and the
+    run measures nothing useful.
+  - The app opens a Windows MIDI Services session and an output connection to the synth. The Mixer sliders the script moves send
+    controller messages to the synth.
+  - Settings can add more connections: the metronome's device, clock and time code outputs, a clock to follow, a transpose
+    keyboard, remote control, and Play chords with a chosen default output. The script reads those settings first and refuses to
+    start if any of them would add a device other than the synth. That is the whole guarantee. The script can't see which
+    endpoint each message reaches, so it can't prove it at run time.
 
 For each run it:
   1. Starts the app with the sample sequence and times how long the window, then the sample, takes to appear.
   2. Waits for things to settle and records memory, handles and threads.
   3. Pings the window's thread about every 20 ms for the whole run. A ping is a WM_NULL message sent with SendMessageTimeout. It
-     measures how long the window's message loop takes to answer, which is how long the screen would be stuck. A ping does not
-     use the keyboard, the mouse or the foreground window.
-  4. Presses Play through UI Automation, then (second half of playback) opens the MIDI Mixer, moves a few Mixer sliders and scrolls the
+     measures how long the window's message loop takes to answer. That is an event-loop proxy only: it is not the time to draw a
+     frame, and it says nothing about MIDI timing. A ping does not use the keyboard, the mouse or the foreground window.
+  4. Presses Play through UI Automation, then (second half of playback) opens the MIDI Mixer, moves a few sliders and scrolls the
      biggest scrollable area through UI Automation patterns. This does not use the keyboard or the mouse either.
-  5. Stops playback, closes the app (discarding the changes it made) and puts the app's saved settings back the way they were.
+  5. Cleans up, one step at a time, and reports each step: presses Stop and checks that Play is off, stops the ping, puts the
+     sliders back, closes the app through its window (answering Discard) and waits for that process to exit.
 
-The sample plays to the General MIDI Synth, so it is audible for about -PlaySeconds seconds per run.
+This script never force-kills the app. If it can't confirm that playback stopped or that the app it started has exited, it stops
+the whole batch, leaves the app as it is, keeps the settings snapshot file, and prints what it knows. Then ask the person at the
+PC what to do. Don't kill the app, send a panic or restart a service to recover.
+
+Before any launch it saves the app's settings to a snapshot file in -OutputFolder and reads the file back to check it. After each
+run, once the app it started has exited, it puts the settings back from the snapshot and checks them. It never restores settings
+while a copy of the Sequencer is running, because the app writes its settings when it closes.
 
 Drawing notes and pointer-only gestures cannot be measured without taking the mouse, so they are not part of this script.
 
 .PARAMETER Label
 A short name for the result, for example baseline-423fe43.
 
+.PARAMETER OutputFolder
+Where results and settings snapshots go. Defaults to G:\midi-scratch\sequencer-baseline.
+
 .PARAMETER ConsentGiven
-Required to launch the app. Without it the script stops before starting anything. Add it only when the person at the PC has said yes to this specific run.
+Required to launch the app, to run the self test, and to restore settings from a file. Without it the script stops before doing anything. Add it only when the person at the PC has said yes to this specific run.
+
+.PARAMETER CheckOnly
+Reads the app's settings and reports whether a run would be refused. It launches nothing, opens no MIDI session, and changes nothing.
 
 .PARAMETER SelfTest
-Tests the helpers (statistics, the ping, the settings snapshot, reading the resource file) without launching the app. It creates a hidden message-only window inside the PowerShell process to test the ping, so it needs -ConsentGiven too.
+Tests the helpers (statistics, the ping, the settings snapshot and restore, the settings check, reading the resource file) without launching the app. It creates a hidden message-only window inside the PowerShell process to test the ping and writes a test key next to the app's settings, so it needs -ConsentGiven too.
+
+.PARAMETER RestoreSettingsFrom
+A settings snapshot file this script wrote. Puts the app's settings back from it and checks them, then stops. It refuses while any copy of the Sequencer is running. Use it only when the person at the PC asks for it.
 
 .PARAMETER CompareWith
 Path to an earlier result .json file. Runs the app as usual, then prints the medians of both side by side.
@@ -35,12 +61,14 @@ Path to an earlier result .json file. Runs the app as usual, then prints the med
 Two result .json files (before, then after). Prints their medians side by side without launching the app.
 
 .EXAMPLE
+.\Measure-SequencerBaseline.ps1 -CheckOnly
+.EXAMPLE
 .\Measure-SequencerBaseline.ps1 -SelfTest -ConsentGiven
 .EXAMPLE
 .\Measure-SequencerBaseline.ps1 -Label baseline-423fe43 -ConsentGiven
 
 .EXAMPLE
-.\Measure-SequencerBaseline.ps1 -Label after-step-4 -ConsentGiven -CompareWith C:\Temp\SequencerBaseline\baseline-423fe43.json
+.\Measure-SequencerBaseline.ps1 -Label after-step-4 -ConsentGiven -CompareWith G:\midi-scratch\sequencer-baseline\baseline-423fe43.json
 
 .EXAMPLE
 .\Measure-SequencerBaseline.ps1 -CompareFiles before.json, after.json
@@ -49,12 +77,14 @@ Two result .json files (before, then after). Prints their medians side by side w
 param(
     [string] $Label = 'baseline',
     [string] $Exe = '',
-    [string] $OutputFolder = (Join-Path $env:TEMP 'SequencerBaseline'),
+    [string] $OutputFolder = 'G:\midi-scratch\sequencer-baseline',
     [int] $Runs = 3,
     [int] $IdleSeconds = 5,
     [int] $SettleSeconds = 5,
     [int] $PlaySeconds = 20,
     [int] $StartupTimeoutSeconds = 60,
+    [int] $StopTimeoutSeconds = 5,
+    [int] $CloseTimeoutSeconds = 30,
     [int] $PingIntervalMilliseconds = 20,
     [int] $X = 100,
     [int] $Y = 100,
@@ -64,7 +94,9 @@ param(
     [string] $SettingsKeyPath = 'Software\Microsoft\Windows MIDI Services\Tools\midisequencer',
     [string] $CompareWith = '',
     [string[]] $CompareFiles = @(),
+    [string] $RestoreSettingsFrom = '',
     [switch] $ConsentGiven,
+    [switch] $CheckOnly,
     [switch] $SelfTest
 )
 
@@ -138,15 +170,22 @@ public sealed class PingRun
         m_thread.Start();
     }
 
-    public void Stop()
+    // Returns false when the ping thread didn't finish in time. It is a background thread, so it never keeps PowerShell open.
+    public bool Stop()
     {
         m_stop = true;
 
         if (m_thread != null)
         {
-            m_thread.Join();
+            if (!m_thread.Join((int)m_timeout + 2000))
+            {
+                return false;
+            }
+
             m_thread = null;
         }
+
+        return true;
     }
 
     public double[] Times()
@@ -315,53 +354,154 @@ function Get-LatencyStats
 # The app's own settings (its window placement and so on)
 # ---------------------------------------------------------------------------------------------
 
+# Settings are kept in a form that turns into JSON and back without losing anything: numbers as
+# invariant text, bytes as base64, and values and child keys in name order. Arrays are assigned
+# directly, never returned from a function, so PowerShell doesn't unroll or wrap them.
+
+$script:SnapshotFormat = 1
+$script:MaximumKeyDepth = 20
+
 function Get-KeyTree
 {
-    param([Microsoft.Win32.RegistryKey] $Key)
+    param([Microsoft.Win32.RegistryKey] $Key, [int] $Depth = 0)
 
-    $values = @()
-
-    foreach ($name in $Key.GetValueNames())
+    if ($Depth -gt $script:MaximumKeyDepth)
     {
-        $values += [pscustomobject]@{
-            Name = $name
-            Kind = $Key.GetValueKind($name)
-            Data = $Key.GetValue($name, $null, [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames)
-        }
+        throw "The settings go deeper than $($script:MaximumKeyDepth) keys, more than this script can save exactly."
     }
 
-    $children = @{}
+    $invariant = [System.Globalization.CultureInfo]::InvariantCulture
+    $values = @()
 
-    foreach ($child in $Key.GetSubKeyNames())
+    foreach ($name in @($Key.GetValueNames() | Sort-Object))
     {
-        $opened = $Key.OpenSubKey($child)
+        $kind = $Key.GetValueKind($name)
+        $raw = $Key.GetValue($name, $null, [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames)
+        $entry = [pscustomobject]@{ Name = $name; Kind = $kind.ToString(); Data = $null }
 
-        try { $children[$child] = Get-KeyTree $opened }
+        if ($kind -eq 'String' -or $kind -eq 'ExpandString')
+        {
+            $entry.Data = [string]$raw
+        }
+        elseif ($kind -eq 'DWord')
+        {
+            $entry.Data = ([int]$raw).ToString($invariant)
+        }
+        elseif ($kind -eq 'QWord')
+        {
+            $entry.Data = ([long]$raw).ToString($invariant)
+        }
+        elseif ($kind -eq 'MultiString')
+        {
+            $entry.Data = [string[]]@()
+
+            if ($null -ne $raw) { $entry.Data = [string[]]$raw }
+        }
+        elseif ($kind -eq 'Binary' -or $kind -eq 'None')
+        {
+            $entry.Data = ''
+
+            if ($null -ne $raw) { $entry.Data = [Convert]::ToBase64String([byte[]]$raw) }
+        }
+        else
+        {
+            throw "The setting '$name' has a kind ($kind) this script can't save and restore exactly."
+        }
+
+        $values += $entry
+    }
+
+    $children = @()
+
+    foreach ($childName in @($Key.GetSubKeyNames() | Sort-Object))
+    {
+        $opened = $Key.OpenSubKey($childName)
+
+        if ($null -eq $opened)
+        {
+            throw "Couldn't read the settings key '$childName'."
+        }
+
+        try { $children += [pscustomobject]@{ Name = $childName; Tree = (Get-KeyTree $opened ($Depth + 1)) } }
         finally { $opened.Close() }
     }
 
     return [pscustomobject]@{ Values = $values; Children = $children }
 }
 
-function Set-KeyTree
+# Makes the key match the tree: sets every value in it, then removes values and child keys that
+# aren't in it. The key is never deleted and rebuilt, so a failure part way leaves the other values in place.
+function Sync-KeyTree
 {
     param([Microsoft.Win32.RegistryKey] $Key, $Tree)
 
-    foreach ($value in $Tree.Values)
+    $invariant = [System.Globalization.CultureInfo]::InvariantCulture
+    $wantedValues = @{}
+
+    foreach ($value in @($Tree.Values | Where-Object { $null -ne $_ }))
     {
-        $Key.SetValue($value.Name, $value.Data, $value.Kind)
+        $kind = [Microsoft.Win32.RegistryValueKind]$value.Kind
+        $wantedValues[[string]$value.Name] = $true
+
+        if ($kind -eq 'String' -or $kind -eq 'ExpandString')
+        {
+            $Key.SetValue([string]$value.Name, [string]$value.Data, $kind)
+        }
+        elseif ($kind -eq 'DWord')
+        {
+            $Key.SetValue([string]$value.Name, [int]::Parse([string]$value.Data, $invariant), $kind)
+        }
+        elseif ($kind -eq 'QWord')
+        {
+            $Key.SetValue([string]$value.Name, [long]::Parse([string]$value.Data, $invariant), $kind)
+        }
+        elseif ($kind -eq 'MultiString')
+        {
+            $lines = [string[]]@()
+
+            if ($null -ne $value.Data) { $lines = [string[]]@($value.Data) }
+
+            $Key.SetValue([string]$value.Name, $lines, $kind)
+        }
+        elseif ($kind -eq 'Binary' -or $kind -eq 'None')
+        {
+            $Key.SetValue([string]$value.Name, [Convert]::FromBase64String([string]$value.Data), $kind)
+        }
+        else
+        {
+            throw "The snapshot has a setting '$($value.Name)' of a kind ($kind) this script can't restore."
+        }
     }
 
-    foreach ($name in $Tree.Children.Keys)
+    foreach ($name in @($Key.GetValueNames()))
     {
-        $child = $Key.CreateSubKey($name)
+        if (-not $wantedValues.ContainsKey($name))
+        {
+            $Key.DeleteValue($name, $false)
+        }
+    }
 
-        try { Set-KeyTree $child $Tree.Children[$name] }
-        finally { $child.Close() }
+    $wantedChildren = @{}
+
+    foreach ($child in @($Tree.Children | Where-Object { $null -ne $_ }))
+    {
+        $wantedChildren[[string]$child.Name] = $true
+        $opened = $Key.CreateSubKey([string]$child.Name)
+
+        try { Sync-KeyTree $opened $child.Tree }
+        finally { $opened.Close() }
+    }
+
+    foreach ($name in @($Key.GetSubKeyNames()))
+    {
+        if (-not $wantedChildren.ContainsKey($name))
+        {
+            $Key.DeleteSubKeyTree($name, $false)
+        }
     }
 }
 
-function Save-Settings
+function Read-Settings
 {
     param([string] $Path)
 
@@ -376,21 +516,337 @@ function Save-Settings
     finally { $key.Close() }
 }
 
-function Restore-Settings
+function ConvertTo-SettingsJson
 {
-    param($Snapshot)
+    param($Settings)
 
-    [Microsoft.Win32.Registry]::CurrentUser.DeleteSubKeyTree($Snapshot.Path, $false)
+    return ($Settings | ConvertTo-Json -Depth 100 -Compress)
+}
 
-    if (-not $Snapshot.Existed)
+function Read-SettingsSnapshot
+{
+    param([string] $File)
+
+    $document = [System.IO.File]::ReadAllText($File, [System.Text.Encoding]::UTF8) | ConvertFrom-Json
+
+    if ($document.Format -ne $script:SnapshotFormat -or $null -eq $document.Settings -or [string]::IsNullOrEmpty($document.Settings.Path))
     {
-        return
+        throw "Not a settings snapshot this script wrote: $File"
     }
 
-    $key = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey($Snapshot.Path)
+    return $document.Settings
+}
 
-    try { Set-KeyTree $key $Snapshot.Tree }
-    finally { $key.Close() }
+# Writes the snapshot to a new file, flushes it to disk, and reads it back. Throws unless the file
+# holds exactly what was read from the app's settings.
+function Save-SettingsSnapshot
+{
+    param($Settings, [string] $File)
+
+    $document = [pscustomobject]@{
+        Format   = $script:SnapshotFormat
+        Taken    = (Get-Date).ToString('s')
+        Computer = $env:COMPUTERNAME
+        Settings = $Settings
+    }
+
+    $bytes = (New-Object System.Text.UTF8Encoding($false)).GetBytes(($document | ConvertTo-Json -Depth 100))
+
+    # CreateNew: an earlier snapshot is never overwritten.
+    $stream = New-Object System.IO.FileStream($File, [System.IO.FileMode]::CreateNew, [System.IO.FileAccess]::Write, [System.IO.FileShare]::None)
+
+    try
+    {
+        $stream.Write($bytes, 0, $bytes.Length)
+        $stream.Flush($true)
+    }
+    finally
+    {
+        $stream.Dispose()
+    }
+
+    if ((ConvertTo-SettingsJson (Read-SettingsSnapshot $File)) -ne (ConvertTo-SettingsJson $Settings))
+    {
+        throw "The settings snapshot file doesn't read back the same as the settings: $File"
+    }
+}
+
+# Puts the settings back from a snapshot and reads them again. True only when they match exactly.
+# The caller must make sure no copy of the Sequencer is running first.
+function Restore-Settings
+{
+    param($Settings)
+
+    if (-not $Settings.Existed)
+    {
+        [Microsoft.Win32.Registry]::CurrentUser.DeleteSubKeyTree($Settings.Path, $false)
+    }
+    else
+    {
+        $key = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey($Settings.Path)
+
+        try { Sync-KeyTree $key $Settings.Tree }
+        finally { $key.Close() }
+    }
+
+    return ((ConvertTo-SettingsJson (Read-Settings $Settings.Path)) -eq (ConvertTo-SettingsJson $Settings))
+}
+
+# ---------------------------------------------------------------------------------------------
+# What a run can reach
+# ---------------------------------------------------------------------------------------------
+
+# The settings that can add a device to a run of the sample sequence, read the same way the app
+# reads them (AppSettings.cpp, MainWindowPlayback.cpp at the commit this script was written for).
+# Returns the reasons to refuse a run. Anything the script can't read counts as a reason.
+function Get-SettingsScopeProblems
+{
+    param($Settings)
+
+    $problems = New-Object System.Collections.Generic.List[string]
+    $values = @{}
+
+    if ($Settings.Existed -and $null -ne $Settings.Tree)
+    {
+        foreach ($value in @($Settings.Tree.Values | Where-Object { $null -ne $_ }))
+        {
+            $values[[string]$value.Name] = $value
+        }
+    }
+
+    $readNumber = {
+        param([string] $Name)
+
+        $value = $values[$Name]
+
+        if ($null -eq $value) { return 0 }
+
+        if ($value.Kind -ne 'DWord')
+        {
+            $problems.Add("$Name isn't stored as a number, so the script can't tell what the app does with it.")
+            return 0
+        }
+
+        return [int]::Parse([string]$value.Data, [System.Globalization.CultureInfo]::InvariantCulture)
+    }
+
+    $readText = {
+        param([string] $Name)
+
+        $value = $values[$Name]
+
+        if ($null -eq $value) { return '' }
+
+        if ($value.Kind -ne 'String' -and $value.Kind -ne 'ExpandString')
+        {
+            $problems.Add("$Name isn't stored as text, so the script can't tell what the app does with it.")
+            return ''
+        }
+
+        return [string]$value.Data
+    }
+
+    # The device an object names by "id" or "name", or '' when it names none.
+    $deviceOf = {
+        param($Object)
+
+        if ($null -eq $Object -or $Object -isnot [System.Management.Automation.PSCustomObject]) { return '' }
+
+        $parts = @()
+
+        foreach ($field in 'name', 'id')
+        {
+            $property = $Object.PSObject.Properties[$field]
+
+            if ($null -ne $property -and $null -ne $property.Value -and [string]$property.Value -ne '')
+            {
+                $parts += [string]$property.Value
+            }
+        }
+
+        return ($parts -join ' / ')
+    }
+
+    # An object setting: $null when it is empty, otherwise the parsed object. A setting that isn't a
+    # JSON object counts as a reason to refuse.
+    $readObject = {
+        param([string] $Name)
+
+        $text = & $readText $Name
+
+        if ([string]::IsNullOrWhiteSpace($text)) { return $null }
+
+        $parsed = $null
+
+        try { $parsed = $text | ConvertFrom-Json }
+        catch { $parsed = $null }
+
+        if ($null -eq $parsed -or $parsed -isnot [System.Management.Automation.PSCustomObject])
+        {
+            $problems.Add("$Name can't be read as one setting, so the script can't tell which device it names.")
+            return $null
+        }
+
+        return $parsed
+    }
+
+    # "enabled" when it is true or false; otherwise the app's default.
+    $enabledOf = {
+        param($Object, [bool] $Default)
+
+        $flag = $Object.PSObject.Properties['enabled']
+
+        if ($null -ne $flag -and $flag.Value -is [bool]) { return $flag.Value }
+
+        return $Default
+    }
+
+    if ((& $readNumber 'RemoteControlEnabled') -ne 0)
+    {
+        $problems.Add('Remote control is on. It opens a device as an input.')
+    }
+
+    if ((& $readNumber 'MetronomeEnabled') -ne 0)
+    {
+        $device = @((& $readText 'MetronomeEndpointName'), (& $readText 'MetronomeEndpointId') | Where-Object { $_ -ne '' }) -join ' / '
+
+        if ($device -ne '')
+        {
+            $problems.Add("The metronome is on and plays to a chosen device ($device), not the synth.")
+        }
+    }
+
+    $clockText = & $readText 'ClockOutputs'
+
+    if (-not [string]::IsNullOrWhiteSpace($clockText))
+    {
+        $clocks = $null
+
+        # Assigned first, then wrapped: Windows PowerShell passes a parsed array on as one object.
+        try { $parsedClocks = $clockText | ConvertFrom-Json; $clocks = @($parsedClocks) }
+        catch { $clocks = $null }
+
+        if ($null -eq $clocks -or -not $clockText.TrimStart().StartsWith('['))
+        {
+            $problems.Add("ClockOutputs can't be read as a list, so the script can't tell where clock goes.")
+        }
+        else
+        {
+            foreach ($clock in $clocks)
+            {
+                $device = & $deviceOf $clock
+
+                if ($device -ne '')
+                {
+                    $problems.Add("Clock goes to a device ($device).")
+                }
+            }
+        }
+    }
+
+    $timeCode = & $readObject 'TimeCode'
+
+    if ($null -ne $timeCode)
+    {
+        $device = & $deviceOf $timeCode
+
+        if ($device -ne '' -and (& $enabledOf $timeCode $true))
+        {
+            $problems.Add("Time code is on and goes to a device ($device).")
+        }
+    }
+
+    $follow = & $readObject 'FollowClock'
+
+    if ($null -ne $follow)
+    {
+        $device = & $deviceOf $follow
+
+        if ($device -ne '' -and (& $enabledOf $follow $false))
+        {
+            $problems.Add("The sequence follows the clock of a device ($device). That opens it as an input.")
+        }
+    }
+
+    $transpose = & $readObject 'TransposeSource'
+
+    if ($null -ne $transpose)
+    {
+        $device = & $deviceOf $transpose
+
+        if ($device -ne '')
+        {
+            $problems.Add("A transpose keyboard is set ($device). That opens it as an input.")
+        }
+    }
+
+    if ((& $readNumber 'PlayChords') -ne 0)
+    {
+        $device = @((& $readText 'DefaultOutputName'), (& $readText 'DefaultOutputId') | Where-Object { $_ -ne '' }) -join ' / '
+
+        if ($device -ne '')
+        {
+            $problems.Add("Play chords is on and plays to a chosen default output ($device). The sample has no chords today, but the check doesn't rely on that.")
+        }
+    }
+
+    return ,$problems.ToArray()
+}
+
+# Unfinished performance recordings make the app offer to recover them when it starts
+# (MainWindow.xaml.cpp), and that dialog would get in the way of a run.
+function Get-UnfinishedPerformances
+{
+    $folder = Join-Path $env:LOCALAPPDATA 'Microsoft\Windows MIDI Sequencer\Unfinished performances'
+
+    if (-not (Test-Path -LiteralPath $folder))
+    {
+        return ,@()
+    }
+
+    return ,@(Get-ChildItem -LiteralPath $folder -Filter '*.seqperf' -File -ErrorAction Stop)
+}
+
+function Get-RunningSequencers
+{
+    return ,@(Get-Process -Name midisequencer -ErrorAction SilentlyContinue)
+}
+
+# Every reason to refuse a run before anything is launched.
+function Get-RunRefusals
+{
+    param($Settings)
+
+    $refusals = New-Object System.Collections.Generic.List[string]
+
+    foreach ($problem in (Get-SettingsScopeProblems $Settings)) { $refusals.Add($problem) }
+
+    $unfinished = Get-UnfinishedPerformances
+
+    if ($unfinished.Count -gt 0)
+    {
+        $refusals.Add("$($unfinished.Count) unfinished performance recording(s) are waiting. The app offers to recover them when it starts. Deal with them in the app first.")
+    }
+
+    $running = Get-RunningSequencers
+
+    if ($running.Count -gt 0)
+    {
+        $refusals.Add("A copy of the Sequencer is already running (process $(($running | ForEach-Object { $_.Id }) -join ', ')). Close it in the app first. This script never closes an app it did not start.")
+    }
+
+    if (-not (Test-Path -LiteralPath $Exe))
+    {
+        $refusals.Add("The app isn't built: $Exe")
+    }
+
+    # The script closes the app by answering Discard by name. Without the text it couldn't close it.
+    if ([string]::IsNullOrEmpty((Get-ResourceText 'SaveChangesDiscard')))
+    {
+        $refusals.Add("Couldn't find the Discard button text in $resourceFile, so the script couldn't close the app after a run.")
+    }
+
+    return ,$refusals.ToArray()
 }
 
 # ---------------------------------------------------------------------------------------------
@@ -478,7 +934,7 @@ if ($SelfTest)
 {
     if (-not $ConsentGiven)
     {
-        Write-Host 'The self test creates a hidden window inside this PowerShell process. Nothing was started.'
+        Write-Host 'The self test creates a hidden window inside this PowerShell process and writes a test key next to the app''s settings. Nothing was started.'
         Write-Host 'Add -ConsentGiven when the person at the PC has said yes to this run.'
         exit 2
     }
@@ -509,51 +965,146 @@ if ($SelfTest)
     $ping = New-Object PingRun($window.Handle, $PingIntervalMilliseconds, 2000)
     $ping.Start()
     Start-Sleep -Milliseconds 1000
-    $ping.Stop()
+    $pingStopped = $ping.Stop()
     $window.Close()
     $latencies = $ping.Latencies()
+    Assert-That $pingStopped 'the ping thread stops when asked'
     Assert-That ($latencies.Count -ge 20) "got $($latencies.Count) pings in one second"
     Assert-That ($ping.Failures -eq 0) 'no failed pings against an idle window'
     Assert-That ((Get-Median $latencies) -lt 20) "idle median is $([Math]::Round((Get-Median $latencies), 2)) ms"
 
-    Write-Host 'Settings snapshot'
+    Write-Host 'Settings snapshot and restore'
     $testPath = 'Software\Microsoft\Windows MIDI Services\Tools\SequencerBaselineSelfTest'
-    [Microsoft.Win32.Registry]::CurrentUser.DeleteSubKeyTree($testPath, $false)
-    $before = Save-Settings $testPath
-    Assert-That (-not $before.Existed) 'test key starts missing'
+    New-Item -ItemType Directory -Path $OutputFolder -Force | Out-Null
+    $testFile = Join-Path $OutputFolder ("selftest-{0}-settings.json" -f (Get-Date).ToString('yyyyMMdd-HHmmss'))
 
-    $key = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey($testPath)
-    $key.SetValue('Number', 42, [Microsoft.Win32.RegistryValueKind]::DWord)
-    $key.SetValue('Text', 'hello', [Microsoft.Win32.RegistryValueKind]::String)
-    $child = $key.CreateSubKey('Child')
-    $child.SetValue('Bytes', [byte[]](1, 2, 3), [Microsoft.Win32.RegistryValueKind]::Binary)
-    $child.Close()
-    $key.Close()
-
-    $saved = Save-Settings $testPath
-
-    $key = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey($testPath, $true)
-    $key.SetValue('Number', 7, [Microsoft.Win32.RegistryValueKind]::DWord)
-    $key.SetValue('Extra', 'x', [Microsoft.Win32.RegistryValueKind]::String)
-    $key.Close()
-
-    Restore-Settings $saved
-    $key = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey($testPath)
-    $bytes = $null
-
-    if ($null -ne $key)
+    try
     {
+        [Microsoft.Win32.Registry]::CurrentUser.DeleteSubKeyTree($testPath, $false)
+        $missing = Read-Settings $testPath
+        Assert-That (-not $missing.Existed) 'test key starts missing'
+
+        $key = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey($testPath)
+        $key.SetValue('Number', 42, [Microsoft.Win32.RegistryValueKind]::DWord)
+        $key.SetValue('Big', [long]1099511627776, [Microsoft.Win32.RegistryValueKind]::QWord)
+        $key.SetValue('Text', 'hello', [Microsoft.Win32.RegistryValueKind]::String)
+        $key.SetValue('Unexpanded', '%TEMP%\x', [Microsoft.Win32.RegistryValueKind]::ExpandString)
+        $key.SetValue('NoLines', [string[]]@(), [Microsoft.Win32.RegistryValueKind]::MultiString)
+        $key.SetValue('OneLine', [string[]]@('one'), [Microsoft.Win32.RegistryValueKind]::MultiString)
+        $key.SetValue('TwoLines', [string[]]@('one', 'two'), [Microsoft.Win32.RegistryValueKind]::MultiString)
+        $key.SetValue('NoBytes', [byte[]]@(), [Microsoft.Win32.RegistryValueKind]::Binary)
+        $child = $key.CreateSubKey('Child')
+        $child.SetValue('Bytes', [byte[]](1, 2, 3), [Microsoft.Win32.RegistryValueKind]::Binary)
+        $grandchild = $child.CreateSubKey('Grandchild')
+        $grandchild.SetValue('Deep', 'yes', [Microsoft.Win32.RegistryValueKind]::String)
+        $grandchild.Close()
+        $child.Close()
+        $key.Close()
+
+        $saved = Read-Settings $testPath
+        Save-SettingsSnapshot $saved $testFile
+        Assert-That (Test-Path -LiteralPath $testFile) 'the snapshot file was written and read back the same'
+
+        $overwritten = $false
+
+        try { Save-SettingsSnapshot $saved $testFile; $overwritten = $true }
+        catch { }
+
+        Assert-That (-not $overwritten) 'an existing snapshot file is never overwritten'
+
+        $fromFile = Read-SettingsSnapshot $testFile
+        Assert-That ((ConvertTo-SettingsJson $fromFile) -eq (ConvertTo-SettingsJson $saved)) 'the snapshot file holds exactly what was read'
+
+        $key = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey($testPath, $true)
+        $key.SetValue('Number', 7, [Microsoft.Win32.RegistryValueKind]::DWord)
+        $key.SetValue('Extra', 'x', [Microsoft.Win32.RegistryValueKind]::String)
+        $key.SetValue('TwoLines', [string[]]@('changed'), [Microsoft.Win32.RegistryValueKind]::MultiString)
+        $key.DeleteValue('OneLine')
+        $key.DeleteSubKeyTree('Child')
+        $key.CreateSubKey('ExtraChild').Close()
+        $key.Close()
+
+        Assert-That (Restore-Settings $fromFile) 'restore from the file reads back the same'
+
+        $key = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey($testPath)
+        $options = [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames
+        Assert-That ($key.GetValue('Number') -eq 42 -and $key.GetValueKind('Number') -eq 'DWord') 'a number comes back with its kind'
+        Assert-That ($key.GetValue('Big') -eq 1099511627776 -and $key.GetValueKind('Big') -eq 'QWord') 'a 64-bit number comes back with its kind'
+        Assert-That ($key.GetValue('Unexpanded', $null, $options) -eq '%TEMP%\x' -and $key.GetValueKind('Unexpanded') -eq 'ExpandString') 'expandable text comes back unexpanded'
+        Assert-That (@($key.GetValue('NoLines')).Count -eq 0 -and $key.GetValueKind('NoLines') -eq 'MultiString') 'an empty list of lines comes back'
+        Assert-That ((@($key.GetValue('OneLine')) -join '|') -eq 'one') 'a list of one line comes back'
+        Assert-That ((@($key.GetValue('TwoLines')) -join '|') -eq 'one|two') 'a list of two lines comes back'
+        Assert-That ($null -eq $key.GetValue('Extra')) 'a value added later is removed'
+        Assert-That (@($key.GetSubKeyNames()) -notcontains 'ExtraChild') 'a key added later is removed'
+
+        $deep = $null
+        $bytes = $null
         $childKey = $key.OpenSubKey('Child')
-        if ($null -ne $childKey) { $bytes = $childKey.GetValue('Bytes'); $childKey.Close() }
+
+        if ($null -ne $childKey)
+        {
+            $bytes = $childKey.GetValue('Bytes')
+            $grandchildKey = $childKey.OpenSubKey('Grandchild')
+            if ($null -ne $grandchildKey) { $deep = $grandchildKey.GetValue('Deep'); $grandchildKey.Close() }
+            $childKey.Close()
+        }
+
+        $key.Close()
+        Assert-That ($null -ne $bytes -and ($bytes -join ',') -eq '1,2,3') 'a deleted child key comes back'
+        Assert-That ($deep -eq 'yes') 'its own child key comes back'
+
+        Assert-That (Restore-Settings $missing) 'restoring a missing key reads back the same'
+        Assert-That ($null -eq [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey($testPath)) 'restoring a missing key deletes it'
+    }
+    finally
+    {
+        [Microsoft.Win32.Registry]::CurrentUser.DeleteSubKeyTree($testPath, $false)
+
+        if (Test-Path -LiteralPath $testFile) { Remove-Item -LiteralPath $testFile }
     }
 
-    Assert-That ($null -ne $key -and $key.GetValue('Number') -eq 42 -and $key.GetValue('Text') -eq 'hello' -and $null -eq $key.GetValue('Extra')) 'restore brings back values and removes new ones'
-    Assert-That ($null -ne $bytes -and ($bytes -join ',') -eq '1,2,3') 'restore brings back a child key'
+    Write-Host 'Settings check (made-up settings only)'
 
-    if ($null -ne $key) { $key.Close() }
+    function New-FakeSettings
+    {
+        param([hashtable] $Values)
 
-    Restore-Settings $before
-    Assert-That ($null -eq [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey($testPath)) 'restoring a missing key deletes it'
+        $entries = @()
+
+        foreach ($name in @($Values.Keys | Sort-Object))
+        {
+            $kind = 'String'
+            if ($Values[$name] -is [int]) { $kind = 'DWord' }
+            $entries += [pscustomobject]@{ Name = $name; Kind = $kind; Data = [string]$Values[$name] }
+        }
+
+        return [pscustomobject]@{ Path = 'fake'; Existed = $true; Tree = [pscustomobject]@{ Values = $entries; Children = @() } }
+    }
+
+    function Get-ProblemCount
+    {
+        param([hashtable] $Values)
+
+        return (Get-SettingsScopeProblems (New-FakeSettings $Values)).Count
+    }
+
+    Assert-That ((Get-SettingsScopeProblems ([pscustomobject]@{ Path = 'fake'; Existed = $false; Tree = $null })).Count -eq 0) 'no settings at all is allowed'
+    Assert-That ((Get-ProblemCount @{ RemoteControlEnabled = 0; MetronomeEnabled = 1; PlayChords = 1; ClockOutputs = '[]'; TimeCode = '{}'; FollowClock = '{"id":"a","enabled":false}'; TransposeSource = '{"id":"","name":""}' }) -eq 0) 'settings that only reach the synth are allowed'
+    Assert-That ((Get-ProblemCount @{ RemoteControlEnabled = 1 }) -eq 1) 'remote control on is refused'
+    Assert-That ((Get-ProblemCount @{ MetronomeEnabled = 1; MetronomeEndpointName = 'Drum box' }) -eq 1) 'a metronome on a chosen device is refused'
+    Assert-That ((Get-ProblemCount @{ MetronomeEnabled = 0; MetronomeEndpointName = 'Drum box' }) -eq 0) 'a metronome that is off is allowed'
+    Assert-That ((Get-ProblemCount @{ ClockOutputs = '[{"id":"a","name":"Out"}]' }) -eq 1) 'a clock output is refused'
+    Assert-That ((Get-ProblemCount @{ ClockOutputs = '{"id":"a"}' }) -eq 1) 'clock outputs that are not a list are refused'
+    Assert-That ((Get-ProblemCount @{ ClockOutputs = 'not json' }) -eq 1) 'clock outputs that cannot be read are refused'
+    Assert-That ((Get-ProblemCount @{ TimeCode = '{"id":"a"}' }) -eq 1) 'time code with a device and no on/off is refused (the app treats it as on)'
+    Assert-That ((Get-ProblemCount @{ TimeCode = '{"id":"a","enabled":false}' }) -eq 0) 'time code that is off is allowed'
+    Assert-That ((Get-ProblemCount @{ FollowClock = '{"id":"a"}' }) -eq 0) 'following a clock with no on/off is allowed (the app treats it as off)'
+    Assert-That ((Get-ProblemCount @{ FollowClock = '{"id":"a","enabled":true}' }) -eq 1) 'following a clock that is on is refused'
+    Assert-That ((Get-ProblemCount @{ TransposeSource = '{"name":"Keys"}' }) -eq 1) 'a transpose keyboard is refused'
+    Assert-That ((Get-ProblemCount @{ TransposeSource = '[1]' }) -eq 1) 'a transpose setting that is not one object is refused'
+    Assert-That ((Get-ProblemCount @{ PlayChords = 1; DefaultOutputId = 'x' }) -eq 1) 'play chords to a chosen default output is refused'
+    Assert-That ((Get-ProblemCount @{ PlayChords = 0; DefaultOutputId = 'x' }) -eq 0) 'a default output with play chords off is allowed'
+    Assert-That ((Get-ProblemCount @{ RemoteControlEnabled = 'yes' }) -eq 1) 'a number setting stored as text is refused'
 
     Write-Host 'Resources and files'
     $discard = Get-ResourceText 'SaveChangesDiscard'
@@ -573,18 +1124,101 @@ if ($SelfTest)
 # A run
 # ---------------------------------------------------------------------------------------------
 
+# Asks the app it started to close, answers Discard if it asks about changes, and waits for that
+# process to exit. Never force-kills. Returns 'Exited' or 'NotVerified', and adds what happened to $Notes.
+function Close-StartedApp
+{
+    param([System.Diagnostics.Process] $Process, $Root, [System.Collections.Generic.List[string]] $Notes)
+
+    $Process.Refresh()
+
+    if ($Process.HasExited)
+    {
+        return 'Exited'
+    }
+
+    if ($null -eq $Root -and $Process.MainWindowHandle -ne [IntPtr]::Zero)
+    {
+        try { $Root = [System.Windows.Automation.AutomationElement]::FromHandle($Process.MainWindowHandle) }
+        catch { $Notes.Add("Couldn't reach the window through UI Automation: $($_.Exception.Message)") }
+    }
+
+    if (-not $Process.CloseMainWindow())
+    {
+        $Notes.Add("The app's window didn't take the close request.")
+    }
+
+    $discardText = Get-ResourceText 'SaveChangesDiscard'
+    $closeClock = [System.Diagnostics.Stopwatch]::StartNew()
+    $answered = $false
+
+    while (-not $Process.HasExited -and $closeClock.Elapsed.TotalSeconds -lt $CloseTimeoutSeconds)
+    {
+        if (-not $answered -and $null -ne $Root -and -not [string]::IsNullOrEmpty($discardText))
+        {
+            try
+            {
+                $nameCondition = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, $discardText)
+                $button = $Root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $nameCondition)
+
+                if ($null -ne $button)
+                {
+                    $invoke = Get-Pattern $button ([System.Windows.Automation.InvokePattern]::Pattern)
+
+                    if ($null -ne $invoke)
+                    {
+                        $invoke.Invoke()
+                        $answered = $true
+                        $Notes.Add('Answered Discard.')
+                    }
+                }
+            }
+            catch [System.Windows.Automation.ElementNotAvailableException]
+            {
+                # The window went away while it was being searched. The exit check below covers it.
+            }
+            catch [System.InvalidOperationException]
+            {
+                # The button was disabled or went away. Try again on the next pass.
+            }
+        }
+
+        Start-Sleep -Milliseconds 200
+        $Process.Refresh()
+    }
+
+    if ($Process.HasExited)
+    {
+        return 'Exited'
+    }
+
+    $Notes.Add("The app didn't exit within $CloseTimeoutSeconds seconds. It was left running.")
+    return 'NotVerified'
+}
+
 function Invoke-OneRun
 {
     param([int] $Number)
 
-    $result = [ordered]@{ Run = $Number }
+    $result = [ordered]@{ Run = $Number; ProcessId = $null; Error = $null }
+    $notes = New-Object System.Collections.Generic.List[string]
+    $cleanup = [ordered]@{ Playback = 'NotStarted'; Ping = 'NotStarted'; Sliders = 'NotMoved'; Close = 'NotStarted' }
     $process = $null
     $ping = $null
+    $root = $null
+    $playPattern = $null
+    $playRequested = $false
+    $sliders = @()
+    $slidersMoved = $false
+    $measured = $false
+    $marks = [ordered]@{}
+    $edits = [ordered]@{ MixerSlidersMoved = 0; SliderScope = $null; SliderNames = @(); ScrollSteps = 0; ScrollTarget = $null; UiaErrors = 0 }
 
     try
     {
         $clock = [System.Diagnostics.Stopwatch]::StartNew()
         $process = Start-Process -FilePath $Exe -ArgumentList '--sample' -PassThru
+        $result.ProcessId = $process.Id
 
         $window = [IntPtr]::Zero
         $windowMs = $null
@@ -625,6 +1259,7 @@ function Invoke-OneRun
             throw "The sample did not appear within $StartupTimeoutSeconds seconds."
         }
 
+        $root = [System.Windows.Automation.AutomationElement]::FromHandle($window)
         $result.CpuSecondsAtSample = [Math]::Round($process.TotalProcessorTime.TotalSeconds, 3)
 
         # The same window size every time, never maximized.
@@ -637,8 +1272,8 @@ function Invoke-OneRun
         # Ping for the rest of the run.
         $ping = New-Object PingRun($window, $PingIntervalMilliseconds, 2000)
         $ping.Start()
+        $cleanup.Ping = 'Running'
 
-        $marks = [ordered]@{}
         $marks.IdleStart = $ping.ElapsedMilliseconds
         $cpuIdleStart = $process.TotalProcessorTime.TotalSeconds
         Start-Sleep -Seconds $IdleSeconds
@@ -646,18 +1281,25 @@ function Invoke-OneRun
         $marks.IdleEnd = $ping.ElapsedMilliseconds
         $result.IdleCpuPercentOfOneCore = [Math]::Round(($process.TotalProcessorTime.TotalSeconds - $cpuIdleStart) / $IdleSeconds * 100, 1)
 
-        $root = [System.Windows.Automation.AutomationElement]::FromHandle($window)
         $play = Find-ById $root 'PlayButton'
-        $playPattern = if ($null -ne $play) { Get-Pattern $play ([System.Windows.Automation.TogglePattern]::Pattern) } else { $null }
+
+        if ($null -ne $play) { $playPattern = Get-Pattern $play ([System.Windows.Automation.TogglePattern]::Pattern) }
 
         if ($null -eq $playPattern)
         {
             throw 'Could not find the Play button through UI Automation (AutomationId PlayButton).'
         }
 
+        # Set first: if Toggle throws after the app has started playing, cleanup still stops it.
+        $playRequested = $true
         $playPattern.Toggle()
         Start-Sleep -Milliseconds 1500
         $result.PlayStateAfterToggle = [string]$playPattern.Current.ToggleState
+
+        if ($playPattern.Current.ToggleState -ne [System.Windows.Automation.ToggleState]::On)
+        {
+            throw "Play didn't turn on (it shows $($result.PlayStateAfterToggle))."
+        }
 
         # Playback alone.
         $half = [Math]::Max(1, [int]($PlaySeconds / 2))
@@ -670,9 +1312,10 @@ function Invoke-OneRun
         $result.PlayingCpuPercentOfOneCore = [Math]::Round(($process.TotalProcessorTime.TotalSeconds - $cpuPlayStart) / $half * 100, 1)
 
         # Playback with the Mixer open and UI Automation moving its sliders and scrolling.
-        $edits = [ordered]@{ MixerSlidersMoved = 0; ScrollSteps = 0; ScrollTarget = $null; UiaErrors = 0 }
         $mixerToggle = Find-ById $root 'MixerToggle'
-        $mixerPattern = if ($null -ne $mixerToggle) { Get-Pattern $mixerToggle ([System.Windows.Automation.TogglePattern]::Pattern) } else { $null }
+        $mixerPattern = $null
+
+        if ($null -ne $mixerToggle) { $mixerPattern = Get-Pattern $mixerToggle ([System.Windows.Automation.TogglePattern]::Pattern) }
 
         if ($null -ne $mixerPattern -and $mixerPattern.Current.ToggleState -ne [System.Windows.Automation.ToggleState]::On)
         {
@@ -680,16 +1323,27 @@ function Invoke-OneRun
             Start-Sleep -Milliseconds 1000
         }
 
-        $sliders = @()
+        # Only the Mixer's sliders. If the Mixer panel isn't in the UI Automation tree, the whole
+        # window is searched and the report says so, with the name of each slider it moved.
+        $sliderRoot = Find-ById $root 'MixerPanel'
+        $edits.SliderScope = 'MixerPanel'
+
+        if ($null -eq $sliderRoot)
+        {
+            $sliderRoot = $root
+            $edits.SliderScope = 'Window (MixerPanel not found)'
+        }
+
         $sliderCondition = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::Slider)
 
-        foreach ($candidate in $root.FindAll([System.Windows.Automation.TreeScope]::Descendants, $sliderCondition))
+        foreach ($candidate in $sliderRoot.FindAll([System.Windows.Automation.TreeScope]::Descendants, $sliderCondition))
         {
             $range = Get-Pattern $candidate ([System.Windows.Automation.RangeValuePattern]::Pattern)
 
             if ($null -ne $range -and -not $range.Current.IsReadOnly -and $sliders.Count -lt 4)
             {
                 $sliders += [pscustomobject]@{ Range = $range; Original = $range.Current.Value }
+                $edits.SliderNames += "$($candidate.Current.Name) (id '$($candidate.Current.AutomationId)')"
             }
         }
 
@@ -733,6 +1387,7 @@ function Invoke-OneRun
                 {
                     $minimum = $slider.Range.Current.Minimum
                     $maximum = $slider.Range.Current.Maximum
+                    $slidersMoved = $true
                     $slider.Range.SetValue($minimum + ($maximum - $minimum) * (0.5 + 0.3 * $phase))
                     $edits.MixerSlidersMoved++
                 }
@@ -743,7 +1398,9 @@ function Invoke-OneRun
             {
                 try
                 {
-                    $direction = if ($phase -ge 0) { [System.Windows.Automation.ScrollAmount]::SmallIncrement } else { [System.Windows.Automation.ScrollAmount]::SmallDecrement }
+                    $direction = [System.Windows.Automation.ScrollAmount]::SmallDecrement
+
+                    if ($phase -ge 0) { $direction = [System.Windows.Automation.ScrollAmount]::SmallIncrement }
 
                     if ($scrollPattern.Current.VerticallyScrollable)
                     {
@@ -766,62 +1423,8 @@ function Invoke-OneRun
         $process.Refresh()
         $marks.EditEnd = $ping.ElapsedMilliseconds
         $result.EditingCpuPercentOfOneCore = [Math]::Round(($process.TotalProcessorTime.TotalSeconds - $cpuEditStart) / $editClock.Elapsed.TotalSeconds * 100, 1)
-
-        foreach ($slider in $sliders)
-        {
-            try { $slider.Range.SetValue($slider.Original) } catch { }
-        }
-
         $result.MemoryAfterPlayback = Get-ProcessSample $process
-
-        # Stop playback.
-        $stop = Find-ById $root 'StopButton'
-        $stopPattern = if ($null -ne $stop) { Get-Pattern $stop ([System.Windows.Automation.InvokePattern]::Pattern) } else { $null }
-
-        if ($null -ne $stopPattern) { $stopPattern.Invoke() }
-        elseif ($playPattern.Current.ToggleState -eq [System.Windows.Automation.ToggleState]::On) { $playPattern.Toggle() }
-
-        Start-Sleep -Milliseconds 500
-        $result.PlayStateAtEnd = [string]$playPattern.Current.ToggleState
-
-        $ping.Stop()
-
-        $times = $ping.Times()
-        $latencies = $ping.Latencies()
-
-        $result.PingFailures = $ping.Failures
-        $result.Idle = Get-LatencyStats $times $latencies $marks.IdleStart $marks.IdleEnd
-        $result.Playing = Get-LatencyStats $times $latencies $marks.PlayStart $marks.PlayEnd
-        $result.PlayingWithMixerAndScroll = Get-LatencyStats $times $latencies $marks.EditStart $marks.EditEnd
-        $result.Edits = $edits
-
-        # Close the app, discarding the changes the sliders made.
-        $process.CloseMainWindow() | Out-Null
-        $discardText = Get-ResourceText 'SaveChangesDiscard'
-        $closeClock = [System.Diagnostics.Stopwatch]::StartNew()
-        $answered = $false
-
-        while (-not $process.HasExited -and $closeClock.Elapsed.TotalSeconds -lt 15)
-        {
-            if (-not $answered -and -not [string]::IsNullOrEmpty($discardText))
-            {
-                $nameCondition = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, $discardText)
-                $button = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $nameCondition)
-
-                if ($null -ne $button)
-                {
-                    $invoke = Get-Pattern $button ([System.Windows.Automation.InvokePattern]::Pattern)
-
-                    if ($null -ne $invoke) { $invoke.Invoke(); $answered = $true }
-                }
-            }
-
-            Start-Sleep -Milliseconds 200
-            $process.Refresh()
-        }
-
-        $result.ClosedCleanly = $process.HasExited
-        $result.DiscardAnswered = $answered
+        $measured = $true
     }
     catch
     {
@@ -829,13 +1432,172 @@ function Invoke-OneRun
     }
     finally
     {
-        if ($null -ne $ping) { $ping.Stop() }
+        # Each step runs on its own and reports on its own, so one failure doesn't hide the others.
+        # Nothing here kills the app.
 
-        if ($null -ne $process -and -not $process.HasExited)
+        # 1. Playback. Stop sends the note-offs; only the app can do that.
+        try
         {
-            $result.KilledAtEnd = $true
-            Stop-Process -Id $process.Id -Force
+            if (-not $playRequested)
+            {
+                $cleanup.Playback = 'NotStarted'
+            }
+            else
+            {
+                $process.Refresh()
+
+                if ($process.HasExited)
+                {
+                    $cleanup.Playback = 'NotVerified'
+                    $notes.Add("The app exited on its own while it was playing (exit code $($process.ExitCode)). The script can't tell whether its last notes were ended.")
+                }
+                else
+                {
+                    $stopElement = Find-ById $root 'StopButton'
+                    $stopPattern = $null
+
+                    if ($null -ne $stopElement) { $stopPattern = Get-Pattern $stopElement ([System.Windows.Automation.InvokePattern]::Pattern) }
+
+                    if ($null -ne $stopPattern)
+                    {
+                        $stopPattern.Invoke()
+                    }
+                    elseif ($playPattern.Current.ToggleState -eq [System.Windows.Automation.ToggleState]::On)
+                    {
+                        $notes.Add('Stop button not found; turned Play off instead.')
+                        $playPattern.Toggle()
+                    }
+
+                    # Play shows on only while the app is playing (UpdateTransport in MainWindowPlayback.cpp).
+                    $stopClock = [System.Diagnostics.Stopwatch]::StartNew()
+                    $cleanup.Playback = 'NotVerified'
+
+                    while ($stopClock.Elapsed.TotalSeconds -lt $StopTimeoutSeconds)
+                    {
+                        if ($playPattern.Current.ToggleState -eq [System.Windows.Automation.ToggleState]::Off)
+                        {
+                            $cleanup.Playback = 'Stopped'
+                            break
+                        }
+
+                        Start-Sleep -Milliseconds 100
+                    }
+
+                    if ($cleanup.Playback -ne 'Stopped')
+                    {
+                        $notes.Add("Play still showed on $StopTimeoutSeconds seconds after Stop.")
+                    }
+                }
+            }
         }
+        catch
+        {
+            $cleanup.Playback = 'NotVerified'
+            $notes.Add("Stopping playback failed: $($_.Exception.Message)")
+        }
+
+        $result.PlayStateAtEnd = $cleanup.Playback
+
+        # 2. The ping thread.
+        if ($null -ne $ping)
+        {
+            try
+            {
+                $cleanup.Ping = 'NotVerified'
+
+                if ($ping.Stop()) { $cleanup.Ping = 'Stopped' }
+                else { $notes.Add("The ping thread didn't finish in time. It can't keep PowerShell open.") }
+            }
+            catch
+            {
+                $cleanup.Ping = 'NotVerified'
+                $notes.Add("Stopping the ping failed: $($_.Exception.Message)")
+            }
+        }
+
+        $playbackSafe = $cleanup.Playback -eq 'NotStarted' -or $cleanup.Playback -eq 'Stopped'
+
+        # 3. Mixer sliders back where they were. The changes are discarded when the app closes anyway.
+        if ($slidersMoved)
+        {
+            $cleanup.Sliders = 'Skipped'
+
+            if ($playbackSafe -and $null -ne $process -and -not $process.HasExited)
+            {
+                $restored = 0
+
+                foreach ($slider in $sliders)
+                {
+                    try { $slider.Range.SetValue($slider.Original); $restored++ }
+                    catch { $notes.Add("Couldn't put a slider back: $($_.Exception.Message)") }
+                }
+
+                $cleanup.Sliders = "Restored $restored of $($sliders.Count)"
+            }
+        }
+
+        # 4. Close the app this run started, but only once playback is known to be stopped. If it
+        # isn't, the app is left running so the person at the PC can stop it from the app.
+        if ($null -ne $process)
+        {
+            try
+            {
+                $process.Refresh()
+
+                if ($process.HasExited)
+                {
+                    $cleanup.Close = 'Exited'
+                }
+                elseif (-not $playbackSafe)
+                {
+                    $cleanup.Close = 'NotAttempted'
+                    $notes.Add('Not closed: playback was not confirmed stopped.')
+                }
+                else
+                {
+                    $cleanup.Close = Close-StartedApp $process $root $notes
+                }
+            }
+            catch
+            {
+                $cleanup.Close = 'NotVerified'
+                $notes.Add("Closing the app failed: $($_.Exception.Message)")
+            }
+        }
+
+        $appExited = $true
+
+        if ($null -ne $process)
+        {
+            try { $process.Refresh(); $appExited = $process.HasExited }
+            catch { $appExited = $false }
+        }
+
+        $result.AppExited = $appExited
+        $result.LeftRunningProcessId = $null
+
+        if (-not $appExited) { $result.LeftRunningProcessId = $process.Id }
+        elseif ($null -ne $process) { try { $result.ExitCode = $process.ExitCode } catch { } }
+
+        $result.CleanupVerified = $playbackSafe -and $appExited -and ($cleanup.Ping -eq 'NotStarted' -or $cleanup.Ping -eq 'Stopped')
+        $result.Cleanup = $cleanup
+        $result.CleanupNotes = @($notes | ForEach-Object { [string]$_ })
+        $result.Edits = $edits
+    }
+
+    if ($measured -and $cleanup.Ping -eq 'Stopped')
+    {
+        $times = $ping.Times()
+        $latencies = $ping.Latencies()
+
+        $result.PingFailures = $ping.Failures
+        $result.Idle = Get-LatencyStats $times $latencies $marks.IdleStart $marks.IdleEnd
+        $result.Playing = Get-LatencyStats $times $latencies $marks.PlayStart $marks.PlayEnd
+        $result.PlayingWithMixerAndScroll = Get-LatencyStats $times $latencies $marks.EditStart $marks.EditEnd
+    }
+    elseif ($measured)
+    {
+        $result.Error = 'The ping thread did not stop, so its numbers were not used.'
     }
 
     return $result
@@ -937,29 +1699,111 @@ if ($CompareFiles.Count -gt 0)
     exit 0
 }
 
+# Exit codes: 0 done, 2 no consent, 3 refused before anything changed, 4 a run failed but its
+# cleanup was verified and the settings came back, 5 cleanup wasn't verified (playback not
+# confirmed stopped, or the app left running) or the settings weren't put back.
+
+# Only the app's own settings key, never anything wider.
+if ($SettingsKeyPath -notmatch '^Software\\Microsoft\\Windows MIDI Services\\Tools\\[^\\]+$')
+{
+    throw "-SettingsKeyPath must be one key under Software\Microsoft\Windows MIDI Services\Tools: $SettingsKeyPath"
+}
+
+if (-not [string]::IsNullOrEmpty($RestoreSettingsFrom))
+{
+    if (-not $ConsentGiven)
+    {
+        Write-Host 'This puts the app''s settings back from a snapshot file. Nothing was changed.'
+        Write-Host 'Add -ConsentGiven when the person at the PC has asked for it.'
+        exit 2
+    }
+
+    $running = Get-RunningSequencers
+
+    if ($running.Count -gt 0)
+    {
+        Write-Host "Refused: a copy of the Sequencer is running (process $(($running | ForEach-Object { $_.Id }) -join ', ')). It writes its settings when it closes, so it would undo the restore. Ask the person at the PC to close it from the app first."
+        exit 3
+    }
+
+    $saved = Read-SettingsSnapshot $RestoreSettingsFrom
+
+    if ($saved.Path -ne $SettingsKeyPath)
+    {
+        Write-Host "Refused: the snapshot is for '$($saved.Path)', not '$SettingsKeyPath'."
+        exit 3
+    }
+
+    $restored = $false
+
+    try { $restored = Restore-Settings $saved }
+    catch { Write-Host "Restoring failed: $($_.Exception.Message)" }
+
+    if ($restored)
+    {
+        Write-Host "The settings were put back from $RestoreSettingsFrom and checked."
+        exit 0
+    }
+
+    Write-Host "The settings don't match the snapshot after restoring. Keep $RestoreSettingsFrom and ask the person at the PC what to do."
+    exit 5
+}
+
+if ($CheckOnly)
+{
+    $refusals = Get-RunRefusals (Read-Settings $SettingsKeyPath)
+
+    if ($refusals.Count -eq 0)
+    {
+        Write-Host 'A run would not be refused. By the settings, the sample would play only to the General MIDI Synth.'
+        Write-Host 'This was a check only. Nothing was launched or changed.'
+        exit 0
+    }
+
+    Write-Host 'A run would be refused:'
+    $refusals | ForEach-Object { Write-Host "  - $_" }
+    Write-Host 'This was a check only. Nothing was launched or changed.'
+    exit 3
+}
+
 if ($Runs -gt 0)
 {
     if (-not $ConsentGiven)
     {
-        Write-Host "This script launches the Sequencer $Runs time(s) and plays the sample sequence out loud. Nothing was started."
+        Write-Host "This script launches the Sequencer $Runs time(s). Each run opens a Windows MIDI Services session and plays the sample sequence out loud through the General MIDI Synth. Nothing was started."
         Write-Host 'Add -ConsentGiven when the person at the PC has said yes to this run.'
         exit 2
     }
 
-    if (-not (Test-Path $Exe))
+    $snapshot = Read-Settings $SettingsKeyPath
+    $refusals = Get-RunRefusals $snapshot
+
+    if ($refusals.Count -gt 0)
     {
-        throw "The app isn't built: $Exe"
+        Write-Host 'Refused. Nothing was launched or changed:'
+        $refusals | ForEach-Object { Write-Host "  - $_" }
+        exit 3
     }
 
-    if (Get-Process -Name midisequencer -ErrorAction SilentlyContinue)
+    New-Item -ItemType Directory -Path $OutputFolder -Force | Out-Null
+    $stamp = (Get-Date).ToString('yyyyMMdd-HHmmss')
+    $settingsFile = Join-Path $OutputFolder "$Label-$stamp-settings.json"
+    $jsonPath = Join-Path $OutputFolder "$Label-$stamp.json"
+
+    try
     {
-        throw 'A copy of the Sequencer is already running. Close it first. This script never closes an app it did not start.'
+        Save-SettingsSnapshot $snapshot $settingsFile
     }
+    catch
+    {
+        Write-Host "Refused: couldn't save and check the settings snapshot ($($_.Exception.Message)). Nothing was launched or changed."
+        exit 3
+    }
+
+    Write-Host "Settings snapshot: $settingsFile"
 
     # Real pixels: without this, window sizes are scaled and the placement differs between PCs.
     [SequencerPerfNative]::SetThreadDpiAwarenessContext([IntPtr](-4)) | Out-Null
-
-    New-Item -ItemType Directory -Path $OutputFolder -Force | Out-Null
 
     $backgroundCpu = $null
 
@@ -980,56 +1824,185 @@ if ($Runs -gt 0)
     $exeInfo = Get-Item $Exe
 
     $report = [ordered]@{
-        Label            = $Label
-        Date             = (Get-Date).ToString('s')
-        Exe              = $Exe
-        ExeLastWriteTime = $exeInfo.LastWriteTime.ToString('s')
-        ExeSizeBytes     = $exeInfo.Length
-        Computer         = $env:COMPUTERNAME
-        Processor        = $processor.Name
-        LogicalCores     = $processor.NumberOfLogicalProcessors
-        OperatingSystem  = [System.Environment]::OSVersion.VersionString
-        PowerPlan        = ((powercfg /getactivescheme) -join ' ').Trim()
+        Label                = $Label
+        Date                 = (Get-Date).ToString('s')
+        Exe                  = $Exe
+        ExeLastWriteTime     = $exeInfo.LastWriteTime.ToString('s')
+        ExeSizeBytes         = $exeInfo.Length
+        Computer             = $env:COMPUTERNAME
+        Processor            = $processor.Name
+        LogicalCores         = $processor.NumberOfLogicalProcessors
+        OperatingSystem      = [System.Environment]::OSVersion.VersionString
+        PowerPlan            = ((powercfg /getactivescheme) -join ' ').Trim()
         BackgroundCpuPercent = $backgroundCpu
-        WindowSize       = "$Width x $Height at $X,$Y"
-        Settings         = [ordered]@{ Runs = $Runs; IdleSeconds = $IdleSeconds; SettleSeconds = $SettleSeconds; PlaySeconds = $PlaySeconds; PingIntervalMilliseconds = $PingIntervalMilliseconds }
-        Runs             = @()
+        WindowSize           = "$Width x $Height at $X,$Y"
+        Settings             = [ordered]@{ Runs = $Runs; IdleSeconds = $IdleSeconds; SettleSeconds = $SettleSeconds; PlaySeconds = $PlaySeconds; PingIntervalMilliseconds = $PingIntervalMilliseconds; StopTimeoutSeconds = $StopTimeoutSeconds; CloseTimeoutSeconds = $CloseTimeoutSeconds }
+        SettingsSnapshot     = $settingsFile
+        Runs                 = @()
     }
 
-    $snapshot = Save-Settings $SettingsKeyPath
+    $stopReason = $null
+    $appLeftRunning = $null
+    $cleanupUnverified = $false
+    $needRestore = $false
+    $settingsRestored = $null
+    $restoreNote = $null
 
     try
     {
         for ($run = 1; $run -le $Runs; $run++)
         {
-            Write-Host "Run $run of $Runs ..."
-            $report.Runs += Invoke-OneRun -Number $run
+            # Every run starts from the settings checked above.
+            if ((ConvertTo-SettingsJson (Read-Settings $SettingsKeyPath)) -ne (ConvertTo-SettingsJson $snapshot))
+            {
+                $stopReason = "Before run ${run}: the settings no longer match the snapshot."
+                break
+            }
 
-            # Every run starts from the settings the app had before the first run.
-            Restore-Settings $snapshot
+            $refusals = Get-RunRefusals $snapshot
+
+            if ($refusals.Count -gt 0)
+            {
+                $stopReason = "Before run ${run}: $($refusals -join ' ')"
+                break
+            }
+
+            Write-Host "Run $run of $Runs ..."
+
+            # From here the app can write its settings, so they need putting back.
+            $needRestore = $true
+            $result = Invoke-OneRun -Number $run
+            $report.Runs += $result
+
+            Write-Host ("  playback {0}, ping {1}, close {2}" -f $result.Cleanup.Playback, $result.Cleanup.Ping, $result.Cleanup.Close)
+
+            if (-not $result.CleanupVerified)
+            {
+                $cleanupUnverified = $true
+                $appLeftRunning = $result.LeftRunningProcessId
+                $stopReason = "Run ${run}: cleanup was not verified ($(@($result.CleanupNotes) -join ' '))"
+                break
+            }
+
+            $running = Get-RunningSequencers
+
+            if ($running.Count -gt 0)
+            {
+                $stopReason = "After run ${run}: a copy of the Sequencer is still running (process $(($running | ForEach-Object { $_.Id }) -join ', ')). This script didn't start it."
+                break
+            }
+
+            $settingsRestored = Restore-Settings $snapshot
+
+            if (-not $settingsRestored)
+            {
+                $stopReason = "After run ${run}: the settings don't match the snapshot after restoring."
+                break
+            }
+
+            $needRestore = $false
+
+            if ($result.Error)
+            {
+                $stopReason = "Run ${run} failed: $($result.Error)"
+                break
+            }
         }
+    }
+    catch
+    {
+        $stopReason = "The script failed: $($_.Exception.Message)"
     }
     finally
     {
-        Restore-Settings $snapshot
+        # Settings go back only when no copy of the Sequencer is running, because the app writes
+        # them when it closes.
+        if ($needRestore)
+        {
+            $running = Get-RunningSequencers
+
+            if ($null -eq $appLeftRunning -and $running.Count -eq 0)
+            {
+                try { $settingsRestored = Restore-Settings $snapshot }
+                catch { $settingsRestored = $false; $restoreNote = "Restoring failed: $($_.Exception.Message)" }
+
+                if (-not $settingsRestored -and $null -eq $restoreNote) { $restoreNote = "The settings don't match the snapshot after restoring." }
+            }
+            else
+            {
+                $settingsRestored = $false
+                $restoreNote = 'Not restored: a copy of the Sequencer is still running and would write its settings when it closes.'
+            }
+        }
+
+        $report.StopReason = $stopReason
+        $report.CleanupVerified = -not $cleanupUnverified
+        $report.AppLeftRunningProcessId = $appLeftRunning
+        $report.SettingsRestored = $settingsRestored
+        $report.SettingsRestoreNote = $restoreNote
+        $report.RunsAttempted = $report.Runs.Count
+
+        try { $report.Medians = Get-MetricTable $report.Runs }
+        catch { $report.Medians = [ordered]@{} }
+
+        try
+        {
+            $report | ConvertTo-Json -Depth 10 | Set-Content -Path $jsonPath -Encoding UTF8
+            Write-Host ''
+            Write-Host "Result: $jsonPath"
+        }
+        catch
+        {
+            Write-Host "Couldn't write the result file: $($_.Exception.Message)"
+        }
+
+        if ($cleanupUnverified -or $null -ne $appLeftRunning -or $settingsRestored -eq $false)
+        {
+            Write-Host ''
+            Write-Host 'STOPPED. Ask the person at the PC what to do next. Do not kill the app, send a panic or restart a service.'
+
+            if ($cleanupUnverified)
+            {
+                $lastRun = $report.Runs[$report.Runs.Count - 1]
+                Write-Host ("  Last run: playback {0}, ping {1}, close {2}." -f $lastRun.Cleanup.Playback, $lastRun.Cleanup.Ping, $lastRun.Cleanup.Close)
+
+                if ($lastRun.Cleanup.Playback -eq 'NotVerified')
+                {
+                    Write-Host '  Playback was not confirmed stopped. Notes may still be sounding on the General MIDI Synth.'
+                }
+            }
+
+            if ($null -ne $appLeftRunning)
+            {
+                Write-Host "  The Sequencer this script started is still running: process $appLeftRunning. It was left as it is."
+            }
+
+            if ($settingsRestored -eq $false)
+            {
+                Write-Host "  The app's settings were not put back. $restoreNote"
+                Write-Host "  The snapshot is $settingsFile."
+                Write-Host '  Once the app is closed, and only when the person at the PC asks for it, put them back with:'
+                Write-Host "  .\Measure-SequencerBaseline.ps1 -RestoreSettingsFrom `"$settingsFile`" -ConsentGiven"
+            }
+        }
     }
 
-    $report.Medians = Get-MetricTable $report.Runs
-
-    $stamp = (Get-Date).ToString('yyyyMMdd-HHmmss')
-    $jsonPath = Join-Path $OutputFolder "$Label-$stamp.json"
-    $report | ConvertTo-Json -Depth 8 | Set-Content -Path $jsonPath -Encoding UTF8
-
-    Write-Host ''
-    Write-Host "Result: $jsonPath"
-    $failed = @($report.Runs | Where-Object { $_.Error })
-
-    if ($failed.Count -gt 0)
+    if ($null -ne $stopReason)
     {
-        Write-Warning "$($failed.Count) run(s) had a problem: $(($failed | ForEach-Object { $_.Error }) -join '; ')"
+        Write-Warning $stopReason
     }
 
     $report.Medians.GetEnumerator() | ForEach-Object { '{0,-48} {1}' -f $_.Key, $_.Value }
+
+    if ($cleanupUnverified -or $null -ne $appLeftRunning -or $settingsRestored -eq $false)
+    {
+        exit 5
+    }
+
+    if ($null -ne $stopReason)
+    {
+        exit 4
+    }
 }
 
 if (-not [string]::IsNullOrEmpty($CompareWith) -and $null -ne $report)

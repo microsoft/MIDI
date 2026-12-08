@@ -1,6 +1,9 @@
 # Sequencer windowing migration: contracts
 
-Status: **draft from step 0.** These rules become frozen when the migration coordinator approves them. After that, a change needs a written request to session B and a ledger update, so every session builds against the same rules.
+Status: **draft from step 0, revised after the coordinator's first review.** This page has two kinds of rule:
+
+- **Infrastructure contracts** are the pane IDs, the shape of a command and its results, the context and selection rules, placement identity, song switching, the edit journal, the key order, the AutomationId rules and file ownership. They become frozen when the migration coordinator approves them. After that, a change needs a written request to session B and a ledger update, so every session builds against the same rules.
+- **Per-feature command IDs** are the IDs in the ledger's command ID column. They are not frozen by this page. Each one is a candidate until its owner maps it to a real operation (section 3.1).
 
 The word "session" here means one of the sessions doing the migration: B (shell and integration), C (application and commands), D (Settings and shortcuts), E (clip editors) and F (Mixer, Event list and Stage view).
 
@@ -36,7 +39,10 @@ Rules for every pane:
 
 - A pane gets its song, selection and commands through the context described in section 4. It does not read or write `MainWindow` members.
 - A pane says which key behavior it has (the `FocusedPart` values in `KeyRouting.h`) and keeps it after it moves into a new host. Section 7 lists them.
-- Closing a pane never loses song data. A pane holds only view state (scroll, zoom, size), and view state is saved in the layout, never in the song.
+- Closing, hiding or moving a pane never loses song data and never changes the selection.
+- The selection and each clip editor's state belong to the app, not to the pane's controls (section 4). Editor state means which clip it shows, on which track and placement, the selection inside the clip, and the tool in use. When a pane is hidden and shown again, or its controls are rebuilt (it moves to another host, docks, floats, or its theme changes), it reads that state back and shows the same thing. This is new: today much of this state is kept in `MainWindow` members next to the controls.
+- A pane's own look (scroll, zoom, size, which tab is in front) is layout state. It's saved with the layout, not in the song.
+- Some values that look like view state are saved in the song today and stay there, because this work doesn't change the file format: track heights, the tempo row height, which folders are open, and whether the Meter and the Key and chords rows are shown. Section 6 says how each one is undone.
 - The tab ID of a clip editor contains the clip ID. A saved layout stores that the group exists, not which clips were open.
 - Modal dialogs (save changes, file pickers, the text prompt, the Transpose source dialog) stay dialogs. They are shell services, not panes. They are shown through `MainWindowDialogs` (owner B).
 
@@ -75,13 +81,20 @@ A command is one thing a person can ask the app to do. Menus, toolbar buttons, s
 | `mixer`, `eventlist`, `perform`, `stage` | Mixer, Event list, live performance, setlists, Stage view | F |
 | `settings`, `studio` | Settings pages, studio setup | D |
 
-The ledger's command ID column is a starting list. IDs that came from the generator have the source `generated` and are placeholders until the owner confirms them.
+The ledger's command ID column is a list of candidates, not frozen IDs. Every ID in it, whether the script made it (source `auto`) or a person wrote it (source `curated`), stays a candidate until its owner maps it to one canonical operation: the one model or service call that every way of starting it (menu, button, key, context menu, remote control, Stage view) uses. Rows that do the same thing get one ID. When the owner maps an ID, the ledger row says so, and from then on the ID is permanent under the rules above.
 
 ### 3.2 What a command has
 
 - **A stable ID** and a localized display name (from a resource file).
-- **Typed arguments.** Allowed types: a song object ID (track, clip, scene), a position or length in ticks (64-bit whole number), a whole number or decimal with a stated range, a true/false value, an enumeration written as its name, text, and a file path that the caller already chose. A command never asks for a XAML object, and never reads the selection on its own.
-- **A result.** One of: `Done`, `Canceled`, `NotAvailable` or `Failed`. It carries a resource key for the message, the name of the undo step if it made one, and the IDs of anything it created.
+- **Typed arguments.** Allowed types: a song object reference (a track, clip or scene ID, or a placement reference from section 4.2), a position or length in ticks (64-bit whole number), a whole number or decimal with a stated range, a true/false value, an enumeration written as its name, text, and a file path that the caller already chose. A command never asks for a XAML object, and never reads the selection on its own.
+- **A result.** One of:
+  - `Done`: the work was done. It carries the name of the undo step if it made one, and the IDs of anything it created.
+  - `Canceled`: the person said no, or the app stopped the work. It carries why: the person canceled, a newer request of the same kind replaced it, or the window is closing.
+  - `Stale`: the song or an object the command was given changed before the work could be applied, so nothing was changed. It carries why: `DocumentChanged` (a different song is open now), `ObjectGone` (the track, clip, placement or scene no longer exists), `VersionChanged` (the object is still there but was edited since the work started, and the work can't be applied on top of that edit) or `SettingChanged` (a Settings value was changed somewhere else since).
+  - `NotAvailable`: the command can't run in this context. It carries the reason.
+  - `Failed`: something went wrong. It carries a message.
+
+  Every result except `Done` carries a resource key for its message.
 - **Enablement.** Given a context, a command says whether it can run, and if not, why, as a resource key. A disabled command shows its reason in the menu or tooltip.
 - **A scope.** `Window` (always available), `Document` (needs a song), `Pane` (needs a particular pane), or `Editor` (needs a focused clip editor of one type).
 - **Shortcuts.** Defaults live with the command as data. People change them in Settings.
@@ -89,10 +102,11 @@ The ledger's command ID column is a starting list. IDs that came from the genera
 ### 3.3 Rules for running a command
 
 - It receives its context explicitly (section 4). A command that starts slow or asynchronous work copies the context first.
-- When async work finishes, it checks that the song is still the same (same `DocumentId`, same `DocumentVersion`) and that the objects it touches still exist. If not, it quietly does nothing and returns `Canceled`.
+- When async work finishes, it checks before it touches anything: the `DocumentId` is the same, and every object it names still resolves (section 4.2). If a check fails, it changes nothing and returns `Stale` with the reason. It never reports `Done` for work it dropped.
+- A stale result is found by these checks, not by catching the error a missing object would cause. The caller decides what to show (a status message for something the person asked for, nothing for a background refresh), but every `Canceled` and `Stale` result is logged with its reason.
 - Questions to the person (save changes, confirm delete, pick a file) are separate from the work. The command asks through the shell and then calls a plain function that does the work. That function can be tested and called by the remote control without a dialog.
-- A command that changes the song makes exactly one undo step, through the existing undo stack (section 6). It does not record a second copy of the change.
-- It never throws out of the UI thread or a thread body. A failure becomes `Failed` plus a message.
+- A command that changes the song makes exactly one undo step, through the existing undo stack and the edit journal (section 6). It does not record a second copy of the change.
+- A command catches only the failures it expects, and turns each into `Failed` with a message. Nothing may escape the UI thread or a thread body, so the shell keeps one last catch at those edges. Reaching that last catch is a `Failed` result and a logged defect, never a quiet `Canceled` or `Done`.
 - **Live MIDI events do not go through commands.** Notes, controllers, pads held down and the clock are handled directly. A command may start or stop that handling (play, hold an effect), but it is not in the path of each event.
 
 ## 4. Context and selection
@@ -100,31 +114,76 @@ The ledger's command ID column is a starting list. IDs that came from the genera
 The context passed to every command is:
 
 - `DocumentId`: a number assigned each time the song is replaced (section 5). New.
-- `DocumentVersion`: the document change counter the app already keeps (`m_version`). It goes up on every edit and on every song switch.
-- The selection (below).
+- `DocumentVersion`: the document change counter the app already keeps (`m_version`). It goes up on every edit and on every song switch. A command can use it to notice that something changed, but it is not a way to name an object.
+- The selection (4.1).
 - Which pane is focused, and its `FocusedPart` value.
-- The focused clip editor, if there is one.
+- The focused clip editor and its context (4.3), if there is one.
 
-Selection rules:
+### 4.1 Selection
 
-- The arrangement owns the track and clip selection: the selected track IDs, the anchor track, and the selected placement. Today a placement is picked by its position in the track's list, so a command that takes one must also check `DocumentVersion`. Giving placements IDs is an open question (section 10).
-- Each clip editor owns the selection inside its own clip: notes, pattern steps, strokes.
+- The app owns the selection, in one selection service (owner C). Panes read it, and change it only through selection commands. This is new: today the selection is kept in `MainWindow` members (`m_selectedTrackId`, `m_selectedPlacement`, `m_morePlacements`).
+- The arrangement's selection is the selected track IDs, the anchor track, and a list of placement references (4.2), one of which is the main one.
+- Each clip editor's selection inside its clip (notes, pattern steps, strokes) is also kept by the app, per editor context, not inside the editor's controls. E decides how notes and steps are named in it and what survives an edit to the clip.
+- The selection survives a pane being hidden, shown again, moved, docked, floated or rebuilt.
+- The selection survives an edit. A placement reference still points at the same placement after an edit moves it in its track's list. An entry that no longer resolves (its placement was deleted, or undone away) is dropped, and the change is announced like any other selection change. This is new: today every edit clears the extra Ctrl selection, and undo and redo clear the selected placement, because both are kept as list positions.
 - The Mixer and Event list show and act on the track selection. They change it only through a selection command, like any other pane.
 - A command reads the selection once, when it is invoked, and works on that copy.
 - If a clip-scoped command has no focused clip editor, it is disabled with the reason "No clip editor is focused", not hidden.
 - A read-only song (one saved by a newer version) disables every command that changes the song, with a reason.
 
+### 4.2 Placement identity
+
+A placement is one use of a clip on a track's timeline. Today it is `{ ClipId, Tick, Length }` (`SequenceModel.h`), kept in a list per track, with no ID of its own. Code finds one by its position in that list (`ClipRef` in `ClipSelection.h`). Those positions change after many edits, because the list is sorted again by position in the song. That's why `CommitClipChange` clears the selection and picks the changed placements again.
+
+The new design gives each placement a **runtime placement ID**. This is a new rule, owned by C, and it doesn't change the song file:
+
+- Each placement in memory has a 64-bit placement ID. The ID is not written to the song file, so the file format does not change. A song read from a file gets fresh IDs.
+- IDs come from a counter that the app keeps for each window, outside the song. Undo never winds it back, and an ID is never used twice in a window. (Each window is its own process today.)
+- Comparing two placements still compares the clip, position and length only, not the ID. Code that finds a placement by what it contains, such as adding placements, beat detection and the file tests, works as it does today. Where code finds a placement it has just added by comparing contents, it should find it by its new ID instead, which removes any doubt when two placements are the same.
+- After a song is read, and before each change is handed to the playback engine, an ID check runs. A placement with no ID gets one. If two placements share an ID, which means some copying code forgot to clear it, the first in track order keeps it and the other gets a new one, and a debug build reports it as a defect.
+
+What happens to the ID:
+
+| Action | Placement ID |
+| --- | --- |
+| Move along the timeline or to another track, by drag, keys or command | Kept |
+| Change its length, trim it or loop it | Kept |
+| Copy, paste, duplicate, Duplicate track, or a drag that copies | The copy gets a new ID. The copying code clears the ID; the ID check gives it a new one. |
+| Place a clip from the launcher, record a take, import | New ID |
+| Split | The left part keeps the ID. The right part gets a new one. |
+| Join | The result gets a new ID. The joined placements are gone. |
+| Delete | Gone. A reference to it now resolves to `Stale` (`ObjectGone`). |
+| Undo or redo | The placement comes back with the same ID it had, because each undo step for placements saves whole tracks (`MakeTracksChange`). |
+| Song switch | The new song has a new `DocumentId`. Every reference from the old song resolves to `Stale` (`DocumentChanged`). |
+| Save, then open again | IDs are not kept in the file. Opening is a song switch. |
+
+A command, the selection and the remote control name a placement with a **placement reference**: `{ DocumentId, TrackId, PlacementId }`. It is turned into a list position only when the command runs, and that position is used only inside that one step. If the song changed, or the track or placement is gone, the result is `Stale` with the reason. A list position plus `DocumentVersion` is not used as a reference anywhere that one step can't see.
+
+### 4.3 Clip editor and playback context
+
+A clip can be placed many times, on one track or several (linked placements). So a clip ID alone doesn't say where the clip plays.
+
+- A clip editor's context is `{ DocumentId, ClipId, TrackId, PlacementId }`. The placement ID can be empty.
+- With a placement ID, the editor uses that placement's position for the playhead, ghost notes, the Key and chords row, and the tempo and meter. If it's empty, or no longer resolves, the editor uses the first placement of the clip on that track. That's today's rule (`EditorPlacement` in `MainWindowGhostNotes.cpp`). If the clip has no placement on that track, the editor shows the clip with no song position, as today.
+- Opening an editor from a placement sets the placement ID. Selecting another placement of the same clip on the same track moves the editor to it, as today.
+- The context is kept by the app (4.1), so the editor shows the same clip, track and placement after it's hidden, shown again or rebuilt.
+- Closing an editor never removes a clip or a placement.
+- Anything that shows what's playing in a clip (the editor's playhead, the notes as they are played) names the placement by its placement ID, not by its list position. Copies the playback engine makes of launched clips are not placements and don't get IDs.
+
 ## 5. Object lifetimes and song switching
 
 | Thing | Lives as long as | Notes |
 | --- | --- | --- |
-| Command registry, key map, layout manager, settings store | The app window | Created by B at startup. |
-| The song, its undo history, selection, mixer edit in progress, armed automation, live-control state, state recalls | One song | All replaced on a song switch. |
+| Command registry, key map, layout manager, settings store, edit journal, placement ID counter | The app window | Created by B at startup, except the journal and the counter, which C creates. Each window is its own process today. |
+| The song, its `DocumentId`, its placement IDs, its entries in the edit journal, the selection, clip editor state, mixer edit in progress, armed automation, live-control state, state recalls | One song | All replaced on a song switch. |
+| Settings entries in the edit journal | The app window | Not removed by a song switch, because Settings belong to the app (section 6.4). |
 | Playback engine and the MIDI session | Owned by C | A pane never creates, keeps or closes them. |
-| A pane and its view state | Until the pane is closed | Floating and docked panes are the same pane. |
+| A pane and its look (scroll, zoom, size) | Until the pane is closed | Floating and docked panes are the same pane. Its content can be rebuilt without losing app-owned state (section 2). |
 | A clip editor | The open clip | Closed when its song is replaced. |
 
 A song switch is anything that replaces the song: New, Open, a recent file, a dropped file, file activation, the sample, and setlist next and previous.
+
+There is one song-switch service, owned by C. Every way of switching calls it. That includes the setlist: F owns how the setlist is shown and stepped through, and asks C's service to make the switch. F never replaces the song itself.
 
 Today the switch (`MainWindow::OpenSequence`) does this, in this order, and the new design keeps it:
 
@@ -138,28 +197,77 @@ Today the switch (`MainWindow::OpenSequence`) does this, in this order, and the 
 New rules on top of that:
 
 - The "Save changes?" question is asked once, before step 1, by the command that starts the switch. Cancel stops the whole switch and changes nothing. A song with a file and AutoSave on saves and continues without asking.
+- In step 3, the old song's entries leave the edit journal. Settings entries stay (section 6.4).
 - All clip-editor tabs, including floating ones, close in step 5 without asking again.
 - The Mixer, Event list, toolbar and Stage view rebind through one "song replaced" notification. No pane is rebuilt by a direct call from the command.
 - Floating panes (Event list, Stage view, Settings) stay open through a switch and show the new song.
 - Edits that are pending (a slider drag, a mixer edit) are committed or canceled before step 1. They are never applied to the new song.
-- Background work started for the old song checks the `DocumentId` when it finishes and drops its result if the song changed.
+- The new song gets a new `DocumentId`. Placement references, editor contexts and async work from the old song resolve to `Stale` (`DocumentChanged`). Background work started for the old song checks the `DocumentId` when it finishes, drops its result and reports `Stale`.
 - A setlist switch keeps its current timing: the next song is prepared ahead of time and the switch happens at the safe moment. It is not slowed down by this work.
 - Closing the window goes through the same "ready to close" check as today. It can cancel the close.
 
-## 6. Storage and undo
+## 6. Storage, undo and the edit journal
 
-| What | Where it is kept | Dirties the song | Goes on the song undo list |
+### 6.1 Where things are kept
+
+| What | Where it is kept | Marks the song changed | Undo |
 | --- | --- | --- | --- |
-| Song data (tracks, clips, notes, tempo, tags, scenes) | The song file | Yes | Yes |
-| Song changes made while it plays (live controls, mixer moves) | The song file | Yes | Yes, as one step, through the before-edit hook and the mixer commit |
-| Selection, scroll, zoom | The layout (view state) or nowhere | No | No |
-| App choices (the Settings pages, window placement, recent files) | The app's own settings (`AppSettings`) | No | No |
-| Pane layouts | Layout files, one per layout name | No | Under View > Layouts only |
-| Play, stop, position, hold and launch | Nowhere | No | No |
+| Song data (tracks, clips, placements, notes, tempo, meter, tags, scenes, Key and chords, lyrics) | The song file | Yes | Edit journal, one entry per step |
+| Live changes that are song edits today: a state recall, Learn or Forget controller, a mute group letter, Keep notes, showing or hiding the Meter or Key and chords row, "Tempo to…" written into the song or made while stopped, mixer moves, learned controller moves | The song file | Yes | Edit journal, as today (6.6) |
+| Live values kept in the song but not undone today: Live transpose on or off, Intensity, Variation, track heights, the tempo row height, open folders, open automation lanes | The song file | Yes | Not undoable, as today |
+| Live state that isn't saved: held mute and solo, performance effects, the live tempo ramp while playing, Half and Double tempo, the setlist tempo | Nowhere | No | Not undoable |
+| Settings values a person changes | The app's own settings (`AppSettings`) | No | Edit journal when reversible (6.4) |
+| App records: window placement, recent lists, the last folder, autosave state | `AppSettings` | No | Not undoable |
+| Selection and clip editor state | The app, in memory, for one song | No | Not undoable |
+| A pane's look (scroll, zoom, size, which tab is in front) | The layout | No | Not undoable |
+| Pane layouts | Layout files, one per layout name | No | View > Layouts only (6.5) |
+| Play, stop, position, launch | Nowhere | No | Not undoable |
+
+These three kinds of live control stay as they are. A live control is not made a song edit just because it moved into a pane or became a command. Two more rules from today stay: a state recall doesn't undo the live values, and holds survive a recall. Moving the track color preview makes no step; the color chosen makes one.
+
+### 6.2 One edit journal
+
+This is the approved policy for the new design.
+
+- Edit > Undo and Edit > Redo (Ctrl+Z and Ctrl+Y) work on one list per window, in the order things were done. Song steps and reversible Settings changes are in the same list. Each entry has a label from the resource files, such as "Undo Move clip" or "Undo Theme".
+- Song entries are not copied into the journal. Each one points at a step in the existing `UndoStack`, which keeps its named steps, its changes that find their target by ID, its memory ceiling and its hooks. Undoing a song entry calls `UndoStack::Undo`. When `UndoStack` forgets its oldest steps to stay under the ceiling, the journal drops the entries that pointed at them.
+- A Settings entry holds the setting's name, its old value and its new value.
+- A new entry of either kind clears everything on the redo side, because there's one list.
+- Undo and redo wait while a drag or other gesture is in progress, as today (`GestureActive`).
+- Before an undo or redo, anything still waiting is finished first, as today: text still being typed is committed (`FlushGeneratorText`), a waiting mixer edit is recorded (`RecordMixerEdit`), and waiting controller moves are committed. Each becomes an entry, so it's the first thing undone.
+- A drag, an automation write pass, a recording take, a paste and an import each make one entry, as today.
+- A command that is canceled or fails takes back only what it started. It leaves no entry and doesn't touch any other entry.
+- Undo and redo of a song entry keep placement IDs (section 4.2). The selection keeps every entry that still resolves.
+
+### 6.3 Unsaved changes
+
+- Whether the song has unsaved changes is tracked apart from the journal. Song entries mark it, and so do the live values in 6.1 that are kept in the song. Settings entries never mark it, and undoing a Settings entry never clears it.
+- Today any song edit, undo or redo marks the song as changed, and saving clears it. That rule stays.
+
+### 6.4 Settings in the journal
+
+- A Settings change goes in the journal when it's reversible: putting the old value back restores the old behavior completely. D records, for each Settings row in the ledger, whether it's journaled. Until D does, each row's journal status is "not yet decided".
+- App records (window placement, recent lists, the last folder, autosave state) are never journaled.
+- A switch outside Settings that writes the same stored value (such as snap, the metronome button or ghost notes) isn't undoable today. D's starting proposal is to keep it that way, because people use these like view switches. D can propose otherwise for a row.
+- Undoing a Settings entry goes through the same path as changing the value in Settings. So any MIDI connection that the setting controls is prepared or closed the same way.
+- Before it applies, it checks that the stored value still equals the entry's new value. If another window, or a switch outside Settings, changed it since, the result is `Stale` (`SettingChanged`): nothing changes, and the entry is removed.
+- A song switch removes the old song's entries but keeps Settings entries.
+
+### 6.5 Text boxes and layouts
+
+- While a text box has focus, Ctrl+Z and Ctrl+Y belong to the text box and use its own undo. When the text is committed (Enter, or focus leaves), the change becomes one journal entry. This matches rule 3 in section 7.
+- Pane layouts have their own history. Undo layout change and Redo layout change are under View > Layouts (B sets the final names), and use the docking library's layout history. Ctrl+Z never moves panes, and a layout change never goes in the edit journal.
+
+### 6.6 Hooks that exist today
+
+These keep working, and commands call them rather than copying what they do:
+
+- `m_undo.SetBeforeEdit` commits waiting learned controller moves as one "Controller moves" step before any new step, undo or redo. Those moves are also committed on stop, or after one second at rest while stopped.
+- `RecordMixerEdit` and `CommitMixerEdit` record a waiting mixer edit as its own step. `Commit` records it first, before the new step, and it's also committed before save, close, playback changes and song switches.
+
+### 6.7 Files
 
 - `AppSettings` stays the settings store for now. Only the Settings pane and its owner (D) change what is stored there. Anything that needs to be shared (like the acrylic appearance) is designed first as a shared setting, not copied into a pane.
-- The song undo list is the existing `UndoStack`: each step is named, each change finds its target by ID, and the list stays under a memory ceiling by forgetting the oldest steps. Keep all of that.
-- Two hooks exist today and must keep working. `m_undo.SetBeforeEdit` commits a pending live-control edit as its own step before any new step, undo or redo. `CommitMixerEdit` commits a mixer edit before save, close, play changes and song switches. Commands bridge to them. They do not copy them.
 - Saved layouts store pane kinds, places and sizes, not clip IDs or songs. They carry a format version. A layout from a newer version, or one that is damaged, is not used and not deleted: the app starts with the default layout and leaves the file as it is.
 - With two windows open, the last to close writes the layout. Neither window may leave a partial file behind (write to a temporary file, then replace).
 - Nothing reads or writes the MIDI Services configuration file. Anything that needs that configuration uses the Windows MIDI Services API.
@@ -169,7 +277,7 @@ New rules on top of that:
 Keys are decided in this order. The first rule that takes the key wins.
 
 1. **F7 and F8** step to the previous and next song in the setlist. They work everywhere, including text boxes and the Stage view.
-2. **While the Stage view is shown,** only Space, Home, End, Page Up, Page Down, L, R, T and F11 are kept, and only without Ctrl. The rest wait.
+2. **While the Stage view has focus,** only Space, Home, End, Page Up, Page Down, L, R, T and F11 are kept, and only without Ctrl. Keys that would edit the song or the arrangement do nothing. This is a new rule. Today the same key list applies whenever the Stage view is shown (`m_stageShown` in `MainWindow.xaml.cpp`), because it covers the whole window. In the new design the Stage view is a pane that can float, so this rule applies only while focus is inside it. When focus is in another pane or window, keys work there as usual, even with the Stage view open on another screen. The key list is today's list. What F11 and Esc do to the pane is still open (section 10).
 3. **The focused part decides next** (`FocusedPartTakesKey`). With Ctrl held, only a text control takes the key, so Ctrl shortcuts such as Undo work everywhere else. Without Ctrl:
    - Text, number and combo boxes take every key.
    - A part tagged `TakesOwnKeys` (such as the Strum stroke lane) takes every key.
@@ -194,44 +302,48 @@ Cases that must still pass after each step (the ledger rows `route:*`, `key:*` a
 - Delete acts on the focused editor, the launcher, or the selection in the arrangement.
 - F7 and F8 work while typing in a text box.
 - Ctrl+E in the Settings search box wins over the Event list shortcut. This is a new rule: today Ctrl+E opens the Event list and Settings has no search box yet.
-- Key-up and loss of focus end any hold (held effects, held Enter, a pad held with Space).
+- While the Stage view has focus, keys that edit the song do nothing. With the Stage view open but focus in the main window, the same keys work there.
+- Key-up, pointer release and loss of focus end any hold (held effects, held Enter, a pad held with Space, a momentary mute or solo). The floating Stage view adds three more: a hold started in it also ends when the Stage view is hidden, is moved or docked, or has its controls rebuilt. Today the flyout's effect buttons already end their holds when the flyout closes.
 
 ## 8. AutomationId names
 
 These are what screen readers, UI tests and the measuring script use to find controls.
 
-- **Existing IDs do not change.** In WinUI 3 the `x:Name` is the AutomationId by default (for example `PlayButton`, `StopButton`, `MixerToggle`, `PositionText`). Tests and the performance script depend on them.
+- **Existing IDs do not change,** including when a control moves into a pane or is wired to a command. In WinUI 3 the `x:Name` is the AutomationId by default (for example `PlayButton`, `StopButton`, `MixerToggle`, `PositionText`). Tests and the performance script depend on them.
 - **New structural parts** use `<PaneName><Part><Role>` in Pascal case, for example `ArrangementTimelineRuler`, `MixerStripList`, `EventListTable`. A pane's root is `<PaneName>Pane`, such as `StagePane`.
-- **Controls that run a command** use the command ID as the AutomationId when they are set in code, for example `transport.playStop`. The same command in a menu uses `menu.<commandId>`.
-- **Repeated items** add the object ID after a colon: `track.mute:<trackId>`, `pane.clipEditor:<clipId>`.
+- **New controls that run a command** use `<commandId>@<paneId>` as the AutomationId, for example `transport.playStop@pane.stage` or `file.save@menu.main`. Only new controls get these IDs, and only once the command ID is mapped (section 3.1), not while it's a candidate. Because the pane ID is part of it, the same command shown in two places in one window (the toolbar and the Stage view's top bar) gets two different IDs.
+- **Repeated items** add the object ID after a colon: `track.mute@pane.mixer:<trackId>`. A clip editor tab is `pane.clipEditor:<clipId>`.
+- Every AutomationId is unique within its window, and so within its pane. A floating pane is its own window, and keeps the same IDs as when it's docked.
 - Names a person hears (the `Name` property) come from resource files. They are not the AutomationId.
 - Every new interactive control has an AutomationId and an accessible name. A control with no ID is a defect in review.
 
 ## 9. Who owns which MainWindow file
 
-There are 99 `MainWindow*.cpp` partial files. Each has one owning session, listed in full in [partial-ownership.md](partial-ownership.md) (made from `ledger-map.psd1`). To change an owner, change the map and run the generator again.
+There are 99 `MainWindow*.cpp` partial files. Each has one owning session, listed in full in [partial-ownership.md](partial-ownership.md) (made from `ledger-map.psd1`). The coordinator accepted this split. To change an owner, change the map and run the generator again.
 
 | Owner | Role | Files | Examples |
 | --- | --- | ---: | --- |
 | B | Shell and integration | 4 | `MainWindow.xaml(.cpp)`, `Dialogs`, `Plates`, `KeyRouting` |
-| C | Application and commands | 37 | `Document`, `Recent`, `AutoSave`, `Import`, `Playback`, `Arrange`, `Track`, `Automation`, `Harmony`, `Chord*`, `Remote`, `Performance` |
+| C | Application and commands | 37 | `Document`, `Recent`, `AutoSave`, `Import`, `Playback`, `Arrange`, `Track`, `Automation`, `Harmony`, `Chord*`, `LiveChords`, `Remote`, `Performance` |
 | D | Settings and shortcuts | 6 | `Style`, `NoteNames`, `Studio`, `Clock`, `Ports`, `TransposeSource` |
 | E | Clip editors | 38 | `RollView`, `NoteEdits`, `Pattern*`, `Strum*`, `Block*`, `Arpeggiator*`, `Generator*`, `Life`, `Lyrics` |
-| F | Mixer, Event list and Stage view | 14 | `Mixer*`, `EventList`, `Stage`, `Setlist`, `Intensity`, `MuteGroups`, `PerformanceStates`, `Effects` |
+| F | Mixer, Event list and Stage view | 14 | `Mixer*`, `EventList`, `Stage`, `Setlist`, `Intensity`, `MuteGroups`, `PerformanceStates`, `Effects`, `SceneThen`, `LiveControls` |
 
 How ownership works:
 
-- B owns the shell, the lists of panes and menus, the project files and the resource manifests. Others send B their additions.
-- C extracts the application state out of `MainWindow.xaml.h` first. After that C hands the shell to B.
+- B is the only owner of how the window is put together from panes, of the project files and of the resource files. Others send B their additions.
+- C first takes the application state and the header out of `MainWindow.xaml.h`. C owns that work until it's done, then hands the shell to B.
+- C owns the one song-switch service. F owns how the setlist is shown and stepped through, and calls C's service to switch (section 5).
+- Accepted assignments for files that span more than one area: `SceneThen` and `LiveControls` go to F, `Lyrics` to E, and `LiveChords` to C.
+- C owns the song model, including the placement ID in section 4.2 and the edit journal in section 6.
 - D, E and F add focused modules in new files and ask B to register them. A big existing file gets only a call site, not a rewrite.
-- A partial that two sessions need (for example `Setlist`, which touches song switching) is owned by one, and the other asks in writing.
-- Judgment calls that the coordinator should confirm: `SceneThen` (the scene header is filed with C, the behavior with F), `LiveControls`, `Lyrics` and `LiveChords`. Several live-performance parts span the Mixer, the Stage view and the toolbar.
+- A partial that two sessions need is owned by one, and the other asks in writing.
 
 ## 10. Decisions still open
 
-- **Stage view keys (needs the product owner before step 3).** Proposed: F11, the Stage button and View > Stage view show the pane and focus it. F11 while it is focused switches between pane size and full screen. Esc, or the arrow at the pane's top left, leaves full screen first and then hides the pane. Today F11 toggles the view and Esc hides it.
-- The owner split in section 9 is a proposal.
+- **Stage view keys (needs the product owner before step 3).** Proposed: F11, the Stage button and View > Stage view show the pane and focus it. F11 while it is focused switches between pane size and full screen. Esc, or the arrow at the pane's top left, leaves full screen first and then hides the pane. Today F11 toggles the view and Esc hides it. This page does not choose. The focus rule in section 7 holds whichever keys are chosen.
+- **Which Settings are journaled.** Section 6.4 sets the rule. D marks each Settings row in the ledger at step 2.
+- **Placement IDs (C, step 1).** Section 4.2 is the design. It needs a small change to the shared song model in `SequenceModel.h`: one new field that isn't saved, and a hand-written comparison that leaves the ID out. The risk is copying code that forgets to clear the ID. The ID check in section 4.2 catches that, and C adds a unit test for each way of copying. If C finds a path where the ID can't be kept safely, C reports that path before step 1 ends, instead of falling back to list positions.
 - Transport has no family of its own in the F01 to F27 list, so its rows are filed under F06 and F27.
-- Placements are found by their position in a track today. Decide whether commands get placement IDs or keep the position plus `DocumentVersion`.
 - Docking default keys that collide with documented shortcuts are recorded at step 2.
-- The AutomationId scheme in section 8 for new controls needs B and C to agree.
+- Per-feature command IDs stay candidates until their owners map them (section 3.1).
