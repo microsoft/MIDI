@@ -1272,6 +1272,19 @@
                                     <TextBlock x:Uid="FollowsIntensitySub" FontSize="11" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
                                 </StackPanel>
                             </Grid>
+                            <!-- The track's mute group: unmuting a track in a group mutes the rest of it (design section 76, MainWindowMuteGroups.cpp). -->
+                            <Grid ColumnSpacing="8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock x:Uid="MuteGroupTitle" FontSize="13" TextWrapping="Wrap" />
+                                    <TextBlock x:Uid="MuteGroupSub" FontSize="11" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+                                </StackPanel>
+                                <ComboBox x:Name="MuteGroupCombo" x:Uid="MuteGroupCombo" Grid.Column="1" Style="{StaticResource SmallComboStyle}" Width="96" VerticalAlignment="Center"
+                                          ItemTemplate="{StaticResource NamedChoiceTemplate}" SelectionChanged="OnMuteGroupChanged" />
+                            </Grid>
                             <Button x:Name="TrySoundButton" x:Uid="TrySoundButton" Style="{StaticResource SmallButtonStyle}" Click="OnTrySoundClick">
                                 <StackPanel Orientation="Horizontal" Spacing="6">
                                     <Viewbox Width="14" Height="14">

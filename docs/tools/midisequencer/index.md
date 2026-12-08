@@ -62,6 +62,12 @@ To see how much a track holds, point at its name. The tooltip says how many clip
 
 Folders keep tracks together. Muting or soloing a folder mutes or solos everything in it. Right-click a track for more, such as **Pin**, which keeps a track above everything that scrolls.
 
+To mute or solo a track for just a moment, hold its **M** or **S** down. It switches while you hold it and switches back when you let go. A quick click still turns it on or off, as before. Use the mouse, a finger, or Space or Enter while the button has the focus, in the track list or in the [MIDI Mixer](#the-midi-mixer). Holding a button doesn't change the saved sequence, so there's nothing to undo. A remote control can do it too, with controllers 26 and 27.
+
+**Mute groups** let tracks take turns. In **Track setup**, or under a track's strip in the MIDI Mixer, pick a letter from A to H for **Mute group**. When you unmute a track, the other tracks with the same letter mute. For example, put three drum loops in group A, and unmuting one swaps it in for the others. Changing a track's group, and the mutes it causes, can be undone. Holding a muted track's **M** plays it, and quiets the rest of its group, only while you hold it.
+
+<!-- screenshot needed: Track setup with Mute group set to A, and the MIDI Mixer strips with Group under Offset -->
+
 To move a track, drag it by its name. Drop it on a folder to put it inside, or between two rows to put it there. To work on several tracks at once, hold Ctrl and select each one, or hold Shift and select the last one to get every track in between. Drag any of them and they all move, in the same order.
 
 To give a track a color that isn't in the list, select **+** after the colors in **Track setup**, or right-click the track and select **Color**, then **Custom color…**. It's the same color picker as the one for the window's color.
@@ -519,7 +525,7 @@ Select **MIDI Mixer** to show a strip for each track where the editor goes. It d
 - **While the sequence plays**, a lane keeps playing what it has. So a change to a control that has a lane is only heard, not kept, unless **W** is on.
 - **To record your moves**, select **W** on a strip, then play the sequence and move the controls. Your moves are written into the track's automation lane for that control. If the track doesn't have one, it gets one.
 
-A control shows where a lane has it at the playhead, so you can watch it move as the sequence plays. A faded control means the track hasn't set that value yet, so it shows where most synths start. **M** and **S** mute and solo the track, **T** turns on its [live transpose](#live-transpose), the same as in the track list, and **I** says whether the track follows [Intensity](#intensity-and-variation). After the last track's strip, the **Intensity** and **Variation** sliders change the whole sequence.
+A control shows where a lane has it at the playhead, so you can watch it move as the sequence plays. A faded control means the track hasn't set that value yet, so it shows where most synths start. **M** and **S** mute and solo the track (hold one down to switch it only while you hold it), **T** turns on its [live transpose](#live-transpose), the same as in the track list, and **I** says whether the track follows [Intensity](#intensity-and-variation). After the last track's strip, the **Intensity** and **Variation** sliders change the whole sequence.
 
 To move a knob or the fader, drag it up or down, or use the mouse wheel. Hold Shift to move it in smaller steps. Double-click a control to put it back where most synths start. With the keyboard, press Tab to get to a control, then use the arrow keys.
 
@@ -527,6 +533,7 @@ To move a knob or the fader, drag it up or down, or use the mouse wheel. Hold Sh
 - **The fader's scale** runs from 0 to 127. The mark at 100 is where most synths start.
 - **The meter** beside the fader shows how hard the track's notes are playing while the sequence plays. A note lights it from when the note starts until it's let go. It can't show how long the sound keeps ringing after that, because the device doesn't tell the sequencer.
 - **Offset**, above the M, S and W buttons, is the track's **Playback Offset** in milliseconds, the same setting as in **Track setup**. Change it here to line up a device that sounds late or early while you listen to the mix. See [Tracks and devices](#tracks-and-devices) for more.
+- **Group**, under Offset, is the track's mute group, the same setting as in **Track setup**. Tracks with the same letter take turns: unmuting one mutes the others. See [Tracks and devices](#tracks-and-devices) for more.
 - **The track's name**, at the bottom of its strip, is on the track's color. Select it to select the track. The selected track's strip has an outline.
 
 ## Lyrics
@@ -829,7 +836,7 @@ Windows MIDI Keyboard is different. When it opens on a device, it asks the devic
 
 **Stop at the end of the song** is in **Clock and sync** too. It's off at first, so playback keeps going past the last clip, as it always has. Turn it on and playback stops where the last clip ends, and the playhead waits there. When the loop is on, playback goes round the loop instead. A clip you started from the launcher, recording, or following another device's clock keeps playing.
 
-**Remote control…** on the File menu makes a MIDI endpoint for the sequencer, called **MIDI Sequencer**. A controller, another app, or a MIDI Glass layout can send to it to play, stop, launch clips and scenes, mute, solo or arm tracks, turn live transpose on or off for a track or the whole sequence, freeze a track's generators, hold the [performance effects](#performance-effects), and set [Intensity and Variation](#intensity-and-variation). The sequencer sends back what's playing, so a surface can light up. That dialog can also make a [Windows MIDI Glass]({{ site.baseurl }}/tools/midiglass/) layout for the sequence.
+**Remote control…** on the File menu makes a MIDI endpoint for the sequencer, called **MIDI Sequencer**. A controller, another app, or a MIDI Glass layout can send to it to play, stop, launch clips and scenes, mute, solo or arm tracks, mute or solo a track only while a button is held, turn live transpose on or off for a track or the whole sequence, freeze a track's generators, hold the [performance effects](#performance-effects), and set [Intensity and Variation](#intensity-and-variation). The sequencer sends back what's playing, so a surface can light up. That dialog can also make a [Windows MIDI Glass]({{ site.baseurl }}/tools/midiglass/) layout for the sequence.
 
 ## Importing and exporting
 
@@ -1002,6 +1009,7 @@ Keys without Ctrl, such as Space, L or Delete, don't work while you're typing in
 | Space, with no pad picked | Play, or stop if it's playing | Stage view |
 | Esc or F11 | Leave the stage view | Stage view |
 | Space or Enter, held on an effect button | Hold that performance effect | Stage view and the Effects pop-up |
+| Space or Enter, on a track's M or S | Press quickly to mute or solo it. Hold it down to mute or solo it only while it's held | Track list and the MIDI Mixer |
 | Arrow keys, Page Up, Page Down, Home or End, on Intensity or Variation | Move it a little, a lot, or to the bottom or top | Stage view and the MIDI Mixer |
 | V | Use the Select tool | Clip editor |
 | B | Use the Draw tool | Clip editor |

@@ -965,11 +965,15 @@ namespace winrt::midisequencer::implementation
             automation::AutomationProperties::SetName(toggle, tip);
             controls::ToolTipService::SetToolTip(toggle, winrt::box_value(tip));
 
-            toggle.Click([changed](foundation::IInspectable const& sender, auto&&)
+            // M and S have no handler here: AttachMomentaryFlag gives them theirs.
+            if (changed)
             {
-                auto const button = sender.try_as<primitives::ToggleButton>();
-                changed(button != nullptr && button.IsChecked() != nullptr && button.IsChecked().GetBoolean());
-            });
+                toggle.Click([changed](foundation::IInspectable const& sender, auto&&)
+                {
+                    auto const button = sender.try_as<primitives::ToggleButton>();
+                    changed(button != nullptr && button.IsChecked() != nullptr && button.IsChecked().GetBoolean());
+                });
+            }
 
             buttons.Children().Append(toggle);
             return toggle;
@@ -982,15 +986,12 @@ namespace winrt::midisequencer::implementation
         view.Frame = frame;
         view.Meter = std::move(segments);
 
-        view.Mute = makeFlag(L"M", track.Muted, m_palette.Mute, dark, res::FormatString(L"MuteTrackFormat", track.Name), [weak, trackId](bool on)
-        {
-            if (auto strong = weak.get()) { strong->ToggleTrackFlag(trackId, L'M', on); }
-        });
+        // A click toggles; held longer, it holds (MainWindowMuteGroups.cpp, design section 76).
+        view.Mute = makeFlag(L"M", track.Muted, m_palette.Mute, dark, res::FormatString(L"MuteTrackFormat", track.Name), nullptr);
+        AttachMomentaryFlag(view.Mute, trackId, L'M', seq::MomentarySource::Mixer);
 
-        view.Solo = makeFlag(L"S", track.Soloed, m_palette.Solo, dark, res::FormatString(L"SoloTrackFormat", track.Name), [weak, trackId](bool on)
-        {
-            if (auto strong = weak.get()) { strong->ToggleTrackFlag(trackId, L'S', on); }
-        });
+        view.Solo = makeFlag(L"S", track.Soloed, m_palette.Solo, dark, res::FormatString(L"SoloTrackFormat", track.Name), nullptr);
+        AttachMomentaryFlag(view.Solo, trackId, L'S', seq::MomentarySource::Mixer);
 
         // Live transpose (design section 66), the same switch as the T on the track's header.
         view.Transpose = makeFlag(L"T", track.Transpose, m_palette.Transpose, m_palette.Light ? seq::FromRgb(0xFFFFFF) : dark, TransposeFlagName(track), [weak, trackId](bool on)
@@ -1025,7 +1026,11 @@ namespace winrt::midisequencer::implementation
 
         // ---- the track's Playback Offset, the same value Track setup shows ----
 
-        place(MakeMixerOffset(track, view), 4);
+        // With the track's mute group under it (MainWindowMuteGroups.cpp).
+        controls::StackPanel settings{};
+        settings.Children().Append(MakeMixerOffset(track, view));
+        settings.Children().Append(MakeMixerMuteGroup(track, view));
+        place(settings, 4);
 
         // ---- the name plate, in the track's color; selecting it selects the track ----
 

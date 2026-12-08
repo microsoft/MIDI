@@ -121,6 +121,7 @@
     <ClInclude Include="SceneThenTests.h" />
     <ClInclude Include="StageViewTests.h" />
     <ClInclude Include="PerformanceEffectsTests.h" />
+    <ClInclude Include="MuteGroupsTests.h" />
     <ClInclude Include="LiveControlsTests.h" />
     <ClInclude Include="IntensityTests.h" />
     <ClInclude Include="PerformanceRecorderTests.h" />
@@ -200,6 +201,7 @@
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\SceneThen.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\StageView.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\PerformanceEffects.h" />
+    <ClInclude Include="..\..\..\user-tools\midi-sequencer\MuteGroups.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\Intensity.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\PerformanceRecorder.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\GlassLayoutWriter.h" />
@@ -257,6 +259,7 @@
     <ClCompile Include="SceneThenTests.cpp" />
     <ClCompile Include="StageViewTests.cpp" />
     <ClCompile Include="PerformanceEffectsTests.cpp" />
+    <ClCompile Include="MuteGroupsTests.cpp" />
     <ClCompile Include="LiveControlsTests.cpp" />
     <ClCompile Include="IntensityTests.cpp" />
     <ClCompile Include="PerformanceRecorderTests.cpp" />
@@ -355,6 +358,7 @@
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\PlaybackEngineFreeze.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\PlaybackEngineEffects.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\PerformanceEffects.cpp" />
+    <ClCompile Include="..\..\..\user-tools\midi-sequencer\MuteGroups.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\LiveControls.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\Intensity.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\GeneratorControls.cpp" />

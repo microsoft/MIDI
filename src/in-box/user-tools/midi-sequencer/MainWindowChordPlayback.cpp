@@ -90,14 +90,18 @@ namespace winrt::midisequencer::implementation
     {
         auto const destination = ChordsDestination();
 
+        // Mutes and solos held only while a button is down (design section 76).
+        auto const held = seq::HeldMuteSolo(m_doc, m_heldMutes, m_heldSolos);
+
         // Generators that follow Variation play varied (design section 75).
-        if (destination.IsEmpty() && m_doc.Variation == seq::DefaultVariation)
+        if (destination.IsEmpty() && m_doc.Variation == seq::DefaultVariation && held.empty())
         {
             return std::make_shared<seq::Sequence const>(m_doc);
         }
 
         auto playable = std::make_shared<seq::Sequence>(m_doc);
         seq::ApplyVariation(*playable);
+        seq::ApplyMuteSolo(playable->Tracks, held);
 
         if (destination.IsEmpty())
         {

@@ -28,6 +28,7 @@
 #include "GeneratorView.h"
 #include "HarmonySong.h"
 #include "KeyRouting.h"
+#include "MuteGroups.h"
 #include "Lyrics.h"
 #include "PianoRoll.h"
 #include "PreviewVoices.h"
@@ -229,6 +230,9 @@ namespace winrt::midisequencer::implementation
         // Intensity and Variation (MainWindowIntensity.cpp, design section 75).
         void OnGeneratorVariationClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnFollowsIntensityToggled(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
+
+        // The track's mute group in Track setup (MainWindowMuteGroups.cpp, design section 76).
+        void OnMuteGroupChanged(_In_ foundation::IInspectable const& sender, _In_ controls::SelectionChangedEventArgs const& args);
         void OnGeneratorSeedKeyDown(_In_ foundation::IInspectable const& sender, _In_ input::KeyRoutedEventArgs const& args);
         void OnGeneratorSeedCommitted(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnSplitterPressed(_In_ foundation::IInspectable const& sender, _In_ input::PointerRoutedEventArgs const& args);
@@ -1621,6 +1625,20 @@ namespace winrt::midisequencer::implementation
         void ReleaseEffects(_In_ seq::EffectSource source) noexcept;
         void UpdateEffectButtons() noexcept;
 
+        // ---- momentary mute and solo, and mute groups (MainWindowMuteGroups.cpp, design section 76) ----
+        // AttachMomentaryFlag makes an M or S button click as before when pressed briefly, and hold
+        // the switch the other way round while pressed longer, by pointer, finger, Space or Enter.
+        // HoldTrackFlag is what every place that holds one calls. Holds are never saved or undone.
+        void AttachMomentaryFlag(_In_ primitives::ToggleButton const& toggle, _In_ std::wstring const& trackId, _In_ wchar_t flag, _In_ seq::MomentarySource source);
+        void HoldTrackFlag(_In_ std::wstring const& trackId, _In_ wchar_t flag, _In_ seq::MomentarySource source, _In_ bool held) noexcept;
+        void ReleaseHeldMuteSolo(_In_ seq::MomentarySource source) noexcept;
+        void ClickTrackFlag(_In_ std::wstring const& trackId, _In_ wchar_t flag) noexcept;
+        void ShowHeldMuteSolo() noexcept;
+
+        // The track's mute group, in Track setup and on its mixer strip. Each change is an undo step.
+        void FillMuteGroupChoices(_In_ controls::ComboBox const& combo, _In_ uint8_t selected);
+        void SetTrackMuteGroup(_In_ std::wstring const& trackId, _In_ uint8_t group) noexcept;
+
         // ---- Intensity and Variation (MainWindowIntensity.cpp, design section 75) ----
         // A slider for each: upright in the mixer's strip at the end, big in the stage view's side
         // panel. Setting one changes the sequence without an undo step; the engine hears
@@ -2073,6 +2091,9 @@ namespace winrt::midisequencer::implementation
             // The track's Playback Offset in milliseconds.
             controls::NumberBox Offset{ nullptr };
 
+            // The track's mute group (design section 76).
+            controls::ComboBox MuteGroup{ nullptr };
+
             // The outline that shows the track is selected.
             controls::Border Frame{ nullptr };
             bool Selected{ false };
@@ -2100,6 +2121,10 @@ namespace winrt::midisequencer::implementation
         // The track's Playback Offset on its strip, kept in step with Track setup (MainWindowMixerOffset.cpp).
         xaml::FrameworkElement MakeMixerOffset(_In_ seq::Track const& track, _Inout_ MixerStripView& view);
         void ShowMixerOffset(_In_ MixerStripView const& view, _In_ seq::Track const& track) noexcept;
+
+        // The track's mute group on its strip (MainWindowMuteGroups.cpp).
+        xaml::FrameworkElement MakeMixerMuteGroup(_In_ seq::Track const& track, _Inout_ MixerStripView& view);
+        void ShowMixerMuteGroup(_In_ MixerStripView const& view, _In_ seq::Track const& track) noexcept;
 
         // Each meter shows how hard its track's notes play, from the engine's note ons and offs.
         void UpdateMixerMeters() noexcept;
@@ -2191,6 +2216,19 @@ namespace winrt::midisequencer::implementation
         };
 
         seq::EffectsHeld m_effectsHeld{};
+
+        // Momentary mutes and solos (MainWindowMuteGroups.cpp): which are held and from where, and
+        // every M and S button that can hold one, so each shows the switch as it plays now.
+        struct MomentaryButton
+        {
+            winrt::weak_ref<primitives::ToggleButton> Button{};
+            std::wstring TrackId{};
+            wchar_t Flag{ L'M' };
+        };
+
+        seq::HeldSwitches m_heldMutes{};
+        seq::HeldSwitches m_heldSolos{};
+        std::vector<MomentaryButton> m_momentaryButtons{};
         std::vector<EffectButton> m_effectButtons{};
         controls::Flyout m_effectsFlyout{ nullptr };
 

@@ -19,6 +19,8 @@
 //     note 65          back to the timeline
 //     controller 20    mute, 21 solo, 22 record arm, 23 live transpose, 24 freeze the generators
 //                      the track plays (64 and up is on)
+//     controller 26    momentary mute, 27 momentary solo (design section 76): 64 and up holds the
+//                      track's mute or solo the other way round, below 64 lets go
 //   Channel 16 of group 1 is the whole sequence:
 //     note 0 to 63     launch scenes 1 to 64
 //     note 64          stop every track, 65 every track back to the timeline
@@ -32,7 +34,7 @@
 // Notes act when they go on. A note off, or a note on at velocity 0, does nothing, except for the
 // performance effects. What goes back is the same notes and controllers: a note on at 127 for a
 // clip that's playing or recording, for a transport button that's on and for an effect that's
-// held, and a note off when it isn't; controllers at 127 or 0, and Intensity and Variation where
+// held, and a note off when it isn't; controllers 26 and 27 at 127 while they're held; controllers at 127 or 0, and Intensity and Variation where
 // a fader would be for them.
 //
 // Free of pch.h and XAML, so the unit tests use it unchanged.
@@ -74,6 +76,10 @@ namespace midisequencer
     inline constexpr uint8_t RemoteControllerTranspose = 23;
     inline constexpr uint8_t RemoteControllerFreeze = 24;
 
+    // Held only while 64 and up (design section 76). 25 is left free on a track's channel.
+    inline constexpr uint8_t RemoteControllerMomentaryMute = 26;
+    inline constexpr uint8_t RemoteControllerMomentarySolo = 27;
+
     // On the sequence's channel (design section 75). Controller 24 on a track's channel is Freeze.
     inline constexpr uint8_t RemoteControllerIntensity = 24;
     inline constexpr uint8_t RemoteControllerVariation = 25;
@@ -109,6 +115,10 @@ namespace midisequencer
         // Set Intensity or Variation (design section 75) from Value.
         Intensity,
         Variation,
+
+        // Hold a track's mute or solo the other way round, or let go (design section 76).
+        MomentaryMute,
+        MomentarySolo,
     };
 
     struct RemoteCommand
@@ -119,7 +129,7 @@ namespace midisequencer
         size_t Track{ 0 };
         size_t Scene{ 0 };
 
-        // For mute, solo, arm, a track's T, Freeze, and an effect held.
+        // For mute, solo, arm, a track's T, Freeze, a momentary mute or solo, and an effect held.
         bool On{ false };
 
         // For an effect: 0 to 4, in PerformanceEffect order.
@@ -148,6 +158,11 @@ namespace midisequencer
         std::vector<bool> Armed{};
         std::vector<bool> Transpose{};
         std::vector<bool> Frozen{};
+
+        // Momentary mutes and solos held now, from anywhere (design section 76).
+        std::vector<bool> MuteHeld{};
+        std::vector<bool> SoloHeld{};
+
         bool Playing{ false };
         bool Recording{ false };
         bool Loop{ false };

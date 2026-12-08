@@ -1258,15 +1258,23 @@ namespace winrt::midisequencer::implementation
                 automation::AutomationProperties::SetName(toggle, res::FormatString(nameKey, track->Name));
                 controls::ToolTipService::SetToolTip(toggle, winrt::box_value(res::FormatString(nameKey, track->Name)));
 
-                toggle.Click([weak = get_weak(), id = track->Id, flag](foundation::IInspectable const& sender, auto&&)
+                if (flag == L'M' || flag == L'S')
                 {
-                    if (auto strong = weak.get())
+                    // A click toggles; held longer, it holds (MainWindowMuteGroups.cpp).
+                    AttachMomentaryFlag(toggle, track->Id, flag, seq::MomentarySource::Header);
+                }
+                else
+                {
+                    toggle.Click([weak = get_weak(), id = track->Id, flag](foundation::IInspectable const& sender, auto&&)
                     {
-                        auto const button = sender.try_as<primitives::ToggleButton>();
-                        auto const value = button != nullptr && button.IsChecked() != nullptr && button.IsChecked().GetBoolean();
-                        strong->ToggleTrackFlag(id, flag, value);
-                    }
-                });
+                        if (auto strong = weak.get())
+                        {
+                            auto const button = sender.try_as<primitives::ToggleButton>();
+                            auto const value = button != nullptr && button.IsChecked() != nullptr && button.IsChecked().GetBoolean();
+                            strong->ToggleTrackFlag(id, flag, value);
+                        }
+                    });
+                }
 
                 buttons.Children().Append(toggle);
                 toggles.emplace_back(toggle, kind);
@@ -2076,16 +2084,14 @@ namespace winrt::midisequencer::implementation
 
             EditTracks(name, [&](seq::Sequence& doc)
             {
-                if (auto track = seq::FindTrack(doc, trackId); track != nullptr)
+                if (flag == L'M')
                 {
-                    if (flag == L'M')
-                    {
-                        track->Muted = value;
-                    }
-                    else
-                    {
-                        track->Soloed = value;
-                    }
+                    // Unmuting a track in a mute group mutes the rest of the group (design section 76).
+                    seq::SetTrackMuted(doc, trackId, value);
+                }
+                else if (auto track = seq::FindTrack(doc, trackId); track != nullptr)
+                {
+                    track->Soloed = value;
                 }
             });
         }

@@ -990,6 +990,10 @@ namespace midisequencer
         // The sequence's Intensity (design section 75) scales the velocity of the notes the track
         // plays. On for every track, since only notes are changed.
         bool FollowsIntensity{ true };
+
+        // Mute group (design section 76): 1 to 8 for A to H, 0 for none. Unmuting a track in a
+        // group mutes the other tracks in it (MuteGroups.h).
+        uint8_t MuteGroup{ 0 };
     };
 
     // What a scene does by itself once it has played a while (design section 71): launch

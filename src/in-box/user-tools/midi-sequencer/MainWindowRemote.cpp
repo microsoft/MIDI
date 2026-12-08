@@ -198,10 +198,11 @@ namespace winrt::midisequencer::implementation
 
             m_remoteShown.reset();
 
-            // A surface that goes away can't let go of an effect it holds.
+            // A surface that goes away can't let go of an effect, a mute or a solo it holds.
             if (!m_closing)
             {
                 ReleaseEffects(seq::EffectSource::Remote);
+                ReleaseHeldMuteSolo(seq::MomentarySource::Remote);
             }
         }
         catch (...)
@@ -279,6 +280,12 @@ namespace winrt::midisequencer::implementation
                 }
                 break;
             }
+
+            case seq::RemoteAction::MomentaryMute:
+            case seq::RemoteAction::MomentarySolo:
+                // Held while 64 and up (design section 76, MainWindowMuteGroups.cpp).
+                HoldTrackFlag(trackId, command->Action == seq::RemoteAction::MomentaryMute ? L'M' : L'S', seq::MomentarySource::Remote, command->On);
+                break;
 
             case seq::RemoteAction::Arm:
                 if (m_armed.contains(trackId) != command->On)
@@ -435,6 +442,8 @@ namespace winrt::midisequencer::implementation
             state.Armed.push_back(m_armed.contains(id));
             state.Transpose.push_back(track != nullptr && track->Transpose);
             state.Frozen.push_back(TrackFrozen(id));
+            state.MuteHeld.push_back(m_heldMutes.IsHeld(id));
+            state.SoloHeld.push_back(m_heldSolos.IsHeld(id));
         }
 
         state.Playing = m_engine != nullptr && m_engine->IsPlaying();

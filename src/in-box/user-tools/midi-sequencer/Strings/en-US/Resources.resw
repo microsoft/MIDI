@@ -215,7 +215,7 @@
     <value>Mappings</value>
   </data>
   <data name="RemoteMapTracks" xml:space="preserve">
-    <value>Channels 1 to 15 are tracks 1 to 15, in the order of the track list, with folders left out. On a track's channel, notes 0 to 63 launch the clips in scenes 1 to 64, note 64 stops the track, and note 65 sends it back to the timeline. Controllers 20, 21, 22 and 23 mute, solo, arm and live transpose it.</value>
+    <value>Channels 1 to 15 are tracks 1 to 15, in the order of the track list, with folders left out. On a track's channel, notes 0 to 63 launch the clips in scenes 1 to 64, note 64 stops the track, and note 65 sends it back to the timeline. Controllers 20, 21, 22, 23 and 24 mute, solo, arm, live transpose and freeze it. Controllers 26 and 27 turn its mute and solo the other way only while they're at 64 or more, so a muted track plays while held.</value>
   </data>
   <data name="RemoteMapSequence" xml:space="preserve">
     <value>Channel 16 is the whole sequence. Notes 0 to 63 launch scenes 1 to 64, note 64 stops every track, 65 sends every track back to the timeline, 96 plays, 97 stops, 98 records, 99 turns the loop on or off, 100 turns the metronome on or off, 101 goes back to the start, and 102 turns live transpose on or off. Notes 103 to 107 hold Repeat 1/4, Repeat 1/8, Repeat 1/16, Half time and Fill for as long as they're held down. Controllers 24 and 25 set Intensity and Variation, from the bottom of their travel to the top.</value>
@@ -9760,5 +9760,41 @@ Other events it plays: {2}</value>
   </data>
   <data name="FollowsIntensitySwitch.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
     <value>When this is on, the sequence's Intensity makes this track's notes louder or softer while it plays</value>
+  </data>
+  <data name="MuteGroupTitle.Text" xml:space="preserve">
+    <value>Mute group</value>
+  </data>
+  <data name="MuteGroupSub.Text" xml:space="preserve">
+    <value>Unmuting a track in a group mutes the other tracks in that group, so only one plays at a time</value>
+  </data>
+  <data name="MuteGroupCombo.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Mute group</value>
+  </data>
+  <data name="MuteGroupCombo.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Tracks with the same letter take turns: unmuting one mutes the others. None leaves the track out of every group.</value>
+  </data>
+  <data name="MuteGroupNone" xml:space="preserve">
+    <value>None</value>
+  </data>
+  <data name="MixerMuteGroupShort" xml:space="preserve">
+    <value>Group</value>
+  </data>
+  <data name="MixerMuteGroupNameFormat" xml:space="preserve">
+    <value>Mute group for {0}</value>
+  </data>
+  <data name="UndoMuteGroup" xml:space="preserve">
+    <value>Mute group</value>
+  </data>
+  <data name="MomentaryHeldStatus" xml:space="preserve">
+    <value>Held</value>
+  </data>
+  <data name="MomentaryMuteHelp" xml:space="preserve">
+    <value>Click to mute or unmute. Hold it down to switch it only while you hold it.</value>
+  </data>
+  <data name="MomentarySoloHelp" xml:space="preserve">
+    <value>Click to solo or stop soloing. Hold it down to switch it only while you hold it.</value>
+  </data>
+  <data name="MixerMuteGroupTip" xml:space="preserve">
+    <value>Mute group: tracks with the same letter take turns, so unmuting one mutes the others. It's the same setting as in Track setup.</value>
   </data>
 </root>

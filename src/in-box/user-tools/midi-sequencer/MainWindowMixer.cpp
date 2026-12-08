@@ -287,7 +287,11 @@ namespace winrt::midisequencer::implementation
                 strip.Follows.IsChecked(track->FollowsIntensity);
                 strip.Write.IsChecked(m_automationArmed.contains(track->Id));
                 ShowMixerOffset(strip, *track);
+                ShowMixerMuteGroup(strip, *track);
             }
+
+            // M and S as they play now, with anything held (MainWindowMuteGroups.cpp).
+            ShowHeldMuteSolo();
 
             UpdateMixer(m_position);
         }
