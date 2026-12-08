@@ -14,6 +14,7 @@
 #   RemoteControl.h                 every remote control action
 #   SequenceModel.h                 every generator kind
 #   KeyRouting.h                    the focus rules for keys
+#   AppCommand.cpp                  the command IDs mapped to one operation (MappedCommandList)
 # What it reads from this folder:
 #   ledger-map.psd1                 which family, owner and pane each file belongs to
 #   ledger-curated.csv              rows written by hand, and fixes to generated rows, by key
@@ -745,6 +746,38 @@ foreach ($h in $curatedHand) {
     $row['Source'] = $files -join '; '
 }
 
+# ---- 10. Command IDs mapped to one operation (contracts.md section 3.1) ----------------------
+# The source is the list of record: MappedCommandList in AppCommand.cpp. ledger-map.psd1 names the
+# operation each one calls. A row whose command ID is mapped says so in CommandIdSource. This is a
+# source check only, so it leaves Evidence alone.
+
+$mappedIds = New-Object System.Collections.Generic.List[string]
+$mappedOperations = if ($map.ContainsKey('MappedOperations')) { $map.MappedOperations } else { @{} }
+$commandFile = 'AppCommand.cpp'
+if ($text.ContainsKey($commandFile)) {
+    $listMatch = [regex]::Match($text[$commandFile], '\bMappedCommandList\b[^{]*\{')
+    $listBody = if ($listMatch.Success) { Get-Balanced $text[$commandFile] ($listMatch.Index + $listMatch.Length - 1) '{' '}' } else { $null }
+    if ($null -eq $listBody) { $problems.Add("$commandFile has no MappedCommandList the script can read.") }
+    else {
+        foreach ($m in [regex]::Matches((Remove-NoiseFromCode ($listBody -replace '\.Id\s*=\s*L"([^"]+)"', '.Id = ID<$1>')), 'ID<([^>]+)>')) {
+            [void]$mappedIds.Add($m.Groups[1].Value)
+        }
+    }
+    foreach ($id in $mappedIds) {
+        if (-not $mappedOperations.ContainsKey($id)) { $problems.Add("The command ID $id is mapped in $commandFile, but ledger-map.psd1 doesn't name its operation in MappedOperations.") }
+        if (@($rows | Where-Object { $_['CommandId'] -ceq $id }).Count -eq 0) { $problems.Add("The command ID $id is mapped in $commandFile, but no ledger row has it.") }
+    }
+    foreach ($id in Sort-Ordinal @($mappedOperations.Keys)) {
+        if (-not $mappedIds.Contains($id)) { $problems.Add("ledger-map.psd1 names an operation for $id, but MappedCommandList in $commandFile doesn't have it.") }
+    }
+    foreach ($r in $rows) {
+        if ($mappedIds.Contains($r['CommandId'])) { $r['CommandIdSource'] = 'mapped' }
+    }
+}
+else {
+    $notes.Add("$commandFile wasn't found, so no command ID is mapped.")
+}
+
 # ---------------------------------------------------------------------------------------------
 # Checks
 # ---------------------------------------------------------------------------------------------
@@ -904,6 +937,23 @@ Add-Line '| Status | Rows |'
 Add-Line '| --- | ---: |'
 foreach ($s in $evidenceStates) { Add-Line "| $s | $(@($rows | Where-Object { $_['Evidence'] -eq $s }).Count) |" }
 Add-Line
+Add-Line '## Command IDs'
+Add-Line
+Add-Line 'Where each row''s command ID comes from. `auto` and `curated` IDs are candidates. A `mapped` ID is in `MappedCommandList` in `AppCommand.cpp`, and every way of starting it calls the one operation named below. That was checked against the source only. Whether the behavior still works is the evidence status above.'
+Add-Line
+Add-Line '| Source | Rows |'
+Add-Line '| --- | ---: |'
+foreach ($s in @('auto', 'curated', 'mapped')) { Add-Line "| $s | $(@($rows | Where-Object { $_['CommandIdSource'] -eq $s }).Count) |" }
+Add-Line
+if ($mappedIds.Count -gt 0) {
+    Add-Line '| Mapped ID | Operation | Rows |'
+    Add-Line '| --- | --- | ---: |'
+    foreach ($id in $mappedIds) {
+        $operation = if ($mappedOperations.ContainsKey($id)) { $mappedOperations[$id] } else { '' }
+        Add-Line "| ``$id`` | $operation | $(@($rows | Where-Object { $_['CommandId'] -ceq $id }).Count) |"
+    }
+    Add-Line
+}
 Add-Line '## Generators'
 Add-Line
 Add-Line "$($generatorMembers.Count) kinds found in the source: $(($generatorMembers | ForEach-Object { if ($map.Generators.ContainsKey($_)) { $map.Generators[$_] } else { $_ } }) -join ', ')."

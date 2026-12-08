@@ -40,7 +40,9 @@ Useful options:
 - `-Check` writes nothing. It fails if a problem is found or a file in the output folder is out of date, so it can run in a build check.
 - `-CompareWith <csv file or git revision>` also writes `feature-ledger-changes.md`, which lists rows that were added, removed or changed since the earlier ledger. Use it at step 4, with the commit that holds the step 0 ledger, to find behavior that exists in the new code and not the old, or the other way round.
 
-The script reports a problem when a source file has no owner, a handler has no source, a curated row points at nothing, a generator or remote action is missing from the map, or gesture code has no hand-written row. Fix the map or the curated rows. Do not edit the generated files by hand.
+The script reports a problem when a source file has no owner, a handler has no source, a curated row points at nothing, a generator or remote action is missing from the map, or gesture code has no hand-written row. It also reports one when the mapped command IDs in `MappedCommandList` in `AppCommand.cpp` don't match `MappedOperations` in the map, or a mapped ID has no row. Fix the map or the curated rows. Do not edit the generated files by hand.
+
+A row whose command ID is mapped gets the source `mapped`. That means the ID was checked against the source and every way of starting it calls one operation. It doesn't mean the behavior was checked, so the row's evidence status doesn't change.
 
 When a handler, menu item, setting, key or resource string is added to the Sequencer, run the script and commit the changed files with the code.
 

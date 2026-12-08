@@ -54,6 +54,25 @@ This file is made by `New-FeatureLedger.ps1`. Do not edit it by hand.
 | checked in new UI | 0 |
 | not applicable | 0 |
 
+## Command IDs
+
+Where each row's command ID comes from. `auto` and `curated` IDs are candidates. A `mapped` ID is in `MappedCommandList` in `AppCommand.cpp`, and every way of starting it calls the one operation named below. That was checked against the source only. Whether the behavior still works is the evidence status above.
+
+| Source | Rows |
+| --- | ---: |
+| auto | 647 |
+| curated | 94 |
+| mapped | 11 |
+
+| Mapped ID | Operation | Rows |
+| --- | --- | ---: |
+| `edit.undo` | MainWindow::Undo, which takes back the last entry in the edit journal (EditJournal::Undo) | 2 |
+| `edit.redo` | MainWindow::Redo, which puts back the last entry taken back (EditJournal::Redo) | 2 |
+| `file.new` | MainWindow::NewDocument, which replaces the song through MainWindow::SwitchSong | 2 |
+| `file.open` | MainWindow::OpenFileAsync, which replaces the song through MainWindow::SwitchSong | 2 |
+| `file.openRecent` | MainWindow::ShowRecentSequences, then MainWindow::OpenRecentSequence and MainWindow::OpenFileAsync | 2 |
+| `file.openSample` | MainWindow::OpenSample, which replaces the song through MainWindow::SwitchSong | 1 |
+
 ## Generators
 
 13 kinds found in the source: Euclidean rhythm, Chance melody, Arpeggiator, Life, Life drums, Learn, Words, Evolve, Infinity series, L-system, Change ringing, Strum, Block chords.
@@ -64,11 +83,11 @@ None.
 
 ## Resource keys not found by the scanner
 
-The scanner didn't find 297 of 3332 keys in Resources.resw in any source file or x:Uid. That doesn't mean they're unused: code can build a key name at run time and look it up. Don't remove them because of this list. They're listed so they aren't lost, and they aren't part of the ledger.
+The scanner didn't find 281 of 3332 keys in Resources.resw in any source file or x:Uid. That doesn't mean they're unused: code can build a key name at run time and look it up. Don't remove them because of this list. They're listed so they aren't lost, and they aren't part of the ledger.
 
-`BlockRhythmBarHelp`, `BlockRhythmBeatHelp`, `BlockRhythmChordChangeHelp`, `BlockRhythmPatternHelp`, `BlockRhythmStepHelp`, `BlockVoicingAsWrittenHelp`, `BlockVoicingCloseHelp`, `BlockVoicingDrop2Help`, `BlockVoicingOpenHelp`, `CommandCanceledClosing`, `CommandCanceledPerson`, `CommandCanceledSuperseded`, `CommandFailedPlacementIds`, `CommandFailedUnexpected`, `CommandNotAvailableGesture`, `CommandNotAvailableNoClipEditor`, `CommandNotAvailableNoSong`, `CommandNotAvailableOtherPane`, `CommandStaleDocumentChanged`, `CommandStaleObjectGone`, `CommandStaleSettingChanged`, `CommandStaleTrackChanged`, `CommandStaleVersionChanged`, `ControllerName1`, `ControllerName10`, `ControllerName11`, `ControllerName2`, `ControllerName4`, `ControllerName5`, `ControllerName64`, `ControllerName65`, `ControllerName66`, `ControllerName67`, `ControllerName7`, `ControllerName71`, `ControllerName72`, `ControllerName73`, `ControllerName74`, `ControllerName8`, `ControllerName91`
+`BlockRhythmBarHelp`, `BlockRhythmBeatHelp`, `BlockRhythmChordChangeHelp`, `BlockRhythmPatternHelp`, `BlockRhythmStepHelp`, `BlockVoicingAsWrittenHelp`, `BlockVoicingCloseHelp`, `BlockVoicingDrop2Help`, `BlockVoicingOpenHelp`, `ControllerName1`, `ControllerName10`, `ControllerName11`, `ControllerName2`, `ControllerName4`, `ControllerName5`, `ControllerName64`, `ControllerName65`, `ControllerName66`, `ControllerName67`, `ControllerName7`, `ControllerName71`, `ControllerName72`, `ControllerName73`, `ControllerName74`, `ControllerName8`, `ControllerName91`, `ControllerName93`, `ControllerName94`, `DecodeLabelAttribute`, `DecodeLabelBank`, `DecodeLabelBend`, `DecodeLabelBytes`, `DecodeLabelController`, `DecodeLabelForm`, `DecodeLabelFrame`, `DecodeLabelFunctionBlock`, `DecodeLabelIndex`, `DecodeLabelKeySignature`, `DecodeLabelName`, `DecodeLabelNote`
 
-And 257 more.
+And 241 more.
 
 ## Notes
 
