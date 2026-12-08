@@ -931,6 +931,10 @@ namespace midisequencer
         bool operator==(TrackDestination const&) const = default;
     };
 
+    // Which placement this is while the sequence is open (PlacementIdentity.h). 0 is none yet.
+    using PlacementId = uint64_t;
+    inline constexpr PlacementId NoPlacementId{ 0 };
+
     // A clip placed on the timeline. The same clip can be placed many times: it's one clip, so an
     // edit reaches every placement.
     struct Placement
@@ -942,7 +946,15 @@ namespace midisequencer
         // clip's own length.
         int64_t Length{ 0 };
 
-        bool operator==(Placement const&) const = default;
+        // Never saved, and not part of the placement's value: two placements of the same clip at
+        // the same tick are equal whatever their ids. Code that copies a placement to make another
+        // one sets this back to NoPlacementId, so the new one gets an id of its own.
+        PlacementId RuntimeId{ NoPlacementId };
+
+        bool operator==(Placement const& other) const noexcept
+        {
+            return ClipId == other.ClipId && Tick == other.Tick && Length == other.Length;
+        }
     };
 
     struct Track

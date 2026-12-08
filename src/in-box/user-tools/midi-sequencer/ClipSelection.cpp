@@ -103,9 +103,10 @@ namespace midisequencer
                 }
 
                 // The last one alike is the one just added: stable_sort keeps the order they had.
+                // A moved placement is found by its id; a new one has none yet, like no other.
                 for (size_t at = track->Timeline.size(); at-- > 0;)
                 {
-                    if (!entry->second[at] && track->Timeline[at] == placement)
+                    if (!entry->second[at] && track->Timeline[at] == placement && track->Timeline[at].RuntimeId == placement.RuntimeId)
                     {
                         entry->second[at] = true;
                         placed[i] = ClipRef{ trackId, at };
@@ -309,6 +310,13 @@ namespace midisequencer
         {
             auto moved = clip.Placed;
             moved.Tick += shift.Ticks;
+
+            // A move keeps its id; a copy gets one of its own.
+            if (copy)
+            {
+                moved.RuntimeId = NoPlacementId;
+            }
+
             additions.emplace_back(rows[static_cast<size_t>(static_cast<int64_t>(clip.Row) + shift.Rows)].TrackId, moved);
         }
 
@@ -352,6 +360,7 @@ namespace midisequencer
         {
             auto copy = clip.Placed;
             copy.Tick += end - start;
+            copy.RuntimeId = NoPlacementId;
             additions.emplace_back(clip.Ref.TrackId, copy);
         }
 
@@ -416,6 +425,9 @@ namespace midisequencer
             CopiedClip copy{};
             copy.Placed = clip.Placed;
             copy.Placed.Tick -= earliest;
+
+            // What's copied isn't on the timeline: each paste makes new placements.
+            copy.Placed.RuntimeId = NoPlacementId;
             copy.RowOffset = static_cast<int64_t>(clip.Row - top);
             copied.push_back(std::move(copy));
         }
@@ -463,6 +475,7 @@ namespace midisequencer
 
             auto placed = clip.Placed;
             placed.Tick = std::max<int64_t>(0, tick) + clip.Placed.Tick;
+            placed.RuntimeId = NoPlacementId;
             additions.emplace_back(target.TrackId, placed);
         }
 

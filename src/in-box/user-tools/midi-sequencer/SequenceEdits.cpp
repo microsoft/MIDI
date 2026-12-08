@@ -545,6 +545,9 @@ namespace midisequencer
         for (auto& placement : copy.Timeline)
         {
             remap(placement.ClipId);
+
+            // The copy's placements are new ones (PlacementIdentity.h).
+            placement.RuntimeId = NoPlacementId;
         }
 
         for (auto& slot : copy.Slots)

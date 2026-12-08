@@ -1432,6 +1432,9 @@ namespace winrt::midisequencer::implementation
                     }
 
                     placed.Length = source->Timeline[drag.FromPlacement].Length;
+
+                    // A move is the same placement, wherever it goes (PlacementIdentity.h).
+                    placed.RuntimeId = source->Timeline[drag.FromPlacement].RuntimeId;
                     source->Timeline.erase(source->Timeline.begin() + static_cast<ptrdiff_t>(drag.FromPlacement));
                 }
                 else if (!drag.FromLauncher && source != nullptr && drag.FromPlacement < source->Timeline.size())
@@ -1446,7 +1449,7 @@ namespace winrt::midisequencer::implementation
 
                 for (size_t i = target->Timeline.size(); i-- > 0;)
                 {
-                    if (target->Timeline[i] == placed)
+                    if (target->Timeline[i] == placed && target->Timeline[i].RuntimeId == placed.RuntimeId)
                     {
                         m_selectedPlacement = i;
                         break;
