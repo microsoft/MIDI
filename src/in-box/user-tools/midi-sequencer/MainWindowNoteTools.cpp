@@ -860,7 +860,7 @@ namespace winrt::midisequencer::implementation
             }
 
             auto const sourceTrackId = track->Id;
-            auto const tracksBefore = m_doc.Tracks;
+            auto const tracksBefore = TracksBeforeEdit();
 
             // The pointers into the sequence aren't used after this: it's about to change.
             seq::ChangeList changes{};
@@ -879,7 +879,10 @@ namespace winrt::midisequencer::implementation
             changes.push_back(TracksChange(tracksBefore));
 
             m_roll.ClearSelection();
-            Commit(std::wstring{ res::GetString(L"UndoMoveNotesToTrack") }, std::move(changes));
+            if (!Commit(std::wstring{ res::GetString(L"UndoMoveNotesToTrack") }, std::move(changes)))
+            {
+                return;
+            }
 
             RefreshEditor();
             InvalidateArrange();
@@ -929,6 +932,11 @@ namespace winrt::midisequencer::implementation
             seq::ChangeList changes{};
             changes.push_back(seq::MakeClipEventsChange(clip->Id, clip->Events, std::move(result.Events)));
             m_undo.ApplyAndCommit(m_doc, name, std::move(changes));
+            if (ShowRefusedEdit())
+            {
+                return;
+            }
+
             DocumentChanged();
             RefreshEditor();
         }

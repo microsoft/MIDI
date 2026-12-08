@@ -986,7 +986,7 @@ namespace winrt::midisequencer::implementation
             m_recordingPreviewTrackId.clear();
 
             seq::ChangeList changes{};
-            auto const before = m_doc.Tracks;
+            auto const before = TracksBeforeEdit();
             size_t notes{ 0 };
 
             for (auto& [trackId, take] : takes)
@@ -1031,7 +1031,10 @@ namespace winrt::midisequencer::implementation
             }
 
             changes.push_back(TracksChange(before));
-            Commit(std::wstring{ res::GetString(L"UndoRecord") }, std::move(changes));
+            if (!Commit(std::wstring{ res::GetString(L"UndoRecord") }, std::move(changes)))
+            {
+                return;
+            }
             ShowMessage(res::FormatString(L"RecordedFormat", notes));
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to finish recording.")
@@ -1350,7 +1353,7 @@ namespace winrt::midisequencer::implementation
 
             // One undo step for the take: the clip, and the slot that holds it.
             seq::Sequence before{};
-            before.Tracks = m_doc.Tracks;
+            before.Tracks = TracksBeforeEdit();
 
             if (auto slotTrack = seq::FindTrack(before, take.TrackId); slotTrack != nullptr)
             {
@@ -1360,7 +1363,10 @@ namespace winrt::midisequencer::implementation
             seq::ChangeList changes{};
             changes.push_back(seq::MakeClipPresenceChange(clip, true));
             changes.push_back(TracksChange(std::move(before.Tracks)));
-            Commit(std::wstring{ res::GetString(L"UndoRecordIntoSlot") }, std::move(changes));
+            if (!Commit(std::wstring{ res::GetString(L"UndoRecordIntoSlot") }, std::move(changes)))
+            {
+                return;
+            }
 
             if (m_engine != nullptr && m_engine->IsPlaying() && how != SlotTakeEnd::Stopped && !take.LaunchQueued)
             {
@@ -2282,7 +2288,7 @@ namespace winrt::midisequencer::implementation
             auto const ticksPerSecond = bpm / 60.0 * static_cast<double>(seq::TicksPerQuarterNote);
 
             seq::ChangeList changes{};
-            auto const before = m_doc.Tracks;
+            auto const before = TracksBeforeEdit();
             size_t notes{ 0 };
 
             for (auto& [trackId, messages] : heard)
@@ -2356,7 +2362,10 @@ namespace winrt::midisequencer::implementation
             }
 
             changes.push_back(TracksChange(before));
-            Commit(std::wstring{ res::GetString(L"UndoCapture") }, std::move(changes));
+            if (!Commit(std::wstring{ res::GetString(L"UndoCapture") }, std::move(changes)))
+            {
+                return;
+            }
             ShowMessage(res::FormatString(L"CapturedFormat", notes));
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to capture what was played.")

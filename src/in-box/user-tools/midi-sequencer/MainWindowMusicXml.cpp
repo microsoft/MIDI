@@ -141,7 +141,7 @@ namespace winrt::midisequencer::implementation
         try
         {
             seq::ChangeList changes{};
-            auto const tracksBefore = m_doc.Tracks;
+            auto const tracksBefore = TracksBeforeEdit();
 
             if (IsDefaultTempo(m_doc) && m_doc.Tags.empty())
             {
@@ -263,7 +263,10 @@ namespace winrt::midisequencer::implementation
 
             changes.push_back(TracksChange(tracksBefore));
 
-            Commit(std::wstring{ res::GetString(L"UndoImport") }, std::move(changes));
+            if (!Commit(std::wstring{ res::GetString(L"UndoImport") }, std::move(changes)))
+            {
+                return {};
+            }
             ShowMessage(res::FormatString(L"ImportedFormat", FileStem(path), added));
             PrepareConnectionsAsync();
 

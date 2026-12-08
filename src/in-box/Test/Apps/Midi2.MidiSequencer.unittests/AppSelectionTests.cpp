@@ -8,6 +8,8 @@
 #include "AppSelectionTests.h"
 
 #include "AppSelection.h"
+#include "AppDocument.h"
+#include "SequenceEdits.h"
 
 #include <string>
 #include <vector>
@@ -272,4 +274,74 @@ void AppSelectionTests::TheEditorStaysWhenItsPlacementsAreGone()
 
     VERIFY_IS_FALSE(selection.FollowEditor(song.Tracks, was));
     VERIFY_ARE_EQUAL(std::wstring{ L"a" }, selection.EditorTrackId);
+}
+
+void AppSelectionTests::ARejectedEditRestoresThePrimaryMultipleAndEditorContext()
+{
+    PlacementIdSource ids{};
+    AppDocument document{};
+    document.Replace(Song(ids), {}, false);
+    auto& song = document.Song;
+    auto selection = Selected(1, { ClipRef{ L"b", 0 } });
+    selection.TrackIds = { L"a", L"b" };
+    selection.AnchorTrackId = L"b";
+    selection.SlotTrackId = L"b";
+    selection.Slot = 2;
+    selection.EditorClipId = L"k";
+    selection.EditorTrackId = L"a";
+    auto const selectedBefore = selection.CaptureBeforeEdit(document.Id(), song.Tracks);
+    auto tracksBefore = song.Tracks;
+
+    // The rejected edit both copies an id and changes what the window shows.
+    song.Tracks[0].Timeline.insert(song.Tracks[0].Timeline.begin(), song.Tracks[1].Timeline[0]);
+    selection.Clear();
+    selection.TrackId = L"b";
+    selection.Placement = 0;
+    selection.EditorClipId = L"m";
+    selection.EditorTrackId = L"b";
+
+    ChangeList changes{};
+    changes.push_back(MakeTracksChange(std::move(tracksBefore), song.Tracks));
+    VERIFY_ARE_EQUAL(NoUndoStep, document.Undo.Commit(L"Refused copy", std::move(changes)));
+    VERIFY_IS_TRUE(document.TakeRefusal().has_value());
+    selection.RestoreBeforeEdit(selectedBefore, document.Id(), song);
+
+    auto const restored = selection.Remember(document.Id(), song);
+    VERIFY_ARE_EQUAL(size_t{ 2 }, restored.Placements.size());
+    VERIFY_ARE_EQUAL(selectedBefore.Primary, restored.Placements[0]);
+    VERIFY_ARE_EQUAL(selectedBefore.Additional[0], restored.Placements[1]);
+    VERIFY_IS_TRUE(selection.TrackIds == selectedBefore.Values.TrackIds);
+    VERIFY_ARE_EQUAL(std::wstring{ L"b" }, selection.AnchorTrackId);
+    VERIFY_ARE_EQUAL(std::wstring{ L"b" }, selection.SlotTrackId);
+    VERIFY_ARE_EQUAL(size_t{ 2 }, selection.Slot);
+    VERIFY_ARE_EQUAL(std::wstring{ L"k" }, selection.EditorClipId);
+    VERIFY_ARE_EQUAL(std::wstring{ L"a" }, selection.EditorTrackId);
+    VERIFY_IS_FALSE(document.Journal.CanUndo());
+}
+
+void AppSelectionTests::RestoringAnEditUsesIdsWithoutChoosingALinkedReplacement()
+{
+    PlacementIdSource ids{};
+    auto song = Song(ids);
+    auto selection = Selected(1, { ClipRef{ L"b", 0 } });
+    selection.EditorClipId = L"k";
+    selection.EditorTrackId = L"a";
+    auto const before = selection.CaptureBeforeEdit(Open, song.Tracks);
+
+    std::swap(song.Tracks[0].Timeline[0], song.Tracks[0].Timeline[1]);
+    selection.Clear();
+    selection.RestoreBeforeEdit(before, Open, song);
+    VERIFY_ARE_EQUAL(size_t{ 0 }, selection.Placement);
+    VERIFY_ARE_EQUAL(before.Primary, PlacementIdAt(song, selection.TrackId, selection.Placement));
+
+    song.Tracks[0].Timeline.erase(song.Tracks[0].Timeline.begin());
+    selection.RestoreBeforeEdit(before, Open, song);
+    VERIFY_ARE_EQUAL(SIZE_MAX, selection.Placement);
+    VERIFY_IS_TRUE(selection.More.empty());
+    VERIFY_IS_TRUE(selection.EditorTrackId.empty());
+
+    // A refusal from another song cannot put that song's old selection here.
+    selection = Selected(1, {});
+    selection.RestoreBeforeEdit(before, Open + 1, song);
+    VERIFY_ARE_EQUAL(size_t{ 1 }, selection.Placement);
 }

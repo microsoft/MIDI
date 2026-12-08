@@ -487,6 +487,11 @@ namespace winrt::midisequencer::implementation
             changes.push_back(seq::MakeNoteChange(m_editorClipId, {}, placed));
 
             m_undo.ApplyAndCommit(m_doc, std::wstring{ res::GetString(L"UndoPasteNotes") }, std::move(changes));
+            if (ShowRefusedEdit())
+            {
+                return;
+            }
+
             DocumentChanged();
 
             m_roll.SetSelection(std::move(placed));
@@ -525,7 +530,7 @@ namespace winrt::midisequencer::implementation
             clip.Notes = seq::PlacePastedNotes(notes, 0);
 
             auto const clipId = clip.Id;
-            auto const before = m_doc.Tracks;
+            auto const before = TracksBeforeEdit();
 
             seq::ChangeList changes{};
             changes.push_back(seq::MakeClipPresenceChange(clip, true));
@@ -546,7 +551,10 @@ namespace winrt::midisequencer::implementation
 
             changes.push_back(TracksChange(before));
 
-            Commit(std::wstring{ res::GetString(L"UndoPasteNotes") }, std::move(changes));
+            if (!Commit(std::wstring{ res::GetString(L"UndoPasteNotes") }, std::move(changes)))
+            {
+                return;
+            }
             FollowSelectionInInspector();
             OpenClipInEditor(clipId, trackId);
             ShowMessage(res::FormatString(L"NotesPastedAsClipFormat", notes.size(), trackName));

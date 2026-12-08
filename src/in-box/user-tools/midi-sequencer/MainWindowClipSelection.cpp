@@ -193,7 +193,10 @@ namespace winrt::midisequencer::implementation
             // The indexes may have moved, so nothing is selected while the change goes through.
             m_selectedPlacement = SIZE_MAX;
             m_morePlacements.clear();
-            Commit(undoName, std::move(changes));
+            if (!Commit(undoName, std::move(changes)))
+            {
+                return false;
+            }
 
             if (!selected.empty())
             {
@@ -223,7 +226,7 @@ namespace winrt::midisequencer::implementation
                 return;
             }
 
-            auto before = m_doc.Tracks;
+            auto before = TracksBeforeEdit();
             auto const moved = seq::ShiftClips(m_doc, rows, selected, *shift, false);
 
             if (moved.empty())
@@ -261,7 +264,7 @@ namespace winrt::midisequencer::implementation
                 return;
             }
 
-            auto before = m_doc.Tracks;
+            auto before = TracksBeforeEdit();
             seq::RemoveClips(m_doc, selected);
             CommitClipChange(undoName, std::move(before), {});
         }
@@ -272,7 +275,7 @@ namespace winrt::midisequencer::implementation
     {
         try
         {
-            auto before = m_doc.Tracks;
+            auto before = TracksBeforeEdit();
             auto const copies = seq::DuplicateClips(m_doc, ClipRows(), SelectedClips());
 
             if (copies.empty())
@@ -378,7 +381,7 @@ namespace winrt::midisequencer::implementation
                 return;
             }
 
-            auto before = m_doc.Tracks;
+            auto before = TracksBeforeEdit();
             auto const pasted = seq::PasteClips(m_doc, rows, *row, m_position, m_copiedClips);
 
             if (!pasted.has_value())
@@ -518,7 +521,7 @@ namespace winrt::midisequencer::implementation
             auto all = drag.Group;
             all.insert(all.begin(), seq::ClipRef{ drag.FromTrackId, drag.FromPlacement });
 
-            auto before = m_doc.Tracks;
+            auto before = TracksBeforeEdit();
             auto const placed = seq::ShiftClips(m_doc, rows, all, shift, view.Copy);
 
             if (!placed.empty())

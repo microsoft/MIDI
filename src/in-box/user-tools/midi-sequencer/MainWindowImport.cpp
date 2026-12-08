@@ -194,9 +194,10 @@ namespace winrt::midisequencer::implementation
             text.TrackName = [names](uint8_t group) { return names[group & 0x0F]; };
             text.OriginDetail = std::filesystem::path{ path }.filename().wstring();
 
-            auto const song = m_document.Id();
-            auto const tempo = m_doc.Tempo;
-            auto const meter = m_doc.Meter;
+            seq::EditPreconditions const timing{
+                .Document = m_document.Id(),
+                .Tempo = m_doc.Tempo,
+                .Meter = m_doc.Meter };
             auto read{ false };
             seq::ReadCapture capture{};
             seq::ImportedCapture imported{};
@@ -214,7 +215,7 @@ namespace winrt::midisequencer::implementation
 
                     if (capture.Status == seq::CaptureStatus::Read)
                     {
-                        imported = seq::ImportCapture(capture.Messages, tempo, meter, text);
+                        imported = seq::ImportCapture(capture.Messages, *timing.Tempo, *timing.Meter, text);
                         capture.Messages = {};
                     }
                 }
@@ -249,14 +250,14 @@ namespace winrt::midisequencer::implementation
                 co_return;
             }
 
-            // It was laid out at the tempo of the song it was asked for, which may not be open any more.
-            if (!StillApplies(L"file.importCapture", seq::EditPreconditions{ .Document = song }))
+            // Unrelated edits can stay, but the maps used to compute the imported ticks must match.
+            if (!StillApplies(L"file.importCapture", timing))
             {
                 co_return;
             }
 
             seq::ChangeList changes{};
-            auto const tracksBefore = m_doc.Tracks;
+            auto const tracksBefore = TracksBeforeEdit();
 
             // A brand new sequence whose only track is the untouched starting one gives way to the capture.
             if (CanReplaceDocument())
@@ -298,7 +299,10 @@ namespace winrt::midisequencer::implementation
 
             changes.push_back(TracksChange(tracksBefore));
 
-            Commit(std::wstring{ res::GetString(L"UndoImport") }, std::move(changes));
+            if (!Commit(std::wstring{ res::GetString(L"UndoImport") }, std::move(changes)))
+            {
+                co_return;
+            }
 
             auto const skipped = capture.SkippedLines + imported.SkippedMessages;
 
@@ -343,7 +347,18 @@ namespace winrt::midisequencer::implementation
         {
             namespace transfer = winrt::Windows::ApplicationModel::DataTransfer;
 
-            auto const song = m_document.Id();
+            auto const target = seq::FindTrack(m_doc, m_selectedTrackId);
+
+            if (target == nullptr || target->IsFolder)
+            {
+                ShowMessage(res::GetString(L"PasteNoTrack"));
+                co_return;
+            }
+
+            auto const trackId = target->Id;
+            auto const trackName = target->Name;
+            auto const position = m_position;
+            seq::EditPreconditions const destination{ .Document = m_document.Id(), .Tracks = { trackId } };
             auto const content = transfer::Clipboard::GetContent();
             winrt::hstring text{};
 
@@ -366,16 +381,11 @@ namespace winrt::midisequencer::implementation
                 co_return;
             }
 
-            auto const target = seq::FindTrack(m_doc, m_selectedTrackId);
-
-            if (target == nullptr || target->IsFolder)
+            if (!StillApplies(L"file.importPaste", destination))
             {
-                ShowMessage(res::GetString(L"PasteNoTrack"));
                 co_return;
             }
 
-            auto const trackId = target->Id;
-            auto const trackName = target->Name;
             auto const secondary = BrushFor(m_palette.Text2);
 
             controls::StackPanel panel{};
@@ -446,8 +456,7 @@ namespace winrt::midisequencer::implementation
                 co_return;
             }
 
-            // The track it goes on was picked in the song that was open when the dialog was shown.
-            if (!StillApplies(L"file.importPaste", seq::EditPreconditions{ .Document = song }))
+            if (!StillApplies(L"file.importPaste", destination))
             {
                 co_return;
             }
@@ -456,18 +465,13 @@ namespace winrt::midisequencer::implementation
             auto const index = std::clamp(stepSize.SelectedIndex(), 0, static_cast<int32_t>(steps.size()) - 1);
             auto const stepTicks = together ? int64_t{ 0 } : steps[static_cast<size_t>(index)].second;
 
-            auto pasted = seq::ClipFromMessages(messages, m_position, stepTicks, m_doc.Meter,
+            auto pasted = seq::ClipFromMessages(messages, position, stepTicks, m_doc.Meter,
                 std::wstring{ res::GetString(L"PastedClipName") }, std::wstring{ res::GetString(L"PastedOriginDetail") });
 
-            // The track may have gone while the dialog was open.
+            // Re-resolve the captured target after validation, without a wait or another selection read.
             auto track = seq::FindTrack(m_doc, trackId);
 
-            if (track == nullptr)
-            {
-                co_return;
-            }
-
-            auto const tracksBefore = m_doc.Tracks;
+            auto const tracksBefore = TracksBeforeEdit();
             track->Timeline.push_back(seq::Placement{ pasted.Clip.Id, pasted.PlacementTick, 0 });
             std::stable_sort(track->Timeline.begin(), track->Timeline.end(), [](seq::Placement const& a, seq::Placement const& b) { return a.Tick < b.Tick; });
 
@@ -476,7 +480,10 @@ namespace winrt::midisequencer::implementation
             m_doc.Clips.push_back(std::move(pasted.Clip));
             changes.push_back(TracksChange(tracksBefore));
 
-            Commit(std::wstring{ res::GetString(L"UndoPaste") }, std::move(changes));
+            if (!Commit(std::wstring{ res::GetString(L"UndoPaste") }, std::move(changes)))
+            {
+                co_return;
+            }
 
             ShowMessage(skipped > 0 ?
                 res::FormatString(L"PastedSkippedFormat", messages.size(), trackName, skipped) :
@@ -742,7 +749,7 @@ namespace winrt::midisequencer::implementation
         {
             seq::ChangeList changes{};
 
-            auto const tracksBefore = m_doc.Tracks;
+            auto const tracksBefore = TracksBeforeEdit();
 
             if (IsDefaultTempo(m_doc) && m_doc.Tags.empty())
             {
@@ -856,7 +863,10 @@ namespace winrt::midisequencer::implementation
 
             changes.push_back(TracksChange(tracksBefore));
 
-            Commit(std::wstring{ res::GetString(L"UndoImport") }, std::move(changes));
+            if (!Commit(std::wstring{ res::GetString(L"UndoImport") }, std::move(changes)))
+            {
+                return;
+            }
             ShowMessage(res::FormatString(L"ImportedFormat", FileStem(path), added));
             PrepareConnectionsAsync();
         }

@@ -155,7 +155,7 @@ namespace winrt::midisequencer::implementation
                     newClipId = newClip.Id;
                     newClipTrackId = trackId;
 
-                    auto const before = m_doc.Tracks;
+                    auto const before = TracksBeforeEdit();
                     changes.push_back(seq::MakeClipPresenceChange(newClip, true));
                     m_doc.Clips.push_back(std::move(newClip));
 
@@ -222,7 +222,10 @@ namespace winrt::midisequencer::implementation
                 return true;
             }
 
-            Commit(std::wstring{ res::GetString(L"UndoPasteHooktheory") }, std::move(changes));
+            if (!Commit(std::wstring{ res::GetString(L"UndoPasteHooktheory") }, std::move(changes)))
+            {
+                return true;
+            }
 
             if (!placedChords.empty())
             {

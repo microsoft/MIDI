@@ -1093,7 +1093,7 @@ namespace winrt::midisequencer::implementation
                 return;
             }
 
-            auto before = m_doc.Tracks;
+            auto before = TracksBeforeEdit();
 
             if (!seq::MoveTracks(m_doc, drag.TrackIds, drag.FolderId, drag.BeforeId))
             {
@@ -1400,7 +1400,7 @@ namespace winrt::midisequencer::implementation
             }
 
             auto const& view = drag.View;
-            auto before = m_doc.Tracks;
+            auto before = TracksBeforeEdit();
             auto target = seq::FindTrack(m_doc, view.ToTrackId);
             auto source = seq::FindTrack(m_doc, drag.FromTrackId);
 

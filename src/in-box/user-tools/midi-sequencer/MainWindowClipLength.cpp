@@ -50,14 +50,48 @@ namespace winrt::midisequencer::implementation
             auto const trackId = m_selectedTrackId;
             auto const placement = m_selectedPlacement;
             auto const length = track->Timeline[placement].Length;
+            seq::PlacementRef const reference{ m_document.Id(), track->Timeline[placement].RuntimeId };
+            auto const shared = seq::CountClipUses(m_doc, clip->Id) > 1;
 
-            if (seq::CountClipUses(m_doc, clip->Id) > 1)
+            seq::Sequence original{};
+            original.Tracks = std::move(before);
+            auto const was = seq::ResolvePlacement(original, m_document.Id(), reference);
+
+            if (!was.Resolved())
             {
-                AskHowToResizeClip(std::move(before), trackId, placement, length);
+                auto const failed = seq::CommandStale(was.Problem);
+                MIDIAPP_LOG_WARNING(seq::DescribeForLog(L"arrange.resizeClip", failed).c_str());
+                ShowMessage(res::GetString(failed.MessageKey));
+                return true;
+            }
+
+            auto const originalLength = seq::FindTrack(original, was.Where.TrackId)->Timeline[was.Where.Index].Length;
+            auto const reverted = seq::RevertPlacementLengthPreview(m_doc, m_document.Id(), reference, originalLength, length);
+
+            if (reverted != seq::StaleReason::None)
+            {
+                auto const stale = seq::CommandStale(reverted);
+                MIDIAPP_LOG_INFO(seq::DescribeForLog(L"arrange.resizeClip", stale).c_str());
+                ShowMessage(res::GetString(stale.MessageKey));
+                return true;
+            }
+
+            // No provisional edit remains while the dialog is open. Cancel and stale completion
+            // therefore have nothing to restore over intervening edits.
+            InvalidateArrange();
+            seq::EditPreconditions const target{
+                .Document = m_document.Id(),
+                .Version = m_version,
+                .Placements = { reference },
+                .ExpectedTrackId = trackId };
+
+            if (shared)
+            {
+                AskHowToResizeClip(target, length);
             }
             else
             {
-                ApplyClipResize(before, trackId, placement, length, false);
+                ApplyClipResize(target, length, false);
             }
 
             return true;
@@ -70,20 +104,26 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    winrt::fire_and_forget MainWindow::AskHowToResizeClip(std::vector<seq::Track> before, std::wstring trackId, size_t placement, int64_t length)
+    winrt::fire_and_forget MainWindow::AskHowToResizeClip(seq::EditPreconditions target, int64_t length)
     {
         auto strong = get_strong();
 
         try
         {
-            auto const song = m_document.Id();
-            auto const track = seq::FindTrack(m_doc, trackId);
-            auto const clip = track != nullptr && placement < track->Timeline.size() ? seq::FindClip(m_doc, track->Timeline[placement].ClipId) : nullptr;
+            if (!StillApplies(L"arrange.resizeClip", target))
+            {
+                co_return;
+            }
+
+            auto const resolved = seq::ResolvePlacement(m_doc, m_document.Id(), target.Placements.front(), target.ExpectedTrackId);
+            auto const track = seq::FindTrack(m_doc, resolved.Where.TrackId);
+            auto const clip = seq::FindClip(m_doc, track->Timeline[resolved.Where.Index].ClipId);
 
             if (clip == nullptr)
             {
-                m_doc.Tracks = std::move(before);
-                InvalidateArrange();
+                auto const stale = seq::CommandStale(seq::StaleReason::ObjectGone);
+                MIDIAPP_LOG_INFO(seq::DescribeForLog(L"arrange.resizeClip", stale).c_str());
+                ShowMessage(res::GetString(stale.MessageKey));
                 co_return;
             }
 
@@ -98,48 +138,48 @@ namespace winrt::midisequencer::implementation
 
             auto const result = co_await dialog.ShowAsync();
 
-            // The tracks from before the drag are the old song's, so they never go in a different one.
+            if (m_closing || !StillApplies(L"arrange.resizeClip", target))
+            {
+                co_return;
+            }
+
             if (result == controls::ContentDialogResult::Primary || result == controls::ContentDialogResult::Secondary)
             {
-                if (StillApplies(L"arrange.resizeClip", seq::EditPreconditions{ .Document = song }))
-                {
-                    ApplyClipResize(before, trackId, placement, length, result == controls::ContentDialogResult::Primary);
-                }
+                ApplyClipResize(target, length, result == controls::ContentDialogResult::Primary);
             }
-            else if (m_document.Id() == song)
+            else
             {
-                // Cancel: as it was before the drag.
-                m_doc.Tracks = std::move(before);
-                InvalidateArrange();
+                MIDIAPP_LOG_INFO(seq::DescribeForLog(L"arrange.resizeClip", seq::CommandCanceled(seq::CanceledReason::Person)).c_str());
             }
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to ask how to change a clip's length.")
     }
 
     _Use_decl_annotations_
-    void MainWindow::ApplyClipResize(std::vector<seq::Track> const& before, std::wstring const& trackId, size_t placement, int64_t length, bool onlyHere) noexcept
+    void MainWindow::ApplyClipResize(seq::EditPreconditions const& target, int64_t length, bool onlyHere) noexcept
     {
         try
         {
-            // From the tracks as they were before the drag, so the undo has one step for all of it.
-            m_doc.Tracks = before;
-
-            auto const track = seq::FindTrack(m_doc, trackId);
-
-            if (track == nullptr || placement >= track->Timeline.size())
+            if (!StillApplies(L"arrange.resizeClip", target))
             {
-                InvalidateArrange();
                 return;
             }
 
+            auto const resolved = seq::ResolvePlacement(m_doc, m_document.Id(), target.Placements.front(), target.ExpectedTrackId);
+            auto const& trackId = resolved.Where.TrackId;
+            auto const placement = resolved.Where.Index;
+            auto const track = seq::FindTrack(m_doc, trackId);
             auto const original = seq::FindClip(m_doc, track->Timeline[placement].ClipId);
 
             if (original == nullptr)
             {
-                InvalidateArrange();
+                auto const stale = seq::CommandStale(seq::StaleReason::ObjectGone);
+                MIDIAPP_LOG_INFO(seq::DescribeForLog(L"arrange.resizeClip", stale).c_str());
+                ShowMessage(res::GetString(stale.MessageKey));
                 return;
             }
 
+            auto const before = TracksBeforeEdit();
             auto const clipBefore = *original;
             auto const copyName = std::wstring{ res::FormatString(L"UniqueClipNameFormat", clipBefore.Name) };
             auto const changed = seq::ResizeClipThroughPlacement(m_doc, trackId, placement, length, onlyHere, seq::NewId(L"c"), copyName);
@@ -164,7 +204,10 @@ namespace winrt::midisequencer::implementation
             }
 
             changes.push_back(TracksChange(before));
-            Commit(std::wstring{ res::GetString(L"UndoResizeClip") }, std::move(changes));
+            if (!Commit(std::wstring{ res::GetString(L"UndoResizeClip") }, std::move(changes)))
+            {
+                return;
+            }
 
             if (separate)
             {
@@ -290,7 +333,7 @@ namespace winrt::midisequencer::implementation
             }
 
             auto const clipBefore = *clip;
-            auto const tracksBefore = m_doc.Tracks;
+            auto const tracksBefore = TracksBeforeEdit();
 
             if (!seq::ResizeClip(m_doc, m_editorClipId, length))
             {
@@ -300,7 +343,10 @@ namespace winrt::midisequencer::implementation
             seq::ChangeList changes{};
             changes.push_back(seq::MakeClipSettingsChange(clipBefore, *seq::FindClip(m_doc, m_editorClipId)));
             changes.push_back(TracksChange(tracksBefore));
-            Commit(std::wstring{ res::GetString(L"UndoResizeClip") }, std::move(changes));
+            if (!Commit(std::wstring{ res::GetString(L"UndoResizeClip") }, std::move(changes)))
+            {
+                return;
+            }
 
             RefreshEditor();
             InvalidateArrange();

@@ -205,4 +205,87 @@ namespace midisequencer
 
         return false;
     }
+
+    _Use_decl_annotations_
+    SelectionBeforeEdit AppSelection::CaptureBeforeEdit(DocumentId document, std::vector<Track> const& tracks) const
+    {
+        SelectionBeforeEdit before{ .Document = document, .Values = *this };
+        auto const idAt = [&tracks](std::wstring_view trackId, size_t index)
+        {
+            auto const track = FindTrackIn(tracks, trackId);
+            return track != nullptr && index < track->Timeline.size() ? track->Timeline[index].RuntimeId : NoPlacementId;
+        };
+
+        before.Primary = idAt(TrackId, Placement);
+
+        if (MoreAnchor == Placement && MoreTrackId == TrackId)
+        {
+            for (auto const& ref : More)
+            {
+                if (auto const id = idAt(ref.TrackId, ref.Placement); id != NoPlacementId)
+                {
+                    before.Additional.push_back(id);
+                }
+            }
+        }
+
+        if (auto const track = FindTrackIn(tracks, EditorTrackId); track != nullptr)
+        {
+            for (auto const& placement : track->Timeline)
+            {
+                if (placement.ClipId == EditorClipId &&
+                    (before.EditorPlacement == NoPlacementId || placement.RuntimeId == before.Primary))
+                {
+                    before.EditorPlacement = placement.RuntimeId;
+                }
+            }
+        }
+
+        return before;
+    }
+
+    _Use_decl_annotations_
+    void AppSelection::RestoreBeforeEdit(SelectionBeforeEdit const& before, DocumentId document, Sequence const& sequence)
+    {
+        if (before.Document != document || document == NoDocument)
+        {
+            return;
+        }
+
+        auto restored = before.Values;
+        restored.Placement = SIZE_MAX;
+        restored.More.clear();
+        restored.MoreAnchor = SIZE_MAX;
+        restored.MoreTrackId.clear();
+
+        if (auto const main = FindPlacementById(sequence.Tracks, before.Primary); main.has_value())
+        {
+            restored.TrackId = main->TrackId;
+            restored.Placement = main->Index;
+            restored.MoreAnchor = main->Index;
+            restored.MoreTrackId = main->TrackId;
+
+            for (auto const id : before.Additional)
+            {
+                if (auto const where = FindPlacementById(sequence.Tracks, id); where.has_value())
+                {
+                    restored.More.push_back(ClipRef{ where->TrackId, where->Index });
+                }
+            }
+        }
+
+        if (before.EditorPlacement != NoPlacementId)
+        {
+            auto const where = FindPlacementById(sequence.Tracks, before.EditorPlacement);
+            restored.EditorTrackId = where.has_value() ? where->TrackId : std::wstring{};
+        }
+
+        if (FindClip(sequence, restored.EditorClipId) == nullptr)
+        {
+            restored.EditorClipId.clear();
+            restored.EditorTrackId.clear();
+        }
+
+        *this = std::move(restored);
+    }
 }

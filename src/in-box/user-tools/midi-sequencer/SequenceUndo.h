@@ -100,7 +100,11 @@ namespace midisequencer
         // Records changes that were already applied, as one step with a name for the Edit menu.
         // Anything that could be redone is forgotten: a new edit starts a new future. Returns the
         // step's handle, or NoUndoStep when there was nothing to record or the check refused it.
-        UndoStepHandle Commit(_In_ std::wstring name, _In_ std::vector<std::unique_ptr<SequenceChange>> changes);
+        // beforeRecord keeps a caller's pending edit, after validation and before this step.
+        UndoStepHandle Commit(
+            _In_ std::wstring name,
+            _In_ std::vector<std::unique_ptr<SequenceChange>> changes,
+            _In_ std::function<void()> const& beforeRecord = {});
 
         // Applies the changes, then records them.
         UndoStepHandle ApplyAndCommit(

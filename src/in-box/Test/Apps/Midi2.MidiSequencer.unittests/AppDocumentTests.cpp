@@ -173,6 +173,42 @@ void AppDocumentTests::NewPlacementsKeepTheirIdsThroughUndoAndRedo()
     VERIFY_ARE_EQUAL(size_t{ 2 }, found->Index);
 }
 
+void AppDocumentTests::ARefusedEditLeavesBothPendingHooksAndRedoUntouched()
+{
+    AppDocument document{};
+    document.Replace(Song(), {}, false);
+    document.Journal.RecordSetting(SettingsEdit{ L"theme", L"Theme", L"Dark", L"Light" });
+    auto const step = AddPlacement(document, Placement{ L"k", 4 * Bar, 0 }, true);
+    VERIFY_IS_TRUE(document.Journal.Undo(document.Song, nullptr).ChangedSong());
+    auto const cost = document.Undo.TotalCost();
+
+    size_t liveCalls{ 0 };
+    size_t mixerCalls{ 0 };
+    document.Undo.SetBeforeEdit([&]() { ++liveCalls; });
+    auto const keepMixer = [&]() { ++mixerCalls; };
+    auto before = document.Song.Tracks;
+    TrackA(document).Timeline.push_back(TrackA(document).Timeline.front());
+    ChangeList changes{};
+    changes.push_back(MakeTracksChange(std::move(before), document.Song.Tracks));
+
+    VERIFY_ARE_EQUAL(NoUndoStep, document.Undo.Commit(L"Refused", std::move(changes), keepMixer));
+    VERIFY_IS_TRUE(document.TakeRefusal().has_value());
+    VERIFY_ARE_EQUAL(size_t{ 0 }, liveCalls);
+    VERIFY_ARE_EQUAL(size_t{ 0 }, mixerCalls);
+    VERIFY_ARE_EQUAL(step, document.Undo.RedoHandle());
+    VERIFY_ARE_EQUAL(cost, document.Undo.TotalCost());
+    VERIFY_ARE_EQUAL(size_t{ 1 }, document.Journal.UndoEntryCount());
+    VERIFY_IS_TRUE(document.Journal.CanRedo());
+
+    // An unchanged, valid track snapshot still records normally and flushes both waiting hooks.
+    ChangeList accepted{};
+    accepted.push_back(MakeTracksChange(document.Song.Tracks, document.Song.Tracks));
+    VERIFY_ARE_NOT_EQUAL(NoUndoStep, document.Undo.Commit(L"Accepted", std::move(accepted), keepMixer));
+    VERIFY_ARE_EQUAL(size_t{ 1 }, liveCalls);
+    VERIFY_ARE_EQUAL(size_t{ 1 }, mixerCalls);
+    VERIFY_IS_FALSE(document.Journal.CanRedo());
+}
+
 void AppDocumentTests::AnEditThatAddsNoPlacementsChangesNoIds()
 {
     AppDocument document{};

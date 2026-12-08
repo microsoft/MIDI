@@ -414,6 +414,7 @@ namespace winrt::midisequencer::implementation
             // included (AppSelection::Clear). A mixer change that wasn't kept is dropped, not applied
             // to the new song.
             m_selection.Clear();
+            m_selectionBeforeEdit.reset();
             m_editorPlacementsBefore.clear();
             m_automationArmed.clear();
             m_mixerTrackIds.clear();
@@ -749,7 +750,7 @@ namespace winrt::midisequencer::implementation
 
             seq::ChangeList changes{};
 
-            auto const tracksBefore = m_doc.Tracks;
+            auto const tracksBefore = TracksBeforeEdit();
 
             if (IsDefaultTempo(m_doc) && m_doc.Tags.empty())
             {
@@ -848,7 +849,10 @@ namespace winrt::midisequencer::implementation
 
             changes.push_back(TracksChange(tracksBefore));
 
-            Commit(std::wstring{ res::GetString(L"UndoImport") }, std::move(changes));
+            if (!Commit(std::wstring{ res::GetString(L"UndoImport") }, std::move(changes)))
+            {
+                co_return;
+            }
 
             auto message = res::FormatString(L"ImportedFormat", FileStem(path), imported.Tracks.size());
 
@@ -915,7 +919,7 @@ namespace winrt::midisequencer::implementation
             }
 
             seq::ChangeList changes{};
-            auto const tracksBefore = m_doc.Tracks;
+            auto const tracksBefore = TracksBeforeEdit();
 
             if (IsDefaultTempo(m_doc))
             {
@@ -969,7 +973,10 @@ namespace winrt::midisequencer::implementation
             m_doc.Clips.push_back(std::move(clip));
             changes.push_back(TracksChange(tracksBefore));
 
-            Commit(std::wstring{ res::GetString(L"UndoImport") }, std::move(changes));
+            if (!Commit(std::wstring{ res::GetString(L"UndoImport") }, std::move(changes)))
+            {
+                co_return;
+            }
 
             auto message = res::FormatString(L"ImportedFormat", FileStem(path), 1);
 
@@ -1524,12 +1531,26 @@ namespace winrt::midisequencer::implementation
     // ---------------------------------------------------------------- edits and undo
 
     _Use_decl_annotations_
-    void MainWindow::Commit(std::wstring const& name, seq::ChangeList changes)
+    bool MainWindow::Commit(std::wstring const& name, seq::ChangeList changes)
     {
-        // A mixer change still waiting was made first, so it goes on the history first.
-        RecordMixerEdit();
-        m_undo.Commit(name, std::move(changes));
+        // A waiting mixer change goes first, but only after this edit passes validation.
+        m_undo.Commit(name, std::move(changes), [this]() { RecordMixerEdit(); });
+
+        if (ShowRefusedEdit())
+        {
+            return false;
+        }
+
+        m_selectionBeforeEdit.reset();
         DocumentChanged();
+        return true;
+    }
+
+    std::vector<seq::Track> MainWindow::TracksBeforeEdit()
+    {
+        m_selectionBeforeEdit = m_selection.CaptureBeforeEdit(m_document.Id(), m_doc.Tracks);
+        m_selectionBeforeEdit->EditorNotes = m_roll.Selection();
+        return m_doc.Tracks;
     }
 
     _Use_decl_annotations_
@@ -1537,7 +1558,7 @@ namespace winrt::midisequencer::implementation
     {
         try
         {
-            auto before = m_doc.Tracks;
+            auto before = TracksBeforeEdit();
             edit(m_doc);
 
             seq::ChangeList changes{};
@@ -1579,19 +1600,31 @@ namespace winrt::midisequencer::implementation
             MIDIAPP_LOG_WARNING(seq::DescribeForLog(L"song.edit", result).c_str());
             ShowMessage(res::GetString(result.MessageKey));
 
-            // The edit may have selected a placement it made, which isn't there any more.
-            m_morePlacements.clear();
-            m_editorPlacementsBefore.clear();
+            auto const before = std::exchange(m_selectionBeforeEdit, std::nullopt);
 
-            if (auto const track = seq::FindTrack(m_doc, m_selectedTrackId); track == nullptr || m_selectedPlacement >= track->Timeline.size())
+            if (before.has_value())
             {
-                m_selectedPlacement = SIZE_MAX;
+                m_selection.RestoreBeforeEdit(*before, m_document.Id(), m_doc);
             }
+
+            m_editorPlacementsBefore.clear();
 
             m_renderer.InvalidateCaches();
             RebuildLayout();
             Publish();
-            RefreshEditor();
+
+            if (before.has_value() && before->Document == m_document.Id() && !m_editorClipId.empty())
+            {
+                OpenClipInEditor(m_editorClipId, m_editorTrackId);
+                m_roll.SetSelection(before->EditorNotes);
+                UpdateNoteInspector();
+                InvalidateEditor();
+            }
+            else
+            {
+                RefreshEditor();
+            }
+
             RefreshMixer();
             UpdateUndoButtons();
             UpdateStatusBar();
@@ -1630,6 +1663,8 @@ namespace winrt::midisequencer::implementation
             {
                 return;
             }
+
+            m_selectionBeforeEdit.reset();
 
             // A clip open in the editor follows its placement to another track (contracts.md
             // section 4.3), before the editor is drawn again.

@@ -30,4 +30,6 @@ public:
     TEST_METHOD(TheEditorFollowsItsClipToAnotherTrack);
     TEST_METHOD(TheEditorStaysWhileItsClipIsStillOnItsTrack);
     TEST_METHOD(TheEditorStaysWhenItsPlacementsAreGone);
+    TEST_METHOD(ARejectedEditRestoresThePrimaryMultipleAndEditorContext);
+    TEST_METHOD(RestoringAnEditUsesIdsWithoutChoosingALinkedReplacement);
 };

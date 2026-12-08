@@ -677,6 +677,11 @@ namespace winrt::midisequencer::implementation
             changes.push_back(seq::MakeClipPatternChange(m_editorClipId, *clip->Pattern, std::move(after)));
 
             m_undo.ApplyAndCommit(m_doc, edit->Name.empty() ? std::wstring{ res::GetString(L"UndoEditSteps") } : edit->Name, std::move(changes));
+            if (ShowRefusedEdit())
+            {
+                return;
+            }
+
             DocumentChanged();
             RefreshEditor();
         }
@@ -991,6 +996,11 @@ namespace winrt::midisequencer::implementation
             changes.push_back(seq::MakeClipSettingsChange(*clip, varied));
 
             m_undo.ApplyAndCommit(m_doc, std::wstring{ res::GetString(clip->Generator.has_value() ? L"UndoNewSeed" : L"UndoVary") }, std::move(changes));
+            if (ShowRefusedEdit())
+            {
+                return;
+            }
+
             DocumentChanged();
             RefreshEditor();
         }
@@ -1039,7 +1049,7 @@ namespace winrt::midisequencer::implementation
             auto notes = clip->Generator.has_value() ? seq::MakeNotesFromGenerator(*clip, 4, ceiling, &listen, &humanize) : seq::MakeNotesFromPattern(*clip, ceiling, &humanize);
             auto const notesId = notes.Id;
 
-            auto const before = m_doc.Tracks;
+            auto const before = TracksBeforeEdit();
 
             seq::ChangeList changes{};
             changes.push_back(seq::MakeClipPresenceChange(notes, true));
@@ -1079,7 +1089,10 @@ namespace winrt::midisequencer::implementation
                 changes.push_back(seq::MakeClipPresenceChange(std::move(unused), false));
             }
 
-            Commit(std::wstring{ res::GetString(L"UndoMakeNotes") }, std::move(changes));
+            if (!Commit(std::wstring{ res::GetString(L"UndoMakeNotes") }, std::move(changes)))
+            {
+                return;
+            }
             OpenClipInEditor(notesId, trackId);
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to make notes from the pattern.")

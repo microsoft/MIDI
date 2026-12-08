@@ -100,12 +100,17 @@ namespace midisequencer
     }
 
     _Use_decl_annotations_
-    UndoStepHandle UndoStack::Commit(std::wstring name, std::vector<std::unique_ptr<SequenceChange>> changes)
+    UndoStepHandle UndoStack::Commit(std::wstring name, std::vector<std::unique_ptr<SequenceChange>> changes, std::function<void()> const& beforeRecord)
     {
         std::erase_if(changes, [](std::unique_ptr<SequenceChange> const& change) { return change == nullptr; });
 
         if (changes.empty())
         {
+            if (beforeRecord)
+            {
+                beforeRecord();
+            }
+
             BeforeEdit();
             return NoUndoStep;
         }
@@ -115,6 +120,11 @@ namespace midisequencer
         if (m_commitCheck && !m_commitCheck(changes))
         {
             return NoUndoStep;
+        }
+
+        if (beforeRecord)
+        {
+            beforeRecord();
         }
 
         // The waiting step goes on first, so it gets the lower handle and is undone second.

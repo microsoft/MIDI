@@ -22,6 +22,7 @@ public:
     TEST_METHOD(AnEditThatLeavesAPlacementWithoutAnIdIsRefused);
     TEST_METHOD(AnEditThatRepeatsAnIdIsRefused);
     TEST_METHOD(ARefusedEditKeepsTheHistoryItHad);
+    TEST_METHOD(ARefusedEditLeavesBothPendingHooksAndRedoUntouched);
     TEST_METHOD(NewPlacementsKeepTheirIdsThroughUndoAndRedo);
     TEST_METHOD(AnEditThatAddsNoPlacementsChangesNoIds);
     TEST_METHOD(ARefusalReportsFailedWithItsReason);

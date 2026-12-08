@@ -532,7 +532,7 @@ namespace winrt::midisequencer::implementation
                 made.Notes = std::move(plan.Notes);
                 seq::SortClip(made);
 
-                auto const tracksBefore = m_doc.Tracks;
+                auto const tracksBefore = TracksBeforeEdit();
                 changes.push_back(seq::MakeClipPresenceChange(made, true));
 
                 seq::Placement placement{};
@@ -551,7 +551,13 @@ namespace winrt::midisequencer::implementation
             }
 
             m_roll.ClearSelection();
-            Commit(std::wstring{ res::GetString(L"UndoMoveNotesToOtherTrack") }, std::move(changes));
+            if (!Commit(std::wstring{ res::GetString(L"UndoMoveNotesToOtherTrack") }, std::move(changes)))
+            {
+                m_roll.SetSelection(selection);
+                UpdateNoteInspector();
+                InvalidateEditor();
+                return;
+            }
 
             RefreshEditor();
             InvalidateArrange();

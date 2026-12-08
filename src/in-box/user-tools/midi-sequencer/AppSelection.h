@@ -53,6 +53,8 @@ namespace midisequencer
         size_t Dropped{ 0 };
     };
 
+    struct SelectionBeforeEdit;
+
     class AppSelection
     {
     public:
@@ -103,5 +105,18 @@ namespace midisequencer
         // one that was there (was, from EditorPlacementIds before the edit) is on another track,
         // the editor follows it there. Returns whether it did.
         bool FollowEditor(_In_ std::vector<Track> const& tracks, _In_ std::vector<PlacementId> const& was);
+
+        SelectionBeforeEdit CaptureBeforeEdit(_In_ DocumentId document, _In_ std::vector<Track> const& tracks) const;
+        void RestoreBeforeEdit(_In_ SelectionBeforeEdit const& before, _In_ DocumentId document, _In_ Sequence const& sequence);
+    };
+
+    struct SelectionBeforeEdit
+    {
+        DocumentId Document{ NoDocument };
+        AppSelection Values{};
+        PlacementId Primary{ NoPlacementId };
+        std::vector<PlacementId> Additional{};
+        PlacementId EditorPlacement{ NoPlacementId };
+        std::vector<Note> EditorNotes{};
     };
 }

@@ -403,8 +403,10 @@ namespace winrt::midisequencer::implementation
         std::wstring ShowFileDialog(_In_ bool save, _In_ std::wstring const& defaultName, _In_ std::vector<std::pair<std::wstring, std::wstring>> const& filters, _In_ bool folders = false, _In_ std::wstring const& startFolder = {}) noexcept;
         std::wstring DocumentsFolder(_In_ std::wstring const& subfolder) noexcept;
 
-        // Records the changes for undo, marks the sequence changed, and redraws.
-        void Commit(_In_ std::wstring const& name, _In_ seq::ChangeList changes);
+        // Records the changes for undo, marks the sequence changed, and redraws. False on refusal.
+        bool Commit(_In_ std::wstring const& name, _In_ seq::ChangeList changes);
+        // Capture selection before any mutation, with the tracks used by the existing undo step.
+        std::vector<seq::Track> TracksBeforeEdit();
         void EditTracks(_In_ std::wstring const& name, _In_ std::function<void(seq::Sequence&)> const& edit);
 
         // The undo change for an edit to the tracks, from how they were before it to how they are
@@ -564,6 +566,7 @@ namespace winrt::midisequencer::implementation
         // a pane. The members below and further down are its fields under their old names, and
         // come after it so they're made after it.
         seq::AppSelection m_selection{};
+        std::optional<seq::SelectionBeforeEdit> m_selectionBeforeEdit{};
 
         // The ids of the editor's clip's placements on its track before the edit going through, so
         // DocumentChanged can have the editor follow one that moved to another track.
@@ -614,8 +617,8 @@ namespace winrt::midisequencer::implementation
         // end of a clip that doesn't loop changes the clip; when it plays elsewhere too, the person
         // is asked whether to change only this one, as its own copy, or all of them.
         bool FinishClipResize(_In_ std::vector<seq::Track> before) noexcept;
-        winrt::fire_and_forget AskHowToResizeClip(_In_ std::vector<seq::Track> before, _In_ std::wstring trackId, _In_ size_t placement, _In_ int64_t length);
-        void ApplyClipResize(_In_ std::vector<seq::Track> const& before, _In_ std::wstring const& trackId, _In_ size_t placement, _In_ int64_t length, _In_ bool onlyHere) noexcept;
+        winrt::fire_and_forget AskHowToResizeClip(_In_ seq::EditPreconditions target, _In_ int64_t length);
+        void ApplyClipResize(_In_ seq::EditPreconditions const& target, _In_ int64_t length, _In_ bool onlyHere) noexcept;
         void SetEditorClipLength(_In_ int64_t length) noexcept;
         void SetClipLoop(_In_ std::wstring const& clipId, _In_ bool loop) noexcept;
         void AddTagAt(_In_ std::wstring const& trackId, _In_ int64_t tick) noexcept;
