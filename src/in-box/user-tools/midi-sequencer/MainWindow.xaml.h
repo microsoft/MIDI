@@ -21,6 +21,7 @@
 #include "MidiCiProgramListQuery.h"
 #include "RecentSequences.h"
 #include "Setlist.h"
+#include "SongSwitch.h"
 #include "StudioSetup.h"
 #include "TrackSound.h"
 #include "EndpointDirectory.h"
@@ -356,7 +357,11 @@ namespace winrt::midisequencer::implementation
         // ---- the document (MainWindowDocument.cpp) ----
         void NewDocument() noexcept;
         void OpenSample() noexcept;
-        void ShowNewDocument(_In_ seq::Sequence doc) noexcept;
+
+        // The one way the song is replaced (SongSwitch.h). Whoever calls it has already asked
+        // about unsaved changes. path and result are for a song from a file; New and Sample pass
+        // them empty.
+        seq::CommandResult SwitchSong(_In_ seq::SongSource source, _In_ seq::Sequence doc, _In_ std::wstring const& path, _In_ seq::SequenceReadResult const& result) noexcept;
         void OpenFirstClipInEditor() noexcept;
         winrt::fire_and_forget OpenFileAsync(std::wstring path);
         bool OpenSequence(_In_ std::wstring const& path, _In_ seq::Sequence doc, _In_ seq::SequenceReadResult const& result) noexcept;
@@ -2003,6 +2008,11 @@ namespace winrt::midisequencer::implementation
         bool& m_autosaved{ m_document.Autosaved };
         seq::UndoStack& m_undo{ m_document.Undo };
         uint64_t& m_version{ m_document.Version };
+
+        // Opens still reading their file, so the one that finishes can tell whether it may still
+        // replace the song, and who's told once it has (SongSwitch.h).
+        seq::SongSwitchRequests m_songOpens{};
+        seq::SongReplacedNotifier m_songReplaced{};
 
         // A new sequence's first track plays to the General MIDI Synth once it's been found.
         bool m_wantsDefaultDestination{ false };

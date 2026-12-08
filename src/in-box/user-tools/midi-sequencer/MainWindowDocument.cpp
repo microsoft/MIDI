@@ -183,7 +183,7 @@ namespace winrt::midisequencer::implementation
             doc.Clips.push_back(std::move(clip));
 
             seq::NormalizeSequence(doc);
-            ShowNewDocument(std::move(doc));
+            SwitchSong(seq::SongSource::New, std::move(doc), std::wstring{}, seq::SequenceReadResult{});
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to start a new sequence.")
     }
@@ -237,41 +237,85 @@ namespace winrt::midisequencer::implementation
                 synth = seq::EndpointDirectory::MakeRef(found->Live);
             }
 
-            ShowNewDocument(seq::MakeSampleSequence(text, synth));
+            SwitchSong(seq::SongSource::Sample, seq::MakeSampleSequence(text, synth), std::wstring{}, seq::SequenceReadResult{});
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to open the sample sequence.")
     }
 
     _Use_decl_annotations_
-    void MainWindow::ShowNewDocument(seq::Sequence doc) noexcept
+    seq::CommandResult MainWindow::SwitchSong(seq::SongSource source, seq::Sequence doc, std::wstring const& path, seq::SequenceReadResult const& result) noexcept
     {
         try
         {
+            auto const fromFile = seq::SongComesFromFile(source);
+
+            if (fromFile && !result.Succeeded())
+            {
+                ShowMessage(res::FormatString(L"OpenNotASequenceFormat", FileStem(path)));
+
+                auto failed = seq::CommandFailed(L"OpenNotASequenceFormat", L"read status " + std::to_wstring(static_cast<int>(result.Status)));
+                MIDIAPP_LOG_WARNING(seq::DescribeForLog(L"song.switch", failed).c_str());
+                return failed;
+            }
+
+            auto const stopPlayback = [this]()
+            {
+                if (m_engine != nullptr)
+                {
+                    m_engine->Stop();
+                    ForgetPlaybackState();
+                }
+            };
+
+            // Playback stops before a song from a file goes in, and after the old song's state is
+            // cleared for a new song or the sample. Both are the order each has always had.
+            if (fromFile)
+            {
+                stopPlayback();
+
+                if (doc.Name.empty())
+                {
+                    doc.Name = FileStem(path);
+                }
+            }
+
             // A new DocumentId, ids for its placements, a clean history and saved state, and a new
-            // version (AppDocument::Replace).
-            m_document.Replace(std::move(doc), std::wstring{}, false);
+            // version (AppDocument::Replace). A file from a newer version is marked, which changes
+            // how it's saved.
+            auto const before = m_document.Id();
+            m_document.Replace(std::move(doc), fromFile ? path : std::wstring{}, fromFile && result.FromNewerVersion);
+
+            // A setlist's tempo is for the song it opened (MainWindowSetlist.cpp), which sets it after this.
             m_setlistTempo = 0;
             ForgetLiveControls();
             ForgetStateRecalls();
 
+            // A new song's first track plays to the synth once it's found. A song from a file keeps
+            // the destinations it has.
+            m_wantsDefaultDestination = !fromFile;
+
             // Nothing from the old song stays selected, the Ctrl selection and the launcher's slot
-            // included (AppSelection::Clear).
+            // included (AppSelection::Clear). A mixer change that wasn't kept is dropped, not applied
+            // to the new song.
             m_selection.Clear();
             m_editorPlacementsBefore.clear();
-            m_wantsDefaultDestination = true;
             m_mixerEdit = MixerEdit{};
             m_automationArmed.clear();
             m_mixerTrackIds.clear();
 
-            if (m_engine != nullptr)
+            if (!fromFile)
             {
-                m_engine->Stop();
-                ForgetPlaybackState();
+                stopPlayback();
             }
 
             m_position = 0;
             m_scrollX = 0;
             m_scrollY = 0;
+
+            if (fromFile)
+            {
+                CloseEditor();
+            }
 
             RebuildLayout();
             Publish();
@@ -279,16 +323,68 @@ namespace winrt::midisequencer::implementation
             RebuildHeaders();
             RefreshMixer();
 
-            // Put the synth on the new tracks straight away when it's already been found.
-            RefreshEndpoints();
+            if (fromFile)
+            {
+                PrepareConnectionsAsync();
+            }
+            else
+            {
+                // Put the synth on the new tracks straight away when it's already been found.
+                RefreshEndpoints();
+            }
 
             UpdateTitle();
             UpdateSavedState();
             UpdateUndoButtons();
-            UpdateTransport();
+
+            if (!fromFile)
+            {
+                UpdateTransport();
+            }
+
             UpdateDisplays(0);
+
+            if (fromFile)
+            {
+                if (m_readOnly)
+                {
+                    ShowMessage(res::GetString(L"OpenedNewerVersion"));
+                }
+                else if (result.SkippedItems > 0)
+                {
+                    ShowMessage(res::FormatString(L"OpenedWithSkippedFormat", result.SkippedItems));
+                }
+
+                try
+                {
+                    seq::AppSettings::Current().LastFolder(std::filesystem::path{ path }.parent_path().wstring());
+                }
+                catch (...)
+                {
+                }
+
+                RememberRecentSequence(path);
+            }
+
+            // Nothing listens yet: the panes that show the song are still refreshed above, in the
+            // order they always were, until they move into the docking shell.
+            if (auto const failed = m_songReplaced.Raise(seq::SongReplaced{ before, m_document.Id(), source }); failed > 0)
+            {
+                MIDIAPP_LOG_WARNING((L"song.switch: " + std::to_wstring(failed) + L" listener(s) failed").c_str());
+            }
+
+            return seq::CommandDone();
         }
-        MIDIAPP_CATCH_AND_LOG(L"Unable to show a new sequence.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to replace the song.")
+
+        try
+        {
+            return seq::CommandFailed(seq::UnexpectedFailureMessageKey, L"song.switch threw");
+        }
+        catch (...)
+        {
+            return seq::CommandResult{ .Status = seq::CommandStatus::Failed };
+        }
     }
 
     bool MainWindow::CanReplaceDocument() const noexcept
@@ -440,6 +536,10 @@ namespace winrt::midisequencer::implementation
             bool read{ false };
             bool parsed{ false };
 
+            // Taken before the read, so that when it's done this open can tell whether it may
+            // still replace the song (SongSwitch.h).
+            auto const ticket = m_songOpens.Start(m_document.Id());
+
             // Read and parsed away from the window, because a sequence file can be large
             co_await ::midisequencer::RunOnBackgroundAsync([&]()
             {
@@ -466,6 +566,7 @@ namespace winrt::midisequencer::implementation
             // The window may have closed while the file was read.
             if (m_closing)
             {
+                MIDIAPP_LOG_INFO(seq::DescribeForLog(L"file.open", seq::CommandCanceled(seq::CanceledReason::Closing)).c_str());
                 co_return;
             }
 
@@ -476,89 +577,35 @@ namespace winrt::midisequencer::implementation
                 co_return;
             }
 
-            OpenSequence(path, std::move(doc), result);
+            // Another open may have started, another song may be open, or this one may have been
+            // changed while the file was read. Its edits are kept rather than lost. Nothing waits
+            // between this check and the switch. A file that isn't a sequence changes nothing, so
+            // SwitchSong says so as it always has.
+            auto const check = result.Succeeded() ? m_songOpens.Check(ticket, m_document.Id(), CanReplaceDocument()) : seq::CommandDone();
+
+            if (!check.IsDone())
+            {
+                MIDIAPP_LOG_INFO(seq::DescribeForLog(L"file.open", check).c_str());
+
+                // A newer open replaces the song instead, so there's nothing to say.
+                if (check.Status == seq::CommandStatus::Stale)
+                {
+                    ShowMessage(res::GetString(check.MessageKey));
+                }
+
+                co_return;
+            }
+
+            SwitchSong(seq::SongSource::File, std::move(doc), path, result);
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to open a sequence file.")
     }
 
+    // Only the setlist opens a song this way (MainWindowSetlist.cpp).
     _Use_decl_annotations_
     bool MainWindow::OpenSequence(std::wstring const& path, seq::Sequence doc, seq::SequenceReadResult const& result) noexcept
     {
-        try
-        {
-            if (!result.Succeeded())
-            {
-                ShowMessage(res::FormatString(L"OpenNotASequenceFormat", FileStem(path)));
-                return false;
-            }
-
-            if (m_engine != nullptr)
-            {
-                m_engine->Stop();
-                ForgetPlaybackState();
-            }
-
-            if (doc.Name.empty())
-            {
-                doc.Name = FileStem(path);
-            }
-
-            // A new DocumentId, ids for its placements, a clean history and saved state, and a new
-            // version (AppDocument::Replace). A file from a newer version is marked, which changes
-            // how it's saved.
-            m_document.Replace(std::move(doc), path, result.FromNewerVersion);
-
-            // A setlist's tempo is for the song it opened (MainWindowSetlist.cpp), which sets it after this.
-            m_setlistTempo = 0;
-            ForgetLiveControls();
-            ForgetStateRecalls();
-            m_wantsDefaultDestination = false;
-            m_selection.Clear();
-            m_editorPlacementsBefore.clear();
-            m_mixerEdit = MixerEdit{};
-            m_automationArmed.clear();
-            m_mixerTrackIds.clear();
-            m_position = 0;
-            m_scrollX = 0;
-            m_scrollY = 0;
-
-            CloseEditor();
-            RebuildLayout();
-            Publish();
-            OpenFirstClipInEditor();
-            RebuildHeaders();
-            RefreshMixer();
-            PrepareConnectionsAsync();
-
-            UpdateTitle();
-            UpdateSavedState();
-            UpdateUndoButtons();
-            UpdateDisplays(0);
-
-            if (m_readOnly)
-            {
-                ShowMessage(res::GetString(L"OpenedNewerVersion"));
-            }
-            else if (result.SkippedItems > 0)
-            {
-                ShowMessage(res::FormatString(L"OpenedWithSkippedFormat", result.SkippedItems));
-            }
-
-            try
-            {
-                seq::AppSettings::Current().LastFolder(std::filesystem::path{ path }.parent_path().wstring());
-            }
-            catch (...)
-            {
-            }
-
-            RememberRecentSequence(path);
-
-            return true;
-        }
-        MIDIAPP_CATCH_AND_LOG(L"Unable to read a sequence.")
-
-        return false;
+        return SwitchSong(seq::SongSource::Setlist, std::move(doc), path, result).IsDone();
     }
 
     // ---------------------------------------------------------------- import
