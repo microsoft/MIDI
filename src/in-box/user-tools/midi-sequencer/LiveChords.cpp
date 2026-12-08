@@ -235,7 +235,18 @@ namespace midisequencer
             return std::nullopt;
         }
 
-        auto chord = live.Shift != 0 ? TransposedChord(*found, live.Shift) : *found;
+        auto chord = *found;
+
+        if (live.Shift != 0 && live.ShiftInScaleSteps)
+        {
+            // Moved by degree in the scale where the chord starts, so it stays one chord.
+            auto const scale = TransposeScaleAt(sequence, found->Tick);
+            chord = ChordMovedByScaleSteps(chord, scale, TransposeStepsForAmount(scale, live.NoTransposeKey, live.Shift));
+        }
+        else if (live.Shift != 0)
+        {
+            chord = TransposedChord(chord, live.Shift);
+        }
 
         // Back to the row from the keyboard: the chord sounding there starts again there.
         if (!live.Chord.has_value() && live.ChordStart != NeverLeft && songTick >= live.ChordStart && chord.Tick < live.ChordStart)
@@ -316,7 +327,7 @@ namespace midisequencer
         {
             if (auto const key = KeyAt(*sequence.Harmony, songTick); key != nullptr)
             {
-                return shifted && live.Shift != 0 ? TransposedKey(*key, live.Shift) : *key;
+                return shifted && live.Shift != 0 && !live.ShiftInScaleSteps ? TransposedKey(*key, live.Shift) : *key;
             }
         }
 

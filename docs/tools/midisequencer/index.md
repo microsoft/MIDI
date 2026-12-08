@@ -645,9 +645,10 @@ The arrow beside the button has more choices:
 - **Back to no transpose** goes back to the music as written.
 - **Back to the Key and chords row** shows when the keyboard plays chords. It goes back to the row's chords right away. See [Chords from the keyboard](#chords-from-the-keyboard).
 - **When a key takes effect**: **Right away**, at the **Next beat**, or at the **Next bar**. The sequencer sends each note to the device a little early, about 40 milliseconds. So with **Right away**, a key pressed just before a note may miss that note. Press a little early, or choose **Next bar** to change key on the downbeat.
+- **Move the music by**: **Semitones**, or **Scale steps** to stay in the song's key. See [Stay in the key](#stay-in-the-key).
 - **Set transpose source…** picks the keyboard that sets the amount. See below.
 
-The choice of when a key takes effect belongs to this PC, like the transpose keyboard, so every sequence uses it.
+The choices of when a key takes effect and what to move the music by belong to this PC, like the transpose keyboard, so every sequence uses them.
 
 ### Set transpose source
 
@@ -660,6 +661,7 @@ Open **Set transpose source…** from the arrow beside the live transpose button
 - **Group** and **Channel** can be **Any**, or one of them, if your keyboard sends on more than one.
 - **What the keys do**: **Transpose** moves the music, as described here. **Chords** makes the keys play chords instead. See [Chords from the keyboard](#chords-from-the-keyboard).
 - **No-transpose key** is the key that plays the music as written. It starts at middle C. Note names follow your [middle C setting]({{ site.baseurl }}/kb/where-is-middle-c/). Its **Learn** button waits for you to press the key.
+- **Move the music by**: **Semitones** moves every note by the distance from the no-transpose key. **Scale steps** keeps every note in the song's key. See [Stay in the key](#stay-in-the-key).
 - **Only these keys** lets one keyboard transpose and play. Only the keys from the **Lowest key** to the **Highest key** set the transpose. The rest of the keyboard plays as usual. Each has its own **Learn** button.
 - **When a key takes effect** is the same choice as in the button's arrow menu.
 - **When you let go of the key**: **Stays** keeps the transpose until you press another key, the way a step sequencer's transpose works. **While held** goes back to no transpose once you let go of every key.
@@ -668,6 +670,19 @@ Open **Set transpose source…** from the arrow beside the live transpose button
 Keys that set the transpose don't play anything, aren't recorded, and don't reach an arpeggiator. A key you press while the sequence is stopped sets the amount the next Play starts with.
 
 If a track that's armed to record listens to the same keyboard, the dialog tells you which keys it will still hear, such as "Keys from C1 to B1 set the transpose. The rest go to Lead as usual." If Studio setup has **Record from** off for the keyboard's group, the sequencer can't hear it, and the dialog says so.
+
+### Stay in the key
+
+Set **Move the music by** to **Scale steps**, in the arrow menu beside the live transpose button or in **Set transpose source…**, and every moved note stays in the song's key. Instead of counting semitones, the sequencer counts the notes of the song's scale. With C as the no-transpose key in C major, pressing D moves the music up one step, so C, E and G play as D, F and A, not D, F♯ and A.
+
+<!-- screenshot needed: the live transpose button showing "+2 steps", with the arrow menu open at Move the music by, Scale steps checked -->
+
+- **Which scale.** The key on the [Key and chords row](#key-and-chords) where each note plays. When the song changes key, notes after the change move in the new key. When the row has no key, the sequencer uses C major.
+- **Keys you press** that aren't in the scale count as the scale note below them. In C major, C♯ is no transpose, and E♭ is one step up, the same as D.
+- **Notes that aren't in the scale**, such as an F♯ in C major, move with the scale note below them and stay the same distance above it. Up one step, F♯ plays as G♯.
+- **Chords** on the Key and chords row move by step too, so the Strum, Block chords and an Arpeggiator playing the row's chords play the chord on the new step. Up one step in C major, C plays as Dm, and G7 as Am7. The song's key stays the same, so generators with **Song key** make their notes in it, and then each note moves by steps like any other.
+- The live transpose button shows the amount in steps, such as **+2 steps**, counted in the key at the playhead. **Try it** in **Set transpose source…** says what a key would do there, such as **E3: up 2 steps in C major**. **Record performance** marks each change the same way, such as "Transpose +2 steps".
+- In **Chords** mode the keys make chords, so they don't move the music at all.
 
 ### Chords from the keyboard
 

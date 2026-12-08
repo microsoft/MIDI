@@ -410,6 +410,34 @@
   <data name="MenuTransposeNextBar" xml:space="preserve">
     <value>Next bar</value>
   </data>
+  <data name="MenuTransposeMoveBy" xml:space="preserve">
+    <value>Move the music by</value>
+  </data>
+  <data name="MenuTransposeBySemitones" xml:space="preserve">
+    <value>Semitones</value>
+  </data>
+  <data name="MenuTransposeByScaleSteps" xml:space="preserve">
+    <value>Scale steps: stay in the key</value>
+  </data>
+  <data name="LiveTransposeStepsFormat" xml:space="preserve">
+    <value>{0} steps</value>
+    <comment>{0} is a number of steps of the song's scale, such as +2 or 3</comment>
+  </data>
+  <data name="LiveTransposeOneStepFormat" xml:space="preserve">
+    <value>{0} step</value>
+    <comment>{0} is +1, −1 or 1</comment>
+  </data>
+  <data name="TransposeSourceMoveByHelp" xml:space="preserve">
+    <value>Scale steps count the notes of the song's scale, so every moved note stays in the key. With C as the no-transpose key in C major, pressing D moves C E G up to D F A. A key that isn't in the scale counts as the scale note below it. The scale is the Key and chords row's key where each note plays, or C major when there's none.</value>
+  </data>
+  <data name="TransposeTriedUpStepsFormat" xml:space="preserve">
+    <value>{0}: up {1} in {2}</value>
+    <comment>{0} is the key pressed, {1} is how many steps, such as "2 steps", {2} is the key of the song, such as "C major"</comment>
+  </data>
+  <data name="TransposeTriedDownStepsFormat" xml:space="preserve">
+    <value>{0}: down {1} in {2}</value>
+    <comment>{0} is the key pressed, {1} is how many steps, such as "2 steps", {2} is the key of the song, such as "C major"</comment>
+  </data>
   <data name="KeyAndChordsPlayingInFormat" xml:space="preserve">
     <value>Playing in {0} ({1})</value>
   </data>

@@ -122,6 +122,10 @@ namespace winrt::midisequencer::implementation
         void OnMetronomeMenuClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnLiveTransposeClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnLiveTransposeMenuClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
+
+        // A live transpose amount as people read it: "+5", "−3", or by scale steps "+2 steps"
+        // (design section 70).
+        static std::wstring LiveTransposeAmountLabel(_In_ int32_t amount, _In_ bool steps);
         void OnPerformanceClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnRecordPerformanceMenuClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnPerformanceSettingsClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
@@ -1512,6 +1516,12 @@ namespace winrt::midisequencer::implementation
         void BackToNoTranspose() noexcept;
         void SetTrackTranspose(_In_ std::wstring const& trackId, _In_ bool on) noexcept;
 
+        // By scale steps (design section 70): the PC's choice, whether the keyboard moves the music
+        // that way now, and an amount as it reads at the playhead, counted in the scale there.
+        void SetTransposeMode(_In_ seq::TransposeMode mode) noexcept;
+        bool TransposesByScaleSteps() const;
+        std::wstring LiveTransposeAmountNow(_In_ int32_t amount) const;
+
         // What a track's T says: its name, and the amount while it's moving notes.
         winrt::hstring TransposeFlagName(_In_ seq::Track const& track) const;
 
@@ -1964,6 +1974,7 @@ namespace winrt::midisequencer::implementation
         // setting (AppSettings::TransposeSource).
         int32_t m_shownTransposeAmount{ 0 };
         bool m_shownTransposePlaying{ false };
+        std::wstring m_shownTransposeText{};
         std::optional<seq::KeyboardChord> m_shownLiveChord{};
         bool m_shownLiveChordPlaying{ false };
 

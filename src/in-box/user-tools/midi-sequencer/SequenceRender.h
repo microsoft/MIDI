@@ -111,6 +111,12 @@ namespace midisequencer
         // SkipsLiveTranspose, so the engine doesn't move them again. 0 everywhere but playback.
         int32_t HarmonyShift{ 0 };
 
+        // HarmonyShift counted in steps of the song's scale from the no-transpose key (design
+        // section 70). Chords are read moved by degree, the key isn't moved, and a generator that
+        // reads only the key is moved by the engine like any other track.
+        bool HarmonyShiftInScaleSteps{ false };
+        uint8_t NoTransposeKey{ 60 };
+
         // Chords from the keyboard (design section 69): the chord played on the transpose
         // keyboard, which replaces the Key and chords row's chord for every track, the song tick
         // where it started, and where the next one takes over (LiveHarmony in LiveChords.h).

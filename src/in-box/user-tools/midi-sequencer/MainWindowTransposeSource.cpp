@@ -100,8 +100,9 @@ namespace winrt::midisequencer::implementation
         }
 
         // What a key would do: "F3: up 5", "C3: no transpose", or "C5: plays as usual" outside
-        // the keys that set the transpose.
-        std::wstring TriedText(seq::TransposeSourceSettings const& settings, uint8_t const key)
+        // the keys that set the transpose. By scale steps, "E3: up 2 steps in C major", counted
+        // in the scale at the playhead.
+        std::wstring TriedText(seq::TransposeSourceSettings const& settings, uint8_t const key, seq::KeyChange const& scale, std::wstring const& scaleName)
         {
             auto const name = KeyName(key);
 
@@ -117,6 +118,20 @@ namespace winrt::midisequencer::implementation
             }
 
             auto const amount = seq::TransposeAmountForKey(key, settings.Playing.NoTransposeKey);
+
+            if (settings.Playing.Mode == seq::TransposeMode::ScaleSteps)
+            {
+                auto const steps = seq::TransposeStepsForAmount(scale, settings.Playing.NoTransposeKey, amount);
+
+                if (steps == 0)
+                {
+                    return std::wstring{ res::FormatString(L"TransposeTriedNoneFormat", name) };
+                }
+
+                auto const count = std::abs(steps);
+                auto const counted = std::wstring{ res::FormatString(count == 1 ? L"LiveTransposeOneStepFormat" : L"LiveTransposeStepsFormat", std::to_wstring(count)) };
+                return std::wstring{ res::FormatString(steps > 0 ? L"TransposeTriedUpStepsFormat" : L"TransposeTriedDownStepsFormat", name, counted, scaleName) };
+            }
 
             if (amount == 0)
             {
@@ -156,6 +171,7 @@ namespace winrt::midisequencer::implementation
             controls::ComboBox Channel{ nullptr };
             controls::RadioButtons KeysDo{ nullptr };
             controls::ComboBox NoTranspose{ nullptr };
+            controls::RadioButtons MoveBy{ nullptr };
             controls::CheckBox OnlyKeys{ nullptr };
             controls::ComboBox Lowest{ nullptr };
             controls::ComboBox Highest{ nullptr };
@@ -189,6 +205,7 @@ namespace winrt::midisequencer::implementation
             settings.Playing.TakesEffect = static_cast<seq::TransposeTakesEffect>(std::clamp(state.When.SelectedIndex(), 0, 2));
             settings.Playing.WhileHeld = state.Hold.SelectedIndex() == 1;
             settings.KeysDo = state.KeysDo != nullptr && state.KeysDo.SelectedIndex() == 1 ? seq::TransposeKeysDo::Chords : seq::TransposeKeysDo::Transpose;
+            settings.Playing.Mode = state.MoveBy != nullptr && state.MoveBy.SelectedIndex() == 1 ? seq::TransposeMode::ScaleSteps : seq::TransposeMode::Semitones;
             return settings;
         }
 
@@ -323,6 +340,17 @@ namespace winrt::midisequencer::implementation
                 state->LearnRoot = LearnButton(L"TransposeLearnRootName");
                 panel.Children().Append(WithLearn(state->NoTranspose, state->LearnRoot));
 
+                // Semitones, or steps of the song's scale (design section 70).
+                state->MoveBy = controls::RadioButtons{};
+                state->MoveBy.Header(winrt::box_value(res::GetString(L"MenuTransposeMoveBy")));
+                automation::AutomationProperties::SetName(state->MoveBy, res::GetString(L"MenuTransposeMoveBy"));
+                state->MoveBy.Items().Append(winrt::box_value(res::GetString(L"MenuTransposeBySemitones")));
+                state->MoveBy.Items().Append(winrt::box_value(res::GetString(L"MenuTransposeByScaleSteps")));
+                state->MoveBy.SelectedIndex(saved.Playing.Mode == seq::TransposeMode::ScaleSteps ? 1 : 0);
+                controls::ToolTipService::SetToolTip(state->MoveBy, winrt::box_value(res::GetString(L"TransposeSourceMoveByHelp")));
+                panel.Children().Append(state->MoveBy);
+                panel.Children().Append(Note(res::GetString(L"TransposeSourceMoveByHelp"), secondary));
+
                 state->OnlyKeys = controls::CheckBox{};
                 state->OnlyKeys.Content(winrt::box_value(res::GetString(L"TransposeSourceOnlyKeys")));
                 state->OnlyKeys.IsChecked(saved.OnlyKeysInRange);
@@ -437,11 +465,16 @@ namespace winrt::midisequencer::implementation
                 // ---- keeping it all in step ----
 
                 // What a key played on the keyboard now would do.
-                auto const tried = [weakState](uint8_t const key)
+                auto const tried = [weak, weakState](uint8_t const key)
                 {
-                    if (auto const current = weakState.lock(); current && current->Tried != nullptr)
+                    auto const window = weak.get();
+
+                    if (auto const current = weakState.lock(); window && current && current->Tried != nullptr)
                     {
-                        current->Tried.Text(winrt::hstring{ TriedText(WorkingSettings(*current), key) });
+                        // By scale steps, counted in the scale at the playhead.
+                        auto const tick = window->m_engine != nullptr && window->m_engine->IsPlaying() ? window->m_engine->PositionTick() : window->m_position;
+                        auto const scale = seq::TransposeScaleAt(window->m_doc, tick);
+                        current->Tried.Text(winrt::hstring{ TriedText(WorkingSettings(*current), key, scale, std::wstring{ window->KeyDisplayName(scale) }) });
                     }
                 };
 
@@ -465,6 +498,7 @@ namespace winrt::midisequencer::implementation
                     auto const transposes = on && working.KeysDo == seq::TransposeKeysDo::Transpose;
                     current->KeysDo.IsEnabled(on);
                     current->NoTranspose.IsEnabled(transposes);
+                    current->MoveBy.IsEnabled(transposes);
                     current->LearnRoot.IsEnabled(transposes);
                     current->OnlyKeys.IsEnabled(on);
                     current->Lowest.IsEnabled(range);
@@ -680,6 +714,7 @@ namespace winrt::midisequencer::implementation
                 state->When.SelectionChanged([refresh](auto&&, auto&&) { refresh(); });
                 state->Hold.SelectionChanged([refresh](auto&&, auto&&) { refresh(); });
                 state->KeysDo.SelectionChanged([refresh](auto&&, auto&&) { refresh(); });
+                state->MoveBy.SelectionChanged([refresh](auto&&, auto&&) { refresh(); });
 
                 controls::ScrollViewer scroller{};
                 scroller.Content(panel);
@@ -758,6 +793,9 @@ namespace winrt::midisequencer::implementation
                         {
                             strong->m_engine->SetTransposeSettings(chosen.Playing);
                         }
+
+                        // Semitones or scale steps changes what the button says.
+                        strong->UpdateLiveTransposeButton();
 
                         // No keyboard means no way back from an amount: go back now.
                         if (!chosen.IsOn() && saved.IsOn())

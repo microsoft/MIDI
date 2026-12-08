@@ -470,6 +470,10 @@ namespace midisequencer
         void MoveForLiveTranspose(_In_ std::wstring const& trackId, _In_ bool transposes, _In_ int32_t amount, _Inout_ std::vector<RenderedMessage>& messages);
         void ResetTransposeLocked(_In_ int32_t amount);
 
+        // A transpose marker for a performance being recorded: the semitones, or by scale steps
+        // (design section 70) the steps in the scale at a tick.
+        PerformanceEvent TransposeMarker(_In_ int32_t amount, _In_ int64_t tick) const;
+
         // Chords from the keyboard. A chord and the unwrapped tick it takes effect at; the one in
         // effect at a tick; where the next change after one is (or until); the options a piece
         // of a track is rendered with; and ending the notes made from the old chord.

@@ -357,6 +357,7 @@ namespace midisequencer
                 setting.Playing.TakesEffect = static_cast<TransposeTakesEffect>(std::clamp(NumberOr(o, L"takesEffect", 0), 0.0, 2.0));
                 setting.Playing.WhileHeld = BoolOr(o, L"whileHeld", false);
                 setting.KeysDo = static_cast<TransposeKeysDo>(std::clamp(NumberOr(o, L"keysDo", 0), 0.0, 1.0));
+                setting.Playing.Mode = static_cast<TransposeMode>(std::clamp(NumberOr(o, L"moveBy", 0), 0.0, 1.0));
             }
             catch (...)
             {
@@ -380,6 +381,7 @@ namespace midisequencer
             o.SetNamedValue(L"takesEffect", json::JsonValue::CreateNumberValue(static_cast<double>(setting.Playing.TakesEffect)));
             o.SetNamedValue(L"whileHeld", json::JsonValue::CreateBooleanValue(setting.Playing.WhileHeld));
             o.SetNamedValue(L"keysDo", json::JsonValue::CreateNumberValue(static_cast<double>(setting.KeysDo)));
+            o.SetNamedValue(L"moveBy", json::JsonValue::CreateNumberValue(static_cast<double>(setting.Playing.Mode)));
             return std::wstring{ o.Stringify() };
         }
 

@@ -536,10 +536,7 @@ namespace midisequencer
 
             if (!wasPlaying && m_transposeBase != 0 && m_sequence->LiveTranspose)
             {
-                PerformanceEvent transpose{};
-                transpose.Kind = PerformanceEventKind::Marker;
-                transpose.Marker = PerformanceMarkerKind::Transpose;
-                transpose.Amount = m_transposeBase;
+                auto transpose = TransposeMarker(m_transposeBase, startTick);
                 transpose.Timestamp = m_segment.StartTimestamp;
                 TapEvent(std::move(transpose));
             }
@@ -969,6 +966,8 @@ namespace midisequencer
                     options.LaneStartValues = startValues;
                     options.HearEpoch = HearingEpoch();
                     options.HarmonyShift = amount;
+                    options.HarmonyShiftInScaleSteps = m_transposeSettings.Mode == TransposeMode::ScaleSteps;
+                    options.NoTransposeKey = m_transposeSettings.NoTransposeKey;
                     SetLiveChordOptions(piece, options);
                     RenderMode(track, state, piece, pieceEnd, options, messages);
                     startValues = false;
@@ -1288,16 +1287,13 @@ namespace midisequencer
         {
             std::erase_if(m_tapWaiting, [unwrapped](auto const& waiting)
             {
-                return waiting.first >= unwrapped && waiting.second.Marker == PerformanceMarkerKind::Transpose;
+                return waiting.first >= unwrapped &&
+                    (waiting.second.Marker == PerformanceMarkerKind::Transpose || waiting.second.Marker == PerformanceMarkerKind::TransposeSteps);
             });
 
             if (m_tapWaiting.size() < 256)
             {
-                PerformanceEvent marker{};
-                marker.Kind = PerformanceEventKind::Marker;
-                marker.Marker = PerformanceMarkerKind::Transpose;
-                marker.Amount = amount;
-                m_tapWaiting.emplace_back(unwrapped, std::move(marker));
+                m_tapWaiting.emplace_back(unwrapped, TransposeMarker(amount, effect));
             }
         }
 
@@ -1309,6 +1305,24 @@ namespace midisequencer
             m_transposeBase = m_transposeChanges.front().second;
             m_transposeChanges.erase(m_transposeChanges.begin());
         }
+    }
+
+    _Use_decl_annotations_
+    PerformanceEvent PlaybackEngine::TransposeMarker(int32_t amount, int64_t tick) const
+    {
+        PerformanceEvent marker{};
+        marker.Kind = PerformanceEventKind::Marker;
+        marker.Marker = PerformanceMarkerKind::Transpose;
+        marker.Amount = amount;
+
+        if (m_transposeSettings.Mode == TransposeMode::ScaleSteps && m_sequence != nullptr)
+        {
+            auto const scale = TransposeScaleAt(*m_sequence, tick);
+            marker.Marker = PerformanceMarkerKind::TransposeSteps;
+            marker.Amount = TransposeStepsForAmount(scale, m_transposeSettings.NoTransposeKey, amount);
+        }
+
+        return marker;
     }
 
     _Use_decl_annotations_
@@ -1395,6 +1409,19 @@ namespace midisequencer
 
         auto& started = sent->second;
 
+        // By scale steps (design section 70), each note counts the steps in the scale where it plays.
+        auto const bySteps = transposes && amount != 0 && m_transposeSettings.Mode == TransposeMode::ScaleSteps && m_sequence != nullptr;
+        auto const movedNumber = [&](uint8_t const number, int64_t const tick)
+        {
+            if (!bySteps)
+            {
+                return TransposeNoteNumber(number, amount);
+            }
+
+            auto const scale = TransposeScaleAt(*m_sequence, tick);
+            return MoveNoteByScaleSteps(number, scale, TransposeStepsForAmount(scale, m_transposeSettings.NoTransposeKey, amount));
+        };
+
         // A note's end comes out of the same render as its start, so each end goes to the number
         // its start was sent as, whatever the amount is by then. Oldest first, for a note started
         // again before it ended.
@@ -1415,7 +1442,7 @@ namespace midisequencer
             }
 
             auto const key = (message.Words[0] & 0x0F0F0000u) | (static_cast<uint32_t>(*number) << 8);
-            auto moved = transposes ? TransposeNoteNumber(*number, amount) : *number;
+            auto moved = transposes ? movedNumber(*number, message.Tick) : *number;
 
             if (message.Kind == RenderedKind::NoteOn)
             {

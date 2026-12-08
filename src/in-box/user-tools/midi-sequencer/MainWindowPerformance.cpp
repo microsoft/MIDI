@@ -146,9 +146,11 @@ namespace winrt::midisequencer::implementation
             }
 
             case seq::PerformanceMarkerKind::Transpose:
+            case seq::PerformanceMarkerKind::TransposeSteps:
                 return event.Amount == 0
                     ? std::wstring{ res::GetString(L"PerformanceMarkerNoTranspose") }
-                    : std::wstring{ res::FormatString(L"PerformanceMarkerTransposeFormat", seq::TransposeAmountText(event.Amount)) };
+                    : std::wstring{ res::FormatString(L"PerformanceMarkerTransposeFormat",
+                        MainWindow::LiveTransposeAmountLabel(event.Amount, event.Marker == seq::PerformanceMarkerKind::TransposeSteps)) };
 
             case seq::PerformanceMarkerKind::Jump:
                 return std::wstring{ res::GetString(L"PerformanceMarkerJump") };

@@ -132,6 +132,59 @@ namespace winrt::midisequencer::implementation
         MIDIAPP_CATCH_AND_LOG(L"Unable to change when a transpose key takes effect.")
     }
 
+    _Use_decl_annotations_
+    void MainWindow::SetTransposeMode(seq::TransposeMode mode) noexcept
+    {
+        try
+        {
+            // The PC's setting, shared with Set transpose source.
+            auto& settings = seq::AppSettings::Current();
+            auto source = settings.TransposeSource();
+            source.Playing.Mode = mode;
+            settings.TransposeSource(source);
+
+            if (m_engine != nullptr)
+            {
+                m_engine->SetTransposeSettings(source.Playing);
+            }
+
+            UpdateLiveTransposeButton();
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change how live transpose moves the music.")
+    }
+
+    bool MainWindow::TransposesByScaleSteps() const
+    {
+        return seq::AppSettings::Current().TransposeSource().Playing.Mode == seq::TransposeMode::ScaleSteps;
+    }
+
+    _Use_decl_annotations_
+    std::wstring MainWindow::LiveTransposeAmountLabel(int32_t amount, bool steps)
+    {
+        auto const text = seq::TransposeAmountText(amount);
+
+        if (!steps)
+        {
+            return text;
+        }
+
+        return std::wstring{ res::FormatString(amount == 1 || amount == -1 ? L"LiveTransposeOneStepFormat" : L"LiveTransposeStepsFormat", text) };
+    }
+
+    _Use_decl_annotations_
+    std::wstring MainWindow::LiveTransposeAmountNow(int32_t amount) const
+    {
+        if (!TransposesByScaleSteps())
+        {
+            return LiveTransposeAmountLabel(amount, false);
+        }
+
+        // Counted in the scale at the playhead, as the next notes will be.
+        auto const tick = m_engine != nullptr && m_engine->IsPlaying() ? m_engine->PositionTick() : m_position;
+        auto const scale = seq::TransposeScaleAt(m_doc, tick);
+        return LiveTransposeAmountLabel(seq::TransposeStepsForAmount(scale, seq::AppSettings::Current().TransposeSource().Playing.NoTransposeKey, amount), true);
+    }
+
     void MainWindow::ShowLiveTransposeMenu()
     {
         controls::MenuFlyout menu{};
@@ -189,6 +242,27 @@ namespace winrt::midisequencer::implementation
         }
 
         menu.Items().Append(when);
+
+        // Semitones, or steps of the song's scale (design section 70).
+        controls::MenuFlyoutSubItem moveBy{};
+        moveBy.Text(res::GetString(L"MenuTransposeMoveBy"));
+
+        std::array<std::pair<seq::TransposeMode, wchar_t const*>, 2> const modes{ {
+            { seq::TransposeMode::Semitones, L"MenuTransposeBySemitones" },
+            { seq::TransposeMode::ScaleSteps, L"MenuTransposeByScaleSteps" },
+        } };
+
+        for (auto const& [mode, key] : modes)
+        {
+            controls::RadioMenuFlyoutItem item{};
+            item.Text(res::GetString(key));
+            item.GroupName(L"TransposeMode");
+            item.IsChecked(seq::AppSettings::Current().TransposeSource().Playing.Mode == mode);
+            item.Click([weak, mode](auto&&, auto&&) { if (auto s = weak.get()) { s->SetTransposeMode(mode); } });
+            moveBy.Items().Append(item);
+        }
+
+        menu.Items().Append(moveBy);
         menu.ShowAt(LiveTransposeMenuButton());
     }
 
@@ -200,7 +274,8 @@ namespace winrt::midisequencer::implementation
             auto const amount = m_engine != nullptr ? m_engine->TransposeAmount() : 0;
 
             LiveTransposeToggle().IsChecked(m_doc.LiveTranspose);
-            LiveTransposeAmountText().Text(winrt::hstring{ seq::TransposeAmountText(amount) });
+            auto const text = LiveTransposeAmountNow(amount);
+            LiveTransposeAmountText().Text(winrt::hstring{ text });
 
             // While stopped, an amount waiting for Play is shown dimmed.
             LiveTransposeAmountText().Opacity(!playing && amount != 0 ? 0.55 : 1.0);
@@ -208,15 +283,18 @@ namespace winrt::midisequencer::implementation
             // A chord from the keyboard shows on the Key and chords row header.
             UpdateLiveChordShown();
 
-            if (amount == m_shownTransposeAmount && playing == m_shownTransposePlaying)
+            if (amount == m_shownTransposeAmount && playing == m_shownTransposePlaying && text == m_shownTransposeText)
             {
                 return;
             }
 
             // The headers say the amount only while it moves notes: rebuilt when that changes.
+            // By scale steps, the same key can read as a different number of steps after a key
+            // change.
             auto const wasMoving = m_shownTransposePlaying && m_shownTransposeAmount != 0;
             m_shownTransposeAmount = amount;
             m_shownTransposePlaying = playing;
+            m_shownTransposeText = text;
 
             if (wasMoving || (playing && amount != 0))
             {
@@ -231,7 +309,7 @@ namespace winrt::midisequencer::implementation
     {
         if (m_shownTransposePlaying && m_shownTransposeAmount != 0 && m_doc.LiveTranspose && track.Transpose)
         {
-            return res::FormatString(L"LiveTransposeTrackAmountFormat", track.Name, seq::TransposeAmountText(m_shownTransposeAmount));
+            return res::FormatString(L"LiveTransposeTrackAmountFormat", track.Name, m_shownTransposeText);
         }
 
         return res::FormatString(L"LiveTransposeTrackFormat", track.Name);
@@ -242,7 +320,9 @@ namespace winrt::midisequencer::implementation
     {
         if (m_shownTransposePlaying && m_shownTransposeAmount != 0 && m_doc.LiveTranspose)
         {
-            return res::FormatString(L"KeyAndChordsPlayingInFormat", KeyDisplayName(seq::TransposedKey(key, m_shownTransposeAmount)), seq::TransposeAmountText(m_shownTransposeAmount));
+            // By scale steps the music stays in the written key.
+            auto const playingIn = TransposesByScaleSteps() ? key : seq::TransposedKey(key, m_shownTransposeAmount);
+            return res::FormatString(L"KeyAndChordsPlayingInFormat", KeyDisplayName(playingIn), m_shownTransposeText);
         }
 
         return KeyDisplayName(key);

@@ -275,17 +275,22 @@ namespace midisequencer
             live.Chord = options.LiveChord;
             live.ChordStart = options.LiveChordStart;
             live.ChordsEndBy = options.ChordsEndBy;
+            live.ShiftInScaleSteps = options.HarmonyShiftInScaleSteps;
+            live.NoTransposeKey = options.NoTransposeKey;
 
+            // By scale steps (section 70), the key stays where it is, so a generator that reads
+            // only the key makes its notes in it and the engine moves them by steps.
             auto const readsKey = generated && GeneratorReadsSongKey(sequence, clip, songTick(passStart), live);
+            auto const keyShifted = readsKey && !options.HarmonyShiftInScaleSteps;
             auto keyLive = live;
-            keyLive.Shift = readsKey ? options.HarmonyShift : 0;
+            keyLive.Shift = keyShifted ? options.HarmonyShift : 0;
 
             // The arpeggiator, the Strum and Block chords: keys held are played as they're played,
             // and chords from the row are read moved. Only another track's notes are moved after.
             auto chordsLive = live;
             chordsLive.Shift = generated && clip.Generator->ArpSource != ArpeggiatorSource::Track ? options.HarmonyShift : 0;
             auto const skipsMove = generated && (clip.Generator->Type == GeneratorType::Arpeggiator || clip.Generator->Type == GeneratorType::Strum ||
-                clip.Generator->Type == GeneratorType::BlockChords) ? clip.Generator->ArpSource != ArpeggiatorSource::Track : readsKey;
+                clip.Generator->Type == GeneratorType::BlockChords) ? clip.Generator->ArpSource != ArpeggiatorSource::Track : keyShifted;
 
             // Notes made from the row's chords end where a new chord from the keyboard starts.
             auto const readsChords = generated && clip.Generator->ArpSource == ArpeggiatorSource::Chords && (clip.Generator->Type == GeneratorType::Arpeggiator ||

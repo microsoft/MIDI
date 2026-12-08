@@ -90,6 +90,12 @@ namespace midisequencer
         // Semitones the row's chords and key are moved by.
         int32_t Shift{ 0 };
 
+        // Shift counted in steps of the song's scale instead (design section 70): it's the
+        // distance from the no-transpose key, and each chord is moved by degree. The key isn't
+        // moved, because the music stays in it.
+        bool ShiftInScaleSteps{ false };
+        uint8_t NoTransposeKey{ 60 };
+
         // The chord from the keyboard, which replaces the row's chord everywhere, and the song
         // tick where it started. It isn't moved by Shift: it's what the player holds. With no
         // chord, ChordStart is where the keyboard went back to the row, and the row's chord

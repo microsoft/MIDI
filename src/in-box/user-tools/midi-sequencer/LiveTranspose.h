@@ -21,6 +21,7 @@
 #include <vector>
 
 #include "SequenceModel.h"
+#include "TransposeSteps.h"
 
 namespace midisequencer
 {
@@ -47,6 +48,9 @@ namespace midisequencer
 
         // The key that means no transpose. Middle C.
         uint8_t NoTransposeKey{ 60 };
+
+        // Semitones, or steps of the song's scale (design section 70).
+        TransposeMode Mode{ TransposeMode::Semitones };
 
         bool operator==(LiveTransposeSettings const&) const = default;
     };
