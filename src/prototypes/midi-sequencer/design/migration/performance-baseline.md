@@ -14,7 +14,7 @@ This page says how to measure three things before the windowing migration starts
 
 The ping time is an **event-loop proxy**. A slow answer means the window's thread was busy and couldn't handle input then. It is not the time to draw a frame, and it says nothing about MIDI timing. A run that looks fine here can still draw slowly or play late.
 
-Each run is repeated three times, and the report shows the median of each number.
+Each invocation launches the app **once** and writes one result file. There is no `-Runs` option, launch loop or automatic retry. Collecting three measurements requires three separate invocations, each with a fresh just-in-time yes for its label. Keep the three files together to compare their spread; no script starts the next measurement.
 
 ## What is not measured
 
@@ -30,8 +30,9 @@ This is what the source says at the baseline commit (`423fe43517b13bc607f2c03414
 
 - `--sample` opens the sample song and sets every track's output to the General MIDI Synth (`MainWindowDocument.cpp`, `SampleSequence.cpp`). If the synth isn't found, the tracks have no output until it appears. They never fall back to the default output.
 - The sample has no controllers, no chords and no track inputs. Its controller lane is automation inside a clip, not an input.
-- When playback starts, the app connects to the outputs it needs: each track's output, the chord output (only when Play chords is on and the song has chords), the metronome, any clock outputs, and time code when it's on. It opens inputs for armed tracks, live controls, a transpose keyboard, and a clock to follow when that's on (`MainWindowPlayback.cpp`). Learn and listen inputs open only when someone uses those buttons, and the script doesn't.
-- Remote control opens a device as an input when it's on.
+- At startup and during playback preparation, the app connects to the outputs it needs: each track's output, the chord output (only when Play chords is on and the song has chords), the metronome, any clock outputs, and time code when it's on (`MainWindowPlayback.cpp:361-585`). It opens inputs for armed tracks or held-key arpeggiators, live controls, a transpose keyboard, and a clock to follow when that's on. Learn and listen inputs open only when someone uses those buttons, and the script doesn't.
+- Input echo uses the opened track sources (`MainWindowPlayback.cpp`, `OnSourceMessage` and `UpdateEchoRoutes`). The sample has no track sources or learned controller mappings (`SampleSequence.cpp`, `MainWindowLiveControls.cpp:713`). With remote control, transpose input and follow-clock input refused by the settings check, this run has no declared MIDI input or echo route. The endpoint catalog still enumerates device information; this is not a promise of no interaction with MIDI Services.
+- Remote control creates a per-process bidirectional virtual MIDI endpoint for commands and feedback when it's on (`MainWindowRemote.cpp:67`, `RemoteEndpoint.cpp:25-70`). The check refuses it entirely.
 - Auto-save only runs for a song that has a file, so the sample writes no song file.
 
 Some of those connections come from the app's settings. Before it launches anything, the script reads them and refuses to run if any could reach a device other than the synth:
@@ -52,8 +53,11 @@ The script also refuses when:
 - Unfinished performance recordings are waiting. The app offers to recover them when it starts, and that would get in the way.
 - Any copy of the Sequencer is running. The script never closes an app it didn't start.
 - The app isn't built, or the Discard button text can't be found in the app's resource file.
+- The executable has been renamed. Use `midisequencer.exe`, so the running-app checks can identify it.
 
-That is the whole guarantee: **by its settings, a run that isn't refused plays only to the General MIDI Synth.** The script can't see which endpoint each message reaches, and it trusts the source at the commit it was written for. If a later build adds a setting that opens another device, add it to the check in the same change.
+That is the scope supported by the source and settings check: **with the reviewed build and unchanged settings, the declared MIDI message destination is the General MIDI Synth.** The script checks only the actual Sequencer settings key; checking a different key would not constrain the app. It can't see which endpoint each message reaches, and it trusts the source at the commit it was written for. It does not force message-level isolation or prevent another process from changing settings after the check.
+
+The synth ID comes from `MidiSynthManager::EndpointDeviceId()`. The directory resolves an endpoint ID first, then its saved name if the ID is unavailable (`EndpointDirectory.cpp:185-245`). This means the settings check alone is not proof of the connected endpoint: device changes or an ambiguous fallback name must be accounted for before consent. If that cannot be established, refuse the run rather than claim synth-only isolation. If a later build adds a connection path, update this review and the check before requesting consent. Refuse the run if the build's routing or concurrent settings changes cannot be accounted for.
 
 ## Consent
 
@@ -61,24 +65,25 @@ Each of these needs the person at the PC to say yes, just before, for that one n
 
 | Action | What it does |
 | --- | --- |
-| `-CheckOnly` | Reads the app's settings, the unfinished recordings folder and the process list, and reports whether a run would be refused. It launches nothing and changes nothing. |
+| `-CheckOnly -ConsentGiven` | Reads the app's settings, the unfinished recordings folder and the process list, and reports whether a run would be refused. It launches nothing and changes nothing. |
 | `-SelfTest -ConsentGiven` | Tests the helpers. It creates a hidden message-only window inside the PowerShell process, writes and then deletes a test key next to the app's settings, and writes and deletes a test snapshot file. It starts no app and opens no MIDI session. |
-| `-Label <name> -ConsentGiven` | The measuring run: three launches of the Sequencer, about 20 seconds of audible playback each, two to three minutes in all. |
+| `-Label <name> -ConsentGiven` | One launch of the Sequencer, about 20 seconds of audible playback plus startup, settling and cleanup. Allow about one minute; a slow startup or close can take longer. The invocation exits without launching again. |
 | `-RestoreSettingsFrom <file> -ConsentGiven` | Puts the app's settings back from a snapshot. Only when the person at the PC asks for it. |
 
-When asking, say what will happen, using the table above. Don't run anything while MIDI Services is being restarted, while notes are stuck on a device, or while the person is recording. Run it once, fix what it shows, and then do at most one confirming run. A confirming run needs a new yes.
+When asking, name the label and say what will happen, using the table above. Don't run anything while MIDI Services is being restarted, while notes are stuck on a device, or while the person is recording. After a run finds a problem, stop and fix it before at most one confirming run. A confirmation and each additional baseline measurement need their own new yes. Never put these invocations in a loop or chain them behind one approval.
 
 ## Steps
 
 Run these from `src\prototypes\midi-sequencer\design\migration`.
 
 1. Build the app in Release, x64, from the commit being measured. For the baseline that is `423fe43517b13bc607f2c03414c44f05bfe04e61`. Build with low priority and at most four compile processes, since other builds may be running on the same PC.
-2. Close any copy of the Sequencer that is running, and deal with any unfinished performance recordings in the app.
-3. With a yes: `.\Measure-SequencerBaseline.ps1 -CheckOnly`. If it says a run would be refused, change the setting in the app's Settings, not in the registry, and check again.
+2. Leave any running copy or unfinished performance recording to the person at the PC. Don't close their app or recover a recording on their behalf. Any setup launch or settings change needs separate approval.
+3. With a yes for this check: `.\Measure-SequencerBaseline.ps1 -CheckOnly -ConsentGiven`. If it says a run would be refused, stop. Any necessary settings change must use the app's Settings, not a registry edit, and needs its own approval before proceeding.
 4. With a yes: `.\Measure-SequencerBaseline.ps1 -SelfTest -ConsentGiven`.
-5. With a yes for this run: `.\Measure-SequencerBaseline.ps1 -Label baseline-423fe43 -ConsentGiven`.
+5. With a yes for this one named launch: `.\Measure-SequencerBaseline.ps1 -Label baseline-423fe43-run-1 -ConsentGiven`.
 6. Don't use the PC for heavy work during the run (a build, a video call, another playback). The script records how busy the PC was before it started and warns when it's over 40 percent.
 7. Keep the two files the script writes in `G:\midi-scratch\sequencer-baseline` (or `-OutputFolder`): the result, `<label>-<time>.json`, and the settings snapshot, `<label>-<time>-settings.json`. Don't commit them, because they name the PC.
+8. Inspect the result and cleanup before considering another measurement. Only after a fresh yes, repeat step 5 in a separate invocation with `baseline-423fe43-run-2`, then later with `baseline-423fe43-run-3` after another fresh yes. Approval for run 1 is not approval for either later launch.
 
 The default app path is `src\in-box\vsfiles-sdk\out\midisequencer\x64\Release\midisequencer.exe` under the repository. Use `-Exe` to point at another build.
 
@@ -93,18 +98,19 @@ After each run the script cleans up one step at a time. Each step is reported on
 
 The script never force-kills the app. Killing it would skip Stop, so notes could stay stuck. If playback isn't confirmed stopped, the app is left open so the person at the PC can stop it from the app.
 
-The batch stops, and no further run starts, as soon as any of these happens:
+The invocation fails, and no retry or further launch starts, if any of these happens:
 
 - A run fails.
 - A cleanup step isn't verified.
 - The settings no longer match the snapshot before a run.
 - The settings don't match the snapshot after restoring.
+- The Mixer or its writable sliders cannot be found, a UI Automation edit fails, or the result cannot be written. The script never substitutes sliders from another pane.
 
 When it stops with something left over, it prints `STOPPED`, what it knows, and what not to do. Then ask the person at the PC. Don't kill the app, send a panic or restart a service to recover.
 
 Pressing Ctrl+C isn't a supported way to stop a run. If it happens, read what the script printed and ask the person at the PC before doing anything else.
 
-Exit codes: 0 done, 2 no consent, 3 refused before anything was launched or changed, 4 a run failed but its cleanup was verified and the settings came back, 5 cleanup wasn't verified or the settings weren't put back.
+Exit codes: 0 done, 2 no consent, 3 preflight refused, 4 a measurement or report failed without an unresolved cleanup failure, 5 cleanup wasn't verified or the settings weren't put back.
 
 ## What the script changes
 
@@ -114,16 +120,16 @@ Exit codes: 0 done, 2 no consent, 3 refused before anything was launched or chan
 
 ## Comparing after a step
 
-Use the same PC, the same power plan, a Release x64 build, and the same window size. Run the script again with a new label, and either compare on the spot or compare two saved files:
+Use the same PC, the same power plan, a Release x64 build, and the same window size. Each new launch still needs fresh approval. Run once with a new label, and either compare that measurement on the spot or compare two saved files:
 
-- `.\Measure-SequencerBaseline.ps1 -Label after-step-4 -ConsentGiven -CompareWith G:\midi-scratch\sequencer-baseline\baseline-423fe43-<time>.json`
+- `.\Measure-SequencerBaseline.ps1 -Label after-step-4-run-1 -ConsentGiven -CompareWith G:\midi-scratch\sequencer-baseline\baseline-423fe43-run-1-<time>.json`
 - `.\Measure-SequencerBaseline.ps1 -CompareFiles before.json, after.json` (no app is started)
 
-The table shows each median and the percent change.
+The table compares the metrics in those two files, including the ping percentiles, and their percent change. It does not combine independently approved launches. Compare all three result files from each revision when judging run-to-run spread.
 
 ## Judging a difference
 
-There are no approved number limits. A difference larger than the run-to-run spread (look at the three runs in the result file) is a regression. It needs an explanation and either a fix or approval from the person who owns the migration. Differences inside the spread are noise.
+There are no approved number limits. A regression beyond run-to-run variation (compare the three separately approved result files) needs an explanation and a fix or Pete's approval. Variation within that spread does not establish a regression.
 
 Any failed or timed-out ping answer is a defect to investigate. Remember that the ping is an event-loop proxy: a better ping time doesn't prove faster drawing or better MIDI timing.
 

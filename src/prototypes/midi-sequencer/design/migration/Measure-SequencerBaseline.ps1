@@ -3,7 +3,7 @@
 Measures how the Windows MIDI Sequencer starts, how much memory it uses, and how well its window keeps up while a song plays.
 
 .DESCRIPTION
-This script launches the Sequencer, opens a Windows MIDI Services session and plays the sample sequence out loud. Every launch needs the person at the PC to say yes to that named run first. Read performance-baseline.md in this folder before using it.
+This script launches the Sequencer once, opens a Windows MIDI Services session and plays the sample sequence out loud. Every invocation that launches the app needs the person at the PC to say yes to that named run first. There is no batch or automatic retry. Read performance-baseline.md in this folder before using it.
 
 What a run can reach (checked against the source at the commit this script was written for, not at run time):
   - The sample sequence's tracks all play to the General MIDI Synth. If the synth isn't found, the tracks have no output and the
@@ -12,8 +12,9 @@ What a run can reach (checked against the source at the commit this script was w
     controller messages to the synth.
   - Settings can add more connections: the metronome's device, clock and time code outputs, a clock to follow, a transpose
     keyboard, remote control, and Play chords with a chosen default output. The script reads those settings first and refuses to
-    start if any of them would add a device other than the synth. That is the whole guarantee. The script can't see which
-    endpoint each message reaches, so it can't prove it at run time.
+    start if any of them would add a route outside the declared scope. This is a source-and-settings check, not message-level
+    isolation. The script can't see which endpoint each message reaches or prevent concurrent settings changes. Do not run if
+    the build's routing or concurrent changes cannot be accounted for; see performance-baseline.md.
 
 For each run it:
   1. Starts the app with the sample sequence and times how long the window, then the sample, takes to appear.
@@ -27,7 +28,7 @@ For each run it:
      sliders back, closes the app through its window (answering Discard) and waits for that process to exit.
 
 This script never force-kills the app. If it can't confirm that playback stopped or that the app it started has exited, it stops
-the whole batch, leaves the app as it is, keeps the settings snapshot file, and prints what it knows. Then ask the person at the
+the measurement, leaves the app as it is, keeps the settings snapshot file, and prints what it knows. Then ask the person at the
 PC what to do. Don't kill the app, send a panic or restart a service to recover.
 
 Before any launch it saves the app's settings to a snapshot file in -OutputFolder and reads the file back to check it. After each
@@ -37,13 +38,13 @@ while a copy of the Sequencer is running, because the app writes its settings wh
 Drawing notes and pointer-only gestures cannot be measured without taking the mouse, so they are not part of this script.
 
 .PARAMETER Label
-A short name for the result, for example baseline-423fe43.
+A short name for this one launch, for example baseline-423fe43-run-1.
 
 .PARAMETER OutputFolder
 Where results and settings snapshots go. Defaults to G:\midi-scratch\sequencer-baseline.
 
 .PARAMETER ConsentGiven
-Required to launch the app, to run the self test, and to restore settings from a file. Without it the script stops before doing anything. Add it only when the person at the PC has said yes to this specific run.
+Required to launch the app, check settings, run the self test, or restore settings from a file. Add it only when the person at the PC has said yes to this specific named action. It covers one launch, never subsequent invocations.
 
 .PARAMETER CheckOnly
 Reads the app's settings and reports whether a run would be refused. It launches nothing, opens no MIDI session, and changes nothing.
@@ -55,30 +56,30 @@ Tests the helpers (statistics, the ping, the settings snapshot and restore, the 
 A settings snapshot file this script wrote. Puts the app's settings back from it and checks them, then stops. It refuses while any copy of the Sequencer is running. Use it only when the person at the PC asks for it.
 
 .PARAMETER CompareWith
-Path to an earlier result .json file. Runs the app as usual, then prints the medians of both side by side.
+Path to an earlier result .json file. Runs the app once, then prints the metrics of both results side by side.
 
 .PARAMETER CompareFiles
 Two result .json files (before, then after). Prints their medians side by side without launching the app.
 
 .EXAMPLE
-.\Measure-SequencerBaseline.ps1 -CheckOnly
+.\Measure-SequencerBaseline.ps1 -CheckOnly -ConsentGiven
 .EXAMPLE
 .\Measure-SequencerBaseline.ps1 -SelfTest -ConsentGiven
 .EXAMPLE
-.\Measure-SequencerBaseline.ps1 -Label baseline-423fe43 -ConsentGiven
+.\Measure-SequencerBaseline.ps1 -Label baseline-423fe43-run-1 -ConsentGiven
 
 .EXAMPLE
-.\Measure-SequencerBaseline.ps1 -Label after-step-4 -ConsentGiven -CompareWith G:\midi-scratch\sequencer-baseline\baseline-423fe43.json
+.\Measure-SequencerBaseline.ps1 -Label after-step-4-run-1 -ConsentGiven -CompareWith G:\midi-scratch\sequencer-baseline\baseline-423fe43-run-1-<time>.json
 
 .EXAMPLE
 .\Measure-SequencerBaseline.ps1 -CompareFiles before.json, after.json
 #>
 [CmdletBinding()]
 param(
+    [ValidatePattern('^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$')]
     [string] $Label = 'baseline',
     [string] $Exe = '',
     [string] $OutputFolder = 'G:\midi-scratch\sequencer-baseline',
-    [int] $Runs = 3,
     [int] $IdleSeconds = 5,
     [int] $SettleSeconds = 5,
     [int] $PlaySeconds = 20,
@@ -91,6 +92,7 @@ param(
     [int] $Width = 1240,
     [int] $Height = 900,
     [string] $SampleName = 'Night Drive Sketch',
+    [ValidateSet('Software\Microsoft\Windows MIDI Services\Tools\midisequencer')]
     [string] $SettingsKeyPath = 'Software\Microsoft\Windows MIDI Services\Tools\midisequencer',
     [string] $CompareWith = '',
     [string[]] $CompareFiles = @(),
@@ -694,7 +696,8 @@ function Get-SettingsScopeProblems
     $enabledOf = {
         param($Object, [bool] $Default)
 
-        $flag = $Object.PSObject.Properties['enabled']
+        # JSON names are case-sensitive in the app. "Enabled" must not override its default.
+        $flag = $Object.PSObject.Properties | Where-Object { $_.Name -ceq 'enabled' } | Select-Object -First 1
 
         if ($null -ne $flag -and $flag.Value -is [bool]) { return $flag.Value }
 
@@ -703,7 +706,7 @@ function Get-SettingsScopeProblems
 
     if ((& $readNumber 'RemoteControlEnabled') -ne 0)
     {
-        $problems.Add('Remote control is on. It opens a device as an input.')
+        $problems.Add('Remote control is on. It creates a bidirectional virtual endpoint for commands and feedback.')
     }
 
     if ((& $readNumber 'MetronomeEnabled') -ne 0)
@@ -809,7 +812,7 @@ function Get-UnfinishedPerformances
 
 function Get-RunningSequencers
 {
-    return ,@(Get-Process -Name midisequencer -ErrorAction SilentlyContinue)
+    return ,@(Get-Process -ErrorAction Stop | Where-Object { $_.ProcessName -eq 'midisequencer' })
 }
 
 # Every reason to refuse a run before anything is launched.
@@ -838,6 +841,10 @@ function Get-RunRefusals
     if (-not (Test-Path -LiteralPath $Exe))
     {
         $refusals.Add("The app isn't built: $Exe")
+    }
+    elseif ([System.IO.Path]::GetFileName($Exe) -ine 'midisequencer.exe')
+    {
+        $refusals.Add('Use an unrenamed midisequencer.exe build so the running-app checks can identify it.')
     }
 
     # The script closes the app by answering Discard by name. Without the text it couldn't close it.
@@ -974,14 +981,18 @@ if ($SelfTest)
     Assert-That ((Get-Median $latencies) -lt 20) "idle median is $([Math]::Round((Get-Median $latencies), 2)) ms"
 
     Write-Host 'Settings snapshot and restore'
-    $testPath = 'Software\Microsoft\Windows MIDI Services\Tools\SequencerBaselineSelfTest'
+    $testPath = 'Software\Microsoft\Windows MIDI Services\Tools\SequencerBaselineSelfTest-' + [Guid]::NewGuid().ToString('N')
     New-Item -ItemType Directory -Path $OutputFolder -Force | Out-Null
     $testFile = Join-Path $OutputFolder ("selftest-{0}-settings.json" -f (Get-Date).ToString('yyyyMMdd-HHmmss'))
+    $missing = Read-Settings $testPath
+
+    if ($missing.Existed -or (Test-Path -LiteralPath $testFile))
+    {
+        throw 'The self-test output already exists. Nothing there was changed.'
+    }
 
     try
     {
-        [Microsoft.Win32.Registry]::CurrentUser.DeleteSubKeyTree($testPath, $false)
-        $missing = Read-Settings $testPath
         Assert-That (-not $missing.Existed) 'test key starts missing'
 
         $key = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey($testPath)
@@ -1098,6 +1109,7 @@ if ($SelfTest)
     Assert-That ((Get-ProblemCount @{ ClockOutputs = 'not json' }) -eq 1) 'clock outputs that cannot be read are refused'
     Assert-That ((Get-ProblemCount @{ TimeCode = '{"id":"a"}' }) -eq 1) 'time code with a device and no on/off is refused (the app treats it as on)'
     Assert-That ((Get-ProblemCount @{ TimeCode = '{"id":"a","enabled":false}' }) -eq 0) 'time code that is off is allowed'
+    Assert-That ((Get-ProblemCount @{ TimeCode = '{"id":"a","Enabled":false}' }) -eq 1) 'a differently cased flag does not turn time code off in the app'
     Assert-That ((Get-ProblemCount @{ FollowClock = '{"id":"a"}' }) -eq 0) 'following a clock with no on/off is allowed (the app treats it as off)'
     Assert-That ((Get-ProblemCount @{ FollowClock = '{"id":"a","enabled":true}' }) -eq 1) 'following a clock that is on is refused'
     Assert-That ((Get-ProblemCount @{ TransposeSource = '{"name":"Keys"}' }) -eq 1) 'a transpose keyboard is refused'
@@ -1323,15 +1335,13 @@ function Invoke-OneRun
             Start-Sleep -Milliseconds 1000
         }
 
-        # Only the Mixer's sliders. If the Mixer panel isn't in the UI Automation tree, the whole
-        # window is searched and the report says so, with the name of each slider it moved.
+        # Never substitute unrelated controls if the Mixer isn't exposed through UI Automation.
         $sliderRoot = Find-ById $root 'MixerPanel'
         $edits.SliderScope = 'MixerPanel'
 
         if ($null -eq $sliderRoot)
         {
-            $sliderRoot = $root
-            $edits.SliderScope = 'Window (MixerPanel not found)'
+            throw 'MixerPanel was not found through UI Automation. No other sliders were substituted.'
         }
 
         $sliderCondition = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::Slider)
@@ -1345,6 +1355,11 @@ function Invoke-OneRun
                 $sliders += [pscustomobject]@{ Range = $range; Original = $range.Current.Value }
                 $edits.SliderNames += "$($candidate.Current.Name) (id '$($candidate.Current.AutomationId)')"
             }
+        }
+
+        if ($sliders.Count -eq 0)
+        {
+            throw 'No writable Mixer sliders were found through UI Automation.'
         }
 
         $scroller = $null
@@ -1391,7 +1406,7 @@ function Invoke-OneRun
                     $slider.Range.SetValue($minimum + ($maximum - $minimum) * (0.5 + 0.3 * $phase))
                     $edits.MixerSlidersMoved++
                 }
-                catch { $edits.UiaErrors++ }
+                catch { $edits.UiaErrors++; throw }
             }
 
             if ($null -ne $scrollPattern)
@@ -1413,7 +1428,7 @@ function Invoke-OneRun
 
                     $edits.ScrollSteps++
                 }
-                catch { $edits.UiaErrors++ }
+                catch { $edits.UiaErrors++; throw }
             }
 
             $step++
@@ -1518,22 +1533,38 @@ function Invoke-OneRun
         $playbackSafe = $cleanup.Playback -eq 'NotStarted' -or $cleanup.Playback -eq 'Stopped'
 
         # 3. Mixer sliders back where they were. The changes are discarded when the app closes anyway.
-        if ($slidersMoved)
+        $slidersRestored = -not $slidersMoved
+
+        try
         {
-            $cleanup.Sliders = 'Skipped'
-
-            if ($playbackSafe -and $null -ne $process -and -not $process.HasExited)
+            if ($slidersMoved)
             {
-                $restored = 0
+                $cleanup.Sliders = 'Skipped'
 
-                foreach ($slider in $sliders)
+                if ($playbackSafe -and $null -ne $process -and -not $process.HasExited)
                 {
-                    try { $slider.Range.SetValue($slider.Original); $restored++ }
-                    catch { $notes.Add("Couldn't put a slider back: $($_.Exception.Message)") }
-                }
+                    $restored = 0
 
-                $cleanup.Sliders = "Restored $restored of $($sliders.Count)"
+                    foreach ($slider in $sliders)
+                    {
+                        try
+                        {
+                            $slider.Range.SetValue($slider.Original)
+                            if ($slider.Range.Current.Value -ne $slider.Original) { throw 'The slider did not return to its original value.' }
+                            $restored++
+                        }
+                        catch { $notes.Add("Couldn't put a slider back: $($_.Exception.Message)") }
+                    }
+
+                    $slidersRestored = $restored -eq $sliders.Count
+                    $cleanup.Sliders = "Restored $restored of $($sliders.Count)"
+                }
             }
+        }
+        catch
+        {
+            $cleanup.Sliders = 'NotVerified'
+            $notes.Add("Restoring sliders failed: $($_.Exception.Message)")
         }
 
         # 4. Close the app this run started, but only once playback is known to be stopped. If it
@@ -1579,7 +1610,7 @@ function Invoke-OneRun
         if (-not $appExited) { $result.LeftRunningProcessId = $process.Id }
         elseif ($null -ne $process) { try { $result.ExitCode = $process.ExitCode } catch { } }
 
-        $result.CleanupVerified = $playbackSafe -and $appExited -and ($cleanup.Ping -eq 'NotStarted' -or $cleanup.Ping -eq 'Stopped')
+        $result.CleanupVerified = $playbackSafe -and $appExited -and $slidersRestored -and ($cleanup.Ping -eq 'NotStarted' -or $cleanup.Ping -eq 'Stopped')
         $result.Cleanup = $cleanup
         $result.CleanupNotes = @($notes | ForEach-Object { [string]$_ })
         $result.Edits = $edits
@@ -1587,13 +1618,17 @@ function Invoke-OneRun
 
     if ($measured -and $cleanup.Ping -eq 'Stopped')
     {
-        $times = $ping.Times()
-        $latencies = $ping.Latencies()
+        try
+        {
+            $times = $ping.Times()
+            $latencies = $ping.Latencies()
 
-        $result.PingFailures = $ping.Failures
-        $result.Idle = Get-LatencyStats $times $latencies $marks.IdleStart $marks.IdleEnd
-        $result.Playing = Get-LatencyStats $times $latencies $marks.PlayStart $marks.PlayEnd
-        $result.PlayingWithMixerAndScroll = Get-LatencyStats $times $latencies $marks.EditStart $marks.EditEnd
+            $result.PingFailures = $ping.Failures
+            $result.Idle = Get-LatencyStats $times $latencies $marks.IdleStart $marks.IdleEnd
+            $result.Playing = Get-LatencyStats $times $latencies $marks.PlayStart $marks.PlayEnd
+            $result.PlayingWithMixerAndScroll = Get-LatencyStats $times $latencies $marks.EditStart $marks.EditEnd
+        }
+        catch { $result.Error = "Computing ping statistics failed: $($_.Exception.Message)" }
     }
     elseif ($measured)
     {
@@ -1611,7 +1646,7 @@ function Get-MetricTable
 {
     param($Runs)
 
-    $good = @($Runs | Where-Object { -not $_.Error })
+    $good = @($Runs | Where-Object { -not $_.Error -and $_.CleanupVerified })
     $rows = [ordered]@{}
 
     $add = {
@@ -1699,14 +1734,13 @@ if ($CompareFiles.Count -gt 0)
     exit 0
 }
 
-# Exit codes: 0 done, 2 no consent, 3 refused before anything changed, 4 a run failed but its
-# cleanup was verified and the settings came back, 5 cleanup wasn't verified (playback not
-# confirmed stopped, or the app left running) or the settings weren't put back.
+# Exit codes: 0 done, 2 no consent, 3 preflight refused, 4 a measurement or report failed without
+# an unresolved cleanup failure, 5 cleanup wasn't verified or settings weren't put back.
 
-# Only the app's own settings key, never anything wider.
-if ($SettingsKeyPath -notmatch '^Software\\Microsoft\\Windows MIDI Services\\Tools\\[^\\]+$')
+# Checking a different key would not constrain the settings the app actually loads.
+if ($SettingsKeyPath -ne 'Software\Microsoft\Windows MIDI Services\Tools\midisequencer')
 {
-    throw "-SettingsKeyPath must be one key under Software\Microsoft\Windows MIDI Services\Tools: $SettingsKeyPath"
+    throw '-SettingsKeyPath must be the Sequencer settings key.'
 }
 
 if (-not [string]::IsNullOrEmpty($RestoreSettingsFrom))
@@ -1751,11 +1785,18 @@ if (-not [string]::IsNullOrEmpty($RestoreSettingsFrom))
 
 if ($CheckOnly)
 {
+    if (-not $ConsentGiven)
+    {
+        Write-Host 'Checking the app settings needs approval for this named action. Nothing was read or launched.'
+        exit 2
+    }
+
     $refusals = Get-RunRefusals (Read-Settings $SettingsKeyPath)
 
     if ($refusals.Count -eq 0)
     {
-        Write-Host 'A run would not be refused. By the settings, the sample would play only to the General MIDI Synth.'
+        Write-Host 'No extra MIDI routes were found in the checked settings. The reviewed sample targets the General MIDI Synth.'
+        Write-Host 'This does not verify the build or isolate messages. Refuse the run if routing or concurrent changes cannot be accounted for.'
         Write-Host 'This was a check only. Nothing was launched or changed.'
         exit 0
     }
@@ -1766,12 +1807,12 @@ if ($CheckOnly)
     exit 3
 }
 
-if ($Runs -gt 0)
+else
 {
     if (-not $ConsentGiven)
     {
-        Write-Host "This script launches the Sequencer $Runs time(s). Each run opens a Windows MIDI Services session and plays the sample sequence out loud through the General MIDI Synth. Nothing was started."
-        Write-Host 'Add -ConsentGiven when the person at the PC has said yes to this run.'
+        Write-Host "This script launches the Sequencer once for '$Label'. It opens a Windows MIDI Services session and plays the sample sequence out loud through the General MIDI Synth. Nothing was started."
+        Write-Host 'Add -ConsentGiven only after approval for this one named launch. Another launch needs a new invocation and fresh approval.'
         exit 2
     }
 
@@ -1836,7 +1877,7 @@ if ($Runs -gt 0)
         PowerPlan            = ((powercfg /getactivescheme) -join ' ').Trim()
         BackgroundCpuPercent = $backgroundCpu
         WindowSize           = "$Width x $Height at $X,$Y"
-        Settings             = [ordered]@{ Runs = $Runs; IdleSeconds = $IdleSeconds; SettleSeconds = $SettleSeconds; PlaySeconds = $PlaySeconds; PingIntervalMilliseconds = $PingIntervalMilliseconds; StopTimeoutSeconds = $StopTimeoutSeconds; CloseTimeoutSeconds = $CloseTimeoutSeconds }
+        Settings             = [ordered]@{ Runs = 1; IdleSeconds = $IdleSeconds; SettleSeconds = $SettleSeconds; PlaySeconds = $PlaySeconds; PingIntervalMilliseconds = $PingIntervalMilliseconds; StopTimeoutSeconds = $StopTimeoutSeconds; CloseTimeoutSeconds = $CloseTimeoutSeconds }
         SettingsSnapshot     = $settingsFile
         Runs                 = @()
     }
@@ -1850,63 +1891,37 @@ if ($Runs -gt 0)
 
     try
     {
-        for ($run = 1; $run -le $Runs; $run++)
+        if ((ConvertTo-SettingsJson (Read-Settings $SettingsKeyPath)) -ne (ConvertTo-SettingsJson $snapshot))
         {
-            # Every run starts from the settings checked above.
-            if ((ConvertTo-SettingsJson (Read-Settings $SettingsKeyPath)) -ne (ConvertTo-SettingsJson $snapshot))
-            {
-                $stopReason = "Before run ${run}: the settings no longer match the snapshot."
-                break
-            }
+            throw 'Before launch: the settings no longer match the snapshot.'
+        }
 
-            $refusals = Get-RunRefusals $snapshot
+        $refusals = Get-RunRefusals $snapshot
 
-            if ($refusals.Count -gt 0)
-            {
-                $stopReason = "Before run ${run}: $($refusals -join ' ')"
-                break
-            }
+        if ($refusals.Count -gt 0)
+        {
+            throw "Before launch: $($refusals -join ' ')"
+        }
 
-            Write-Host "Run $run of $Runs ..."
+        Write-Host "One launch: $Label ..."
 
-            # From here the app can write its settings, so they need putting back.
-            $needRestore = $true
-            $result = Invoke-OneRun -Number $run
-            $report.Runs += $result
+        # One approval permits one call. There is deliberately no loop or retry.
+        $needRestore = $true
+        $cleanupUnverified = $true
+        $result = Invoke-OneRun -Number 1
+        $report.Runs += $result
+        $cleanupUnverified = -not $result.CleanupVerified
+        $appLeftRunning = $result.LeftRunningProcessId
 
-            Write-Host ("  playback {0}, ping {1}, close {2}" -f $result.Cleanup.Playback, $result.Cleanup.Ping, $result.Cleanup.Close)
+        Write-Host ("  playback {0}, ping {1}, sliders {2}, close {3}" -f $result.Cleanup.Playback, $result.Cleanup.Ping, $result.Cleanup.Sliders, $result.Cleanup.Close)
 
-            if (-not $result.CleanupVerified)
-            {
-                $cleanupUnverified = $true
-                $appLeftRunning = $result.LeftRunningProcessId
-                $stopReason = "Run ${run}: cleanup was not verified ($(@($result.CleanupNotes) -join ' '))"
-                break
-            }
-
-            $running = Get-RunningSequencers
-
-            if ($running.Count -gt 0)
-            {
-                $stopReason = "After run ${run}: a copy of the Sequencer is still running (process $(($running | ForEach-Object { $_.Id }) -join ', ')). This script didn't start it."
-                break
-            }
-
-            $settingsRestored = Restore-Settings $snapshot
-
-            if (-not $settingsRestored)
-            {
-                $stopReason = "After run ${run}: the settings don't match the snapshot after restoring."
-                break
-            }
-
-            $needRestore = $false
-
-            if ($result.Error)
-            {
-                $stopReason = "Run ${run} failed: $($result.Error)"
-                break
-            }
+        if (-not $result.CleanupVerified)
+        {
+            $stopReason = "Cleanup was not verified ($(@($result.CleanupNotes) -join ' '))"
+        }
+        elseif ($result.Error)
+        {
+            $stopReason = "The run failed: $($result.Error)"
         }
     }
     catch
@@ -1919,19 +1934,26 @@ if ($Runs -gt 0)
         # them when it closes.
         if ($needRestore)
         {
-            $running = Get-RunningSequencers
-
-            if ($null -eq $appLeftRunning -and $running.Count -eq 0)
+            try
             {
-                try { $settingsRestored = Restore-Settings $snapshot }
-                catch { $settingsRestored = $false; $restoreNote = "Restoring failed: $($_.Exception.Message)" }
+                $running = Get-RunningSequencers
 
-                if (-not $settingsRestored -and $null -eq $restoreNote) { $restoreNote = "The settings don't match the snapshot after restoring." }
+                if ($null -eq $appLeftRunning -and $running.Count -eq 0)
+                {
+                    $settingsRestored = Restore-Settings $snapshot
+
+                    if (-not $settingsRestored) { $restoreNote = "The settings don't match the snapshot after restoring." }
+                }
+                else
+                {
+                    $settingsRestored = $false
+                    $restoreNote = 'Not restored: a copy of the Sequencer is still running and would write its settings when it closes.'
+                }
             }
-            else
+            catch
             {
                 $settingsRestored = $false
-                $restoreNote = 'Not restored: a copy of the Sequencer is still running and would write its settings when it closes.'
+                $restoreNote = "Checking running apps or restoring settings failed: $($_.Exception.Message)"
             }
         }
 
@@ -1943,7 +1965,12 @@ if ($Runs -gt 0)
         $report.RunsAttempted = $report.Runs.Count
 
         try { $report.Medians = Get-MetricTable $report.Runs }
-        catch { $report.Medians = [ordered]@{} }
+        catch
+        {
+            $report.Medians = [ordered]@{}
+            $stopReason = "Summarizing the result failed: $($_.Exception.Message)"
+            $report.StopReason = $stopReason
+        }
 
         try
         {
@@ -1953,7 +1980,8 @@ if ($Runs -gt 0)
         }
         catch
         {
-            Write-Host "Couldn't write the result file: $($_.Exception.Message)"
+            $stopReason = "Couldn't write the result file: $($_.Exception.Message)"
+            Write-Host $stopReason
         }
 
         if ($cleanupUnverified -or $null -ne $appLeftRunning -or $settingsRestored -eq $false)
@@ -1961,7 +1989,7 @@ if ($Runs -gt 0)
             Write-Host ''
             Write-Host 'STOPPED. Ask the person at the PC what to do next. Do not kill the app, send a panic or restart a service.'
 
-            if ($cleanupUnverified)
+            if ($cleanupUnverified -and $report.Runs.Count -gt 0)
             {
                 $lastRun = $report.Runs[$report.Runs.Count - 1]
                 Write-Host ("  Last run: playback {0}, ping {1}, close {2}." -f $lastRun.Cleanup.Playback, $lastRun.Cleanup.Ping, $lastRun.Cleanup.Close)
@@ -1970,6 +1998,10 @@ if ($Runs -gt 0)
                 {
                     Write-Host '  Playback was not confirmed stopped. Notes may still be sounding on the General MIDI Synth.'
                 }
+            }
+            elseif ($cleanupUnverified)
+            {
+                Write-Host '  No cleanup result was returned. App and playback state are unknown; do not start another run.'
             }
 
             if ($null -ne $appLeftRunning)

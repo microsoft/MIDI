@@ -1,9 +1,10 @@
 # Sequencer windowing migration: contracts
 
-Status: **draft from step 0, revised after the coordinator's first review.** This page has two kinds of rule:
+Status: **infrastructure contracts frozen for step 1 after the coordinator's review and the corrections below.** The performance baseline is still unmeasured, so step 0 as a whole is not complete. This page separates:
 
-- **Infrastructure contracts** are the pane IDs, the shape of a command and its results, the context and selection rules, placement identity, song switching, the edit journal, the key order, the AutomationId rules and file ownership. They become frozen when the migration coordinator approves them. After that, a change needs a written request to session B and a ledger update, so every session builds against the same rules.
+- **Infrastructure contracts** are the pane IDs, the shape of a command and its results, the context and selection rules, placement identity, song switching, the edit journal, the key order, the AutomationId rules and file ownership. These rules are accepted and frozen for step 1. Changing them needs a written request to session B and a ledger update, so every session builds against the same rules.
 - **Per-feature command IDs** are the IDs in the ledger's command ID column. They are not frozen by this page. Each one is a candidate until its owner maps it to a real operation (section 3.1).
+- **Stage view F11/Esc behavior** is not frozen. Pete must decide it before step 3. Freezing the focus and hold-release rules does not choose those keys.
 
 The word "session" here means one of the sessions doing the migration: B (shell and integration), C (application and commands), D (Settings and shortcuts), E (clip editors) and F (Mixer, Event list and Stage view).
 
@@ -90,7 +91,7 @@ The ledger's command ID column is a list of candidates, not frozen IDs. Every ID
 - **A result.** One of:
   - `Done`: the work was done. It carries the name of the undo step if it made one, and the IDs of anything it created.
   - `Canceled`: the person said no, or the app stopped the work. It carries why: the person canceled, a newer request of the same kind replaced it, or the window is closing.
-  - `Stale`: the song or an object the command was given changed before the work could be applied, so nothing was changed. It carries why: `DocumentChanged` (a different song is open now), `ObjectGone` (the track, clip, placement or scene no longer exists), `VersionChanged` (the object is still there but was edited since the work started, and the work can't be applied on top of that edit) or `SettingChanged` (a Settings value was changed somewhere else since).
+  - `Stale`: the song or an object the command was given changed before the work could be applied, so nothing was changed. It carries why: `DocumentChanged` (a different song is open now), `ObjectGone` (the track, clip, placement or scene no longer exists), `TrackChanged` (a placement moved from the track required by this command), `VersionChanged` (the object is still there but was edited since the work started, and the work can't be applied on top of that edit) or `SettingChanged` (a Settings value was changed somewhere else since).
   - `NotAvailable`: the command can't run in this context. It carries the reason.
   - `Failed`: something went wrong. It carries a message.
 
@@ -102,7 +103,7 @@ The ledger's command ID column is a list of candidates, not frozen IDs. Every ID
 ### 3.3 Rules for running a command
 
 - It receives its context explicitly (section 4). A command that starts slow or asynchronous work copies the context first.
-- When async work finishes, it checks before it touches anything: the `DocumentId` is the same, and every object it names still resolves (section 4.2). If a check fails, it changes nothing and returns `Stale` with the reason. It never reports `Done` for work it dropped.
+- When async work finishes, it checks before it touches anything: the `DocumentId` is the same, every object it names still resolves (section 4.2), and any required track or version still matches. Validation and application run together on C's serialized edit path, with no asynchronous wait between them. If a check fails, it changes nothing and returns `Stale` with the reason. It never reports `Done` for work it dropped.
 - A stale result is found by these checks, not by catching the error a missing object would cause. The caller decides what to show (a status message for something the person asked for, nothing for a background refresh), but every `Canceled` and `Stale` result is logged with its reason.
 - Questions to the person (save changes, confirm delete, pick a file) are separate from the work. The command asks through the shell and then calls a plain function that does the work. That function can be tested and called by the remote control without a dialog.
 - A command that changes the song makes exactly one undo step, through the existing undo stack and the edit journal (section 6). It does not record a second copy of the change.
@@ -140,7 +141,8 @@ The new design gives each placement a **runtime placement ID**. This is a new ru
 - Each placement in memory has a 64-bit placement ID. The ID is not written to the song file, so the file format does not change. A song read from a file gets fresh IDs.
 - IDs come from a counter that the app keeps for each window, outside the song. Undo never winds it back, and an ID is never used twice in a window. (Each window is its own process today.)
 - Comparing two placements still compares the clip, position and length only, not the ID. Code that finds a placement by what it contains, such as adding placements, beat detection and the file tests, works as it does today. Where code finds a placement it has just added by comparing contents, it should find it by its new ID instead, which removes any doubt when two placements are the same.
-- After a song is read, and before each change is handed to the playback engine, an ID check runs. A placement with no ID gets one. If two placements share an ID, which means some copying code forgot to clear it, the first in track order keeps it and the other gets a new one, and a debug build reports it as a defect.
+- Assign initial IDs at document load, before exposing selection or taking any undo snapshot. A creation, copy, paste, import, split or join assigns new IDs explicitly before its after-state is captured by `MakeTracksChange` or another undo delta. A move keeps the ID. The before-state already contains valid IDs. Assigning IDs only before engine publication would be too late: `CommitClipChange` captures the tracks before it calls `Commit`.
+- Validate every proposed edit before committing it: all placement IDs are nonzero and unique in the document. An invalid edit returns `Failed` with a reason and a logged invariant failure in Release as well as Debug. It leaves the previous valid document, selection and journal unchanged. A duplicate found in an existing live document stops that operation and is reported; it is never repaired by renumbering whichever placement was encountered second. A copy can sort before its source, so that repair could redirect existing references. Engine publication never assigns or silently repairs IDs.
 
 What happens to the ID:
 
@@ -148,23 +150,26 @@ What happens to the ID:
 | --- | --- |
 | Move along the timeline or to another track, by drag, keys or command | Kept |
 | Change its length, trim it or loop it | Kept |
-| Copy, paste, duplicate, Duplicate track, or a drag that copies | The copy gets a new ID. The copying code clears the ID; the ID check gives it a new one. |
+| Copy, paste, duplicate, Duplicate track, or a drag that copies | The creation path gives each copy a fresh ID before any after-state snapshot. The source keeps its ID even if the copy sorts before it. |
 | Place a clip from the launcher, record a take, import | New ID |
 | Split | The left part keeps the ID. The right part gets a new one. |
 | Join | The result gets a new ID. The joined placements are gone. |
 | Delete | Gone. A reference to it now resolves to `Stale` (`ObjectGone`). |
-| Undo or redo | The placement comes back with the same ID it had, because each undo step for placements saves whole tracks (`MakeTracksChange`). |
+| Undo or redo | Restore the saved IDs without allocating new ones. `MakeTracksChange` saves whole tracks, so both snapshots must have valid IDs before the step is recorded. Any other delta that creates or removes a placement keeps its ID too. |
 | Song switch | The new song has a new `DocumentId`. Every reference from the old song resolves to `Stale` (`DocumentChanged`). |
 | Save, then open again | IDs are not kept in the file. Opening is a song switch. |
 
-A command, the selection and the remote control name a placement with a **placement reference**: `{ DocumentId, TrackId, PlacementId }`. It is turned into a list position only when the command runs, and that position is used only inside that one step. If the song changed, or the track or placement is gone, the result is `Stale` with the reason. A list position plus `DocumentVersion` is not used as a reference anywhere that one step can't see.
+A command, the selection and the remote control name a placement with a **placement reference**: `{ DocumentId, PlacementId }`. This is its canonical identity. Resolve it across the document to find its current track and list position; that list position is used only inside the current edit step. A cross-track move keeps the reference valid and updates the app-owned selection and editor context to the new track. A list position plus `DocumentVersion` is never a lasting reference.
+
+`TrackId` is context, not part of placement identity. An operation that requires a particular track also takes `ExpectedTrackId`. Resolve the placement first, then compare its current track with that precondition. A mismatch returns `Stale` (`TrackChanged`); never search the old track for a similar placement or target whatever now occupies the old list position. A missing placement returns `ObjectGone`, and a different document returns `DocumentChanged`.
 
 ### 4.3 Clip editor and playback context
 
 A clip can be placed many times, on one track or several (linked placements). So a clip ID alone doesn't say where the clip plays.
 
-- A clip editor's context is `{ DocumentId, ClipId, TrackId, PlacementId }`. The placement ID can be empty.
-- With a placement ID, the editor uses that placement's position for the playhead, ghost notes, the Key and chords row, and the tempo and meter. If it's empty, or no longer resolves, the editor uses the first placement of the clip on that track. That's today's rule (`EditorPlacement` in `MainWindowGhostNotes.cpp`). If the clip has no placement on that track, the editor shows the clip with no song position, as today.
+- A clip editor's context is `{ DocumentId, ClipId, TrackId, PlacementId }`. The placement ID can be empty. `TrackId` is the playback context and follows cross-track moves; it is not part of the placement's identity.
+- With a placement ID, the editor resolves that placement and uses its current track and position for the playhead, ghost notes, the Key and chords row, and the tempo and meter. If the placement is deleted, clear that reference and show that its playback context was lost; pending commands using it return `Stale`. Do not silently substitute another linked placement for an explicit reference.
+- When an editor is opened without a placement reference, the app may choose the first placement on the requested track, matching today's `EditorPlacement` rule in `MainWindowGhostNotes.cpp`. Record the resolved reference in editor state. If there is no placement, the editor shows the clip with no song position.
 - Opening an editor from a placement sets the placement ID. Selecting another placement of the same clip on the same track moves the editor to it, as today.
 - The context is kept by the app (4.1), so the editor shows the same clip, track and placement after it's hidden, shown again or rebuilt.
 - Closing an editor never removes a clip or a placement.
@@ -232,7 +237,7 @@ This is the approved policy for the new design.
 - Edit > Undo and Edit > Redo (Ctrl+Z and Ctrl+Y) work on one list per window, in the order things were done. Song steps and reversible Settings changes are in the same list. Each entry has a label from the resource files, such as "Undo Move clip" or "Undo Theme".
 - Song entries are not copied into the journal. Each one points at a step in the existing `UndoStack`, which keeps its named steps, its changes that find their target by ID, its memory ceiling and its hooks. Undoing a song entry calls `UndoStack::Undo`. When `UndoStack` forgets its oldest steps to stay under the ceiling, the journal drops the entries that pointed at them.
 - A Settings entry holds the setting's name, its old value and its new value.
-- A new entry of either kind clears everything on the redo side, because there's one list.
+- A new entry of either kind clears everything on the redo side, including redo steps held by the underlying song stack, because there's one list. Journal entries use stable undo-step handles, not vector positions; trimming or clearing the song stack invalidates the corresponding handles.
 - Undo and redo wait while a drag or other gesture is in progress, as today (`GestureActive`).
 - Before an undo or redo, anything still waiting is finished first, as today: text still being typed is committed (`FlushGeneratorText`), a waiting mixer edit is recorded (`RecordMixerEdit`), and waiting controller moves are committed. Each becomes an entry, so it's the first thing undone.
 - A drag, an automation write pass, a recording take, a paste and an import each make one entry, as today.
@@ -248,9 +253,9 @@ This is the approved policy for the new design.
 
 - A Settings change goes in the journal when it's reversible: putting the old value back restores the old behavior completely. D records, for each Settings row in the ledger, whether it's journaled. Until D does, each row's journal status is "not yet decided".
 - App records (window placement, recent lists, the last folder, autosave state) are never journaled.
-- A switch outside Settings that writes the same stored value (such as snap, the metronome button or ghost notes) isn't undoable today. D's starting proposal is to keep it that way, because people use these like view switches. D can propose otherwise for a row.
+- Journal policy belongs to the setting or canonical operation, not to the control that invokes it. A toolbar switch and a Settings control that change the same setting use the same apply path and undo policy. D can classify individual operations as reversible or non-journaled, but not give the same operation two policies solely because it appears in two places.
 - Undoing a Settings entry goes through the same path as changing the value in Settings. So any MIDI connection that the setting controls is prepared or closed the same way.
-- Before it applies, it checks that the stored value still equals the entry's new value. If another window, or a switch outside Settings, changed it since, the result is `Stale` (`SettingChanged`): nothing changes, and the entry is removed.
+- Undo expects the stored value to equal the entry's new value, then applies the old value. Redo expects the old value, then applies the new value. The shared setting path checks that precondition before applying. If another operation or window changed the expected value, return `Stale` (`SettingChanged`), change nothing, and remove that stale entry. Neither undo nor redo may overwrite an unexpected value.
 - A song switch removes the old song's entries but keeps Settings entries.
 
 ### 6.5 Text boxes and layouts
@@ -267,7 +272,7 @@ These keep working, and commands call them rather than copying what they do:
 
 ### 6.7 Files
 
-- `AppSettings` stays the settings store for now. Only the Settings pane and its owner (D) change what is stored there. Anything that needs to be shared (like the acrylic appearance) is designed first as a shared setting, not copied into a pane.
+- `AppSettings` stays the settings store for now. D owns the storage adapter; every caller, including a toolbar control, uses the setting's canonical apply path and journal policy. Anything that needs to be shared (like the acrylic appearance) is designed first as a shared setting, not copied into a pane.
 - Saved layouts store pane kinds, places and sizes, not clip IDs or songs. They carry a format version. A layout from a newer version, or one that is damaged, is not used and not deleted: the app starts with the default layout and leaves the file as it is.
 - With two windows open, the last to close writes the layout. Neither window may leave a partial file behind (write to a temporary file, then replace).
 - Nothing reads or writes the MIDI Services configuration file. Anything that needs that configuration uses the Windows MIDI Services API.
@@ -343,7 +348,7 @@ How ownership works:
 
 - **Stage view keys (needs the product owner before step 3).** Proposed: F11, the Stage button and View > Stage view show the pane and focus it. F11 while it is focused switches between pane size and full screen. Esc, or the arrow at the pane's top left, leaves full screen first and then hides the pane. Today F11 toggles the view and Esc hides it. This page does not choose. The focus rule in section 7 holds whichever keys are chosen.
 - **Which Settings are journaled.** Section 6.4 sets the rule. D marks each Settings row in the ledger at step 2.
-- **Placement IDs (C, step 1).** Section 4.2 is the design. It needs a small change to the shared song model in `SequenceModel.h`: one new field that isn't saved, and a hand-written comparison that leaves the ID out. The risk is copying code that forgets to clear the ID. The ID check in section 4.2 catches that, and C adds a unit test for each way of copying. If C finds a path where the ID can't be kept safely, C reports that path before step 1 ends, instead of falling back to list positions.
+- **Placement ID implementation (C, step 1).** Section 4.2 is frozen; implementation is still pending. Add one runtime-only field to `SequenceModel.h` and keep it out of serialization and value equality. Audit each creation/copy path and assign IDs before undo snapshots, not at publication. C adds focused cases for a copy sorted before its source, cross-track movement, delete/undo/redo, and song switching. Any path that cannot preserve those rules is a narrow implementation conflict to report, not permission to fall back to list positions or silent renumbering.
 - Transport has no family of its own in the F01 to F27 list, so its rows are filed under F06 and F27.
 - Docking default keys that collide with documented shortcuts are recorded at step 2.
 - Per-feature command IDs stay candidates until their owners map them (section 3.1).

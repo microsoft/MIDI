@@ -8,7 +8,7 @@ The base was the `dec-2026-work` branch at commit `423fe43517b13bc607f2c03414c44
 
 | File | What it is | Made by |
 | --- | --- | --- |
-| [contracts.md](contracts.md) | The rules every migration session builds against. It separates the infrastructure contracts that are frozen once approved (pane IDs, command shape and results, selection, object lifetimes, song switching, the edit history, keyboard order, AutomationId rules, file ownership) from the per-feature command IDs, which stay candidates until each is mapped to a song operation. It ends with the open decisions. | By hand |
+| [contracts.md](contracts.md) | The infrastructure rules accepted and frozen for step 1: pane IDs, command shape and results, selection, object lifetimes, song switching, the edit history, keyboard order, AutomationId rules and file ownership. Per-feature command IDs stay candidates until mapped to canonical operations. Stage view F11/Esc is still pending Pete's decision. | By hand |
 | [feature-ledger.csv](feature-ledger.csv) | One row for each thing the Sequencer can do today, with the old entry point, the song operation, the proposed command ID, the pane or menu, undo and saving behavior, owner and evidence status. | The script, plus the curated rows |
 | [feature-ledger-summary.md](feature-ledger-summary.md) | Row counts by family, kind, owner and command domain, plus anything the script could not place. | The script |
 | [partial-ownership.md](partial-ownership.md) | Which session owns each `MainWindow*.cpp` file. | The script, from `ledger-map.psd1` |
@@ -46,7 +46,9 @@ When a handler, menu item, setting, key or resource string is added to the Seque
 
 ## Measuring speed and memory
 
-Read [performance-baseline.md](performance-baseline.md) first. No baseline numbers exist yet. The script starts the Sequencer, plays the sample sequence out loud through the General MIDI Synth for about 20 seconds, and does this three times. It refuses to start when the app's settings could reach any other device. It needs `-ConsentGiven`, and you may only pass that after the product owner says yes for that one run. The same goes for `-SelfTest`, which makes a hidden window and writes a test key next to the app's settings, and for `-RestoreSettingsFrom`. `-CheckOnly` changes nothing, but it reads the app's settings, so ask before running it too.
+Read [performance-baseline.md](performance-baseline.md) first. No baseline numbers exist yet. Each invocation starts the Sequencer once and plays the sample sequence out loud through the General MIDI Synth for about 20 seconds. There is no batch, retry or `-Runs` option. Three measurements require three separate invocations with distinct labels and fresh just-in-time approval before each launch. It refuses settings that could add another MIDI message destination or input; the procedure explains the limits of that source-based check.
+
+Use `-ConsentGiven` only after approval for that one named action. This also applies to `-SelfTest` (a hidden window and a temporary test settings key), `-CheckOnly` (a read-only settings check), and `-RestoreSettingsFrom` (only when requested). No live run is approved yet. Freezing the infrastructure contracts does not complete the baseline.
 
 `-CompareFiles <a.json>, <b.json>` compares two earlier results and starts nothing.
 
