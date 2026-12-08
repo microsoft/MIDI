@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup Label="Globals">
+    <CppWinRTOptimized>true</CppWinRTOptimized>
+    <CppWinRTRootNamespaceAutoMerge>true</CppWinRTRootNamespaceAutoMerge>
+    <CppWinRTGenerateWindowsMetadata>false</CppWinRTGenerateWindowsMetadata>
+    <MinimalCoreWin>false</MinimalCoreWin>
+    <VCProjectVersion>17.0</VCProjectVersion>
+    <ProjectGuid>{A2A336FA-E87A-43A3-A1F4-97C2249D772E}</ProjectGuid>
+    <Keyword>Win32Proj</Keyword>
+    <RootNamespace>DockingView</RootNamespace>
+    <ProjectName>DockingView</ProjectName>
+    <TargetName>DockingView</TargetName>
+    <WindowsTargetPlatformVersion Condition=" '$(WindowsTargetPlatformVersion)' == '' ">10.0</WindowsTargetPlatformVersion>
+    <WindowsTargetPlatformMinVersion>10.0.19041.0</WindowsTargetPlatformMinVersion>
+    <ResolveNuGetPackages>false</ResolveNuGetPackages>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug|ARM64">
+      <Configuration>Debug</Configuration>
+      <Platform>ARM64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|ARM64">
+      <Configuration>Release</Configuration>
+      <Platform>ARM64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>StaticLibrary</ConfigurationType>
+    <PlatformToolset>v143</PlatformToolset>
+    <PlatformToolset Condition="'$(VisualStudioVersion)' &gt;= '18.0'">v145</PlatformToolset>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)'=='Debug'" Label="Configuration">
+    <UseDebugLibraries>true</UseDebugLibraries>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)'=='Release'" Label="Configuration">
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <WholeProgramOptimization>true</WholeProgramOptimization>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="PropertySheets">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <PrecompiledHeader>Use</PrecompiledHeader>
+      <PrecompiledHeaderFile>pch.h</PrecompiledHeaderFile>
+      <PreprocessorDefinitions>WIN32_LEAN_AND_MEAN;WINRT_LEAN_AND_MEAN;NOMINMAX;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <WarningLevel>Level4</WarningLevel>
+      <TreatWarningAsError>true</TreatWarningAsError>
+      <LanguageStandard>stdcpp20</LanguageStandard>
+      <AdditionalIncludeDirectories>$(ProjectDir);$(GeneratedFilesDir);$(ProjectDir)..\model;$(CommandKitIncludeDir);%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalOptions>%(AdditionalOptions) /permissive- /bigobj /utf-8</AdditionalOptions>
+      <ConformanceMode>true</ConformanceMode>
+    </ClCompile>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)'=='Debug'">
+    <ClCompile>
+      <Optimization>Disabled</Optimization>
+      <PreprocessorDefinitions>_DEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)'=='Release'">
+    <ClCompile>
+      <Optimization>MaxSpeed</Optimization>
+      <FunctionLevelLinking>true</FunctionLevelLinking>
+      <IntrinsicFunctions>true</IntrinsicFunctions>
+      <PreprocessorDefinitions>NDEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClInclude Include="pch.h" />
+    <ClInclude Include="AppearanceFile.h" />
+    <ClInclude Include="DockManager.h" />
+    <ClInclude Include="DockControls.h" />
+    <ClInclude Include="GuideOverlay.h" />
+    <ClInclude Include="HostWindow.h" />
+    <ClInclude Include="DockState.h" />
+    <ClInclude Include="DockTrace.h" />
+    <ClInclude Include="DockText.h" />
+    <ClInclude Include="AppearanceNames.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Strings\en-US\DockingView.resw" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="pch.cpp">
+      <PrecompiledHeader>Create</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="AppearanceFile.cpp" />
+    <ClCompile Include="DockAppearance.cpp" />
+    <ClCompile Include="DockAppearanceCommands.cpp" />
+    <ClCompile Include="DockCommands.cpp" />
+    <ClCompile Include="DockControls.cpp" />
+    <ClCompile Include="DockManager.cpp" />
+    <ClCompile Include="DockManagerBars.cpp" />
+    <ClCompile Include="DockManagerBuild.cpp" />
+    <ClCompile Include="DockManagerDrag.cpp" />
+    <ClCompile Include="DockManagerEdges.cpp" />
+    <ClCompile Include="DockManagerClose.cpp" />
+    <ClCompile Include="DockManagerEscape.cpp" />
+    <ClCompile Include="DockManagerTitle.cpp" />
+    <ClCompile Include="DockManagerKeys.cpp" />
+    <ClCompile Include="DockManagerTouch.cpp" />
+    <ClCompile Include="DockManagerPosture.cpp" />
+    <ClCompile Include="DockResources.cpp" />
+    <ClCompile Include="DockTabFit.cpp" />
+    <ClCompile Include="DockTrace.cpp" />
+    <ClCompile Include="GuideOverlay.cpp" />
+    <ClCompile Include="HostWindow.cpp" />
+    <ClCompile Include="HostWindowAppearance.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\model\DockingModel.vcxproj">
+      <Project>{45887D2A-551E-46D8-9C16-8E99A3DADD5C}</Project>
+    </ProjectReference>
+    <ProjectReference Include="$(CommandKitProject)">
+      <Project>{9E9EA34A-80A6-426D-953F-19E1833C168E}</Project>
+    </ProjectReference>
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Windows.CppWinRT" Version="3.0.260520.1" />
+    <PackageReference Include="Microsoft.Windows.ImplementationLibrary" Version="1.0.260126.7" />
+    <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.26100.7463" />
+    <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.5.1" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>

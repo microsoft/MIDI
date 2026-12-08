@@ -1,0 +1,798 @@
+// Copyright (c) Microsoft Corporation and Contributors.
+// Licensed under the MIT License
+// ============================================================================
+// This is part of Windows MIDI Services
+// Further information: https://aka.ms/midi
+// ============================================================================
+
+// Dragging: reordering tabs, tearing a tab or group off into a floating window, and docking a
+// floating window by dropping it on a guide.
+//
+// A tear-off makes the floating window under the pointer at once and hands the drag to Windows'
+// own move loop (the one you get by dragging a title bar), so moving a window to another
+// monitor, snapping, and Esc all behave as Windows users expect. While Windows moves the window,
+// HostWindow passes on WM_MOVING and the guides follow the pointer; WM_EXITSIZEMOVE is the drop.
+
+#include "pch.h"
+#include "DockManager.h"
+#include "DockText.h"
+#include "DockControls.h"
+#include "DockState.h"
+#include "GuideOverlay.h"
+#include "HostWindow.h"
+#include "DockTrace.h"
+
+namespace docking::ui
+{
+    namespace
+    {
+        bool KeyIsDown(_In_ int vk)
+        {
+            return (GetAsyncKeyState(vk) & 0x8000) != 0;
+        }
+
+        BOOL CALLBACK CollectWindow(_In_ HWND hwnd, _In_ LPARAM data)
+        {
+            reinterpret_cast<std::vector<HWND>*>(data)->push_back(hwnd);
+            return TRUE;
+        }
+
+        std::wstring Capitalized(_In_ std::wstring text)
+        {
+            if (!text.empty())
+            {
+                text[0] = static_cast<wchar_t>(towupper(text[0]));
+            }
+
+            return text;
+        }
+    }
+
+    _Use_decl_annotations_
+    void DockManager::OnTabPointerPressed(PaneId const& pane, xaml::UIElement const& tab, input::PointerRoutedEventArgs const& args)
+    {
+        auto place = m_layout.Find(pane);
+
+        if (!place)
+        {
+            return;
+        }
+
+        ActivatePane(pane);
+        m_focusedPane = pane;
+        RefreshFocusLook();
+
+        auto host = Host(place->window);
+
+        if (!host || !host->groups.contains(place->group))
+        {
+            return;
+        }
+
+        if (m_locked)
+        {
+            Trace(L"tab pressed while dragging is locked: " + pane);
+            m_drag.reset();
+            return;
+        }
+
+        m_drag = std::make_unique<DragState>();
+        m_drag->pane = pane;
+        m_drag->group = place->group;
+        m_drag->source = tab;
+        m_drag->scale = host->Scale();
+        GetCursorPos(&m_drag->start);
+        bool captured = tab.CapturePointer(args.Pointer());
+        Trace(std::format(L"tab pressed: {} at {},{} captured={}", pane, m_drag->start.x, m_drag->start.y, captured));
+
+        auto& view = *host->groups[place->group];
+        m_drag->headerRect = host->ScreenRect(view.header);
+
+        for (auto const& t : view.strip->tabs)
+        {
+            m_drag->tabRects.push_back(host->ScreenRect(t.as<xaml::FrameworkElement>()));
+        }
+    }
+
+    _Use_decl_annotations_
+    void DockManager::OnHeaderPointerPressed(NodeId group, xaml::UIElement const& header, input::PointerRoutedEventArgs const& args)
+    {
+        WindowId window = NoWindow;
+        auto node = m_layout.FindNode(group, &window);
+        auto host = Host(window);
+
+        if (!node || !host)
+        {
+            return;
+        }
+
+        m_focusedPane = *node->ActivePane();
+        RefreshFocusLook();
+
+        if (m_locked)
+        {
+            Trace(L"header pressed while dragging is locked");
+            m_drag.reset();
+            return;
+        }
+
+        m_drag = std::make_unique<DragState>();
+        m_drag->pane = *node->ActivePane();
+        m_drag->group = group;
+        m_drag->wholeGroup = true;
+        m_drag->source = header;
+        m_drag->scale = host->Scale();
+        GetCursorPos(&m_drag->start);
+        bool captured = header.CapturePointer(args.Pointer());
+        Trace(std::format(L"header pressed: group {} captured={}", group, captured));
+        args.Handled(true);
+    }
+
+    _Use_decl_annotations_
+    void DockManager::OnEdgeTabPointerPressed(PaneId const& pane, xaml::UIElement const& tab, input::PointerRoutedEventArgs const& args)
+    {
+        auto place = m_layout.Find(pane);
+        auto host = place ? Host(place->window) : nullptr;
+
+        if (!host)
+        {
+            return;
+        }
+
+        // A click slides the pane out (OnEdgeTabPointerReleased); a drag tears it off, unless
+        // dragging is locked.
+        m_drag = std::make_unique<DragState>();
+        m_drag->pane = pane;
+        m_drag->group = place->group;
+        m_drag->edge = true;
+        m_drag->source = tab;
+        m_drag->scale = host->Scale();
+        GetCursorPos(&m_drag->start);
+
+        if (!m_locked)
+        {
+            tab.CapturePointer(args.Pointer());
+        }
+
+        Trace(L"edge tab pressed: " + pane);
+    }
+
+    _Use_decl_annotations_
+    void DockManager::OnEdgeTabPointerReleased(PaneId const& pane)
+    {
+        if (m_drag && m_drag->phase == DragState::Phase::Moving)
+        {
+            return;
+        }
+
+        bool clicked = m_drag && m_drag->edge && m_drag->pane == pane;
+        auto d = std::move(m_drag);
+
+        if (d && d->source)
+        {
+            d->source.ReleasePointerCaptures();
+        }
+
+        if (!clicked)
+        {
+            return;
+        }
+
+        winrt::Microsoft::UI::Dispatching::DispatcherQueue::GetForCurrentThread().TryEnqueue([this, pane]
+            {
+                Guarded(L"edge tab click", [&]
+                    {
+                        if (m_slidOut == pane)
+                        {
+                            HideSlideOut(false);
+                        }
+                        else
+                        {
+                            ShowSlideOut(pane);
+                        }
+                    });
+            });
+    }
+
+    _Use_decl_annotations_
+    void DockManager::OnTabPointerMoved(input::PointerRoutedEventArgs const&)
+    {
+        if (!m_drag || m_drag->phase == DragState::Phase::Moving || !m_drag->source || (m_drag->edge && m_locked))
+        {
+            return;
+        }
+
+        auto& d = *m_drag;
+        POINT cursor{};
+        GetCursorPos(&cursor);
+        double threshold = 6 * d.scale;
+
+        if (d.phase == DragState::Phase::Pressed && std::abs(cursor.x - d.start.x) < threshold && std::abs(cursor.y - d.start.y) < threshold)
+        {
+            return;
+        }
+
+        auto host = Host(m_layout.Find(d.pane) ? m_layout.Find(d.pane)->window : NoWindow);
+        GroupView* view = !d.edge && host && host->groups.contains(d.group) && host->groups[d.group]->header.Visibility() == xaml::Visibility::Visible ? host->groups[d.group].get() : nullptr;
+
+        if (!d.wholeGroup && view)
+        {
+            Rect band = d.headerRect;
+            int32_t padX = static_cast<int32_t>(30 * d.scale);
+            int32_t padY = static_cast<int32_t>(14 * d.scale);
+            band = Rect{ band.x - padX, band.y - padY, band.width + padX * 2, band.height + padY * 2 };
+
+            if (band.Contains(cursor.x, cursor.y))
+            {
+                if (d.phase != DragState::Phase::Reordering)
+                {
+                    Trace(L"reordering tabs");
+                }
+
+                d.phase = DragState::Phase::Reordering;
+                int count = static_cast<int>(d.tabRects.size());
+                int insert = count;
+
+                for (int i = 0; i < count; i++)
+                {
+                    if (cursor.x < d.tabRects[static_cast<size_t>(i)].x + d.tabRects[static_cast<size_t>(i)].width / 2)
+                    {
+                        insert = i;
+                        break;
+                    }
+                }
+
+                d.insertIndex = count > 1 ? insert : -1;
+
+                for (int i = 0; i < count; i++)
+                {
+                    bool before = d.insertIndex == i && i < count;
+                    bool after = d.insertIndex == count && i == count - 1;
+                    view->strip->tabs[static_cast<size_t>(i)]->SetInsertMark(before, after);
+                }
+
+                return;
+            }
+
+            for (auto const& t : view->strip->tabs)
+            {
+                t->SetInsertMark(false, false);
+            }
+        }
+
+        // Tear off once this pointer event is over: making windows and changing the layout in
+        // the middle of WinUI's input handling isn't safe.
+        Trace(std::format(L"tear off {} at {},{}", d.wholeGroup ? L"group" : d.pane.c_str(), cursor.x, cursor.y));
+        d.phase = DragState::Phase::Moving;
+        bool wholeGroup = d.wholeGroup;
+        winrt::Microsoft::UI::Dispatching::DispatcherQueue::GetForCurrentThread().TryEnqueue([this, wholeGroup]
+            {
+                Guarded(L"tear off", [&]
+                    {
+                        if (m_drag && m_drag->window == NoWindow)
+                        {
+                            BeginTearOff(wholeGroup);
+                        }
+                    });
+            });
+    }
+
+    _Use_decl_annotations_
+    void DockManager::OnTabPointerReleased(input::PointerRoutedEventArgs const&)
+    {
+        if (!m_drag || m_drag->phase == DragState::Phase::Moving)
+        {
+            return;
+        }
+
+        auto d = std::move(m_drag);
+
+        if (d->source)
+        {
+            d->source.ReleasePointerCaptures();
+        }
+
+        if (d->phase != DragState::Phase::Reordering || d->insertIndex < 0)
+        {
+            return;
+        }
+
+        auto place = m_layout.Find(d->pane);
+
+        if (!place)
+        {
+            return;
+        }
+
+        if (auto host = Host(place->window); host && host->groups.contains(place->group))
+        {
+            for (auto const& t : host->groups[place->group]->strip->tabs)
+            {
+                t->SetInsertMark(false, false);
+            }
+        }
+
+        size_t from = place->index;
+        size_t to = static_cast<size_t>(d->insertIndex) > from ? static_cast<size_t>(d->insertIndex) - 1 : static_cast<size_t>(d->insertIndex);
+
+        if (to != from)
+        {
+            PaneId pane = d->pane;
+            int delta = static_cast<int>(to) - static_cast<int>(from);
+            Trace(std::format(L"reorder {} by {}", pane, delta));
+            winrt::Microsoft::UI::Dispatching::DispatcherQueue::GetForCurrentThread().TryEnqueue([this, pane, delta]
+                {
+                    Guarded(L"reorder", [&]
+                        {
+                            if (MoveTab(pane, delta))
+                            {
+                                auto now = m_layout.Find(pane);
+                                ReportGesture(L"window.moveTab", { { L"Pane", PaneArg(pane) }, { L"To", std::to_wstring(now ? now->index + 1 : 0) } });
+                            }
+                        });
+                });
+        }
+    }
+
+    _Use_decl_annotations_
+    void DockManager::BeginTearOff(bool wholeGroup)
+    {
+        auto& d = *m_drag;
+
+        if (d.source)
+        {
+            d.source.ReleasePointerCaptures();
+            d.source = nullptr;
+        }
+
+        auto place = m_layout.Find(d.pane);
+
+        if (!place)
+        {
+            m_drag.reset();
+            return;
+        }
+
+        WindowId from = place->window;
+        auto host = Host(from);
+        double scale = host->Scale();
+        Rect groupRect = host->groups.contains(d.group) ? host->ScreenRect(host->groups[d.group]->root) : Rect{ 0, 0, 520, 380 };
+        int width = std::clamp(groupRect.width, static_cast<int>(320 * scale), static_cast<int>(900 * scale));
+        int height = std::clamp(groupRect.height + static_cast<int>(32 * scale), static_cast<int>(240 * scale), static_cast<int>(700 * scale));
+        POINT cursor{};
+        GetCursorPos(&cursor);
+        POINT grab{ static_cast<LONG>(90 * scale), static_cast<LONG>(16 * scale) };
+
+        auto window = m_layout.Window(from);
+        bool alone = !window->isMain && (wholeGroup ? window->root->id == d.group : m_layout.Panes(from).size() == 1);
+        WindowId moving = from;
+
+        if (!alone)
+        {
+            Placement placement = NewFloatPlacement(cursor, width, height, grab);
+            Layout before = Snapshot();
+            moving = wholeGroup ? m_layout.FloatGroup(d.group, placement) : m_layout.Float(d.pane, placement);
+
+            if (moving == NoWindow)
+            {
+                m_drag.reset();
+                return;
+            }
+
+            m_history.Push(before);
+            d.tornOff = true;
+            Sync();
+            RefreshFocusLook();
+        }
+
+        d.phase = DragState::Phase::Moving;
+        d.window = moving;
+        auto movingHost = Host(moving);
+        Trace(std::format(L"torn off into window {} (new window: {})", moving, d.tornOff));
+
+        if (!movingHost)
+        {
+            m_drag.reset();
+            return;
+        }
+
+        movingHost->Show(true);
+        HWND hwnd = movingHost->Hwnd();
+
+        // Move the torn-off window with the pointer until the button comes up. WinUI's pointer
+        // input doesn't go through the thread's message queue, so Windows' own move loop
+        // (SC_MOVE or a title bar mouse-down) thinks the button is already up and waits for a
+        // click instead; checking the pointer on a short timer doesn't depend on that.
+        // The window snaps under the pointer, which holds it by the title bar near its top left,
+        // so the pointer is always in the same place on a torn-off window.
+        POINT at{};
+        GetCursorPos(&at);
+        double hostScale = movingHost->Scale();
+        d.grab = POINT{ static_cast<LONG>(110 * hostScale), static_cast<LONG>(16 * hostScale) };
+        SetWindowPos(hwnd, nullptr, at.x - d.grab.x, at.y - d.grab.y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+        d.polled = true;
+        MeasureDragTargets(moving);
+
+        if (!m_dragTimer)
+        {
+            m_dragTimer = movingHost->Window().DispatcherQueue().CreateTimer();
+            m_dragTimer.Interval(std::chrono::milliseconds(10));
+            m_dragTimer.Tick([this](auto&&, auto&&) { Guarded(L"drag tick", [&] { DragTick(); }); });
+        }
+
+        Trace(std::format(L"following the pointer with window {}", moving));
+        m_dragTimer.Start();
+    }
+
+    void DockManager::DragTick()
+    {
+        if (!m_drag || !m_drag->polled)
+        {
+            m_dragTimer.Stop();
+            return;
+        }
+
+        auto& d = *m_drag;
+        WindowId window = d.window;
+        auto host = Host(window);
+        bool down = KeyIsDown(GetSystemMetrics(SM_SWAPBUTTON) ? VK_RBUTTON : VK_LBUTTON);
+        bool escape = d.escapePressed || KeyIsDown(VK_ESCAPE);
+
+        if (!host || !down || escape)
+        {
+            m_dragTimer.Stop();
+            Trace(std::format(L"pointer drag of window {} ended: button down={} escape={}", window, down, escape));
+            EndDrag(window, escape);
+            return;
+        }
+
+        POINT cursor{};
+        GetCursorPos(&cursor);
+        SetWindowPos(host->Hwnd(), nullptr, cursor.x - d.grab.x, cursor.y - d.grab.y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+
+        if (!m_locked)
+        {
+            // Measure again every 100 ms: right after a tear-off the windows haven't been laid out,
+            // so the panes measure as nothing, and windows can move during the drag.
+            if (d.ticks++ % 10 == 0)
+            {
+                MeasureDragTargets(window);
+            }
+
+            UpdateDragTargets(cursor);
+        }
+    }
+
+    _Use_decl_annotations_
+    void DockManager::OnWindowMoveSizeStart(WindowId)
+    {
+    }
+
+    _Use_decl_annotations_
+    void DockManager::OnWindowMoving(WindowId window)
+    {
+        auto w = m_layout.Window(window);
+
+        if (!w || w->isMain || m_locked || (m_drag && m_drag->polled))
+        {
+            return;
+        }
+
+        if (!m_drag || m_drag->window != window)
+        {
+            Trace(std::format(L"window {} moving: starting a dock drag", window));
+            m_drag = std::make_unique<DragState>();
+            m_drag->phase = DragState::Phase::Moving;
+            m_drag->window = window;
+            MeasureDragTargets(window);
+        }
+
+        POINT cursor{};
+        GetCursorPos(&cursor);
+        UpdateDragTargets(cursor);
+    }
+
+    _Use_decl_annotations_
+    void DockManager::MeasureDragTargets(WindowId window)
+    {
+        m_drag->targets.clear();
+        std::vector<HWND> order;
+        EnumWindows(CollectWindow, reinterpret_cast<LPARAM>(&order));
+
+        for (HWND hwnd : order)
+        {
+            auto host = HostForHwnd(hwnd);
+
+            if (!host || host->Id() == window || !IsWindowVisible(hwnd) || IsIconic(hwnd))
+            {
+                continue;
+            }
+
+            // A window that one pane fills takes no drops until its other panes are back.
+            if (auto lw = m_layout.Window(host->Id()); lw && !lw->filled.empty())
+            {
+                continue;
+            }
+
+            DragTarget t;
+            t.window = host->Id();
+            t.hwnd = hwnd;
+            RECT r{};
+            GetWindowRect(hwnd, &r);
+            t.windowRect = Rect{ r.left, r.top, r.right - r.left, r.bottom - r.top };
+            t.dockArea = host->ScreenRect(host->DockArea());
+            t.scale = host->Scale();
+            auto target = m_layout.Window(t.window);
+            t.empty = !target || !target->root;
+
+            for (auto const& [gid, view] : host->groups)
+            {
+                t.groups.emplace_back(gid, host->ScreenRect(view->root));
+            }
+
+            m_drag->targets.push_back(std::move(t));
+        }
+    }
+
+    _Use_decl_annotations_
+    void DockManager::UpdateDragTargets(POINT cursor)
+    {
+        auto& d = *m_drag;
+        d.hot.reset();
+        d.hotWindow = NoWindow;
+        d.hotGroup = NoNode;
+
+        // Ctrl moves a window with no guides, as in Visual Studio.
+        if (KeyIsDown(VK_CONTROL))
+        {
+            m_overlay->Hide();
+            return;
+        }
+
+        DragTarget const* target = nullptr;
+
+        for (auto const& t : d.targets)
+        {
+            if (t.hwnd && t.windowRect.Contains(cursor.x, cursor.y))
+            {
+                target = &t;
+                break;
+            }
+        }
+
+        if (!target)
+        {
+            m_overlay->Hide();
+            return;
+        }
+
+        OverlayScene scene;
+        scene.area = target->windowRect;
+        scene.scale = target->scale;
+        scene.edgeGuides = EdgeGuides(target->dockArea, target->scale);
+        NodeId groupUnder = NoNode;
+        Rect groupRect;
+
+        for (auto const& [gid, rect] : target->groups)
+        {
+            if (rect.Contains(cursor.x, cursor.y))
+            {
+                groupUnder = gid;
+                groupRect = rect;
+                break;
+            }
+        }
+
+        if (groupUnder != NoNode)
+        {
+            scene.groupGuides = GroupGuides(groupRect, target->scale);
+            scene.diamond = DiamondBounds(groupRect, target->scale);
+        }
+
+        std::vector<Guide> all = scene.groupGuides;
+        all.insert(all.end(), scene.edgeGuides.begin(), scene.edgeGuides.end());
+
+        if (auto hit = HitGuide(all, cursor.x, cursor.y))
+        {
+            d.hot = hit;
+            d.hotWindow = target->window;
+            d.hotGroup = hit->kind == GuideKind::Group ? groupUnder : NoNode;
+            scene.hot = hit;
+
+            if (hit->kind == GuideKind::Group)
+            {
+                scene.preview = PreviewRect(groupRect, hit->side, PreviewFraction(GuideKind::Group));
+            }
+            else
+            {
+                scene.preview = target->empty ? target->dockArea : PreviewRect(target->dockArea, hit->side, PreviewFraction(GuideKind::Edge));
+            }
+        }
+
+        bool dark = true;
+
+        if (auto main = Host(m_layout.MainWindow()->id))
+        {
+            dark = main->Root().as<xaml::FrameworkElement>().ActualTheme() == xaml::ElementTheme::Dark;
+        }
+
+        m_overlay->Show(scene, CurrentGuideColors(dark));
+    }
+
+    _Use_decl_annotations_
+    void DockManager::OnWindowMoveSizeEnd(WindowId window)
+    {
+        EndDrag(window);
+    }
+
+    _Use_decl_annotations_
+    void DockManager::EndDrag(WindowId window, std::optional<bool> canceled)
+    {
+        m_overlay->Hide();
+        auto host = Host(window);
+
+        if (!m_drag || m_drag->window != window)
+        {
+            // A resize, or a move with no docking (the main window).
+            if (host)
+            {
+                m_layout.SetPlacement(window, host->CurrentPlacement());
+            }
+
+            return;
+        }
+
+        auto d = std::move(m_drag);
+
+        if (!host)
+        {
+            return;
+        }
+
+        RECT now{};
+        GetWindowRect(host->Hwnd(), &now);
+        POINT cursor{};
+        GetCursorPos(&cursor);
+        bool sameRect = EqualRect(&now, &host->moveStartRect) != FALSE;
+        bool cursorMoved = std::abs(cursor.x - host->moveStartCursor.x) + std::abs(cursor.y - host->moveStartCursor.y) > 8;
+        auto queue = host->Window().DispatcherQueue();
+        Trace(std::format(L"drop window {}: hot guide={} same place={} pointer moved={}", window, d->hot.has_value(), sameRect, cursorMoved));
+
+        // Esc puts a torn-off pane back. Windows' move loop says so by putting the window back
+        // where it started; the pointer drag says so directly.
+        if (canceled ? *canceled : (sameRect && cursorMoved))
+        {
+            if (d->tornOff)
+            {
+                PaneId pane = d->pane;
+                queue.TryEnqueue([this, pane]
+                    {
+                        // Put the layout back as it was before the tear-off, and say so plainly.
+                        if (auto previous = m_history.Undo(Snapshot()))
+                        {
+                            m_layout = std::move(*previous);
+                            Sync();
+                            FocusPane(pane);
+                            Announce(text::Format(L"MoveCanceledBack", { PaneTitle(pane) }));
+                        }
+                    });
+            }
+
+            return;
+        }
+
+        if (!d->hot)
+        {
+            auto placement = host->CurrentPlacement();
+            m_layout.SetPlacement(window, placement);
+
+            if (d->tornOff)
+            {
+                auto const& b = placement.bounds;
+                ReportGesture(d->wholeGroup ? L"window.floatGroup" : L"window.float", {
+                    { L"Pane", PaneArg(d->pane) },
+                    { L"At", std::format(L"{},{}", b.x, b.y) },
+                    { L"Size", std::format(L"{},{}", b.width, b.height) } });
+
+                if (m_options.layoutChanged)
+                {
+                    m_options.layoutChanged();
+                }
+            }
+
+            return;
+        }
+
+        Guide hot = *d->hot;
+        WindowId targetWindow = d->hotWindow;
+        NodeId targetGroup = d->hotGroup;
+        bool tornOff = d->tornOff;
+        bool wholeGroup = d->wholeGroup;
+        PaneId draggedPane = d->pane;
+
+        // Dock after the move loop has fully ended; docking closes this window.
+        queue.TryEnqueue([=, this]
+            {
+                Layout before = Snapshot();
+                auto groups = m_layout.Groups(window);
+                PaneId focus = !groups.empty() && groups.front()->ActivePane() ? *groups.front()->ActivePane() : PaneId{};
+                std::wstring what;
+
+                for (auto const& p : m_layout.Panes(window))
+                {
+                    what = what.empty() ? PaneTitle(p) : text::Format(L"NameList", { what, PaneTitle(p) });
+                }
+
+                std::wstring where;
+                bool done = false;
+                auto targetNode = m_layout.FindNode(targetGroup);
+                std::wstring targetArg = targetNode && targetNode->ActivePane() ? PaneArg(*targetNode->ActivePane()) : std::wstring{};
+                std::wstring windowArg = WindowArg(targetWindow);
+                std::wstring movedArg = PaneArg(tornOff ? draggedPane : focus);
+
+                if (hot.kind == GuideKind::Group)
+                {
+                    where = WhereBeside(hot.side, GroupName(targetGroup), WindowName(targetWindow));
+                    done = m_layout.DockWindowInto(window, targetGroup, hot.side);
+                }
+                else
+                {
+                    where = WhereAlongEdge(hot.side, WindowName(targetWindow));
+                    done = m_layout.DockWindowToEdge(window, targetWindow, hot.side);
+                }
+
+                if (!done)
+                {
+                    return;
+                }
+
+                if (!tornOff)
+                {
+                    m_history.Push(before);
+                }
+
+                Sync();
+
+                if (!focus.empty())
+                {
+                    FocusPane(focus);
+                }
+
+                Announce(Capitalized(text::Format(L"DockedWhere", { what, where })));
+
+                // One line in the history, as the command that does the same: a torn-off pane or
+                // group docks as itself; an existing floating window docks as the window.
+                static wchar_t const* const sideWords[] = { L"Left", L"Above", L"Right", L"Below", L"Tab" };
+                static wchar_t const* const edgeWords[] = { L"Left", L"Top", L"Right", L"Bottom", L"Bottom" };
+                std::wstring sideArg = sideWords[static_cast<int>(hot.side)];
+                std::wstring edgeArg = edgeWords[static_cast<int>(hot.side)];
+
+                if (hot.kind == GuideKind::Group)
+                {
+                    wchar_t const* id = tornOff ? (wholeGroup ? L"window.dockGroup" : L"window.dock") : L"window.dockWindow";
+                    ReportGesture(id, { { L"Pane", movedArg }, { L"Target", targetArg }, { L"Side", sideArg } });
+                }
+                else
+                {
+                    wchar_t const* id = tornOff ? (wholeGroup ? L"window.dockGroupToEdge" : L"window.dockToEdge") : L"window.dockWindowToEdge";
+                    ReportGesture(id, { { L"Pane", movedArg }, { L"Window", windowArg }, { L"Edge", edgeArg } });
+                }
+
+                if (m_options.layoutChanged)
+                {
+                    m_options.layoutChanged();
+                }
+            });
+    }
+
+    void DockManager::CancelDrag()
+    {
+        if (m_dragTimer)
+        {
+            m_dragTimer.Stop();
+        }
+
+        m_overlay->Hide();
+        m_drag.reset();
+    }
+}

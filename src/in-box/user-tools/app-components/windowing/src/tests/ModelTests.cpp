@@ -1,0 +1,855 @@
+// Copyright (c) Microsoft Corporation and Contributors.
+// Licensed under the MIT License
+// ============================================================================
+// This is part of Windows MIDI Services
+// Further information: https://aka.ms/midi
+// ============================================================================
+
+// Tests for the dock model: every operation, the tidy-up rules, close and reopen, undo, and a
+// long run of random operations that must never break the tree or lose a pane.
+
+#include "pch.h"
+
+#include "DockLayout.h"
+#include "EscapeRule.h"
+#include "LayoutHistory.h"
+
+#include <random>
+#include <set>
+
+using namespace docking;
+
+namespace
+{
+    // The demo's usual main window:
+    //   H [ (browser, outline) | V [ (tracks) / (editor, assets, markers) ] ]
+    Layout Sample()
+    {
+        Layout layout;
+        std::vector<std::unique_ptr<Node>> right;
+        right.push_back(Layout::MakeGroup({ L"tracks" }));
+        right.push_back(Layout::MakeGroup({ L"editor", L"assets", L"markers" }));
+        std::vector<std::unique_ptr<Node>> top;
+        top.push_back(Layout::MakeGroup({ L"browser", L"outline" }));
+        top.push_back(Layout::MakeSplit(Orientation::Vertical, std::move(right), { 1.7, 1 }));
+        layout.SetMainRoot(Layout::MakeSplit(Orientation::Horizontal, std::move(top), { 1, 3 }));
+        return layout;
+    }
+
+    NodeId GroupOf(_In_ Layout const& layout, _In_ PaneId const& pane)
+    {
+        auto place = layout.Find(pane);
+        return place ? place->group : NoNode;
+    }
+
+    std::vector<std::vector<PaneId>> GroupPanes(_In_ Layout const& layout, _In_ WindowId window)
+    {
+        std::vector<std::vector<PaneId>> out;
+
+        for (auto g : layout.Groups(window))
+        {
+            out.push_back(g->panes);
+        }
+
+        return out;
+    }
+
+    void VerifyTidy(_In_ Layout const& layout)
+    {
+        std::wstring problem;
+        bool tidy = layout.IsTidy(&problem);
+
+        if (!tidy)
+        {
+            WEX::Logging::Log::Comment(problem.c_str());
+        }
+
+        VERIFY_IS_TRUE(tidy);
+    }
+
+    Placement At(_In_ int x, _In_ int y)
+    {
+        Placement p;
+        p.bounds = Rect{ x, y, 400, 300 };
+        return p;
+    }
+
+    WindowId MainId(_In_ Layout const& layout)
+    {
+        return layout.MainWindow()->id;
+    }
+}
+
+class ModelTests : public WEX::TestClass<ModelTests>
+{
+public:
+    TEST_CLASS(ModelTests);
+
+    TEST_METHOD(SampleIsTidy)
+    {
+        auto layout = Sample();
+        VerifyTidy(layout);
+        VERIFY_ARE_EQUAL(size_t{ 3 }, layout.Groups(MainId(layout)).size());
+        VERIFY_ARE_EQUAL(size_t{ 6 }, layout.AllPanes().size());
+    }
+
+    TEST_METHOD(DockBelowJoinsTheColumn)
+    {
+        auto layout = Sample();
+        // Tracks sits in a vertical split already, so Markers joins that split instead of nesting.
+        VERIFY_IS_TRUE(layout.Dock(L"markers", GroupOf(layout, L"tracks"), Side::Bottom));
+        VerifyTidy(layout);
+        auto groups = GroupPanes(layout, MainId(layout));
+        VERIFY_ARE_EQUAL(size_t{ 4 }, groups.size());
+        VERIFY_IS_TRUE(groups[1] == std::vector<PaneId>{ L"tracks" });
+        VERIFY_IS_TRUE(groups[2] == std::vector<PaneId>{ L"markers" });
+        VERIFY_IS_TRUE((groups[3] == std::vector<PaneId>{ L"editor", L"assets" }));
+        auto parent = layout.Parent(GroupOf(layout, L"markers"));
+        VERIFY_IS_NOT_NULL(parent);
+        VERIFY_ARE_EQUAL(size_t{ 3 }, parent->children.size());
+    }
+
+    TEST_METHOD(DockLeftNestsAcrossDirections)
+    {
+        auto layout = Sample();
+        VERIFY_IS_TRUE(layout.Dock(L"markers", GroupOf(layout, L"tracks"), Side::Left));
+        VerifyTidy(layout);
+        auto parent = layout.Parent(GroupOf(layout, L"markers"));
+        VERIFY_IS_NOT_NULL(parent);
+        VERIFY_IS_TRUE(parent->orientation == Orientation::Horizontal);
+        VERIFY_ARE_EQUAL(GroupOf(layout, L"tracks"), parent->children[1]->id);
+    }
+
+    TEST_METHOD(DockCenterAddsATabAndShowsIt)
+    {
+        auto layout = Sample();
+        VERIFY_IS_TRUE(layout.Dock(L"outline", GroupOf(layout, L"editor"), Side::Center));
+        VerifyTidy(layout);
+        auto group = layout.FindNode(GroupOf(layout, L"editor"));
+        VERIFY_ARE_EQUAL(size_t{ 4 }, group->panes.size());
+        VERIFY_IS_TRUE(*group->ActivePane() == L"outline");
+        VERIFY_IS_TRUE(layout.FindNode(GroupOf(layout, L"browser"))->panes == std::vector<PaneId>{ L"browser" });
+    }
+
+    TEST_METHOD(MovingTheLastPaneRemovesItsGroupAndSplit)
+    {
+        auto layout = Sample();
+        VERIFY_IS_TRUE(layout.Dock(L"browser", GroupOf(layout, L"tracks"), Side::Center));
+        VERIFY_IS_TRUE(layout.Dock(L"outline", GroupOf(layout, L"tracks"), Side::Center));
+        VerifyTidy(layout);
+        // The horizontal root had two children; with one gone, the vertical split is the root.
+        auto root = layout.MainWindow()->root.get();
+        VERIFY_IS_FALSE(root->isGroup);
+        VERIFY_IS_TRUE(root->orientation == Orientation::Vertical);
+        VERIFY_ARE_EQUAL(size_t{ 2 }, layout.Groups(MainId(layout)).size());
+    }
+
+    TEST_METHOD(DockingOntoItselfIsRefused)
+    {
+        auto layout = Sample();
+        auto before = GroupPanes(layout, MainId(layout));
+        VERIFY_IS_FALSE(layout.Dock(L"tracks", GroupOf(layout, L"tracks"), Side::Left));
+        VERIFY_IS_FALSE(layout.Dock(L"editor", GroupOf(layout, L"editor"), Side::Center));
+        VERIFY_IS_FALSE(layout.DockGroup(GroupOf(layout, L"editor"), GroupOf(layout, L"editor"), Side::Top));
+        VERIFY_IS_FALSE(layout.Dock(L"nothing", GroupOf(layout, L"editor"), Side::Top));
+        VERIFY_IS_FALSE(layout.Dock(L"editor", 9999, Side::Top));
+        VERIFY_IS_TRUE(before == GroupPanes(layout, MainId(layout)));
+    }
+
+    TEST_METHOD(DockATabBesideItsOwnGroup)
+    {
+        auto layout = Sample();
+        VERIFY_IS_TRUE(layout.Dock(L"editor", GroupOf(layout, L"editor"), Side::Right));
+        VerifyTidy(layout);
+        VERIFY_ARE_NOT_EQUAL(GroupOf(layout, L"editor"), GroupOf(layout, L"assets"));
+        auto parent = layout.Parent(GroupOf(layout, L"editor"));
+        VERIFY_IS_TRUE(parent->orientation == Orientation::Horizontal);
+        VERIFY_ARE_EQUAL(GroupOf(layout, L"assets"), parent->children[0]->id);
+    }
+
+    TEST_METHOD(DockAWholeGroup)
+    {
+        auto layout = Sample();
+        VERIFY_IS_TRUE(layout.DockGroup(GroupOf(layout, L"browser"), GroupOf(layout, L"editor"), Side::Right));
+        VerifyTidy(layout);
+        VERIFY_ARE_EQUAL(GroupOf(layout, L"browser"), GroupOf(layout, L"outline"));
+        VERIFY_ARE_EQUAL(size_t{ 3 }, layout.Groups(MainId(layout)).size());
+    }
+
+    TEST_METHOD(FloatThenDockTheWindowBack)
+    {
+        auto layout = Sample();
+        WindowId floating = layout.Float(L"markers", At(100, 100));
+        VERIFY_ARE_NOT_EQUAL(NoWindow, floating);
+        VerifyTidy(layout);
+        VERIFY_ARE_EQUAL(size_t{ 2 }, layout.Windows().size());
+        VERIFY_IS_TRUE(layout.Window(floating)->placement.bounds == (Rect{ 100, 100, 400, 300 }));
+
+        VERIFY_IS_FALSE(layout.DockWindowInto(MainId(layout), GroupOf(layout, L"markers"), Side::Left));
+        VERIFY_IS_TRUE(layout.DockWindowInto(floating, GroupOf(layout, L"tracks"), Side::Bottom));
+        VerifyTidy(layout);
+        VERIFY_ARE_EQUAL(size_t{ 1 }, layout.Windows().size());
+        VERIFY_ARE_EQUAL(MainId(layout), layout.Find(L"markers")->window);
+    }
+
+    TEST_METHOD(FloatingTheOnlyPaneJustMovesItsWindow)
+    {
+        auto layout = Sample();
+        WindowId floating = layout.Float(L"markers", At(100, 100));
+        VERIFY_ARE_EQUAL(floating, layout.Float(L"markers", At(500, 50)));
+        VERIFY_ARE_EQUAL(size_t{ 2 }, layout.Windows().size());
+        VERIFY_ARE_EQUAL(500, layout.Window(floating)->placement.bounds.x);
+    }
+
+    TEST_METHOD(FloatingWindowsDockInsideThemselves)
+    {
+        auto layout = Sample();
+        WindowId floating = layout.Float(L"editor", At(0, 0));
+        VERIFY_IS_TRUE(layout.Dock(L"assets", GroupOf(layout, L"editor"), Side::Right));
+        VERIFY_IS_TRUE(layout.DockToEdge(L"markers", floating, Side::Top));
+        VerifyTidy(layout);
+        VERIFY_ARE_EQUAL(size_t{ 3 }, layout.Panes(floating).size());
+        VERIFY_ARE_EQUAL(size_t{ 3 }, layout.Groups(floating).size());
+        auto root = layout.Window(floating)->root.get();
+        VERIFY_IS_TRUE(root->orientation == Orientation::Vertical);
+    }
+
+    TEST_METHOD(DockToTheWindowEdge)
+    {
+        auto layout = Sample();
+        layout.Float(L"markers", At(0, 0));
+        VERIFY_IS_TRUE(layout.DockToEdge(L"markers", MainId(layout), Side::Top));
+        VerifyTidy(layout);
+        auto root = layout.MainWindow()->root.get();
+        VERIFY_IS_TRUE(root->orientation == Orientation::Vertical);
+        VERIFY_ARE_EQUAL(GroupOf(layout, L"markers"), root->children[0]->id);
+        // The new piece gets about a quarter.
+        VERIFY_IS_TRUE(root->weights[0] < root->weights[1] / 2.5);
+
+        VERIFY_IS_TRUE(layout.DockGroupToEdge(GroupOf(layout, L"browser"), MainId(layout), Side::Right));
+        VerifyTidy(layout);
+        VERIFY_IS_TRUE(layout.MainWindow()->root->orientation == Orientation::Horizontal);
+        VERIFY_ARE_EQUAL(GroupOf(layout, L"browser"), layout.MainWindow()->root->children.back()->id);
+    }
+
+    TEST_METHOD(EdgeDockingAWindowIntoAnother)
+    {
+        auto layout = Sample();
+        WindowId a = layout.Float(L"markers", At(0, 0));
+        WindowId b = layout.Float(L"assets", At(0, 0));
+        VERIFY_IS_FALSE(layout.DockWindowToEdge(a, a, Side::Left));
+        VERIFY_IS_TRUE(layout.DockWindowToEdge(a, b, Side::Left));
+        VerifyTidy(layout);
+        VERIFY_IS_NULL(layout.Window(a));
+        VERIFY_ARE_EQUAL(size_t{ 2 }, layout.Panes(b).size());
+    }
+
+    TEST_METHOD(DockingTheOnlyPaneToItsOwnWindowEdgeIsRefused)
+    {
+        auto layout = Sample();
+        WindowId floating = layout.Float(L"markers", At(0, 0));
+        VERIFY_IS_FALSE(layout.DockToEdge(L"markers", floating, Side::Left));
+        VERIFY_IS_FALSE(layout.DockGroupToEdge(GroupOf(layout, L"markers"), floating, Side::Left));
+    }
+
+    TEST_METHOD(ClosedTabComesBackToItsGroup)
+    {
+        auto layout = Sample();
+        VERIFY_IS_TRUE(layout.Close(L"assets"));
+        VERIFY_IS_FALSE(layout.Contains(L"assets"));
+        VerifyTidy(layout);
+        VERIFY_IS_TRUE(layout.Open(L"assets"));
+        VerifyTidy(layout);
+        VERIFY_ARE_EQUAL(GroupOf(layout, L"editor"), GroupOf(layout, L"assets"));
+    }
+
+    TEST_METHOD(ClosedGroupComesBackBesideItsNeighbor)
+    {
+        auto layout = Sample();
+        VERIFY_IS_TRUE(layout.Close(L"tracks"));
+        VerifyTidy(layout);
+        VERIFY_IS_TRUE(layout.Open(L"tracks"));
+        VerifyTidy(layout);
+        auto parent = layout.Parent(GroupOf(layout, L"tracks"));
+        VERIFY_IS_NOT_NULL(parent);
+        VERIFY_IS_TRUE(parent->orientation == Orientation::Vertical);
+        VERIFY_ARE_EQUAL(GroupOf(layout, L"tracks"), parent->children[0]->id);
+        VERIFY_ARE_EQUAL(GroupOf(layout, L"editor"), parent->children[1]->id);
+    }
+
+    TEST_METHOD(ClosingAFloatingWindowClosesItsPanes)
+    {
+        auto layout = Sample();
+        WindowId floating = layout.Float(L"markers", At(0, 0));
+        VERIFY_IS_FALSE(layout.CloseWindow(MainId(layout)));
+        VERIFY_IS_TRUE(layout.CloseWindow(floating));
+        VERIFY_IS_NULL(layout.Window(floating));
+        VERIFY_IS_FALSE(layout.Contains(L"markers"));
+        // Its window is gone, so it opens with the fallback: a tab in the main window's first group.
+        VERIFY_IS_TRUE(layout.Open(L"markers"));
+        VerifyTidy(layout);
+        VERIFY_ARE_EQUAL(GroupOf(layout, L"browser"), GroupOf(layout, L"markers"));
+    }
+
+    TEST_METHOD(OpenUsesTheAppsFallback)
+    {
+        auto layout = Sample();
+        bool called = false;
+        VERIFY_IS_TRUE(layout.Open(L"navigator", [&](Layout& l, PaneId const& p)
+            {
+                called = true;
+                return l.Float(p, At(10, 10)) != NoWindow || l.AddTab(p, l.Groups(l.MainWindow()->id).back()->id);
+            }));
+        VERIFY_IS_TRUE(called);
+        VERIFY_IS_TRUE(layout.Contains(L"navigator"));
+        VerifyTidy(layout);
+    }
+
+    TEST_METHOD(OpenBesideEachSide)
+    {
+        struct Case
+        {
+            Side side;
+            Orientation orientation;
+            bool before;
+        };
+
+        // Tracks sits in a vertical column: above and below join it, left and right nest a row.
+        for (auto const& c : { Case{ Side::Left, Orientation::Horizontal, true }, Case{ Side::Right, Orientation::Horizontal, false }, Case{ Side::Top, Orientation::Vertical, true }, Case{ Side::Bottom, Orientation::Vertical, false } })
+        {
+            auto layout = Sample();
+            VERIFY_IS_TRUE(layout.OpenBeside(L"navigator", L"tracks", c.side, 0.25));
+            VerifyTidy(layout);
+            VERIFY_IS_TRUE(layout.FindNode(GroupOf(layout, L"navigator"))->panes == std::vector<PaneId>{ L"navigator" });
+            size_t index = 0;
+            auto parent = layout.Parent(GroupOf(layout, L"navigator"), &index);
+            VERIFY_IS_NOT_NULL(parent);
+            VERIFY_IS_TRUE(parent->orientation == c.orientation);
+            size_t other = c.before ? index + 1 : index - 1;
+            VERIFY_ARE_EQUAL(GroupOf(layout, L"tracks"), parent->children[other]->id);
+            double pair = parent->weights[index] + parent->weights[other];
+            VERIFY_IS_TRUE(std::abs(parent->weights[index] / pair - 0.25) < 1e-9);
+        }
+
+        // No share: half. Center: a tab, showing.
+        auto layout = Sample();
+        VERIFY_IS_TRUE(layout.OpenBeside(L"navigator", L"browser", Side::Right));
+        size_t index = 0;
+        auto parent = layout.Parent(GroupOf(layout, L"navigator"), &index);
+        VERIFY_ARE_EQUAL(parent->weights[index], parent->weights[index - 1]);
+        VERIFY_IS_TRUE(layout.OpenBeside(L"messages", L"editor", Side::Center));
+        VERIFY_ARE_EQUAL(GroupOf(layout, L"editor"), GroupOf(layout, L"messages"));
+        VERIFY_IS_TRUE(*layout.FindNode(GroupOf(layout, L"editor"))->ActivePane() == L"messages");
+        VerifyTidy(layout);
+    }
+
+    TEST_METHOD(OpenBesideMovesAnOpenPane)
+    {
+        auto layout = Sample();
+        VERIFY_IS_TRUE(layout.OpenBeside(L"outline", L"tracks", Side::Right, 0.4));
+        VerifyTidy(layout);
+        VERIFY_IS_TRUE(layout.FindNode(GroupOf(layout, L"browser"))->panes == std::vector<PaneId>{ L"browser" });
+        size_t index = 0;
+        auto parent = layout.Parent(GroupOf(layout, L"outline"), &index);
+        VERIFY_ARE_EQUAL(GroupOf(layout, L"tracks"), parent->children[index - 1]->id);
+        VERIFY_ARE_EQUAL(size_t{ 6 }, layout.AllPanes().size());
+
+        // A tab beside its own group, and as a tab where it already is.
+        VERIFY_IS_TRUE(layout.OpenBeside(L"assets", L"editor", Side::Bottom));
+        VERIFY_ARE_NOT_EQUAL(GroupOf(layout, L"editor"), GroupOf(layout, L"assets"));
+        VERIFY_IS_TRUE(layout.OpenBeside(L"markers", L"editor", Side::Center));
+        VERIFY_IS_TRUE(*layout.FindNode(GroupOf(layout, L"editor"))->ActivePane() == L"markers");
+        VerifyTidy(layout);
+    }
+
+    TEST_METHOD(OpenBesideAMissingTargetOpensWhereItWould)
+    {
+        auto layout = Sample();
+        bool called = false;
+        auto fallback = [&](Layout& l, PaneId const& p)
+        {
+            called = true;
+            return l.AddTab(p, GroupOf(l, L"tracks"));
+        };
+
+        VERIFY_IS_TRUE(layout.OpenBeside(L"navigator", L"nowhere", Side::Left, 0.3, fallback));
+        VERIFY_IS_TRUE(called);
+        VERIFY_ARE_EQUAL(GroupOf(layout, L"tracks"), GroupOf(layout, L"navigator"));
+
+        // Without a fallback: a tab in the main window's first group.
+        VERIFY_IS_TRUE(layout.OpenBeside(L"messages", L"nowhere", Side::Right));
+        VERIFY_ARE_EQUAL(GroupOf(layout, L"browser"), GroupOf(layout, L"messages"));
+
+        // Beside itself, or an open pane with the target missing: it stays, showing.
+        auto before = GroupPanes(layout, MainId(layout));
+        VERIFY_IS_TRUE(layout.OpenBeside(L"outline", L"nowhere", Side::Left));
+        VERIFY_IS_TRUE(layout.OpenBeside(L"tracks", L"tracks", Side::Left));
+        VERIFY_IS_TRUE(before == GroupPanes(layout, MainId(layout)));
+        VERIFY_IS_TRUE(*layout.FindNode(GroupOf(layout, L"outline"))->ActivePane() == L"outline");
+        VerifyTidy(layout);
+    }
+
+    TEST_METHOD(OpenBesideAPaneInAFloatingWindow)
+    {
+        auto layout = Sample();
+        WindowId floating = layout.Float(L"markers", At(100, 100));
+        VERIFY_IS_TRUE(layout.OpenBeside(L"navigator", L"markers", Side::Bottom, 0.5));
+        VERIFY_IS_TRUE(layout.OpenBeside(L"tracks", L"markers", Side::Left));
+        VerifyTidy(layout);
+        VERIFY_ARE_EQUAL(floating, layout.Find(L"navigator")->window);
+        VERIFY_ARE_EQUAL(floating, layout.Find(L"tracks")->window);
+        VERIFY_ARE_EQUAL(size_t{ 3 }, layout.Groups(floating).size());
+        auto root = layout.Window(floating)->root.get();
+        VERIFY_IS_TRUE(root->orientation == Orientation::Vertical);
+        VERIFY_ARE_EQUAL(GroupOf(layout, L"navigator"), root->children[1]->id);
+    }
+
+    TEST_METHOD(OpenBesideACollapsedGroupJoinsItsTabs)
+    {
+        auto layout = Sample();
+        NodeId bottom = GroupOf(layout, L"editor");
+        VERIFY_IS_TRUE(layout.Collapse(bottom, Side::Bottom));
+
+        VERIFY_IS_TRUE(layout.OpenBeside(L"navigator", L"assets", Side::Left));
+        VERIFY_IS_TRUE(layout.OpenBeside(L"outline", L"assets", Side::Top));
+        VerifyTidy(layout);
+        VERIFY_ARE_EQUAL(bottom, GroupOf(layout, L"navigator"));
+        VERIFY_ARE_EQUAL(bottom, GroupOf(layout, L"outline"));
+        VERIFY_IS_TRUE(layout.Find(L"outline")->collapsed);
+        VERIFY_IS_TRUE(*layout.FindNode(bottom)->ActivePane() == L"outline");
+        VERIFY_ARE_EQUAL(size_t{ 1 }, layout.MainWindow()->collapsed.size());
+        VERIFY_IS_TRUE(layout.FindNode(GroupOf(layout, L"browser"))->panes == std::vector<PaneId>{ L"browser" });
+    }
+
+    TEST_METHOD(EmptyMainWindowTakesTheNextPane)
+    {
+        Layout layout;
+        VERIFY_IS_NULL(layout.MainWindow()->root.get());
+        VERIFY_IS_TRUE(layout.Open(L"tracks"));
+        VerifyTidy(layout);
+        VERIFY_IS_TRUE(layout.MainWindow()->root->isGroup);
+
+        WindowId floating = layout.Float(L"tracks", At(0, 0));
+        VERIFY_IS_NULL(layout.MainWindow()->root.get());
+        VerifyTidy(layout);
+        VERIFY_IS_TRUE(layout.DockWindowToEdge(floating, MainId(layout), Side::Left));
+        VERIFY_IS_TRUE(layout.MainWindow()->root->isGroup);
+    }
+
+    TEST_METHOD(ReorderKeepsTheShowingTab)
+    {
+        auto layout = Sample();
+        NodeId g = GroupOf(layout, L"editor");
+        layout.Activate(L"assets");
+        VERIFY_IS_TRUE(layout.Reorder(g, 2, 0));
+        auto group = layout.FindNode(g);
+        VERIFY_IS_TRUE((group->panes == std::vector<PaneId>{ L"markers", L"editor", L"assets" }));
+        VERIFY_IS_TRUE(*group->ActivePane() == L"assets");
+        VERIFY_IS_FALSE(layout.Reorder(g, 0, 3));
+        VERIFY_IS_FALSE(layout.Reorder(g, 1, 1));
+    }
+
+    TEST_METHOD(SplitterMovesWithinLimits)
+    {
+        auto layout = Sample();
+        NodeId split = layout.MainWindow()->root->id;
+        VERIFY_IS_TRUE(layout.MoveSplitter(split, 1, 0.10));
+        auto const& w = layout.MainWindow()->root->weights;
+        VERIFY_IS_TRUE(std::abs(w[0] / (w[0] + w[1]) - 0.35) < 1e-9);
+        VERIFY_IS_TRUE(layout.MoveSplitter(split, 1, -5.0));
+        VERIFY_IS_TRUE(std::abs(w[0] / (w[0] + w[1]) - 0.05) < 1e-9);
+        VERIFY_IS_FALSE(layout.MoveSplitter(split, 1, -0.1));
+        VERIFY_IS_FALSE(layout.MoveSplitter(split, 0, 0.1));
+        VERIFY_IS_FALSE(layout.MoveSplitter(GroupOf(layout, L"tracks"), 1, 0.1));
+        VERIFY_IS_FALSE(layout.SetWeights(split, { 1, 0 }));
+        VERIFY_IS_TRUE(layout.SetWeights(split, { 1, 1 }));
+    }
+
+    TEST_METHOD(FillLastsUntilThePaneLeaves)
+    {
+        auto layout = Sample();
+        VERIFY_IS_TRUE(layout.Fill(L"tracks"));
+        VERIFY_IS_TRUE(layout.MainWindow()->filled == L"tracks");
+        layout.Float(L"tracks", At(0, 0));
+        VERIFY_IS_TRUE(layout.MainWindow()->filled.empty());
+        VERIFY_IS_TRUE(layout.Fill(L"editor"));
+        VERIFY_IS_TRUE(layout.Unfill(MainId(layout)));
+        VERIFY_IS_FALSE(layout.Unfill(MainId(layout)));
+    }
+
+    TEST_METHOD(EscLeavesFillOnlyWhenNothingElseUsesIt)
+    {
+        EscapeState state;
+        VERIFY_IS_TRUE(WhoGetsEscape(state) == EscapeOwner::Nobody);
+        state.windowFilled = true;
+        VERIFY_IS_TRUE(WhoGetsEscape(state) == EscapeOwner::LeaveFill);
+        state.modifiers = true;
+        VERIFY_IS_TRUE(WhoGetsEscape(state) == EscapeOwner::Nobody);
+
+        // Not filled: a slid-out pane, a text box, and the pane's content keep Esc as before.
+        EscapeState plain;
+        plain.paneUsesEscape = true;
+        VERIFY_IS_TRUE(WhoGetsEscape(plain) == EscapeOwner::PaneContent);
+        plain.slidOut = true;
+        VERIFY_IS_TRUE(WhoGetsEscape(plain) == EscapeOwner::SlideOut);
+    }
+
+    TEST_METHOD(EscGoesToEachUserInOrder)
+    {
+        // Everything wants Esc; take each owner away in turn and the next one in line gets it.
+        EscapeState state{ true, true, true, true, true, true, true, true, false };
+        bool* flags[] = { &state.switcher, &state.keyboardMove, &state.dragging, &state.popupOpen, &state.slidOut, &state.editorFocused, &state.paneUsesEscape, &state.windowFilled };
+        EscapeOwner order[] = { EscapeOwner::Switcher, EscapeOwner::KeyboardMove, EscapeOwner::Drag, EscapeOwner::Popup, EscapeOwner::SlideOut, EscapeOwner::Editor, EscapeOwner::PaneContent, EscapeOwner::LeaveFill };
+
+        for (size_t i = 0; i < std::size(order); i++)
+        {
+            VERIFY_IS_TRUE(WhoGetsEscape(state) == order[i]);
+            *flags[i] = false;
+        }
+
+        VERIFY_IS_TRUE(WhoGetsEscape(state) == EscapeOwner::Nobody);
+
+        // Modifiers don't stop the modes that take every key, or a menu closing.
+        EscapeState held{ true, false, false, false, false, false, false, true, true };
+        VERIFY_IS_TRUE(WhoGetsEscape(held) == EscapeOwner::Switcher);
+        held.switcher = false;
+        held.popupOpen = true;
+        VERIFY_IS_TRUE(WhoGetsEscape(held) == EscapeOwner::Popup);
+    }
+
+    TEST_METHOD(ReconcileDropsUnknownPanes)
+    {
+        auto layout = Sample();
+        auto missing = layout.Reconcile({ L"tracks", L"editor", L"assets", L"navigator" });
+        VerifyTidy(layout);
+        VERIFY_ARE_EQUAL(size_t{ 3 }, layout.AllPanes().size());
+        VERIFY_IS_TRUE(missing == std::vector<PaneId>{ L"navigator" });
+    }
+
+    TEST_METHOD(CopiesAreDeep)
+    {
+        auto layout = Sample();
+        Layout copy = layout;
+        copy.Dock(L"browser", GroupOf(copy, L"tracks"), Side::Center);
+        VERIFY_ARE_NOT_EQUAL(GroupOf(layout, L"browser"), GroupOf(layout, L"tracks"));
+        VERIFY_ARE_EQUAL(GroupOf(copy, L"browser"), GroupOf(copy, L"tracks"));
+    }
+
+    TEST_METHOD(UndoAndRedo)
+    {
+        auto layout = Sample();
+        LayoutHistory history;
+        history.Push(layout);
+        layout.Dock(L"browser", GroupOf(layout, L"tracks"), Side::Center);
+        history.Push(layout);
+        layout.Float(L"markers", At(0, 0));
+
+        layout = *history.Undo(layout);
+        VERIFY_ARE_EQUAL(size_t{ 1 }, layout.Windows().size());
+        layout = *history.Undo(layout);
+        VERIFY_ARE_NOT_EQUAL(GroupOf(layout, L"browser"), GroupOf(layout, L"tracks"));
+        VERIFY_IS_FALSE(history.CanUndo());
+        layout = *history.Redo(layout);
+        VERIFY_ARE_EQUAL(GroupOf(layout, L"browser"), GroupOf(layout, L"tracks"));
+        layout = *history.Redo(layout);
+        VERIFY_ARE_EQUAL(size_t{ 2 }, layout.Windows().size());
+        VERIFY_IS_FALSE(history.CanRedo());
+    }
+
+    // Thousands of random operations: after each one the tree must be tidy, and no pane may be
+    // lost or doubled except by Close.
+    TEST_METHOD(CollapseAndExpandPutTheGroupBack)
+    {
+        auto layout = Sample();
+        auto before = GroupPanes(layout, MainId(layout));
+        NodeId browser = GroupOf(layout, L"browser");
+        VERIFY_ARE_EQUAL(static_cast<int>(Side::Left), static_cast<int>(layout.NearestEdge(browser)));
+        VERIFY_IS_TRUE(layout.Collapse(browser, Side::Left));
+        VerifyTidy(layout);
+        VERIFY_ARE_EQUAL(size_t{ 2 }, layout.Groups(MainId(layout)).size());
+        VERIFY_IS_TRUE(layout.Find(L"outline")->collapsed);
+        VERIFY_IS_TRUE(layout.IsCollapsed(browser));
+        VERIFY_ARE_EQUAL(size_t{ 6 }, layout.AllPanes().size());
+        VERIFY_IS_FALSE(layout.Collapse(browser, Side::Right));
+
+        VERIFY_IS_TRUE(layout.Expand(browser));
+        VerifyTidy(layout);
+        VERIFY_IS_TRUE(before == GroupPanes(layout, MainId(layout)));
+        auto root = layout.MainWindow()->root.get();
+        VERIFY_IS_TRUE(root->orientation == Orientation::Horizontal);
+        VERIFY_IS_TRUE(std::abs(root->weights[0] / (root->weights[0] + root->weights[1]) - 0.25) < 0.001);
+    }
+
+    TEST_METHOD(ExpandFindsTheColumnItLeft)
+    {
+        auto layout = Sample();
+        NodeId editor = GroupOf(layout, L"editor");
+        VERIFY_ARE_EQUAL(static_cast<int>(Side::Bottom), static_cast<int>(layout.NearestEdge(editor)));
+        VERIFY_IS_TRUE(layout.Collapse(editor, Side::Bottom));
+        VerifyTidy(layout);
+        VERIFY_IS_TRUE(layout.MainWindow()->root->children[1]->isGroup);
+
+        VERIFY_IS_TRUE(layout.Expand(editor));
+        VerifyTidy(layout);
+        auto column = layout.MainWindow()->root->children[1].get();
+        VERIFY_IS_TRUE(column->orientation == Orientation::Vertical);
+        VERIFY_ARE_EQUAL(GroupOf(layout, L"tracks"), column->children[0]->id);
+        VERIFY_ARE_EQUAL(editor, column->children[1]->id);
+        VERIFY_IS_TRUE(std::abs(column->weights[1] / (column->weights[0] + column->weights[1]) - 1 / 2.7) < 0.001);
+    }
+
+    TEST_METHOD(GroupsSpanningTheWindowCollapseAcrossIt)
+    {
+        Layout layout;
+        std::vector<std::unique_ptr<Node>> column;
+        column.push_back(Layout::MakeGroup({ L"transport" }));
+        column.push_back(Layout::MakeGroup({ L"tracks" }));
+        column.push_back(Layout::MakeGroup({ L"editor" }));
+        column.push_back(Layout::MakeGroup({ L"navigator" }));
+        layout.SetMainRoot(Layout::MakeSplit(Orientation::Vertical, std::move(column), { 0.1, 1.6, 1, 0.9 }));
+        VERIFY_ARE_EQUAL(static_cast<int>(Side::Top), static_cast<int>(layout.NearestEdge(GroupOf(layout, L"transport"))));
+        VERIFY_ARE_EQUAL(static_cast<int>(Side::Bottom), static_cast<int>(layout.NearestEdge(GroupOf(layout, L"editor"))));
+        VERIFY_ARE_EQUAL(static_cast<int>(Side::Bottom), static_cast<int>(layout.NearestEdge(GroupOf(layout, L"navigator"))));
+    }
+
+    TEST_METHOD(ExpandUsesTheEdgeWhenItsNeighborsAreGone)
+    {
+        auto layout = Sample();
+        NodeId browser = GroupOf(layout, L"browser");
+        VERIFY_IS_TRUE(layout.Collapse(browser, Side::Left));
+        VERIFY_IS_TRUE(layout.Close(L"tracks"));
+        VERIFY_IS_TRUE(layout.Close(L"editor"));
+        VERIFY_IS_TRUE(layout.Close(L"assets"));
+        VERIFY_IS_TRUE(layout.Close(L"markers"));
+        VERIFY_IS_NULL(layout.MainWindow()->root.get());
+        VerifyTidy(layout);
+
+        VERIFY_IS_TRUE(layout.Expand(browser));
+        VerifyTidy(layout);
+        VERIFY_ARE_EQUAL(browser, layout.MainWindow()->root->id);
+    }
+
+    TEST_METHOD(CollapsedGroupsKeepTabsAndLetPanesLeave)
+    {
+        auto layout = Sample();
+        NodeId bottom = GroupOf(layout, L"editor");
+        VERIFY_IS_TRUE(layout.Collapse(bottom, Side::Bottom));
+        VERIFY_IS_TRUE(layout.Activate(L"assets"));
+        VERIFY_IS_TRUE(*layout.FindNode(bottom)->ActivePane() == L"assets");
+        VERIFY_IS_TRUE(layout.Reorder(bottom, 0, 2));
+        VERIFY_IS_FALSE(layout.Fill(L"assets"));
+
+        // Nothing docks beside or into a collapsed group; the pane stays where it was.
+        VERIFY_IS_FALSE(layout.Dock(L"tracks", bottom, Side::Left));
+        VERIFY_IS_FALSE(layout.Dock(L"tracks", bottom, Side::Center));
+        VERIFY_IS_FALSE(layout.DockGroup(GroupOf(layout, L"browser"), bottom, Side::Top));
+        VERIFY_IS_TRUE(layout.Contains(L"tracks"));
+        VerifyTidy(layout);
+
+        VERIFY_IS_TRUE(layout.Dock(L"assets", GroupOf(layout, L"tracks"), Side::Center));
+        VERIFY_IS_FALSE(layout.Find(L"assets")->collapsed);
+        VERIFY_IS_TRUE(layout.Float(L"markers", At(10, 10)) != NoWindow);
+        VERIFY_IS_TRUE(layout.Dock(L"editor", GroupOf(layout, L"tracks"), Side::Bottom));
+        VerifyTidy(layout);
+        VERIFY_IS_TRUE(layout.MainWindow()->collapsed.empty());
+    }
+
+    TEST_METHOD(FloatingWindowsKeepSomethingDocked)
+    {
+        auto layout = Sample();
+        WindowId floating = layout.FloatGroup(GroupOf(layout, L"editor"), At(10, 10));
+        VERIFY_IS_FALSE(layout.Collapse(GroupOf(layout, L"editor"), Side::Left));
+        VERIFY_IS_TRUE(layout.DockToEdge(L"tracks", floating, Side::Top));
+        VERIFY_IS_TRUE(layout.Collapse(GroupOf(layout, L"tracks"), Side::Top));
+        VerifyTidy(layout);
+        VERIFY_IS_TRUE(layout.Find(L"tracks")->collapsed);
+        VERIFY_ARE_EQUAL(floating, layout.Find(L"tracks")->window);
+    }
+
+    TEST_METHOD(FloatingWindowGetsItsCollapsedGroupBack)
+    {
+        auto layout = Sample();
+        WindowId floating = layout.FloatGroup(GroupOf(layout, L"editor"), At(10, 10));
+        VERIFY_IS_TRUE(layout.DockToEdge(L"tracks", floating, Side::Top));
+        VERIFY_IS_TRUE(layout.Collapse(GroupOf(layout, L"tracks"), Side::Top));
+        VERIFY_IS_TRUE(layout.DockGroup(GroupOf(layout, L"editor"), GroupOf(layout, L"browser"), Side::Bottom));
+        VerifyTidy(layout);
+        VERIFY_ARE_EQUAL(size_t{ 2 }, layout.Windows().size());
+        VERIFY_IS_FALSE(layout.Find(L"tracks")->collapsed);
+        VERIFY_ARE_EQUAL(GroupOf(layout, L"tracks"), layout.Window(floating)->root->id);
+    }
+
+    TEST_METHOD(CollapsedGroupsCopyAndCloseWithTheirWindow)
+    {
+        auto layout = Sample();
+        WindowId floating = layout.FloatGroup(GroupOf(layout, L"editor"), At(10, 10));
+        VERIFY_IS_TRUE(layout.DockToEdge(L"tracks", floating, Side::Top));
+        VERIFY_IS_TRUE(layout.Collapse(GroupOf(layout, L"tracks"), Side::Top));
+        VERIFY_IS_TRUE(layout.SetCollapsedSize(GroupOf(layout, L"tracks"), 280));
+
+        Layout copy = layout;
+        VERIFY_IS_TRUE(copy.Find(L"tracks")->collapsed);
+        VERIFY_ARE_EQUAL(280.0, copy.Collapsed(GroupOf(copy, L"tracks"))->size);
+
+        VERIFY_IS_TRUE(layout.CloseWindow(floating));
+        VerifyTidy(layout);
+        VERIFY_IS_FALSE(layout.Contains(L"tracks"));
+        VERIFY_IS_TRUE(layout.Open(L"tracks"));
+        VerifyTidy(layout);
+    }
+
+    TEST_METHOD(RandomOperationsKeepTheTreeTidy)
+    {
+        std::mt19937 rng(20261110);
+        std::vector<PaneId> all = { L"browser", L"outline", L"tracks", L"editor", L"assets", L"markers", L"navigator", L"video", L"messages", L"notes" };
+
+        for (int round = 0; round < 20; round++)
+        {
+            auto layout = Sample();
+            std::set<PaneId> open = { L"browser", L"outline", L"tracks", L"editor", L"assets", L"markers" };
+            std::set<PaneId> closed = { L"navigator", L"video", L"messages", L"notes" };
+            auto pick = [&](auto const& set) { auto it = set.begin(); std::advance(it, std::uniform_int_distribution<size_t>(0, set.size() - 1)(rng)); return *it; };
+            auto anyGroup = [&]() -> NodeId
+            {
+                std::vector<NodeId> ids;
+
+                for (auto const& w : layout.Windows())
+                {
+                    for (auto g : layout.Groups(w->id))
+                    {
+                        ids.push_back(g->id);
+                    }
+
+                    for (auto const& c : w->collapsed)
+                    {
+                        ids.push_back(c.group->id);
+                    }
+                }
+
+                return ids.empty() ? NoNode : ids[std::uniform_int_distribution<size_t>(0, ids.size() - 1)(rng)];
+            };
+            auto anyWindow = [&]() { auto const& ws = layout.Windows(); return ws[std::uniform_int_distribution<size_t>(0, ws.size() - 1)(rng)]->id; };
+            auto anySide = [&]() { return static_cast<Side>(std::uniform_int_distribution<int>(0, 4)(rng)); };
+
+            for (int step = 0; step < 300; step++)
+            {
+                int op = std::uniform_int_distribution<int>(0, 15)(rng);
+
+                if (open.empty())
+                {
+                    op = 9;
+                }
+
+                switch (op)
+                {
+                case 0:
+                case 1:
+                    layout.Dock(pick(open), anyGroup(), anySide());
+                    break;
+                case 2:
+                    layout.DockGroup(anyGroup(), anyGroup(), anySide());
+                    break;
+                case 3:
+                    layout.Float(pick(open), At(10, 10));
+                    break;
+                case 4:
+                    layout.FloatGroup(anyGroup(), At(20, 20));
+                    break;
+                case 5:
+                    layout.DockToEdge(pick(open), anyWindow(), anySide());
+                    break;
+                case 6:
+                    layout.DockGroupToEdge(anyGroup(), anyWindow(), anySide());
+                    break;
+                case 7:
+                    layout.DockWindowInto(anyWindow(), anyGroup(), anySide());
+                    break;
+                case 8:
+                {
+                    auto p = pick(open);
+
+                    if (layout.Close(p))
+                    {
+                        open.erase(p);
+                        closed.insert(p);
+                    }
+
+                    break;
+                }
+                case 9:
+                    if (!closed.empty())
+                    {
+                        auto p = pick(closed);
+                        VERIFY_IS_TRUE(layout.Open(p));
+                        closed.erase(p);
+                        open.insert(p);
+                    }
+
+                    break;
+                case 10:
+                {
+                    auto w = anyWindow();
+
+                    for (auto const& p : layout.Panes(w))
+                    {
+                        open.erase(p);
+                        closed.insert(p);
+                    }
+
+                    if (!layout.CloseWindow(w))
+                    {
+                        for (auto const& p : layout.Panes(w))
+                        {
+                            closed.erase(p);
+                            open.insert(p);
+                        }
+                    }
+
+                    break;
+                }
+                case 11:
+                    layout.DockWindowToEdge(anyWindow(), anyWindow(), anySide());
+                    break;
+                case 13:
+                case 14:
+                    layout.Collapse(anyGroup(), anySide());
+                    break;
+                case 15:
+                    for (auto const& w : layout.Windows())
+                    {
+                        if (!w->collapsed.empty())
+                        {
+                            VERIFY_IS_TRUE(layout.Expand(w->collapsed.front().group->id));
+                            break;
+                        }
+                    }
+
+                    break;
+                default:
+                    if (auto g = anyGroup(); g != NoNode)
+                    {
+                        auto n = layout.FindNode(g)->panes.size();
+                        layout.Reorder(g, std::uniform_int_distribution<size_t>(0, n - 1)(rng), std::uniform_int_distribution<size_t>(0, n - 1)(rng));
+                    }
+
+                    break;
+                }
+
+                std::wstring problem;
+
+                if (!layout.IsTidy(&problem))
+                {
+                    WEX::Logging::Log::Comment(WEX::Common::String().Format(L"round %d step %d op %d: %s", round, step, op, problem.c_str()));
+                    VERIFY_FAIL();
+                }
+
+                auto panes = layout.AllPanes();
+                std::set<PaneId> present(panes.begin(), panes.end());
+                VERIFY_ARE_EQUAL(panes.size(), present.size());
+                VERIFY_IS_TRUE(present == open);
+            }
+        }
+
+        (void)all;
+    }
+};

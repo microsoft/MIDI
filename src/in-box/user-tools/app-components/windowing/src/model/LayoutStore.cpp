@@ -1,0 +1,328 @@
+// Copyright (c) Microsoft Corporation and Contributors.
+// Licensed under the MIT License
+// ============================================================================
+// This is part of Windows MIDI Services
+// Further information: https://aka.ms/midi
+// ============================================================================
+
+// Layout files on disk. See LayoutStore.h.
+
+#include "pch.h"
+#include "LayoutStore.h"
+#include "LayoutFile.h"
+
+#include <algorithm>
+#include <fstream>
+#include <iterator>
+
+namespace fs = std::filesystem;
+
+namespace docking
+{
+    namespace
+    {
+        constexpr wchar_t LastFileName[] = L"last-arrangement.json";
+
+        bool SameName(_In_ std::wstring const& a, _In_ std::wstring const& b)
+        {
+            return CompareStringOrdinal(a.c_str(), static_cast<int>(a.size()), b.c_str(), static_cast<int>(b.size()), TRUE) == CSTR_EQUAL;
+        }
+
+        std::vector<LayoutEntry> Scan(_In_ fs::path const& folder, _In_ bool stock)
+        {
+            std::vector<LayoutEntry> out;
+            std::error_code ec;
+
+            if (folder.empty() || !fs::is_directory(folder, ec))
+            {
+                return out;
+            }
+
+            for (auto const& item : fs::directory_iterator(folder, ec))
+            {
+                if (!item.is_regular_file(ec) || item.path().extension() != L".json" || item.path().filename() == LastFileName)
+                {
+                    continue;
+                }
+
+                auto text = ReadUtf8File(item.path());
+
+                if (!text)
+                {
+                    continue;
+                }
+
+                int order = 0;
+                auto layout = FromJson(*text, nullptr, &order);
+
+                if (!layout)
+                {
+                    continue;
+                }
+
+                LayoutEntry entry;
+                entry.name = layout->name.empty() ? item.path().stem().wstring() : layout->name;
+                entry.path = item.path();
+                entry.stock = stock;
+                entry.order = order;
+                out.push_back(std::move(entry));
+            }
+
+            return out;
+        }
+    }
+
+    _Use_decl_annotations_
+    std::optional<std::wstring> ReadUtf8File(fs::path const& path)
+    {
+        std::ifstream file(path, std::ios::binary);
+
+        if (!file)
+        {
+            return std::nullopt;
+        }
+
+        std::string bytes((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
+
+        if (bytes.size() >= 3 && static_cast<unsigned char>(bytes[0]) == 0xEF && static_cast<unsigned char>(bytes[1]) == 0xBB && static_cast<unsigned char>(bytes[2]) == 0xBF)
+        {
+            bytes.erase(0, 3);
+        }
+
+        if (bytes.empty())
+        {
+            return std::wstring{};
+        }
+
+        int length = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, bytes.data(), static_cast<int>(bytes.size()), nullptr, 0);
+
+        if (length <= 0)
+        {
+            return std::nullopt;
+        }
+
+        std::wstring text(static_cast<size_t>(length), L'\0');
+        MultiByteToWideChar(CP_UTF8, 0, bytes.data(), static_cast<int>(bytes.size()), text.data(), length);
+        return text;
+    }
+
+    _Use_decl_annotations_
+    bool WriteUtf8File(fs::path const& path, std::wstring const& text)
+    {
+        std::error_code ec;
+        fs::create_directories(path.parent_path(), ec);
+        int length = WideCharToMultiByte(CP_UTF8, 0, text.data(), static_cast<int>(text.size()), nullptr, 0, nullptr, nullptr);
+        std::string bytes(static_cast<size_t>(std::max(length, 0)), '\0');
+
+        if (length > 0)
+        {
+            WideCharToMultiByte(CP_UTF8, 0, text.data(), static_cast<int>(text.size()), bytes.data(), length, nullptr, nullptr);
+        }
+
+        // Write next to the file, then swap it in, so a crash never leaves half a layout.
+        fs::path temp = path;
+        temp += L".tmp";
+
+        {
+            std::ofstream file(temp, std::ios::binary | std::ios::trunc);
+
+            if (!file)
+            {
+                return false;
+            }
+
+            file.write(bytes.data(), static_cast<std::streamsize>(bytes.size()));
+
+            if (!file)
+            {
+                return false;
+            }
+        }
+
+        return MoveFileExW(temp.c_str(), path.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH) != FALSE;
+    }
+
+    _Use_decl_annotations_
+    LayoutStore::LayoutStore(fs::path stockFolder, fs::path userFolder) :
+        m_stock(std::move(stockFolder)), m_user(std::move(userFolder))
+    {
+    }
+
+    _Use_decl_annotations_
+    std::wstring LayoutStore::FileNameFor(std::wstring const& name)
+    {
+        std::wstring out;
+
+        for (wchar_t c : name)
+        {
+            out += (c < 32 || std::wstring_view(L"<>:\"/\\|?*").find(c) != std::wstring_view::npos) ? L'-' : c;
+        }
+
+        while (!out.empty() && (out.back() == L'.' || out.back() == L' '))
+        {
+            out.pop_back();
+        }
+
+        if (out.empty())
+        {
+            out = L"Layout";
+        }
+
+        return out + L".json";
+    }
+
+    std::vector<LayoutEntry> LayoutStore::List() const
+    {
+        auto stock = Scan(m_stock, true);
+        auto user = Scan(m_user, false);
+
+        std::sort(stock.begin(), stock.end(), [](auto const& a, auto const& b)
+            {
+                return a.order != b.order ? a.order < b.order : _wcsicmp(a.name.c_str(), b.name.c_str()) < 0;
+            });
+
+        std::sort(user.begin(), user.end(), [](auto const& a, auto const& b) { return _wcsicmp(a.name.c_str(), b.name.c_str()) < 0; });
+        stock.insert(stock.end(), std::make_move_iterator(user.begin()), std::make_move_iterator(user.end()));
+        return stock;
+    }
+
+    _Use_decl_annotations_
+    std::optional<LayoutEntry> LayoutStore::FindByName(std::wstring const& name) const
+    {
+        for (auto& entry : List())
+        {
+            if (SameName(entry.name, name))
+            {
+                return entry;
+            }
+        }
+
+        return std::nullopt;
+    }
+
+    _Use_decl_annotations_
+    std::optional<Layout> LayoutStore::Load(LayoutEntry const& entry, std::wstring* error) const
+    {
+        auto text = ReadUtf8File(entry.path);
+
+        if (!text)
+        {
+            if (error)
+            {
+                *error = L"the file can't be read";
+            }
+
+            return std::nullopt;
+        }
+
+        auto layout = FromJson(*text, error);
+
+        if (layout && layout->name.empty())
+        {
+            layout->name = entry.name;
+        }
+
+        return layout;
+    }
+
+    _Use_decl_annotations_
+    std::optional<LayoutEntry> LayoutStore::Save(std::wstring const& name, Layout const& layout, std::wstring* error)
+    {
+        auto fail = [&](wchar_t const* why) -> std::optional<LayoutEntry>
+        {
+            if (error)
+            {
+                *error = why;
+            }
+
+            return std::nullopt;
+        };
+
+        if (name.empty())
+        {
+            return fail(L"a layout needs a name");
+        }
+
+        if (auto existing = FindByName(name); existing && existing->stock)
+        {
+            return fail(L"a stock layout already has that name");
+        }
+
+        Layout copy = layout;
+        copy.name = name;
+        copy.closedHints.clear();
+        fs::path path = m_user / FileNameFor(name);
+
+        if (auto existing = FindByName(name); existing && !existing->stock)
+        {
+            path = existing->path;
+        }
+
+        if (!WriteUtf8File(path, ToJson(copy)))
+        {
+            return fail(L"the file can't be written");
+        }
+
+        return LayoutEntry{ name, path, false, 0 };
+    }
+
+    _Use_decl_annotations_
+    bool LayoutStore::Delete(LayoutEntry const& entry)
+    {
+        std::error_code ec;
+        return !entry.stock && fs::remove(entry.path, ec);
+    }
+
+    _Use_decl_annotations_
+    std::optional<LayoutEntry> LayoutStore::Rename(LayoutEntry const& entry, std::wstring const& newName, std::wstring* error)
+    {
+        if (entry.stock)
+        {
+            if (error)
+            {
+                *error = L"stock layouts can't be renamed";
+            }
+
+            return std::nullopt;
+        }
+
+        auto layout = Load(entry, error);
+
+        if (!layout)
+        {
+            return std::nullopt;
+        }
+
+        if (auto other = FindByName(newName); other && other->path != entry.path)
+        {
+            if (error)
+            {
+                *error = L"another layout already has that name";
+            }
+
+            return std::nullopt;
+        }
+
+        auto saved = Save(newName, *layout, error);
+
+        if (saved && saved->path != entry.path)
+        {
+            std::error_code ec;
+            fs::remove(entry.path, ec);
+        }
+
+        return saved;
+    }
+
+    std::optional<Layout> LayoutStore::LoadLast() const
+    {
+        auto text = ReadUtf8File(m_user / LastFileName);
+        return text ? FromJson(*text) : std::nullopt;
+    }
+
+    _Use_decl_annotations_
+    bool LayoutStore::SaveLast(Layout const& layout)
+    {
+        return WriteUtf8File(m_user / LastFileName, ToJson(layout));
+    }
+}

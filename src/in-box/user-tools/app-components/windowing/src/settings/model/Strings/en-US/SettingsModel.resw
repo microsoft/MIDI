@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+
+  <!-- Values as people read them -->
+  <data name="On" xml:space="preserve"><value>On</value><comment>A switch setting that's on.</comment></data>
+  <data name="Off" xml:space="preserve"><value>Off</value><comment>A switch setting that's off.</comment></data>
+  <data name="NumberWithUnit" xml:space="preserve"><value>{0} {1}</value><comment>A number setting's value with its unit, as in "256 samples". {0} is the number, {1} is the unit.</comment></data>
+  <data name="DefaultFont" xml:space="preserve"><value>Default</value><comment>A font setting with no font picked, so the app's default font is used.</comment></data>
+  <data name="NoFile" xml:space="preserve"><value>(None)</value><comment>A file setting with no file picked.</comment></data>
+  <data name="DefaultFolder" xml:space="preserve"><value>(Default)</value><comment>A folder setting with no folder picked, so the app's default folder is used.</comment></data>
+
+  <!-- Why a value doesn't fit a setting -->
+  <data name="ChoiceList" xml:space="preserve"><value>{0}, {1}</value><comment>Adds a choice to the list of choices a setting takes, as in "Low, Medium". {0} is the list so far, {1} is the next choice.</comment></data>
+  <data name="TakesOneOf" xml:space="preserve"><value>{0} takes one of: {1}.</value><comment>{0} is a setting's name, {1} is the list of its choices.</comment></data>
+  <data name="OnOrOff" xml:space="preserve"><value>{0} is on or off.</value><comment>{0} is a setting's name.</comment></data>
+  <data name="NumberFromTo" xml:space="preserve"><value>{0} is a number from {1} to {2}.</value><comment>{0} is a setting's name, {1} is the smallest number it takes, {2} is the largest.</comment></data>
+  <data name="GoesFromTo" xml:space="preserve"><value>{0} goes from {1} to {2}.</value><comment>{0} is a setting's name, {1} is the smallest number it takes, {2} is the largest.</comment></data>
+  <data name="GoesFromToUnit" xml:space="preserve"><value>{0} goes from {1} to {2} {3}.</value><comment>{0} is a setting's name, {1} is the smallest number it takes, {2} is the largest, {3} is the unit, as in "samples".</comment></data>
+  <data name="ZeroOrFromTo" xml:space="preserve"><value>{0} is {1}, or from {2} to {3}.</value><comment>{0} is a setting's name, {1} is what 0 means for it (as in "Default"), {2} is the smallest other number it takes, {3} is the largest.</comment></data>
+  <data name="ZeroOrFromToUnit" xml:space="preserve"><value>{0} is {1}, or from {2} to {3} {4}.</value><comment>{0} is a setting's name, {1} is what 0 means for it (as in "Default"), {2} is the smallest other number it takes, {3} is the largest, {4} is the unit, as in "samples".</comment></data>
+  <data name="ColorLike" xml:space="preserve"><value>{0} is a color like #FF2A2440.</value><comment>{0} is a setting's name. Keep "#FF2A2440" as it is: it's the form a color is typed in.</comment></data>
+
+  <!-- The settings file -->
+  <data name="NotJson" xml:space="preserve"><value>The settings file isn't JSON.</value><comment>The app's settings file can't be read because it isn't in the JSON format.</comment></data>
+  <data name="CouldntRead" xml:space="preserve"><value>The settings file couldn't be read.</value><comment>The app's settings file is there but couldn't be opened or read.</comment></data>
+</root>

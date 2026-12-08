@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <!-- The view -->
+  <data name="ViewName" xml:space="preserve"><value>Commands</value><comment>What screen readers call the whole view, when the app doesn't name it.</comment></data>
+  <data name="DetailName" xml:space="preserve"><value>Command details</value><comment>What screen readers call the half that shows the picked command.</comment></data>
+  <data name="NoCommandSelected" xml:space="preserve"><value>No command selected</value><comment>Shown in the details half when no command is picked.</comment></data>
+  <data name="SearchPlaceholder" xml:space="preserve"><value>Search</value><comment>The search box's text while it's empty.</comment></data>
+  <data name="SearchName" xml:space="preserve"><value>Search commands</value><comment>What screen readers call the search box.</comment></data>
+  <data name="SearchHelp" xml:space="preserve"><value>Finds names, command lines, descriptions, and keys, like Ctrl+T.</value><comment>Help that screen readers read for the search box. Ctrl+T is an example shortcut.</comment></data>
+  <data name="SearchHelpNoLines" xml:space="preserve"><value>Finds names, descriptions, and keys, like Ctrl+T.</value><comment>The same, for an app whose commands have no command lines. Ctrl+T is an example shortcut.</comment></data>
+  <data name="TreeName" xml:space="preserve"><value>Commands</value><comment>What screen readers call the tree of groups and commands.</comment></data>
+
+  <!-- The chips over the tree -->
+  <data name="ChipAll" xml:space="preserve"><value>All</value><comment>Chip that shows every command.</comment></data>
+  <data name="ChipChanged" xml:space="preserve"><value>Changed</value><comment>Chip that shows the commands whose shortcuts were changed from their defaults.</comment></data>
+  <data name="ChipConflicts" xml:space="preserve"><value>Conflicts</value><comment>Chip that shows the commands whose shortcuts clash with another command's. A count follows it.</comment></data>
+  <data name="ChipUnassigned" xml:space="preserve"><value>Unassigned</value><comment>Chip that shows the commands with no shortcut.</comment></data>
+
+  <!-- The column headings and the tree's rows -->
+  <data name="HeadCommand" xml:space="preserve"><value>Command</value><comment>Column heading over the command names.</comment></data>
+  <data name="HeadCommandLine" xml:space="preserve"><value>Command line</value><comment>Column heading over the names commands have on a command line.</comment></data>
+  <data name="HeadShortcut" xml:space="preserve"><value>Shortcut</value><comment>Column heading over the keyboard shortcuts.</comment></data>
+  <data name="RowNone" xml:space="preserve"><value>None</value><comment>Shown in a row's Shortcut column when the command has no shortcut.</comment></data>
+  <data name="RowConflict" xml:space="preserve"><value>Conflict</value><comment>Shown at the end of a row whose shortcut clashes with another command's.</comment></data>
+  <data name="RowChanged" xml:space="preserve"><value>Changed</value><comment>Shown at the end of a row whose shortcuts were changed from their defaults.</comment></data>
+  <data name="CommandCountOne" xml:space="preserve"><value>1 command</value><comment>How many commands a group holds, when it's one.</comment></data>
+  <data name="CommandCountMany" xml:space="preserve"><value>{0} commands</value><comment>How many commands a group holds. {0} is the number.</comment></data>
+  <data name="KeysOr" xml:space="preserve"><value>{0} or {1}</value><comment>Two shortcuts of one command, like "Ctrl+S or F12". {0} is the shortcuts so far, {1} is the next one.</comment></data>
+
+  <!-- What screen readers say for a row -->
+  <data name="SpokenGroup" xml:space="preserve"><value>{0} group, {1}</value><comment>Read for a group row. {0} is the group's name, {1} is how many commands it holds, like "3 commands".</comment></data>
+  <data name="SpokenCommandWithLine" xml:space="preserve"><value>{0}, command line {1}, {2}</value><comment>Read for a command row. {0} is the command's name, {1} is its name on a command line, {2} is SpokenShortcut or SpokenNoShortcut.</comment></data>
+  <data name="SpokenCommand" xml:space="preserve"><value>{0}, {1}</value><comment>Read for a command row in an app without command lines. {0} is the command's name, {1} is SpokenShortcut or SpokenNoShortcut.</comment></data>
+  <data name="SpokenNoShortcut" xml:space="preserve"><value>no shortcut</value><comment>Part of what's read for a command row with no shortcut.</comment></data>
+  <data name="SpokenShortcut" xml:space="preserve"><value>shortcut {0}</value><comment>Part of what's read for a command row. {0} is its shortcuts, like "Ctrl+S or F12".</comment></data>
+  <data name="SpokenConflict" xml:space="preserve"><value>{0}, conflict: {1}</value><comment>Read for a command row whose shortcut clashes. {0} is what's read for the row, {1} says why, in one or more sentences.</comment></data>
+  <data name="SpokenConflictUnknown" xml:space="preserve"><value>another command uses the same keys.</value><comment>Why a shortcut clashes, when nothing more is known. Follows SpokenConflict's "conflict:".</comment></data>
+  <data name="SpokenChanged" xml:space="preserve"><value>{0}, shortcut changed</value><comment>Read for a command row whose shortcuts were changed. {0} is what's read for the row.</comment></data>
+
+  <!-- The picked command's details -->
+  <data name="ShortcutsHeading" xml:space="preserve"><value>Shortcuts</value><comment>Heading over the picked command's shortcuts.</comment></data>
+  <data name="NoteDefault" xml:space="preserve"><value>Default</value><comment>Next to a shortcut the command has by default.</comment></data>
+  <data name="NoteCustom" xml:space="preserve"><value>Custom</value><comment>Next to a shortcut the user added.</comment></data>
+  <data name="NoteDefaultRemoved" xml:space="preserve"><value>Default (removed)</value><comment>Next to a default shortcut the user removed.</comment></data>
+  <data name="NoShortcuts" xml:space="preserve"><value>None</value><comment>Under the Shortcuts heading when the command has none.</comment></data>
+  <data name="RemoveName" xml:space="preserve"><value>Remove {0}</value><comment>What screen readers call a shortcut's remove button. {0} is the shortcut, like Ctrl+S.</comment></data>
+  <data name="RemoveToolTip" xml:space="preserve"><value>Removes {0} from {1}.</value><comment>Tooltip on a shortcut's remove button. {0} is the shortcut, like Ctrl+S, {1} is the command's name.</comment></data>
+  <data name="ShortcutRowName" xml:space="preserve"><value>{0}, {1}</value><comment>What screen readers say for a shortcut in the details. {0} is the shortcut, like Ctrl+S, {1} is NoteDefault, NoteCustom, or NoteDefaultRemoved.</comment></data>
+  <data name="AddShortcut" xml:space="preserve"><value>Add shortcut</value><comment>Button that takes the next key presses as a new shortcut.</comment></data>
+  <data name="AddShortcutToolTip" xml:space="preserve"><value>Press the keys next. Enter keeps them, Esc cancels.</value><comment>Tooltip on Add shortcut. Enter and Esc are the keys' names.</comment></data>
+  <data name="Reset" xml:space="preserve"><value>Reset</value><comment>Button that puts the command's shortcuts back to its defaults.</comment></data>
+  <data name="ResetToolTip" xml:space="preserve"><value>Puts this command's shortcuts back to its defaults.</value><comment>Tooltip on Reset.</comment></data>
+  <data name="Run" xml:space="preserve"><value>Run</value><comment>Button that runs the picked command.</comment></data>
+  <data name="RunToolTip" xml:space="preserve"><value>Runs the command now.</value><comment>Tooltip on Run, when the app doesn't give one.</comment></data>
+  <data name="IdLine" xml:space="preserve"><value>Id: {0}</value><comment>The command's id, under its details. {0} is the id, which stays as it is.</comment></data>
+
+  <!-- Taking a new shortcut -->
+  <data name="CapturePrompt" xml:space="preserve"><value>Press the keys for the new shortcut. Esc cancels</value><comment>Shown and read while the view waits for the new shortcut's keys. Esc is the key's name.</comment></data>
+  <data name="CapturePressed" xml:space="preserve"><value>{0}, pressed. Enter keeps it, Esc cancels</value><comment>Shown and read after keys are pressed for a new shortcut. {0} is the keys, like Ctrl+K, Ctrl+M. Enter and Esc are the keys' names.</comment></data>
+  <data name="CaptureTakes" xml:space="preserve"><value>If you keep it, {0} loses {1}.</value><comment>Said when the new shortcut belongs to another command. {0} is that command's name, {1} is the shortcut.</comment></data>
+  <data name="CaptureSpoken" xml:space="preserve"><value>{0}. {1}</value><comment>Read after keys are pressed for a new shortcut that clashes. {0} is CapturePressed, {1} says what it clashes with.</comment></data>
+  <data name="CaptureKept" xml:space="preserve"><value>Kept {0} for {1}.</value><comment>Read when a new shortcut is kept. {0} is the shortcut, {1} is the command's name.</comment></data>
+</root>

@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- For any project that uses the docking library, the shortcuts view, or the Settings foundation. Import this
+     and CommandKit's CommandKit.props, then:
+
+       - add $(DockingModelIncludeDir) and $(DockingViewIncludeDir) (and $(ShortcutsViewIncludeDir),
+         $(SettingsModelIncludeDir), $(SettingsViewIncludeDir) as needed) to the include path
+       - add $(WindowingLibDir)<project name>\ for each library to the library path and link its .lib
+       - reference $(DockingModelProject), $(DockingViewProject), and so on
+
+     A host can set WindowingOutRoot and WindowingObjRoot before importing this file to put the build output
+     somewhere else. The libraries' own projects read the same values (src\Directory.Build.props). -->
+<Project>
+  <PropertyGroup>
+    <WindowingRoot>$(MSBuildThisFileDirectory)</WindowingRoot>
+    <WindowingSrc>$(MSBuildThisFileDirectory)src\</WindowingSrc>
+    <WindowingOutRoot Condition="'$(WindowingOutRoot)' == ''">$(WindowingSrc)out\</WindowingOutRoot>
+    <WindowingObjRoot Condition="'$(WindowingObjRoot)' == ''">$(WindowingSrc)obj\</WindowingObjRoot>
+    <WindowingLibDir>$(WindowingOutRoot)$(Platform)\$(Configuration)\</WindowingLibDir>
+
+    <DockingModelIncludeDir>$(WindowingSrc)model\</DockingModelIncludeDir>
+    <DockingModelProject>$(WindowingSrc)model\DockingModel.vcxproj</DockingModelProject>
+    <DockingViewIncludeDir>$(WindowingSrc)view\</DockingViewIncludeDir>
+    <DockingViewProject>$(WindowingSrc)view\DockingView.vcxproj</DockingViewProject>
+    <ShortcutsViewIncludeDir>$(WindowingSrc)shortcuts\</ShortcutsViewIncludeDir>
+    <ShortcutsViewProject>$(WindowingSrc)shortcuts\ShortcutsView.vcxproj</ShortcutsViewProject>
+    <SettingsModelIncludeDir>$(WindowingSrc)settings\model\</SettingsModelIncludeDir>
+    <SettingsModelProject>$(WindowingSrc)settings\model\SettingsModel.vcxproj</SettingsModelProject>
+    <SettingsViewIncludeDir>$(WindowingSrc)settings\view\</SettingsViewIncludeDir>
+    <SettingsViewProject>$(WindowingSrc)settings\view\SettingsView.vcxproj</SettingsViewProject>
+    <SharedComponentsCopyLooseStrings Condition="'$(SharedComponentsCopyLooseStrings)' == ''">true</SharedComponentsCopyLooseStrings>
+  </PropertyGroup>
+  <!-- The libraries' text, one .resw per library under <library>\Strings\<language>. A WinUI app indexes them in
+       its PRI, where each file is a resource map named after it (DockingView, ShortcutsView, SettingsModel,
+       SettingsView). Every app and test library also gets a copy in Strings\<language> next to its binary, which is
+       where the text is read when the app doesn't call commandkit::strings::UseAppResources (see CommandKit's
+       src\Strings.h). An app that does call it can set SharedComponentsCopyLooseStrings to false to leave the
+       copies out of its output. -->
+  <ItemGroup Condition="'$(ConfigurationType)' == 'Application' and '$(UseWinUI)' == 'true'">
+    <PRIResource Include="$(WindowingSrc)view\Strings\**\*.resw;$(WindowingSrc)shortcuts\Strings\**\*.resw;$(WindowingSrc)settings\view\Strings\**\*.resw;$(WindowingSrc)settings\model\Strings\**\*.resw">
+      <Link>Strings\%(RecursiveDir)%(Filename)%(Extension)</Link>
+    </PRIResource>
+  </ItemGroup>
+  <ItemGroup Condition="('$(ConfigurationType)' == 'Application' or '$(ConfigurationType)' == 'DynamicLibrary') and '$(SharedComponentsCopyLooseStrings)' != 'false'">
+    <CopyFileToFolders Include="$(WindowingSrc)view\Strings\**\*.resw;$(WindowingSrc)shortcuts\Strings\**\*.resw;$(WindowingSrc)settings\view\Strings\**\*.resw;$(WindowingSrc)settings\model\Strings\**\*.resw">
+      <DestinationFolders>$(OutDir)Strings\%(RecursiveDir)</DestinationFolders>
+      <DeploymentContent>false</DeploymentContent>
+    </CopyFileToFolders>
+  </ItemGroup>
+</Project>

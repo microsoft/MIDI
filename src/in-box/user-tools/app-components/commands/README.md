@@ -1,0 +1,47 @@
+# CommandKit
+
+CommandKit keeps an app's commands and keyboard shortcuts in one place: the docking library's window commands, the app's own commands, and anything else that runs a command (menus, toolbars, a command line, scripts). It's plain C++ with no WinUI dependency, so unit tests can use it directly. Namespace: `commandkit`.
+
+## What it does
+
+- A registry of commands. Each one has an ID, a name, a group path ("Window > Panes"), a description, default shortcuts, a scope (everywhere, or one pane), and a flag for commands that do a standard Windows key's usual job.
+- Shortcuts of one key chord ("Ctrl+Shift+M") or two in a row ("Ctrl+K, Ctrl+M"), converted to text and back.
+- User shortcuts, saved as overrides in a JSON file on top of the defaults.
+- Conflict detection: two commands with the same keys in the same scope, keys Windows reserves, and keys every Windows app is expected to keep.
+- Key dispatch with scopes and two-key shortcuts. A scope alias (`AddScopeAlias`) lets one scope reach another, so commands scoped to one name can work in several panes.
+- Commands with arguments that ask for what they weren't given (`CommandRun.h`). Each command lists its parameters (`Params.h`: name, type, prompt, default, range, choices, options), and is written as a C++ coroutine that asks with `co_await c.Ask(L"Count")`. An answer comes from the named arguments, then from plain answers in order, then from a prompt that the app's prompt host shows. Extra plain answers stop the run before it starts and say which ones are extra (`TooManyAnswers`). A script can't be asked: it gets the default, or the command stops and says what's missing.
+- Values (`Value.h`): yes/no, whole numbers, numbers, text, references to things in the app, lists, and records. Answers are checked and converted to the parameter's type, with reasons in plain words ("Count is from 1 to 16.").
+- Runs: `Start` runs a command with a source (key, menu, mouse, line, macro, script), and the run can be answered, given an option, taken back one question (`Back`), or canceled. A command that changes the document is one undo group in the app's undo stack (`IUndo`), discarded if the command is canceled or fails. `whyNot` says why a command can't run now.
+- `Context::Withdraw(reason)` ends a command as Canceled without recording it, for a command that changed nothing because the user said no.
+- History: every run reaches the run listeners when it ends, with its source, the answers it used, its result, and its messages. `Report` records something the app already did (a pane dragged with the mouse) as the command that does the same thing.
+- Line names: every command has a one-word name for a command line (`NextPaneGroup`). `FindByName` accepts an ID, a line name, or a name.
+- Listeners for shortcut changes (so menus can update their key text) and for commands being registered or unregistered (`Unregister`).
+- Key capture (`SetKeyCapture`): while it's set, key presses go to the capture instead of running commands, so a shortcuts editor can record any key, including ones that are already assigned.
+
+Everything runs on the app's UI thread; nothing here is thread safe.
+
+## Text and resources
+
+All user-facing text is in `src\Strings\en-US\CommandKit.resw`. The libraries read text through `commandkit::strings` (`Strings.h`): `Get(map, key)`, `Format`, and `FormatCount`. A missing string returns its key, never an empty string. A WinUI app that imports `CommandKit.props` gets the `.resw` in its resource index as the `CommandKit` map, and calls `commandkit::strings::UseAppResources()` (`AppResources.h`) once at startup, before it builds any window. Without that call (unit tests, tools without a resource index), text comes from the copy of the `.resw` that the build puts in `Strings\<language>\` next to the binary. An app that always calls `UseAppResources()` can turn those loose copies off with `SharedComponentsCopyLooseStrings=false`; they're on by default.
+
+Commands keep one language for what they store and another for what they show. A choice parameter's `choices` are English values, used in saved text, scripts, and history, and its `choiceNames` are the same choices in the app's language, in the same order. `ChoiceName` gives the name to show for a choice. An answer always becomes the English value, and an English value after an underscore (`_Compact`) means English values only. Command IDs and line names stay English.
+
+Without English names, an answer can be:
+
+- the English value, whole; or a start only one value has, unless the translated names also give a match for it;
+- a translated name, whole, or a start only one translated name has. Translated names are taken only when there's one for each choice.
+
+Each list is checked in order: a whole entry is a match, but a second start found before it means no match.
+
+When a choice's English name differs from its value ("Window title bars" for `TitleBars`), a parameter can set `choiceEnglishNames` to the English names in the same order. They're taken in every language but never shown, and the parameter then uses these rules instead:
+
+- the English value, whole, or a start only one value has (if the same start also picks a choice by name, the name's choice wins);
+- a translated or English name, whole (the app's language first), or a start only one choice's names have. A name that's in both lists counts once.
+
+Parameters that don't set `choiceEnglishNames` keep the first set of rules.
+
+## Building and using it
+
+A project that uses CommandKit imports `CommandKit.props`, adds `$(CommandKitIncludeDir)` to its include path and `$(CommandKitLibDir)` to its library path, links `CommandKit.lib`, and references `$(CommandKitProject)`. The projects find each other through a `SharedComponents.props` file in a folder above them, which sets `CommandKitProps` and `WindowingProps` to the paths of the two props files.
+
+The tests (`tests\CommandKitTests.vcxproj`) use TAEF from the Windows SDK (`$(WindowsSdkDir)Testing\`); set `TaefRoot` to use another copy.

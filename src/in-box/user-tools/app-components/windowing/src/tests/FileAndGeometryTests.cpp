@@ -1,0 +1,290 @@
+// Copyright (c) Microsoft Corporation and Contributors.
+// Licensed under the MIT License
+// ============================================================================
+// This is part of Windows MIDI Services
+// Further information: https://aka.ms/midi
+// ============================================================================
+
+// Tests for drag geometry, fitting windows onto monitors, layout files, and the layout store.
+
+#include "pch.h"
+
+#include "DockLayout.h"
+#include "Geometry.h"
+#include "LayoutFile.h"
+#include "LayoutStore.h"
+
+#include <filesystem>
+
+using namespace docking;
+namespace fs = std::filesystem;
+
+namespace
+{
+    Layout Sample()
+    {
+        Layout layout;
+        layout.name = L"Tracking";
+        std::vector<std::unique_ptr<Node>> right;
+        right.push_back(Layout::MakeGroup({ L"tracks" }));
+        right.push_back(Layout::MakeGroup({ L"editor", L"assets", L"markers" }, 1));
+        std::vector<std::unique_ptr<Node>> top;
+        top.push_back(Layout::MakeGroup({ L"browser", L"outline" }));
+        top.push_back(Layout::MakeSplit(Orientation::Vertical, std::move(right), { 1.7, 1 }));
+        layout.SetMainRoot(Layout::MakeSplit(Orientation::Horizontal, std::move(top), { 1, 3 }));
+
+        Placement p;
+        p.bounds = Rect{ 2600, 40, 1200, 700 };
+        p.monitor = L"\\\\.\\DISPLAY2";
+        p.monitorRect = Rect{ 2560, 0, 2560, 1440 };
+        p.dpi = 144;
+        WindowId editing = layout.AddFloatingWindow(Layout::MakeGroup({ L"navigator", L"messages" }), p, L"Editing");
+        layout.SetPinned(editing, true);
+        layout.outside.push_back(OutsideWindow{ L"tool:fabrikam-viewer", p, true, true });
+        return layout;
+    }
+
+    std::vector<MonitorInfo> TwoMonitors()
+    {
+        return {
+            MonitorInfo{ L"\\\\.\\DISPLAY1", Rect{ 0, 0, 2560, 1440 }, Rect{ 0, 0, 2560, 1392 }, 96, true },
+            MonitorInfo{ L"\\\\.\\DISPLAY2", Rect{ 2560, 0, 2560, 1440 }, Rect{ 2560, 0, 2560, 1392 }, 144, false },
+        };
+    }
+
+    fs::path TempFolder(_In_ wchar_t const* name)
+    {
+        auto path = fs::temp_directory_path() / L"windowing-tests" / name;
+        std::error_code ec;
+        fs::remove_all(path, ec);
+        fs::create_directories(path);
+        return path;
+    }
+}
+
+class GeometryTests : public WEX::TestClass<GeometryTests>
+{
+public:
+    TEST_CLASS(GeometryTests);
+
+    TEST_METHOD(DiamondSitsInTheMiddleOfTheGroup)
+    {
+        auto guides = GroupGuides(Rect{ 100, 100, 400, 300 }, 1.0);
+        VERIFY_ARE_EQUAL(size_t{ 5 }, guides.size());
+        VERIFY_IS_TRUE(guides[0].side == Side::Center);
+        VERIFY_IS_TRUE(guides[0].rect == (Rect{ 282, 232, 36, 36 }));
+        VERIFY_IS_TRUE(guides[1].rect == (Rect{ 242, 232, 36, 36 }));
+
+        auto hit = HitGuide(guides, 300, 250 + 40);
+        VERIFY_IS_TRUE(hit.has_value());
+        VERIFY_IS_TRUE(hit->side == Side::Bottom);
+        VERIFY_IS_FALSE(HitGuide(guides, 100, 100).has_value());
+    }
+
+    TEST_METHOD(GuidesScaleWithTheMonitor)
+    {
+        auto guides = GroupGuides(Rect{ 0, 0, 1000, 1000 }, 1.5);
+        VERIFY_ARE_EQUAL(54, guides[0].rect.width);
+        VERIFY_ARE_EQUAL(500 + 60, guides[3].rect.x + guides[3].rect.width / 2);
+    }
+
+    TEST_METHOD(EdgeGuidesHugTheEdges)
+    {
+        auto guides = EdgeGuides(Rect{ 0, 0, 800, 600 }, 1.0);
+        VERIFY_ARE_EQUAL(size_t{ 4 }, guides.size());
+        VERIFY_IS_TRUE(guides[0].kind == GuideKind::Edge);
+        VERIFY_IS_TRUE(HitGuide(guides, 26, 300)->side == Side::Left);
+        VERIFY_IS_TRUE(HitGuide(guides, 400, 574)->side == Side::Bottom);
+    }
+
+    TEST_METHOD(PreviewShowsWhereTheDropLands)
+    {
+        Rect r{ 0, 0, 400, 200 };
+        VERIFY_IS_TRUE(PreviewRect(r, Side::Left, 0.5) == (Rect{ 0, 0, 200, 200 }));
+        VERIFY_IS_TRUE(PreviewRect(r, Side::Right, 0.25) == (Rect{ 300, 0, 100, 200 }));
+        VERIFY_IS_TRUE(PreviewRect(r, Side::Bottom, 0.5) == (Rect{ 0, 100, 400, 100 }));
+        VERIFY_IS_TRUE(PreviewRect(r, Side::Center, 0.5) == r);
+    }
+
+    TEST_METHOD(SameMonitorKeepsItsPlace)
+    {
+        Placement p;
+        p.bounds = Rect{ 2700, 100, 800, 600 };
+        p.monitor = L"\\\\.\\DISPLAY2";
+        p.monitorRect = Rect{ 2560, 0, 2560, 1440 };
+        p.dpi = 144;
+        bool moved = true;
+        auto fit = FitToMonitors(p, TwoMonitors(), &moved);
+        VERIFY_IS_FALSE(moved);
+        VERIFY_IS_TRUE(fit.bounds == p.bounds);
+    }
+
+    TEST_METHOD(MissingMonitorMovesToTheNearestOne)
+    {
+        Placement p;
+        p.bounds = Rect{ 5200, 100, 800, 600 };
+        p.monitor = L"\\\\.\\DISPLAY3";
+        p.monitorRect = Rect{ 5120, 0, 1920, 1080 };
+        p.dpi = 96;
+        bool moved = false;
+        auto fit = FitToMonitors(p, TwoMonitors(), &moved);
+        VERIFY_IS_TRUE(moved);
+        VERIFY_IS_TRUE(fit.monitor == L"\\\\.\\DISPLAY2");
+        VERIFY_ARE_EQUAL(uint32_t{ 144 }, fit.dpi);
+        // Same size to the eye at the new scale, and fully on the new monitor's work area.
+        VERIFY_ARE_EQUAL(1200, fit.bounds.width);
+        VERIFY_ARE_EQUAL(900, fit.bounds.height);
+        VERIFY_IS_TRUE(fit.bounds.x >= 2560 && fit.bounds.Right() <= 5120);
+        VERIFY_IS_TRUE(fit.bounds.y >= 0 && fit.bounds.Bottom() <= 1392);
+    }
+
+    TEST_METHOD(OffscreenWindowIsPulledBack)
+    {
+        Placement p;
+        p.bounds = Rect{ 2300, 1300, 800, 600 };
+        p.monitor = L"\\\\.\\DISPLAY1";
+        p.monitorRect = Rect{ 0, 0, 2560, 1440 };
+        auto fit = FitToMonitors(p, TwoMonitors());
+        VERIFY_ARE_EQUAL(2560 - 800, fit.bounds.x);
+        VERIFY_ARE_EQUAL(1392 - 600, fit.bounds.y);
+    }
+
+    TEST_METHOD(TooBigShrinksToFit)
+    {
+        Placement p;
+        p.bounds = Rect{ 0, 0, 4000, 3000 };
+        p.monitor = L"\\\\.\\DISPLAY1";
+        p.monitorRect = Rect{ 0, 0, 2560, 1440 };
+        auto fit = FitToMonitors(p, TwoMonitors());
+        VERIFY_ARE_EQUAL(2560, fit.bounds.width);
+        VERIFY_ARE_EQUAL(1392, fit.bounds.height);
+    }
+};
+
+class LayoutFileTests : public WEX::TestClass<LayoutFileTests>
+{
+public:
+    TEST_CLASS(LayoutFileTests);
+
+    TEST_METHOD(RoundTripKeepsEverything)
+    {
+        auto layout = Sample();
+        layout.Fill(L"tracks");
+        auto json = ToJson(layout, 2);
+        int order = 0;
+        std::wstring error;
+        auto back = FromJson(json, &error, &order);
+        VERIFY_IS_TRUE(back.has_value());
+        VERIFY_ARE_EQUAL(2, order);
+        VERIFY_IS_TRUE(back->IsTidy());
+        VERIFY_IS_TRUE(ToJson(*back, 2) == json);
+        VERIFY_IS_TRUE(back->name == L"Tracking");
+        VERIFY_ARE_EQUAL(size_t{ 2 }, back->Windows().size());
+        VERIFY_IS_TRUE(back->Windows()[1]->pinned);
+        VERIFY_IS_TRUE(back->Windows()[1]->name == L"Editing");
+        VERIFY_ARE_EQUAL(uint32_t{ 144 }, back->Windows()[1]->placement.dpi);
+        VERIFY_IS_TRUE(back->MainWindow()->filled == L"tracks");
+        VERIFY_IS_TRUE(*back->FindNode(back->Find(L"assets")->group)->ActivePane() == L"assets");
+        VERIFY_ARE_EQUAL(size_t{ 1 }, back->outside.size());
+        VERIFY_IS_TRUE(back->outside[0] == layout.outside[0]);
+    }
+
+    TEST_METHOD(RoundTripKeepsCollapsedGroups)
+    {
+        auto layout = Sample();
+        NodeId bottom = layout.Find(L"editor")->group;
+        VERIFY_IS_TRUE(layout.Collapse(bottom, Side::Bottom));
+        VERIFY_IS_TRUE(layout.SetCollapsedSize(bottom, 320));
+        auto json = ToJson(layout);
+        std::wstring error;
+        auto back = FromJson(json, &error);
+        VERIFY_IS_TRUE(back.has_value());
+        VERIFY_IS_TRUE(back->IsTidy());
+        VERIFY_IS_TRUE(ToJson(*back) == json);
+
+        auto place = back->Find(L"assets");
+        VERIFY_IS_TRUE(place->collapsed);
+        auto c = back->Collapsed(place->group);
+        VERIFY_ARE_EQUAL(static_cast<int>(Side::Bottom), static_cast<int>(c->edge));
+        VERIFY_ARE_EQUAL(320.0, c->size);
+        VERIFY_IS_TRUE(*c->group->ActivePane() == L"assets");
+
+        // It docks back below Tracks, where it was.
+        VERIFY_IS_TRUE(back->Expand(place->group));
+        VERIFY_IS_TRUE(back->IsTidy());
+        auto column = back->MainWindow()->root->children[1].get();
+        VERIFY_IS_TRUE(column->orientation == Orientation::Vertical);
+        VERIFY_ARE_EQUAL(back->Find(L"assets")->group, column->children[1]->id);
+
+        VERIFY_IS_FALSE(FromJson(LR"({"format": 1, "windows": [{"main": true, "collapsed": [{"tabs": ["navigator"], "edge": "middle"}]}]})", &error).has_value());
+    }
+
+    TEST_METHOD(BadFilesAreRefusedWithAReason)
+    {
+        std::wstring error;
+        VERIFY_IS_FALSE(FromJson(L"not json", &error).has_value());
+        VERIFY_IS_FALSE(error.empty());
+        VERIFY_IS_FALSE(FromJson(LR"({"format": 99, "windows": []})", &error).has_value());
+        VERIFY_IS_FALSE(FromJson(LR"({"format": 1, "windows": [{"main": true, "root": {"split": "sideways", "children": []}}]})", &error).has_value());
+        VERIFY_IS_FALSE(FromJson(LR"({"format": 1, "windows": [{"main": true, "root": {"tabs": [""]}}]})", &error).has_value());
+    }
+
+    TEST_METHOD(OddFilesAreTidiedUp)
+    {
+        // A split with one child, a pane named twice, a zero weight, and an empty floating window.
+        auto layout = FromJson(LR"({"format": 1, "windows": [
+            {"main": true, "root": {"split": "horizontal", "weights": [0, 1], "children": [
+                {"split": "horizontal", "children": [{"tabs": ["a", "b"]}]},
+                {"tabs": ["c", "a"], "active": 7}]}},
+            {"main": false}]})");
+        VERIFY_IS_TRUE(layout.has_value());
+        VERIFY_IS_TRUE(layout->IsTidy());
+        VERIFY_ARE_EQUAL(size_t{ 1 }, layout->Windows().size());
+        VERIFY_ARE_EQUAL(size_t{ 3 }, layout->AllPanes().size());
+    }
+
+    TEST_METHOD(StoreListsStockThenYours)
+    {
+        auto stock = TempFolder(L"stock");
+        auto user = TempFolder(L"user");
+        auto a = Sample();
+        a.name = L"Editing";
+        WriteUtf8File(stock / L"editing.json", ToJson(a, 3));
+        a.name = L"Tracking";
+        WriteUtf8File(stock / L"tracking.json", ToJson(a, 1));
+        WriteUtf8File(stock / L"broken.json", L"{ nope");
+
+        LayoutStore store(stock, user);
+        std::wstring error;
+        VERIFY_IS_FALSE(store.Save(L"Editing", a, &error).has_value());
+        VERIFY_IS_TRUE(store.Save(L"Two-monitor setup", a).has_value());
+        VERIFY_IS_TRUE(store.Save(L"A: piano / takes?", a).has_value());
+        VERIFY_IS_TRUE(store.SaveLast(a));
+
+        auto list = store.List();
+        VERIFY_ARE_EQUAL(size_t{ 4 }, list.size());
+        VERIFY_IS_TRUE(list[0].name == L"Tracking" && list[0].stock);
+        VERIFY_IS_TRUE(list[1].name == L"Editing" && list[1].stock);
+        VERIFY_IS_TRUE(list[2].name == L"A: piano / takes?" && !list[2].stock);
+        VERIFY_IS_TRUE(list[2].path.filename() == L"A- piano - takes-.json");
+        VERIFY_IS_TRUE(list[3].name == L"Two-monitor setup");
+
+        auto loaded = store.Load(list[3]);
+        VERIFY_IS_TRUE(loaded.has_value());
+        VERIFY_IS_TRUE(loaded->name == L"Two-monitor setup");
+        VERIFY_IS_TRUE(store.LoadLast().has_value());
+
+        // Saving again under the same name replaces the file, whatever its case.
+        VERIFY_IS_TRUE(store.Save(L"two-monitor SETUP", a).has_value());
+        VERIFY_ARE_EQUAL(size_t{ 4 }, store.List().size());
+
+        auto renamed = store.Rename(*store.FindByName(L"Two-monitor setup"), L"Review setup");
+        VERIFY_IS_TRUE(renamed.has_value());
+        VERIFY_IS_TRUE(store.FindByName(L"Review setup").has_value());
+        VERIFY_IS_FALSE(store.FindByName(L"Two-monitor setup").has_value());
+        VERIFY_IS_FALSE(store.Rename(list[0], L"x").has_value());
+        VERIFY_IS_FALSE(store.Delete(list[0]));
+        VERIFY_IS_TRUE(store.Delete(*store.FindByName(L"Review setup")));
+        VERIFY_ARE_EQUAL(size_t{ 3 }, store.List().size());
+    }
+};

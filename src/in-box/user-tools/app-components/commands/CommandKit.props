@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- For any project that uses CommandKit: import this, add $(CommandKitIncludeDir) to the include
+     path, $(CommandKitLibDir) to the library path, link CommandKit.lib, and reference
+     $(CommandKitProject).
+
+     A host can set CommandKitOutRoot and CommandKitObjRoot (in its SharedComponents.props) to put the
+     build output somewhere else. CommandKit's own projects read the same values (Directory.Build.props). -->
+<Project>
+  <PropertyGroup>
+    <CommandKitRoot>$(MSBuildThisFileDirectory)</CommandKitRoot>
+    <CommandKitOutRoot Condition="'$(CommandKitOutRoot)' == ''">$(MSBuildThisFileDirectory)out\</CommandKitOutRoot>
+    <CommandKitObjRoot Condition="'$(CommandKitObjRoot)' == ''">$(MSBuildThisFileDirectory)obj\</CommandKitObjRoot>
+    <CommandKitIncludeDir>$(MSBuildThisFileDirectory)src\</CommandKitIncludeDir>
+    <CommandKitLibDir>$(CommandKitOutRoot)$(Platform)\$(Configuration)\CommandKit\</CommandKitLibDir>
+    <CommandKitProject>$(MSBuildThisFileDirectory)src\CommandKit.vcxproj</CommandKitProject>
+    <SharedComponentsCopyLooseStrings Condition="'$(SharedComponentsCopyLooseStrings)' == ''">true</SharedComponentsCopyLooseStrings>
+  </PropertyGroup>
+
+  <!-- CommandKit's text (src\Strings\<language>\CommandKit.resw) goes to the projects that run it. A
+       WinUI app indexes it in its PRI, where it's the CommandKit resource map. Every app and test
+       library also gets a copy in Strings\<language> next to its binary, which is where CommandKit
+       reads it when the app doesn't install its own lookup (see src\Strings.h). An app that calls
+       commandkit::strings::UseAppResources reads its PRI instead, and can set
+       SharedComponentsCopyLooseStrings to false to leave the copies out of its output. -->
+  <ItemGroup Condition="'$(ConfigurationType)' == 'Application' and '$(UseWinUI)' == 'true'">
+    <PRIResource Include="$(MSBuildThisFileDirectory)src\Strings\**\CommandKit.resw">
+      <Link>Strings\%(RecursiveDir)%(Filename)%(Extension)</Link>
+    </PRIResource>
+  </ItemGroup>
+  <ItemGroup Condition="('$(ConfigurationType)' == 'Application' or '$(ConfigurationType)' == 'DynamicLibrary') and '$(SharedComponentsCopyLooseStrings)' != 'false'">
+    <CopyFileToFolders Include="$(MSBuildThisFileDirectory)src\Strings\**\CommandKit.resw">
+      <DestinationFolders>$(OutDir)Strings\%(RecursiveDir)</DestinationFolders>
+      <DeploymentContent>false</DeploymentContent>
+    </CopyFileToFolders>
+  </ItemGroup>
+</Project>
