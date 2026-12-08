@@ -12,6 +12,7 @@
 #include "AppSettings.h"
 #include "StringResources.h"
 #include "ContentPack.h"
+#include "MidiAppFileIo.h"
 #include "LayoutPack.h"
 #include "LayoutPackage.h"
 #include "LayoutStore.h"
@@ -22,7 +23,6 @@
 #include <wil/cppwinrt_helpers.h>
 
 #include <filesystem>
-#include <fstream>
 
 namespace resources = ::midiglass::resources;
 namespace automation = ::winrt::Microsoft::UI::Xaml::Automation;
@@ -158,68 +158,13 @@ namespace midiglass::sharing
             }
         }
 
-        bool WriteFileBytes(_In_ std::wstring const& path, _In_ std::vector<uint8_t> const& bytes)
-        {
-            auto temporary = std::filesystem::path{ path };
-            temporary += L".writing";
-
-            {
-                std::ofstream file{ temporary, std::ios::binary | std::ios::trunc };
-
-                if (!file)
-                {
-                    return false;
-                }
-
-                file.write(reinterpret_cast<char const*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
-
-                if (!file.good())
-                {
-                    file.close();
-                    std::error_code ignored{};
-                    std::filesystem::remove(temporary, ignored);
-                    return false;
-                }
-            }
-
-            std::error_code ec{};
-            std::filesystem::rename(temporary, std::filesystem::path{ path }, ec);
-
-            if (ec)
-            {
-                std::filesystem::remove(temporary, ec);
-                return false;
-            }
-
-            return true;
-        }
-
         std::vector<uint8_t> ReadPackFile(_In_ std::wstring const& path, _Out_ bool& tooBig)
         {
-            tooBig = false;
+            auto file = midiapp::ReadFileBytes(path, midiapp::MaximumContentPackBytes);
 
-            std::error_code ec{};
-            auto const size = std::filesystem::file_size(std::filesystem::path{ path }, ec);
+            tooBig = file.Error == ERROR_FILE_TOO_LARGE;
 
-            if (ec)
-            {
-                return {};
-            }
-
-            if (size > midiapp::MaximumContentPackBytes)
-            {
-                tooBig = true;
-                return {};
-            }
-
-            std::ifstream file{ std::filesystem::path{ path }, std::ios::binary };
-
-            if (!file)
-            {
-                return {};
-            }
-
-            return std::vector<uint8_t>{ std::istreambuf_iterator<char>{ file }, std::istreambuf_iterator<char>{} };
+            return std::move(file.Bytes);
         }
 
         winrt::hstring ProblemText(_In_ midiapp::ContentPackProblem problem)
@@ -482,7 +427,7 @@ namespace midiglass::sharing
                 }
             }
 
-            if (!WriteFileBytes(target, bytes))
+            if (!midiapp::WriteFileBytes(target, bytes).Succeeded())
             {
                 outcome.Failure = resources::GetString(L"PackageFailedWrite");
                 return outcome;

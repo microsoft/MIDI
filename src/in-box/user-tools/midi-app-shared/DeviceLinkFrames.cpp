@@ -6,6 +6,7 @@
 // ============================================================================
 
 #include "DeviceLinkFrames.h"
+#include "MidiAppUtf8.h"
 
 #include <windows.h>
 
@@ -283,47 +284,14 @@ namespace midiapp
     _Use_decl_annotations_
     std::string DeviceLinkUtf8(std::wstring_view text)
     {
-        if (text.empty())
-        {
-            return {};
-        }
-
-        auto const needed = ::WideCharToMultiByte(CP_UTF8, 0, text.data(), static_cast<int>(text.size()), nullptr, 0, nullptr, nullptr);
-
-        if (needed <= 0)
-        {
-            return {};
-        }
-
-        std::string utf8(static_cast<size_t>(needed), '\0');
-        ::WideCharToMultiByte(CP_UTF8, 0, text.data(), static_cast<int>(text.size()), utf8.data(), needed, nullptr, nullptr);
-
-        return utf8;
+        return midiapp::WideToUtf8(text);
     }
 
     _Use_decl_annotations_
     std::wstring DeviceLinkFromUtf8(std::span<uint8_t const> utf8, bool& valid)
     {
-        valid = true;
-
-        if (utf8.empty())
-        {
-            return {};
-        }
-
-        auto const data = reinterpret_cast<char const*>(utf8.data());
-        auto const length = static_cast<int>(utf8.size());
-
-        auto const needed = ::MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, data, length, nullptr, 0);
-
-        if (needed <= 0)
-        {
-            valid = false;
-            return {};
-        }
-
-        std::wstring text(static_cast<size_t>(needed), L'\0');
-        ::MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, data, length, text.data(), needed);
+        std::wstring text{};
+        valid = midiapp::TryUtf8ToWide(std::string_view{ reinterpret_cast<char const*>(utf8.data()), utf8.size() }, text);
 
         return text;
     }

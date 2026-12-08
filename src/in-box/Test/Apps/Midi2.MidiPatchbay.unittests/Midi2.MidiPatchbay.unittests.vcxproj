@@ -111,6 +111,7 @@
     <ClInclude Include="CordPathTests.h" />
     <ClInclude Include="MessageWatchTests.h" />
     <ClInclude Include="CommandLineTests.h" />
+    <ClInclude Include="FileIoTests.h" />
     <!-- shared by source with midipatchbay, so the patch model is tested exactly as it ships -->
     <ClInclude Include="..\..\..\user-tools\midi-app-shared\MessageFilter.h" />
     <ClInclude Include="..\..\..\user-tools\midi-patchbay\MessageTransform.h" />
@@ -147,6 +148,8 @@
     <ClInclude Include="..\..\..\user-tools\midi-app-shared\ClockFollower.h" />
     <ClInclude Include="..\..\..\user-tools\midi-app-shared\FontNames.h" />
     <ClInclude Include="..\..\..\user-tools\midi-app-shared\MidiAppCommandLine.h" />
+    <ClInclude Include="..\..\..\user-tools\midi-app-shared\MidiAppUtf8.h" />
+    <ClInclude Include="..\..\..\user-tools\midi-app-shared\MidiAppFileIo.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Module.cpp" />
@@ -167,6 +170,7 @@
     <ClCompile Include="CordPathTests.cpp" />
     <ClCompile Include="MessageWatchTests.cpp" />
     <ClCompile Include="CommandLineTests.cpp" />
+    <ClCompile Include="FileIoTests.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-app-shared\MessageFilter.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-patchbay\MessageTransform.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-patchbay\ProcessingBlock.cpp" />

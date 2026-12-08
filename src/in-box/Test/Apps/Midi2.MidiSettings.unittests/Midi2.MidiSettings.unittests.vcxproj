@@ -116,6 +116,7 @@
     <ClInclude Include="..\..\..\user-tools\midi-settings\config-engine\ConfigShare.h" />
     <ClInclude Include="..\..\..\user-tools\midi-app-shared\Deflate.h" />
     <ClInclude Include="..\..\..\user-tools\midi-app-shared\ZipArchive.h" />
+    <ClInclude Include="..\..\..\user-tools\midi-app-shared\MidiAppUtf8.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Module.cpp" />

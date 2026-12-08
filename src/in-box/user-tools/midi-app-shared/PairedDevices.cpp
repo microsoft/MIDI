@@ -7,6 +7,7 @@
 
 #include "PairedDevices.h"
 #include "DeviceLinkPairing.h"
+#include "MidiAppFileIo.h"
 
 // windows.h defines this as GetObjectW, which turns IJsonValue::GetObject() into a compile error.
 #undef GetObject
@@ -14,7 +15,6 @@
 #include <algorithm>
 #include <cwchar>
 #include <filesystem>
-#include <fstream>
 #include <mutex>
 
 namespace midiapp
@@ -41,26 +41,15 @@ namespace midiapp
 
         std::wstring ReadText(_In_ std::wstring const& path)
         {
-            std::error_code ec{};
+            auto const file = midiapp::ReadFileBytes(path, MaximumFileBytes);
 
-            auto const size = std::filesystem::file_size(path, ec);
-
-            if (ec || size == 0 || size > MaximumFileBytes)
+            if (!file.Succeeded() || file.Bytes.empty())
             {
                 return {};
             }
-
-            std::ifstream file{ std::filesystem::path{ path }, std::ios::binary };
-
-            if (!file)
-            {
-                return {};
-            }
-
-            std::string bytes{ std::istreambuf_iterator<char>{ file }, std::istreambuf_iterator<char>{} };
 
             bool valid{ false };
-            return DeviceLinkFromUtf8(std::span<uint8_t const>{ reinterpret_cast<uint8_t const*>(bytes.data()), bytes.size() }, valid);
+            return DeviceLinkFromUtf8(file.Bytes, valid);
         }
 
         // A FILETIME is past what a JSON number holds exactly, so it's kept as decimal text.
@@ -303,34 +292,7 @@ namespace midiapp
             std::error_code ec{};
             std::filesystem::create_directories(path.parent_path(), ec);
 
-            auto temporary = path;
-            temporary += L".writing";
-
-            {
-                std::ofstream file{ temporary, std::ios::binary | std::ios::trunc };
-
-                if (!file)
-                {
-                    return false;
-                }
-
-                file.write(utf8.data(), static_cast<std::streamsize>(utf8.size()));
-
-                if (!file.good())
-                {
-                    file.close();
-                    std::filesystem::remove(temporary, ec);
-                    return false;
-                }
-            }
-
-            if (!::MoveFileExW(temporary.c_str(), path.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH))
-            {
-                std::filesystem::remove(temporary, ec);
-                return false;
-            }
-
-            return true;
+            return midiapp::WriteFileBytes(path.c_str(), utf8).Succeeded();
         }
         catch (...)
         {

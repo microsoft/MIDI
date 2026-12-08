@@ -10,6 +10,7 @@
 #include <windows.h>
 
 #include "CapabilityInquiry.h"
+#include "MidiAppUtf8.h"
 #include "SpinGuard.h"
 #include "TextMatch.h"
 
@@ -267,52 +268,6 @@ namespace midipatchbay
                 for (int shift = 12; shift >= 0; shift -= 4)
                 {
                     result += Digits[(c >> shift) & 0x0F];
-                }
-            }
-
-            return result;
-        }
-
-        std::string Utf8From(_In_ std::wstring_view text)
-        {
-            std::string result{};
-            result.reserve(text.size());
-
-            for (size_t i = 0; i < text.size(); i++)
-            {
-                uint32_t c = text[i];
-
-                if (c >= 0xD800 && c <= 0xDBFF && i + 1 < text.size() && text[i + 1] >= 0xDC00 && text[i + 1] <= 0xDFFF)
-                {
-                    c = 0x10000 + ((c - 0xD800) << 10) + (static_cast<uint32_t>(text[i + 1]) - 0xDC00);
-                    i++;
-                }
-                else if (c >= 0xD800 && c <= 0xDFFF)
-                {
-                    c = 0xFFFD;
-                }
-
-                if (c < 0x80)
-                {
-                    result += static_cast<char>(c);
-                }
-                else if (c < 0x800)
-                {
-                    result += static_cast<char>(0xC0 | (c >> 6));
-                    result += static_cast<char>(0x80 | (c & 0x3F));
-                }
-                else if (c < 0x10000)
-                {
-                    result += static_cast<char>(0xE0 | (c >> 12));
-                    result += static_cast<char>(0x80 | ((c >> 6) & 0x3F));
-                    result += static_cast<char>(0x80 | (c & 0x3F));
-                }
-                else
-                {
-                    result += static_cast<char>(0xF0 | (c >> 18));
-                    result += static_cast<char>(0x80 | ((c >> 12) & 0x3F));
-                    result += static_cast<char>(0x80 | ((c >> 6) & 0x3F));
-                    result += static_cast<char>(0x80 | (c & 0x3F));
                 }
             }
 
@@ -732,7 +687,7 @@ namespace midipatchbay
                     continue;
                 }
 
-                *target = Utf8From(text.GetString());
+                *target = midiapp::WideToUtf8(text.GetString());
             }
         }
 

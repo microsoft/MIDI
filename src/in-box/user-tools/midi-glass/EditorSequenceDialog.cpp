@@ -18,6 +18,7 @@
 
 #include "StringResources.h"
 #include "HexText.h"
+#include "MidiAppFileIo.h"
 #include "SpinButtons.h"
 
 #include <shobjidl.h>
@@ -1189,34 +1190,14 @@ namespace winrt::midiglass::implementation
                 return false;
             }
 
-            wil::unique_hfile file{ ::CreateFileW(
-                path.get(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING,
-                FILE_ATTRIBUTE_NORMAL, nullptr) };
+            auto file = midiapp::ReadFileBytes(path.get(), glass::MaximumSystemExclusiveBytes);
 
-            if (!file)
+            if (!file.Succeeded() || file.Bytes.empty())
             {
                 return false;
             }
 
-            LARGE_INTEGER size{};
-
-            if (!::GetFileSizeEx(file.get(), &size) ||
-                size.QuadPart <= 0 ||
-                static_cast<uint64_t>(size.QuadPart) > glass::MaximumSystemExclusiveBytes)
-            {
-                return false;
-            }
-
-            bytes.resize(static_cast<size_t>(size.QuadPart));
-
-            DWORD read{ 0 };
-
-            if (!::ReadFile(file.get(), bytes.data(), static_cast<DWORD>(bytes.size()), &read, nullptr) ||
-                read != bytes.size())
-            {
-                bytes.clear();
-                return false;
-            }
+            bytes = std::move(file.Bytes);
 
             return true;
         }

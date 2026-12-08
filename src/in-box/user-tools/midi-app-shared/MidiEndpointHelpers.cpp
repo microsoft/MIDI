@@ -7,6 +7,7 @@
 
 #include "pch.h"
 #include "MidiEndpointHelpers.h"
+#include "MidiAppFileIo.h"
 
 namespace midi2 = ::winrt::Windows::Devices::Midi2;
 namespace midi2enum = ::winrt::Windows::Devices::Midi2::Enumeration;
@@ -35,46 +36,6 @@ namespace midiapp
             }
 
             return winrt::hstring{ expanded };
-        }
-
-        std::vector<uint8_t> ReadAllBytes(std::wstring const& path) noexcept
-        {
-            std::vector<uint8_t> bytes{};
-
-            wil::unique_hfile file{ ::CreateFileW(
-                path.c_str(),
-                GENERIC_READ,
-                FILE_SHARE_READ,
-                nullptr,
-                OPEN_EXISTING,
-                FILE_ATTRIBUTE_NORMAL,
-                nullptr) };
-
-            if (!file)
-            {
-                return bytes;
-            }
-
-            LARGE_INTEGER size{};
-
-            if (!::GetFileSizeEx(file.get(), &size) ||
-                size.QuadPart <= 0 ||
-                static_cast<uint64_t>(size.QuadPart) > MaxEndpointImageBytes)
-            {
-                return bytes;
-            }
-
-            bytes.resize(static_cast<size_t>(size.QuadPart));
-
-            DWORD read{ 0 };
-
-            if (!::ReadFile(file.get(), bytes.data(), static_cast<DWORD>(bytes.size()), &read, nullptr) ||
-                read != bytes.size())
-            {
-                bytes.clear();
-            }
-
-            return bytes;
         }
     }
 
@@ -177,7 +138,7 @@ namespace midiapp
                 ::CreateDirectoryW(folderPath.c_str(), nullptr);
             }
 
-            auto const incoming = ReadAllBytes(source);
+            auto const incoming = midiapp::ReadFileBytes(source, MaxEndpointImageBytes).Bytes;
 
             if (incoming.empty())
             {
@@ -201,7 +162,7 @@ namespace midiapp
 
                 if (::PathFileExistsW(destination.c_str()))
                 {
-                    if (ReadAllBytes(destination) == incoming)
+                    if (midiapp::ReadFileBytes(destination, MaxEndpointImageBytes).Bytes == incoming)
                     {
                         return winrt::hstring{ candidate };
                     }

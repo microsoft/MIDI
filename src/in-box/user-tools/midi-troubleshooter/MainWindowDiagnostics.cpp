@@ -10,6 +10,8 @@
 #include "ReportViewerWindow.xaml.h"
 
 #include "BackgroundWork.h"
+#include "MidiAppFileIo.h"
+#include "MidiAppUtf8.h"
 #include "ProcessRunner.h"
 #include "ReportFile.h"
 #include "StringResources.h"
@@ -93,33 +95,10 @@ namespace winrt::miditroubleshooter::implementation
             try
             {
                 // UTF-8 with a byte order mark, which is what the WinRT file writer produced
-                auto const required = ::WideCharToMultiByte(
-                    CP_UTF8, 0, contents.c_str(), static_cast<int>(contents.size()), nullptr, 0, nullptr, nullptr);
+                std::string utf8{ "\xEF\xBB\xBF" };
+                utf8 += midiapp::WideToUtf8(contents);
 
-                std::string utf8{};
-
-                if (required > 0)
-                {
-                    utf8.resize(static_cast<size_t>(required));
-
-                    ::WideCharToMultiByte(
-                        CP_UTF8, 0, contents.c_str(), static_cast<int>(contents.size()),
-                        utf8.data(), required, nullptr, nullptr);
-                }
-
-                std::ofstream stream{ path, std::ios::binary | std::ios::trunc };
-
-                if (!stream.is_open())
-                {
-                    return false;
-                }
-
-                constexpr char byteOrderMark[]{ '\xEF', '\xBB', '\xBF' };
-
-                stream.write(byteOrderMark, sizeof(byteOrderMark));
-                stream.write(utf8.data(), static_cast<std::streamsize>(utf8.size()));
-
-                return stream.good();
+                return midiapp::WriteFileBytes(path, utf8).Succeeded();
             }
             catch (...)
             {

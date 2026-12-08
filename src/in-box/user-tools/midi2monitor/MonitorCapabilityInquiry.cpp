@@ -10,6 +10,7 @@
 
 #include "MidiCiCatalog.h"
 #include "MidiCiFieldCodec.h"
+#include "MidiAppUtf8.h"
 #include "resource.h"
 #include "StringResources.h"
 
@@ -23,41 +24,6 @@ namespace midi2monitor
         constexpr size_t MaximumValueCharacters{ 120 };
         constexpr size_t MaximumFieldLines{ 32 };
         constexpr wchar_t Ellipsis{ L'\u2026' };
-
-        std::wstring Utf8ToWide(_In_ std::string_view text) noexcept
-        {
-            try
-            {
-                if (text.size() >= 3 &&
-                    static_cast<uint8_t>(text[0]) == 0xEF &&
-                    static_cast<uint8_t>(text[1]) == 0xBB &&
-                    static_cast<uint8_t>(text[2]) == 0xBF)
-                {
-                    text.remove_prefix(3);
-                }
-
-                if (text.empty())
-                {
-                    return {};
-                }
-
-                auto const count = ::MultiByteToWideChar(CP_UTF8, 0, text.data(), static_cast<int>(text.size()), nullptr, 0);
-
-                if (count <= 0)
-                {
-                    return {};
-                }
-
-                std::wstring wide(static_cast<size_t>(count), L'\0');
-                ::MultiByteToWideChar(CP_UTF8, 0, text.data(), static_cast<int>(text.size()), wide.data(), count);
-                return wide;
-            }
-            catch (...)
-            {
-            }
-
-            return {};
-        }
 
         std::wstring LoadCatalogText() noexcept
         {
@@ -78,7 +44,7 @@ namespace midi2monitor
                 return {};
             }
 
-            return Utf8ToWide(std::string_view{ data, size });
+            return midiapp::Utf8ToWide(midiapp::WithoutUtf8ByteOrderMark(std::string_view{ data, size }));
         }
 
         // the catalog's titles, from this app's resources when it has them

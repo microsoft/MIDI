@@ -13,6 +13,7 @@
 #include "pch.h"
 #include "UmpDescriber.h"
 #include "MiddleC.h"
+#include "MidiAppUtf8.h"
 
 #include <format>
 
@@ -139,28 +140,7 @@ namespace midiapp
                 length++;
             }
 
-            if (length == 0)
-            {
-                return {};
-            }
-
-            auto const required = ::MultiByteToWideChar(CP_UTF8, 0,
-                reinterpret_cast<char const*>(bytes), static_cast<int>(length), nullptr, 0);
-
-            if (required <= 0)
-            {
-                return {};
-            }
-
-            std::wstring result(static_cast<size_t>(required), L'\0');
-
-            if (::MultiByteToWideChar(CP_UTF8, 0, reinterpret_cast<char const*>(bytes),
-                static_cast<int>(length), result.data(), required) <= 0)
-            {
-                return {};
-            }
-
-            return result;
+            return midiapp::Utf8ToWide(std::string_view{ reinterpret_cast<char const*>(bytes), length });
         }
 
         void UnpackWords(_In_ std::array<uint32_t, 4> const& words, _In_ uint8_t wordCount, _Out_writes_(wordCount * 4) uint8_t* bytes)

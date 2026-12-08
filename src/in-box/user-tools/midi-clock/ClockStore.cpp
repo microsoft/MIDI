@@ -10,6 +10,8 @@
 #include "StringResources.h"
 
 #include "MidiDefs.h"
+#include "MidiAppFileIo.h"
+#include "MidiAppUtf8.h"
 
 namespace res = ::midiclock::resources;
 
@@ -56,141 +58,6 @@ namespace midiclock
         // Untrusted input: this file lives in a folder any authenticated user can write to.
         constexpr size_t MaximumFileBytes = 1024 * 1024;
         constexpr size_t MaximumStringLength = 1024;
-
-        std::wstring Utf8ToWide(_In_ std::string const& text) noexcept
-        {
-            if (text.empty())
-            {
-                return {};
-            }
-
-            auto const required = ::MultiByteToWideChar(
-                CP_UTF8, 0, text.data(), static_cast<int>(text.size()), nullptr, 0);
-
-            if (required <= 0)
-            {
-                return {};
-            }
-
-            std::wstring result(static_cast<size_t>(required), L'\0');
-
-            ::MultiByteToWideChar(
-                CP_UTF8, 0, text.data(), static_cast<int>(text.size()), result.data(), required);
-
-            return result;
-        }
-
-        std::string WideToUtf8(_In_ std::wstring const& text) noexcept
-        {
-            if (text.empty())
-            {
-                return {};
-            }
-
-            auto const required = ::WideCharToMultiByte(
-                CP_UTF8, 0, text.data(), static_cast<int>(text.size()), nullptr, 0, nullptr, nullptr);
-
-            if (required <= 0)
-            {
-                return {};
-            }
-
-            std::string result(static_cast<size_t>(required), '\0');
-
-            ::WideCharToMultiByte(
-                CP_UTF8, 0, text.data(), static_cast<int>(text.size()),
-                result.data(), required, nullptr, nullptr);
-
-            return result;
-        }
-
-        bool ReadAllBytes(_In_ std::wstring const& path, _Out_ std::string& contents) noexcept
-        {
-            contents.clear();
-
-            wil::unique_hfile file{ ::CreateFileW(
-                path.c_str(),
-                GENERIC_READ,
-                FILE_SHARE_READ | FILE_SHARE_WRITE,
-                nullptr,
-                OPEN_EXISTING,
-                FILE_ATTRIBUTE_NORMAL,
-                nullptr) };
-
-            if (!file)
-            {
-                return false;
-            }
-
-            LARGE_INTEGER size{};
-
-            if (!::GetFileSizeEx(file.get(), &size) || size.QuadPart < 0 ||
-                static_cast<uint64_t>(size.QuadPart) > MaximumFileBytes)
-            {
-                return false;
-            }
-
-            if (size.QuadPart == 0)
-            {
-                return true;
-            }
-
-            contents.resize(static_cast<size_t>(size.QuadPart));
-
-            DWORD bytesRead{ 0 };
-
-            if (!::ReadFile(file.get(), contents.data(), static_cast<DWORD>(contents.size()), &bytesRead, nullptr))
-            {
-                contents.clear();
-                return false;
-            }
-
-            contents.resize(bytesRead);
-
-            // a UTF-8 byte order mark is legal in the file but not in the JSON text
-            if (contents.size() >= 3 &&
-                static_cast<unsigned char>(contents[0]) == 0xEF &&
-                static_cast<unsigned char>(contents[1]) == 0xBB &&
-                static_cast<unsigned char>(contents[2]) == 0xBF)
-            {
-                contents.erase(0, 3);
-            }
-
-            return true;
-        }
-
-        // The configuration folder grants write but not delete, so the file is rewritten in
-        // place rather than replaced through a temporary copy.
-        bool WriteAllBytes(_In_ std::wstring const& path, _In_ std::string const& contents) noexcept
-        {
-            wil::unique_hfile file{ ::CreateFileW(
-                path.c_str(),
-                GENERIC_WRITE,
-                FILE_SHARE_READ,
-                nullptr,
-                CREATE_ALWAYS,
-                FILE_ATTRIBUTE_NORMAL,
-                nullptr) };
-
-            if (!file)
-            {
-                return false;
-            }
-
-            if (contents.empty())
-            {
-                return true;
-            }
-
-            DWORD written{ 0 };
-
-            if (!::WriteFile(file.get(), contents.data(), static_cast<DWORD>(contents.size()), &written, nullptr))
-            {
-                return false;
-            }
-
-            return written == contents.size();
-        }
 
         std::wstring TrimmedToLength(_In_ winrt::hstring const& value) noexcept
         {
@@ -563,9 +430,9 @@ namespace midiclock
                 return false;
             }
 
-            std::string bytes{};
+            auto const file = midiapp::ReadFileBytes(m_path, MaximumFileBytes);
 
-            if (!ReadAllBytes(m_path, bytes))
+            if (!file.Succeeded())
             {
                 auto const attributes = ::GetFileAttributesW(m_path.c_str());
 
@@ -579,6 +446,9 @@ namespace midiclock
                 return false;
             }
 
+            auto const bytes = midiapp::WithoutUtf8ByteOrderMark(std::string_view{
+                reinterpret_cast<char const*>(file.Bytes.data()), file.Bytes.size() });
+
             if (bytes.empty())
             {
                 return true;
@@ -586,7 +456,7 @@ namespace midiclock
 
             json::JsonObject root{ nullptr };
 
-            if (!json::JsonObject::TryParse(winrt::hstring{ Utf8ToWide(bytes) }, root) || root == nullptr)
+            if (!json::JsonObject::TryParse(winrt::hstring{ midiapp::Utf8ToWide(bytes) }, root) || root == nullptr)
             {
                 m_lastError = res::GetString(L"ClockStoreParseError");
                 return false;
@@ -785,7 +655,9 @@ namespace midiclock
 
             auto const text = Prettify(std::wstring{ root.Stringify() });
 
-            if (!WriteAllBytes(m_path, WideToUtf8(text)))
+            // The configuration folder grants write but not delete, so the file is rewritten in
+            // place rather than replaced through a temporary copy.
+            if (!midiapp::OverwriteFileBytes(m_path, midiapp::WideToUtf8(text)).Succeeded())
             {
                 m_lastError = res::GetString(L"ClockStoreWriteError");
                 return false;

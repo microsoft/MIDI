@@ -17,6 +17,7 @@
 #include "pch.h"
 #include "MainWindow.xaml.h"
 
+#include "MidiAppUtf8.h"
 #include "MidiMessageDecoder.h"
 #include "SourceTable.h"
 #include "StringResources.h"
@@ -276,18 +277,9 @@ namespace winrt::midi2monitor::implementation
                 return true;
             }
 
-            auto const required = ::WideCharToMultiByte(CP_UTF8, 0, text.c_str(),
-                static_cast<int>(text.size()), nullptr, 0, nullptr, nullptr);
+            auto const buffer = midiapp::WideToUtf8(text);
 
-            if (required <= 0)
-            {
-                return false;
-            }
-
-            std::string buffer(static_cast<size_t>(required), '\0');
-
-            if (::WideCharToMultiByte(CP_UTF8, 0, text.c_str(), static_cast<int>(text.size()),
-                buffer.data(), required, nullptr, nullptr) <= 0)
+            if (buffer.empty())
             {
                 return false;
             }

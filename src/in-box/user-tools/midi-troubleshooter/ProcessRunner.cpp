@@ -7,6 +7,7 @@
 
 #include "pch.h"
 #include "ProcessRunner.h"
+#include "MidiAppUtf8.h"
 #include "StringResources.h"
 
 namespace miditroubleshooter
@@ -51,38 +52,6 @@ namespace miditroubleshooter
             return std::wstring{ resources::FormatString(L"SystemErrorCodeFormat", error) };
         }
 
-        // The console tools switch stdout to UTF-8 when they detect redirection, so that is
-        // the only encoding this has to handle.
-        std::wstring Utf8ToWide(_In_ std::string const& value) noexcept
-        {
-            try
-            {
-                if (value.empty())
-                {
-                    return {};
-                }
-
-                auto const required = ::MultiByteToWideChar(
-                    CP_UTF8, 0, value.data(), static_cast<int>(value.size()), nullptr, 0);
-
-                if (required <= 0)
-                {
-                    return {};
-                }
-
-                std::wstring converted(static_cast<size_t>(required), L'\0');
-
-                ::MultiByteToWideChar(
-                    CP_UTF8, 0, value.data(), static_cast<int>(value.size()), converted.data(), required);
-
-                return converted;
-            }
-            catch (...)
-            {
-                return {};
-            }
-        }
-
         // The longest prefix ending on a whole UTF-8 character, so a character split across two reads is decoded once.
         size_t CompleteUtf8Length(_In_ std::string_view const bytes) noexcept
         {
@@ -121,7 +90,9 @@ namespace miditroubleshooter
 
                 if (complete > 0)
                 {
-                    auto const text = Utf8ToWide(std::string{ pending.substr(0, complete) });
+                    // The console tools switch stdout to UTF-8 when they detect redirection, so
+                    // that is the only encoding this has to handle.
+                    auto const text = midiapp::Utf8ToWide(pending.substr(0, complete));
 
                     delivered += complete;
 
@@ -373,7 +344,7 @@ namespace miditroubleshooter
                 }
                 else
                 {
-                    result.Output = Utf8ToWide(rawOutput);
+                    result.Output = midiapp::Utf8ToWide(rawOutput);
                 }
             }
             catch (winrt::hresult_error const& ex)

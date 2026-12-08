@@ -8,6 +8,8 @@
 #include "pch.h"
 #include "LatencyCheckText.h"
 #include "LatencyDriverNames.h"
+#include "MidiAppFileIo.h"
+#include "MidiAppUtf8.h"
 #include "StringResources.h"
 
 namespace res = ::miditroubleshooter::resources;
@@ -684,29 +686,10 @@ namespace miditroubleshooter::latency::text
     {
         try
         {
-            auto const required = ::WideCharToMultiByte(CP_UTF8, 0, text.c_str(), static_cast<int>(text.size()), nullptr, 0, nullptr, nullptr);
+            std::string utf8{ "\xEF\xBB\xBF" };
+            utf8 += midiapp::WideToUtf8(text);
 
-            std::string utf8{};
-
-            if (required > 0)
-            {
-                utf8.resize(static_cast<size_t>(required));
-                ::WideCharToMultiByte(CP_UTF8, 0, text.c_str(), static_cast<int>(text.size()), utf8.data(), required, nullptr, nullptr);
-            }
-
-            std::ofstream stream{ path, std::ios::binary | std::ios::trunc };
-
-            if (!stream.is_open())
-            {
-                return false;
-            }
-
-            constexpr char byteOrderMark[]{ '\xEF', '\xBB', '\xBF' };
-
-            stream.write(byteOrderMark, sizeof(byteOrderMark));
-            stream.write(utf8.data(), static_cast<std::streamsize>(utf8.size()));
-
-            return stream.good();
+            return midiapp::WriteFileBytes(path, utf8).Succeeded();
         }
         catch (...)
         {

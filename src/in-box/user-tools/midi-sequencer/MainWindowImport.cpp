@@ -201,8 +201,9 @@ namespace winrt::midisequencer::implementation
 
             co_await ::midisequencer::RunOnBackgroundAsync([&]()
             {
-                std::vector<uint8_t> bytes{};
-                read = ReadAllBytes(path, bytes, MaximumCaptureFileBytes);
+                auto file = midiapp::ReadFileBytes(path, MaximumCaptureFileBytes);
+                auto bytes = std::move(file.Bytes);
+                read = file.Succeeded();
 
                 if (read)
                 {
@@ -887,7 +888,7 @@ namespace winrt::midisequencer::implementation
 
             auto const exported = seq::ExportDawProject(m_doc, text);
 
-            if (!exported.Succeeded || !WriteAllBytes(path, exported.Bytes.data(), exported.Bytes.size()))
+            if (!exported.Succeeded || !midiapp::WriteFileBytes(path, exported.Bytes.data(), exported.Bytes.size()).Succeeded())
             {
                 ShowMessage(res::FormatString(L"ExportFailedFormat", FileStem(path)));
                 return;

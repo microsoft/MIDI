@@ -7,6 +7,7 @@
 
 #include "pch.h"
 #include "CalcHistory.h"
+#include "MidiAppFileIo.h"
 
 namespace json = ::winrt::Windows::Data::Json;
 
@@ -50,36 +51,19 @@ namespace midimultitool
             m_entries.clear();
 
             auto const file = HistoryFolder() / L"history.json";
-            std::error_code error{};
+            auto const read = midiapp::ReadFileBytes(file.c_str(), MaximumFileBytes);
 
-            if (!std::filesystem::exists(file, error) || std::filesystem::file_size(file, error) > MaximumFileBytes || error)
+            if (read.Error == ERROR_FILE_NOT_FOUND || read.Error == ERROR_PATH_NOT_FOUND || read.Error == ERROR_FILE_TOO_LARGE)
             {
                 return;
             }
 
-            wil::unique_hfile handle{ ::CreateFileW(file.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr) };
-
-            if (!handle)
-            {
-                return;
-            }
-
-            LARGE_INTEGER size{};
-            THROW_IF_WIN32_BOOL_FALSE(::GetFileSizeEx(handle.get(), &size));
-
-            std::string bytes(static_cast<size_t>(size.QuadPart), '\0');
-            DWORD read{ 0 };
-
-            if (!bytes.empty())
-            {
-                THROW_IF_WIN32_BOOL_FALSE(::ReadFile(handle.get(), bytes.data(), static_cast<DWORD>(bytes.size()), &read, nullptr));
-            }
-
-            bytes.resize(read);
+            THROW_IF_WIN32_ERROR(read.Error);
 
             json::JsonObject root{ nullptr };
 
-            if (!json::JsonObject::TryParse(winrt::to_hstring(bytes), root) ||
+            if (!json::JsonObject::TryParse(winrt::to_hstring(std::string_view{
+                reinterpret_cast<char const*>(read.Bytes.data()), read.Bytes.size() }), root) ||
                 !root.HasKey(L"entries") ||
                 root.GetNamedValue(L"entries").ValueType() != json::JsonValueType::Array)
             {
@@ -147,18 +131,9 @@ namespace midimultitool
             std::filesystem::create_directories(folder);
 
             auto const bytes = winrt::to_string(root.Stringify());
-            auto const temporary = folder / L"history.json.tmp";
-
-            {
-                wil::unique_hfile handle{ ::CreateFileW(temporary.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr) };
-                THROW_LAST_ERROR_IF(!handle);
-
-                DWORD written{ 0 };
-                THROW_IF_WIN32_BOOL_FALSE(::WriteFile(handle.get(), bytes.data(), static_cast<DWORD>(bytes.size()), &written, nullptr));
-            }
 
             // replaced in one step, so a crash mid-write leaves the old history rather than half a file
-            THROW_IF_WIN32_BOOL_FALSE(::MoveFileExW(temporary.c_str(), (folder / L"history.json").c_str(), MOVEFILE_REPLACE_EXISTING));
+            THROW_IF_WIN32_ERROR(midiapp::WriteFileBytes((folder / L"history.json").c_str(), bytes).Error);
         }
         CATCH_LOG()
     }

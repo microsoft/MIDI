@@ -7,6 +7,7 @@
 
 #include "pch.h"
 #include "SynthStore.h"
+#include "MidiAppFileIo.h"
 
 namespace midisoundmodule
 {
@@ -127,44 +128,6 @@ namespace midisoundmodule
                 contents.clear();
                 error = ERROR_OUTOFMEMORY;
                 return ReadOutcome::Failed;
-            }
-        }
-
-        // Written beside the real file and then swapped in, so a crash part way through leaves
-        // the old list rather than half of a new one.
-        bool WriteAllText(_In_ std::wstring const& path, _In_ std::string const& contents) noexcept
-        {
-            try
-            {
-                auto const temporary = path + L".new";
-
-                {
-                    wil::unique_hfile file{ ::CreateFileW(
-                        temporary.c_str(), GENERIC_WRITE, 0, nullptr,
-                        CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr) };
-
-                    if (!file)
-                    {
-                        return false;
-                    }
-
-                    DWORD written{ 0 };
-
-                    if (!contents.empty() &&
-                        (!::WriteFile(file.get(), contents.data(), static_cast<DWORD>(contents.size()), &written, nullptr) ||
-                        written != contents.size()))
-                    {
-                        return false;
-                    }
-
-                    (void)::FlushFileBuffers(file.get());
-                }
-
-                return ::MoveFileExW(temporary.c_str(), path.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH) != FALSE;
-            }
-            catch (...)
-            {
-                return false;
             }
         }
 
@@ -311,7 +274,9 @@ namespace midisoundmodule
 
             root.SetNamedValue(SynthListKeys::Synths, list);
 
-            return WriteAllText(folder + L"\\" + FileName, winrt::to_string(root.Stringify()));
+            // Written beside the real file and then swapped in, so a crash part way through leaves
+            // the old list rather than half of a new one.
+            return midiapp::WriteFileBytes(folder + L"\\" + FileName, winrt::to_string(root.Stringify())).Succeeded();
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to save the synth list.")
 

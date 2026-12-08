@@ -6,6 +6,7 @@
 // ============================================================================
 
 #include "ZipArchive.h"
+#include "MidiAppUtf8.h"
 #include "Deflate.h"
 
 #ifndef NOMINMAX
@@ -79,36 +80,6 @@ namespace midiapp
                 (static_cast<uint32_t>(at[1]) << 8) |
                 (static_cast<uint32_t>(at[2]) << 16) |
                 (static_cast<uint32_t>(at[3]) << 24);
-        }
-
-        std::string ToUtf8(_In_ std::wstring_view text) noexcept
-        {
-            try
-            {
-                if (text.empty())
-                {
-                    return {};
-                }
-
-                auto const needed = ::WideCharToMultiByte(
-                    CP_UTF8, 0, text.data(), static_cast<int>(text.size()), nullptr, 0, nullptr, nullptr);
-
-                if (needed <= 0)
-                {
-                    return {};
-                }
-
-                std::string utf8(static_cast<size_t>(needed), '\0');
-
-                ::WideCharToMultiByte(
-                    CP_UTF8, 0, text.data(), static_cast<int>(text.size()), utf8.data(), needed, nullptr, nullptr);
-
-                return utf8;
-            }
-            catch (...)
-            {
-                return {};
-            }
         }
 
         // Empty when the bytes aren't valid in that code page.
@@ -252,7 +223,7 @@ namespace midiapp
                     start = end + 1;
                 }
 
-                utf8 = ToUtf8(normalized);
+                utf8 = midiapp::WideToUtf8(normalized);
 
                 return !utf8.empty() && utf8.size() <= 0xFFFF;
             }
@@ -633,7 +604,7 @@ namespace midiapp
             {
                 CentralRecord record{};
 
-                if (WriteEntry(output, ToUtf8(entry.Name), compression, 0, 0, BytesSource(entry.Bytes), record) != ZipStatus::Written)
+                if (WriteEntry(output, midiapp::WideToUtf8(entry.Name), compression, 0, 0, BytesSource(entry.Bytes), record) != ZipStatus::Written)
                 {
                     return {};
                 }

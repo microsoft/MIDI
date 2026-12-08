@@ -8,67 +8,17 @@
 // Deliberately free of pch.h and XAML, like the rest of the document layer.
 
 #include "LayoutStore.h"
+#include "MidiAppFileIo.h"
+#include "MidiAppUtf8.h"
 
 #include <windows.h>
 #include <shlobj_core.h>
 
 #include <algorithm>
 #include <filesystem>
-#include <fstream>
 
 namespace glass
 {
-    namespace
-    {
-        constexpr uint8_t Utf8Bom[] = { 0xEF, 0xBB, 0xBF };
-
-        std::wstring FromUtf8(_In_ std::string const& text) noexcept
-        {
-            if (text.empty())
-            {
-                return {};
-            }
-
-            auto const needed = ::MultiByteToWideChar(
-                CP_UTF8, MB_ERR_INVALID_CHARS, text.data(), static_cast<int>(text.size()), nullptr, 0);
-
-            if (needed <= 0)
-            {
-                return {};
-            }
-
-            std::wstring result(static_cast<size_t>(needed), L'\0');
-
-            ::MultiByteToWideChar(
-                CP_UTF8, MB_ERR_INVALID_CHARS, text.data(), static_cast<int>(text.size()), result.data(), needed);
-
-            return result;
-        }
-
-        std::string ToUtf8(_In_ std::wstring const& text) noexcept
-        {
-            if (text.empty())
-            {
-                return {};
-            }
-
-            auto const needed = ::WideCharToMultiByte(
-                CP_UTF8, 0, text.data(), static_cast<int>(text.size()), nullptr, 0, nullptr, nullptr);
-
-            if (needed <= 0)
-            {
-                return {};
-            }
-
-            std::string result(static_cast<size_t>(needed), '\0');
-
-            ::WideCharToMultiByte(
-                CP_UTF8, 0, text.data(), static_cast<int>(text.size()), result.data(), needed, nullptr, nullptr);
-
-            return result;
-        }
-    }
-
     _Use_decl_annotations_
     bool HasFileExtension(std::wstring_view fileName, std::wstring_view extension) noexcept
     {
@@ -485,45 +435,27 @@ namespace glass
 
         try
         {
-            std::error_code ec{};
-
-            auto const size = std::filesystem::file_size(std::filesystem::path{ filePath }, ec);
-
-            if (ec)
-            {
-                result.Detail = L"The file could not be opened.";
-                return result;
-            }
-
             // Bounded before a single byte is read into memory. A layout can arrive from a
             // stranger, and a multi-gigabyte "layout" is the cheapest attack there is.
-            if (size > MaximumLayoutFileBytes)
+            auto const file = midiapp::ReadFileBytes(filePath, MaximumLayoutFileBytes);
+
+            if (file.Error == ERROR_FILE_TOO_LARGE)
             {
                 result.Detail = L"The file is larger than a layout is allowed to be.";
                 return result;
             }
 
-            std::ifstream stream{ std::filesystem::path{ filePath }, std::ios::binary };
-
-            if (!stream.is_open())
+            if (!file.Succeeded())
             {
                 result.Detail = L"The file could not be opened.";
                 return result;
             }
 
-            std::string bytes(static_cast<size_t>(size), '\0');
-            stream.read(bytes.data(), static_cast<std::streamsize>(size));
-            stream.close();
+            std::wstring text{};
+            (void)midiapp::TryUtf8ToWide(midiapp::WithoutUtf8ByteOrderMark(std::string_view{
+                reinterpret_cast<char const*>(file.Bytes.data()), file.Bytes.size() }), text);
 
-            if (bytes.size() >= sizeof(Utf8Bom) &&
-                static_cast<uint8_t>(bytes[0]) == Utf8Bom[0] &&
-                static_cast<uint8_t>(bytes[1]) == Utf8Bom[1] &&
-                static_cast<uint8_t>(bytes[2]) == Utf8Bom[2])
-            {
-                bytes.erase(0, sizeof(Utf8Bom));
-            }
-
-            result = ReadLayoutFromJson(FromUtf8(bytes));
+            result = ReadLayoutFromJson(text);
 
             if (result.Succeeded)
             {
@@ -569,39 +501,7 @@ namespace glass
 
             // Written beside the target and moved into place, so a failure half way through
             // leaves the previous layout intact rather than a truncated one.
-            auto temporary = std::filesystem::path{ filePath };
-            temporary += L".writing";
-
-            {
-                std::ofstream stream{ temporary, std::ios::binary | std::ios::trunc };
-
-                if (!stream.is_open())
-                {
-                    return false;
-                }
-
-                auto const bytes = ToUtf8(text);
-                stream.write(bytes.data(), static_cast<std::streamsize>(bytes.size()));
-
-                if (!stream.good())
-                {
-                    stream.close();
-                    std::error_code ignored{};
-                    std::filesystem::remove(temporary, ignored);
-                    return false;
-                }
-            }
-
-            std::error_code ec{};
-            std::filesystem::rename(temporary, std::filesystem::path{ filePath }, ec);
-
-            if (ec)
-            {
-                std::filesystem::remove(temporary, ec);
-                return false;
-            }
-
-            return true;
+            return midiapp::WriteFileBytes(filePath, midiapp::WideToUtf8(text)).Succeeded();
         }
         catch (...)
         {

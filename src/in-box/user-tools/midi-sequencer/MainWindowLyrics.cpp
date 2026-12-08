@@ -659,7 +659,7 @@ namespace winrt::midisequencer::implementation
 
             auto const lrc = seq::LyricsToLrc(*m_doc.Lyrics, m_doc.Tempo, m_doc.Name);
 
-            if (!WriteAllBytes(path, lrc.data(), lrc.size()))
+            if (!midiapp::WriteFileBytes(path, lrc.data(), lrc.size()).Succeeded())
             {
                 ShowMessage(res::FormatString(L"ExportFailedFormat", FileStem(path)));
                 return;

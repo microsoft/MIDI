@@ -7,6 +7,7 @@
 
 #include "pch.h"
 #include "SysExBuffer.h"
+#include "MidiAppFileIo.h"
 
 namespace midisysextool
 {
@@ -167,36 +168,26 @@ namespace midisysextool
     {
         try
         {
-            wil::unique_hfile file{ ::CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr,
-                OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr) };
+            auto const file = midiapp::ReadFileBytes(path, 0x7FFFFFFF);
 
-            if (!file)
+            if (!file.Succeeded())
             {
-                LOG_LAST_ERROR();
+                if (file.Error != ERROR_FILE_TOO_LARGE)
+                {
+                    LOG_WIN32(file.Error);
+                }
+
                 return false;
             }
 
-            LARGE_INTEGER size{};
-
-            if (!::GetFileSizeEx(file.get(), &size) || size.QuadPart <= 0 || size.QuadPart > 0x7FFFFFFF)
+            if (file.Bytes.empty())
             {
                 return false;
             }
 
-            Reset(static_cast<uint32_t>(size.QuadPart));
+            Reset(static_cast<uint32_t>(file.Bytes.size()));
 
-            std::vector<uint8_t> raw(static_cast<size_t>(size.QuadPart));
-            DWORD read{ 0 };
-
-            if (!::ReadFile(file.get(), raw.data(), static_cast<DWORD>(raw.size()), &read, nullptr))
-            {
-                LOG_LAST_ERROR();
-                return false;
-            }
-
-            raw.resize(read);
-
-            for (auto const value : raw)
+            for (auto const value : file.Bytes)
             {
                 AppendByte(value);
             }

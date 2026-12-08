@@ -11,6 +11,8 @@
 #include "LayoutPackage.h"
 #include "LayoutSerializer.h"
 #include "LayoutStore.h"
+#include "MidiAppFileIo.h"
+#include "MidiAppUtf8.h"
 #include "ThemeStore.h"
 
 #include <windows.h>
@@ -18,7 +20,6 @@
 #include <algorithm>
 #include <cwctype>
 #include <filesystem>
-#include <fstream>
 #include <set>
 
 namespace glass
@@ -29,77 +30,6 @@ namespace glass
         using midiapp::ContentPackKind;
         using midiapp::OpenedContentPack;
         using midiapp::StoredZipEntry;
-
-        std::vector<uint8_t> ReadAllBytes(_In_ std::filesystem::path const& path) noexcept
-        {
-            try
-            {
-                std::ifstream file{ path, std::ios::binary };
-
-                if (!file)
-                {
-                    return {};
-                }
-
-                return std::vector<uint8_t>{
-                    std::istreambuf_iterator<char>{ file }, std::istreambuf_iterator<char>{} };
-            }
-            catch (...)
-            {
-                return {};
-            }
-        }
-
-        // Beside the target and moved into place, so a failure leaves what was there.
-        bool WriteAllBytes(
-            _In_ std::filesystem::path const& path,
-            _In_ std::vector<uint8_t> const& bytes) noexcept
-        {
-            try
-            {
-                auto temporary = path;
-                temporary += L".writing";
-
-                {
-                    std::ofstream file{ temporary, std::ios::binary | std::ios::trunc };
-
-                    if (!file)
-                    {
-                        return false;
-                    }
-
-                    if (!bytes.empty())
-                    {
-                        file.write(
-                            reinterpret_cast<char const*>(bytes.data()),
-                            static_cast<std::streamsize>(bytes.size()));
-                    }
-
-                    if (!file.good())
-                    {
-                        file.close();
-                        std::error_code ignored{};
-                        std::filesystem::remove(temporary, ignored);
-                        return false;
-                    }
-                }
-
-                std::error_code ec{};
-                std::filesystem::rename(temporary, path, ec);
-
-                if (ec)
-                {
-                    std::filesystem::remove(temporary, ec);
-                    return false;
-                }
-
-                return true;
-            }
-            catch (...)
-            {
-                return false;
-            }
-        }
 
         bool HoldsBytes(
             _In_ std::filesystem::path const& path,
@@ -114,7 +44,9 @@ namespace glass
                     return false;
                 }
 
-                return ReadAllBytes(path) == bytes;
+                auto const file = midiapp::ReadFileBytes(path.c_str(), bytes.size());
+
+                return file.Succeeded() && file.Bytes == bytes;
             }
             catch (...)
             {
@@ -122,41 +54,14 @@ namespace glass
             }
         }
 
+        // Invalid UTF-8 gives no text at all, so a damaged file is refused rather than misread.
         std::wstring TextOf(_In_ std::vector<uint8_t> const& bytes) noexcept
         {
-            try
-            {
-                size_t start{ 0 };
+            std::wstring text{};
+            (void)midiapp::TryUtf8ToWide(midiapp::WithoutUtf8ByteOrderMark(std::string_view{
+                reinterpret_cast<char const*>(bytes.data()), bytes.size() }), text);
 
-                if (bytes.size() >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF)
-                {
-                    start = 3;
-                }
-
-                if (bytes.size() <= start)
-                {
-                    return {};
-                }
-
-                auto const data = reinterpret_cast<char const*>(bytes.data() + start);
-                auto const length = static_cast<int>(bytes.size() - start);
-
-                auto const needed = ::MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, data, length, nullptr, 0);
-
-                if (needed <= 0)
-                {
-                    return {};
-                }
-
-                std::wstring text(static_cast<size_t>(needed), L'\0');
-                ::MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, data, length, text.data(), needed);
-
-                return text;
-            }
-            catch (...)
-            {
-                return {};
-            }
+            return text;
         }
 
         std::wstring Lower(_In_ std::wstring value)
@@ -272,7 +177,7 @@ namespace glass
                 }
             }
 
-            if (!WriteAllBytes(target, bytes))
+            if (!midiapp::WriteFileBytes(target.c_str(), bytes).Succeeded())
             {
                 return {};
             }
@@ -350,7 +255,7 @@ namespace glass
 
             ContentPackInput input{};
             input.Path = path;
-            input.Bytes = ReadAllBytes(picture);
+            input.Bytes = midiapp::ReadFileBytes(picture.c_str(), midiapp::NoFileSizeLimit).Bytes;
 
             if (!input.Bytes.empty())
             {
@@ -400,7 +305,7 @@ namespace glass
 
             ContentPackInput layout{};
             layout.Path = primary;
-            layout.Bytes = ReadAllBytes(layoutFilePath);
+            layout.Bytes = midiapp::ReadFileBytes(layoutFilePath.c_str(), midiapp::NoFileSizeLimit).Bytes;
 
             if (layout.Bytes.empty())
             {
@@ -426,7 +331,7 @@ namespace glass
 
                 ContentPackInput picture{};
                 picture.Path = name;
-                picture.Bytes = ReadAllBytes(folder / name);
+                picture.Bytes = midiapp::ReadFileBytes((folder / name).c_str(), midiapp::NoFileSizeLimit).Bytes;
 
                 if (!picture.Bytes.empty())
                 {
@@ -449,7 +354,7 @@ namespace glass
                 {
                     ContentPackInput input{};
                     input.Path = InThemeFolder(name);
-                    input.Bytes = ReadAllBytes(themeFile);
+                    input.Bytes = midiapp::ReadFileBytes(themeFile.c_str(), midiapp::NoFileSizeLimit).Bytes;
 
                     if (!input.Bytes.empty())
                     {
@@ -505,7 +410,7 @@ namespace glass
 
             ContentPackInput theme{};
             theme.Path = primary;
-            theme.Bytes = ReadAllBytes(themeFilePath);
+            theme.Bytes = midiapp::ReadFileBytes(themeFilePath.c_str(), midiapp::NoFileSizeLimit).Bytes;
 
             if (theme.Bytes.empty())
             {
@@ -874,7 +779,7 @@ namespace glass
                     auto const target = UnusedPath(themesFolder, packThemeFileName);
 
                     auto const written = deckRenamedTo.empty()
-                        ? WriteAllBytes(target, packThemeBytes)
+                        ? midiapp::WriteFileBytes(target.c_str(), packThemeBytes).Succeeded()
                         : WriteThemeFile(theme, target.wstring());
 
                     if (written)
@@ -901,7 +806,7 @@ namespace glass
                         !current.IsFromNewerVersion)
                     {
                         // A later version of the same theme replaces the earlier one.
-                        if (deckRenamedTo.empty() ? WriteAllBytes(existing, packThemeBytes) : WriteThemeFile(theme, existing))
+                        if (deckRenamedTo.empty() ? midiapp::WriteFileBytes(existing.c_str(), packThemeBytes).Succeeded() : WriteThemeFile(theme, existing))
                         {
                             result.Files.push_back(existing);
                         }
@@ -965,7 +870,7 @@ namespace glass
                     return result;
                 }
             }
-            else if (!WriteAllBytes(layoutPath, primary->Bytes))
+            else if (!midiapp::WriteFileBytes(layoutPath.c_str(), primary->Bytes).Succeeded())
             {
                 result.FailureKey = L"ImportFailedWrite";
                 return result;
@@ -1084,7 +989,7 @@ namespace glass
                     return result;
                 }
             }
-            else if (!WriteAllBytes(target, primary->Bytes))
+            else if (!midiapp::WriteFileBytes(target.c_str(), primary->Bytes).Succeeded())
             {
                 result.FailureKey = L"ImportFailedWrite";
                 return result;

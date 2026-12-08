@@ -9,6 +9,8 @@
 
 #include "SignedItems.h"
 #include "ContentPack.h"
+#include "MidiAppFileIo.h"
+#include "MidiAppUtf8.h"
 
 #include <windows.h>
 #include <shlobj_core.h>
@@ -112,31 +114,20 @@ namespace glass
                 return items;
             }
 
-            std::ifstream file{ std::filesystem::path{ path }, std::ios::binary };
+            auto const file = midiapp::ReadFileBytes(path, 16 * 1024 * 1024);
 
-            if (!file)
+            if (!file.Succeeded() || file.Bytes.empty())
             {
                 return items;
             }
 
-            std::string bytes{ std::istreambuf_iterator<char>{ file }, std::istreambuf_iterator<char>{} };
+            std::wstring text{};
 
-            if (bytes.empty() || bytes.size() > 16 * 1024 * 1024)
+            if (!midiapp::TryUtf8ToWide(std::string_view{
+                reinterpret_cast<char const*>(file.Bytes.data()), file.Bytes.size() }, text) || text.empty())
             {
                 return items;
             }
-
-            auto const needed = ::MultiByteToWideChar(
-                CP_UTF8, MB_ERR_INVALID_CHARS, bytes.data(), static_cast<int>(bytes.size()), nullptr, 0);
-
-            if (needed <= 0)
-            {
-                return items;
-            }
-
-            std::wstring text(static_cast<size_t>(needed), L'\0');
-            ::MultiByteToWideChar(
-                CP_UTF8, MB_ERR_INVALID_CHARS, bytes.data(), static_cast<int>(bytes.size()), text.data(), needed);
 
             mjson::JsonObject root{ nullptr };
 
@@ -241,48 +232,14 @@ namespace glass
             root.Insert(KeyItems, list);
 
             auto const text = std::wstring{ root.Stringify() };
+            auto const bytes = midiapp::WideToUtf8(text);
 
-            auto const needed = ::WideCharToMultiByte(
-                CP_UTF8, 0, text.data(), static_cast<int>(text.size()), nullptr, 0, nullptr, nullptr);
-
-            if (needed <= 0)
+            if (bytes.empty())
             {
                 return;
             }
 
-            std::string bytes(static_cast<size_t>(needed), '\0');
-            ::WideCharToMultiByte(
-                CP_UTF8, 0, text.data(), static_cast<int>(text.size()), bytes.data(), needed, nullptr, nullptr);
-
-            auto temporary = std::filesystem::path{ path };
-            temporary += L".writing";
-
-            {
-                std::ofstream file{ temporary, std::ios::binary | std::ios::trunc };
-
-                if (!file)
-                {
-                    return;
-                }
-
-                file.write(bytes.data(), static_cast<std::streamsize>(bytes.size()));
-
-                if (!file.good())
-                {
-                    file.close();
-                    std::error_code ignored{};
-                    std::filesystem::remove(temporary, ignored);
-                    return;
-                }
-            }
-
-            std::error_code ec{};
-            std::filesystem::rename(temporary, std::filesystem::path{ path }, ec);
-
-            if (ec)
-            {
-                std::filesystem::remove(temporary, ec);
-            }
+            (void)midiapp::WriteFileBytes(path, bytes);
         }
 
         bool Measure(_In_ std::wstring const& path, _Out_ uint64_t& size, _Out_ std::wstring& sha256)

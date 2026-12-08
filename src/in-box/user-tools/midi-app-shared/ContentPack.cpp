@@ -6,6 +6,7 @@
 // ============================================================================
 
 #include "ContentPack.h"
+#include "MidiAppUtf8.h"
 
 #include <windows.h>
 #include <bcrypt.h>
@@ -205,57 +206,21 @@ namespace midiapp
 
         std::vector<uint8_t> ToUtf8Bytes(_In_ std::wstring_view text)
         {
-            if (text.empty())
-            {
-                return {};
-            }
+            auto const utf8 = midiapp::WideToUtf8(text);
 
-            auto const needed = ::WideCharToMultiByte(
-                CP_UTF8, 0, text.data(), static_cast<int>(text.size()), nullptr, 0, nullptr, nullptr);
-
-            if (needed <= 0)
-            {
-                return {};
-            }
-
-            std::vector<uint8_t> bytes(static_cast<size_t>(needed));
-
-            ::WideCharToMultiByte(
-                CP_UTF8, 0, text.data(), static_cast<int>(text.size()),
-                reinterpret_cast<char*>(bytes.data()), needed, nullptr, nullptr);
-
-            return bytes;
+            return std::vector<uint8_t>(
+                reinterpret_cast<uint8_t const*>(utf8.data()),
+                reinterpret_cast<uint8_t const*>(utf8.data()) + utf8.size());
         }
 
         bool FromUtf8Bytes(_In_ std::vector<uint8_t> const& bytes, _Out_ std::wstring& text)
         {
+            auto const utf8 = midiapp::WithoutUtf8ByteOrderMark(std::string_view{
+                reinterpret_cast<char const*>(bytes.data()), bytes.size() });
+
             text.clear();
 
-            size_t start{ 0 };
-
-            if (bytes.size() >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF)
-            {
-                start = 3;
-            }
-
-            if (bytes.size() == start)
-            {
-                return false;
-            }
-
-            auto const data = reinterpret_cast<char const*>(bytes.data() + start);
-            auto const length = static_cast<int>(bytes.size() - start);
-
-            auto const needed = ::MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, data, length, nullptr, 0);
-
-            if (needed <= 0)
-            {
-                return false;
-            }
-
-            text.resize(static_cast<size_t>(needed));
-
-            return ::MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, data, length, text.data(), needed) == needed;
+            return !utf8.empty() && midiapp::TryUtf8ToWide(utf8, text);
         }
 
         bool EqualsIgnoreCase(_In_ std::wstring_view left, _In_ std::wstring_view right) noexcept

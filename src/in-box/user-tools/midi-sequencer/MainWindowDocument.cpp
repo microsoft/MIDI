@@ -32,98 +32,6 @@ namespace winrt::midisequencer::implementation
         constexpr uint64_t MaximumClipFileBytes = 256ull * 1024 * 1024;
 
         _Use_decl_annotations_
-        bool ReadAllBytes(std::wstring const& path, std::vector<uint8_t>& bytes, uint64_t maximum) noexcept
-        {
-            try
-            {
-                wil::unique_hfile file{ ::CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr) };
-
-                if (!file)
-                {
-                    return false;
-                }
-
-                LARGE_INTEGER size{};
-
-                if (!::GetFileSizeEx(file.get(), &size) || size.QuadPart < 0 || static_cast<uint64_t>(size.QuadPart) > maximum)
-                {
-                    return false;
-                }
-
-                bytes.resize(static_cast<size_t>(size.QuadPart));
-                size_t offset{ 0 };
-
-                while (offset < bytes.size())
-                {
-                    DWORD read{ 0 };
-                    auto const chunk = static_cast<DWORD>(std::min<size_t>(bytes.size() - offset, 16u * 1024 * 1024));
-
-                    if (!::ReadFile(file.get(), bytes.data() + offset, chunk, &read, nullptr) || read == 0)
-                    {
-                        return false;
-                    }
-
-                    offset += read;
-                }
-
-                return true;
-            }
-            catch (...)
-            {
-                return false;
-            }
-        }
-
-        // Written beside the file, then swapped in, so a crash part way never leaves half a file.
-        _Use_decl_annotations_
-        bool WriteAllBytes(std::wstring const& path, void const* data, size_t size) noexcept
-        {
-            try
-            {
-                auto const temporary = path + L".saving";
-
-                {
-                    wil::unique_hfile file{ ::CreateFileW(temporary.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr) };
-
-                    if (!file)
-                    {
-                        return false;
-                    }
-
-                    auto const* bytes = static_cast<uint8_t const*>(data);
-                    size_t offset{ 0 };
-
-                    while (offset < size)
-                    {
-                        DWORD written{ 0 };
-                        auto const chunk = static_cast<DWORD>(std::min<size_t>(size - offset, 16u * 1024 * 1024));
-
-                        if (!::WriteFile(file.get(), bytes + offset, chunk, &written, nullptr) || written == 0)
-                        {
-                            return false;
-                        }
-
-                        offset += written;
-                    }
-
-                    ::FlushFileBuffers(file.get());
-                }
-
-                if (!::MoveFileExW(temporary.c_str(), path.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH))
-                {
-                    ::DeleteFileW(temporary.c_str());
-                    return false;
-                }
-
-                return true;
-            }
-            catch (...)
-            {
-                return false;
-            }
-        }
-
-        _Use_decl_annotations_
         std::wstring FileStem(std::wstring const& path)
         {
             try
@@ -531,7 +439,12 @@ namespace winrt::midisequencer::implementation
             std::vector<uint8_t> bytes{};
             bool read{ false };
 
-            co_await ::midisequencer::RunOnBackgroundAsync([&]() { read = ReadAllBytes(path, bytes, MaximumSequenceFileBytes); });
+            co_await ::midisequencer::RunOnBackgroundAsync([&]()
+            {
+                auto file = midiapp::ReadFileBytes(path, MaximumSequenceFileBytes);
+                read = file.Succeeded();
+                bytes = std::move(file.Bytes);
+            });
 
             // The window may have closed while the file was read.
             if (m_closing)
@@ -788,14 +701,15 @@ namespace winrt::midisequencer::implementation
     {
         try
         {
-            std::vector<uint8_t> bytes{};
+            auto read = midiapp::ReadFileBytes(path, MaximumClipFileBytes);
 
-            if (!ReadAllBytes(path, bytes, MaximumClipFileBytes))
+            if (!read.Succeeded())
             {
                 ShowMessage(res::FormatString(L"ImportFailedFormat", FileStem(path)));
                 return;
             }
 
+            auto bytes = std::move(read.Bytes);
             seq::ClipFile file{};
             auto const result = seq::ReadClipFile(bytes, file);
 
@@ -937,7 +851,7 @@ namespace winrt::midisequencer::implementation
 
             auto const exported = seq::ExportStandardMidiFile(m_doc, {}, text);
 
-            if (!exported.Succeeded || !WriteAllBytes(path, exported.Bytes.data(), exported.Bytes.size()))
+            if (!exported.Succeeded || !midiapp::WriteFileBytes(path, exported.Bytes.data(), exported.Bytes.size()).Succeeded())
             {
                 ShowMessage(res::FormatString(L"ExportFailedFormat", FileStem(path)));
                 return;
@@ -992,7 +906,7 @@ namespace winrt::midisequencer::implementation
                 auto const bytes = seq::WriteClipFile(clip);
                 auto const path = (std::filesystem::path{ folder } / (stem + L" - " + SafeFileName(track.Name) + L".midi2")).wstring();
 
-                if (WriteAllBytes(path, bytes.data(), bytes.size()))
+                if (midiapp::WriteFileBytes(path, bytes.data(), bytes.size()).Succeeded())
                 {
                     ++written;
                 }
@@ -1087,7 +1001,7 @@ namespace winrt::midisequencer::implementation
 
             m_saving = true;
             auto writing = wil::scope_exit([this]() noexcept { m_saving = false; });
-            co_await ::midisequencer::RunOnBackgroundAsync([&]() { saved = WriteAllBytes(path, text.data(), text.size()); });
+            co_await ::midisequencer::RunOnBackgroundAsync([&]() { saved = midiapp::WriteFileBytes(path, text.data(), text.size()).Succeeded(); });
             writing.reset();
 
             if (!saved)
@@ -1192,7 +1106,7 @@ namespace winrt::midisequencer::implementation
 
             m_saving = true;
             auto writing = wil::scope_exit([this]() noexcept { m_saving = false; });
-            co_await ::midisequencer::RunOnBackgroundAsync([&]() { saved = WriteAllBytes(path, text.data(), text.size()); });
+            co_await ::midisequencer::RunOnBackgroundAsync([&]() { saved = midiapp::WriteFileBytes(path, text.data(), text.size()).Succeeded(); });
             writing.reset();
 
             if (saved && path == m_path)

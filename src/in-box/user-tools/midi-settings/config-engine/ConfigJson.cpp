@@ -17,6 +17,7 @@
 // Pure: no precompiled header, so the unit tests compile this file exactly as it ships.
 
 #include "ConfigJson.h"
+#include "MidiAppUtf8.h"
 
 #include <combaseapi.h>
 
@@ -479,26 +480,8 @@ namespace midisettings::configengine::jsonutil
     _Use_decl_annotations_
     std::wstring ToWide(std::string_view const utf8)
     {
-        if (utf8.empty())
-        {
-            return {};
-        }
-
-        auto const required = ::MultiByteToWideChar(
-            CP_UTF8, MB_ERR_INVALID_CHARS, utf8.data(), static_cast<int>(utf8.size()), nullptr, 0);
-
-        if (required <= 0)
-        {
-            return {};
-        }
-
-        std::wstring result(static_cast<size_t>(required), L'\0');
-
-        if (::MultiByteToWideChar(
-            CP_UTF8, MB_ERR_INVALID_CHARS, utf8.data(), static_cast<int>(utf8.size()), result.data(), required) != required)
-        {
-            return {};
-        }
+        std::wstring result{};
+        (void)midiapp::TryUtf8ToWide(utf8, result);
 
         return result;
     }
@@ -506,28 +489,7 @@ namespace midisettings::configengine::jsonutil
     _Use_decl_annotations_
     std::string ToUtf8(std::wstring_view const text)
     {
-        if (text.empty())
-        {
-            return {};
-        }
-
-        auto const required = ::WideCharToMultiByte(
-            CP_UTF8, 0, text.data(), static_cast<int>(text.size()), nullptr, 0, nullptr, nullptr);
-
-        if (required <= 0)
-        {
-            return {};
-        }
-
-        std::string result(static_cast<size_t>(required), '\0');
-
-        if (::WideCharToMultiByte(
-            CP_UTF8, 0, text.data(), static_cast<int>(text.size()), result.data(), required, nullptr, nullptr) != required)
-        {
-            return {};
-        }
-
-        return result;
+        return midiapp::WideToUtf8(text);
     }
 
     _Use_decl_annotations_

@@ -14,6 +14,7 @@
 #include "BackgroundWork.h"
 #include "ChordText.h"
 #include "GeneralMidi.h"
+#include "MidiAppUtf8.h"
 #include "StringResources.h"
 #include "TimeText.h"
 
@@ -98,29 +99,6 @@ namespace winrt::midiplayer::implementation
 
         constexpr wchar_t PlayGlyph[] = L"\uE768";
         constexpr wchar_t PauseGlyph[] = L"\uE769";
-
-        std::wstring WidenUtf8Text(std::string const& value) noexcept
-        {
-            if (value.empty())
-            {
-                return {};
-            }
-
-            auto const required = ::MultiByteToWideChar(
-                CP_UTF8, 0, value.data(), static_cast<int>(value.size()), nullptr, 0);
-
-            if (required <= 0)
-            {
-                return {};
-            }
-
-            std::wstring wide(static_cast<size_t>(required), L'\0');
-
-            ::MultiByteToWideChar(
-                CP_UTF8, 0, value.data(), static_cast<int>(value.size()), wide.data(), required);
-
-            return wide;
-        }
 
         // The key signature in force at a tick, as sharps, or flats when negative. C major when
         // the file has none, which most do not.
@@ -584,7 +562,7 @@ namespace winrt::midiplayer::implementation
                 native::TrackRowData data{};
 
                 data.TrackIndex = index;
-                data.DisplayName = WidenUtf8Text(track.Name);
+                data.DisplayName = midiapp::Utf8ToWide(track.Name);
                 data.NoteCount = track.NoteCount;
                 data.ChannelMask = track.ChannelMask;
                 data.IsPercussion =
@@ -595,7 +573,7 @@ namespace winrt::midiplayer::implementation
                 // is not wired up yet - see GeneralMidi.h.
                 if (!track.InstrumentName.empty())
                 {
-                    data.PatchName = WidenUtf8Text(track.InstrumentName);
+                    data.PatchName = midiapp::Utf8ToWide(track.InstrumentName);
                 }
                 else
                 {
@@ -878,7 +856,7 @@ namespace winrt::midiplayer::implementation
 
             if (semitones == 0)
             {
-                ChordText().Text(winrt::hstring{ WidenUtf8Text(chord->Text) });
+                ChordText().Text(winrt::hstring{ midiapp::Utf8ToWide(chord->Text) });
                 return;
             }
 
@@ -888,7 +866,7 @@ namespace winrt::midiplayer::implementation
                 KeySignatureAtTick(*m_currentSequence, chord->Tick),
                 semitones);
 
-            ChordText().Text(winrt::hstring{ WidenUtf8Text(native::TransposeChordSymbol(chord->Text, semitones, keySignature)) });
+            ChordText().Text(winrt::hstring{ midiapp::Utf8ToWide(native::TransposeChordSymbol(chord->Text, semitones, keySignature)) });
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to update the chord.")
     }
@@ -918,7 +896,7 @@ namespace winrt::midiplayer::implementation
 
             LyricText().Text(line == nullptr
                 ? winrt::hstring{}
-                : winrt::hstring{ WidenUtf8Text(line->Text) });
+                : winrt::hstring{ midiapp::Utf8ToWide(line->Text) });
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to update the lyrics.")
     }
@@ -2190,7 +2168,7 @@ namespace winrt::midiplayer::implementation
 
             if (m_currentSequence != nullptr && !m_currentSequence->Copyright.empty())
             {
-                auto const copyright = WidenUtf8Text(m_currentSequence->Copyright);
+                auto const copyright = midiapp::Utf8ToWide(m_currentSequence->Copyright);
 
                 if (!copyright.empty())
                 {

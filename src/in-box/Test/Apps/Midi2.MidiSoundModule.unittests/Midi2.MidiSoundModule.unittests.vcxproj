@@ -58,7 +58,7 @@
       <PrecompiledHeader>Use</PrecompiledHeader>
       <PrecompiledHeaderFile>pch.h</PrecompiledHeaderFile>
       <AdditionalOptions>/utf-8 /bigobj %(AdditionalOptions)</AdditionalOptions>
-      <AdditionalIncludeDirectories>$(MSBuildThisFileDirectory);$(SoundModuleEngineDir);$(MSBuildThisFileDirectory)..\..\..\user-tools\midi-sound-module;$(MSBuildThisFileDirectory)..\..\..\Inc;$(WindowsSdkDir)Testing\Development\inc;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(MSBuildThisFileDirectory);$(SoundModuleEngineDir);$(MSBuildThisFileDirectory)..\..\..\user-tools\midi-sound-module;$(MSBuildThisFileDirectory)..\..\..\user-tools\midi-app-shared;$(MSBuildThisFileDirectory)..\..\..\Inc;$(WindowsSdkDir)Testing\Development\inc;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <PreprocessorDefinitions>WIN32_LEAN_AND_MEAN;NOMINMAX;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
     </ClCompile>
@@ -73,6 +73,7 @@
     <ClInclude Include="pch.h" />
     <ClInclude Include="Sf2Builder.h" />
     <ClInclude Include="SoundModuleTestRig.h" />
+    <ClInclude Include="..\..\..\user-tools\midi-app-shared\MidiAppUtf8.h" />
   </ItemGroup>
 
   <ItemGroup>

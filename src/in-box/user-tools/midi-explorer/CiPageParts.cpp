@@ -7,6 +7,8 @@
 
 #include "pch.h"
 #include "CiPageParts.h"
+#include "MidiAppFileIo.h"
+#include "MidiAppUtf8.h"
 #include "StringResources.h"
 #include "ThemeBrushes.h"
 
@@ -46,26 +48,7 @@ namespace midiexplorer
     _Use_decl_annotations_
     std::wstring Utf8ToWide(std::string_view text)
     {
-        if (text.size() >= 3 && static_cast<uint8_t>(text[0]) == 0xEF && static_cast<uint8_t>(text[1]) == 0xBB && static_cast<uint8_t>(text[2]) == 0xBF)
-        {
-            text.remove_prefix(3);
-        }
-
-        if (text.empty())
-        {
-            return {};
-        }
-
-        auto const count = ::MultiByteToWideChar(CP_UTF8, 0, text.data(), static_cast<int>(text.size()), nullptr, 0);
-
-        if (count <= 0)
-        {
-            return {};
-        }
-
-        std::wstring wide(static_cast<size_t>(count), L'\0');
-        ::MultiByteToWideChar(CP_UTF8, 0, text.data(), static_cast<int>(text.size()), wide.data(), count);
-        return wide;
+        return midiapp::Utf8ToWide(midiapp::WithoutUtf8ByteOrderMark(text));
     }
 
     _Use_decl_annotations_
@@ -93,21 +76,7 @@ namespace midiexplorer
     _Use_decl_annotations_
     std::string WideToUtf8(std::wstring_view text)
     {
-        if (text.empty())
-        {
-            return {};
-        }
-
-        auto const count = ::WideCharToMultiByte(CP_UTF8, 0, text.data(), static_cast<int>(text.size()), nullptr, 0, nullptr, nullptr);
-
-        if (count <= 0)
-        {
-            return {};
-        }
-
-        std::string narrow(static_cast<size_t>(count), '\0');
-        ::WideCharToMultiByte(CP_UTF8, 0, text.data(), static_cast<int>(text.size()), narrow.data(), count, nullptr, nullptr);
-        return narrow;
+        return midiapp::WideToUtf8(text);
     }
 
     _Use_decl_annotations_
@@ -158,30 +127,14 @@ namespace midiexplorer
     {
         try
         {
-            wil::unique_hfile file{ ::CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr) };
+            auto const file = midiapp::ReadFileBytes(path.c_str(), maximumBytes);
 
-            if (!file)
+            if (!file.Succeeded())
             {
                 return {};
             }
 
-            LARGE_INTEGER size{};
-
-            if (!::GetFileSizeEx(file.get(), &size) || static_cast<uint64_t>(size.QuadPart) > maximumBytes)
-            {
-                return {};
-            }
-
-            std::string bytes(static_cast<size_t>(size.QuadPart), '\0');
-            DWORD read{ 0 };
-
-            if (!bytes.empty() && !::ReadFile(file.get(), bytes.data(), static_cast<DWORD>(bytes.size()), &read, nullptr))
-            {
-                return {};
-            }
-
-            bytes.resize(read);
-            return Utf8ToWide(bytes);
+            return Utf8ToWide(std::string_view{ reinterpret_cast<char const*>(file.Bytes.data()), file.Bytes.size() });
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to read a file.")
 
@@ -197,26 +150,7 @@ namespace midiexplorer
             std::filesystem::create_directories(path.parent_path(), ec);
 
             // written beside the file and swapped in, so a failure never leaves half a file
-            auto const temporary = std::filesystem::path{ path }.concat(L".new");
-            auto const bytes = WideToUtf8(text);
-
-            {
-                wil::unique_hfile file{ ::CreateFileW(temporary.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr) };
-
-                if (!file)
-                {
-                    return false;
-                }
-
-                DWORD written{ 0 };
-
-                if (!::WriteFile(file.get(), bytes.data(), static_cast<DWORD>(bytes.size()), &written, nullptr) || written != bytes.size())
-                {
-                    return false;
-                }
-            }
-
-            return ::MoveFileExW(temporary.c_str(), path.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH) != FALSE;
+            return midiapp::WriteFileBytes(path.c_str(), WideToUtf8(text)).Succeeded();
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to write a file.")
 

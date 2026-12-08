@@ -281,6 +281,7 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClInclude Include="..\..\..\user-tools\midi-app-shared\UmpProtocolTranslation.h" />
+    <ClInclude Include="..\..\..\user-tools\midi-app-shared\MidiAppUtf8.h" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\PlaybackEngine.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\SessionEngineOutput.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\SequenceModel.cpp" />

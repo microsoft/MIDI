@@ -8,6 +8,8 @@
 #include "pch.h"
 #include "PatchStore.h"
 #include "CapabilityInquiry.h"
+#include "MidiAppFileIo.h"
+#include "MidiAppUtf8.h"
 #include "PatchFolderMove.h"
 #include "PatchSerializer.h"
 #include "StringResources.h"
@@ -24,139 +26,6 @@ namespace midipatchbay
         // Inside the patch folder. The app only reads the files directly in that folder, so
         // nothing in here is ever loaded as a patch by mistake.
         constexpr wchar_t EarlierVersionsFolderName[] = L"Earlier versions";
-
-        std::wstring Utf8ToWide(_In_ std::string const& text) noexcept
-        {
-            if (text.empty())
-            {
-                return {};
-            }
-
-            auto const required = ::MultiByteToWideChar(
-                CP_UTF8, 0, text.data(), static_cast<int>(text.size()), nullptr, 0);
-
-            if (required <= 0)
-            {
-                return {};
-            }
-
-            std::wstring result(static_cast<size_t>(required), L'\0');
-
-            ::MultiByteToWideChar(
-                CP_UTF8, 0, text.data(), static_cast<int>(text.size()), result.data(), required);
-
-            return result;
-        }
-
-        std::string WideToUtf8(_In_ std::wstring const& text) noexcept
-        {
-            if (text.empty())
-            {
-                return {};
-            }
-
-            auto const required = ::WideCharToMultiByte(
-                CP_UTF8, 0, text.data(), static_cast<int>(text.size()), nullptr, 0, nullptr, nullptr);
-
-            if (required <= 0)
-            {
-                return {};
-            }
-
-            std::string result(static_cast<size_t>(required), '\0');
-
-            ::WideCharToMultiByte(
-                CP_UTF8, 0, text.data(), static_cast<int>(text.size()),
-                result.data(), required, nullptr, nullptr);
-
-            return result;
-        }
-
-        bool ReadAllBytes(_In_ std::wstring const& path, _Out_ std::string& contents) noexcept
-        {
-            contents.clear();
-
-            wil::unique_hfile file{ ::CreateFileW(
-                path.c_str(),
-                GENERIC_READ,
-                FILE_SHARE_READ | FILE_SHARE_WRITE,
-                nullptr,
-                OPEN_EXISTING,
-                FILE_ATTRIBUTE_NORMAL,
-                nullptr) };
-
-            if (!file)
-            {
-                return false;
-            }
-
-            LARGE_INTEGER size{};
-
-            if (!::GetFileSizeEx(file.get(), &size) || size.QuadPart < 0 ||
-                static_cast<uint64_t>(size.QuadPart) > MaximumPatchFileBytes)
-            {
-                return false;
-            }
-
-            if (size.QuadPart == 0)
-            {
-                return true;
-            }
-
-            contents.resize(static_cast<size_t>(size.QuadPart));
-
-            DWORD bytesRead{ 0 };
-
-            if (!::ReadFile(file.get(), contents.data(), static_cast<DWORD>(contents.size()), &bytesRead, nullptr))
-            {
-                contents.clear();
-                return false;
-            }
-
-            contents.resize(bytesRead);
-
-            // a UTF-8 byte order mark is legal in the file but not in the JSON text
-            if (contents.size() >= 3 &&
-                static_cast<unsigned char>(contents[0]) == 0xEF &&
-                static_cast<unsigned char>(contents[1]) == 0xBB &&
-                static_cast<unsigned char>(contents[2]) == 0xBF)
-            {
-                contents.erase(0, 3);
-            }
-
-            return true;
-        }
-
-        bool WriteAllBytes(_In_ std::wstring const& path, _In_ std::string const& contents) noexcept
-        {
-            wil::unique_hfile file{ ::CreateFileW(
-                path.c_str(),
-                GENERIC_WRITE,
-                FILE_SHARE_READ,
-                nullptr,
-                CREATE_ALWAYS,
-                FILE_ATTRIBUTE_NORMAL,
-                nullptr) };
-
-            if (!file)
-            {
-                return false;
-            }
-
-            if (contents.empty())
-            {
-                return true;
-            }
-
-            DWORD written{ 0 };
-
-            if (!::WriteFile(file.get(), contents.data(), static_cast<DWORD>(contents.size()), &written, nullptr))
-            {
-                return false;
-            }
-
-            return written == contents.size();
-        }
 
         // Seconds since 1970, not a FILETIME: a FILETIME needs more bits than a JSON number can
         // hold exactly, so it comes back rounded to the nearest few seconds.
@@ -366,14 +235,16 @@ namespace midipatchbay
     {
         try
         {
-            std::string bytes{};
+            auto const file = midiapp::ReadFileBytes(path, MaximumPatchFileBytes);
+            auto const bytes = midiapp::WithoutUtf8ByteOrderMark(std::string_view{
+                reinterpret_cast<char const*>(file.Bytes.data()), file.Bytes.size() });
 
-            if (!ReadAllBytes(path, bytes) || bytes.empty())
+            if (!file.Succeeded() || bytes.empty())
             {
                 return std::nullopt;
             }
 
-            auto patch = ReadPatchJson(Utf8ToWide(bytes), std::filesystem::path{ path }.stem().wstring());
+            auto patch = ReadPatchJson(midiapp::Utf8ToWide(bytes), std::filesystem::path{ path }.stem().wstring());
 
             if (patch.has_value())
             {
@@ -692,7 +563,7 @@ namespace midipatchbay
 
             auto const text = WritePatchJson(patch);
 
-            if (text.empty() || !WriteAllBytes(targetPath, WideToUtf8(text)))
+            if (text.empty() || !midiapp::WriteFileBytes(targetPath, midiapp::WideToUtf8(text)).Succeeded())
             {
                 m_lastError = resources::FormatString(L"ErrorSavePatchFormat", targetPath);
                 return false;

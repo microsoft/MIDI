@@ -9,6 +9,8 @@
 
 #include "SysExReview.h"
 #include "ContentPack.h"
+#include "MidiAppFileIo.h"
+#include "MidiAppUtf8.h"
 
 #include <windows.h>
 #include <shlobj_core.h>
@@ -18,7 +20,6 @@
 
 #include <algorithm>
 #include <filesystem>
-#include <fstream>
 #include <mutex>
 
 namespace glass
@@ -77,26 +78,20 @@ namespace glass
 
             auto const path = ListPath();
 
-            std::error_code ec{};
-            auto const size = path.empty() ? 0 : std::filesystem::file_size(path, ec);
-
-            if (path.empty() || ec || size == 0 || size > MaximumFileBytes)
+            if (path.empty())
             {
                 return items;
             }
 
-            std::ifstream file{ std::filesystem::path{ path }, std::ios::binary };
-            std::string bytes{ std::istreambuf_iterator<char>{ file }, std::istreambuf_iterator<char>{} };
+            auto const file = midiapp::ReadFileBytes(path, MaximumFileBytes);
+            std::wstring text{};
 
-            auto const length = ::MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, bytes.data(), static_cast<int>(bytes.size()), nullptr, 0);
-
-            if (length <= 0)
+            if (!file.Succeeded() || file.Bytes.empty() ||
+                !midiapp::TryUtf8ToWide(std::string_view{
+                    reinterpret_cast<char const*>(file.Bytes.data()), file.Bytes.size() }, text) || text.empty())
             {
                 return items;
             }
-
-            std::wstring text(static_cast<size_t>(length), L'\0');
-            ::MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, bytes.data(), static_cast<int>(bytes.size()), text.data(), length);
 
             mjson::JsonObject root{ nullptr };
 
@@ -151,46 +146,8 @@ namespace glass
                 root.SetNamedValue(KeyTrusted, list);
 
                 auto const text = std::wstring{ root.Stringify() };
-                auto const length = ::WideCharToMultiByte(CP_UTF8, 0, text.data(), static_cast<int>(text.size()), nullptr, 0, nullptr, nullptr);
 
-                std::string utf8(static_cast<size_t>(std::max(length, 0)), '\0');
-
-                if (length > 0)
-                {
-                    ::WideCharToMultiByte(CP_UTF8, 0, text.data(), static_cast<int>(text.size()), utf8.data(), length, nullptr, nullptr);
-                }
-
-                std::filesystem::path target{ path };
-                auto temporary = target;
-                temporary += L".writing";
-
-                {
-                    std::ofstream file{ temporary, std::ios::binary | std::ios::trunc };
-
-                    if (!file)
-                    {
-                        return false;
-                    }
-
-                    file.write(utf8.data(), static_cast<std::streamsize>(utf8.size()));
-
-                    if (!file.good())
-                    {
-                        file.close();
-                        std::error_code ignored{};
-                        std::filesystem::remove(temporary, ignored);
-                        return false;
-                    }
-                }
-
-                if (!::MoveFileExW(temporary.c_str(), target.c_str(), MOVEFILE_REPLACE_EXISTING))
-                {
-                    std::error_code ignored{};
-                    std::filesystem::remove(temporary, ignored);
-                    return false;
-                }
-
-                return true;
+                return midiapp::WriteFileBytes(path, midiapp::WideToUtf8(text)).Succeeded();
             }
             catch (...)
             {
