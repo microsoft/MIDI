@@ -19,17 +19,20 @@ namespace midiclock
 
         try
         {
-            std::lock_guard<std::recursive_mutex> const guard{ m_lock };
+            midi2::MidiSession session{ nullptr };
 
-            if (m_session != nullptr)
             {
-                m_session.Close();
+                std::lock_guard<std::mutex> const guard{ m_lock };
+                session = std::move(m_session);
                 m_session = nullptr;
             }
+
+            if (session != nullptr)
+            {
+                session.Close();
+            }
         }
-        catch (...)
-        {
-        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to close the MIDI session.")
     }
 
     _Use_decl_annotations_
@@ -45,7 +48,7 @@ namespace midiclock
                 return results;
             }
 
-            std::lock_guard<std::recursive_mutex> const guard{ m_lock };
+            std::lock_guard<std::mutex> const operationGuard{ m_operationLock };
 
             if (!midi2::MidiApi::EnsureServiceAvailable())
             {
@@ -57,12 +60,22 @@ namespace midiclock
                 return results;
             }
 
-            if (m_session == nullptr)
+            midi2::MidiSession session{ nullptr };
+
             {
-                m_session = midi2::MidiSession::Create(res::GetString(L"AppDisplayName"));
+                std::lock_guard<std::mutex> const guard{ m_lock };
+                session = m_session;
             }
 
-            if (m_session == nullptr)
+            if (session == nullptr)
+            {
+                session = midi2::MidiSession::Create(res::GetString(L"AppDisplayName"));
+
+                std::lock_guard<std::mutex> const guard{ m_lock };
+                m_session = session;
+            }
+
+            if (session == nullptr)
             {
                 for (auto const& request : requests)
                 {
@@ -72,9 +85,31 @@ namespace midiclock
                 return results;
             }
 
+            // A clock that is started again is stopped first.
+            {
+                std::vector<RunningClock> replaced{};
+
+                {
+                    std::lock_guard<std::mutex> const guard{ m_lock };
+
+                    for (auto const& request : requests)
+                    {
+                        auto const entry = m_running.find(request.Id);
+
+                        if (entry != m_running.end())
+                        {
+                            replaced.push_back(std::move(entry->second));
+                            m_running.erase(entry);
+                        }
+                    }
+                }
+
+                StopAndDisconnect(session, replaced);
+            }
+
             // Everything that can fail or block happens here, before a single generator is
             // started, so the shared origin below is not spent waiting on the service.
-            std::vector<std::wstring> ready{};
+            std::map<std::wstring, RunningClock> ready{};
 
             for (auto const& request : requests)
             {
@@ -82,8 +117,6 @@ namespace midiclock
                 {
                     continue;
                 }
-
-                StopUnderLock(request.Id);
 
                 if (request.EndpointDeviceId.empty() || request.GroupIndexes.empty())
                 {
@@ -93,14 +126,14 @@ namespace midiclock
 
                 RunningClock clock{};
 
-                clock.Connection = m_session.CreateEndpointConnection(
+                clock.Connection = session.CreateEndpointConnection(
                     winrt::hstring{ request.EndpointDeviceId });
 
                 if (clock.Connection == nullptr || !clock.Connection.Open())
                 {
                     if (clock.Connection != nullptr)
                     {
-                        m_session.DisconnectEndpointConnection(clock.Connection.ConnectionId());
+                        session.DisconnectEndpointConnection(clock.Connection.ConnectionId());
                     }
 
                     results[request.Id] = ClockStartResult::ConnectionFailed;
@@ -138,9 +171,7 @@ namespace midiclock
                     clock.Generator = std::make_unique<midiapp::BeatClockGenerator>(clock.Connection, options);
                 }
 
-                m_running[request.Id] = std::move(clock);
-
-                ready.push_back(request.Id);
+                ready[request.Id] = std::move(clock);
             }
 
             if (ready.empty())
@@ -161,24 +192,29 @@ namespace midiclock
             }
 
             // One instant for the whole batch. Queuing a generator is only a thread creation,
-            // so the lead only has to cover that, not the service calls above.
+            // so the lead only has to cover that, not the service calls above. That's also why
+            // the generators can be started under the lock the UI thread takes to change them.
             auto const origin = midi2::MidiClock::Now()
                 + midiapp::BeatClockGenerator::SuggestedStartLeadTicks()
                 + midiapp::BeatClockGenerator::OffsetMillisecondsToTicks(earliestOffset);
 
-            for (auto const& id : ready)
             {
-                auto const entry = m_running.find(id);
+                std::lock_guard<std::mutex> const guard{ m_lock };
 
-                if (entry != m_running.end() && entry->second.Generator != nullptr)
+                for (auto& [id, clock] : ready)
                 {
-                    entry->second.Generator->Start(origin);
-                    results[id] = ClockStartResult::Success;
-                }
-                else if (entry != m_running.end() && entry->second.TimeCode != nullptr)
-                {
-                    entry->second.TimeCode->Start(origin);
-                    results[id] = ClockStartResult::Success;
+                    if (clock.Generator != nullptr)
+                    {
+                        clock.Generator->Start(origin);
+                        results[id] = ClockStartResult::Success;
+                    }
+                    else if (clock.TimeCode != nullptr)
+                    {
+                        clock.TimeCode->Start(origin);
+                        results[id] = ClockStartResult::Success;
+                    }
+
+                    m_running[id] = std::move(clock);
                 }
             }
 
@@ -190,97 +226,124 @@ namespace midiclock
     }
 
     _Use_decl_annotations_
-    void ClockEngine::StopUnderLock(std::wstring const& id) noexcept
+    void ClockEngine::StopAndDisconnect(
+        midi2::MidiSession const& session,
+        std::vector<RunningClock>& clocks) noexcept
     {
-        try
+        uint64_t lastTimestamp{ 0 };
+
+        for (auto& clock : clocks)
         {
-            auto const entry = m_running.find(id);
-
-            if (entry == m_running.end())
+            try
             {
-                return;
-            }
-
-            uint64_t lastTimestamp{ 0 };
-
-            if (entry->second.Generator != nullptr)
-            {
-                lastTimestamp = entry->second.Generator->Stop();
-                entry->second.Generator.reset();
-            }
-            else if (entry->second.TimeCode != nullptr)
-            {
-                lastTimestamp = entry->second.TimeCode->Stop();
-                entry->second.TimeCode.reset();
-            }
-
-            if (entry->second.Connection != nullptr)
-            {
-                // Pulses are already in the service queue, so closing the connection now would
-                // cut them off along with the stop message that follows them.
-                auto const deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(1500);
-
-                while (midi2::MidiClock::Now() <= lastTimestamp &&
-                    std::chrono::steady_clock::now() < deadline)
+                if (clock.Generator != nullptr)
                 {
-                    std::this_thread::sleep_for(std::chrono::milliseconds(5));
+                    lastTimestamp = std::max(lastTimestamp, clock.Generator->Stop());
+                    clock.Generator.reset();
                 }
-
-                // the service still has to hand the last message on once its timestamp arrives
-                std::this_thread::sleep_for(std::chrono::milliseconds(25));
-
-                if (m_session != nullptr)
+                else if (clock.TimeCode != nullptr)
                 {
-                    m_session.DisconnectEndpointConnection(entry->second.Connection.ConnectionId());
+                    lastTimestamp = std::max(lastTimestamp, clock.TimeCode->Stop());
+                    clock.TimeCode.reset();
                 }
             }
-
-            m_running.erase(entry);
+            MIDIAPP_CATCH_AND_LOG(L"Unable to stop a clock cleanly.")
         }
-        MIDIAPP_CATCH_AND_LOG(L"Unable to stop a clock cleanly.")
+
+        bool anyConnection{ false };
+
+        for (auto const& clock : clocks)
+        {
+            anyConnection = anyConnection || clock.Connection != nullptr;
+        }
+
+        if (anyConnection)
+        {
+            // Pulses are already in the service queue, so closing the connection now would
+            // cut them off along with the stop message that follows them.
+            auto const deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(1500);
+
+            while (midi2::MidiClock::Now() <= lastTimestamp &&
+                std::chrono::steady_clock::now() < deadline)
+            {
+                std::this_thread::sleep_for(std::chrono::milliseconds(5));
+            }
+
+            // the service still has to hand the last message on once its timestamp arrives
+            std::this_thread::sleep_for(std::chrono::milliseconds(25));
+        }
+
+        for (auto& clock : clocks)
+        {
+            try
+            {
+                if (clock.Connection != nullptr && session != nullptr)
+                {
+                    session.DisconnectEndpointConnection(clock.Connection.ConnectionId());
+                }
+            }
+            MIDIAPP_CATCH_AND_LOG(L"Unable to disconnect a clock's connection.")
+
+            clock.Connection = nullptr;
+        }
+
+        clocks.clear();
     }
 
     _Use_decl_annotations_
     void ClockEngine::Stop(std::wstring const& id) noexcept
     {
-        std::lock_guard<std::recursive_mutex> const guard{ m_lock };
+        try
+        {
+            std::lock_guard<std::mutex> const operationGuard{ m_operationLock };
 
-        StopUnderLock(id);
+            std::vector<RunningClock> stopping{};
+            midi2::MidiSession session{ nullptr };
+
+            {
+                std::lock_guard<std::mutex> const guard{ m_lock };
+
+                auto const entry = m_running.find(id);
+
+                if (entry == m_running.end())
+                {
+                    return;
+                }
+
+                stopping.push_back(std::move(entry->second));
+                m_running.erase(entry);
+                session = m_session;
+            }
+
+            StopAndDisconnect(session, stopping);
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to stop a clock cleanly.")
     }
 
     void ClockEngine::StopAll() noexcept
     {
         try
         {
-            std::lock_guard<std::recursive_mutex> const guard{ m_lock };
+            std::lock_guard<std::mutex> const operationGuard{ m_operationLock };
 
-            std::vector<std::wstring> ids{};
+            std::vector<RunningClock> stopping{};
+            midi2::MidiSession session{ nullptr };
 
-            for (auto const& entry : m_running)
             {
-                ids.push_back(entry.first);
-            }
+                std::lock_guard<std::mutex> const guard{ m_lock };
 
-            // Every generator is asked to stop before any of them is waited out, so a set of
-            // clocks stops together rather than one lingering behind the next one's drain.
-            for (auto const& id : ids)
-            {
-                auto const entry = m_running.find(id);
+                stopping.reserve(m_running.size());
 
-                if (entry != m_running.end() && entry->second.Generator != nullptr)
+                for (auto& entry : m_running)
                 {
-                    entry->second.Generator->Stop();
+                    stopping.push_back(std::move(entry.second));
                 }
-                else if (entry != m_running.end() && entry->second.TimeCode != nullptr)
-                {
-                    entry->second.TimeCode->Stop();
-                }
+
+                m_running.clear();
+                session = m_session;
             }
 
-            for (auto const& id : ids)
-            {
-                StopUnderLock(id);
-            }
+            StopAndDisconnect(session, stopping);
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to stop the clocks.")
     }
@@ -290,7 +353,7 @@ namespace midiclock
     {
         try
         {
-            std::lock_guard<std::recursive_mutex> const guard{ m_lock };
+            std::lock_guard<std::mutex> const guard{ m_lock };
 
             auto const entry = m_running.find(id);
 
@@ -307,7 +370,7 @@ namespace midiclock
     {
         try
         {
-            std::lock_guard<std::recursive_mutex> const guard{ m_lock };
+            std::lock_guard<std::mutex> const guard{ m_lock };
 
             auto const entry = m_running.find(id);
 
@@ -324,7 +387,7 @@ namespace midiclock
     {
         try
         {
-            std::lock_guard<std::recursive_mutex> const guard{ m_lock };
+            std::lock_guard<std::mutex> const guard{ m_lock };
 
             auto const entry = m_running.find(id);
 
@@ -339,7 +402,7 @@ namespace midiclock
     _Use_decl_annotations_
     bool ClockEngine::IsRunning(std::wstring const& id) const noexcept
     {
-        std::lock_guard<std::recursive_mutex> const guard{ m_lock };
+        std::lock_guard<std::mutex> const guard{ m_lock };
 
         return m_running.find(id) != m_running.end();
     }
@@ -353,14 +416,7 @@ namespace midiclock
 
         try
         {
-            // The UI thread asks many times a second, and a start or stop holds this lock while
-            // it waits on the service.
-            std::unique_lock<std::recursive_mutex> const guard{ m_lock, std::try_to_lock };
-
-            if (!guard.owns_lock())
-            {
-                return false;
-            }
+            std::lock_guard<std::mutex> const guard{ m_lock };
 
             auto const entry = m_running.find(id);
 
@@ -385,7 +441,7 @@ namespace midiclock
 
         try
         {
-            std::lock_guard<std::recursive_mutex> const guard{ m_lock };
+            std::lock_guard<std::mutex> const guard{ m_lock };
 
             for (auto const& entry : m_running)
             {

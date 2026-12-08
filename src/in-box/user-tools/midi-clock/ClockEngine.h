@@ -80,9 +80,8 @@ namespace midiclock
         bool IsRunning(_In_ std::wstring const& id) const noexcept;
         std::vector<std::wstring> RunningIds() const noexcept;
 
-        // What a running time code clock is sending now, for the display. Never waits: false
-        // while a start or stop holds the engine, and when the id is not a running time code
-        // clock, which includes every beat clock.
+        // What a running time code clock is sending now, for the display. False when the id is
+        // not a running time code clock, which includes every beat clock.
         bool TryGetTimeCodePosition(
             _In_ std::wstring const& id,
             _Out_ midiapp::MidiTimeCodePosition& position) const noexcept;
@@ -96,10 +95,20 @@ namespace midiclock
             std::unique_ptr<midiapp::TimeCodeGenerator> TimeCode{};
         };
 
-        // caller holds m_lock
-        void StopUnderLock(_In_ std::wstring const& id) noexcept;
+        // Stops every generator first, so a set of clocks stops together, then waits once for
+        // what they already queued to go out, and disconnects. Blocking; call it with no lock
+        // held.
+        static void StopAndDisconnect(
+            _In_ winrt::Windows::Devices::Midi2::MidiSession const& session,
+            _Inout_ std::vector<RunningClock>& clocks) noexcept;
 
-        mutable std::recursive_mutex m_lock{};
+        // Serializes Start, Stop and StopAll, which call the service with only this lock held.
+        // Taken before m_lock, never after it.
+        std::mutex m_operationLock{};
+
+        // Guards the members below. Held only to read or swap them, never across a service call,
+        // so the UI thread never waits on the service.
+        mutable std::mutex m_lock{};
 
         winrt::Windows::Devices::Midi2::MidiSession m_session{ nullptr };
         std::map<std::wstring, RunningClock> m_running{};
