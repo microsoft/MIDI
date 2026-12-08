@@ -100,37 +100,65 @@ namespace midisequencer
     }
 
     _Use_decl_annotations_
-    void UndoStack::Commit(std::wstring name, std::vector<std::unique_ptr<SequenceChange>> changes)
+    UndoStepHandle UndoStack::Commit(std::wstring name, std::vector<std::unique_ptr<SequenceChange>> changes, std::function<void()> const& beforeRecord)
     {
-        BeforeEdit();
-
         std::erase_if(changes, [](std::unique_ptr<SequenceChange> const& change) { return change == nullptr; });
 
         if (changes.empty())
         {
-            return;
+            if (beforeRecord)
+            {
+                beforeRecord();
+            }
+
+            BeforeEdit();
+            return NoUndoStep;
         }
 
-        for (auto const& step : m_redo)
+        // Asked before the waiting hook, so an edit that's refused records nothing at all. The
+        // check has already put the sequence back.
+        if (m_commitCheck && !m_commitCheck(changes))
         {
-            m_cost -= std::min(m_cost, step.Cost);
+            return NoUndoStep;
         }
 
-        m_redo.clear();
+        if (beforeRecord)
+        {
+            beforeRecord();
+        }
+
+        // The waiting step goes on first, so it gets the lower handle and is undone second.
+        BeforeEdit();
 
         Step step{};
         step.Name = std::move(name);
         step.Cost = StepCost(changes);
         step.Changes = std::move(changes);
+        step.Handle = m_nextHandle++;
+
+        auto const handle = step.Handle;
+
+        // Everything that can throw happens before anything is forgotten, so a failure leaves the
+        // history as it was. A handle a failure skipped is never used.
+        m_undo.reserve(m_undo.size() + 1);
+
+        if (m_commitObserver)
+        {
+            m_commitObserver(handle);
+        }
+
+        ClearRedo();
 
         m_cost += step.Cost;
         m_undo.push_back(std::move(step));
 
+        // The newest step is always kept, so the handle is still good.
         Trim();
+        return handle;
     }
 
     _Use_decl_annotations_
-    void UndoStack::ApplyAndCommit(Sequence& sequence, std::wstring name, std::vector<std::unique_ptr<SequenceChange>> changes)
+    UndoStepHandle UndoStack::ApplyAndCommit(Sequence& sequence, std::wstring name, std::vector<std::unique_ptr<SequenceChange>> changes)
     {
         BeforeEdit();
 
@@ -142,7 +170,7 @@ namespace midisequencer
             }
         }
 
-        Commit(std::move(name), std::move(changes));
+        return Commit(std::move(name), std::move(changes));
     }
 
     _Use_decl_annotations_
@@ -198,6 +226,49 @@ namespace midisequencer
     std::wstring const& UndoStack::RedoName() const noexcept
     {
         return m_redo.empty() ? EmptyName : m_redo.back().Name;
+    }
+
+    UndoStepHandle UndoStack::UndoHandle() const noexcept
+    {
+        return m_undo.empty() ? NoUndoStep : m_undo.back().Handle;
+    }
+
+    UndoStepHandle UndoStack::RedoHandle() const noexcept
+    {
+        return m_redo.empty() ? NoUndoStep : m_redo.back().Handle;
+    }
+
+    _Use_decl_annotations_
+    bool UndoStack::Holds(UndoStepHandle handle) const noexcept
+    {
+        if (handle == NoUndoStep)
+        {
+            return false;
+        }
+
+        // m_undo's handles go up and m_redo's go down, so both can be searched.
+        auto const byHandle = [](Step const& step, UndoStepHandle value) noexcept { return step.Handle < value; };
+
+        auto const inUndo = std::lower_bound(m_undo.begin(), m_undo.end(), handle, byHandle);
+
+        if (inUndo != m_undo.end() && inUndo->Handle == handle)
+        {
+            return true;
+        }
+
+        auto const inRedo = std::lower_bound(m_redo.rbegin(), m_redo.rend(), handle, byHandle);
+
+        return inRedo != m_redo.rend() && inRedo->Handle == handle;
+    }
+
+    void UndoStack::ClearRedo() noexcept
+    {
+        for (auto const& step : m_redo)
+        {
+            m_cost -= std::min(m_cost, step.Cost);
+        }
+
+        m_redo.clear();
     }
 
     void UndoStack::Clear() noexcept

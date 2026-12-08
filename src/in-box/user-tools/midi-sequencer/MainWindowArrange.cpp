@@ -2373,7 +2373,7 @@ namespace winrt::midisequencer::implementation
     {
         try
         {
-            auto const before = m_doc.Tracks;
+            auto const before = TracksBeforeEdit();
 
             if (!seq::RemoveTrack(m_doc, trackId).has_value())
             {
@@ -2381,7 +2381,7 @@ namespace winrt::midisequencer::implementation
             }
 
             seq::ChangeList changes{};
-            changes.push_back(seq::MakeTracksChange(before, m_doc.Tracks));
+            changes.push_back(TracksChange(before));
 
             for (auto& clip : seq::RemoveUnusedClips(m_doc))
             {
@@ -2711,7 +2711,7 @@ namespace winrt::midisequencer::implementation
                 m_dragStart = point.Position();
                 m_dragOriginalLength = EffectiveLength(m_doc, placement);
                 m_dragLength = m_dragOriginalLength;
-                m_dragTracksBefore = m_doc.Tracks;
+                m_dragTracksBefore = TracksBeforeEdit();
             }
             else
             {
@@ -2981,7 +2981,7 @@ namespace winrt::midisequencer::implementation
 
                 for (size_t i = 0; i < track->Timeline.size(); ++i)
                 {
-                    if (track->Timeline[i] == moved)
+                    if (track->Timeline[i].RuntimeId == moved.RuntimeId)
                     {
                         m_selectedPlacement = i;
                         break;
@@ -2998,7 +2998,7 @@ namespace winrt::midisequencer::implementation
 
             // The tracks as they were when the drag began, and as they are now.
             seq::ChangeList changes{};
-            changes.push_back(seq::MakeTracksChange(std::move(m_dragTracksBefore), m_doc.Tracks));
+            changes.push_back(TracksChange(std::move(m_dragTracksBefore)));
             m_dragTracksBefore.clear();
 
             Commit(std::wstring{ res::GetString(L"UndoResizeClip") }, std::move(changes));
@@ -3759,7 +3759,7 @@ namespace winrt::midisequencer::implementation
             seq::StartInSongKey(clip, m_doc, start);
 
             auto const clipId = clip.Id;
-            auto const before = m_doc.Tracks;
+            auto const before = TracksBeforeEdit();
 
             seq::ChangeList changes{};
             changes.push_back(seq::MakeClipPresenceChange(clip, true));
@@ -3769,7 +3769,7 @@ namespace winrt::midisequencer::implementation
             target->Timeline.push_back(seq::Placement{ clipId, start, 0 });
             std::stable_sort(target->Timeline.begin(), target->Timeline.end(), [](seq::Placement const& a, seq::Placement const& b) { return a.Tick < b.Tick; });
 
-            changes.push_back(seq::MakeTracksChange(before, m_doc.Tracks));
+            changes.push_back(TracksChange(before));
 
             for (size_t i = 0; i < target->Timeline.size(); ++i)
             {
@@ -3781,7 +3781,10 @@ namespace winrt::midisequencer::implementation
             }
 
             m_selectedTrackId = trackId;
-            Commit(std::wstring{ res::GetString(L"UndoNewClip") }, std::move(changes));
+            if (!Commit(std::wstring{ res::GetString(L"UndoNewClip") }, std::move(changes)))
+            {
+                return;
+            }
             FollowSelectionInInspector();
             OpenClipInEditor(clipId, trackId);
         }
@@ -3805,12 +3808,12 @@ namespace winrt::midisequencer::implementation
                 return;
             }
 
-            auto const before = m_doc.Tracks;
+            auto const before = TracksBeforeEdit();
             auto target = seq::FindTrack(m_doc, m_selectedTrackId);
             target->Timeline.erase(target->Timeline.begin() + static_cast<ptrdiff_t>(m_selectedPlacement));
 
             seq::ChangeList changes{};
-            changes.push_back(seq::MakeTracksChange(before, m_doc.Tracks));
+            changes.push_back(TracksChange(before));
 
             for (auto& clip : seq::RemoveUnusedClips(m_doc))
             {
@@ -3906,16 +3909,19 @@ namespace winrt::midisequencer::implementation
             copy.Unknown = original->Unknown != nullptr ? json::JsonObject::Parse(original->Unknown.Stringify()) : nullptr;
 
             auto const copyId = copy.Id;
-            auto const before = m_doc.Tracks;
+            auto const before = TracksBeforeEdit();
 
             seq::ChangeList changes{};
             changes.push_back(seq::MakeClipPresenceChange(copy, true));
             m_doc.Clips.push_back(std::move(copy));
 
             seq::FindTrack(m_doc, trackId)->Timeline[placement].ClipId = copyId;
-            changes.push_back(seq::MakeTracksChange(before, m_doc.Tracks));
+            changes.push_back(TracksChange(before));
 
-            Commit(std::wstring{ res::GetString(L"UndoMakeUnique") }, std::move(changes));
+            if (!Commit(std::wstring{ res::GetString(L"UndoMakeUnique") }, std::move(changes)))
+            {
+                return;
+            }
             OpenClipInEditor(copyId, trackId);
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to make a clip unique.")
@@ -4014,15 +4020,18 @@ namespace winrt::midisequencer::implementation
             auto scenes = m_doc.Scenes;
             scenes.push_back(seq::Scene{ seq::NewId(L"s"), std::wstring{}, nullptr });
 
-            auto const before = m_doc.Tracks;
+            auto const before = TracksBeforeEdit();
             seq::ChangeList changes{};
             changes.push_back(seq::MakeScenesChange(m_doc.Scenes, scenes));
             m_doc.Scenes = std::move(scenes);
 
             ForEachTrackMutable(m_doc.Tracks, [&](seq::Track& track) { track.Slots.resize(m_doc.Scenes.size()); });
-            changes.push_back(seq::MakeTracksChange(before, m_doc.Tracks));
+            changes.push_back(TracksChange(before));
 
-            Commit(std::wstring{ res::GetString(L"UndoAddScene") }, std::move(changes));
+            if (!Commit(std::wstring{ res::GetString(L"UndoAddScene") }, std::move(changes)))
+            {
+                return;
+            }
 
             // The new scene is the last, so the end of the launcher shows it and the button again.
             ScrollScenes(std::numeric_limits<double>::max());
@@ -4043,7 +4052,7 @@ namespace winrt::midisequencer::implementation
             auto scenes = m_doc.Scenes;
             scenes.erase(scenes.begin() + static_cast<ptrdiff_t>(scene));
 
-            auto const before = m_doc.Tracks;
+            auto const before = TracksBeforeEdit();
             seq::ChangeList changes{};
             changes.push_back(seq::MakeScenesChange(m_doc.Scenes, scenes));
             m_doc.Scenes = std::move(scenes);
@@ -4058,7 +4067,7 @@ namespace winrt::midisequencer::implementation
                 track.Slots.resize(m_doc.Scenes.size());
             });
 
-            changes.push_back(seq::MakeTracksChange(before, m_doc.Tracks));
+            changes.push_back(TracksChange(before));
 
             for (auto& clip : seq::RemoveUnusedClips(m_doc))
             {
@@ -4209,7 +4218,7 @@ namespace winrt::midisequencer::implementation
             seq::StartInSongKey(clip, m_doc, 0);
 
             auto const clipId = clip.Id;
-            auto const before = m_doc.Tracks;
+            auto const before = TracksBeforeEdit();
 
             seq::ChangeList changes{};
             changes.push_back(seq::MakeClipPresenceChange(clip, true));
@@ -4219,12 +4228,15 @@ namespace winrt::midisequencer::implementation
             target->Slots.resize(m_doc.Scenes.size());
             target->Slots[scene] = clipId;
 
-            changes.push_back(seq::MakeTracksChange(before, m_doc.Tracks));
+            changes.push_back(TracksChange(before));
 
             m_selectedSlotTrackId = trackId;
             m_selectedSlot = scene;
 
-            Commit(std::wstring{ res::GetString(L"UndoNewClip") }, std::move(changes));
+            if (!Commit(std::wstring{ res::GetString(L"UndoNewClip") }, std::move(changes)))
+            {
+                return;
+            }
             OpenClipInEditor(clipId, trackId);
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to make a clip in a slot.")
@@ -4270,11 +4282,11 @@ namespace winrt::midisequencer::implementation
                 return;
             }
 
-            auto const before = m_doc.Tracks;
+            auto const before = TracksBeforeEdit();
             seq::FindTrack(m_doc, trackId)->Slots[scene].clear();
 
             seq::ChangeList changes{};
-            changes.push_back(seq::MakeTracksChange(before, m_doc.Tracks));
+            changes.push_back(TracksChange(before));
 
             for (auto& clip : seq::RemoveUnusedClips(m_doc))
             {
@@ -4580,6 +4592,9 @@ namespace winrt::midisequencer::implementation
         {
             try
             {
+                // Every answer names or sets something in the song that was open when it was asked.
+                auto const song = strong->m_document.Id();
+
                 controls::TextBox box{};
                 box.Text(initial);
                 box.SelectAll();
@@ -4626,7 +4641,7 @@ namespace winrt::midisequencer::implementation
                 auto const last = text.find_last_not_of(L" \t");
                 text = first == std::wstring::npos ? std::wstring{} : text.substr(first, last - first + 1);
 
-                if (*accepted && done)
+                if (*accepted && done && strong->StillApplies(L"app.promptText", seq::EditPreconditions{ .Document = song }))
                 {
                     done(text);
                 }

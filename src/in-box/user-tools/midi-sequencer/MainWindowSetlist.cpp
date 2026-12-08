@@ -485,7 +485,7 @@ namespace winrt::midisequencer::implementation
                 }
             }
 
-            if (!OpenSequence(entry.Path, std::move(doc), result))
+            if (!SwitchSong(seq::SongSource::Setlist, std::move(doc), entry.Path, result).IsDone())
             {
                 co_return;
             }

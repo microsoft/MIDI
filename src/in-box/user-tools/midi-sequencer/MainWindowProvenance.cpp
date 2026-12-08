@@ -261,6 +261,7 @@ namespace winrt::midisequencer::implementation
             try
             {
                 auto const& doc = strong->m_doc;
+                auto const song = strong->m_document.Id();
                 auto const profile = ::midiapp::LoadAuthorProfile();
                 auto const toolName = std::wstring{ res::GetString(L"AppDisplayName") };
                 auto const start = doc.Provenance.value_or(::midiapp::StartProvenance(profile, toolName));
@@ -542,6 +543,11 @@ namespace winrt::midisequencer::implementation
                 });
 
                 if (co_await dialog.ShowAsync() != controls::ContentDialogResult::Primary)
+                {
+                    co_return;
+                }
+
+                if (!strong->StillApplies(L"provenance.sequenceInfo", seq::EditPreconditions{ .Document = song }))
                 {
                     co_return;
                 }

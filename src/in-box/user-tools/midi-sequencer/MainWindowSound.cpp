@@ -547,6 +547,7 @@ namespace winrt::midisequencer::implementation
         {
             try
             {
+                auto const song = strong->m_document.Id();
                 auto const track = seq::FindTrack(strong->m_doc, strong->m_inspectorTrackId);
 
                 if (track == nullptr || track->IsFolder || track->Destination.Endpoint.IsEmpty())
@@ -878,7 +879,8 @@ namespace winrt::midisequencer::implementation
 
                 if (result == controls::ContentDialogResult::Primary)
                 {
-                    if (!(chosen == state->Original) || (chosen.Set && state->CurrentName != state->OriginalName))
+                    if ((!(chosen == state->Original) || (chosen.Set && state->CurrentName != state->OriginalName)) &&
+                        strong->StillApplies(L"device.sound", seq::EditPreconditions{ .Document = song }))
                     {
                         auto const id = state->TrackId;
                         auto const channel = state->Channel;

@@ -1,0 +1,39 @@
+// Copyright (c) Microsoft Corporation and Contributors.
+// Licensed under the MIT License
+// ============================================================================
+// This is part of Windows MIDI Services
+// Further information: https://aka.ms/midi
+// ============================================================================
+
+#pragma once
+
+#include <WexTestClass.h>
+
+// What every command has in common: results, contexts, placement references and the checks made
+// before an edit (AppCommand.h).
+class AppCommandTests : public WEX::TestClass<AppCommandTests>
+{
+public:
+
+    BEGIN_TEST_CLASS(AppCommandTests)
+        TEST_CLASS_PROPERTY(L"TestClassification", L"Unit")
+    END_TEST_CLASS()
+
+    TEST_METHOD(EachResultSaysWhatHappened);
+    TEST_METHOD(MappedIdsAreUniqueAndFound);
+    TEST_METHOD(UndoAndRedoWaitForAGesture);
+    TEST_METHOD(OpeningASongDoesntWaitForAGesture);
+    TEST_METHOD(SongCommandsNeedASong);
+    TEST_METHOD(PaneAndEditorCommandsNeedTheirPlace);
+    TEST_METHOD(ASongFromANewerVersionTurnsNothingOff);
+    TEST_METHOD(AReferenceFromAnotherSongIsStale);
+    TEST_METHOD(AReferenceToADeletedPlacementIsGone);
+    TEST_METHOD(AReferenceFollowsAMoveToAnotherTrack);
+    TEST_METHOD(AnExpectedTrackIsCheckedAfterResolving);
+    TEST_METHOD(PreconditionsCheckTheSongThenTheVersionThenThePlacements);
+    TEST_METHOD(IndependentAppendChecksOnlyTheSong);
+    TEST_METHOD(CapturedTimingAllowsUnrelatedEditsButNotDifferentMaps);
+    TEST_METHOD(ACapturedTrackIsNotRedirectedAfterOtherTracksChange);
+    TEST_METHOD(ResizePreviewIsWithdrawnBeforeWaiting);
+    TEST_METHOD(ResizePreviewNeverOverwritesAnotherLengthOrSong);
+};

@@ -74,6 +74,7 @@
         @{ Stem = '^(MainWindowProvenance|SequenceProvenance)$';            Family = 'F26'; Owner = 'C'; Pane = 'Dialog' }
         @{ Stem = '^(MainWindowKeepNotes|KeepPlayedNotes)$';                Family = 'F14'; Owner = 'C'; Pane = 'Toolbar: transport' }
         @{ Stem = '^Sequence(Model|Undo|Render)$';                          Family = 'F27'; Owner = 'C'; Pane = 'Song model' }
+        @{ Stem = '^(App(Command|Document|Selection)|EditJournal|PlacementIdentity|SongSwitch|FocusRouting)$'; Family = 'F27'; Owner = 'C'; Pane = 'Application model' }
 
         # D: settings and shortcuts
         @{ Stem = '^(MainWindow(Studio|Ports)|StudioSetup)$';               Family = 'F17'; Owner = 'D'; Pane = 'Settings: MIDI and studio' }
@@ -207,5 +208,18 @@
         Infinity       = 'Infinity series'
         LSystem        = 'L-system'
         ChangeRinging  = 'Change ringing'
+    }
+
+    # The command IDs that are mapped (contracts.md section 3.1), with the one operation that every
+    # way of starting each one calls. The script reads the mapped IDs from MappedCommandList in
+    # AppCommand.cpp and checks that this list names the same IDs. A mapped ID was checked against
+    # the source only. Whether the behavior still works is the Evidence column, not this.
+    MappedOperations = @{
+        'edit.undo'       = 'MainWindow::Undo, which takes back the last entry in the edit journal (EditJournal::Undo)'
+        'edit.redo'       = 'MainWindow::Redo, which puts back the last entry taken back (EditJournal::Redo)'
+        'file.new'        = 'MainWindow::NewDocument, which replaces the song through MainWindow::SwitchSong'
+        'file.open'       = 'MainWindow::OpenFileAsync, which replaces the song through MainWindow::SwitchSong'
+        'file.openRecent' = 'MainWindow::ShowRecentSequences, then MainWindow::OpenRecentSequence and MainWindow::OpenFileAsync'
+        'file.openSample' = 'MainWindow::OpenSample, which replaces the song through MainWindow::SwitchSong'
     }
 }

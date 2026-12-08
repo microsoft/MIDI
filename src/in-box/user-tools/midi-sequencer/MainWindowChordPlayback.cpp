@@ -167,15 +167,18 @@ namespace winrt::midisequencer::implementation
             track.Timeline.push_back(seq::Placement{ clip.Id, chords.front().Tick, 0 });
 
             auto const trackId = track.Id;
-            auto const tracksBefore = m_doc.Tracks;
+            auto const tracksBefore = TracksBeforeEdit();
 
             seq::ChangeList changes{};
             changes.push_back(seq::MakeClipPresenceChange(clip, true));
             m_doc.Clips.push_back(std::move(clip));
             m_doc.Tracks.push_back(std::move(track));
-            changes.push_back(seq::MakeTracksChange(tracksBefore, m_doc.Tracks));
+            changes.push_back(TracksChange(tracksBefore));
 
-            Commit(std::wstring{ res::GetString(L"UndoCopyChordsToTrack") }, std::move(changes));
+            if (!Commit(std::wstring{ res::GetString(L"UndoCopyChordsToTrack") }, std::move(changes)))
+            {
+                return;
+            }
             SelectTrack(trackId);
             PrepareConnectionsAsync();
         }

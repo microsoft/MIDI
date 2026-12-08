@@ -445,6 +445,8 @@ namespace winrt::midisequencer::implementation
         {
             try
             {
+                auto const song = strong->m_document.Id();
+
                 // A track's lanes, or a clip's, which play on the channel its track keeps.
                 auto const track = seq::FindTrack(strong->m_doc, trackId);
                 auto const clip = track == nullptr ? seq::FindClip(strong->m_doc, trackId) : nullptr;
@@ -588,7 +590,12 @@ namespace winrt::midisequencer::implementation
                 auto lane = seq::MakeLane(target, number, laneChannel);
                 lane.Name = Trim(std::wstring{ name.Text() }).substr(0, 128);
 
-                // The track or the clip can have gone while the dialog was open.
+                // The track or the clip can have gone while the dialog was open, or the song with it.
+                if (!strong->StillApplies(L"tempo.addLane", seq::EditPreconditions{ .Document = song }))
+                {
+                    co_return;
+                }
+
                 auto const lanes = strong->LanesOwnedBy(trackId);
 
                 if (lanes == nullptr)

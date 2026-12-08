@@ -1093,7 +1093,7 @@ namespace winrt::midisequencer::implementation
                 return;
             }
 
-            auto before = m_doc.Tracks;
+            auto before = TracksBeforeEdit();
 
             if (!seq::MoveTracks(m_doc, drag.TrackIds, drag.FolderId, drag.BeforeId))
             {
@@ -1110,7 +1110,7 @@ namespace winrt::midisequencer::implementation
             }
 
             seq::ChangeList changes{};
-            changes.push_back(seq::MakeTracksChange(std::move(before), m_doc.Tracks));
+            changes.push_back(TracksChange(std::move(before)));
             Commit(std::wstring{ res::GetString(L"UndoMoveTrack") }, std::move(changes));
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to move tracks.")
@@ -1400,7 +1400,7 @@ namespace winrt::midisequencer::implementation
             }
 
             auto const& view = drag.View;
-            auto before = m_doc.Tracks;
+            auto before = TracksBeforeEdit();
             auto target = seq::FindTrack(m_doc, view.ToTrackId);
             auto source = seq::FindTrack(m_doc, drag.FromTrackId);
 
@@ -1432,6 +1432,9 @@ namespace winrt::midisequencer::implementation
                     }
 
                     placed.Length = source->Timeline[drag.FromPlacement].Length;
+
+                    // A move is the same placement, wherever it goes (PlacementIdentity.h).
+                    placed.RuntimeId = source->Timeline[drag.FromPlacement].RuntimeId;
                     source->Timeline.erase(source->Timeline.begin() + static_cast<ptrdiff_t>(drag.FromPlacement));
                 }
                 else if (!drag.FromLauncher && source != nullptr && drag.FromPlacement < source->Timeline.size())
@@ -1446,7 +1449,7 @@ namespace winrt::midisequencer::implementation
 
                 for (size_t i = target->Timeline.size(); i-- > 0;)
                 {
-                    if (target->Timeline[i] == placed)
+                    if (target->Timeline[i] == placed && target->Timeline[i].RuntimeId == placed.RuntimeId)
                     {
                         m_selectedPlacement = i;
                         break;
@@ -1454,7 +1457,7 @@ namespace winrt::midisequencer::implementation
                 }
 
                 seq::ChangeList changes{};
-                changes.push_back(seq::MakeTracksChange(std::move(before), m_doc.Tracks));
+                changes.push_back(TracksChange(std::move(before)));
                 Commit(undoName, std::move(changes));
                 return;
             }
@@ -1482,7 +1485,7 @@ namespace winrt::midisequencer::implementation
             target->Slots[view.ToSlot] = view.ClipId;
 
             seq::ChangeList changes{};
-            changes.push_back(seq::MakeTracksChange(std::move(before), m_doc.Tracks));
+            changes.push_back(TracksChange(std::move(before)));
 
             // A clip the slot held, and nothing else uses, goes with it.
             for (auto& clip : seq::RemoveUnusedClips(m_doc))

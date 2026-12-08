@@ -14,6 +14,7 @@
 #include <sal.h>
 
 #include <cstddef>
+#include <cstdint>
 #include <functional>
 #include <memory>
 #include <string>
@@ -82,6 +83,11 @@ namespace midisequencer
         size_t m_cost{ 0 };
     };
 
+    // Names one recorded step for as long as the stack keeps it. Numbers only go up, and aren't
+    // used again, not even after Clear, so a name for a step that's gone never finds another one.
+    using UndoStepHandle = uint64_t;
+    inline constexpr UndoStepHandle NoUndoStep{ 0 };
+
     class UndoStack
     {
     public:
@@ -92,11 +98,16 @@ namespace midisequencer
         }
 
         // Records changes that were already applied, as one step with a name for the Edit menu.
-        // Anything that could be redone is forgotten: a new edit starts a new future.
-        void Commit(_In_ std::wstring name, _In_ std::vector<std::unique_ptr<SequenceChange>> changes);
+        // Anything that could be redone is forgotten: a new edit starts a new future. Returns the
+        // step's handle, or NoUndoStep when there was nothing to record or the check refused it.
+        // beforeRecord keeps a caller's pending edit, after validation and before this step.
+        UndoStepHandle Commit(
+            _In_ std::wstring name,
+            _In_ std::vector<std::unique_ptr<SequenceChange>> changes,
+            _In_ std::function<void()> const& beforeRecord = {});
 
         // Applies the changes, then records them.
-        void ApplyAndCommit(
+        UndoStepHandle ApplyAndCommit(
             _Inout_ Sequence& sequence,
             _In_ std::wstring name,
             _In_ std::vector<std::unique_ptr<SequenceChange>> changes);
@@ -110,15 +121,39 @@ namespace midisequencer
         std::wstring const& UndoName() const noexcept;
         std::wstring const& RedoName() const noexcept;
 
+        // The step Undo or Redo would take, or NoUndoStep.
+        UndoStepHandle UndoHandle() const noexcept;
+        UndoStepHandle RedoHandle() const noexcept;
+
+        // Whether the step is still kept, on either side.
+        bool Holds(_In_ UndoStepHandle handle) const noexcept;
+
         size_t UndoCount() const noexcept { return m_undo.size(); }
         size_t TotalCost() const noexcept { return m_cost; }
 
         void Clear() noexcept;
 
+        // Forgets what could be redone, because something that isn't a step here was done since.
+        void ClearRedo() noexcept;
+
         // Something that changed the sequence but isn't on the history yet, such as a controller
         // moving a setting while the music plays (design section 72). The hook commits it as a
         // step of its own before any new step, an Undo or a Redo, so it lands in the right order.
         void SetBeforeEdit(_In_ std::function<void()> hook) { m_beforeEdit = std::move(hook); }
+
+        // Runs that hook now.
+        void FlushPending() { BeforeEdit(); }
+
+        // Decides whether changes already applied may be recorded. When it says no, it must also
+        // put the sequence back as it was, because nothing is recorded and the changes are
+        // dropped. It runs before the hook above, so a refused edit leaves that waiting too.
+        void SetCommitCheck(_In_ std::function<bool(std::vector<std::unique_ptr<SequenceChange>> const&)> check)
+        {
+            m_commitCheck = std::move(check);
+        }
+
+        // Told each step's handle just before it's recorded. If it throws, nothing is recorded.
+        void SetCommitObserver(_In_ std::function<void(UndoStepHandle)> observer) { m_commitObserver = std::move(observer); }
 
     private:
         struct Step
@@ -126,16 +161,22 @@ namespace midisequencer
             std::wstring Name{};
             std::vector<std::unique_ptr<SequenceChange>> Changes{};
             size_t Cost{ 0 };
+            UndoStepHandle Handle{ NoUndoStep };
         };
 
         void Trim() noexcept;
         void BeforeEdit();
 
+        // Oldest first, so handles go up. m_redo has the next step to redo last, so its handles
+        // go down, and all of them are above m_undo's.
         std::vector<Step> m_undo{};
         std::vector<Step> m_redo{};
         size_t m_cost{ 0 };
         size_t m_maximumCost{ 0 };
+        UndoStepHandle m_nextHandle{ 1 };
         std::function<void()> m_beforeEdit{};
+        std::function<bool(std::vector<std::unique_ptr<SequenceChange>> const&)> m_commitCheck{};
+        std::function<void(UndoStepHandle)> m_commitObserver{};
         bool m_inBeforeEdit{ false };
     };
 }
