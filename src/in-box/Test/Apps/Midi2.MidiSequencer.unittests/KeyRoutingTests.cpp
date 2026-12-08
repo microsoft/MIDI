@@ -68,3 +68,13 @@ void KeyRoutingTests::BoxesTakeEveryKeyAndDrawingsLeaveTheCtrlKeys()
     VERIFY_IS_TRUE(FocusedPartTakesKey(FocusedPart::OwnKeys, WindowKey::Space, false, false));
     VERIFY_IS_FALSE(FocusedPartTakesKey(FocusedPart::OwnKeys, WindowKey::Other, true, false));
 }
+
+void KeyRoutingTests::AStagePadTakesSpaceSoItLaunchesInsteadOfPlaying()
+{
+    VERIFY_IS_TRUE(FocusedPartTakesKey(FocusedPart::StagePad, WindowKey::Space, false, false));
+
+    // The transport's other keys still work from a pad, and Ctrl+Space isn't the pad's.
+    VERIFY_IS_FALSE(FocusedPartTakesKey(FocusedPart::StagePad, WindowKey::Home, false, false));
+    VERIFY_IS_FALSE(FocusedPartTakesKey(FocusedPart::StagePad, WindowKey::Delete, false, false));
+    VERIFY_IS_FALSE(FocusedPartTakesKey(FocusedPart::StagePad, WindowKey::Space, true, false));
+}

@@ -386,6 +386,10 @@ namespace winrt::midisequencer::implementation
             add(VirtualKey::X, VirtualKeyModifiers::Control);
             add(VirtualKey::G, VirtualKeyModifiers::Control);
 
+            // The stage view (MainWindowStage.cpp). Its menu item is hidden in the stage view, so
+            // the window has the key.
+            add(VirtualKey::F11, VirtualKeyModifiers::None);
+
             // The keyboard accelerators' own tooltips would repeat what the buttons already say.
             RootGrid().KeyboardAcceleratorPlacementMode(input::KeyboardAcceleratorPlacementMode::Hidden);
         }
@@ -410,10 +414,22 @@ namespace winrt::midisequencer::implementation
             }
 
             auto const control = sender.Modifiers() == VirtualKeyModifiers::Control;
+
+            // The stage view keeps the transport's keys and leaves out editing what it hides.
+            if (m_stageShown && !StageKeepsShortcut(sender.Key(), control))
+            {
+                args.Handled(false);
+                return;
+            }
+
             args.Handled(true);
 
             switch (sender.Key())
             {
+            case VirtualKey::F11:
+                ShowStageView(!m_stageShown);
+                break;
+
             case VirtualKey::Space:
                 if (m_engine != nullptr && m_engine->IsPlaying())
                 {

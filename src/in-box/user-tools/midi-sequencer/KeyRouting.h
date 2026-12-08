@@ -41,6 +41,9 @@ namespace midisequencer
         ClipEditor,
 
         PatternEditor,
+
+        // A scene pad in the stage view (design section 73): Space launches it, as Enter does.
+        StagePad,
     };
 
     // The window's shortcuts that a focused part might want for itself.
@@ -89,6 +92,9 @@ namespace midisequencer
         case FocusedPart::ClipEditor:
         case FocusedPart::Launcher:
             return key == WindowKey::Delete;
+
+        case FocusedPart::StagePad:
+            return key == WindowKey::Space;
 
         default:
             return false;

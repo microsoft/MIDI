@@ -1799,6 +1799,10 @@ namespace winrt::midisequencer::implementation
 
             UpdateSceneThen();
 
+            // The stage view's pads are the same scenes (MainWindowStage.cpp); they're made again
+            // only when the scenes or the colors changed.
+            UpdateStageView();
+
             controls::Button add{};
             add.Width(AddSceneWidth);
             add.Height(32);

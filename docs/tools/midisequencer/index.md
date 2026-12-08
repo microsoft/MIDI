@@ -661,6 +661,21 @@ While a scene counts down, its name at the top of the launcher shows the next sc
 
 The **Then** choice is saved with the sequence. Changing it is a step you can undo.
 
+### Stage view
+
+The stage view fills the window with what you need on stage, in type big enough to read from a few feet away. Open it with **Stage** at the right of the transport, **Stage view** in the File menu, or F11. Press Esc or F11, or select the arrow at its top left, to go back.
+
+<!-- screenshot needed: the stage view playing a song, with a scene pad lit as Playing, another marked Next, "Verse" in large type with "then Chorus in 3 bars" under it, the transpose button showing +5, and a chord from the keyboard at the right -->
+
+- **Scene pads.** Each scene is a big pad. Tap or click one to launch the scene, just like its name at the top of the launcher. It starts when **Launch** says, such as at the next bar. The pads grow and shrink to fit the window. When there are too many to fit, they scroll.
+- **What each pad says.** **Playing** is the scene you hear. **Starting** is a scene you launched that's waiting for its start. **Next** is where the playing scene's **Then** goes. While stopped, **Ready** is the scene Play carries on with. The words are on the pad, so you don't have to tell colors apart.
+- **The scene playing** is in large type at the top, such as **Verse**, with what comes next under it, such as **then Chorus in 3 bars**, and a bar that fills up as it gets closer. See [Let a scene start the next one](#let-a-scene-start-the-next-one).
+- **The chord from the keyboard** shows at the right while you hold one. See [Chords from the keyboard](#chords-from-the-keyboard).
+- **Along the top**: Play, Stop, **Record performance** (it shows how long it's been recording), the **Transpose** button with the amount, the tempo, and the bar and beat. **Transpose** turns live transpose on or off for the sequence, like the button by the metronome.
+- **Keys.** The arrow keys move between pads. Enter or Space launches the pad you're on. When no pad has the focus, Space plays and stops. Home, End, Page Up, Page Down, L, R and T work as usual. Keys that edit the sequence, such as Delete, Ctrl+Z and Ctrl+V, do nothing in the stage view, so you can't change something you can't see.
+
+The stage view uses the window's style and theme. In high contrast, the pads use your high contrast colors, and the playing pad is highlighted. Messages that normally show in the status bar wait there until you leave the stage view.
+
 ## Live transpose
 
 Live transpose lets you play a song in a new key while it plays, by moving chosen tracks up or down. It works only while the sequence plays. Editing, trying a sound and the piano roll's keys are never moved.
@@ -889,6 +904,7 @@ Keys without Ctrl, such as Space, L or Delete, don't work while you're typing in
 | R | Turn recording on or off | Everywhere |
 | T | Tap the tempo. Press it on each beat, at least four times | Everywhere |
 | Ctrl+G | Type where the playhead goes, such as 9.3.240 | Everywhere |
+| F11 | Open the stage view | Everywhere |
 | Enter, in the Go to position box | Move the playhead there | Everywhere |
 | Ctrl+Z | Undo | Everywhere |
 | Ctrl+Y | Redo | Everywhere |
@@ -942,6 +958,10 @@ Keys without Ctrl, such as Space, L or Delete, don't work while you're typing in
 | Delete | Take the clip out of the cell, as the cell's Delete clip does. An empty cell has nothing to delete | Clip launcher |
 | Shift+F10 or the Menu key | Open the cell's menu | Clip launcher |
 | Shift+mouse wheel | Scroll through the scenes | Clip launcher |
+| Arrow keys | Move between the scene pads | Stage view |
+| Enter or Space, on a pad | Launch its scene | Stage view |
+| Space, with no pad picked | Play, or stop if it's playing | Stage view |
+| Esc or F11 | Leave the stage view | Stage view |
 | V | Use the Select tool | Clip editor |
 | B | Use the Draw tool | Clip editor |
 | E | Use the Erase tool. Press it again to go back to Draw | Clip editor |

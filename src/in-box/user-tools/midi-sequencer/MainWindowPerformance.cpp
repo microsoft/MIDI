@@ -617,6 +617,8 @@ namespace winrt::midisequencer::implementation
             {
                 PerformanceStatusText().Text(res::GetString(L"PerformanceWaiting"));
             }
+
+            UpdateStageView();
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to show the performance recording.")
     }

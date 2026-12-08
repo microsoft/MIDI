@@ -853,6 +853,7 @@ namespace winrt::midisequencer::implementation
             MetronomeToggle().IsChecked(on);
             ColorMetronome();
             UpdateLiveTransposeButton();
+            UpdateStageView();
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to update the transport.")
     }
@@ -876,6 +877,9 @@ namespace winrt::midisequencer::implementation
             UpdateLeds();
             UpdateLaneChips(tick);
             UpdateMixer(tick);
+
+            // Each frame while playing, and when the playhead moves while stopped.
+            UpdateStageView();
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to update the displays.")
     }

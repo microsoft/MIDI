@@ -9554,4 +9554,115 @@ Other events it plays: {2}</value>
   <data name="UndoNewSeed" xml:space="preserve">
     <value>New seed</value>
   </data>
+  <data name="MenuStageView.Text" xml:space="preserve">
+    <value>Stage view</value>
+  </data>
+  <data name="StageViewButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Stage view</value>
+  </data>
+  <data name="StageViewButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Stage view: big scene pads and big type for playing live (F11)</value>
+  </data>
+  <data name="StageViewButtonText.Text" xml:space="preserve">
+    <value>Stage</value>
+  </data>
+  <data name="StageViewName" xml:space="preserve">
+    <value>Stage view</value>
+  </data>
+  <data name="StageLeaveName" xml:space="preserve">
+    <value>Leave the stage view (Esc)</value>
+  </data>
+  <data name="StagePlayName" xml:space="preserve">
+    <value>Play (Space)</value>
+  </data>
+  <data name="StageStopName" xml:space="preserve">
+    <value>Stop</value>
+  </data>
+  <data name="StagePerformanceName" xml:space="preserve">
+    <value>Record performance</value>
+  </data>
+  <data name="StagePerformanceOff" xml:space="preserve">
+    <value>Record performance</value>
+  </data>
+  <data name="StageTransposeName" xml:space="preserve">
+    <value>Live transpose for this sequence</value>
+  </data>
+  <data name="StageTransposeFormat" xml:space="preserve">
+    <value>Transpose {0}</value>
+  </data>
+  <data name="StageTransposeOff" xml:space="preserve">
+    <value>Transpose off</value>
+  </data>
+  <data name="StageTempoName" xml:space="preserve">
+    <value>Tempo</value>
+  </data>
+  <data name="StageTempoFormat" xml:space="preserve">
+    <value>{0} BPM</value>
+  </data>
+  <data name="StagePositionName" xml:space="preserve">
+    <value>Bar and beat</value>
+  </data>
+  <data name="StageBarBeatFormat" xml:space="preserve">
+    <value>{0}.{1}</value>
+  </data>
+  <data name="StageNowName" xml:space="preserve">
+    <value>Scene playing</value>
+  </data>
+  <data name="StageNowNoScenes" xml:space="preserve">
+    <value>No scenes</value>
+  </data>
+  <data name="StageNowTimeline" xml:space="preserve">
+    <value>Playing the timeline</value>
+  </data>
+  <data name="StageNowNone" xml:space="preserve">
+    <value>Tap a scene to start</value>
+  </data>
+  <data name="StageStartingFormat" xml:space="preserve">
+    <value>{0} is about to start</value>
+  </data>
+  <data name="StageThenFormat" xml:space="preserve">
+    <value>then {0} in {1} bars</value>
+  </data>
+  <data name="StageThenOneBarFormat" xml:space="preserve">
+    <value>then {0} in 1 bar</value>
+  </data>
+  <data name="StageThenStopFormat" xml:space="preserve">
+    <value>then stop in {0} bars</value>
+  </data>
+  <data name="StageThenStopOneBar" xml:space="preserve">
+    <value>then stop in 1 bar</value>
+  </data>
+  <data name="StageStopped" xml:space="preserve">
+    <value>Stopped</value>
+  </data>
+  <data name="StagePadReady" xml:space="preserve">
+    <value>Ready</value>
+  </data>
+  <data name="StagePadPlaying" xml:space="preserve">
+    <value>Playing</value>
+  </data>
+  <data name="StagePadStarting" xml:space="preserve">
+    <value>Starting</value>
+  </data>
+  <data name="StagePadNext" xml:space="preserve">
+    <value>Next</value>
+  </data>
+  <data name="StageChordCaption" xml:space="preserve">
+    <value>Chord from the keyboard</value>
+  </data>
+  <data name="StageChordWaitingCaption" xml:space="preserve">
+    <value>Chord for the next Play</value>
+  </data>
+  <data name="StagePadsName" xml:space="preserve">
+    <value>Scenes</value>
+  </data>
+  <data name="StageNoScenes" xml:space="preserve">
+    <value>This sequence has no scenes yet. Add scenes in the clip launcher, and they show here as pads.</value>
+  </data>
+  <data name="StageSidePanelName" xml:space="preserve">
+    <value>Stage controls</value>
+  </data>
+  <data name="StageEffectsName" xml:space="preserve">
+    <value>Performance effects</value>
+  </data>
 </root>

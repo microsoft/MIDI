@@ -132,6 +132,7 @@ namespace winrt::midisequencer::implementation
         void OnOpenPerformanceFolderClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnOpenPerformanceClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnDismissPerformanceSavedClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
+        void OnStageViewClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnClockClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnTempoDisplayClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnTapTempoClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
@@ -1574,6 +1575,31 @@ namespace winrt::midisequencer::implementation
         // The window is closing: the recording is saved now, while there's time.
         void FinishPerformanceAtClose() noexcept;
 
+        // ---- the stage view (MainWindowStage.cpp, design section 73) ----
+        // A full-window view for playing live, over the rest of the window. Esc or F11 leaves.
+        void ShowStageView(_In_ bool show) noexcept;
+        void BuildStageView();
+        void RebuildStagePads() noexcept;
+        void LayOutStagePads() noexcept;
+        void StyleStagePad(_In_ size_t scene, _In_ int32_t state);
+
+        // What it shows, from the engine and the window. Cheap and does nothing while it's hidden,
+        // so it's called from wherever those change. Rebuild makes the pads again, for new scenes
+        // or colors.
+        void UpdateStageView(_In_ bool rebuild = false) noexcept;
+        void OnStagePreviewKeyDown(_In_ input::KeyRoutedEventArgs const& args) noexcept;
+
+        // The window's shortcuts that still work in the stage view: the transport's, not editing.
+        static bool StageKeepsShortcut(_In_ winrt::Windows::System::VirtualKey key, _In_ bool control) noexcept;
+
+        // Places for later parts of the stage view to add their buttons (design section 73): a
+        // strip under the pads, and a panel beside them. Each is hidden while it's empty; call
+        // UpdateStageSlots after adding to or removing from one. They're made on first use, so
+        // they can be filled before the stage view is first shown.
+        controls::StackPanel StageEffectsStrip();
+        controls::StackPanel StageSidePanel();
+        void UpdateStageSlots() noexcept;
+
         // ---- the transpose source (MainWindowTransposeSource.cpp, design section 67) ----
         // Set transpose source…; back to Studio setup afterward when opened from there.
         void ShowSetTransposeSource(_In_ bool backToStudio);
@@ -2063,6 +2089,48 @@ namespace winrt::midisequencer::implementation
         std::chrono::steady_clock::time_point m_performanceFlushedAt{};
         std::wstring m_performanceSavedPath{};
         bool m_offeredUnfinishedPerformances{ false };
+
+        // The stage view (MainWindowStage.cpp, design section 73). Made the first time it's shown.
+        struct StagePad
+        {
+            controls::Button Button{ nullptr };
+            controls::Border Face{ nullptr };
+            controls::TextBlock Number{ nullptr };
+            controls::TextBlock Name{ nullptr };
+            controls::TextBlock State{ nullptr };
+            controls::ProgressBar Progress{ nullptr };
+
+            // The state it was last drawn in, so it's styled only when that changes.
+            int32_t Shown{ -1 };
+        };
+
+        controls::Grid m_stage{ nullptr };
+        bool m_stageShown{ false };
+        bool m_stageHighContrast{ false };
+        std::vector<StagePad> m_stagePads{};
+        std::vector<std::wstring> m_stagePadLabels{};
+        size_t m_stageColumns{ 1 };
+        int32_t m_stageNowScene{ -1 };
+        std::array<winrt::Windows::UI::Color, 4> m_stageColors{};
+        controls::ScrollViewer m_stagePadScroller{ nullptr };
+        controls::Grid m_stagePadGrid{ nullptr };
+        controls::TextBlock m_stageEmpty{ nullptr };
+        controls::TextBlock m_stageNow{ nullptr };
+        controls::TextBlock m_stageThen{ nullptr };
+        controls::ProgressBar m_stageThenProgress{ nullptr };
+        controls::StackPanel m_stageChordPanel{ nullptr };
+        controls::TextBlock m_stageChordCaption{ nullptr };
+        controls::TextBlock m_stageChord{ nullptr };
+        controls::TextBlock m_stageTempo{ nullptr };
+        controls::TextBlock m_stagePosition{ nullptr };
+        controls::Button m_stageLeave{ nullptr };
+        primitives::ToggleButton m_stagePlay{ nullptr };
+        primitives::ToggleButton m_stageTranspose{ nullptr };
+        controls::TextBlock m_stageTransposeText{ nullptr };
+        primitives::ToggleButton m_stagePerformance{ nullptr };
+        controls::TextBlock m_stagePerformanceText{ nullptr };
+        controls::StackPanel m_stageEffects{ nullptr };
+        controls::StackPanel m_stageSide{ nullptr };
 
         // The transpose source (MainWindowTransposeSource.cpp, design section 67). The route and
         // Learn's sources and token are read on the service's thread under m_inputLock; the rest is

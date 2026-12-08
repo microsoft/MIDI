@@ -283,6 +283,9 @@ namespace winrt::midisequencer::implementation
             // A chord from the keyboard shows on the Key and chords row header.
             UpdateLiveChordShown();
 
+            // And both show in the stage view.
+            UpdateStageView();
+
             if (amount == m_shownTransposeAmount && playing == m_shownTransposePlaying && text == m_shownTransposeText)
             {
                 return;

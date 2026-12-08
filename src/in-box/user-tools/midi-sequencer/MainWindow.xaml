@@ -619,6 +619,11 @@
                                 <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE8AF;" /></MenuFlyoutItem.Icon>
                             </MenuFlyoutItem>
                             <MenuFlyoutSeparator />
+                            <!-- The stage view (design section 73). F11 is the window's own shortcut, so it works while the menu is hidden. -->
+                            <MenuFlyoutItem x:Uid="MenuStageView" Click="OnStageViewClick" KeyboardAcceleratorTextOverride="F11">
+                                <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE740;" /></MenuFlyoutItem.Icon>
+                            </MenuFlyoutItem>
+                            <MenuFlyoutSeparator />
                             <MenuFlyoutItem x:Uid="MenuClose" Click="OnCloseWindowClick" />
                         </MenuFlyout>
                     </Button.Flyout>
@@ -879,6 +884,14 @@
             </StackPanel>
 
             <StackPanel x:Name="TransportRight" Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                <!-- The stage view (design section 73): big scene pads for playing live. -->
+                <Button x:Name="StageViewButton" x:Uid="StageViewButton" Style="{StaticResource SmallButtonStyle}" Click="OnStageViewClick">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <FontIcon Glyph="&#xE740;" FontSize="12" />
+                        <TextBlock x:Uid="StageViewButtonText" />
+                    </StackPanel>
+                </Button>
+
                 <!-- Volume, pan and sends for every track, where the editor goes. -->
                 <ToggleButton x:Name="MixerToggle"
                               x:Uid="MixerToggle"
