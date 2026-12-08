@@ -567,6 +567,9 @@
                                 <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE81C;" /></MenuFlyoutItem.Icon>
                                 <MenuFlyoutItem.KeyboardAccelerators><KeyboardAccelerator Modifiers="Control,Shift" Key="O" /></MenuFlyoutItem.KeyboardAccelerators>
                             </MenuFlyoutItem>
+                            <MenuFlyoutItem x:Uid="MenuSetlist" Click="OnSetlistMenuClick">
+                                <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE90B;" /></MenuFlyoutItem.Icon>
+                            </MenuFlyoutItem>
                             <MenuFlyoutItem x:Uid="MenuSave" Click="OnSaveClick">
                                 <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE74E;" /></MenuFlyoutItem.Icon>
                                 <MenuFlyoutItem.KeyboardAccelerators><KeyboardAccelerator Modifiers="Control" Key="S" /></MenuFlyoutItem.KeyboardAccelerators>
@@ -896,6 +899,19 @@
             </StackPanel>
 
             <StackPanel x:Name="TransportRight" Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                <!-- The setlist (design section 79): its place, Previous and Next, while one is open. -->
+                <StackPanel x:Name="SetlistBar" Orientation="Horizontal" Spacing="2" Visibility="Collapsed">
+                    <Button x:Name="SetlistPreviousButton" x:Uid="SetlistPreviousButton" Style="{StaticResource SmallButtonStyle}" Click="OnSetlistPreviousClick">
+                        <FontIcon Glyph="&#xE892;" FontSize="12" />
+                    </Button>
+                    <Button x:Name="SetlistBarButton" Style="{StaticResource SmallButtonStyle}" MaxWidth="260" Click="OnSetlistBarClick">
+                        <TextBlock x:Name="SetlistBarText" TextTrimming="CharacterEllipsis" />
+                    </Button>
+                    <Button x:Name="SetlistNextButton" x:Uid="SetlistNextButton" Style="{StaticResource SmallButtonStyle}" Click="OnSetlistNextClick">
+                        <FontIcon Glyph="&#xE893;" FontSize="12" />
+                    </Button>
+                </StackPanel>
+
                 <!-- The stage view (design section 73): big scene pads for playing live. -->
                 <Button x:Name="StageViewButton" x:Uid="StageViewButton" Style="{StaticResource SmallButtonStyle}" Click="OnStageViewClick">
                     <StackPanel Orientation="Horizontal" Spacing="6">

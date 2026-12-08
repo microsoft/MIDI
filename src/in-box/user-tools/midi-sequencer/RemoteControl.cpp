@@ -151,6 +151,8 @@ namespace midisequencer
             case RemoteNoteMetronome: command.Action = RemoteAction::Metronome; break;
             case RemoteNoteGoToStart: command.Action = RemoteAction::GoToStart; break;
             case RemoteNoteLiveTranspose: command.Action = RemoteAction::LiveTranspose; break;
+            case RemoteNoteSetlistNext: command.Action = RemoteAction::SetlistNext; break;
+            case RemoteNoteSetlistPrevious: command.Action = RemoteAction::SetlistPrevious; break;
             default: return std::nullopt;
             }
 

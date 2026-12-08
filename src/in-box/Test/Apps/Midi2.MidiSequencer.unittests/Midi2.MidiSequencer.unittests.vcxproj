@@ -123,6 +123,7 @@
     <ClInclude Include="StageViewTests.h" />
     <ClInclude Include="PerformanceEffectsTests.h" />
     <ClInclude Include="LiveTempoTests.h" />
+    <ClInclude Include="SetlistTests.h" />
     <ClInclude Include="MuteGroupsTests.h" />
     <ClInclude Include="LiveControlsTests.h" />
     <ClInclude Include="IntensityTests.h" />
@@ -212,6 +213,7 @@
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\ArrangeLayout.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\StudioSetup.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\RecentSequences.h" />
+    <ClInclude Include="..\..\..\user-tools\midi-sequencer\Setlist.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\TrackSound.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\PatternTemplates.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\NoteTools.h" />
@@ -265,6 +267,7 @@
     <ClCompile Include="StageViewTests.cpp" />
     <ClCompile Include="PerformanceEffectsTests.cpp" />
     <ClCompile Include="LiveTempoTests.cpp" />
+    <ClCompile Include="SetlistTests.cpp" />
     <ClCompile Include="MuteGroupsTests.cpp" />
     <ClCompile Include="LiveControlsTests.cpp" />
     <ClCompile Include="IntensityTests.cpp" />
@@ -367,6 +370,7 @@
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\PlaybackEngineEffects.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\PerformanceEffects.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\LiveTempo.cpp" />
+    <ClCompile Include="..\..\..\user-tools\midi-sequencer\Setlist.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\PlaybackEngineLiveTempo.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\MuteGroups.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\LiveControls.cpp" />

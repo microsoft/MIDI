@@ -194,6 +194,7 @@
     <ClInclude Include="StandardMidiFileBridge.h" />
     <ClInclude Include="StudioSetup.h" />
     <ClInclude Include="RecentSequences.h" />
+    <ClInclude Include="Setlist.h" />
     <ClInclude Include="TrackSound.h" />
     <ClInclude Include="MixerSlots.h" />
     <ClInclude Include="ClipIcons.h" />
@@ -431,6 +432,7 @@
     <ClCompile Include="MainWindowStudio.cpp" />
     <ClCompile Include="MainWindowPorts.cpp" />
     <ClCompile Include="MainWindowRecent.cpp" />
+    <ClCompile Include="MainWindowSetlist.cpp" />
     <ClCompile Include="MainWindowSound.cpp" />
     <ClCompile Include="MainWindowPatternTemplates.cpp" />
     <ClCompile Include="ClipIcons.cpp" />
@@ -634,6 +636,9 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="LiveTempo.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="Setlist.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="PlaybackEngineLiveTempo.cpp">

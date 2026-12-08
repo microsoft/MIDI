@@ -18,6 +18,7 @@
 #include "MidiCiAppPresence.h"
 #include "MidiCiProgramListQuery.h"
 #include "RecentSequences.h"
+#include "Setlist.h"
 #include "StudioSetup.h"
 #include "TrackSound.h"
 #include "EndpointDirectory.h"
@@ -87,6 +88,13 @@ namespace winrt::midisequencer::implementation
         void OnOpenSampleClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnOpenClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnOpenRecentClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
+
+        // The setlist (MainWindowSetlist.cpp, design section 79).
+        void OnSetlistMenuClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
+        void OnSetlistPreviousClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
+        void OnSetlistNextClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
+        void OnSetlistBarClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
+
         void OnSaveClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnSaveAsClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnImportStandardMidiFileClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
@@ -1684,6 +1692,29 @@ namespace winrt::midisequencer::implementation
         double TempoNow(_In_ int64_t tick) noexcept;
         void UpdateLiveTempoDisplay() noexcept;
 
+        // ---- setlists (MainWindowSetlist.cpp, design section 79) ----
+        // File > Setlist…, the transport's setlist bar and the stage view's card. Next and
+        // Previous load a song only once the music stops; the next one is read ahead of time.
+        struct SetlistWindowState;
+        SetlistWindowState& SetlistState();
+        winrt::fire_and_forget ShowSetlistDialog();
+        void StepSetlist(_In_ bool forward) noexcept;
+        void GoToSetlistEntry(_In_ size_t index) noexcept;
+        winrt::fire_and_forget SwitchToSetlistEntryAsync(_In_ size_t index);
+        winrt::Windows::Foundation::IAsyncOperation<bool> KeepWorkBeforeSwitchAsync();
+        winrt::Windows::Foundation::IAsyncOperation<bool> WriteSequenceForSwitchAsync(_In_ std::wstring path);
+        winrt::Windows::Foundation::IAsyncOperation<bool> OpenSetlistFileAsync(_In_ std::wstring path);
+        winrt::Windows::Foundation::IAsyncOperation<bool> SaveSetlistAsync(_In_ bool chooseName);
+        winrt::fire_and_forget PreloadSetlistEntryAsync();
+        std::optional<size_t> SetlistPlace() const noexcept;
+        bool PlaysSetlistSong() const noexcept;
+        void ApplySetlistTranspose() noexcept;
+        void SetlistTransportChanged() noexcept;
+        void SetlistStopAtSongEndIfDue(_In_ int64_t previous) noexcept;
+        void UpdateSetlistViews() noexcept;
+        void FillStageSetlist();
+        std::vector<seq::RecentSequence> EditRecentSetlists(_In_ std::function<void(std::vector<seq::RecentSequence>&)> const& edit) noexcept;
+
         // ---- the transpose source (MainWindowTransposeSource.cpp, design section 67) ----
         // Set transpose source…; back to Studio setup afterward when opened from there.
         void ShowSetTransposeSource(_In_ bool backToStudio);
@@ -2333,6 +2364,11 @@ namespace winrt::midisequencer::implementation
         primitives::ToggleButton m_stageDoubleTempo{ nullptr };
         controls::Button m_stageTempoTo{ nullptr };
         controls::Button m_stageSongTempo{ nullptr };
+
+        // The setlist (MainWindowSetlist.cpp): made the first time it's needed. The tempo the song
+        // opened from it plays at, or 0 for the song's own; PlayableSequence and TempoNow use it.
+        std::shared_ptr<SetlistWindowState> m_setlist{};
+        double m_setlistTempo{ 0 };
 
         // A mixer change being made: kept as one edit once the control rests.
         struct MixerEdit

@@ -266,6 +266,10 @@ namespace midisequencer
         std::wstring RecentSequencesText() const noexcept;
         void RecentSequencesText(_In_ std::wstring const& value) const noexcept;
 
+        // The setlists opened or saved on this PC (design section 79), in the same form.
+        std::wstring RecentSetlistsText() const noexcept;
+        void RecentSetlistsText(_In_ std::wstring const& value) const noexcept;
+
         TimeCodeSetting const& TimeCode() const noexcept { return m_timeCode; }
         void TimeCode(_In_ TimeCodeSetting const& value) noexcept;
 

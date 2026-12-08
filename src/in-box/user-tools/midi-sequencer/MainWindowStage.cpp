@@ -556,6 +556,9 @@ namespace winrt::midisequencer::implementation
 
         // Tempo to…, Half tempo and Double tempo under them (MainWindowLiveTempo.cpp).
         FillStageLiveTempo();
+
+        // The setlist's place, Previous and Next, at the top of the side panel (MainWindowSetlist.cpp).
+        FillStageSetlist();
     }
 
     void MainWindow::RebuildStagePads() noexcept

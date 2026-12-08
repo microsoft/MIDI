@@ -93,8 +93,9 @@ namespace winrt::midisequencer::implementation
         // Mutes and solos held only while a button is down (design section 76).
         auto const held = seq::HeldMuteSolo(m_doc, m_heldMutes, m_heldSolos);
 
-        // Generators that follow Variation play varied (design section 75).
-        if (destination.IsEmpty() && m_doc.Variation == seq::DefaultVariation && held.empty())
+        // Generators that follow Variation play varied (design section 75), and a song from a
+        // setlist plays at the setlist's tempo (design section 79).
+        if (destination.IsEmpty() && m_doc.Variation == seq::DefaultVariation && held.empty() && !(m_setlistTempo > 0))
         {
             return std::make_shared<seq::Sequence const>(m_doc);
         }
@@ -102,6 +103,7 @@ namespace winrt::midisequencer::implementation
         auto playable = std::make_shared<seq::Sequence>(m_doc);
         seq::ApplyVariation(*playable);
         seq::ApplyMuteSolo(playable->Tracks, held);
+        seq::ApplySetlistTempo(*playable, m_setlistTempo);
 
         if (destination.IsEmpty())
         {

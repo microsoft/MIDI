@@ -693,8 +693,9 @@ The stage view fills the window with what you need on stage, in type big enough 
 - **What each pad says.** **Playing** is the scene you hear. **Starting** is a scene you launched that's waiting for its start. **Next** is where the playing scene's **Then** goes. While stopped, **Ready** is the scene Play carries on with. The words are on the pad, so you don't have to tell colors apart.
 - **The scene playing** is in large type at the top, such as **Verse**, with what comes next under it, such as **then Chorus in 3 bars**, and a bar that fills up as it gets closer. See [Let a scene start the next one](#let-a-scene-start-the-next-one).
 - **The chord from the keyboard** shows at the right while you hold one. See [Chords from the keyboard](#chords-from-the-keyboard).
+- **The setlist**, when one is open, is at the top right: the song's place, its name, what comes next, and big **Previous** and **Next** buttons. See [Play a setlist](#play-a-setlist).
 - **Along the top**: Play, Stop, **Record performance** (it shows how long it's been recording), the **Transpose** button with the amount, the tempo, and the bar and beat. **Transpose** turns live transpose on or off for the sequence, like the button by the metronome.
-- **Keys.** The arrow keys move between pads. Enter or Space launches the pad you're on. When no pad has the focus, Space plays and stops. Home, End, Page Up, Page Down, L, R and T work as usual. Keys that edit the sequence, such as Delete, Ctrl+Z and Ctrl+V, do nothing in the stage view, so you can't change something you can't see.
+- **Keys.** The arrow keys move between pads. Enter or Space launches the pad you're on. When no pad has the focus, Space plays and stops. Home, End, Page Up, Page Down, L, R and T work as usual, and F7 and F8 step through the setlist. Keys that edit the sequence, such as Delete, Ctrl+Z and Ctrl+V, do nothing in the stage view, so you can't change something you can't see.
 
 The stage view uses the window's style and theme. In high contrast, the pads use your high contrast colors, and the playing pad is highlighted. Messages that normally show in the status bar wait there until you leave the stage view.
 
@@ -755,6 +756,63 @@ Speed up or slow down the whole song while it plays, the way a DJ moves from one
 - **Record performance** records the tempo as you heard it.
 - **Notes never hang.** A note that's already playing when the tempo changes still ends.
 - **Following another device's clock?** Then that device sets the tempo, and these don't do anything.
+
+### Play a setlist
+
+A setlist is your songs for a gig, in the order you play them. Each song is a sequence file. Step through it with **Next** and **Previous**, a footswitch, or a remote control, and the next song is ready the moment you stop.
+
+<!-- screenshot needed: the Setlist window with four songs, one with Transpose +2 and one with Tempo 128, the second song marked Open now -->
+
+<!-- screenshot needed: the setlist bar at the right of the transport showing "2/7 · Midnight drive", and the stage view's Setlist card at the top of the side panel -->
+
+- **Make one.** Select **File**, then **Setlist…**. Select **Add sequences…** to pick one or more `.midisequence` files, or **Add this sequence** for the one that's open. Use the arrows to change the order, and **×** to take a song off. Give the setlist a name and select **Save**.
+- **Open one.** In the same window, select **Open…**, or pick one from **Recent**. Opening a setlist doesn't open a song. If the sequence that's open is in the setlist, that's where you are. Otherwise, **Next** opens the first song.
+- **Transpose** is how far the song starts moved, in semitones, as if you pressed that key on the [transpose keyboard](#live-transpose). It moves the tracks that have **T** on, while live transpose is on for the song. After each Stop, the song goes back to this amount instead of no transpose. You can still press a key to change it.
+- **Tempo** is the tempo the song starts at. Leave it empty for the song's own tempo. If the song speeds up or slows down later, those changes keep their shape. It's a live tempo, not an edit: the sequence file doesn't change, and Undo doesn't see it.
+- **Go to a song.** Select the play button at the end of its row.
+- **Next and Previous** are in the setlist bar at the right of the transport, and in a **Setlist** card at the top of the stage view's side panel. F8 and F7 do the same, wherever you are in the window, so a footswitch or page turner that can send F7 and F8 works too. On a [remote control](#clock-sync-and-remote-control), notes 108 and 109 on channel 16 of group 1 are Next and Previous.
+- **While a song plays,** Next and Previous wait. The setlist bar says **Next: Slow one, at Stop**, and the song opens when you press Stop. Press Next again to go further, or Previous to stay where you are. To have the music stop by itself at the end of the song and the next one open, select the setlist bar and then **Open it at the end of the song**, or check **When I press Next while a song plays, open the next song at the end of the song** in the setlist. The end of the song is where its last clip ends, the same as **Stop at the end of the song**.
+- **The next song never starts by itself.** You press Play.
+- **No waiting.** While you play one song, the sequencer has already read the next one, so it opens right away.
+- **Your changes are safe.** Before another song opens, the one that's open is saved the way closing the window saves it. If it saves by itself, it's saved. If not, you're asked whether to save it.
+- **Record performance** keeps working. Each Play to Stop is its own file, named after the song that played.
+- **The setlist saves itself** when you close the Setlist window, once it has a file. A new setlist that hasn't been saved stays with the window until you save it or close the window. Select the setlist bar, then **Close the setlist**, to put it away.
+
+The setlists you've opened or saved are kept for your Windows account on this PC, like your recent sequences.
+
+### The setlist file
+
+A setlist is saved as a `.midisetlist` file. It's plain JSON text, so other apps and scripts can make one. Here's a whole one:
+
+```json
+{
+  "setlistVersion": 1,
+  "name": "Friday at the Blue Room",
+  "switchAtSongEnd": true,
+  "songs": [
+    { "path": "Songs\\Midnight drive.midisequence" },
+    { "path": "Songs\\Slow one.midisequence", "transpose": -2, "tempo": 92 },
+    { "path": "D:\\Shared\\Encore.midisequence", "transpose": 5 }
+  ]
+}
+```
+
+- **`setlistVersion`** (required) is 1. A newer number still opens, and what this version doesn't know is kept.
+- **`songs`** (required) lists the songs in order. Each song is an object with:
+  - **`path`** (required): the sequence file. A path that doesn't start with a drive or `\\server` is taken from the setlist's own folder, so a setlist and a folder of songs can move together. The sequencer writes paths this way when the songs are in the setlist's folder, or a folder inside it.
+  - **`transpose`**: the semitones the song starts moved by, from -48 to 48. Leave it out for 0.
+  - **`tempo`**: the tempo the song starts at, from 10 to 999 beats per minute. Leave it out for the song's own tempo.
+- **`name`**: the setlist's name, up to 200 characters.
+- **`switchAtSongEnd`**: `true` to open the next song at the end of the song when you press Next while it plays. Leave it out for `false`.
+
+The sequencer checks every setlist it opens, because a setlist can come from anywhere:
+
+- The file can be up to 1 MB, with up to 500 songs. Songs past 500 are left out.
+- A song's path must end in `.midisequence` and be 1,024 characters or fewer. Paths that start with `\\?\` or `\\.\`, have a `:` anywhere but after the drive letter, start with `\` but no drive, or hold control characters or `< > " | ? *` are left out. The sequencer tells you how many songs it left out.
+- A transpose or tempo out of range is brought into range. A value of the wrong kind is ignored.
+- Keys it doesn't know are kept and written back when it saves.
+- Opening a setlist reads only the song **Next** would open, ahead of time. It never opens or plays a song by itself.
+- A song on a network share (a path that starts with `\\server`) isn't read ahead or checked until you go to it, so opening a setlist never reaches out to a server by itself. When you go to it, it opens without the head start.
 
 ## Live transpose
 
@@ -870,7 +928,7 @@ Windows MIDI Keyboard is different. When it opens on a device, it asks the devic
 
 **Stop at the end of the song** is in **Clock and sync** too. It's off at first, so playback keeps going past the last clip, as it always has. Turn it on and playback stops where the last clip ends, and the playhead waits there. When the loop is on, playback goes round the loop instead. A clip you started from the launcher, recording, or following another device's clock keeps playing.
 
-**Remote control…** on the File menu makes a MIDI endpoint for the sequencer, called **MIDI Sequencer**. A controller, another app, or a MIDI Glass layout can send to it to play, stop, launch clips and scenes, mute, solo or arm tracks, mute or solo a track only while a button is held, turn live transpose on or off for a track or the whole sequence, freeze a track's generators, hold the [performance effects](#performance-effects), and set [Intensity and Variation](#intensity-and-variation). The sequencer sends back what's playing, so a surface can light up. That dialog can also make a [Windows MIDI Glass]({{ site.baseurl }}/tools/midiglass/) layout for the sequence.
+**Remote control…** on the File menu makes a MIDI endpoint for the sequencer, called **MIDI Sequencer**. A controller, another app, or a MIDI Glass layout can send to it to play, stop, launch clips and scenes, mute, solo or arm tracks, mute or solo a track only while a button is held, turn live transpose on or off for a track or the whole sequence, freeze a track's generators, hold the [performance effects](#performance-effects), set [Intensity and Variation](#intensity-and-variation), and step through a [setlist](#play-a-setlist). The sequencer sends back what's playing, so a surface can light up. That dialog can also make a [Windows MIDI Glass]({{ site.baseurl }}/tools/midiglass/) layout for the sequence.
 
 ## Importing and exporting
 
@@ -985,6 +1043,8 @@ Keys without Ctrl, such as Space, L or Delete, don't work while you're typing in
 | T | Tap the tempo. Press it on each beat, at least four times | Everywhere |
 | Ctrl+G | Type where the playhead goes, such as 9.3.240 | Everywhere |
 | F11 | Open the stage view | Everywhere |
+| F8 | Go to the next song in the setlist. While the music plays, it opens when you stop | Everywhere, even in a box you're typing in, and in the stage view |
+| F7 | Go to the previous song in the setlist | Everywhere, even in a box you're typing in, and in the stage view |
 | Enter, in the Go to position box | Move the playhead there | Everywhere |
 | Ctrl+Z | Undo | Everywhere |
 | Ctrl+Y | Redo | Everywhere |

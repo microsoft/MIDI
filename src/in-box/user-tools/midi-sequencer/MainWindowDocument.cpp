@@ -251,6 +251,7 @@ namespace winrt::midisequencer::implementation
             m_path.clear();
             m_dirty = false;
             m_readOnly = false;
+            m_setlistTempo = 0;
             m_savedAt.reset();
             m_autosaved = false;
             m_undo.Clear();
@@ -509,6 +510,9 @@ namespace winrt::midisequencer::implementation
             m_path = path;
             m_dirty = false;
             m_readOnly = result.FromNewerVersion;
+
+            // A setlist's tempo is for the song it opened (MainWindowSetlist.cpp), which sets it after this.
+            m_setlistTempo = 0;
             m_savedAt.reset();
             m_autosaved = false;
             m_undo.Clear();

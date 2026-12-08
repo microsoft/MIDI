@@ -400,6 +400,12 @@ namespace winrt::midisequencer::implementation
                 ScrollToTick(0);
                 break;
 
+            case seq::RemoteAction::SetlistNext:
+            case seq::RemoteAction::SetlistPrevious:
+                // The setlist (MainWindowSetlist.cpp, design section 79).
+                StepSetlist(command->Action == seq::RemoteAction::SetlistNext);
+                break;
+
             default:
                 break;
             }

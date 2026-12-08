@@ -390,6 +390,11 @@ namespace winrt::midisequencer::implementation
             // the window has the key.
             add(VirtualKey::F11, VirtualKeyModifiers::None);
 
+            // The setlist's previous and next song (MainWindowSetlist.cpp): keys a footswitch
+            // can send, which nothing else uses.
+            add(VirtualKey::F7, VirtualKeyModifiers::None);
+            add(VirtualKey::F8, VirtualKeyModifiers::None);
+
             // The keyboard accelerators' own tooltips would repeat what the buttons already say.
             RootGrid().KeyboardAcceleratorPlacementMode(input::KeyboardAcceleratorPlacementMode::Hidden);
         }
@@ -403,6 +408,15 @@ namespace winrt::midisequencer::implementation
         {
             using winrt::Windows::System::VirtualKey;
             using winrt::Windows::System::VirtualKeyModifiers;
+
+            // A footswitch's key steps through the setlist wherever the focus is, the stage view
+            // and a box being typed in included: F7 and F8 type nothing.
+            if (sender.Key() == VirtualKey::F7 || sender.Key() == VirtualKey::F8)
+            {
+                args.Handled(true);
+                StepSetlist(sender.Key() == VirtualKey::F8);
+                return;
+            }
 
             // Typing in a box is typing, not a command, and a part of the window that has the
             // focus keeps the keys it uses itself (MainWindowKeyRouting.cpp). Ctrl shortcuts such
@@ -620,6 +634,9 @@ namespace winrt::midisequencer::implementation
             auto const title = res::FormatString(L"WindowTitleFormat", name);
             Title(title);
             AppTitleTextBlock().Text(title);
+
+            // The setlist's place follows the sequence that's open (MainWindowSetlist.cpp).
+            UpdateSetlistViews();
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to update the window title.")
     }
@@ -776,6 +793,9 @@ namespace winrt::midisequencer::implementation
             {
                 m_position = tick;
                 StopAtSongEndIfDue(previous);
+
+                // A setlist's next song waiting for the end of this one (MainWindowSetlist.cpp).
+                SetlistStopAtSongEndIfDue(previous);
                 playing = m_engine->IsPlaying();
             }
 

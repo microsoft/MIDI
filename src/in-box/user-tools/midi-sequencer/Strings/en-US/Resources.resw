@@ -218,7 +218,7 @@
     <value>Channels 1 to 15 are tracks 1 to 15, in the order of the track list, with folders left out. On a track's channel, notes 0 to 63 launch the clips in scenes 1 to 64, note 64 stops the track, and note 65 sends it back to the timeline. Controllers 20, 21, 22, 23 and 24 mute, solo, arm, live transpose and freeze it. Controllers 26 and 27 turn its mute and solo the other way only while they're at 64 or more, so a muted track plays while held.</value>
   </data>
   <data name="RemoteMapSequence" xml:space="preserve">
-    <value>Channel 16 is the whole sequence. Notes 0 to 63 launch scenes 1 to 64, note 64 stops every track, 65 sends every track back to the timeline, 96 plays, 97 stops, 98 records, 99 turns the loop on or off, 100 turns the metronome on or off, 101 goes back to the start, and 102 turns live transpose on or off. Notes 103 to 107 hold Repeat 1/4, Repeat 1/8, Repeat 1/16, Half time and Fill for as long as they're held down. Controllers 24 and 25 set Intensity and Variation, from the bottom of their travel to the top.</value>
+    <value>Channel 16 is the whole sequence. Notes 0 to 63 launch scenes 1 to 64, note 64 stops every track, 65 sends every track back to the timeline, 96 plays, 97 stops, 98 records, 99 turns the loop on or off, 100 turns the metronome on or off, 101 goes back to the start, and 102 turns live transpose on or off. Notes 103 to 107 hold Repeat 1/4, Repeat 1/8, Repeat 1/16, Half time and Fill for as long as they're held down. Notes 108 and 109 go to the setlist's next and previous song. Controllers 24 and 25 set Intensity and Variation, from the bottom of their travel to the top.</value>
   </data>
   <data name="RemoteMapMore" xml:space="preserve">
     <value>Tracks 16 and up are on group 2 and up. A MIDI 1.0 controller can send all of these. Keep remote control on in only one sequencer window at a time: other apps find the endpoint by its name.</value>
@@ -9916,5 +9916,254 @@ Other events it plays: {2}</value>
   </data>
   <data name="StageLiveTempoName" xml:space="preserve">
     <value>Live tempo</value>
+  </data>
+  <data name="MenuSetlist.Text" xml:space="preserve">
+    <value>Setlist…</value>
+  </data>
+  <data name="SetlistPreviousButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Previous song in the setlist</value>
+  </data>
+  <data name="SetlistPreviousButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Previous song in the setlist (F7)</value>
+  </data>
+  <data name="SetlistNextButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Next song in the setlist</value>
+  </data>
+  <data name="SetlistNextButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Next song in the setlist (F8)</value>
+  </data>
+  <data name="SetlistPreviousTip" xml:space="preserve">
+    <value>Previous song in the setlist (F7)</value>
+  </data>
+  <data name="SetlistNextTip" xml:space="preserve">
+    <value>Next song in the setlist (F8)</value>
+  </data>
+  <data name="SetlistBarFormat" xml:space="preserve">
+    <value>{0}/{1} · {2}</value>
+    <comment>{0} is the song's place in the setlist, {1} how many songs it has, {2} the song's name.</comment>
+  </data>
+  <data name="SetlistBarNotStartedFormat" xml:space="preserve">
+    <value>{0} · not started</value>
+    <comment>{0} is the setlist's name.</comment>
+  </data>
+  <data name="SetlistBarWaitingFormat" xml:space="preserve">
+    <value>Next: {0}, at Stop</value>
+    <comment>{0} is a song's name. It opens when the music stops.</comment>
+  </data>
+  <data name="SetlistBarWaitingEndFormat" xml:space="preserve">
+    <value>Next: {0}, at the end</value>
+    <comment>{0} is a song's name. It opens at the end of the song playing now.</comment>
+  </data>
+  <data name="SetlistBarTipFormat" xml:space="preserve">
+    <value>Setlist {0}: {1}. Select to edit the setlist, or to change when the next song opens.</value>
+    <comment>{0} is the setlist's name, {1} what the setlist bar shows.</comment>
+  </data>
+  <data name="SetlistMenuEdit" xml:space="preserve">
+    <value>Edit setlist…</value>
+  </data>
+  <data name="SetlistMenuAtSongEnd" xml:space="preserve">
+    <value>Open it at the end of the song</value>
+  </data>
+  <data name="SetlistMenuCancel" xml:space="preserve">
+    <value>Don't open the next song</value>
+  </data>
+  <data name="SetlistMenuClose" xml:space="preserve">
+    <value>Close the setlist</value>
+  </data>
+  <data name="StageSetlistName" xml:space="preserve">
+    <value>Setlist</value>
+  </data>
+  <data name="StageSetlistPlaceFormat" xml:space="preserve">
+    <value>Song {0} of {1}</value>
+  </data>
+  <data name="StageSetlistNotStarted" xml:space="preserve">
+    <value>Press Next to start</value>
+  </data>
+  <data name="StageSetlistNextFormat" xml:space="preserve">
+    <value>Next: {0}</value>
+    <comment>{0} is a song's name.</comment>
+  </data>
+  <data name="StageSetlistWaitingFormat" xml:space="preserve">
+    <value>{0} opens when you stop</value>
+    <comment>{0} is a song's name.</comment>
+  </data>
+  <data name="StageSetlistWaitingEndFormat" xml:space="preserve">
+    <value>{0} opens at the end of the song</value>
+    <comment>{0} is a song's name.</comment>
+  </data>
+  <data name="StageSetlistLast" xml:space="preserve">
+    <value>Last song</value>
+  </data>
+  <data name="StageSetlistPrevious" xml:space="preserve">
+    <value>Previous</value>
+  </data>
+  <data name="StageSetlistNext" xml:space="preserve">
+    <value>Next</value>
+  </data>
+  <data name="SetlistDialogTitle" xml:space="preserve">
+    <value>Setlist</value>
+  </data>
+  <data name="UntitledSetlist" xml:space="preserve">
+    <value>Setlist</value>
+  </data>
+  <data name="FileTypeSetlist" xml:space="preserve">
+    <value>Setlist</value>
+  </data>
+  <data name="SetlistNew" xml:space="preserve">
+    <value>New</value>
+  </data>
+  <data name="SetlistOpen" xml:space="preserve">
+    <value>Open…</value>
+  </data>
+  <data name="SetlistRecent" xml:space="preserve">
+    <value>Recent</value>
+  </data>
+  <data name="SetlistRecentEmpty" xml:space="preserve">
+    <value>No setlists yet</value>
+  </data>
+  <data name="SetlistSave" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="SetlistSaveAs" xml:space="preserve">
+    <value>Save as…</value>
+  </data>
+  <data name="SetlistNameHeader" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="SetlistNamePlaceholder" xml:space="preserve">
+    <value>Name this setlist</value>
+  </data>
+  <data name="SetlistColumnSong" xml:space="preserve">
+    <value>Song</value>
+  </data>
+  <data name="SetlistColumnTranspose" xml:space="preserve">
+    <value>Transpose</value>
+  </data>
+  <data name="SetlistColumnTempo" xml:space="preserve">
+    <value>Tempo</value>
+  </data>
+  <data name="SetlistTransposeNameFormat" xml:space="preserve">
+    <value>Transpose for {0}</value>
+    <comment>{0} is a song's name.</comment>
+  </data>
+  <data name="SetlistTransposeTip" xml:space="preserve">
+    <value>Semitones the song starts moved by, as if you pressed that key on the transpose keyboard. It moves tracks with T on, while live transpose is on, and comes back after each Stop.</value>
+  </data>
+  <data name="SetlistTempoNameFormat" xml:space="preserve">
+    <value>Tempo for {0}</value>
+    <comment>{0} is a song's name.</comment>
+  </data>
+  <data name="SetlistTempoPlaceholder" xml:space="preserve">
+    <value>Song's own</value>
+  </data>
+  <data name="SetlistTempoTip" xml:space="preserve">
+    <value>The tempo the song starts at, in beats per minute. Its tempo changes keep their shape. Leave it empty for the song's own tempo. The sequence file doesn't change.</value>
+  </data>
+  <data name="SetlistUpFormat" xml:space="preserve">
+    <value>Move {0} up</value>
+  </data>
+  <data name="SetlistDownFormat" xml:space="preserve">
+    <value>Move {0} down</value>
+  </data>
+  <data name="SetlistRemoveFormat" xml:space="preserve">
+    <value>Take {0} off the setlist</value>
+  </data>
+  <data name="SetlistGoFormat" xml:space="preserve">
+    <value>Go to {0}</value>
+  </data>
+  <data name="SetlistMissingFormat" xml:space="preserve">
+    <value>Not found · {0}</value>
+    <comment>{0} is the folder the song was in.</comment>
+  </data>
+  <data name="SetlistRowOpenFormat" xml:space="preserve">
+    <value>Open now · {0}</value>
+    <comment>{0} is the song's folder.</comment>
+  </data>
+  <data name="SetlistRowWaitingFormat" xml:space="preserve">
+    <value>Opens next · {0}</value>
+    <comment>{0} is the song's folder.</comment>
+  </data>
+  <data name="SetlistOpenStatus" xml:space="preserve">
+    <value>Open now</value>
+  </data>
+  <data name="SetlistWaitingStatus" xml:space="preserve">
+    <value>Opens next</value>
+  </data>
+  <data name="SetlistEmpty" xml:space="preserve">
+    <value>No songs yet. Add sequences to build your set.</value>
+  </data>
+  <data name="SetlistAddSequences" xml:space="preserve">
+    <value>Add sequences…</value>
+  </data>
+  <data name="SetlistAddCurrent" xml:space="preserve">
+    <value>Add this sequence</value>
+  </data>
+  <data name="SetlistSwitchAtSongEnd" xml:space="preserve">
+    <value>When I press Next while a song plays, open the next song at the end of the song</value>
+  </data>
+  <data name="SetlistSwitchAtSongEndTip" xml:space="preserve">
+    <value>Off: the next song opens when you press Stop. On: playback stops by itself where the song's last clip ends, and the next song opens. You can change it each time from the setlist bar.</value>
+  </data>
+  <data name="SetlistHelp" xml:space="preserve">
+    <value>Next and Previous open a song only when the music isn't playing, and never start it. F8 and F7 do the same, and so do remote control notes 108 and 109. A song opened from here starts with its transpose and tempo.</value>
+  </data>
+  <data name="SetlistFullFormat" xml:space="preserve">
+    <value>A setlist holds up to {0} songs.</value>
+  </data>
+  <data name="SetlistAddCurrentNoFile" xml:space="preserve">
+    <value>Save this sequence first, so the setlist has a file to open.</value>
+  </data>
+  <data name="SetlistAddSkippedFormat" xml:space="preserve">
+    <value>{0} files weren't added. A setlist holds .midisequence files whose full path is {1} characters or fewer.</value>
+  </data>
+  <data name="SetlistOpenFailedFormat" xml:space="preserve">
+    <value>Couldn't open the setlist "{0}".</value>
+  </data>
+  <data name="SetlistNotASetlistFormat" xml:space="preserve">
+    <value>"{0}" isn't a setlist this app can read.</value>
+  </data>
+  <data name="SetlistSkippedFormat" xml:space="preserve">
+    <value>{0} songs in the setlist couldn't be used, so they were left out. A setlist holds only .midisequence files.</value>
+  </data>
+  <data name="SetlistSaveFailedFormat" xml:space="preserve">
+    <value>Couldn't save the setlist "{0}".</value>
+  </data>
+  <data name="SetlistSongOpenFailedFormat" xml:space="preserve">
+    <value>Couldn't open "{0}" from the setlist. It may have been moved or deleted.</value>
+  </data>
+  <data name="SetlistLoadedFormat" xml:space="preserve">
+    <value>Song {0} of {1}: {2}</value>
+    <comment>{0} is the song's place in the setlist, {1} how many songs it has, {2} the song's name.</comment>
+  </data>
+  <data name="SetlistQueuedFormat" xml:space="preserve">
+    <value>Next: {0}. It opens when you stop.</value>
+  </data>
+  <data name="SetlistQueuedEndFormat" xml:space="preserve">
+    <value>Next: {0}. It opens at the end of the song.</value>
+  </data>
+  <data name="SetlistSwitchCanceled" xml:space="preserve">
+    <value>The next song won't open. This one stays.</value>
+  </data>
+  <data name="SetlistNoneOpen" xml:space="preserve">
+    <value>No setlist is open. Select File, then Setlist… to open or make one.</value>
+  </data>
+  <data name="SetlistLastSong" xml:space="preserve">
+    <value>That's the last song in the setlist.</value>
+  </data>
+  <data name="SetlistFirstSong" xml:space="preserve">
+    <value>That's the first song in the setlist.</value>
+  </data>
+  <data name="SetlistStillSaving" xml:space="preserve">
+    <value>The sequence is still saving. Try again in a moment.</value>
+  </data>
+  <data name="SetlistCloseDialogFirst" xml:space="preserve">
+    <value>Close the dialog that's open first.</value>
+  </data>
+  <data name="SetlistSaveChangesTitleFormat" xml:space="preserve">
+    <value>Save the changes to {0}?</value>
+    <comment>{0} is the name of the sequence open now.</comment>
+  </data>
+  <data name="SetlistSaveChangesBody" xml:space="preserve">
+    <value>The next song opens in this window. If you don't save, your changes are gone.</value>
   </data>
 </root>

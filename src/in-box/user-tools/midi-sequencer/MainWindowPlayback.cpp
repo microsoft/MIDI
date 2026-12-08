@@ -857,6 +857,10 @@ namespace winrt::midisequencer::implementation
             ColorMetronome();
             UpdateLiveTransposeButton();
             UpdateStageView();
+
+            // A setlist's song waiting for Stop, and the transpose a setlist's song starts with
+            // again after Stop (MainWindowSetlist.cpp).
+            SetlistTransportChanged();
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to update the transport.")
     }

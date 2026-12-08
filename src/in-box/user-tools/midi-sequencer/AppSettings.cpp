@@ -68,6 +68,7 @@ namespace midisequencer
         constexpr wchar_t ValueRemoteControlEnabled[] = L"RemoteControlEnabled";
         constexpr wchar_t ValuePortsOff[] = L"PortsOff";
         constexpr wchar_t ValueRecentSequences[] = L"RecentSequences";
+        constexpr wchar_t ValueRecentSetlists[] = L"RecentSetlists";
         constexpr wchar_t ValueStyle[] = L"Style";
 
         // A theme id is short lowercase letters, digits and '-'; anything else in the registry is ignored.
@@ -801,6 +802,17 @@ namespace midisequencer
     void AppSettings::RecentSequencesText(std::wstring const& value) const noexcept
     {
         WriteString(ValueRecentSequences, value);
+    }
+
+    std::wstring AppSettings::RecentSetlistsText() const noexcept
+    {
+        return ReadString(ValueRecentSetlists, L"");
+    }
+
+    _Use_decl_annotations_
+    void AppSettings::RecentSetlistsText(std::wstring const& value) const noexcept
+    {
+        WriteString(ValueRecentSetlists, value);
     }
 
     _Use_decl_annotations_

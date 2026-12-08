@@ -467,7 +467,8 @@ namespace winrt::midisequencer::implementation
     {
         try
         {
-            auto const song = m_doc.Tempo.empty() ? 120.0 : seq::TempoMap{ m_doc.Tempo }.BeatsPerMinuteAtTick(tick);
+            auto const song = (m_doc.Tempo.empty() ? 120.0 : seq::TempoMap{ m_doc.Tempo }.BeatsPerMinuteAtTick(tick)) *
+                seq::SetlistTempoFactor(m_doc, m_setlistTempo);
 
             if (m_engine == nullptr || m_engine->IsFollowing())
             {

@@ -28,6 +28,7 @@
 //     102 live transpose on or off
 //     note 103 to 107  performance effects while held: repeat 1/4, repeat 1/8, repeat 1/16, half
 //                      time, fill (design section 74). Note on holds, note off lets go.
+//     note 108         the setlist's next song, 109 its previous song (design section 79)
 //     controller 24    Intensity, 0 to 150%, and 25 Variation, 0 to 200% (design section 75),
 //                      from the bottom of the controller's travel to the top
 //
@@ -69,6 +70,10 @@ namespace midisequencer
     // The first of the five performance effect notes, in PerformanceEffect order.
     inline constexpr uint8_t RemoteNoteFirstEffect = 103;
     inline constexpr size_t RemoteEffectCount = 5;
+
+    // The setlist (design section 79). Notes on the sequence's channel; nothing is sent back.
+    inline constexpr uint8_t RemoteNoteSetlistNext = 108;
+    inline constexpr uint8_t RemoteNoteSetlistPrevious = 109;
 
     inline constexpr uint8_t RemoteControllerMute = 20;
     inline constexpr uint8_t RemoteControllerSolo = 21;
@@ -119,6 +124,10 @@ namespace midisequencer
         // Hold a track's mute or solo the other way round, or let go (design section 76).
         MomentaryMute,
         MomentarySolo,
+
+        // The setlist's next or previous song (design section 79).
+        SetlistNext,
+        SetlistPrevious,
     };
 
     struct RemoteCommand
