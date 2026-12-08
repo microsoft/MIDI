@@ -306,7 +306,7 @@ Rules for the migration:
 - E and F keep each of these as it is. They don't add a block where there isn't one, and they don't remove one that's there.
 - These are limits on a gesture, not on the operation behind it. Where the same setting can still be changed another way today, the command for it stays available.
 - The flag in the command context (section 4) is about saving. A command isn't turned off just because it's set. A command may refuse only where today's operation does nothing for such a song, and only after its owner checks that in the source and records it in the ledger.
-- Whether `CommandNotAvailableReadOnly` stays in the resource file depends on such a checked case. Today none of these gestures shows a message.
+- There's no message for a command refused because of this flag, because no command is refused that way today. If a checked case ever needs one, its owner adds the resource key with it.
 
 ## 7. Keyboard focus
 
