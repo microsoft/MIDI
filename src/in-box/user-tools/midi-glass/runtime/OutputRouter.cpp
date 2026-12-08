@@ -100,25 +100,29 @@ namespace glass
 
     void OutputRouter::PublishHandlersLocked() noexcept
     {
-        auto published = std::make_shared<std::vector<FeedbackHandler>>();
-        published->reserve(m_handlers.size());
-
-        for (auto const& [ownerId, handler] : m_handlers)
+        try
         {
-            UNREFERENCED_PARAMETER(ownerId);
+            auto published = std::make_shared<std::vector<FeedbackHandler>>();
+            published->reserve(m_handlers.size());
 
-            if (handler)
+            for (auto const& [ownerId, handler] : m_handlers)
             {
-                published->push_back(handler);
-            }
-        }
+                UNREFERENCED_PARAMETER(ownerId);
 
-        std::unique_lock guard{ m_handlerLock };
-        m_publishedHandlers = std::move(published);
+                if (handler)
+                {
+                    published->push_back(handler);
+                }
+            }
+
+            std::unique_lock guard{ m_handlerLock };
+            m_publishedHandlers = std::move(published);
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to publish the feedback handlers.")
     }
 
     _Use_decl_annotations_
-    void OutputRouter::CloseEntryLocked(Entry& entry) noexcept
+    void OutputRouter::CloseEntry(midi2::MidiSession const& session, Entry& entry) noexcept
     {
         if (entry.Hub != nullptr)
         {
@@ -133,9 +137,9 @@ namespace glass
 
         try
         {
-            if (entry.Connection != nullptr && m_session != nullptr)
+            if (entry.Connection != nullptr && session != nullptr)
             {
-                m_session.DisconnectEndpointConnection(entry.Connection.ConnectionId());
+                session.DisconnectEndpointConnection(entry.Connection.ConnectionId());
             }
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to disconnect an endpoint connection.")
@@ -145,90 +149,14 @@ namespace glass
         entry.Connection = nullptr;
     }
 
-    bool OutputRouter::RebuildLocked() noexcept
+    _Use_decl_annotations_
+    bool OutputRouter::OpenEntry(midi2::MidiSession const& session, Entry& entry) noexcept
     {
-        // What every owner between them wants, and the groups they drive there.
-        std::map<std::wstring, uint16_t> wanted{};
-
-        for (auto const& [ownerId, requests] : m_owners)
+        try
         {
-            UNREFERENCED_PARAMETER(ownerId);
-
-            for (auto const& request : requests)
-            {
-                if (request.EndpointDeviceId.empty())
-                {
-                    continue;
-                }
-
-                wanted[LowerCopy(request.EndpointDeviceId)] |= request.GroupMask;
-            }
-        }
-
-        // Close what nothing wants any more, before opening anything, so a machine with one
-        // single-client device can hand it from one layout to the next.
-        for (auto it = m_connections.begin(); it != m_connections.end();)
-        {
-            if (wanted.find(it->first) == wanted.end())
-            {
-                CloseEntryLocked(it->second);
-                it = m_connections.erase(it);
-            }
-            else
-            {
-                it->second.GroupMask = wanted[it->first];
-                ++it;
-            }
-        }
-
-        if (wanted.empty())
-        {
-            // Nothing left to drive, so the session goes too rather than holding the service open
-            // for an app with no layout running.
             try
             {
-                if (m_session != nullptr)
-                {
-                    m_session.Close();
-                    m_session = nullptr;
-                }
-            }
-            MIDIAPP_CATCH_AND_LOG(L"Unable to close the MIDI session.")
-
-            return true;
-        }
-
-        if (m_session == nullptr)
-        {
-            if (!midi2::MidiApi::EnsureServiceAvailable())
-            {
-                MIDIAPP_LOG_INFO(L"The MIDI service is not available, so nothing can be sent.");
-                return false;
-            }
-
-            m_session = midi2::MidiSession::Create(SessionName);
-
-            if (m_session == nullptr)
-            {
-                MIDIAPP_LOG_INFO(L"A MIDI session could not be created.");
-                return false;
-            }
-        }
-
-        for (auto const& [id, groupMask] : wanted)
-        {
-            if (m_connections.find(id) != m_connections.end())
-            {
-                continue;
-            }
-
-            Entry entry{};
-            entry.EndpointDeviceId = id;
-            entry.GroupMask = groupMask;
-
-            try
-            {
-                entry.Connection = m_session.CreateEndpointConnection(winrt::hstring{ id });
+                entry.Connection = session.CreateEndpointConnection(winrt::hstring{ entry.EndpointDeviceId });
             }
             MIDIAPP_CATCH_AND_LOG(L"Unable to create an endpoint connection.")
 
@@ -236,27 +164,29 @@ namespace glass
             {
                 // An endpoint that went away between resolving and here is not an error. Its
                 // controls stay quiet until it comes back.
-                continue;
+                return false;
             }
 
             entry.Raw = entry.Connection.try_as<IMidiEndpointConnectionRaw>();
 
             if (entry.Raw == nullptr)
             {
-                MIDIAPP_LOG_INFO_WITH_ENDPOINT(L"This SDK has no raw send path for the endpoint.", id.c_str());
-                continue;
+                MIDIAPP_LOG_INFO_WITH_ENDPOINT(L"This SDK has no raw send path for the endpoint.", entry.EndpointDeviceId.c_str());
+                CloseEntry(session, entry);
+                return false;
             }
 
             entry.MaximumWords = entry.Raw->GetSupportedMaxMidiWordsPerTransmission();
 
             if (entry.MaximumWords < MaximumWordsPerUmp)
             {
-                continue;
+                CloseEntry(session, entry);
+                return false;
             }
 
             auto hub = winrt::make_self<ReceiveHub>();
             hub->Owner = this;
-            hub->EndpointDeviceId = id;
+            hub->EndpointDeviceId = entry.EndpointDeviceId;
 
             // The callback has to be in place before Open, or feedback that arrives during the
             // open is lost and the connection has to be torn down to add one.
@@ -275,8 +205,8 @@ namespace glass
 
             if (!opened)
             {
-                CloseEntryLocked(entry);
-                continue;
+                CloseEntry(session, entry);
+                return false;
             }
 
             if (entry.Hub != nullptr)
@@ -284,10 +214,154 @@ namespace glass
                 entry.Hub->Running.store(true);
             }
 
-            m_connections.emplace(id, std::move(entry));
+            return true;
         }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to open an endpoint connection.")
 
-        return true;
+        CloseEntry(session, entry);
+        return false;
+    }
+
+    bool OutputRouter::Rebuild() noexcept
+    {
+        std::scoped_lock rebuildGuard{ m_rebuildLock };
+
+        try
+        {
+            std::vector<Entry> closing{};
+            std::map<std::wstring, uint16_t> opening{};
+            midi2::MidiSession session{ nullptr };
+            bool closeSession{ false };
+
+            {
+                std::scoped_lock guard{ m_lock };
+
+                // What every owner between them wants, and the groups they drive there.
+                std::map<std::wstring, uint16_t> wanted{};
+
+                for (auto const& [ownerId, requests] : m_owners)
+                {
+                    UNREFERENCED_PARAMETER(ownerId);
+
+                    for (auto const& request : requests)
+                    {
+                        if (request.EndpointDeviceId.empty())
+                        {
+                            continue;
+                        }
+
+                        wanted[LowerCopy(request.EndpointDeviceId)] |= request.GroupMask;
+                    }
+                }
+
+                for (auto it = m_connections.begin(); it != m_connections.end();)
+                {
+                    if (wanted.find(it->first) == wanted.end())
+                    {
+                        closing.push_back(std::move(it->second));
+                        it = m_connections.erase(it);
+                    }
+                    else
+                    {
+                        it->second.GroupMask = wanted[it->first];
+                        ++it;
+                    }
+                }
+
+                for (auto const& [id, groupMask] : wanted)
+                {
+                    if (m_connections.find(id) == m_connections.end())
+                    {
+                        opening.emplace(id, groupMask);
+                    }
+                }
+
+                session = m_session;
+
+                // Nothing left to drive, so the session goes too rather than holding the service
+                // open for an app with no layout running.
+                if (wanted.empty())
+                {
+                    m_session = nullptr;
+                    closeSession = true;
+                }
+            }
+
+            // Close what nothing wants any more, before opening anything, so a machine with one
+            // single-client device can hand it from one layout to the next.
+            for (auto& entry : closing)
+            {
+                CloseEntry(session, entry);
+            }
+
+            if (closeSession)
+            {
+                try
+                {
+                    if (session != nullptr)
+                    {
+                        session.Close();
+                    }
+                }
+                MIDIAPP_CATCH_AND_LOG(L"Unable to close the MIDI session.")
+
+                return true;
+            }
+
+            if (opening.empty())
+            {
+                return true;
+            }
+
+            if (session == nullptr)
+            {
+                if (!midi2::MidiApi::EnsureServiceAvailable())
+                {
+                    MIDIAPP_LOG_INFO(L"The MIDI service is not available, so nothing can be sent.");
+                    return false;
+                }
+
+                session = midi2::MidiSession::Create(SessionName);
+
+                if (session == nullptr)
+                {
+                    MIDIAPP_LOG_INFO(L"A MIDI session could not be created.");
+                    return false;
+                }
+
+                std::scoped_lock guard{ m_lock };
+                m_session = session;
+            }
+
+            std::vector<Entry> opened{};
+
+            for (auto const& [id, groupMask] : opening)
+            {
+                Entry entry{};
+                entry.EndpointDeviceId = id;
+                entry.GroupMask = groupMask;
+
+                if (OpenEntry(session, entry))
+                {
+                    opened.push_back(std::move(entry));
+                }
+            }
+
+            {
+                std::scoped_lock guard{ m_lock };
+
+                for (auto& entry : opened)
+                {
+                    auto id = entry.EndpointDeviceId;
+                    m_connections.emplace(std::move(id), std::move(entry));
+                }
+            }
+
+            return true;
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update the open endpoint connections.")
+
+        return false;
     }
 
     _Use_decl_annotations_
@@ -297,66 +371,95 @@ namespace glass
         FeedbackHandler handler,
         std::vector<winrt::com_ptr<IMidiEndpointConnectionRaw>>& table) noexcept
     {
-        std::scoped_lock guard{ m_lock };
-
-        table.clear();
-        table.resize(requests.size());
-
-        m_owners[ownerId] = requests;
-        m_handlers[ownerId] = std::move(handler);
-
-        PublishHandlersLocked();
-
-        auto const rebuilt = RebuildLocked();
-
-        for (size_t i = 0; i < requests.size(); ++i)
+        try
         {
-            if (requests[i].EndpointDeviceId.empty())
+            table.clear();
+            table.resize(requests.size());
+
             {
-                continue;
+                std::scoped_lock guard{ m_lock };
+
+                m_owners[ownerId] = requests;
+                m_handlers[ownerId] = std::move(handler);
+
+                PublishHandlersLocked();
             }
 
-            auto const it = m_connections.find(LowerCopy(requests[i].EndpointDeviceId));
+            auto const rebuilt = Rebuild();
 
-            if (it != m_connections.end())
+            std::scoped_lock guard{ m_lock };
+
+            for (size_t i = 0; i < requests.size(); ++i)
             {
-                table[i] = it->second.Raw;
+                if (requests[i].EndpointDeviceId.empty())
+                {
+                    continue;
+                }
+
+                auto const it = m_connections.find(LowerCopy(requests[i].EndpointDeviceId));
+
+                if (it != m_connections.end())
+                {
+                    table[i] = it->second.Raw;
+                }
             }
+
+            return rebuilt;
         }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to open the outputs for a layout.")
 
-        return rebuilt;
+        return false;
     }
 
     _Use_decl_annotations_
     void OutputRouter::Close(std::wstring const& ownerId) noexcept
     {
-        std::scoped_lock guard{ m_lock };
+        {
+            std::scoped_lock guard{ m_lock };
 
-        m_owners.erase(ownerId);
-        m_handlers.erase(ownerId);
+            m_owners.erase(ownerId);
+            m_handlers.erase(ownerId);
 
-        PublishHandlersLocked();
-        RebuildLocked();
+            PublishHandlersLocked();
+        }
+
+        Rebuild();
     }
 
     void OutputRouter::Panic() noexcept
     {
-        std::scoped_lock guard{ m_lock };
+        struct PanicTarget
+        {
+            winrt::com_ptr<IMidiEndpointConnectionRaw> Raw{ nullptr };
+            uint32_t MaximumWords{ 0 };
+            uint16_t GroupMask{ 0 };
+        };
+
+        std::vector<PanicTarget> targets{};
+
+        try
+        {
+            std::scoped_lock guard{ m_lock };
+
+            for (auto const& [id, entry] : m_connections)
+            {
+                UNREFERENCED_PARAMETER(id);
+
+                if (entry.Raw != nullptr && entry.GroupMask != 0 && entry.MaximumWords > 0)
+                {
+                    targets.push_back(PanicTarget{ entry.Raw, entry.MaximumWords, entry.GroupMask });
+                }
+            }
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to list the connections to send a panic to.")
 
         std::array<uint32_t, PanicWordsPerChannel * PanicChannelCount> words{};
 
-        for (auto& [id, entry] : m_connections)
+        for (auto const& target : targets)
         {
-            UNREFERENCED_PARAMETER(id);
-
-            if (entry.Raw == nullptr || entry.GroupMask == 0)
-            {
-                continue;
-            }
-
             for (uint8_t group = 0; group < GroupCount; group++)
             {
-                if ((entry.GroupMask & (1u << group)) == 0)
+                if ((target.GroupMask & (1u << group)) == 0)
                 {
                     continue;
                 }
@@ -367,9 +470,9 @@ namespace glass
                 // scheduled messages would not be a panic.
                 for (uint32_t position = 0; position < written;)
                 {
-                    auto const chunk = std::min(entry.MaximumWords, written - position);
+                    auto const chunk = std::min(target.MaximumWords, written - position);
 
-                    LOG_IF_FAILED(entry.Raw->SendMidiMessagesRaw(0, chunk, words.data() + position));
+                    LOG_IF_FAILED(target.Raw->SendMidiMessagesRaw(0, chunk, words.data() + position));
 
                     position += chunk;
                 }
@@ -403,12 +506,15 @@ namespace glass
 
     void OutputRouter::Shutdown() noexcept
     {
-        std::scoped_lock guard{ m_lock };
+        {
+            std::scoped_lock guard{ m_lock };
 
-        m_owners.clear();
-        m_handlers.clear();
+            m_owners.clear();
+            m_handlers.clear();
 
-        PublishHandlersLocked();
-        RebuildLocked();
+            PublishHandlersLocked();
+        }
+
+        Rebuild();
     }
 }
