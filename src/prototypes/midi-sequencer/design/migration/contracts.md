@@ -299,6 +299,8 @@ Keys are decided in this order. The first rule that takes the key wins.
 
 Bindings are scoped by editor type, including the dynamic `pane.clipEditor:<clipId>` tabs.
 
+C's focus adapter (`FocusRouting.h`) puts this order into code that can be tested without the window. It isn't connected yet. B connects it to the window's key handling (`MainWindow.xaml.cpp` and `MainWindowKeyRouting.cpp`). That has to be done before any new global or docking shortcut is turned on. Until F moves the Stage view, today's Stage view key filtering stays in place and keeps working. Section 10 tracks this.
+
 Cases that must still pass after each step (the ledger rows `route:*`, `key:*` and `gesture:*` have the detail):
 
 - Space toggles keyboard-selected pattern steps, otherwise plays and stops.
@@ -344,11 +346,29 @@ How ownership works:
 - D, E and F add focused modules in new files and ask B to register them. A big existing file gets only a call site, not a rewrite.
 - A partial that two sessions need is owned by one, and the other asks in writing.
 
+### 9.1 Exceptions granted in step 1
+
+The coordinator granted these so C can make placement IDs (section 4.2) and the song-switch service (section 5) work in step 1. Each one lets C change a few lines in a file that E or F owns. None of them changes who owns the file. E and F still own these files, and take them over with C's lines in place. When E or F starts work on one of them, it reads the lines below first.
+
+| File | Owner | What C may change | Line numbers at the baseline |
+| --- | --- | --- | --- |
+| `MainWindowNoteClipboard.cpp` | E | Pasting notes as a new clip: give the new placement an ID before the tracks change is recorded, then record the change. | About 528 to 547 |
+| `MainWindowNoteEdits.cpp` | E | Making a new clip from notes: the same as above. | About 535 to 550 |
+| `MainWindowNoteTools.cpp` | E | Moving notes to a new track: clear the ID on the copied placement, give it a new one, then record the tracks change. | About 850 to 877 |
+| `MainWindowSetlist.cpp` | F | Switching to a setlist song: replace the direct `OpenSequence` call with one call into C's song-switch service. Timing and order don't change. The save question, the check for playback and what happens after the switch stay where they are. | About 488 |
+
+Rules for these exceptions:
+
+- Nothing else in those files changes under these exceptions. Any other edit to a file C doesn't own still needs the owner's OK in writing, through the coordinator.
+- C's commits that use an exception name it.
+- Section 4.2 holds in full while these edits are in progress. An edit with a missing or repeated placement ID is refused. A mode that only logs the problem and lets the edit through isn't allowed, not even for a while.
+
 ## 10. Decisions still open
 
 - **Stage view keys (needs the product owner before step 3).** Proposed: F11, the Stage button and View > Stage view show the pane and focus it. F11 while it is focused switches between pane size and full screen. Esc, or the arrow at the pane's top left, leaves full screen first and then hides the pane. Today F11 toggles the view and Esc hides it. This page does not choose. The focus rule in section 7 holds whichever keys are chosen.
 - **Which Settings are journaled.** Section 6.4 sets the rule. D marks each Settings row in the ledger at step 2.
 - **Placement ID implementation (C, step 1).** Section 4.2 is frozen; implementation is still pending. Add one runtime-only field to `SequenceModel.h` and keep it out of serialization and value equality. Audit each creation/copy path and assign IDs before undo snapshots, not at publication. C adds focused cases for a copy sorted before its source, cross-track movement, delete/undo/redo, and song switching. Any path that cannot preserve those rules is a narrow implementation conflict to report, not permission to fall back to list positions or silent renumbering.
+- **Connecting the focus adapter (B, pending).** C's adapter is written and tested on its own, but it isn't connected to the window (section 7). B connects it in its own files. That has to be done before any new global or docking shortcut is turned on. Today's Stage view key filtering stays until F moves the Stage view. This item stays pending until the adapter is connected and the key cases in section 7 pass.
 - Transport has no family of its own in the F01 to F27 list, so its rows are filed under F06 and F27.
 - Docking default keys that collide with documented shortcuts are recorded at step 2.
 - Per-feature command IDs stay candidates until their owners map them (section 3.1).
