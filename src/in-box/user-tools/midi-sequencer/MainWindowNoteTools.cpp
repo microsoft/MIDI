@@ -851,8 +851,10 @@ namespace winrt::midisequencer::implementation
             {
                 if (placement.ClipId == clip->Id)
                 {
+                    // A new placement on the new track, so it gets an id of its own.
                     auto copy = placement;
                     copy.ClipId = moved.Id;
+                    copy.RuntimeId = seq::NoPlacementId;
                     newTrack.Timeline.push_back(copy);
                 }
             }
@@ -874,7 +876,7 @@ namespace winrt::midisequencer::implementation
                 m_doc.Tracks.push_back(std::move(newTrack));
             }
 
-            changes.push_back(seq::MakeTracksChange(tracksBefore, m_doc.Tracks));
+            changes.push_back(TracksChange(tracksBefore));
 
             m_roll.ClearSelection();
             Commit(std::wstring{ res::GetString(L"UndoMoveNotesToTrack") }, std::move(changes));

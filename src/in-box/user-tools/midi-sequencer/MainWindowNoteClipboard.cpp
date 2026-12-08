@@ -544,7 +544,7 @@ namespace winrt::midisequencer::implementation
                 }
             }
 
-            changes.push_back(seq::MakeTracksChange(before, m_doc.Tracks));
+            changes.push_back(TracksChange(before));
 
             Commit(std::wstring{ res::GetString(L"UndoPasteNotes") }, std::move(changes));
             FollowSelectionInInspector();

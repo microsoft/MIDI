@@ -547,7 +547,7 @@ namespace winrt::midisequencer::implementation
                     track->Timeline.insert(at, std::move(placement));
                 }
 
-                changes.push_back(seq::MakeTracksChange(tracksBefore, m_doc.Tracks));
+                changes.push_back(TracksChange(tracksBefore));
             }
 
             m_roll.ClearSelection();
