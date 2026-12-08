@@ -194,6 +194,7 @@ namespace winrt::midisequencer::implementation
             text.TrackName = [names](uint8_t group) { return names[group & 0x0F]; };
             text.OriginDetail = std::filesystem::path{ path }.filename().wstring();
 
+            auto const song = m_document.Id();
             auto const tempo = m_doc.Tempo;
             auto const meter = m_doc.Meter;
             auto read{ false };
@@ -245,6 +246,12 @@ namespace winrt::midisequencer::implementation
             if (imported.Tracks.empty())
             {
                 ShowMessage(res::FormatString(L"ImportNothingFormat", FileStem(path)));
+                co_return;
+            }
+
+            // It was laid out at the tempo of the song it was asked for, which may not be open any more.
+            if (!StillApplies(L"file.importCapture", seq::EditPreconditions{ .Document = song }))
+            {
                 co_return;
             }
 
@@ -336,6 +343,7 @@ namespace winrt::midisequencer::implementation
         {
             namespace transfer = winrt::Windows::ApplicationModel::DataTransfer;
 
+            auto const song = m_document.Id();
             auto const content = transfer::Clipboard::GetContent();
             winrt::hstring text{};
 
@@ -438,6 +446,12 @@ namespace winrt::midisequencer::implementation
                 co_return;
             }
 
+            // The track it goes on was picked in the song that was open when the dialog was shown.
+            if (!StillApplies(L"file.importPaste", seq::EditPreconditions{ .Document = song }))
+            {
+                co_return;
+            }
+
             auto const together = allAtOnce.IsChecked() != nullptr && allAtOnce.IsChecked().GetBoolean();
             auto const index = std::clamp(stepSize.SelectedIndex(), 0, static_cast<int32_t>(steps.size()) - 1);
             auto const stepTicks = together ? int64_t{ 0 } : steps[static_cast<size_t>(index)].second;
@@ -480,6 +494,7 @@ namespace winrt::midisequencer::implementation
 
         try
         {
+            auto const song = m_document.Id();
             seq::ImportedDawProject imported{};
 
             co_await ::midisequencer::RunOnBackgroundAsync([&]() { imported = seq::ImportDawProjectFile(std::filesystem::path{ path }); });
@@ -689,6 +704,12 @@ namespace winrt::midisequencer::implementation
             auto const result = co_await dialog.ShowAsync();
 
             if (result != controls::ContentDialogResult::Primary || m_closing)
+            {
+                co_return;
+            }
+
+            // It goes in the song it was asked for, which may not be open any more.
+            if (!StillApplies(L"file.importDawProject", seq::EditPreconditions{ .Document = song }))
             {
                 co_return;
             }

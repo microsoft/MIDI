@@ -4580,6 +4580,9 @@ namespace winrt::midisequencer::implementation
         {
             try
             {
+                // Every answer names or sets something in the song that was open when it was asked.
+                auto const song = strong->m_document.Id();
+
                 controls::TextBox box{};
                 box.Text(initial);
                 box.SelectAll();
@@ -4626,7 +4629,7 @@ namespace winrt::midisequencer::implementation
                 auto const last = text.find_last_not_of(L" \t");
                 text = first == std::wstring::npos ? std::wstring{} : text.substr(first, last - first + 1);
 
-                if (*accepted && done)
+                if (*accepted && done && strong->StillApplies(L"app.promptText", seq::EditPreconditions{ .Document = song }))
                 {
                     done(text);
                 }

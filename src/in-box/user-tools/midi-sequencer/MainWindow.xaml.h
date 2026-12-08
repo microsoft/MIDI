@@ -414,6 +414,11 @@ namespace winrt::midisequencer::implementation
         // Shows that an edit was refused (AppDocument::TakeRefusal) and puts the views back to the
         // song as it is. Returns whether there was one.
         bool ShowRefusedEdit() noexcept;
+
+        // Work that waited for something (a dialog, a file, the clipboard) calls this right before
+        // it changes the song, with no wait between the two. When what it started with no longer
+        // holds, it logs and shows why nothing changed and returns false (contracts.md section 3.3).
+        bool StillApplies(_In_ std::wstring_view commandId, _In_ seq::EditPreconditions const& preconditions) noexcept;
         void DocumentChanged() noexcept;
         void Publish() noexcept;
         void Undo() noexcept;

@@ -303,6 +303,9 @@ namespace winrt::midisequencer::implementation
             m_automationArmed.clear();
             m_mixerTrackIds.clear();
 
+            // Tracks the old song's import left waiting for the synth aren't in this one.
+            m_awaitingSynth.clear();
+
             if (!fromFile)
             {
                 stopPlayback();
@@ -611,6 +614,7 @@ namespace winrt::midisequencer::implementation
 
         try
         {
+            auto const song = m_document.Id();
             auto const fileName = std::filesystem::path{ path }.filename().wstring();
             seq::ImportedStandardMidiFile imported{};
             bool read{ false };
@@ -644,6 +648,12 @@ namespace winrt::midisequencer::implementation
             if (imported.Tracks.empty())
             {
                 ShowMessage(res::FormatString(L"ImportNothingFormat", FileStem(path)));
+                co_return;
+            }
+
+            // It goes in the song it was asked for, which may not be open any more.
+            if (!StillApplies(L"file.importStandardMidiFile", seq::EditPreconditions{ .Document = song }))
+            {
                 co_return;
             }
 
@@ -771,6 +781,7 @@ namespace winrt::midisequencer::implementation
 
         try
         {
+            auto const song = m_document.Id();
             seq::ImportedClipFile imported{};
             bool read{ false };
 
@@ -806,6 +817,12 @@ namespace winrt::midisequencer::implementation
             }
 
             BoundImportedTiming(imported.Tempo, imported.Meter);
+
+            // It goes in the song it was asked for, which may not be open any more.
+            if (!StillApplies(L"file.importClipFile", seq::EditPreconditions{ .Document = song }))
+            {
+                co_return;
+            }
 
             seq::ChangeList changes{};
             auto const tracksBefore = m_doc.Tracks;
@@ -1492,6 +1509,27 @@ namespace winrt::midisequencer::implementation
         MIDIAPP_CATCH_AND_LOG(L"Unable to show a refused edit.")
 
         return true;
+    }
+
+    _Use_decl_annotations_
+    bool MainWindow::StillApplies(std::wstring_view commandId, seq::EditPreconditions const& preconditions) noexcept
+    {
+        try
+        {
+            auto const problem = seq::CheckPreconditions(m_doc, m_document.Id(), m_version, preconditions);
+
+            if (problem == seq::StaleReason::None)
+            {
+                return true;
+            }
+
+            auto const stale = seq::CommandStale(problem);
+            MIDIAPP_LOG_INFO(seq::DescribeForLog(commandId, stale).c_str());
+            ShowMessage(res::GetString(stale.MessageKey));
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to check that the work still applies.")
+
+        return false;
     }
 
     void MainWindow::DocumentChanged() noexcept

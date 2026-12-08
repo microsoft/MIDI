@@ -76,6 +76,7 @@ namespace winrt::midisequencer::implementation
 
         try
         {
+            auto const song = m_document.Id();
             auto const track = seq::FindTrack(m_doc, trackId);
             auto const clip = track != nullptr && placement < track->Timeline.size() ? seq::FindClip(m_doc, track->Timeline[placement].ClipId) : nullptr;
 
@@ -97,11 +98,15 @@ namespace winrt::midisequencer::implementation
 
             auto const result = co_await dialog.ShowAsync();
 
+            // The tracks from before the drag are the old song's, so they never go in a different one.
             if (result == controls::ContentDialogResult::Primary || result == controls::ContentDialogResult::Secondary)
             {
-                ApplyClipResize(before, trackId, placement, length, result == controls::ContentDialogResult::Primary);
+                if (StillApplies(L"arrange.resizeClip", seq::EditPreconditions{ .Document = song }))
+                {
+                    ApplyClipResize(before, trackId, placement, length, result == controls::ContentDialogResult::Primary);
+                }
             }
-            else
+            else if (m_document.Id() == song)
             {
                 // Cancel: as it was before the drag.
                 m_doc.Tracks = std::move(before);

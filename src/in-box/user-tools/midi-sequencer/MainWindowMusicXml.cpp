@@ -43,6 +43,7 @@ namespace winrt::midisequencer::implementation
 
         try
         {
+            auto const song = m_document.Id();
             seq::ImportedMusicXml imported{};
 
             co_await ::midisequencer::RunOnBackgroundAsync([&]() { imported = seq::ImportMusicXmlFile(std::filesystem::path{ path }); });
@@ -73,6 +74,12 @@ namespace winrt::midisequencer::implementation
             if (imported.Tracks.empty())
             {
                 ShowMessage(res::FormatString(L"ImportNothingFormat", FileStem(path)));
+                co_return;
+            }
+
+            // It goes in the song it was asked for, which may not be open any more.
+            if (!StillApplies(L"file.importMusicXml", seq::EditPreconditions{ .Document = song }))
+            {
                 co_return;
             }
 
