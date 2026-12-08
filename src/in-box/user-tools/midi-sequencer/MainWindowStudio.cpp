@@ -27,9 +27,9 @@ namespace winrt::midisequencer::implementation
 
     namespace
     {
-        // device, used by, play to, record from, clock, start and stop, song position, tempo,
-        // offset, monitor, details, remove
-        constexpr std::array<double, 12> StudioColumns{ 216, 124, 52, 60, 52, 64, 64, 52, 96, 32, 32, 32 };
+        // device, used by, play to, record from, transpose source, clock, start and stop, song
+        // position, tempo, offset, monitor, details, remove
+        constexpr std::array<double, 13> StudioColumns{ 216, 124, 52, 60, 130, 52, 64, 64, 52, 96, 32, 32, 32 };
         constexpr double StudioColumnSpacing{ 8 };
         constexpr double StudioPictureSize{ 28 };
         constexpr double OtherPictureSize{ 24 };
@@ -38,14 +38,15 @@ namespace winrt::midisequencer::implementation
         constexpr int32_t UsedByColumn{ 1 };
         constexpr int32_t PlayToColumn{ 2 };
         constexpr int32_t RecordFromColumn{ 3 };
-        constexpr int32_t ClockColumn{ 4 };
-        constexpr int32_t StartStopColumn{ 5 };
-        constexpr int32_t SongPositionColumn{ 6 };
-        constexpr int32_t TempoColumn{ 7 };
-        constexpr int32_t OffsetColumn{ 8 };
-        constexpr int32_t MonitorColumn{ 9 };
-        constexpr int32_t DetailsColumn{ 10 };
-        constexpr int32_t RemoveColumn{ 11 };
+        constexpr int32_t TransposeColumn{ 4 };
+        constexpr int32_t ClockColumn{ 5 };
+        constexpr int32_t StartStopColumn{ 6 };
+        constexpr int32_t SongPositionColumn{ 7 };
+        constexpr int32_t TempoColumn{ 8 };
+        constexpr int32_t OffsetColumn{ 9 };
+        constexpr int32_t MonitorColumn{ 10 };
+        constexpr int32_t DetailsColumn{ 11 };
+        constexpr int32_t RemoveColumn{ 12 };
 
         // Enough for any studio. It stops "Add a device" growing the dialog without end.
         constexpr size_t MaximumStudioRows{ 64 };
@@ -264,6 +265,12 @@ namespace winrt::midisequencer::implementation
                     inputs.FollowedClockGroup = follow.Group;
                 }
 
+                if (auto const transpose = strong->TransposeSourceInUse(); transpose.IsOn())
+                {
+                    inputs.TransposeSource = transpose.Endpoint;
+                    inputs.TransposeSourceGroup = transpose.Group;
+                }
+
                 // The groups a device sends on, for a track that records from any of them.
                 seq::SourceGroupsOf const sourceGroups = [weak](seq::EndpointRef const& endpoint) -> uint16_t
                 {
@@ -283,12 +290,13 @@ namespace winrt::midisequencer::implementation
 
                 auto const header = MakeStudioRowGrid();
 
-                for (auto const& [label, column] : std::array<std::pair<wchar_t const*, int32_t>, 9>{ {
+                for (auto const& [label, column] : std::array<std::pair<wchar_t const*, int32_t>, 10>{ {
                     { L"ClockColumnDevice", DeviceColumn }, { L"StudioColumnUsedBy", UsedByColumn }, { L"StudioColumnPlayTo", PlayToColumn },
-                    { L"StudioColumnRecordFrom", RecordFromColumn }, { L"ClockColumnClock", ClockColumn }, { L"ClockColumnStartStop", StartStopColumn },
-                    { L"ClockColumnSongPosition", SongPositionColumn }, { L"StudioColumnTempo", TempoColumn }, { L"ClockColumnOffset", OffsetColumn } } })
+                    { L"StudioColumnRecordFrom", RecordFromColumn }, { L"StudioColumnTranspose", TransposeColumn }, { L"ClockColumnClock", ClockColumn },
+                    { L"ClockColumnStartStop", StartStopColumn }, { L"ClockColumnSongPosition", SongPositionColumn }, { L"StudioColumnTempo", TempoColumn },
+                    { L"ClockColumnOffset", OffsetColumn } } })
                 {
-                    auto const centered = column >= PlayToColumn && column <= TempoColumn;
+                    auto const centered = column >= PlayToColumn && column <= TempoColumn && column != TransposeColumn;
 
                     controls::TextBlock text{};
                     text.Text(res::GetString(label));
@@ -305,6 +313,7 @@ namespace winrt::midisequencer::implementation
                     {
                     case PlayToColumn: help = L"StudioPlayToHelp"; break;
                     case RecordFromColumn: help = L"StudioRecordFromHelp"; break;
+                    case TransposeColumn: help = L"StudioTransposeHelp"; break;
                     case TempoColumn: help = L"StudioTempoHelp"; break;
                     case OffsetColumn: help = L"ClockOffsetToolTip"; break;
                     default: break;
@@ -590,6 +599,11 @@ namespace winrt::midisequencer::implementation
                         uses.emplace_back(res::GetString(L"StudioUsedBySetsTempo"));
                     }
 
+                    if (row.Transpose)
+                    {
+                        uses.emplace_back(res::GetString(L"StudioUsedByTranspose"));
+                    }
+
                     std::wstring text{};
 
                     if (!uses.empty())
@@ -631,7 +645,38 @@ namespace winrt::midisequencer::implementation
                     return { playTo, recordFrom };
                 };
 
-                auto const addRow = [weak, weakViews, weakPanel = winrt::make_weak(rowsPanel), refresh, nameRow, tempoPossible, syncPossible, directions, deviceCell, usedByCell, endpointTemplate, namedTemplate](seq::StudioRow const& row, bool added)
+                // The Transpose source cell's button closes Studio setup, keeping what's chosen in it,
+                // and opens Set transpose source…, which comes back here when it's done. Only one
+                // dialog can be open at a time.
+                auto const openTranspose = std::make_shared<bool>(false);
+                auto const mayClose = std::make_shared<std::function<bool()>>();
+                auto const dialogRef = std::make_shared<winrt::weak_ref<controls::ContentDialog>>();
+
+                auto const transposeCell = [weak, openTranspose, mayClose, dialogRef]() -> xaml::FrameworkElement
+                {
+                    auto const window = weak.get();
+
+                    if (!window)
+                    {
+                        return controls::Grid{};
+                    }
+
+                    return window->TransposeSourceCell([openTranspose, mayClose, dialogRef]()
+                    {
+                        if (*mayClose && !(*mayClose)())
+                        {
+                            return;
+                        }
+
+                        if (auto const open = dialogRef->get())
+                        {
+                            *openTranspose = true;
+                            open.Hide();
+                        }
+                    });
+                };
+
+                auto const addRow = [weak, weakViews, weakPanel = winrt::make_weak(rowsPanel), refresh, nameRow, tempoPossible, syncPossible, directions, deviceCell, usedByCell, transposeCell, endpointTemplate, namedTemplate](seq::StudioRow const& row, bool added)
                 {
                     auto const window = weak.get();
                     auto const list = weakViews.lock();
@@ -683,6 +728,11 @@ namespace winrt::midisequencer::implementation
                         {
                             view->RecordFrom = TableCheck(!row.RecordFromOff);
                             PlaceIn(view->Grid, view->RecordFrom, RecordFromColumn);
+                        }
+
+                        if (row.Transpose)
+                        {
+                            PlaceIn(view->Grid, transposeCell(), TransposeColumn);
                         }
                     }
 
@@ -1022,19 +1072,37 @@ namespace winrt::midisequencer::implementation
                 };
 
                 // The PC keeps a limited number. The dialog stays open to say so.
-                dialog.PrimaryButtonClick([collect, key, error](auto&&, controls::ContentDialogButtonClickEventArgs const& args)
+                auto const tooMany = [collect, key, weakError = winrt::make_weak(error)]()
                 {
-                    if (seq::StudioChoices(collect(), key).size() > seq::AppSettings::MaximumClockOutputs)
+                    if (seq::StudioChoices(collect(), key).size() <= seq::AppSettings::MaximumClockOutputs)
                     {
-                        error.Text(res::FormatString(L"StudioTooManyFormat", seq::AppSettings::MaximumClockOutputs));
-                        error.Visibility(xaml::Visibility::Visible);
+                        return false;
+                    }
+
+                    if (auto const text = weakError.get())
+                    {
+                        text.Text(res::FormatString(L"StudioTooManyFormat", seq::AppSettings::MaximumClockOutputs));
+                        text.Visibility(xaml::Visibility::Visible);
+                    }
+
+                    return true;
+                };
+
+                dialog.PrimaryButtonClick([tooMany](auto&&, controls::ContentDialogButtonClickEventArgs const& args)
+                {
+                    if (tooMany())
+                    {
                         args.Cancel(true);
                     }
                 });
 
-                auto const result = co_await dialog.ShowAsync();
+                *dialogRef = winrt::make_weak(dialog);
+                *mayClose = [tooMany]() { return !tooMany(); };
 
-                if (result == controls::ContentDialogResult::Primary && !strong->m_closing)
+                auto const result = co_await dialog.ShowAsync();
+                *mayClose = nullptr;
+
+                if ((result == controls::ContentDialogResult::Primary || *openTranspose) && !strong->m_closing)
                 {
                     auto const rows = collect();
 
@@ -1105,6 +1173,11 @@ namespace winrt::midisequencer::implementation
 
                 // The rows' controls refer back to the list; let them go with the dialog.
                 views->clear();
+
+                if (*openTranspose && !strong->m_closing)
+                {
+                    strong->ShowSetTransposeSource(true);
+                }
             }
             MIDIAPP_CATCH_AND_LOG(L"Unable to show Studio setup.")
         }(get_strong());

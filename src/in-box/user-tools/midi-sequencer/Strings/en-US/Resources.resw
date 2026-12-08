@@ -9088,4 +9088,139 @@ Other events it plays: {2}</value>
   <data name="MiddleCSaveFailed" xml:space="preserve">
     <value>The middle C setting couldn't be saved.</value>
   </data>
+  <data name="MenuSetTransposeSourceItem.Text" xml:space="preserve">
+    <value>Set transpose source…</value>
+  </data>
+  <data name="TransposeSourceDialogTitle" xml:space="preserve">
+    <value>Set transpose source</value>
+  </data>
+  <data name="TransposeSourceIntro" xml:space="preserve">
+    <value>Pick the keyboard that sets live transpose. While the sequence plays, the key that means no transpose plays the music as written. A key above it moves the tracks with T on up, and a key below it moves them down. Every sequence on this PC uses this keyboard.</value>
+  </data>
+  <data name="TransposeSourceKeyboardHeading" xml:space="preserve">
+    <value>Keyboard</value>
+  </data>
+  <data name="TransposeSourceDeviceHeader" xml:space="preserve">
+    <value>Device</value>
+  </data>
+  <data name="TransposeSourceGroupHeader" xml:space="preserve">
+    <value>Group</value>
+  </data>
+  <data name="TransposeSourceChannelHeader" xml:space="preserve">
+    <value>Channel</value>
+  </data>
+  <data name="TransposeNoSource" xml:space="preserve">
+    <value>No source</value>
+  </data>
+  <data name="TransposeNoSourceHelp" xml:space="preserve">
+    <value>No keyboard sets the transpose. The tracks keep their T.</value>
+  </data>
+  <data name="TransposeSourceRecordFromOff" xml:space="preserve">
+    <value>Record from is off for this group in Studio setup, so the sequencer won&apos;t hear this keyboard. Turn Record from back on there to use it.</value>
+  </data>
+  <data name="TransposeLearn" xml:space="preserve">
+    <value>Learn</value>
+  </data>
+  <data name="TransposeLearnStop" xml:space="preserve">
+    <value>Stop</value>
+  </data>
+  <data name="TransposeLearnDeviceName" xml:space="preserve">
+    <value>Learn the keyboard</value>
+  </data>
+  <data name="TransposeLearnRootName" xml:space="preserve">
+    <value>Learn the no-transpose key</value>
+  </data>
+  <data name="TransposeLearnLowestName" xml:space="preserve">
+    <value>Learn the lowest key</value>
+  </data>
+  <data name="TransposeLearnHighestName" xml:space="preserve">
+    <value>Learn the highest key</value>
+  </data>
+  <data name="TransposeLearnDevicePrompt" xml:space="preserve">
+    <value>Play any key on the keyboard you want to transpose with.</value>
+  </data>
+  <data name="TransposeLearnRootPrompt" xml:space="preserve">
+    <value>Press the key that means no transpose.</value>
+  </data>
+  <data name="TransposeLearnLowestPrompt" xml:space="preserve">
+    <value>Press the lowest key that sets the transpose.</value>
+  </data>
+  <data name="TransposeLearnHighestPrompt" xml:space="preserve">
+    <value>Press the highest key that sets the transpose.</value>
+  </data>
+  <data name="TransposeSourceKeysHeading" xml:space="preserve">
+    <value>Keys</value>
+  </data>
+  <data name="TransposeSourceNoTransposeHeader" xml:space="preserve">
+    <value>No-transpose key</value>
+  </data>
+  <data name="TransposeSourceOnlyKeys" xml:space="preserve">
+    <value>Only these keys</value>
+  </data>
+  <data name="TransposeSourceOnlyKeysHelp" xml:space="preserve">
+    <value>Only the keys from the lowest to the highest set the transpose. The rest of the keyboard plays as usual, so one keyboard can transpose and play.</value>
+  </data>
+  <data name="TransposeSourceLowestHeader" xml:space="preserve">
+    <value>Lowest key</value>
+  </data>
+  <data name="TransposeSourceHighestHeader" xml:space="preserve">
+    <value>Highest key</value>
+  </data>
+  <data name="TransposeSharedRangeFormat" xml:space="preserve">
+    <value>Keys from {0} to {1} set the transpose. The rest go to {2} as usual.</value>
+  </data>
+  <data name="TransposeSharedAllFormat" xml:space="preserve">
+    <value>Every key on this keyboard sets the transpose, so {0} won&apos;t hear it. To play {0} from the same keyboard, turn on Only these keys.</value>
+  </data>
+  <data name="TransposeSourcePlayingHeading" xml:space="preserve">
+    <value>Playing</value>
+  </data>
+  <data name="TransposeSourceLookAheadHelp" xml:space="preserve">
+    <value>The sequencer sends each note about 40 milliseconds early. With Right away, a key pressed just before a note may miss that note. Press a little early, or choose Next bar to change key on the downbeat.</value>
+  </data>
+  <data name="TransposeSourceHoldHeader" xml:space="preserve">
+    <value>When you let go of the key</value>
+  </data>
+  <data name="TransposeSourceStays" xml:space="preserve">
+    <value>Stays: keep the transpose until the next key</value>
+  </data>
+  <data name="TransposeSourceWhileHeld" xml:space="preserve">
+    <value>While held: go back to no transpose</value>
+  </data>
+  <data name="TransposeSourceTryHeading" xml:space="preserve">
+    <value>Try it</value>
+  </data>
+  <data name="TransposeTryPrompt" xml:space="preserve">
+    <value>Press a key on the keyboard to see what it does. Nothing plays.</value>
+  </data>
+  <data name="TransposeTryNoSource" xml:space="preserve">
+    <value>Pick a keyboard, then press a key on it to see what it does.</value>
+  </data>
+  <data name="TransposeTriedUpFormat" xml:space="preserve">
+    <value>{0}: up {1}</value>
+  </data>
+  <data name="TransposeTriedDownFormat" xml:space="preserve">
+    <value>{0}: down {1}</value>
+  </data>
+  <data name="TransposeTriedNoneFormat" xml:space="preserve">
+    <value>{0}: no transpose</value>
+  </data>
+  <data name="TransposeTriedOutsideFormat" xml:space="preserve">
+    <value>{0}: plays as usual</value>
+  </data>
+  <data name="StudioColumnTranspose" xml:space="preserve">
+    <value>Transpose source</value>
+  </data>
+  <data name="StudioTransposeHelp" xml:space="preserve">
+    <value>The keyboard whose keys set live transpose, its channel and the key that means no transpose. Select the button beside it to change it.</value>
+  </data>
+  <data name="StudioUsedByTranspose" xml:space="preserve">
+    <value>Live transpose</value>
+  </data>
+  <data name="StudioTransposeKeyFormat" xml:space="preserve">
+    <value>Root {0}</value>
+  </data>
+  <data name="StudioTransposeSummaryFormat" xml:space="preserve">
+    <value>{0}. The key that means no transpose is {1}.</value>
+  </data>
 </root>

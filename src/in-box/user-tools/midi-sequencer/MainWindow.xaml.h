@@ -107,6 +107,7 @@ namespace winrt::midisequencer::implementation
         std::shared_ptr<EventListState> m_eventList{};
         void OnRemoteControlClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnStudioSetupClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
+        void OnSetTransposeSourceClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnCloseWindowClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
 
         void OnGoToStartClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
@@ -1509,6 +1510,37 @@ namespace winrt::midisequencer::implementation
         // playback moves the music.
         winrt::hstring HarmonyHeaderKeyText(_In_ seq::KeyChange const& key);
 
+        // ---- the transpose source (MainWindowTransposeSource.cpp, design section 67) ----
+        // Set transpose source…; back to Studio setup afterward when opened from there.
+        void ShowSetTransposeSource(_In_ bool backToStudio);
+
+        // The choices in use: Set transpose source's while it's open, the PC's otherwise.
+        seq::TransposeSourceSettings TransposeSourceInUse() const;
+
+        // Tells the service's thread which device's keys set the transpose. After the sources open.
+        void UpdateTransposeRoute() noexcept;
+
+        // On the service's thread: true when the message was a transpose key, or Learn's key, and
+        // goes no further.
+        bool HearTransposeSource(_In_ std::wstring const& endpointId, _In_ uint64_t timestamp, _In_reads_(wordCount) uint32_t const* words, _In_ uint8_t wordCount) noexcept;
+        bool HearTransposeLearn(_In_ std::wstring const& endpointId, _In_reads_(wordCount) uint32_t const* words, _In_ uint8_t wordCount) noexcept;
+
+        // Learn: waits for the first key on one device (on its group and channel, -1 any) or, with
+        // an empty id, on any device that sends. Stops by itself after a while.
+        void StartTransposeLearn(_In_ std::wstring const& endpointId, _In_ int8_t group, _In_ int8_t channel,
+            _In_ std::function<void(std::wstring const&, seq::HeardNote const&)> heard, _In_ std::function<void()> ended) noexcept;
+        void StopTransposeLearn() noexcept;
+        void TransposeLearnHeard(_In_ uint64_t token, _In_ std::wstring const& endpointId, _In_ seq::HeardNote note) noexcept;
+        std::vector<std::wstring> TransposeLearnSources();
+
+        // Set transpose source's choices while it's open, and what shows a key tried on them, or
+        // nothing once it closes.
+        void TryTransposeSource(_In_ std::optional<seq::TransposeSourceSettings> const& trying, _In_ std::function<void(uint8_t)> tried) noexcept;
+
+        // Studio setup's Transpose source cell: the channel, the no-transpose key, and a button
+        // that calls open.
+        xaml::FrameworkElement TransposeSourceCell(_In_ std::function<void()> open);
+
         // ---- clock and sync (MainWindowClock.cpp) ----
         void ShowClockDialog();
 
@@ -1884,12 +1916,29 @@ namespace winrt::midisequencer::implementation
         // Tracks whose mixer moves are written into lanes while the sequence plays. Not saved.
         std::unordered_set<std::wstring> m_automationArmed{};
 
-        // Live transpose (MainWindowTranspose.cpp): how the transpose keyboard is played, kept per
-        // window for now, and the amount the transport button last showed, so the headers are
-        // rebuilt only when it changes.
-        seq::LiveTransposeSettings m_transposeSettings{};
+        // Live transpose (MainWindowTranspose.cpp): the amount the transport button last showed, so
+        // the headers are rebuilt only when it changes. How the keyboard is played is the PC's
+        // setting (AppSettings::TransposeSource).
         int32_t m_shownTransposeAmount{ 0 };
         bool m_shownTransposePlaying{ false };
+
+        // The transpose source (MainWindowTransposeSource.cpp, design section 67). The route and
+        // Learn's sources and token are read on the service's thread under m_inputLock; the rest is
+        // the UI thread's. While Set transpose source is open, m_transposeTrying holds its choices,
+        // and keys from that device show in its Try it line instead of moving the music.
+        std::wstring m_transposeSourceId{};
+        seq::TransposeSourceSettings m_transposeRoute{};
+        bool m_transposeTryOnly{ false };
+        seq::TransposeInput m_transposeInput{};
+        std::vector<std::wstring> m_transposeLearnIds{};
+        int8_t m_transposeLearnGroup{ -1 };
+        int8_t m_transposeLearnChannel{ -1 };
+        uint64_t m_transposeLearnToken{ 0 };
+        std::optional<seq::TransposeSourceSettings> m_transposeTrying{};
+        std::function<void(uint8_t)> m_transposeTried{};
+        std::function<void(std::wstring const&, seq::HeardNote const&)> m_transposeLearnHeard{};
+        std::function<void()> m_transposeLearnEnded{};
+        winrt::Microsoft::UI::Dispatching::DispatcherQueueTimer m_transposeLearnTimer{ nullptr };
 
         // A mixer change being made: kept as one edit once the control rests.
         struct MixerEdit

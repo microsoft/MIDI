@@ -624,7 +624,28 @@ The arrow beside the button has more choices:
 
 - **Back to no transpose** goes back to the music as written.
 - **When a key takes effect**: **Right away**, at the **Next beat**, or at the **Next bar**. The sequencer sends each note to the device a little early, about 40 milliseconds. So with **Right away**, a key pressed just before a note may miss that note. Press a little early, or choose **Next bar** to change key on the downbeat.
-- **Set transpose source…** picks the keyboard that sets the amount. It isn't ready yet.
+- **Set transpose source…** picks the keyboard that sets the amount. See below.
+
+The choice of when a key takes effect belongs to this PC, like the transpose keyboard, so every sequence uses it.
+
+### Set transpose source
+
+Open **Set transpose source…** from the arrow beside the live transpose button, from the File menu under **Studio setup…**, or from the **Transpose source** column in Studio setup. Choose the keyboard once, and every sequence on this PC uses it.
+
+<!-- screenshot needed: the Set transpose source dialog with a keyboard chosen, Only these keys on from C1 to B1, and the Try it line showing "F1: down 19" -->
+
+- **Device** lists every MIDI device that sends, with its picture. **No source** turns the keyboard off. The tracks keep their **T**, so choosing a keyboard again brings it all back.
+- **Learn**, beside the device, waits for you to play a key. The first key you play fills in the device, its group and its channel. Clock and other messages that aren't keys are ignored. Select **Stop**, or press Esc, to stop waiting. It stops by itself after 30 seconds.
+- **Group** and **Channel** can be **Any**, or one of them, if your keyboard sends on more than one.
+- **No-transpose key** is the key that plays the music as written. It starts at middle C. Note names follow your [middle C setting]({{ site.baseurl }}/kb/where-is-middle-c/). Its **Learn** button waits for you to press the key.
+- **Only these keys** lets one keyboard transpose and play. Only the keys from the **Lowest key** to the **Highest key** set the transpose. The rest of the keyboard plays as usual. Each has its own **Learn** button.
+- **When a key takes effect** is the same choice as in the button's arrow menu.
+- **When you let go of the key**: **Stays** keeps the transpose until you press another key, the way a step sequencer's transpose works. **While held** goes back to no transpose once you let go of every key.
+- **Try it** shows what a key on the keyboard would do, such as **F3: up 5**, while the dialog is open. Nothing plays.
+
+Keys that set the transpose don't play anything, aren't recorded, and don't reach an arpeggiator. A key you press while the sequence is stopped sets the amount the next Play starts with.
+
+If a track that's armed to record listens to the same keyboard, the dialog tells you which keys it will still hear, such as "Keys from C1 to B1 set the transpose. The rest go to Lead as usual." If Studio setup has **Record from** off for the keyboard's group, the sequencer can't hear it, and the dialog says so.
 
 ## Studio setup
 
@@ -634,6 +655,9 @@ For each device and group, choose whether the sequencer uses it. A group that on
 
 - **Play to** sends the group its notes and anything else it gets. Turn it off, and the sequencer sends nothing to that group, not even the clock. A device the sequencer uses for nothing else isn't even opened.
 - **Record from** listens to what the group sends. Turn it off, and the sequencer ignores that group, including its clock.
+- **Transpose source** shows on the row of the keyboard that sets [live transpose](#live-transpose): its channel, and the key that means no transpose (**Root C3**). Select the button beside it to open **Set transpose source…**. Studio setup keeps what you chose and opens again when you're done. The keyboard gets a row of its own when no track uses it. A keyboard set to any group gets a row for each group it sends on. Studio setup is wider for this column. In a narrow window, the table scrolls sideways.
+
+<!-- screenshot needed: Studio setup with the Transpose source column, showing "Ch 1" and "Root C3" on a keyboard's row -->
 
 Then choose what else each group it plays to gets. All of these start off, so a device gets only notes until you turn them on. Only turn on what a device uses. The General MIDI Synth never gets them: it plays the notes it's sent and doesn't use the clock.
 

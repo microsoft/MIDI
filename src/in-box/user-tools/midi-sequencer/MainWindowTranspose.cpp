@@ -116,13 +116,18 @@ namespace winrt::midisequencer::implementation
     {
         try
         {
-            // Kept for this window for now. The Set transpose source window saves it.
-            m_transposeSettings.TakesEffect = when;
+            // The PC's setting, shared with Set transpose source.
+            auto& settings = seq::AppSettings::Current();
+            auto source = settings.TransposeSource();
+            source.Playing.TakesEffect = when;
+            settings.TransposeSource(source);
 
             if (m_engine != nullptr)
             {
-                m_engine->SetTransposeSettings(m_transposeSettings);
+                m_engine->SetTransposeSettings(source.Playing);
             }
+
+            UpdateTransposeRoute();
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to change when a transpose key takes effect.")
     }
@@ -132,10 +137,16 @@ namespace winrt::midisequencer::implementation
         controls::MenuFlyout menu{};
         auto weak = get_weak();
 
-        // Set transpose source… opens with the window that picks the keyboard, which comes next.
         controls::MenuFlyoutItem source{};
         source.Text(res::GetString(L"MenuSetTransposeSource"));
-        source.IsEnabled(false);
+        source.Click([weak](auto&&, auto&&)
+        {
+            try
+            {
+                if (auto s = weak.get()) { s->ShowSetTransposeSource(false); }
+            }
+            MIDIAPP_CATCH_AND_LOG(L"Unable to show Set transpose source.")
+        });
         menu.Items().Append(source);
 
         controls::MenuFlyoutItem none{};
@@ -160,7 +171,7 @@ namespace winrt::midisequencer::implementation
             controls::RadioMenuFlyoutItem item{};
             item.Text(res::GetString(key));
             item.GroupName(L"TransposeTakesEffect");
-            item.IsChecked(m_transposeSettings.TakesEffect == choice);
+            item.IsChecked(seq::AppSettings::Current().TransposeSource().Playing.TakesEffect == choice);
             item.Click([weak, choice](auto&&, auto&&) { if (auto s = weak.get()) { s->SetTransposeTakesEffect(choice); } });
             when.Items().Append(item);
         }

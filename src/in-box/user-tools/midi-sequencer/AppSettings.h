@@ -9,6 +9,7 @@
 
 #include "MidiAppSettings.h"
 #include "NoteSpelling.h"
+#include "TransposeSource.h"
 
 #include <string>
 #include <vector>
@@ -263,6 +264,11 @@ namespace midisequencer
         FollowClockSetting const& FollowClock() const noexcept { return m_followClock; }
         void FollowClock(_In_ FollowClockSetting const& value) noexcept;
 
+        // The keyboard whose keys set live transpose, which of its keys do, and how they're
+        // played (design section 67). No source until one is set.
+        TransposeSourceSettings const& TransposeSource() const noexcept { return m_transposeSource; }
+        void TransposeSource(_In_ TransposeSourceSettings const& value) noexcept;
+
         // Whether the sequencer makes its own MIDI endpoint for remote control. Off by default,
         // so a PC's device lists don't get an endpoint nobody asked for.
         bool RemoteControlEnabled() const noexcept { return m_remoteControlEnabled; }
@@ -328,6 +334,7 @@ namespace midisequencer
         std::vector<PortSetting> m_portsOff{};
         TimeCodeSetting m_timeCode{};
         FollowClockSetting m_followClock{};
+        TransposeSourceSettings m_transposeSource{};
         bool m_remoteControlEnabled{ false };
         std::wstring m_styleId{ DefaultStyleId };
     };

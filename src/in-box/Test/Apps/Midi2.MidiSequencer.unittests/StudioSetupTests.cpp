@@ -422,3 +422,66 @@ void StudioSetupTests::MessageGroupIsReadOnlyWhereThereIsOne()
     VERIFY_ARE_EQUAL(-1, MessageGroup(0x00000000u));    // utility: no op
     VERIFY_ARE_EQUAL(-1, MessageGroup(0xF0000000u));    // UMP stream
 }
+
+void StudioSetupTests::TheTransposeSourceGetsARowAfterTheFollowedClock()
+{
+    Sequence sequence{};
+    sequence.Tracks.push_back(TrackTo(L"Bass", L"device-a", 0));
+
+    auto inputs = SyncInputs({ Saved(L"drum-machine", 2, ClockOnly()) });
+    inputs.FollowedClock = Device(L"clock-box");
+    inputs.FollowedClockGroup = 0;
+    inputs.TransposeSource = Device(L"keys");
+    inputs.TransposeSourceGroup = 3;
+
+    auto const rows = StudioRows(sequence, inputs, KeyOf, NoGroups);
+
+    VERIFY_ARE_EQUAL(size_t{ 4 }, rows.size());
+    VERIFY_ARE_EQUAL(std::wstring{ L"clock-box" }, rows[1].Endpoint.Id);
+    VERIFY_IS_FALSE(rows[1].Transpose);
+
+    VERIFY_ARE_EQUAL(std::wstring{ L"keys" }, rows[2].Endpoint.Id);
+    VERIFY_ARE_EQUAL(uint8_t{ 3 }, rows[2].Group);
+    VERIFY_IS_TRUE(rows[2].Transpose);
+    VERIFY_IS_TRUE(rows[2].RecordedFrom());
+    VERIFY_IS_FALSE(rows[2].PlayedTo());
+    VERIFY_IS_FALSE(rows[2].OnlySaved);
+
+    VERIFY_ARE_EQUAL(std::wstring{ L"drum-machine" }, rows[3].Endpoint.Id);
+
+    // A track already recording from that group shares its row.
+    auto lead = TrackTo(L"Lead", L"device-a", 0);
+    lead.Source.Endpoint = Device(L"KEYS");
+    lead.Source.Group = 3;
+    sequence.Tracks.push_back(lead);
+
+    auto const shared = StudioRows(sequence, inputs, KeyOf, NoGroups);
+    VERIFY_ARE_EQUAL(size_t{ 4 }, shared.size());
+    VERIFY_ARE_EQUAL(std::wstring{ L"KEYS" }, shared[1].Endpoint.Id);
+    VERIFY_IS_TRUE(shared[1].Transpose);
+    VERIFY_ARE_EQUAL(std::wstring{ L"Lead" }, shared[1].RecordingTracks[0]);
+    VERIFY_ARE_EQUAL(std::wstring{ L"clock-box" }, shared[2].Endpoint.Id);
+}
+
+void StudioSetupTests::ATransposeSourceOnAnyGroupGetsARowForEachGroup()
+{
+    StudioInputs inputs{};
+    inputs.TransposeSource = Device(L"interface");
+    inputs.TransposeSourceGroup = -1;
+
+    auto const rows = StudioRows(Sequence{}, inputs, KeyOf, [](EndpointRef const& endpoint) -> uint16_t
+    {
+        return endpoint.Id == L"interface" ? uint16_t{ 0b0110 } : uint16_t{ 0 };
+    });
+
+    VERIFY_ARE_EQUAL(size_t{ 2 }, rows.size());
+    VERIFY_ARE_EQUAL(uint8_t{ 1 }, rows[0].Group);
+    VERIFY_ARE_EQUAL(uint8_t{ 2 }, rows[1].Group);
+    VERIFY_IS_TRUE(rows[0].Transpose);
+    VERIFY_IS_TRUE(rows[1].Transpose);
+
+    // Groups not known: the first one.
+    auto const unknown = StudioRows(Sequence{}, inputs, KeyOf, NoGroups);
+    VERIFY_ARE_EQUAL(size_t{ 1 }, unknown.size());
+    VERIFY_ARE_EQUAL(uint8_t{ 0 }, unknown[0].Group);
+}

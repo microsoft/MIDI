@@ -35,7 +35,8 @@ namespace midisequencer
         NextBar = 2,
     };
 
-    // How the transpose keyboard is played. The window keeps these; the engine uses TakesEffect.
+    // How the transpose keyboard is played. The PC's settings keep these with the transpose
+    // source (TransposeSource.h); the engine uses TakesEffect.
     struct LiveTransposeSettings
     {
         TransposeTakesEffect TakesEffect{ TransposeTakesEffect::RightAway };

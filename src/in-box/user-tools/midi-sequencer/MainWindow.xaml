@@ -610,6 +610,9 @@
                             <MenuFlyoutItem x:Uid="MenuStudioSetup" Click="OnStudioSetupClick">
                                 <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE772;" /></MenuFlyoutItem.Icon>
                             </MenuFlyoutItem>
+                            <MenuFlyoutItem x:Uid="MenuSetTransposeSourceItem" Click="OnSetTransposeSourceClick">
+                                <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE8CB;" /></MenuFlyoutItem.Icon>
+                            </MenuFlyoutItem>
                             <MenuFlyoutItem x:Uid="MenuRemoteControl" Click="OnRemoteControlClick">
                                 <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE8AF;" /></MenuFlyoutItem.Icon>
                             </MenuFlyoutItem>

@@ -61,6 +61,7 @@ namespace midisequencer
         constexpr wchar_t ValueClockOutputs[] = L"ClockOutputs";
         constexpr wchar_t ValueTimeCode[] = L"TimeCode";
         constexpr wchar_t ValueFollowClock[] = L"FollowClock";
+        constexpr wchar_t ValueTransposeSource[] = L"TransposeSource";
         constexpr wchar_t ValueClockSendsTempo[] = L"ClockSendsTempo";
         constexpr wchar_t ValueRemoteControlEnabled[] = L"RemoteControlEnabled";
         constexpr wchar_t ValuePortsOff[] = L"PortsOff";
@@ -330,6 +331,54 @@ namespace midisequencer
             return std::wstring{ o.Stringify() };
         }
 
+        TransposeSourceSettings ParseTransposeSource(_In_ std::wstring const& text) noexcept
+        {
+            TransposeSourceSettings setting{};
+
+            try
+            {
+                json::JsonObject o{ nullptr };
+
+                if (text.empty() || !json::JsonObject::TryParse(text, o))
+                {
+                    return setting;
+                }
+
+                setting.Endpoint.Id = CappedString(o, L"id");
+                setting.Endpoint.Name = CappedString(o, L"name");
+                setting.Group = static_cast<int8_t>(std::clamp(NumberOr(o, L"group", -1), -1.0, 15.0));
+                setting.Channel = static_cast<int8_t>(std::clamp(NumberOr(o, L"channel", -1), -1.0, 15.0));
+                setting.OnlyKeysInRange = BoolOr(o, L"onlyKeysInRange", false);
+                setting.LowestKey = static_cast<uint8_t>(std::clamp(NumberOr(o, L"lowestKey", 36), 0.0, 127.0));
+                setting.HighestKey = static_cast<uint8_t>(std::clamp(NumberOr(o, L"highestKey", 47), 0.0, 127.0));
+                setting.Playing.NoTransposeKey = static_cast<uint8_t>(std::clamp(NumberOr(o, L"noTransposeKey", 60), 0.0, 127.0));
+                setting.Playing.TakesEffect = static_cast<TransposeTakesEffect>(std::clamp(NumberOr(o, L"takesEffect", 0), 0.0, 2.0));
+                setting.Playing.WhileHeld = BoolOr(o, L"whileHeld", false);
+            }
+            catch (...)
+            {
+                setting = TransposeSourceSettings{};
+            }
+
+            return setting;
+        }
+
+        std::wstring WriteTransposeSource(_In_ TransposeSourceSettings const& setting)
+        {
+            json::JsonObject o{};
+            o.SetNamedValue(L"id", json::JsonValue::CreateStringValue(setting.Endpoint.Id));
+            o.SetNamedValue(L"name", json::JsonValue::CreateStringValue(setting.Endpoint.Name));
+            o.SetNamedValue(L"group", json::JsonValue::CreateNumberValue(setting.Group));
+            o.SetNamedValue(L"channel", json::JsonValue::CreateNumberValue(setting.Channel));
+            o.SetNamedValue(L"onlyKeysInRange", json::JsonValue::CreateBooleanValue(setting.OnlyKeysInRange));
+            o.SetNamedValue(L"lowestKey", json::JsonValue::CreateNumberValue(setting.LowestKey));
+            o.SetNamedValue(L"highestKey", json::JsonValue::CreateNumberValue(setting.HighestKey));
+            o.SetNamedValue(L"noTransposeKey", json::JsonValue::CreateNumberValue(setting.Playing.NoTransposeKey));
+            o.SetNamedValue(L"takesEffect", json::JsonValue::CreateNumberValue(static_cast<double>(setting.Playing.TakesEffect)));
+            o.SetNamedValue(L"whileHeld", json::JsonValue::CreateBooleanValue(setting.Playing.WhileHeld));
+            return std::wstring{ o.Stringify() };
+        }
+
         // Snap and launch values a person can pick. Anything else in the registry is ignored.
         bool IsKnownGrid(uint32_t ticks) noexcept
         {
@@ -426,6 +475,7 @@ namespace midisequencer
         m_portsOff = ParsePortsOff(ReadString(ValuePortsOff, L""));
         m_timeCode = ParseTimeCode(ReadString(ValueTimeCode, L""));
         m_followClock = ParseFollowClock(ReadString(ValueFollowClock, L""));
+        m_transposeSource = ParseTransposeSource(ReadString(ValueTransposeSource, L""));
         m_remoteControlEnabled = ReadDword(ValueRemoteControlEnabled, 0) != 0;
 
         auto style = ReadString(ValueStyle, DefaultStyleId);
@@ -745,6 +795,19 @@ namespace midisequencer
         {
             m_followClock = value;
             WriteString(ValueFollowClock, WriteFollowClock(m_followClock));
+        }
+        catch (...)
+        {
+        }
+    }
+
+    _Use_decl_annotations_
+    void AppSettings::TransposeSource(TransposeSourceSettings const& value) noexcept
+    {
+        try
+        {
+            m_transposeSource = value;
+            WriteString(ValueTransposeSource, WriteTransposeSource(m_transposeSource));
         }
         catch (...)
         {

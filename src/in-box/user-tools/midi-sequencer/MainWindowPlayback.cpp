@@ -427,6 +427,33 @@ namespace winrt::midisequencer::implementation
                     listensTo[id] = 0xFFFF;
                 }
 
+                // The keyboard whose keys set live transpose, and what Set transpose source's
+                // Learn waits on (MainWindowTransposeSource.cpp). Record from off in Studio setup
+                // leaves them out, as it does a track's source.
+                if (auto const transpose = TransposeSourceInUse(); transpose.IsOn())
+                {
+                    if (auto const id = m_directory->ResolveId(transpose.Endpoint); !id.empty())
+                    {
+                        if (std::find(sources.begin(), sources.end(), id) == sources.end())
+                        {
+                            sources.push_back(id);
+                        }
+
+                        auto& groups = listensTo[id];
+                        groups = static_cast<uint16_t>(groups | (transpose.Group >= 0 ? (1u << (transpose.Group & 0x0F)) : AnySourceGroups(transpose.Endpoint)));
+                    }
+                }
+
+                for (auto const& id : TransposeLearnSources())
+                {
+                    if (std::find(sources.begin(), sources.end(), id) == sources.end())
+                    {
+                        sources.push_back(id);
+                    }
+
+                    listensTo[id] = 0xFFFF;
+                }
+
                 // The Key and chords row's own chords, when Play chords is on (MainWindowHarmony.cpp).
                 if (auto const chords = ChordsDestination(); !chords.IsEmpty())
                 {
@@ -596,7 +623,7 @@ namespace winrt::midisequencer::implementation
             }
 
             m_engine->SetSettings(engine);
-            m_engine->SetTransposeSettings(m_transposeSettings);
+            m_engine->SetTransposeSettings(settings.TransposeSource().Playing);
             m_engine->SetFollowing(settings.FollowClock().IsOn());
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to apply the playback settings.")
@@ -1326,6 +1353,13 @@ namespace winrt::midisequencer::implementation
                 }
             }
 
+            // Set transpose source's Learn, then the keys that set live transpose: neither plays,
+            // records or reaches an arpeggiator (MainWindowTransposeSource.cpp).
+            if (HearTransposeLearn(endpointId, words, wordCount) || HearTransposeSource(endpointId, timestamp, words, wordCount))
+            {
+                return;
+            }
+
             // A note field waiting for a key (MainWindowNoteField.cpp). The key still plays on.
             HearNoteListen(endpointId, words, wordCount);
 
@@ -1536,6 +1570,7 @@ namespace winrt::midisequencer::implementation
     void MainWindow::UpdateEchoRoutes() noexcept
     {
         UpdateArpeggiatorRoutes();
+        UpdateTransposeRoute();
 
         try
         {
