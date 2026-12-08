@@ -60,5 +60,7 @@ namespace docking
     };
 
     std::optional<std::wstring> ReadUtf8File(_In_ std::filesystem::path const& path);
+    // Each write owns an exclusively created adjacent temporary file. Write/flush/replace failures
+    // are logged and leave the destination unchanged; cleanup never deletes another writer's file.
     bool WriteUtf8File(_In_ std::filesystem::path const& path, _In_ std::wstring const& text);
 }

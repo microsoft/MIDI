@@ -15,6 +15,10 @@
 #include "LayoutStore.h"
 
 #include <filesystem>
+#include <array>
+#include <barrier>
+#include <thread>
+#include <wil/resource.h>
 
 using namespace docking;
 namespace fs = std::filesystem;
@@ -60,6 +64,28 @@ namespace
         fs::create_directories(path);
         return path;
     }
+
+    struct WriteTestFolder
+    {
+        fs::path path;
+
+        WriteTestFolder()
+        {
+            GUID id{};
+            winrt::check_hresult(CoCreateGuid(&id));
+            wchar_t name[39]{};
+            winrt::check_bool(StringFromGUID2(id, name, static_cast<int>(std::size(name))) != 0);
+            path = fs::temp_directory_path() / (std::wstring{ L"windowing-write-" } + name);
+            winrt::check_bool(fs::create_directory(path));
+        }
+
+        ~WriteTestFolder()
+        {
+            std::error_code error;
+            fs::remove_all(path, error);
+            if (error) LOG_WIN32_MSG(static_cast<DWORD>(error.value()), "Unable to clean up the layout writer test folder");
+        }
+    };
 }
 
 class GeometryTests : public WEX::TestClass<GeometryTests>
@@ -165,6 +191,55 @@ class LayoutFileTests : public WEX::TestClass<LayoutFileTests>
 {
 public:
     TEST_CLASS(LayoutFileTests);
+
+    TEST_METHOD(OverlappingWritesOwnSeparateTemporaryFiles)
+    {
+        WriteTestFolder folder;
+        auto path = folder.path / L"layout.json";
+        auto oldTemp = folder.path / L"layout.json.tmp";
+        VERIFY_IS_TRUE(WriteUtf8File(oldTemp, L"unrelated temporary file"));
+        wil::unique_hfile reserved{ CreateFileW(oldTemp.c_str(), GENERIC_READ, 0, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr) };
+        VERIFY_IS_TRUE(static_cast<bool>(reserved));
+
+        std::array<std::wstring, 2> content{ std::wstring(256 * 1024, L'A'), std::wstring(256 * 1024, L'B') };
+        std::array<bool, 2> saved{};
+        std::barrier ready(2);
+        std::jthread first([&] { ready.arrive_and_wait(); saved[0] = WriteUtf8File(path, content[0]); });
+        ready.arrive_and_wait();
+        saved[1] = WriteUtf8File(path, content[1]);
+        first.join();
+        VERIFY_IS_TRUE(saved[0] && saved[1]);
+        auto final = ReadUtf8File(path);
+        VERIFY_IS_TRUE(final.has_value() && (*final == content[0] || *final == content[1]));
+        reserved.reset();
+        VERIFY_IS_TRUE(ReadUtf8File(oldTemp) == std::optional<std::wstring>{ L"unrelated temporary file" });
+        VERIFY_ARE_EQUAL(size_t{ 2 }, static_cast<size_t>(std::distance(fs::directory_iterator(folder.path), fs::directory_iterator{})));
+    }
+
+    TEST_METHOD(FailedReplacementKeepsTheDestinationAndRemovesItsOwnTemp)
+    {
+        WriteTestFolder folder;
+        auto path = folder.path / L"layout.json";
+        VERIFY_IS_TRUE(WriteUtf8File(path, L"original"));
+        wil::unique_hfile locked{ CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr) };
+        VERIFY_IS_TRUE(static_cast<bool>(locked));
+        VERIFY_IS_FALSE(WriteUtf8File(path, L"replacement"));
+        locked.reset();
+        VERIFY_IS_TRUE(ReadUtf8File(path) == std::optional<std::wstring>{ L"original" });
+        VERIFY_ARE_EQUAL(size_t{ 1 }, static_cast<size_t>(std::distance(fs::directory_iterator(folder.path), fs::directory_iterator{})));
+    }
+
+    TEST_METHOD(InvalidTextCannotReplaceTheFileButEmptyTextCan)
+    {
+        WriteTestFolder folder;
+        auto path = folder.path / L"layout.json";
+        VERIFY_IS_TRUE(WriteUtf8File(path, L"Piano \u00E9"));
+        VERIFY_IS_FALSE(WriteUtf8File(path, std::wstring(1, L'\xD800')));
+        VERIFY_IS_TRUE(ReadUtf8File(path) == std::optional<std::wstring>{ L"Piano \u00E9" });
+        VERIFY_IS_TRUE(WriteUtf8File(path, L""));
+        VERIFY_IS_TRUE(ReadUtf8File(path) == std::optional<std::wstring>{ L"" });
+        VERIFY_ARE_EQUAL(size_t{ 1 }, static_cast<size_t>(std::distance(fs::directory_iterator(folder.path), fs::directory_iterator{})));
+    }
 
     TEST_METHOD(RoundTripKeepsEverything)
     {

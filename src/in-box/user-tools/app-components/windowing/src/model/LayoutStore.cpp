@@ -14,6 +14,11 @@
 #include <algorithm>
 #include <fstream>
 #include <iterator>
+#include <limits>
+
+#include <wil/cppwinrt.h>
+#include <wil/resource.h>
+#include <wil/result_macros.h>
 
 namespace fs = std::filesystem;
 
@@ -22,6 +27,12 @@ namespace docking
     namespace
     {
         constexpr wchar_t LastFileName[] = L"last-arrangement.json";
+
+        bool WriteFailure(_In_ fs::path const& path, _In_z_ wchar_t const* operation, _In_ DWORD error)
+        {
+            LOG_WIN32_MSG(error == ERROR_SUCCESS ? ERROR_WRITE_FAULT : error, "%ls failed for %ls", operation, path.c_str());
+            return false;
+        }
 
         bool SameName(_In_ std::wstring const& a, _In_ std::wstring const& b)
         {
@@ -109,37 +120,110 @@ namespace docking
     _Use_decl_annotations_
     bool WriteUtf8File(fs::path const& path, std::wstring const& text)
     {
-        std::error_code ec;
-        fs::create_directories(path.parent_path(), ec);
-        int length = WideCharToMultiByte(CP_UTF8, 0, text.data(), static_cast<int>(text.size()), nullptr, 0, nullptr, nullptr);
-        std::string bytes(static_cast<size_t>(std::max(length, 0)), '\0');
-
-        if (length > 0)
+        try
         {
-            WideCharToMultiByte(CP_UTF8, 0, text.data(), static_cast<int>(text.size()), bytes.data(), length, nullptr, nullptr);
-        }
-
-        // Write next to the file, then swap it in, so a crash never leaves half a layout.
-        fs::path temp = path;
-        temp += L".tmp";
-
-        {
-            std::ofstream file(temp, std::ios::binary | std::ios::trunc);
-
-            if (!file)
+            if (text.size() > static_cast<size_t>((std::numeric_limits<int>::max)()))
             {
-                return false;
+                return WriteFailure(path, L"UTF-8 conversion", ERROR_FILE_TOO_LARGE);
             }
 
-            file.write(bytes.data(), static_cast<std::streamsize>(bytes.size()));
-
-            if (!file)
+            std::string bytes;
+            if (!text.empty())
             {
+                int length = WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, text.data(), static_cast<int>(text.size()), nullptr, 0, nullptr, nullptr);
+                if (length == 0)
+                {
+                    return WriteFailure(path, L"UTF-8 conversion", GetLastError());
+                }
+                bytes.resize(static_cast<size_t>(length));
+                if (WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, text.data(), static_cast<int>(text.size()), bytes.data(), length, nullptr, nullptr) != length)
+                {
+                    return WriteFailure(path, L"UTF-8 conversion", GetLastError());
+                }
+            }
+
+            if (!path.parent_path().empty())
+            {
+                std::error_code error;
+                fs::create_directories(path.parent_path(), error);
+                if (error)
+                {
+                    return WriteFailure(path, L"Folder creation", static_cast<DWORD>(error.value()));
+                }
+            }
+
+            GUID id{};
+            auto result = CoCreateGuid(&id);
+            if (FAILED(result))
+            {
+                LOG_HR_MSG(result, "Unable to name a temporary layout file");
                 return false;
             }
-        }
+            wchar_t name[39]{};
+            if (StringFromGUID2(id, name, static_cast<int>(std::size(name))) == 0)
+            {
+                return WriteFailure(path, L"Temporary file name", ERROR_INVALID_DATA);
+            }
+            fs::path temp = path;
+            temp += L".";
+            temp += name;
+            temp += L".tmp";
 
-        return MoveFileExW(temp.c_str(), path.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH) != FALSE;
+            wil::unique_hfile file{ CreateFileW(temp.c_str(), GENERIC_WRITE | DELETE, FILE_SHARE_DELETE, nullptr,
+                CREATE_NEW, FILE_ATTRIBUTE_NORMAL, nullptr) };
+            if (!file)
+            {
+                return WriteFailure(temp, L"Temporary file creation", GetLastError());
+            }
+
+            // Keep the handle through replacement. Failure deletes only this file, not a path
+            // that another writer might now own. No cleanup is armed until CREATE_NEW succeeds.
+            auto cleanup = wil::scope_exit([&]
+                {
+                    FILE_DISPOSITION_INFO disposition{ TRUE };
+                    if (!SetFileInformationByHandle(file.get(), FileDispositionInfo, &disposition, sizeof(disposition)))
+                    {
+                        WriteFailure(temp, L"Temporary file cleanup", GetLastError());
+                    }
+                });
+
+            size_t offset = 0;
+            while (offset < bytes.size())
+            {
+                auto count = static_cast<DWORD>(std::min<size_t>(bytes.size() - offset, 1 << 20));
+                DWORD written = 0;
+                if (!WriteFile(file.get(), bytes.data() + offset, count, &written, nullptr))
+                {
+                    return WriteFailure(temp, L"File write", GetLastError());
+                }
+                if (written == 0)
+                {
+                    return WriteFailure(temp, L"File write", ERROR_WRITE_FAULT);
+                }
+                offset += written;
+            }
+            if (!FlushFileBuffers(file.get()))
+            {
+                return WriteFailure(temp, L"File flush", GetLastError());
+            }
+            if (!MoveFileExW(temp.c_str(), path.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH))
+            {
+                return WriteFailure(path, L"File replacement", GetLastError());
+            }
+
+            cleanup.release();
+            return true;
+        }
+        catch (winrt::hresult_error const&)
+        {
+            LOG_CAUGHT_EXCEPTION();
+            return false;
+        }
+        catch (std::exception const&)
+        {
+            LOG_CAUGHT_EXCEPTION();
+            return false;
+        }
     }
 
     _Use_decl_annotations_
