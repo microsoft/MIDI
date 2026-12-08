@@ -78,3 +78,14 @@ void KeyRoutingTests::AStagePadTakesSpaceSoItLaunchesInsteadOfPlaying()
     VERIFY_IS_FALSE(FocusedPartTakesKey(FocusedPart::StagePad, WindowKey::Delete, false, false));
     VERIFY_IS_FALSE(FocusedPartTakesKey(FocusedPart::StagePad, WindowKey::Space, true, false));
 }
+
+void KeyRoutingTests::ATracksMuteOrSoloLeavesSpaceToPlayAndStop()
+{
+    // Space plays and stops from a focused M or S, as from R, T, I and E (design section 76).
+    // Enter, which holds M or S, isn't a window key.
+    VERIFY_IS_FALSE(FocusedPartTakesKey(FocusedPart::TrackFlag, WindowKey::Space, false, false));
+    VERIFY_IS_FALSE(FocusedPartTakesKey(FocusedPart::TrackFlag, WindowKey::Space, false, true));
+    VERIFY_IS_FALSE(FocusedPartTakesKey(FocusedPart::TrackFlag, WindowKey::Delete, false, false));
+    VERIFY_IS_FALSE(FocusedPartTakesKey(FocusedPart::TrackFlag, WindowKey::Home, false, false));
+    VERIFY_IS_FALSE(FocusedPartTakesKey(FocusedPart::Other, WindowKey::Space, false, false));
+}

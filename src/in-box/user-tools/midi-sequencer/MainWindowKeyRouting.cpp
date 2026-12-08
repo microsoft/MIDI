@@ -51,15 +51,20 @@ namespace winrt::midisequencer::implementation
             }
 
             // A scene pad in the stage view (MainWindowStage.cpp): Space launches it. A performance
-            // effect button (MainWindowEffects.cpp) holds its effect while Space is down, and a
-            // track's M or S (MainWindowMuteGroups.cpp) clicks, or holds while Space is held.
+            // effect button (MainWindowEffects.cpp) holds its effect while Space is down. A track's
+            // M or S (MainWindowMuteGroups.cpp) leaves Space to play and stop; Enter clicks or holds it.
             if (auto const element = focused.try_as<xaml::FrameworkElement>(); element != nullptr)
             {
                 auto const tag = winrt::unbox_value_or<winrt::hstring>(element.Tag(), L"");
 
-                if (tag == L"StagePad" || tag == L"EffectButton" || tag == L"MomentaryFlag")
+                if (tag == L"StagePad" || tag == L"EffectButton")
                 {
                     return seq::FocusedPart::StagePad;
+                }
+
+                if (tag == L"MomentaryFlag")
+                {
+                    return seq::FocusedPart::TrackFlag;
                 }
             }
 

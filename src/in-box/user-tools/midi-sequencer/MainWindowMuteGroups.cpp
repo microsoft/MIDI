@@ -9,8 +9,8 @@
 // are in MuteGroups.h; this is the window's part.
 //
 // - M and S on a track's header and on its mixer strip click as before when pressed briefly. Held
-//   longer than MomentaryHoldMilliseconds, by the pointer, a finger, or Space or Enter while it has
-//   the focus, the switch flips only while it's held. The button's own click at the end of a hold
+//   longer than MomentaryHoldMilliseconds, by the pointer, a finger, or Enter while it has the focus,
+//   the switch flips only while it's held. Space plays and stops there, as everywhere (KeyRouting.h). The button's own click at the end of a hold
 //   is put back, so a hold is never an undo step. A screen reader's Invoke is a click.
 // - Remote control controllers 26 and 27 hold them too (MainWindowRemote.cpp). A switch held from
 //   two places is let go when both let go.
@@ -31,9 +31,10 @@ namespace winrt::midisequencer::implementation
 {
     namespace
     {
+        // Only Enter: Space is the window's play and stop (FocusedPart::TrackFlag).
         bool IsHoldKey(_In_ winrt::Windows::System::VirtualKey key) noexcept
         {
-            return key == winrt::Windows::System::VirtualKey::Space || key == winrt::Windows::System::VirtualKey::Enter;
+            return key == winrt::Windows::System::VirtualKey::Enter;
         }
 
         // One M or S button's press. The button's Click handler owns it.
@@ -55,7 +56,7 @@ namespace winrt::midisequencer::implementation
         std::erase_if(m_momentaryButtons, [](MomentaryButton const& entry) { return entry.Button.get() == nullptr; });
         m_momentaryButtons.push_back(MomentaryButton{ winrt::make_weak(toggle), trackId, flag });
 
-        // Space belongs to the button while it has the focus (MainWindowKeyRouting.cpp).
+        // Space plays and stops while it has the focus (FocusedPart::TrackFlag, MainWindowKeyRouting.cpp).
         toggle.Tag(winrt::box_value(L"MomentaryFlag"));
 
         auto const help = res::GetString(flag == L'M' ? L"MomentaryMuteHelp" : L"MomentarySoloHelp");
@@ -216,7 +217,7 @@ namespace winrt::midisequencer::implementation
         toggle.AddHandler(xaml::UIElement::PointerCanceledEvent(), letGo, true);
         toggle.AddHandler(xaml::UIElement::PointerCaptureLostEvent(), letGo, true);
 
-        // Space and Enter: a short press clicks, a long one holds. Handled here, so the button
+        // Enter: a short press clicks, a long one holds. Handled here, so the button
         // doesn't click as well, and a key held down doesn't click it over and over.
         toggle.PreviewKeyDown([begin](auto&&, input::KeyRoutedEventArgs const& args)
         {

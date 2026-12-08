@@ -62,7 +62,7 @@ To see how much a track holds, point at its name. The tooltip says how many clip
 
 Folders keep tracks together. Muting or soloing a folder mutes or solos everything in it. Right-click a track for more, such as **Pin**, which keeps a track above everything that scrolls.
 
-To mute or solo a track for just a moment, hold its **M** or **S** down. It switches while you hold it and switches back when you let go. A quick click still turns it on or off, as before. Use the mouse, a finger, or Space or Enter while the button has the focus, in the track list or in the [MIDI Mixer](#the-midi-mixer). Holding a button doesn't change the saved sequence, so there's nothing to undo. A remote control can do it too, with controllers 26 and 27.
+To mute or solo a track for just a moment, hold its **M** or **S** down. It switches while you hold it and switches back when you let go. A quick click still turns it on or off, as before. Use the mouse, a finger, or Enter while the button has the focus, in the track list or in the [MIDI Mixer](#the-midi-mixer). Space still plays and stops there, as it does everywhere. Holding a button doesn't change the saved sequence, so there's nothing to undo. A remote control can do it too, with controllers 26 and 27.
 
 **Mute groups** let tracks take turns. In **Track setup**, or under a track's strip in the MIDI Mixer, pick a letter from A to H for **Mute group**. When you unmute a track, the other tracks with the same letter mute. For example, put three drum loops in group A, and unmuting one swaps it in for the others. Changing a track's group, and the mutes it causes, can be undone. Holding a muted track's **M** plays it, and quiets the rest of its group, only while you hold it.
 
@@ -1128,7 +1128,7 @@ Keys without Ctrl, such as Space, L or Delete, don't work while you're typing in
 | Space, with no pad picked | Play, or stop if it's playing | Stage view |
 | Esc or F11 | Leave the stage view | Stage view |
 | Space or Enter, held on an effect button | Hold that performance effect | Stage view and the Effects pop-up |
-| Space or Enter, on a track's M or S | Press quickly to mute or solo it. Hold it down to mute or solo it only while it's held | Track list and the MIDI Mixer |
+| Enter, on a track's M or S | Press quickly to mute or solo it. Hold it down to mute or solo it only while it's held. Space plays and stops there, as everywhere | Track list and the MIDI Mixer |
 | Arrow keys, Page Up, Page Down, Home or End, on Intensity or Variation | Move it a little, a lot, or to the bottom or top | Stage view and the MIDI Mixer |
 | V | Use the Select tool | Clip editor |
 | B | Use the Draw tool | Clip editor |

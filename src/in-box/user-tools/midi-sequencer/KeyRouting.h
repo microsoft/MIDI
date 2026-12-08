@@ -44,6 +44,11 @@ namespace midisequencer
 
         // A scene pad in the stage view (design section 73): Space launches it, as Enter does.
         StagePad,
+
+        // A track's M or S on its header or mixer strip (design section 76). It takes none of the
+        // window's keys, so Space plays and stops there, as on R, T, I and E (which are Other).
+        // Enter, which isn't one of them, clicks it, and held down holds it.
+        TrackFlag,
     };
 
     // The window's shortcuts that a focused part might want for itself.
