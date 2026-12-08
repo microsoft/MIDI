@@ -38,6 +38,7 @@
 #include <string_view>
 #include <vector>
 
+#include "LiveChords.h"
 #include "SequenceModel.h"
 
 namespace midisequencer
@@ -111,8 +112,9 @@ namespace midisequencer
     // Each note one pass of a Strum plays that starts inside [fromTick, toTick). songTick maps a
     // tick to where it is in the song, for the Key and chords row (RenderOptions::SongTick); left
     // out, a tick is where it is. keys are the keys held on the track's source, for a Strum that
-    // plays them; without them it plays nothing, which is what an export gets. harmonyShift moves
-    // the chords it reads, for live transpose (RenderOptions::HarmonyShift).
+    // plays them; without them it plays nothing, which is what an export gets.     live moves
+        // the chords it reads for live transpose, or replaces them with the chord played on the
+        // keyboard (LiveChords.h).
     void ForEachStrumNote(
         _In_ Sequence const& sequence,
         _In_ Clip const& clip,
@@ -124,7 +126,7 @@ namespace midisequencer
         _In_ std::function<void(Note const&)> const& add,
         _In_opt_ std::function<int64_t(int64_t)> const* songTick = nullptr,
         _Inout_opt_ ArpeggiatorInput* keys = nullptr,
-        _In_ int32_t harmonyShift = 0);
+        _In_ LiveHarmony const& live = {});
 
     bool IsStrum(_In_ Clip const& clip) noexcept;
 

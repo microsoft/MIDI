@@ -309,7 +309,7 @@ namespace midisequencer
         int64_t toTick,
         std::function<void(Note const&)> const& add,
         std::function<int64_t(int64_t)> const* songTick,
-        int32_t harmonyShift)
+        LiveHarmony const& live)
     {
         if (!IsBlockChords(clip))
         {
@@ -319,7 +319,7 @@ namespace midisequencer
         auto const& generator = *clip.Generator;
         auto const fromTrack = generator.ArpSource == ArpeggiatorSource::Track;
 
-        if (!fromTrack && (!sequence.Harmony || sequence.Harmony->Chords.empty()))
+        if (!fromTrack && !HasChordsToRead(sequence, live))
         {
             return;
         }
@@ -381,16 +381,16 @@ namespace midisequencer
             if (!fromTrack)
             {
                 auto const song = toSong(tick);
-                auto const found = ChordAt(*sequence.Harmony, song);
+                auto const found = PlayingChordAt(sequence, live, song);
 
-                if (found == nullptr)
+                if (!found.has_value())
                 {
                     return std::nullopt;
                 }
 
-                // Live transpose moves the chord it reads, and the chord is voiced from that.
-                auto const moved = TransposedChord(*found, harmonyShift);
-                auto const playing = &moved;
+                // Live transpose moves the chord it reads, or the keyboard's chord replaces it,
+                // and the chord is voiced from that.
+                auto const playing = &*found;
 
                 held.Start = tick - (song - playing->Tick);
                 held.End = tick + (playing->Tick + playing->Length - song);
@@ -444,9 +444,8 @@ namespace midisequencer
             if (!fromTrack)
             {
                 auto const song = toSong(tick);
-                auto const& chords = sequence.Harmony->Chords;
-                auto const found = std::lower_bound(chords.begin(), chords.end(), song, [](ChordEvent const& chord, int64_t at) { return chord.Tick < at; });
-                return found == chords.end() ? passEnd : std::min(passEnd, tick + (found->Tick - song));
+                auto const found = NextChordStart(sequence, live, song);
+                return !found.has_value() ? passEnd : std::min(passEnd, tick + (*found - song));
             }
 
             // Another track's chord changes are looked for on the steps.

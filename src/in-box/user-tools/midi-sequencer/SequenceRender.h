@@ -15,8 +15,11 @@
 #include <array>
 #include <cstdint>
 #include <functional>
+#include <limits>
+#include <optional>
 #include <vector>
 
+#include "LiveChords.h"
 #include "SequenceModel.h"
 
 namespace midisequencer
@@ -45,6 +48,10 @@ namespace midisequencer
         // Live transpose leaves it alone (design section 66): a generator made it from the Key and
         // chords row already moved by RenderOptions::HarmonyShift, or it's what a player holds.
         bool SkipsLiveTranspose{ false };
+
+        // Made from the chords the Key and chords row has, by the Strum, Block chords or the
+        // arpeggiator: a new chord from the keyboard ends it early (design section 69).
+        bool ReadsChords{ false };
     };
 
     // A file can place a one-tick looping clip for a billion ticks. One render stops here rather
@@ -103,6 +110,14 @@ namespace midisequencer
         // generators with Song key). They voice what they read and mark their notes
         // SkipsLiveTranspose, so the engine doesn't move them again. 0 everywhere but playback.
         int32_t HarmonyShift{ 0 };
+
+        // Chords from the keyboard (design section 69): the chord played on the transpose
+        // keyboard, which replaces the Key and chords row's chord for every track, the song tick
+        // where it started, and where the next one takes over (LiveHarmony in LiveChords.h).
+        // Nothing everywhere but playback.
+        std::optional<KeyboardChord> LiveChord{};
+        int64_t LiveChordStart{ std::numeric_limits<int64_t>::min() };
+        int64_t ChordsEndBy{ std::numeric_limits<int64_t>::max() };
 
         size_t MaximumMessages{ MaximumRenderedMessages };
 

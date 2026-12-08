@@ -184,19 +184,14 @@ namespace midisequencer
     }
 
     _Use_decl_annotations_
-    std::optional<GeneratorSettings> GeneratorInSongKey(Sequence const& sequence, GeneratorSettings const& generator, int64_t tick, int32_t harmonyShift)
+    std::optional<GeneratorSettings> GeneratorInSongKey(Sequence const& sequence, GeneratorSettings const& generator, int64_t tick, LiveHarmony const& live)
     {
         if (!generator.SongKey || !GeneratorUsesKey(generator.Type))
         {
             return std::nullopt;
         }
 
-        auto key = SongKeyAt(sequence, tick);
-
-        if (key && harmonyShift != 0)
-        {
-            key = TransposedKey(*key, harmonyShift);
-        }
+        auto const key = PlayingKeyAt(sequence, live, tick, true);
 
         if (!key || (key->Root % 12 == generator.ScaleRoot % 12 && key->Scale == generator.Scale))
         {
@@ -221,14 +216,14 @@ namespace midisequencer
     }
 
     _Use_decl_annotations_
-    std::optional<Clip> ClipInSongKey(Sequence const& sequence, Clip const& clip, int64_t songTick, int32_t harmonyShift)
+    std::optional<Clip> ClipInSongKey(Sequence const& sequence, Clip const& clip, int64_t songTick, LiveHarmony const& live)
     {
         if (clip.Kind != ClipKind::Generator || !clip.Generator.has_value())
         {
             return std::nullopt;
         }
 
-        auto moved = GeneratorInSongKey(sequence, *clip.Generator, songTick, harmonyShift);
+        auto moved = GeneratorInSongKey(sequence, *clip.Generator, songTick, live);
 
         if (!moved)
         {
@@ -241,28 +236,27 @@ namespace midisequencer
     }
 
     _Use_decl_annotations_
-    bool GeneratorReadsSongKey(Sequence const& sequence, Clip const& clip, int64_t songTick) noexcept
+    bool GeneratorReadsSongKey(Sequence const& sequence, Clip const& clip, int64_t songTick, LiveHarmony const& live) noexcept
     {
         return clip.Kind == ClipKind::Generator && clip.Generator.has_value() && clip.Generator->SongKey &&
-            GeneratorUsesKey(clip.Generator->Type) && SongKeyAt(sequence, songTick).has_value();
+            GeneratorUsesKey(clip.Generator->Type) && PlayingKeyAt(sequence, live, songTick, false).has_value();
     }
 
     _Use_decl_annotations_
-    Note AsPlayed(Sequence const& sequence, Clip const& clip, Note note, int64_t songTick, int32_t harmonyShift) noexcept
+    Note AsPlayed(Sequence const& sequence, Clip const& clip, Note note, int64_t songTick, LiveHarmony const& live) noexcept
     {
         try
         {
-            if (auto const move = FollowKeyMove(sequence, clip, songTick); move.has_value())
+            if (auto const move = FollowKeyMove(sequence, clip, songTick, live); move.has_value())
             {
                 note.Number = MoveByScaleSteps(note.Number, move->first, move->second);
             }
             else if (clip.Kind == ClipKind::Generator && clip.Generator.has_value() && clip.Generator->ChordTones &&
-                GeneratorUsesKey(clip.Generator->Type) && sequence.Harmony.has_value() && !sequence.Harmony->Chords.empty() &&
-                StartsBeat(sequence.Meter, songTick))
+                GeneratorUsesKey(clip.Generator->Type) && HasChordsToRead(sequence, live) && StartsBeat(sequence.Meter, songTick))
             {
-                if (auto const chord = ChordAt(*sequence.Harmony, songTick); chord != nullptr)
+                if (auto const chord = PlayingChordAt(sequence, live, songTick); chord.has_value())
                 {
-                    note.Number = NearestChordTone(note.Number, harmonyShift != 0 ? TransposedChord(*chord, harmonyShift) : *chord);
+                    note.Number = NearestChordTone(note.Number, *chord);
                 }
             }
         }
@@ -450,14 +444,14 @@ namespace midisequencer
     }
 
     _Use_decl_annotations_
-    std::optional<std::pair<KeyChange, KeyChange>> FollowKeyMove(Sequence const& sequence, Clip const& clip, int64_t tick) noexcept
+    std::optional<std::pair<KeyChange, KeyChange>> FollowKeyMove(Sequence const& sequence, Clip const& clip, int64_t tick, LiveHarmony const& live) noexcept
     {
         if (!ClipFollowsKey(clip))
         {
             return std::nullopt;
         }
 
-        auto const key = SongKeyAt(sequence, tick);
+        auto const key = PlayingKeyAt(sequence, live, tick, false);
         KeyChange const written{ 0, clip.WrittenRoot, clip.WrittenScale };
 
         if (!key || SameKey(*key, written))

@@ -155,6 +155,18 @@ namespace winrt::midisequencer::implementation
         none.Click([weak](auto&&, auto&&) { if (auto s = weak.get()) { s->BackToNoTranspose(); } });
         menu.Items().Append(none);
 
+        // Chords from the keyboard (design section 69): the way back after Stays.
+        auto const liveChord = m_engine != nullptr && m_engine->LiveChord().has_value();
+
+        if (liveChord || seq::AppSettings::Current().TransposeSource().KeysDo == seq::TransposeKeysDo::Chords)
+        {
+            controls::MenuFlyoutItem row{};
+            row.Text(res::GetString(L"MenuBackToRowChords"));
+            row.IsEnabled(liveChord);
+            row.Click([weak](auto&&, auto&&) { if (auto s = weak.get()) { s->BackToRowChords(); } });
+            menu.Items().Append(row);
+        }
+
         menu.Items().Append(controls::MenuFlyoutSeparator{});
 
         controls::MenuFlyoutSubItem when{};
@@ -192,6 +204,9 @@ namespace winrt::midisequencer::implementation
 
             // While stopped, an amount waiting for Play is shown dimmed.
             LiveTransposeAmountText().Opacity(!playing && amount != 0 ? 0.55 : 1.0);
+
+            // A chord from the keyboard shows on the Key and chords row header.
+            UpdateLiveChordShown();
 
             if (amount == m_shownTransposeAmount && playing == m_shownTransposePlaying)
             {

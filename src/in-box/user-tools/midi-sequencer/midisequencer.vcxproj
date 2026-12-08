@@ -161,6 +161,7 @@
     <ClInclude Include="RemoteControl.h" />
     <ClInclude Include="LiveTranspose.h" />
     <ClInclude Include="TransposeSource.h" />
+    <ClInclude Include="LiveChords.h" />
     <ClInclude Include="PerformanceRecorder.h" />
     <ClInclude Include="RemoteEndpoint.h" />
     <ClInclude Include="GlassLayoutWriter.h" />
@@ -397,6 +398,7 @@
     <ClCompile Include="MainWindowRemote.cpp" />
     <ClCompile Include="MainWindowTranspose.cpp" />
     <ClCompile Include="MainWindowTransposeSource.cpp" />
+    <ClCompile Include="MainWindowLiveChords.cpp" />
     <ClCompile Include="MainWindowPerformance.cpp" />
     <ClCompile Include="MainWindowPattern.cpp" />
     <ClCompile Include="MainWindowGenerator.cpp" />
@@ -578,6 +580,12 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="TransposeSource.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="LiveChords.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="PlaybackEngineLiveChords.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="PerformanceRecorder.cpp">

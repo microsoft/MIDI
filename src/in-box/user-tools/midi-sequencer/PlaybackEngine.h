@@ -27,6 +27,7 @@
 #include <limits>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <string>
 #include <thread>
 #include <unordered_map>
@@ -38,6 +39,7 @@
 #include "SequenceRender.h"
 #include "GeneratorListen.h"
 #include "LiveTranspose.h"
+#include "LiveChords.h"
 #include "PerformanceRecorder.h"
 
 #include "ClockFollower.h"
@@ -335,6 +337,18 @@ namespace midisequencer
         // The amount in effect now while playing, or the one waiting for Play while stopped.
         int32_t TransposeAmount() const;
 
+        // Chords from the keyboard (design section 69). A chord played on the transpose keyboard
+        // in Chords, with the time it was played, replaces the Key and chords row's chord for
+        // every track while playing; nothing goes back to the row. It takes effect as the
+        // transpose settings say, or right away when rightAway asks, but never inside what's
+        // already been handed over. Notes made from the chord before it end where it takes
+        // over. While stopped, it's the chord the next Play starts with. Stop goes back to the
+        // row. Any thread; a timestamp of 0 means now.
+        void SetLiveChord(_In_ uint64_t timestamp, _In_ std::optional<KeyboardChord> const& chord, _In_ bool rightAway = false);
+
+        // The chord in effect now while playing, or the one waiting for Play while stopped.
+        std::optional<KeyboardChord> LiveChord() const;
+
         // Record performance (design section 68). While a tap is set, everything sent for a track
         // goes into it too, at its beat, with the tempo, meter, key and tags as they play, scene
         // launches, transpose changes and jumps as markers, and Start and Stop. Set while playing,
@@ -370,6 +384,9 @@ namespace midisequencer
             uint16_t Velocity{ 0 };
 
             bool HandedOver{ false };
+
+            // Made from a chord the Key and chords row has: a chord from the keyboard ends it.
+            bool ReadsChords{ false };
         };
 
         struct ChannelKey
@@ -452,6 +469,23 @@ namespace midisequencer
         bool TransposesTrack(_In_ Track const& track) const noexcept;
         void MoveForLiveTranspose(_In_ std::wstring const& trackId, _In_ bool transposes, _In_ int32_t amount, _Inout_ std::vector<RenderedMessage>& messages);
         void ResetTransposeLocked(_In_ int32_t amount);
+
+        // Chords from the keyboard. A chord and the unwrapped tick it takes effect at; the one in
+        // effect at a tick; where the next change after one is (or until); the options a piece
+        // of a track is rendered with; and ending the notes made from the old chord.
+        struct LiveChordChange
+        {
+            int64_t AtUnwrapped{ 0 };
+            std::optional<KeyboardChord> Chord{};
+        };
+
+        LiveChordChange const& LiveChordAt(_In_ int64_t unwrapped) const noexcept;
+        int64_t NextLiveChordChange(_In_ int64_t afterUnwrapped, _In_ int64_t until) const noexcept;
+        void SetLiveChordOptions(_In_ int64_t pieceUnwrapped, _Inout_ RenderOptions& options) const;
+        void EndChordNotesAt(_In_ int64_t unwrapped);
+        void ResetLiveChordLocked(_In_ std::optional<KeyboardChord> chord);
+        PerformanceEvent LiveChordMarker(_In_ std::optional<KeyboardChord> const& chord, _In_ int64_t tick) const;
+
         void QueueNoteOff(
             _In_ std::wstring const& trackId,
             _In_ EndpointRef const& endpoint,
@@ -462,7 +496,8 @@ namespace midisequencer
             _In_reads_(wordCount) uint32_t const* words,
             _In_ uint8_t wordCount,
             _In_ uint64_t limit,
-            _In_ uint16_t velocity = 0);
+            _In_ uint16_t velocity = 0,
+            _In_ bool readsChords = false);
         void SendDueNoteOffs(_In_ uint64_t limit);
         uint64_t LookAheadTicks() const noexcept;
 
@@ -558,6 +593,11 @@ namespace midisequencer
         // number it was written with, so a per-note message lands on the note that's sounding. At
         // most 16 groups by 16 channels by 128 notes a track.
         std::unordered_map<std::wstring, std::unordered_map<uint32_t, uint8_t>> m_transposedNotes{};
+
+        // Chords from the keyboard: the chord playback started with (or that waits for Play) and
+        // where it began, then each change at the unwrapped tick it takes effect, oldest first.
+        LiveChordChange m_liveChordBase{};
+        std::vector<LiveChordChange> m_liveChordChanges{};
 
         // Record performance: where everything goes, how far through this stretch of playback the
         // tempo, meter, key and tags have gone in, markers waiting for the unwrapped tick they

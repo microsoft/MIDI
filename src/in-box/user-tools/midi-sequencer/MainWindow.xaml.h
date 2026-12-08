@@ -1519,6 +1519,14 @@ namespace winrt::midisequencer::implementation
         // playback moves the music.
         winrt::hstring HarmonyHeaderKeyText(_In_ seq::KeyChange const& key);
 
+        // ---- chords from the keyboard (MainWindowLiveChords.cpp, design section 69) ----
+        // Rebuilds the headers when the chord from the keyboard, or whether it plays, changes.
+        void UpdateLiveChordShown() noexcept;
+        void BackToRowChords() noexcept;
+
+        // "Playing C/E from the keyboard" for the Key and chords row header, or empty.
+        winrt::hstring LiveChordHeaderText() const;
+
         // ---- record performance (MainWindowPerformance.cpp, design section 68) ----
         // On while stopped, it starts at the next Play; on while playing, it starts now. Off
         // while recording saves what was recorded.
@@ -1956,6 +1964,8 @@ namespace winrt::midisequencer::implementation
         // setting (AppSettings::TransposeSource).
         int32_t m_shownTransposeAmount{ 0 };
         bool m_shownTransposePlaying{ false };
+        std::optional<seq::KeyboardChord> m_shownLiveChord{};
+        bool m_shownLiveChordPlaying{ false };
 
         // Record performance (MainWindowPerformance.cpp). Not saved: off each time a window opens.
         // The tap is swapped from the window's thread and read from the input threads.

@@ -110,6 +110,12 @@ namespace winrt::midisequencer::implementation
                 return std::wstring{ res::FormatString(L"TransposeTriedOutsideFormat", name) };
             }
 
+            // Chords from the keyboard (design section 69): every key takes part in the chord.
+            if (settings.KeysDo == seq::TransposeKeysDo::Chords)
+            {
+                return std::wstring{ res::FormatString(L"TransposeTriedChordFormat", name) };
+            }
+
             auto const amount = seq::TransposeAmountForKey(key, settings.Playing.NoTransposeKey);
 
             if (amount == 0)
@@ -148,6 +154,7 @@ namespace winrt::midisequencer::implementation
             controls::ComboBox Device{ nullptr };
             controls::ComboBox Group{ nullptr };
             controls::ComboBox Channel{ nullptr };
+            controls::RadioButtons KeysDo{ nullptr };
             controls::ComboBox NoTranspose{ nullptr };
             controls::CheckBox OnlyKeys{ nullptr };
             controls::ComboBox Lowest{ nullptr };
@@ -181,6 +188,7 @@ namespace winrt::midisequencer::implementation
             settings.HighestKey = static_cast<uint8_t>(std::clamp(ChosenValue(state.Highest, 47), 0, 127));
             settings.Playing.TakesEffect = static_cast<seq::TransposeTakesEffect>(std::clamp(state.When.SelectedIndex(), 0, 2));
             settings.Playing.WhileHeld = state.Hold.SelectedIndex() == 1;
+            settings.KeysDo = state.KeysDo != nullptr && state.KeysDo.SelectedIndex() == 1 ? seq::TransposeKeysDo::Chords : seq::TransposeKeysDo::Transpose;
             return settings;
         }
 
@@ -299,6 +307,17 @@ namespace winrt::midisequencer::implementation
                 // ---- the keys ----
 
                 panel.Children().Append(Heading(res::GetString(L"TransposeSourceKeysHeading")));
+
+                // What the keys do: move the music, or make chords (design section 69).
+                state->KeysDo = controls::RadioButtons{};
+                state->KeysDo.Header(winrt::box_value(res::GetString(L"TransposeSourceKeysDoHeader")));
+                automation::AutomationProperties::SetName(state->KeysDo, res::GetString(L"TransposeSourceKeysDoHeader"));
+                state->KeysDo.Items().Append(winrt::box_value(res::GetString(L"TransposeSourceKeysTranspose")));
+                state->KeysDo.Items().Append(winrt::box_value(res::GetString(L"TransposeSourceKeysChords")));
+                state->KeysDo.SelectedIndex(saved.KeysDo == seq::TransposeKeysDo::Chords ? 1 : 0);
+                controls::ToolTipService::SetToolTip(state->KeysDo, winrt::box_value(res::GetString(L"TransposeSourceKeysChordsHelp")));
+                panel.Children().Append(state->KeysDo);
+                panel.Children().Append(Note(res::GetString(L"TransposeSourceKeysChordsHelp"), secondary));
 
                 state->NoTranspose = HeaderedCombo(L"TransposeSourceNoTransposeHeader", namedTemplate);
                 state->LearnRoot = LearnButton(L"TransposeLearnRootName");
@@ -442,8 +461,11 @@ namespace winrt::midisequencer::implementation
 
                     current->Group.IsEnabled(on);
                     current->Channel.IsEnabled(on);
-                    current->NoTranspose.IsEnabled(on);
-                    current->LearnRoot.IsEnabled(on);
+                    // Chords need no no-transpose key.
+                    auto const transposes = on && working.KeysDo == seq::TransposeKeysDo::Transpose;
+                    current->KeysDo.IsEnabled(on);
+                    current->NoTranspose.IsEnabled(transposes);
+                    current->LearnRoot.IsEnabled(transposes);
                     current->OnlyKeys.IsEnabled(on);
                     current->Lowest.IsEnabled(range);
                     current->LearnLowest.IsEnabled(range);
@@ -657,6 +679,7 @@ namespace winrt::midisequencer::implementation
                 state->OnlyKeys.Unchecked([refresh](auto&&, auto&&) { refresh(); });
                 state->When.SelectionChanged([refresh](auto&&, auto&&) { refresh(); });
                 state->Hold.SelectionChanged([refresh](auto&&, auto&&) { refresh(); });
+                state->KeysDo.SelectionChanged([refresh](auto&&, auto&&) { refresh(); });
 
                 controls::ScrollViewer scroller{};
                 scroller.Content(panel);
@@ -741,6 +764,12 @@ namespace winrt::midisequencer::implementation
                         {
                             strong->BackToNoTranspose();
                         }
+
+                        // The keys stop making chords: back to the Key and chords row.
+                        if (saved.KeysDo == seq::TransposeKeysDo::Chords && (!chosen.IsOn() || chosen.KeysDo != seq::TransposeKeysDo::Chords))
+                        {
+                            strong->BackToRowChords();
+                        }
                     }
 
                     trying.Done();
@@ -790,8 +819,9 @@ namespace winrt::midisequencer::implementation
 
             std::scoped_lock guard{ m_inputLock };
 
-            // Keys held on another keyboard are forgotten with it.
-            if (!IdsMatch(id, m_transposeSourceId))
+            // Keys held on another keyboard are forgotten with it, and so are keys held when what
+            // they do changes.
+            if (!IdsMatch(id, m_transposeSourceId) || settings.KeysDo != m_transposeRoute.KeysDo)
             {
                 m_transposeInput.Clear();
             }
@@ -865,6 +895,23 @@ namespace winrt::midisequencer::implementation
                         if (auto s = weak.get())
                         {
                             s->UpdateLiveTransposeButton();
+                        }
+                    });
+                }
+            }
+
+            // Chords from the keyboard (design section 69). The header follows on the next frame.
+            if (heard.ChordChanged && m_engine != nullptr)
+            {
+                m_engine->SetLiveChord(timestamp, heard.Chord);
+
+                if (m_uiQueue != nullptr)
+                {
+                    m_uiQueue.TryEnqueue([weak = get_weak()]()
+                    {
+                        if (auto s = weak.get())
+                        {
+                            s->UpdateLiveChordShown();
                         }
                     });
                 }
@@ -1096,7 +1143,7 @@ namespace winrt::midisequencer::implementation
         }
 
         auto const channel = source.Channel >= 0 ? res::FormatString(L"ChannelShortFormat", source.Channel + 1) : res::GetString(L"AnyChannel");
-        auto const key = res::FormatString(L"StudioTransposeKeyFormat", KeyName(source.Playing.NoTransposeKey));
+        auto const key = source.KeysDo == seq::TransposeKeysDo::Chords ? res::GetString(L"TransposeSourceKeysChords") : res::FormatString(L"StudioTransposeKeyFormat", KeyName(source.Playing.NoTransposeKey));
 
         controls::StackPanel words{};
         words.VerticalAlignment(xaml::VerticalAlignment::Center);

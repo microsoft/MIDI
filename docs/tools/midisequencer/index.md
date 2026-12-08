@@ -643,6 +643,7 @@ Live transpose lets you play a song in a new key while it plays, by moving chose
 The arrow beside the button has more choices:
 
 - **Back to no transpose** goes back to the music as written.
+- **Back to the Key and chords row** shows when the keyboard plays chords. It goes back to the row's chords right away. See [Chords from the keyboard](#chords-from-the-keyboard).
 - **When a key takes effect**: **Right away**, at the **Next beat**, or at the **Next bar**. The sequencer sends each note to the device a little early, about 40 milliseconds. So with **Right away**, a key pressed just before a note may miss that note. Press a little early, or choose **Next bar** to change key on the downbeat.
 - **Set transpose source…** picks the keyboard that sets the amount. See below.
 
@@ -657,6 +658,7 @@ Open **Set transpose source…** from the arrow beside the live transpose button
 - **Device** lists every MIDI device that sends, with its picture. **No source** turns the keyboard off. The tracks keep their **T**, so choosing a keyboard again brings it all back.
 - **Learn**, beside the device, waits for you to play a key. The first key you play fills in the device, its group and its channel. Clock and other messages that aren't keys are ignored. Select **Stop**, or press Esc, to stop waiting. It stops by itself after 30 seconds.
 - **Group** and **Channel** can be **Any**, or one of them, if your keyboard sends on more than one.
+- **What the keys do**: **Transpose** moves the music, as described here. **Chords** makes the keys play chords instead. See [Chords from the keyboard](#chords-from-the-keyboard).
 - **No-transpose key** is the key that plays the music as written. It starts at middle C. Note names follow your [middle C setting]({{ site.baseurl }}/kb/where-is-middle-c/). Its **Learn** button waits for you to press the key.
 - **Only these keys** lets one keyboard transpose and play. Only the keys from the **Lowest key** to the **Highest key** set the transpose. The rest of the keyboard plays as usual. Each has its own **Learn** button.
 - **When a key takes effect** is the same choice as in the button's arrow menu.
@@ -667,6 +669,23 @@ Keys that set the transpose don't play anything, aren't recorded, and don't reac
 
 If a track that's armed to record listens to the same keyboard, the dialog tells you which keys it will still hear, such as "Keys from C1 to B1 set the transpose. The rest go to Lead as usual." If Studio setup has **Record from** off for the keyboard's group, the sequencer can't hear it, and the dialog says so.
 
+### Chords from the keyboard
+
+Set **What the keys do** to **Chords** in **Set transpose source…**, and the transpose keyboard plays chords instead of moving the music. Hold a chord, and it takes the place of the chord on the [Key and chords row](#key-and-chords) on every track. The Strum, Block chords, an Arpeggiator that plays the **Chords row**, and generators with **Chord tones** all follow what you hold. It's like the Arpeggiator's **Keys you hold**, but for the whole song.
+
+<!-- screenshot needed: the Key and chords row header saying "Playing C/E from the keyboard" while a Block chords track plays -->
+
+- **Two or more keys** make a chord. The sequencer names it with the same chord types the row uses. The lowest key is the bass when it isn't the root, so E, G and C make C/E. Keys that leave out a note, such as C, E and B♭ with no G, make the smallest chord that has them all (C7).
+- **One key** plays that note with the type of the row's chord at that point. Where the row has no chord, it plays a major chord.
+- **When you let go**: with **Stays**, the chord stays until you play another one. With **While held**, letting go of keys changes the chord to the keys still down, and letting go of all of them goes back to the row.
+- **When a chord takes effect** follows the same choice as transpose: right away, at the next beat, or at the next bar. **Next bar** is the easiest way to change chords in time.
+- **The key.** The song's key stays as the row has it. If the row has no key, the key follows the root of your chord, so tracks that follow the key move with you.
+- **Only while playing.** A chord you play while the sequence is stopped is the one the next Play starts with. **Stop** goes back to the row's chords. To go back while playing, choose **Back to the Key and chords row** from the arrow beside the live transpose button.
+- The Key and chords row's header shows the chord you're holding, such as **Playing C/E from the keyboard**. Notes from the old chord end where the new one starts, so nothing keeps ringing.
+- **Record performance** marks each chord you play, such as "Chord C/E".
+
+The row itself doesn't change, and neither does **Play chords**, which still plays the chords written on the row.
+
 ## Studio setup
 
 Some devices need more than notes. A drum machine or an arpeggiator can follow the sequence's MIDI clock, and some devices start and stop with it. **Studio setup** lists every device and group the sequence plays to or records from, so you can choose that after you've made your tracks, instead of before. Open it from the File menu, by selecting the number of devices in the status bar, or from **Clock and sync**.
@@ -675,7 +694,7 @@ For each device and group, choose whether the sequencer uses it. A group that on
 
 - **Play to** sends the group its notes and anything else it gets. Turn it off, and the sequencer sends nothing to that group, not even the clock. A device the sequencer uses for nothing else isn't even opened.
 - **Record from** listens to what the group sends. Turn it off, and the sequencer ignores that group, including its clock.
-- **Transpose source** shows on the row of the keyboard that sets [live transpose](#live-transpose): its channel, and the key that means no transpose (**Root C3**). Select the button beside it to open **Set transpose source…**. Studio setup keeps what you chose and opens again when you're done. The keyboard gets a row of its own when no track uses it. A keyboard set to any group gets a row for each group it sends on. Studio setup is wider for this column. In a narrow window, the table scrolls sideways.
+- **Transpose source** shows on the row of the keyboard that sets [live transpose](#live-transpose): its channel, and the key that means no transpose (**Root C3**), or **Chords** when its keys [play chords](#chords-from-the-keyboard). Select the button beside it to open **Set transpose source…**. Studio setup keeps what you chose and opens again when you're done. The keyboard gets a row of its own when no track uses it. A keyboard set to any group gets a row for each group it sends on. Studio setup is wider for this column. In a narrow window, the table scrolls sideways.
 
 <!-- screenshot needed: Studio setup with the Transpose source column, showing "Ch 1" and "Root C3" on a keyboard's row -->
 

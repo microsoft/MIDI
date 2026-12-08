@@ -269,21 +269,34 @@ namespace midisequencer
 
             // Live transpose (design section 66): a generator that reads the row reads it moved by
             // the shift and voices from that, so its notes aren't moved again. Everything else is
-            // made as written and moved by the engine.
-            auto const readsKey = generated && GeneratorReadsSongKey(sequence, clip, songTick(passStart));
-            auto const keyShift = readsKey ? options.HarmonyShift : 0;
+            // made as written and moved by the engine. A chord from the keyboard (section 69)
+            // replaces the row's chord for every track, moved or not.
+            LiveHarmony live{};
+            live.Chord = options.LiveChord;
+            live.ChordStart = options.LiveChordStart;
+            live.ChordsEndBy = options.ChordsEndBy;
+
+            auto const readsKey = generated && GeneratorReadsSongKey(sequence, clip, songTick(passStart), live);
+            auto keyLive = live;
+            keyLive.Shift = readsKey ? options.HarmonyShift : 0;
 
             // The arpeggiator, the Strum and Block chords: keys held are played as they're played,
             // and chords from the row are read moved. Only another track's notes are moved after.
-            auto const chordsShift = generated && clip.Generator->ArpSource != ArpeggiatorSource::Track ? options.HarmonyShift : 0;
+            auto chordsLive = live;
+            chordsLive.Shift = generated && clip.Generator->ArpSource != ArpeggiatorSource::Track ? options.HarmonyShift : 0;
             auto const skipsMove = generated && (clip.Generator->Type == GeneratorType::Arpeggiator || clip.Generator->Type == GeneratorType::Strum ||
                 clip.Generator->Type == GeneratorType::BlockChords) ? clip.Generator->ArpSource != ArpeggiatorSource::Track : readsKey;
 
-            auto const markSkips = [&messages, skipsMove](size_t first)
+            // Notes made from the row's chords end where a new chord from the keyboard starts.
+            auto const readsChords = generated && clip.Generator->ArpSource == ArpeggiatorSource::Chords && (clip.Generator->Type == GeneratorType::Arpeggiator ||
+                clip.Generator->Type == GeneratorType::Strum || clip.Generator->Type == GeneratorType::BlockChords);
+
+            auto const markSkips = [&messages, skipsMove, readsChords](size_t first)
             {
-                for (auto i = first; skipsMove && i < messages.size(); ++i)
+                for (auto i = first; (skipsMove || readsChords) && i < messages.size(); ++i)
                 {
-                    messages[i].SkipsLiveTranspose = true;
+                    messages[i].SkipsLiveTranspose = messages[i].SkipsLiveTranspose || skipsMove;
+                    messages[i].ReadsChords = readsChords;
                 }
             };
 
@@ -291,7 +304,7 @@ namespace midisequencer
             // moves them (SequenceHumanize.h).
             std::function<Note(Note const&)> const prepare = [&](Note const& note)
             {
-                return AsPlayed(sequence, clip, note, songTick(note.Tick), keyShift);
+                return AsPlayed(sequence, clip, note, songTick(note.Tick), keyLive);
             };
 
             HumanizeContext const humanize{ &sequence, options.SongTick, follows ? &prepare : nullptr };
@@ -319,7 +332,7 @@ namespace midisequencer
                     }
 
                     markSkips(first);
-                }, options.SongTick, chordsShift);
+                }, options.SongTick, chordsLive);
             }
             else if (generated && clip.Generator->Type == GeneratorType::Strum)
             {
@@ -337,7 +350,7 @@ namespace midisequencer
                     }
 
                     markSkips(first);
-                }, options.SongTick, options.Arpeggiator, chordsShift);
+                }, options.SongTick, options.Arpeggiator, chordsLive);
             }
             else if (generated && clip.Generator->Type == GeneratorType::BlockChords)
             {
@@ -346,7 +359,7 @@ namespace midisequencer
                     auto const first = messages.size();
                     addNote(note);
                     markSkips(first);
-                }, options.SongTick, chordsShift);
+                }, options.SongTick, chordsLive);
             }
             else if (generated)
             {
@@ -355,7 +368,7 @@ namespace midisequencer
 
                 // Song key plays the pass in the key where it starts. Chord tones (in prepare) moves
                 // the notes that start a beat to the chord playing then.
-                auto const inKey = ClipInSongKey(sequence, clip, songTick(passStart), keyShift);
+                auto const inKey = ClipInSongKey(sequence, clip, songTick(passStart), keyLive);
                 auto const first = messages.size();
                 ForEachGeneratorNote(inKey ? *inKey : clip, passStart, passEnd, pass, windowStart, windowEnd, true, addNote, &listen, &humanize);
                 markSkips(first);

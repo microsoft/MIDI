@@ -153,6 +153,11 @@ namespace winrt::midisequencer::implementation
             case seq::PerformanceMarkerKind::Jump:
                 return std::wstring{ res::GetString(L"PerformanceMarkerJump") };
 
+            case seq::PerformanceMarkerKind::Chord:
+                return event.Text.empty()
+                    ? std::wstring{ res::GetString(L"PerformanceMarkerRowChords") }
+                    : std::wstring{ res::FormatString(L"PerformanceMarkerChordFormat", event.Text) };
+
             default:
                 return event.Text;
             }

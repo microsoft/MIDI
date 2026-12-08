@@ -67,6 +67,7 @@ namespace midisequencer
         Transpose = 2,      // Amount is the semitones
         Tag = 3,            // Text is the tag's text
         Jump = 4,           // the playhead jumped: every note still held ends here
+        Chord = 5,          // a chord from the keyboard (design section 69): Text is its name, empty back to the row
     };
 
     struct PerformanceEvent
@@ -90,7 +91,7 @@ namespace midisequencer
         // Key, as written on the Key and chords row. Its tick isn't used.
         KeyChange Key{};
 
-        // Marker. The window turns Scene, Transpose and Jump into their words before the
+        // Marker. The window turns Scene, Transpose, Jump and Chord into their words before the
         // recorder gets them, so Text is what the file says.
         PerformanceMarkerKind Marker{ PerformanceMarkerKind::Text };
         int32_t Amount{ 0 };

@@ -255,6 +255,13 @@ namespace winrt::midisequencer::implementation
 
         controls::TextBlock sub{};
         sub.Text(keyText + L" \u00B7 " + res::FormatString(chordCount == 1 ? L"KeyAndChordsOneChord" : L"KeyAndChordsChordCountFormat", chordCount));
+
+        // A chord played on the transpose keyboard replaces the row's (MainWindowLiveChords.cpp).
+        if (auto const live = LiveChordHeaderText(); !live.empty())
+        {
+            sub.Text(live);
+        }
+
         sub.FontSize(11);
         sub.Margin(xaml::Thickness{ 0, 1, 0, 0 });
         sub.TextTrimming(xaml::TextTrimming::CharacterEllipsis);

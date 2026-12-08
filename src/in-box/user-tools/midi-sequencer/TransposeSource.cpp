@@ -148,7 +148,18 @@ namespace midisequencer
 
             heard.Consumed = true;
             heard.KeyDown = key;
-            heard.Amount = m_keyboard.Press(key, settings.Playing);
+
+            if (settings.KeysDo == TransposeKeysDo::Chords)
+            {
+                auto const change = m_chords.Press(key);
+                heard.ChordChanged = change.Changed;
+                heard.Chord = change.Chord;
+            }
+            else
+            {
+                heard.Amount = m_keyboard.Press(key, settings.Playing);
+            }
+
             return heard;
         }
 
@@ -162,7 +173,20 @@ namespace midisequencer
 
             if (!stillDown)
             {
-                heard.Amount = m_keyboard.Release(key, settings.Playing);
+                // Both let go of it, so a key pressed before What the keys do changed isn't held
+                // down for ever by the other.
+                auto const amount = m_keyboard.Release(key, settings.Playing);
+                auto const change = m_chords.Release(key, settings.Playing.WhileHeld);
+
+                if (settings.KeysDo == TransposeKeysDo::Chords)
+                {
+                    heard.ChordChanged = change.Changed;
+                    heard.Chord = change.Chord;
+                }
+                else
+                {
+                    heard.Amount = amount;
+                }
             }
         }
 
@@ -173,5 +197,6 @@ namespace midisequencer
     {
         m_taken.clear();
         m_keyboard.Clear();
+        m_chords.Clear();
     }
 }

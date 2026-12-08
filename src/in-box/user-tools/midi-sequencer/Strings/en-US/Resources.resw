@@ -9328,4 +9328,37 @@ Other events it plays: {2}</value>
   <data name="PerformanceUnfinishedLater" xml:space="preserve">
     <value>Later</value>
   </data>
+  <data name="KeyAndChordsPlayingFromKeyboardFormat" xml:space="preserve">
+    <value>Playing {0} from the keyboard</value>
+    <comment>{0} is a chord name such as C/E. Shown on the Key and chords row header while a chord played on the transpose keyboard replaces the row's chords.</comment>
+  </data>
+  <data name="KeyAndChordsWaitingFromKeyboardFormat" xml:space="preserve">
+    <value>{0} from the keyboard at Play</value>
+    <comment>{0} is a chord name. A chord played on the transpose keyboard while stopped, which the next Play starts with.</comment>
+  </data>
+  <data name="MenuBackToRowChords" xml:space="preserve">
+    <value>Back to the Key and chords row</value>
+  </data>
+  <data name="PerformanceMarkerChordFormat" xml:space="preserve">
+    <value>Chord {0}</value>
+    <comment>{0} is a chord name such as C/E. A marker in a recorded performance.</comment>
+  </data>
+  <data name="PerformanceMarkerRowChords" xml:space="preserve">
+    <value>Chords from the Key and chords row</value>
+  </data>
+  <data name="TransposeTriedChordFormat" xml:space="preserve">
+    <value>{0}: part of a chord</value>
+  </data>
+  <data name="TransposeSourceKeysDoHeader" xml:space="preserve">
+    <value>What the keys do</value>
+  </data>
+  <data name="TransposeSourceKeysTranspose" xml:space="preserve">
+    <value>Transpose</value>
+  </data>
+  <data name="TransposeSourceKeysChords" xml:space="preserve">
+    <value>Chords</value>
+  </data>
+  <data name="TransposeSourceKeysChordsHelp" xml:space="preserve">
+    <value>Chords: hold two or more keys and they make a chord. It takes the place of the Key and chords row's chord on every track while the music plays. One key plays that note with the row's chord type, or a major chord.</value>
+  </data>
 </root>

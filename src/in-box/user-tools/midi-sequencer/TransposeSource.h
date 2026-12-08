@@ -17,11 +17,19 @@
 #include <optional>
 #include <vector>
 
+#include "LiveChords.h"
 #include "LiveTranspose.h"
 #include "SequenceModel.h"
 
 namespace midisequencer
 {
+    // What the keys on the transpose keyboard do (design section 69).
+    enum class TransposeKeysDo : uint8_t
+    {
+        Transpose = 0,      // move the tracks with T on
+        Chords = 1,         // the keys held make a chord that replaces the Key and chords row's
+    };
+
     struct TransposeSourceSettings
     {
         // Empty is No source: live transpose has no keyboard, and the tracks keep their T.
@@ -30,6 +38,8 @@ namespace midisequencer
         // -1 is any group, and any channel.
         int8_t Group{ -1 };
         int8_t Channel{ -1 };
+
+        TransposeKeysDo KeysDo{ TransposeKeysDo::Transpose };
 
         // Only these keys set the transpose. The rest of the keyboard plays on as usual.
         bool OnlyKeysInRange{ false };
@@ -66,6 +76,11 @@ namespace midisequencer
 
         // The new amount, when it changes.
         std::optional<int32_t> Amount{};
+
+        // In Chords, whether the chord changed, and the chord now. Nothing goes back to the Key
+        // and chords row's chords.
+        bool ChordChanged{ false };
+        std::optional<KeyboardChord> Chord{};
     };
 
     // The keys held on the transpose keyboard. A key it takes on the way down is the one whose
@@ -85,5 +100,6 @@ namespace midisequencer
         // Group, channel and key of each key taken and still down, in the order they went down.
         std::vector<uint16_t> m_taken{};
         TransposeKeyboard m_keyboard{};
+        ChordKeyboard m_chords{};
     };
 }

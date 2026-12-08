@@ -594,7 +594,7 @@ namespace midisequencer
         std::function<void(Note const&)> const& add,
         std::function<int64_t(int64_t)> const* songTick,
         ArpeggiatorInput* keys,
-        int32_t harmonyShift)
+        LiveHarmony const& live)
     {
         if (!IsStrum(clip))
         {
@@ -619,7 +619,7 @@ namespace midisequencer
             return;
         }
 
-        if (fromChords && (!sequence.Harmony || sequence.Harmony->Chords.empty()))
+        if (fromChords && !HasChordsToRead(sequence, live))
         {
             return;
         }
@@ -734,16 +734,16 @@ namespace midisequencer
             if (fromChords)
             {
                 auto const atSong = toSong(tick);
-                auto const found = ChordAt(*sequence.Harmony, atSong);
+                auto const found = PlayingChordAt(sequence, live, atSong);
 
-                if (found == nullptr)
+                if (!found.has_value())
                 {
                     return voiced;
                 }
 
-                // Live transpose moves the chord it reads, and the shape is found for that.
-                auto const moved = TransposedChord(*found, harmonyShift);
-                auto const playing = &moved;
+                // Live transpose moves the chord it reads, or the keyboard's chord replaces it,
+                // and the shape is found for that.
+                auto const playing = &*found;
 
                 classes = ChordPitchClasses(*playing);
                 bass = playing->Bass.value_or(playing->Root) % 12;

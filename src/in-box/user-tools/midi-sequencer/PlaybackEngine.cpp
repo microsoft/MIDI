@@ -486,6 +486,9 @@ namespace midisequencer
         // Live transpose: a jump keeps the amount playing now, and a start the one set while stopped.
         ResetTransposeLocked(m_playing && now >= m_segment.StartTimestamp ? TransposeAt(Unwrap(TickAtTimestamp(now))) : TransposeAt(m_segment.UnwrappedStart));
 
+        // A chord from the keyboard is kept the same way, and starts again where this does.
+        auto const liveChord = (m_playing && now >= m_segment.StartTimestamp ? LiveChordAt(Unwrap(TickAtTimestamp(now))) : LiveChordAt(m_segment.UnwrappedStart)).Chord;
+
         m_segment.StartTick = std::max<int64_t>(0, fromTick);
 
         // Late enough that the device needing its messages earliest still gets them in time.
@@ -495,6 +498,7 @@ namespace midisequencer
         m_segment.StartSeconds = m_tempo.SecondsAtTick(m_segment.StartTick);
         m_segment.UnwrappedStart = m_segment.StartTick;
         m_history.clear();
+        ResetLiveChordLocked(liveChord);
 
         // A start inside the loop's end plays on; the loop applies only from inside it.
         m_renderedUntil.clear();
@@ -538,6 +542,13 @@ namespace midisequencer
                 transpose.Amount = m_transposeBase;
                 transpose.Timestamp = m_segment.StartTimestamp;
                 TapEvent(std::move(transpose));
+            }
+
+            if (!wasPlaying && m_liveChordBase.Chord.has_value())
+            {
+                auto chord = LiveChordMarker(m_liveChordBase.Chord, startTick);
+                chord.Timestamp = m_segment.StartTimestamp;
+                TapEvent(std::move(chord));
             }
         }
 
@@ -752,6 +763,9 @@ namespace midisequencer
         // stopped sets where the next Play starts.
         ResetTransposeLocked(0);
 
+        // So do chords from the keyboard: back to the row.
+        ResetLiveChordLocked(std::nullopt);
+
         // Keys still down stay down, but nothing latched plays on, and the next keys start their
         // order from the beginning.
         for (auto& [id, keys] : m_keys)
@@ -942,18 +956,20 @@ namespace midisequencer
             if (stretchEnd > cursor)
             {
                 // A live transpose change inside the stretch splits it too, so each piece is
-                // rendered, and its generators read the Key and chords row, at one amount.
+                // rendered, and its generators read the Key and chords row, at one amount. So does
+                // a chord from the keyboard, on every track.
                 auto const transposes = TransposesTrack(track);
 
                 for (auto piece = cursor; piece < stretchEnd;)
                 {
-                    auto const pieceEnd = transposes ? NextTransposeChange(piece, stretchEnd) : stretchEnd;
+                    auto const pieceEnd = NextLiveChordChange(piece, transposes ? NextTransposeChange(piece, stretchEnd) : stretchEnd);
                     auto const amount = transposes ? TransposeAt(piece) : 0;
 
                     messages.clear();
                     options.LaneStartValues = startValues;
                     options.HearEpoch = HearingEpoch();
                     options.HarmonyShift = amount;
+                    SetLiveChordOptions(piece, options);
                     RenderMode(track, state, piece, pieceEnd, options, messages);
                     startValues = false;
                     piece = pieceEnd;
@@ -1216,7 +1232,7 @@ namespace midisequencer
             {
                 auto const start = starts.find(key);
                 QueueNoteOff(track.Id, track.Destination.Endpoint, info.SpeaksMidi2, start != starts.end() ? start->second.first : 0,
-                    timestamp, lead, message.Words.data(), message.WordCount, limit, start != starts.end() ? start->second.second : uint16_t{ 0 });
+                    timestamp, lead, message.Words.data(), message.WordCount, limit, start != starts.end() ? start->second.second : uint16_t{ 0 }, message.ReadsChords);
                 continue;
             }
 
@@ -1443,7 +1459,8 @@ namespace midisequencer
         uint32_t const* words,
         uint8_t wordCount,
         uint64_t limit,
-        uint16_t velocity)
+        uint16_t velocity,
+        bool readsChords)
     {
         if (endpoint.IsEmpty() || wordCount == 0)
         {
@@ -1467,6 +1484,7 @@ namespace midisequencer
         note.OffTimestamp = std::max(offTimestamp, onTimestamp + 1);
         note.Lead = lead;
         note.Velocity = velocity;
+        note.ReadsChords = readsChords;
 
         if (note.OffTimestamp <= limit)
         {
@@ -2144,6 +2162,13 @@ namespace midisequencer
             {
                 m_transposeBase = m_transposeChanges.front().second;
                 m_transposeChanges.erase(m_transposeChanges.begin());
+            }
+
+            // Chords from the keyboard the same way.
+            while (!m_liveChordChanges.empty() && m_liveChordChanges.front().AtUnwrapped <= settled)
+            {
+                m_liveChordBase = std::move(m_liveChordChanges.front());
+                m_liveChordChanges.erase(m_liveChordChanges.begin());
             }
         }
 

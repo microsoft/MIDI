@@ -353,7 +353,7 @@ namespace midisequencer
         ArpeggiatorInput* keys,
         std::function<void(Note const&)> const& add,
         std::function<int64_t(int64_t)> const* songTick,
-        int32_t harmonyShift)
+        LiveHarmony const& live)
     {
         if (!IsArpeggiator(clip))
         {
@@ -370,7 +370,7 @@ namespace midisequencer
             return;
         }
 
-        if (fromChords && (!sequence.Harmony || sequence.Harmony->Chords.empty()))
+        if (fromChords && !HasChordsToRead(sequence, live))
         {
             return;
         }
@@ -449,16 +449,16 @@ namespace midisequencer
             else if (fromChords)
             {
                 auto const atSong = songTick != nullptr ? (*songTick)(tick) : tick;
-                auto const found = ChordAt(*sequence.Harmony, atSong);
+                auto const found = PlayingChordAt(sequence, live, atSong);
 
-                if (found == nullptr)
+                if (!found.has_value())
                 {
                     continue;
                 }
 
-                // Live transpose moves the chord it reads, and the notes are stacked from that.
-                auto const moved = TransposedChord(*found, harmonyShift);
-                auto const playing = &moved;
+                // Live transpose moves the chord it reads, or the keyboard's chord replaces it,
+                // and the notes are stacked from that.
+                auto const playing = &*found;
 
                 for (auto const number : ChordNotes(*playing))
                 {

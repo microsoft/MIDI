@@ -20,6 +20,7 @@
 #include <functional>
 #include <vector>
 
+#include "LiveChords.h"
 #include "SequenceModel.h"
 
 namespace midisequencer
@@ -111,8 +112,8 @@ namespace midisequencer
     // order. keys are the keys held on the track's source; without them, an arpeggiator that
     // plays held keys plays nothing, which is what an export gets. songTick maps a tick to where
     // it is in the song, for the Chords source (RenderOptions::SongTick); left out, a tick is where
-    // it is. harmonyShift moves the chords the Chords source reads, for live transpose
-    // (RenderOptions::HarmonyShift).
+    // it is.     live moves the chords the Chords source reads for live
+        // transpose, or replaces them with the chord played on the keyboard (LiveChords.h).
     void ForEachArpeggiatorNote(
         _In_ Sequence const& sequence,
         _In_ Clip const& clip,
@@ -124,7 +125,7 @@ namespace midisequencer
         _Inout_opt_ ArpeggiatorInput* keys,
         _In_ std::function<void(Note const&)> const& add,
         _In_opt_ std::function<int64_t(int64_t)> const* songTick = nullptr,
-        _In_ int32_t harmonyShift = 0);
+        _In_ LiveHarmony const& live = {});
 
     bool IsArpeggiator(_In_ Clip const& clip) noexcept;
 
