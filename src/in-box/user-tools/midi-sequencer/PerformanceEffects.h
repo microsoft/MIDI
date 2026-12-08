@@ -10,11 +10,14 @@
 // Performance effects (design section 74, idea 6 of section 66.3): hold a button and the music
 // changes until it's let go.
 //
-//   Repeat 1/4, 1/8, 1/16   each track with T on plays the last slice of what it played again and
-//                           again, from the next slice on the grid
-//   Half time               each track with T on plays at half speed from the next beat
-//   Fill                    patterns on every track play their Fill steps instead of their Not
+//   Repeat 1/4, 1/8, 1/16   each track with Effects on plays the last slice of what it played
+//                           again and again, from the next slice on the grid
+//   Half time               each track with Effects on plays at half speed from the next beat
+//   Fill                    patterns on those tracks play their Fill steps instead of their Not
 //                           fill steps (section 40)
+//
+// Effects is a track's own switch (Track::Effects), on by default. Live transpose's T has nothing
+// to do with it.
 //
 // Repeat and Half time change time, so only one plays at once: the one pressed last that's still
 // held. Fill goes with either. The same button can be held from several places (the stage view,

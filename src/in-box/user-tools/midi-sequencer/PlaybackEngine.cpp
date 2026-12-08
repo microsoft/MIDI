@@ -1005,8 +1005,8 @@ namespace midisequencer
 
         // A launch or a stop that falls inside this stretch splits it: what played before, up to
         // that point, and what plays after, from it. So does a performance effect starting or
-        // ending on a track with T on (PlaybackEngineEffects.cpp). A muted track still moves on, so
-        // unmuting it doesn't play what was skipped.
+        // ending on a track with Effects on (PlaybackEngineEffects.cpp). A muted track still moves
+        // on, so unmuting it doesn't play what was skipped.
         auto const effects = EffectsTrack(track);
 
         for (int guard = 0; cursor < end && guard < 16; ++guard)
@@ -1038,7 +1038,7 @@ namespace midisequencer
             {
                 // A live transpose change inside the stretch splits it too, so each piece is
                 // rendered, and its generators read the Key and chords row, at one amount. So does
-                // a chord from the keyboard, and Fill, on every track.
+                // a chord from the keyboard, on every track, and Fill on tracks with Effects on.
                 auto const transposes = TransposesTrack(track);
 
                 for (auto piece = cursor; piece < stretchEnd;)
@@ -1052,7 +1052,7 @@ namespace midisequencer
                     options.HarmonyShift = amount;
                     options.HarmonyShiftInScaleSteps = m_transposeSettings.Mode == TransposeMode::ScaleSteps;
                     options.NoTransposeKey = m_transposeSettings.NoTransposeKey;
-                    options.Fill = FillAt(piece);
+                    options.Fill = effects && FillAt(piece);
                     SetLiveChordOptions(piece, options);
                     RenderEffect(track, state, piece, pieceEnd, options, messages);
                     startValues = false;

@@ -51,6 +51,9 @@ namespace midisequencer
         constexpr wchar_t KeyIntensity[] = L"intensity";
         constexpr wchar_t KeyVariation[] = L"variation";
         constexpr wchar_t KeyFollowsIntensity[] = L"followsIntensity";
+
+        // Repeat and Half time act on the track (design section 74). Written only when off.
+        constexpr wchar_t KeyEffects[] = L"effects";
         constexpr wchar_t KeyFollowsVariation[] = L"followsVariation";
 
         // A track's mute group, A to H (design section 76).
@@ -844,11 +847,12 @@ namespace midisequencer
             track.Tags = ReadTags(context, ReadArray(object, KeyTags), tagCount);
             track.PlaybackOffsetMs = static_cast<int16_t>(ReadInteger(object, KeyPlaybackOffset, 0, -MaximumPlaybackOffsetMs, MaximumPlaybackOffsetMs));
             track.FollowsIntensity = ReadBool(object, KeyFollowsIntensity, true);
+            track.Effects = ReadBool(object, KeyEffects, true);
             track.MuteGroup = MuteGroupFromLetter(ReadRawString(object, KeyMuteGroup).value_or(L""));
 
             track.Unknown = UnknownKeys(object, {
                 KeyId, KeyKind, KeyName, KeyColor, KeyPinned, KeyMute, KeySolo, KeyTranspose, KeyOpen, KeyHeight, KeyTags, KeyPlaybackOffset,
-                KeySource, KeyDestination, KeyStartup, KeySoundName, KeyTimeline, KeySlots, KeyTracks, KeyLanes, KeyLanesOpen, KeyFollowsIntensity, KeyMuteGroup });
+                KeySource, KeyDestination, KeyStartup, KeySoundName, KeyTimeline, KeySlots, KeyTracks, KeyLanes, KeyLanesOpen, KeyFollowsIntensity, KeyEffects, KeyMuteGroup });
 
             if (track.IsFolder)
             {
@@ -2116,6 +2120,7 @@ namespace midisequencer
             if (track.Height > 0) members.Integer(KeyHeight, track.Height);
             if (!track.IsFolder && track.PlaybackOffsetMs != 0) members.Integer(KeyPlaybackOffset, track.PlaybackOffsetMs);
             if (!track.IsFolder && !track.FollowsIntensity) members.Bool(KeyFollowsIntensity, false);
+            if (!track.IsFolder && !track.Effects) members.Bool(KeyEffects, false);
             if (track.MuteGroup != 0) members.Text(KeyMuteGroup, MuteGroupLetter(track.MuteGroup));
 
             if (track.IsFolder)

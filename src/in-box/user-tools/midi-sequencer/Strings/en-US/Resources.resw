@@ -9681,25 +9681,25 @@ Other events it plays: {2}</value>
     <value>Fill</value>
   </data>
   <data name="EffectRepeat4Help" xml:space="preserve">
-    <value>Hold to play the last quarter note of each track with T on again and again</value>
+    <value>Hold to play the last quarter note of each track with Effects on again and again</value>
   </data>
   <data name="EffectRepeat8Help" xml:space="preserve">
-    <value>Hold to play the last eighth note of each track with T on again and again</value>
+    <value>Hold to play the last eighth note of each track with Effects on again and again</value>
   </data>
   <data name="EffectRepeat16Help" xml:space="preserve">
-    <value>Hold to play the last sixteenth note of each track with T on again and again</value>
+    <value>Hold to play the last sixteenth note of each track with Effects on again and again</value>
   </data>
   <data name="EffectHalfTimeHelp" xml:space="preserve">
-    <value>Hold to play each track with T on at half speed</value>
+    <value>Hold to play each track with Effects on at half speed</value>
   </data>
   <data name="EffectFillHelp" xml:space="preserve">
-    <value>Hold to play the fill steps of every pattern</value>
+    <value>Hold to play the fill steps of every pattern on tracks with Effects on</value>
   </data>
   <data name="EffectOnStatus" xml:space="preserve">
     <value>On</value>
   </data>
   <data name="EffectsFlyoutHint" xml:space="preserve">
-    <value>Hold a button while the music plays. Repeat and Half time change tracks with T on. Fill plays the fill steps of every pattern.</value>
+    <value>Hold a button while the music plays. They change the tracks with Effects on, which is every track unless you turn it off in the track's settings or the mixer. Fill plays the fill steps of their patterns.</value>
   </data>
   <data name="EffectsButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Performance effects</value>
@@ -9834,7 +9834,7 @@ Other events it plays: {2}</value>
     <value>Half tempo</value>
   </data>
   <data name="HalfTempoTip" xml:space="preserve">
-    <value>Play the whole song at half its tempo, from the next beat. The clock outputs follow. This isn't the Half time effect, which slows only the tracks with T on.</value>
+    <value>Play the whole song at half its tempo, from the next beat. The clock outputs follow. This isn't the Half time effect, which slows only the tracks with Effects on.</value>
   </data>
   <data name="DoubleTempoButton" xml:space="preserve">
     <value>Double tempo</value>
@@ -10283,5 +10283,27 @@ Other events it plays: {2}</value>
   <data name="PerformanceMarkerStateFormat" xml:space="preserve">
     <value>State: {0}</value>
     <comment>{0} is the state's name. Written into a recorded performance as a marker.</comment>
+  </data>
+  <data name="UndoTrackEffectsOn" xml:space="preserve">
+    <value>Turn on effects for a track</value>
+  </data>
+  <data name="UndoTrackEffectsOff" xml:space="preserve">
+    <value>Turn off effects for a track</value>
+  </data>
+  <data name="MixerEffectsFormat" xml:space="preserve">
+    <value>Performance effects for {0}</value>
+    <comment>{0} is the track's name. Tooltip and screen reader name of the mixer strip's E switch.</comment>
+  </data>
+  <data name="TrackEffectsSwitch.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Performance effects</value>
+  </data>
+  <data name="TrackEffectsSwitch.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>When this is on, Repeat, Half time and Fill change this track while you hold them</value>
+  </data>
+  <data name="TrackEffectsTitle.Text" xml:space="preserve">
+    <value>Performance effects</value>
+  </data>
+  <data name="TrackEffectsSub.Text" xml:space="preserve">
+    <value>Repeat, Half time and Fill change this track while you hold them. Turn it off to keep the track playing straight through.</value>
   </data>
 </root>

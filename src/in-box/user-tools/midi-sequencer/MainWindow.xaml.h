@@ -240,6 +240,7 @@ namespace winrt::midisequencer::implementation
         // Intensity and Variation (MainWindowIntensity.cpp, design section 75).
         void OnGeneratorVariationClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnFollowsIntensityToggled(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
+        void OnTrackEffectsToggled(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
 
         // Performance states by the mixer (MainWindowPerformanceStates.cpp, design section 80).
         void OnMixerStatesClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
@@ -1638,6 +1639,9 @@ namespace winrt::midisequencer::implementation
         void ReleaseEffects(_In_ seq::EffectSource source) noexcept;
         void UpdateEffectButtons() noexcept;
 
+        // A track's Effects switch: whether Repeat, Half time and Fill act on it. One undo step.
+        void SetTrackEffects(_In_ std::wstring const& trackId, _In_ bool on) noexcept;
+
         // ---- momentary mute and solo, and mute groups (MainWindowMuteGroups.cpp, design section 76) ----
         // AttachMomentaryFlag makes an M or S button click as before when pressed briefly, and hold
         // the switch the other way round while pressed longer, by pointer, finger, Space or Enter.
@@ -2175,6 +2179,9 @@ namespace winrt::midisequencer::implementation
 
             // Whether the track follows Intensity (design section 75).
             primitives::ToggleButton Follows{ nullptr };
+
+            // Whether the performance effects act on the track (design section 74).
+            primitives::ToggleButton Effects{ nullptr };
 
             // The track's Playback Offset in milliseconds.
             controls::NumberBox Offset{ nullptr };

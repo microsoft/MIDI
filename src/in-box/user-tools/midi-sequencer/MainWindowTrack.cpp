@@ -322,6 +322,7 @@ namespace winrt::midisequencer::implementation
             UpdateProtocolNote();
             UpdatePlaybackOffset(*track);
             FollowsIntensitySwitch().IsOn(track->FollowsIntensity);
+            TrackEffectsSwitch().IsOn(track->Effects);
             FillMuteGroupChoices(MuteGroupCombo(), track->MuteGroup);
 
             // The sound, and the other start-up messages in words.

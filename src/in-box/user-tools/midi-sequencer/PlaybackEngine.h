@@ -432,10 +432,10 @@ namespace midisequencer
 
         // Performance effects (design section 74, PlaybackEngineEffects.cpp): what the effect
         // buttons held now ask for. Repeat starts at the next slice on the grid and plays the last
-        // slice each track with T on played, again and again; Half time starts at the next beat
+        // slice each track with Effects on played, again and again; Half time starts at the next beat
         // and plays those tracks at half speed; letting go goes back to the music where it is now,
         // at the next sixteenth note. Fill plays every pattern's fill steps from the next
-        // sixteenth note, on every track. Nothing already handed over changes, and each note's end
+        // sixteenth note, on the same tracks. Nothing already handed over changes, and each note's end
         // goes to its start. While stopped, only Fill is kept, for the next Play. Any thread.
         void SetPerformanceEffects(_In_ EffectsNow const& effects);
 
@@ -630,7 +630,7 @@ namespace midisequencer
         int64_t WrapAhead(_In_ int64_t unwrapped) const noexcept;
 
         // Performance effects (PlaybackEngineEffects.cpp). A change of time effect at the unwrapped
-        // tick it takes effect; what one track with T on is doing (its anchor is where it started
+        // tick it takes effect; what one track with Effects on is doing (its anchor is where it started
         // on that track, and a repeat keeps the slice it plays); and what it played lately, which
         // a repeat takes its slice from.
         struct TimeEffectChange
@@ -806,7 +806,7 @@ namespace midisequencer
         std::vector<TempoPoint> m_tempoPoints{ TempoPoint{} };
 
         // Performance effects: what the buttons ask for, the time effect playback started with and
-        // each change after it, oldest first, the same for Fill, what each track with T on is
+        // each change after it, oldest first, the same for Fill, what each track with Effects on is
         // doing, and what it played lately (unwrapped ticks, before live transpose).
         EffectsNow m_effectsWanted{};
         TimeEffectChange m_timeEffectBase{};

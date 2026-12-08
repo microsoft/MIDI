@@ -252,6 +252,7 @@ namespace winrt::midisequencer::implementation
                 strip.Solo.IsChecked(track->Soloed);
                 strip.Transpose.IsChecked(track->Transpose);
                 strip.Follows.IsChecked(track->FollowsIntensity);
+                strip.Effects.IsChecked(track->Effects);
                 strip.Write.IsChecked(m_automationArmed.contains(track->Id));
                 ShowMixerOffset(strip, *track);
                 ShowMixerMuteGroup(strip, *track);

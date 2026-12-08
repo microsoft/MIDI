@@ -2056,6 +2056,12 @@ namespace winrt::midisequencer::implementation
                 return;
             }
 
+            if (flag == L'E')
+            {
+                SetTrackEffects(trackId, value);
+                return;
+            }
+
             if (flag == L'R')
             {
                 if (value)

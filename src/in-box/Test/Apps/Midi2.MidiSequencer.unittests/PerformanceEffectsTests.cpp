@@ -10,9 +10,11 @@
 
 #include "PerformanceEffects.h"
 #include "PerformanceRecorder.h"
+#include "PerformanceStates.h"
 #include "PlaybackEngine.h"
 #include "RemoteControl.h"
 #include "SequencePattern.h"
+#include "SequenceSerializer.h"
 
 #include <algorithm>
 #include <cmath>
@@ -181,7 +183,8 @@ namespace
         }
     }
 
-    // One track with T on: notes 60 to 67 on each eighth note of a looping bar.
+    // One track, its Effects switch on as every new track's is: notes 60 to 67 on each eighth note
+    // of a looping bar.
     Sequence Eighths(int64_t noteLength)
     {
         Sequence sequence{};
@@ -200,7 +203,6 @@ namespace
         Track track{};
         track.Id = L"t-keys";
         track.Name = L"Keys";
-        track.Transpose = true;
         track.Destination.Endpoint = EndpointRef{ L"Synth", L"" };
         track.Timeline.push_back(Placement{ clip.Id, 0, Bar * 16 });
 
@@ -475,16 +477,32 @@ void PerformanceEffectsTests::FillPlaysTheFillSteps()
     SetStepOn(clip.Pattern->Lanes[0], 0, true, Kick)->Condition = StepCondition::Fill;
     SetStepOn(clip.Pattern->Lanes[1], 0, true, Snare)->Condition = StepCondition::NotFill;
 
-    // Fill works on every track, with T on or off.
+    // The same pattern a semitone up, on a track with Effects off: it plays as written.
+    constexpr uint8_t OtherKick = Kick + 1;
+    constexpr uint8_t OtherSnare = Snare + 1;
+    auto other = clip;
+    other.Id = L"c-drums-other";
+    FindStep(other.Pattern->Lanes[0], 0)->Note = OtherKick;
+    FindStep(other.Pattern->Lanes[1], 0)->Note = OtherSnare;
+    other.Pattern->Lanes[0].Note = OtherKick;
+    other.Pattern->Lanes[1].Note = OtherSnare;
+
+    // Fill follows a track's Effects switch, whatever its T.
     Track track{};
     track.Id = L"t-drums";
     track.Destination.Endpoint = EndpointRef{ L"Synth", L"" };
     track.Timeline.push_back(Placement{ clip.Id, 0, Bar * 8 });
 
+    Track straight = track;
+    straight.Id = L"t-straight";
+    straight.Effects = false;
+    straight.Transpose = true;
+    straight.Timeline = { Placement{ other.Id, 0, Bar * 8 } };
+
     Sequence sequence{};
     sequence.Tempo = { TempoPoint{ 0, 120.0, false } };
-    sequence.Clips = { clip };
-    sequence.Tracks = { track };
+    sequence.Clips = { clip, other };
+    sequence.Tracks = { track, straight };
     NormalizeSequence(sequence);
 
     Fixture f{};
@@ -515,6 +533,143 @@ void PerformanceEffectsTests::FillPlaysTheFillSteps()
     // Let go, the second pass of the cycle plays as written.
     VERIFY_IS_TRUE(played(Bar * 2, Snare));
     VERIFY_IS_FALSE(played(Bar * 2, Kick));
+
+    // The track with Effects off never filled.
+    VERIFY_IS_TRUE(played(0, OtherSnare));
+    VERIFY_IS_FALSE(played(0, OtherKick));
+    VERIFY_IS_TRUE(played(Bar, OtherSnare));
+}
+
+void PerformanceEffectsTests::OnlyTracksWithEffectsOnRepeat()
+{
+    // Keys: Effects on, T off. Bass: Effects off, T on. Pads: Effects on, T on.
+    auto sequence = Eighths(Eighth * 3 / 4);
+    sequence.Tracks[0].Transpose = false;
+
+    auto bassClip = sequence.Clips[0];
+    bassClip.Id = L"c-bass";
+
+    for (auto& note : bassClip.Notes)
+    {
+        note.Number = static_cast<uint8_t>(note.Number - 24);
+    }
+
+    auto padsClip = sequence.Clips[0];
+    padsClip.Id = L"c-pads";
+
+    for (auto& note : padsClip.Notes)
+    {
+        note.Number = static_cast<uint8_t>(note.Number + 24);
+    }
+
+    auto bass = sequence.Tracks[0];
+    bass.Id = L"t-bass";
+    bass.Effects = false;
+    bass.Transpose = true;
+    bass.Timeline = { Placement{ bassClip.Id, 0, Bar * 16 } };
+
+    auto pads = sequence.Tracks[0];
+    pads.Id = L"t-pads";
+    pads.Transpose = true;
+    pads.Timeline = { Placement{ padsClip.Id, 0, Bar * 16 } };
+
+    sequence.Clips.push_back(bassClip);
+    sequence.Clips.push_back(padsClip);
+    sequence.Tracks.push_back(bass);
+    sequence.Tracks.push_back(pads);
+    NormalizeSequence(sequence);
+
+    Fixture f{};
+    f.Engine.SetSequence(std::make_shared<Sequence const>(sequence));
+    f.Engine.Play(0);
+
+    RunUntil(f, At(Bar + 100));
+    f.Engine.SetPerformanceEffects(EffectsNow{ TimeEffect::Repeat8, false });
+    RunUntil(f, At(Bar * 2 + 100));
+    f.Engine.SetPerformanceEffects(EffectsNow{});
+    RunUntil(f, At(Bar * 3 + 400) + 100000);
+
+    auto const sent = f.Output.All();
+    auto const played = [&sent](int64_t tick, uint32_t number)
+    {
+        return std::any_of(sent.begin(), sent.end(), [&](Sent const& message)
+        {
+            return IsNote(message, 0x9) && NoteNumber(message) == number && message.Timestamp == At(tick);
+        });
+    };
+
+    for (auto tick = Bar + Eighth; tick <= Bar * 2; tick += Eighth)
+    {
+        // Keys and pads repeat the eighth before; bass plays straight through.
+        VERIFY_IS_TRUE(played(tick, 60));
+        VERIFY_IS_TRUE(played(tick, 84));
+        VERIFY_IS_TRUE(played(tick, WrittenAt(tick) - 24));
+    }
+
+    VerifyNotesMatched(sent, At(Bar * 3 + 400), false);
+
+    // With its switch turned off while playing, a track doesn't repeat; the others still do.
+    sequence.Tracks[0].Effects = false;
+    f.Engine.SetSequence(std::make_shared<Sequence const>(sequence));
+    f.Engine.SetPerformanceEffects(EffectsNow{ TimeEffect::Repeat8, false });
+    auto const heldAt = f.Now;
+    RunUntil(f, heldAt + 1000000);
+    auto const stoppedAt = f.Now;
+    f.Engine.Stop();
+
+    auto const after = f.Output.All();
+    auto repeatedKeys = 0;
+    auto repeatedPads = 0;
+
+    for (auto const& message : after)
+    {
+        if (IsNote(message, 0x9) && message.Timestamp > heldAt + 300000 && message.Timestamp < stoppedAt)
+        {
+            auto const tick = static_cast<int64_t>(std::llround(static_cast<double>(message.Timestamp - MusicStartsAt) * TicksPerQuarterNote / 500000.0));
+            auto const number = NoteNumber(message);
+
+            repeatedKeys += number < 72 && number >= 60 && number != WrittenAt(tick) ? 1 : 0;
+            repeatedPads += number >= 84 && number != WrittenAt(tick) + 24 ? 1 : 0;
+        }
+    }
+
+    VERIFY_ARE_EQUAL(0, repeatedKeys);
+    VERIFY_IS_TRUE(repeatedPads > 0);
+    VerifyNotesMatched(after, stoppedAt, true);
+}
+
+void PerformanceEffectsTests::TheEffectsSwitchIsSavedOnlyWhenOff()
+{
+    auto sequence = Eighths(Eighth);
+    auto second = sequence.Tracks[0];
+    second.Id = L"t-second";
+    second.Effects = false;
+    sequence.Tracks.push_back(second);
+
+    // A performance state keeps it, as it keeps T and I.
+    sequence.States.push_back(CapturePerformanceState(sequence, 0, L"st-one", L"One"));
+    NormalizeSequence(sequence);
+
+    auto const text = WriteSequenceJson(sequence);
+
+    Sequence read{};
+    VERIFY_IS_TRUE(ReadSequenceJson(text, read).Succeeded());
+    VERIFY_IS_TRUE(read.Tracks[0].Effects);
+    VERIFY_IS_FALSE(read.Tracks[1].Effects);
+    VERIFY_ARE_EQUAL(size_t{ 1 }, read.States.size());
+    VERIFY_ARE_EQUAL(size_t{ 2 }, read.States[0].Tracks.size());
+    VERIFY_IS_TRUE(read.States[0].Tracks[0].Effects);
+    VERIFY_IS_FALSE(read.States[0].Tracks[1].Effects);
+
+    // Written only when off, so a file from before the switch reads with it on.
+    auto const plain = WriteSequenceJson(Eighths(Eighth));
+    VERIFY_IS_TRUE(plain.find(L"\"effects\"") == std::wstring::npos);
+
+    // Recalling the state puts it back.
+    read.Tracks[1].Effects = true;
+    std::vector<StateSend> sends{};
+    VERIFY_IS_TRUE(ApplyPerformanceStateTracks(read.Tracks, read.States[0], sends));
+    VERIFY_IS_FALSE(read.Tracks[1].Effects);
 }
 
 void PerformanceEffectsTests::RemoteNotesHoldTheEffects()

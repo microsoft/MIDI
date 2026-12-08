@@ -37,6 +37,7 @@ namespace midisequencer
         constexpr wchar_t KeyMute[] = L"mute";
         constexpr wchar_t KeySolo[] = L"solo";
         constexpr wchar_t KeyFollowsIntensity[] = L"followsIntensity";
+        constexpr wchar_t KeyEffects[] = L"effects";
         constexpr wchar_t KeyControllers[] = L"controllers";
         constexpr wchar_t KeyNumber[] = L"number";
         constexpr wchar_t KeyValue[] = L"value";
@@ -89,6 +90,7 @@ namespace midisequencer
                 {
                     kept.Transpose = track.Transpose;
                     kept.FollowsIntensity = track.FollowsIntensity;
+                    kept.Effects = track.Effects;
 
                     for (auto const controller : PerformanceStateControllers)
                     {
@@ -137,6 +139,7 @@ namespace midisequencer
                     {
                         set(track.Transpose, kept->Transpose);
                         set(track.FollowsIntensity, kept->FollowsIntensity);
+                        set(track.Effects, kept->Effects);
 
                         for (auto const& controller : kept->Controllers)
                         {
@@ -274,6 +277,14 @@ namespace midisequencer
                 Quote(KeyTranspose), track.Transpose ? L"true" : L"false",
                 Quote(KeyFollowsIntensity), track.FollowsIntensity ? L"true" : L"false");
 
+            // Written only when off, so a state from before it existed reads the same.
+            if (!track.Effects)
+            {
+                out += L", ";
+                out += Quote(KeyEffects);
+                out += L": false";
+            }
+
             if (!track.Controllers.empty())
             {
                 out += L", ";
@@ -319,6 +330,7 @@ namespace midisequencer
             track.Soloed = BoolMember(object, KeySolo).value_or(false);
             track.Transpose = BoolMember(object, KeyTranspose).value_or(false);
             track.FollowsIntensity = BoolMember(object, KeyFollowsIntensity).value_or(true);
+            track.Effects = BoolMember(object, KeyEffects).value_or(true);
 
             if (object.HasKey(KeyControllers))
             {
@@ -363,7 +375,7 @@ namespace midisequencer
                 }
             }
 
-            track.Unknown = UnknownText(object, { KeyTrack, KeyMute, KeySolo, KeyTranspose, KeyFollowsIntensity, KeyControllers });
+            track.Unknown = UnknownText(object, { KeyTrack, KeyMute, KeySolo, KeyTranspose, KeyFollowsIntensity, KeyEffects, KeyControllers });
             return track;
         }
     }

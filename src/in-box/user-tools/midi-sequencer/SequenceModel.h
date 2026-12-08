@@ -1003,6 +1003,10 @@ namespace midisequencer
         // plays. On for every track, since only notes are changed.
         bool FollowsIntensity{ true };
 
+        // Repeat and Half time (design section 74) act on the track. On for every track; turned
+        // off, the track plays straight through them. Not for folders.
+        bool Effects{ true };
+
         // Mute group (design section 76): 1 to 8 for A to H, 0 for none. Unmuting a track in a
         // group mutes the other tracks in it (MuteGroups.h).
         uint8_t MuteGroup{ 0 };
@@ -1084,6 +1088,7 @@ namespace midisequencer
         bool Soloed{ false };
         bool Transpose{ false };
         bool FollowsIntensity{ true };
+        bool Effects{ true };
 
         // Only the mixer controllers the track set. One it never set is left alone on recall.
         std::vector<StateController> Controllers{};

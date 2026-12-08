@@ -6,7 +6,7 @@
 // ============================================================================
 
 // Performance effects (design section 74, PerformanceEffects.h): Repeat and Half time on tracks
-// with T on, and Fill on every track's patterns, while a button is held.
+// with Effects on, and Fill on their patterns, while a button is held.
 //
 // - Each change waits in a list at the unwrapped tick it takes effect, never inside what's been
 //   handed over (QuantizePoint), as a launch does. Repeat starts on its slice's grid, Half time on
@@ -147,7 +147,7 @@ namespace midisequencer
     _Use_decl_annotations_
     bool PlaybackEngine::EffectsTrack(Track const& track) const noexcept
     {
-        return m_playing && track.Transpose && !track.IsFolder;
+        return m_playing && track.Effects && !track.IsFolder;
     }
 
     _Use_decl_annotations_

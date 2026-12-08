@@ -23,5 +23,7 @@ public:
     TEST_METHOD(RepeatPlaysTheLastSliceAndEveryNoteEnds);
     TEST_METHOD(HalfTimePlaysAtHalfSpeedAndEveryNoteEnds);
     TEST_METHOD(FillPlaysTheFillSteps);
+    TEST_METHOD(OnlyTracksWithEffectsOnRepeat);
+    TEST_METHOD(TheEffectsSwitchIsSavedOnlyWhenOff);
     TEST_METHOD(RemoteNotesHoldTheEffects);
 };

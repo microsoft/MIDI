@@ -370,4 +370,44 @@ namespace winrt::midisequencer::implementation
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to show which performance effects are on.")
     }
+
+    _Use_decl_annotations_
+    void MainWindow::SetTrackEffects(std::wstring const& trackId, bool on) noexcept
+    {
+        try
+        {
+            auto const track = seq::FindTrack(m_doc, trackId);
+
+            if (track == nullptr || track->IsFolder || track->Effects == on)
+            {
+                RefreshMixer();
+                return;
+            }
+
+            // The engine gets the new snapshot and cuts the track's effect where it can.
+            EditTracks(std::wstring{ res::GetString(on ? L"UndoTrackEffectsOn" : L"UndoTrackEffectsOff") }, [&](seq::Sequence& doc)
+            {
+                if (auto changed = seq::FindTrack(doc, trackId); changed != nullptr && !changed->IsFolder)
+                {
+                    changed->Effects = on;
+                }
+            });
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change whether the performance effects act on a track.")
+    }
+
+    _Use_decl_annotations_
+    void MainWindow::OnTrackEffectsToggled(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
+    {
+        try
+        {
+            if (m_inspectorUpdating || m_inspectorTrackId.empty())
+            {
+                return;
+            }
+
+            SetTrackEffects(m_inspectorTrackId, TrackEffectsSwitch().IsOn());
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change whether the performance effects act on a track.")
+    }
 }

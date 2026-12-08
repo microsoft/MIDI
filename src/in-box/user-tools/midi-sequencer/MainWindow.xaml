@@ -1309,6 +1309,19 @@
                                     <TextBlock x:Uid="FollowsIntensitySub" FontSize="11" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
                                 </StackPanel>
                             </Grid>
+                            <!-- Whether Repeat, Half time and Fill act on this track (design section 74, MainWindowEffects.cpp). -->
+                            <Grid ColumnSpacing="12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <ToggleSwitch x:Name="TrackEffectsSwitch" x:Uid="TrackEffectsSwitch" OnContent="" OffContent="" MinWidth="0" Width="44"
+                                              Toggled="OnTrackEffectsToggled" />
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                    <TextBlock x:Uid="TrackEffectsTitle" FontSize="13" TextWrapping="Wrap" />
+                                    <TextBlock x:Uid="TrackEffectsSub" FontSize="11" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+                                </StackPanel>
+                            </Grid>
                             <!-- The track's mute group: unmuting a track in a group mutes the rest of it (design section 76, MainWindowMuteGroups.cpp). -->
                             <Grid ColumnSpacing="8">
                                 <Grid.ColumnDefinitions>

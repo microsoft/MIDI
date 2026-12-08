@@ -540,7 +540,7 @@ Select **MIDI Mixer** to show a strip for each track where the editor goes. It d
 - **While the sequence plays**, a lane keeps playing what it has. So a change to a control that has a lane is only heard, not kept, unless **W** is on.
 - **To record your moves**, select **W** on a strip, then play the sequence and move the controls. Your moves are written into the track's automation lane for that control. If the track doesn't have one, it gets one.
 
-A control shows where a lane has it at the playhead, so you can watch it move as the sequence plays. A faded control means the track hasn't set that value yet, so it shows where most synths start. **M** and **S** mute and solo the track (hold one down to switch it only while you hold it), **T** turns on its [live transpose](#live-transpose), the same as in the track list, and **I** says whether the track follows [Intensity](#intensity-and-variation). After the last track's strip, the **Intensity** and **Variation** sliders change the whole sequence.
+A control shows where a lane has it at the playhead, so you can watch it move as the sequence plays. A faded control means the track hasn't set that value yet, so it shows where most synths start. **M** and **S** mute and solo the track (hold one down to switch it only while you hold it), **T** turns on its [live transpose](#live-transpose), the same as in the track list, **I** says whether the track follows [Intensity](#intensity-and-variation), and **E** says whether the [performance effects](#performance-effects) change it. After the last track's strip, the **Intensity** and **Variation** sliders change the whole sequence.
 
 To move a knob or the fader, drag it up or down, or use the mouse wheel. Hold Shift to move it in smaller steps. Double-click a control to put it back where most synths start. With the keyboard, press Tab to get to a control, then use the arrow keys.
 
@@ -707,10 +707,10 @@ Hold a button while the music plays and the music changes. Let go and it goes ba
 
 <!-- screenshot needed: the stage view's effects strip under the pads, with Repeat 1/8 held and showing its accent edge -->
 
-- **Repeat 1/4, Repeat 1/8, Repeat 1/16.** Each track with **T** on plays its last quarter, eighth or sixteenth note again and again, like a stutter. It starts at the next quarter, eighth or sixteenth note, so it stays in time. Hold Repeat 1/8 and then Repeat 1/16 for a roll that speeds up.
-- **Half time.** Each track with **T** on plays at half speed from the next beat. The other tracks keep going as they were. To slow the whole song and its clock instead, use **Half tempo** (see [Change the tempo live](#change-the-tempo-live)).
-- **Fill.** Every pattern plays its **Fill** steps instead of its **Not fill** steps, on every track. See [Accents, ghost notes and fills](#accents-ghost-notes-and-fills). Hold Fill before you press Play and the song starts with a fill.
-- **Which tracks.** Repeat and Half time change the tracks that have **T** on, the same switch live transpose uses. Fill changes every track, because only patterns with fill steps sound different. Turn T off on a drum track you don't want to stutter.
+- **Repeat 1/4, Repeat 1/8, Repeat 1/16.** Each track with **Effects** on plays its last quarter, eighth or sixteenth note again and again, like a stutter. It starts at the next quarter, eighth or sixteenth note, so it stays in time. Hold Repeat 1/8 and then Repeat 1/16 for a roll that speeds up.
+- **Half time.** Each track with **Effects** on plays at half speed from the next beat. The other tracks keep going as they were. To slow the whole song and its clock instead, use **Half tempo** (see [Change the tempo live](#change-the-tempo-live)).
+- **Fill.** Every pattern plays its **Fill** steps instead of its **Not fill** steps, on each track with **Effects** on. See [Accents, ghost notes and fills](#accents-ghost-notes-and-fills). Hold Fill before you press Play and the song starts with a fill.
+- **Which tracks.** Every track has its own **Effects** switch, and it's on for every track until you turn it off. It's in **Track setup** (**Performance effects**), and it's the **E** on the track's strip in the mixer. Turn it off for a track that should play straight through, such as a bass line under a stuttering drum track. Turning it on or off is a step you can undo. Live transpose's **T** has nothing to do with it.
 - **One at a time.** Only one of Repeat and Half time plays at once: the one you pressed last. Let go of it and the one you're still holding takes over. Fill works with either.
 - **Letting go** takes effect at the next sixteenth note. The music carries on from where the song is then, not from where the effect started.
 - **Notes never hang.** A note that's playing when an effect starts or stops ends right there, and Stop ends everything.
@@ -826,7 +826,7 @@ A performance state is a snapshot of your mix with a name, like "Chorus lift" or
 
 <!-- screenshot needed: a scene's right-click menu with Recall a state open, showing None and three states -->
 
-- **What a state keeps.** For each track: mute, solo, **T**, **I**, and the volume, pan, expression, reverb, chorus and delay the track set in the [MIDI Mixer](#the-midi-mixer). For the whole sequence: the live transpose button, the transpose amount, and [Intensity and Variation](#intensity-and-variation).
+- **What a state keeps.** For each track: mute, solo, **T**, **I**, **Effects**, and the volume, pan, expression, reverb, chorus and delay the track set in the [MIDI Mixer](#the-midi-mixer). For the whole sequence: the live transpose button, the transpose amount, and [Intensity and Variation](#intensity-and-variation).
 - **What it doesn't keep.** The live tempo (Half tempo, Double tempo and Tempo to…). A tempo change is a move from one place to another, with its own timing, so a state leaves it alone. Holding **M** or **S** down isn't kept either, since that only lasts while you hold it.
 - **Save one.** In the MIDI Mixer's header, select **States**, then **Save state…**, and give it a name. The stage view has the same list in a **States** card at the bottom of its side panel.
 - **Recall one.** Select it in the list. While the music plays, it's heard from the next bar line. Turn off **Wait for the next bar while playing** to hear it straight away. While stopped, it happens right away. The state you recalled last has a colored edge.
