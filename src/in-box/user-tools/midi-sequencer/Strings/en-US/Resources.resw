@@ -10333,8 +10333,12 @@ Other events it plays: {2}</value>
   <data name="CommandCanceledClosing" xml:space="preserve">
     <value>The window is closing.</value>
   </data>
-  <data name="CommandNotAvailableReadOnly" xml:space="preserve">
-    <value>This song was saved by a newer version of the app, so it can't be changed here.</value>
+  <data name="CommandNotAvailableNoSong" xml:space="preserve">
+    <value>No song is open.</value>
+  </data>
+  <data name="CommandNotAvailableOtherPane" xml:space="preserve">
+    <value>Not available in this pane.</value>
+    <comment>Shown when a command can't run from the pane that has focus.</comment>
   </data>
   <data name="CommandNotAvailableNoClipEditor" xml:space="preserve">
     <value>No clip editor is focused.</value>
@@ -10347,6 +10351,10 @@ Other events it plays: {2}</value>
   </data>
   <data name="CommandFailedUnexpected" xml:space="preserve">
     <value>Something went wrong, so nothing was changed.</value>
+  </data>
+  <data name="SelectionClipGone" xml:space="preserve">
+    <value>The selected clip is gone</value>
+    <comment>Used when one selected clip is gone. SelectionClipsGoneFormat is used for two or more.</comment>
   </data>
   <data name="SelectionClipsGoneFormat" xml:space="preserve">
     <value>{0} selected clips are gone</value>
