@@ -1,0 +1,306 @@
+// Copyright (c) Microsoft Corporation and Contributors.
+// Licensed under the MIT License
+// ============================================================================
+// This is part of Windows MIDI Services
+// Further information: https://aka.ms/midi
+// ============================================================================
+
+#include "AppCommand.h"
+
+#include <algorithm>
+#include <array>
+#include <utility>
+
+namespace midisequencer
+{
+    DocumentId DocumentIdSource::Next() noexcept
+    {
+        return m_next++;
+    }
+
+    _Use_decl_annotations_
+    CommandResult CommandDone(std::wstring stepName)
+    {
+        CommandResult result{};
+        result.Status = CommandStatus::Done;
+        result.StepName = std::move(stepName);
+        return result;
+    }
+
+    _Use_decl_annotations_
+    CommandResult CommandCanceled(CanceledReason reason)
+    {
+        CommandResult result{};
+        result.Status = CommandStatus::Canceled;
+        result.WhyCanceled = reason;
+        result.MessageKey = CanceledMessageKey(reason);
+        return result;
+    }
+
+    _Use_decl_annotations_
+    CommandResult CommandStale(StaleReason reason)
+    {
+        CommandResult result{};
+        result.Status = CommandStatus::Stale;
+        result.WhyStale = reason;
+        result.MessageKey = StaleMessageKey(reason);
+        return result;
+    }
+
+    _Use_decl_annotations_
+    CommandResult CommandNotAvailable(std::wstring messageKey)
+    {
+        CommandResult result{};
+        result.Status = CommandStatus::NotAvailable;
+        result.MessageKey = std::move(messageKey);
+        return result;
+    }
+
+    _Use_decl_annotations_
+    CommandResult CommandFailed(std::wstring messageKey, std::wstring detail)
+    {
+        CommandResult result{};
+        result.Status = CommandStatus::Failed;
+        result.MessageKey = messageKey.empty() ? std::wstring{ UnexpectedFailureMessageKey } : std::move(messageKey);
+        result.Detail = std::move(detail);
+        return result;
+    }
+
+    _Use_decl_annotations_
+    wchar_t const* StaleMessageKey(StaleReason reason) noexcept
+    {
+        switch (reason)
+        {
+        case StaleReason::DocumentChanged: return L"CommandStaleDocumentChanged";
+        case StaleReason::ObjectGone: return L"CommandStaleObjectGone";
+        case StaleReason::TrackChanged: return L"CommandStaleTrackChanged";
+        case StaleReason::SettingChanged: return L"CommandStaleSettingChanged";
+        case StaleReason::VersionChanged:
+        case StaleReason::None:
+        default: return L"CommandStaleVersionChanged";
+        }
+    }
+
+    _Use_decl_annotations_
+    wchar_t const* CanceledMessageKey(CanceledReason reason) noexcept
+    {
+        switch (reason)
+        {
+        case CanceledReason::Superseded: return L"CommandCanceledSuperseded";
+        case CanceledReason::Closing: return L"CommandCanceledClosing";
+        case CanceledReason::Person:
+        case CanceledReason::None:
+        default: return L"CommandCanceledPerson";
+        }
+    }
+
+    namespace
+    {
+        wchar_t const* StatusName(CommandStatus status) noexcept
+        {
+            switch (status)
+            {
+            case CommandStatus::Done: return L"Done";
+            case CommandStatus::Canceled: return L"Canceled";
+            case CommandStatus::Stale: return L"Stale";
+            case CommandStatus::NotAvailable: return L"NotAvailable";
+            case CommandStatus::Failed: return L"Failed";
+            default: return L"Unknown";
+            }
+        }
+
+        wchar_t const* ReasonName(StaleReason reason) noexcept
+        {
+            switch (reason)
+            {
+            case StaleReason::None: return L"None";
+            case StaleReason::DocumentChanged: return L"DocumentChanged";
+            case StaleReason::ObjectGone: return L"ObjectGone";
+            case StaleReason::TrackChanged: return L"TrackChanged";
+            case StaleReason::VersionChanged: return L"VersionChanged";
+            case StaleReason::SettingChanged: return L"SettingChanged";
+            default: return L"Unknown";
+            }
+        }
+
+        wchar_t const* ReasonName(CanceledReason reason) noexcept
+        {
+            switch (reason)
+            {
+            case CanceledReason::None: return L"None";
+            case CanceledReason::Person: return L"Person";
+            case CanceledReason::Superseded: return L"Superseded";
+            case CanceledReason::Closing: return L"Closing";
+            default: return L"Unknown";
+            }
+        }
+    }
+
+    _Use_decl_annotations_
+    std::wstring DescribeForLog(std::wstring_view commandId, CommandResult const& result)
+    {
+        std::wstring text{ commandId };
+        text += L": ";
+        text += StatusName(result.Status);
+
+        switch (result.Status)
+        {
+        case CommandStatus::Canceled:
+            text += L" (";
+            text += ReasonName(result.WhyCanceled);
+            text += L")";
+            break;
+
+        case CommandStatus::Stale:
+            text += L" (";
+            text += ReasonName(result.WhyStale);
+            text += L")";
+            break;
+
+        case CommandStatus::NotAvailable:
+            text += L" (";
+            text += result.MessageKey;
+            text += L")";
+            break;
+
+        case CommandStatus::Failed:
+            text += L" (";
+            text += result.MessageKey;
+            text += L")";
+            if (!result.Detail.empty())
+            {
+                text += L" ";
+                text += result.Detail;
+            }
+            break;
+
+        case CommandStatus::Done:
+        default:
+            if (!result.StepName.empty())
+            {
+                text += L" [";
+                text += result.StepName;
+                text += L"]";
+            }
+            break;
+        }
+
+        return text;
+    }
+
+    namespace
+    {
+        // The ids here are permanent (contracts.md section 3.1). Add to the end; never reuse one.
+        constexpr std::array<CommandInfo, 6> MappedCommandList
+        {
+            CommandInfo{ .Id = L"edit.undo", .Scope = CommandScope::Document, .EditsSong = true, .WaitsForGesture = true },
+            CommandInfo{ .Id = L"edit.redo", .Scope = CommandScope::Document, .EditsSong = true, .WaitsForGesture = true },
+            CommandInfo{ .Id = L"file.new", .Scope = CommandScope::Window, .ReplacesSong = true },
+            CommandInfo{ .Id = L"file.open", .Scope = CommandScope::Window, .ReplacesSong = true },
+            CommandInfo{ .Id = L"file.openRecent", .Scope = CommandScope::Window, .ReplacesSong = true },
+            CommandInfo{ .Id = L"file.openSample", .Scope = CommandScope::Window, .ReplacesSong = true },
+        };
+    }
+
+    std::span<CommandInfo const> MappedCommands() noexcept
+    {
+        return MappedCommandList;
+    }
+
+    _Use_decl_annotations_
+    CommandInfo const* FindCommand(std::wstring_view id) noexcept
+    {
+        auto found = std::find_if(MappedCommandList.begin(), MappedCommandList.end(),
+            [id](CommandInfo const& command) { return command.Id == id; });
+
+        return found == MappedCommandList.end() ? nullptr : &*found;
+    }
+
+    _Use_decl_annotations_
+    CommandEnablement CanRun(CommandInfo const& command, CommandContext const& context)
+    {
+        auto notEnabled = [](wchar_t const* key) { return CommandEnablement{ false, key }; };
+
+        if ((command.Scope != CommandScope::Window || command.EditsSong) && context.Document == NoDocument)
+        {
+            return notEnabled(NoSongMessageKey);
+        }
+
+        if (command.Scope == CommandScope::Pane && context.FocusedPane != command.Pane)
+        {
+            return notEnabled(OtherPaneMessageKey);
+        }
+
+        if (command.Scope == CommandScope::Editor && !context.Editor)
+        {
+            return notEnabled(NoClipEditorMessageKey);
+        }
+
+        if (command.WaitsForGesture && context.GestureActive)
+        {
+            return notEnabled(GestureMessageKey);
+        }
+
+        return {};
+    }
+
+    _Use_decl_annotations_
+    PlacementResolution ResolvePlacement(
+        Sequence const& sequence,
+        DocumentId openDocument,
+        PlacementRef const& reference,
+        std::wstring_view expectedTrackId)
+    {
+        PlacementResolution resolution{};
+
+        if (reference.Document != openDocument || openDocument == NoDocument)
+        {
+            resolution.Problem = StaleReason::DocumentChanged;
+            return resolution;
+        }
+
+        auto where = reference.IsEmpty() ? std::nullopt : FindPlacementById(sequence.Tracks, reference.Placement);
+        if (!where)
+        {
+            resolution.Problem = StaleReason::ObjectGone;
+            return resolution;
+        }
+
+        if (!expectedTrackId.empty() && where->TrackId != expectedTrackId)
+        {
+            resolution.Problem = StaleReason::TrackChanged;
+        }
+
+        resolution.Where = std::move(*where);
+        return resolution;
+    }
+
+    _Use_decl_annotations_
+    StaleReason CheckPreconditions(
+        Sequence const& sequence,
+        DocumentId openDocument,
+        uint64_t openVersion,
+        EditPreconditions const& preconditions)
+    {
+        if (preconditions.Document != openDocument || openDocument == NoDocument)
+        {
+            return StaleReason::DocumentChanged;
+        }
+
+        if (preconditions.Version && *preconditions.Version != openVersion)
+        {
+            return StaleReason::VersionChanged;
+        }
+
+        for (auto const& reference : preconditions.Placements)
+        {
+            auto resolution = ResolvePlacement(sequence, openDocument, reference, preconditions.ExpectedTrackId);
+            if (!resolution.Resolved())
+            {
+                return resolution.Problem;
+            }
+        }
+
+        return StaleReason::None;
+    }
+}
