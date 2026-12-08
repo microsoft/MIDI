@@ -61,8 +61,8 @@ namespace winrt::midisysextool::implementation
         void UpdateStatus() noexcept;
 
         // opens a connection on the selected endpoint, reusing the one already open when it
-        // still points at the same device
-        bool EnsureConnection() noexcept;
+        // still points at the same device. The service calls run on the thread pool.
+        winrt::Windows::Foundation::IAsyncOperation<bool> EnsureConnectionAsync();
         void CloseConnection() noexcept;
 
         winrt::fire_and_forget SendFileAsync();
@@ -70,10 +70,9 @@ namespace winrt::midisysextool::implementation
         void ShowSendProgress(uint64_t bytesRead, uint64_t messagesSent) noexcept;
         void ResetSendProgressBar() noexcept;
 
-        void StartReceiving() noexcept;
+        winrt::fire_and_forget StartReceivingAsync();
         void StopReceiving() noexcept;
-        void OnBytesReceived(std::vector<uint8_t> const& bytes) noexcept;
-        void OnSysEx7WordsReceived(uint32_t word0, uint32_t word1) noexcept;
+        void DrainPendingReceive() noexcept;
 
         void ResetDisplay() noexcept;
         void RefreshDisplay() noexcept;
@@ -94,6 +93,25 @@ namespace winrt::midisysextool::implementation
         midi2::MidiSession m_session{ nullptr };
         midi2::MidiEndpointConnection m_connection{ nullptr };
         winrt::hstring m_connectedEndpointId{};
+
+        // A disconnect handed to the thread pool. An open waits for it, so a device that takes
+        // one client at a time is free again first.
+        foundation::IAsyncAction m_pendingDisconnect{ nullptr };
+        bool m_connecting{ false };
+        bool m_closed{ false };
+
+        // Filled on the receive callback threads and emptied by the display timer, so a dump
+        // costs one trip to the UI thread per refresh rather than one per packet.
+        struct PendingReceive
+        {
+            std::mutex Lock{};
+            std::vector<uint8_t> Bytes{};
+            std::vector<uint32_t> Words{};
+            uint64_t DroppedBytes{ 0 };
+            bool RefreshScheduled{ false };
+        };
+
+        std::shared_ptr<PendingReceive> m_pending{ std::make_shared<PendingReceive>() };
 
         midi2sysex::MidiSystemExclusiveReceiver m_receiver{ nullptr };
         winrt::event_token m_receiverToken{};

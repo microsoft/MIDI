@@ -107,13 +107,30 @@ namespace winrt::midimultitool::implementation
 
             std::vector<std::pair<uint32_t, std::vector<uint32_t>>> schedule(times.begin(), times.end());
 
-            if (auto const problem = m_output->SendSchedule(settings.OutputEndpointId(), schedule))
+            SendAndReportAsync(settings.OutputEndpointId(), settings.OutputEndpointName(), std::move(schedule));
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to play the notes.")
+    }
+
+    _Use_decl_annotations_
+    winrt::fire_and_forget MainWindow::SendAndReportAsync(
+        std::wstring endpointId,
+        std::wstring endpointName,
+        std::vector<std::pair<uint32_t, std::vector<uint32_t>>> schedule)
+    {
+        auto lifetime = get_strong();
+
+        try
+        {
+            auto const problem = co_await m_output->SendScheduleAsync(std::move(endpointId), std::move(schedule));
+
+            if (!problem.empty())
             {
-                ShowStatus(res::GetString(*problem));
-                return;
+                ShowStatus(res::GetString(std::wstring{ problem }));
+                co_return;
             }
 
-            ShowStatus(res::FormatString(L"PlaySent", settings.OutputEndpointName()));
+            ShowStatus(res::FormatString(L"PlaySent", endpointName));
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to play the notes.")
     }

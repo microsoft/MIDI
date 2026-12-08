@@ -50,18 +50,13 @@ namespace midimultitool
         // Listeners are kept until the returned token is dropped.
         std::shared_ptr<std::function<void()>> Listen(_In_ std::function<void()> const& changed);
 
-        // Sends now right away, and later holdMilliseconds after, by timestamp, so notes end
-        // without a timer here. Nothing on success; otherwise the resource key of what went wrong.
-        std::optional<std::wstring> Send(
-            _In_ std::wstring const& endpointId,
-            _In_ std::vector<uint32_t> const& now,
-            _In_ std::vector<uint32_t> const& later,
-            _In_ uint32_t holdMilliseconds) noexcept;
-
-        // Sends each set of words that many milliseconds from now, by timestamp.
-        std::optional<std::wstring> SendSchedule(
-            _In_ std::wstring const& endpointId,
-            _In_ std::vector<std::pair<uint32_t, std::vector<uint32_t>>> const& schedule) noexcept;
+        // Sends each set of words that many milliseconds from now, by timestamp, so notes end
+        // without a timer here. The service calls run on the thread pool, one request after
+        // another in the order they were made. Completes on the calling thread with an empty
+        // string on success, or the resource key of what went wrong. Call it on the UI thread.
+        winrt::Windows::Foundation::IAsyncOperation<winrt::hstring> SendScheduleAsync(
+            _In_ std::wstring endpointId,
+            _In_ std::vector<std::pair<uint32_t, std::vector<uint32_t>>> schedule);
 
         // Closes the connection and stops watching, before the window goes.
         void Close() noexcept;
@@ -69,7 +64,8 @@ namespace midimultitool
         // ---- listening ----
 
         // Listens to this endpoint, or stops when it's empty. Notes and MIDI Clock come to every
-        // input listener on the UI thread, with when they arrived in seconds.
+        // input listener on the UI thread, with when they arrived in seconds. The connection
+        // opens on the thread pool.
         void ListenTo(_In_ std::wstring const& endpointId) noexcept;
         std::wstring const& ListeningTo() const noexcept { return m_inputEndpointId; }
 
@@ -77,9 +73,39 @@ namespace midimultitool
         std::shared_ptr<InputHandler> ListenForInput(_In_ InputHandler const& handler);
 
     private:
+        // The session and connections. Only the service work queued by QueueServiceWork touches
+        // them, one item at a time, on the thread pool. Held by a shared_ptr so queued work
+        // never depends on this object still being alive.
+        struct ServiceState
+        {
+            std::wstring SessionName{};
+
+            midi2::MidiSession Session{ nullptr };
+            midi2::MidiEndpointConnection Connection{ nullptr };
+            std::wstring ConnectionEndpointId{};
+
+            midi2::MidiEndpointConnection Input{ nullptr };
+            winrt::event_token InputToken{};
+        };
+
         void RefreshEndpoints() noexcept;
         void Notify() noexcept;
         void StartWatching() noexcept;
+
+        // Runs the work on the thread pool after everything queued before it, and completes on
+        // the calling thread. Call it on the UI thread.
+        winrt::Windows::Foundation::IAsyncAction QueueServiceWork(_In_ std::function<void(ServiceState&)> work);
+
+        winrt::fire_and_forget ListenToAsync(_In_ std::wstring endpointId, _In_ uint64_t generation);
+
+        // Service work. Each runs inside QueueServiceWork, never on the UI thread.
+        static bool EnsureSession(_Inout_ ServiceState& service) noexcept;
+        static void StopListening(_Inout_ ServiceState& service) noexcept;
+        static void CloseService(_Inout_ ServiceState& service) noexcept;
+        static std::wstring SendNow(
+            _Inout_ ServiceState& service,
+            _In_ std::wstring const& endpointId,
+            _In_ std::vector<std::pair<uint32_t, std::vector<uint32_t>>> const& schedule) noexcept;
 
         winrt::Microsoft::UI::Dispatching::DispatcherQueue m_queue{ nullptr };
         State m_state{ State::NotStarted };
@@ -91,17 +117,16 @@ namespace midimultitool
         winrt::event_token m_removed{};
         winrt::event_token m_updated{};
 
-        midi2::MidiSession m_session{ nullptr };
-        midi2::MidiEndpointConnection m_connection{ nullptr };
-        std::wstring m_connectionEndpointId{};
+        std::shared_ptr<ServiceState> m_service{ std::make_shared<ServiceState>() };
+        winrt::Windows::Foundation::IAsyncAction m_serviceWorkTail{ nullptr };
 
-        midi2::MidiEndpointConnection m_input{ nullptr };
-        winrt::event_token m_inputToken{};
+        // UI thread only. The id is set once the connection has opened.
         std::wstring m_inputEndpointId{};
+        bool m_inputOpen{ false };
+        uint64_t m_listenGeneration{ 0 };
+
         std::vector<std::weak_ptr<InputHandler>> m_inputHandlers{};
 
-        bool EnsureSession() noexcept;
-        void StopListening() noexcept;
         void Deliver(_In_ ::midicalc::InputMessage const& message, _In_ double seconds) noexcept;
     };
 }

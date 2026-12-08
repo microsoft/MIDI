@@ -27,6 +27,10 @@ namespace midisysextool
         uint32_t CompleteMessages{ 0 };
         uint32_t DisallowedBytes{ 0 };
         uint32_t IgnoredRealTimeBytes{ 0 };
+
+        // received after the buffer reached MaximumBytes, so not kept
+        uint64_t DroppedBytes{ 0 };
+
         bool IsInsideMessage{ false };
     };
 
@@ -36,6 +40,10 @@ namespace midisysextool
     class SysExBuffer
     {
     public:
+        // A device that never stops sending would otherwise fill memory. This is far beyond any
+        // real dump; past it, bytes are counted as dropped rather than kept.
+        static constexpr size_t MaximumBytes = 64 * 1024 * 1024;
+        static constexpr size_t MaximumWords = MaximumBytes / sizeof(uint32_t);
         void Reset(uint32_t initialBytes) noexcept;
 
         // Appends one MIDI 1.0 byte, classifying it and tracking F0/F7 framing.
@@ -54,6 +62,12 @@ namespace midisysextool
         SysExStats const& Stats() const noexcept { return m_stats; }
 
         bool IsEmpty() const noexcept { return m_bytes.empty(); }
+
+        // true once a byte had to be dropped because the buffer was at MaximumBytes
+        bool ReachedLimit() const noexcept { return m_stats.DroppedBytes > 0; }
+
+        // bytes dropped before they reached this buffer, for the same reason
+        void CountDroppedBytes(_In_ uint64_t count) noexcept { m_stats.DroppedBytes += count; }
 
         // true when every message that was opened was also closed
         bool IsWellFormed() const noexcept { return !m_stats.IsInsideMessage && m_stats.DisallowedBytes == 0; }

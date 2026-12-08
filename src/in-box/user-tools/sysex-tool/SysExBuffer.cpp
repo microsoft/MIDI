@@ -51,6 +51,12 @@ namespace midisysextool
     {
         try
         {
+            if (m_bytes.size() >= MaximumBytes)
+            {
+                m_stats.DroppedBytes++;
+                return SysExByteKind::Data;
+            }
+
             if (value == 0xF0)
             {
                 m_bytes.push_back(value);
@@ -125,6 +131,11 @@ namespace midisysextool
     {
         try
         {
+            if (m_words.size() + 2 > MaximumWords)
+            {
+                return;
+            }
+
             m_words.push_back(word0);
             m_words.push_back(word1);
         }

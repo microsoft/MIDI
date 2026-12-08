@@ -144,6 +144,7 @@
     </ClInclude>
     <!-- shared with the other Windows MIDI Services user tools; see midi-app-shared\README.md -->
     <ClInclude Include="..\midi-app-shared\MidiAppStrings.h" />
+    <ClInclude Include="..\midi-app-shared\MidiAppBackgroundWork.h" />
     <ClInclude Include="..\midi-app-shared\SingleInstance.h" />
     <ClInclude Include="..\midi-app-shared\MidiAppStartup.h" />
     <ClInclude Include="..\midi-app-shared\MidiAppFileIo.h" />
@@ -174,6 +175,7 @@
     <ClCompile Include="SysExRow.cpp" />
     <ClCompile Include="..\midi-app-shared\SingleInstance.cpp" />
     <ClCompile Include="..\midi-app-shared\MidiAppStrings.cpp" />
+    <ClCompile Include="..\midi-app-shared\MidiAppBackgroundWork.cpp" />
     <ClCompile Include="App.xaml.cpp">
       <DependentUpon>App.xaml</DependentUpon>
     </ClCompile>

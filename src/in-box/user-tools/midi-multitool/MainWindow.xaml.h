@@ -167,6 +167,10 @@ namespace winrt::midimultitool::implementation
             _In_ MessageBuilder const& build = {});
         std::shared_ptr<::midimultitool::ui::OutputPicker> MakeOutputPicker();
         void Play(_In_ MessageBuilder const& build) noexcept;
+        winrt::fire_and_forget SendAndReportAsync(
+            _In_ std::wstring endpointId,
+            _In_ std::wstring endpointName,
+            _In_ std::vector<std::pair<uint32_t, std::vector<uint32_t>>> schedule);
 
         // notes going on then off, low to high, after the chord's Set Chord Name when there is one,
         // in the format chosen, or this one

@@ -154,6 +154,7 @@
     <ClInclude Include="CardBuilder.h" />
     <ClInclude Include="MessagePanel.h" />
     <ClInclude Include="..\midi-app-shared\MidiAppStrings.h" />
+    <ClInclude Include="..\midi-app-shared\MidiAppBackgroundWork.h" />
     <ClInclude Include="..\midi-app-shared\SingleInstance.h" />
     <ClInclude Include="..\midi-app-shared\MidiAppStartup.h" />
     <ClInclude Include="..\midi-app-shared\MidiAppFileIo.h" />
@@ -206,6 +207,7 @@
     <ClCompile Include="CommandLineOptions.cpp" />
     <ClCompile Include="..\midi-app-shared\SingleInstance.cpp" />
     <ClCompile Include="..\midi-app-shared\MidiAppStrings.cpp" />
+    <ClCompile Include="..\midi-app-shared\MidiAppBackgroundWork.cpp" />
     <ClCompile Include="CalcText.cpp" />
     <ClCompile Include="CalcHistory.cpp" />
     <ClCompile Include="CardBuilder.cpp" />

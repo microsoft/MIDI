@@ -213,6 +213,10 @@
     <value>Only the first {0} messages are shown. Saving still writes every byte.</value>
     <comment>{0} is the maximum number of displayed messages</comment>
   </data>
+  <data name="ReceiveStatusLimitFormat" xml:space="preserve">
+    <value>Received data reached the {0} MB limit, so the rest wasn't kept. Save what's here, then clear it to keep receiving.</value>
+    <comment>{0} is the most received data the app keeps, in megabytes</comment>
+  </data>
   <data name="ReceiveErrorNoSource" xml:space="preserve">
     <value>Choose a device and a group to receive from.</value>
   </data>
