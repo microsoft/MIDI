@@ -418,8 +418,8 @@ namespace winrt::midipatchbay::implementation
             auto const filled = wil::scope_exit([this]() { m_fillingSortSelector = false; });
 
             SortSelector().Items().Clear();
-            SortSelector().Items().Append(winrt::box_value(resources::GetString(L"SortByLastChanged")));
-            SortSelector().Items().Append(winrt::box_value(resources::GetString(L"SortByName")));
+            ::midiapp::AppendChoice(SortSelector().Items(), resources::GetString(L"SortByLastChanged"));
+            ::midiapp::AppendChoice(SortSelector().Items(), resources::GetString(L"SortByName"));
             SortSelector().SelectedIndex(
                 patchbay::AppSettings::Current().SortOrder() == patchbay::PatchSortOrder::Name ? 1 : 0);
 

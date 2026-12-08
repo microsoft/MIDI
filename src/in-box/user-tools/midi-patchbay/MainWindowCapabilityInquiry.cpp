@@ -637,8 +637,8 @@ namespace winrt::midipatchbay::implementation
             controls::RadioButtons action{};
 
             action.Header(winrt::box_value(resources::GetString(L"FilterActionHeader")));
-            action.Items().Append(winrt::box_value(resources::GetString(L"CiFilterKeepOut")));
-            action.Items().Append(winrt::box_value(resources::GetString(L"CiFilterLetThrough")));
+            ::midiapp::AppendChoice(action.Items(), resources::GetString(L"CiFilterKeepOut"));
+            ::midiapp::AppendChoice(action.Items(), resources::GetString(L"CiFilterLetThrough"));
             action.SelectedIndex(filter.Action == patchbay::FilterAction::LetThrough ? 1 : 0);
 
             action.SelectionChanged([change](foundation::IInspectable const& sender, auto&&)

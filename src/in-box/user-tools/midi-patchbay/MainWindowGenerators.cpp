@@ -65,7 +65,7 @@ namespace winrt::midipatchbay::implementation
 
             for (int32_t i = 0; i < 16; i++)
             {
-                box.Items().Append(winrt::box_value(resources::FormatString(itemFormat, i + 1)));
+                ::midiapp::AppendChoice(box.Items(), resources::FormatString(itemFormat, i + 1));
             }
 
             box.SelectedIndex(std::clamp(selected, 0, 15));
@@ -122,7 +122,7 @@ namespace winrt::midipatchbay::implementation
 
                 for (size_t i = 0; i < std::size(midiapp::LfoWaveOrder); i++)
                 {
-                    wave.Items().Append(winrt::box_value(patchbay::DescribeLfoWave(midiapp::LfoWaveOrder[i])));
+                    ::midiapp::AppendChoice(wave.Items(), patchbay::DescribeLfoWave(midiapp::LfoWaveOrder[i]));
 
                     if (midiapp::LfoWaveOrder[i] == lfo.Wave)
                     {
@@ -163,7 +163,7 @@ namespace winrt::midipatchbay::implementation
 
                 for (size_t i = 0; i < lengths.size(); i++)
                 {
-                    rate.Items().Append(winrt::box_value(patchbay::DescribeLfoLength(lengths[i])));
+                    ::midiapp::AppendChoice(rate.Items(), patchbay::DescribeLfoLength(lengths[i]));
 
                     if (std::abs(lengths[i] - lfo.BeatsPerCycle) < 0.0001)
                     {
@@ -282,7 +282,7 @@ namespace winrt::midipatchbay::implementation
 
                 for (size_t i = 0; i < std::size(midiapp::AllValueMessageKinds); i++)
                 {
-                    kind.Items().Append(winrt::box_value(patchbay::DescribeValueMessageKind(midiapp::AllValueMessageKinds[i])));
+                    ::midiapp::AppendChoice(kind.Items(), patchbay::DescribeValueMessageKind(midiapp::AllValueMessageKinds[i]));
 
                     if (midiapp::AllValueMessageKinds[i] == target.Kind)
                     {
@@ -427,8 +427,8 @@ namespace winrt::midipatchbay::implementation
 
                 m_lfoProtocolButtons.Header(winrt::box_value(resources::GetString(L"GeneratorProtocol")));
                 m_lfoProtocolButtons.MaxColumns(2);
-                m_lfoProtocolButtons.Items().Append(winrt::box_value(resources::GetString(L"GeneratorProtocolMidi2")));
-                m_lfoProtocolButtons.Items().Append(winrt::box_value(resources::GetString(L"GeneratorProtocolMidi1")));
+                ::midiapp::AppendChoice(m_lfoProtocolButtons.Items(), resources::GetString(L"GeneratorProtocolMidi2"));
+                ::midiapp::AppendChoice(m_lfoProtocolButtons.Items(), resources::GetString(L"GeneratorProtocolMidi1"));
                 m_lfoProtocolButtons.SelectedIndex(target.Midi1Protocol ? 1 : 0);
 
                 m_lfoProtocolButtons.SelectionChanged([weak](foundation::IInspectable const& sender, auto&&)

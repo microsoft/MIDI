@@ -109,20 +109,19 @@ namespace winrt::midipatchbay::implementation
 
             auto const endpointCombo = isSource ? QuickPatchSourceCombo() : QuickPatchDestinationCombo();
             auto const groupCombo = isSource ? QuickPatchSourceGroupCombo() : QuickPatchDestinationGroupCombo();
-            auto const& ids = isSource ? m_quickSourceIds : m_quickDestinationIds;
 
             auto& groups = isSource ? m_quickSourceGroups : m_quickDestinationGroups;
 
             groups.clear();
             groups.push_back(patchbay::AllGroups);
 
-            auto const index = endpointCombo.SelectedIndex();
+            auto const endpointId = std::wstring{ ::midiapp::SelectedChoiceKey(endpointCombo) };
 
             std::optional<patchbay::LiveEndpoint> live{};
 
-            if (index >= 0 && static_cast<size_t>(index) < ids.size())
+            if (!endpointId.empty())
             {
-                live = patchbay::EndpointCatalog::Current().Find(ids[static_cast<size_t>(index)]);
+                live = patchbay::EndpointCatalog::Current().Find(endpointId);
             }
 
             if (live.has_value())
@@ -142,12 +141,12 @@ namespace winrt::midipatchbay::implementation
             {
                 if (group == patchbay::AllGroups)
                 {
-                    items.Append(winrt::box_value(resources::GetString(isSource ? L"PortAllGroups" : L"PortAnyGroup")));
+                    ::midiapp::AppendChoice(items, resources::GetString(isSource ? L"PortAllGroups" : L"PortAnyGroup"), group);
                     continue;
                 }
 
-                items.Append(winrt::box_value(patchbay::DescribeGroupIndex(
-                    group, live.has_value() ? live->GroupName(group, isSource) : std::wstring{})));
+                ::midiapp::AppendChoice(items, patchbay::DescribeGroupIndex(
+                    group, live.has_value() ? live->GroupName(group, isSource) : std::wstring{}), group);
             }
 
             groupCombo.ItemsSource(items);
@@ -170,15 +169,14 @@ namespace winrt::midipatchbay::implementation
             {
                 problem = resources::GetString(L"QuickPatchPickBoth");
             }
-            else if (static_cast<size_t>(sourceIndex) < m_quickSourceIds.size() &&
-                static_cast<size_t>(destinationIndex) < m_quickDestinationIds.size())
+            else
             {
                 auto const sourceGroup = QuickPatchSourceGroupCombo().SelectedIndex();
                 auto const destinationGroup = QuickPatchDestinationGroupCombo().SelectedIndex();
 
                 // The same endpoint on both ends is a real routing, but only across groups.
-                if (m_quickSourceIds[static_cast<size_t>(sourceIndex)] ==
-                    m_quickDestinationIds[static_cast<size_t>(destinationIndex)] &&
+                if (::midiapp::SelectedChoiceKey(QuickPatchSourceCombo()) ==
+                    ::midiapp::SelectedChoiceKey(QuickPatchDestinationCombo()) &&
                     sourceGroup == destinationGroup)
                 {
                     problem = resources::GetString(L"QuickPatchSameGroup");
@@ -210,19 +208,13 @@ namespace winrt::midipatchbay::implementation
 
             m_fillingQuickPatch = true;
 
-            m_quickSourceIds.clear();
-            m_quickDestinationIds.clear();
-
             auto sourceItems = winrt::single_threaded_vector<foundation::IInspectable>();
             auto destinationItems = winrt::single_threaded_vector<foundation::IInspectable>();
 
             for (auto const& endpoint : live)
             {
-                m_quickSourceIds.push_back(endpoint.EndpointDeviceId);
-                m_quickDestinationIds.push_back(endpoint.EndpointDeviceId);
-
-                sourceItems.Append(winrt::box_value(winrt::hstring{ endpoint.Name }));
-                destinationItems.Append(winrt::box_value(winrt::hstring{ endpoint.Name }));
+                ::midiapp::AppendEndpointChoice(sourceItems, endpoint.Name, endpoint.EndpointDeviceId);
+                ::midiapp::AppendEndpointChoice(destinationItems, endpoint.Name, endpoint.EndpointDeviceId);
             }
 
             QuickPatchSourceCombo().ItemsSource(sourceItems);
@@ -259,19 +251,16 @@ namespace winrt::midipatchbay::implementation
     {
         try
         {
-            auto const sourceIndex = QuickPatchSourceCombo().SelectedIndex();
-            auto const destinationIndex = QuickPatchDestinationCombo().SelectedIndex();
+            auto const sourceId = std::wstring{ ::midiapp::SelectedChoiceKey(QuickPatchSourceCombo()) };
+            auto const destinationId = std::wstring{ ::midiapp::SelectedChoiceKey(QuickPatchDestinationCombo()) };
 
-            if (sourceIndex < 0 || static_cast<size_t>(sourceIndex) >= m_quickSourceIds.size() ||
-                destinationIndex < 0 || static_cast<size_t>(destinationIndex) >= m_quickDestinationIds.size())
+            if (sourceId.empty() || destinationId.empty())
             {
                 return;
             }
 
-            auto const source = patchbay::EndpointCatalog::Current()
-                .Find(m_quickSourceIds[static_cast<size_t>(sourceIndex)]);
-            auto const destination = patchbay::EndpointCatalog::Current()
-                .Find(m_quickDestinationIds[static_cast<size_t>(destinationIndex)]);
+            auto const source = patchbay::EndpointCatalog::Current().Find(sourceId);
+            auto const destination = patchbay::EndpointCatalog::Current().Find(destinationId);
 
             if (!source.has_value() || !destination.has_value())
             {

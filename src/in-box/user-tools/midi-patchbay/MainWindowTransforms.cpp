@@ -182,8 +182,8 @@ namespace winrt::midipatchbay::implementation
             scale.Header(winrt::box_value(resources::GetString(L"TransformValueScale")));
             scale.MaxColumns(2);
 
-            scale.Items().Append(winrt::box_value(resources::GetString(L"TransformValueScaleSevenBit")));
-            scale.Items().Append(winrt::box_value(resources::GetString(L"TransformValueScalePercent")));
+            ::midiapp::AppendChoice(scale.Items(), resources::GetString(L"TransformValueScaleSevenBit"));
+            ::midiapp::AppendChoice(scale.Items(), resources::GetString(L"TransformValueScalePercent"));
 
             scale.SelectedIndex(m_editingTransform.Scale == patchbay::ValueScale::Percent ? 1 : 0);
 
@@ -804,9 +804,9 @@ namespace winrt::midipatchbay::implementation
             box.Header(winrt::box_value(resources::GetString(L"TransformShapeCurve")));
             box.MinWidth(160);
 
-            box.Items().Append(winrt::box_value(resources::GetString(L"TransformShapeCurveLinear")));
-            box.Items().Append(winrt::box_value(resources::GetString(L"TransformShapeCurveSlowRise")));
-            box.Items().Append(winrt::box_value(resources::GetString(L"TransformShapeCurveFastRise")));
+            ::midiapp::AppendChoice(box.Items(), resources::GetString(L"TransformShapeCurveLinear"));
+            ::midiapp::AppendChoice(box.Items(), resources::GetString(L"TransformShapeCurveSlowRise"));
+            ::midiapp::AppendChoice(box.Items(), resources::GetString(L"TransformShapeCurveFastRise"));
 
             auto const* shape = EditingShape(which);
             box.SelectedIndex(shape != nullptr ? static_cast<int32_t>(shape->Curve) : 0);

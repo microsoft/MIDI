@@ -164,7 +164,7 @@ namespace winrt::midipatchbay::implementation
 
             for (auto const& item : items)
             {
-                box.Items().Append(winrt::box_value(item));
+                ::midiapp::AppendChoice(box.Items(), item);
             }
 
             box.SelectedIndex(selected);
@@ -243,7 +243,7 @@ namespace winrt::midipatchbay::implementation
             }
 
             // Messages come in from an endpoint with a link out of it.
-            std::vector<std::pair<std::wstring, std::wstring>> sources{};
+            std::vector<patchbay::PatchEndpoint> sources{};
 
             for (auto const& endpoint : patch->Endpoints)
             {
@@ -252,7 +252,7 @@ namespace winrt::midipatchbay::implementation
 
                 if (linked)
                 {
-                    sources.emplace_back(endpoint.Id, endpoint.DisplayName);
+                    sources.push_back(endpoint);
                 }
             }
 
@@ -278,20 +278,39 @@ namespace winrt::midipatchbay::implementation
             content.Children().Append(intro);
 
             // ------------------------------------------------- where they come in
-            std::vector<winrt::hstring> sourceNames{};
+            auto from = Choices(resources::GetString(L"TraceFrom"), {}, -1);
             int32_t selectedSource{ 0 };
 
             for (size_t i = 0; i < sources.size(); i++)
             {
-                sourceNames.push_back(winrt::hstring{ sources[i].second });
+                auto const& source = sources[i];
+                auto const live = patchbay::ResolveEndpoint(source);
 
-                if (sources[i].first == m_traceSourceId)
+                // An OSC connection isn't an endpoint, and neither is a device that isn't here and
+                // was saved by name only, so those are keyed by their id in the patch.
+                std::wstring endpointDeviceId{};
+                std::wstring imagePath{};
+
+                if (live)
+                {
+                    endpointDeviceId = live->EndpointDeviceId;
+                    imagePath = live->ImagePath;
+                }
+                else if (!source.IsOsc())
+                {
+                    endpointDeviceId = source.Match.EndpointDeviceId;
+                }
+
+                ::midiapp::AppendEndpointOrNamedChoice(from.Items(), source.DisplayName, endpointDeviceId, imagePath, source.Id);
+
+                if (source.Id == m_traceSourceId)
                 {
                     selectedSource = static_cast<int32_t>(i);
                 }
             }
 
-            auto from = Choices(resources::GetString(L"TraceFrom"), sourceNames, selectedSource);
+            from.SelectedIndex(selectedSource);
+
             auto group = Choices(resources::GetString(L"TraceGroup"), Sixteen(L"FilterGroupFormat"), m_traceGroup);
 
             content.Children().Append(Pair(from, group));
@@ -510,7 +529,7 @@ namespace winrt::midipatchbay::implementation
                 co_return;
             }
 
-            m_traceSourceId = sources[static_cast<size_t>(sourceIndex)].first;
+            m_traceSourceId = sources[static_cast<size_t>(sourceIndex)].Id;
             m_traceGroup = static_cast<uint8_t>(std::clamp(group.SelectedIndex(), 0, 15));
             m_traceMessages = *messages;
 

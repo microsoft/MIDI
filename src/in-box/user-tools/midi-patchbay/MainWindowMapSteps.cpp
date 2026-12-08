@@ -252,11 +252,11 @@ namespace winrt::midipatchbay::implementation
 
                 controls::ComboBox target{};
                 target.HorizontalAlignment(xaml::HorizontalAlignment::Stretch);
-                target.Items().Append(winrt::box_value(resources::GetString(L"TransformGroupUnchanged")));
+                ::midiapp::AppendChoice(target.Items(), resources::GetString(L"TransformGroupUnchanged"));
 
                 for (int32_t to = 0; to < 16; to++)
                 {
-                    target.Items().Append(winrt::box_value(resources::FormatString(itemFormat, to + 1)));
+                    ::midiapp::AppendChoice(target.Items(), resources::FormatString(itemFormat, to + 1));
                 }
 
                 target.SelectedIndex(targetOf(i));

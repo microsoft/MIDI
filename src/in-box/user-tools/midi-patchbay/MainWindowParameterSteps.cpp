@@ -50,7 +50,7 @@ namespace winrt::midipatchbay::implementation
 
             for (auto const key : keys)
             {
-                box.Items().Append(winrt::box_value(resources::GetString(key)));
+                ::midiapp::AppendChoice(box.Items(), resources::GetString(key));
             }
 
             box.SelectedIndex(selected);
@@ -201,11 +201,11 @@ namespace winrt::midipatchbay::implementation
             controls::ComboBox box{};
 
             box.Header(winrt::box_value(resources::GetString(headerKey)));
-            box.Items().Append(winrt::box_value(resources::GetString(L"ParameterAny")));
+            ::midiapp::AppendChoice(box.Items(), resources::GetString(L"ParameterAny"));
 
             for (int32_t i = 0; i < 16; i++)
             {
-                box.Items().Append(winrt::box_value(resources::FormatString(itemFormat, i + 1)));
+                ::midiapp::AppendChoice(box.Items(), resources::FormatString(itemFormat, i + 1));
             }
 
             box.SelectedIndex(value < 0 ? 0 : std::clamp(value, 0, 15) + 1);
@@ -231,8 +231,8 @@ namespace winrt::midipatchbay::implementation
             controls::RadioButtons action{};
 
             action.Header(winrt::box_value(resources::GetString(L"FilterActionHeader")));
-            action.Items().Append(winrt::box_value(resources::GetString(L"FilterActionLetThrough")));
-            action.Items().Append(winrt::box_value(resources::GetString(L"FilterActionKeepOut")));
+            ::midiapp::AppendChoice(action.Items(), resources::GetString(L"FilterActionLetThrough"));
+            ::midiapp::AppendChoice(action.Items(), resources::GetString(L"FilterActionKeepOut"));
             action.SelectedIndex(m_editingSettings.ParameterFilter.Action == patchbay::FilterAction::KeepOut ? 1 : 0);
 
             action.SelectionChanged([weak](foundation::IInspectable const& sender, auto&&)

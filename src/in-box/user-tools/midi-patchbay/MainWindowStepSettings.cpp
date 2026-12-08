@@ -74,7 +74,7 @@ namespace winrt::midipatchbay::implementation
 
             for (auto const& item : items)
             {
-                list.Items().Append(winrt::box_value(item));
+                ::midiapp::AppendChoice(list.Items(), item);
             }
 
             list.SelectedIndex(selected);
@@ -92,7 +92,7 @@ namespace winrt::midipatchbay::implementation
 
             for (int32_t i = 0; i < 16; i++)
             {
-                box.Items().Append(winrt::box_value(resources::FormatString(L"FilterGroupFormat", i + 1)));
+                ::midiapp::AppendChoice(box.Items(), resources::FormatString(L"FilterGroupFormat", i + 1));
             }
 
             box.SelectedIndex(std::clamp(selected, 0, 15));
@@ -574,7 +574,7 @@ namespace winrt::midipatchbay::implementation
 
                 for (size_t i = 0; i < options.size(); i++)
                 {
-                    speed.Items().Append(winrt::box_value(patchbay::DescribeSendSpeed(options[i])));
+                    ::midiapp::AppendChoice(speed.Items(), patchbay::DescribeSendSpeed(options[i]));
 
                     if (options[i] == settings.SendSpeedLimit)
                     {
@@ -707,8 +707,8 @@ namespace winrt::midipatchbay::implementation
 
                 subdivision.Header(winrt::box_value(resources::GetString(L"GeneratorSwingAppliesTo")));
                 subdivision.HorizontalAlignment(xaml::HorizontalAlignment::Stretch);
-                subdivision.Items().Append(winrt::box_value(resources::GetString(L"GeneratorSwingEighths")));
-                subdivision.Items().Append(winrt::box_value(resources::GetString(L"GeneratorSwingSixteenths")));
+                ::midiapp::AppendChoice(subdivision.Items(), resources::GetString(L"GeneratorSwingEighths"));
+                ::midiapp::AppendChoice(subdivision.Items(), resources::GetString(L"GeneratorSwingSixteenths"));
                 subdivision.SelectedIndex(clock.SwingSubdivision == 4 ? 1 : 0);
 
                 subdivision.SelectionChanged([change](foundation::IInspectable const& sender, auto&&)
@@ -758,7 +758,7 @@ namespace winrt::midipatchbay::implementation
                 for (auto const each : { midiapp::MidiTimeCodeFrameRate::Frames24, midiapp::MidiTimeCodeFrameRate::Frames25,
                                          midiapp::MidiTimeCodeFrameRate::Frames2997Drop, midiapp::MidiTimeCodeFrameRate::Frames30 })
                 {
-                    rate.Items().Append(winrt::box_value(patchbay::DescribeFrameRate(each, true)));
+                    ::midiapp::AppendChoice(rate.Items(), patchbay::DescribeFrameRate(each, true));
                 }
 
                 rate.SelectedIndex(static_cast<int32_t>(timeCode.FrameRate));
@@ -896,7 +896,7 @@ namespace winrt::midipatchbay::implementation
                 for (auto const key : { L"DistributorModeTurns", L"DistributorModeFirstFree",
                                         L"DistributorModeHighest", L"DistributorModeLowest" })
                 {
-                    mode.Items().Append(winrt::box_value(resources::GetString(key)));
+                    ::midiapp::AppendChoice(mode.Items(), resources::GetString(key));
                 }
 
                 mode.SelectedIndex(static_cast<int32_t>(distributor.Mode));

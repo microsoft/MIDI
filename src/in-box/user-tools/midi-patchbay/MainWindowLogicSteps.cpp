@@ -60,7 +60,7 @@ namespace winrt::midipatchbay::implementation
 
             for (auto const& item : items)
             {
-                box.Items().Append(winrt::box_value(item));
+                ::midiapp::AppendChoice(box.Items(), item);
             }
 
             box.SelectedIndex(selected);
@@ -390,7 +390,7 @@ namespace winrt::midipatchbay::implementation
                     {
                         if (typed.empty() || patchbay::ContainsText(entry, typed))
                         {
-                            items.Append(winrt::box_value(winrt::hstring{ entry }));
+                            ::midiapp::AppendChoice(items, winrt::hstring{ entry });
                         }
                     }
 
@@ -419,16 +419,18 @@ namespace winrt::midipatchbay::implementation
 
             box.SuggestionChosen([](controls::AutoSuggestBox const& sender, controls::AutoSuggestBoxSuggestionChosenEventArgs const& args)
                 {
-                    sender.Text(winrt::unbox_value_or<winrt::hstring>(args.SelectedItem(), sender.Text()));
+                    auto const chosenName = args.SelectedItem() == nullptr ? winrt::hstring{} : ::midiapp::ChoiceDisplayName(args.SelectedItem());
+                    sender.Text(chosenName.empty() ? sender.Text() : chosenName);
                 });
 
             box.QuerySubmitted([commit](controls::AutoSuggestBox const& sender, controls::AutoSuggestBoxQuerySubmittedEventArgs const& args)
                 {
                     auto const chosen = args.ChosenSuggestion();
+                    auto const chosenName = chosen != nullptr ? ::midiapp::ChoiceDisplayName(chosen) : winrt::hstring{};
 
-                    commit(std::wstring{ chosen != nullptr
-                        ? winrt::unbox_value_or<winrt::hstring>(chosen, sender.Text())
-                        : args.QueryText() });
+                    commit(std::wstring{ chosen == nullptr
+                        ? args.QueryText()
+                        : chosenName.empty() ? sender.Text() : chosenName });
                 });
 
             box.LostFocus([commit](foundation::IInspectable const& sender, auto&&)

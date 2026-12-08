@@ -124,7 +124,7 @@ namespace winrt::midipatchbay::implementation
 
             for (auto const& choice : choices)
             {
-                buttons.Items().Append(winrt::box_value(choice));
+                ::midiapp::AppendChoice(buttons.Items(), choice);
             }
 
             buttons.SelectedIndex(selected);
@@ -1670,7 +1670,7 @@ namespace winrt::midipatchbay::implementation
 
                 for (uint8_t i = 0; i < mask.WordCount; i++)
                 {
-                    word.Items().Append(winrt::box_value(resources::FormatString(L"MaskWordFormat", static_cast<int>(i) + 1)));
+                    ::midiapp::AppendChoice(word.Items(), resources::FormatString(L"MaskWordFormat", static_cast<int>(i) + 1));
                 }
 
                 word.SelectedIndex((std::min)(static_cast<int32_t>(condition.Word), static_cast<int32_t>(mask.WordCount) - 1));
@@ -1846,9 +1846,9 @@ namespace winrt::midipatchbay::implementation
                 controls::ComboBox matchKind{};
                 matchKind.Header(winrt::box_value(resources::GetString(L"MaskMatch")));
                 matchKind.MinWidth(150);
-                matchKind.Items().Append(winrt::box_value(resources::GetString(L"MaskMatchExactly")));
-                matchKind.Items().Append(winrt::box_value(resources::GetString(L"MaskMatchAnyOf")));
-                matchKind.Items().Append(winrt::box_value(resources::GetString(L"MaskMatchBetween")));
+                ::midiapp::AppendChoice(matchKind.Items(), resources::GetString(L"MaskMatchExactly"));
+                ::midiapp::AppendChoice(matchKind.Items(), resources::GetString(L"MaskMatchAnyOf"));
+                ::midiapp::AppendChoice(matchKind.Items(), resources::GetString(L"MaskMatchBetween"));
                 matchKind.SelectedIndex(static_cast<int32_t>(condition.Match));
 
                 matchKind.SelectionChanged([weak, position](foundation::IInspectable const& sender, auto&&)

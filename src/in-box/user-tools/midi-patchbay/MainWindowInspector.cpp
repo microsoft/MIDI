@@ -791,9 +791,9 @@ namespace winrt::midipatchbay::implementation
                         groupName = liveDestination->GroupName(options[i], false);
                     }
 
-                    items.Append(winrt::box_value(options[i] == patchbay::AllGroups
+                    ::midiapp::AppendChoice(items, options[i] == patchbay::AllGroups
                         ? resources::GetString(L"GroupSameAsSource")
-                        : patchbay::DescribeGroupIndex(options[i], groupName)));
+                        : patchbay::DescribeGroupIndex(options[i], groupName));
 
                     if (options[i] == connection.DestinationGroupIndex)
                     {
@@ -1316,7 +1316,7 @@ namespace winrt::midipatchbay::implementation
 
                         families->clear();
                         family.Items().Clear();
-                        family.Items().Append(winrt::box_value(resources::GetString(L"AnnotationFontDefault")));
+                        ::midiapp::AppendChoice(family.Items(), resources::GetString(L"AnnotationFontDefault"));
 
                         auto const listed = std::any_of(offered.begin(), offered.end(),
                             [&keep](std::wstring const& name) { return SameFamilyName(name, keep); });
@@ -1324,15 +1324,15 @@ namespace winrt::midipatchbay::implementation
                         if (!keep.empty() && !listed)
                         {
                             families->push_back(keep);
-                            family.Items().Append(winrt::box_value(midiapp::fonts::IsInstalled(keep)
+                            ::midiapp::AppendChoice(family.Items(), midiapp::fonts::IsInstalled(keep)
                                 ? winrt::hstring{ keep }
-                                : resources::FormatString(L"AnnotationFontMissingFormat", keep)));
+                                : resources::FormatString(L"AnnotationFontMissingFormat", keep));
                         }
 
                         for (auto const& name : offered)
                         {
                             families->push_back(name);
-                            family.Items().Append(winrt::box_value(winrt::hstring{ name }));
+                            ::midiapp::AppendChoice(family.Items(), winrt::hstring{ name });
                         }
 
                         int32_t selected{ 0 };
@@ -1419,7 +1419,7 @@ namespace winrt::midipatchbay::implementation
 
                 for (size_t index = 0; index < sizes.size(); ++index)
                 {
-                    size.Items().Append(winrt::box_value(patchbay::DescribeNumber(sizes[index], 1)));
+                    ::midiapp::AppendChoice(size.Items(), patchbay::DescribeNumber(sizes[index], 1));
 
                     if (sizes[index] == note.FontSize)
                     {

@@ -192,8 +192,6 @@ namespace winrt::midipatchbay::implementation
 
         // What the quick patch combos are showing, by position, because a ComboBox of strings
         // cannot carry an endpoint id or a group number on its own.
-        std::vector<std::wstring> m_quickSourceIds{};
-        std::vector<std::wstring> m_quickDestinationIds{};
         std::vector<int32_t> m_quickSourceGroups{};
         std::vector<int32_t> m_quickDestinationGroups{};
         bool m_fillingQuickPatch{ false };
