@@ -2381,7 +2381,7 @@ namespace winrt::midisequencer::implementation
             }
 
             seq::ChangeList changes{};
-            changes.push_back(seq::MakeTracksChange(before, m_doc.Tracks));
+            changes.push_back(TracksChange(before));
 
             for (auto& clip : seq::RemoveUnusedClips(m_doc))
             {
@@ -2998,7 +2998,7 @@ namespace winrt::midisequencer::implementation
 
             // The tracks as they were when the drag began, and as they are now.
             seq::ChangeList changes{};
-            changes.push_back(seq::MakeTracksChange(std::move(m_dragTracksBefore), m_doc.Tracks));
+            changes.push_back(TracksChange(std::move(m_dragTracksBefore)));
             m_dragTracksBefore.clear();
 
             Commit(std::wstring{ res::GetString(L"UndoResizeClip") }, std::move(changes));
@@ -3769,7 +3769,7 @@ namespace winrt::midisequencer::implementation
             target->Timeline.push_back(seq::Placement{ clipId, start, 0 });
             std::stable_sort(target->Timeline.begin(), target->Timeline.end(), [](seq::Placement const& a, seq::Placement const& b) { return a.Tick < b.Tick; });
 
-            changes.push_back(seq::MakeTracksChange(before, m_doc.Tracks));
+            changes.push_back(TracksChange(before));
 
             for (size_t i = 0; i < target->Timeline.size(); ++i)
             {
@@ -3810,7 +3810,7 @@ namespace winrt::midisequencer::implementation
             target->Timeline.erase(target->Timeline.begin() + static_cast<ptrdiff_t>(m_selectedPlacement));
 
             seq::ChangeList changes{};
-            changes.push_back(seq::MakeTracksChange(before, m_doc.Tracks));
+            changes.push_back(TracksChange(before));
 
             for (auto& clip : seq::RemoveUnusedClips(m_doc))
             {
@@ -3913,7 +3913,7 @@ namespace winrt::midisequencer::implementation
             m_doc.Clips.push_back(std::move(copy));
 
             seq::FindTrack(m_doc, trackId)->Timeline[placement].ClipId = copyId;
-            changes.push_back(seq::MakeTracksChange(before, m_doc.Tracks));
+            changes.push_back(TracksChange(before));
 
             Commit(std::wstring{ res::GetString(L"UndoMakeUnique") }, std::move(changes));
             OpenClipInEditor(copyId, trackId);
@@ -4020,7 +4020,7 @@ namespace winrt::midisequencer::implementation
             m_doc.Scenes = std::move(scenes);
 
             ForEachTrackMutable(m_doc.Tracks, [&](seq::Track& track) { track.Slots.resize(m_doc.Scenes.size()); });
-            changes.push_back(seq::MakeTracksChange(before, m_doc.Tracks));
+            changes.push_back(TracksChange(before));
 
             Commit(std::wstring{ res::GetString(L"UndoAddScene") }, std::move(changes));
 
@@ -4058,7 +4058,7 @@ namespace winrt::midisequencer::implementation
                 track.Slots.resize(m_doc.Scenes.size());
             });
 
-            changes.push_back(seq::MakeTracksChange(before, m_doc.Tracks));
+            changes.push_back(TracksChange(before));
 
             for (auto& clip : seq::RemoveUnusedClips(m_doc))
             {
@@ -4219,7 +4219,7 @@ namespace winrt::midisequencer::implementation
             target->Slots.resize(m_doc.Scenes.size());
             target->Slots[scene] = clipId;
 
-            changes.push_back(seq::MakeTracksChange(before, m_doc.Tracks));
+            changes.push_back(TracksChange(before));
 
             m_selectedSlotTrackId = trackId;
             m_selectedSlot = scene;
@@ -4274,7 +4274,7 @@ namespace winrt::midisequencer::implementation
             seq::FindTrack(m_doc, trackId)->Slots[scene].clear();
 
             seq::ChangeList changes{};
-            changes.push_back(seq::MakeTracksChange(before, m_doc.Tracks));
+            changes.push_back(TracksChange(before));
 
             for (auto& clip : seq::RemoveUnusedClips(m_doc))
             {

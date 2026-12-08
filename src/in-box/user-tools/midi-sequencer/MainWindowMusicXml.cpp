@@ -254,7 +254,7 @@ namespace winrt::midisequencer::implementation
                 }
             }
 
-            changes.push_back(seq::MakeTracksChange(tracksBefore, m_doc.Tracks));
+            changes.push_back(TracksChange(tracksBefore));
 
             Commit(std::wstring{ res::GetString(L"UndoImport") }, std::move(changes));
             ShowMessage(res::FormatString(L"ImportedFormat", FileStem(path), added));

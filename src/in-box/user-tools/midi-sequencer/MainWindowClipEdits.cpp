@@ -102,7 +102,7 @@ namespace winrt::midisequencer::implementation
 
             seq::ChangeList changes{};
             changes.push_back(seq::MakeClipPresenceChange(merged->Made, true));
-            changes.push_back(seq::MakeTracksChange(before, m_doc.Tracks));
+            changes.push_back(TracksChange(before));
 
             for (auto& clip : seq::RemoveUnusedClips(m_doc))
             {
@@ -157,7 +157,7 @@ namespace winrt::midisequencer::implementation
                 changes.push_back(seq::MakeClipPresenceChange(made, true));
             }
 
-            changes.push_back(seq::MakeTracksChange(before, m_doc.Tracks));
+            changes.push_back(TracksChange(before));
 
             for (auto& unused : seq::RemoveUnusedClips(m_doc))
             {
@@ -315,7 +315,7 @@ namespace winrt::midisequencer::implementation
                 changes.push_back(seq::MakeClipPresenceChange(made, true));
             }
 
-            changes.push_back(seq::MakeTracksChange(before, m_doc.Tracks));
+            changes.push_back(TracksChange(before));
 
             for (auto& unused : seq::RemoveUnusedClips(m_doc))
             {
@@ -375,7 +375,7 @@ namespace winrt::midisequencer::implementation
                 changes.push_back(seq::MakeClipPresenceChange(made, true));
             }
 
-            changes.push_back(seq::MakeTracksChange(before, m_doc.Tracks));
+            changes.push_back(TracksChange(before));
             Commit(std::wstring{ res::GetString(L"UndoDuplicateTrack") }, std::move(changes));
             SelectTrack(result.TrackId);
         }

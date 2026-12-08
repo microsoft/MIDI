@@ -177,7 +177,7 @@ namespace winrt::midisequencer::implementation
         try
         {
             auto changes = std::move(extra);
-            changes.push_back(seq::MakeTracksChange(std::move(before), m_doc.Tracks));
+            changes.push_back(TracksChange(std::move(before)));
 
             for (auto& clip : seq::RemoveUnusedClips(m_doc))
             {

@@ -173,7 +173,7 @@ namespace winrt::midisequencer::implementation
             changes.push_back(seq::MakeClipPresenceChange(clip, true));
             m_doc.Clips.push_back(std::move(clip));
             m_doc.Tracks.push_back(std::move(track));
-            changes.push_back(seq::MakeTracksChange(tracksBefore, m_doc.Tracks));
+            changes.push_back(TracksChange(tracksBefore));
 
             Commit(std::wstring{ res::GetString(L"UndoCopyChordsToTrack") }, std::move(changes));
             SelectTrack(trackId);

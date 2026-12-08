@@ -247,14 +247,10 @@ namespace winrt::midisequencer::implementation
     {
         try
         {
-            m_doc = std::move(doc);
-            m_path.clear();
-            m_dirty = false;
-            m_readOnly = false;
+            // A new DocumentId, ids for its placements, a clean history and saved state, and a new
+            // version (AppDocument::Replace).
+            m_document.Replace(std::move(doc), std::wstring{}, false);
             m_setlistTempo = 0;
-            m_savedAt.reset();
-            m_autosaved = false;
-            m_undo.Clear();
             ForgetLiveControls();
             ForgetStateRecalls();
             m_selectedTrackId.clear();
@@ -265,7 +261,6 @@ namespace winrt::midisequencer::implementation
             m_mixerEdit = MixerEdit{};
             m_automationArmed.clear();
             m_mixerTrackIds.clear();
-            ++m_version;
 
             if (m_engine != nullptr)
             {
@@ -507,16 +502,13 @@ namespace winrt::midisequencer::implementation
                 doc.Name = FileStem(path);
             }
 
-            m_doc = std::move(doc);
-            m_path = path;
-            m_dirty = false;
-            m_readOnly = result.FromNewerVersion;
+            // A new DocumentId, ids for its placements, a clean history and saved state, and a new
+            // version (AppDocument::Replace). A file from a newer version is marked, which changes
+            // how it's saved.
+            m_document.Replace(std::move(doc), path, result.FromNewerVersion);
 
             // A setlist's tempo is for the song it opened (MainWindowSetlist.cpp), which sets it after this.
             m_setlistTempo = 0;
-            m_savedAt.reset();
-            m_autosaved = false;
-            m_undo.Clear();
             ForgetLiveControls();
             ForgetStateRecalls();
             m_wantsDefaultDestination = false;
@@ -530,7 +522,6 @@ namespace winrt::midisequencer::implementation
             m_position = 0;
             m_scrollX = 0;
             m_scrollY = 0;
-            ++m_version;
 
             CloseEditor();
             RebuildLayout();
@@ -716,7 +707,7 @@ namespace winrt::midisequencer::implementation
                 m_doc.Harmony = std::move(after);
             }
 
-            changes.push_back(seq::MakeTracksChange(tracksBefore, m_doc.Tracks));
+            changes.push_back(TracksChange(tracksBefore));
 
             Commit(std::wstring{ res::GetString(L"UndoImport") }, std::move(changes));
 
@@ -830,7 +821,7 @@ namespace winrt::midisequencer::implementation
             m_doc.Tracks.push_back(std::move(track));
             changes.push_back(seq::MakeClipPresenceChange(clip, true));
             m_doc.Clips.push_back(std::move(clip));
-            changes.push_back(seq::MakeTracksChange(tracksBefore, m_doc.Tracks));
+            changes.push_back(TracksChange(tracksBefore));
 
             Commit(std::wstring{ res::GetString(L"UndoImport") }, std::move(changes));
 
@@ -1026,13 +1017,8 @@ namespace winrt::midisequencer::implementation
             auto path = m_path;
 
             // A file from a newer version is never saved over: its settings this version doesn't
-            // know about would be lost. A copy can be saved.
-            if (m_readOnly)
-            {
-                chooseName = true;
-            }
-
-            if (chooseName || path.empty())
+            // know about would be lost. A copy can be saved (AppDocument::SaveAsksForName).
+            if (m_document.SaveAsksForName(chooseName))
             {
                 auto const name = SafeFileName(m_doc.Name.empty() ? std::wstring{ res::GetString(L"UntitledSequence") } : m_doc.Name);
 
@@ -1154,8 +1140,8 @@ namespace winrt::midisequencer::implementation
         try
         {
             // Only a sequence that already has a file saves itself, and only when that's on. A new
-            // one asks for a name first.
-            if (m_path.empty() || !m_dirty || m_readOnly || m_closing || !seq::AppSettings::Current().AutoSave())
+            // one asks for a name first (AppDocument::SavesByItself).
+            if (!m_document.SavesByItself(m_closing, seq::AppSettings::Current().AutoSave()))
             {
                 co_return;
             }
@@ -1405,20 +1391,72 @@ namespace winrt::midisequencer::implementation
     {
         try
         {
-            auto const before = m_doc.Tracks;
+            auto before = m_doc.Tracks;
             edit(m_doc);
 
             seq::ChangeList changes{};
-            changes.push_back(seq::MakeTracksChange(before, m_doc.Tracks));
+            changes.push_back(TracksChange(std::move(before)));
             Commit(name, std::move(changes));
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to change the tracks.")
+    }
+
+    _Use_decl_annotations_
+    std::unique_ptr<seq::SequenceChange> MainWindow::TracksChange(std::vector<seq::Track> before)
+    {
+        // New placements get their ids before the after-state is kept, so undo and redo bring back
+        // the same ids. A placement that kept its id, moved or not, isn't touched.
+        m_document.AssignNewPlacementIds();
+        return seq::MakeTracksChange(std::move(before), m_doc.Tracks);
+    }
+
+    bool MainWindow::ShowRefusedEdit() noexcept
+    {
+        try
+        {
+            auto refusal = m_document.TakeRefusal();
+
+            if (!refusal)
+            {
+                return false;
+            }
+
+            // The song is already back the way it was (AppDocument::CheckCommit). Nothing went on
+            // the history, so it isn't changed and doesn't save.
+            auto const result = seq::AppDocument::RefusalResult(*refusal);
+            MIDIAPP_LOG_WARNING(seq::DescribeForLog(L"song.edit", result).c_str());
+            ShowMessage(res::GetString(result.MessageKey));
+
+            // The edit may have selected a placement it made, which isn't there any more.
+            m_morePlacements.clear();
+
+            if (auto const track = seq::FindTrack(m_doc, m_selectedTrackId); track == nullptr || m_selectedPlacement >= track->Timeline.size())
+            {
+                m_selectedPlacement = SIZE_MAX;
+            }
+
+            m_renderer.InvalidateCaches();
+            RebuildLayout();
+            Publish();
+            RefreshEditor();
+            RefreshMixer();
+            UpdateUndoButtons();
+            UpdateStatusBar();
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show a refused edit.")
+
+        return true;
     }
 
     void MainWindow::DocumentChanged() noexcept
     {
         try
         {
+            if (ShowRefusedEdit())
+            {
+                return;
+            }
+
             m_dirty = true;
             m_wantsDefaultDestination = false;
             ++m_version;
@@ -1451,7 +1489,7 @@ namespace winrt::midisequencer::implementation
             UpdateDisplays(m_position);
             UpdateLyricsBar();
 
-            if (m_autosaveTimer != nullptr && !m_path.empty() && !m_readOnly)
+            if (m_autosaveTimer != nullptr && m_document.AutosaveWaits())
             {
                 m_autosaveTimer.Stop();
                 m_autosaveTimer.Start();
@@ -1508,7 +1546,10 @@ namespace winrt::midisequencer::implementation
             FlushGeneratorText();
             auto const recorded = RecordMixerEdit();
 
-            if (m_undo.Undo(m_doc))
+            // The journal takes back the last edit, in the order edits were made (EditJournal.h).
+            auto const step = m_document.Journal.Undo(m_doc, nullptr);
+
+            if (step.ChangedSong())
             {
                 m_roll.ClearSelection();
                 m_selectedPlacement = SIZE_MAX;
@@ -1516,9 +1557,17 @@ namespace winrt::midisequencer::implementation
                 ReleaseMixerControls();
                 DocumentChanged();
             }
-            else if (recorded)
+            else
             {
-                DocumentChanged();
+                if (step.Result.Status == seq::CommandStatus::Failed)
+                {
+                    MIDIAPP_LOG_WARNING(seq::DescribeForLog(L"edit.undo", step.Result).c_str());
+                }
+
+                if (recorded)
+                {
+                    DocumentChanged();
+                }
             }
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to undo.")
@@ -1538,7 +1587,9 @@ namespace winrt::midisequencer::implementation
             FlushGeneratorText();
             auto const recorded = RecordMixerEdit();
 
-            if (m_undo.Redo(m_doc))
+            auto const step = m_document.Journal.Redo(m_doc, nullptr);
+
+            if (step.ChangedSong())
             {
                 m_roll.ClearSelection();
                 m_selectedPlacement = SIZE_MAX;
@@ -1546,9 +1597,17 @@ namespace winrt::midisequencer::implementation
                 ReleaseMixerControls();
                 DocumentChanged();
             }
-            else if (recorded)
+            else
             {
-                DocumentChanged();
+                if (step.Result.Status == seq::CommandStatus::Failed)
+                {
+                    MIDIAPP_LOG_WARNING(seq::DescribeForLog(L"edit.redo", step.Result).c_str());
+                }
+
+                if (recorded)
+                {
+                    DocumentChanged();
+                }
             }
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to redo.")
@@ -1558,11 +1617,12 @@ namespace winrt::midisequencer::implementation
     {
         try
         {
-            UndoButton().IsEnabled(m_undo.CanUndo());
-            RedoButton().IsEnabled(m_undo.CanRedo());
+            auto const& journal = m_document.Journal;
+            UndoButton().IsEnabled(journal.CanUndo());
+            RedoButton().IsEnabled(journal.CanRedo());
 
-            auto const undoName = m_undo.UndoName();
-            auto const redoName = m_undo.RedoName();
+            auto const undoName = journal.UndoName();
+            auto const redoName = journal.RedoName();
 
             auto const undoText = undoName.empty() ? res::GetString(L"UndoNothing") : res::FormatString(L"UndoFormat", undoName);
             auto const redoText = redoName.empty() ? res::GetString(L"RedoNothing") : res::FormatString(L"RedoFormat", redoName);

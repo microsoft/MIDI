@@ -1030,7 +1030,7 @@ namespace winrt::midisequencer::implementation
                 return;
             }
 
-            changes.push_back(seq::MakeTracksChange(before, m_doc.Tracks));
+            changes.push_back(TracksChange(before));
             Commit(std::wstring{ res::GetString(L"UndoRecord") }, std::move(changes));
             ShowMessage(res::FormatString(L"RecordedFormat", notes));
         }
@@ -1359,7 +1359,7 @@ namespace winrt::midisequencer::implementation
 
             seq::ChangeList changes{};
             changes.push_back(seq::MakeClipPresenceChange(clip, true));
-            changes.push_back(seq::MakeTracksChange(std::move(before.Tracks), m_doc.Tracks));
+            changes.push_back(TracksChange(std::move(before.Tracks)));
             Commit(std::wstring{ res::GetString(L"UndoRecordIntoSlot") }, std::move(changes));
 
             if (m_engine != nullptr && m_engine->IsPlaying() && how != SlotTakeEnd::Stopped && !take.LaunchQueued)
@@ -2355,7 +2355,7 @@ namespace winrt::midisequencer::implementation
                 return;
             }
 
-            changes.push_back(seq::MakeTracksChange(before, m_doc.Tracks));
+            changes.push_back(TracksChange(before));
             Commit(std::wstring{ res::GetString(L"UndoCapture") }, std::move(changes));
             ShowMessage(res::FormatString(L"CapturedFormat", notes));
         }

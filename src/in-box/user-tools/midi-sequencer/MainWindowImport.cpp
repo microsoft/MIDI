@@ -289,7 +289,7 @@ namespace winrt::midisequencer::implementation
                 m_doc.Clips.push_back(std::move(clip));
             }
 
-            changes.push_back(seq::MakeTracksChange(tracksBefore, m_doc.Tracks));
+            changes.push_back(TracksChange(tracksBefore));
 
             Commit(std::wstring{ res::GetString(L"UndoImport") }, std::move(changes));
 
@@ -460,7 +460,7 @@ namespace winrt::midisequencer::implementation
             seq::ChangeList changes{};
             changes.push_back(seq::MakeClipPresenceChange(pasted.Clip, true));
             m_doc.Clips.push_back(std::move(pasted.Clip));
-            changes.push_back(seq::MakeTracksChange(tracksBefore, m_doc.Tracks));
+            changes.push_back(TracksChange(tracksBefore));
 
             Commit(std::wstring{ res::GetString(L"UndoPaste") }, std::move(changes));
 
@@ -833,7 +833,7 @@ namespace winrt::midisequencer::implementation
                 m_doc.Clips.push_back(std::move(clip));
             }
 
-            changes.push_back(seq::MakeTracksChange(tracksBefore, m_doc.Tracks));
+            changes.push_back(TracksChange(tracksBefore));
 
             Commit(std::wstring{ res::GetString(L"UndoImport") }, std::move(changes));
             ShowMessage(res::FormatString(L"ImportedFormat", FileStem(path), added));

@@ -158,7 +158,7 @@ namespace winrt::midisequencer::implementation
                 changes.push_back(seq::MakeClipSettingsChange(clipBefore, *changed));
             }
 
-            changes.push_back(seq::MakeTracksChange(before, m_doc.Tracks));
+            changes.push_back(TracksChange(before));
             Commit(std::wstring{ res::GetString(L"UndoResizeClip") }, std::move(changes));
 
             if (separate)
@@ -294,7 +294,7 @@ namespace winrt::midisequencer::implementation
 
             seq::ChangeList changes{};
             changes.push_back(seq::MakeClipSettingsChange(clipBefore, *seq::FindClip(m_doc, m_editorClipId)));
-            changes.push_back(seq::MakeTracksChange(tracksBefore, m_doc.Tracks));
+            changes.push_back(TracksChange(tracksBefore));
             Commit(std::wstring{ res::GetString(L"UndoResizeClip") }, std::move(changes));
 
             RefreshEditor();

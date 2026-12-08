@@ -172,7 +172,7 @@ namespace winrt::midisequencer::implementation
                         }
                     }
 
-                    changes.push_back(seq::MakeTracksChange(before, m_doc.Tracks));
+                    changes.push_back(TracksChange(before));
                 }
                 else
                 {

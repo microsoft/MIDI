@@ -9,6 +9,7 @@
 
 #include "MainWindow.g.h"
 
+#include "AppDocument.h"
 #include "AppSettings.h"
 #include "ArrangeLayout.h"
 #include "ArrangeRenderer.h"
@@ -399,6 +400,15 @@ namespace winrt::midisequencer::implementation
         // Records the changes for undo, marks the sequence changed, and redraws.
         void Commit(_In_ std::wstring const& name, _In_ seq::ChangeList changes);
         void EditTracks(_In_ std::wstring const& name, _In_ std::function<void(seq::Sequence&)> const& edit);
+
+        // The undo change for an edit to the tracks, from how they were before it to how they are
+        // now. Placements the edit added get their ids first, so undo and redo keep them
+        // (PlacementIdentity.h). Every edit that adds a placement uses this.
+        std::unique_ptr<seq::SequenceChange> TracksChange(_In_ std::vector<seq::Track> before);
+
+        // Shows that an edit was refused (AppDocument::TakeRefusal) and puts the views back to the
+        // song as it is. Returns whether there was one.
+        bool ShowRefusedEdit() noexcept;
         void DocumentChanged() noexcept;
         void Publish() noexcept;
         void Undo() noexcept;
@@ -1967,14 +1977,18 @@ namespace winrt::midisequencer::implementation
         bool m_saving{ false };
         uint8_t m_savePending{ 0 };
 
-        seq::Sequence m_doc{};
-        std::wstring m_path{};
-        bool m_dirty{ false };
-        bool m_readOnly{ false };
-        std::optional<std::chrono::system_clock::time_point> m_savedAt{};
-        bool m_autosaved{ false };
-        seq::UndoStack m_undo{};
-        uint64_t m_version{ 0 };
+        // The open song, its file, its saved state and its undo history (AppDocument.h). It lives as
+        // long as the window, and a song switch replaces what's in it. The names below are the
+        // ones the window's code has always used for those parts, so they're kept as references.
+        seq::AppDocument m_document{};
+        seq::Sequence& m_doc{ m_document.Song };
+        std::wstring& m_path{ m_document.Path };
+        bool& m_dirty{ m_document.Dirty };
+        bool& m_readOnly{ m_document.ReadOnly };
+        std::optional<std::chrono::system_clock::time_point>& m_savedAt{ m_document.SavedAt };
+        bool& m_autosaved{ m_document.Autosaved };
+        seq::UndoStack& m_undo{ m_document.Undo };
+        uint64_t& m_version{ m_document.Version };
 
         // A new sequence's first track plays to the General MIDI Synth once it's been found.
         bool m_wantsDefaultDestination{ false };
