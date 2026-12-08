@@ -11,6 +11,9 @@
 
 #include "pch.h"
 
+#include <condition_variable>
+#include <mutex>
+
 #include "console_tools_shared.h"
 
 
@@ -29,7 +32,8 @@ struct ReceivedMidiMessage
 };
 
 std::queue<ReceivedMidiMessage> m_messages{ };
-wil::srwlock m_messagesLock;
+std::mutex m_messagesLock;
+std::condition_variable_any m_messagesAvailable;
 
 struct MidiInputPort
 {
@@ -331,23 +335,35 @@ void DisplayMidiLongMessage(_In_ ReceivedMidiMessage const& msg)
             DisplayDataByte(b, msg.IsError);
             m_countAllBytesReceived++;
         }
-
-        m_countAllBytesReceived++;
     }
 }
 
 
+// Runs until a stop is requested and the queue is empty, so nothing received before the port
+// closed is left out of the display or the counts.
 void MessageDisplayWorker(std::stop_token token)
 {
-    while (!token.stop_requested())
-    {       
-        if (m_messages.size() > 0)
-        {
-            auto lock = m_messagesLock.lock_exclusive();
-            auto msg = m_messages.front();
-            m_messages.pop();
-            lock.reset();
+    while (true)
+    {
+        ReceivedMidiMessage msg{};
 
+        {
+            std::unique_lock lock{ m_messagesLock };
+
+            m_messagesAvailable.wait(lock, token, []() { return !m_messages.empty(); });
+
+            if (m_messages.empty())
+            {
+                // woken by the stop request with nothing left to show
+                return;
+            }
+
+            msg = std::move(m_messages.front());
+            m_messages.pop();
+        }
+
+        try
+        {
             if (msg.IsLongMessage)
             {
                 DisplayMidiLongMessage(msg);
@@ -356,11 +372,10 @@ void MessageDisplayWorker(std::stop_token token)
             {
                 DisplayMidiMessage(msg);
             }
-
         }
-        else
+        catch (...)
         {
-            Sleep(0);
+            // A message that can't be displayed is skipped; the rest still are.
         }
     }
 }
@@ -385,8 +400,12 @@ void EnqueueMidiDataMessage(
     msg.IsError = isError;
     msg.IsLongMessage = false;
 
-    auto lock = m_messagesLock.lock_exclusive();
-    m_messages.push(msg);
+    {
+        std::scoped_lock lock{ m_messagesLock };
+        m_messages.push(std::move(msg));
+    }
+
+    m_messagesAvailable.notify_one();
 }
 
 void EnqueueMidiLongDataMessage(
@@ -407,8 +426,12 @@ void EnqueueMidiLongDataMessage(
     msg.IsError = isError;
     msg.IsLongMessage = true;
 
-    auto lock = m_messagesLock.lock_exclusive();
-    m_messages.push(msg);
+    {
+        std::scoped_lock lock{ m_messagesLock };
+        m_messages.push(std::move(msg));
+    }
+
+    m_messagesAvailable.notify_one();
 }
 
 // midiInStop and midiInReset wait for a running callback, so re-queuing once teardown starts would hang.
@@ -651,7 +674,14 @@ int __cdecl main(int argc, char* argv[])
     midiInUnprepareHeader(m_hMidiIn, &m_header, sizeof(MIDIHDR));
     midiInClose(m_hMidiIn);
 
+    // The port is closed, so nothing more is queued. Let the display finish before the counts
+    // below are read.
     m_displayThread.request_stop();
+
+    if (m_displayThread.joinable())
+    {
+        m_displayThread.join();
+    }
 
     if (m_countAllBytesReceived == 0)
     {
