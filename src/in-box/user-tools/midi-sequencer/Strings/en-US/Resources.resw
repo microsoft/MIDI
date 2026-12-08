@@ -9797,4 +9797,100 @@ Other events it plays: {2}</value>
   <data name="MixerMuteGroupTip" xml:space="preserve">
     <value>Mute group: tracks with the same letter take turns, so unmuting one mutes the others. It's the same setting as in Track setup.</value>
   </data>
+  <data name="LiveTempoHeader" xml:space="preserve">
+    <value>Live tempo</value>
+  </data>
+  <data name="LiveTempoHelp" xml:space="preserve">
+    <value>These change the tempo while the music plays, without changing the song. Stop goes back to the song's tempo. Half tempo and Double tempo stay on until you turn them off.</value>
+  </data>
+  <data name="LiveTempoFollowing" xml:space="preserve">
+    <value>The tempo comes from the clock this sequence follows, so it can't be changed here.</value>
+  </data>
+  <data name="HalfTempoButton" xml:space="preserve">
+    <value>Half tempo</value>
+  </data>
+  <data name="HalfTempoTip" xml:space="preserve">
+    <value>Play the whole song at half its tempo, from the next beat. The clock outputs follow. This isn't the Half time effect, which slows only the tracks with T on.</value>
+  </data>
+  <data name="DoubleTempoButton" xml:space="preserve">
+    <value>Double tempo</value>
+  </data>
+  <data name="DoubleTempoTip" xml:space="preserve">
+    <value>Play the whole song at twice its tempo, from the next beat. The clock outputs follow.</value>
+  </data>
+  <data name="TempoToButton" xml:space="preserve">
+    <value>Tempo to…</value>
+  </data>
+  <data name="TempoToTip" xml:space="preserve">
+    <value>Ramp to a new tempo over a number of bars, starting at the next bar line.</value>
+  </data>
+  <data name="SongTempoButton" xml:space="preserve">
+    <value>Back to song tempo</value>
+  </data>
+  <data name="SongTempoTip" xml:space="preserve">
+    <value>Go back to the song's own tempo at the next bar line.</value>
+  </data>
+  <data name="TempoToTitle" xml:space="preserve">
+    <value>Tempo to</value>
+  </data>
+  <data name="TempoToTarget" xml:space="preserve">
+    <value>New tempo (BPM)</value>
+  </data>
+  <data name="TempoToBars" xml:space="preserve">
+    <value>Over this many bars</value>
+  </data>
+  <data name="TempoToWrite" xml:space="preserve">
+    <value>Write it into the song</value>
+  </data>
+  <data name="TempoToPlayingHelp" xml:space="preserve">
+    <value>The ramp starts at the next bar line and then stays at the new tempo. Unless you write it into the song, it lasts until you stop and isn't saved. Written into the song, it's an edit you can undo.</value>
+  </data>
+  <data name="TempoToStoppedHelp" xml:space="preserve">
+    <value>Playback is stopped, so the ramp is written into the song. It starts at the next bar line at or after the playhead.</value>
+  </data>
+  <data name="TempoToStart" xml:space="preserve">
+    <value>Start</value>
+  </data>
+  <data name="UndoTempoRamp" xml:space="preserve">
+    <value>Tempo ramp</value>
+  </data>
+  <data name="TempoToStartedFormat" xml:space="preserve">
+    <value>Going to {0} BPM over {1} bars, from the next bar line.</value>
+    <comment>{0} is a tempo, such as 140; {1} is a number of bars.</comment>
+  </data>
+  <data name="TempoToWrittenFormat" xml:space="preserve">
+    <value>A ramp to {0} BPM from bar {1} is now in the song.</value>
+    <comment>{0} is a tempo, such as 140; {1} is a bar number.</comment>
+  </data>
+  <data name="LiveTempoTagHalf" xml:space="preserve">
+    <value>×½</value>
+    <comment>Short, on the tempo display: Half tempo is on.</comment>
+  </data>
+  <data name="LiveTempoTagDouble" xml:space="preserve">
+    <value>×2</value>
+    <comment>Short, on the tempo display: Double tempo is on.</comment>
+  </data>
+  <data name="LiveTempoTagRampFormat" xml:space="preserve">
+    <value>→ {0}</value>
+    <comment>Short, on the tempo display. {0} is the tempo it's going to, such as 140.</comment>
+  </data>
+  <data name="LiveTempoTagLive" xml:space="preserve">
+    <value>Live</value>
+  </data>
+  <data name="LiveTempoStatusSong" xml:space="preserve">
+    <value>Song tempo</value>
+  </data>
+  <data name="LiveTempoStatusLive" xml:space="preserve">
+    <value>Live tempo</value>
+  </data>
+  <data name="LiveTempoStatusRampFormat" xml:space="preserve">
+    <value>Going to {0} BPM</value>
+    <comment>{0} is a tempo, such as 140.</comment>
+  </data>
+  <data name="LiveTempoStatusSeparator" xml:space="preserve">
+    <value> · </value>
+  </data>
+  <data name="StageLiveTempoName" xml:space="preserve">
+    <value>Live tempo</value>
+  </data>
 </root>

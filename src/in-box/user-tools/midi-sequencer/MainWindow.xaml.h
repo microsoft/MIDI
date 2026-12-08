@@ -1659,6 +1659,22 @@ namespace winrt::midisequencer::implementation
         void SetTrackFollowsIntensity(_In_ std::wstring const& trackId, _In_ bool on) noexcept;
         void UpdateVariationButton() noexcept;
 
+        // ---- live tempo (MainWindowLiveTempo.cpp, design section 77) ----
+        // Tempo to…, Back to song tempo, Half tempo and Double tempo, in the tempo display's
+        // flyout and in the stage view's side panel. Only Tempo to… with Write it into the song
+        // changes the sequence (one undo step); the rest is a live change the engine plays.
+        void AppendLiveTempoControls(_In_ controls::StackPanel const& panel, _In_ controls::Flyout const& flyout);
+        void FillStageLiveTempo();
+        winrt::fire_and_forget PromptForTempoRamp();
+        void SetTempoScale(_In_ seq::TempoScale scale) noexcept;
+        void BackToSongTempo() noexcept;
+        void WriteTempoRampIntoSong(_In_ double beatsPerMinute, _In_ int32_t bars) noexcept;
+
+        // The tempo heard at a tick: the engine's while playing, the song's with Half tempo or
+        // Double tempo while stopped.
+        double TempoNow(_In_ int64_t tick) noexcept;
+        void UpdateLiveTempoDisplay() noexcept;
+
         // ---- the transpose source (MainWindowTransposeSource.cpp, design section 67) ----
         // Set transpose source…; back to Studio setup afterward when opened from there.
         void ShowSetTransposeSource(_In_ bool backToStudio);
@@ -2299,6 +2315,15 @@ namespace winrt::midisequencer::implementation
         std::vector<IntensityControlView> m_intensityViews{};
         bool m_showingIntensity{ false };
         winrt::Microsoft::UI::Dispatching::DispatcherQueueTimer m_variationTimer{ nullptr };
+
+        // Live tempo (MainWindowLiveTempo.cpp): the bars Tempo to… last used, and the stage view's
+        // card.
+        int32_t m_tempoRampBars{ 4 };
+        controls::TextBlock m_stageLiveTempoText{ nullptr };
+        primitives::ToggleButton m_stageHalfTempo{ nullptr };
+        primitives::ToggleButton m_stageDoubleTempo{ nullptr };
+        controls::Button m_stageTempoTo{ nullptr };
+        controls::Button m_stageSongTempo{ nullptr };
 
         // A mixer change being made: kept as one edit once the control rests.
         struct MixerEdit

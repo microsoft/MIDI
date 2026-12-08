@@ -871,11 +871,12 @@ namespace winrt::midisequencer::implementation
             seq::TempoMap const tempo{ m_doc.Tempo };
             TimeText().Text(winrt::hstring{ FormatTime(tempo.SecondsAtTick(tick)) });
 
-            auto const bpm = tempo.BeatsPerMinuteAtTick(tick);
+            auto const bpm = TempoNow(tick);
             TempoText().Text(winrt::hstring{ std::format(L"{:.2f}", bpm) });
 
             auto const& meter = seq::MeterAtTick(m_doc.Meter, tick);
             MeterText().Text(winrt::hstring{ std::format(L"{}/{}", meter.Numerator, meter.Denominator) });
+            UpdateLiveTempoDisplay();
 
             UpdateLeds();
             UpdateLaneChips(tick);

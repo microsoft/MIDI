@@ -41,6 +41,7 @@
 #include "SequenceRender.h"
 #include "GeneratorListen.h"
 #include "LiveTranspose.h"
+#include "LiveTempo.h"
 #include "LiveChords.h"
 #include "PerformanceRecorder.h"
 #include "SceneThen.h"
@@ -207,6 +208,34 @@ namespace midisequencer
         uint64_t Timestamp{ 0 };
         std::array<uint32_t, 4> Words{};
         uint8_t WordCount{ 0 };
+    };
+
+    // The live tempo now (design section 77), for the tempo display and the stage view. Tempos are
+    // as heard, with Half tempo or Double tempo in them.
+    struct LiveTempoView
+    {
+        // The latest one asked for, which may wait for the next beat.
+        TempoScale Scale{ TempoScale::Normal };
+
+        // A tempo of its own plays now, or is about to, in place of the song's.
+        bool Live{ false };
+
+        // A ramp, or a tempo that starts at the next bar, still to come, and where it ends up.
+        bool Ramping{ false };
+        double TargetBeatsPerMinute{ 0 };
+
+        double BeatsPerMinute{ 120.0 };
+    };
+
+    // Where Tempo to… would ramp: from the next bar line that hasn't been handed over (or the one at
+    // or after the playhead while stopped) to that many bars on, on the timeline, starting from the
+    // tempo playing there in the song's terms. Factor is Half tempo's or Double tempo's there.
+    struct TempoRampPlan
+    {
+        int64_t StartTick{ 0 };
+        int64_t EndTick{ 0 };
+        double FromBeatsPerMinute{ 120.0 };
+        double Factor{ 1.0 };
     };
 
     class PlaybackEngine
@@ -395,6 +424,24 @@ namespace midisequencer
         // sequence's; this changes it in between, from the next message sent. Any thread.
         void SetIntensity(_In_ int32_t percent);
 
+        // Live tempo (design section 77, PlaybackEngineLiveTempo.cpp). Tempo to… ramps to a tempo
+        // as heard over a number of bars, from the next bar line that hasn't been handed over, and
+        // holds it there; Back to song tempo goes back to the song's own at the next bar line. Half
+        // tempo and Double tempo play the whole song at half or twice its tempo from the next beat
+        // (or right away while stopped). None of it changes the sequence. The clock outputs and a
+        // performance being recorded follow it; time code keeps counting the time on the wall. A
+        // jump carries the tempo and a ramp under way along, Stop goes back to the song's tempo,
+        // and Half tempo or Double tempo stays until it's turned off. Each does nothing while
+        // following another device's clock; Tempo to… and Back to song tempo do nothing while
+        // stopped, and return false then. Any thread.
+        bool RampTempo(_In_ double beatsPerMinute, _In_ int32_t bars);
+        bool ReturnToSongTempo();
+        void SetTempoScale(_In_ TempoScale scale);
+        LiveTempoView LiveTempoState() const;
+
+        // Where Tempo to… would ramp. Nothing while following another device's clock.
+        std::optional<TempoRampPlan> PlanTempoRamp(_In_ int32_t bars) const;
+
         // Starts and stops the engine's own thread, which calls Sweep every few milliseconds.
         void StartThread();
         void StopThread() noexcept;
@@ -445,6 +492,10 @@ namespace midisequencer
             uint64_t StartTimestamp{ 0 };
             double StartSeconds{ 0 };
             int64_t UnwrappedStart{ 0 };
+
+            // The tempo map it played with, once it's in the history: a live tempo can give each
+            // stretch its own (design section 77). Empty for the stretch playing now.
+            std::shared_ptr<TempoMap const> Tempo{};
         };
 
         struct TrackLaunch
@@ -588,6 +639,17 @@ namespace midisequencer
         void ResetEffectsLocked();
         PerformanceEvent EffectMarker(_In_ PerformanceEffect effect) const;
 
+        // Live tempo (PlaybackEngineLiveTempo.cpp). The tempo map this stretch of playback plays,
+        // made again whenever the live tempo, the sequence or the stretch changes; the first tick a
+        // change of tempo can start at; the next bar line and beat from a tick; and folding a long
+        // list of changes into one point.
+        void RebuildTempoLocked();
+        int64_t LiveTempoEarliestLocked() const;
+        int64_t NextBarLocked(_In_ int64_t tick) const;
+        int64_t NextBeatLocked(_In_ int64_t tick) const;
+        TempoRampPlan PlanTempoRampLocked(_In_ int32_t bars, _Out_ int64_t& startUnwrapped) const;
+        void FoldLiveTempoIfLongLocked();
+
         void QueueNoteOff(
             _In_ std::wstring const& trackId,
             _In_ EndpointRef const& endpoint,
@@ -710,6 +772,11 @@ namespace midisequencer
 
         // Intensity, in percent.
         int32_t m_intensity{ 100 };
+
+        // Live tempo: what's played in place of the song's tempo, and the tempo map this stretch
+        // of playback plays, the song's with the live tempo over it (m_tempo is made from it).
+        LiveTempo m_liveTempo{};
+        std::vector<TempoPoint> m_tempoPoints{ TempoPoint{} };
 
         // Performance effects: what the buttons ask for, the time effect playback started with and
         // each change after it, oldest first, the same for Fill, what each track with T on is

@@ -1211,6 +1211,9 @@ namespace winrt::midisequencer::implementation
         numerator.ValueChanged([applyMeter](auto&&, auto&&) { applyMeter(); });
         denominator.SelectionChanged([applyMeter](auto&&, auto&&) { applyMeter(); });
 
+        // Live tempo (MainWindowLiveTempo.cpp): Tempo to…, Half tempo and Double tempo.
+        AppendLiveTempoControls(panel, flyout);
+
         flyout.Content(panel);
         midiapp::UseMenuBackdrop(flyout);
         flyout.ShowAt(anchor);

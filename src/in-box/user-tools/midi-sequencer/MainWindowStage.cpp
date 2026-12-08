@@ -18,7 +18,7 @@
 //   Then does next and a bar that fills, and the chord from the keyboard at the right; the pads,
 //   with a side panel at the right; and a strip of effects under them. The strip holds the
 //   performance effects' buttons (MainWindowEffects.cpp). The side panel holds Intensity and
-//   Variation (MainWindowIntensity.cpp). Each is hidden while it's empty (StageSidePanel and
+//   Variation (MainWindowIntensity.cpp), then Live tempo (MainWindowLiveTempo.cpp). Each is hidden while it's empty (StageSidePanel and
 //   StageEffectsStrip).
 // - Keys: the arrow keys move between pads, Enter or Space launches the pad with the focus, and
 //   Space plays and stops when no pad has it. Esc or F11 leaves. The window's editing shortcuts
@@ -553,6 +553,9 @@ namespace winrt::midisequencer::implementation
 
         // Intensity and Variation in the side panel (MainWindowIntensity.cpp).
         FillStageIntensity();
+
+        // Tempo to…, Half tempo and Double tempo under them (MainWindowLiveTempo.cpp).
+        FillStageLiveTempo();
     }
 
     void MainWindow::RebuildStagePads() noexcept
@@ -952,8 +955,7 @@ namespace winrt::midisequencer::implementation
                 m_stagePlay.IsChecked(playing);
             }
 
-            seq::TempoMap const tempo{ m_doc.Tempo };
-            SetText(m_stageTempo, res::FormatString(L"StageTempoFormat", std::format(L"{:.2f}", tempo.BeatsPerMinuteAtTick(m_position))));
+            SetText(m_stageTempo, res::FormatString(L"StageTempoFormat", std::format(L"{:.2f}", TempoNow(m_position))));
 
             auto const place = seq::BarPositionAtTick(m_doc.Meter, m_position);
             SetText(m_stagePosition, res::FormatString(L"StageBarBeatFormat", place.Bar, place.Beat));

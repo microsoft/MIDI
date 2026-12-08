@@ -134,13 +134,12 @@ namespace midisequencer
             }
 
             m_sequence = std::move(sequence);
-            m_tempo = TempoMap{ m_sequence->Tempo };
-            m_fastestTempo = FastestTempo(m_sequence->Tempo);
             ++m_editCount;
             m_segment.StartTick = tick;
             m_segment.StartTimestamp = now;
-            m_segment.StartSeconds = m_tempo.SecondsAtTick(tick);
             m_segment.UnwrappedStart = unwrapped;
+            RebuildTempoLocked();
+            m_segment.StartSeconds = m_tempo.SecondsAtTick(tick);
             m_history.clear();
 
             // A tempo changed while playing, such as by tap tempo, goes into a performance being
@@ -159,8 +158,7 @@ namespace midisequencer
         }
 
         m_sequence = std::move(sequence);
-        m_tempo = TempoMap{ m_sequence->Tempo };
-        m_fastestTempo = FastestTempo(m_sequence->Tempo);
+        RebuildTempoLocked();
         PlanSceneThenLocked();
     }
 
@@ -497,14 +495,26 @@ namespace midisequencer
         // A chord from the keyboard is kept the same way, and starts again where this does.
         auto const liveChord = (m_playing && now >= m_segment.StartTimestamp ? LiveChordAt(Unwrap(TickAtTimestamp(now))) : LiveChordAt(m_segment.UnwrappedStart)).Chord;
 
+        // A live tempo (design section 77) carries on from a jump, ramp and all. At a start there's
+        // none: Stop put the song's back.
+        auto const liveTempoFrom = m_playing && now >= m_segment.StartTimestamp ? Unwrap(TickAtTimestamp(now)) : m_segment.UnwrappedStart;
+        auto const jumpingLiveTempo = m_playing;
+
         m_segment.StartTick = std::max<int64_t>(0, fromTick);
 
         // Late enough that the device needing its messages earliest still gets them in time.
         m_segment.StartTimestamp = startTimestamp != 0
             ? std::max(startTimestamp, now + 1)
             : now + (StartLeadMicroseconds + LongestLeadMicroseconds()) * m_clock.TicksPerSecond / 1000000;
-        m_segment.StartSeconds = m_tempo.SecondsAtTick(m_segment.StartTick);
         m_segment.UnwrappedStart = m_segment.StartTick;
+
+        if (jumpingLiveTempo)
+        {
+            ShiftLiveTempo(m_liveTempo, liveTempoFrom, m_segment.UnwrappedStart);
+        }
+
+        RebuildTempoLocked();
+        m_segment.StartSeconds = m_tempo.SecondsAtTick(m_segment.StartTick);
         m_history.clear();
         ResetLiveChordLocked(liveChord);
 
@@ -778,6 +788,12 @@ namespace midisequencer
         m_history.clear();
         m_sounding.clear();
 
+        // A live tempo ends with the music: the song's own tempo again, with Half tempo or Double
+        // tempo as last asked for (design section 77).
+        ClearLiveTempo(m_liveTempo);
+        RebuildTempoLocked();
+        m_segment.StartSeconds = m_tempo.SecondsAtTick(m_segment.StartTick);
+
         // Live transpose goes back to as written (Pete, December 7 2026). A key pressed while
         // stopped sets where the next Play starts.
         ResetTransposeLocked(0);
@@ -819,8 +835,9 @@ namespace midisequencer
         }
 
         m_segment.StartTick = std::max<int64_t>(0, tick);
-        m_segment.StartSeconds = m_tempo.SecondsAtTick(m_segment.StartTick);
         m_segment.UnwrappedStart = m_segment.StartTick;
+        RebuildTempoLocked();
+        m_segment.StartSeconds = m_tempo.SecondsAtTick(m_segment.StartTick);
         m_history.clear();
     }
 
@@ -869,7 +886,8 @@ namespace midisequencer
                 ? static_cast<double>(timestamp - segment.StartTimestamp)
                 : -static_cast<double>(segment.StartTimestamp - timestamp);
 
-            auto const tick = m_tempo.TickAtSeconds(segment.StartSeconds + elapsed / static_cast<double>(m_clock.TicksPerSecond));
+            auto const& tempo = segment.Tempo != nullptr ? *segment.Tempo : m_tempo;
+            auto const tick = tempo.TickAtSeconds(segment.StartSeconds + elapsed / static_cast<double>(m_clock.TicksPerSecond));
             return std::max(segment.StartTick, tick);
         };
 
@@ -1808,10 +1826,11 @@ namespace midisequencer
         auto const inside = [from, to](int64_t tick) { return tick >= from && tick < to; };
 
         // The tempo map's changes, and a ramp a step every sixteenth note, as the clock outputs
-        // do. Following another clock, the tempo comes from its pulses instead (FollowPulse).
+        // do: the map as played, with any live tempo in it (design section 77). Following another
+        // clock, the tempo comes from its pulses instead (FollowPulse).
         if (!m_following)
         {
-            auto const& points = m_sequence->Tempo;
+            auto const& points = m_tempoPoints;
 
             for (size_t i = 0; i < points.size(); ++i)
             {
@@ -2070,7 +2089,8 @@ namespace midisequencer
             return;
         }
 
-        auto const& points = m_sequence->Tempo;
+        // As played, with any live tempo in it.
+        auto const& points = m_tempoPoints;
 
         for (size_t i = 0; i < points.size(); ++i)
         {
@@ -2365,7 +2385,9 @@ namespace midisequencer
 
             SendDueNoteOffs(loopEndTimestamp);
 
+            // The stretch keeps the tempo map it played with, which a live tempo may change next.
             m_history.push_back(m_segment);
+            m_history.back().Tempo = std::make_shared<TempoMap const>(m_tempo);
 
             if (m_history.size() > 8)
             {
@@ -2375,9 +2397,12 @@ namespace midisequencer
             Segment next{};
             next.StartTick = m_settings.LoopStart;
             next.StartTimestamp = loopEndTimestamp;
-            next.StartSeconds = m_tempo.SecondsAtTick(m_settings.LoopStart);
             next.UnwrappedStart = m_segment.UnwrappedStart + (m_settings.LoopEnd - m_segment.StartTick);
             m_segment = next;
+
+            // A live tempo carries on round the loop (design section 77).
+            RebuildTempoLocked();
+            m_segment.StartSeconds = m_tempo.SecondsAtTick(m_settings.LoopStart);
 
             m_renderedUntil.clear();
             m_metronomeUntil = m_settings.LoopStart;
@@ -2682,7 +2707,8 @@ namespace midisequencer
             ? static_cast<double>(timestamp - segment->StartTimestamp)
             : -static_cast<double>(segment->StartTimestamp - timestamp);
 
-        auto const tick = m_tempo.TickAtSeconds(segment->StartSeconds + elapsed / static_cast<double>(m_clock.TicksPerSecond));
+        auto const& tempo = segment->Tempo != nullptr ? *segment->Tempo : m_tempo;
+        auto const tick = tempo.TickAtSeconds(segment->StartSeconds + elapsed / static_cast<double>(m_clock.TicksPerSecond));
         return segment->UnwrappedStart + (tick - segment->StartTick);
     }
 
@@ -2700,6 +2726,10 @@ namespace midisequencer
 
         // The music can't change whose clock it keeps to part way through.
         StopLocked();
+
+        // Another device's clock sets the tempo, so Half tempo and Double tempo end too.
+        m_liveTempo = LiveTempo{};
+        RebuildTempoLocked();
 
         m_following = following;
         m_followPace = midiapp::ClockFollower{};

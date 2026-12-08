@@ -481,7 +481,7 @@ If you played something good without recording, select **Capture**. It makes a c
 - **When it records.** Turned on while stopped, it starts at the next Play. Turned on while playing, it starts right then. The status bar says **Recording performance** and how long it's been going, in red.
 - **One file for each Play to Stop.** Stop between songs and each song gets its own file. Moving the playhead, the loop going round and launching clips don't split it up. The file just keeps going, the way you heard it.
 - **Saved by itself.** There's no dialog when you stop, so nothing gets in the way of a set. The file goes to **Documents\Windows MIDI Sequencer\Performances**, named after the sequence and the time, such as **Midnight drive 2026-12-07 21.14.05.mid**. Then the status bar says **Performance saved**, with **Open folder** and **Open as a new sequence**. Open as a new sequence opens it in a new window, the way any MIDI file opens.
-- **In the file:** notes, controllers, pitch bend, pressure, program changes, each track's start-up messages, lyrics, the tempo as it played (tap tempo and changes while playing included), the meter, and the key from the Key and chords row. Notes still held when you stop end right then. Markers show each scene you launched (**Scene: Chorus**), each live transpose change (**Transpose +5**), each tag the music passed, and each time you moved the playhead (**Jump**).
+- **In the file:** notes, controllers, pitch bend, pressure, program changes, each track's start-up messages, lyrics, the tempo as it played (tap tempo, [live tempo changes](#change-the-tempo-live) and changes while playing included), the meter, and the key from the Key and chords row. Notes still held when you stop end right then. Markers show each scene you launched (**Scene: Chorus**), each live transpose change (**Transpose +5**), each tag the music passed, and each time you moved the playhead (**Jump**).
 - **Not in the file:** clock, start, stop, song position, time code, the metronome, remote control, MIDI-CI, and anything sent while stopped. A device group with **Play to** off in Studio setup isn't sent anything, so nothing is recorded for it.
 - **Notes land on the beat.** The sequencer sends notes early to a device with an offset in MIDI Settings, or to a track with a **Playback Offset**. The file keeps each note where it belongs in the music, not when it was sent.
 - **Nothing lost to a crash.** While it records, the sequencer writes what it has to a working file about once a second. If the app or the PC stops, the next time the sequencer starts it asks whether to **Finish** the recording, which saves it as a MIDI file, or **Discard** it. **Later** asks again next time.
@@ -690,7 +690,7 @@ Hold a button while the music plays and the music changes. Let go and it goes ba
 <!-- screenshot needed: the stage view's effects strip under the pads, with Repeat 1/8 held and showing its accent edge -->
 
 - **Repeat 1/4, Repeat 1/8, Repeat 1/16.** Each track with **T** on plays its last quarter, eighth or sixteenth note again and again, like a stutter. It starts at the next quarter, eighth or sixteenth note, so it stays in time. Hold Repeat 1/8 and then Repeat 1/16 for a roll that speeds up.
-- **Half time.** Each track with **T** on plays at half speed from the next beat. The other tracks keep going as they were.
+- **Half time.** Each track with **T** on plays at half speed from the next beat. The other tracks keep going as they were. To slow the whole song and its clock instead, use **Half tempo** (see [Change the tempo live](#change-the-tempo-live)).
 - **Fill.** Every pattern plays its **Fill** steps instead of its **Not fill** steps, on every track. See [Accents, ghost notes and fills](#accents-ghost-notes-and-fills). Hold Fill before you press Play and the song starts with a fill.
 - **Which tracks.** Repeat and Half time change the tracks that have **T** on, the same switch live transpose uses. Fill changes every track, because only patterns with fill steps sound different. Turn T off on a drum track you don't want to stutter.
 - **One at a time.** Only one of Repeat and Half time plays at once: the one you pressed last. Let go of it and the one you're still holding takes over. Fill works with either.
@@ -721,6 +721,25 @@ Two sliders change the whole song at once, so you can build it up and bring it d
 - **Record performance** records notes as loud as you heard them.
 
 Notes you play into an armed track are left as you play them.
+
+### Change the tempo live
+
+Speed up or slow down the whole song while it plays, the way a DJ moves from one song to the next. These are in the pop-up you get when you select the tempo display, and in a **Live tempo** card at the right of the stage view.
+
+<!-- screenshot needed: the tempo display's pop-up with its Live tempo part: Half tempo, Double tempo, Tempo to… and Back to song tempo -->
+
+<!-- screenshot needed: the tempo display while playing, showing ×2 and → 140 beside the meter -->
+
+- **Tempo to…** asks for a new tempo and how many bars to take getting there, from 1 to 64. The change starts at the next bar line, then stays at the new tempo. It keeps going when the loop goes round or you move the playhead. It lasts until you stop, or until you select **Back to song tempo**, which goes back to the song's own tempo at the next bar line.
+- **Write it into the song.** Check this in **Tempo to…** to put the ramp in the **Tempo and meter** track, where it plays every time. That's an edit, so Undo takes it back. While the music is stopped, Tempo to… always writes the ramp, from the next bar line at or after the playhead.
+- **Half tempo** and **Double tempo** play the whole song at half or twice its tempo, from the next beat. The song's own ramps and tempo changes are halved or doubled too. They stay on when you stop, until you turn them off, and they aren't saved with the sequence.
+- **Not the same as Half time.** The **Half time** performance effect slows only the tracks with **T** on, only while you hold it, and the tempo stays the same. **Half tempo** slows the whole song, and the clock with it.
+- **What the display shows.** The tempo display shows the tempo you hear. Beside the meter, **×½** or **×2** means Half tempo or Double tempo is on, **→ 140** means the tempo is on its way to 140, and **Live** means your own tempo is playing instead of the song's.
+- **Devices follow.** Devices that follow the sequencer's clock speed up and slow down with it, and get the MIDI 2.0 tempo message if you turned that on. Time code keeps counting the time on the wall, so it doesn't jump.
+- **Scenes and effects keep up.** A scene's **Then** still counts bars, and performance effects still start on the beat, at the new tempo.
+- **Record performance** records the tempo as you heard it.
+- **Notes never hang.** A note that's already playing when the tempo changes still ends.
+- **Following another device's clock?** Then that device sets the tempo, and these don't do anything.
 
 ## Live transpose
 

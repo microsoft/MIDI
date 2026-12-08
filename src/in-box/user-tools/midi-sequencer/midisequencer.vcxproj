@@ -169,6 +169,7 @@
     <ClInclude Include="GeneratorControls.h" />
     <ClInclude Include="PerformanceRecorder.h" />
     <ClInclude Include="PerformanceEffects.h" />
+    <ClInclude Include="LiveTempo.h" />
     <ClInclude Include="MuteGroups.h" />
     <ClInclude Include="Intensity.h" />
     <ClInclude Include="RemoteEndpoint.h" />
@@ -410,6 +411,7 @@
     <ClCompile Include="MainWindowSceneThen.cpp" />
     <ClCompile Include="MainWindowStage.cpp" />
     <ClCompile Include="MainWindowEffects.cpp" />
+    <ClCompile Include="MainWindowLiveTempo.cpp" />
     <ClCompile Include="MainWindowMuteGroups.cpp" />
     <ClCompile Include="MainWindowIntensity.cpp" />
     <ClCompile Include="MainWindowLiveControls.cpp" />
@@ -621,6 +623,12 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="PlaybackEngineEffects.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="LiveTempo.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="PlaybackEngineLiveTempo.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="PerformanceEffects.cpp">

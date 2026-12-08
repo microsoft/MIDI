@@ -834,8 +834,13 @@
                             <TextBlock x:Uid="BpmUnit" Text="BPM" FontSize="11" Margin="4,0,0,2" VerticalAlignment="Bottom"
                                        Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
                         </StackPanel>
-                        <TextBlock x:Name="MeterText" FontFamily="Cascadia Mono, Consolas" FontSize="11" LineHeight="13"
-                                   Foreground="{ThemeResource TextFillColorTertiaryBrush}" Text="4/4" />
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <TextBlock x:Name="MeterText" FontFamily="Cascadia Mono, Consolas" FontSize="11" LineHeight="13"
+                                       Foreground="{ThemeResource TextFillColorTertiaryBrush}" Text="4/4" />
+                            <!-- Live tempo (design section 77): Half tempo, Double tempo or a ramp under way. -->
+                            <TextBlock x:Name="LiveTempoTagText" FontSize="11" LineHeight="13" FontWeight="SemiBold"
+                                       Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" Visibility="Collapsed" />
+                        </StackPanel>
                     </StackPanel>
                     <!-- The whole display is a button: tempo and meter at the playhead. -->
                     <Button x:Name="TempoEditButton"
