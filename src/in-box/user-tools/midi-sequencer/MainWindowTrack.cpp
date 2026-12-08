@@ -310,6 +310,7 @@ namespace winrt::midisequencer::implementation
             }
 
             EchoSwitch().IsOn(track->Source.Echo);
+            FillKeepNotesChoices(track->Source.KeepNotes);
 
             // Playing
             FillEndpointCombo(DestinationEndpointCombo(), false, track->Destination.Endpoint);

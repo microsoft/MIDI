@@ -168,6 +168,7 @@ namespace winrt::midisequencer::implementation
         void OnSourceChanged(_In_ foundation::IInspectable const& sender, _In_ controls::SelectionChangedEventArgs const& args);
         void OnSourceDetailsClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnEchoToggled(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
+        void OnKeepNotesChanged(_In_ foundation::IInspectable const& sender, _In_ controls::SelectionChangedEventArgs const& args);
         void OnPlaybackOffsetChanged(_In_ controls::NumberBox const& sender, _In_ controls::NumberBoxValueChangedEventArgs const& args);
         void OnRecordFromKeyboardClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnDestinationChanged(_In_ foundation::IInspectable const& sender, _In_ controls::SelectionChangedEventArgs const& args);
@@ -1261,7 +1262,7 @@ namespace winrt::midisequencer::implementation
 
         void MakeNotesFromArpeggiator() noexcept;
         void UpdateArpeggiatorRoutes() noexcept;
-        std::vector<std::wstring> FeedArpeggiators(_In_ std::wstring const& endpointId, _In_reads_(wordCount) uint32_t const* words, _In_ uint8_t wordCount) noexcept;
+        std::vector<std::wstring> FeedArpeggiators(_In_ std::wstring const& endpointId, _In_reads_(wordCount) uint32_t const* words, _In_ uint8_t wordCount, _In_opt_ seq::PlayedHarmony const* harmony) noexcept;
         void RecordArpeggiatedNotes() noexcept;
 
         // The launcher's state from the engine, and what waits for MIDI to start
@@ -1637,6 +1638,14 @@ namespace winrt::midisequencer::implementation
 
         // The track's mute group, in Track setup and on its mixer strip. Each change is an undo step.
         void FillMuteGroupChoices(_In_ controls::ComboBox const& combo, _In_ uint8_t selected);
+
+        // Keep played notes in (design section 78, MainWindowKeepNotes.cpp).
+        void FillKeepNotesChoices(_In_ seq::KeepNotesIn selected);
+
+        // On the service's thread: the key and chord a note played now lands in, when any track
+        // keeps its notes in one. Takes the engine's lock, so never under m_inputLock.
+        std::optional<seq::PlayedHarmony> PlayedHarmonyFor(_In_ uint64_t timestamp, _In_reads_(wordCount) uint32_t const* words, _In_ uint8_t wordCount) const noexcept;
+        void UpdateKeepingNotes() noexcept;
         void SetTrackMuteGroup(_In_ std::wstring const& trackId, _In_ uint8_t group) noexcept;
 
         // ---- Intensity and Variation (MainWindowIntensity.cpp, design section 75) ----
@@ -2665,10 +2674,22 @@ namespace winrt::midisequencer::implementation
             seq::RecordFilter Filter{};
             seq::TrackDestination Destination{};
             bool Echo{ true };
+
+            // Keep played notes in (design section 78), and whether the track has T on, so its
+            // notes are kept in the key as live transpose moves it.
+            seq::KeepNotesIn Keep{ seq::KeepNotesIn::Off };
+            bool Transposes{ false };
         };
 
         std::mutex m_inputLock{};
         std::vector<EchoRoute> m_echoRoutes{};
+
+        // Keep played notes in: what each key played on an armed track's source was moved to, for
+        // echo, recording and Capture, and for the arpeggiators, under m_inputLock. Set when any
+        // track keeps its notes in the key or a chord, so other notes don't ask the engine.
+        seq::PlayedNoteKeepers m_echoKeepers{};
+        seq::PlayedNoteKeepers m_arpeggiatorKeepers{};
+        std::atomic<bool> m_keepingNotes{ false };
 
         // The note field's Listen (MainWindowNoteField.cpp). The sources it waits on and its
         // token are read on the service's thread under m_inputLock; the rest is the UI thread's.
@@ -2707,6 +2728,8 @@ namespace winrt::midisequencer::implementation
             std::wstring TrackId{};
             std::wstring SourceId{};
             seq::RecordFilter Filter{};
+            seq::KeepNotesIn Keep{ seq::KeepNotesIn::Off };
+            bool Transposes{ false };
         };
 
         std::vector<ArpeggiatorRoute> m_arpeggiatorRoutes{};

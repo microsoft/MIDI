@@ -43,6 +43,7 @@
 #include "LiveTranspose.h"
 #include "LiveTempo.h"
 #include "LiveChords.h"
+#include "KeepPlayedNotes.h"
 #include "PerformanceRecorder.h"
 #include "SceneThen.h"
 #include "GeneratorControls.h"
@@ -391,6 +392,11 @@ namespace midisequencer
 
         // The chord in effect now while playing, or the one waiting for Play while stopped.
         std::optional<KeyboardChord> LiveChord() const;
+
+        // Keep played notes in (design section 78): the key and the chord where a note played at
+        // timestamp lands, with the chord from the keyboard, as written and as live transpose
+        // moves them. While stopped, where the next Play starts. Any thread; 0 means now.
+        PlayedHarmony PlayedHarmonyAt(_In_ uint64_t timestamp) const;
 
         // Record performance (design section 68). While a tap is set, everything sent for a track
         // goes into it too, at its beat, with the tempo, meter, key and tags as they play, scene

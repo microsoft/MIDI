@@ -895,6 +895,16 @@ namespace midisequencer
     inline constexpr uint8_t RecordProgram = 0x10;
     inline constexpr uint8_t RecordEverything = 0x1F;
 
+    // Keep played notes in (design section 78): notes played live on an armed track's source move
+    // to the nearest note of the song's key, or of the chord playing, before they're echoed,
+    // recorded or reach the track's arpeggiator. Saved in the file, so only add.
+    enum class KeepNotesIn : uint8_t
+    {
+        Off = 0,
+        Key = 1,
+        Chord = 2,
+    };
+
     struct TrackSource
     {
         EndpointRef Endpoint{};
@@ -905,6 +915,8 @@ namespace midisequencer
 
         // What's played on the source goes straight to the destination while the track is armed.
         bool Echo{ true };
+
+        KeepNotesIn KeepNotes{ KeepNotesIn::Off };
 
         bool operator==(TrackSource const&) const = default;
     };

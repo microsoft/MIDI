@@ -9776,6 +9776,30 @@ Other events it plays: {2}</value>
   <data name="MuteGroupNone" xml:space="preserve">
     <value>None</value>
   </data>
+  <data name="KeepNotesTitle.Text" xml:space="preserve">
+    <value>Keep played notes in</value>
+  </data>
+  <data name="KeepNotesSub.Text" xml:space="preserve">
+    <value>Moves each note you play to the nearest note of the song's key or chord, before it's heard or recorded</value>
+  </data>
+  <data name="KeepNotesCombo.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Keep played notes in</value>
+  </data>
+  <data name="KeepNotesCombo.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>The key uses the Key and chords row's key where you play. The chord uses the chord playing there, or the chord you hold on the transpose keyboard. Off plays your notes as you play them.</value>
+  </data>
+  <data name="KeepNotesOff" xml:space="preserve">
+    <value>Off</value>
+  </data>
+  <data name="KeepNotesKey" xml:space="preserve">
+    <value>The key</value>
+  </data>
+  <data name="KeepNotesChord" xml:space="preserve">
+    <value>The chord</value>
+  </data>
+  <data name="UndoKeepNotes" xml:space="preserve">
+    <value>Keep played notes in</value>
+  </data>
   <data name="MixerMuteGroupShort" xml:space="preserve">
     <value>Group</value>
   </data>

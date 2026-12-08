@@ -93,6 +93,9 @@ namespace midisequencer
         constexpr wchar_t KeySystemExclusive[] = L"systemExclusive";
         constexpr wchar_t KeyRecord[] = L"record";
         constexpr wchar_t KeyEcho[] = L"echo";
+        constexpr wchar_t KeyKeepNotesIn[] = L"keepNotesIn";
+        constexpr wchar_t ValueKeepInKey[] = L"key";
+        constexpr wchar_t ValueKeepInChord[] = L"chord";
         constexpr wchar_t KeyProtocol[] = L"protocol";
         constexpr wchar_t KeyClip[] = L"clip";
         constexpr wchar_t KeyLength[] = L"length";
@@ -877,6 +880,16 @@ namespace midisequencer
                 track.Source.Group = static_cast<int8_t>(ReadInteger(source, KeyGroup, -1, 0, 15));
                 track.Source.SystemExclusive = ReadBool(source, KeySystemExclusive, false);
                 track.Source.Echo = ReadBool(source, KeyEcho, true);
+
+                // Anything this version doesn't know keeps the notes as played.
+                if (auto const keep = ReadText(source, KeyKeepNotesIn, 16); keep == ValueKeepInKey)
+                {
+                    track.Source.KeepNotes = KeepNotesIn::Key;
+                }
+                else if (keep == ValueKeepInChord)
+                {
+                    track.Source.KeepNotes = KeepNotesIn::Chord;
+                }
 
                 if (auto const kinds = ReadArray(source, KeyRecord); kinds != nullptr)
                 {
@@ -2172,6 +2185,11 @@ namespace midisequencer
                 if (!track.Source.Echo)
                 {
                     sourceMembers.Bool(KeyEcho, false);
+                }
+
+                if (track.Source.KeepNotes != KeepNotesIn::Off)
+                {
+                    sourceMembers.Text(KeyKeepNotesIn, track.Source.KeepNotes == KeepNotesIn::Chord ? ValueKeepInChord : ValueKeepInKey);
                 }
 
                 sourceMembers.Close();

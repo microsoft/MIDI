@@ -162,6 +162,7 @@
     <ClInclude Include="LiveTranspose.h" />
     <ClInclude Include="TransposeSource.h" />
     <ClInclude Include="LiveChords.h" />
+    <ClInclude Include="KeepPlayedNotes.h" />
     <ClInclude Include="TransposeSteps.h" />
     <ClInclude Include="SceneThen.h" />
     <ClInclude Include="StageView.h" />
@@ -408,6 +409,7 @@
     <ClCompile Include="MainWindowTranspose.cpp" />
     <ClCompile Include="MainWindowTransposeSource.cpp" />
     <ClCompile Include="MainWindowLiveChords.cpp" />
+    <ClCompile Include="MainWindowKeepNotes.cpp" />
     <ClCompile Include="MainWindowSceneThen.cpp" />
     <ClCompile Include="MainWindowStage.cpp" />
     <ClCompile Include="MainWindowEffects.cpp" />
@@ -605,6 +607,12 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="PlaybackEngineLiveChords.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="PlaybackEngineKeepNotes.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="KeepPlayedNotes.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="SceneThen.cpp">

@@ -1203,6 +1203,19 @@
                                     <TextBlock x:Uid="EchoSub" FontSize="11" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
                                 </StackPanel>
                             </Grid>
+                            <!-- Keep played notes in the key or the chord (design section 78, MainWindowKeepNotes.cpp). -->
+                            <Grid ColumnSpacing="8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock x:Uid="KeepNotesTitle" FontSize="13" TextWrapping="Wrap" />
+                                    <TextBlock x:Uid="KeepNotesSub" FontSize="11" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+                                </StackPanel>
+                                <ComboBox x:Name="KeepNotesCombo" x:Uid="KeepNotesCombo" Grid.Column="1" Style="{StaticResource SmallComboStyle}" Width="110" VerticalAlignment="Center"
+                                          ItemTemplate="{StaticResource NamedChoiceTemplate}" SelectionChanged="OnKeepNotesChanged" />
+                            </Grid>
                             <Button x:Name="RecordFromKeyboardButton" x:Uid="RecordFromKeyboardButton" Style="{StaticResource SmallButtonStyle}" Click="OnRecordFromKeyboardClick">
                                 <StackPanel Orientation="Horizontal" Spacing="6">
                                     <Viewbox Width="14" Height="14">

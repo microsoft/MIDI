@@ -117,6 +117,7 @@
     <ClInclude Include="LiveTransposeTests.h" />
     <ClInclude Include="TransposeSourceTests.h" />
     <ClInclude Include="LiveChordsTests.h" />
+    <ClInclude Include="KeepPlayedNotesTests.h" />
     <ClInclude Include="TransposeStepsTests.h" />
     <ClInclude Include="SceneThenTests.h" />
     <ClInclude Include="StageViewTests.h" />
@@ -198,6 +199,7 @@
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\LiveTranspose.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\TransposeSource.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\LiveChords.h" />
+    <ClInclude Include="..\..\..\user-tools\midi-sequencer\KeepPlayedNotes.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\TransposeSteps.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\SceneThen.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\StageView.h" />
@@ -257,6 +259,7 @@
     <ClCompile Include="LiveTransposeTests.cpp" />
     <ClCompile Include="TransposeSourceTests.cpp" />
     <ClCompile Include="LiveChordsTests.cpp" />
+    <ClCompile Include="KeepPlayedNotesTests.cpp" />
     <ClCompile Include="TransposeStepsTests.cpp" />
     <ClCompile Include="SceneThenTests.cpp" />
     <ClCompile Include="StageViewTests.cpp" />
@@ -355,6 +358,8 @@
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\LiveChords.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\TransposeSteps.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\PlaybackEngineLiveChords.cpp" />
+    <ClCompile Include="..\..\..\user-tools\midi-sequencer\PlaybackEngineKeepNotes.cpp" />
+    <ClCompile Include="..\..\..\user-tools\midi-sequencer\KeepPlayedNotes.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\SceneThen.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\StageView.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\PlaybackEngineSceneThen.cpp" />

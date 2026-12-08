@@ -179,6 +179,8 @@ namespace winrt::midisequencer::implementation
                 route.TrackId = track.Id;
                 route.SourceId = m_directory->ResolveId(track.Source.Endpoint);
                 route.Filter = KeysFilter(track.Source);
+                route.Keep = track.Source.KeepNotes;
+                route.Transposes = track.Transpose;
 
                 if (!route.SourceId.empty())
                 {
@@ -206,19 +208,23 @@ namespace winrt::midisequencer::implementation
 
             std::scoped_lock guard{ m_inputLock };
             m_arpeggiatorRoutes = std::move(routes);
+
+            // The engine forgot the keys of a track that stopped listening, so this forgets what
+            // they were moved to.
+            std::erase_if(m_arpeggiatorKeepers, [this](auto const& keeper) { return !m_arpeggiatorTracks.contains(keeper.first); });
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to update what the arpeggiators listen to.")
     }
 
     _Use_decl_annotations_
-    std::vector<std::wstring> MainWindow::FeedArpeggiators(std::wstring const& endpointId, uint32_t const* words, uint8_t wordCount) noexcept
+    std::vector<std::wstring> MainWindow::FeedArpeggiators(std::wstring const& endpointId, uint32_t const* words, uint8_t wordCount, seq::PlayedHarmony const* harmony) noexcept
     {
         // On the service's thread. Only notes, and the engine is told outside the input lock.
         std::vector<std::wstring> fed{};
 
         try
         {
-            if (m_engine == nullptr || words == nullptr || wordCount == 0)
+            if (m_engine == nullptr || words == nullptr || wordCount == 0 || wordCount > 4)
             {
                 return fed;
             }
@@ -231,6 +237,10 @@ namespace winrt::midisequencer::implementation
                 return fed;
             }
 
+            // Each track's key, after Keep played notes in moved it. Nothing for a key let go
+            // while another key still holds the note it went to.
+            std::vector<std::optional<uint8_t>> numbers{};
+
             {
                 std::scoped_lock guard{ m_inputLock };
 
@@ -238,27 +248,35 @@ namespace winrt::midisequencer::implementation
                 {
                     if (SameEndpoint(route.SourceId, endpointId) && seq::PassesRecordFilter(route.Filter, words, wordCount))
                     {
+                        std::array<uint32_t, 4> kept{};
+                        std::copy_n(words, wordCount, kept.begin());
+                        auto const send = seq::KeepPlayedNote(m_arpeggiatorKeepers, route.TrackId, route.Keep, route.Transposes, harmony, kept.data(), wordCount);
+
                         fed.push_back(route.TrackId);
+                        numbers.push_back(send ? std::optional<uint8_t>{ static_cast<uint8_t>((kept[0] >> 8) & 0x7F) } : std::nullopt);
                     }
                 }
             }
-
-            auto const number = static_cast<uint8_t>((words[0] >> 8) & 0x7F);
 
             // A MIDI 1.0 note on with velocity 0 is a note off.
             auto const velocity7 = words[0] & 0x7F;
             auto const on = status == 0x9 && (type == 0x4 || velocity7 > 0);
             auto const velocity = type == 0x4 ? static_cast<uint16_t>(words[1] >> 16) : static_cast<uint16_t>(seq::ScaleUp(velocity7, 7, 16));
 
-            for (auto const& id : fed)
+            for (size_t i = 0; i < fed.size(); ++i)
             {
+                if (!numbers[i].has_value())
+                {
+                    continue;
+                }
+
                 if (on)
                 {
-                    m_engine->PressKey(id, number, velocity);
+                    m_engine->PressKey(fed[i], *numbers[i], velocity);
                 }
                 else
                 {
-                    m_engine->ReleaseKey(id, number);
+                    m_engine->ReleaseKey(fed[i], *numbers[i]);
                 }
             }
         }

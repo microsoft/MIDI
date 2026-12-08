@@ -471,6 +471,21 @@ A track also records what it plays from the launcher: clips you launch on it, an
 
 If you played something good without recording, select **Capture**. It makes a clip from what you just played on the armed tracks.
 
+### Keep played notes in the key
+
+Not sure which notes fit the song? **Keep played notes in**, in a track's **Track setup** under the recording settings, moves each note you play to a note that fits, before you hear it. It's off for new tracks.
+
+<!-- screenshot needed: Track setup's recording settings with Keep played notes in set to The key, under Input monitoring -->
+
+- **The key** moves a note that isn't in the song's key to the nearest note that is. The key is the one on the [Key and chords row](#key-and-chords) where the music is playing. In C major, C♯ becomes D.
+- **The chord** moves each note to the nearest note of the chord playing there, so you can only play notes of that chord. A chord's bass counts too, so in C/F♯ you can play F♯. If you're holding [chords from the keyboard](#chords-from-the-keyboard), it's the chord you hold. Where there's no chord, it uses the key.
+- **When a note is right between two**, it goes up. In C major, F♯ becomes G.
+- **What it changes:** what you hear through **Input monitoring**, what's recorded, what **Capture** keeps, what **Record performance** saves, and the keys an Arpeggiator plays from **Keys you hold**. Note offs, pressure and per-note expression follow the note your key was moved to, so a note never gets stuck, even if the key or chord changes while you hold it.
+- **Two keys on one note.** If two keys you hold move to the same note, the note keeps sounding until you let go of both.
+- **Live transpose.** On a track with **T** on, notes are kept in the key you hear, moved by [live transpose](#live-transpose). Your notes still aren't moved by the transpose amount. Keys used to set the transpose, or for a [live control](#play-a-generator-live), aren't played, so they're never moved.
+- **While stopped**, it uses the key and chord where Play would start.
+- If the Key and chords row has no key or chord, notes play as you play them.
+
 ### Record a performance
 
 **Record performance** saves everything the sequencer plays as a MIDI file, the way you heard it. It's for keeping a set or a jam: every track's timeline and launched clips, generators and arpeggiators as they played that time, live transpose, the chords from the Key and chords row, what you played into armed tracks, and mixer moves and automation.

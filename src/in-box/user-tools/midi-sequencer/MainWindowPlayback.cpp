@@ -1411,11 +1411,16 @@ namespace winrt::midisequencer::implementation
             // A note field waiting for a key (MainWindowNoteField.cpp). The key still plays on.
             HearNoteListen(endpointId, words, wordCount);
 
+            // Keep played notes in (MainWindowKeepNotes.cpp): the key and chord a note lands in,
+            // asked of the engine before the input lock.
+            auto const harmony = PlayedHarmonyFor(timestamp, words, wordCount);
+            auto const* const playedHarmony = harmony.has_value() ? &*harmony : nullptr;
+
             // Keys for arpeggiators go to the engine. A track whose arpeggiator is playing them
             // doesn't echo or record them: it plays, and records, the arpeggiator's notes.
             std::vector<std::wstring> arpeggiated{};
 
-            for (auto& id : FeedArpeggiators(endpointId, words, wordCount))
+            for (auto& id : FeedArpeggiators(endpointId, words, wordCount, playedHarmony))
             {
                 if (m_engine != nullptr && m_engine->IsArpeggiating(id))
                 {
@@ -1426,13 +1431,11 @@ namespace winrt::midisequencer::implementation
             auto const tick = m_engine != nullptr && m_recording ? m_engine->TickAtTime(timestamp) : -1;
             auto const slotTick = m_engine != nullptr && m_slotRecording ? m_engine->UnwrappedTickAtTime(timestamp) : -1;
 
-            auto const note = EchoNoteOf(words, wordCount);
-
             std::scoped_lock guard{ m_inputLock };
 
             // Forgets a key the track echoed, now let go, sending the note-off it echoed it with
             // when asked.
-            auto const letGo = [&](std::wstring const& trackId, bool send)
+            auto const letGo = [&](std::wstring const& trackId, uint32_t key, bool send)
             {
                 auto const notes = m_echoedNotes.find(trackId);
 
@@ -1441,7 +1444,7 @@ namespace winrt::midisequencer::implementation
                     return;
                 }
 
-                if (auto const off = notes->second.Offs.find(note->Key); off != notes->second.Offs.end())
+                if (auto const off = notes->second.Offs.find(key); off != notes->second.Offs.end())
                 {
                     if (send)
                     {
@@ -1465,12 +1468,25 @@ namespace winrt::midisequencer::implementation
                     continue;
                 }
 
+                // The note as this track keeps it: what's echoed, recorded and kept for Capture.
+                // A key let go while another key holds the note it went to sends nothing.
+                std::array<uint32_t, 4> kept{};
+                std::copy_n(words, wordCount, kept.begin());
+
+                if (!seq::KeepPlayedNote(m_echoKeepers, route.TrackId, route.Keep, route.Transposes, playedHarmony, kept.data(), wordCount))
+                {
+                    continue;
+                }
+
+                auto const* const played = kept.data();
+                auto const note = EchoNoteOf(played, wordCount);
+
                 if (std::find(arpeggiated.begin(), arpeggiated.end(), route.TrackId) != arpeggiated.end())
                 {
                     // A key echoed before the track's arpeggiator took over still gets its note-off.
                     if (note.has_value() && !note->On)
                     {
-                        letGo(route.TrackId, true);
+                        letGo(route.TrackId, note->Key, true);
                     }
 
                     continue;
@@ -1478,8 +1494,8 @@ namespace winrt::midisequencer::implementation
 
                 if (route.Echo)
                 {
-                    SendNow(route.Destination, words, wordCount);
-                    TapPerformance(route.TrackId, route.Destination, words, wordCount);
+                    SendNow(route.Destination, played, wordCount);
+                    TapPerformance(route.TrackId, route.Destination, played, wordCount);
 
                     if (note.has_value() && note->On)
                     {
@@ -1495,7 +1511,7 @@ namespace winrt::midisequencer::implementation
                     }
                     else if (note.has_value())
                     {
-                        letGo(route.TrackId, false);
+                        letGo(route.TrackId, note->Key, false);
                     }
                 }
 
@@ -1503,7 +1519,7 @@ namespace winrt::midisequencer::implementation
                 {
                     if (auto take = m_takes.find(route.TrackId); take != m_takes.end())
                     {
-                        take->second.Add(tick, words, wordCount);
+                        take->second.Add(tick, played, wordCount);
                     }
                 }
 
@@ -1511,7 +1527,7 @@ namespace winrt::midisequencer::implementation
                 if (slotTick >= 0 && m_slotInput.has_value() && m_slotInput->TrackId == route.TrackId &&
                     slotTick >= m_slotInput->Start - SlotEarlyTicks && slotTick < m_slotInput->Start + m_slotInput->Length)
                 {
-                    m_slotInput->Take.Add(slotTick, words, wordCount);
+                    m_slotInput->Take.Add(slotTick, played, wordCount);
                 }
 
                 auto& heard = m_heard[route.TrackId];
@@ -1519,7 +1535,7 @@ namespace winrt::midisequencer::implementation
                 HeardMessage message{};
                 message.Timestamp = timestamp;
                 message.WordCount = wordCount;
-                std::copy_n(words, wordCount, message.Words.begin());
+                std::copy_n(played, wordCount, message.Words.begin());
                 heard.push_back(message);
 
                 auto const frequency = static_cast<double>(midi2::MidiClock::TimestampFrequency());
@@ -1622,6 +1638,7 @@ namespace winrt::midisequencer::implementation
         UpdateArpeggiatorRoutes();
         UpdateTransposeRoute();
         UpdateLiveControlRoutes();
+        UpdateKeepingNotes();
 
         try
         {
@@ -1640,6 +1657,8 @@ namespace winrt::midisequencer::implementation
                 route.Filter = FilterFor(track.Source);
                 route.Destination = track.Destination;
                 route.Echo = track.Source.Echo && !track.Destination.Endpoint.IsEmpty();
+                route.Keep = track.Source.KeepNotes;
+                route.Transposes = track.Transpose;
 
                 if (!route.SourceId.empty())
                 {
@@ -1654,6 +1673,13 @@ namespace winrt::midisequencer::implementation
             {
                 std::scoped_lock guard{ m_inputLock };
                 m_echoRoutes = std::move(routes);
+
+                // A track no longer armed forgets what its keys were moved to: the note-offs below
+                // end what they started.
+                std::erase_if(m_echoKeepers, [this](auto const& keeper)
+                {
+                    return std::none_of(m_echoRoutes.begin(), m_echoRoutes.end(), [&](EchoRoute const& route) { return route.TrackId == keeper.first; });
+                });
 
                 for (auto it = m_heard.begin(); it != m_heard.end();)
                 {
