@@ -159,5 +159,6 @@ namespace appshared = ::winrt::MidiAppShared;
 // be reachable from every translation unit.
 #include "EndpointChoice.h"
 #include "NamedChoice.h"
+#include "ChoiceList.h"
 #include "WrapPanel.h"
 #include "DeviceChoice.h"

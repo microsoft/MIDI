@@ -468,7 +468,7 @@ namespace winrt::midisequencer::implementation
 
                 for (auto const key : { L"LaneKindController", L"LaneKindPitchBend", L"LaneKindChannelPressure", L"LaneKindProgram", L"LaneKindRegistered", L"LaneKindAssignable" })
                 {
-                    kind.Items().Append(winrt::box_value(res::GetString(key)));
+                    midiapp::AppendChoice(kind.Items(), res::GetString(key));
                 }
 
                 kind.SelectedIndex(0);
@@ -1103,7 +1103,7 @@ namespace winrt::midisequencer::implementation
 
         for (size_t i = 0; i < denominators.size(); ++i)
         {
-            denominator.Items().Append(winrt::box_value(res::GetString(L"MeterBeatNote" + std::to_wstring(static_cast<int>(denominators[i])))));
+            midiapp::AppendChoice(denominator.Items(), res::GetString(L"MeterBeatNote" + std::to_wstring(static_cast<int>(denominators[i]))));
 
             if (denominators[i] == meter[meterIndex].Denominator)
             {

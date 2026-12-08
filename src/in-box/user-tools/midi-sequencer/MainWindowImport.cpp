@@ -13,6 +13,7 @@
 #include "BackgroundWork.h"
 #include "CaptureImport.h"
 #include "DawProject.h"
+#include "DeviceListChoices.h"
 #include "DocumentFiles.h"
 #include "EndpointCatalog.h"
 #include "StringResources.h"
@@ -400,7 +401,7 @@ namespace winrt::midisequencer::implementation
 
             for (auto const& [key, ticks] : steps)
             {
-                stepSize.Items().Append(winrt::box_value(res::GetString(key)));
+                midiapp::AppendChoice(stepSize.Items(), res::GetString(key));
             }
 
             stepSize.SelectedIndex(1);
@@ -700,11 +701,10 @@ namespace winrt::midisequencer::implementation
                     continue;
                 }
 
-                auto const choice = devices[index].SelectedItem().try_as<winrt::midisequencer::DeviceChoice>();
+                auto const choice = devices[index].SelectedItem();
 
-                playing[index]->Destination.Endpoint = choice == nullptr || choice.EndpointDeviceId().empty() ?
-                    seq::EndpointRef{} :
-                    seq::EndpointRef{ std::wstring{ choice.DisplayName() }, std::wstring{ choice.EndpointDeviceId() } };
+                // A device list here starts on the synth, which is here, so it has no saved entry.
+                playing[index]->Destination.Endpoint = choice == nullptr ? seq::EndpointRef{} : seq::EndpointFromChoice(choice, {});
             }
 
             AddDawProject(std::move(imported), path);

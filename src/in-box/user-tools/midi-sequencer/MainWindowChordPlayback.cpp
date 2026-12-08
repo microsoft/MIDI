@@ -201,7 +201,7 @@ namespace winrt::midisequencer::implementation
         {
             auto const sends = std::any_of(summary.Live.DestinationGroups.begin(), summary.Live.DestinationGroups.end(), [](bool on) { return on; });
 
-            if (!sends)
+            if (!sends || summary.Live.EndpointDeviceId.empty())
             {
                 continue;
             }
@@ -214,12 +214,12 @@ namespace winrt::midisequencer::implementation
             }
 
             refs->push_back(ref);
-            box.Items().Append(winrt::box_value(winrt::hstring{ summary.Live.Name }));
+            midiapp::AppendEndpointChoice(box.Items(), summary.Live.Name, summary.Live.EndpointDeviceId);
         }
 
         if (refs->empty())
         {
-            box.Items().Append(winrt::box_value(res::GetString(L"DefaultOutputNone")));
+            midiapp::AppendChoice(box.Items(), res::GetString(L"DefaultOutputNone"));
             box.IsEnabled(false);
             box.SelectedIndex(0);
             return box;

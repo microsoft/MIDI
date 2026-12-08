@@ -10,6 +10,7 @@
 // Small pieces the sequencer's dialogs and flyouts are built from in code, so they look and
 // read alike. Include after MainWindow.xaml.h.
 
+#include "DeviceListChoices.h"
 #include "StringResources.h"
 
 namespace winrt::midisequencer::implementation::dialogparts
@@ -76,7 +77,8 @@ namespace winrt::midisequencer::implementation::dialogparts
     }
 
     // The endpoint a list's choice means: the one saved, until the person picks another, so a
-    // device that isn't plugged in keeps its name.
+    // device that isn't plugged in keeps its name. The entry for a saved device that isn't here
+    // means the saved one too.
     inline ::midisequencer::EndpointRef ChosenEndpoint(_In_ controls::ComboBox const& combo, _In_ ::midisequencer::EndpointRef const& original, _In_ bool changed)
     {
         if (!changed)
@@ -84,14 +86,7 @@ namespace winrt::midisequencer::implementation::dialogparts
             return original;
         }
 
-        auto const choice = combo.SelectedItem().try_as<winrt::midisequencer::DeviceChoice>();
-
-        if (choice == nullptr || choice.EndpointDeviceId().empty())
-        {
-            return {};
-        }
-
-        return ::midisequencer::EndpointRef{ std::wstring{ choice.DisplayName() }, std::wstring{ choice.EndpointDeviceId() } };
+        return ::midisequencer::EndpointFromChoice(combo.SelectedItem(), original);
     }
 
     inline uint8_t ChosenGroup(_In_ controls::ComboBox const& combo, _In_ uint8_t fallback)

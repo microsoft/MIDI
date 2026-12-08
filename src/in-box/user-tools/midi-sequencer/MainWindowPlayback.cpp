@@ -9,6 +9,7 @@
 #include "MainWindow.xaml.h"
 
 #include "BackgroundWork.h"
+#include "DeviceListChoices.h"
 #include "MessageTranslation.h"
 #include "SequenceRender.h"
 #include "StringResources.h"
@@ -2086,20 +2087,33 @@ namespace winrt::midisequencer::implementation
         onlyRecording.IsChecked(settings.MetronomeOnlyWhileRecording());
         panel.Children().Append(onlyRecording);
 
-        endpoint.SelectionChanged([weak, endpoint, group](auto&&, auto&&)
+        endpoint.SelectionChanged([weak, endpoint, group, current](auto&&, auto&&)
         {
-            auto strong = weak.get();
-            auto const choice = endpoint.SelectedItem().try_as<winrt::midisequencer::DeviceChoice>();
-
-            if (!strong || choice == nullptr)
+            try
             {
-                return;
-            }
+                auto strong = weak.get();
+                auto const item = endpoint.SelectedItem();
 
-            seq::AppSettings::Current().MetronomeEndpoint(std::wstring{ choice.EndpointDeviceId() }, std::wstring{ choice.DisplayName() });
-            strong->FillGroupCombo(group, false, seq::EndpointRef{ std::wstring{ choice.DisplayName() }, std::wstring{ choice.EndpointDeviceId() } }, 0, false);
-            strong->ApplyEngineSettings();
-            strong->PrepareConnectionsAsync();
+                if (!strong || item == nullptr)
+                {
+                    return;
+                }
+
+                // The entry for a saved device that isn't here means the saved one. None is saved
+                // by its name with no id, as it always has been.
+                auto chosen = seq::EndpointFromChoice(item, current);
+
+                if (chosen.IsEmpty())
+                {
+                    chosen.Name = std::wstring{ midiapp::ChoiceDisplayName(item) };
+                }
+
+                seq::AppSettings::Current().MetronomeEndpoint(chosen.Id, chosen.Name);
+                strong->FillGroupCombo(group, false, chosen, 0, false);
+                strong->ApplyEngineSettings();
+                strong->PrepareConnectionsAsync();
+            }
+            MIDIAPP_CATCH_AND_LOG(L"Unable to change the metronome's device.")
         });
 
         group.SelectionChanged([weak, group](auto&&, auto&&)

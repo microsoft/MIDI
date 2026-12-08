@@ -147,6 +147,7 @@
     <ClInclude Include="BackgroundWork.h" />
     <ClInclude Include="CommandLineOptions.h" />
     <ClInclude Include="DeviceChoice.h" />
+    <ClInclude Include="DeviceListChoices.h" />
     <ClInclude Include="DeviceProperties.h" />
     <ClInclude Include="DialogParts.h" />
     <ClInclude Include="EndpointDirectory.h" />

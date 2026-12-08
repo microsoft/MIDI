@@ -115,7 +115,7 @@ namespace winrt::midisequencer::implementation
 
                 auto const followChanged = std::make_shared<bool>(false);
 
-                followDevice.SelectionChanged([weak, weakDevice = winrt::make_weak(followDevice), weakGroup = winrt::make_weak(followGroup), followChanged](auto&&, auto&&)
+                followDevice.SelectionChanged([weak, weakDevice = winrt::make_weak(followDevice), weakGroup = winrt::make_weak(followGroup), followChanged, followEndpoint](auto&&, auto&&)
                 {
                     auto const window = weak.get();
                     auto const device = weakDevice.get();
@@ -124,7 +124,7 @@ namespace winrt::midisequencer::implementation
                     if (window && device && group)
                     {
                         *followChanged = true;
-                        window->FillGroupCombo(group, true, ChosenEndpoint(device, {}, true), 0, false);
+                        window->FillGroupCombo(group, true, ChosenEndpoint(device, followEndpoint, true), 0, false);
                     }
                 });
 
@@ -256,7 +256,7 @@ namespace winrt::midisequencer::implementation
 
                 for (auto const key : RateNames)
                 {
-                    rate.Items().Append(winrt::box_value(res::GetString(key)));
+                    midiapp::AppendChoice(rate.Items(), res::GetString(key));
                 }
 
                 rate.SelectedIndex(std::clamp(timeCode.Rate, 0, 3));
@@ -305,7 +305,7 @@ namespace winrt::midisequencer::implementation
 
                 auto const timeCodeChanged = std::make_shared<bool>(false);
 
-                timeCodeDevice.SelectionChanged([weak, weakDevice = winrt::make_weak(timeCodeDevice), weakGroup = winrt::make_weak(timeCodeGroup), timeCodeChanged](auto&&, auto&&)
+                timeCodeDevice.SelectionChanged([weak, weakDevice = winrt::make_weak(timeCodeDevice), weakGroup = winrt::make_weak(timeCodeGroup), timeCodeChanged, timeCodeEndpoint](auto&&, auto&&)
                 {
                     auto const window = weak.get();
                     auto const device = weakDevice.get();
@@ -314,7 +314,7 @@ namespace winrt::midisequencer::implementation
                     if (window && device && group)
                     {
                         *timeCodeChanged = true;
-                        window->FillGroupCombo(group, false, ChosenEndpoint(device, {}, true), 0, false);
+                        window->FillGroupCombo(group, false, ChosenEndpoint(device, timeCodeEndpoint, true), 0, false);
                     }
                 });
 

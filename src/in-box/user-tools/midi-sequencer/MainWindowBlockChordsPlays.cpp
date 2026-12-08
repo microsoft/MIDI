@@ -130,7 +130,7 @@ namespace winrt::midisequencer::implementation
 
         for (size_t i = 0; i < std::size(seq::PatternStepSizes); ++i)
         {
-            step.Items().Append(winrt::box_value(res::GetString(L"PatternStepSize" + std::to_wstring(seq::PatternStepSizes[i]))));
+            midiapp::AppendChoice(step.Items(), res::GetString(L"PatternStepSize" + std::to_wstring(seq::PatternStepSizes[i])));
 
             if (seq::PatternStepSizes[i] == generator.StepTicks)
             {

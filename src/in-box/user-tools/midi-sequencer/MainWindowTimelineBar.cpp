@@ -419,16 +419,16 @@ namespace winrt::midisequencer::implementation
         controls::ComboBox kind{};
         kind.Header(winrt::box_value(res::GetString(L"AppearanceTimelineBar")));
         kind.Width(200.0);
-        kind.Items().Append(winrt::box_value(res::GetString(L"TimelineBarOverviewItem")));
-        kind.Items().Append(winrt::box_value(res::GetString(L"TimelineBarPlainItem")));
+        midiapp::AppendChoice(kind.Items(), res::GetString(L"TimelineBarOverviewItem"));
+        midiapp::AppendChoice(kind.Items(), res::GetString(L"TimelineBarPlainItem"));
         kind.SelectedIndex(settings.TimelineOverview() ? 0 : 1);
         panel.Children().Append(kind);
 
         controls::ComboBox place{};
         place.Header(winrt::box_value(res::GetString(L"AppearanceTimelineBarPlace")));
         place.Width(200.0);
-        place.Items().Append(winrt::box_value(res::GetString(L"TimelineBarUnderItem")));
-        place.Items().Append(winrt::box_value(res::GetString(L"TimelineBarAboveItem")));
+        midiapp::AppendChoice(place.Items(), res::GetString(L"TimelineBarUnderItem"));
+        midiapp::AppendChoice(place.Items(), res::GetString(L"TimelineBarAboveItem"));
         place.SelectedIndex(settings.TimelineBarAtTop() ? 1 : 0);
         panel.Children().Append(place);
 

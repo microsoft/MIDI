@@ -1918,9 +1918,14 @@ namespace winrt::midisequencer::implementation
         void HideInspector() noexcept;
         void RefreshInspector() noexcept;
         void FillEndpointCombo(_In_ controls::ComboBox const& combo, _In_ bool sources, _In_ seq::EndpointRef const& selected);
+        void ShowDeviceDescriptions(_In_ controls::ComboBox const& combo) noexcept;
         void FillGroupCombo(_In_ controls::ComboBox const& combo, _In_ bool sources, _In_ seq::EndpointRef const& endpoint, _In_ int32_t selected, _In_ bool allowAny);
         void FillChannelCombo(_In_ controls::ComboBox const& combo, _In_ int32_t selected, _In_ bool allowAny);
         void UpdateProtocolNote() noexcept;
+
+        // Each device's description from MIDI Settings, by endpoint device id, as the device
+        // lists last saw it. A device list shows it as the device's tooltip.
+        std::unordered_map<std::wstring, std::wstring> m_deviceDescriptions{};
 
         // ---- state ----
         midiapp::WindowChrome m_chrome{};

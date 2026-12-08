@@ -452,7 +452,7 @@ namespace winrt::midisequencer::implementation
                 selected = static_cast<int32_t>(items.Size());
             }
 
-            items.Append(winrt::make<appshared::implementation::NamedChoice>(winrt::hstring{ choice.Name }, static_cast<int32_t>(i)));
+            items.Append(midiapp::MakeChoice(winrt::hstring{ choice.Name }, static_cast<int32_t>(i)));
         }
 
         state.Updating = true;
@@ -495,12 +495,12 @@ namespace winrt::midisequencer::implementation
 
         state.Updating = true;
         state.CategoryBox.Items().Clear();
-        state.CategoryBox.Items().Append(winrt::box_value(res::GetString(L"SoundCategoryAll")));
+        midiapp::AppendChoice(state.CategoryBox.Items(), res::GetString(L"SoundCategoryAll"));
         int32_t selected{ 0 };
 
         for (size_t i = 0; i < state.Categories.size(); ++i)
         {
-            state.CategoryBox.Items().Append(winrt::box_value(winrt::hstring{ state.Categories[i] }));
+            midiapp::AppendChoice(state.CategoryBox.Items(), winrt::hstring{ state.Categories[i] });
 
             if (state.Categories[i] == state.Category)
             {

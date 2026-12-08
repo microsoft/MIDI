@@ -293,7 +293,7 @@ namespace winrt::midisequencer::implementation
 
                 for (auto const item : Licenses)
                 {
-                    license.Items().Append(winrt::box_value(winrt::hstring{ item }));
+                    midiapp::AppendChoice(license.Items(), winrt::hstring{ item });
                 }
 
                 license.Text(winrt::hstring{ start.License });
@@ -361,7 +361,7 @@ namespace winrt::midisequencer::implementation
                     }
 
                     sourceValues.emplace_back(choice.Value);
-                    source.Items().Append(winrt::box_value(winrt::hstring{ label }));
+                    midiapp::AppendChoice(source.Items(), winrt::hstring{ label });
                 }
 
                 // A term this build doesn't know stays as the file wrote it.
@@ -369,7 +369,7 @@ namespace winrt::midisequencer::implementation
                 {
                     selectedSource = static_cast<int32_t>(sourceValues.size());
                     sourceValues.push_back(current);
-                    source.Items().Append(winrt::box_value(res::FormatString(L"SourceAsWrittenFormat", ::midiapp::SanitizeProvenanceText(current, 64))));
+                    midiapp::AppendChoice(source.Items(), res::FormatString(L"SourceAsWrittenFormat", ::midiapp::SanitizeProvenanceText(current, 64)));
                 }
 
                 source.SelectedIndex(selectedSource);
@@ -384,7 +384,7 @@ namespace winrt::midisequencer::implementation
 
                 for (size_t i = 0; i < std::size(OversightChoices); ++i)
                 {
-                    involvement.Items().Append(winrt::box_value(res::GetString(OversightChoices[i].Key)));
+                    midiapp::AppendChoice(involvement.Items(), res::GetString(OversightChoices[i].Key));
 
                     if (start.HumanOversightLevel == OversightChoices[i].Value)
                     {

@@ -47,7 +47,7 @@ namespace winrt::midisequencer::implementation
 
             for (int32_t key = 0; key < 128; ++key)
             {
-                items.Append(winrt::make<appshared::implementation::NamedChoice>(winrt::hstring{ std::format(L"{} ({})", KeyName(static_cast<uint8_t>(key)), key) }, key));
+                items.Append(midiapp::MakeChoice(winrt::hstring{ std::format(L"{} ({})", KeyName(static_cast<uint8_t>(key)), key) }, key));
             }
 
             combo.ItemsSource(items);
@@ -57,11 +57,11 @@ namespace winrt::midisequencer::implementation
         void FillTransposeChannelCombo(controls::ComboBox const& combo, int32_t const selected)
         {
             auto const items = winrt::single_threaded_observable_vector<foundation::IInspectable>();
-            items.Append(winrt::make<appshared::implementation::NamedChoice>(res::GetString(L"AnyChannel"), -1));
+            items.Append(midiapp::MakeChoice(res::GetString(L"AnyChannel"), -1));
 
             for (int32_t channel = 0; channel < 16; ++channel)
             {
-                items.Append(winrt::make<appshared::implementation::NamedChoice>(res::FormatString(L"ChannelChoiceFormat", channel + 1), channel));
+                items.Append(midiapp::MakeChoice(res::FormatString(L"ChannelChoiceFormat", channel + 1), channel));
             }
 
             combo.ItemsSource(items);
@@ -70,33 +70,13 @@ namespace winrt::midisequencer::implementation
 
         int32_t ChosenValue(controls::ComboBox const& combo, int32_t const fallback)
         {
-            if (combo == nullptr)
-            {
-                return fallback;
-            }
-
-            auto const choice = combo.SelectedItem().try_as<appshared::NamedChoice>();
-            return choice != nullptr ? choice.Value() : fallback;
+            return combo == nullptr ? fallback : midiapp::SelectedChoiceValue(combo, fallback);
         }
 
         // Selects the choice with a value, if the list has one.
         void SelectValue(controls::ComboBox const& combo, int32_t const value)
         {
-            auto const items = combo.ItemsSource().try_as<collections::IVector<foundation::IInspectable>>();
-
-            if (items == nullptr)
-            {
-                return;
-            }
-
-            for (uint32_t index = 0; index < items.Size(); ++index)
-            {
-                if (auto const choice = items.GetAt(index).try_as<appshared::NamedChoice>(); choice != nullptr && choice.Value() == value)
-                {
-                    combo.SelectedIndex(static_cast<int32_t>(index));
-                    return;
-                }
-            }
+            midiapp::SelectChoiceByValue(combo, value);
         }
 
         // What a key would do: "F3: up 5", "C3: no transpose", or "C5: plays as usual" outside
@@ -195,7 +175,7 @@ namespace winrt::midisequencer::implementation
         seq::TransposeSourceSettings WorkingSettings(TransposeDialogState const& state)
         {
             seq::TransposeSourceSettings settings{};
-            settings.Endpoint = state.DeviceChanged ? ChosenEndpoint(state.Device, {}, true) : state.Saved;
+            settings.Endpoint = ChosenEndpoint(state.Device, state.Saved, state.DeviceChanged);
             settings.Group = static_cast<int8_t>(std::clamp(ChosenValue(state.Group, -1), -1, 15));
             settings.Channel = static_cast<int8_t>(std::clamp(ChosenValue(state.Channel, -1), -1, 15));
             settings.Playing.NoTransposeKey = static_cast<uint8_t>(std::clamp(ChosenValue(state.NoTranspose, 60), 0, 127));
@@ -329,8 +309,8 @@ namespace winrt::midisequencer::implementation
                 state->KeysDo = controls::RadioButtons{};
                 state->KeysDo.Header(winrt::box_value(res::GetString(L"TransposeSourceKeysDoHeader")));
                 automation::AutomationProperties::SetName(state->KeysDo, res::GetString(L"TransposeSourceKeysDoHeader"));
-                state->KeysDo.Items().Append(winrt::box_value(res::GetString(L"TransposeSourceKeysTranspose")));
-                state->KeysDo.Items().Append(winrt::box_value(res::GetString(L"TransposeSourceKeysChords")));
+                midiapp::AppendChoice(state->KeysDo.Items(), res::GetString(L"TransposeSourceKeysTranspose"));
+                midiapp::AppendChoice(state->KeysDo.Items(), res::GetString(L"TransposeSourceKeysChords"));
                 state->KeysDo.SelectedIndex(saved.KeysDo == seq::TransposeKeysDo::Chords ? 1 : 0);
                 controls::ToolTipService::SetToolTip(state->KeysDo, winrt::box_value(res::GetString(L"TransposeSourceKeysChordsHelp")));
                 panel.Children().Append(state->KeysDo);
@@ -344,8 +324,8 @@ namespace winrt::midisequencer::implementation
                 state->MoveBy = controls::RadioButtons{};
                 state->MoveBy.Header(winrt::box_value(res::GetString(L"MenuTransposeMoveBy")));
                 automation::AutomationProperties::SetName(state->MoveBy, res::GetString(L"MenuTransposeMoveBy"));
-                state->MoveBy.Items().Append(winrt::box_value(res::GetString(L"MenuTransposeBySemitones")));
-                state->MoveBy.Items().Append(winrt::box_value(res::GetString(L"MenuTransposeByScaleSteps")));
+                midiapp::AppendChoice(state->MoveBy.Items(), res::GetString(L"MenuTransposeBySemitones"));
+                midiapp::AppendChoice(state->MoveBy.Items(), res::GetString(L"MenuTransposeByScaleSteps"));
                 state->MoveBy.SelectedIndex(saved.Playing.Mode == seq::TransposeMode::ScaleSteps ? 1 : 0);
                 controls::ToolTipService::SetToolTip(state->MoveBy, winrt::box_value(res::GetString(L"TransposeSourceMoveByHelp")));
                 panel.Children().Append(state->MoveBy);
@@ -391,7 +371,7 @@ namespace winrt::midisequencer::implementation
 
                 for (auto const key : { L"MenuTransposeRightAway", L"MenuTransposeNextBeat", L"MenuTransposeNextBar" })
                 {
-                    state->When.Items().Append(winrt::box_value(res::GetString(key)));
+                    midiapp::AppendChoice(state->When.Items(), res::GetString(key));
                 }
 
                 state->When.SelectedIndex(static_cast<int32_t>(saved.Playing.TakesEffect));
@@ -401,8 +381,8 @@ namespace winrt::midisequencer::implementation
                 state->Hold = controls::RadioButtons{};
                 state->Hold.Header(winrt::box_value(res::GetString(L"TransposeSourceHoldHeader")));
                 automation::AutomationProperties::SetName(state->Hold, res::GetString(L"TransposeSourceHoldHeader"));
-                state->Hold.Items().Append(winrt::box_value(res::GetString(L"TransposeSourceStays")));
-                state->Hold.Items().Append(winrt::box_value(res::GetString(L"TransposeSourceWhileHeld")));
+                midiapp::AppendChoice(state->Hold.Items(), res::GetString(L"TransposeSourceStays"));
+                midiapp::AppendChoice(state->Hold.Items(), res::GetString(L"TransposeSourceWhileHeld"));
                 state->Hold.SelectedIndex(saved.Playing.WhileHeld ? 1 : 0);
                 panel.Children().Append(state->Hold);
 
@@ -433,7 +413,7 @@ namespace winrt::midisequencer::implementation
                     if (auto const items = current->Device.ItemsSource().try_as<collections::IVector<foundation::IInspectable>>(); items != nullptr && items.Size() > 0)
                     {
                         auto const index = current->Device.SelectedIndex();
-                        items.SetAt(0, winrt::make<DeviceChoice>(res::GetString(L"TransposeNoSource"), winrt::hstring{}, nullptr, res::GetString(L"TransposeNoSourceHelp")));
+                        items.SetAt(0, midiapp::MakeChoice(res::GetString(L"TransposeNoSource"), seq::NoEndpointChoice));
                         current->Device.SelectedIndex(index);
                     }
 
@@ -491,6 +471,9 @@ namespace winrt::midisequencer::implementation
                     auto const working = WorkingSettings(*current);
                     auto const on = working.IsOn();
                     auto const range = on && working.OnlyKeysInRange;
+
+                    // What No source means, where the list's item used to say it (design section 81).
+                    controls::ToolTipService::SetToolTip(current->Device, working.Endpoint.IsEmpty() ? winrt::box_value(res::GetString(L"TransposeNoSourceHelp")) : nullptr);
 
                     current->Group.IsEnabled(on);
                     current->Channel.IsEnabled(on);

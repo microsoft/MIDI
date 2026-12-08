@@ -305,7 +305,7 @@ namespace winrt::midisequencer::implementation
 
         for (auto const nameKey : ProgressionNameKeys)
         {
-            progressions.Items().Append(winrt::box_value(res::GetString(nameKey)));
+            midiapp::AppendChoice(progressions.Items(), res::GetString(nameKey));
         }
 
         progressions.SelectedIndex(static_cast<int32_t>(std::min(m_lastProgression, seq::ProgressionCount - 1)));
@@ -317,7 +317,7 @@ namespace winrt::midisequencer::implementation
 
         for (auto const nameKey : RateNameKeys)
         {
-            rate.Items().Append(winrt::box_value(res::GetString(nameKey)));
+            midiapp::AppendChoice(rate.Items(), res::GetString(nameKey));
         }
 
         rate.SelectedIndex(static_cast<int32_t>(std::min(m_lastProgressionRate, std::size(RateNameKeys) - 1)));

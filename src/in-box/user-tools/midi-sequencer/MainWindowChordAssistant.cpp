@@ -223,8 +223,8 @@ namespace winrt::midisequencer::implementation
                 // Where it goes: the whole song in place of what's there, or from the playhead.
                 controls::RadioButtons where{};
                 where.Header(winrt::box_value(res::GetString(L"SongAssistantWhereHeader")));
-                where.Items().Append(winrt::box_value(res::GetString(L"SongAssistantReplace")));
-                where.Items().Append(winrt::box_value(res::GetString(L"SongAssistantAddAtPlayhead")));
+                midiapp::AppendChoice(where.Items(), res::GetString(L"SongAssistantReplace"));
+                midiapp::AppendChoice(where.Items(), res::GetString(L"SongAssistantAddAtPlayhead"));
                 where.SelectedIndex(strong->m_doc.Harmony && !strong->m_doc.Harmony->Chords.empty() ? 1 : 0);
                 where.MaxColumns(2);
 

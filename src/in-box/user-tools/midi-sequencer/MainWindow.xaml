@@ -396,17 +396,20 @@
                 </Style>
 
                 <!-- A device's picture from MIDI Settings, or its transport's, beside its name. One line,
-                     because the closed list shows the chosen item with this same template. -->
-                <DataTemplate x:Key="EndpointChoiceTemplate" x:DataType="local:DeviceChoice">
-                    <Grid AutomationProperties.Name="{x:Bind DisplayName}" ToolTipService.ToolTip="{x:Bind Tip}">
+                     because the closed list shows the chosen item with this same template. A device
+                     list holds EndpointChoice items and NamedChoice items (None, and a saved device
+                     that isn't here), so this binds by name: a NamedChoice has no picture, and the
+                     fallback hides the image's space. -->
+                <DataTemplate x:Key="EndpointChoiceTemplate">
+                    <Grid AutomationProperties.Name="{Binding DisplayName}">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-                        <Image Source="{x:Bind Picture}" Visibility="{x:Bind PictureVisibility}" Width="18" Height="18"
+                        <Image Source="{Binding ImageSource}" Visibility="{Binding ImageVisibility, FallbackValue=Collapsed}" Width="18" Height="18"
                                Margin="0,0,8,0" Stretch="Uniform" VerticalAlignment="Center"
                                AutomationProperties.AccessibilityView="Raw" />
-                        <TextBlock Grid.Column="1" Text="{x:Bind DisplayName}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="1" Text="{Binding DisplayName}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                     </Grid>
                 </DataTemplate>
 

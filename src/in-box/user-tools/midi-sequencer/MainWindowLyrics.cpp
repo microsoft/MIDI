@@ -291,7 +291,7 @@ namespace winrt::midisequencer::implementation
                 singer.Header(winrt::box_value(res::GetString(L"LyricsSingerHeader")));
                 singer.HorizontalAlignment(xaml::HorizontalAlignment::Stretch);
                 automation::AutomationProperties::SetName(singer, res::GetString(L"LyricsSingerHeader"));
-                singer.Items().Append(winrt::box_value(res::GetString(L"LyricsSingerNone")));
+                midiapp::AppendChoice(singer.Items(), res::GetString(L"LyricsSingerNone"));
 
                 std::vector<std::wstring> singerIds{ std::wstring{} };
                 auto const wanted = existing && seq::FindTrack(doc, existing->TrackId) != nullptr ? existing->TrackId : strong->m_selectedTrackId;
@@ -307,7 +307,7 @@ namespace winrt::midisequencer::implementation
                         }
 
                         singerIds.push_back(track.Id);
-                        singer.Items().Append(winrt::box_value(winrt::hstring{ track.Name }));
+                        midiapp::AppendChoice(singer.Items(), winrt::hstring{ track.Name });
                     }
 
                     return true;
@@ -336,11 +336,11 @@ namespace winrt::midisequencer::implementation
 
                 if (keepable)
                 {
-                    placement.Items().Append(winrt::box_value(res::GetString(L"LyricsPlaceKeep")));
+                    midiapp::AppendChoice(placement.Items(), res::GetString(L"LyricsPlaceKeep"));
                 }
 
-                placement.Items().Append(winrt::box_value(res::GetString(L"LyricsPlaceOnNotes")));
-                placement.Items().Append(winrt::box_value(res::GetString(L"LyricsPlaceBeats")));
+                midiapp::AppendChoice(placement.Items(), res::GetString(L"LyricsPlaceOnNotes"));
+                midiapp::AppendChoice(placement.Items(), res::GetString(L"LyricsPlaceBeats"));
                 placement.SelectedIndex(0);
                 panel.Children().Append(placement);
 

@@ -257,7 +257,7 @@ namespace winrt::midisequencer::implementation
 
             for (size_t i = 0; i < std::size(ThenChoices); ++i)
             {
-                action.Items().Append(winrt::box_value(res::GetString(ThenChoices[i].Key)));
+                midiapp::AppendChoice(action.Items(), res::GetString(ThenChoices[i].Key));
 
                 if (ThenChoices[i].Action == current.Action)
                 {
@@ -274,7 +274,7 @@ namespace winrt::midisequencer::implementation
 
             for (size_t i = 0; i < sceneIds.size(); ++i)
             {
-                target.Items().Append(winrt::box_value(SceneLabel(i)));
+                midiapp::AppendChoice(target.Items(), SceneLabel(i));
             }
 
             auto const picked = std::find(sceneIds.begin(), sceneIds.end(), current.Scene);

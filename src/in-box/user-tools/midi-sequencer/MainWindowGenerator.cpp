@@ -1754,7 +1754,7 @@ namespace winrt::midisequencer::implementation
 
             for (auto const ticks : StepChoices(arpeggiator))
             {
-                GeneratorStepSizeCombo().Items().Append(winrt::box_value(res::GetString(L"PatternStepSize" + std::to_wstring(ticks))));
+                midiapp::AppendChoice(GeneratorStepSizeCombo().Items(), res::GetString(L"PatternStepSize" + std::to_wstring(ticks)));
             }
 
             m_stepChoicesForArp = arpeggiator;

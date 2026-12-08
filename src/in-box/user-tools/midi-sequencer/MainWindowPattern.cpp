@@ -192,7 +192,7 @@ namespace winrt::midisequencer::implementation
 
             for (auto const ticks : seq::PatternStepSizes)
             {
-                PatternStepSizeCombo().Items().Append(winrt::box_value(res::GetString(L"PatternStepSize" + std::to_wstring(ticks))));
+                midiapp::AppendChoice(PatternStepSizeCombo().Items(), res::GetString(L"PatternStepSize" + std::to_wstring(ticks)));
             }
 
             m_updatingPatternUi = false;
@@ -535,9 +535,9 @@ namespace winrt::midisequencer::implementation
             controls::ComboBox shape{};
             automation::AutomationProperties::SetName(shape, res::GetString(L"PatternShapeName"));
             shape.HorizontalAlignment(xaml::HorizontalAlignment::Stretch);
-            shape.Items().Append(winrt::box_value(res::GetString(L"PatternShapeEven")));
-            shape.Items().Append(winrt::box_value(res::GetString(L"PatternShapeSofter")));
-            shape.Items().Append(winrt::box_value(res::GetString(L"PatternShapeLouder")));
+            midiapp::AppendChoice(shape.Items(), res::GetString(L"PatternShapeEven"));
+            midiapp::AppendChoice(shape.Items(), res::GetString(L"PatternShapeSofter"));
+            midiapp::AppendChoice(shape.Items(), res::GetString(L"PatternShapeLouder"));
             shape.SelectedIndex(static_cast<int32_t>(step->Shape));
             shape.IsEnabled(step->Ratchet > 1);
             shape.SelectionChanged([stepEdit](foundation::IInspectable const& sender, auto&&)
@@ -566,7 +566,7 @@ namespace winrt::midisequencer::implementation
 
             for (size_t i = 0; i < choices.size(); ++i)
             {
-                condition.Items().Append(winrt::box_value(winrt::hstring{ ConditionText(choices[i]) }));
+                midiapp::AppendChoice(condition.Items(), winrt::hstring{ ConditionText(choices[i]) });
 
                 if (choices[i].Matches(*step))
                 {

@@ -94,7 +94,7 @@ namespace winrt::midisequencer::implementation
 
                 for (size_t i = 0; i < launchChoices.size(); ++i)
                 {
-                    LaunchCombo().Items().Append(winrt::box_value(res::GetString(launchChoices[i].second)));
+                    midiapp::AppendChoice(LaunchCombo().Items(), res::GetString(launchChoices[i].second));
 
                     if (static_cast<uint32_t>(launchChoices[i].first) == settings.LaunchQuantizeTicks())
                     {
@@ -108,7 +108,7 @@ namespace winrt::midisequencer::implementation
 
                 for (size_t i = 0; i < std::size(seq::SnapChoices); ++i)
                 {
-                    SnapCombo().Items().Append(winrt::box_value(res::GetString(seq::SnapChoices[i].Name)));
+                    midiapp::AppendChoice(SnapCombo().Items(), res::GetString(seq::SnapChoices[i].Name));
 
                     if (static_cast<uint32_t>(seq::SnapChoices[i].Ticks) == settings.SnapTicks())
                     {
@@ -118,9 +118,9 @@ namespace winrt::midisequencer::implementation
 
                 SnapCombo().SelectedIndex(selected);
 
-                ValuesAsCombo().Items().Append(winrt::box_value(res::GetString(L"ValuesMidi2")));
-                ValuesAsCombo().Items().Append(winrt::box_value(res::GetString(L"ValuesMidi1")));
-                ValuesAsCombo().Items().Append(winrt::box_value(res::GetString(L"ValuesPercent")));
+                midiapp::AppendChoice(ValuesAsCombo().Items(), res::GetString(L"ValuesMidi2"));
+                midiapp::AppendChoice(ValuesAsCombo().Items(), res::GetString(L"ValuesMidi1"));
+                midiapp::AppendChoice(ValuesAsCombo().Items(), res::GetString(L"ValuesPercent"));
                 ValuesAsCombo().SelectedIndex(static_cast<int32_t>(settings.ValuesAs()));
             }
 

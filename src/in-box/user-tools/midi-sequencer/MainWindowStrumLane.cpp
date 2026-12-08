@@ -74,7 +74,7 @@ namespace winrt::midisequencer::implementation
 
         for (size_t i = 0; i < styles.size(); ++i)
         {
-            style.Items().Append(winrt::box_value(res::GetString(styles[i].NameKey)));
+            midiapp::AppendChoice(style.Items(), res::GetString(styles[i].NameKey));
 
             if (generator.StrumPattern == styles[i].Pattern && generator.StepTicks == styles[i].StepTicks)
             {
@@ -109,7 +109,7 @@ namespace winrt::midisequencer::implementation
 
         for (size_t i = 0; i < std::size(seq::PatternStepSizes); ++i)
         {
-            step.Items().Append(winrt::box_value(res::GetString(L"PatternStepSize" + std::to_wstring(seq::PatternStepSizes[i]))));
+            midiapp::AppendChoice(step.Items(), res::GetString(L"PatternStepSize" + std::to_wstring(seq::PatternStepSizes[i])));
 
             if (seq::PatternStepSizes[i] == generator.StepTicks)
             {

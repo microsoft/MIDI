@@ -31,19 +31,39 @@ namespace winrt::MidiAppShared::implementation
         winrt::hstring EndpointDeviceId() const noexcept { return m_endpointDeviceId; }
         winrt::hstring ImagePath() const noexcept { return m_imagePath; }
 
-        // built on first use: the stored value is a file path, which will not bind to Image.Source
+        // built on first use: the stored value is a file path, which will not bind to Image.Source.
+        // Decoded at twice the size a list shows it, so it stays sharp up to 200% scaling.
         winrt::Microsoft::UI::Xaml::Media::ImageSource ImageSource() const noexcept
         {
             if (m_imageSource == nullptr && !m_imagePath.empty())
             {
                 try
                 {
-                    winrt::Microsoft::UI::Xaml::Media::Imaging::BitmapImage bitmap{};
+                    constexpr int32_t pixels{ 48 };
+                    constexpr std::wstring_view svg{ L".svg" };
+                    winrt::Windows::Foundation::Uri const uri{ L"file:///" + m_imagePath };
+                    std::wstring_view const path{ m_imagePath };
 
-                    bitmap.DecodePixelHeight(24);
-                    bitmap.UriSource(winrt::Windows::Foundation::Uri{ L"file:///" + m_imagePath });
+                    // BitmapImage can't draw SVG, and the transports' default images are SVG.
+                    if (path.size() >= svg.size() &&
+                        ::CompareStringOrdinal(path.data() + path.size() - svg.size(), static_cast<int>(svg.size()), svg.data(), static_cast<int>(svg.size()), TRUE) == CSTR_EQUAL)
+                    {
+                        winrt::Microsoft::UI::Xaml::Media::Imaging::SvgImageSource image{};
 
-                    m_imageSource = bitmap;
+                        image.RasterizePixelHeight(pixels);
+                        image.UriSource(uri);
+
+                        m_imageSource = image;
+                    }
+                    else
+                    {
+                        winrt::Microsoft::UI::Xaml::Media::Imaging::BitmapImage bitmap{};
+
+                        bitmap.DecodePixelHeight(pixels);
+                        bitmap.UriSource(uri);
+
+                        m_imageSource = bitmap;
+                    }
                 }
                 catch (...)
                 {

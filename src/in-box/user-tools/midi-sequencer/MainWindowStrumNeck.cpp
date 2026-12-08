@@ -692,7 +692,7 @@ namespace winrt::midisequencer::implementation
 
             for (uint8_t fret = 0; fret <= seq::MostCapo; ++fret)
             {
-                capoBox.Items().Append(winrt::box_value(fret == 0 ? res::GetString(L"StrumCapoNone") : res::FormatString(L"StrumFretFormat", fret)));
+                midiapp::AppendChoice(capoBox.Items(), fret == 0 ? res::GetString(L"StrumCapoNone") : res::FormatString(L"StrumFretFormat", fret));
             }
 
             capoBox.SelectedIndex(state->Capo);
@@ -718,7 +718,7 @@ namespace winrt::midisequencer::implementation
             // Counted from the nut, as the neck shows them.
             for (uint8_t position = 0; position <= seq::MostPosition; ++position)
             {
-                nearBox.Items().Append(winrt::box_value(position == 0 ? res::GetString(L"StrumShapesOpen") : res::FormatString(L"StrumFretFormat", seq::ShapesFret(state->Capo, position))));
+                midiapp::AppendChoice(nearBox.Items(), position == 0 ? res::GetString(L"StrumShapesOpen") : res::FormatString(L"StrumFretFormat", seq::ShapesFret(state->Capo, position)));
             }
 
             nearBox.SelectedIndex(state->Position);

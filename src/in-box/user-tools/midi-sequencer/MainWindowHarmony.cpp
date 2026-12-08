@@ -1062,11 +1062,11 @@ namespace winrt::midisequencer::implementation
         // Bass: the root, or any note, for chords like C/E.
         bass.Header(winrt::box_value(res::GetString(L"ChordPickerBass")));
         bass.MinWidth(140);
-        bass.Items().Append(winrt::box_value(res::GetString(L"ChordBassRoot")));
+        midiapp::AppendChoice(bass.Items(), res::GetString(L"ChordBassRoot"));
 
         for (uint8_t i = 0; i < 12; ++i)
         {
-            bass.Items().Append(winrt::box_value(winrt::hstring{ spell(i) }));
+            midiapp::AppendChoice(bass.Items(), winrt::hstring{ spell(i) });
         }
 
         panel.Children().Append(bass);
@@ -1130,7 +1130,7 @@ namespace winrt::midisequencer::implementation
 
         for (uint8_t i = 0; i < 12; ++i)
         {
-            root.Items().Append(winrt::box_value(winrt::hstring{ seq::SpellKeyRoot(i, original.Scale) }));
+            midiapp::AppendChoice(root.Items(), winrt::hstring{ seq::SpellKeyRoot(i, original.Scale) });
         }
 
         root.SelectedIndex(original.Root);
@@ -1142,7 +1142,7 @@ namespace winrt::midisequencer::implementation
 
         for (auto const key : ScaleNameKeys)
         {
-            scale.Items().Append(winrt::box_value(res::GetString(key)));
+            midiapp::AppendChoice(scale.Items(), res::GetString(key));
         }
 
         scale.SelectedIndex(static_cast<int32_t>(original.Scale));

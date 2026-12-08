@@ -141,7 +141,7 @@ namespace winrt::midisequencer::implementation
 
             if (view.Added)
             {
-                row.Endpoint = ChosenEndpoint(view.Device, {}, true);
+                row.Endpoint = ChosenEndpoint(view.Device, view.Row.Endpoint, true);
                 row.Group = ChosenGroup(view.Group, 0);
             }
 
@@ -856,7 +856,7 @@ namespace winrt::midisequencer::implementation
 
                             if (window && current)
                             {
-                                window->FillGroupCombo(current->Group, false, ChosenEndpoint(current->Device, {}, true), 0, false);
+                                window->FillGroupCombo(current->Group, false, ChosenEndpoint(current->Device, current->Row.Endpoint, true), 0, false);
                                 recheck();
                             }
                         });

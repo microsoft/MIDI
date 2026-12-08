@@ -287,7 +287,7 @@ namespace winrt::midisequencer::implementation
 
                 for (auto const key : howKeys)
                 {
-                    how.Items().Append(winrt::box_value(res::GetString(key)));
+                    midiapp::AppendChoice(how.Items(), res::GetString(key));
                 }
 
                 controls::NumberBox amount{};
@@ -445,7 +445,7 @@ namespace winrt::midisequencer::implementation
                 if (!track.IsFolder && track.Id != m_editorTrackId)
                 {
                     ids.push_back(track.Id);
-                    tracks.Items().Append(winrt::box_value(winrt::hstring{ track.Name }));
+                    midiapp::AppendChoice(tracks.Items(), winrt::hstring{ track.Name });
                 }
 
                 return true;

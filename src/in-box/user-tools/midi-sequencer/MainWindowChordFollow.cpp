@@ -64,16 +64,16 @@ namespace winrt::midisequencer::implementation
     {
         auto const& generator = *clip.Generator;
 
-        key.Items().Append(winrt::box_value(res::GetString(L"GeneratorSongKey")));
+        midiapp::AppendChoice(key.Items(), res::GetString(L"GeneratorSongKey"));
 
         for (uint8_t i = 0; i < 12; ++i)
         {
-            key.Items().Append(winrt::box_value(winrt::hstring{ seq::PlainNoteName(i) }));
+            midiapp::AppendChoice(key.Items(), winrt::hstring{ seq::PlainNoteName(i) });
         }
 
         for (auto const name : ScaleNameKeys)
         {
-            scale.Items().Append(winrt::box_value(res::GetString(name)));
+            midiapp::AppendChoice(scale.Items(), res::GetString(name));
         }
 
         key.SelectedIndex(generator.SongKey ? 0 : static_cast<int32_t>(generator.ScaleRoot % 12) + 1);

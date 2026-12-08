@@ -449,7 +449,7 @@ namespace winrt::midisequencer::implementation
 
             for (auto const& name : trackNames)
             {
-                follow.Items().Append(winrt::box_value(name));
+                midiapp::AppendChoice(follow.Items(), name);
             }
 
             follow.SelectedIndex(followed);

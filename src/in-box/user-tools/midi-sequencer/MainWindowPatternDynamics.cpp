@@ -258,9 +258,9 @@ namespace winrt::midisequencer::implementation
         controls::ComboBox level{};
         level.Header(winrt::box_value(res::GetString(L"PatternLevel")));
         level.HorizontalAlignment(xaml::HorizontalAlignment::Stretch);
-        level.Items().Append(winrt::box_value(res::GetString(L"PatternLevelNormal")));
-        level.Items().Append(winrt::box_value(res::GetString(L"PatternAccent")));
-        level.Items().Append(winrt::box_value(res::GetString(L"PatternLevelGhost")));
+        midiapp::AppendChoice(level.Items(), res::GetString(L"PatternLevelNormal"));
+        midiapp::AppendChoice(level.Items(), res::GetString(L"PatternAccent"));
+        midiapp::AppendChoice(level.Items(), res::GetString(L"PatternLevelGhost"));
         level.SelectedIndex(static_cast<int32_t>(seq::LevelOf(step)));
         Describe(level, res::GetString(L"PatternLevel"), res::GetString(L"PatternLevelHelp"));
 

@@ -106,12 +106,10 @@ namespace winrt::midisequencer::implementation
             choices->push_back(SourceChoice{});
         };
 
+        // Its value is its place in the list, which is also its place in choices.
         auto const choice = [&](std::wstring const& name, seq::ListenKind kind, std::wstring const& id)
         {
-            controls::ComboBoxItem item{};
-            item.Content(winrt::box_value(winrt::hstring{ name }));
-            automation::AutomationProperties::SetName(item, winrt::hstring{ name });
-            sources.Items().Append(item);
+            midiapp::AppendChoice(sources.Items(), name);
             choices->push_back(SourceChoice{ kind, id });
         };
 

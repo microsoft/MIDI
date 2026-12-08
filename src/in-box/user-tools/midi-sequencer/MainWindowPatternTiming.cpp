@@ -69,7 +69,7 @@ namespace winrt::midisequencer::implementation
 
             for (auto const& item : items)
             {
-                box.Items().Append(winrt::box_value(item));
+                midiapp::AppendChoice(box.Items(), item);
             }
 
             box.SelectedIndex(selected);

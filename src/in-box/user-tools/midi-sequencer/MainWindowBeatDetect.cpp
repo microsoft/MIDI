@@ -44,7 +44,7 @@ namespace winrt::midisequencer::implementation
 
             for (auto const key : itemKeys)
             {
-                box.Items().Append(winrt::box_value(res::GetString(key)));
+                midiapp::AppendChoice(box.Items(), res::GetString(key));
             }
 
             box.SelectedIndex(std::clamp(selected, 0, static_cast<int32_t>(itemKeys.size()) - 1));
