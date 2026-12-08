@@ -2541,6 +2541,9 @@
   <data name="FilterLearnNoSource" xml:space="preserve">
     <value>Connect a device to this step's In point first, so there's something to listen to.</value>
   </data>
+  <data name="FilterLearnCouldNotListen" xml:space="preserve">
+    <value>Couldn't listen to the devices that feed this step, so Learn stopped. Check that they're connected and not in use by another app, then try again.</value>
+  </data>
   <data name="FilterKeyboardHint" xml:space="preserve">
     <value>Click a key to pick it. For a range, click the lowest key, then hold Shift and click the highest.</value>
   </data>

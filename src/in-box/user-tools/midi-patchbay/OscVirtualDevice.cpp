@@ -126,9 +126,9 @@ namespace midipatchbay
         class Device final : public OscVirtualDevice
         {
         public:
-            explicit Device(_In_ Handler handler) :
-                m_handler{ std::move(handler) }
+            explicit Device(_In_ Handler handler)
             {
+                m_receiver->Target = std::move(handler);
             }
 
             ~Device() noexcept override
@@ -199,9 +199,12 @@ namespace midipatchbay
                     return false;
                 }
 
-                auto const token = connection.MessageReceived([this](auto&&, midi2::MidiMessageReceivedEventArgs const& args)
+                // The handler holds the receiver, not this device: revoking the token below doesn't
+                // wait for a call already running, so a late call must never reach a device that
+                // has gone.
+                auto const token = connection.MessageReceived([receiver = m_receiver](auto&&, midi2::MidiMessageReceivedEventArgs const& args)
                     {
-                        Deliver(args);
+                        Deliver(*receiver, args);
                     });
 
                 // The device has to be on the connection before it opens, or the endpoint other
@@ -260,8 +263,16 @@ namespace midipatchbay
             }
 
         private:
+            // What the service's thread reaches. Shared with the MessageReceived handler, so it
+            // outlives the device.
+            struct Receiver
+            {
+                std::mutex Lock{};
+                Handler Target{};
+            };
+
             // On the service's thread. Holds the lock while the handler runs, so Close waits for it.
-            void Deliver(_In_ midi2::MidiMessageReceivedEventArgs const& args) noexcept
+            static void Deliver(_In_ Receiver& receiver, _In_ midi2::MidiMessageReceivedEventArgs const& args) noexcept
             {
                 try
                 {
@@ -273,11 +284,11 @@ namespace midipatchbay
                         return;
                     }
 
-                    std::scoped_lock guard{ m_lock };
+                    std::scoped_lock guard{ receiver.Lock };
 
-                    if (m_handler)
+                    if (receiver.Target)
                     {
-                        m_handler(args.Timestamp(), words, count);
+                        receiver.Target(args.Timestamp(), words, count);
                     }
                 }
                 catch (...)
@@ -290,8 +301,8 @@ namespace midipatchbay
             {
                 try
                 {
-                    std::scoped_lock guard{ m_lock };
-                    m_handler = nullptr;
+                    std::scoped_lock guard{ m_receiver->Lock };
+                    m_receiver->Target = nullptr;
                 }
                 catch (...)
                 {
@@ -323,8 +334,7 @@ namespace midipatchbay
                 m_session = nullptr;
             }
 
-            std::mutex m_lock{};
-            Handler m_handler{};
+            std::shared_ptr<Receiver> m_receiver{ std::make_shared<Receiver>() };
 
             midi2::MidiSession m_session{ nullptr };
             midi2virtual::MidiVirtualDevice m_device{ nullptr };

@@ -814,17 +814,17 @@ namespace midipatchbay
 
                     element.AddHandler(xaml::UIElement::PointerMovedEvent(),
                         winrt::box_value(input::PointerEventHandler{
-                            [this](auto&&, input::PointerRoutedEventArgs const& args) { OnSurfacePointerMoved(args); } }),
+                            Guarded([this](auto&&, input::PointerRoutedEventArgs const& args) { OnSurfacePointerMoved(args); }) }),
                         true);
 
                     element.AddHandler(xaml::UIElement::PointerReleasedEvent(),
                         winrt::box_value(input::PointerEventHandler{
-                            [this](auto&&, input::PointerRoutedEventArgs const& args) { OnSurfacePointerReleased(args); } }),
+                            Guarded([this](auto&&, input::PointerRoutedEventArgs const& args) { OnSurfacePointerReleased(args); }) }),
                         true);
 
                     element.AddHandler(xaml::UIElement::PointerCanceledEvent(),
                         winrt::box_value(input::PointerEventHandler{
-                            [this](auto&&, auto&&) { CancelDrags(); } }),
+                            Guarded([this](auto&&, auto&&) { CancelDrags(); }) }),
                         true);
                 };
 
@@ -834,16 +834,16 @@ namespace midipatchbay
 
             // A press on empty canvas starts a band, or clears the selection when it ends up a
             // click. The node handlers mark their own events handled, so this is only the background.
-            m_surface.PointerPressed([this](auto&&, input::PointerRoutedEventArgs const& args)
+            m_surface.PointerPressed(Guarded([this](auto&&, input::PointerRoutedEventArgs const& args)
                 {
                     FocusCanvas();
                     ClearArmedPort();
                     BeginBand(args);
-                });
+                }));
 
             if (m_scrollViewer != nullptr)
             {
-                m_scrollViewer.ViewChanged([this](auto&&, auto&&)
+                m_scrollViewer.ViewChanged(Guarded([this](auto&&, auto&&)
                     {
                         UpdateMinimap();
 
@@ -851,7 +851,7 @@ namespace midipatchbay
                         {
                             m_callbacks.ViewportChanged();
                         }
-                    });
+                    }));
 
                 // Focusable so arrow keys scroll it, and so Delete has somewhere on the canvas
                 // to bubble up from.
@@ -859,26 +859,26 @@ namespace midipatchbay
 
                 // A resize changes how much is in view without scrolling, which ViewChanged
                 // does not report.
-                m_scrollViewer.SizeChanged([this](auto&&, auto&&)
+                m_scrollViewer.SizeChanged(Guarded([this](auto&&, auto&&)
                     {
                         UpdateExtent();
                         UpdateMinimap();
-                    });
+                    }));
             }
 
             if (m_minimap != nullptr)
             {
-                m_minimap.PointerPressed([this](auto&&, input::PointerRoutedEventArgs const& args)
-                    { OnMinimapPointerPressed(args); });
+                m_minimap.PointerPressed(Guarded([this](auto&&, input::PointerRoutedEventArgs const& args)
+                    { OnMinimapPointerPressed(args); }));
 
-                m_minimap.PointerMoved([this](auto&&, input::PointerRoutedEventArgs const& args)
-                    { OnMinimapPointerMoved(args); });
+                m_minimap.PointerMoved(Guarded([this](auto&&, input::PointerRoutedEventArgs const& args)
+                    { OnMinimapPointerMoved(args); }));
 
-                m_minimap.PointerReleased([this](auto&&, input::PointerRoutedEventArgs const& args)
-                    { OnMinimapPointerReleased(args); });
+                m_minimap.PointerReleased(Guarded([this](auto&&, input::PointerRoutedEventArgs const& args)
+                    { OnMinimapPointerReleased(args); }));
 
-                m_minimap.PointerCaptureLost([this](auto&&, auto&&) { m_panningMinimap = false; });
-                m_minimap.PointerCanceled([this](auto&&, auto&&) { m_panningMinimap = false; });
+                m_minimap.PointerCaptureLost(Guarded([this](auto&&, auto&&) { m_panningMinimap = false; }));
+                m_minimap.PointerCanceled(Guarded([this](auto&&, auto&&) { m_panningMinimap = false; }));
 
                 // ProtectedCursor is not on the projected type, but the interface carrying it is.
                 if (auto const element = m_minimap.try_as<xaml::IUIElementProtected>())
@@ -912,10 +912,10 @@ namespace midipatchbay
             element.AllowDrop(true);
 
             // DragEnter as well, so a drop made the moment the pointer arrives isn't turned away.
-            element.DragEnter([this](auto&&, xaml::DragEventArgs const& args) { OnDragOver(args); });
-            element.DragOver([this](auto&&, xaml::DragEventArgs const& args) { OnDragOver(args); });
-            element.DragLeave([this](auto&&, auto&&) { SetDropTarget({}); });
-            element.Drop([this](auto&&, xaml::DragEventArgs const& args) { OnDrop(args); });
+            element.DragEnter(Guarded([this](auto&&, xaml::DragEventArgs const& args) { OnDragOver(args); }));
+            element.DragOver(Guarded([this](auto&&, xaml::DragEventArgs const& args) { OnDragOver(args); }));
+            element.DragLeave(Guarded([this](auto&&, auto&&) { SetDropTarget({}); }));
+            element.Drop(Guarded([this](auto&&, xaml::DragEventArgs const& args) { OnDrop(args); }));
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to take drops on the canvas.")
     }
@@ -923,6 +923,10 @@ namespace midipatchbay
     void PatchCanvas::Shutdown() noexcept
     {
         m_shuttingDown = true;
+
+        // every XAML handler checks this first
+        m_alive.reset();
+
         m_patch = nullptr;
         m_nodes.clear();
         m_connections.clear();
@@ -1502,7 +1506,7 @@ namespace midipatchbay
     {
         try
         {
-            root.PointerPressed([this, nodeId](auto&&, input::PointerRoutedEventArgs const& args)
+            root.PointerPressed(Guarded([this, nodeId](auto&&, input::PointerRoutedEventArgs const& args)
                 {
                     args.Handled(true);
 
@@ -1510,9 +1514,9 @@ namespace midipatchbay
                     CancelDrags();
 
                     OnNodePointerPressed(nodeId, args);
-                });
+                }));
 
-            root.RightTapped([this, nodeId, isBlock](auto&&, input::RightTappedRoutedEventArgs const& args)
+            root.RightTapped(Guarded([this, nodeId, isBlock](auto&&, input::RightTappedRoutedEventArgs const& args)
                 {
                     args.Handled(true);
 
@@ -1529,11 +1533,11 @@ namespace midipatchbay
                             m_scrollViewer == nullptr ? foundation::Point{} : args.GetPosition(m_scrollViewer),
                             true);
                     }
-                });
+                }));
 
             if (isBlock)
             {
-                root.DoubleTapped([this, nodeId](auto&&, input::DoubleTappedRoutedEventArgs const& args)
+                root.DoubleTapped(Guarded([this, nodeId](auto&&, input::DoubleTappedRoutedEventArgs const& args)
                     {
                         args.Handled(true);
 
@@ -1545,7 +1549,7 @@ namespace midipatchbay
                         {
                             m_callbacks.BlockActivated(nodeId);
                         }
-                    });
+                    }));
             }
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to wire up a node.")
@@ -1558,20 +1562,20 @@ namespace midipatchbay
         {
             auto const keyText = key.ToString();
 
-            row.PointerEntered([this, key](auto&&, auto&&)
+            row.PointerEntered(Guarded([this, key](auto&&, auto&&)
                 {
                     m_hoverRowPort = key;
                     RefreshPortAppearance();
-                });
+                }));
 
-            row.PointerExited([this, keyText](auto&&, auto&&)
+            row.PointerExited(Guarded([this, keyText](auto&&, auto&&)
                 {
                     if (m_hoverRowPort.has_value() && m_hoverRowPort->ToString() == keyText)
                     {
                         m_hoverRowPort.reset();
                         RefreshPortAppearance();
                     }
-                });
+                }));
 
             // Either end can start the drag. Insisting on Out first is a rule the customer
             // cannot see, and a drag that does nothing reads as a broken hit target.
@@ -1580,7 +1584,7 @@ namespace midipatchbay
             // This is what stopped a drag from ever starting.
             row.AddHandler(xaml::UIElement::PointerPressedEvent(),
                 winrt::box_value(input::PointerEventHandler{
-                    [this, key](auto&&, input::PointerRoutedEventArgs const& args)
+                    Guarded([this, key](auto&&, input::PointerRoutedEventArgs const& args)
                     {
                         args.Handled(true);
 
@@ -1597,14 +1601,14 @@ namespace midipatchbay
                         CancelDrags();
 
                         BeginConnectionDrag(key);
-                    } }),
+                    }) }),
                 true);
 
-            row.Click([this, key](auto&&, auto&&) { OnPortClicked(key); });
+            row.Click(Guarded([this, key](auto&&, auto&&) { OnPortClicked(key); }));
 
             // Handled here, so it never reaches the node, which would select it and open the
             // inspector. The menu is the node's, without the items that act on the selection.
-            row.RightTapped([this, key](auto&&, input::RightTappedRoutedEventArgs const& args)
+            row.RightTapped(Guarded([this, key](auto&&, input::RightTappedRoutedEventArgs const& args)
                 {
                     args.Handled(true);
 
@@ -1614,7 +1618,7 @@ namespace midipatchbay
                             m_scrollViewer == nullptr ? foundation::Point{} : args.GetPosition(m_scrollViewer),
                             false);
                     }
-                });
+                }));
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to wire up a connection point.")
     }
@@ -2153,7 +2157,7 @@ namespace midipatchbay
 
             controls::Canvas::SetZIndex(visual.HitArea, HitAreaZIndex);
 
-            visual.HitArea.PointerPressed([this, connectionId](auto&&, input::PointerRoutedEventArgs const& args)
+            visual.HitArea.PointerPressed(Guarded([this, connectionId](auto&&, input::PointerRoutedEventArgs const& args)
                 {
                     args.Handled(true);
                     FocusCanvas();
@@ -2199,9 +2203,9 @@ namespace midipatchbay
                     {
                         RaiseClickIfPending();
                     }
-                });
+                }));
 
-            visual.HitArea.RightTapped([this, connectionId](auto&&, input::RightTappedRoutedEventArgs const& args)
+            visual.HitArea.RightTapped(Guarded([this, connectionId](auto&&, input::RightTappedRoutedEventArgs const& args)
                 {
                     args.Handled(true);
                     SelectQuietly(CanvasSelectionKind::Connection, connectionId);
@@ -2211,7 +2215,7 @@ namespace midipatchbay
                         m_callbacks.ConnectionContextMenuRequested(connectionId,
                             m_scrollViewer == nullptr ? foundation::Point{} : args.GetPosition(m_scrollViewer));
                     }
-                });
+                }));
 
             m_connectionLayer.Children().Append(visual.HitArea);
 
@@ -2229,12 +2233,12 @@ namespace midipatchbay
 
             controls::Canvas::SetZIndex(pill.Panel, PillZIndex);
 
-            pill.Panel.PointerPressed([this, connectionId](auto&&, input::PointerRoutedEventArgs const& args)
+            pill.Panel.PointerPressed(Guarded([this, connectionId](auto&&, input::PointerRoutedEventArgs const& args)
                 {
                     args.Handled(true);
                     FocusCanvas();
                     Select(CanvasSelectionKind::Connection, connectionId);
-                });
+                }));
 
             visual.Pill = pill.Panel;
             visual.PillShape = pill.Shape;
