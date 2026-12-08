@@ -300,6 +300,20 @@ namespace midisequencer
         // with the launched clips. Any thread.
         SceneThenView SceneThenState() const;
 
+        // Performance states (design section 80, PlaybackEngineSceneThen.cpp). Where the playhead
+        // is as an unwrapped tick (where Play starts, while stopped); how many ticks ahead of it a
+        // change to the sequence has to be made to be heard from a place: what's handed over
+        // already and 50 ms more for the window's next look (0 while stopped); and the first bar
+        // line nothing has been handed over at yet, unwrapped, the loop's end counting as one
+        // (where Play starts, while stopped). Any thread.
+        int64_t UnwrappedPositionTick() const;
+        int64_t StateRecallLead() const;
+        int64_t NextUnplayedBar() const;
+
+        // A "State" marker with the state's name in a performance being recorded, at the first
+        // place nothing has been handed over at yet. Nothing while stopped.
+        void MarkPerformanceState(_In_ std::wstring const& name);
+
         // Back to the timeline at the next quantize point. An empty id means every track.
         void ReturnToTimeline(_In_ std::wstring const& trackId, _In_ LaunchQuantize quantize);
 
@@ -609,6 +623,9 @@ namespace midisequencer
         void FireSceneThenIfDue(_In_ uint64_t now);
         SceneLoop PlaybackLoop() const noexcept;
 
+        // Performance states: the place, wrapped, a change made now is heard from at the earliest.
+        int64_t StateRecallHorizonLocked() const;
+
         // A tick on the timeline for an unwrapped one at or a little past the loop's end.
         int64_t WrapAhead(_In_ int64_t unwrapped) const noexcept;
 
@@ -771,6 +788,10 @@ namespace midisequencer
 
         // A scene's Then, and plain random numbers for Random and Random other.
         SceneFollow m_sceneFollow{};
+
+        // Every scene launch counted, and whether the last was a Then's (SceneThenView).
+        uint64_t m_sceneLaunches{ 0 };
+        bool m_sceneLaunchByThen{ false };
         std::minstd_rand m_sceneRandom{ static_cast<uint32_t>(std::chrono::steady_clock::now().time_since_epoch().count()) };
 
         // Generators frozen on a pass, which every render while playing is given.

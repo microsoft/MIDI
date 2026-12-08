@@ -17,6 +17,7 @@
 #include "SequenceRender.h"
 #include "StringResources.h"
 #include "MixerSlots.h"
+#include "PerformanceStates.h"
 
 namespace res = ::midisequencer::resources;
 
@@ -42,36 +43,11 @@ namespace winrt::midisequencer::implementation
         // twice the time since the last point, and this much more, it jumped rather than played.
         constexpr double JumpSlackSeconds = 0.5;
 
-        bool IsControllerMessage(seq::ClipEvent const& message, uint8_t controller) noexcept
-        {
-            auto const word0 = message.Words[0];
-            auto const type = word0 >> 28;
-
-            return (type == 0x2 || type == 0x4) && ((word0 >> 20) & 0x0F) == 0xB && ((word0 >> 8) & 0x7F) == controller;
-        }
-
         // A start-up message that sets the controller, MIDI 1.0 or MIDI 2.0, as a 32-bit value.
+        // Performance states keep the same values (PerformanceStates.h).
         std::optional<uint32_t> StartupValue(seq::Track const& track, uint8_t controller) noexcept
         {
-            for (auto const& message : track.Startup)
-            {
-                if (!IsControllerMessage(message, controller))
-                {
-                    continue;
-                }
-
-                if ((message.Words[0] >> 28) == 0x2)
-                {
-                    return seq::ScaleUp(message.Words[0] & 0x7F, 7, 32);
-                }
-
-                if (message.WordCount >= 2)
-                {
-                    return message.Words[1];
-                }
-            }
-
-            return std::nullopt;
+            return seq::StartupControllerValue(track, controller);
         }
 
         seq::ClipEvent ControllerMessage(uint8_t channel, uint8_t controller, uint32_t value) noexcept
@@ -90,16 +66,7 @@ namespace winrt::midisequencer::implementation
 
         void SetStartupValue(seq::Track& track, uint8_t controller, uint32_t value)
         {
-            for (auto& message : track.Startup)
-            {
-                if (IsControllerMessage(message, controller))
-                {
-                    message = ControllerMessage(static_cast<uint8_t>((message.Words[0] >> 16) & 0x0F), controller, value);
-                    return;
-                }
-            }
-
-            track.Startup.push_back(ControllerMessage(TrackChannel(track), controller, value));
+            seq::SetStartupControllerValue(track, controller, value);
         }
 
         seq::AutomationLane* ControllerLane(seq::Track& track, uint8_t controller) noexcept

@@ -256,6 +256,7 @@ namespace winrt::midisequencer::implementation
             m_autosaved = false;
             m_undo.Clear();
             ForgetLiveControls();
+            ForgetStateRecalls();
             m_selectedTrackId.clear();
             m_selectedTrackIds.clear();
             m_selectionAnchorId.clear();
@@ -517,6 +518,7 @@ namespace winrt::midisequencer::implementation
             m_autosaved = false;
             m_undo.Clear();
             ForgetLiveControls();
+            ForgetStateRecalls();
             m_wantsDefaultDestination = false;
             m_selectedTrackId.clear();
             m_selectedTrackIds.clear();
@@ -1476,6 +1478,9 @@ namespace winrt::midisequencer::implementation
 
             // And its Intensity and Variation (MainWindowIntensity.cpp).
             UpdateIntensityControls();
+
+            // And its performance states (MainWindowPerformanceStates.cpp).
+            UpdateStateViews();
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to hand the sequence to the engine.")
     }

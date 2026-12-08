@@ -13,6 +13,7 @@
 #include "LiveControls.h"
 #include "Lyrics.h"
 #include "MuteGroups.h"
+#include "PerformanceStates.h"
 #include "SequenceGenerator.h"
 #include "SequencePattern.h"
 #include "SequencePatternDynamics.h"
@@ -61,6 +62,8 @@ namespace midisequencer
         constexpr wchar_t KeyThenScene[] = L"thenScene";
         constexpr wchar_t KeyThenBars[] = L"thenBars";
         constexpr wchar_t KeyThenAfterLongestClip[] = L"thenAfterLongestClip";
+        constexpr wchar_t KeySceneState[] = L"state";
+        constexpr wchar_t KeyPerformanceStates[] = L"performanceStates";
         constexpr wchar_t KeyTracks[] = L"tracks";
         constexpr wchar_t KeyClips[] = L"clips";
 
@@ -3233,9 +3236,10 @@ namespace midisequencer
                 scene.Then.Scene = ReadText(object, KeyThenScene, 128);
                 scene.Then.Bars = static_cast<int32_t>(ReadInteger(object, KeyThenBars, DefaultSceneThenBars, MinimumSceneThenBars, MaximumSceneThenBars));
                 scene.Then.AfterLongestClip = ReadBool(object, KeyThenAfterLongestClip, false);
+                scene.State = ReadText(object, KeySceneState, 128);
                 scene.Unknown = known
-                    ? UnknownKeys(object, { KeyId, KeyName, KeyThen, KeyThenScene, KeyThenBars, KeyThenAfterLongestClip })
-                    : UnknownKeys(object, { KeyId, KeyName });
+                    ? UnknownKeys(object, { KeyId, KeyName, KeyThen, KeyThenScene, KeyThenBars, KeyThenAfterLongestClip, KeySceneState })
+                    : UnknownKeys(object, { KeyId, KeyName, KeySceneState });
                 sequence.Scenes.push_back(std::move(scene));
             }
         }
@@ -3308,13 +3312,15 @@ namespace midisequencer
         sequence.Intensity = static_cast<uint8_t>(ReadInteger(root, KeyIntensity, DefaultIntensity, MinimumIntensity, MaximumIntensity));
         sequence.Variation = static_cast<uint8_t>(ReadInteger(root, KeyVariation, DefaultVariation, MinimumVariation, MaximumVariation));
         sequence.Controllers = ReadControllerMappings(context, ReadArray(root, KeyControllers));
+        sequence.States = ReadPerformanceStatesJson(ReadArray(root, KeyPerformanceStates), context.Skipped);
 
         sequence.Unknown = UnknownKeys(root, {
             KeyFileVersion, KeyName, midiapp::ProvenanceKey, KeyTicksPerQuarterNote, KeyTempo, KeyMeter,
             KeyTags, KeyScenes, KeyTracks, KeyClips, LyricsKey, HarmonyKey, KeyCopyright, KeyTempoHeight, KeyMeterRow, KeyLiveTranspose,
-            KeyIntensity, KeyVariation, KeyControllers });
+            KeyIntensity, KeyVariation, KeyControllers, KeyPerformanceStates });
 
         NormalizeSequence(sequence);
+        NormalizePerformanceStates(sequence);
 
         result.SkippedItems = context.Skipped;
         return result;
@@ -3383,6 +3389,11 @@ namespace midisequencer
         if (!sequence.Controllers.empty())
         {
             root.Raw(KeyControllers, ControllerMappingsText(sequence.Controllers));
+        }
+
+        if (!sequence.States.empty())
+        {
+            root.Raw(KeyPerformanceStates, PerformanceStatesToJsonText(sequence.States));
         }
 
         root.Key(KeyTempo);
@@ -3461,6 +3472,11 @@ namespace midisequencer
                 auto const& scene = sequence.Scenes[i];
                 entry.Text(KeyId, scene.Id);
                 entry.Text(KeyName, scene.Name);
+
+                if (!scene.State.empty())
+                {
+                    entry.Text(KeySceneState, scene.State);
+                }
 
                 // Left out while it does nothing.
                 auto const word = std::find_if(std::begin(SceneThenWords), std::end(SceneThenWords),

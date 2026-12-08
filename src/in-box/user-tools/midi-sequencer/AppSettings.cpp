@@ -58,6 +58,7 @@ namespace midisequencer
         constexpr wchar_t ValueHearRollNotes[] = L"HearRollNotes";
         constexpr wchar_t ValueShowAsPlayed[] = L"ShowAsPlayed";
         constexpr wchar_t ValueStopAtSongEnd[] = L"StopAtSongEnd";
+        constexpr wchar_t ValueRecallStatesAtNextBar[] = L"RecallStatesAtNextBar";
         constexpr wchar_t ValuePerformanceFolder[] = L"PerformanceFolder";
         constexpr wchar_t ValuePerformanceFormat[] = L"PerformanceFormat";
         constexpr wchar_t ValueClockOutputs[] = L"ClockOutputs";
@@ -475,6 +476,7 @@ namespace midisequencer
         m_hearRollNotes = ReadDword(ValueHearRollNotes, 0) != 0;
         m_showAsPlayed = ReadDword(ValueShowAsPlayed, 1) != 0;
         m_stopAtSongEnd = ReadDword(ValueStopAtSongEnd, 0) != 0;
+        m_recallStatesAtNextBar = ReadDword(ValueRecallStatesAtNextBar, 1) != 0;
         m_performanceFolder = ReadString(ValuePerformanceFolder, L"");
         m_performanceAsClipFile = ReadDword(ValuePerformanceFormat, 0) == 1;
 
@@ -730,6 +732,13 @@ namespace midisequencer
     {
         m_stopAtSongEnd = value;
         WriteDword(ValueStopAtSongEnd, value ? 1 : 0);
+    }
+
+    _Use_decl_annotations_
+    void AppSettings::RecallStatesAtNextBar(bool value) noexcept
+    {
+        m_recallStatesAtNextBar = value;
+        WriteDword(ValueRecallStatesAtNextBar, value ? 1 : 0);
     }
 
     _Use_decl_annotations_

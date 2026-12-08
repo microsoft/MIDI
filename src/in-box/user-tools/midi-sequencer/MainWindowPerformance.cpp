@@ -158,6 +158,9 @@ namespace winrt::midisequencer::implementation
             case seq::PerformanceMarkerKind::Effect:
                 return std::wstring{ MainWindow::PerformanceEffectName(event.Amount) };
 
+            case seq::PerformanceMarkerKind::State:
+                return std::wstring{ res::FormatString(L"PerformanceMarkerStateFormat", event.Text) };
+
             case seq::PerformanceMarkerKind::Chord:
                 return event.Text.empty()
                     ? std::wstring{ res::GetString(L"PerformanceMarkerRowChords") }

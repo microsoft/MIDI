@@ -70,6 +70,7 @@ namespace midisequencer
         Chord = 5,          // a chord from the keyboard (design section 69): Text is its name, empty back to the row
         TransposeSteps = 6, // Amount is the steps of the song's scale (design section 70)
         Effect = 7,         // a performance effect started (design section 74): Amount is its PerformanceEffect
+        State = 8,          // a performance state recalled (design section 80): Text is its name
     };
 
     struct PerformanceEvent

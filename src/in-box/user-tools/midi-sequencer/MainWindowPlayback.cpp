@@ -733,6 +733,9 @@ namespace winrt::midisequencer::implementation
             // A controller's moves while playing become one step (MainWindowLiveControls.cpp).
             CommitLiveControlEdit();
 
+            // A performance state picked for the next bar is recalled now (MainWindowPerformanceStates.cpp).
+            WatchStateRecalls();
+
             // What each track will play when playback starts again.
             RefreshLaunchViews();
             UpdateLeds();

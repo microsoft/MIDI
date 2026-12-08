@@ -1779,6 +1779,9 @@ namespace winrt::midisequencer::implementation
                     });
                     menu.Items().Append(then);
 
+                    // The performance state it recalls (MainWindowPerformanceStates.cpp).
+                    menu.Items().Append(strong->MakeSceneStateMenu(scene));
+
                     controls::MenuFlyoutItem add{};
                     add.Text(res::GetString(L"MenuAddScene"));
                     add.Click([weak](auto&&, auto&&)
@@ -4123,6 +4126,16 @@ namespace winrt::midisequencer::implementation
                 return;
             }
 
+            // A scene that starts playback has its performance state in first, so it's heard from
+            // the first note (MainWindowPerformanceStates.cpp).
+            if (!m_engine->IsPlaying())
+            {
+                if (auto const state = seq::SceneRecallsState(m_doc, static_cast<int32_t>(scene)); state != nullptr)
+                {
+                    ApplyState(state->Id);
+                }
+            }
+
             // Every track takes part: an empty slot in the scene stops its track.
             std::vector<seq::PlaybackEngine::SceneLaunch> launches{};
 
@@ -4142,6 +4155,7 @@ namespace winrt::midisequencer::implementation
 
             m_engine->LaunchScene(launches, LaunchQuantize(), static_cast<int32_t>(scene), name);
             RefreshLaunchViews();
+            WatchStateRecalls();
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to launch a scene.")
     }

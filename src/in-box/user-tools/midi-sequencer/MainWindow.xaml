@@ -1868,10 +1868,21 @@
                                TextTrimming="CharacterEllipsis"
                                Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
 
-                    <Button x:Name="MixerCloseButton" x:Uid="MixerCloseButton" Grid.Column="2" Width="28" Height="28" Padding="0"
-                            Background="Transparent" BorderBrush="Transparent" Click="OnMixerCloseClick">
-                        <FontIcon Glyph="&#xE711;" FontSize="11" />
-                    </Button>
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                        <!-- Performance states (design section 80): the list opens in a flyout made in code. -->
+                        <Button x:Name="MixerStatesButton" x:Uid="MixerStatesButton" Height="28" Padding="10,0,10,0"
+                                Click="OnMixerStatesClick">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <FontIcon Glyph="&#xE728;" FontSize="12" />
+                                <TextBlock x:Uid="MixerStatesText" FontSize="12" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+
+                        <Button x:Name="MixerCloseButton" x:Uid="MixerCloseButton" Width="28" Height="28" Padding="0"
+                                Background="Transparent" BorderBrush="Transparent" Click="OnMixerCloseClick">
+                            <FontIcon Glyph="&#xE711;" FontSize="11" />
+                        </Button>
+                    </StackPanel>
                 </Grid>
 
                 <ScrollViewer Grid.Row="1"

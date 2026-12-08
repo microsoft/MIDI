@@ -172,6 +172,7 @@
     <ClInclude Include="PerformanceEffects.h" />
     <ClInclude Include="LiveTempo.h" />
     <ClInclude Include="MuteGroups.h" />
+    <ClInclude Include="PerformanceStates.h" />
     <ClInclude Include="Intensity.h" />
     <ClInclude Include="RemoteEndpoint.h" />
     <ClInclude Include="GlassLayoutWriter.h" />
@@ -416,6 +417,7 @@
     <ClCompile Include="MainWindowEffects.cpp" />
     <ClCompile Include="MainWindowLiveTempo.cpp" />
     <ClCompile Include="MainWindowMuteGroups.cpp" />
+    <ClCompile Include="MainWindowPerformanceStates.cpp" />
     <ClCompile Include="MainWindowIntensity.cpp" />
     <ClCompile Include="MainWindowLiveControls.cpp" />
     <ClCompile Include="MainWindowPerformance.cpp" />
@@ -648,6 +650,9 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="MuteGroups.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="PerformanceStates.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="Intensity.cpp">

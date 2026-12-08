@@ -29,6 +29,8 @@
 //     note 103 to 107  performance effects while held: repeat 1/4, repeat 1/8, repeat 1/16, half
 //                      time, fill (design section 74). Note on holds, note off lets go.
 //     note 108         the setlist's next song, 109 its previous song (design section 79)
+//     note 110 to 117  recall performance states 1 to 8, in the order the lists show them (design
+//                      section 80)
 //     controller 24    Intensity, 0 to 150%, and 25 Variation, 0 to 200% (design section 75),
 //                      from the bottom of the controller's travel to the top
 //
@@ -74,6 +76,11 @@ namespace midisequencer
     // The setlist (design section 79). Notes on the sequence's channel; nothing is sent back.
     inline constexpr uint8_t RemoteNoteSetlistNext = 108;
     inline constexpr uint8_t RemoteNoteSetlistPrevious = 109;
+
+    // Performance states 1 to 8 (design section 80). Notes on the sequence's channel, acting on
+    // note on; nothing is sent back.
+    inline constexpr uint8_t RemoteNoteFirstState = 110;
+    inline constexpr size_t RemoteStateCount = 8;
 
     inline constexpr uint8_t RemoteControllerMute = 20;
     inline constexpr uint8_t RemoteControllerSolo = 21;
@@ -128,6 +135,9 @@ namespace midisequencer
         // The setlist's next or previous song (design section 79).
         SetlistNext,
         SetlistPrevious,
+
+        // Recall a performance state (design section 80). State is which, from 0.
+        RecallState,
     };
 
     struct RemoteCommand
@@ -143,6 +153,9 @@ namespace midisequencer
 
         // For an effect: 0 to 4, in PerformanceEffect order.
         uint8_t Effect{ 0 };
+
+        // For a performance state: 0 to 7.
+        uint8_t State{ 0 };
 
         // For Intensity and Variation: the controller's value, 7 bits, or 32 when Wide (MIDI 2.0).
         uint32_t Value{ 0 };

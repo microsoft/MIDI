@@ -549,6 +549,7 @@ To move a knob or the fader, drag it up or down, or use the mouse wheel. Hold Sh
 - **The meter** beside the fader shows how hard the track's notes are playing while the sequence plays. A note lights it from when the note starts until it's let go. It can't show how long the sound keeps ringing after that, because the device doesn't tell the sequencer.
 - **Offset**, above the M, S and W buttons, is the track's **Playback Offset** in milliseconds, the same setting as in **Track setup**. Change it here to line up a device that sounds late or early while you listen to the mix. See [Tracks and devices](#tracks-and-devices) for more.
 - **Group**, under Offset, is the track's mute group, the same setting as in **Track setup**. Tracks with the same letter take turns: unmuting one mutes the others. See [Tracks and devices](#tracks-and-devices) for more.
+- **States**, in the mixer's header, saves the whole mix under a name and puts it back later. See [Performance states](#performance-states).
 - **The track's name**, at the bottom of its strip, is on the track's color. Select it to select the track. The selected track's strip has an outline.
 
 ## Lyrics
@@ -694,6 +695,7 @@ The stage view fills the window with what you need on stage, in type big enough 
 - **The scene playing** is in large type at the top, such as **Verse**, with what comes next under it, such as **then Chorus in 3 bars**, and a bar that fills up as it gets closer. See [Let a scene start the next one](#let-a-scene-start-the-next-one).
 - **The chord from the keyboard** shows at the right while you hold one. See [Chords from the keyboard](#chords-from-the-keyboard).
 - **The setlist**, when one is open, is at the top right: the song's place, its name, what comes next, and big **Previous** and **Next** buttons. See [Play a setlist](#play-a-setlist).
+- **Performance states** are in a **States** card at the bottom right, as big buttons. The side panel scrolls when its cards don't fit. See [Performance states](#performance-states).
 - **Along the top**: Play, Stop, **Record performance** (it shows how long it's been recording), the **Transpose** button with the amount, the tempo, and the bar and beat. **Transpose** turns live transpose on or off for the sequence, like the button by the metronome.
 - **Keys.** The arrow keys move between pads. Enter or Space launches the pad you're on. When no pad has the focus, Space plays and stops. Home, End, Page Up, Page Down, L, R and T work as usual, and F7 and F8 step through the setlist. Keys that edit the sequence, such as Delete, Ctrl+Z and Ctrl+V, do nothing in the stage view, so you can't change something you can't see.
 
@@ -813,6 +815,29 @@ The sequencer checks every setlist it opens, because a setlist can come from any
 - Keys it doesn't know are kept and written back when it saves.
 - Opening a setlist reads only the song **Next** would open, ahead of time. It never opens or plays a song by itself.
 - A song on a network share (a path that starts with `\\server`) isn't read ahead or checked until you go to it, so opening a setlist never reaches out to a server by itself. When you go to it, it opens without the head start.
+
+### Performance states
+
+A performance state is a snapshot of your mix with a name, like "Chorus lift" or "Breakdown". Save one, and later press it to put everything back the way it was, in one go. It's like a scene for the mixer.
+
+<!-- screenshot needed: the States pop-up from the MIDI Mixer's header, with three states, the second one with an accent edge because it was recalled last, and Save state… and the Wait for the next bar check box under them -->
+
+<!-- screenshot needed: the stage view's side panel with the States card at the bottom, showing big buttons "1  Verse", "2  Chorus lift" and "3  Breakdown" -->
+
+<!-- screenshot needed: a scene's right-click menu with Recall a state open, showing None and three states -->
+
+- **What a state keeps.** For each track: mute, solo, **T**, **I**, and the volume, pan, expression, reverb, chorus and delay the track set in the [MIDI Mixer](#the-midi-mixer). For the whole sequence: the live transpose button, the transpose amount, and [Intensity and Variation](#intensity-and-variation).
+- **What it doesn't keep.** The live tempo (Half tempo, Double tempo and Tempo to…). A tempo change is a move from one place to another, with its own timing, so a state leaves it alone. Holding **M** or **S** down isn't kept either, since that only lasts while you hold it.
+- **Save one.** In the MIDI Mixer's header, select **States**, then **Save state…**, and give it a name. The stage view has the same list in a **States** card at the bottom of its side panel.
+- **Recall one.** Select it in the list. While the music plays, it's heard from the next bar line. Turn off **Wait for the next bar while playing** to hear it straight away. While stopped, it happens right away. The state you recalled last has a colored edge.
+- **Undo.** Recalling a state is one step to undo for the tracks' mute, solo, T, I and mixer values. The transpose amount, the live transpose button, Intensity and Variation aren't edits, so Undo doesn't change them back.
+- **Change one.** Right-click a state for **Recall now**, **Update to what's set now**, **Rename…** and **Delete**.
+- **Let a scene recall one.** Right-click a scene's name at the top of the launcher, select **Recall a state**, and pick one. When the scene launches, by you, by a remote control, or by another scene's **Then**, its state is recalled where the scene starts.
+- **Remote control.** Notes 110 to 117 on channel 16 of group 1 recall states 1 to 8, in the order the list shows them. The first eight states have their number in front of their name, so you know which note is which.
+- **Record performance** puts a marker where each state is recalled, like **State: Chorus lift**.
+- **Saved with the sequence.** A sequence can keep up to 64 states. A track you add later isn't in the states you saved before, so recalling them leaves it alone.
+
+The devices hear volume, pan and the other controls a moment before the bar line, because the sequencer sends them as soon as it puts the state in. A track that has an automation lane for a control keeps playing its lane.
 
 ## Live transpose
 

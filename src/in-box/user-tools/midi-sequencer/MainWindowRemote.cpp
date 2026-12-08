@@ -406,6 +406,11 @@ namespace winrt::midisequencer::implementation
                 StepSetlist(command->Action == seq::RemoteAction::SetlistNext);
                 break;
 
+            case seq::RemoteAction::RecallState:
+                // Performance states 1 to 8 (MainWindowPerformanceStates.cpp, design section 80).
+                RecallStateByNumber(command->State);
+                break;
+
             default:
                 break;
             }

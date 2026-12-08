@@ -1338,4 +1338,22 @@ namespace midisequencer
             [](Sequence& sequence) -> std::vector<ControllerMapping>* { return &sequence.Controllers; },
             std::move(before), std::move(after), cost);
     }
+
+    _Use_decl_annotations_
+    std::unique_ptr<SequenceChange> MakePerformanceStatesChange(std::vector<PerformanceState> before, std::vector<PerformanceState> after)
+    {
+        size_t cost = sizeof(SequenceChange);
+
+        for (auto const* states : { &before, &after })
+        {
+            for (auto const& state : *states)
+            {
+                cost += sizeof(PerformanceState) + state.Tracks.size() * (sizeof(TrackState) + 96);
+            }
+        }
+
+        return std::make_unique<SnapshotChange<std::vector<PerformanceState>>>(
+            [](Sequence& sequence) -> std::vector<PerformanceState>* { return &sequence.States; },
+            std::move(before), std::move(after), cost);
+    }
 }

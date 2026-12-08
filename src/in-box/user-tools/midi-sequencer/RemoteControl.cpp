@@ -133,6 +133,13 @@ namespace midisequencer
                 return std::nullopt;
             }
 
+            if (number >= RemoteNoteFirstState && number < RemoteNoteFirstState + RemoteStateCount)
+            {
+                command.Action = RemoteAction::RecallState;
+                command.State = static_cast<uint8_t>(number - RemoteNoteFirstState);
+                return command;
+            }
+
             if (number < RemoteMaximumScenes)
             {
                 command.Action = RemoteAction::LaunchScene;

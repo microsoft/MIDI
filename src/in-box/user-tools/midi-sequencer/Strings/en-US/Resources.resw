@@ -218,7 +218,7 @@
     <value>Channels 1 to 15 are tracks 1 to 15, in the order of the track list, with folders left out. On a track's channel, notes 0 to 63 launch the clips in scenes 1 to 64, note 64 stops the track, and note 65 sends it back to the timeline. Controllers 20, 21, 22, 23 and 24 mute, solo, arm, live transpose and freeze it. Controllers 26 and 27 turn its mute and solo the other way only while they're at 64 or more, so a muted track plays while held.</value>
   </data>
   <data name="RemoteMapSequence" xml:space="preserve">
-    <value>Channel 16 is the whole sequence. Notes 0 to 63 launch scenes 1 to 64, note 64 stops every track, 65 sends every track back to the timeline, 96 plays, 97 stops, 98 records, 99 turns the loop on or off, 100 turns the metronome on or off, 101 goes back to the start, and 102 turns live transpose on or off. Notes 103 to 107 hold Repeat 1/4, Repeat 1/8, Repeat 1/16, Half time and Fill for as long as they're held down. Notes 108 and 109 go to the setlist's next and previous song. Controllers 24 and 25 set Intensity and Variation, from the bottom of their travel to the top.</value>
+    <value>Channel 16 is the whole sequence. Notes 0 to 63 launch scenes 1 to 64, note 64 stops every track, 65 sends every track back to the timeline, 96 plays, 97 stops, 98 records, 99 turns the loop on or off, 100 turns the metronome on or off, 101 goes back to the start, and 102 turns live transpose on or off. Notes 103 to 107 hold Repeat 1/4, Repeat 1/8, Repeat 1/16, Half time and Fill for as long as they're held down. Notes 108 and 109 go to the setlist's next and previous song. Notes 110 to 117 recall performance states 1 to 8. Controllers 24 and 25 set Intensity and Variation, from the bottom of their travel to the top.</value>
   </data>
   <data name="RemoteMapMore" xml:space="preserve">
     <value>Tracks 16 and up are on group 2 and up. A MIDI 1.0 controller can send all of these. Keep remote control on in only one sequencer window at a time: other apps find the endpoint by its name.</value>
@@ -10165,5 +10165,123 @@ Other events it plays: {2}</value>
   </data>
   <data name="SetlistSaveChangesBody" xml:space="preserve">
     <value>The next song opens in this window. If you don't save, your changes are gone.</value>
+  </data>
+  <data name="MixerStatesButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Performance states</value>
+  </data>
+  <data name="MixerStatesButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Save the mix as a state, or recall one</value>
+  </data>
+  <data name="MixerStatesText.Text" xml:space="preserve">
+    <value>States</value>
+  </data>
+  <data name="StatesHeader" xml:space="preserve">
+    <value>Performance states</value>
+  </data>
+  <data name="StageStatesHeader" xml:space="preserve">
+    <value>States</value>
+  </data>
+  <data name="StatesEmpty" xml:space="preserve">
+    <value>No states yet. Save one to come back to this mix later.</value>
+  </data>
+  <data name="StatesSave" xml:space="preserve">
+    <value>Save state…</value>
+  </data>
+  <data name="StatesSaveTip" xml:space="preserve">
+    <value>Keeps each track's mute, solo, T, I, volume, pan and sends, live transpose, Intensity and Variation as they are now, under a name.</value>
+  </data>
+  <data name="StatesAtNextBar" xml:space="preserve">
+    <value>Wait for the next bar while playing</value>
+  </data>
+  <data name="StatesAtNextBarTip" xml:space="preserve">
+    <value>On: a state you pick while the music plays is heard from the next bar. Off: it's heard straight away.</value>
+  </data>
+  <data name="StateRecallTip" xml:space="preserve">
+    <value>Puts back the mix, the T switches, live transpose, Intensity and Variation. Right-click for more.</value>
+  </data>
+  <data name="StateRecalledLast" xml:space="preserve">
+    <value>Recalled last</value>
+  </data>
+  <data name="StateWaiting" xml:space="preserve">
+    <value>Waiting for the next bar</value>
+  </data>
+  <data name="MenuStateRecallNow" xml:space="preserve">
+    <value>Recall now</value>
+  </data>
+  <data name="MenuStateUpdate" xml:space="preserve">
+    <value>Update to what's set now</value>
+  </data>
+  <data name="MenuStateRename" xml:space="preserve">
+    <value>Rename…</value>
+  </data>
+  <data name="MenuStateDelete" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="SaveStateTitle" xml:space="preserve">
+    <value>Save state</value>
+  </data>
+  <data name="RenameStateTitle" xml:space="preserve">
+    <value>Rename state</value>
+  </data>
+  <data name="StatesFull" xml:space="preserve">
+    <value>A sequence can keep up to 64 states. Delete one to save another.</value>
+  </data>
+  <data name="UndoSaveState" xml:space="preserve">
+    <value>Save state</value>
+  </data>
+  <data name="UndoRenameState" xml:space="preserve">
+    <value>Rename state</value>
+  </data>
+  <data name="UndoSceneState" xml:space="preserve">
+    <value>Scene's state</value>
+  </data>
+  <data name="MenuSceneState" xml:space="preserve">
+    <value>Recall a state</value>
+  </data>
+  <data name="MenuSceneStateNone" xml:space="preserve">
+    <value>None</value>
+  </data>
+  <data name="MenuSceneStateNoStates" xml:space="preserve">
+    <value>No states saved yet</value>
+  </data>
+  <data name="StateDefaultNameFormat" xml:space="preserve">
+    <value>State {0}</value>
+    <comment>{0} is a number.</comment>
+  </data>
+  <data name="StateNumberedFormat" xml:space="preserve">
+    <value>{0}  {1}</value>
+    <comment>{0} is the state's number, {1} its name.</comment>
+  </data>
+  <data name="StateRecallNameFormat" xml:space="preserve">
+    <value>Recall state {0}, {1}</value>
+    <comment>{0} is the state's number, {1} its name.</comment>
+  </data>
+  <data name="StateRecallUnnumberedFormat" xml:space="preserve">
+    <value>Recall {0}</value>
+    <comment>{0} is the state's name.</comment>
+  </data>
+  <data name="StateWaitingFormat" xml:space="preserve">
+    <value>{0} plays from the next bar.</value>
+    <comment>{0} is the state's name.</comment>
+  </data>
+  <data name="StateRecalledFormat" xml:space="preserve">
+    <value>Recalled {0}.</value>
+    <comment>{0} is the state's name.</comment>
+  </data>
+  <data name="UndoUpdateStateFormat" xml:space="preserve">
+    <value>Update {0}</value>
+    <comment>{0} is the state's name.</comment>
+  </data>
+  <data name="UndoDeleteStateFormat" xml:space="preserve">
+    <value>Delete {0}</value>
+    <comment>{0} is the state's name.</comment>
+  </data>
+  <data name="UndoRecallStateFormat" xml:space="preserve">
+    <value>Recall {0}</value>
+    <comment>{0} is the state's name.</comment>
+  </data>
+  <data name="PerformanceMarkerStateFormat" xml:space="preserve">
+    <value>State: {0}</value>
+    <comment>{0} is the state's name. Written into a recorded performance as a marker.</comment>
   </data>
 </root>

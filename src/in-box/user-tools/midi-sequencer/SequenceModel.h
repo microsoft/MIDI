@@ -1051,6 +1051,70 @@ namespace midisequencer
 
         // After Unknown, so scenes made as { id, name, unknown } stay as they were.
         SceneThen Then{};
+
+        // The performance state (design section 80) the scene recalls when it launches, by id.
+        // Empty for none.
+        std::wstring State{};
+    };
+
+    // ---- performance states (design section 80, PerformanceStates.h) ----
+
+    inline constexpr size_t MaximumPerformanceStates = 64;
+    inline constexpr size_t MaximumPerformanceStateName = 100;
+
+    // The mixer strip's controllers a state keeps: volume, pan, expression, reverb, chorus and
+    // delay (MixerSlots.h).
+    inline constexpr std::array<uint8_t, 6> PerformanceStateControllers{ 7, 10, 11, 91, 93, 94 };
+
+    struct StateController
+    {
+        uint8_t Number{ 0 };
+
+        // As the track's start-up message keeps it: 32 bits.
+        uint32_t Value{ 0 };
+
+        bool operator==(StateController const&) const = default;
+    };
+
+    // One track as a state keeps it. A folder keeps only its mute and solo.
+    struct TrackState
+    {
+        std::wstring TrackId{};
+        bool Muted{ false };
+        bool Soloed{ false };
+        bool Transpose{ false };
+        bool FollowsIntensity{ true };
+
+        // Only the mixer controllers the track set. One it never set is left alone on recall.
+        std::vector<StateController> Controllers{};
+
+        // Members a newer version wrote, as JSON text ("key": value, ...), written back as they were.
+        std::wstring Unknown{};
+
+        bool operator==(TrackState const&) const = default;
+    };
+
+    // A named snapshot of the mixer, the T switches, the live transpose button and amount, and
+    // Intensity and Variation. Not the live tempo: a state is the mix, and a tempo change is a
+    // move from one place to another, with its own timing.
+    struct PerformanceState
+    {
+        std::wstring Id{};
+        std::wstring Name{};
+        std::vector<TrackState> Tracks{};
+
+        // The sequence's live transpose button, and the amount the transpose keyboard set, in
+        // semitones from the no-transpose key, as the engine keeps it.
+        bool LiveTranspose{ true };
+        int32_t TransposeAmount{ 0 };
+
+        uint8_t Intensity{ 100 };
+        uint8_t Variation{ 100 };
+
+        // Members a newer version wrote, as JSON text, written back as they were.
+        std::wstring Unknown{};
+
+        bool operator==(PerformanceState const&) const = default;
     };
 
     struct TempoPoint
@@ -1216,6 +1280,9 @@ namespace midisequencer
 
         // Controllers learned for Intensity and Variation, at most one for each.
         std::vector<ControllerMapping> Controllers{};
+
+        // Performance states (design section 80), in the order the lists show them.
+        std::vector<PerformanceState> States{};
     };
 
     // ---- finding things ----

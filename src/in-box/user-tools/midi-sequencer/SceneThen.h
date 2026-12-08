@@ -89,5 +89,19 @@ namespace midisequencer
 
         // How far through, 0 to 1.
         double Progress{ 0 };
+
+        // For performance states (design section 80). Counts every scene launch, by hand or by
+        // a Then, so the window can tell a new one from the last; ByThen says the last was a
+        // Then's.
+        uint64_t Launches{ 0 };
+        bool ByThen{ false };
+
+        // Whether the scene launched last has a place it takes over yet (it hasn't while
+        // stopped), and that place as an unwrapped tick (PlaybackEngine::UnwrappedPositionTick).
+        bool Started{ false };
+        int64_t StartsAt{ 0 };
+
+        // While Counting: the unwrapped tick where the Then launches the next scene or stops.
+        int64_t NextAt{ 0 };
     };
 }

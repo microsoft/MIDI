@@ -125,6 +125,7 @@
     <ClInclude Include="LiveTempoTests.h" />
     <ClInclude Include="SetlistTests.h" />
     <ClInclude Include="MuteGroupsTests.h" />
+    <ClInclude Include="PerformanceStatesTests.h" />
     <ClInclude Include="LiveControlsTests.h" />
     <ClInclude Include="IntensityTests.h" />
     <ClInclude Include="PerformanceRecorderTests.h" />
@@ -207,6 +208,7 @@
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\PerformanceEffects.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\LiveTempo.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\MuteGroups.h" />
+    <ClInclude Include="..\..\..\user-tools\midi-sequencer\PerformanceStates.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\Intensity.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\PerformanceRecorder.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\GlassLayoutWriter.h" />
@@ -269,6 +271,7 @@
     <ClCompile Include="LiveTempoTests.cpp" />
     <ClCompile Include="SetlistTests.cpp" />
     <ClCompile Include="MuteGroupsTests.cpp" />
+    <ClCompile Include="PerformanceStatesTests.cpp" />
     <ClCompile Include="LiveControlsTests.cpp" />
     <ClCompile Include="IntensityTests.cpp" />
     <ClCompile Include="PerformanceRecorderTests.cpp" />
@@ -373,6 +376,7 @@
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\Setlist.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\PlaybackEngineLiveTempo.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\MuteGroups.cpp" />
+    <ClCompile Include="..\..\..\user-tools\midi-sequencer\PerformanceStates.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\LiveControls.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\Intensity.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\GeneratorControls.cpp" />

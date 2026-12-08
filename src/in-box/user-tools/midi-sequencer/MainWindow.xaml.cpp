@@ -838,6 +838,9 @@ namespace winrt::midisequencer::implementation
             InvalidateLaunchers();
             UpdateSceneThen();
 
+            // A performance state waiting for its bar or its scene (MainWindowPerformanceStates.cpp).
+            WatchStateRecalls();
+
             if (m_recording)
             {
                 {

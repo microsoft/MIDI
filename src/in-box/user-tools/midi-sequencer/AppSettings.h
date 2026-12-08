@@ -244,6 +244,11 @@ namespace midisequencer
         bool StopAtSongEnd() const noexcept { return m_stopAtSongEnd; }
         void StopAtSongEnd(_In_ bool value) noexcept;
 
+        // Performance states (design section 80): a state recalled by hand or by a remote control
+        // while playing waits for the next bar line, or is heard straight away. On by default.
+        bool RecallStatesAtNextBar() const noexcept { return m_recallStatesAtNextBar; }
+        void RecallStatesAtNextBar(_In_ bool value) noexcept;
+
         // Record performance (design section 68): where each recording goes, empty for
         // Documents\Windows MIDI Sequencer\Performances, and what kind of file it is.
         std::wstring const& PerformanceFolder() const noexcept { return m_performanceFolder; }
@@ -342,6 +347,7 @@ namespace midisequencer
         bool m_hearRollNotes{ false };
         bool m_showAsPlayed{ true };
         bool m_stopAtSongEnd{ false };
+        bool m_recallStatesAtNextBar{ true };
         std::wstring m_performanceFolder{};
         bool m_performanceAsClipFile{ false };
         std::vector<ClockOutputSetting> m_clockOutputs{};

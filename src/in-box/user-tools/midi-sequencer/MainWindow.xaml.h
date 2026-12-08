@@ -30,6 +30,7 @@
 #include "HarmonySong.h"
 #include "KeyRouting.h"
 #include "MuteGroups.h"
+#include "PerformanceStates.h"
 #include "Lyrics.h"
 #include "PianoRoll.h"
 #include "PreviewVoices.h"
@@ -239,6 +240,9 @@ namespace winrt::midisequencer::implementation
         // Intensity and Variation (MainWindowIntensity.cpp, design section 75).
         void OnGeneratorVariationClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnFollowsIntensityToggled(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
+
+        // Performance states by the mixer (MainWindowPerformanceStates.cpp, design section 80).
+        void OnMixerStatesClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
 
         // The track's mute group in Track setup (MainWindowMuteGroups.cpp, design section 76).
         void OnMuteGroupChanged(_In_ foundation::IInspectable const& sender, _In_ controls::SelectionChangedEventArgs const& args);
@@ -1715,6 +1719,29 @@ namespace winrt::midisequencer::implementation
         void FillStageSetlist();
         std::vector<seq::RecentSequence> EditRecentSetlists(_In_ std::function<void(std::vector<seq::RecentSequence>&)> const& edit) noexcept;
 
+        // ---- performance states (MainWindowPerformanceStates.cpp, design section 80) ----
+        // Save state… and the list of states, in a flyout by the mixer and a card in the stage
+        // view; a scene's state; remote control notes 110 to 117. A recall changes the tracks as
+        // one undo step and sets the live values (transpose, Intensity, Variation) straight away,
+        // at the next bar while playing or now. WatchStateRecalls runs with each frame and after a
+        // launch: it recalls a launched scene's state where the scene takes over.
+        controls::StackPanel MakeStatesPanel(_In_ bool forStage);
+        void PromptToSaveState() noexcept;
+        void SaveState(_In_ std::wstring const& name) noexcept;
+        void UpdateStateToNow(_In_ std::wstring const& id) noexcept;
+        void RenameState(_In_ std::wstring const& id) noexcept;
+        void DeleteState(_In_ std::wstring const& id) noexcept;
+        void RecallState(_In_ std::wstring const& id, _In_ bool now) noexcept;
+        void RecallStateByNumber(_In_ size_t index) noexcept;
+        void ApplyState(_In_ std::wstring const& id) noexcept;
+        void WatchStateRecalls() noexcept;
+        void ForgetStateRecalls() noexcept;
+        void SetSceneState(_In_ size_t scene, _In_ std::wstring const& id) noexcept;
+        controls::MenuFlyoutSubItem MakeSceneStateMenu(_In_ size_t scene);
+        void FillStageStates();
+        void UpdateStateViews() noexcept;
+        std::wstring StateDisplayName(_In_ seq::PerformanceState const& state) const;
+
         // ---- the transpose source (MainWindowTransposeSource.cpp, design section 67) ----
         // Set transpose source…; back to Studio setup afterward when opened from there.
         void ShowSetTransposeSource(_In_ bool backToStudio);
@@ -2364,6 +2391,16 @@ namespace winrt::midisequencer::implementation
         primitives::ToggleButton m_stageDoubleTempo{ nullptr };
         controls::Button m_stageTempoTo{ nullptr };
         controls::Button m_stageSongTempo{ nullptr };
+
+        // Performance states (MainWindowPerformanceStates.cpp): recalls waiting for their place,
+        // the scene launches watched, the state recalled last, and the lists showing them, with
+        // what each showed so they're made again only when that changes.
+        std::vector<seq::PendingStateRecall> m_stateRecalls{};
+        seq::SceneStateWatcher m_sceneStates{};
+        std::wstring m_stateRecalledLast{};
+        controls::StackPanel m_stageStates{ nullptr };
+        std::wstring m_stageStatesShown{};
+        controls::Flyout m_statesFlyout{ nullptr };
 
         // The setlist (MainWindowSetlist.cpp): made the first time it's needed. The tempo the song
         // opened from it plays at, or 0 for the song's own; PlayableSequence and TempoNow use it.

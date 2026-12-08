@@ -54,6 +54,11 @@ namespace midisequencer
         m_sceneFollow.StartUnwrapped = startUnwrapped;
         m_sceneFollow.StartTick = started ? WrapAhead(startUnwrapped) : 0;
         m_sceneFollow.Draw = static_cast<uint32_t>(m_sceneRandom());
+
+        // A Then's launch says so after this.
+        ++m_sceneLaunches;
+        m_sceneLaunchByThen = false;
+
         PlanSceneThenLocked();
     }
 
@@ -181,6 +186,7 @@ namespace midisequencer
             }
 
             FollowSceneLocked(slot, true, at);
+            m_sceneLaunchByThen = true;
         }
     }
 
@@ -191,6 +197,10 @@ namespace midisequencer
 
         auto const& follow = m_sceneFollow;
         view.Scene = follow.Slot;
+        view.Launches = m_sceneLaunches;
+        view.ByThen = m_sceneLaunchByThen;
+        view.Started = follow.Slot >= 0 && follow.Started && m_playing;
+        view.StartsAt = follow.StartUnwrapped;
 
         if (!follow.Counting || !m_playing || m_sequence == nullptr || !m_clock.Now)
         {
@@ -200,6 +210,7 @@ namespace midisequencer
         view.Counting = true;
         view.Stops = follow.Target.Stops;
         view.NextScene = follow.Target.Launches ? static_cast<int32_t>(follow.Target.Scene) : -1;
+        view.NextAt = follow.AtUnwrapped;
 
         // Counted from now, or from where the scene starts if it hasn't yet.
         auto const now = m_clock.Now();
@@ -214,5 +225,74 @@ namespace midisequencer
         view.Progress = length > 0 ? std::clamp(static_cast<double>(from - follow.StartUnwrapped) / static_cast<double>(length), 0.0, 1.0) : 1.0;
 
         return view;
+    }
+
+    // ---- performance states (design section 80) ----
+
+    int64_t PlaybackEngine::StateRecallHorizonLocked() const
+    {
+        // What's handed over already, the look-ahead and the longest device lead, and 50 ms more,
+        // since the window looks again only with its next frame.
+        constexpr uint64_t WindowMicroseconds = 50000;
+
+        auto const now = m_clock.Now();
+        auto const ahead = static_cast<uint64_t>(m_settings.LookAheadMicroseconds) + LongestLeadMicroseconds() + WindowMicroseconds;
+        return std::max(TickAtTimestamp(now + ahead * m_clock.TicksPerSecond / 1000000), LiveTempoEarliestLocked());
+    }
+
+    int64_t PlaybackEngine::UnwrappedPositionTick() const
+    {
+        std::scoped_lock guard{ m_lock };
+
+        if (!m_playing || !m_clock.Now)
+        {
+            return m_segment.UnwrappedStart;
+        }
+
+        auto const now = m_clock.Now();
+        return now >= m_segment.StartTimestamp ? Unwrap(TickAtTimestamp(now)) : m_segment.UnwrappedStart;
+    }
+
+    int64_t PlaybackEngine::StateRecallLead() const
+    {
+        std::scoped_lock guard{ m_lock };
+
+        if (!m_playing || !m_clock.Now)
+        {
+            return 0;
+        }
+
+        auto const now = m_clock.Now();
+        auto const position = now >= m_segment.StartTimestamp ? TickAtTimestamp(now) : m_segment.StartTick;
+        return std::max<int64_t>(0, StateRecallHorizonLocked() - position);
+    }
+
+    int64_t PlaybackEngine::NextUnplayedBar() const
+    {
+        std::scoped_lock guard{ m_lock };
+
+        if (!m_playing || !m_clock.Now)
+        {
+            return m_segment.UnwrappedStart;
+        }
+
+        return Unwrap(NextBarLocked(StateRecallHorizonLocked()));
+    }
+
+    _Use_decl_annotations_
+    void PlaybackEngine::MarkPerformanceState(std::wstring const& name)
+    {
+        std::scoped_lock guard{ m_lock };
+
+        if (m_tap == nullptr || !m_playing || m_tapWaiting.size() >= 256)
+        {
+            return;
+        }
+
+        PerformanceEvent marker{};
+        marker.Kind = PerformanceEventKind::Marker;
+        marker.Marker = PerformanceMarkerKind::State;
+        marker.Text = name;
+        m_tapWaiting.emplace_back(Unwrap(std::max(FurthestRendered(), m_tapUntil)), std::move(marker));
     }
 }

@@ -302,7 +302,7 @@ namespace midisequencer
             {
                 event.Kind = PerformanceEventKind::Marker;
                 auto const marker = reader.U8();
-                event.Marker = marker <= static_cast<uint8_t>(PerformanceMarkerKind::Effect) ? static_cast<PerformanceMarkerKind>(marker) : PerformanceMarkerKind::Text;
+                event.Marker = marker <= static_cast<uint8_t>(PerformanceMarkerKind::State) ? static_cast<PerformanceMarkerKind>(marker) : PerformanceMarkerKind::Text;
                 event.Amount = static_cast<int32_t>(reader.U32());
                 event.Text = reader.Text();
                 break;

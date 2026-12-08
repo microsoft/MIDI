@@ -18,7 +18,7 @@
 //   Then does next and a bar that fills, and the chord from the keyboard at the right; the pads,
 //   with a side panel at the right; and a strip of effects under them. The strip holds the
 //   performance effects' buttons (MainWindowEffects.cpp). The side panel holds Intensity and
-//   Variation (MainWindowIntensity.cpp), then Live tempo (MainWindowLiveTempo.cpp). Each is hidden while it's empty (StageSidePanel and
+//   Variation (MainWindowIntensity.cpp), then Live tempo (MainWindowLiveTempo.cpp), then the performance states (MainWindowPerformanceStates.cpp). Each is hidden while it's empty (StageSidePanel and
 //   StageEffectsStrip).
 // - Keys: the arrow keys move between pads, Enter or Space launches the pad with the focus, and
 //   Space plays and stops when no pad has it. Esc or F11 leaves. The window's editing shortcuts
@@ -524,8 +524,14 @@ namespace winrt::midisequencer::implementation
         m_stageSide.Width(280);
         m_stageSide.Visibility(xaml::Visibility::Collapsed);
         automation::AutomationProperties::SetName(m_stageSide, res::GetString(L"StageSidePanelName"));
-        controls::Grid::SetColumn(m_stageSide, 1);
-        middle.Children().Append(m_stageSide);
+
+        // It scrolls when its cards are taller than the window.
+        controls::ScrollViewer sideScroller{};
+        sideScroller.Content(m_stageSide);
+        sideScroller.VerticalScrollBarVisibility(controls::ScrollBarVisibility::Auto);
+        sideScroller.HorizontalScrollBarVisibility(controls::ScrollBarVisibility::Disabled);
+        controls::Grid::SetColumn(sideScroller, 1);
+        middle.Children().Append(sideScroller);
 
         stage.Children().Append(middle);
 
@@ -559,6 +565,9 @@ namespace winrt::midisequencer::implementation
 
         // The setlist's place, Previous and Next, at the top of the side panel (MainWindowSetlist.cpp).
         FillStageSetlist();
+
+        // Performance states at the bottom of the side panel (MainWindowPerformanceStates.cpp).
+        FillStageStates();
     }
 
     void MainWindow::RebuildStagePads() noexcept
