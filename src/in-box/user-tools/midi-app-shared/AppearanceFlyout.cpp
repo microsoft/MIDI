@@ -7,6 +7,7 @@
 
 #include "pch.h"
 #include "AppearanceFlyout.h"
+#include "ChoiceList.h"
 #include "PopupBackdrop.h"
 
 namespace wux = ::winrt::Microsoft::UI::Xaml;
@@ -28,7 +29,7 @@ namespace midiapp
 
             for (auto const& item : items)
             {
-                source.Append(winrt::box_value(item));
+                ::midiapp::AppendChoice(source, item);
             }
 
             box.ItemsSource(source);

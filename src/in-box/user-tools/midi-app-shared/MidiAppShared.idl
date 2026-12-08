@@ -11,7 +11,8 @@
 namespace MidiAppShared
 {
     // A display name paired with the number it represents. Used for the group and channel
-    // pickers, where zero means "All".
+    // pickers, where zero means "All". Key carries a text id where a list needs one, such as
+    // a control id or a device name. Lists use these rather than boxed strings: see ChoiceList.h.
     [default_interface]
     runtimeclass NamedChoice
     {
@@ -19,6 +20,7 @@ namespace MidiAppShared
 
         String DisplayName{ get; };
         Int32 Value{ get; };
+        String Key{ get; };
     }
 
     // One entry in an endpoint picker: the name, the id needed to connect, and the

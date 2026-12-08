@@ -188,7 +188,7 @@ namespace midimultitool::ui
 
         for (auto const& item : items)
         {
-            box.Items().Append(winrt::box_value(item));
+            ::midiapp::AppendChoice(box.Items(), item);
         }
 
         if (selectedIndex >= 0 && selectedIndex < static_cast<int32_t>(items.size()))

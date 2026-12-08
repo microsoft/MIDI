@@ -7,6 +7,7 @@
 
 #include "pch.h"
 #include "EventListWindow.h"
+#include "ChoiceList.h"
 #include "WindowChrome.h"
 
 #include <winrt/Windows.Globalization.NumberFormatting.h>
@@ -685,7 +686,7 @@ namespace midiapp
             {
                 for (auto const& scope : m_options.Scopes)
                 {
-                    m_scopeBox.Items().Append(winrt::box_value(scope));
+                    ::midiapp::AppendChoice(m_scopeBox.Items(), scope);
                 }
 
                 m_scopeBox.SelectedIndex(std::clamp<int32_t>(m_options.Scope, 0, static_cast<int32_t>(m_options.Scopes.size()) - 1));
@@ -711,16 +712,16 @@ namespace midiapp
             // Track and channel
             m_trackBox = find(L"TrackBox").as<uic::ComboBox>();
             uia::AutomationProperties::SetName(m_trackBox, m_strings.TrackFilterName);
-            m_trackBox.Items().Append(winrt::box_value(m_strings.TrackAll));
+            ::midiapp::AppendChoice(m_trackBox.Items(), m_strings.TrackAll, -1);
             m_trackBox.SelectedIndex(0);
 
             m_channelBox = find(L"ChannelBox").as<uic::ComboBox>();
             uia::AutomationProperties::SetName(m_channelBox, m_strings.ChannelFilterName);
-            m_channelBox.Items().Append(winrt::box_value(m_strings.ChannelAll));
+            ::midiapp::AppendChoice(m_channelBox.Items(), m_strings.ChannelAll, -1);
 
             for (int32_t channel = 1; channel <= 16; ++channel)
             {
-                m_channelBox.Items().Append(winrt::box_value(winrt::to_hstring(channel)));
+                ::midiapp::AppendChoice(m_channelBox.Items(), winrt::to_hstring(channel), channel - 1);
             }
 
             m_channelBox.SelectedIndex(0);
@@ -1210,7 +1211,7 @@ namespace midiapp
 
             for (uint32_t i = 0; same && i < names.size(); ++i)
             {
-                same = winrt::unbox_value_or<winrt::hstring>(items.GetAt(i + 1), L"") == names[i];
+                same = ::midiapp::ChoiceDisplayName(items.GetAt(i + 1)) == names[i];
             }
 
             if (same)
@@ -1222,11 +1223,12 @@ namespace midiapp
 
             auto const previous = m_filter.Track;
             items.Clear();
-            items.Append(winrt::box_value(m_strings.TrackAll));
+            ::midiapp::AppendChoice(items, m_strings.TrackAll, -1);
 
-            for (auto const& name : names)
+            // Two tracks can share a name, so each is a choice object that carries its track number.
+            for (size_t track = 0; track < names.size(); ++track)
             {
-                items.Append(winrt::box_value(winrt::hstring{ name }));
+                ::midiapp::AppendChoice(items, names[track], static_cast<int32_t>(track));
             }
 
             m_trackBox.SelectedIndex(previous >= 0 && previous < static_cast<int32_t>(names.size()) ? previous + 1 : 0);

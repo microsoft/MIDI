@@ -201,7 +201,7 @@ namespace winrt::midimultitool::implementation
 
                 for (uint32_t i = 0; i < m_beatMeter.Items().Size(); ++i)
                 {
-                    if (winrt::unbox_value<winrt::hstring>(m_beatMeter.Items().GetAt(i)) == sessionMeter)
+                    if (::midiapp::ChoiceDisplayName(m_beatMeter.Items().GetAt(i)) == sessionMeter)
                     {
                         m_beatMeter.SelectedIndex(static_cast<int32_t>(i));
                         found = true;
@@ -503,8 +503,9 @@ namespace winrt::midimultitool::implementation
 
             // the card's own meter; the session's when what's typed isn't one
             auto meter = settings.Meter();
+            // a typed meter that isn't in the list is selected as a plain string
             auto const typed = m_beatMeter.SelectedItem()
-                ? winrt::unbox_value<winrt::hstring>(m_beatMeter.SelectedItem())
+                ? ::midiapp::ChoiceDisplayName(m_beatMeter.SelectedItem())
                 : m_beatMeter.Text();
 
             if (auto const parsed = text::ParseMeter(typed); parsed.has_value() && ::midicalc::IsValidMeter({ parsed->first, parsed->second }))

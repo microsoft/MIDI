@@ -383,7 +383,7 @@ namespace winrt::miditroubleshooter::implementation
 
             for (auto const& device : m_devices)
             {
-                DeviceCombo().Items().Append(winrt::box_value(winrt::hstring{ device.Name }));
+                ::midiapp::AppendEndpointChoice(DeviceCombo().Items(), winrt::hstring{ device.Name }, winrt::hstring{ device.Id });
             }
 
             if (!m_devices.empty())

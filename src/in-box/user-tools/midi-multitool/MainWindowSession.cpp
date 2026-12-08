@@ -54,7 +54,7 @@ namespace winrt::midimultitool::implementation
             {
                 for (int32_t rate = 0; rate < ::midicalc::FrameRateCount; ++rate)
                 {
-                    SessionFrameRateBox().Items().Append(winrt::box_value(res::GetString(std::format(L"FrameRateShort{}", rate))));
+                    ::midiapp::AppendChoice(SessionFrameRateBox().Items(), res::GetString(std::format(L"FrameRateShort{}", rate)));
                 }
             }
 

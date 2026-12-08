@@ -7,6 +7,7 @@
 
 #include "pch.h"
 #include "MiddleCPanel.h"
+#include "ChoiceList.h"
 
 #include <format>
 #include <memory>
@@ -167,7 +168,7 @@ namespace midiapp
                 state->Updating = true;
                 auto const done = wil::scope_exit([&state]() noexcept { state->Updating = false; });
 
-                items.SetAt(0, winrt::box_value(winrt::hstring{ UseDefaultText(*state, octave) }));
+                items.SetAt(0, ::midiapp::MakeChoice(UseDefaultText(*state, octave), 0));
                 appPicker.SelectedIndex(selected);
             }
 
@@ -233,7 +234,7 @@ namespace midiapp
 
             for (auto octave = middlec::LowestChoice; octave <= middlec::HighestChoice; ++octave)
             {
-                defaultItems.Append(winrt::box_value(winrt::hstring{ ChoiceName(*state, octave) }));
+                ::midiapp::AppendChoice(defaultItems, ChoiceName(*state, octave));
             }
 
             auto const defaultPicker = MakePicker(getString(L"MiddleCDefaultLabel"), defaultItems, defaultOctave - middlec::LowestChoice);
@@ -251,11 +252,11 @@ namespace midiapp
             panel.Children().Append(defaultHelp);
 
             auto appItems = winrt::single_threaded_observable_vector<winrt::Windows::Foundation::IInspectable>();
-            appItems.Append(winrt::box_value(winrt::hstring{ UseDefaultText(*state, defaultOctave) }));
+            ::midiapp::AppendChoice(appItems, UseDefaultText(*state, defaultOctave));
 
             for (auto octave = middlec::LowestChoice; octave <= middlec::HighestChoice; ++octave)
             {
-                appItems.Append(winrt::box_value(winrt::hstring{ ChoiceName(*state, octave) }));
+                ::midiapp::AppendChoice(appItems, ChoiceName(*state, octave));
             }
 
             auto const appSelected = current.Override.State == middlec::ValueState::Valid

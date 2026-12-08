@@ -9,17 +9,18 @@
 
 // types outside the consuming app's root namespace get namespace qualified generated headers
 #include "MidiAppShared.EndpointChoice.g.h"
+#include "ChoiceProperty.h"
 
 namespace winrt::MidiAppShared::implementation
 {
-    struct EndpointChoice : EndpointChoiceT<EndpointChoice>
+    struct EndpointChoice : EndpointChoiceT<EndpointChoice, winrt::Microsoft::UI::Xaml::Data::ICustomPropertyProvider>
     {
         EndpointChoice() = default;
 
         EndpointChoice(
-            winrt::hstring const& displayName,
-            winrt::hstring const& endpointDeviceId,
-            winrt::hstring const& imagePath) :
+            _In_ winrt::hstring const& displayName,
+            _In_ winrt::hstring const& endpointDeviceId,
+            _In_ winrt::hstring const& imagePath) :
             m_displayName(displayName),
             m_endpointDeviceId(endpointDeviceId),
             m_imagePath(imagePath)
@@ -57,6 +58,61 @@ namespace winrt::MidiAppShared::implementation
             return m_imagePath.empty()
                 ? winrt::Microsoft::UI::Xaml::Visibility::Collapsed
                 : winrt::Microsoft::UI::Xaml::Visibility::Visible;
+        }
+
+        // ICustomPropertyProvider, so WinUI can show, search and name the choice, and so a
+        // template loaded at run time can {Binding} to it. See ChoiceProperty.h.
+        winrt::Microsoft::UI::Xaml::Data::ICustomProperty GetCustomProperty(_In_ winrt::hstring const& name) const
+        {
+            using winrt::Windows::Foundation::IInspectable;
+
+            if (name == L"DisplayName")
+            {
+                return ::midiapp::MakeChoiceProperty<winrt::hstring>(name, [](IInspectable const& target) -> IInspectable
+                    {
+                        return winrt::box_value(target.as<winrt::MidiAppShared::EndpointChoice>().DisplayName());
+                    });
+            }
+
+            if (name == L"EndpointDeviceId")
+            {
+                return ::midiapp::MakeChoiceProperty<winrt::hstring>(name, [](IInspectable const& target) -> IInspectable
+                    {
+                        return winrt::box_value(target.as<winrt::MidiAppShared::EndpointChoice>().EndpointDeviceId());
+                    });
+            }
+
+            if (name == L"ImageSource")
+            {
+                return ::midiapp::MakeChoiceProperty<winrt::Microsoft::UI::Xaml::Media::ImageSource>(name, [](IInspectable const& target) -> IInspectable
+                    {
+                        return target.as<winrt::MidiAppShared::EndpointChoice>().ImageSource();
+                    });
+            }
+
+            if (name == L"ImageVisibility")
+            {
+                return ::midiapp::MakeChoiceProperty<winrt::Microsoft::UI::Xaml::Visibility>(name, [](IInspectable const& target) -> IInspectable
+                    {
+                        return winrt::box_value(target.as<winrt::MidiAppShared::EndpointChoice>().ImageVisibility());
+                    });
+            }
+
+            return nullptr;
+        }
+
+        winrt::Microsoft::UI::Xaml::Data::ICustomProperty GetIndexedProperty(
+            _In_ winrt::hstring const&,
+            _In_ winrt::Windows::UI::Xaml::Interop::TypeName const&) const noexcept
+        {
+            return nullptr;
+        }
+
+        winrt::hstring GetStringRepresentation() const noexcept { return m_displayName; }
+
+        winrt::Windows::UI::Xaml::Interop::TypeName Type() const noexcept
+        {
+            return winrt::xaml_typename<winrt::MidiAppShared::EndpointChoice>();
         }
 
     private:

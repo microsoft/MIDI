@@ -392,7 +392,7 @@ namespace winrt::midimultitool::implementation
             auto const middleC = settings.MiddleCOctave();
             auto const rate = settings.SampleRate();
             auto const referenceName = ::midicalc::NoteName(::midicalc::ReferenceNote, middleC, false);
-            std::wstring const temperamentName{ m_temperament ? winrt::unbox_value_or<winrt::hstring>(m_temperament.SelectedItem(), L"") : winrt::hstring{} };
+            std::wstring const temperamentName{ m_temperament ? ::midiapp::SelectedChoiceDisplayName(m_temperament) : winrt::hstring{} };
 
             // ---- note to frequency ----
             m_pitchSamplesLabel.Text(res::FormatString(L"PitchSamplesPerCycle", text::Number(rate / 1000.0, 1)));

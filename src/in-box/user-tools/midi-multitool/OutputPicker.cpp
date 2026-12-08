@@ -63,35 +63,44 @@ namespace midimultitool::ui
 
         m_device.SelectionChanged([this](auto&&, auto&&)
             {
-                auto const index = m_device.SelectedIndex();
+                auto const selected = m_device.SelectedItem();
 
-                if (m_updating || index < 0 || index >= static_cast<int32_t>(m_deviceIds.size()))
+                if (m_updating || !selected)
+                {
+                    return;
+                }
+
+                // every endpoint is an EndpointChoice; the input list's "none" is a NamedChoice
+                auto const choice = selected.try_as<appshared::EndpointChoice>();
+
+                if (!choice && !m_forInput)
                 {
                     return;
                 }
 
                 auto& settings = AppSettings::Current();
-                std::wstring const name{ m_deviceNames[index] };
+                std::wstring const id{ choice ? choice.EndpointDeviceId() : winrt::hstring{} };
+                std::wstring const name{ choice ? choice.DisplayName() : winrt::hstring{} };
 
                 if (m_forInput)
                 {
-                    // the first choice is not listening, with no id
-                    settings.InputEndpointId(m_deviceIds[index]);
-                    settings.InputEndpointName(m_deviceIds[index].empty() ? std::wstring{} : name);
+                    // no endpoint choice means not listening
+                    settings.InputEndpointId(id);
+                    settings.InputEndpointName(id.empty() ? std::wstring{} : name);
 
                     if (m_output)
                     {
-                        m_output->ListenTo(m_deviceIds[index]);
+                        m_output->ListenTo(id);
                     }
                 }
                 else
                 {
-                    if (m_deviceIds[index].empty())
+                    if (id.empty())
                     {
                         return;
                     }
 
-                    settings.OutputEndpointId(m_deviceIds[index]);
+                    settings.OutputEndpointId(id);
                     settings.OutputEndpointName(name);
                 }
 
@@ -151,20 +160,6 @@ namespace midimultitool::ui
         m_updating = true;
 
         m_device.Items().Clear();
-        m_deviceIds.clear();
-        m_deviceNames.clear();
-
-        // each choice is its own ComboBoxItem rather than a boxed string. Two devices can have the
-        // same name, and UI Automation treats equal strings in a list as one element, so a tool that
-        // walks the open list (a screen reader, a test tool) loops on them and freezes the window
-        auto const addDevice = [this](winrt::hstring const& name, std::wstring const& id)
-            {
-                controls::ComboBoxItem item{};
-                item.Content(winrt::box_value(name));
-                m_device.Items().Append(item);
-                m_deviceIds.push_back(id);
-                m_deviceNames.push_back(name);
-            };
 
         auto const state = m_output ? m_output->CurrentState() : MidiOutput::State::NotStarted;
         int32_t selected{ -1 };
@@ -172,7 +167,7 @@ namespace midimultitool::ui
         // a device to listen to can be none at all
         if (m_forInput)
         {
-            addDevice(res::GetString(L"InputDeviceNone"), std::wstring{});
+            ::midiapp::AppendChoice(m_device.Items(), res::GetString(L"InputDeviceNone"));
             selected = savedId.empty() ? 0 : -1;
         }
 
@@ -182,17 +177,17 @@ namespace midimultitool::ui
             {
                 if (midiapp::EndpointIdsMatch(endpoint.Id, winrt::hstring{ savedId }))
                 {
-                    selected = static_cast<int32_t>(m_deviceIds.size());
+                    selected = static_cast<int32_t>(m_device.Items().Size());
                 }
 
-                addDevice(endpoint.Name, std::wstring{ endpoint.Id });
+                ::midiapp::AppendEndpointChoice(m_device.Items(), endpoint.Name, endpoint.Id);
             }
         }
         else if (!savedId.empty() && !savedName.empty())
         {
             // before the list is read, the saved device by the name it had
-            selected = static_cast<int32_t>(m_deviceIds.size());
-            addDevice(winrt::hstring{ savedName }, savedId);
+            selected = static_cast<int32_t>(m_device.Items().Size());
+            ::midiapp::AppendEndpointChoice(m_device.Items(), winrt::hstring{ savedName }, winrt::hstring{ savedId });
         }
 
         switch (state)
@@ -226,10 +221,9 @@ namespace midimultitool::ui
         m_updating = false;
 
         // the device list only needs filling again when another picker chose another device
-        auto const index = m_device.SelectedIndex();
-        auto const showing = index >= 0 && index < static_cast<int32_t>(m_deviceIds.size()) ? m_deviceIds[index] : std::wstring{};
+        auto const showing = ::midiapp::SelectedChoiceKey(m_device);
 
-        if (!midiapp::EndpointIdsMatch(winrt::hstring{ showing }, winrt::hstring{ m_forInput ? settings.InputEndpointId() : settings.OutputEndpointId() }))
+        if (!midiapp::EndpointIdsMatch(showing, winrt::hstring{ m_forInput ? settings.InputEndpointId() : settings.OutputEndpointId() }))
         {
             FillDevices();
         }

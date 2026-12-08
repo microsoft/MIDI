@@ -81,6 +81,8 @@
     <ClInclude Include="LatencyProbe.h" />
     <ClInclude Include="LatencyReportWriter.h" />
     <ClInclude Include="LatencyTraceSession.h" />
+    <ClInclude Include="..\midi-app-shared\ChoiceList.h" />
+    <ClInclude Include="..\midi-app-shared\ChoiceProperty.h" />
     <ClInclude Include="..\midi-app-shared\NamedChoice.h" />
     <ClInclude Include="..\midi-app-shared\EndpointChoice.h" />
     <ClInclude Include="..\midi-app-shared\MidiAppSettings.h" />
