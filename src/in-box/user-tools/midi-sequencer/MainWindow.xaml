@@ -593,6 +593,8 @@
                                 <MenuFlyoutItem x:Uid="MenuExportDawProject" Click="OnExportDawProjectClick" />
                                 <MenuFlyoutItem x:Uid="MenuExportLyrics" Click="OnExportLyricsClick" />
                             </MenuFlyoutSubItem>
+                            <ToggleMenuFlyoutItem x:Name="MenuRecordPerformanceItem" x:Uid="MenuRecordPerformance" Click="OnRecordPerformanceMenuClick" />
+                            <MenuFlyoutItem x:Uid="MenuPerformanceSettings" Click="OnPerformanceSettingsClick" />
                             <MenuFlyoutItem x:Uid="MenuLyrics" Click="OnLyricsClick">
                                 <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE8BD;" /></MenuFlyoutItem.Icon>
                             </MenuFlyoutItem>
@@ -707,6 +709,23 @@
                             </ResourceDictionary.ThemeDictionaries>
                         </ResourceDictionary>
                     </ToggleButton.Resources>
+                </ToggleButton>
+
+                <!-- Record performance (design section 68): a record dot inside a frame, so it's
+                     never taken for Record. -->
+                <ToggleButton x:Name="PerformanceToggle"
+                              x:Uid="PerformanceToggle"
+                              Style="{StaticResource TransportToggleStyle}"
+                              Click="OnPerformanceClick">
+                    <Viewbox Width="17" Height="17">
+                        <Canvas Width="16" Height="16">
+                            <Rectangle Canvas.Left="1.6" Canvas.Top="2.6" Width="12.8" Height="10.8" RadiusX="2" RadiusY="2"
+                                       StrokeThickness="1.2"
+                                       Stroke="{ThemeResource TextFillColorSecondaryBrush}" />
+                            <Ellipse Canvas.Left="5" Canvas.Top="5" Width="6" Height="6"
+                                     Fill="{ThemeResource SeqRecordBrush}" />
+                        </Canvas>
+                    </Viewbox>
                 </ToggleButton>
 
                 <ToggleButton x:Name="LoopToggle"
@@ -1802,6 +1821,18 @@
                 <StackPanel x:Name="RecordingStatus" Orientation="Horizontal" Spacing="5" VerticalAlignment="Center" Visibility="Collapsed">
                     <FontIcon Glyph="&#xE7C8;" FontSize="11" VerticalAlignment="Center" Foreground="{ThemeResource SeqRecordTextBrush}" />
                     <TextBlock x:Name="RecordingStatusText" FontSize="11" VerticalAlignment="Center" Foreground="{ThemeResource SeqRecordTextBrush}" />
+                </StackPanel>
+                <!-- Record performance (design section 68): the time so far, then where it went. -->
+                <StackPanel x:Name="PerformanceStatus" Orientation="Horizontal" Spacing="5" VerticalAlignment="Center" Visibility="Collapsed">
+                    <FontIcon Glyph="&#xE7C8;" FontSize="11" VerticalAlignment="Center" Foreground="{ThemeResource SeqRecordTextBrush}" />
+                    <TextBlock x:Name="PerformanceStatusText" FontSize="11" VerticalAlignment="Center" Foreground="{ThemeResource SeqRecordTextBrush}" />
+                </StackPanel>
+                <StackPanel x:Name="PerformanceSavedStatus" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center" Visibility="Collapsed">
+                    <TextBlock x:Name="PerformanceSavedText" FontSize="11" VerticalAlignment="Center" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+                    <HyperlinkButton x:Uid="PerformanceOpenFolderLink" FontSize="11" Padding="4,0,4,0" MinHeight="0" Height="22" VerticalAlignment="Center" Click="OnOpenPerformanceFolderClick" />
+                    <HyperlinkButton x:Uid="PerformanceOpenAsSequenceLink" FontSize="11" Padding="4,0,4,0" MinHeight="0" Height="22" VerticalAlignment="Center" Click="OnOpenPerformanceClick" />
+                    <Button x:Uid="PerformanceSavedDismiss" Content="&#xE711;" FontFamily="{ThemeResource SymbolThemeFontFamily}" FontSize="9" Padding="4,0,4,0" MinHeight="0" Height="22"
+                            Background="Transparent" BorderThickness="0" VerticalAlignment="Center" Click="OnDismissPerformanceSavedClick" />
                 </StackPanel>
                 <TextBlock x:Name="MessageStatusText" FontSize="11" VerticalAlignment="Center" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
                 <TextBlock x:Name="SavedStatusText" FontSize="11" VerticalAlignment="Center" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />

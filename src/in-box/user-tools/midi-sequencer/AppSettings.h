@@ -244,6 +244,14 @@ namespace midisequencer
         bool StopAtSongEnd() const noexcept { return m_stopAtSongEnd; }
         void StopAtSongEnd(_In_ bool value) noexcept;
 
+        // Record performance (design section 68): where each recording goes, empty for
+        // Documents\Windows MIDI Sequencer\Performances, and what kind of file it is.
+        std::wstring const& PerformanceFolder() const noexcept { return m_performanceFolder; }
+        void PerformanceFolder(_In_ std::wstring const& value) noexcept;
+
+        bool PerformanceAsClipFile() const noexcept { return m_performanceAsClipFile; }
+        void PerformanceAsClipFile(_In_ bool value) noexcept;
+
         // The devices that follow this sequencer's clock, and where time code goes.
         std::vector<ClockOutputSetting> const& ClockOutputs() const noexcept { return m_clockOutputs; }
         void ClockOutputs(_In_ std::vector<ClockOutputSetting> const& value) noexcept;
@@ -330,6 +338,8 @@ namespace midisequencer
         bool m_hearRollNotes{ false };
         bool m_showAsPlayed{ true };
         bool m_stopAtSongEnd{ false };
+        std::wstring m_performanceFolder{};
+        bool m_performanceAsClipFile{ false };
         std::vector<ClockOutputSetting> m_clockOutputs{};
         std::vector<PortSetting> m_portsOff{};
         TimeCodeSetting m_timeCode{};

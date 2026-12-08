@@ -178,6 +178,13 @@ namespace winrt::midisequencer::implementation
             m_engine->SetSequence(PlayableSequence());
             m_engine->Locate(m_position);
             ApplyEngineSettings();
+
+            // Record performance turned on before MIDI was ready.
+            if (auto const tap = m_performanceTap.load(); tap != nullptr)
+            {
+                m_engine->SetPerformanceTap(tap);
+            }
+
             m_engine->StartThread();
 
             m_uiQueue = DispatcherQueue();
@@ -1398,6 +1405,7 @@ namespace winrt::midisequencer::implementation
                     if (send)
                     {
                         SendNow(notes->second.Destination, off->second.data(), OffWordCount(off->second));
+                        TapPerformance(trackId, notes->second.Destination, off->second.data(), OffWordCount(off->second));
                     }
 
                     notes->second.Offs.erase(off);
@@ -1430,6 +1438,7 @@ namespace winrt::midisequencer::implementation
                 if (route.Echo)
                 {
                     SendNow(route.Destination, words, wordCount);
+                    TapPerformance(route.TrackId, route.Destination, words, wordCount);
 
                     if (note.has_value() && note->On)
                     {
@@ -1626,6 +1635,7 @@ namespace winrt::midisequencer::implementation
                         }
 
                         offs.emplace_back(notes.Destination, off->second);
+                        TapPerformance(it->first, notes.Destination, off->second.data(), OffWordCount(off->second));
                         off = notes.Offs.erase(off);
                     }
 

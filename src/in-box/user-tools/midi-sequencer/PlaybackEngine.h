@@ -38,6 +38,7 @@
 #include "SequenceRender.h"
 #include "GeneratorListen.h"
 #include "LiveTranspose.h"
+#include "PerformanceRecorder.h"
 
 #include "ClockFollower.h"
 #include "MidiTimeCode.h"
@@ -250,7 +251,8 @@ namespace midisequencer
             std::wstring ClipId{};
         };
 
-        void LaunchScene(_In_ std::vector<SceneLaunch> const& launches, _In_ LaunchQuantize quantize, _In_ int32_t slot);
+        // The scene's name goes into a performance being recorded, where the scene takes over.
+        void LaunchScene(_In_ std::vector<SceneLaunch> const& launches, _In_ LaunchQuantize quantize, _In_ int32_t slot, _In_ std::wstring const& sceneName = {});
 
         // Back to the timeline at the next quantize point. An empty id means every track.
         void ReturnToTimeline(_In_ std::wstring const& trackId, _In_ LaunchQuantize quantize);
@@ -332,6 +334,13 @@ namespace midisequencer
 
         // The amount in effect now while playing, or the one waiting for Play while stopped.
         int32_t TransposeAmount() const;
+
+        // Record performance (design section 68). While a tap is set, everything sent for a track
+        // goes into it too, at its beat, with the tempo, meter, key and tags as they play, scene
+        // launches, transpose changes and jumps as markers, and Start and Stop. Set while playing,
+        // it starts with a Start now and what each channel has by now; taken away while playing,
+        // the old one gets a Stop. Clock, time code and the metronome never go in. Any thread.
+        void SetPerformanceTap(_In_ std::shared_ptr<PerformanceTap> tap);
 
         // Starts and stops the engine's own thread, which calls Sweep every few milliseconds.
         void StartThread();
@@ -422,8 +431,9 @@ namespace midisequencer
 
         void SendTo(_In_ EndpointRef const& endpoint, _In_ bool midi2, _In_ uint64_t timestamp, _In_reads_(wordCount) uint32_t const* words, _In_ uint8_t wordCount);
         void RememberChannel(_In_ EndpointRef const& endpoint, _In_ bool midi2, _In_ uint32_t word0);
-        void SendStartup(_In_ Track const& track, _In_ uint64_t timestamp);
-        void SendChase(_In_ Track const& track, _In_ int64_t fromTick, _In_ uint64_t timestamp, _Inout_opt_ size_t* passesLeft = nullptr);
+        // The beat is the time a performance being recorded keeps them at. Not sending only records.
+        void SendStartup(_In_ Track const& track, _In_ uint64_t timestamp, _In_ uint64_t beat, _In_ bool send = true);
+        void SendChase(_In_ Track const& track, _In_ int64_t fromTick, _In_ uint64_t timestamp, _In_ uint64_t beat, _Inout_opt_ size_t* passesLeft = nullptr, _In_ bool send = true);
         void SweepTracks(_In_ std::vector<Track> const& tracks, _In_ uint64_t now, _In_ bool anySolo, _In_ bool insideSoloedFolder, _In_ bool insideMutedFolder);
         void SweepTrack(_In_ Track const& track, _In_ uint64_t now, _In_ bool audible);
         void RenderMode(_In_ Track const& track, _In_ TrackLaunch const& state, _In_ int64_t fromUnwrapped, _In_ int64_t toUnwrapped, _In_ RenderOptions const& options, _Inout_ std::vector<RenderedMessage>& messages);
@@ -455,6 +465,16 @@ namespace midisequencer
             _In_ uint16_t velocity = 0);
         void SendDueNoteOffs(_In_ uint64_t limit);
         uint64_t LookAheadTicks() const noexcept;
+
+        // Record performance. A message for a track, a note's end as it's handed over, anything
+        // else, and the tempo, meter and key in effect at a tick. SweepPerformance adds what the
+        // music passes up to the look-ahead: tempo changes, meter, key, tags and waiting markers.
+        void TapMessage(_In_ Track const& track, _In_ uint64_t beat, _In_reads_(wordCount) uint32_t const* words, _In_ uint8_t wordCount);
+        void TapNoteOff(_In_ SoundingNote const& note);
+        void TapEvent(_In_ PerformanceEvent&& event);
+        void TapStateAt(_In_ int64_t tick, _In_ uint64_t timestamp);
+        void TapAllChannels(_In_ uint64_t timestamp);
+        void SweepPerformance(_In_ uint64_t now);
         void SweepMetronome(_In_ uint64_t now);
         void SweepClockOutputs(_In_ uint64_t now);
         void SendTempoChanges(_In_ int64_t fromTick, _In_ int64_t toTick, _In_ std::vector<int64_t> const& leads);
@@ -538,6 +558,15 @@ namespace midisequencer
         // number it was written with, so a per-note message lands on the note that's sounding. At
         // most 16 groups by 16 channels by 128 notes a track.
         std::unordered_map<std::wstring, std::unordered_map<uint32_t, uint8_t>> m_transposedNotes{};
+
+        // Record performance: where everything goes, how far through this stretch of playback the
+        // tempo, meter, key and tags have gone in, markers waiting for the unwrapped tick they
+        // happen at (a launched scene, a transpose change), and the followed clock's tempo last put in.
+        std::shared_ptr<PerformanceTap> m_tap{};
+        int64_t m_tapUntil{ 0 };
+        std::vector<std::pair<int64_t, PerformanceEvent>> m_tapWaiting{};
+        double m_tapFollowedBeatsPerMinute{ 0 };
+        uint64_t m_tapFollowedPulse{ 0 };
 
         // Following another device's clock: the pace of its pulses, whether it's running, the
         // number of its next pulse counted from the top (24 a quarter note), and when its last

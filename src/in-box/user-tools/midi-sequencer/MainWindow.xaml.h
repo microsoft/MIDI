@@ -65,6 +65,9 @@ namespace winrt::midisequencer::implementation
     // The event list window and what it was built from (MainWindowEventList.cpp).
     struct EventListState;
 
+    // The file a performance is written to as it's recorded (MainWindowPerformance.cpp).
+    struct PerformanceWorkingFile;
+
     struct MainWindow : MainWindowT<MainWindow>
     {
         MainWindow();
@@ -119,6 +122,12 @@ namespace winrt::midisequencer::implementation
         void OnMetronomeMenuClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnLiveTransposeClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnLiveTransposeMenuClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
+        void OnPerformanceClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
+        void OnRecordPerformanceMenuClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
+        void OnPerformanceSettingsClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
+        void OnOpenPerformanceFolderClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
+        void OnOpenPerformanceClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
+        void OnDismissPerformanceSavedClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnClockClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnTempoDisplayClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnTapTempoClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
@@ -1510,6 +1519,32 @@ namespace winrt::midisequencer::implementation
         // playback moves the music.
         winrt::hstring HarmonyHeaderKeyText(_In_ seq::KeyChange const& key);
 
+        // ---- record performance (MainWindowPerformance.cpp, design section 68) ----
+        // On while stopped, it starts at the next Play; on while playing, it starts now. Off
+        // while recording saves what was recorded.
+        void SetRecordPerformance(_In_ bool on) noexcept;
+
+        // What the engine and the input threads put in the tap, into the recording; at Stop,
+        // the file. Then the status bar, and about every second, the working file.
+        void DrainPerformance() noexcept;
+        void UpdatePerformanceStatus() noexcept;
+        void BeginPerformance(_In_ uint64_t startTimestamp);
+        void EndPerformance(_In_ uint64_t stopTimestamp) noexcept;
+        void FlushPerformance() noexcept;
+
+        // Echo and mixer moves go out from the window, so they go in from here. Any thread.
+        void TapPerformance(_In_ std::wstring const& trackId, _In_ seq::TrackDestination const& destination, _In_reads_(wordCount) uint32_t const* words, _In_ uint8_t wordCount) noexcept;
+
+        // Where recordings go: the folder in Settings, or Documents\Windows MIDI Sequencer\Performances.
+        std::wstring PerformanceFolderPath() noexcept;
+        void ShowPerformanceSettings();
+
+        // A recording the app didn't finish, such as when the PC stopped: finish it or discard it.
+        winrt::fire_and_forget OfferUnfinishedPerformancesAsync();
+
+        // The window is closing: the recording is saved now, while there's time.
+        void FinishPerformanceAtClose() noexcept;
+
         // ---- the transpose source (MainWindowTransposeSource.cpp, design section 67) ----
         // Set transpose source…; back to Studio setup afterward when opened from there.
         void ShowSetTransposeSource(_In_ bool backToStudio);
@@ -1921,6 +1956,25 @@ namespace winrt::midisequencer::implementation
         // setting (AppSettings::TransposeSource).
         int32_t m_shownTransposeAmount{ 0 };
         bool m_shownTransposePlaying{ false };
+
+        // Record performance (MainWindowPerformance.cpp). Not saved: off each time a window opens.
+        // The tap is swapped from the window's thread and read from the input threads.
+        struct PerformanceTrackInfo
+        {
+            seq::PerformanceTrack Track{};
+            seq::EndpointRef Endpoint{};
+            uint16_t GroupsOff{ 0 };
+        };
+
+        bool m_performanceOn{ false };
+        std::atomic<std::shared_ptr<seq::PerformanceTap>> m_performanceTap{};
+        seq::PerformanceRecorder m_performance{};
+        std::unordered_map<std::wstring, PerformanceTrackInfo> m_performanceTracks{};
+        std::shared_ptr<PerformanceWorkingFile> m_performanceWorking{};
+        winrt::Microsoft::UI::Dispatching::DispatcherQueueTimer m_performanceTimer{ nullptr };
+        std::chrono::steady_clock::time_point m_performanceFlushedAt{};
+        std::wstring m_performanceSavedPath{};
+        bool m_offeredUnfinishedPerformances{ false };
 
         // The transpose source (MainWindowTransposeSource.cpp, design section 67). The route and
         // Learn's sources and token are read on the service's thread under m_inputLock; the rest is

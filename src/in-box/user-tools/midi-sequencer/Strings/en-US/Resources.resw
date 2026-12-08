@@ -9223,4 +9223,109 @@ Other events it plays: {2}</value>
   <data name="StudioTransposeSummaryFormat" xml:space="preserve">
     <value>{0}. The key that means no transpose is {1}.</value>
   </data>
+  <data name="PerformanceToggle.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Record performance</value>
+  </data>
+  <data name="PerformanceToggle.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Record performance: save everything that plays as a MIDI file, one for each Play to Stop</value>
+  </data>
+  <data name="MenuRecordPerformance.Text" xml:space="preserve">
+    <value>Record performance</value>
+  </data>
+  <data name="MenuPerformanceSettings.Text" xml:space="preserve">
+    <value>Performance recording settings…</value>
+  </data>
+  <data name="PerformanceOpenFolderLink.Content" xml:space="preserve">
+    <value>Open folder</value>
+  </data>
+  <data name="PerformanceOpenAsSequenceLink.Content" xml:space="preserve">
+    <value>Open as a new sequence</value>
+  </data>
+  <data name="PerformanceSavedDismiss.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="PerformanceSavedDismiss.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="PerformanceRecordingFormat" xml:space="preserve">
+    <value>Recording performance {0}</value>
+  </data>
+  <data name="PerformanceWaiting" xml:space="preserve">
+    <value>Record performance: starts at Play</value>
+  </data>
+  <data name="PerformanceSaving" xml:space="preserve">
+    <value>Saving the performance…</value>
+  </data>
+  <data name="PerformanceSaved" xml:space="preserve">
+    <value>Performance saved</value>
+  </data>
+  <data name="PerformanceSavedFormat" xml:space="preserve">
+    <value>Performance saved: {0}</value>
+  </data>
+  <data name="PerformanceNothingPlayed" xml:space="preserve">
+    <value>Nothing played, so no performance was saved.</value>
+  </data>
+  <data name="PerformanceSaveFailedFormat" xml:space="preserve">
+    <value>The performance couldn't be saved in {0}. Check that you can save files there. The sequencer offers to save it again the next time it starts.</value>
+  </data>
+  <data name="PerformanceMarkerSceneFormat" xml:space="preserve">
+    <value>Scene: {0}</value>
+  </data>
+  <data name="PerformanceMarkerTransposeFormat" xml:space="preserve">
+    <value>Transpose {0}</value>
+  </data>
+  <data name="PerformanceMarkerNoTranspose" xml:space="preserve">
+    <value>No transpose</value>
+  </data>
+  <data name="PerformanceMarkerJump" xml:space="preserve">
+    <value>Jump</value>
+  </data>
+  <data name="PerformanceSettingsTitle" xml:space="preserve">
+    <value>Performance recording</value>
+  </data>
+  <data name="PerformanceSettingsIntro" xml:space="preserve">
+    <value>Record performance saves everything the sequencer plays, from Play to Stop, as a MIDI file. It saves by itself when playback stops, so nothing gets in the way of a set.</value>
+  </data>
+  <data name="PerformanceFolderTitle" xml:space="preserve">
+    <value>Where recordings go</value>
+  </data>
+  <data name="PerformanceFolderChange" xml:space="preserve">
+    <value>Change…</value>
+  </data>
+  <data name="PerformanceFolderDefault" xml:space="preserve">
+    <value>Use the usual folder</value>
+  </data>
+  <data name="PerformanceFormatTitle" xml:space="preserve">
+    <value>Kind of file</value>
+  </data>
+  <data name="PerformanceFormatStandard" xml:space="preserve">
+    <value>Standard MIDI File (.mid)</value>
+  </data>
+  <data name="PerformanceFormatStandardHelp" xml:space="preserve">
+    <value>Opens in almost any music app. Each track gets its own track in the file. MIDI 2.0 messages are turned into MIDI 1.0.</value>
+  </data>
+  <data name="PerformanceFormatClip" xml:space="preserve">
+    <value>MIDI 2.0 clip file (.midi2)</value>
+  </data>
+  <data name="PerformanceFormatClipHelp" xml:space="preserve">
+    <value>Keeps groups, MIDI 2.0 velocity and controllers, and per-note expression. Every track goes into one clip.</value>
+  </data>
+  <data name="PerformanceUnfinishedTitle" xml:space="preserve">
+    <value>Finish a performance recording?</value>
+  </data>
+  <data name="PerformanceUnfinishedBodyFormat" xml:space="preserve">
+    <value>A recording of {0}, started {1}, didn't finish. The sequencer or the PC may have stopped while it was recording.</value>
+  </data>
+  <data name="PerformanceUnfinishedHelp" xml:space="preserve">
+    <value>Finish saves what was recorded as a MIDI file in your performances folder. Discard deletes it. Later asks again the next time the sequencer starts.</value>
+  </data>
+  <data name="PerformanceUnfinishedFinish" xml:space="preserve">
+    <value>Finish</value>
+  </data>
+  <data name="PerformanceUnfinishedDiscard" xml:space="preserve">
+    <value>Discard</value>
+  </data>
+  <data name="PerformanceUnfinishedLater" xml:space="preserve">
+    <value>Later</value>
+  </data>
 </root>

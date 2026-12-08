@@ -4107,7 +4107,11 @@ namespace winrt::midisequencer::implementation
                 return true;
             });
 
-            m_engine->LaunchScene(launches, LaunchQuantize(), static_cast<int32_t>(scene));
+            auto const name = !m_doc.Scenes[scene].Name.empty()
+                ? m_doc.Scenes[scene].Name
+                : std::wstring{ res::FormatString(L"SceneNumberFormat", scene + 1) };
+
+            m_engine->LaunchScene(launches, LaunchQuantize(), static_cast<int32_t>(scene), name);
             RefreshLaunchViews();
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to launch a scene.")

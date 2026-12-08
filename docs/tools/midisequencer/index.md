@@ -449,6 +449,26 @@ A track also records what it plays from the launcher: clips you launch on it, an
 
 If you played something good without recording, select **Capture**. It makes a clip from what you just played on the armed tracks.
 
+### Record a performance
+
+**Record performance** saves everything the sequencer plays as a MIDI file, the way you heard it. It's for keeping a set or a jam: every track's timeline and launched clips, generators and arpeggiators as they played that time, live transpose, the chords from the Key and chords row, what you played into armed tracks, and mixer moves and automation.
+
+<!-- screenshot needed: the transport with the Record performance button lit next to Record, and the status bar saying "Recording performance 03:12" -->
+
+- **Turn it on** with **Record performance** in the File menu, or the button after **Record**. Its picture is a record dot inside a frame, so you won't mix it up with **Record**. It's off each time a window opens.
+- **When it records.** Turned on while stopped, it starts at the next Play. Turned on while playing, it starts right then. The status bar says **Recording performance** and how long it's been going, in red.
+- **One file for each Play to Stop.** Stop between songs and each song gets its own file. Moving the playhead, the loop going round and launching clips don't split it up. The file just keeps going, the way you heard it.
+- **Saved by itself.** There's no dialog when you stop, so nothing gets in the way of a set. The file goes to **Documents\Windows MIDI Sequencer\Performances**, named after the sequence and the time, such as **Midnight drive 2026-12-07 21.14.05.mid**. Then the status bar says **Performance saved**, with **Open folder** and **Open as a new sequence**. Open as a new sequence opens it in a new window, the way any MIDI file opens.
+- **In the file:** notes, controllers, pitch bend, pressure, program changes, each track's start-up messages, lyrics, the tempo as it played (tap tempo and changes while playing included), the meter, and the key from the Key and chords row. Notes still held when you stop end right then. Markers show each scene you launched (**Scene: Chorus**), each live transpose change (**Transpose +5**), each tag the music passed, and each time you moved the playhead (**Jump**).
+- **Not in the file:** clock, start, stop, song position, time code, the metronome, remote control, MIDI-CI, and anything sent while stopped. A device group with **Play to** off in Studio setup isn't sent anything, so nothing is recorded for it.
+- **Notes land on the beat.** The sequencer sends notes early to a device with an offset in MIDI Settings, or to a track with a **Playback Offset**. The file keeps each note where it belongs in the music, not when it was sent.
+- **Nothing lost to a crash.** While it records, the sequencer writes what it has to a working file about once a second. If the app or the PC stops, the next time the sequencer starts it asks whether to **Finish** the recording, which saves it as a MIDI file, or **Discard** it. **Later** asks again next time.
+
+**Performance recording settings…** in the File menu changes where the files go and what kind of file they are:
+
+- **Standard MIDI File** (the usual choice) opens in almost any music app. Each track gets its own track in the file, named after it, with the device it played to. MIDI 2.0 messages are turned into MIDI 1.0, the same way the sequencer does for a MIDI 1.0 device. Per-note controllers and per-note pitch bend have no MIDI 1.0 version, so they're left out.
+- **MIDI 2.0 clip file** keeps groups, MIDI 2.0 velocity and controllers, and per-note expression. Every track goes into one clip, so track names and devices aren't kept, and neither is the key.
+
 ## Automation and tempo
 
 Automation lanes change a controller, pitch bend, pressure or program over time. Right-click a track and select **Add automation…**, then draw on the new lane. Drag a point to move it, and double-click a point to delete it. Hold Shift while you drag a point to keep its value, so it moves only in time.

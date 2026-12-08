@@ -237,6 +237,9 @@ namespace winrt::midisequencer::implementation
             StartMidiAsync();
             UpdateStatusBar();
 
+            // A performance recording left unfinished, such as by a crash, can still be saved.
+            OfferUnfinishedPerformancesAsync();
+
             // The first thing to have focus is the timeline, not the title bar's first button.
             if (m_scrollLaneCanvas != nullptr)
             {
@@ -984,6 +987,9 @@ namespace winrt::midisequencer::implementation
                 m_engine->Stop();
                 m_engine->StopThread();
             }
+
+            // A performance being recorded is saved before the window goes.
+            FinishPerformanceAtClose();
 
             StopRemoteControl();
             CloseCiLinks();

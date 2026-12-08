@@ -58,6 +58,8 @@ namespace midisequencer
         constexpr wchar_t ValueHearRollNotes[] = L"HearRollNotes";
         constexpr wchar_t ValueShowAsPlayed[] = L"ShowAsPlayed";
         constexpr wchar_t ValueStopAtSongEnd[] = L"StopAtSongEnd";
+        constexpr wchar_t ValuePerformanceFolder[] = L"PerformanceFolder";
+        constexpr wchar_t ValuePerformanceFormat[] = L"PerformanceFormat";
         constexpr wchar_t ValueClockOutputs[] = L"ClockOutputs";
         constexpr wchar_t ValueTimeCode[] = L"TimeCode";
         constexpr wchar_t ValueFollowClock[] = L"FollowClock";
@@ -468,6 +470,8 @@ namespace midisequencer
         m_hearRollNotes = ReadDword(ValueHearRollNotes, 0) != 0;
         m_showAsPlayed = ReadDword(ValueShowAsPlayed, 1) != 0;
         m_stopAtSongEnd = ReadDword(ValueStopAtSongEnd, 0) != 0;
+        m_performanceFolder = ReadString(ValuePerformanceFolder, L"");
+        m_performanceAsClipFile = ReadDword(ValuePerformanceFormat, 0) == 1;
 
         // Devices saved before tempo became a choice for each one keep the setting they all had.
         auto const clockSendsTempo = ReadDword(ValueClockSendsTempo, 1) != 0;
@@ -721,6 +725,26 @@ namespace midisequencer
     {
         m_stopAtSongEnd = value;
         WriteDword(ValueStopAtSongEnd, value ? 1 : 0);
+    }
+
+    _Use_decl_annotations_
+    void AppSettings::PerformanceFolder(std::wstring const& value) noexcept
+    {
+        try
+        {
+            m_performanceFolder = value;
+            WriteString(ValuePerformanceFolder, value);
+        }
+        catch (...)
+        {
+        }
+    }
+
+    _Use_decl_annotations_
+    void AppSettings::PerformanceAsClipFile(bool value) noexcept
+    {
+        m_performanceAsClipFile = value;
+        WriteDword(ValuePerformanceFormat, value ? 1 : 0);
     }
 
     _Use_decl_annotations_

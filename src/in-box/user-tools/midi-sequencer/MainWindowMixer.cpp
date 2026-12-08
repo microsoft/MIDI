@@ -398,6 +398,7 @@ namespace winrt::midisequencer::implementation
 
             auto const message = ControllerMessage(TrackChannel(track), controller, value);
             SendNow(track.Destination, message.Words.data(), message.WordCount);
+            TapPerformance(track.Id, track.Destination, message.Words.data(), message.WordCount);
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to send a mixer move.")
     }
@@ -441,6 +442,7 @@ namespace winrt::midisequencer::implementation
                         send.SentAt = now;
                         send.Waiting.reset();
                         SendNow(track->Destination, message.Words.data(), message.WordCount);
+                        TapPerformance(track->Id, track->Destination, message.Words.data(), message.WordCount);
                     }
                     else
                     {
