@@ -824,7 +824,7 @@ A control with a `feedback` block moves or lights up when a device sends somethi
 | `lowestNote` | 0 to 127 | 48 | The note of the leftmost key. 48 is C2. |
 | `whiteKeyColor`, `blackKeyColor`, `pressedKeyColor` | `#RRGGBB` | the theme's | Leave them out to follow the theme. |
 | `velocityFromKeyPosition` | `true`, `false` | `false` | A key pressed nearer its bottom end plays louder. |
-| `showNoteNames` | `true`, `false` | `false` | Prints each key's note name and number on it, the way the MIDI Keyboard app does. They only show when they fit: white keys at least 22 pixels wide, on a keyboard at least 70 pixels tall. |
+| `showNoteNames` | `true`, `false` | `true` | Prints each key's note name and number on one line, such as C3 (60), like the MIDI Keyboard app. Names follow the app's Middle C setting. Labels shrink to fit each key and hide if they would be too small to read. They need white keys at least 22 pixels wide and a keyboard at least 70 pixels tall. A saved `false` stays off. |
 
 **Note pads and hex pads,** in `pads`:
 

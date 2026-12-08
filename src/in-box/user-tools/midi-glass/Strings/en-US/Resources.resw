@@ -1608,6 +1608,10 @@
   <data name="KeyNamesCheck.Content" xml:space="preserve">
     <value>Show note names</value>
   </data>
+  <data name="KeyNoteLabelFormat" xml:space="preserve">
+    <value>{0} ({1})</value>
+    <comment>A key's note name and MIDI note number on one line. {0} is the name, such as C3, and {1} is the number, such as 60.</comment>
+  </data>
   <data name="KeyVelocityCheck.Content" xml:space="preserve">
     <value>Velocity by touch position</value>
   </data>

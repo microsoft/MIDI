@@ -1316,7 +1316,7 @@ namespace glass
             keyboard.WhiteKeyColor = ReadString(nested, KeyWhiteKeyColor);
             keyboard.BlackKeyColor = ReadString(nested, KeyBlackKeyColor);
             keyboard.PressedKeyColor = ReadString(nested, KeyPressedKeyColor);
-            keyboard.ShowNoteNames = ReadBool(nested, KeyShowNoteNames, false);
+            keyboard.ShowNoteNames = ReadBool(nested, KeyShowNoteNames, keyboard.ShowNoteNames);
             keyboard.VelocityFromKeyPosition = ReadBool(nested, KeyVelocityFromKeyPosition, false);
 
             keyboard.Unknown = CaptureUnknown(nested,
