@@ -1031,6 +1031,33 @@ void MidiCiCoreTests::AssemblerKeepsGroupsApart()
     VERIFY_ARE_EQUAL(0x06, static_cast<int>(finished[1].Payload.back()));
 }
 
+void MidiCiCoreTests::AssemblerStopsEndlessEmptyPackets()
+{
+    constexpr size_t maximumBytes{ 4 };
+    auto const maximumPackets = midiapp::MidiSystemExclusive7Assembler::MaximumPacketsFor(maximumBytes);
+
+    midiapp::MidiSystemExclusive7Assembler assembler{ maximumBytes };
+    std::vector<midiapp::AssembledSysEx7> finished{};
+
+    // a start, then continue packets that carry no bytes
+    AddWords(assembler, { 0x30100000, 0x00000000 }, 1, finished);
+
+    for (size_t i = 1; i < maximumPackets; i++)
+    {
+        AddWords(assembler, { 0x30200000, 0x00000000 }, 1 + i, finished);
+    }
+
+    // right up to the limit, still open
+    VERIFY_ARE_EQUAL(0u, static_cast<uint32_t>(finished.size()));
+
+    AddWords(assembler, { 0x30200000, 0x00000000 }, 100, finished);
+
+    VERIFY_ARE_EQUAL(1u, static_cast<uint32_t>(finished.size()));
+    VERIFY_IS_FALSE(finished[0].Complete);
+    VERIFY_ARE_EQUAL(static_cast<uint32_t>(maximumPackets), static_cast<uint32_t>(finished[0].Packets.size()));
+    VERIFY_IS_TRUE(finished[0].Problems.back().Kind == midiapp::SysEx7ProblemKind::TooLong);
+}
+
 // -------------------------------------------------------------------------------- the conversation
 
 void MidiCiCoreTests::ConversationPairsByRequestId()

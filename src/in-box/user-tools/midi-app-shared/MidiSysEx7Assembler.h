@@ -87,6 +87,14 @@ namespace midiapp
     public:
         static constexpr size_t DefaultMaximumBytes{ 1024 * 1024 };
 
+        // The most packets one message may take: one byte in each, plus a start and an end that
+        // carry none. A message past it is handed back as TooLong, the same as one with too many
+        // bytes.
+        static constexpr size_t MaximumPacketsFor(_In_ size_t maximumBytes) noexcept
+        {
+            return maximumBytes + 2;
+        }
+
         explicit MidiSystemExclusive7Assembler(_In_ size_t maximumBytes = DefaultMaximumBytes) noexcept :
             m_maximumBytes(maximumBytes)
         {

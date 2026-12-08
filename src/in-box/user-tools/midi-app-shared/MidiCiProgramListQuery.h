@@ -197,7 +197,12 @@ namespace midiapp
 
         std::vector<ProgramListEntry> m_entries{};
 
-        // Keeps the object alive for the length of the exchange. Released by Complete.
+        // Keeps the object alive for the length of the exchange. Released by Complete or Cancel,
+        // which can run on different threads at once, so it is only touched under m_selfLock.
+        std::mutex m_selfLock{};
         std::shared_ptr<MidiCiProgramListQuery> m_self{};
+
+        // Lets go of m_self. Call it last: it may drop the only reference to this object.
+        void ReleaseSelf() noexcept;
     };
 }

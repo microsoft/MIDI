@@ -235,9 +235,12 @@ namespace midiapp
 
             // Held for the length of the exchange, so a caller that drops its reference the moment
             // Start returns does not pull the object out from under the worker.
-            m_self = shared_from_this();
+            auto const self = shared_from_this();
 
-            auto const self = m_self;
+            {
+                std::lock_guard<std::mutex> guard(m_selfLock);
+                m_self = self;
+            }
 
             winrt::Windows::System::Threading::ThreadPool::RunAsync(
                 [self](auto&&)
@@ -247,13 +250,26 @@ namespace midiapp
         }
         catch (...)
         {
-            m_self.reset();
+            ReleaseSelf();
 
             if (handler != nullptr)
             {
                 handler(ProgramListResult::NoResponse, {});
             }
         }
+    }
+
+    void MidiCiProgramListQuery::ReleaseSelf() noexcept
+    {
+        std::shared_ptr<MidiCiProgramListQuery> released{};
+
+        {
+            std::lock_guard<std::mutex> guard(m_selfLock);
+            released.swap(m_self);
+        }
+
+        // Dropped here, after the lock: when it was the last reference, this object and its lock
+        // go with it.
     }
 
     void MidiCiProgramListQuery::Run() noexcept
@@ -691,7 +707,7 @@ namespace midiapp
         }
 
         // A watching query keeps itself alive, so it has to let go here or nothing ever will.
-        m_self.reset();
+        ReleaseSelf();
     }
 
     _Use_decl_annotations_
@@ -813,7 +829,7 @@ namespace midiapp
         // until it is canceled, because the subscription needs this object alive to raise on.
         if (!m_watching)
         {
-            m_self.reset();
+            ReleaseSelf();
         }
     }
 }

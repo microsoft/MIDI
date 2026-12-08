@@ -49,6 +49,7 @@ public:
     TEST_METHOD(AssemblerAllowsRealTimeInsideSysEx);
     TEST_METHOD(AssemblerReportsInterruptions);
     TEST_METHOD(AssemblerKeepsGroupsApart);
+    TEST_METHOD(AssemblerStopsEndlessEmptyPackets);
 
     // ---- the conversation ----
     TEST_METHOD(ConversationPairsByRequestId);

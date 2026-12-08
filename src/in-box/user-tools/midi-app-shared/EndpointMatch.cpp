@@ -24,8 +24,9 @@ namespace midiapp
         std::function<void(std::wstring_view)> g_errorHandler{};
 
         // Key names come from the shipped criteria type rather than being spelled here, so a
-        // stored match cannot drift from the service configuration.
-        mdm2config::MidiServiceConfigEndpointMatchCriteria ToCriteria(_In_ EndpointMatch const& match) noexcept
+        // stored match cannot drift from the service configuration. Making the criteria object
+        // can throw (the SDK may not be there), so this isn't noexcept; the caller catches.
+        mdm2config::MidiServiceConfigEndpointMatchCriteria ToCriteria(_In_ EndpointMatch const& match)
         {
             mdm2config::MidiServiceConfigEndpointMatchCriteria criteria{};
 
@@ -112,7 +113,14 @@ namespace midiapp
             ReportEndpointError(L"Unable to build the endpoint match object.");
         }
 
-        return mjson::JsonObject{};
+        try
+        {
+            return mjson::JsonObject{};
+        }
+        catch (...)
+        {
+            return nullptr;
+        }
     }
 
     _Use_decl_annotations_

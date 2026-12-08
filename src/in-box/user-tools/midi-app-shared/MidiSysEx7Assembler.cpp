@@ -121,7 +121,10 @@ namespace midiapp
                 byteCount = 6;
             }
 
-            if (open.Message.Payload.size() + byteCount > m_maximumBytes)
+            // A sender can repeat continue packets with no bytes in them forever, which the byte
+            // limit alone never stops.
+            if (open.Message.Payload.size() + byteCount > m_maximumBytes ||
+                open.Message.Packets.size() >= MaximumPacketsFor(m_maximumBytes))
             {
                 open.Message.Problems.push_back(SysEx7Problem{ SysEx7ProblemKind::TooLong, index });
                 Finish(group, false, finished);
