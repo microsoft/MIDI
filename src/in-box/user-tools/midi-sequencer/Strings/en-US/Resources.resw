@@ -9389,4 +9389,85 @@ Other events it plays: {2}</value>
   <data name="TransposeSourceKeysChordsHelp" xml:space="preserve">
     <value>Chords: hold two or more keys and they make a chord. It takes the place of the Key and chords row's chord on every track while the music plays. One key plays that note with the row's chord type, or a major chord.</value>
   </data>
+  <data name="MenuSceneThen" xml:space="preserve">
+    <value>Then…</value>
+  </data>
+  <data name="MenuSceneThenFormat" xml:space="preserve">
+    <value>Then: {0}, {1}…</value>
+  </data>
+  <data name="SceneThenNothing" xml:space="preserve">
+    <value>Nothing</value>
+  </data>
+  <data name="SceneThenNext" xml:space="preserve">
+    <value>Next scene</value>
+  </data>
+  <data name="SceneThenPrevious" xml:space="preserve">
+    <value>Previous scene</value>
+  </data>
+  <data name="SceneThenFirst" xml:space="preserve">
+    <value>First scene</value>
+  </data>
+  <data name="SceneThenPick" xml:space="preserve">
+    <value>A scene you pick</value>
+  </data>
+  <data name="SceneThenRandom" xml:space="preserve">
+    <value>Random scene</value>
+  </data>
+  <data name="SceneThenRandomOther" xml:space="preserve">
+    <value>Random other scene</value>
+  </data>
+  <data name="SceneThenStop" xml:space="preserve">
+    <value>Stop</value>
+  </data>
+  <data name="SceneThenAfterBarsFormat" xml:space="preserve">
+    <value>after {0} bars</value>
+  </data>
+  <data name="SceneThenAfterOneBar" xml:space="preserve">
+    <value>after 1 bar</value>
+  </data>
+  <data name="SceneThenWhenClipEnds" xml:space="preserve">
+    <value>when its longest clip ends</value>
+  </data>
+  <data name="SceneThenTitleFormat" xml:space="preserve">
+    <value>After {0}</value>
+  </data>
+  <data name="SceneThenActionHeader" xml:space="preserve">
+    <value>Then</value>
+  </data>
+  <data name="SceneThenSceneHeader" xml:space="preserve">
+    <value>Scene</value>
+  </data>
+  <data name="SceneThenAfterBarsChoice" xml:space="preserve">
+    <value>After a number of bars</value>
+  </data>
+  <data name="SceneThenBarsHeader" xml:space="preserve">
+    <value>Bars</value>
+  </data>
+  <data name="SceneThenAfterClipChoice" xml:space="preserve">
+    <value>When its longest clip ends</value>
+  </data>
+  <data name="SceneThenHelp" xml:space="preserve">
+    <value>The next scene starts right on the bar line. If you launch a scene yourself, it takes over from what was waiting. Stop stops every track, and playback keeps going so you can launch the next scene in time.</value>
+  </data>
+  <data name="SceneThenNextFormat" xml:space="preserve">
+    <value>→ {0}</value>
+  </data>
+  <data name="SceneThenNextStop" xml:space="preserve">
+    <value>→ Stop</value>
+  </data>
+  <data name="SceneThenCountingFormat" xml:space="preserve">
+    <value>{0}. Then {1} in {2} bars</value>
+  </data>
+  <data name="SceneThenCountingOneBarFormat" xml:space="preserve">
+    <value>{0}. Then {1} in 1 bar</value>
+  </data>
+  <data name="SceneThenStoppingFormat" xml:space="preserve">
+    <value>{0}. Then every track stops in {1} bars</value>
+  </data>
+  <data name="SceneThenStoppingOneBarFormat" xml:space="preserve">
+    <value>{0}. Then every track stops in 1 bar</value>
+  </data>
+  <data name="UndoSceneThen" xml:space="preserve">
+    <value>Change what a scene does next</value>
+  </data>
 </root>

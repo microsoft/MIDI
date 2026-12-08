@@ -799,6 +799,7 @@ namespace winrt::midisequencer::implementation
             }
 
             InvalidateLaunchers();
+            UpdateSceneThen();
 
             if (m_recording)
             {

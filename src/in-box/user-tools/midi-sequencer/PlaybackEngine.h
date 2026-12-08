@@ -22,12 +22,14 @@
 #include <sal.h>
 
 #include <atomic>
+#include <chrono>
 #include <cstdint>
 #include <functional>
 #include <limits>
 #include <memory>
 #include <mutex>
 #include <optional>
+#include <random>
 #include <string>
 #include <thread>
 #include <unordered_map>
@@ -41,6 +43,7 @@
 #include "LiveTranspose.h"
 #include "LiveChords.h"
 #include "PerformanceRecorder.h"
+#include "SceneThen.h"
 
 #include "ClockFollower.h"
 #include "MidiTimeCode.h"
@@ -254,7 +257,16 @@ namespace midisequencer
         };
 
         // The scene's name goes into a performance being recorded, where the scene takes over.
+        // The scene's Then (design section 71) starts counting where it takes over, or at Play,
+        // in place of the last scene's.
         void LaunchScene(_In_ std::vector<SceneLaunch> const& launches, _In_ LaunchQuantize quantize, _In_ int32_t slot, _In_ std::wstring const& sceneName = {});
+
+        // The scene launched last and its Then: where it goes, in how many bars, and how far
+        // through. A Then launches its scene exactly where it's due, as a launch by hand
+        // quantized to that point would, and the new scene's Then takes over from there. Back to
+        // timeline for every track ends it; Stop pauses it, and Play or a jump starts it again
+        // with the launched clips. Any thread.
+        SceneThenView SceneThenState() const;
 
         // Back to the timeline at the next quantize point. An empty id means every track.
         void ReturnToTimeline(_In_ std::wstring const& trackId, _In_ LaunchQuantize quantize);
@@ -490,6 +502,32 @@ namespace midisequencer
         void ResetLiveChordLocked(_In_ std::optional<KeyboardChord> chord);
         PerformanceEvent LiveChordMarker(_In_ std::optional<KeyboardChord> const& chord, _In_ int64_t tick) const;
 
+        // A scene's Then (PlaybackEngineSceneThen.cpp). The scene launched last, by id so an edit
+        // that moves it doesn't lose it, where it started (unwrapped and on the timeline), the
+        // random number Random uses, and the plan worked out from them: where it goes and the
+        // unwrapped tick it goes there.
+        struct SceneFollow
+        {
+            std::wstring SceneId{};
+            int32_t Slot{ -1 };
+            bool Started{ false };
+            int64_t StartUnwrapped{ 0 };
+            int64_t StartTick{ 0 };
+            uint32_t Draw{ 0 };
+            bool Counting{ false };
+            SceneThenTarget Target{};
+            int64_t AtUnwrapped{ 0 };
+        };
+
+        void FollowSceneLocked(_In_ int32_t slot, _In_ bool started, _In_ int64_t startUnwrapped);
+        void RestartSceneThenLocked();
+        void PlanSceneThenLocked();
+        void FireSceneThenIfDue(_In_ uint64_t now);
+        SceneLoop PlaybackLoop() const noexcept;
+
+        // A tick on the timeline for an unwrapped one at or a little past the loop's end.
+        int64_t WrapAhead(_In_ int64_t unwrapped) const noexcept;
+
         void QueueNoteOff(
             _In_ std::wstring const& trackId,
             _In_ EndpointRef const& endpoint,
@@ -602,6 +640,10 @@ namespace midisequencer
         // where it began, then each change at the unwrapped tick it takes effect, oldest first.
         LiveChordChange m_liveChordBase{};
         std::vector<LiveChordChange> m_liveChordChanges{};
+
+        // A scene's Then, and plain random numbers for Random and Random other.
+        SceneFollow m_sceneFollow{};
+        std::minstd_rand m_sceneRandom{ static_cast<uint32_t>(std::chrono::steady_clock::now().time_since_epoch().count()) };
 
         // Record performance: where everything goes, how far through this stretch of playback the
         // tempo, meter, key and tags have gone in, markers waiting for the unwrapped tick they

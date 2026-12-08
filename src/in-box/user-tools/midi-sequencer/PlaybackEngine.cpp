@@ -151,12 +151,14 @@ namespace midisequencer
                 TapEvent(std::move(tempo));
             }
 
+            PlanSceneThenLocked();
             return;
         }
 
         m_sequence = std::move(sequence);
         m_tempo = TempoMap{ m_sequence->Tempo };
         m_fastestTempo = FastestTempo(m_sequence->Tempo);
+        PlanSceneThenLocked();
     }
 
     _Use_decl_annotations_
@@ -188,6 +190,9 @@ namespace midisequencer
                 m_settings.LoopEnabled = false;
             }
         }
+
+        // A scene's Then counts bars around the loop.
+        PlanSceneThenLocked();
     }
 
     _Use_decl_annotations_
@@ -520,6 +525,9 @@ namespace midisequencer
             }
         }
 
+        // So does the count for the last scene's Then.
+        RestartSceneThenLocked();
+
         auto const startTick = m_segment.StartTick;
 
         // A performance being recorded starts here, or notes a jump here.
@@ -776,6 +784,10 @@ namespace midisequencer
         {
             state.Pending = false;
         }
+
+        // A scene's Then waits for the next Play, and starts counting again there.
+        m_sceneFollow.Started = false;
+        m_sceneFollow.Counting = false;
     }
 
     _Use_decl_annotations_
@@ -2161,7 +2173,10 @@ namespace midisequencer
             return;
         }
 
+        // A scene's Then due soon is queued before anything plays past it.
+        FireSceneThenIfDue(now);
         WrapLoopIfDue(now);
+        FireSceneThenIfDue(now);
 
         bool anySolo{ false };
 
@@ -2480,6 +2495,10 @@ namespace midisequencer
                     QueueLaunch(launch.TrackId, stops ? TrackPlayMode::Stopped : TrackPlayMode::Clip, launch.ClipId, quantize, stops ? -1 : slot);
                 }
             }
+
+            // Its Then takes over from the last scene's, counting from where it takes over, or
+            // from Play.
+            FollowSceneLocked(slot, m_playing, m_playing ? QuantizePoint(quantize) : 0);
         }
 
         if (startFrom >= 0)
@@ -2509,6 +2528,9 @@ namespace midisequencer
             QueueLaunch(trackId, TrackPlayMode::Timeline, std::wstring{}, quantize, -1);
             return;
         }
+
+        // Every track back to the timeline: no scene plays, so no Then is waiting.
+        m_sceneFollow = SceneFollow{};
 
         std::vector<std::wstring> ids{};
 

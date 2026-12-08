@@ -42,6 +42,7 @@ namespace winrt::midisequencer::implementation
 
             UpdateTransport();
             InvalidateLaunchers();
+            UpdateSceneThen();
             InvalidateArrange();
 
             if (m_engine != nullptr && m_engine->IsPlaying() && m_frames != nullptr)

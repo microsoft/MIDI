@@ -360,6 +360,7 @@ namespace midisequencer
             }
 
             sceneIds.insert(scene.Id);
+            scene.Then.Bars = std::clamp(scene.Then.Bars, MinimumSceneThenBars, MaximumSceneThenBars);
         }
 
         // ---- clips ----

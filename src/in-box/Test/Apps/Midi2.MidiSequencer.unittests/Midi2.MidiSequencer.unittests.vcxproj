@@ -118,6 +118,7 @@
     <ClInclude Include="TransposeSourceTests.h" />
     <ClInclude Include="LiveChordsTests.h" />
     <ClInclude Include="TransposeStepsTests.h" />
+    <ClInclude Include="SceneThenTests.h" />
     <ClInclude Include="PerformanceRecorderTests.h" />
     <ClInclude Include="DawProjectTests.h" />
     <ClInclude Include="CaptureImportTests.h" />
@@ -192,6 +193,7 @@
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\TransposeSource.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\LiveChords.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\TransposeSteps.h" />
+    <ClInclude Include="..\..\..\user-tools\midi-sequencer\SceneThen.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\PerformanceRecorder.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\GlassLayoutWriter.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\ArrangeLayout.h" />
@@ -245,6 +247,7 @@
     <ClCompile Include="TransposeSourceTests.cpp" />
     <ClCompile Include="LiveChordsTests.cpp" />
     <ClCompile Include="TransposeStepsTests.cpp" />
+    <ClCompile Include="SceneThenTests.cpp" />
     <ClCompile Include="PerformanceRecorderTests.cpp" />
     <ClCompile Include="DawProjectTests.cpp" />
     <ClCompile Include="CaptureImportTests.cpp" />
@@ -335,6 +338,8 @@
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\LiveChords.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\TransposeSteps.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\PlaybackEngineLiveChords.cpp" />
+    <ClCompile Include="..\..\..\user-tools\midi-sequencer\SceneThen.cpp" />
+    <ClCompile Include="..\..\..\user-tools\midi-sequencer\PlaybackEngineSceneThen.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\PerformanceRecorder.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\GlassLayoutWriter.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\ArrangeLayout.cpp" />

@@ -625,6 +625,26 @@ Exporting a Standard MIDI File writes each key on the row as a key signature. Th
 
 The launcher plays clips without following the timeline. Select **Launcher** to show it. Select the triangle at a clip's top left to play it on its track, and select it again to stop it. Select the rest of the clip to open it in the editor; it keeps playing, or not, as it was. Double-click an empty slot to make a clip there. A track playing a launched clip shows **Playing a launched clip** across its timeline. That stays after you stop, so the next Play carries on with what each track was playing. Select **Back to timeline** to go back to the timeline, whether or not the sequence is playing. **Launch** sets when a launched clip starts: now, or at the next sixteenth note, beat, bar, or more.
 
+### Let a scene start the next one
+
+A scene can start another scene by itself once it has played for a while. That way a song can play its own verse, chorus and bridge, and you only step in when you want to change something.
+
+Right-click a scene's name at the top of the launcher and select **Then…**. Choose what happens:
+
+- **Nothing**: the scene keeps playing. This is how every scene starts out.
+- **Next scene** or **Previous scene**: the scene to the right or left. After the last scene comes the first, and before the first comes the last.
+- **First scene**, or **A scene you pick** from the list.
+- **Random scene** (it can pick the same scene again) or **Random other scene** (never the same one). The pick is new each time, so it won't repeat the same way twice.
+- **Stop**: every track stops. Playback keeps going, so you can start the next scene in time.
+
+Then choose when: **After a number of bars** (1 to 64; 8 to start with), or **When its longest clip ends**, which is once its longest clip has played all the way through. Bars follow the song's meter, so a bar of 3/4 counts as one bar. If a scene starts part way through a bar, that bar counts as its first.
+
+While a scene counts down, its name at the top of the launcher shows the next scene's name and a thin bar that fills up. Point at it to see how many bars are left. The next scene starts right on the bar line, with no gap. Launching a scene yourself, from the launcher, a key or remote control, takes over from what was waiting. Launching one clip doesn't. **Back to timeline** stops the countdown. Stop pauses it, and the next Play starts it again from the beginning, along with the scene's clips. When **Record performance** is on, a scene started by **Then** gets a marker in the file, just like one you start yourself.
+
+<!-- screenshot needed: a scene header counting down, with the next scene's name and the progress bar, and the Then editor open -->
+
+The **Then** choice is saved with the sequence. Changing it is a step you can undo.
+
 ## Live transpose
 
 Live transpose lets you play a song in a new key while it plays, by moving chosen tracks up or down. It works only while the sequence plays. Editing, trying a sound and the piano roll's keys are never moved.

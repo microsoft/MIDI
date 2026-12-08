@@ -45,6 +45,10 @@ namespace midisequencer
         constexpr wchar_t KeyMeter[] = L"meter";
         constexpr wchar_t KeyTags[] = L"tags";
         constexpr wchar_t KeyScenes[] = L"scenes";
+        constexpr wchar_t KeyThen[] = L"then";
+        constexpr wchar_t KeyThenScene[] = L"thenScene";
+        constexpr wchar_t KeyThenBars[] = L"thenBars";
+        constexpr wchar_t KeyThenAfterLongestClip[] = L"thenAfterLongestClip";
         constexpr wchar_t KeyTracks[] = L"tracks";
         constexpr wchar_t KeyClips[] = L"clips";
 
@@ -510,6 +514,23 @@ namespace midisequencer
             auto const raw = ReadRawString(object, key);
             return raw.has_value() ? ParseColor(*raw) : std::nullopt;
         }
+
+        // A scene's Then (design section 71), by the word the file uses for it.
+        struct SceneThenWord
+        {
+            SceneThenAction Action{};
+            wchar_t const* Word{};
+        };
+
+        constexpr SceneThenWord SceneThenWords[] = {
+            { SceneThenAction::Next, L"next" },
+            { SceneThenAction::Previous, L"previous" },
+            { SceneThenAction::First, L"first" },
+            { SceneThenAction::Pick, L"scene" },
+            { SceneThenAction::Random, L"random" },
+            { SceneThenAction::RandomOther, L"randomOther" },
+            { SceneThenAction::Stop, L"stop" },
+        };
 
         // Keys this version doesn't know, kept so saving again doesn't lose them.
         mjson::JsonObject UnknownKeys(_In_ mjson::JsonObject const& object, _In_ std::initializer_list<std::wstring_view> known)
@@ -1765,7 +1786,7 @@ namespace midisequencer
                 m_out += json;
             }
 
-            void Unknown(_In_ mjson::JsonObject const& unknown)
+            void Unknown(_In_ mjson::JsonObject const& unknown, _In_ std::initializer_list<std::wstring_view> written = {})
             {
                 if (unknown == nullptr)
                 {
@@ -1776,6 +1797,12 @@ namespace midisequencer
 
                 for (auto const& pair : unknown)
                 {
+                    // A key this version has written already isn't written twice.
+                    if (std::find(written.begin(), written.end(), std::wstring_view{ pair.Key() }) != written.end())
+                    {
+                        continue;
+                    }
+
                     pairs.emplace_back(std::wstring{ pair.Key() }, std::wstring{ pair.Value().Stringify() });
                 }
 
@@ -3059,7 +3086,26 @@ namespace midisequencer
                 Scene scene{};
                 scene.Id = ReadText(object, KeyId, 128);
                 scene.Name = ReadText(object, KeyName, limits.MaximumTextLength);
-                scene.Unknown = UnknownKeys(object, { KeyId, KeyName });
+
+                // A Then word from a newer version does nothing here, and is kept as it was.
+                auto const then = ReadRawString(object, KeyThen);
+                auto known = !then.has_value();
+
+                for (auto const& entry : SceneThenWords)
+                {
+                    if (then.has_value() && *then == entry.Word)
+                    {
+                        scene.Then.Action = entry.Action;
+                        known = true;
+                    }
+                }
+
+                scene.Then.Scene = ReadText(object, KeyThenScene, 128);
+                scene.Then.Bars = static_cast<int32_t>(ReadInteger(object, KeyThenBars, DefaultSceneThenBars, MinimumSceneThenBars, MaximumSceneThenBars));
+                scene.Then.AfterLongestClip = ReadBool(object, KeyThenAfterLongestClip, false);
+                scene.Unknown = known
+                    ? UnknownKeys(object, { KeyId, KeyName, KeyThen, KeyThenScene, KeyThenBars, KeyThenAfterLongestClip })
+                    : UnknownKeys(object, { KeyId, KeyName });
                 sequence.Scenes.push_back(std::move(scene));
             }
         }
@@ -3263,9 +3309,40 @@ namespace midisequencer
                 out += L"{";
 
                 Members entry{ out, 2, true };
-                entry.Text(KeyId, sequence.Scenes[i].Id);
-                entry.Text(KeyName, sequence.Scenes[i].Name);
-                entry.Unknown(sequence.Scenes[i].Unknown);
+                auto const& scene = sequence.Scenes[i];
+                entry.Text(KeyId, scene.Id);
+                entry.Text(KeyName, scene.Name);
+
+                // Left out while it does nothing.
+                auto const word = std::find_if(std::begin(SceneThenWords), std::end(SceneThenWords),
+                    [&scene](SceneThenWord const& candidate) { return candidate.Action == scene.Then.Action; });
+
+                if (word != std::end(SceneThenWords))
+                {
+                    entry.Text(KeyThen, word->Word);
+
+                    if (scene.Then.Action == SceneThenAction::Pick)
+                    {
+                        entry.Text(KeyThenScene, scene.Then.Scene);
+                    }
+
+                    if (scene.Then.Bars != DefaultSceneThenBars)
+                    {
+                        entry.Integer(KeyThenBars, scene.Then.Bars);
+                    }
+
+                    if (scene.Then.AfterLongestClip)
+                    {
+                        entry.Bool(KeyThenAfterLongestClip, true);
+                    }
+
+                    entry.Unknown(scene.Unknown, { KeyThen, KeyThenScene, KeyThenBars, KeyThenAfterLongestClip });
+                }
+                else
+                {
+                    entry.Unknown(scene.Unknown);
+                }
+
                 entry.Close();
             }
 

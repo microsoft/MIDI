@@ -965,12 +965,49 @@ namespace midisequencer
         winrt::Windows::Data::Json::JsonObject Unknown{ nullptr };
     };
 
+    // What a scene does by itself once it has played a while (design section 71): launch
+    // another scene, or stop every track.
+    enum class SceneThenAction : uint8_t
+    {
+        Nothing = 0,
+        Next = 1,           // the last scene goes round to the first
+        Previous = 2,       // the first goes round to the last
+        First = 3,
+        Pick = 4,           // the scene SceneThen::Scene names
+        Random = 5,         // any scene, this one too
+        RandomOther = 6,    // any scene but this one
+        Stop = 7,           // every track stops, and playback runs on
+    };
+
+    inline constexpr int32_t MinimumSceneThenBars = 1;
+    inline constexpr int32_t MaximumSceneThenBars = 64;
+    inline constexpr int32_t DefaultSceneThenBars = 8;
+
+    struct SceneThen
+    {
+        SceneThenAction Action{ SceneThenAction::Nothing };
+
+        // Pick: the id of the scene to launch.
+        std::wstring Scene{};
+
+        // After this many bars, counted in bar lines, so a scene launched part way through a bar
+        // counts that bar as its first. Or, when AfterLongestClip, once its longest clip has
+        // played through once (a scene with no clips counts bars).
+        int32_t Bars{ DefaultSceneThenBars };
+        bool AfterLongestClip{ false };
+
+        bool operator==(SceneThen const&) const = default;
+    };
+
     struct Scene
     {
         std::wstring Id{};
         std::wstring Name{};
 
         winrt::Windows::Data::Json::JsonObject Unknown{ nullptr };
+
+        // After Unknown, so scenes made as { id, name, unknown } stay as they were.
+        SceneThen Then{};
     };
 
     struct TempoPoint

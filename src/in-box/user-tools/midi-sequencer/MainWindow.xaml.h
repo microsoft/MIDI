@@ -384,6 +384,16 @@ namespace winrt::midisequencer::implementation
         void RebuildLayout() noexcept;
         void RebuildHeaders() noexcept;
         void RebuildSceneHeaders() noexcept;
+
+        // ---- a scene's Then (MainWindowSceneThen.cpp, design section 71) ----
+        // The next scene's name and a progress bar on each scene header, the editor the header's
+        // menu opens, and the words for one.
+        void AddSceneThenParts(_In_ controls::Grid const& content, _In_ controls::FontIcon const& play, _In_ controls::Button const& header, _In_ winrt::hstring const& label);
+        void UpdateSceneThen() noexcept;
+        winrt::hstring SceneLabel(_In_ size_t scene) const;
+        winrt::hstring SceneThenSummary(_In_ size_t scene) const noexcept;
+        winrt::fire_and_forget ShowSceneThenEditor(_In_ size_t scene);
+        void SetSceneThen(_In_ size_t scene, _In_ seq::SceneThen const& then) noexcept;
         void PositionHeaders() noexcept;
         void UpdateScrollBars() noexcept;
         void InvalidateArrange() noexcept;
@@ -1758,6 +1768,18 @@ namespace winrt::midisequencer::implementation
 
         std::unordered_map<std::wstring, shapes::Ellipse> m_leds{};
         controls::StackPanel m_sceneHeaderPanel{ nullptr };
+
+        // Each scene header's Then parts, in scene order, and what they show now.
+        struct SceneThenParts
+        {
+            controls::Button Header{ nullptr };
+            controls::ProgressBar Progress{ nullptr };
+            controls::TextBlock Next{ nullptr };
+            winrt::hstring Label{};
+        };
+
+        std::vector<SceneThenParts> m_sceneThenParts{};
+        std::optional<seq::SceneThenView> m_sceneThenShown{};
 
         std::wstring m_selectedTrackId{};
         size_t m_selectedPlacement{ SIZE_MAX };

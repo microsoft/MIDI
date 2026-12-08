@@ -1643,6 +1643,8 @@ namespace winrt::midisequencer::implementation
         {
             m_headerPlates.Remove(L"scenes");
             SceneHeaderHost().Children().Clear();
+            m_sceneThenParts.clear();
+            m_sceneThenShown.reset();
 
             m_sceneHeaderPanel = controls::StackPanel{};
             m_sceneHeaderPanel.Orientation(controls::Orientation::Horizontal);
@@ -1719,6 +1721,7 @@ namespace winrt::midisequencer::implementation
 
                 automation::AutomationProperties::SetName(button, accessible);
                 controls::ToolTipService::SetToolTip(button, winrt::box_value(accessible));
+                AddSceneThenParts(content, play, button, accessible);
 
                 button.Click([weak = get_weak(), scene](auto&&, auto&&)
                 {
@@ -1760,6 +1763,14 @@ namespace winrt::midisequencer::implementation
                     });
                     menu.Items().Append(rename);
 
+                    controls::MenuFlyoutItem then{};
+                    then.Text(strong->SceneThenSummary(scene));
+                    then.Click([weak, scene](auto&&, auto&&)
+                    {
+                        if (auto window = weak.get()) { window->ShowSceneThenEditor(scene); }
+                    });
+                    menu.Items().Append(then);
+
                     controls::MenuFlyoutItem add{};
                     add.Text(res::GetString(L"MenuAddScene"));
                     add.Click([weak](auto&&, auto&&)
@@ -1785,6 +1796,8 @@ namespace winrt::midisequencer::implementation
 
                 m_sceneHeaderPanel.Children().Append(button);
             }
+
+            UpdateSceneThen();
 
             controls::Button add{};
             add.Width(AddSceneWidth);
