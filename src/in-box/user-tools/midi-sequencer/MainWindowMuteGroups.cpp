@@ -560,16 +560,17 @@ namespace winrt::midisequencer::implementation
     _Use_decl_annotations_
     xaml::FrameworkElement MainWindow::MakeMixerMuteGroup(seq::Track const& track, MixerStripView& view)
     {
+        // "Group" over the list, so the list has the strip's whole width: beside it, the list was
+        // too narrow to show None ("N..." and then "No...").
         controls::Grid row{};
-        // Tight, so None fits beside Group in the strip's 108 pixels instead of being cut off.
-        row.Margin(xaml::Thickness{ 4, 5, 4, 0 });
-        row.ColumnSpacing(3);
+        row.Margin(xaml::Thickness{ 6, 4, 6, 0 });
+        row.RowSpacing(1);
 
-        for (auto const width : { xaml::GridLengthHelper::Auto(), xaml::GridLength{ 1, xaml::GridUnitType::Star } })
+        for (int32_t i = 0; i < 2; ++i)
         {
-            controls::ColumnDefinition column{};
-            column.Width(width);
-            row.ColumnDefinitions().Append(column);
+            controls::RowDefinition line{};
+            line.Height(xaml::GridLengthHelper::Auto());
+            row.RowDefinitions().Append(line);
         }
 
         controls::TextBlock label{};
@@ -616,7 +617,7 @@ namespace winrt::midisequencer::implementation
             MIDIAPP_CATCH_AND_LOG(L"Unable to change the track's mute group from the mixer.")
         });
 
-        controls::Grid::SetColumn(box, 1);
+        controls::Grid::SetRow(box, 1);
         row.Children().Append(box);
 
         view.MuteGroup = box;

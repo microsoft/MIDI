@@ -95,6 +95,7 @@ namespace winrt::midisequencer::implementation
         void OnSetlistPreviousClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnSetlistNextClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnTransportSizeChanged(_In_ foundation::IInspectable const& sender, _In_ xaml::SizeChangedEventArgs const& args);
+        void OnEditorHeaderSizeChanged(_In_ foundation::IInspectable const& sender, _In_ xaml::SizeChangedEventArgs const& args);
         void OnSetlistBarClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
 
         void OnSaveClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
@@ -1665,6 +1666,11 @@ namespace winrt::midisequencer::implementation
         // too narrow for everything (the setlist bar takes room too). Their names stay for UIA.
         void FitTransport() noexcept;
 
+        // The same for the clip editor's header: hides the words "Each pass", then on Freeze and
+        // Variation when the header is too narrow, so the left side (Each step last) isn't cut off.
+        // The controls keep their names and tooltips.
+        void FitEditorHeader() noexcept;
+
         // The track's mute group, in Track setup and on its mixer strip. Each change is an undo step.
         void FillMuteGroupChoices(_In_ controls::ComboBox const& combo, _In_ uint8_t selected);
 
@@ -2011,7 +2017,7 @@ namespace winrt::midisequencer::implementation
             controls::Button Header{ nullptr };
             controls::ProgressBar Progress{ nullptr };
             controls::TextBlock Next{ nullptr };
-            controls::FontIcon Play{ nullptr };
+            controls::TextBlock Title{ nullptr };
             winrt::hstring Label{};
         };
 

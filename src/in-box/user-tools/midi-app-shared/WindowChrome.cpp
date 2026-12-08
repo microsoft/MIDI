@@ -392,7 +392,7 @@ namespace midiapp
 
             // Lists and the other pop-ups that can't take the menus' backdrop are filled to match
             // the menus over this color.
-            SetPopupWindowColor(useCustom, m_settings->BackgroundColorArgb());
+            SetPopupWindowColor(useCustom, m_settings->BackgroundColorArgb(), m_settings->Backdrop() != WindowBackdrop::Solid);
 
             // Solid has no material to tint, so the color goes on a layer of its own. Mica and
             // Acrylic take it as the material's tint instead, which keeps their texture.

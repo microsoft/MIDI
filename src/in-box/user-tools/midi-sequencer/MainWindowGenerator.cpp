@@ -14,6 +14,7 @@
 #include "pch.h"
 #include "MiddleC.h"
 #include "MainWindow.xaml.h"
+#include "DialogParts.h"
 
 #include "GeneratorKinds.h"
 #include "GeneratorNames.h"
@@ -1757,6 +1758,8 @@ namespace winrt::midisequencer::implementation
                 midiapp::AppendChoice(GeneratorStepSizeCombo().Items(), res::GetString(L"PatternStepSize" + std::to_wstring(ticks)));
             }
 
+            // Wide enough for the longest choice (Whole note triplet, Chip 1/256).
+            dialogparts::FitComboToChoices(GeneratorStepSizeCombo(), 96.0);
             m_stepChoicesForArp = arpeggiator;
             m_updatingPatternUi = updating;
         }

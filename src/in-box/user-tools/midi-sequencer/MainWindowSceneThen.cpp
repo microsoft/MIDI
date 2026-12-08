@@ -61,21 +61,22 @@ namespace winrt::midisequencer::implementation
         // So the progress bar can sit at the header's bottom edge.
         header.VerticalContentAlignment(xaml::VerticalAlignment::Stretch);
 
-        // The next scene's name goes between the scene's own and the play glyph.
-        controls::ColumnDefinition nextColumn{};
-        nextColumn.Width(xaml::GridLengthHelper::Auto());
-        content.ColumnDefinitions().InsertAt(1, nextColumn);
-        controls::Grid::SetColumn(play, 2);
+        // The next scene's name goes on a small second line under the scene's own, above the
+        // progress bar. Beside it, it left the 100 pixel header room for neither name ("2 V... ->
+        // Cho...").
+        // The play glyph keeps the header's middle while the name moves up.
+        play.VerticalAlignment(xaml::VerticalAlignment::Center);
+        controls::TextBlock title = content.Children().Size() > 0 ? content.Children().GetAt(0).try_as<controls::TextBlock>() : nullptr;
 
         controls::TextBlock next{};
-        next.FontSize(11);
-        // Narrow, so the scene's own name keeps most of the 100 pixel header.
-        next.MaxWidth(44);
+        next.FontSize(9);
+        next.LineHeight(11);
+        next.LineStackingStrategy(xaml::LineStackingStrategy::BlockLineHeight);
         next.TextTrimming(xaml::TextTrimming::CharacterEllipsis);
-        next.VerticalAlignment(xaml::VerticalAlignment::Center);
+        next.VerticalAlignment(xaml::VerticalAlignment::Bottom);
+        next.Margin(xaml::Thickness{ 0, 0, 0, 5 });
         next.Foreground(BrushFor(m_palette.Text3));
         next.Visibility(xaml::Visibility::Collapsed);
-        controls::Grid::SetColumn(next, 1);
         content.Children().Append(next);
 
         controls::ProgressBar progress{};
@@ -90,10 +91,10 @@ namespace winrt::midisequencer::implementation
 
         // The header's tooltip and help text say the same in words.
         automation::AutomationProperties::SetAccessibilityView(progress, automation::Peers::AccessibilityView::Raw);
-        controls::Grid::SetColumnSpan(progress, 3);
+        controls::Grid::SetColumnSpan(progress, 2);
         content.Children().Append(progress);
 
-        m_sceneThenParts.push_back(SceneThenParts{ header, progress, next, play, label });
+        m_sceneThenParts.push_back(SceneThenParts{ header, progress, next, title, label });
     }
 
     void MainWindow::UpdateSceneThen() noexcept
@@ -138,10 +139,11 @@ namespace winrt::midisequencer::implementation
                 parts.Progress.Visibility(shown);
                 parts.Next.Visibility(shown);
 
-                // The play glyph gives its room to the next scene's name while it counts.
-                if (parts.Play != nullptr)
+                // The scene's own name moves up to make room for the next one under it.
+                if (parts.Title != nullptr)
                 {
-                    parts.Play.Visibility(counting ? xaml::Visibility::Collapsed : xaml::Visibility::Visible);
+                    parts.Title.VerticalAlignment(counting ? xaml::VerticalAlignment::Top : xaml::VerticalAlignment::Center);
+                    parts.Title.Margin(counting ? xaml::Thickness{ 0, 1, 0, 0 } : xaml::Thickness{});
                 }
 
                 if (!counting)

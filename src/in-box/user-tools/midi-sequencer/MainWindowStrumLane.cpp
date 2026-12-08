@@ -11,6 +11,7 @@
 
 #include "pch.h"
 #include "MainWindow.xaml.h"
+#include "DialogParts.h"
 
 #include "MainWindowStrumParts.h"
 #include "SequenceStrum.h"
@@ -117,6 +118,8 @@ namespace winrt::midisequencer::implementation
             }
         }
 
+        // 96 cut off 1/16 triplet; wide enough for the longest choice instead.
+        dialogparts::FitComboToChoices(step, 96.0);
         step.SelectedIndex(stepIndex);
         step.SelectionChanged([edit](foundation::IInspectable const& sender, auto&&)
         {

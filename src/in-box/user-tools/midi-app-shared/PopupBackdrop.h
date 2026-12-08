@@ -45,7 +45,9 @@ namespace midiapp
     // the window's color brought to the luminosity of the acrylic's tint, with a little of the
     // tint on top. Over a plain window that's the menus' own color, without the acrylic's
     // grain. The window chrome passes in the window's color each time it applies it, and the
-    // fill follows. In high contrast these pop-ups keep WinUI's colors.
+    // fill follows. Over Mica or Acrylic the picked color only tints the material, so the fill is
+    // the menus' color over the theme's own gray. Flyouts without UseMenuBackdrop get the same fill
+    // (FlyoutPresenterBackground). In high contrast these pop-ups keep WinUI's colors.
     //
     // UseMenuBackdropForLists turns this on. It puts the fill in the app's theme resources,
     // where a control made later finds it, and watches focus for the whole thread to fill the
@@ -67,10 +69,19 @@ namespace midiapp
         inline thread_local bool WindowColorIsCustom{ false };
         inline thread_local uint32_t WindowColorArgb{ 0 };
 
+        // Whether the window shows Mica or Acrylic rather than a solid color. The picked color is
+        // then only the material's tint, and the window (and the menus' acrylic over it) stays
+        // close to the theme's own gray, so the pop-ups are worked out from that gray.
+        inline thread_local bool WindowIsMaterial{ false };
+
         // The theme resources WinUI fills each kind of template pop-up with.
         inline constexpr wchar_t ComboBoxFillKey[]{ L"ComboBoxDropDownBackground" };
         inline constexpr wchar_t AutoSuggestBoxFillKey[]{ L"AutoSuggestBoxSuggestionsListBackground" };
         inline constexpr wchar_t NumberBoxFillKey[]{ L"NumberBoxPopupBackground" };
+
+        // A Flyout without the menus' backdrop (UseMenuBackdrop) draws this. Filled the same way,
+        // so every flyout matches the menus too.
+        inline constexpr wchar_t FlyoutFillKey[]{ L"FlyoutPresenterBackground" };
 
         inline winrt::Windows::Foundation::IInspectable MenuResource(_In_ wchar_t const* key)
         {
@@ -190,7 +201,10 @@ namespace midiapp
                 ? winrt::Windows::UI::Color{ 255, 0x20, 0x20, 0x20 }
                 : winrt::Windows::UI::Color{ 255, 0xF3, 0xF3, 0xF3 };
 
-            if (!WindowColorIsCustom)
+            // Over Mica or Acrylic the picked color tints the material only lightly: a saturated
+            // pick worked out as if it were the whole window came out as a bright list beside
+            // dark menus.
+            if (!WindowColorIsCustom || WindowIsMaterial)
             {
                 return plain;
             }
@@ -215,7 +229,7 @@ namespace midiapp
                 auto const dark = MenuColorOver(WindowColor(true), true);
                 auto const light = MenuColorOver(WindowColor(false), false);
 
-                for (auto const key : { ComboBoxFillKey, AutoSuggestBoxFillKey, NumberBoxFillKey })
+                for (auto const key : { ComboBoxFillKey, AutoSuggestBoxFillKey, NumberBoxFillKey, FlyoutFillKey })
                 {
                     SetThemeBrush(L"Default", key, dark);
                     SetThemeBrush(L"Light", key, light);
@@ -439,12 +453,13 @@ namespace midiapp
     }
 
     // The window color the pop-ups' fill is worked out from: the color picked in Appearance, if
-    // one is. The window chrome calls this each time it applies the window's color, so a tool
-    // doesn't need to.
-    inline void SetPopupWindowColor(bool useCustom, uint32_t argb) noexcept
+    // one is, and whether the window shows a material (Mica or Acrylic) that it only tints. The
+    // window chrome calls this each time it applies the window's color, so a tool doesn't need to.
+    inline void SetPopupWindowColor(bool useCustom, uint32_t argb, bool materialBackdrop = false) noexcept
     {
         details::WindowColorIsCustom = useCustom;
         details::WindowColorArgb = argb;
+        details::WindowIsMaterial = materialBackdrop;
 
         if (details::MenuBackdropsOn)
         {

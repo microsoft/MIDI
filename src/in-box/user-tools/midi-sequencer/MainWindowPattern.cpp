@@ -7,6 +7,7 @@
 
 #include "pch.h"
 #include "MainWindow.xaml.h"
+#include "DialogParts.h"
 
 #include "GeneratorListen.h"
 #include "SequenceHumanize.h"
@@ -194,6 +195,8 @@ namespace winrt::midisequencer::implementation
             {
                 midiapp::AppendChoice(PatternStepSizeCombo().Items(), res::GetString(L"PatternStepSize" + std::to_wstring(ticks)));
             }
+
+            dialogparts::FitComboToChoices(PatternStepSizeCombo(), 96.0);
 
             m_updatingPatternUi = false;
         }

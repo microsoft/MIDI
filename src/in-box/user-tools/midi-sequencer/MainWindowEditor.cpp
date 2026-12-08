@@ -10,6 +10,8 @@
 
 #include "StringResources.h"
 
+#include <limits>
+
 namespace res = ::midisequencer::resources;
 
 namespace winrt::midisequencer::implementation
@@ -1176,5 +1178,57 @@ namespace winrt::midisequencer::implementation
     void MainWindow::OnSplitterCaptureLost(foundation::IInspectable const& sender, input::PointerRoutedEventArgs const& args)
     {
         OnSplitterReleased(sender, args);
+    }
+
+    // ---------------------------------------------------------------- fitting the header
+
+    _Use_decl_annotations_
+    void MainWindow::OnEditorHeaderSizeChanged(foundation::IInspectable const&, xaml::SizeChangedEventArgs const&)
+    {
+        FitEditorHeader();
+    }
+
+    void MainWindow::FitEditorHeader() noexcept
+    {
+        try
+        {
+            auto const header = EditorHeader();
+            auto const padding = header.Padding();
+            auto const available = header.ActualWidth() - padding.Left - padding.Right;
+
+            if (available <= 0)
+            {
+                return;
+            }
+
+            // In the order they give way. Each control keeps its own name and tooltip.
+            xaml::UIElement const words[]{ GeneratorEachPassText(), GeneratorFreezeLabel(), GeneratorVariationLabel() };
+
+            for (auto const& word : words)
+            {
+                word.Visibility(xaml::Visibility::Visible);
+            }
+
+            auto const unlimited = std::numeric_limits<float>::infinity();
+            foundation::Size const room{ unlimited, unlimited };
+
+            auto const needed = [&room, this]()
+            {
+                EditorHeaderLeft().Measure(room);
+                EditorHeaderRight().Measure(room);
+                return static_cast<double>(EditorHeaderLeft().DesiredSize().Width) + EditorHeaderRight().DesiredSize().Width;
+            };
+
+            for (auto const& word : words)
+            {
+                if (needed() <= available)
+                {
+                    break;
+                }
+
+                word.Visibility(xaml::Visibility::Collapsed);
+            }
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to fit the clip editor's header.")
     }
 }

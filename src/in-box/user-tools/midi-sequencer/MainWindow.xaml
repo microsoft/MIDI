@@ -1423,6 +1423,7 @@
             <Rectangle Grid.Row="0" Height="1" VerticalAlignment="Top" Fill="{ThemeResource SeqEditorTopBrush}" />
 
             <Grid x:Name="EditorHeader"
+                  SizeChanged="OnEditorHeaderSizeChanged"
                   Grid.Row="0"
                   Padding="12,0,12,0"
                   BorderThickness="0,0,0,1"
@@ -1440,7 +1441,7 @@
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
 
-                <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                <StackPanel x:Name="EditorHeaderLeft" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                     <!-- The clip's kind in its color, the same symbol as its launcher slot (design section 27). -->
                     <Viewbox Width="18" Height="18" AutomationProperties.AccessibilityView="Raw">
                         <ContentPresenter x:Name="EditorKindMark" Width="16" Height="16" />
@@ -1485,7 +1486,7 @@
 
                     <Rectangle x:Name="EditorSeparator1" Width="1" Height="22" Margin="4,0,4,0" Fill="{ThemeResource SeqDividerBrush}" />
 
-                    <StackPanel x:Name="NotesTools" Orientation="Horizontal" Spacing="8">
+                    <StackPanel x:Name="NotesTools" SizeChanged="OnEditorHeaderSizeChanged" Orientation="Horizontal" Spacing="8">
                         <!-- The roll's tools, one at a time, joined like Same | Changes: select and move, draw, erase. -->
                         <StackPanel x:Name="EditorToolGroup" x:Uid="EditorToolGroup" Orientation="Horizontal" TabFocusNavigation="Once">
                             <ToggleButton x:Name="EditorSelectToggle" x:Uid="EditorSelectToggle" Style="{StaticResource SmallToggleStyle}" CornerRadius="4,0,0,4" Padding="9,0,9,0" Click="OnEditorSelectClick">
@@ -1552,7 +1553,7 @@
                     </StackPanel>
 
                     <!-- A pattern clip's settings. Shown instead of the notes tools. -->
-                    <StackPanel x:Name="PatternTools" Orientation="Horizontal" Spacing="8" Visibility="Collapsed">
+                    <StackPanel x:Name="PatternTools" SizeChanged="OnEditorHeaderSizeChanged" Orientation="Horizontal" Spacing="8" Visibility="Collapsed">
                         <TextBlock x:Uid="PatternStepsLabel" Style="{StaticResource TransportLabelStyle}" />
                         <NumberBox x:Name="PatternStepsBox" x:Uid="PatternStepsBox" Style="{StaticResource SmallNumberBoxStyle}" Width="92" Minimum="1" Maximum="64" SmallChange="1" LargeChange="4"
                                    SpinButtonPlacementMode="Hidden" ValueChanged="OnPatternStepsChanged" />
@@ -1569,7 +1570,7 @@
                     </StackPanel>
 
                     <!-- A generator clip's settings (comp 4). -->
-                    <StackPanel x:Name="GeneratorTools" Orientation="Horizontal" Spacing="8" Visibility="Collapsed">
+                    <StackPanel x:Name="GeneratorTools" SizeChanged="OnEditorHeaderSizeChanged" Orientation="Horizontal" Spacing="8" Visibility="Collapsed">
                         <TextBlock x:Uid="GeneratorTypeLabel" Style="{StaticResource TransportLabelStyle}" />
                         <!-- Each type with what it does under its name, so it's a button with a list rather than a combo box. -->
                         <DropDownButton x:Name="GeneratorTypeButton"
@@ -1604,7 +1605,7 @@
                     </StackPanel>
                 </StackPanel>
 
-                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                <StackPanel x:Name="EditorHeaderRight" Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" SizeChanged="OnEditorHeaderSizeChanged">
                     <!-- A generator's seed and whether each pass is the same, on the right as in comp 4. -->
                     <StackPanel x:Name="GeneratorSeedTools" Orientation="Horizontal" Spacing="8" Visibility="Collapsed">
                         <!-- Typed as a number or as words (design section 28). -->
@@ -1628,7 +1629,7 @@
                                 </Button>
                             </StackPanel>
                         </StackPanel>
-                        <TextBlock x:Uid="GeneratorEachPassLabel" Style="{StaticResource TransportLabelStyle}" />
+                        <TextBlock x:Name="GeneratorEachPassText" x:Uid="GeneratorEachPassLabel" Style="{StaticResource TransportLabelStyle}" />
                         <StackPanel Orientation="Horizontal">
                             <ToggleButton x:Name="GeneratorSameToggle" x:Uid="GeneratorSameToggle" Style="{StaticResource SmallToggleStyle}" CornerRadius="4,0,0,4" Click="OnGeneratorSameClick" />
                             <ToggleButton x:Name="GeneratorChangesToggle" x:Uid="GeneratorChangesToggle" Style="{StaticResource SmallToggleStyle}" CornerRadius="0,4,4,0" Margin="-1,0,0,0" Click="OnGeneratorChangesClick" />
@@ -1637,14 +1638,14 @@
                         <ToggleButton x:Name="GeneratorFreezeToggle" x:Uid="GeneratorFreezeToggle" Style="{StaticResource SubtleSmallToggleStyle}" Click="OnGeneratorFreezeClick">
                             <StackPanel Orientation="Horizontal" Spacing="6">
                                 <FontIcon Glyph="&#xE718;" FontSize="12" />
-                                <TextBlock x:Uid="GeneratorFreezeText" />
+                                <TextBlock x:Name="GeneratorFreezeLabel" x:Uid="GeneratorFreezeText" />
                             </StackPanel>
                         </ToggleButton>
                         <!-- Whether the sequence's Variation scales how busy it is (design section 75, MainWindowIntensity.cpp). -->
                         <ToggleButton x:Name="GeneratorVariationToggle" x:Uid="GeneratorVariationToggle" Style="{StaticResource SubtleSmallToggleStyle}" Click="OnGeneratorVariationClick" Visibility="Collapsed">
                             <StackPanel Orientation="Horizontal" Spacing="6">
                                 <FontIcon Glyph="&#xE9E9;" FontSize="12" />
-                                <TextBlock x:Uid="GeneratorVariationText" />
+                                <TextBlock x:Name="GeneratorVariationLabel" x:Uid="GeneratorVariationText" />
                             </StackPanel>
                         </ToggleButton>
                     </StackPanel>
