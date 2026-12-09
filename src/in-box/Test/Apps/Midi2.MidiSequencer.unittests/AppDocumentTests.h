@@ -30,4 +30,7 @@ public:
     TEST_METHOD(ReplaceKeepsSettingsEntriesOnly);
     TEST_METHOD(SaveAsksForANameWhenItHasTo);
     TEST_METHOD(ASongFromANewerVersionNeverSavesByItself);
+    TEST_METHOD(PendingSaveCompletesOnlyForTheWrittenCleanSong);
+    TEST_METHOD(PendingSaveAsWaitsForItsOwnWrite);
+    TEST_METHOD(ClosingResolvesEveryPendingSave);
 };

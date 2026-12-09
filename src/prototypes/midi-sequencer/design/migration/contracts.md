@@ -332,7 +332,7 @@ Keys are decided in this order. The first rule that takes the key wins.
 
 Bindings are scoped by editor type, including the dynamic `pane.clipEditor:<clipId>` tabs.
 
-C's focus adapter (`FocusRouting.h`) puts this order into code that can be tested without the window. It isn't connected yet. B connects it to the window's key handling (`MainWindow.xaml.cpp` and `MainWindowKeyRouting.cpp`). That has to be done before any new global or docking shortcut is turned on. Until F moves the Stage view, today's Stage view key filtering stays in place and keeps working. Section 10 tracks this.
+C's focus adapter (`FocusRouting.h`) puts this order into code that can be tested without the window. B has connected it to the existing window accelerators through `MainWindowKeyRouting.cpp`. No new global or docking shortcut is active yet. Floating-window routing is still needed for those shortcuts, and the live key cases below remain unverified. Until F moves the Stage view, today's Stage view key filtering stays in place. Section 10 tracks this.
 
 Cases that must still pass after each step (the ledger rows `route:*`, `key:*` and `gesture:*` have the detail):
 
@@ -359,12 +359,12 @@ These are what screen readers, UI tests and the measuring script use to find con
 
 ## 9. Who owns which MainWindow file
 
-There are 99 `MainWindow*.cpp` partial files. Each has one owning session, listed in full in [partial-ownership.md](partial-ownership.md) (made from `ledger-map.psd1`). The coordinator accepted this split. To change an owner, change the map and run the generator again.
+There are 100 `MainWindow*.cpp` partial files. Each has one owning session, listed in full in [partial-ownership.md](partial-ownership.md) (made from `ledger-map.psd1`). The coordinator accepted this split. To change an owner, change the map and run the generator again.
 
 | Owner | Role | Files | Examples |
 | --- | --- | ---: | --- |
 | B | Shell and integration | 4 | `MainWindow.xaml(.cpp)`, `Dialogs`, `Plates`, `KeyRouting` |
-| C | Application and commands | 37 | `Document`, `Recent`, `AutoSave`, `Import`, `Playback`, `Arrange`, `Track`, `Automation`, `Harmony`, `Chord*`, `LiveChords`, `Remote`, `Performance` |
+| C | Application and commands | 38 | `Commands`, `Document`, `Recent`, `AutoSave`, `Import`, `Playback`, `Arrange`, `Track`, `Automation`, `Harmony`, `Chord*`, `LiveChords`, `Remote`, `Performance` |
 | D | Settings and shortcuts | 6 | `Style`, `NoteNames`, `Studio`, `Clock`, `Ports`, `TransposeSource` |
 | E | Clip editors | 38 | `RollView`, `NoteEdits`, `Pattern*`, `Strum*`, `Block*`, `Arpeggiator*`, `Generator*`, `Life`, `Lyrics` |
 | F | Mixer, Event list and Stage view | 14 | `Mixer*`, `EventList`, `Stage`, `Setlist`, `Intensity`, `MuteGroups`, `PerformanceStates`, `Effects`, `SceneThen`, `LiveControls` |
@@ -403,18 +403,28 @@ The coordinator also accepted the following bounded corrections in C's final ste
 
 These corrections preserve the existing track-change builders and successful operation order, including clearing the selection before Commit where the old path did so.
 
+For the command-binding follow-up, the coordinator also approved changes only inside `WriteSequenceForSwitchAsync(std::wstring path)` in `MainWindowSetlist.cpp`. This connects C's pending-save completion and drain helper. A queued plain Save completes as Done only when the matching document was saved without further edits. Still-dirty saves and pending Save As requests drain without switching. Failure, exception and close paths complete or hand off pending requests. No other setlist function, UI, preload, MIDI or switching-policy changes are included. F remains the owner.
+
 Rules for these exceptions:
 
 - Nothing else in those files changes under these exceptions. Any other edit to a file C doesn't own still needs the owner's OK in writing, through the coordinator.
 - C's commits that use an exception name it.
 - Section 4.2 holds in full while these edits are in progress. An edit with a missing or repeated placement ID is refused. A mode that only logs the problem and lets the edit through isn't allowed, not even for a while.
 
+### 9.2 Command-binding integration
+
+C's binding source handoff is `f78c28cc208c98431c332749397ee3136ff43632`. B owns one `CommandRegistry` in `MainWindow` and gives it to `AppCommandBindings` after the existing root loads. The same registry is reserved for the docking manager; the binding does not own another one. The registry outlives the binding and queued save completions. Shutdown closes the binding immediately after marking the window as closing, before tearing down the document or registry.
+
+The twelve mapped document, history and transport commands now register their real handlers. Existing menus, buttons and discrete remote Play, Stop and Record use those operations. Async commands report their result when the operation finishes, not when it starts. Existing document history remains the only owner of song undo. Unmapped handlers, continuous controls and held controls stay on their existing paths.
+
+B's current context adapter reads the existing main window's focus and supplies its logical pane ID. It clears editor context when focus is outside the clip editor. Floating-root selection belongs to the later shell composition. The nine existing shortcut defaults are registered as metadata, but the registry's global key handling is not active in this integration. The existing accelerator path remains the only shortcut dispatcher, so it cannot invoke a command twice. No runtime parity is claimed.
+
 ## 10. Decisions still open
 
 - **Stage view keys (needs the product owner before step 3).** Proposed: F11, the Stage button and View > Stage view show the pane and focus it. F11 while it is focused switches between pane size and full screen. Esc, or the arrow at the pane's top left, leaves full screen first and then hides the pane. Today F11 toggles the view and Esc hides it. This page does not choose. The focus rule in section 7 holds whichever keys are chosen.
 - **Which Settings are journaled.** Section 6.4 sets the rule. D marks each Settings row in the ledger at step 2.
 - **Placement ID implementation (C, step 1).** Section 4.2 is frozen; implementation is still pending. Add one runtime-only field to `SequenceModel.h` and keep it out of serialization and value equality. Audit each creation/copy path and assign IDs before undo snapshots, not at publication. C adds focused cases for a copy sorted before its source, cross-track movement, delete/undo/redo, and song switching. Any path that cannot preserve those rules is a narrow implementation conflict to report, not permission to fall back to list positions or silent renumbering.
-- **Connecting the focus adapter (B, pending).** C's adapter is written and tested on its own, but it isn't connected to the window (section 7). B connects it in its own files. That has to be done before any new global or docking shortcut is turned on. Today's Stage view key filtering stays until F moves the Stage view. This item stays pending until the adapter is connected and the key cases in section 7 pass.
+- **Checking the connected focus adapter (B, pending).** The existing window accelerators now use C's adapter. Floating-root routing remains to be connected, and the key cases in section 7 remain unverified. No new global or docking shortcut is active in this integration. Today's Stage view key filtering stays until F moves the Stage view. This item stays pending until the routing is connected and those key cases pass.
 - Transport has no family of its own in the F01 to F27 list, so its rows are filed under F06 and F27.
 - Docking default keys that collide with documented shortcuts are recorded at step 2.
 - Per-feature command IDs stay candidates until their owners map them (section 3.1).

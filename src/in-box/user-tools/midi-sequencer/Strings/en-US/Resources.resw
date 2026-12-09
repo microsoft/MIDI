@@ -10352,6 +10352,72 @@ Other events it plays: {2}</value>
   <data name="CommandFailedUnexpected" xml:space="preserve">
     <value>Something went wrong, so nothing was changed.</value>
   </data>
+  <data name="CommandGroupFile" xml:space="preserve">
+    <value>File</value>
+  </data>
+  <data name="CommandGroupEdit" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="CommandGroupTransport" xml:space="preserve">
+    <value>Transport</value>
+  </data>
+  <data name="CommandNameUndo" xml:space="preserve">
+    <value>Undo</value>
+  </data>
+  <data name="CommandNameRedo" xml:space="preserve">
+    <value>Redo</value>
+  </data>
+  <data name="CommandNameNew" xml:space="preserve">
+    <value>New sequence</value>
+  </data>
+  <data name="CommandNameOpen" xml:space="preserve">
+    <value>Open</value>
+  </data>
+  <data name="CommandNameOpenRecent" xml:space="preserve">
+    <value>Open recent</value>
+  </data>
+  <data name="CommandNameOpenSample" xml:space="preserve">
+    <value>Open sample</value>
+  </data>
+  <data name="CommandNameSave" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="CommandNameSaveAs" xml:space="preserve">
+    <value>Save as</value>
+  </data>
+  <data name="CommandNamePlayStop" xml:space="preserve">
+    <value>Play or stop</value>
+  </data>
+  <data name="CommandNameStop" xml:space="preserve">
+    <value>Stop</value>
+  </data>
+  <data name="CommandNameRecord" xml:space="preserve">
+    <value>Record</value>
+  </data>
+  <data name="CommandNameCapture" xml:space="preserve">
+    <value>Capture</value>
+  </data>
+  <data name="CommandNotAvailableUnknown" xml:space="preserve">
+    <value>This command isn't available in this window.</value>
+  </data>
+  <data name="CommandFailedArguments" xml:space="preserve">
+    <value>This command was given an invalid value.</value>
+  </data>
+  <data name="CommandNotAvailableFollowingClock" xml:space="preserve">
+    <value>Playback is controlled by the external MIDI clock.</value>
+  </data>
+  <data name="CommandFailedOpen" xml:space="preserve">
+    <value>The file couldn't be opened.</value>
+  </data>
+  <data name="CommandFailedSave" xml:space="preserve">
+    <value>The sequence couldn't be saved.</value>
+  </data>
+  <data name="CommandFailedNewWindow" xml:space="preserve">
+    <value>Another window couldn't be opened.</value>
+  </data>
+  <data name="CommandNotAvailableNothingToImport" xml:space="preserve">
+    <value>This file contains nothing to import.</value>
+  </data>
   <data name="SelectionClipGone" xml:space="preserve">
     <value>The selected clip is gone</value>
     <comment>Used when one selected clip is gone. SelectionClipsGoneFormat is used for two or more.</comment>

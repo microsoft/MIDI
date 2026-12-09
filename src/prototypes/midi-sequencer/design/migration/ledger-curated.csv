@@ -109,3 +109,6 @@ Key,Kind,Family,OldEntryPoint,Source,ModelOperation,CommandId,PaneMenu,Persisten
 "key:stage:Down","","F21","","","StagePadAfterMove(): moves the keyboard-selected pad and brings it into view","stage.movePadCursor","","Moving the keyboard cursor changes no song data.","","Pane-local navigation with a direction argument (down). The first generated command ID for this row was a placeholder taken from a helper call."
 "key:stage:Left","","F21","","","StagePadAfterMove(): moves the keyboard-selected pad and brings it into view","stage.movePadCursor","","Moving the keyboard cursor changes no song data.","","Pane-local navigation with a direction argument (left)."
 "key:stage:Right","","F21","","","StagePadAfterMove(): moves the keyboard-selected pad and brings it into view","stage.movePadCursor","","Moving the keyboard cursor changes no song data.","","Pane-local navigation with a direction argument (right)."
+"remote:Play","","","","","","transport.playStop","","","","Uses on=true and keeps the existing stopped-engine check. Source mapping only."
+"remote:Stop","","","","","","transport.stop","","","","Uses the same stop operation as the transport button. Source mapping only."
+"remote:Record","","","","","","record.record","","","","Uses the same recording toggle as the transport button. Source mapping only."

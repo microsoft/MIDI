@@ -83,6 +83,15 @@ namespace winrt::midisequencer::implementation
 
             CreateCanvases();
             InitializeKeyboard();
+            InitializeApplicationCommands(m_commandRegistry, [weak = get_weak()]
+            {
+                auto const strong = weak.get();
+                if (!strong)
+                {
+                    throw winrt::hresult_error(RO_E_CLOSED);
+                }
+                return strong->ReadApplicationCommandContext();
+            });
 
             // Launch quantize, snap and value display choices.
             {
@@ -954,7 +963,7 @@ namespace winrt::midisequencer::implementation
             // Another save started since keeps the request until it's done too.
             if (!m_saving && std::exchange(m_closeRequested, false) && ReadyToClose())
             {
-                Close();
+                CloseApprovedWindow();
             }
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to close the window after saving.")
@@ -988,11 +997,20 @@ namespace winrt::midisequencer::implementation
             else if (result == controls::ContentDialogResult::Secondary)
             {
                 m_closeConfirmed = true;
-                Close();
+                CloseApprovedWindow();
             }
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to ask about unsaved changes.")
     }
+    void MainWindow::CloseApprovedWindow() noexcept
+    {
+        try
+        {
+            Close();
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to close the approved window.")
+    }
+
     void MainWindow::Shutdown() noexcept
     {
         if (m_closing)
@@ -1001,6 +1019,15 @@ namespace winrt::midisequencer::implementation
         }
 
         m_closing = true;
+
+        try
+        {
+            if (m_applicationCommands)
+            {
+                m_applicationCommands->Close();
+            }
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to finish pending application commands.")
 
         // The event list belongs to this window, and goes with it.
         CloseEventList();
@@ -1154,7 +1181,7 @@ namespace winrt::midisequencer::implementation
             if (ReadyToClose())
             {
                 m_closeConfirmed = true;
-                Close();
+                CloseApprovedWindow();
             }
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to close the window.")

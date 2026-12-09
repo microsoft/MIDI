@@ -53,7 +53,9 @@
   </ImportGroup>
   <ImportGroup Label="PropertySheets">
     <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+    <Import Project="..\..\..\user-tools\app-components\SharedComponents.props" Condition="'$(SharedComponentsImported)' != 'true'" />
   </ImportGroup>
+  <Import Project="$(CommandKitProps)" />
   <PropertyGroup Label="UserMacros" />
   <PropertyGroup Label="Vcpkg">
     <VcpkgEnableManifest>true</VcpkgEnableManifest>
@@ -78,13 +80,14 @@
       <ConformanceMode>true</ConformanceMode>
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
       <PreprocessorDefinitions>WIN32_LEAN_AND_MEAN;NOMINMAX;_WINDOWS;_USRDLL;%(PreprocessorDefinitions)</PreprocessorDefinitions>
-      <AdditionalIncludeDirectories>%(AdditionalIncludeDirectories);$(ProjectDir);$(ProjectDir)..\..\..\user-tools\midi-sequencer;$(ProjectDir)..\..\..\user-tools\midi-app-shared;$(ProjectDir)..\..\..\user-tools\theme-engine;$(ProjectDir)..\..\..\Inc;$(GeneratedFilesDir);$(WindowsSdkDir)Testing\Development\inc</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>%(AdditionalIncludeDirectories);$(ProjectDir);$(ProjectDir)..\..\..\user-tools\midi-sequencer;$(ProjectDir)..\..\..\user-tools\midi-app-shared;$(ProjectDir)..\..\..\user-tools\theme-engine;$(ProjectDir)..\..\..\Inc;$(GeneratedFilesDir);$(WindowsSdkDir)Testing\Development\inc;$(CommandKitIncludeDir)</AdditionalIncludeDirectories>
       <AdditionalOptions>%(AdditionalOptions) /utf-8 /bigobj</AdditionalOptions>
     </ClCompile>
     <Link>
       <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
-      <AdditionalDependencies>%(AdditionalDependencies);windowsapp.lib;ole32.lib;$(CoreLibraryDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>%(AdditionalDependencies);windowsapp.lib;ole32.lib;$(CoreLibraryDependencies);CommandKit.lib</AdditionalDependencies>
+      <AdditionalLibraryDirectories>$(CommandKitLibDir);%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
     </Link>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)'=='Debug'">
@@ -184,6 +187,7 @@
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\PlacementIdentity.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\EditJournal.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\AppCommand.h" />
+    <ClInclude Include="..\..\..\user-tools\midi-sequencer\AppCommandBindings.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\AppDocument.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\AppSelection.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\SongSwitch.h" />
@@ -365,6 +369,7 @@
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\PlacementIdentity.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\EditJournal.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\AppCommand.cpp" />
+    <ClCompile Include="..\..\..\user-tools\midi-sequencer\AppCommandBindings.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\AppDocument.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\AppSelection.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\SongSwitch.cpp" />
@@ -458,6 +463,7 @@
     <None Include="vcpkg-configuration.json" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="$(CommandKitProject)" />
     <ProjectReference Include="..\..\..\Client\WinRT\core\Windows.Devices.Midi2.vcxproj">
       <Project>{9eaa3af3-7328-4f67-a011-e2dd8fbaa4c4}</Project>
       <Private>true</Private>

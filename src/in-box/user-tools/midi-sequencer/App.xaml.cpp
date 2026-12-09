@@ -11,6 +11,7 @@
 #include "MainWindow.xaml.h"
 
 #include "AppSettings.h"
+#include <AppResources.h>
 
 namespace winrt::midisequencer::implementation
 {
@@ -39,6 +40,8 @@ namespace winrt::midisequencer::implementation
 
         try
         {
+            commandkit::strings::UseAppResources();
+
             s_startupOptions = ::midisequencer::CommandLineOptions::ParseProcessCommandLine();
 
             ::midisequencer::AppSettings::Current().Load();

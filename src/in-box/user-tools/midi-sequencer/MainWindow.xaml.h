@@ -9,6 +9,7 @@
 
 #include "MainWindow.g.h"
 
+#include "AppCommandBindings.h"
 #include "AppDocument.h"
 #include "AppSelection.h"
 #include "AppSettings.h"
@@ -31,7 +32,7 @@
 #include "GeneratorKinds.h"
 #include "GeneratorView.h"
 #include "HarmonySong.h"
-#include "KeyRouting.h"
+#include "FocusRouting.h"
 #include "MuteGroups.h"
 #include "PerformanceStates.h"
 #include "Lyrics.h"
@@ -350,13 +351,23 @@ namespace winrt::midisequencer::implementation
 
         // A close asked for while a save was writing goes ahead once it's done.
         void CloseIfAsked() noexcept;
+        void CloseApprovedWindow() noexcept;
         void Shutdown() noexcept;
         HWND WindowHandle() noexcept;
         void OnKeyboardAccelerator(_In_ input::KeyboardAccelerator const& sender, _In_ input::KeyboardAcceleratorInvokedEventArgs const& args);
 
+        // ---- application commands (MainWindowCommands.cpp) ----
+        void InitializeApplicationCommands(_Inout_ commandkit::CommandRegistry& registry, _In_ std::function<seq::CommandContext()> readContext);
+        seq::CommandContext CaptureApplicationCommandContext() const;
+        seq::CommandContext ReadApplicationCommandContext();
+        seq::CommandEnablement ApplicationCommandEnablement(_In_ seq::ApplicationCommand operation, _In_ seq::CommandContext const& context);
+        void RunApplicationCommand(_In_ seq::ApplicationCommandRequest request, _In_ seq::CommandCompletion complete) noexcept;
+        std::shared_ptr<seq::ApplicationCommandInvocation> InvokeApplicationCommand(
+            _In_ std::wstring_view id, _In_ commandkit::Source source, _In_ seq::ApplicationCommandArguments arguments = {});
+
         // ---- the document (MainWindowDocument.cpp) ----
-        void NewDocument() noexcept;
-        void OpenSample() noexcept;
+        seq::CommandResult NewDocument() noexcept;
+        seq::CommandResult OpenSample() noexcept;
 
         // The one way the song is replaced (SongSwitch.h). Whoever calls it has already asked
         // about unsaved changes. path and result are for a song from a file; New and Sample pass
@@ -364,33 +375,35 @@ namespace winrt::midisequencer::implementation
         seq::CommandResult SwitchSong(_In_ seq::SongSource source, _In_ seq::Sequence doc, _In_ std::wstring const& path, _In_ seq::SequenceReadResult const& result) noexcept;
         void EnsureSongReplacementSubscriptions();
         void OpenFirstClipInEditor() noexcept;
-        winrt::fire_and_forget OpenFileAsync(std::wstring path);
-        winrt::fire_and_forget ImportStandardMidiFileAsync(std::wstring path);
-        winrt::fire_and_forget ImportClipFileAsync(std::wstring path);
+        winrt::fire_and_forget OpenFileAsync(_In_ std::wstring path, _In_ seq::CommandCompletion complete = {});
+        winrt::fire_and_forget ImportStandardMidiFileAsync(_In_ std::wstring path, _In_ seq::CommandCompletion complete = {});
+        winrt::fire_and_forget ImportClipFileAsync(_In_ std::wstring path, _In_ seq::CommandCompletion complete = {});
 
         // A file that isn't a sequence, by its extension: a clip file, a DAWproject file, a
         // MusicXML score, a capture from MIDI Monitor or the console, or a Standard MIDI File.
-        void ImportFile(_In_ std::wstring const& path) noexcept;
+        void ImportFile(_In_ std::wstring const& path, _In_ seq::CommandCompletion complete = {}) noexcept;
         void PlayOnSynth(_Inout_ seq::Track& track) noexcept;
-        winrt::fire_and_forget ImportDawProjectAsync(std::wstring path);
-        void AddDawProject(_In_ seq::ImportedDawProject imported, _In_ std::wstring const& path) noexcept;
+        winrt::fire_and_forget ImportDawProjectAsync(_In_ std::wstring path, _In_ seq::CommandCompletion complete = {});
+        seq::CommandResult AddDawProject(_In_ seq::ImportedDawProject imported, _In_ std::wstring const& path) noexcept;
 
         // MusicXML scores, compressed or not (MainWindowMusicXml.cpp). Adding one returns the
         // lines that say what it changed or left out.
-        winrt::fire_and_forget ImportMusicXmlAsync(std::wstring path);
-        std::vector<winrt::hstring> AddMusicXml(_In_ seq::ImportedMusicXml imported, _In_ std::wstring const& path) noexcept;
-        winrt::fire_and_forget ImportCaptureAsync(std::wstring path);
+        winrt::fire_and_forget ImportMusicXmlAsync(_In_ std::wstring path, _In_ seq::CommandCompletion complete = {});
+        std::vector<winrt::hstring> AddMusicXml(_In_ seq::ImportedMusicXml imported, _In_ std::wstring const& path, _Out_ seq::CommandResult& commandResult) noexcept;
+        winrt::fire_and_forget ImportCaptureAsync(_In_ std::wstring path, _In_ seq::CommandCompletion complete = {});
 
         // Messages copied in MIDI Monitor, as a new clip on the selected track at the playhead.
         winrt::fire_and_forget PasteMessagesAsync();
-        winrt::fire_and_forget SaveAsync(bool chooseName);
+        winrt::fire_and_forget SaveAsync(_In_ bool chooseName, _In_ seq::CommandCompletion complete = {}, _In_ seq::DocumentId document = seq::NoDocument);
         winrt::fire_and_forget AutosaveAsync();
         void RunPendingSave() noexcept;
+        void CompletePendingSave(_In_ seq::CommandResult result) noexcept;
+        bool FinishPendingSaveAfterWrite(_In_ seq::DocumentId writtenDocument, _In_ bool saved) noexcept;
 
         // One sequence per window: a window can take another sequence only while it holds an
         // untouched new one. Otherwise the other sequence opens in a window of its own.
         bool CanReplaceDocument() const noexcept;
-        void OpenInNewWindow(_In_ std::wstring const& path, _In_ bool sample = false) noexcept;
+        seq::CommandResult OpenInNewWindow(_In_ std::wstring const& path, _In_ bool sample = false) noexcept;
 
         // ---- the recent sequences and the pinned ones (MainWindowRecent.cpp) ----
 
@@ -398,8 +411,8 @@ namespace winrt::midisequencer::implementation
         // null edit just reads it.
         std::vector<seq::RecentSequence> EditRecentSequences(_In_ std::function<void(std::vector<seq::RecentSequence>&)> const& edit) noexcept;
         void RememberRecentSequence(_In_ std::wstring const& path) noexcept;
-        void OpenRecentSequence(_In_ std::wstring const& path) noexcept;
-        void ShowRecentSequences();
+        void OpenRecentSequence(_In_ std::wstring const& path, _In_ seq::CommandCompletion complete = {}) noexcept;
+        void ShowRecentSequences(_In_ seq::CommandCompletion complete = {});
         std::wstring ShowFileDialog(_In_ bool save, _In_ std::wstring const& defaultName, _In_ std::vector<std::pair<std::wstring, std::wstring>> const& filters, _In_ bool folders = false, _In_ std::wstring const& startFolder = {}) noexcept;
         std::wstring DocumentsFolder(_In_ std::wstring const& subfolder) noexcept;
 
@@ -421,11 +434,11 @@ namespace winrt::midisequencer::implementation
         // Work that waited for something (a dialog, a file, the clipboard) calls this right before
         // it changes the song, with no wait between the two. When what it started with no longer
         // holds, it logs and shows why nothing changed and returns false (contracts.md section 3.3).
-        bool StillApplies(_In_ std::wstring_view commandId, _In_ seq::EditPreconditions const& preconditions) noexcept;
+        bool StillApplies(_In_ std::wstring_view commandId, _In_ seq::EditPreconditions const& preconditions, _Out_opt_ seq::CommandResult* result = nullptr) noexcept;
         void DocumentChanged() noexcept;
         void Publish() noexcept;
-        void Undo() noexcept;
-        void Redo() noexcept;
+        seq::CommandResult Undo() noexcept;
+        seq::CommandResult Redo() noexcept;
 
         // A drag keeps what changed between its press and its release as one edit, so undo and
         // redo wait until it's let go.
@@ -1532,8 +1545,8 @@ namespace winrt::midisequencer::implementation
         void RefreshEndpoints() noexcept;
         winrt::fire_and_forget PrepareConnectionsAsync();
         void ApplyEngineSettings() noexcept;
-        void Play(_In_ int64_t fromTick) noexcept;
-        void Stop() noexcept;
+        void Play(_In_ int64_t fromTick, _In_ seq::CommandCompletion complete = {}) noexcept;
+        seq::CommandResult Stop() noexcept;
         void Silence() noexcept;
         void SetPosition(_In_ int64_t tick) noexcept;
 
@@ -1545,6 +1558,7 @@ namespace winrt::midisequencer::implementation
         // Which part of the window has the focus, and whether it takes a key the window's own
         // shortcuts would use (MainWindowKeyRouting.cpp, KeyRouting.h).
         seq::FocusedPart FocusedWindowPart() noexcept;
+        seq::FocusedPart FocusedWindowPart(_In_ xaml::XamlRoot const& root) noexcept;
         bool FocusTakesWindowKey(_In_ winrt::Windows::System::VirtualKey key, _In_ bool control) noexcept;
 
         // Dragging the playhead, stepping it by the grid, typing where it goes, and stopping at
@@ -1557,8 +1571,9 @@ namespace winrt::midisequencer::implementation
         void StopAtSongEndIfDue(_In_ int64_t previous) noexcept;
         void UpdateTransport() noexcept;
         void UpdateDisplays(_In_ int64_t tick) noexcept;
-        void StartRecording() noexcept;
-        void StopRecording() noexcept;
+        seq::CommandResult StartRecording() noexcept;
+        seq::CommandResult StopRecording() noexcept;
+        seq::CommandResult CapturePlayed() noexcept;
 
         // Recording into a launcher slot: from the next launch point for the record length, then
         // the take loops straight away.
@@ -1999,10 +2014,17 @@ namespace winrt::midisequencer::implementation
         // The window was asked to close while a save was writing.
         bool m_closeRequested{ false };
 
+        // The registry outlives its bindings and any queued completion.
+        commandkit::CommandRegistry m_commandRegistry{};
+
         // One save at a time: a save asked for while another writes waits for it. 1 saves, 2 asks
         // for a name.
         bool m_saving{ false };
         uint8_t m_savePending{ 0 };
+        seq::CommandCompletion m_pendingSaveCompletion{};
+        seq::DocumentId m_pendingSaveDocument{ seq::NoDocument };
+
+        std::unique_ptr<seq::AppCommandBindings> m_applicationCommands{};
 
         // The open song, its file, its saved state and its undo history (AppDocument.h). It lives as
         // long as the window, and a song switch replaces what's in it. The names below are the

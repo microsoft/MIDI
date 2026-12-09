@@ -36,4 +36,14 @@ public:
     TEST_METHOD(ACapturedTrackIsNotRedirectedAfterOtherTracksChange);
     TEST_METHOD(ResizePreviewIsWithdrawnBeforeWaiting);
     TEST_METHOD(ResizePreviewNeverOverwritesAnotherLengthOrSong);
+    TEST_METHOD(RegisteredCommandsUseTheCanonicalHandler);
+    TEST_METHOD(RegistryEnablementRefusesWithoutInvoking);
+    TEST_METHOD(RegistryArgumentsAreStrictlyTyped);
+    TEST_METHOD(DeferredCommandsKeepTheirContextAndResult);
+    TEST_METHOD(ClosingAndDroppingCompletePendingRuns);
+    TEST_METHOD(CommandBindingDoesNotDuplicateSongHistory);
+    TEST_METHOD(RegistrationCollisionKeepsExistingCommands);
+    TEST_METHOD(RegisteredKeysUseEnablementAndOverrides);
+    TEST_METHOD(HostFailuresBecomeFailedResults);
+    TEST_METHOD(CreatedResultsExcludeExistingAndMovedObjects);
 };
