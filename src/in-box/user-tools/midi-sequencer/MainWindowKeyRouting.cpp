@@ -150,7 +150,8 @@ namespace winrt::midisequencer::implementation
                 return seq::FocusedPart::Launcher;
             }
 
-            if (m_scrollLaneCanvas != nullptr && focused == m_scrollLaneCanvas)
+            if ((m_scrollLaneCanvas != nullptr && focused == m_scrollLaneCanvas) ||
+                (m_pinnedLaneCanvas != nullptr && focused == m_pinnedLaneCanvas))
             {
                 return seq::FocusedPart::Timeline;
             }

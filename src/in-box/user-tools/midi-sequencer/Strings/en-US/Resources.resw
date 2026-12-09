@@ -10418,6 +10418,27 @@ Other events it plays: {2}</value>
   <data name="CommandFailedClose" xml:space="preserve">
     <value>The window couldn't be closed.</value>
   </data>
+  <data name="ShellTextTargetUnavailable" xml:space="preserve">
+    <value>This text box isn't available for this command.</value>
+  </data>
+  <data name="ShellTextTargetChanged" xml:space="preserve">
+    <value>The text or selection changed. Open the menu again to use the current selection.</value>
+  </data>
+  <data name="ShellTextReadOnly" xml:space="preserve">
+    <value>This text box is read-only.</value>
+  </data>
+  <data name="ShellTextSelectionRequired" xml:space="preserve">
+    <value>Select some text first.</value>
+  </data>
+  <data name="ShellTextPasteUnavailable" xml:space="preserve">
+    <value>There's no text to paste here.</value>
+  </data>
+  <data name="ShellTextEmpty" xml:space="preserve">
+    <value>This text box is empty.</value>
+  </data>
+  <data name="ShellTextCommandFailed" xml:space="preserve">
+    <value>The text command couldn't be completed.</value>
+  </data>
   <data name="CommandNotAvailableNothingToImport" xml:space="preserve">
     <value>This file contains nothing to import.</value>
   </data>
