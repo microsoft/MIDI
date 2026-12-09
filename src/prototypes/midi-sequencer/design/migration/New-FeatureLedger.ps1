@@ -7,7 +7,8 @@
 #
 # What it reads (all under src\in-box\user-tools\midi-sequencer):
 #   MainWindow.xaml                 every event handler on every control, and the menu accelerators
-#   MainWindow.xaml.cpp             the window key table and its dispatch
+#   MainWindow.xaml.cpp             the window key table and focus filtering
+#   MainWindowShellKeys.cpp         the window shortcut operations
 #   *.cpp                           menu items built in code, and counts of every kind of gesture
 #   Strings\en-US\Resources.resw    labels, menu text and undo labels
 #   AppSettings.cpp                 every value the app remembers (and the shared window settings)
@@ -479,10 +480,12 @@ foreach ($el in $xamlDoc.Descendants()) {
 # ---- 2. The window key table ----------------------------------------------------------------
 
 $windowCpp = 'MainWindow.xaml.cpp'
+$dispatchCpp = 'MainWindowShellKeys.cpp'
 $keyInit = Get-FunctionBody $windowCpp 'InitializeKeyboard'
-$keyDispatch = Get-FunctionBody $windowCpp 'OnKeyboardAccelerator'
-if ($null -eq $keyInit -or $null -eq $keyDispatch) {
-    $problems.Add('InitializeKeyboard or OnKeyboardAccelerator was not found in MainWindow.xaml.cpp; the key rows could not be built.')
+$keyRoute = Get-FunctionBody $windowCpp 'OnKeyboardAccelerator'
+$keyDispatch = Get-FunctionBody $dispatchCpp 'RunWindowShortcut'
+if ($null -eq $keyInit -or $null -eq $keyRoute -or $null -eq $keyDispatch -or $keyRoute -notmatch '\bRunWindowShortcut\s*\(') {
+    $problems.Add('The window key table, focus handler or RunWindowShortcut connection was not found; the key rows could not be built.')
 }
 else {
     # Each run of case labels shares one body.
@@ -503,15 +506,10 @@ else {
         $mod = $m.Groups[2].Value -replace 'Control', 'Ctrl' -replace '^None$', ''
         $combo = if ($mod) { "$mod+$k" } else { $k }
         $body = if ($caseBody.ContainsKey($k)) { $caseBody[$k] } else { '' }
-        if (-not $body) {
-            # A key handled before the switch, such as F7 and F8: take the code right after its test.
-            $at = $keyDispatch.IndexOf("VirtualKey::$k")
-            if ($at -ge 0) { $body = $keyDispatch.Substring($at, [Math]::Min(500, $keyDispatch.Length - $at)) }
-        }
-        if (-not $body) { $problems.Add("The key $combo is registered but OnKeyboardAccelerator has no case for it.") }
+        if (-not $body) { $problems.Add("The key $combo is registered but RunWindowShortcut has no case for it.") }
         $calls = Get-Calls $body 4
         [void](Add-Row -Key (New-UniqueKey "key:$combo") -Kind 'key' -Entry "Window shortcut $combo (root keyboard accelerator)" `
-            -SourceFiles @($windowCpp) -PrimaryFile $windowCpp -ModelOp $calls -NameText $calls -PaneHint 'Shell: window' -Verb (ConvertTo-LowerCamel (($calls -split '[();\s]+' | Where-Object { $_ } | Select-Object -First 1))))
+            -SourceFiles @($windowCpp, $dispatchCpp) -PrimaryFile $windowCpp -ModelOp $calls -NameText $calls -PaneHint 'Shell: window' -Verb (ConvertTo-LowerCamel (($calls -split '[();\s]+' | Where-Object { $_ } | Select-Object -First 1))))
     }
 }
 
