@@ -633,11 +633,20 @@ void AppCommandTests::HostFailuresBecomeFailedResults()
 {
     CommandHost host{};
     bool failContext{ true };
+    bool failEnablement{ false };
+    size_t contextReads{ 0 };
+    size_t failOnContextRead{ 0 };
     auto callbacks = host.Callbacks();
     callbacks.ReadContext = [&]()
     {
-        if (failContext) { throw std::runtime_error("context failure"); }
+        ++contextReads;
+        if (failContext || contextReads == failOnContextRead) { throw std::runtime_error("context failure"); }
         return host.Current;
+    };
+    callbacks.Enablement = [&](ApplicationCommand, CommandContext const&)
+    {
+        if (failEnablement) { throw std::runtime_error("enablement failure"); }
+        return host.Available;
     };
     host.Handler = [](ApplicationCommandRequest, CommandCompletion) { throw std::runtime_error("handler failure"); };
     commandkit::CommandRegistry registry{};
@@ -655,6 +664,47 @@ void AppCommandTests::HostFailuresBecomeFailedResults()
     VERIFY_IS_TRUE(invocation->HandlerStarted);
     VERIFY_IS_TRUE(invocation->Run->State() == commandkit::RunState::Failed);
     VERIFY_ARE_EQUAL(size_t{ 2 }, host.Results.size());
+
+    host.Requests.clear();
+    host.Results.clear();
+    failContext = true;
+    auto native = registry.Start(L"file.open");
+    VERIFY_IS_TRUE(native->State() == commandkit::RunState::Failed);
+    VERIFY_ARE_EQUAL(size_t{ 1 }, host.Results.size());
+    VERIFY_IS_TRUE(host.Results.back().Status == CommandStatus::Failed);
+    VERIFY_IS_TRUE(host.Requests.empty());
+
+    host.Results.clear();
+    VERIFY_IS_TRUE(registry.HandleKey({ 'O', commandkit::Ctrl }, {}) == commandkit::KeyResult::NotHandled);
+    VERIFY_IS_FALSE(host.Results.empty());
+    VERIFY_IS_TRUE(std::all_of(host.Results.begin(), host.Results.end(),
+        [](CommandResult const& result) { return result.Status == CommandStatus::Failed; }));
+    VERIFY_IS_TRUE(host.Requests.empty());
+
+    host.Results.clear();
+    failContext = false;
+    failOnContextRead = contextReads + 2;
+    native = registry.Start(L"file.open");
+    VERIFY_IS_TRUE(native->State() == commandkit::RunState::Failed);
+    VERIFY_ARE_EQUAL(size_t{ 1 }, host.Results.size());
+    VERIFY_IS_TRUE(host.Results.back().Status == CommandStatus::Failed);
+    VERIFY_IS_TRUE(host.Requests.empty());
+
+    host.Results.clear();
+    failOnContextRead = 0;
+    failEnablement = true;
+    auto enabled = bindings.Enablement(L"file.open", host.Current);
+    VERIFY_IS_FALSE(enabled.Enabled);
+    VERIFY_ARE_EQUAL(std::wstring{ UnexpectedFailureMessageKey }, enabled.ReasonKey);
+    VERIFY_ARE_EQUAL(size_t{ 1 }, host.Results.size());
+    VERIFY_IS_TRUE(host.Results.back().Status == CommandStatus::Failed);
+
+    host.Results.clear();
+    native = registry.Start(L"file.open");
+    VERIFY_IS_TRUE(native->State() == commandkit::RunState::Failed);
+    VERIFY_ARE_EQUAL(size_t{ 1 }, host.Results.size());
+    VERIFY_IS_TRUE(host.Results.back().Status == CommandStatus::Failed);
+    VERIFY_IS_TRUE(host.Requests.empty());
 }
 
 void AppCommandTests::CreatedResultsExcludeExistingAndMovedObjects()

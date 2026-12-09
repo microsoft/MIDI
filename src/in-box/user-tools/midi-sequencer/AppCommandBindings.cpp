@@ -95,22 +95,36 @@ namespace midisequencer
 
         std::wstring WhyNot(_In_ CommandInfo const& info)
         {
-            if (Closed)
-            {
-                return Host.Text(CanceledMessageKey(CanceledReason::Closing));
-            }
             auto invocation = StartingFor(info.Id);
-            auto enabled = Enabled(info, invocation ? invocation->Request.Context : Host.ReadContext());
-            if (enabled.Enabled)
+            try
             {
-                return {};
-            }
+                if (Closed)
+                {
+                    if (invocation)
+                    {
+                        invocation->Result = CommandCanceled(CanceledReason::Closing);
+                    }
+                    return Host.Text(CanceledMessageKey(CanceledReason::Closing));
+                }
+                auto enabled = Enabled(info, invocation ? invocation->Request.Context : Host.ReadContext());
+                if (enabled.Enabled)
+                {
+                    return {};
+                }
 
-            if (invocation)
-            {
-                invocation->Result = CommandNotAvailable(enabled.ReasonKey);
+                if (invocation)
+                {
+                    invocation->Result = CommandNotAvailable(enabled.ReasonKey);
+                }
+                return Host.Text(enabled.ReasonKey);
             }
-            return Host.Text(enabled.ReasonKey);
+            catch (...)
+            {
+                auto failed = CommandFailed(UnexpectedFailureMessageKey, L"Checking application command enablement threw.");
+                if (invocation) { invocation->Result = failed; }
+                else { Host.Report(info.Id, failed); }
+                return Host.Text(failed.MessageKey);
+            }
         }
 
         struct AwaitOperation
@@ -175,7 +189,8 @@ namespace midisequencer
             _Inout_ commandkit::Context& context)
         {
             auto invocation = owner->StartingFor(info->Id);
-            if (invocation)
+            auto const hasContext = static_cast<bool>(invocation);
+            if (hasContext)
             {
                 owner->Entered = true;
             }
@@ -183,11 +198,15 @@ namespace midisequencer
             {
                 invocation = std::make_shared<ApplicationCommandInvocation>();
                 invocation->Id = info->Id;
-                invocation->Request = { info->Operation, owner->Host.ReadContext(), {} };
+                invocation->Request.Operation = info->Operation;
             }
 
             try
             {
+                if (!hasContext)
+                {
+                    invocation->Request.Context = owner->Host.ReadContext();
+                }
                 ApplicationCommandArguments arguments{};
                 bool valid{ true };
                 if (context.Given(L"path"))
@@ -346,13 +365,23 @@ namespace midisequencer
     _Use_decl_annotations_
     CommandEnablement AppCommandBindings::Enablement(std::wstring_view id, CommandContext const& context) const
     {
-        auto const info = FindCommand(id);
-        if (!info || info->Operation == ApplicationCommand::None || !m_state->Registered ||
-            !m_state->Registry.Find(std::wstring{ id }))
+        auto const state = m_state;
+        try
         {
-            return { false, CommandUnknownMessageKey };
+            auto const info = FindCommand(id);
+            if (!info || info->Operation == ApplicationCommand::None || !state->Registered ||
+                !state->Registry.Find(std::wstring{ id }))
+            {
+                return { false, CommandUnknownMessageKey };
+            }
+            return state->Enabled(*info, context);
         }
-        return m_state->Enabled(*info, context);
+        catch (...)
+        {
+            auto failed = CommandFailed(UnexpectedFailureMessageKey, L"Checking application command enablement threw.");
+            state->Host.Report(id, failed);
+            return { false, std::move(failed.MessageKey) };
+        }
     }
 
     _Use_decl_annotations_
