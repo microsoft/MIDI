@@ -737,6 +737,53 @@ void AppCommandTests::ShellCommandsWaitForTheirRealCompletion()
     VERIFY_IS_TRUE(host.Requests.empty());
 }
 
+void AppCommandTests::SettingsReachesTheShellFromMenuAndKey()
+{
+    // Every command sent to the shell has a shell handler, so none can fall through to "not
+    // available" the way settings.open once did.
+    for (auto const& info : MappedCommands())
+    {
+        VERIFY_ARE_EQUAL(UsesShellCommand(info.Operation, CommandContext{}), ShellHandlerFor(info.Operation) != ShellCommandHandler::None);
+    }
+    VERIFY_IS_TRUE(ShellHandlerFor(ApplicationCommand::ShowSettings) == ShellCommandHandler::Settings);
+
+    CommandHost host{};
+    host.Current.Document = NoDocument;
+    host.Current.DocumentVersion = 0;
+    commandkit::CommandRegistry registry{};
+    AppCommandBindings bindings{ registry, host.Callbacks() };
+    VERIFY_IS_TRUE(bindings.Register().IsDone());
+    auto available = CommandEnablement{};
+    std::vector<ApplicationCommandRequest> shell{};
+    bindings.SetShellCallbacks({
+        .Enablement = [&available](ApplicationCommand, CommandContext const&) { return available; },
+        .Run = [&shell](ApplicationCommandRequest request, CommandCompletion complete)
+        {
+            shell.push_back(std::move(request));
+            complete(CommandDone());
+        },
+    });
+
+    // Edit > Settings and Ctrl+, reach the same shell route, with or without a song.
+    auto const menu = bindings.InvokeInContext(L"settings.open", commandkit::Source::Menu, host.Current);
+    VERIFY_IS_TRUE(menu->Result.has_value() && menu->Result->IsDone());
+    VERIFY_IS_TRUE(registry.HandleKey({ 0xbc, commandkit::Ctrl }, {}) == commandkit::KeyResult::Handled);
+    VERIFY_ARE_EQUAL(size_t{ 2 }, shell.size());
+    for (auto const& request : shell)
+    {
+        VERIFY_IS_TRUE(request.Operation == ApplicationCommand::ShowSettings);
+    }
+
+    // When the shell can't open Settings, neither route runs it.
+    available = { false, CommandShellMessageKey };
+    VERIFY_IS_FALSE(bindings.Enablement(L"settings.open", host.Current).Enabled);
+    auto const refused = bindings.InvokeInContext(L"settings.open", commandkit::Source::Menu, host.Current);
+    VERIFY_IS_TRUE(refused->Result.has_value() && refused->Result->Status == CommandStatus::NotAvailable);
+    VERIFY_IS_TRUE(registry.HandleKey({ 0xbc, commandkit::Ctrl }, {}) == commandkit::KeyResult::NotHandled);
+    VERIFY_ARE_EQUAL(size_t{ 2 }, shell.size());
+    VERIFY_IS_TRUE(host.Requests.empty());
+}
+
 void AppCommandTests::AboutKeepsItsCapturedHost()
 {
     CommandHost host{};

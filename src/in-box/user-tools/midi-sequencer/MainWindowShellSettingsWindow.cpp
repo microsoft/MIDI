@@ -223,4 +223,41 @@ namespace winrt::midisequencer::implementation
             THROW_HR_IF(RO_E_CLOSED, m_closing || m_dockManager.get() != manager);
         }
     }
+
+    seq::CommandResult MainWindow::ToggleShellSettings() noexcept
+    {
+        try
+        {
+            // The Settings tree's pane, as the windowing library's README names it.
+            constexpr wchar_t SettingsTreePane[] = L"settings:tree";
+            auto const owner = get_strong();
+            auto const manager = m_dockManager.get();
+            auto const settings = m_settingsWindow;
+            if (m_closing) { return seq::CommandCanceled(seq::CanceledReason::Closing); }
+            if (!manager || !settings) { return seq::CommandNotAvailable(L"ShellHostUnavailable"); }
+
+            // SettingsWindow::Open with nothing given closes a floating Settings window that has the
+            // keys, and otherwise opens it or brings it forward. Tell which it will do the same way.
+            auto const place = manager->Current().Find(SettingsTreePane);
+            auto const window = place ? manager->Current().Window(place->window) : nullptr;
+            auto const closes = window && !window->isMain && manager->FocusedWindow() == place->window;
+
+            ShellTransitionOperation operation{ *this };
+            settings->Open({}, {}, {});
+            if (m_closing) { return seq::CommandCanceled(seq::CanceledReason::Closing); }
+            if (manager != m_dockManager.get() || settings != m_settingsWindow)
+            {
+                return seq::CommandCanceled(seq::CanceledReason::Superseded);
+            }
+            if (!m_shellTransitionResult.IsDone()) { return m_shellTransitionResult; }
+            if (closes)
+            {
+                return settings->IsOpen() ? seq::CommandNotAvailable(L"ShellHostUnavailable") : seq::CommandDone();
+            }
+            return settings->IsOpen() && manager->FocusedPane() == SettingsTreePane ?
+                seq::CommandDone() : seq::CommandNotAvailable(L"ShellHostUnavailable");
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to open or close the Settings window.")
+        return seq::CommandFailed(seq::UnexpectedFailureMessageKey, L"The Settings window could not be opened or closed.");
+    }
 }

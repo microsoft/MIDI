@@ -53,6 +53,7 @@ public:
     TEST_METHOD(InvocationCapturesOnceButEnablementDoesNot);
     TEST_METHOD(NativeTextTargetsNeverFallBackToTheSong);
     TEST_METHOD(ShellCommandsWaitForTheirRealCompletion);
+    TEST_METHOD(SettingsReachesTheShellFromMenuAndKey);
     TEST_METHOD(AboutKeepsItsCapturedHost);
     TEST_METHOD(RemoteDialogAllowsSongChangesAfterOpening);
     TEST_METHOD(SequenceInfoKeepsTypedEditsAcrossVersionChanges);

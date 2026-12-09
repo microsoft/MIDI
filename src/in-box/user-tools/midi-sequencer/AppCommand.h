@@ -325,6 +325,23 @@ namespace midisequencer
     bool IsSettingsCommand(_In_ ApplicationCommand operation) noexcept;
     bool UsesShellCommand(_In_ ApplicationCommand operation, _In_ CommandContext const& context) noexcept;
 
+    // The shell's handler for each command UsesShellCommand sends it from outside a text box, and
+    // None for every other command. The shell runs and enables commands by this, so a command sent
+    // to the shell without a handler here is a defect the tests catch.
+    enum class ShellCommandHandler
+    {
+        None,
+        CloseWindow,
+        EventList,
+        StageView,
+        Layout,
+        Dialog,
+        Information,
+        Settings,
+    };
+
+    ShellCommandHandler ShellHandlerFor(_In_ ApplicationCommand operation) noexcept;
+
     // A canonical operation (section 3.1): the one call that every way of asking for it uses, under
     // its permanent id.
     struct CommandInfo
