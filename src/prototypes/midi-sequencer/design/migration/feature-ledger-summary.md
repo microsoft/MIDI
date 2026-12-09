@@ -32,14 +32,14 @@ This file is made by `New-FeatureLedger.ps1`. Do not edit it by hand.
 | F24 | Event list | 4 | 1 | 1 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 |
 | F25 | Clipboard | 16 | 1 | 0 | 3 | 6 | 0 | 6 | 0 | 0 | 0 | 0 |
 | F26 | Provenance | 2 | 1 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 |
-| F27 | Application behavior | 54 | 5 | 0 | 2 | 0 | 0 | 14 | 11 | 0 | 0 | 22 |
-| Total | | 753 | 147 | 6 | 62 | 179 | 18 | 180 | 60 | 26 | 13 | 62 |
+| F27 | Application behavior | 56 | 5 | 0 | 2 | 0 | 0 | 14 | 11 | 0 | 0 | 24 |
+| Total | | 755 | 147 | 6 | 62 | 179 | 18 | 180 | 60 | 26 | 13 | 64 |
 
 ## Rows by owner
 
 | Owner | Role | Rows |
 | --- | --- | ---: |
-| B | Shell and integration | 50 |
+| B | Shell and integration | 52 |
 | C | Application and commands | 303 |
 | D | Settings and shortcuts | 65 |
 | E | Clip editors | 250 |
@@ -49,7 +49,7 @@ This file is made by `New-FeatureLedger.ps1`. Do not edit it by hand.
 
 | Status | Rows |
 | --- | ---: |
-| not yet checked | 753 |
+| not yet checked | 755 |
 | checked in old UI | 0 |
 | checked in new UI | 0 |
 | not applicable | 0 |
@@ -61,7 +61,7 @@ Where each row's command ID comes from. `auto` and `curated` IDs are candidates.
 | Source | Rows |
 | --- | ---: |
 | auto | 635 |
-| curated | 90 |
+| curated | 92 |
 | mapped | 28 |
 
 | Mapped ID | Operation | Rows |
@@ -89,7 +89,7 @@ None.
 
 ## Resource keys not found by the scanner
 
-The scanner didn't find 281 of 3362 keys in Resources.resw in any source file or x:Uid. That doesn't mean they're unused: code can build a key name at run time and look it up. Don't remove them because of this list. They're listed so they aren't lost, and they aren't part of the ledger.
+The scanner didn't find 281 of 3368 keys in Resources.resw in any source file or x:Uid. That doesn't mean they're unused: code can build a key name at run time and look it up. Don't remove them because of this list. They're listed so they aren't lost, and they aren't part of the ledger.
 
 `BlockRhythmBarHelp`, `BlockRhythmBeatHelp`, `BlockRhythmChordChangeHelp`, `BlockRhythmPatternHelp`, `BlockRhythmStepHelp`, `BlockVoicingAsWrittenHelp`, `BlockVoicingCloseHelp`, `BlockVoicingDrop2Help`, `BlockVoicingOpenHelp`, `ControllerName1`, `ControllerName10`, `ControllerName11`, `ControllerName2`, `ControllerName4`, `ControllerName5`, `ControllerName64`, `ControllerName65`, `ControllerName66`, `ControllerName67`, `ControllerName7`, `ControllerName71`, `ControllerName72`, `ControllerName73`, `ControllerName74`, `ControllerName8`, `ControllerName91`, `ControllerName93`, `ControllerName94`, `DecodeLabelAttribute`, `DecodeLabelBank`, `DecodeLabelBend`, `DecodeLabelBytes`, `DecodeLabelController`, `DecodeLabelForm`, `DecodeLabelFrame`, `DecodeLabelFunctionBlock`, `DecodeLabelIndex`, `DecodeLabelKeySignature`, `DecodeLabelName`, `DecodeLabelNote`
 

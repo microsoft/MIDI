@@ -53,6 +53,7 @@
         @{ Stem = '^(App(\.xaml)?|main)$';                                  Family = 'F27'; Owner = 'B'; Pane = 'Shell: startup' }
         @{ Stem = '^CommandLineOptions$';                                   Family = 'F01'; Owner = 'B'; Pane = 'Shell: startup' }
         @{ Stem = '^NativeTextCommands$';                                  Family = 'F27'; Owner = 'B'; Pane = 'Shell: text command targets' }
+        @{ Stem = '^ShellInformationCommands$';                            Family = 'F27'; Owner = 'B'; Pane = 'Main menu: Help' }
         @{ Stem = '^(ThemePalette|PixelSnap|WrapPanel|DialogParts|StringResources|BackgroundWork|Telemetry|pch|resource|KeyRouting)$'; Family = 'F27'; Owner = 'B'; Pane = 'Shell: window' }
 
         # C: application and commands

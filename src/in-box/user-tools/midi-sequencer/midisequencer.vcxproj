@@ -204,6 +204,7 @@
     <ClInclude Include="AppCommand.h" />
     <ClInclude Include="AppCommandBindings.h" />
     <ClInclude Include="NativeTextCommands.h" />
+    <ClInclude Include="ShellInformationCommands.h" />
     <ClInclude Include="AppDocument.h" />
     <ClInclude Include="AppSelection.h" />
     <ClInclude Include="SongSwitch.h" />
@@ -563,6 +564,7 @@
     <ClCompile Include="MainWindowShellKeys.cpp" />
     <ClCompile Include="MainWindowShellClose.cpp" />
     <ClCompile Include="NativeTextCommands.cpp" />
+    <ClCompile Include="ShellInformationCommands.cpp" />
     <ClCompile Include="MainWindowCommands.cpp" />
     <ClCompile Include="MainWindowPlayheadPosition.cpp" />
     <ClCompile Include="ClipSelection.cpp">

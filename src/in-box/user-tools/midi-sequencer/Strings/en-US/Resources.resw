@@ -10439,6 +10439,24 @@ Other events it plays: {2}</value>
   <data name="ShellTextCommandFailed" xml:space="preserve">
     <value>The text command couldn't be completed.</value>
   </data>
+  <data name="ShellHelpFailed" xml:space="preserve">
+    <value>The Sequencer guide couldn't be opened in your browser.</value>
+  </data>
+  <data name="ShellAboutFailed" xml:space="preserve">
+    <value>Information about the app couldn't be shown.</value>
+  </data>
+  <data name="ShellHostUnavailable" xml:space="preserve">
+    <value>This window is no longer available.</value>
+  </data>
+  <data name="ShellAboutAlreadyOpen" xml:space="preserve">
+    <value>Information about the app is already open.</value>
+  </data>
+  <data name="ShellAboutTitle" xml:space="preserve">
+    <value>About Windows MIDI Sequencer</value>
+  </data>
+  <data name="ShellAboutBody" xml:space="preserve">
+    <value>Part of Windows MIDI Services.&#xA;&#xA;Record and play MIDI with clips, patterns, and a timeline.&#xA;&#xA;Copyright (c) Microsoft Corporation and Contributors.&#xA;Licensed under the MIT license.</value>
+  </data>
   <data name="CommandNotAvailableNothingToImport" xml:space="preserve">
     <value>This file contains nothing to import.</value>
   </data>
