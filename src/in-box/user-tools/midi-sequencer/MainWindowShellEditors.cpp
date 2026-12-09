@@ -94,6 +94,8 @@ namespace winrt::midisequencer::implementation
     _Use_decl_annotations_
     void MainWindow::PublishShellClipEditor(seq::ClipEditorTarget const& target) noexcept
     {
+        auto stage = L"validateTarget";
+        seq::TraceOperation(L"clip.editor.publish", L"begin");
         try
         {
             auto const owner = get_strong();
@@ -103,21 +105,25 @@ namespace winrt::midisequencer::implementation
             auto const existing = m_shellClipEditors.find(id);
             if (existing != m_shellClipEditors.end())
             {
+                stage = L"attachExisting";
                 auto const slot = existing->second;
                 THROW_HR_IF(RO_E_CLOSED, !SameTarget(slot->Target, target));
                 AttachShellClipEditor(slot);
                 return;
             }
 
+            stage = L"createSlot";
             auto slot = std::make_shared<ShellClipEditorSlot>();
             slot->Id = id;
             slot->Target = target;
             slot->Manager = m_dockManager;
             slot->Container = controls::Border{};
+            stage = L"createPane";
             auto const child = CreateClipEditorPane(target);
             slot->Child = child;
             auto rollback = wil::scope_exit([&]() noexcept { RetireClipEditorPane(child); });
             THROW_HR_IF(RO_E_CLOSED, m_closing || m_dockManager.get() != manager || !m_clipEditors.FindTarget(target));
+            stage = L"rememberSlot";
             auto const inserted = m_shellClipEditors.emplace(id, slot).second;
             THROW_HR_IF(RO_E_CLOSED, !inserted);
             auto remove = wil::scope_exit([&]() noexcept
@@ -126,17 +132,20 @@ namespace winrt::midisequencer::implementation
                 if (found != m_shellClipEditors.end() && found->second == slot &&
                     slot->Child == child && SameTarget(slot->Target, target)) { m_shellClipEditors.erase(found); }
             });
+            stage = L"setChild";
             slot->Container.Child(child);
             THROW_HR_IF(RO_E_CLOSED, !ShellClipEditorCurrent(slot) || slot->Child != child || !SameTarget(slot->Target, target));
             remove.release();
             rollback.release();
 
             // A new tab has a live presenter now, even while the old same-ID registration is Busy.
+            stage = L"queueAttachment";
             AttachShellClipEditor(slot);
+            seq::TraceOperation(L"clip.editor.publish", L"attachmentReturned");
         }
         catch (...)
         {
-            LOG_CAUGHT_EXCEPTION();
+            seq::TraceOperationFailure(L"clip.editor.publish", stage, LOG_CAUGHT_EXCEPTION());
             ReportShellEditorFailure();
         }
     }
@@ -237,6 +246,8 @@ namespace winrt::midisequencer::implementation
     _Use_decl_annotations_
     void MainWindow::AttachShellClipEditor(std::shared_ptr<ShellClipEditorSlot> slot) noexcept
     {
+        auto stage = L"captureRequest";
+        seq::TraceOperation(L"clip.editor.attach", L"begin");
         try
         {
             auto const owner = get_strong();
@@ -269,9 +280,18 @@ namespace winrt::midisequencer::implementation
                         }
                         return;
                     }
+                    seq::TraceOperation(L"clip.editor.attach", L"dispatch");
                     window->AttachShellClipEditorNow(current, navigation, focusedPane, focusedWindow);
                 }
-                MIDIAPP_CATCH_AND_LOG(L"Unable to continue a pending clip editor attachment.")
+                catch (winrt::hresult_error const& ex)
+                {
+                    seq::TraceOperationFailure(L"clip.editor.attach", L"dispatch", static_cast<HRESULT>(ex.code()));
+                    MIDIAPP_LOG_HRESULT_EXCEPTION(ex, L"Unable to continue a pending clip editor attachment.");
+                }
+                catch (...)
+                {
+                    seq::TraceOperationFailure(L"clip.editor.attach", L"dispatch", LOG_CAUGHT_EXCEPTION());
+                }
             };
             auto post = [weak = get_weak(), work]() noexcept
             {
@@ -284,12 +304,13 @@ namespace winrt::midisequencer::implementation
                 }
                 catch (...)
                 {
-                    LOG_CAUGHT_EXCEPTION();
+                    seq::TraceOperationFailure(L"clip.editor.attach", L"enqueue", LOG_CAUGHT_EXCEPTION());
                     window->ReportShellEditorFailure();
                 }
             };
             if (retiring)
             {
+                stage = L"waitForRetirement";
                 THROW_HR_IF(E_UNEXPECTED, slot->Registration);
                 // This continuation belongs to the new request, not the old retirement's pane ID.
                 retiring->AttachAfterRemoval = post;
@@ -298,11 +319,12 @@ namespace winrt::midisequencer::implementation
                 return;
             }
             // Navigation can publish from a transition hook or a factory. Attach after it returns.
+            stage = L"enqueue";
             post();
         }
         catch (...)
         {
-            LOG_CAUGHT_EXCEPTION();
+            seq::TraceOperationFailure(L"clip.editor.attach", stage, LOG_CAUGHT_EXCEPTION());
             ReportShellEditorFailure();
         }
     }
@@ -311,6 +333,8 @@ namespace winrt::midisequencer::implementation
     void MainWindow::AttachShellClipEditorNow(std::shared_ptr<ShellClipEditorSlot> slot, uint64_t navigation,
         std::wstring const& focusedPane, docking::WindowId focusedWindow) noexcept
     {
+        auto stage = L"validateTarget";
+        seq::TraceOperation(L"clip.editor.attachNow", L"begin");
         try
         {
             auto const owner = get_strong();
@@ -321,6 +345,7 @@ namespace winrt::midisequencer::implementation
             auto const child = slot->Child;
             if (!slot->Registration)
             {
+                stage = L"buildPaneSpec";
                 THROW_HR_IF(E_UNEXPECTED, manager->Pane(slot->Id) != nullptr);
                 docking::ui::PaneSpec spec{};
                 spec.id = slot->Id;
@@ -347,12 +372,14 @@ namespace winrt::midisequencer::implementation
                 slot->Registering = true;
                 try
                 {
+                    stage = L"registerPane";
                     manager->RegisterPane(std::move(spec));
                     if (m_closing || m_dockManager.get() != manager)
                     {
                         slot->Registering = false;
                         return;
                     }
+                    stage = L"captureRegistration";
                     if (!slot->Removed && !slot->Registration) { slot->Registration = manager->Registration(slot->Id); }
                 }
                 catch (...)
@@ -378,10 +405,12 @@ namespace winrt::midisequencer::implementation
             if (navigation == m_editorNavigation && m_editorClipId == target.Context.ClipId &&
                 manager->FocusedPane() == focusedPane && manager->FocusedWindow() == focusedWindow)
             {
+                stage = L"openPane";
                 result = OpenShellPane(slot->Id);
             }
             else if (!manager->Current().Contains(slot->Id))
             {
+                stage = L"changeLayout";
                 // A delayed tab must not replace the tab or focus selected by a later navigation.
                 auto const fallback = manager->Pane(slot->Id)->defaultPlace;
                 ShellTransitionOperation operation{ *this };
@@ -399,12 +428,15 @@ namespace winrt::midisequencer::implementation
                 else if (!m_shellTransitionResult.IsDone()) { result = m_shellTransitionResult; }
                 else if (!opened) { result = seq::CommandNotAvailable(L"ShellHostUnavailable"); }
             }
+            stage = L"rememberOpening";
             if (result.IsDone() && !slot->Retiring) { RememberShellClipEditorOpening(slot); }
+            stage = L"reportResult";
             ReportShellDialogResult(result);
+            seq::TraceOperation(L"clip.editor.attachNow", L"resultReported");
         }
         catch (...)
         {
-            LOG_CAUGHT_EXCEPTION();
+            seq::TraceOperationFailure(L"clip.editor.attachNow", stage, LOG_CAUGHT_EXCEPTION());
             ReportShellEditorFailure();
         }
     }
@@ -752,8 +784,10 @@ namespace winrt::midisequencer::implementation
         }
     }
 
-    void MainWindow::ReportShellEditorFailure() noexcept
+    _Use_decl_annotations_
+    void MainWindow::ReportShellEditorFailure(std::source_location source) noexcept
     {
+        seq::TraceOperation(L"clip.editor", L"reportFailure", source);
         try
         {
             auto result = seq::CommandFailed(seq::UnexpectedFailureMessageKey, L"The shell could not update a clip editor pane.");

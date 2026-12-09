@@ -7,6 +7,8 @@
 
 #pragma once
 
+#include <source_location>
+
 class MidiSequencerTelemetryProvider : public wil::TraceLoggingProvider
 {
     IMPLEMENT_TRACELOGGING_CLASS_WITH_MICROSOFT_TELEMETRY(
@@ -21,3 +23,29 @@ class MidiSequencerTelemetryProvider : public wil::TraceLoggingProvider
 #define MIDIAPP_TELEMETRY_EVENT_PREFIX  "MidiSequencer"
 
 #include "MidiAppTelemetry.h"
+
+namespace midisequencer
+{
+    inline void TraceOperation(_In_z_ wchar_t const* operation, _In_z_ wchar_t const* stage,
+        _In_ std::source_location source = std::source_location::current()) noexcept
+    {
+        TraceLoggingWrite(MidiSequencerTelemetryProvider::Provider(), "MidiSequencer.Operation",
+            TraceLoggingLevel(WINEVENT_LEVEL_INFO),
+            TraceLoggingWideString(operation, "operation"),
+            TraceLoggingWideString(stage, "stage"),
+            TraceLoggingString(source.function_name(), "caller"),
+            TraceLoggingUInt32(source.line(), "line"));
+    }
+
+    inline void TraceOperationFailure(_In_z_ wchar_t const* operation, _In_z_ wchar_t const* stage,
+        _In_ HRESULT result, _In_ std::source_location source = std::source_location::current()) noexcept
+    {
+        TraceLoggingWrite(MidiSequencerTelemetryProvider::Provider(), "MidiSequencer.OperationFailed",
+            TraceLoggingLevel(WINEVENT_LEVEL_ERROR),
+            TraceLoggingWideString(operation, "operation"),
+            TraceLoggingWideString(stage, "stage"),
+            TraceLoggingHResult(result, "hresult"),
+            TraceLoggingString(source.function_name(), "caller"),
+            TraceLoggingUInt32(source.line(), "line"));
+    }
+}

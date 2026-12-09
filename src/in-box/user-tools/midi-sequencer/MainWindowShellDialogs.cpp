@@ -64,11 +64,12 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    void MainWindow::ReportShellDialogResult(seq::CommandResult& result) noexcept
+    void MainWindow::ReportShellDialogResult(seq::CommandResult& result, std::source_location source) noexcept
     {
         if (result.IsDone()) { return; }
         try
         {
+            seq::TraceOperation(L"shell.dialog", L"reportResult", source);
             MIDIAPP_LOG_INFO(seq::DescribeForLog(L"shell.dialog", result).c_str());
             auto const canceled = result.Status == seq::CommandStatus::Canceled &&
                 (result.WhyCanceled == seq::CanceledReason::Person || result.WhyCanceled == seq::CanceledReason::Closing);

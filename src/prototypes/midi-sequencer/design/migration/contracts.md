@@ -726,6 +726,12 @@ An in-progress background-color gesture may finish its deferred cancellation aft
 
 These are consumer-only changes. The provider's secondary title-height restoration error is outside this correction. Live startup, high-contrast changes and early/normal close remain unverified until separately approved checks.
 
+### 9.20 Startup editor diagnostics and acceptance
+
+Sequencer writes command details to the `Microsoft.Windows.Midi2.Sequencer` ETW provider, not an app-data log file. Capture that provider before launch when checking startup failures. Editor publication, template/controller creation and attachment report their operation and stage; caught failures include their HRESULT. Generic status reporting also records its caller and source line. These diagnostics do not include MIDI message contents.
+
+A default new song creates a notes clip and opens its editor. Startup acceptance therefore requires a visible clip-editor pane and its canvas, not just an empty editor slot. Empty-slot AutomationIds include the actual layout node ID; `pane.clipEditorSlot:default` is only a temporary input to layout normalization and must not be a fixed probe expectation.
+
 ## 10. Decisions still open
 
 - **Which Settings are journaled.** Section 6.4 sets the rule. D marks each Settings row in the ledger at step 2.

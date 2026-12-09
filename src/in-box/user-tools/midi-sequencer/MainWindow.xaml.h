@@ -7,6 +7,8 @@
 
 #pragma once
 
+#include <source_location>
+
 #include "MainWindow.g.h"
 #include "ClipEditorController.h"
 
@@ -296,7 +298,8 @@ namespace winrt::midisequencer::implementation
             _In_ controls::FontIcon const& play) noexcept;
         void UpdateStatusBar() noexcept;
         void UpdateClockStatus() noexcept;
-        void ShowMessage(_In_ winrt::hstring const& text) noexcept;
+        void ShowMessage(_In_ winrt::hstring const& text,
+            _In_ std::source_location source = std::source_location::current()) noexcept;
         void OnFrame() noexcept;
         void OnServiceTimer() noexcept;
 
@@ -370,7 +373,7 @@ namespace winrt::midisequencer::implementation
         seq::CommandResult RememberShellClipEditorOpenings() noexcept;
         void FinishShellClipEditorTransition(_In_ docking::DockTransition const& transition, _In_ docking::DockTransitionOutcome outcome) noexcept;
         seq::CommandResult RetireShellClipEditors() noexcept;
-        void ReportShellEditorFailure() noexcept;
+        void ReportShellEditorFailure(_In_ std::source_location source = std::source_location::current()) noexcept;
         void ConfigureShellTransitions(_Inout_ docking::ui::DockOptions& options);
         struct ShellTransitionOperation
         {
@@ -495,7 +498,8 @@ namespace winrt::midisequencer::implementation
         void ShowRecentSequences(_In_ seq::CommandCompletion complete = {});
         std::wstring ShowFileDialog(_In_ bool save, _In_ std::wstring const& defaultName, _In_ std::vector<std::pair<std::wstring, std::wstring>> const& filters, _In_ bool folders = false, _In_ std::wstring const& startFolder = {}) noexcept;
         seq::CommandResult ShowFileDialogInRoot(_In_ xaml::XamlRoot const& root, _In_ bool save, _In_ std::wstring const& defaultName, _In_ std::vector<std::pair<std::wstring, std::wstring>> const& filters, _Out_ std::wstring& selectedPath, _In_ bool folders = false, _In_ std::wstring const& startFolder = {}) noexcept;
-        void ReportShellDialogResult(_Inout_ seq::CommandResult& result) noexcept;
+        void ReportShellDialogResult(_Inout_ seq::CommandResult& result,
+            _In_ std::source_location source = std::source_location::current()) noexcept;
         std::wstring DocumentsFolder(_In_ std::wstring const& subfolder) noexcept;
 
         // Records the changes for undo, marks the sequence changed, and redraws. False on refusal.

@@ -54,6 +54,8 @@ namespace winrt::midisequencer::implementation
     _Use_decl_annotations_
     void MainWindow::OpenClipInEditor(std::wstring clipId, std::wstring trackId, seq::PlacementId placement) noexcept
     {
+        auto stage = L"finishPreviousEdit";
+        seq::TraceOperation(L"clip.openEditor", L"begin");
         try
         {
             auto const owner = get_strong();
@@ -70,6 +72,7 @@ namespace winrt::midisequencer::implementation
             auto const changed = m_editorClipId != clipId;
             if (changed) { SaveClipEditorView(); }
 
+            stage = L"openTarget";
             auto const problem = m_clipEditors.Open(m_doc, { m_document.Id(), clipId, trackId, placement });
             if (problem != seq::StaleReason::None)
             {
@@ -85,6 +88,7 @@ namespace winrt::midisequencer::implementation
 
             // Replacing shell content can synchronously navigate again. The legacy widgets still show
             // the previous clip, so its ids stay until those widgets show this one.
+            stage = L"reconcilePanes";
             ReconcileClipEditorPanes();
             if (navigation != m_editorNavigation || !m_clipEditors.FindTarget(opened)) { return; }
 
@@ -94,6 +98,7 @@ namespace winrt::midisequencer::implementation
             m_editorTrackId = std::move(trackId);
             auto const publishedNavigation = ++m_editorNavigation;
 
+            stage = L"refreshLegacyView";
             EditorPanel().Visibility(xaml::Visibility::Visible);
 
             if (changed)
@@ -108,12 +113,30 @@ namespace winrt::midisequencer::implementation
             if (m_closing || publishedNavigation != m_editorNavigation || !m_clipEditors.FindTarget(opened)) { return; }
             try
             {
+                stage = L"publishTarget";
                 auto publish = m_publishClipEditorPane;
                 if (publish) { publish(opened); }
+                seq::TraceOperation(L"clip.openEditor", L"publicationReturned");
             }
-            MIDIAPP_CATCH_AND_LOG(L"Unable to publish a clip editor target to the shell.")
+            catch (winrt::hresult_error const& ex)
+            {
+                seq::TraceOperationFailure(L"clip.openEditor", stage, static_cast<HRESULT>(ex.code()));
+                MIDIAPP_LOG_HRESULT_EXCEPTION(ex, L"Unable to publish a clip editor target to the shell.");
+            }
+            catch (...)
+            {
+                seq::TraceOperationFailure(L"clip.openEditor", stage, LOG_CAUGHT_EXCEPTION());
+            }
         }
-        MIDIAPP_CATCH_AND_LOG(L"Unable to open a clip in the editor.")
+        catch (winrt::hresult_error const& ex)
+        {
+            seq::TraceOperationFailure(L"clip.openEditor", stage, static_cast<HRESULT>(ex.code()));
+            MIDIAPP_LOG_HRESULT_EXCEPTION(ex, L"Unable to open a clip in the editor.");
+        }
+        catch (...)
+        {
+            seq::TraceOperationFailure(L"clip.openEditor", stage, LOG_CAUGHT_EXCEPTION());
+        }
     }
 
     void MainWindow::CloseEditor() noexcept
