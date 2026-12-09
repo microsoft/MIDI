@@ -22,6 +22,7 @@
 #include "MainWindow.xaml.h"
 
 #include "ChordClipboard.h"
+#include "ClipboardAccess.h"
 #include "Harmony.h"
 #include "NoteClipboard.h"
 #include "StringResources.h"
@@ -61,40 +62,6 @@ namespace winrt::midisequencer::implementation
         {
             return content != nullptr && (content.Contains(seq::NoteClipboardFormat::ClipFile) ||
                 content.Contains(transfer::StandardDataFormats::Text()));
-        }
-
-        // The bytes of a clipboard format: a stream from DataPackage, or the memory a Win32 app gave
-        // SetClipboardData. Empty when it can't be read; null when it's over the limit, unread.
-        foundation::IAsyncOperation<streams::IBuffer> ReadClipboardBytesAsync(foundation::IInspectable data)
-        {
-            streams::IRandomAccessStream stream{ nullptr };
-
-            if (auto const direct = data.try_as<streams::IRandomAccessStream>())
-            {
-                stream = direct;
-            }
-            else if (auto const reference = data.try_as<streams::IRandomAccessStreamReference>())
-            {
-                stream = co_await reference.OpenReadAsync();
-            }
-            else if (auto const buffer = data.try_as<streams::IBuffer>())
-            {
-                co_return buffer;
-            }
-
-            if (stream == nullptr)
-            {
-                co_return streams::Buffer{ uint32_t{ 0 } };
-            }
-
-            if (stream.Size() > seq::MaximumChordClipboardBytes)
-            {
-                co_return nullptr;
-            }
-
-            auto const size = static_cast<uint32_t>(stream.Size());
-            streams::Buffer buffer{ size };
-            co_return co_await stream.GetInputStreamAt(0).ReadAsync(buffer, size, streams::InputStreamOptions::None);
         }
 
         foundation::IAsyncOperation<streams::IRandomAccessStream> StreamOfAsync(std::vector<uint8_t> bytes)
@@ -531,13 +498,19 @@ namespace winrt::midisequencer::implementation
     // ---------------------------------------------------------------- delete, cut, copy
 
     // Ctrl+A on the row, once it was clicked last (MainWindowKeyboard.cpp).
-    void MainWindow::SelectAllChords() noexcept
+    _Use_decl_annotations_
+    seq::CommandResult MainWindow::SelectAllChords(std::optional<seq::CommandContext> context) noexcept
     {
         try
         {
+            if (context)
+            {
+                auto applicable = CheckEditCommandContext(*context, false, false);
+                if (!applicable.IsDone()) { return applicable; }
+            }
             if (!m_doc.Harmony)
             {
-                return;
+                return seq::CommandNotAvailable(seq::EditTargetMessageKey);
             }
 
             std::vector<size_t> all(m_doc.Harmony->Chords.size());
@@ -547,44 +520,69 @@ namespace winrt::midisequencer::implementation
                 all[i] = i;
             }
 
-            SetChordSelection(all, m_selectedChord < all.size() ? m_selectedChord : 0);
+            auto const selected = context ? (context->Editing->Chords.empty() ? size_t{ 0 } : context->Editing->Chords.front()) : m_selectedChord;
+            SetChordSelection(all, selected < all.size() ? selected : 0);
             ShowMessage(res::FormatString(L"ChordsAllSelectedFormat", all.size()));
             InvalidateArrange();
+            return seq::CommandDone();
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to pick every chord.")
-    }
-
-    void MainWindow::DeleteSelectedChords() noexcept
-    {
-        try
-        {
-            auto const selected = SelectedChordIndices();
-
-            if (selected.empty())
-            {
-                return;
-            }
-
-            ClearChordSelection();
-            EditHarmony(res::GetString(L"UndoDeleteChords"), [&selected](seq::HarmonyTrack& harmony)
-            {
-                seq::DeleteChords(harmony, selected);
-            });
-        }
-        MIDIAPP_CATCH_AND_LOG(L"Unable to delete the chords.")
+        return seq::CommandFailed(seq::UnexpectedFailureMessageKey, L"Selecting all chords threw.");
     }
 
     _Use_decl_annotations_
-    winrt::fire_and_forget MainWindow::CopySelectedChordsAsync(bool cut)
+    seq::CommandResult MainWindow::DeleteSelectedChords(std::optional<seq::CommandContext> context) noexcept
+    {
+        try
+        {
+            if (context)
+            {
+                auto applicable = CheckEditCommandContext(*context, false, false);
+                if (!applicable.IsDone()) { return applicable; }
+            }
+            auto const selected = context ? context->Editing->Chords : SelectedChordIndices();
+
+            if (selected.empty())
+            {
+                return seq::CommandDone();
+            }
+            if (!m_doc.Harmony || std::any_of(selected.begin(), selected.end(),
+                [&](size_t index) { return index >= m_doc.Harmony->Chords.size(); }))
+            {
+                return seq::CommandStale(seq::StaleReason::ObjectGone);
+            }
+
+            ClearChordSelection();
+            return EditHarmony(res::GetString(L"UndoDeleteChords"), [&selected](seq::HarmonyTrack& harmony)
+            {
+                seq::DeleteChords(harmony, selected);
+            }, context);
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to delete the chords.")
+        return seq::CommandFailed(seq::UnexpectedFailureMessageKey, L"Deleting the chords threw.");
+    }
+
+    _Use_decl_annotations_
+    winrt::fire_and_forget MainWindow::CopySelectedChordsAsync(bool cut, seq::CommandCompletion complete,
+        std::optional<seq::CommandContext> captured)
     {
         auto strong = get_strong();
 
         try
         {
-            auto const selected = SelectedChordIndices();
+            auto command = captured ? std::move(*captured) : CaptureEditCommandContext(CaptureApplicationCommandContext());
+            auto applicable = CheckEditCommandContext(command, false, false);
+            if (!applicable.IsDone()) { complete(std::move(applicable)); co_return; }
+            auto const& selected = command.Editing->Chords;
 
-            if (!m_doc.Harmony || selected.empty())
+            if (!m_doc.Harmony || !command.Editing->HasSelections || selected.empty())
             {
+                complete(seq::CommandNotAvailable(seq::EditSelectionMessageKey));
+                co_return;
+            }
+            if (std::any_of(selected.begin(), selected.end(), [&](size_t index) { return index >= m_doc.Harmony->Chords.size(); }))
+            {
+                complete(seq::CommandStale(seq::StaleReason::ObjectGone));
                 co_return;
             }
 
@@ -598,73 +596,76 @@ namespace winrt::midisequencer::implementation
             auto copied = seq::CopyChords(*m_doc.Harmony, selected, context);
             auto const count = copied.Chords.size();
 
-            // Cut takes the chords out now, as one undo step, while the clipboard fills.
-            if (cut)
-            {
-                ClearChordSelection();
-                EditHarmony(res::GetString(L"UndoCutChords"), [&selected](seq::HarmonyTrack& harmony)
-                {
-                    seq::DeleteChords(harmony, selected);
-                });
-            }
-
             transfer::DataPackage package{};
             package.RequestedOperation(cut ? transfer::DataPackageOperation::Move : transfer::DataPackageOperation::Copy);
             package.SetData(seq::NoteClipboardFormat::ClipFile, co_await StreamOfAsync(std::move(copied.ClipFile)));
+            applicable = CheckEditCommandContext(command, false, false);
+            if (!applicable.IsDone()) { complete(std::move(applicable)); co_return; }
             package.SetText(copied.Text);
 
             if (m_closing)
             {
+                complete(seq::CommandCanceled(seq::CanceledReason::Closing));
                 co_return;
             }
 
-            transfer::Clipboard::SetContent(package);
-
-            // So the chords stay on the clipboard after the app closes. Something else can have
-            // the clipboard open right after SetContent, so Flush gets a few tries.
-            winrt::apartment_context ui{};
-
-            for (int attempt = 0; attempt < 4; ++attempt)
+            auto const published = co_await seq::clipboard::PublishAsync(std::move(package));
+            auto result = seq::FinishClipboardCommand(published, cut, [&]()
             {
-                try
+                auto current = CheckEditCommandContext(command, false, false);
+                if (current.IsDone() && cut && GestureActive())
                 {
-                    transfer::Clipboard::Flush();
-                    break;
+                    return seq::CommandNotAvailable(seq::GestureMessageKey);
                 }
-                catch (...)
+                return current;
+            }, [&]()
+            {
+                if (cut)
                 {
+                    ClearChordSelection();
+                    return EditHarmony(res::GetString(L"UndoCutChords"), [&selected](seq::HarmonyTrack& harmony)
+                    {
+                        seq::DeleteChords(harmony, selected);
+                    }, command);
                 }
-
-                co_await winrt::resume_after(std::chrono::milliseconds{ 50 });
-                co_await ui;
-
-                if (m_closing)
-                {
-                    co_return;
-                }
+                return seq::CommandDone();
+            });
+            if (!result.IsDone())
+            {
+                ShowMessage(res::GetString(result.MessageKey));
+                complete(std::move(result));
+                co_return;
             }
-
             ShowMessage(res::FormatString(cut ? L"ChordsCutFormat" : L"ChordsCopiedFormat", count));
+            complete(std::move(result));
+            co_return;
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to copy the chords.")
+        ShowMessage(res::GetString(cut ? seq::ClipboardCutFailedMessageKey : seq::ClipboardCopyFailedMessageKey));
+        complete(seq::ClipboardPublicationFailed(cut));
     }
 
     // ---------------------------------------------------------------- paste
 
     _Use_decl_annotations_
-    winrt::fire_and_forget MainWindow::PasteChordsAsync(int64_t tick)
+    winrt::fire_and_forget MainWindow::PasteChordsAsync(int64_t tick, seq::CommandCompletion complete,
+        std::optional<seq::CommandContext> captured, seq::PasteFormat format)
     {
         auto strong = get_strong();
 
         try
         {
-            auto const song = m_document.Id();
+            auto const context = captured ? std::move(*captured) : CaptureEditCommandContext(CaptureApplicationCommandContext());
+            auto applicable = CheckEditCommandContext(context, false, true);
+            if (!applicable.IsDone()) { complete(std::move(applicable)); co_return; }
             auto const at = std::max<int64_t>(0, tick);
+            auto const bar = seq::TicksPerBar(m_doc.Meter.empty() ? seq::MeterChange{} : seq::MeterAtTick(m_doc.Meter, at));
             auto const content = transfer::Clipboard::GetContent();
 
             if (!ClipboardMayHaveChords(content))
             {
                 ShowMessage(res::GetString(L"PasteNoChords"));
+                complete(seq::CommandNotAvailable(L"PasteNoChords"));
                 co_return;
             }
 
@@ -672,7 +673,12 @@ namespace winrt::midisequencer::implementation
 
             if (content.Contains(seq::NoteClipboardFormat::ClipFile))
             {
-                auto const buffer = co_await ReadClipboardBytesAsync(co_await content.GetDataAsync(seq::NoteClipboardFormat::ClipFile));
+                auto data = co_await content.GetDataAsync(seq::NoteClipboardFormat::ClipFile);
+                applicable = CheckEditCommandContext(context, false, true);
+                if (!applicable.IsDone()) { complete(std::move(applicable)); co_return; }
+                auto const buffer = co_await seq::clipboard::ReadBytesAsync(std::move(data), static_cast<uint32_t>(seq::MaximumChordClipboardBytes));
+                applicable = CheckEditCommandContext(context, false, true);
+                if (!applicable.IsDone()) { complete(std::move(applicable)); co_return; }
 
                 if (buffer == nullptr)
                 {
@@ -684,19 +690,22 @@ namespace winrt::midisequencer::implementation
                 }
             }
 
-            if (!pasted.HasChords() && pasted.Status != seq::PastedChordsStatus::TooLarge && content.Contains(transfer::StandardDataFormats::Text()))
+            if (format != seq::PasteFormat::ClipFile && !pasted.HasChords() &&
+                pasted.Status != seq::PastedChordsStatus::TooLarge && content.Contains(transfer::StandardDataFormats::Text()))
             {
                 auto const text = co_await content.GetTextAsync();
+                applicable = CheckEditCommandContext(context, false, true);
+                if (!applicable.IsDone()) { complete(std::move(applicable)); co_return; }
 
                 // Hooktheory's JSON text wins over chord names (MainWindowHooktheory.cpp). The
                 // position is in the song that was open when the paste started.
-                if (m_closing || !StillApplies(L"clipboard.pasteChords", seq::EditPreconditions{ .Document = song }) ||
-                    PasteHooktheoryText(std::wstring_view{ text }, std::nullopt, at))
+                if (format == seq::PasteFormat::Automatic)
                 {
-                    co_return;
+                    seq::CommandResult result{};
+                    auto const handled = PasteHooktheoryText(std::wstring_view{ text }, std::nullopt, at, &result, context);
+                    if (handled || !result.IsDone()) { complete(std::move(result)); co_return; }
                 }
 
-                auto const bar = seq::TicksPerBar(m_doc.Meter.empty() ? seq::MeterChange{} : seq::MeterAtTick(m_doc.Meter, at));
                 auto fromText = seq::ReadChordsText(std::wstring_view{ text }, bar);
 
                 if (fromText.HasChords() || fromText.Status == seq::PastedChordsStatus::TooLarge)
@@ -705,35 +714,37 @@ namespace winrt::midisequencer::implementation
                 }
             }
 
-            if (m_closing || !StillApplies(L"clipboard.pasteChords", seq::EditPreconditions{ .Document = song }))
-            {
-                co_return;
-            }
+            applicable = CheckEditCommandContext(context, false, true);
+            if (!applicable.IsDone()) { complete(std::move(applicable)); co_return; }
 
             if (pasted.Status == seq::PastedChordsStatus::TooLarge)
             {
                 ShowMessage(res::GetString(L"PasteChordsTooLarge"));
+                complete(seq::CommandNotAvailable(L"PasteChordsTooLarge"));
                 co_return;
             }
 
             if (!pasted.HasChords())
             {
                 ShowMessage(res::GetString(L"PasteNoChords"));
+                complete(seq::CommandNotAvailable(L"PasteNoChords"));
                 co_return;
             }
 
             // The row may have been hidden while the clipboard was read.
             if (!m_doc.Harmony || m_doc.Harmony->Hidden)
             {
+                complete(seq::CommandStale(seq::StaleReason::ObjectGone));
                 co_return;
             }
 
             std::vector<size_t> placed{};
 
-            EditHarmony(res::GetString(L"UndoPasteChords"), [&](seq::HarmonyTrack& harmony)
+            auto result = EditHarmony(res::GetString(L"UndoPasteChords"), [&](seq::HarmonyTrack& harmony)
             {
                 placed = seq::PasteChords(harmony, pasted.Chords, pasted.Length, at);
-            });
+            }, context);
+            if (!result.IsDone()) { complete(std::move(result)); co_return; }
 
             SetChordSelection(placed, placed.empty() ? SIZE_MAX : placed.front());
             m_harmonyRowActive = true;
@@ -747,8 +758,11 @@ namespace winrt::midisequencer::implementation
             {
                 ShowMessage(res::FormatString(L"ChordsPastedFormat", placed.size()));
             }
+            complete(std::move(result));
+            co_return;
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to paste chords.")
+        complete(seq::CommandFailed(seq::ClipboardFailedMessageKey, L"Pasting the chords threw."));
     }
 
     // ---------------------------------------------------------------- the menu

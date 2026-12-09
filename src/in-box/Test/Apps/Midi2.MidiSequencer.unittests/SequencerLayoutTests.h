@@ -1,0 +1,24 @@
+// Copyright (c) Microsoft Corporation and Contributors.
+// Licensed under the MIT License
+// ============================================================================
+// This is part of Windows MIDI Services
+// Further information: https://aka.ms/midi
+// ============================================================================
+
+#pragma once
+
+#include <WexTestClass.h>
+
+class SequencerLayoutTests : public WEX::TestClass<SequencerLayoutTests>
+{
+public:
+    BEGIN_TEST_CLASS(SequencerLayoutTests)
+        TEST_CLASS_PROPERTY(L"TestClassification", L"Unit")
+    END_TEST_CLASS()
+
+    TEST_METHOD(EditorTabsBecomeOneSlotWithoutChangingTheLiveLayout);
+    TEST_METHOD(FloatingAndCollapsedGroupsKeepTheirPlacement);
+    TEST_METHOD(ReferencesDoNotRetainDocumentIds);
+    TEST_METHOD(SlotsSurviveSavingAgain);
+    TEST_METHOD(InvalidLayoutIsRejected);
+};

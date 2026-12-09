@@ -25,6 +25,7 @@
 #include "MainWindow.xaml.h"
 
 #include "ChordClipboard.h"
+#include "ClipboardAccess.h"
 #include "NoteClipboard.h"
 #include "StringResources.h"
 
@@ -42,51 +43,6 @@ namespace winrt::midisequencer::implementation
             return content != nullptr && (content.Contains(seq::NoteClipboardFormat::ClipFile) ||
                 content.Contains(seq::NoteClipboardFormat::StandardMidiFile) ||
                 content.Contains(transfer::StandardDataFormats::Text()));
-        }
-
-        // The bytes of a format another app put on the clipboard: a stream from DataPackage, or
-        // the memory a Win32 app gave SetClipboardData, which Windows hands over as a stream.
-        // Empty when it can't be read; tooLarge when it's over the limit, without reading it.
-        foundation::IAsyncOperation<streams::IBuffer> ReadClipboardBytesAsync(foundation::IInspectable data)
-        {
-            streams::IRandomAccessStream stream{ nullptr };
-
-            if (auto const direct = data.try_as<streams::IRandomAccessStream>())
-            {
-                stream = direct;
-            }
-            else if (auto const reference = data.try_as<streams::IRandomAccessStreamReference>())
-            {
-                stream = co_await reference.OpenReadAsync();
-            }
-            else if (auto const buffer = data.try_as<streams::IBuffer>())
-            {
-                co_return buffer;
-            }
-
-            if (stream == nullptr)
-            {
-                co_return streams::Buffer{ uint32_t{ 0 } };
-            }
-
-            if (stream.Size() > seq::MaximumNoteClipboardBytes)
-            {
-                co_return nullptr;
-            }
-
-            auto const size = static_cast<uint32_t>(stream.Size());
-            streams::Buffer buffer{ size };
-            co_return co_await stream.GetInputStreamAt(0).ReadAsync(buffer, size, streams::InputStreamOptions::None);
-        }
-
-        std::vector<uint8_t> BytesOf(streams::IBuffer const& buffer)
-        {
-            if (buffer == nullptr || buffer.Length() == 0)
-            {
-                return {};
-            }
-
-            return std::vector<uint8_t>(buffer.data(), buffer.data() + buffer.Length());
         }
 
         foundation::IAsyncOperation<streams::IRandomAccessStream> StreamOfAsync(std::vector<uint8_t> bytes)
@@ -206,24 +162,30 @@ namespace winrt::midisequencer::implementation
     // ---------------------------------------------------------------- copy and cut
 
     _Use_decl_annotations_
-    winrt::fire_and_forget MainWindow::CopySelectedNotesAsync(bool cut)
+    winrt::fire_and_forget MainWindow::CopySelectedNotesAsync(bool cut, seq::CommandCompletion complete,
+        std::optional<seq::CommandContext> captured)
     {
         auto strong = get_strong();
 
         try
         {
-            auto const clip = seq::FindClip(m_doc, m_editorClipId);
-            auto const selection = m_roll.Selection();
+            auto command = captured ? std::move(*captured) : CaptureEditCommandContext(CaptureApplicationCommandContext());
+            auto applicable = CheckEditCommandContext(command, true, false);
+            if (!applicable.IsDone()) { complete(std::move(applicable)); co_return; }
+            auto const clip = seq::FindClip(m_doc, command.Editor->ClipId);
+            auto const& selection = command.Editing->Notes;
 
-            if (clip == nullptr || selection.empty())
+            if (clip == nullptr || !command.Editing->HasSelections || selection.empty() ||
+                (cut && clip->Kind != seq::ClipKind::Notes))
             {
+                complete(seq::CommandNotAvailable(seq::EditSelectionMessageKey));
                 co_return;
             }
 
             // The tempo and meter where the copy starts, from where the clip plays on its track.
             int64_t clipStart{ 0 };
 
-            if (auto const track = EditorTrack(); track != nullptr)
+            if (auto const track = seq::FindTrack(m_doc, command.Editor->TrackId); track != nullptr)
             {
                 for (auto const& placement : track->Timeline)
                 {
@@ -240,7 +202,7 @@ namespace winrt::midisequencer::implementation
 
             seq::NoteCopyContext context{};
 
-            if (auto const track = EditorTrack(); track != nullptr)
+            if (auto const track = seq::FindTrack(m_doc, command.Editor->TrackId); track != nullptr)
             {
                 context.Group = track->Destination.Group;
                 context.Channel = track->Destination.Channel;
@@ -253,114 +215,133 @@ namespace winrt::midisequencer::implementation
             auto copied = seq::CopyNotes(selection, context);
             auto const count = copied.Notes.size();
 
-            m_copiedNotes = std::move(copied.Notes);
-            m_copiedClipFile = copied.ClipFile;
-
-            // Cut takes the notes out now, as one undo step, while the clipboard fills.
-            if (cut && RollTakesPaste())
-            {
-                auto edit = m_roll.DeleteSelection();
-
-                if (edit.has_value())
-                {
-                    edit->Name = std::wstring{ res::GetString(L"UndoCutNotes") };
-                    ApplyRollEdit(std::move(edit));
-                }
-            }
-
             transfer::DataPackage package{};
             package.RequestedOperation(cut ? transfer::DataPackageOperation::Move : transfer::DataPackageOperation::Copy);
-            package.SetData(seq::NoteClipboardFormat::ClipFile, co_await StreamOfAsync(std::move(copied.ClipFile)));
+            package.SetData(seq::NoteClipboardFormat::ClipFile, co_await StreamOfAsync(copied.ClipFile));
+            applicable = CheckEditCommandContext(command, true, false);
+            if (!applicable.IsDone()) { complete(std::move(applicable)); co_return; }
 
             if (!copied.StandardMidiFile.empty())
             {
                 package.SetData(seq::NoteClipboardFormat::StandardMidiFile, co_await StreamOfAsync(std::move(copied.StandardMidiFile)));
+                applicable = CheckEditCommandContext(command, true, false);
+                if (!applicable.IsDone()) { complete(std::move(applicable)); co_return; }
             }
 
             package.SetText(copied.Text);
 
             if (m_closing)
             {
+                complete(seq::CommandCanceled(seq::CanceledReason::Closing));
                 co_return;
             }
 
-            transfer::Clipboard::SetContent(package);
-
-            // So the notes stay on the clipboard after the app closes. Right after SetContent,
-            // something else (clipboard history, for one) can have the clipboard open, so Flush
-            // gets a few tries. Without it the notes are still there while this app runs.
-            winrt::apartment_context ui{};
-
-            for (int attempt = 0; attempt < 4; ++attempt)
+            auto const published = co_await seq::clipboard::PublishAsync(std::move(package));
+            auto result = seq::FinishClipboardCommand(published, cut, [&]()
             {
-                try
+                auto current = CheckEditCommandContext(command, true, false);
+                if (current.IsDone() && cut && GestureActive())
                 {
-                    transfer::Clipboard::Flush();
-                    break;
+                    return seq::CommandNotAvailable(seq::GestureMessageKey);
                 }
-                catch (...)
+                return current;
+            }, [&]()
+            {
+                m_copiedNotes = std::move(copied.Notes);
+                m_copiedClipFile = std::move(copied.ClipFile);
+                if (cut)
                 {
+                    return ApplyRollEdit(seq::RollEdit{ std::wstring{ res::GetString(L"UndoCutNotes") }, selection, {} }, command);
                 }
-
-                co_await winrt::resume_after(std::chrono::milliseconds{ 50 });
-                co_await ui;
-
-                if (m_closing)
-                {
-                    co_return;
-                }
+                return seq::CommandDone();
+            });
+            if (!result.IsDone())
+            {
+                ShowMessage(res::GetString(result.MessageKey));
+                complete(std::move(result));
+                co_return;
             }
-
             ShowMessage(cut ? res::FormatString(L"NotesCutFormat", count) : res::FormatString(L"NotesCopiedFormat", count));
+            complete(std::move(result));
+            co_return;
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to copy the notes.")
+        ShowMessage(res::GetString(cut ? seq::ClipboardCutFailedMessageKey : seq::ClipboardCopyFailedMessageKey));
+        complete(seq::ClipboardPublicationFailed(cut));
     }
 
     // ---------------------------------------------------------------- paste
 
     _Use_decl_annotations_
-    winrt::fire_and_forget MainWindow::PasteNotesAsync(std::optional<int64_t> clipTick)
+    winrt::fire_and_forget MainWindow::PasteNotesAsync(std::optional<int64_t> clipTick,
+        seq::CommandCompletion complete, std::optional<seq::CommandContext> captured, seq::PasteFormat format)
     {
         auto strong = get_strong();
 
         try
         {
+            auto const context = captured ? std::move(*captured) : CaptureEditCommandContext(CaptureApplicationCommandContext());
+            auto applicable = CheckEditCommandContext(context, clipTick.has_value(), true);
+            if (!applicable.IsDone()) { complete(std::move(applicable)); co_return; }
+            if (clipTick && (!context.Editor || !context.Editing->NotesEditable))
+            {
+                complete(seq::CommandStale(seq::StaleReason::ObjectGone));
+                co_return;
+            }
             auto const content = transfer::Clipboard::GetContent();
 
             if (!ClipboardMayHaveNotes(content))
             {
                 ShowMessage(res::GetString(L"PasteNoNotes"));
+                complete(seq::CommandNotAvailable(L"PasteNoNotes"));
                 co_return;
             }
 
             seq::PastedNotes pasted{};
             auto fromText{ false };
+            auto const automatic = format == seq::PasteFormat::Automatic;
+            std::optional<std::wstring> messageText{};
+            auto const copiedNotes = m_copiedNotes;
+            auto const copiedClipFile = m_copiedClipFile;
 
             // The richest form first.
-            if (content.Contains(seq::NoteClipboardFormat::ClipFile))
+            if ((automatic || format == seq::PasteFormat::ClipFile) && content.Contains(seq::NoteClipboardFormat::ClipFile))
             {
-                auto const buffer = co_await ReadClipboardBytesAsync(co_await content.GetDataAsync(seq::NoteClipboardFormat::ClipFile));
-                auto const bytes = BytesOf(buffer);
+                auto data = co_await content.GetDataAsync(seq::NoteClipboardFormat::ClipFile);
+                applicable = CheckEditCommandContext(context, clipTick.has_value(), true);
+                if (!applicable.IsDone()) { complete(std::move(applicable)); co_return; }
+                auto const buffer = co_await seq::clipboard::ReadBytesAsync(std::move(data), static_cast<uint32_t>(seq::MaximumNoteClipboardBytes));
+                applicable = CheckEditCommandContext(context, clipTick.has_value(), true);
+                if (!applicable.IsDone()) { complete(std::move(applicable)); co_return; }
+                auto const bytes = seq::clipboard::BytesOf(buffer);
                 pasted = buffer == nullptr ? seq::PastedNotes{ seq::PastedNotesStatus::TooLarge } : seq::ReadNotesClipFile(bytes);
 
                 // This app's own copy: its notes still have Chance and Strum offset.
-                if (pasted.HasNotes() && !m_copiedNotes.empty() && bytes == m_copiedClipFile)
+                if (pasted.HasNotes() && !copiedNotes.empty() && bytes == copiedClipFile)
                 {
-                    pasted.Notes = m_copiedNotes;
+                    pasted.Notes = copiedNotes;
                 }
 
                 // Chords copied from the Key and chords row go back there, not into a clip.
                 if (!pasted.HasNotes() && seq::ReadChordsClipFile(bytes).HasChords())
                 {
                     ShowMessage(res::GetString(L"PasteChordsNotNotes"));
+                    complete(seq::CommandNotAvailable(L"PasteChordsNotNotes"));
                     co_return;
                 }
             }
 
-            if (!pasted.HasNotes() && content.Contains(seq::NoteClipboardFormat::StandardMidiFile))
+            if ((automatic || format == seq::PasteFormat::StandardMidiFile) &&
+                !pasted.HasNotes() && content.Contains(seq::NoteClipboardFormat::StandardMidiFile))
             {
-                auto const buffer = co_await ReadClipboardBytesAsync(co_await content.GetDataAsync(seq::NoteClipboardFormat::StandardMidiFile));
-                auto const smf = buffer == nullptr ? seq::PastedNotes{ seq::PastedNotesStatus::TooLarge } : seq::ReadNotesStandardMidiFile(BytesOf(buffer));
+                auto data = co_await content.GetDataAsync(seq::NoteClipboardFormat::StandardMidiFile);
+                applicable = CheckEditCommandContext(context, clipTick.has_value(), true);
+                if (!applicable.IsDone()) { complete(std::move(applicable)); co_return; }
+                auto const buffer = co_await seq::clipboard::ReadBytesAsync(std::move(data), static_cast<uint32_t>(seq::MaximumNoteClipboardBytes));
+                applicable = CheckEditCommandContext(context, clipTick.has_value(), true);
+                if (!applicable.IsDone()) { complete(std::move(applicable)); co_return; }
+                auto const smf = buffer == nullptr ? seq::PastedNotes{ seq::PastedNotesStatus::TooLarge } :
+                    seq::ReadNotesStandardMidiFile(seq::clipboard::BytesOf(buffer));
 
                 if (smf.HasNotes() || pasted.Status != seq::PastedNotesStatus::TooLarge)
                 {
@@ -368,36 +349,51 @@ namespace winrt::midisequencer::implementation
                 }
             }
 
-            if (!pasted.HasNotes() && pasted.Status != seq::PastedNotesStatus::TooLarge && content.Contains(transfer::StandardDataFormats::Text()))
+            if ((automatic || format == seq::PasteFormat::Messages || format == seq::PasteFormat::Hooktheory) &&
+                !pasted.HasNotes() && pasted.Status != seq::PastedNotesStatus::TooLarge && content.Contains(transfer::StandardDataFormats::Text()))
             {
                 auto const text = co_await content.GetTextAsync();
+                applicable = CheckEditCommandContext(context, clipTick.has_value(), true);
+                if (!applicable.IsDone()) { complete(std::move(applicable)); co_return; }
 
                 // Hooktheory's JSON text wins over the other kinds of text (MainWindowHooktheory.cpp).
-                if (m_closing || PasteHooktheoryText(std::wstring_view{ text }, clipTick, clipTick.has_value() ? EditorClipSongTick() + *clipTick : m_position))
+                if (automatic || format == seq::PasteFormat::Hooktheory)
                 {
-                    co_return;
+                    seq::CommandResult result{};
+                    auto const handled = PasteHooktheoryText(std::wstring_view{ text }, clipTick,
+                        clipTick ? context.Editing->ClipSongTick + *clipTick : context.Editing->SongTick, &result, context);
+                    if (handled || !result.IsDone()) { complete(std::move(result)); co_return; }
+                    if (format == seq::PasteFormat::Hooktheory)
+                    {
+                        complete(seq::CommandNotAvailable(seq::PasteFormatMessageKey));
+                        co_return;
+                    }
                 }
+                messageText = std::wstring{ text };
 
                 // Text is MIDI Monitor's kind of paste. Outside the roll, the paste messages
                 // dialog lays it out, as it always has.
                 if (!clipTick.has_value())
                 {
-                    PasteMessagesAsync();
+                    PasteMessagesAsync(complete, context, std::move(messageText));
                     co_return;
                 }
 
-                pasted = seq::ReadNotesText(std::wstring_view{ text }, std::max<int64_t>(SnapGrid(), seq::TicksPerQuarterNote / 4));
+                pasted = seq::ReadNotesText(std::wstring_view{ text },
+                    std::max<int64_t>(context.Editing->GridTicks, seq::TicksPerQuarterNote / 4));
                 fromText = true;
             }
 
             if (m_closing)
             {
+                complete(seq::CommandCanceled(seq::CanceledReason::Closing));
                 co_return;
             }
 
             if (pasted.Status == seq::PastedNotesStatus::TooLarge)
             {
                 ShowMessage(res::GetString(L"PasteNotesTooLarge"));
+                complete(seq::CommandNotAvailable(L"PasteNotesTooLarge"));
                 co_return;
             }
 
@@ -406,11 +402,12 @@ namespace winrt::midisequencer::implementation
                 // Text with messages that aren't notes: the paste messages dialog takes it.
                 if (fromText)
                 {
-                    PasteMessagesAsync();
+                    PasteMessagesAsync(complete, context, std::move(messageText));
                 }
                 else
                 {
                     ShowMessage(res::GetString(L"PasteNoNotes"));
+                    complete(seq::CommandNotAvailable(L"PasteNoNotes"));
                 }
 
                 co_return;
@@ -418,47 +415,50 @@ namespace winrt::midisequencer::implementation
 
             auto const count = pasted.Notes.size();
 
-            // The clip may have closed while the clipboard was read.
-            if (clipTick.has_value() && RollTakesPaste())
-            {
-                PasteNotesIntoRoll(std::move(pasted.Notes), *clipTick);
-            }
-            else
-            {
-                PasteNotesAsNewClip(std::move(pasted.Notes), pasted.Length);
-            }
+            auto result = clipTick ? PasteNotesIntoRoll(std::move(pasted.Notes), *clipTick, context) :
+                PasteNotesAsNewClip(std::move(pasted.Notes), pasted.Length, context);
 
-            if (pasted.SkippedNotes > 0 || pasted.Truncated)
+            if (result.IsDone() && (pasted.SkippedNotes > 0 || pasted.Truncated))
             {
                 ShowMessage(res::FormatString(L"PastedNotesSkippedFormat", count, pasted.SkippedNotes));
             }
+            complete(std::move(result));
+            co_return;
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to paste notes.")
+        complete(seq::CommandFailed(seq::ClipboardFailedMessageKey, L"Pasting the notes threw."));
     }
 
     _Use_decl_annotations_
-    void MainWindow::PasteNotesIntoRoll(std::vector<seq::Note> notes, int64_t clipTick) noexcept
+    seq::CommandResult MainWindow::PasteNotesIntoRoll(std::vector<seq::Note> notes, int64_t clipTick,
+        std::optional<seq::CommandContext> context) noexcept
     {
         try
         {
-            auto const clip = seq::FindClip(m_doc, m_editorClipId);
-
-            if (clip == nullptr)
+            if (context)
             {
-                return;
+                auto applicable = CheckEditCommandContext(*context, true, false);
+                if (!applicable.IsDone()) { return applicable; }
+            }
+            auto const clipId = context ? context->Editor->ClipId : m_editorClipId;
+            auto const clip = seq::FindClip(m_doc, clipId);
+
+            if (clip == nullptr || clip->Kind != seq::ClipKind::Notes)
+            {
+                return seq::CommandStale(seq::StaleReason::ObjectGone);
             }
 
             auto placed = seq::PlacePastedNotes(notes, std::max<int64_t>(0, clipTick));
 
             if (placed.empty())
             {
-                return;
+                return seq::CommandDone();
             }
 
             if (clip->Notes.size() + placed.size() > seq::SequenceLimits{}.MaximumNotesPerClip)
             {
                 ShowMessage(res::GetString(L"PasteNotesTooLarge"));
-                return;
+                return seq::CommandNotAvailable(L"PasteNotesTooLarge");
             }
 
             if (m_readOnly)
@@ -484,40 +484,53 @@ namespace winrt::midisequencer::implementation
                 changes.push_back(seq::MakeClipSettingsChange(*clip, longer));
             }
 
-            changes.push_back(seq::MakeNoteChange(m_editorClipId, {}, placed));
+            changes.push_back(seq::MakeNoteChange(clipId, {}, placed));
 
-            m_undo.ApplyAndCommit(m_doc, std::wstring{ res::GetString(L"UndoPasteNotes") }, std::move(changes));
+            auto const name = std::wstring{ res::GetString(L"UndoPasteNotes") };
+            m_undo.ApplyAndCommit(m_doc, name, std::move(changes));
             if (ShowRefusedEdit())
             {
-                return;
+                return seq::CommandFailed(seq::PlacementIdsFailedMessageKey, L"Pasting the notes was refused.");
             }
 
             DocumentChanged();
 
-            m_roll.SetSelection(std::move(placed));
-            UpdateNoteInspector();
-            InvalidateEditor();
+            if (clipId == m_editorClipId)
+            {
+                m_roll.SetSelection(std::move(placed));
+                UpdateNoteInspector();
+                InvalidateEditor();
+            }
             ShowMessage(res::FormatString(L"NotesPastedFormat", notes.size()));
+            return seq::CommandDone(name);
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to paste the notes into the clip.")
+        return seq::CommandFailed(seq::ClipboardFailedMessageKey, L"Pasting notes into the clip threw.");
     }
 
     _Use_decl_annotations_
-    void MainWindow::PasteNotesAsNewClip(std::vector<seq::Note> notes, int64_t length) noexcept
+    seq::CommandResult MainWindow::PasteNotesAsNewClip(std::vector<seq::Note> notes, int64_t length,
+        std::optional<seq::CommandContext> context) noexcept
     {
         try
         {
-            auto const target = seq::FindTrack(m_doc, m_selectedTrackId);
+            if (context)
+            {
+                auto applicable = CheckEditCommandContext(*context, false, false);
+                if (!applicable.IsDone()) { return applicable; }
+            }
+            auto const target = seq::FindTrack(m_doc, context ? context->Editing->TrackId : m_selectedTrackId);
 
             if (target == nullptr || target->IsFolder)
             {
                 ShowMessage(res::GetString(L"PasteNoTrack"));
-                return;
+                return seq::CommandNotAvailable(L"PasteNoTrack");
             }
 
             auto const trackId = target->Id;
             auto const trackName = target->Name;
-            auto const start = std::max<int64_t>(0, m_position);
+            auto const start = std::max<int64_t>(0, context ? context->Editing->SongTick : m_position);
+            auto const objects = seq::CaptureCommandObjectIds(m_doc);
 
             // Whole bars, at least one, so it loops in time with the song.
             auto const bar = std::max<int64_t>(1, seq::TicksPerBar(m_doc.Meter.empty() ? seq::MeterChange{} : seq::MeterAtTick(m_doc.Meter, start)));
@@ -540,26 +553,32 @@ namespace winrt::midisequencer::implementation
             track->Timeline.push_back(seq::Placement{ clipId, start, 0 });
             std::stable_sort(track->Timeline.begin(), track->Timeline.end(), [](seq::Placement const& a, seq::Placement const& b) { return a.Tick < b.Tick; });
 
+            size_t selectedPlacement{ SIZE_MAX };
             for (size_t i = 0; i < track->Timeline.size(); ++i)
             {
                 if (track->Timeline[i].ClipId == clipId)
                 {
-                    m_selectedPlacement = i;
+                    selectedPlacement = i;
                     break;
                 }
             }
 
             changes.push_back(TracksChange(before));
 
-            if (!Commit(std::wstring{ res::GetString(L"UndoPasteNotes") }, std::move(changes)))
+            auto const name = std::wstring{ res::GetString(L"UndoPasteNotes") };
+            if (!Commit(name, std::move(changes)))
             {
-                return;
+                return seq::CommandFailed(seq::PlacementIdsFailedMessageKey, L"Pasting a new notes clip was refused.");
             }
+            seq::ClipRef const selected{ trackId, selectedPlacement };
+            SetClipSelection({ selected }, selected);
             FollowSelectionInInspector();
             OpenClipInEditor(clipId, trackId);
             ShowMessage(res::FormatString(L"NotesPastedAsClipFormat", notes.size(), trackName));
+            return seq::CommandDoneWithAdditions(name, objects, m_doc);
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to paste the notes as a clip.")
+        return seq::CommandFailed(seq::ClipboardFailedMessageKey, L"Pasting a new notes clip threw.");
     }
 
     // ---------------------------------------------------------------- menus

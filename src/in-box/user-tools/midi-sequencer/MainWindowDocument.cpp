@@ -990,33 +990,89 @@ namespace winrt::midisequencer::implementation
     _Use_decl_annotations_
     void MainWindow::OnImportStandardMidiFileClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
     {
-        try
-        {
-            auto const path = ShowFileDialog(false, std::wstring{}, {
-                { std::wstring{ res::GetString(L"FileTypeStandardMidiFile") }, L"*.mid;*.midi;*.kar;*.rmi;*.smf" } });
-
-            if (!path.empty())
-            {
-                ImportStandardMidiFileAsync(path);
-            }
-        }
-        MIDIAPP_CATCH_AND_LOG(L"Unable to import a Standard MIDI File.")
+        InvokeApplicationCommand(L"file.importStandardMidiFile", commandkit::Source::Menu);
     }
 
     _Use_decl_annotations_
     void MainWindow::OnImportClipFileClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
     {
+        InvokeApplicationCommand(L"file.importClipFile", commandkit::Source::Menu);
+    }
+
+    _Use_decl_annotations_
+    void MainWindow::RunFileCommand(seq::ApplicationCommandRequest request, seq::CommandCompletion complete) noexcept
+    {
         try
         {
-            auto const path = ShowFileDialog(false, std::wstring{}, {
-                { std::wstring{ res::GetString(L"FileTypeClipFile") }, L"*.midi2" } });
-
-            if (!path.empty())
+            auto path = request.Arguments.Path.value_or(std::wstring{});
+            if (!request.Arguments.Path)
             {
-                ImportClipFileAsync(path);
+                auto const name = SafeFileName(m_doc.Name.empty() ? std::wstring{ res::GetString(L"UntitledSequence") } : m_doc.Name);
+                using Operation = seq::ApplicationCommand;
+                switch (request.Operation)
+                {
+                case Operation::ImportStandardMidiFile:
+                    path = ShowFileDialog(false, {}, { { std::wstring{ res::GetString(L"FileTypeStandardMidiFile") }, L"*.mid;*.midi;*.kar;*.rmi;*.smf" } });
+                    break;
+                case Operation::ImportClipFile:
+                    path = ShowFileDialog(false, {}, { { std::wstring{ res::GetString(L"FileTypeClipFile") }, L"*.midi2" } });
+                    break;
+                case Operation::ImportDawProject:
+                    path = ShowFileDialog(false, {}, { { std::wstring{ res::GetString(L"FileTypeDawProject") }, L"*.dawproject" } });
+                    break;
+                case Operation::ImportMusicXml:
+                    path = ShowFileDialog(false, {}, { { std::wstring{ res::GetString(L"FileTypeMusicXml") }, L"*.musicxml;*.mxl;*.xml" } });
+                    break;
+                case Operation::ImportCapture:
+                    path = ShowFileDialog(false, {}, { { std::wstring{ res::GetString(L"FileTypeCapture") }, L"*.csv" } });
+                    break;
+                case Operation::ExportStandardMidiFile:
+                    path = ShowFileDialog(true, name + L".mid", { { std::wstring{ res::GetString(L"FileTypeStandardMidiFile") }, L"*.mid" } });
+                    break;
+                case Operation::ExportClipFiles:
+                    path = ShowFileDialog(false, {}, {}, true);
+                    break;
+                case Operation::ExportDawProject:
+                    path = ShowFileDialog(true, name + L".dawproject", { { std::wstring{ res::GetString(L"FileTypeDawProject") }, L"*.dawproject" } });
+                    break;
+                case Operation::ExportLyrics:
+                    path = ShowFileDialog(true, name + L".lrc", { { std::wstring{ res::GetString(L"FileTypeLyrics") }, L"*.lrc" } });
+                    break;
+                default:
+                    complete(seq::CommandNotAvailable(seq::CommandUnknownMessageKey));
+                    return;
+                }
+            }
+
+            if (path.empty())
+            {
+                complete(seq::CommandCanceled(seq::CanceledReason::Person));
+                return;
+            }
+            if (m_closing || request.Context.Document != m_document.Id())
+            {
+                complete(m_closing ? seq::CommandCanceled(seq::CanceledReason::Closing) :
+                    seq::CommandStale(seq::StaleReason::DocumentChanged));
+                return;
+            }
+
+            using Operation = seq::ApplicationCommand;
+            switch (request.Operation)
+            {
+            case Operation::ImportStandardMidiFile: ImportStandardMidiFileAsync(std::move(path), complete); return;
+            case Operation::ImportClipFile: ImportClipFileAsync(std::move(path), complete); return;
+            case Operation::ImportDawProject: ImportDawProjectAsync(std::move(path), complete); return;
+            case Operation::ImportMusicXml: ImportMusicXmlAsync(std::move(path), complete); return;
+            case Operation::ImportCapture: ImportCaptureAsync(std::move(path), complete); return;
+            case Operation::ExportStandardMidiFile: complete(ExportStandardMidiFile(path, request.Context)); return;
+            case Operation::ExportClipFiles: complete(ExportClipFiles(path, request.Context)); return;
+            case Operation::ExportDawProject: complete(ExportDawProject(path, request.Context)); return;
+            case Operation::ExportLyrics: complete(ExportLyrics(path, request.Context)); return;
+            default: complete(seq::CommandNotAvailable(seq::CommandUnknownMessageKey)); return;
             }
         }
-        MIDIAPP_CATCH_AND_LOG(L"Unable to import a MIDI 2.0 clip file.")
+        MIDIAPP_CATCH_AND_LOG(L"Unable to run the file command.")
+        complete(seq::CommandFailed(seq::UnexpectedFailureMessageKey, L"The file command threw."));
     }
 
     // ---------------------------------------------------------------- export
@@ -1024,15 +1080,19 @@ namespace winrt::midisequencer::implementation
     _Use_decl_annotations_
     void MainWindow::OnExportStandardMidiFileClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
     {
+        InvokeApplicationCommand(L"file.exportStandardMidiFile", commandkit::Source::Menu);
+    }
+
+    _Use_decl_annotations_
+    seq::CommandResult MainWindow::ExportStandardMidiFile(std::wstring const& path, seq::CommandContext const& context) noexcept
+    {
         try
         {
-            auto const name = SafeFileName(m_doc.Name.empty() ? std::wstring{ res::GetString(L"UntitledSequence") } : m_doc.Name);
-            auto const path = ShowFileDialog(true, name + L".mid", {
-                { std::wstring{ res::GetString(L"FileTypeStandardMidiFile") }, L"*.mid" } });
-
-            if (path.empty())
+            auto const stale = seq::CheckPreconditions(m_doc, m_document.Id(), m_version,
+                { .Document = context.Document, .Version = context.DocumentVersion });
+            if (stale != seq::StaleReason::None)
             {
-                return;
+                return seq::CommandStale(stale);
             }
 
             seq::ClipFileText text{};
@@ -1049,7 +1109,7 @@ namespace winrt::midisequencer::implementation
             if (!exported.Succeeded || !midiapp::WriteFileBytes(path, exported.Bytes.data(), exported.Bytes.size()).Succeeded())
             {
                 ShowMessage(res::FormatString(L"ExportFailedFormat", FileStem(path)));
-                return;
+                return seq::CommandFailed(L"CommandFailedExport", L"The Standard MIDI file could not be exported.");
             }
 
             if (exported.SkippedMessages > 0)
@@ -1060,21 +1120,28 @@ namespace winrt::midisequencer::implementation
             {
                 ShowMessage(res::FormatString(L"ExportedFormat", FileStem(path)));
             }
+            return seq::CommandDone();
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to export a Standard MIDI File.")
+        return seq::CommandFailed(L"CommandFailedExport", L"Exporting the Standard MIDI file threw.");
     }
 
     _Use_decl_annotations_
     void MainWindow::OnExportClipFilesClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
     {
+        InvokeApplicationCommand(L"file.exportClipFiles", commandkit::Source::Menu);
+    }
+
+    _Use_decl_annotations_
+    seq::CommandResult MainWindow::ExportClipFiles(std::wstring const& folder, seq::CommandContext const& context) noexcept
+    {
         try
         {
-            // One clip file per track until the MIDI Container File is published (design section 11).
-            auto const folder = ShowFileDialog(false, std::wstring{}, {}, true);
-
-            if (folder.empty())
+            auto const stale = seq::CheckPreconditions(m_doc, m_document.Id(), m_version,
+                { .Document = context.Document, .Version = context.DocumentVersion });
+            if (stale != seq::StaleReason::None)
             {
-                return;
+                return seq::CommandStale(stale);
             }
 
             seq::ClipFileText text{};
@@ -1116,13 +1183,16 @@ namespace winrt::midisequencer::implementation
             if (failed > 0)
             {
                 ShowMessage(res::FormatString(L"ExportClipFilesFailedFormat", failed));
+                return seq::CommandFailed(L"CommandFailedExport", L"One or more MIDI 2.0 clip files could not be written.");
             }
             else
             {
                 ShowMessage(res::FormatString(L"ExportedClipFilesFormat", written));
             }
+            return seq::CommandDone();
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to export MIDI 2.0 clip files.")
+        return seq::CommandFailed(L"CommandFailedExport", L"Exporting the MIDI 2.0 clip files threw.");
     }
 
     // ---------------------------------------------------------------- save
@@ -1143,9 +1213,35 @@ namespace winrt::midisequencer::implementation
     winrt::fire_and_forget MainWindow::SaveAsync(bool chooseName, seq::CommandCompletion complete, seq::DocumentId document)
     {
         auto strong = get_strong();
+        auto const savingForClose = m_closeConfirmed;
+        auto observesClose = false;
 
         try
         {
+            if (savingForClose)
+            {
+                auto const original = complete;
+                complete = seq::CommandCompletion{ [weak = get_weak(), original](seq::CommandResult result) noexcept
+                {
+                    try
+                    {
+                        if (!result.IsDone())
+                        {
+                            if (auto window = weak.get()) { window->CompleteWindowCloseRequest(result); }
+                        }
+                        original(std::move(result));
+                    }
+                    catch (...)
+                    {
+                        LOG_CAUGHT_EXCEPTION();
+                        auto failure = seq::CommandFailed(L"CommandFailedSave", L"Completing the close-driven save threw.");
+                        if (auto window = weak.get()) { window->CompleteWindowCloseRequest(failure); }
+                        original(std::move(failure));
+                    }
+                } };
+                observesClose = true;
+            }
+
             if (document == seq::NoDocument)
             {
                 document = m_document.Id();
@@ -1241,6 +1337,7 @@ namespace winrt::midisequencer::implementation
             if (m_closing || document != m_document.Id())
             {
                 complete(m_closing ? seq::CommandCanceled(seq::CanceledReason::Closing) :
+                    savingForClose ? seq::CommandStale(seq::StaleReason::DocumentChanged) :
                     saved ? seq::CommandDone() : seq::CommandFailed(L"CommandFailedSave", L"Writing the previous song failed."));
                 RunPendingSave();
                 co_return;
@@ -1306,7 +1403,9 @@ namespace winrt::midisequencer::implementation
             co_return;
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to save the sequence.")
-        complete(seq::CommandFailed(L"CommandFailedSave", L"Saving the sequence threw."));
+        auto failure = seq::CommandFailed(L"CommandFailedSave", L"Saving the sequence threw.");
+        if (savingForClose && !observesClose) { CompleteWindowCloseRequest(failure); }
+        complete(std::move(failure));
         RunPendingSave();
         CloseIfAsked();
     }
@@ -1849,7 +1948,7 @@ namespace winrt::midisequencer::implementation
     {
         try
         {
-            if (GestureActive())
+            if (GestureActive() || (m_appearanceSettings && m_appearanceSettings->ColorEditActive()))
             {
                 return seq::CommandNotAvailable(seq::GestureMessageKey);
             }
@@ -1865,7 +1964,7 @@ namespace winrt::midisequencer::implementation
             m_editorPlacementsBefore = m_selection.EditorPlacementIds(m_doc.Tracks);
 
             // The journal takes back the last edit, in the order edits were made (EditJournal.h).
-            auto const step = m_document.Journal.Undo(m_doc, nullptr);
+            auto const step = m_document.Journal.Undo(m_doc, m_appearanceSettings.get());
 
             if (step.ChangedSong())
             {
@@ -1900,7 +1999,7 @@ namespace winrt::midisequencer::implementation
     {
         try
         {
-            if (GestureActive())
+            if (GestureActive() || (m_appearanceSettings && m_appearanceSettings->ColorEditActive()))
             {
                 return seq::CommandNotAvailable(seq::GestureMessageKey);
             }
@@ -1913,7 +2012,7 @@ namespace winrt::midisequencer::implementation
             auto const remembered = m_selection.Remember(m_document.Id(), m_doc);
             m_editorPlacementsBefore = m_selection.EditorPlacementIds(m_doc.Tracks);
 
-            auto const step = m_document.Journal.Redo(m_doc, nullptr);
+            auto const step = m_document.Journal.Redo(m_doc, m_appearanceSettings.get());
 
             if (step.ChangedSong())
             {

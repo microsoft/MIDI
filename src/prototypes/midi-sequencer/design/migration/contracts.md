@@ -122,6 +122,7 @@ The context passed to every command is:
 - Which pane is focused, and its `FocusedPart` value.
 - The focused clip editor and its context (4.3), if there is one.
 - Whether the song was saved by a newer version (today's `m_readOnly`). This is about protecting the file when saving (section 6.8). It doesn't turn off commands that change the song.
+- The originating shell host lease, when the command needs one (4.4).
 
 ### 4.1 Selection
 
@@ -177,6 +178,14 @@ A clip can be placed many times, on one track or several (linked placements). So
 - The context is kept by the app (4.1), so the editor shows the same clip, track and placement after it's hidden, shown again or rebuilt.
 - Closing an editor never removes a clip or a placement.
 - Anything that shows what's playing in a clip (the editor's playhead, the notes as they are played) names the placement by its placement ID, not by its list position. Copies the playback engine makes of launched clips are not placements and don't get IDs.
+
+### 4.4 Captured shell host (approved amendment)
+
+`CommandContext::ShellTarget` is an optional `std::shared_ptr<ShellCommandTarget const>`. The app-only target holds an opaque, nonzero `uint64_t Id`; an empty pointer or ID 0 means there is no host target. No XAML object, window handle or root is part of the command context. This is separate from `NativeTextTarget`, which identifies a captured text control and selection.
+
+B creates a distinct host lease before each menu opening transfers focus. B keeps the weak-root record and validates it before showing UI. Context capture, clipboard preparation and pending invocations keep that same lease. `FocusedPane`, current focus and the most recent menu cannot replace it. About returns `NotAvailable` when no usable host was captured, or `Stale` if that host went away while the operation was pending; it never falls back to the main root. This adds no CommandKit or public API surface.
+
+`ReadApplicationCommandContext(root)` creates the immutable lease through `ShellCommandTargets::Capture`. `IsShellCommandTargetCurrent(context, root)` checks that lease, the root and its original content, prior unload, and window shutdown. Dialog commands use it before display and after awaits; a root loading again does not restore an invalidated capture. Shutdown clears all captures. Floating hosts must also call `ReleaseRoot` before teardown when the shell connects their close callbacks.
 
 ## 5. Object lifetimes and song switching
 
@@ -245,6 +254,9 @@ This is the approved policy for the new design.
 - Before an undo or redo, anything still waiting is finished first, as today: text still being typed is committed (`FlushGeneratorText`), a waiting mixer edit is recorded (`RecordMixerEdit`), and waiting controller moves are committed. Each becomes an entry, so it's the first thing undone.
 - A drag, an automation write pass, a recording take, a paste and an import each make one entry, as today.
 - A command that is canceled or fails takes back only what it started. It leaves no entry and doesn't touch any other entry.
+- **User-directed clipboard change:** Cut publishes the copy first, then checks the captured document, version and target again before removing anything. A publication failure returns `Failed`, shows a localized message and leaves the song, selection and history unchanged. A stale target after publication returns `Stale` and removes nothing. Copy reports publication failures too. This replaces the earlier note and chord Cut behavior; it is not preserved baseline behavior.
+- Windows clipboard publication requires both `SetContent` and `Flush` to succeed. `PublishAsync(DataPackage)` keeps the four Flush attempts, 50 ms apart, but stops if the clipboard sequence changes during a wait. Exhausted retries count as failure: Cut must not remove data that might disappear when the app closes. Nothing is cut between awaits. The clipboard itself may already hold a temporary copy when Flush fails; the app does not replace newer clipboard content to undo that failure.
+- Notes, chords, pattern steps and the native text adapter share this checked publisher. Arrangement placements keep their existing in-app clipboard: all placement and clip-body copies are prepared before publication, and only then may Cut remove the captured placements. This does not invent a Windows clipboard format for placements. Pattern Copy still keeps its full internal step data, but only after its Windows text publication succeeds. Existing menu, context-menu and keyboard routes use the same operations.
 - Undo and redo of a song entry keep placement IDs (section 4.2). The selection keeps every entry that still resolves.
 
 ### 6.3 Unsaved changes
@@ -279,6 +291,8 @@ These keep working, and commands call them rather than copying what they do:
 - Saved layouts store pane kinds, places and sizes, not clip IDs or songs. They carry a format version. A layout from a newer version, or one that is damaged, is not used and not deleted: the app starts with the default layout and leaves the file as it is.
 - With two windows open, the last to close writes the layout. Neither window may leave a partial file behind (write to a temporary file, then replace).
 - Nothing reads or writes the MIDI Services configuration file. Anything that needs that configuration uses the Windows MIDI Services API.
+
+`MakeStoredSequencerLayout` prepares the docking model for storage without changing the live layout. Each docked, floating or collapsed editor group gets one layout-only `pane.clipEditorSlot:<groupId>` marker. It retains the group, split weights, active fixed tab or editor slot, window placement, pin and filled state. References from collapsed groups and closed fixed panes are remapped to those slots; closed editor IDs and references to gone editors are removed. A loaded layout passes through the same conversion before pane registration, so a saved clip ID can never reopen a clip in another song. These markers are not document editor IDs. The shell still has to connect the conversion to `LayoutStore`, register its empty-slot views and replace them when editors open.
 
 ### 6.8 Songs saved by a newer version
 
@@ -368,11 +382,11 @@ These are what screen readers, UI tests and the measuring script use to find con
 
 ## 9. Who owns which MainWindow file
 
-There are 101 `MainWindow*.cpp` partial files. Each has one owning session, listed in full in [partial-ownership.md](partial-ownership.md) (made from `ledger-map.psd1`). The coordinator accepted this split. To change an owner, change the map and run the generator again.
+There are 102 `MainWindow*.cpp` partial files. Each has one owning session, listed in full in [partial-ownership.md](partial-ownership.md) (made from `ledger-map.psd1`). The coordinator accepted this split. To change an owner, change the map and run the generator again.
 
 | Owner | Role | Files | Examples |
 | --- | --- | ---: | --- |
-| B | Shell and integration | 5 | `MainWindow.xaml(.cpp)`, `Dialogs`, `Plates`, `KeyRouting`, `ShellKeys` |
+| B | Shell and integration | 6 | `MainWindow.xaml(.cpp)`, `Dialogs`, `Plates`, `KeyRouting`, `ShellKeys`, `ShellClose` |
 | C | Application and commands | 38 | `Commands`, `Document`, `Recent`, `AutoSave`, `Import`, `Playback`, `Arrange`, `Track`, `Automation`, `Harmony`, `Chord*`, `LiveChords`, `Remote`, `Performance` |
 | D | Settings and shortcuts | 6 | `Style`, `NoteNames`, `Studio`, `Clock`, `Ports`, `TransposeSource` |
 | E | Clip editors | 38 | `RollView`, `NoteEdits`, `Pattern*`, `Strum*`, `Block*`, `Arpeggiator*`, `Generator*`, `Life`, `Lyrics` |
@@ -416,6 +430,12 @@ For the command-binding follow-up, the coordinator also approved changes only in
 
 For the menu-command adapters, C may also change `CopySelectedNotesAsync`, `PasteNotesAsync`, `PasteNotesIntoRoll` and `PasteNotesAsNewClip` in `MainWindowNoteClipboard.cpp`, reusing the clipboard-read helper; `CopyPatternLaneSteps` and `PastePatternLaneSteps` in `MainWindowPatternDynamics.cpp`; and the result-returning lyrics export behind `OnExportLyricsClick` in `MainWindowLyrics.cpp`. These exceptions cover captured context and command results only. They do not authorize pane migration, algorithm changes or identity redesign. E keeps permanent ownership.
 
+The coordinator extended that exception to `MainWindowEditor.cpp::ApplyRollEdit` and `MainWindowPattern.cpp::ApplyPatternEdit/EditPattern`, returning `CommandResult` with optional captured document and clip targets. Existing callers keep working. `ApplyRollEdit` may add the missing `ShowRefusedEdit` check as a coupled correction. C owns edits to exactly those three `MainWindow.xaml.h` declarations for its coherent dependency patch; B owns the remaining integration declarations.
+
+C's three-helper checkpoint `83ec90468b4a19a71e325dab0e4ed0835426a91e` is integrated. It checks captured document, version, clip, track and placement before committing, returns the actual commit result, and refreshes the editor only if it still shows that target. The larger menu adapters remain separate.
+
+C's later menu source checkpoint `45d51013a05fcdc3432172f5473dcde66cf41533` is integrated with B's 12 new declarations, 19 replacement declarations, copied-clip revision field, project entries and 44 resource entries. The permanent owners and bounded exceptions above are unchanged. There are 43 mapped commands; native-text and other shell-only commands stay disabled until B supplies their callbacks. This source integration does not activate the new menu or docking shell.
+
 Rules for these exceptions:
 
 - Nothing else in those files changes under these exceptions. Any other edit to a file C doesn't own still needs the owner's OK in writing, through the coordinator.
@@ -430,9 +450,21 @@ The twelve mapped document, history and transport commands now register their re
 
 B's current context adapter reads the existing main window's focus and supplies its logical pane ID. It clears editor context when focus is outside the clip editor. Floating-root selection belongs to the later shell composition. The nine existing shortcut defaults are registered as metadata, but the registry's global key handling is not active in this integration. The existing accelerator path remains the only shortcut dispatcher, so it cannot invoke a command twice. No runtime parity is claimed.
 
+The context adapter also accepts an explicit `XamlRoot` for a host or a menu's pre-focus capture. It resolves focus only within that root; the current main-window Stage overlay does not turn a floating host's context into Stage. The no-argument entry still reads the main root. Host routing and pre-menu capture must select the originating root when they are connected.
+
 `MainWindowShellKeys.cpp` holds the existing shortcut operations so host routing can call the same code. The accelerator handler still applies the existing focus and Stage filters before calling it. This extraction adds no shortcut or dispatcher.
 
-C and B agreed on the next menu boundary; it is not connected yet. The shell captures context before menu focus replaces editor or text focus, then invokes the command with that explicit context. A native text target has a distinct nonzero ID and a shared lease. The shell keeps the weak control reference, selection and content checks while that lease is live; opening another menu does not replace the record. Command arguments contain no control or HWND. Missing or stale native capabilities return `NotAvailable`, never a song edit. Shell callbacks also own UI-only actions. Close completion follows the actual save, discard, cancel or failure result, not merely the start of the close request.
+Both the scrolling and pinned lane canvases report `FocusedPart::Timeline` through the originating-root focus adapter. A pinned row is not a generic control when the menu captures a chord or arrangement selection. This does not change which native keys either canvas owns.
+
+C and B agreed on the next menu boundary; it is not connected yet. The shell captures context before menu focus replaces editor or text focus, then invokes the command with that explicit context. A native text target has a distinct nonzero ID and a shared lease. The shell keeps the weak control reference, selection and content checks while that lease is live; opening another menu does not replace the record. Command arguments contain no control or HWND. Missing native capabilities return `NotAvailable`, and changed or unloaded captured targets return `Stale`; neither falls back to a song edit. Shell callbacks also own UI-only actions. Close completion follows the actual save, discard, cancel or failure result, not merely the start of the close request.
+
+`NativeTextCommands` is B's shell-side record keeper, not another command registry. It captures the actual focused TextBox in the supplied root. It does not choose a NumberBox or ComboBox's hidden text child when that child was not focused. Weak-control event subscriptions invalidate the capture on text changes, selection changes, rebinding or unload, even if the original text or selection is later restored. A later menu gets a separate immutable lease and record. The control must still be loaded, visible and in its original root when a command runs. Undo, Redo, Paste and Select all call the control's native methods; menu Delete replaces only the selected text and is disabled without a selection. Read-only boxes permit Copy and Select all, not writes or history changes.
+
+Copy and Cut use `PublishAsync` and `FinishClipboardCommand`, not the control's unchecked clipboard methods. Only successful publication followed by revalidation can replace the selected text for Cut. Completion comes after that result. The main root observes TextBox `CopyingToClipboard` and `CuttingToClipboard`, including controls discovered in popup trees through `FocusManager.GotFocus`. Those native keyboard and context-menu events are handled and routed through the same publisher, with a new capture of the event's actual TextBox. Failures use the existing localized status message surface even when no command completion was supplied. No synthetic keys or song fallback are used. Shutdown invalidates pending operations and revokes observers; floating hosts still need their `ObserveRoot` and `ReleaseRoot` connections when composed. Menu callbacks remain unconnected. Runtime checks remain pending: native keyboard/context-menu coverage, two overlapping leases, target teardown, change-and-restore, rebinding, read-only controls, native Undo after Cut/Delete, and clipboard changes during publication.
+
+`RequestWindowClose` retains command completions while the existing close flow saves or asks the person. A canceled or stale dialog and a native-close failure complete those requests without closing. The actual Closed path completes success before shutting down the command bindings. Repeated close requests share one dialog. C's save path now calls `CompleteWindowCloseRequest` for a failed or canceled close-driven save, including queued saves and a retry after further edits. The close command is not registered through this shell callback yet.
+
+`ShellInformationCommands` supplies the shell's Help and About actions without owning a window. Help opens the Sequencer guide at `https://microsoft.github.io/MIDI/tools/midisequencer/` and completes when the system's browser-launch request finishes. A refused launch is a failure, not success. About is application information, not Sequence Info, and completes after its localized dialog closes. There is one About dialog per shell; repeat requests return `NotAvailable`. The shell must call `DismissForRoot` before releasing a host root and `Close` before its own teardown. These paths cancel the pending dialog command and release its UI. Async work retains only the shared action state, not the shell object. The module is registered for compilation but is not connected to menu callbacks. No browser or dialog was launched for verification.
 
 ### 9.3 Appearance attachment
 
@@ -443,6 +475,12 @@ The attachment receives each host's identity, main flag, Window, root, title bar
 AppSettings and the existing application apply path remain authoritative for overlapping appearance options. Keep the original root resources and fill, tint and material layers, Mica Base, tint and fallback colors, custom colors and high-contrast behavior. Keep the existing main controller for its original lifetime; floating hosts get their own attachments. Generic backdrop commands and backdrop resets cannot change those settings or controllers. Library-only docking appearance controls remain available. No appearance runtime checks have been run.
 
 The appearance flyout applies settings through `RefreshStyle()`, which also notifies floating attachments. Future Settings commands must use that same apply path. Actual-theme changes refresh the main material without rerunning style-key replacement. Host attachment failure must leave the previous layout, pane content and layout history usable. Accepted main close uses one shutdown path even when posting the native close message fails; manager teardown closes owned floats but not the borrowed main window.
+
+D's accepted Appearance settings source checkpoint `69c39458a39b17d3d7c1436e18c0b2125485e108` is integrated. Its catalog and `AppearanceSettingsAdapter` cover the five reversible Appearance rows, keep AppSettings authoritative and implement `SettingsJournalTarget`. The app and fake-test project registrations are present; the production AppSettings bridge is not linked into the fake-test DLL. B owns `m_appearanceSettings`, declared after `m_document` so its journal outlives the adapter. C's Undo and Redo will use `m_appearanceSettings.get()`. The member remains uninitialized until the apply and producer paths are ready. The existing flyout writes settings before calling `onChanged`; that producer must delegate before mutation, and continuous color changes must produce one journal entry per completed gesture, not one per preview event. None of those connections is claimed by this registration checkpoint.
+
+The checked refresh from D's `5ea1826045a7c53a3f4de52ad7e8d90e27259d53` is integrated with B's three private declarations. The adapter callback must call `RefreshStyleChecked` and throw if its weak window is unavailable. The legacy `ApplyStyle` and `RefreshStyle` retain their catch-and-log boundaries, including rebuilding views after a logged apply failure. The checked path exposes direct theme-resolution, resource-replacement and theme-pulse errors. Native chrome, palette, strip, dialog, view-rebuild and floating-host helpers still catch their own errors; this is not a transaction covering all rendering.
+
+D's token-scoped color editing from `fa23a625ba5da3a51c0626038ccff904bb19e194` shares the transient gate returned by `AppSettings::AppearanceEdits()` across every window. Begin writes nothing, Preview applies without history, Commit records one original-to-final edit without reapplying, and Cancel restores only a still-owned value. Tokens cannot affect a newer gesture or another adapter. Shared activity is included in `CaptureApplicationCommandContext`; Undo and Redo check it before flushing pending edits or entering the journal. B still owns pre-write flyout delegation, real gesture boundaries, command-state updates in every window after each operation or failure, and canceling before close while the window and journal remain usable. The adapter is not initialized until those producer and lifetime connections are ready.
 
 ## 10. Decisions still open
 

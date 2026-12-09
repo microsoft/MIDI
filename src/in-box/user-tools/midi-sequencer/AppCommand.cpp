@@ -230,7 +230,7 @@ namespace midisequencer
     namespace
     {
         // The ids here are permanent (contracts.md section 3.1). Add to the end; never reuse one.
-        constexpr std::array<CommandInfo, 12> MappedCommandList
+        constexpr std::array MappedCommandList
         {
             CommandInfo{ .Id = L"edit.undo", .Scope = CommandScope::Document, .EditsSong = true, .WaitsForGesture = true,
                 .Operation = ApplicationCommand::Undo, .NameKey = L"CommandNameUndo", .GroupKey = L"CommandGroupEdit",
@@ -265,7 +265,107 @@ namespace midisequencer
                 .DefaultKey = { 'R', commandkit::None } },
             CommandInfo{ .Id = L"record.capture", .Scope = CommandScope::Document, .EditsSong = true,
                 .Operation = ApplicationCommand::Capture, .NameKey = L"CommandNameCapture", .GroupKey = L"CommandGroupTransport" },
+            CommandInfo{ .Id = L"file.importStandardMidiFile", .Scope = CommandScope::Document, .EditsSong = true,
+                .Operation = ApplicationCommand::ImportStandardMidiFile, .NameKey = L"CommandNameImportStandardMidiFile", .GroupKey = L"CommandGroupFile", .AcceptsPath = true, .HasDialog = true },
+            CommandInfo{ .Id = L"file.importClipFile", .Scope = CommandScope::Document, .EditsSong = true,
+                .Operation = ApplicationCommand::ImportClipFile, .NameKey = L"CommandNameImportClipFile", .GroupKey = L"CommandGroupFile", .AcceptsPath = true, .HasDialog = true },
+            CommandInfo{ .Id = L"file.importDawProject", .Scope = CommandScope::Document, .EditsSong = true,
+                .Operation = ApplicationCommand::ImportDawProject, .NameKey = L"CommandNameImportDawProject", .GroupKey = L"CommandGroupFile", .AcceptsPath = true, .HasDialog = true },
+            CommandInfo{ .Id = L"file.importMusicXml", .Scope = CommandScope::Document, .EditsSong = true,
+                .Operation = ApplicationCommand::ImportMusicXml, .NameKey = L"CommandNameImportMusicXml", .GroupKey = L"CommandGroupFile", .AcceptsPath = true, .HasDialog = true },
+            CommandInfo{ .Id = L"file.importCapture", .Scope = CommandScope::Document, .EditsSong = true,
+                .Operation = ApplicationCommand::ImportCapture, .NameKey = L"CommandNameImportCapture", .GroupKey = L"CommandGroupFile", .AcceptsPath = true, .HasDialog = true },
+            CommandInfo{ .Id = L"file.importPaste", .Scope = CommandScope::Document, .EditsSong = true,
+                .Operation = ApplicationCommand::ImportPaste, .NameKey = L"CommandNameImportPaste", .GroupKey = L"CommandGroupFile", .HasDialog = true },
+            CommandInfo{ .Id = L"file.exportStandardMidiFile", .Scope = CommandScope::Document,
+                .Operation = ApplicationCommand::ExportStandardMidiFile, .NameKey = L"CommandNameExportStandardMidiFile", .GroupKey = L"CommandGroupFile", .AcceptsPath = true, .HasDialog = true },
+            CommandInfo{ .Id = L"file.exportClipFiles", .Scope = CommandScope::Document,
+                .Operation = ApplicationCommand::ExportClipFiles, .NameKey = L"CommandNameExportClipFiles", .GroupKey = L"CommandGroupFile", .AcceptsPath = true, .HasDialog = true },
+            CommandInfo{ .Id = L"file.exportDawProject", .Scope = CommandScope::Document,
+                .Operation = ApplicationCommand::ExportDawProject, .NameKey = L"CommandNameExportDawProject", .GroupKey = L"CommandGroupFile", .AcceptsPath = true, .HasDialog = true },
+            CommandInfo{ .Id = L"file.exportLyrics", .Scope = CommandScope::Document,
+                .Operation = ApplicationCommand::ExportLyrics, .NameKey = L"CommandNameExportLyrics", .GroupKey = L"CommandGroupFile", .AcceptsPath = true, .HasDialog = true },
+            CommandInfo{ .Id = L"file.closeWindow", .Scope = CommandScope::Window,
+                .Operation = ApplicationCommand::CloseWindow, .NameKey = L"CommandNameCloseWindow", .GroupKey = L"CommandGroupFile", .HasDialog = true },
+            CommandInfo{ .Id = L"edit.cut", .Scope = CommandScope::Document, .EditsSong = true, .WaitsForGesture = true,
+                .Operation = ApplicationCommand::Cut, .NameKey = L"CommandNameCut", .GroupKey = L"CommandGroupEdit",
+                .DefaultKey = { 'X', commandkit::Ctrl } },
+            CommandInfo{ .Id = L"edit.copy", .Scope = CommandScope::Document,
+                .Operation = ApplicationCommand::Copy, .NameKey = L"CommandNameCopy", .GroupKey = L"CommandGroupEdit",
+                .DefaultKey = { 'C', commandkit::Ctrl } },
+            CommandInfo{ .Id = L"edit.paste", .Scope = CommandScope::Document, .EditsSong = true, .WaitsForGesture = true,
+                .Operation = ApplicationCommand::Paste, .NameKey = L"CommandNamePaste", .GroupKey = L"CommandGroupEdit",
+                .DefaultKey = { 'V', commandkit::Ctrl } },
+            CommandInfo{ .Id = L"clipboard.pasteClipFile", .Scope = CommandScope::Document, .EditsSong = true, .WaitsForGesture = true,
+                .Operation = ApplicationCommand::PasteClipFile, .NameKey = L"CommandNamePasteClipFile", .GroupKey = L"CommandGroupEdit" },
+            CommandInfo{ .Id = L"clipboard.pasteStandardMidiFile", .Scope = CommandScope::Document, .EditsSong = true, .WaitsForGesture = true,
+                .Operation = ApplicationCommand::PasteStandardMidiFile, .NameKey = L"CommandNamePasteStandardMidiFile", .GroupKey = L"CommandGroupEdit" },
+            CommandInfo{ .Id = L"clipboard.pasteMessages", .Scope = CommandScope::Document, .EditsSong = true, .WaitsForGesture = true,
+                .Operation = ApplicationCommand::PasteMessages, .NameKey = L"CommandNamePasteMessages", .GroupKey = L"CommandGroupEdit", .HasDialog = true },
+            CommandInfo{ .Id = L"clipboard.pasteHooktheory", .Scope = CommandScope::Document, .EditsSong = true, .WaitsForGesture = true,
+                .Operation = ApplicationCommand::PasteHooktheory, .NameKey = L"CommandNamePasteHooktheory", .GroupKey = L"CommandGroupEdit" },
+            CommandInfo{ .Id = L"clipboard.pasteChords", .Scope = CommandScope::Document, .EditsSong = true, .WaitsForGesture = true,
+                .Operation = ApplicationCommand::PasteChords, .NameKey = L"CommandNamePasteChords", .GroupKey = L"CommandGroupEdit" },
+            CommandInfo{ .Id = L"clipboard.pastePatternSteps", .Scope = CommandScope::Editor, .EditsSong = true, .WaitsForGesture = true,
+                .Operation = ApplicationCommand::PastePatternSteps, .NameKey = L"CommandNamePastePatternSteps", .GroupKey = L"CommandGroupEdit" },
+            CommandInfo{ .Id = L"clipboard.pasteAsNewPatternLane", .Scope = CommandScope::Editor, .EditsSong = true, .WaitsForGesture = true,
+                .Operation = ApplicationCommand::PasteAsNewPatternLane, .NameKey = L"CommandNamePasteAsNewPatternLane", .GroupKey = L"CommandGroupEdit" },
+            CommandInfo{ .Id = L"edit.duplicate", .Scope = CommandScope::Document, .EditsSong = true, .WaitsForGesture = true,
+                .Operation = ApplicationCommand::Duplicate, .NameKey = L"CommandNameDuplicate", .GroupKey = L"CommandGroupEdit" },
+            CommandInfo{ .Id = L"edit.delete", .Scope = CommandScope::Document, .EditsSong = true, .WaitsForGesture = true,
+                .Operation = ApplicationCommand::Delete, .NameKey = L"CommandNameDelete", .GroupKey = L"CommandGroupEdit" },
+            CommandInfo{ .Id = L"edit.selectAll", .Scope = CommandScope::Document,
+                .Operation = ApplicationCommand::SelectAll, .NameKey = L"CommandNameSelectAll", .GroupKey = L"CommandGroupEdit" },
+            CommandInfo{ .Id = L"harmony.keyAndChords", .Scope = CommandScope::Document, .EditsSong = true, .WaitsForGesture = true,
+                .Operation = ApplicationCommand::ShowKeyAndChords, .NameKey = L"CommandNameKeyAndChords", .GroupKey = L"CommandGroupSequence" },
+            CommandInfo{ .Id = L"remote.remoteControl", .Scope = CommandScope::Window,
+                .Operation = ApplicationCommand::ShowRemoteControl, .NameKey = L"CommandNameRemoteControl", .GroupKey = L"CommandGroupSequence", .HasDialog = true },
+            CommandInfo{ .Id = L"record.recordPerformance", .Scope = CommandScope::Document,
+                .Operation = ApplicationCommand::RecordPerformance, .NameKey = L"CommandNameRecordPerformance", .GroupKey = L"CommandGroupSequence", .AcceptsOn = true },
+            CommandInfo{ .Id = L"provenance.sequenceInfo", .Scope = CommandScope::Document,
+                .Operation = ApplicationCommand::ShowSequenceInfo, .NameKey = L"CommandNameSequenceInfo", .GroupKey = L"CommandGroupSequence", .HasDialog = true },
+            CommandInfo{ .Id = L"clock.clock", .Scope = CommandScope::Window,
+                .Operation = ApplicationCommand::ShowClock, .NameKey = L"CommandNameClock", .GroupKey = L"CommandGroupStudio", .HasDialog = true },
+            CommandInfo{ .Id = L"app.onlineHelp", .Scope = CommandScope::Window,
+                .Operation = ApplicationCommand::OnlineHelp, .NameKey = L"CommandNameOnlineHelp", .GroupKey = L"CommandGroupHelp" },
+            CommandInfo{ .Id = L"app.about", .Scope = CommandScope::Window,
+                .Operation = ApplicationCommand::About, .NameKey = L"CommandNameAbout", .GroupKey = L"CommandGroupHelp", .HasDialog = true },
         };
+    }
+
+    _Use_decl_annotations_
+    bool IsNativeTextCommand(ApplicationCommand operation) noexcept
+    {
+        switch (operation)
+        {
+        case ApplicationCommand::Undo:
+        case ApplicationCommand::Redo:
+        case ApplicationCommand::Cut:
+        case ApplicationCommand::Copy:
+        case ApplicationCommand::Paste:
+        case ApplicationCommand::Delete:
+        case ApplicationCommand::SelectAll:
+            return true;
+        default:
+            return false;
+        }
+    }
+
+    _Use_decl_annotations_
+    bool UsesShellCommand(ApplicationCommand operation, CommandContext const& context) noexcept
+    {
+        switch (operation)
+        {
+        case ApplicationCommand::CloseWindow:
+        case ApplicationCommand::ShowRemoteControl:
+        case ApplicationCommand::ShowSequenceInfo:
+        case ApplicationCommand::ShowClock:
+        case ApplicationCommand::OnlineHelp:
+        case ApplicationCommand::About:
+            return true;
+        default:
+            return context.Focus == FocusedPart::Text && IsNativeTextCommand(operation);
+        }
     }
 
     std::span<CommandInfo const> MappedCommands() noexcept

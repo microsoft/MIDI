@@ -16,6 +16,7 @@
 #include <sal.h>
 
 #include <cstdint>
+#include <memory>
 #include <optional>
 #include <span>
 #include <string>
@@ -184,6 +185,21 @@ namespace midisequencer
         std::vector<PlacementRef> Placements{};
     };
 
+    // The shell keeps the control and its captured text selection while this lease is alive.
+    // A later menu opening gets a different lease; commands never receive the control itself.
+    struct NativeTextCommandTarget
+    {
+        uint64_t Id{ 0 };
+    };
+
+    // The shell owns the weak host record. A pane name or current focus cannot replace it.
+    struct ShellCommandTarget
+    {
+        uint64_t Id{ 0 };
+    };
+
+    struct EditCommandContext;
+
     // Everything a command is given (section 4). It's a copy: work that waits for something keeps
     // this, not the window's state, and checks it again before changing anything.
     struct CommandContext
@@ -205,6 +221,9 @@ namespace midisequencer
 
         SelectionSnapshot Selection{};
         std::optional<EditorContext> Editor{};
+        std::shared_ptr<NativeTextCommandTarget const> NativeTextTarget{};
+        std::shared_ptr<EditCommandContext const> Editing{};
+        std::shared_ptr<ShellCommandTarget const> ShellTarget{};
     };
 
     // ---------------------------------------------------------------- the operations
@@ -247,7 +266,41 @@ namespace midisequencer
         Stop,
         Record,
         Capture,
+        ImportStandardMidiFile,
+        ImportClipFile,
+        ImportDawProject,
+        ImportMusicXml,
+        ImportCapture,
+        ImportPaste,
+        ExportStandardMidiFile,
+        ExportClipFiles,
+        ExportDawProject,
+        ExportLyrics,
+        CloseWindow,
+        Cut,
+        Copy,
+        Paste,
+        PasteClipFile,
+        PasteStandardMidiFile,
+        PasteMessages,
+        PasteHooktheory,
+        PasteChords,
+        PastePatternSteps,
+        PasteAsNewPatternLane,
+        Duplicate,
+        Delete,
+        SelectAll,
+        ShowKeyAndChords,
+        ShowRemoteControl,
+        RecordPerformance,
+        ShowSequenceInfo,
+        ShowClock,
+        OnlineHelp,
+        About,
     };
+
+    bool IsNativeTextCommand(_In_ ApplicationCommand operation) noexcept;
+    bool UsesShellCommand(_In_ ApplicationCommand operation, _In_ CommandContext const& context) noexcept;
 
     // A canonical operation (section 3.1): the one call that every way of asking for it uses, under
     // its permanent id.

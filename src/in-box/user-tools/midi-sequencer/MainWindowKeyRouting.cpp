@@ -19,17 +19,30 @@ namespace winrt::midisequencer::implementation
 {
     seq::CommandContext MainWindow::ReadApplicationCommandContext()
     {
-        auto context = CaptureApplicationCommandContext();
-        context.Focus = FocusedWindowPart();
+        return ReadApplicationCommandContext(Content() != nullptr ? Content().XamlRoot() : nullptr);
+    }
 
-        if (m_stageShown)
+    _Use_decl_annotations_
+    seq::CommandContext MainWindow::ReadApplicationCommandContext(xaml::XamlRoot const& root)
+    {
+        auto context = CaptureApplicationCommandContext();
+        if (!m_closing)
+        {
+            context.ShellTarget = m_shellCommandTargets.Capture(root);
+        }
+        context.Focus = FocusedWindowPart(root);
+        if (context.Focus == seq::FocusedPart::Text && m_nativeTextCommands)
+        {
+            context.NativeTextTarget = m_nativeTextCommands->Capture(root);
+        }
+
+        if (m_stageShown && root == RootGrid().XamlRoot())
         {
             context.FocusedPane = L"pane.stage";
             context.Editor.reset();
             return context;
         }
 
-        auto const root = Content() != nullptr ? Content().XamlRoot() : nullptr;
         auto const focused = root != nullptr ? input::FocusManager::GetFocusedElement(root) : nullptr;
         for (auto current = focused.try_as<xaml::DependencyObject>(); current != nullptr;
             current = media::VisualTreeHelper::GetParent(current))
@@ -57,6 +70,20 @@ namespace winrt::midisequencer::implementation
         }
         context.Editor.reset();
         return context;
+    }
+
+    _Use_decl_annotations_
+    bool MainWindow::IsShellCommandTargetCurrent(seq::CommandContext const& context, xaml::XamlRoot const& root) const noexcept
+    {
+        try
+        {
+            return !m_closing && root != nullptr && m_shellCommandTargets.Resolve(context.ShellTarget) == root;
+        }
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+            return false;
+        }
     }
 
     seq::FocusedPart MainWindow::FocusedWindowPart() noexcept
@@ -145,7 +172,8 @@ namespace winrt::midisequencer::implementation
                 return seq::FocusedPart::Launcher;
             }
 
-            if (m_scrollLaneCanvas != nullptr && focused == m_scrollLaneCanvas)
+            if ((m_scrollLaneCanvas != nullptr && focused == m_scrollLaneCanvas) ||
+                (m_pinnedLaneCanvas != nullptr && focused == m_pinnedLaneCanvas))
             {
                 return seq::FocusedPart::Timeline;
             }

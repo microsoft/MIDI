@@ -203,6 +203,13 @@
     <ClInclude Include="EditJournal.h" />
     <ClInclude Include="AppCommand.h" />
     <ClInclude Include="AppCommandBindings.h" />
+    <ClInclude Include="AppEditCommand.h" />
+    <ClInclude Include="ClipboardAccess.h" />
+    <ClInclude Include="AppearanceSettings.h" />
+    <ClInclude Include="NativeTextCommands.h" />
+    <ClInclude Include="ShellInformationCommands.h" />
+    <ClInclude Include="ShellCommandTargets.h" />
+    <ClInclude Include="SequencerLayout.h" />
     <ClInclude Include="AppDocument.h" />
     <ClInclude Include="AppSelection.h" />
     <ClInclude Include="SongSwitch.h" />
@@ -560,6 +567,10 @@
     <ClCompile Include="MainWindowTransportKeys.cpp" />
     <ClCompile Include="MainWindowKeyRouting.cpp" />
     <ClCompile Include="MainWindowShellKeys.cpp" />
+    <ClCompile Include="MainWindowShellClose.cpp" />
+    <ClCompile Include="NativeTextCommands.cpp" />
+    <ClCompile Include="ShellInformationCommands.cpp" />
+    <ClCompile Include="ShellCommandTargets.cpp" />
     <ClCompile Include="MainWindowCommands.cpp" />
     <ClCompile Include="MainWindowPlayheadPosition.cpp" />
     <ClCompile Include="ClipSelection.cpp">
@@ -749,6 +760,18 @@
     <ClCompile Include="AppCommandBindings.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
+    <ClCompile Include="AppEditCommand.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="SequencerLayout.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="MainWindowEditCommands.cpp" />
+    <ClCompile Include="MainWindowClipboardCommands.cpp" />
+    <ClCompile Include="AppearanceSettings.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="AppAppearanceSettings.cpp" />
     <ClCompile Include="AppDocument.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>

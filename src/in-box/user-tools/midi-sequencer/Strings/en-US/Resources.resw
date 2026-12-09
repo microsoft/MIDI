@@ -10415,6 +10415,48 @@ Other events it plays: {2}</value>
   <data name="CommandFailedNewWindow" xml:space="preserve">
     <value>Another window couldn't be opened.</value>
   </data>
+  <data name="CommandFailedClose" xml:space="preserve">
+    <value>The window couldn't be closed.</value>
+  </data>
+  <data name="ShellTextTargetUnavailable" xml:space="preserve">
+    <value>This text box isn't available for this command.</value>
+  </data>
+  <data name="ShellTextTargetChanged" xml:space="preserve">
+    <value>The text or selection changed. Open the menu again to use the current selection.</value>
+  </data>
+  <data name="ShellTextReadOnly" xml:space="preserve">
+    <value>This text box is read-only.</value>
+  </data>
+  <data name="ShellTextSelectionRequired" xml:space="preserve">
+    <value>Select some text first.</value>
+  </data>
+  <data name="ShellTextPasteUnavailable" xml:space="preserve">
+    <value>There's no text to paste here.</value>
+  </data>
+  <data name="ShellTextEmpty" xml:space="preserve">
+    <value>This text box is empty.</value>
+  </data>
+  <data name="ShellTextCommandFailed" xml:space="preserve">
+    <value>The text command couldn't be completed.</value>
+  </data>
+  <data name="ShellHelpFailed" xml:space="preserve">
+    <value>The Sequencer guide couldn't be opened in your browser.</value>
+  </data>
+  <data name="ShellAboutFailed" xml:space="preserve">
+    <value>Information about the app couldn't be shown.</value>
+  </data>
+  <data name="ShellHostUnavailable" xml:space="preserve">
+    <value>This window is no longer available.</value>
+  </data>
+  <data name="ShellAboutAlreadyOpen" xml:space="preserve">
+    <value>Information about the app is already open.</value>
+  </data>
+  <data name="ShellAboutTitle" xml:space="preserve">
+    <value>About Windows MIDI Sequencer</value>
+  </data>
+  <data name="ShellAboutBody" xml:space="preserve">
+    <value>Part of Windows MIDI Services.&#xA;&#xA;Record and play MIDI with clips, patterns, and a timeline.&#xA;&#xA;Copyright (c) Microsoft Corporation and Contributors.&#xA;Licensed under the MIT license.</value>
+  </data>
   <data name="CommandNotAvailableNothingToImport" xml:space="preserve">
     <value>This file contains nothing to import.</value>
   </data>
@@ -10425,5 +10467,143 @@ Other events it plays: {2}</value>
   <data name="SelectionClipsGoneFormat" xml:space="preserve">
     <value>{0} selected clips are gone</value>
     <comment>{0} is a number of clips.</comment>
+  </data>
+  <data name="CommandNameImportStandardMidiFile" xml:space="preserve">
+    <value>Standard MIDI or karaoke...</value>
+  </data>
+  <data name="CommandNameImportClipFile" xml:space="preserve">
+    <value>MIDI 2.0 clip...</value>
+  </data>
+  <data name="CommandNameImportDawProject" xml:space="preserve">
+    <value>DAWproject...</value>
+  </data>
+  <data name="CommandNameImportMusicXml" xml:space="preserve">
+    <value>MusicXML score...</value>
+  </data>
+  <data name="CommandNameImportCapture" xml:space="preserve">
+    <value>MIDI Monitor or console capture...</value>
+  </data>
+  <data name="CommandNameImportPaste" xml:space="preserve">
+    <value>MIDI messages from clipboard...</value>
+  </data>
+  <data name="CommandNameExportStandardMidiFile" xml:space="preserve">
+    <value>Standard MIDI file...</value>
+  </data>
+  <data name="CommandNameExportClipFiles" xml:space="preserve">
+    <value>MIDI 2.0 clip files (one per track)...</value>
+  </data>
+  <data name="CommandNameExportDawProject" xml:space="preserve">
+    <value>DAWproject...</value>
+  </data>
+  <data name="CommandNameExportLyrics" xml:space="preserve">
+    <value>Lyrics as LRC...</value>
+  </data>
+  <data name="CommandNameCloseWindow" xml:space="preserve">
+    <value>Exit</value>
+  </data>
+  <data name="CommandNameCut" xml:space="preserve">
+    <value>Cut</value>
+  </data>
+  <data name="CommandNameCopy" xml:space="preserve">
+    <value>Copy</value>
+  </data>
+  <data name="CommandNamePaste" xml:space="preserve">
+    <value>Paste</value>
+  </data>
+  <data name="CommandNamePasteClipFile" xml:space="preserve">
+    <value>MIDI 2.0 clip</value>
+  </data>
+  <data name="CommandNamePasteStandardMidiFile" xml:space="preserve">
+    <value>Standard MIDI file</value>
+  </data>
+  <data name="CommandNamePasteMessages" xml:space="preserve">
+    <value>MIDI message text...</value>
+  </data>
+  <data name="CommandNamePasteHooktheory" xml:space="preserve">
+    <value>Hooktheory song data</value>
+  </data>
+  <data name="CommandNamePasteChords" xml:space="preserve">
+    <value>Chords</value>
+  </data>
+  <data name="CommandNamePastePatternSteps" xml:space="preserve">
+    <value>Pattern lane steps</value>
+  </data>
+  <data name="CommandNamePasteAsNewPatternLane" xml:space="preserve">
+    <value>Paste as new pattern lane</value>
+  </data>
+  <data name="CommandNameDuplicate" xml:space="preserve">
+    <value>Duplicate</value>
+  </data>
+  <data name="CommandNameDelete" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="CommandNameSelectAll" xml:space="preserve">
+    <value>Select all</value>
+  </data>
+  <data name="CommandNameKeyAndChords" xml:space="preserve">
+    <value>Key and chords</value>
+  </data>
+  <data name="CommandNameRemoteControl" xml:space="preserve">
+    <value>Remote control...</value>
+  </data>
+  <data name="CommandNameRecordPerformance" xml:space="preserve">
+    <value>Record live performance</value>
+  </data>
+  <data name="CommandNameSequenceInfo" xml:space="preserve">
+    <value>About this sequence...</value>
+  </data>
+  <data name="CommandNameClock" xml:space="preserve">
+    <value>Clock and sync...</value>
+  </data>
+  <data name="CommandNameOnlineHelp" xml:space="preserve">
+    <value>Online help</value>
+  </data>
+  <data name="CommandNameAbout" xml:space="preserve">
+    <value>About Windows MIDI Sequencer...</value>
+  </data>
+  <data name="CommandGroupSequence" xml:space="preserve">
+    <value>Sequence</value>
+  </data>
+  <data name="CommandGroupStudio" xml:space="preserve">
+    <value>Studio</value>
+  </data>
+  <data name="CommandGroupHelp" xml:space="preserve">
+    <value>Help</value>
+  </data>
+  <data name="CommandNotAvailableShell" xml:space="preserve">
+    <value>This command isn't available in this window.</value>
+  </data>
+  <data name="CommandNotAvailableTextTarget" xml:space="preserve">
+    <value>That text selection is no longer available.</value>
+  </data>
+  <data name="CommandNotAvailableEditTarget" xml:space="preserve">
+    <value>This selection doesn't support this command.</value>
+  </data>
+  <data name="CommandNotAvailableSelection" xml:space="preserve">
+    <value>Select something to edit first.</value>
+  </data>
+  <data name="CommandNotAvailablePasteFormat" xml:space="preserve">
+    <value>The clipboard doesn't have data this target can paste.</value>
+  </data>
+  <data name="CommandClipboardReading" xml:space="preserve">
+    <value>Reading the clipboard...</value>
+  </data>
+  <data name="CommandNotAvailableClipboardChanged" xml:space="preserve">
+    <value>The clipboard changed. Open the menu again.</value>
+  </data>
+  <data name="CommandFailedClipboard" xml:space="preserve">
+    <value>The clipboard couldn't be read or written.</value>
+  </data>
+  <data name="CommandFailedClipboardCopy" xml:space="preserve">
+    <value>The clipboard couldn't keep this copy. Try again.</value>
+  </data>
+  <data name="CommandFailedClipboardCut" xml:space="preserve">
+    <value>The clipboard couldn't keep this copy. Nothing was cut. Try again.</value>
+  </data>
+  <data name="CommandFailedExport" xml:space="preserve">
+    <value>The file couldn't be exported.</value>
+  </data>
+  <data name="UndoDeleteNotes" xml:space="preserve">
+    <value>Delete notes</value>
   </data>
 </root>

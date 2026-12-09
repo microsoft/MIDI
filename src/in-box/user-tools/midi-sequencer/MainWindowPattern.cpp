@@ -647,16 +647,41 @@ namespace winrt::midisequencer::implementation
     // ---------------------------------------------------------------- edits
 
     _Use_decl_annotations_
-    void MainWindow::ApplyPatternEdit(std::optional<seq::PatternEdit> edit) noexcept
+    seq::CommandResult MainWindow::ApplyPatternEdit(std::optional<seq::PatternEdit> edit, std::optional<seq::CommandContext> context) noexcept
     {
         try
         {
-            auto const clip = seq::FindClip(m_doc, m_editorClipId);
+            auto clipId = m_editorClipId;
+            if (context)
+            {
+                auto const stale = seq::CheckPreconditions(m_doc, m_document.Id(), m_version,
+                    { .Document = context->Document, .Version = context->DocumentVersion });
+                if (stale != seq::StaleReason::None) { return seq::CommandStale(stale); }
+                if (!context->Editor) { return seq::CommandStale(seq::StaleReason::ObjectGone); }
+                if (context->Editor->Document != context->Document) { return seq::CommandStale(seq::StaleReason::DocumentChanged); }
+
+                clipId = context->Editor->ClipId;
+                auto const target = seq::FindClip(m_doc, clipId);
+                if (!target || target->Kind != seq::ClipKind::Pattern || !target->Pattern ||
+                    (!context->Editor->TrackId.empty() && !seq::FindTrack(m_doc, context->Editor->TrackId)))
+                {
+                    return seq::CommandStale(seq::StaleReason::ObjectGone);
+                }
+                if (context->Editor->Placement != seq::NoPlacementId)
+                {
+                    auto const placed = seq::ResolvePlacement(m_doc, m_document.Id(),
+                        { context->Document, context->Editor->Placement }, context->Editor->TrackId);
+                    if (!placed.Resolved()) { return seq::CommandStale(placed.Problem); }
+                    auto const track = seq::FindTrack(m_doc, placed.Where.TrackId);
+                    if (track->Timeline[placed.Where.Index].ClipId != clipId) { return seq::CommandStale(seq::StaleReason::ObjectGone); }
+                }
+            }
+            auto const clip = seq::FindClip(m_doc, clipId);
 
             if (!edit.has_value() || clip == nullptr || !clip->Pattern.has_value())
             {
-                InvalidateEditor();
-                return;
+                if (clipId == m_editorClipId) { InvalidateEditor(); }
+                return seq::CommandDone();
             }
 
             auto after = std::move(edit->After);
@@ -664,8 +689,8 @@ namespace winrt::midisequencer::implementation
 
             if (SamePattern(*clip->Pattern, after))
             {
-                InvalidateEditor();
-                return;
+                if (clipId == m_editorClipId) { InvalidateEditor(); }
+                return seq::CommandDone();
             }
 
             if (m_readOnly)
@@ -674,30 +699,42 @@ namespace winrt::midisequencer::implementation
             }
 
             seq::ChangeList changes{};
-            changes.push_back(seq::MakeClipPatternChange(m_editorClipId, *clip->Pattern, std::move(after)));
+            changes.push_back(seq::MakeClipPatternChange(clipId, *clip->Pattern, std::move(after)));
 
-            m_undo.ApplyAndCommit(m_doc, edit->Name.empty() ? std::wstring{ res::GetString(L"UndoEditSteps") } : edit->Name, std::move(changes));
+            auto const name = edit->Name.empty() ? std::wstring{ res::GetString(L"UndoEditSteps") } : edit->Name;
+            m_undo.ApplyAndCommit(m_doc, name, std::move(changes));
             if (ShowRefusedEdit())
             {
-                return;
+                return seq::CommandFailed(seq::PlacementIdsFailedMessageKey, L"The pattern edit was refused.");
             }
 
             DocumentChanged();
-            RefreshEditor();
+            if (clipId == m_editorClipId) { RefreshEditor(); }
+            return seq::CommandDone(name);
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to change the pattern.")
+        return seq::CommandFailed(seq::UnexpectedFailureMessageKey, L"Applying the pattern edit threw.");
     }
 
     _Use_decl_annotations_
-    void MainWindow::EditPattern(std::wstring const& name, std::function<void(seq::PatternSettings&)> const& edit) noexcept
+    seq::CommandResult MainWindow::EditPattern(std::wstring const& name, std::function<void(seq::PatternSettings&)> const& edit,
+        std::optional<seq::CommandContext> context) noexcept
     {
         try
         {
-            auto const clip = seq::FindClip(m_doc, m_editorClipId);
+            if (context)
+            {
+                auto const stale = seq::CheckPreconditions(m_doc, m_document.Id(), m_version,
+                    { .Document = context->Document, .Version = context->DocumentVersion });
+                if (stale != seq::StaleReason::None) { return seq::CommandStale(stale); }
+                if (!context->Editor) { return seq::CommandStale(seq::StaleReason::ObjectGone); }
+                if (context->Editor->Document != context->Document) { return seq::CommandStale(seq::StaleReason::DocumentChanged); }
+            }
+            auto const clip = seq::FindClip(m_doc, context ? context->Editor->ClipId : m_editorClipId);
 
             if (clip == nullptr || clip->Kind != seq::ClipKind::Pattern || !clip->Pattern.has_value())
             {
-                return;
+                return context ? seq::CommandStale(seq::StaleReason::ObjectGone) : seq::CommandDone();
             }
 
             seq::PatternEdit change{};
@@ -705,9 +742,10 @@ namespace winrt::midisequencer::implementation
             change.After = *clip->Pattern;
             edit(change.After);
 
-            ApplyPatternEdit(std::move(change));
+            return ApplyPatternEdit(std::move(change), std::move(context));
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to change the pattern.")
+        return seq::CommandFailed(seq::UnexpectedFailureMessageKey, L"Preparing the pattern edit threw.");
     }
 
     _Use_decl_annotations_

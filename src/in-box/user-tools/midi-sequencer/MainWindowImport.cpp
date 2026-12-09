@@ -332,28 +332,20 @@ namespace winrt::midisequencer::implementation
     _Use_decl_annotations_
     void MainWindow::OnImportCaptureClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
     {
-        try
-        {
-            auto const path = ShowFileDialog(false, std::wstring{}, {
-                { std::wstring{ res::GetString(L"FileTypeCapture") }, L"*.csv" } });
-
-            if (!path.empty())
-            {
-                ImportCaptureAsync(path);
-            }
-        }
-        MIDIAPP_CATCH_AND_LOG(L"Unable to import a capture.")
+        InvokeApplicationCommand(L"file.importCapture", commandkit::Source::Menu);
     }
 
     _Use_decl_annotations_
     void MainWindow::OnImportPasteClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
     {
-        PasteMessagesAsync();
+        InvokeApplicationCommand(L"file.importPaste", commandkit::Source::Menu);
     }
 
     // Comp 7: the clipboard has the messages but not their times, so the person picks how they're
     // laid out.
-    winrt::fire_and_forget MainWindow::PasteMessagesAsync()
+    _Use_decl_annotations_
+    winrt::fire_and_forget MainWindow::PasteMessagesAsync(seq::CommandCompletion complete,
+        std::optional<seq::CommandContext> captured, std::optional<std::wstring> sourceText)
     {
         auto strong = get_strong();
 
@@ -361,28 +353,39 @@ namespace winrt::midisequencer::implementation
         {
             namespace transfer = winrt::Windows::ApplicationModel::DataTransfer;
 
-            auto const target = seq::FindTrack(m_doc, m_selectedTrackId);
+            auto const context = captured ? std::move(*captured) : CaptureEditCommandContext(CaptureApplicationCommandContext());
+            auto const needsEditor = context.Focus == seq::FocusedPart::ClipEditor;
+            auto applicable = CheckEditCommandContext(context, needsEditor, !sourceText.has_value());
+            if (!applicable.IsDone()) { complete(std::move(applicable)); co_return; }
+            auto const target = seq::FindTrack(m_doc, context.Editing->TrackId);
 
             if (target == nullptr || target->IsFolder)
             {
                 ShowMessage(res::GetString(L"PasteNoTrack"));
+                complete(seq::CommandNotAvailable(L"PasteNoTrack"));
                 co_return;
             }
 
             auto const trackId = target->Id;
             auto const trackName = target->Name;
-            auto const position = m_position;
-            seq::EditPreconditions const destination{ .Document = m_document.Id(), .Tracks = { trackId } };
-            auto const content = transfer::Clipboard::GetContent();
-            winrt::hstring text{};
+            auto const position = context.Editing->SongTick;
+            seq::EditPreconditions const destination{ .Document = context.Document, .Version = context.DocumentVersion, .Tracks = { trackId } };
+            winrt::hstring text{ sourceText ? *sourceText : std::wstring{} };
 
-            if (content != nullptr && content.Contains(transfer::StandardDataFormats::Text()))
+            if (!sourceText)
             {
-                text = co_await content.GetTextAsync();
+                auto const content = transfer::Clipboard::GetContent();
+                if (content != nullptr && content.Contains(transfer::StandardDataFormats::Text()))
+                {
+                    text = co_await content.GetTextAsync();
+                    applicable = CheckEditCommandContext(context, needsEditor, true);
+                    if (!applicable.IsDone()) { complete(std::move(applicable)); co_return; }
+                }
             }
 
             if (m_closing)
             {
+                complete(seq::CommandCanceled(seq::CanceledReason::Closing));
                 co_return;
             }
 
@@ -392,11 +395,13 @@ namespace winrt::midisequencer::implementation
             if (messages.empty())
             {
                 ShowMessage(res::GetString(L"PasteNothing"));
+                complete(seq::CommandNotAvailable(L"PasteNothing"));
                 co_return;
             }
 
-            if (!StillApplies(L"file.importPaste", destination))
+            if (!StillApplies(L"file.importPaste", destination, &applicable))
             {
+                complete(std::move(applicable));
                 co_return;
             }
 
@@ -467,11 +472,15 @@ namespace winrt::midisequencer::implementation
 
             if (result != controls::ContentDialogResult::Primary || m_closing)
             {
+                complete(seq::CommandCanceled(m_closing ? seq::CanceledReason::Closing : seq::CanceledReason::Person));
                 co_return;
             }
 
-            if (!StillApplies(L"file.importPaste", destination))
+            applicable = CheckEditCommandContext(context, needsEditor, false);
+            if (!applicable.IsDone()) { complete(std::move(applicable)); co_return; }
+            if (!StillApplies(L"file.importPaste", destination, &applicable))
             {
+                complete(std::move(applicable));
                 co_return;
             }
 
@@ -486,6 +495,7 @@ namespace winrt::midisequencer::implementation
             auto track = seq::FindTrack(m_doc, trackId);
 
             auto const tracksBefore = TracksBeforeEdit();
+            auto const objects = seq::CaptureCommandObjectIds(m_doc);
             track->Timeline.push_back(seq::Placement{ pasted.Clip.Id, pasted.PlacementTick, 0 });
             std::stable_sort(track->Timeline.begin(), track->Timeline.end(), [](seq::Placement const& a, seq::Placement const& b) { return a.Tick < b.Tick; });
 
@@ -494,16 +504,21 @@ namespace winrt::midisequencer::implementation
             m_doc.Clips.push_back(std::move(pasted.Clip));
             changes.push_back(TracksChange(tracksBefore));
 
-            if (!Commit(std::wstring{ res::GetString(L"UndoPaste") }, std::move(changes)))
+            auto const name = std::wstring{ res::GetString(L"UndoPaste") };
+            if (!Commit(name, std::move(changes)))
             {
+                complete(seq::CommandFailed(seq::PlacementIdsFailedMessageKey, L"Pasting the messages was refused."));
                 co_return;
             }
 
             ShowMessage(skipped > 0 ?
                 res::FormatString(L"PastedSkippedFormat", messages.size(), trackName, skipped) :
                 res::FormatString(L"PastedFormat", messages.size(), trackName));
+            complete(seq::CommandDoneWithAdditions(name, objects, m_doc));
+            co_return;
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to paste messages.")
+        complete(seq::CommandFailed(seq::ClipboardFailedMessageKey, L"Pasting the messages threw."));
     }
 
     // Read away from the window, because a project can be large. Then the person picks a device
@@ -904,31 +919,25 @@ namespace winrt::midisequencer::implementation
     _Use_decl_annotations_
     void MainWindow::OnImportDawProjectClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
     {
-        try
-        {
-            auto const path = ShowFileDialog(false, std::wstring{}, {
-                { std::wstring{ res::GetString(L"FileTypeDawProject") }, L"*.dawproject" } });
-
-            if (!path.empty())
-            {
-                ImportDawProjectAsync(path);
-            }
-        }
-        MIDIAPP_CATCH_AND_LOG(L"Unable to import a DAWproject file.")
+        InvokeApplicationCommand(L"file.importDawProject", commandkit::Source::Menu);
     }
 
     _Use_decl_annotations_
     void MainWindow::OnExportDawProjectClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
     {
+        InvokeApplicationCommand(L"file.exportDawProject", commandkit::Source::Menu);
+    }
+
+    _Use_decl_annotations_
+    seq::CommandResult MainWindow::ExportDawProject(std::wstring const& path, seq::CommandContext const& context) noexcept
+    {
         try
         {
-            auto const name = SafeFileName(m_doc.Name.empty() ? std::wstring{ res::GetString(L"UntitledSequence") } : m_doc.Name);
-            auto const path = ShowFileDialog(true, name + L".dawproject", {
-                { std::wstring{ res::GetString(L"FileTypeDawProject") }, L"*.dawproject" } });
-
-            if (path.empty())
+            auto const stale = seq::CheckPreconditions(m_doc, m_document.Id(), m_version,
+                { .Document = context.Document, .Version = context.DocumentVersion });
+            if (stale != seq::StaleReason::None)
             {
-                return;
+                return seq::CommandStale(stale);
             }
 
             seq::DawProjectText text{};
@@ -950,7 +959,7 @@ namespace winrt::midisequencer::implementation
             if (!exported.Succeeded || !midiapp::WriteFileBytes(path, exported.Bytes.data(), exported.Bytes.size()).Succeeded())
             {
                 ShowMessage(res::FormatString(L"ExportFailedFormat", FileStem(path)));
-                return;
+                return seq::CommandFailed(L"CommandFailedExport", L"The DAWproject file could not be exported.");
             }
 
             winrt::hstring message{};
@@ -975,7 +984,9 @@ namespace winrt::midisequencer::implementation
             }
 
             ShowMessage(message);
+            return seq::CommandDone();
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to export a DAWproject file.")
+        return seq::CommandFailed(L"CommandFailedExport", L"Exporting the DAWproject file threw.");
     }
 }

@@ -18,6 +18,8 @@ namespace midisequencer
 {
     inline constexpr wchar_t CommandUnknownMessageKey[]{ L"CommandNotAvailableUnknown" };
     inline constexpr wchar_t CommandArgumentsMessageKey[]{ L"CommandFailedArguments" };
+    inline constexpr wchar_t CommandShellMessageKey[]{ L"CommandNotAvailableShell" };
+    inline constexpr wchar_t CommandTextTargetMessageKey[]{ L"CommandNotAvailableTextTarget" };
 
     struct ApplicationCommandArguments
     {
@@ -68,6 +70,15 @@ namespace midisequencer
         std::function<void(ApplicationCommandRequest, CommandCompletion)> Run;
         std::function<std::wstring(std::wstring_view)> Text;
         std::function<void(std::wstring_view, CommandResult const&)> Report;
+        std::function<std::wstring(ApplicationCommand, CommandContext const&)> Name;
+        std::function<CommandContext(ApplicationCommand, CommandContext)> Capture;
+    };
+
+    struct ApplicationCommandShell
+    {
+        std::function<CommandEnablement(ApplicationCommand, CommandContext const&)> Enablement;
+        std::function<void(ApplicationCommandRequest, CommandCompletion)> Run;
+        std::function<std::wstring(ApplicationCommand, CommandContext const&)> Name;
     };
 
     // Application-lifetime bindings, not a registry. The shell owns the one registry and passes
@@ -82,14 +93,26 @@ namespace midisequencer
         AppCommandBindings& operator=(AppCommandBindings const&) = delete;
 
         CommandResult Register();
+        void SetShellCallbacks(_In_ ApplicationCommandShell callbacks);
         CommandEnablement Enablement(_In_ std::wstring_view id, _In_ CommandContext const& context) const;
+        std::wstring Name(_In_ std::wstring_view id, _In_ CommandContext const& context) const;
         std::shared_ptr<ApplicationCommandInvocation> Invoke(
             _In_ std::wstring_view id,
             _In_ commandkit::Source source,
             _In_ ApplicationCommandArguments arguments = {});
+        std::shared_ptr<ApplicationCommandInvocation> InvokeInContext(
+            _In_ std::wstring_view id,
+            _In_ commandkit::Source source,
+            _In_ CommandContext context,
+            _In_ ApplicationCommandArguments arguments = {});
         void Close();
 
     private:
+        std::shared_ptr<ApplicationCommandInvocation> InvokeCore(
+            _In_ std::wstring_view id,
+            _In_ commandkit::Source source,
+            _In_ ApplicationCommandArguments arguments,
+            _In_ std::optional<CommandContext> capturedContext);
         struct State;
         std::shared_ptr<State> m_state;
     };

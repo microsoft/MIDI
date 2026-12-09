@@ -11,12 +11,15 @@
 #include "NoteSpelling.h"
 #include "TransposeSource.h"
 
+#include <memory>
 #include <string>
 #include <vector>
 #include <winrt/base.h>
 
 namespace midisequencer
 {
+    class AppearanceEditGate;
+
     using midiapp::AppTheme;
     using midiapp::WindowBackdrop;
     using midiapp::WindowPlacementInfo;
@@ -301,6 +304,9 @@ namespace midisequencer
         // theme resource keys changed, not just the colors of the existing brushes.
         winrt::event<winrt::delegate<bool>> AppearanceApplied;
 
+        // UI-thread only, shared by every window; never persisted with the preferences.
+        std::shared_ptr<AppearanceEditGate> AppearanceEdits();
+
         static constexpr wchar_t DefaultStyleId[] = L"night-drive";
 
         static constexpr size_t MaximumClockOutputs = 16;
@@ -362,5 +368,6 @@ namespace midisequencer
         TransposeSourceSettings m_transposeSource{};
         bool m_remoteControlEnabled{ false };
         std::wstring m_styleId{ DefaultStyleId };
+        std::shared_ptr<AppearanceEditGate> m_appearanceEditGate{};
     };
 }

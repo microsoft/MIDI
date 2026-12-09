@@ -10,9 +10,11 @@
 #include "MainWindow.g.h"
 
 #include "AppCommandBindings.h"
+#include "AppEditCommand.h"
 #include "AppDocument.h"
 #include "AppSelection.h"
 #include "AppSettings.h"
+#include "AppearanceSettings.h"
 #include "ArrangeLayout.h"
 #include "ArrangeRenderer.h"
 #include "BeatDetect.h"
@@ -53,6 +55,8 @@
 #include "SequenceSerializer.h"
 #include "SequenceUndo.h"
 #include "SessionEngineOutput.h"
+#include "ShellCommandTargets.h"
+#include "NativeTextCommands.h"
 #include "SourceMonitor.h"
 #include "NoteField.h"
 #include "NoteFieldText.h"
@@ -305,7 +309,10 @@ namespace winrt::midisequencer::implementation
         // ---- the style: the theme the window takes its look from (MainWindowStyle.cpp) ----
         void LoadStyles() noexcept;
         void ApplyStyle() noexcept;
+        void ApplyStyleChecked();
         void RefreshStyle() noexcept;
+        void RefreshStyleChecked();
+        void RefreshStyleCore(_In_ bool checked);
         xaml::UIElement MakeStylePicker();
         xaml::UIElement MakeTimelineBarSettings();
         xaml::UIElement MakeAutoSaveSetting();
@@ -352,6 +359,9 @@ namespace winrt::midisequencer::implementation
         // A close asked for while a save was writing goes ahead once it's done.
         void CloseIfAsked() noexcept;
         void CloseApprovedWindow() noexcept;
+        void RequestWindowClose(_In_ seq::CommandCompletion complete) noexcept;
+        void CompleteWindowCloseRequest(_In_ seq::CommandResult result) noexcept;
+        void ReportWindowCloseFailure() noexcept;
         void Shutdown() noexcept;
         HWND WindowHandle() noexcept;
         void OnKeyboardAccelerator(_In_ input::KeyboardAccelerator const& sender, _In_ input::KeyboardAcceleratorInvokedEventArgs const& args);
@@ -361,10 +371,20 @@ namespace winrt::midisequencer::implementation
         void InitializeApplicationCommands(_Inout_ commandkit::CommandRegistry& registry, _In_ std::function<seq::CommandContext()> readContext);
         seq::CommandContext CaptureApplicationCommandContext() const;
         seq::CommandContext ReadApplicationCommandContext();
+        seq::CommandContext ReadApplicationCommandContext(_In_ xaml::XamlRoot const& root);
+        bool IsShellCommandTargetCurrent(_In_ seq::CommandContext const& context, _In_ xaml::XamlRoot const& root) const noexcept;
+        std::shared_ptr<seq::EditCommandContext const> CaptureEditing() const;
+        seq::CommandContext CaptureEditCommandContext(_In_ seq::CommandContext context) const;
+        winrt::fire_and_forget PrepareClipboardCommandContextAsync(_In_ seq::CommandContext context, _In_ std::function<void(seq::CommandContext)> complete);
+        seq::CommandResult CheckEditCommandContext(_In_ seq::CommandContext const& context, _In_ bool needsEditor, _In_ bool checkClipboard) noexcept;
         seq::CommandEnablement ApplicationCommandEnablement(_In_ seq::ApplicationCommand operation, _In_ seq::CommandContext const& context);
         void RunApplicationCommand(_In_ seq::ApplicationCommandRequest request, _In_ seq::CommandCompletion complete) noexcept;
+        void RunEditCommand(_In_ seq::ApplicationCommandRequest request, _In_ seq::CommandCompletion complete) noexcept;
+        void RunFileCommand(_In_ seq::ApplicationCommandRequest request, _In_ seq::CommandCompletion complete) noexcept;
         std::shared_ptr<seq::ApplicationCommandInvocation> InvokeApplicationCommand(
             _In_ std::wstring_view id, _In_ commandkit::Source source, _In_ seq::ApplicationCommandArguments arguments = {});
+        std::shared_ptr<seq::ApplicationCommandInvocation> InvokeApplicationCommandInContext(
+            _In_ std::wstring_view id, _In_ commandkit::Source source, _In_ seq::CommandContext context, _In_ seq::ApplicationCommandArguments arguments = {});
 
         // ---- the document (MainWindowDocument.cpp) ----
         seq::CommandResult NewDocument() noexcept;
@@ -394,7 +414,11 @@ namespace winrt::midisequencer::implementation
         winrt::fire_and_forget ImportCaptureAsync(_In_ std::wstring path, _In_ seq::CommandCompletion complete = {});
 
         // Messages copied in MIDI Monitor, as a new clip on the selected track at the playhead.
-        winrt::fire_and_forget PasteMessagesAsync();
+        winrt::fire_and_forget PasteMessagesAsync(_In_ seq::CommandCompletion complete = {}, _In_ std::optional<seq::CommandContext> captured = std::nullopt, _In_ std::optional<std::wstring> sourceText = std::nullopt);
+        seq::CommandResult ExportStandardMidiFile(_In_ std::wstring const& path, _In_ seq::CommandContext const& context) noexcept;
+        seq::CommandResult ExportClipFiles(_In_ std::wstring const& folder, _In_ seq::CommandContext const& context) noexcept;
+        seq::CommandResult ExportDawProject(_In_ std::wstring const& path, _In_ seq::CommandContext const& context) noexcept;
+        seq::CommandResult ExportLyrics(_In_ std::wstring const& path, _In_ seq::CommandContext const& context) noexcept;
         winrt::fire_and_forget SaveAsync(_In_ bool chooseName, _In_ seq::CommandCompletion complete = {}, _In_ seq::DocumentId document = seq::NoDocument);
         winrt::fire_and_forget AutosaveAsync();
         void RunPendingSave() noexcept;
@@ -556,7 +580,7 @@ namespace winrt::midisequencer::implementation
         std::vector<seq::ClipRef> SelectedClips() const;
         void SetClipSelection(_In_ std::vector<seq::ClipRef> const& clips, _In_ seq::ClipRef const& primary) noexcept;
         void SelectClipRange(_In_ std::wstring const& trackId, _In_ size_t placement) noexcept;
-        void SelectAllClips() noexcept;
+        seq::CommandResult SelectAllClips(_In_ std::optional<seq::CommandContext> context = std::nullopt) noexcept;
         void ClearClipSelection() noexcept;
 
         // After undo or redo: selects the placements again wherever they are now, and says how many
@@ -564,11 +588,12 @@ namespace winrt::midisequencer::implementation
         void RestoreClipSelection(_In_ seq::RememberedSelection const& remembered) noexcept;
         bool CommitClipChange(_In_ std::wstring const& undoName, _In_ std::vector<seq::Track> before, _In_ std::vector<seq::ClipRef> const& selected, _In_ seq::ChangeList extra = {}) noexcept;
         void NudgeSelectedClips(_In_ bool later) noexcept;
-        void DeleteSelectedClips(_In_ std::wstring const& undoName) noexcept;
-        void DuplicateSelectedClips() noexcept;
+        seq::CommandResult DeleteSelectedClips(_In_ std::wstring const& undoName, _In_ std::optional<seq::CommandContext> context = std::nullopt) noexcept;
+        seq::CommandResult DuplicateSelectedClips(_In_ std::optional<seq::CommandContext> context = std::nullopt) noexcept;
         bool TimelineTakesClipboard(_In_ winrt::Windows::System::VirtualKey key) const noexcept;
         bool OnClipClipboardKey(_In_ winrt::Windows::System::VirtualKey key) noexcept;
-        void PasteCopiedClips() noexcept;
+        seq::CommandResult CopySelectedClips(_In_ bool cut, _In_ std::optional<seq::CommandContext> context = std::nullopt) noexcept;
+        seq::CommandResult PasteCopiedClips(_In_ std::optional<seq::CommandContext> context = std::nullopt) noexcept;
         void FitClipDragGroup() noexcept;
         void MoveKeyboardClipRow(_In_ bool down) noexcept;
         void BeginClipBox(_In_ bool pinned, _In_ foundation::Point point, _In_ bool add) noexcept;
@@ -613,6 +638,7 @@ namespace winrt::midisequencer::implementation
         std::vector<seq::CopiedClip> m_copiedClips{};
         std::vector<seq::Clip> m_copiedClipBodies{};
         uint32_t m_copiedClipsSequence{ 0 };
+        uint64_t m_copiedClipsRevision{ 0 };
 
         // Where Up and Down look for a clip on the next track, kept while they pass tracks with none.
         int64_t m_keyboardClipTick{ -1 };
@@ -765,7 +791,7 @@ namespace winrt::midisequencer::implementation
         void RefreshEditor() noexcept;
         void UpdateEditorHeader() noexcept;
         void UpdateNoteInspector() noexcept;
-        void ApplyRollEdit(_In_ std::optional<seq::RollEdit> edit) noexcept;
+        seq::CommandResult ApplyRollEdit(_In_ std::optional<seq::RollEdit> edit, _In_ std::optional<seq::CommandContext> context = std::nullopt) noexcept;
         void OnEditorPressed(_In_ input::PointerRoutedEventArgs const& args);
         void OnEditorMoved(_In_ input::PointerRoutedEventArgs const& args);
 
@@ -877,18 +903,18 @@ namespace winrt::midisequencer::implementation
         bool RollHasFocus() const noexcept;
         bool RollTakesPaste() const noexcept;
         int64_t RollPasteTick() const noexcept;
-        winrt::fire_and_forget CopySelectedNotesAsync(_In_ bool cut);
+        winrt::fire_and_forget CopySelectedNotesAsync(_In_ bool cut, _In_ seq::CommandCompletion complete = {}, _In_ std::optional<seq::CommandContext> captured = std::nullopt);
 
         // Into the open clip at a tick from its start, or with none as a new clip on the selected
         // track at the playhead.
-        winrt::fire_and_forget PasteNotesAsync(_In_ std::optional<int64_t> clipTick);
-        void PasteNotesIntoRoll(_In_ std::vector<seq::Note> notes, _In_ int64_t clipTick) noexcept;
-        void PasteNotesAsNewClip(_In_ std::vector<seq::Note> notes, _In_ int64_t length) noexcept;
+        winrt::fire_and_forget PasteNotesAsync(_In_ std::optional<int64_t> clipTick, _In_ seq::CommandCompletion complete = {}, _In_ std::optional<seq::CommandContext> captured = std::nullopt, _In_ seq::PasteFormat format = seq::PasteFormat::Automatic);
+        seq::CommandResult PasteNotesIntoRoll(_In_ std::vector<seq::Note> notes, _In_ int64_t clipTick, _In_ std::optional<seq::CommandContext> context = std::nullopt) noexcept;
+        seq::CommandResult PasteNotesAsNewClip(_In_ std::vector<seq::Note> notes, _In_ int64_t length, _In_ std::optional<seq::CommandContext> context = std::nullopt) noexcept;
 
         // Hooktheory's JSON text (MainWindowHooktheory.cpp, design section 43): the melody into
         // the open clip at clipTick or as a new clip at songTick, the chords and keys on the Key
         // and chords row at songTick, as one undo step. False when the text isn't Hooktheory's.
-        bool PasteHooktheoryText(_In_ std::wstring_view text, _In_ std::optional<int64_t> clipTick, _In_ int64_t songTick) noexcept;
+        bool PasteHooktheoryText(_In_ std::wstring_view text, _In_ std::optional<int64_t> clipTick, _In_ int64_t songTick, _Out_opt_ seq::CommandResult* result = nullptr, _In_ std::optional<seq::CommandContext> context = std::nullopt) noexcept;
         int64_t EditorClipSongTick() const noexcept;
         void AppendNoteClipboardItems(_In_ winrt::Windows::Foundation::Collections::IVector<controls::MenuFlyoutItemBase> const& items, _In_ std::optional<int64_t> clipTick);
 
@@ -963,8 +989,8 @@ namespace winrt::midisequencer::implementation
         void UpdatePatternToolbar() noexcept;
         void UpdatePatternInspector() noexcept;
         void UpdatePatternFooter() noexcept;
-        void ApplyPatternEdit(_In_ std::optional<seq::PatternEdit> edit) noexcept;
-        void EditPattern(_In_ std::wstring const& name, _In_ std::function<void(seq::PatternSettings&)> const& edit) noexcept;
+        seq::CommandResult ApplyPatternEdit(_In_ std::optional<seq::PatternEdit> edit, _In_ std::optional<seq::CommandContext> context = std::nullopt) noexcept;
+        seq::CommandResult EditPattern(_In_ std::wstring const& name, _In_ std::function<void(seq::PatternSettings&)> const& edit, _In_ std::optional<seq::CommandContext> context = std::nullopt) noexcept;
         void EditSelectedStep(_In_ std::wstring const& name, _In_ std::function<void(seq::PatternStep&)> const& edit) noexcept;
 
         // One step of the open pattern, if it's still the clip named.
@@ -1317,8 +1343,8 @@ namespace winrt::midisequencer::implementation
             _In_ std::function<void(std::wstring, std::function<void(seq::PatternStep&)>)> const& stepEdit);
         void AddLaneEditingItems(_In_ controls::MenuFlyout const& menu, _In_ size_t lane);
         void EditPatternLane(_In_ std::wstring const& laneId, _In_ std::wstring const& name, _In_ std::function<bool(seq::PatternSettings&, size_t)> const& change) noexcept;
-        void CopyPatternLaneSteps(_In_ size_t lane) noexcept;
-        void PastePatternLaneSteps(_In_ size_t lane, _In_ bool asNewLane) noexcept;
+        winrt::fire_and_forget CopyPatternLaneSteps(_In_ size_t lane, _In_ std::optional<seq::CommandContext> context = std::nullopt, _In_ seq::CommandCompletion complete = {});
+        seq::CommandResult PastePatternLaneSteps(_In_ size_t lane, _In_ bool asNewLane, _In_ std::optional<seq::CommandContext> context = std::nullopt) noexcept;
         bool OnPatternLevelClick(_In_ seq::PatternHit const& hit) noexcept;
         bool OnPatternDynamicsKey(_In_ winrt::Windows::System::VirtualKey key, _In_ bool shift) noexcept;
         controls::Button m_patternDynamicsButton{ nullptr };
@@ -1415,10 +1441,10 @@ namespace winrt::midisequencer::implementation
         bool ChordRowTakesClipboard() const noexcept;
         bool OnChordClipboardKey(_In_ winrt::Windows::System::VirtualKey key) noexcept;
         bool OnChordRowKey(_In_ winrt::Windows::System::VirtualKey key) noexcept;
-        void SelectAllChords() noexcept;
-        void DeleteSelectedChords() noexcept;
-        winrt::fire_and_forget CopySelectedChordsAsync(_In_ bool cut);
-        winrt::fire_and_forget PasteChordsAsync(_In_ int64_t tick);
+        seq::CommandResult SelectAllChords(_In_ std::optional<seq::CommandContext> context = std::nullopt) noexcept;
+        seq::CommandResult DeleteSelectedChords(_In_ std::optional<seq::CommandContext> context = std::nullopt) noexcept;
+        winrt::fire_and_forget CopySelectedChordsAsync(_In_ bool cut, _In_ seq::CommandCompletion complete = {}, _In_ std::optional<seq::CommandContext> captured = std::nullopt);
+        winrt::fire_and_forget PasteChordsAsync(_In_ int64_t tick, _In_ seq::CommandCompletion complete = {}, _In_ std::optional<seq::CommandContext> captured = std::nullopt, _In_ seq::PasteFormat format = seq::PasteFormat::Automatic);
         void AddChordClipboardMenuItems(_In_ controls::MenuFlyout const& menu, _In_ int64_t tick);
 
         std::vector<int64_t> m_chordSelectionTicks{};
@@ -1432,9 +1458,9 @@ namespace winrt::midisequencer::implementation
         // Whether a press here would drag a chord's end, so the pointer can say so before the press.
         bool IsOverChordEnd(_In_ bool pinned, _In_ seq::ArrangeRow const& row, _In_ foundation::Point point, _In_ winrt::Windows::System::VirtualKeyModifiers modifiers) const;
         xaml::UIElement MakeHarmonyHeader(_In_ seq::ArrangeRow const& row);
-        void ShowHarmonyRow() noexcept;
+        seq::CommandResult ShowHarmonyRow() noexcept;
         void HideHarmonyRow() noexcept;
-        void EditHarmony(_In_ winrt::hstring const& undoName, _In_ std::function<void(seq::HarmonyTrack&)> const& edit) noexcept;
+        seq::CommandResult EditHarmony(_In_ winrt::hstring const& undoName, _In_ std::function<void(seq::HarmonyTrack&)> const& edit, _In_ std::optional<seq::CommandContext> context = std::nullopt) noexcept;
         void OnHarmonyPressed(_In_ bool pinned, _In_ seq::ArrangeRow const& row, _In_ input::PointerRoutedEventArgs const& args);
         void OnHarmonyDragMoved(_In_ input::PointerRoutedEventArgs const& args);
         void OnHarmonyDragReleased();
@@ -1638,7 +1664,7 @@ namespace winrt::midisequencer::implementation
         // ---- record performance (MainWindowPerformance.cpp, design section 68) ----
         // On while stopped, it starts at the next Play; on while playing, it starts now. Off
         // while recording saves what was recorded.
-        void SetRecordPerformance(_In_ bool on) noexcept;
+        seq::CommandResult SetRecordPerformance(_In_ bool on) noexcept;
 
         // What the engine and the input threads put in the tap, into the recording; at Stop,
         // the file. Then the status bar, and about every second, the working file.
@@ -2014,6 +2040,7 @@ namespace winrt::midisequencer::implementation
 
         // The window was asked to close while a save was writing.
         bool m_closeRequested{ false };
+        bool m_askingToClose{ false };
 
         // The registry outlives its bindings and any queued completion.
         commandkit::CommandRegistry m_commandRegistry{};
@@ -2026,11 +2053,15 @@ namespace winrt::midisequencer::implementation
         seq::DocumentId m_pendingSaveDocument{ seq::NoDocument };
 
         std::unique_ptr<seq::AppCommandBindings> m_applicationCommands{};
+        seq::ShellCommandTargets m_shellCommandTargets{};
+        std::unique_ptr<seq::NativeTextCommands> m_nativeTextCommands{};
+        std::vector<seq::CommandCompletion> m_pendingWindowCloseCompletions{};
 
         // The open song, its file, its saved state and its undo history (AppDocument.h). It lives as
         // long as the window, and a song switch replaces what's in it. The names below are the
         // ones the window's code has always used for those parts, so they're kept as references.
         seq::AppDocument m_document{};
+        std::unique_ptr<seq::AppearanceSettingsAdapter> m_appearanceSettings{};
         seq::Sequence& m_doc{ m_document.Song };
         std::wstring& m_path{ m_document.Path };
         bool& m_dirty{ m_document.Dirty };

@@ -640,21 +640,21 @@ namespace winrt::midisequencer::implementation
     _Use_decl_annotations_
     void MainWindow::OnExportLyricsClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
     {
+        InvokeApplicationCommand(L"file.exportLyrics", commandkit::Source::Menu);
+    }
+
+    _Use_decl_annotations_
+    seq::CommandResult MainWindow::ExportLyrics(std::wstring const& path, seq::CommandContext const& context) noexcept
+    {
         try
         {
+            auto const stale = seq::CheckPreconditions(m_doc, m_document.Id(), m_version,
+                { .Document = context.Document, .Version = context.DocumentVersion });
+            if (stale != seq::StaleReason::None) { return seq::CommandStale(stale); }
             if (!m_doc.Lyrics || m_doc.Lyrics->Syllables.empty())
             {
                 ShowMessage(res::GetString(L"LyricsNothingToExport"));
-                return;
-            }
-
-            auto const name = SafeFileName(m_doc.Name.empty() ? std::wstring{ res::GetString(L"UntitledSequence") } : m_doc.Name);
-            auto const path = ShowFileDialog(true, name + L".lrc", {
-                { std::wstring{ res::GetString(L"FileTypeLyrics") }, L"*.lrc" } });
-
-            if (path.empty())
-            {
-                return;
+                return seq::CommandNotAvailable(L"LyricsNothingToExport");
             }
 
             auto const lrc = seq::LyricsToLrc(*m_doc.Lyrics, m_doc.Tempo, m_doc.Name);
@@ -662,11 +662,13 @@ namespace winrt::midisequencer::implementation
             if (!midiapp::WriteFileBytes(path, lrc.data(), lrc.size()).Succeeded())
             {
                 ShowMessage(res::FormatString(L"ExportFailedFormat", FileStem(path)));
-                return;
+                return seq::CommandFailed(L"CommandFailedExport", L"Writing the lyrics file failed.");
             }
 
             ShowMessage(res::FormatString(L"ExportedFormat", FileStem(path)));
+            return seq::CommandDone();
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to export the lyrics.")
+        return seq::CommandFailed(L"CommandFailedExport", L"Exporting the lyrics threw.");
     }
 }

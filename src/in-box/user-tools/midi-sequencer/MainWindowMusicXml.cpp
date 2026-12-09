@@ -323,16 +323,6 @@ namespace winrt::midisequencer::implementation
     _Use_decl_annotations_
     void MainWindow::OnImportMusicXmlClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
     {
-        try
-        {
-            auto const path = ShowFileDialog(false, std::wstring{}, {
-                { std::wstring{ res::GetString(L"FileTypeMusicXml") }, L"*.musicxml;*.mxl;*.xml" } });
-
-            if (!path.empty())
-            {
-                ImportMusicXmlAsync(path);
-            }
-        }
-        MIDIAPP_CATCH_AND_LOG(L"Unable to import a MusicXML score.")
+        InvokeApplicationCommand(L"file.importMusicXml", commandkit::Source::Menu);
     }
 }
