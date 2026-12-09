@@ -146,6 +146,20 @@ namespace settingskit
         std::deque<Setting> m_settings;
     };
 
+    // What FindChoice and FindFont return when nothing holds the value.
+    inline constexpr size_t NoChoice = static_cast<size_t>(-1);
+
+    // Where a value is in a list of choices: the first choice that holds it, with numbers compared
+    // by value whatever their kind (12 finds 12.0). Found by value, never by label, because two
+    // choices can read the same and a list has to show the one that was picked. NoChoice when no
+    // choice holds it.
+    size_t FindChoice(_In_ std::vector<Choice> const& choices, _In_ commandkit::Value const& value);
+
+    // Where a font family is in a list of installed families: the same name exactly, or else the
+    // first that differs only in case. NoChoice for an empty name (the default font) or a family
+    // that isn't in the list.
+    size_t FindFont(_In_ std::vector<std::wstring> const& families, _In_ std::wstring_view family);
+
     // A value as people read it: a choice's label, a number with its unit, On or Off.
     std::wstring Describe(_In_ Setting const& setting, _In_ commandkit::Value const& value);
 

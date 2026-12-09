@@ -33,6 +33,97 @@ namespace settingskit::ui
         constexpr double DescriptionMaxWidth = 460;
         constexpr double NarrowWidth = 420;
         constexpr std::chrono::milliseconds PreviewDelay{ 500 };
+
+        // An entry in one of a page's lists: a setting's choices, its sizes, or the fonts. An
+        // object rather than a boxed string. WinUI finds an item by comparing values, and two
+        // boxed strings with the same text are equal, so a list couldn't tell apart two entries
+        // that read the same, and a screen reader walking it could go round it forever. Objects
+        // compare by identity, and each keeps the value it stands for, so a list is read and set
+        // by value, never by its text or by where an entry is in it.
+        //
+        // With no item template, WinUI gets an item's text from ICustomPropertyProvider to draw it,
+        // to jump to it when someone types, and to name it for a screen reader. The entry has no
+        // XAML metadata of its own, so its type is Object, named the way WinUI names that type.
+        struct ListEntry : winrt::implements<ListEntry, xaml::Data::ICustomPropertyProvider>
+        {
+            explicit ListEntry(_In_ Choice const& source) : choice(source), label(source.label)
+            {
+            }
+
+            Choice const choice;
+            winrt::hstring const label;
+
+            xaml::Data::ICustomProperty GetCustomProperty(_In_ winrt::hstring const&) const noexcept
+            {
+                return nullptr;
+            }
+
+            xaml::Data::ICustomProperty GetIndexedProperty(_In_ winrt::hstring const&, _In_ winrt::Windows::UI::Xaml::Interop::TypeName const&) const noexcept
+            {
+                return nullptr;
+            }
+
+            winrt::hstring GetStringRepresentation() const
+            {
+                return label;
+            }
+
+            winrt::Windows::UI::Xaml::Interop::TypeName Type() const
+            {
+                return { L"Object", winrt::Windows::UI::Xaml::Interop::TypeKind::Primitive };
+            }
+        };
+
+        using ListEntries = std::vector<winrt::com_ptr<ListEntry>>;
+
+        // Fills a list with an entry for each choice, in order.
+        std::shared_ptr<ListEntries const> Fill(_In_ controls::ComboBox const& combo, _In_ std::vector<Choice> const& choices)
+        {
+            auto entries = std::make_shared<ListEntries>();
+            entries->reserve(choices.size());
+
+            for (auto const& choice : choices)
+            {
+                auto entry = winrt::make_self<ListEntry>(choice);
+                combo.Items().Append(entry.as<foundation::IInspectable>());
+                entries->push_back(std::move(entry));
+            }
+
+            return entries;
+        }
+
+        // The choice behind the entry picked in a list, found by the entry itself; null when
+        // nothing is picked.
+        _Ret_maybenull_ Choice const* Picked(_In_ controls::ComboBox const& combo, _In_ ListEntries const& entries)
+        {
+            auto picked = combo.SelectedItem();
+
+            if (picked)
+            {
+                for (auto const& entry : entries)
+                {
+                    if (entry.as<foundation::IInspectable>() == picked)
+                    {
+                        return &entry->choice;
+                    }
+                }
+            }
+
+            return nullptr;
+        }
+
+        // Picks the entry at the place FindChoice or FindFont gave, or nothing for NoChoice.
+        void Pick(_In_ controls::ComboBox const& combo, _In_ ListEntries const& entries, _In_ size_t at)
+        {
+            if (at < entries.size())
+            {
+                combo.SelectedItem(entries[at].as<foundation::IInspectable>());
+            }
+            else
+            {
+                combo.SelectedIndex(-1);
+            }
+        }
     }
 
     _Use_decl_annotations_
@@ -496,12 +587,9 @@ namespace settingskit::ui
 
                 if (choice)
                 {
-                    for (size_t i = 0; i < setting.choices.size(); i++)
+                    if (auto found = FindChoice(setting.choices, now); found != NoChoice)
                     {
-                        if (Describe(setting, setting.choices[i].value) == Describe(setting, now))
-                        {
-                            at = static_cast<double>(i);
-                        }
+                        at = static_cast<double>(found);
                     }
                 }
 
@@ -537,35 +625,20 @@ namespace settingskit::ui
         {
             controls::ComboBox combo;
             combo.MinWidth(0);
+            auto entries = Fill(combo, setting.choices);
 
-            for (auto const& choice : setting.choices)
-            {
-                combo.Items().Append(winrt::box_value(choice.label));
-            }
-
-            combo.SelectionChanged([self, &setting, combo](auto&&, auto&&)
+            combo.SelectionChanged([self, &setting, combo, entries](auto&&, auto&&)
                 {
-                    auto index = combo.SelectedIndex();
+                    auto picked = Picked(combo, *entries);
 
-                    if (!self->m_updating && index >= 0 && static_cast<size_t>(index) < setting.choices.size())
+                    if (!self->m_updating && picked)
                     {
-                        self->Set(setting, setting.choices[index].value);
+                        self->Set(setting, picked->value);
                     }
                 });
-            row.refresh = [&store, &setting, combo]
+            row.refresh = [&store, &setting, combo, entries]
             {
-                auto now = Describe(setting, store.Get(setting.id));
-                int32_t index = -1;
-
-                for (size_t i = 0; i < setting.choices.size(); i++)
-                {
-                    if (now == setting.choices[i].label)
-                    {
-                        index = static_cast<int32_t>(i);
-                    }
-                }
-
-                combo.SelectedIndex(index);
+                Pick(combo, *entries, FindChoice(setting.choices, store.Get(setting.id)));
             };
             row.focusTarget = combo;
             return combo;
@@ -580,45 +653,31 @@ namespace settingskit::ui
                 // when clicked.
                 controls::ComboBox combo;
                 combo.MinWidth(0);
-                std::vector<std::pair<std::wstring, Value>> items{ { setting.zeroLabel, Value(int64_t{ 0 }) } };
+                std::vector<Choice> sizes{ { Value(int64_t{ 0 }), setting.zeroLabel } };
 
                 for (int size : { 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 20, 22, 24, 28, 32, 40, 48 })
                 {
                     if (size >= setting.min && size <= setting.max)
                     {
                         auto number = std::to_wstring(size);
-                        items.push_back({ setting.unit.empty() ? number : text::Format(L"NumberWithUnit", { number, setting.unit }), Value(int64_t{ size }) });
+                        sizes.push_back({ Value(int64_t{ size }), setting.unit.empty() ? number : text::Format(L"NumberWithUnit", { number, setting.unit }) });
                     }
                 }
 
-                for (auto const& item : items)
-                {
-                    combo.Items().Append(winrt::box_value(item.first));
-                }
+                auto entries = Fill(combo, sizes);
 
-                combo.SelectionChanged([self, &setting, combo, items](auto&&, auto&&)
+                combo.SelectionChanged([self, &setting, combo, entries](auto&&, auto&&)
                     {
-                        auto index = combo.SelectedIndex();
+                        auto picked = Picked(combo, *entries);
 
-                        if (!self->m_updating && index >= 0 && static_cast<size_t>(index) < items.size())
+                        if (!self->m_updating && picked)
                         {
-                            self->Set(setting, items[index].second);
+                            self->Set(setting, picked->value);
                         }
                     });
-                row.refresh = [&store, &setting, combo, items]
+                row.refresh = [&store, &setting, combo, entries, sizes = std::move(sizes)]
                 {
-                    auto now = store.Get(setting.id).AsInt();
-                    int32_t index = -1;
-
-                    for (size_t i = 0; i < items.size(); i++)
-                    {
-                        if (items[i].second.AsInt() == now)
-                        {
-                            index = static_cast<int32_t>(i);
-                        }
-                    }
-
-                    combo.SelectedIndex(index);
+                    Pick(combo, *entries, FindChoice(sizes, store.Get(setting.id)));
                 };
                 row.focusTarget = combo;
                 automation::AutomationProperties::SetName(combo, setting.label);
@@ -634,6 +693,12 @@ namespace settingskit::ui
             box.SpinButtonPlacementMode(controls::NumberBoxSpinButtonPlacementMode::Compact);
             box.ValidationMode(controls::NumberBoxValidationMode::InvalidInputOverwritten);
             box.MinWidth(0);
+
+            if (auto const& configure = m_window.Host().configureNumberBox)
+            {
+                configure(box);
+            }
+
             box.ValueChanged([self, &setting](controls::NumberBox const&, controls::NumberBoxValueChangedEventArgs const& args)
                 {
                     if (!self->m_updating && !std::isnan(args.NewValue()))
@@ -652,39 +717,29 @@ namespace settingskit::ui
             // Default, then every installed family. A plain list, for the same reason as sizes.
             controls::ComboBox combo;
             combo.MinWidth(0);
-            combo.Items().Append(winrt::box_value(text::Get(L"DefaultFont")));
+            std::vector<Choice> fonts{ { Value(std::wstring{}), text::Get(L"DefaultFont") } };
 
             for (auto const& family : InstalledFonts())
             {
-                combo.Items().Append(winrt::box_value(family));
+                fonts.push_back({ Value(family), family });
             }
 
-            combo.SelectionChanged([self, &setting, combo](auto&&, auto&&)
+            auto entries = Fill(combo, fonts);
+
+            combo.SelectionChanged([self, &setting, combo, entries](auto&&, auto&&)
                 {
-                    auto index = combo.SelectedIndex();
+                    auto picked = Picked(combo, *entries);
 
-                    if (self->m_updating || index < 0)
+                    if (!self->m_updating && picked)
                     {
-                        return;
+                        self->Set(setting, picked->value);
                     }
-
-                    self->Set(setting, Value(index == 0 ? std::wstring{} : InstalledFonts()[static_cast<size_t>(index - 1)]));
                 });
-            row.refresh = [&store, id, combo]
+            row.refresh = [&store, id, combo, entries]
             {
-                auto family = store.Get(id).AsText();
-                int32_t index = 0;
-                auto const& fonts = InstalledFonts();
-
-                for (size_t i = 0; i < fonts.size(); i++)
-                {
-                    if (commandkit::SameName(fonts[i], family))
-                    {
-                        index = static_cast<int32_t>(i + 1);
-                    }
-                }
-
-                combo.SelectedIndex(index);
+                // Entry 0 is Default; a family that isn't installed shows as Default too.
+                auto found = FindFont(InstalledFonts(), store.Get(id).AsText());
+                Pick(combo, *entries, found == NoChoice ? 0 : found + 1);
             };
             row.focusTarget = combo;
             automation::AutomationProperties::SetName(combo, setting.label);
