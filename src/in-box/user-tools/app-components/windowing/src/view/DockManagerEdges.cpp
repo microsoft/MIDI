@@ -245,7 +245,7 @@ namespace docking::ui
 
         if (m_options.layoutChanged)
         {
-            m_options.layoutChanged();
+            CallApp(m_options.layoutChanged);
         }
 
         return true;
@@ -261,7 +261,7 @@ namespace docking::ui
 
         if (m_options.layoutChanged)
         {
-            m_options.layoutChanged();
+            CallApp(m_options.layoutChanged);
         }
 
         auto node = m_layout.FindNode(group);

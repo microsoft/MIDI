@@ -258,7 +258,7 @@ namespace docking::ui
             record.emplace_back(name, Value(value));
         }
 
-        Guarded(L"report", [&] { m_options.commands->Report(commandId, std::move(record), commandkit::Source::Mouse); });
+        Guarded(L"report", [&] { auto calling = CallingApp(); m_options.commands->Report(commandId, std::move(record), commandkit::Source::Mouse); });
     }
 
     _Use_decl_annotations_
@@ -278,7 +278,7 @@ namespace docking::ui
             options.args.emplace_back(name, Value(value));
         }
 
-        Guarded(L"menu command", [&] { m_options.commands->Start(commandId, std::move(options)); });
+        Guarded(L"menu command", [&] { auto calling = CallingApp(); m_options.commands->Start(commandId, std::move(options)); });
     }
 
     // -------------------------------------------------------------------- operations with details
@@ -348,7 +348,7 @@ namespace docking::ui
         }
 
         std::shared_ptr<commandkit::CommandRun> run;
-        Guarded(L"open beside", [&] { run = m_options.commands->Start(id, std::move(options)); });
+        Guarded(L"open beside", [&] { auto calling = CallingApp(); run = m_options.commands->Start(id, std::move(options)); });
         return run && run->State() == commandkit::RunState::Done;
     }
 
@@ -588,7 +588,7 @@ namespace docking::ui
 
         if (m_options.layoutChanged)
         {
-            m_options.layoutChanged();
+            CallApp(m_options.layoutChanged);
         }
     }
 

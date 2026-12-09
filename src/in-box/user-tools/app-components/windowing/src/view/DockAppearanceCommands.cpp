@@ -78,7 +78,7 @@ namespace docking::ui
     {
         if (m_applyAppearance)
         {
-            m_applyAppearance(appearance);
+            CallApp(m_applyAppearance, appearance);
         }
         else
         {
@@ -103,7 +103,7 @@ namespace docking::ui
 
         if (m_options.recordUndo)
         {
-            m_options.recordUndo(undoName, [this, before] { ApplyAppearanceChange(before); }, [this, after] { ApplyAppearanceChange(after); });
+            CallApp(m_options.recordUndo, undoName, [this, before] { ApplyAppearanceChange(before); }, [this, after] { ApplyAppearanceChange(after); });
         }
 
         return true;

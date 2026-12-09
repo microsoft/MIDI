@@ -109,14 +109,14 @@ namespace docking::ui
 
         for (auto const& [token, handler] : handlers)
         {
-            handler(pane);
+            CallApp(handler, pane);
         }
 
         auto registered = m_registeredHandlers;
 
         for (auto const& [token, handler] : registered)
         {
-            handler();
+            CallApp(handler);
         }
 
         return true;

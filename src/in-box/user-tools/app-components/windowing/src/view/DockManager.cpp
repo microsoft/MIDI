@@ -28,7 +28,18 @@ namespace docking::ui
         {
             throw winrt::hresult_invalid_argument();
         }
-        SetResourceErrorReporter(m_options.reportError);
+        SetResourceErrorReporter(m_options.reportError ? std::function<void(std::wstring const&)>(
+            [this, alive = std::weak_ptr<bool>(m_alive), report = m_options.reportError](std::wstring const& text)
+            {
+                // Counted as a call into the app while this manager is there, on its thread.
+                if (alive.lock() && m_queue && m_queue.HasThreadAccess())
+                {
+                    CallApp(report, text);
+                    return;
+                }
+
+                report(text);
+            }) : nullptr);
         InstallDockResources();
         m_locked = m_options.lockDragging;
         m_overlay = std::make_unique<GuideOverlay>();
@@ -78,7 +89,7 @@ namespace docking::ui
 
         for (auto const& [token, handler] : m_registeredHandlers)
         {
-            handler();
+            CallApp(handler);
         }
     }
 
@@ -125,6 +136,9 @@ namespace docking::ui
 
         xaml::UIElement content{ nullptr };
         auto spec = Pane(pane);
+
+        // Held to the end: the factory is app code, and the rest goes on using the manager.
+        auto appCall = CallingApp();
 
         if (spec && spec->create)
         {
@@ -301,7 +315,7 @@ namespace docking::ui
 
     bool DockManager::MainMayClose()
     {
-        return m_closeMain || !m_options.mainWindowMayClose || m_options.mainWindowMayClose();
+        return m_closeMain || !m_options.mainWindowMayClose || CallApp(m_options.mainWindowMayClose);
     }
 
     std::vector<MonitorInfo> DockManager::Monitors() const
@@ -338,6 +352,9 @@ namespace docking::ui
             }
 
             xaml::UIElement titleContent{ nullptr };
+
+            // The title content and the host appearance attacher are app code.
+            auto calling = CallingApp();
 
             if (w->isMain && m_options.mainTitleContent)
             {
@@ -774,7 +791,7 @@ namespace docking::ui
 
         if (m_options.layoutChanged)
         {
-            m_options.layoutChanged();
+            CallApp(m_options.layoutChanged);
         }
 
         return true;
@@ -798,7 +815,7 @@ namespace docking::ui
         }
 
         auto fallback = spec->defaultPlace;
-        return Change([&](Layout& l) { return l.Open(pane, fallback); }, text::Format(L"PaneOpened", { PaneTitle(pane) }), pane);
+        return Change([&](Layout& l) { auto calling = CallingApp(); return l.Open(pane, fallback); }, text::Format(L"PaneOpened", { PaneTitle(pane) }), pane);
     }
 
     _Use_decl_annotations_
@@ -989,7 +1006,7 @@ namespace docking::ui
         std::wstring where = WhereBeside(shown, GroupName(there->group), WindowName(there->window));
         std::wstring words = place ? text::Format(L"MovedWhere", { PaneTitle(pane), where }) : text::Format(L"OpenedWhere", { PaneTitle(pane), where });
         auto fallback = spec->defaultPlace;
-        return Change([&](Layout& l) { return l.OpenBeside(pane, target, side, share, fallback); }, words, pane);
+        return Change([&](Layout& l) { auto calling = CallingApp(); return l.OpenBeside(pane, target, side, share, fallback); }, words, pane);
     }
 
     _Use_decl_annotations_
@@ -1075,7 +1092,7 @@ namespace docking::ui
 
         if (m_options.lockChanged)
         {
-            m_options.lockChanged(locked);
+            CallApp(m_options.lockChanged, locked);
         }
     }
 

@@ -224,7 +224,7 @@ namespace docking::ui
             }
 
             auto route = ShortcutRoute::FocusedControl;
-            Guarded(L"application shortcut routing", [&] { route = m_shortcutRouting.Route(event, m_options.routeShortcut); });
+            Guarded(L"application shortcut routing", [&] { auto calling = CallingApp(); route = m_shortcutRouting.Route(event, m_options.routeShortcut); });
             if (route != ShortcutRoute::Registry)
             {
                 return route == ShortcutRoute::Handled;
@@ -256,6 +256,7 @@ namespace docking::ui
         WindowId const outerKeyWindow = m_keyWindow;
         m_keyWindow = window;
         auto restoreKeyWindow = wil::scope_exit([this, outerKeyWindow] { m_keyWindow = outerKeyWindow; });
+        auto calling = CallingApp();
         auto result = m_options.commands->HandleKey(chord, scopes);
         restoreKeyWindow.reset();
         bool handled = result != commandkit::KeyResult::NotHandled;

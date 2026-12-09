@@ -498,7 +498,7 @@ namespace docking::ui
                 {
                     if (m_options.defaultLayout)
                     {
-                        ApplyLayout(m_options.defaultLayout());
+                        ApplyLayout(CallApp(m_options.defaultLayout));
                     }
                 });
             empty.Children().Append(bring);

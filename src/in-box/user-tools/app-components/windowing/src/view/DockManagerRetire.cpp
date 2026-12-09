@@ -122,7 +122,7 @@ namespace docking::ui
     {
         try
         {
-            if (m_readyWaiters.empty() || m_idleCheckPosted || !m_queue)
+            if ((m_readyWaiters.empty() && m_releaseWaiters.empty()) || m_idleCheckPosted || !m_queue)
             {
                 return;
             }
@@ -139,7 +139,7 @@ namespace docking::ui
 
                     try
                     {
-                        CallReadyWaiter();
+                        CallWaiter();
                     }
                     CATCH_LOG();
                 });
@@ -150,6 +150,20 @@ namespace docking::ui
             }
         }
         CATCH_LOG();
+    }
+
+    void DockManager::CallWaiter()
+    {
+        m_idleCheckPosted = false;
+
+        // Ready callbacks keep their order and their one-per-check rule; done waits for them.
+        if (!m_readyWaiters.empty())
+        {
+            CallReadyWaiter();
+            return;
+        }
+
+        CallReleaseWaiter();
     }
 
     void DockManager::CallReadyWaiter()
@@ -168,7 +182,7 @@ namespace docking::ui
 
         try
         {
-            waiter.second();
+            CallApp(waiter.second);
         }
         catch (...)
         {
@@ -188,6 +202,88 @@ namespace docking::ui
     }
 
     _Use_decl_annotations_
+    DockManager::AppCall::AppCall(DockManager* manager, std::weak_ptr<bool> alive) noexcept :
+        m_manager(manager), m_alive(std::move(alive))
+    {
+        ++m_manager->m_appCalls;
+    }
+
+    DockManager::AppCall::~AppCall()
+    {
+        // The call may have destroyed the manager (a done callback); then there's nothing to note.
+        if (!m_alive.lock())
+        {
+            return;
+        }
+
+        --m_manager->m_appCalls;
+
+        if (m_manager->m_appCalls == 0 && !m_manager->m_releaseWaiters.empty())
+        {
+            m_manager->NoteMaybeIdle();
+        }
+    }
+
+    void DockManager::CallReleaseWaiter()
+    {
+        // Busy's end and the last app call's end each note it, and that posts the next check.
+        if (m_releaseWaiters.empty() || RetirementBusy() || m_appCalls > 0)
+        {
+            return;
+        }
+
+        auto done = std::move(m_releaseWaiters.front());
+        m_releaseWaiters.erase(m_releaseWaiters.begin());
+        std::weak_ptr<bool> alive = m_alive;
+
+        try
+        {
+            CallApp(done);
+        }
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+
+            if (alive.lock())
+            {
+                ReportError(Message(L"A ReleaseWhenIdle callback failed (0x{:08X}).", CaughtCode()));
+            }
+        }
+
+        // done may have destroyed the manager.
+        if (alive.lock())
+        {
+            NoteMaybeIdle();
+        }
+    }
+
+    _Use_decl_annotations_
+    void DockManager::ReleaseWhenIdle(std::function<void()> done) noexcept
+    {
+        try
+        {
+            if (!done)
+            {
+                return;
+            }
+
+            if (!m_queue || !m_queue.HasThreadAccess())
+            {
+                ReportError(Message(L"ReleaseWhenIdle was called off the manager's UI thread; its callback won't run."));
+                return;
+            }
+
+            m_releaseWaiters.push_back(std::move(done));
+            NoteMaybeIdle();
+        }
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+            ReportError(Message(L"ReleaseWhenIdle couldn't keep its callback (0x{:08X}); it won't run.", CaughtCode()));
+        }
+    }
+
+    _Use_decl_annotations_
     void DockManager::ReportError(std::wstring const& text) noexcept
     {
         // Empty when the message couldn't be made; that failure is in the log.
@@ -202,7 +298,7 @@ namespace docking::ui
 
             if (m_options.reportError)
             {
-                m_options.reportError(text);
+                CallApp(m_options.reportError, text);
             }
         }
         CATCH_LOG();
@@ -237,7 +333,7 @@ namespace docking::ui
                     }
 
                     auto handler = it->second;
-                    handler();
+                    CallApp(handler);
                 }
                 catch (...)
                 {

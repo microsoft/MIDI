@@ -10,7 +10,7 @@ The command registry must outlive the manager. Don't invoke its docking commands
 
 Destroying the manager closes its own windows, including floats whose WinUI Window objects are still held by the app. It never closes the borrowed main window. Each host disconnects its hooks and releases its appearance before closing an owned window.
 
-Keep one close decision. Use `mainWindowMayClose` to return false while the app asks about unsaved work. When the answer allows closing, call `CloseMain()`. Save layout and finish shutdown in `mainWindowClosing`. Don't also ask or finalize shutdown from a separate AppWindow.Closing handler. Callbacks must not destroy the manager while it is handling an event. Destroy it after that event returns.
+Keep one close decision. Use `mainWindowMayClose` to return false while the app asks about unsaved work. When the answer allows closing, call `CloseMain()`. Save layout and finish shutdown in `mainWindowClosing`. Don't also ask or finalize shutdown from a separate AppWindow.Closing handler. Callbacks must not destroy the manager while it is handling an event. Destroy it after that event returns, or from a `ReleaseWhenIdle` callback (see "Destroying the manager").
 
 # Application-owned appearance
 
@@ -132,6 +132,16 @@ If the retired pane had focus, focus goes where `ClosePane` would put it: the ta
 ## Queued steps
 
 Steps the manager queues for later, such as focusing a pane, showing or hiding a slide-out, reordering a tab, leaving a filled window or running a pane menu item, check that the pane's opening is the one they were queued for. They do nothing once the pane is retired (even if its id is registered again, before or after it's opened), or closed and opened again, or the manager is gone. Registering a live pane's spec again doesn't stop them. A step that focuses a pane's content also checks that the same host still shows it. A tab or edge tab press keeps the opening it pressed, and its release, its tear-off and its slide-out use that one, never the pane the id names by then.
+
+# Destroying the manager
+
+`ReleaseWhenIdle(done)` finishes an explicit shutdown that starts inside the manager's own work, such as `mainWindowClosing`. Call it on the manager's UI thread. The manager keeps `done` and calls it once, later, from the dispatcher, never from inside `ReleaseWhenIdle`. It runs when the manager is in no call into the app and nothing that makes `RetirePane` `Busy` is left: no drag, keyboard move, switcher, close question, transition, rebuild, window move or queued step of one. `done` may destroy the manager. Apart from after an event returns, it is the one place the app may do that.
+
+`ReleaseWhenIdle` changes nothing: no registration, layout, history, host or content, and it starts no retirement and no transition. `RetirePane`'s results and its `ready` callbacks don't change. When both are waiting, the `ready` callbacks run first, one per check, in their order; then the `done` callbacks, oldest first, one per check. So a retirement that was `Busy` gets its retry before shutdown. Work a `ready` callback starts delays `done` until that work ends too.
+
+`done` isn't called once the manager is destroyed. If the dispatcher stops (the thread's message loop ends) before `done` runs, it's dropped. Then destroy the manager from the app's own teardown, outside any call from the manager: with no message loop there are no events, so no manager call is in progress. `ReleaseWhenIdle` never throws. Called off the UI thread, or when it can't keep `done`, it reports the error to the log and `DockOptions::reportError` and drops `done`. An exception from `done` is logged, and reported when the manager is still there.
+
+The manager counts its calls into the app separately from the work that makes `RetirePane` `Busy`, so a `RetirePane` called from one of them answers as before. A call into the app that runs a nested message loop, such as a modal dialog, delays `done` until it returns. These calls are counted: `PanesRegistered`, `AppearanceChanged` and `PaneTitleChanged` handlers, `ready` and `done`, a pane's `create` (counted until `ContentFor` returns), `usesEscape` and `defaultPlace`, `layoutChanged`, `lockChanged`, `defaultLayout`, `mainWindowMayClose`, `mainTitleContent`, `floatingTitleContent` and `attachHostAppearance` (counted while the manager makes a host), `recordUndo`, the appearance applier, `TrackSplitter` callbacks, `reportError`, `routeShortcut`, and the command registry's key handling, command starts and reports. These are covered by the work that makes `RetirePane` `Busy` instead: `mayTransition` and `transitionFinished`, `mainWindowClosing` (to the end of the main window's close), `normalPlacement`, `mayClose` questions and `AskPanesMayClose`'s `done`, and the `ChangeLayout` operation. The cleanup returned by `attachHostAppearance` runs while a host is taken down, which happens in a rebuild or in the manager's destructor. It is not counted, and it must not run a nested message loop.
 
 # Saving the last layout
 

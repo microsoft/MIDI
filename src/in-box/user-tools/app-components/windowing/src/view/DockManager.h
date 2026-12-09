@@ -284,6 +284,17 @@ namespace docking::ui
         PaneRegistration Registration(_In_ PaneId const& pane) const;
         PaneRetirement RetirePane(_In_ PaneRegistration const& registration, _In_ std::function<void()> ready = {}) noexcept;
 
+        // ---- letting the manager go (hosting.md, "Destroying the manager")
+        //
+        // Calls done once, later, from the UI thread's dispatcher (never from inside this call), when
+        // the manager is in no call into the app and nothing that makes RetirePane Busy is left. done
+        // may destroy the manager. RetirePane's ready callbacks that are waiting run first, one per
+        // check as before; then the done callbacks, oldest first, one per check. Changes nothing in
+        // the manager and makes no transition. Dropped without being called when the manager is
+        // destroyed first or when the dispatcher stops first. Call it on the manager's UI thread.
+        // Never throws: errors go to the log and to DockOptions::reportError, and done is dropped.
+        void ReleaseWhenIdle(_In_ std::function<void()> done) noexcept;
+
         // Makes the windows for `layout` and shows them. When the windows are there already and the
         // app refuses the transition, nothing changes.
         void Start(_In_ Layout layout);
@@ -560,9 +571,40 @@ namespace docking::ui
         std::shared_ptr<WorkToken> HoldWork();
         bool RetirementBusy() const;
 
-        // Posts one check that calls the first ready callback whose retirement isn't Busy now.
+        // Counts the manager's calls into the app: callbacks, handlers, pane factories, commands.
+        // Separate from HoldWork so RetirePane's Busy answers don't change; ReleaseWhenIdle waits for
+        // both. Held to the end of the frame where the manager goes on using itself after the call.
+        class AppCall
+        {
+        public:
+            AppCall(_In_ DockManager* manager, _In_ std::weak_ptr<bool> alive) noexcept;
+            ~AppCall();
+            AppCall(AppCall const&) = delete;
+            AppCall& operator=(AppCall const&) = delete;
+
+        private:
+            DockManager* m_manager;
+            std::weak_ptr<bool> m_alive;
+        };
+
+        [[nodiscard]] AppCall CallingApp() noexcept { return AppCall{ this, m_alive }; }
+
+        template <typename F, typename... Args>
+        decltype(auto) CallApp(_In_ F const& call, _In_ Args&&... args)
+        {
+            auto calling = CallingApp();
+            return call(std::forward<Args>(args)...);
+        }
+
+        size_t m_appCalls = 0;
+        std::vector<std::function<void()>> m_releaseWaiters;
+
+        // Posts one check: the first ready callback whose retirement isn't Busy now, or when none is
+        // waiting, the first done callback once the manager is idle.
         void NoteMaybeIdle() noexcept;
+        void CallWaiter();
         void CallReadyWaiter();
+        void CallReleaseWaiter();
 
         // Throw only before the pane is forgotten; from then on errors are reported, not thrown.
         PaneRetirement RetireUnplaced(_In_ PaneRegistration const& registration);
@@ -670,7 +712,7 @@ namespace docking::ui
         // the registry is handling now, or NoWindow.
         static constexpr wchar_t FillScope[] = L"window:filled";
         WindowId m_keyWindow = NoWindow;
-        EscapeState EscapeStateFor(_In_ WindowId window) const;
+        EscapeState EscapeStateFor(_In_ WindowId window);
         void RegisterEscapeCommand();
         void LeaveFillFromKey();
 

@@ -906,7 +906,7 @@ namespace docking::ui
 
                 if (m_options.layoutChanged)
                 {
-                    m_options.layoutChanged();
+                    CallApp(m_options.layoutChanged);
                 }
             });
     }
@@ -934,7 +934,7 @@ namespace docking::ui
 
             if (m_options.layoutChanged)
             {
-                m_options.layoutChanged();
+                CallApp(m_options.layoutChanged);
             }
         }
     }

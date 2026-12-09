@@ -84,7 +84,7 @@ namespace docking::ui
     }
 
     _Use_decl_annotations_
-    EscapeState DockManager::EscapeStateFor(WindowId window) const
+    EscapeState DockManager::EscapeStateFor(WindowId window)
     {
         EscapeState state;
         state.switcher = m_switcher != nullptr;
@@ -105,7 +105,7 @@ namespace docking::ui
 
         if (auto spec = Pane(m_focusedPane); spec && spec->usesEscape)
         {
-            state.paneUsesEscape = spec->usesEscape();
+            state.paneUsesEscape = CallApp(spec->usesEscape);
         }
 
         return state;
@@ -152,7 +152,10 @@ namespace docking::ui
         };
 
         // The line name is in English, so scripts read the same in every language. If another
-        // command already has it, the id is the line name instead.
+        // command already has it, the id is the line name instead. The registry is the app's, so
+        // this counts as a call into the app.
+        auto calling = CallingApp();
+
         if (!m_options.commands->Register(info, body, whyNot) && m_options.commands->Find(info.id) == nullptr)
         {
             info.lineName = info.id;
