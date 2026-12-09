@@ -1,0 +1,145 @@
+// Copyright (c) Microsoft Corporation and Contributors.
+// Licensed under the MIT License
+// ============================================================================
+// This is part of Windows MIDI Services
+// Further information: https://aka.ms/midi
+// ============================================================================
+
+#include "pch.h"
+#include "MainWindow.xaml.h"
+#include "SequencerLayout.h"
+#include "SequencerShortcuts.h"
+#include "StringResources.h"
+#include "DockManager.h"
+#include "LayoutStore.h"
+#include "SettingsView.h"
+
+namespace winrt::midisequencer::implementation
+{
+    _Use_decl_annotations_
+    docking::Layout MainWindow::PrepareShellDocking(controls::Panel const& contentHost)
+    {
+        auto const owner = get_strong();
+        THROW_HR_IF(RO_E_CLOSED, m_closing || m_shellShutdownRequested);
+        THROW_HR_IF(E_ILLEGAL_METHOD_CALL, !contentHost || m_dockManager || m_shellLayoutStore ||
+            !m_applicationCommands || !m_appearanceSettings || !m_nativeTextCommands);
+        auto const root = RootGrid().XamlRoot();
+        THROW_HR_IF(E_ILLEGAL_METHOD_CALL, !root || !RootGrid().IsLoaded());
+        THROW_HR_IF(E_INVALIDARG, contentHost.XamlRoot() != root || contentHost == RootGrid());
+        bool insideRoot{};
+        for (auto current = media::VisualTreeHelper::GetParent(contentHost); current;
+            current = media::VisualTreeHelper::GetParent(current))
+        {
+            if (current == RootGrid()) { insideRoot = true; break; }
+        }
+        THROW_HR_IF(E_INVALIDARG, !insideRoot);
+
+        wil::unique_cotaskmem_string local{};
+        THROW_IF_FAILED(::SHGetKnownFolderPath(FOLDERID_LocalAppData, KF_FLAG_DEFAULT, nullptr, &local));
+        std::wstring executable(32768, L'\0');
+        auto const length = ::GetModuleFileNameW(nullptr, executable.data(), static_cast<DWORD>(executable.size()));
+        THROW_LAST_ERROR_IF(length == 0);
+        THROW_HR_IF(HRESULT_FROM_WIN32(ERROR_INSUFFICIENT_BUFFER), length >= executable.size());
+        executable.resize(length);
+        auto const stock = std::filesystem::path{ executable }.parent_path() / L"Assets" / L"Layouts";
+        auto const user = seq::ShortcutsFileIn(std::filesystem::path{ local.get() }).parent_path() / L"Layouts";
+        auto store = std::make_shared<docking::LayoutStore>(stock, user);
+        auto const fallback = seq::MakeDefaultSequencerLayout(seq::AppSettings::Current().ShowMixer());
+
+        docking::ui::DockOptions options{};
+        options.appName = ::midisequencer::resources::GetString(L"AppDisplayName");
+        options.mainWindow = *this;
+        options.mainContentHost = contentHost;
+        options.commands = &m_commandRegistry;
+        options.defaultLayout = [fallback]() { return fallback; };
+        options.attachHostAppearance = [weak = get_weak()](auto const& target)
+        {
+            auto const window = weak.get();
+            THROW_HR_IF(RO_E_CLOSED, !window);
+            return window->AttachShellHostAppearance(target);
+        };
+        options.mainTitleContent = [weak = get_weak()]() -> xaml::UIElement
+        {
+            auto const window = weak.get();
+            THROW_HR_IF(RO_E_CLOSED, !window || window->m_closing);
+            return window->CreateShellMenu();
+        };
+        options.floatingTitleContent = [weak = get_weak()](docking::DockWindow const& host) -> xaml::UIElement
+        {
+            auto const window = weak.get();
+            if (!window || window->m_closing || !window->m_settingsWindow) { return nullptr; }
+            return window->m_settingsWindow->TitleContentFor(host);
+        };
+        options.mainWindowMayClose = [weak = get_weak()]() noexcept
+        {
+            try
+            {
+                if (auto window = weak.get()) { return window->ReadyToClose(); }
+            }
+            MIDIAPP_CATCH_AND_LOG(L"Unable to check whether the main shell window may close.")
+            return false;
+        };
+        options.reportError = [](std::wstring const& error) noexcept { MIDIAPP_LOG_WARNING(error.c_str()); };
+
+        ConfigureShellTransitions(options);
+        auto initial = PrepareShellLayout(options, std::move(store), fallback);
+        CreateShellDockManager(std::move(options));
+        RegisterShellFixedPanes();
+        InitializeShellEditorCallbacks();
+        InitializeShellShortcuts();
+        InitializeShellSettingsWindow();
+        return initial;
+    }
+
+    void MainWindow::RegisterShellFixedPanes()
+    {
+        auto const owner = get_strong();
+        auto const manager = m_dockManager.get();
+        THROW_HR_IF(RO_E_CLOSED, m_closing || !manager);
+        auto const add = [&](std::wstring const& id, std::wstring const& title, bool canClose, bool bar)
+        {
+            docking::ui::PaneSpec pane{};
+            pane.id = id;
+            pane.title = title;
+            pane.canClose = canClose;
+            pane.bar = bar;
+            pane.defaultPlace = seq::PlaceFixedSequencerPane;
+            pane.create = [weak = get_weak(), id]() -> xaml::UIElement
+            {
+                auto const window = weak.get();
+                THROW_HR_IF(RO_E_CLOSED, !window || window->m_closing);
+                return window->CreateShellFixedPane(id);
+            };
+            manager->RegisterPane(std::move(pane));
+            THROW_HR_IF(RO_E_CLOSED, m_closing || manager != m_dockManager.get());
+        };
+        namespace res = ::midisequencer::resources;
+        add(L"bar.toolbar", std::wstring{ res::GetString(L"ShellToolbarTitle") }, false, true);
+        add(L"pane.arrangement", std::wstring{ res::GetString(L"ShellArrangementTitle") }, false, false);
+        add(L"pane.mixer", std::wstring{ res::GetString(L"ShellMixerTitle") }, true, false);
+        add(L"pane.eventList", std::wstring{ res::GetString(L"EventListTitle") }, true, false);
+        add(L"pane.stage", std::wstring{ res::GetString(L"StageViewName") }, true, false);
+    }
+
+    _Use_decl_annotations_
+    xaml::UIElement MainWindow::CreateShellFixedPane(std::wstring const& id)
+    {
+        auto const owner = get_strong();
+        THROW_HR_IF(RO_E_CLOSED, m_closing || !m_dockManager);
+        if (id == L"pane.mixer") { return CreateMixerPane(); }
+        if (id == L"pane.eventList") { return CreateEventListPane(); }
+        if (id == L"pane.stage") { return CreateStagePane(); }
+        THROW_HR_IF(E_INVALIDARG, id != L"bar.toolbar" && id != L"pane.arrangement");
+        auto const panel = id == L"bar.toolbar" ? TransportBar() : ArrangeGrid();
+        uint32_t index{};
+        if (RootGrid().Children().IndexOf(panel, index)) { RootGrid().Children().RemoveAt(index); }
+        THROW_HR_IF(E_ILLEGAL_METHOD_CALL, panel.Parent() || media::VisualTreeHelper::GetParent(panel));
+        controls::Grid::SetRow(panel, 0);
+        controls::Grid::SetRowSpan(panel, 1);
+        controls::Grid::SetColumn(panel, 0);
+        controls::Grid::SetColumnSpan(panel, 1);
+        panel.Visibility(xaml::Visibility::Visible);
+        automation::AutomationProperties::SetAutomationId(panel, id);
+        return panel;
+    }
+}

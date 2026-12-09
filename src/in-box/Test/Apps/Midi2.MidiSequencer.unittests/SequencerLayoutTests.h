@@ -16,6 +16,8 @@ public:
         TEST_CLASS_PROPERTY(L"TestClassification", L"Unit")
     END_TEST_CLASS()
 
+    TEST_METHOD(DefaultLayoutKeepsToolbarArrangementAndBottomEditors);
+    TEST_METHOD(FixedPanesUseTheirDefaultHosts);
     TEST_METHOD(EditorTabsBecomeOneSlotWithoutChangingTheLiveLayout);
     TEST_METHOD(FloatingAndCollapsedGroupsKeepTheirPlacement);
     TEST_METHOD(ReferencesDoNotRetainDocumentIds);

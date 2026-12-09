@@ -25,6 +25,20 @@ namespace midisequencer
             return pane.starts_with(EditorPrefix) || pane.starts_with(SlotPrefix);
         }
 
+        bool OpenAtMainEdge(_Inout_ docking::Layout& layout, _In_ docking::PaneId const& pane, _In_ docking::Side side)
+        {
+            auto const main = layout.MainWindow()->id;
+            if (!layout.Open(pane))
+            {
+                throw std::logic_error("The pane could not be placed in the main window.");
+            }
+            if (layout.Panes(main).size() > 1 && !layout.DockToEdge(pane, main, side))
+            {
+                throw std::logic_error("The pane could not be placed at the main window's edge.");
+            }
+            return true;
+        }
+
         docking::PaneId StoredReference(_In_ docking::PaneId const& pane, _In_ EditorSlots const& slots)
         {
             if (!IsEditorReference(pane))
@@ -85,6 +99,57 @@ namespace midisequencer
     }
 
     _Use_decl_annotations_
+    docking::Layout MakeDefaultSequencerLayout(bool showMixer)
+    {
+        std::vector<std::unique_ptr<docking::Node>> rows{};
+        rows.push_back(docking::Layout::MakeGroup({ L"bar.toolbar" }));
+        rows.push_back(docking::Layout::MakeGroup({ L"pane.arrangement" }));
+        rows.push_back(showMixer ?
+            docking::Layout::MakeGroup({ L"pane.clipEditorSlot:default", L"pane.mixer" }, 1) :
+            docking::Layout::MakeGroup({ L"pane.clipEditorSlot:default" }));
+        docking::Layout layout{};
+        layout.SetMainRoot(docking::Layout::MakeSplit(docking::Orientation::Vertical, std::move(rows), { 1, 3, 1 }));
+        return MakeStoredSequencerLayout(layout);
+    }
+
+    _Use_decl_annotations_
+    bool PlaceFixedSequencerPane(docking::Layout& layout, docking::PaneId const& pane)
+    {
+        if (pane != L"bar.toolbar" && pane != L"pane.arrangement" && pane != L"pane.mixer" &&
+            pane != L"pane.eventList" && pane != L"pane.stage")
+        {
+            throw std::invalid_argument("A fixed Sequencer pane ID is required.");
+        }
+        if (layout.Contains(pane)) { return layout.Activate(pane); }
+        if (pane == L"pane.eventList" || pane == L"pane.stage")
+        {
+            return layout.AddFloatingWindow(docking::Layout::MakeGroup({ pane }), {}) != docking::NoWindow;
+        }
+        auto const main = layout.MainWindow()->id;
+        if (pane == L"pane.arrangement")
+        {
+            auto const toolbar = layout.Find(L"bar.toolbar");
+            if (toolbar && toolbar->window == main && !toolbar->collapsed)
+            {
+                return layout.OpenBeside(pane, L"bar.toolbar", docking::Side::Bottom);
+            }
+        }
+        if (pane == L"pane.mixer")
+        {
+            for (auto const& existing : layout.Panes(main))
+            {
+                if (IsEditorReference(existing)) { return layout.OpenBeside(pane, existing, docking::Side::Center); }
+            }
+            auto const arrangement = layout.Find(L"pane.arrangement");
+            if (arrangement && arrangement->window == main && !arrangement->collapsed)
+            {
+                return layout.OpenBeside(pane, L"pane.arrangement", docking::Side::Bottom);
+            }
+        }
+        return OpenAtMainEdge(layout, pane, pane == L"pane.mixer" ? docking::Side::Bottom : docking::Side::Top);
+    }
+
+    _Use_decl_annotations_
     bool PlaceNewClipEditor(docking::Layout& layout, docking::PaneId const& pane)
     {
         if ((!pane.starts_with(EditorPrefix) || pane.size() == EditorPrefix.size()) && !IsClipEditorLayoutSlot(pane))
@@ -133,15 +198,7 @@ namespace midisequencer
         {
             return layout.OpenBeside(pane, L"pane.arrangement", docking::Side::Bottom);
         }
-        if (!layout.Open(pane))
-        {
-            throw std::logic_error("The clip editor could not be placed in the main window.");
-        }
-        if (layout.Panes(main).size() > 1 && !layout.DockToEdge(pane, main, docking::Side::Bottom))
-        {
-            throw std::logic_error("The clip editor could not be placed at the bottom of the main window.");
-        }
-        return true;
+        return OpenAtMainEdge(layout, pane, docking::Side::Bottom);
     }
 
     _Use_decl_annotations_

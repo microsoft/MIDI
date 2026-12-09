@@ -595,6 +595,7 @@
     <ClCompile Include="MainWindowShellLayoutSlots.cpp" />
     <ClCompile Include="MainWindowShellLayoutApply.cpp" />
     <ClCompile Include="MainWindowShellShutdown.cpp" />
+    <ClCompile Include="MainWindowShellStartup.cpp" />
     <ClCompile Include="MainWindowShellShortcuts.cpp" />
     <ClCompile Include="MainWindowShellSettings.cpp" />
     <ClCompile Include="MainWindowShellSettingsWindow.cpp" />

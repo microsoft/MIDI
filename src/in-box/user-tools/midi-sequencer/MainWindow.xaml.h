@@ -313,6 +313,9 @@ namespace winrt::midisequencer::implementation
         void ReportWindowCloseFailure() noexcept;
         void Shutdown() noexcept;
         void CreateShellDockManager(_In_ docking::ui::DockOptions options);
+        docking::Layout PrepareShellDocking(_In_ controls::Panel const& contentHost);
+        void RegisterShellFixedPanes();
+        xaml::UIElement CreateShellFixedPane(_In_ std::wstring const& id);
         void BeginShellShutdown() noexcept;
         void ContinueShellShutdown() noexcept;
         bool IsShellManager(_In_ std::weak_ptr<docking::ui::DockManager> const& expected) const noexcept;

@@ -10901,4 +10901,13 @@ Other events it plays: {2}</value>
     <value>Open a clip to edit it.</value>
     <comment>Shown in an empty editor area restored from a pane layout.</comment>
   </data>
+  <data name="ShellToolbarTitle" xml:space="preserve">
+    <value>Toolbar</value>
+  </data>
+  <data name="ShellArrangementTitle" xml:space="preserve">
+    <value>Arrangement</value>
+  </data>
+  <data name="ShellMixerTitle" xml:space="preserve">
+    <value>MIDI Mixer</value>
+  </data>
 </root>

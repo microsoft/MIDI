@@ -13,6 +13,59 @@
 using namespace WEX::TestExecution;
 using namespace midisequencer;
 
+void SequencerLayoutTests::DefaultLayoutKeepsToolbarArrangementAndBottomEditors()
+{
+    for (auto const showMixer : { false, true })
+    {
+        auto const layout = MakeDefaultSequencerLayout(showMixer);
+        VERIFY_IS_TRUE(layout.IsTidy());
+        VERIFY_ARE_EQUAL(size_t{ 1 }, layout.Windows().size());
+        auto const& root = *layout.MainWindow()->root;
+        VERIFY_IS_FALSE(root.isGroup);
+        VERIFY_IS_TRUE(root.orientation == docking::Orientation::Vertical);
+        VERIFY_ARE_EQUAL(size_t{ 3 }, root.children.size());
+        VERIFY_IS_TRUE(root.children[0]->panes == std::vector<docking::PaneId>{ L"bar.toolbar" });
+        VERIFY_IS_TRUE(root.children[1]->panes == std::vector<docking::PaneId>{ L"pane.arrangement" });
+        auto const& editors = *root.children[2];
+        VERIFY_IS_TRUE(IsClipEditorLayoutSlot(editors.panes.front()));
+        VERIFY_ARE_EQUAL(showMixer, layout.Contains(L"pane.mixer"));
+        VERIFY_ARE_EQUAL(showMixer ? std::wstring{ L"pane.mixer" } : editors.panes.front(), *editors.ActivePane());
+        VERIFY_IS_FALSE(layout.Contains(L"pane.eventList"));
+        VERIFY_IS_FALSE(layout.Contains(L"pane.stage"));
+        VERIFY_IS_TRUE(MakeStoredSequencerLayout(layout).AllPanes() == layout.AllPanes());
+    }
+}
+
+void SequencerLayoutTests::FixedPanesUseTheirDefaultHosts()
+{
+    auto layout = MakeDefaultSequencerLayout(false);
+    auto const main = layout.MainWindow()->id;
+    auto const editorGroup = layout.MainWindow()->root->children[2]->id;
+    VERIFY_IS_TRUE(layout.Open(L"pane.mixer", PlaceFixedSequencerPane));
+    VERIFY_ARE_EQUAL(main, layout.Find(L"pane.mixer")->window);
+    VERIFY_ARE_EQUAL(editorGroup, layout.Find(L"pane.mixer")->group);
+    VERIFY_IS_TRUE(layout.Open(L"pane.eventList", PlaceFixedSequencerPane));
+    VERIFY_IS_TRUE(layout.Open(L"pane.stage", PlaceFixedSequencerPane));
+    auto const events = layout.Find(L"pane.eventList")->window;
+    auto const stage = layout.Find(L"pane.stage")->window;
+    VERIFY_ARE_NOT_EQUAL(main, events);
+    VERIFY_ARE_NOT_EQUAL(main, stage);
+    VERIFY_ARE_NOT_EQUAL(events, stage);
+    VERIFY_IS_TRUE(layout.Panes(events) == std::vector<docking::PaneId>{ L"pane.eventList" });
+    VERIFY_IS_TRUE(layout.Panes(stage) == std::vector<docking::PaneId>{ L"pane.stage" });
+    VERIFY_IS_TRUE(layout.IsTidy());
+
+    docking::Layout missingFixed{};
+    missingFixed.SetMainRoot(docking::Layout::MakeGroup({ L"pane.clipEditor:open" }));
+    VERIFY_IS_TRUE(missingFixed.Open(L"pane.mixer", PlaceFixedSequencerPane));
+    VERIFY_ARE_EQUAL(missingFixed.Find(L"pane.clipEditor:open")->group, missingFixed.Find(L"pane.mixer")->group);
+    VERIFY_IS_TRUE(missingFixed.Open(L"bar.toolbar", PlaceFixedSequencerPane));
+    VERIFY_IS_TRUE(missingFixed.Open(L"pane.arrangement", PlaceFixedSequencerPane));
+    VERIFY_ARE_EQUAL(std::wstring{ L"bar.toolbar" }, missingFixed.Panes(missingFixed.MainWindow()->id).front());
+    VERIFY_ARE_EQUAL(missingFixed.MainWindow()->id, missingFixed.Find(L"pane.arrangement")->window);
+    VERIFY_IS_TRUE(missingFixed.IsTidy());
+}
+
 void SequencerLayoutTests::EditorTabsBecomeOneSlotWithoutChangingTheLiveLayout()
 {
     docking::Layout live{};
