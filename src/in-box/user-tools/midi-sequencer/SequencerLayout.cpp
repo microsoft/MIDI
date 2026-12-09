@@ -94,7 +94,8 @@ namespace midisequencer
         if (layout.Contains(pane)) { return layout.Activate(pane); }
 
         auto const panes = layout.AllPanes();
-        if (auto slot = std::find_if(panes.begin(), panes.end(), IsClipEditorLayoutSlot); slot != panes.end())
+        if (auto slot = std::find_if(panes.begin(), panes.end(), IsClipEditorLayoutSlot);
+            pane.starts_with(EditorPrefix) && slot != panes.end())
         {
             auto const place = layout.Find(*slot).value();
             auto const group = layout.FindNode(place.group);

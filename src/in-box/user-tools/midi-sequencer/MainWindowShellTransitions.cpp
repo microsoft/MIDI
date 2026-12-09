@@ -12,6 +12,34 @@
 namespace winrt::midisequencer::implementation
 {
     _Use_decl_annotations_
+    MainWindow::ShellTransitionOperation::ShellTransitionOperation(MainWindow& owner) noexcept :
+        Owner(owner),
+        Previous(std::move(owner.m_shellTransitionResult)),
+        Collecting(std::exchange(owner.m_collectShellTransitionResults, true))
+    {
+        Owner.m_shellTransitionResult = {};
+    }
+
+    MainWindow::ShellTransitionOperation::~ShellTransitionOperation() noexcept
+    {
+        // A nested operation keeps the first failure of its caller, or contributes its own.
+        if (!Collecting || !Previous.IsDone() || Owner.m_shellTransitionResult.IsDone())
+        {
+            Owner.m_shellTransitionResult = std::move(Previous);
+        }
+        Owner.m_collectShellTransitionResults = Collecting;
+    }
+
+    _Use_decl_annotations_
+    void MainWindow::RecordShellTransitionResult(seq::CommandResult result) noexcept
+    {
+        if (!m_collectShellTransitionResults || m_shellTransitionResult.IsDone())
+        {
+            m_shellTransitionResult = std::move(result);
+        }
+    }
+
+    _Use_decl_annotations_
     void MainWindow::ConfigureShellTransitions(docking::ui::DockOptions& options)
     {
         THROW_HR_IF(E_UNEXPECTED, options.mayTransition || options.transitionFinished || options.normalPlacement);
@@ -25,13 +53,13 @@ namespace winrt::midisequencer::implementation
                 window->BeginShellLayoutApplyTransition(transition);
                 auto result = window->PrepareShellTransition(transition);
                 window->ReportShellDialogResult(result);
-                window->m_shellTransitionResult = result;
+                window->RecordShellTransitionResult(result);
                 return result.IsDone();
             }
             catch (...)
             {
                 LOG_CAUGHT_EXCEPTION();
-                window->m_shellTransitionResult = seq::CommandResult{ .Status = seq::CommandStatus::Failed };
+                window->RecordShellTransitionResult(seq::CommandResult{ .Status = seq::CommandStatus::Failed });
                 window->ReportShellEditorFailure();
                 return false;
             }
@@ -122,7 +150,7 @@ namespace winrt::midisequencer::implementation
             {
                 auto result = seq::CommandFailed(seq::UnexpectedFailureMessageKey, L"The pane transition did not complete.");
                 ReportShellDialogResult(result);
-                m_shellTransitionResult = std::move(result);
+                RecordShellTransitionResult(std::move(result));
             }
             if (outcome == docking::DockTransitionOutcome::RolledBack) { return; }
             FinishShellClipEditorTransition(transition, outcome);
@@ -159,7 +187,7 @@ namespace winrt::midisequencer::implementation
         catch (...)
         {
             LOG_CAUGHT_EXCEPTION();
-            m_shellTransitionResult = seq::CommandResult{ .Status = seq::CommandStatus::Failed };
+            RecordShellTransitionResult(seq::CommandResult{ .Status = seq::CommandStatus::Failed });
             ReportShellEditorFailure();
         }
     }

@@ -40,19 +40,17 @@ namespace winrt::midisequencer::implementation
             auto initial = seq::MakeStoredSequencerLayout(layout);
             auto receipt = std::make_shared<ShellLayoutApplyReceipt>();
             receipt->Manager = m_dockManager;
-            auto previous = std::move(m_shellTransitionResult);
+            ShellTransitionOperation operation{ *this };
             m_shellLayoutApply = receipt;
             auto restore = wil::scope_exit([&]() noexcept
             {
                 if (m_shellLayoutApply == receipt) { m_shellLayoutApply.reset(); }
-                m_shellTransitionResult = std::move(previous);
             });
             RegisterShellLayoutSlots(initial);
             if (m_closing || m_shellLayoutFinalized) { return seq::CommandCanceled(seq::CanceledReason::Closing); }
             if (manager != m_dockManager.get()) { return seq::CommandCanceled(seq::CanceledReason::Superseded); }
             if (m_document.Id() != document) { return seq::CommandStale(seq::StaleReason::DocumentChanged); }
 
-            m_shellTransitionResult = seq::CommandDone();
             auto moved = manager->ApplyLayout(std::move(initial));
             if (m_closing || m_shellLayoutFinalized) { return seq::CommandCanceled(seq::CanceledReason::Closing); }
             if (manager != m_dockManager.get() || m_shellLayoutApply != receipt)

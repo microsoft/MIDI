@@ -25,6 +25,7 @@ public:
     TEST_METHOD(EmptyEditorSlotsCanBeReopened);
     TEST_METHOD(OpeningAnEditorConsumesAStoredSlotAndItsReferences);
     TEST_METHOD(SavedSlotsAreUsedBeforeExistingEditorGroups);
+    TEST_METHOD(ReopeningAConsumedSlotLeavesOtherSlotsIntact);
     TEST_METHOD(OpeningACollapsedSlotKeepsItsPlacement);
     TEST_METHOD(FullScreenStageGetsAHostWithoutCollapsedPeers);
     TEST_METHOD(AnAlreadySeparateStageKeepsItsHost);

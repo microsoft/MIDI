@@ -383,7 +383,7 @@ namespace winrt::midisequencer::implementation
             {
                 // A delayed tab must not replace the tab or focus selected by a later navigation.
                 auto const fallback = manager->Pane(slot->Id)->defaultPlace;
-                m_shellTransitionResult = seq::CommandDone();
+                ShellTransitionOperation operation{ *this };
                 auto const opened = manager->ChangeLayout([&](docking::Layout& layout)
                 {
                     auto const before = layout;
@@ -393,12 +393,12 @@ namespace winrt::midisequencer::implementation
                     if (previous && previous->ActivePane()) { layout.Activate(*previous->ActivePane()); }
                     return true;
                 }, docking::ui::text::Format(L"PaneOpened", { manager->PaneTitle(slot->Id) }));
-                if (!opened)
-                {
-                    result = m_shellTransitionResult.IsDone() ? seq::CommandNotAvailable(L"ShellHostUnavailable") : m_shellTransitionResult;
-                }
+                if (m_closing) { result = seq::CommandCanceled(seq::CanceledReason::Closing); }
+                else if (manager != m_dockManager.get()) { result = seq::CommandCanceled(seq::CanceledReason::Superseded); }
+                else if (!m_shellTransitionResult.IsDone()) { result = m_shellTransitionResult; }
+                else if (!opened) { result = seq::CommandNotAvailable(L"ShellHostUnavailable"); }
             }
-            if (!slot->Retiring) { RememberShellClipEditorOpening(slot); }
+            if (result.IsDone() && !slot->Retiring) { RememberShellClipEditorOpening(slot); }
             ReportShellDialogResult(result);
         }
         catch (...)
@@ -558,9 +558,7 @@ namespace winrt::midisequencer::implementation
                     }
                 }
             };
-            auto previousTransition = std::move(m_shellTransitionResult);
-            auto restoreTransition = wil::scope_exit([&]() noexcept { m_shellTransitionResult = std::move(previousTransition); });
-            m_shellTransitionResult = seq::CommandDone();
+            ShellTransitionOperation operation{ *this };
             slot->RetirementRunning = true;
             auto endRetirement = wil::scope_exit([&]() noexcept { slot->RetirementRunning = false; });
             slot->Withdrawn = true;
@@ -590,7 +588,7 @@ namespace winrt::midisequencer::implementation
             if (m_closing) { return seq::CommandCanceled(seq::CanceledReason::Closing); }
             if (m_dockManager.get() != manager) { return seq::CommandCanceled(seq::CanceledReason::Superseded); }
             if (attach) { attach(); }
-            return saved;
+            return m_shellTransitionResult.IsDone() ? saved : m_shellTransitionResult;
         }
         catch (...)
         {
@@ -651,7 +649,7 @@ namespace winrt::midisequencer::implementation
             auto openings = RememberShellClipEditorOpenings();
             if (!openings.IsDone())
             {
-                m_shellTransitionResult = std::move(openings);
+                RecordShellTransitionResult(std::move(openings));
                 return;
             }
             struct ClosedSlot
@@ -687,7 +685,7 @@ namespace winrt::midisequencer::implementation
                 if (m_clipEditors.FindTarget(target))
                 {
                     ReportShellEditorFailure();
-                    m_shellTransitionResult = seq::CommandResult{ .Status = seq::CommandStatus::Failed, .MessageShown = true };
+                    RecordShellTransitionResult(seq::CommandResult{ .Status = seq::CommandStatus::Failed, .MessageShown = true });
                 }
             }
         }
@@ -695,7 +693,7 @@ namespace winrt::midisequencer::implementation
         {
             LOG_CAUGHT_EXCEPTION();
             ReportShellEditorFailure();
-            m_shellTransitionResult = seq::CommandResult{ .Status = seq::CommandStatus::Failed, .MessageShown = true };
+            RecordShellTransitionResult(seq::CommandResult{ .Status = seq::CommandStatus::Failed, .MessageShown = true });
         }
     }
 

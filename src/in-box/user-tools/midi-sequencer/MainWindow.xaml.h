@@ -358,6 +358,18 @@ namespace winrt::midisequencer::implementation
         seq::CommandResult RetireShellClipEditors() noexcept;
         void ReportShellEditorFailure() noexcept;
         void ConfigureShellTransitions(_Inout_ docking::ui::DockOptions& options);
+        struct ShellTransitionOperation
+        {
+            explicit ShellTransitionOperation(_In_ MainWindow& owner) noexcept;
+            ~ShellTransitionOperation() noexcept;
+            ShellTransitionOperation(_In_ ShellTransitionOperation const&) = delete;
+            ShellTransitionOperation& operator=(_In_ ShellTransitionOperation const&) = delete;
+
+            MainWindow& Owner;
+            seq::CommandResult Previous;
+            bool Collecting;
+        };
+        void RecordShellTransitionResult(_In_ seq::CommandResult result) noexcept;
         seq::CommandResult PrepareShellTransition(_In_ docking::DockTransition const& transition);
         void FinishShellTransition(_In_ docking::DockTransition const& transition, _In_ docking::DockTransitionOutcome outcome) noexcept;
         docking::Layout PrepareShellLayout(_Inout_ docking::ui::DockOptions& options,
@@ -1607,6 +1619,7 @@ namespace winrt::midisequencer::implementation
         std::function<void()> m_refreshShellMenu{};
         std::map<docking::WindowId, winrt::weak_ref<xaml::Window>> m_shellHostWindows{};
         seq::CommandResult m_shellTransitionResult{};
+        bool m_collectShellTransitionResults{ false };
         std::shared_ptr<docking::LayoutStore> m_shellLayoutStore{};
         bool m_saveLastShellLayout{ false };
         bool m_shellLayoutFinalized{ false };

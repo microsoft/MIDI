@@ -271,6 +271,43 @@ void SequencerLayoutTests::OpeningACollapsedSlotKeepsItsPlacement()
     VERIFY_IS_TRUE(stored.IsTidy());
 }
 
+void SequencerLayoutTests::ReopeningAConsumedSlotLeavesOtherSlotsIntact()
+{
+    docking::Layout layout{};
+    layout.SetMainRoot(docking::Layout::MakeGroup({ L"pane.clipEditor:first", L"pane.arrangement" }));
+    docking::Placement placement{ { 100, 50, 900, 600 }, L"Main monitor", { 0, 0, 1920, 1080 }, 96, false };
+    auto const floating = layout.AddFloatingWindow(docking::Layout::MakeGroup({ L"pane.clipEditor:second" }), placement);
+    layout.SetPinned(floating, true);
+    VERIFY_IS_TRUE(layout.Fill(L"pane.clipEditor:second"));
+    docking::CollapsedGroup collapsed{};
+    collapsed.group = docking::Layout::MakeGroup({ L"pane.mixer" });
+    collapsed.beside = { L"pane.clipEditor:second" };
+    VERIFY_IS_TRUE(layout.AddCollapsed(layout.MainWindow()->id, std::move(collapsed)));
+    layout.closedHints[L"settings:appearance.style"] = { floating, L"pane.clipEditor:second", docking::Side::Right };
+    auto stored = MakeStoredSequencerLayout(layout);
+    auto const first = stored.MainWindow()->root->panes.front();
+    auto const second = stored.Window(floating)->root->panes.front();
+    auto const firstGroup = stored.Find(first)->group;
+    auto const secondGroup = stored.Find(second)->group;
+
+    VERIFY_IS_TRUE(stored.Open(L"pane.clipEditor:new", PlaceNewClipEditor));
+    VERIFY_IS_FALSE(stored.Contains(first));
+    VERIFY_IS_FALSE(stored.closedHints.contains(first));
+    VERIFY_ARE_EQUAL(firstGroup, stored.Find(L"pane.clipEditor:new")->group);
+
+    VERIFY_IS_TRUE(stored.Open(first, PlaceNewClipEditor));
+    VERIFY_ARE_EQUAL(firstGroup, stored.Find(first)->group);
+    VERIFY_IS_TRUE(stored.Contains(second));
+    VERIFY_ARE_EQUAL(secondGroup, stored.Find(second)->group);
+    VERIFY_ARE_EQUAL(floating, stored.Find(second)->window);
+    VERIFY_IS_TRUE(stored.Window(floating)->placement == placement);
+    VERIFY_IS_TRUE(stored.Window(floating)->pinned);
+    VERIFY_ARE_EQUAL(second, stored.Window(floating)->filled);
+    VERIFY_ARE_EQUAL(second, stored.MainWindow()->collapsed.front().beside.front());
+    VERIFY_ARE_EQUAL(second, stored.closedHints.at(L"settings:appearance.style").nextTo);
+    VERIFY_IS_TRUE(stored.IsTidy());
+}
+
 void SequencerLayoutTests::AnAlreadySeparateStageKeepsItsHost()
 {
     docking::Layout layout{};
