@@ -81,7 +81,7 @@
         @{ Stem = '^MainWindowClock$';                                      Family = 'F18'; Owner = 'D'; Pane = 'Settings: MIDI and studio' }
         @{ Stem = '^(MainWindowTransposeSource|TransposeSource)$';          Family = 'F17'; Owner = 'D'; Pane = 'Settings: MIDI and studio' }
         @{ Stem = '^MainWindowNoteNames$';                                  Family = 'F07'; Owner = 'D'; Pane = 'Settings: Editing and display' }
-        @{ Stem = '^MainWindowStyle$';                                      Family = 'F27'; Owner = 'D'; Pane = 'Settings: Appearance' }
+        @{ Stem = '^(MainWindowStyle|SequencerHostAppearance)$';             Family = 'F27'; Owner = 'D'; Pane = 'Settings: Appearance' }
         @{ Stem = '^AppSettings$';                                          Family = 'F27'; Owner = 'D'; Pane = 'Settings' }
 
         # E: clip editors

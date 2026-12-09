@@ -317,6 +317,7 @@ namespace winrt::midisequencer::implementation
 
                     // The strips take their colors from the theme when they're built.
                     strong->RebuildMixer();
+                    strong->m_chrome.ApplyBackdrop();
                 }
             });
         }
@@ -588,20 +589,7 @@ namespace winrt::midisequencer::implementation
                 {
                     if (auto strong = weak.get())
                     {
-                        auto const& settings = seq::AppSettings::Current();
-
-                        strong->m_chrome.ApplyTheme();
-                        midiapp::TintToolTips(settings.UseCustomBackgroundColor(), settings.BackgroundColorArgb());
-                        strong->ColorDialogs();
-
-                        // A style made of a material takes the window color into its own colors.
-                        std::optional<uint32_t> const tint = settings.UseCustomBackgroundColor()
-                            ? std::optional<uint32_t>{ settings.BackgroundColorArgb() | 0xFF000000u } : std::nullopt;
-
-                        if (strong->m_style != nullptr && strong->m_style->WindowColor == themeengine::WindowColorUse::Material && tint != strong->m_styleTint)
-                        {
-                            strong->RefreshStyle();
-                        }
+                        strong->RefreshStyle();
                     }
                 },
                 nullptr,

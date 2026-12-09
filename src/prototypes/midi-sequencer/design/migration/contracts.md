@@ -427,6 +427,8 @@ The attachment receives each host's identity, main flag, Window, root, title bar
 
 AppSettings and the existing application apply path remain authoritative for overlapping appearance options. Keep the original root resources and fill, tint and material layers, Mica Base, tint and fallback colors, custom colors and high-contrast behavior. Keep the existing main controller for its original lifetime; floating hosts get their own attachments. Generic backdrop commands and backdrop resets cannot change those settings or controllers. Library-only docking appearance controls remain available. No appearance runtime checks have been run.
 
+The appearance flyout applies settings through `RefreshStyle()`, which also notifies floating attachments. Future Settings commands must use that same apply path. Actual-theme changes refresh the main material without rerunning style-key replacement. Host attachment failure must leave the previous layout, pane content and layout history usable. Accepted main close uses one shutdown path even when posting the native close message fails; manager teardown closes owned floats but not the borrowed main window.
+
 ## 10. Decisions still open
 
 - **Stage view keys (needs the product owner before step 3).** Proposed: F11, the Stage button and View > Stage view show the pane and focus it. F11 while it is focused switches between pane size and full screen. Esc, or the arrow at the pane's top left, leaves full screen first and then hides the pane. Today F11 toggles the view and Esc hides it. This page does not choose. The focus rule in section 7 holds whichever keys are chosen.
