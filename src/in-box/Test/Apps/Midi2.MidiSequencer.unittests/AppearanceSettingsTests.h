@@ -38,4 +38,8 @@ public:
     TEST_METHOD(GearSettingsReplayThroughOneApplyPath);
     TEST_METHOD(NonJournaledSettingsApplyWithoutUndoEntries);
     TEST_METHOD(ColorGestureBlocksEveryGearSetting);
+    TEST_METHOD(WindowingAppearanceRoundTripsWithoutSongEdits);
+    TEST_METHOD(WindowingAppearanceRejectsStaleAndMissingHosts);
+    TEST_METHOD(WindowingAppearanceRejectsBadHistoryAndDelegatesOtherKeys);
+    TEST_METHOD(WindowingAppearanceApplierDoesNotRecord);
 };

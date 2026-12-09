@@ -300,6 +300,10 @@ namespace midisequencer
         std::wstring const& StyleId() const noexcept { return m_styleId; }
         void StyleId(_In_ std::wstring const& value) noexcept;
 
+        // Shell appearance uses checked storage so a failed write cannot become an undo step.
+        std::wstring WindowingAppearance() const;
+        void WindowingAppearance(_In_ std::wstring const& value) const;
+
         // UI-thread notification after the main window has applied the settings. True means
         // theme resource keys changed, not just the colors of the existing brushes.
         winrt::event<winrt::delegate<bool>> AppearanceApplied;

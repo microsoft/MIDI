@@ -16,6 +16,7 @@
 #include "AppSelection.h"
 #include "AppSettings.h"
 #include "AppearanceSettings.h"
+#include "ShellSettingsJournal.h"
 #include "SequencerSettingsCatalog.h"
 #include "SequencerSettingsPages.h"
 #include "ArrangeLayout.h"
@@ -315,6 +316,8 @@ namespace winrt::midisequencer::implementation
         void CreateShellDockManager(_In_ docking::ui::DockOptions options);
         docking::Layout PrepareShellDocking(_In_ controls::Panel const& contentHost);
         void RegisterShellFixedPanes();
+        void InitializeShellAppearance();
+        void ConfigureShellAppearanceHistory(_Inout_ docking::ui::DockOptions& options);
         xaml::UIElement CreateShellFixedPane(_In_ std::wstring const& id);
         void BeginShellShutdown() noexcept;
         void ContinueShellShutdown() noexcept;
@@ -1659,6 +1662,7 @@ namespace winrt::midisequencer::implementation
         // ones the window's code has always used for those parts, so they're kept as references.
         seq::AppDocument m_document{};
         std::shared_ptr<seq::AppearanceSettingsAdapter> m_appearanceSettings{};
+        std::unique_ptr<seq::ShellSettingsJournal> m_shellSettingsJournal{};
         settingskit::Catalog m_settingsCatalog{};
         settingskit::Store m_settingsStore{ m_settingsCatalog };
         std::shared_ptr<settingskit::ui::SettingsWindow> m_settingsWindow{};

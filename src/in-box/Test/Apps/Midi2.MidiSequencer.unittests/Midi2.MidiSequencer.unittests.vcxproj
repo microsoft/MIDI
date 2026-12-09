@@ -194,6 +194,7 @@
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\PlacementIdentity.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\EditJournal.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\AppearanceSettings.h" />
+    <ClInclude Include="..\..\..\user-tools\midi-sequencer\ShellSettingsJournal.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\SequencerSettingsCatalog.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\SequencerShortcuts.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\SequencerLayout.h" />
@@ -392,6 +393,9 @@
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\PlacementIdentity.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\EditJournal.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\AppearanceSettings.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="..\..\..\user-tools\midi-sequencer\ShellSettingsJournal.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\SequencerSettingsCatalog.cpp">

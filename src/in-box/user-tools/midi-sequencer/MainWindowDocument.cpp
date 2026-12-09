@@ -1968,7 +1968,9 @@ namespace winrt::midisequencer::implementation
             auto const remembered = m_selection.Remember(m_document.Id(), m_doc);
 
             // The journal takes back the last edit, in the order edits were made (EditJournal.h).
-            auto const step = m_document.Journal.Undo(m_doc, m_appearanceSettings.get());
+            seq::SettingsJournalTarget* settings = m_appearanceSettings.get();
+            if (m_shellSettingsJournal) { settings = m_shellSettingsJournal.get(); }
+            auto const step = m_document.Journal.Undo(m_doc, settings);
 
             if (step.ChangedSong())
             {
@@ -2015,7 +2017,9 @@ namespace winrt::midisequencer::implementation
 
             auto const remembered = m_selection.Remember(m_document.Id(), m_doc);
 
-            auto const step = m_document.Journal.Redo(m_doc, m_appearanceSettings.get());
+            seq::SettingsJournalTarget* settings = m_appearanceSettings.get();
+            if (m_shellSettingsJournal) { settings = m_shellSettingsJournal.get(); }
+            auto const step = m_document.Journal.Redo(m_doc, settings);
 
             if (step.ChangedSong())
             {

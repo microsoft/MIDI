@@ -82,8 +82,10 @@ namespace winrt::midisequencer::implementation
         options.reportError = [](std::wstring const& error) noexcept { MIDIAPP_LOG_WARNING(error.c_str()); };
 
         ConfigureShellTransitions(options);
+        ConfigureShellAppearanceHistory(options);
         auto initial = PrepareShellLayout(options, std::move(store), fallback);
         CreateShellDockManager(std::move(options));
+        InitializeShellAppearance();
         RegisterShellFixedPanes();
         RegisterShellLayoutSlots(fallback);
         RegisterShellLayoutSlots(initial);
