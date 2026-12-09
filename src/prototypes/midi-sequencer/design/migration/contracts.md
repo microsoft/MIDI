@@ -122,6 +122,7 @@ The context passed to every command is:
 - Which pane is focused, and its `FocusedPart` value.
 - The focused clip editor and its context (4.3), if there is one.
 - Whether the song was saved by a newer version (today's `m_readOnly`). This is about protecting the file when saving (section 6.8). It doesn't turn off commands that change the song.
+- `ShellTarget`: a shared immutable `ShellCommandTarget` lease for the host where the command was captured. The coordinator approved this section 4 amendment. It has only a nonzero ID; B keeps the weak root and content references separately. Each menu opening gets its own lease. Capture, clipboard preparation and pending invocations preserve that identity. A closed, unloaded or replaced host is unavailable, never replaced with the main window. The lease is separate from `NativeTextTarget` and adds no XAML object or HWND to the context.
 
 ### 4.1 Selection
 
@@ -280,6 +281,8 @@ These keep working, and commands call them rather than copying what they do:
 - Saved layouts store pane kinds, places and sizes, not clip IDs or songs. They carry a format version. A layout from a newer version, or one that is damaged, is not used and not deleted: the app starts with the default layout and leaves the file as it is.
 - With two windows open, the last to close writes the layout. Neither window may leave a partial file behind (write to a temporary file, then replace).
 - Nothing reads or writes the MIDI Services configuration file. Anything that needs that configuration uses the Windows MIDI Services API.
+
+`MakeStoredSequencerLayout` prepares the docking model for storage without changing the live layout. Each docked, floating or collapsed editor group gets one layout-only `pane.clipEditorSlot:<groupId>` marker. It retains the group, split weights, active fixed tab or editor slot, window placement, pin and filled state. References from collapsed groups and closed fixed panes are remapped to those slots; closed editor IDs and references to gone editors are removed. A loaded layout passes through the same conversion before pane registration, so a saved clip ID can never reopen a clip in another song. These markers are not document editor IDs. The shell still has to connect the conversion to `LayoutStore`, register its empty-slot views and replace them when editors open.
 
 ### 6.8 Songs saved by a newer version
 
@@ -464,6 +467,8 @@ The appearance flyout applies settings through `RefreshStyle()`, which also noti
 D's accepted Appearance settings source checkpoint `69c39458a39b17d3d7c1436e18c0b2125485e108` is integrated. Its catalog and `AppearanceSettingsAdapter` cover the five reversible Appearance rows, keep AppSettings authoritative and implement `SettingsJournalTarget`. The app and fake-test project registrations are present; the production AppSettings bridge is not linked into the fake-test DLL. B owns `m_appearanceSettings`, declared after `m_document` so its journal outlives the adapter. C's Undo and Redo will use `m_appearanceSettings.get()`. The member remains uninitialized until the apply and producer paths are ready. The existing flyout writes settings before calling `onChanged`; that producer must delegate before mutation, and continuous color changes must produce one journal entry per completed gesture, not one per preview event. None of those connections is claimed by this registration checkpoint.
 
 The checked refresh from D's `5ea1826045a7c53a3f4de52ad7e8d90e27259d53` is integrated with B's three private declarations. The adapter callback must call `RefreshStyleChecked` and throw if its weak window is unavailable. The legacy `ApplyStyle` and `RefreshStyle` retain their catch-and-log boundaries, including rebuilding views after a logged apply failure. The checked path exposes direct theme-resolution, resource-replacement and theme-pulse errors. Native chrome, palette, strip, dialog, view-rebuild and floating-host helpers still catch their own errors; this is not a transaction covering all rendering.
+
+D's token-scoped color editing from `fa23a625ba5da3a51c0626038ccff904bb19e194` shares the transient gate returned by `AppSettings::AppearanceEdits()` across every window. Begin writes nothing, Preview applies without history, Commit records one original-to-final edit without reapplying, and Cancel restores only a still-owned value. Tokens cannot affect a newer gesture or another adapter. Shared activity is included in B's captured `GestureActive`; C must also guard Undo and Redo before entering the journal. B still owns pre-write flyout delegation, real gesture boundaries, command-state updates in every window after each operation or failure, and canceling before close while the window and journal remain usable. The adapter is not initialized until those producer and lifetime connections are ready.
 
 ## 10. Decisions still open
 

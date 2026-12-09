@@ -56,6 +56,7 @@
     <Import Project="..\..\..\user-tools\app-components\SharedComponents.props" Condition="'$(SharedComponentsImported)' != 'true'" />
   </ImportGroup>
   <Import Project="$(CommandKitProps)" />
+  <Import Project="$(WindowingProps)" />
   <PropertyGroup Label="UserMacros" />
   <PropertyGroup Label="Vcpkg">
     <VcpkgEnableManifest>true</VcpkgEnableManifest>
@@ -86,8 +87,8 @@
     <Link>
       <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
-      <AdditionalDependencies>%(AdditionalDependencies);windowsapp.lib;ole32.lib;$(CoreLibraryDependencies);CommandKit.lib</AdditionalDependencies>
-      <AdditionalLibraryDirectories>$(CommandKitLibDir);%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalDependencies>%(AdditionalDependencies);windowsapp.lib;ole32.lib;$(CoreLibraryDependencies);CommandKit.lib;DockingModel.lib</AdditionalDependencies>
+      <AdditionalLibraryDirectories>$(CommandKitLibDir);$(WindowingLibDir)DockingModel\;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
     </Link>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)'=='Debug'">
@@ -180,6 +181,7 @@
     <ClInclude Include="PlacementIdentityTests.h" />
     <ClInclude Include="EditJournalTests.h" />
     <ClInclude Include="AppearanceSettingsTests.h" />
+    <ClInclude Include="SequencerLayoutTests.h" />
     <ClInclude Include="AppCommandTests.h" />
     <ClInclude Include="AppDocumentTests.h" />
     <ClInclude Include="AppSelectionTests.h" />
@@ -188,6 +190,7 @@
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\PlacementIdentity.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\EditJournal.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\AppearanceSettings.h" />
+    <ClInclude Include="..\..\..\user-tools\midi-sequencer\SequencerLayout.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\AppCommand.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\AppCommandBindings.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\AppEditCommand.h" />
@@ -342,6 +345,7 @@
     <ClCompile Include="PlacementIdentityTests.cpp" />
     <ClCompile Include="EditJournalTests.cpp" />
     <ClCompile Include="AppearanceSettingsTests.cpp" />
+    <ClCompile Include="SequencerLayoutTests.cpp" />
     <ClCompile Include="AppCommandTests.cpp" />
     <ClCompile Include="AppDocumentTests.cpp" />
     <ClCompile Include="AppSelectionTests.cpp" />
@@ -378,6 +382,9 @@
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\AppCommand.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\AppCommandBindings.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\AppEditCommand.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="..\..\..\user-tools\midi-sequencer\SequencerLayout.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\AppDocument.cpp" />
@@ -474,6 +481,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="$(CommandKitProject)" />
+    <ProjectReference Include="$(DockingModelProject)" />
     <ProjectReference Include="..\..\..\Client\WinRT\core\Windows.Devices.Midi2.vcxproj">
       <Project>{9eaa3af3-7328-4f67-a011-e2dd8fbaa4c4}</Project>
       <Private>true</Private>

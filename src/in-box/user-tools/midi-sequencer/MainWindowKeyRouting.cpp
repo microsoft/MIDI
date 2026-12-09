@@ -26,6 +26,7 @@ namespace winrt::midisequencer::implementation
     seq::CommandContext MainWindow::ReadApplicationCommandContext(xaml::XamlRoot const& root)
     {
         auto context = CaptureApplicationCommandContext();
+        context.GestureActive = context.GestureActive || (m_appearanceSettings && m_appearanceSettings->ColorEditActive());
         context.Focus = FocusedWindowPart(root);
 
         if (m_stageShown && root == RootGrid().XamlRoot())

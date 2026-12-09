@@ -128,7 +128,5 @@ And 241 more.
 
 ## Notes
 
-- No family or owner for the file SequencerLayout.cpp.
-- No family or owner for the file SequencerLayout.h.
 - No family or owner for the file SequencerTypes.idl.
 
