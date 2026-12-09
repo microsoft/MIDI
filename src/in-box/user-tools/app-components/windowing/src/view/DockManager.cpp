@@ -119,13 +119,17 @@ namespace docking::ui
         return content;
     }
 
-    void DockManager::DetachAllContent()
+    void DockManager::DetachAllContent() noexcept
     {
         for (auto& [id, host] : m_hosts)
         {
             for (auto& [gid, view] : host->groups)
             {
-                view->body.Child(nullptr);
+                try
+                {
+                    view->body.Child(nullptr);
+                }
+                CATCH_LOG();
             }
         }
     }
@@ -246,11 +250,13 @@ namespace docking::ui
     void DockManager::CloseMain()
     {
         m_closeMain = true;
+        auto failed = wil::scope_exit([this] { m_closeMain = false; });
 
         // As a close from the system (WM_CLOSE), so it goes through the window's Closing like any other close and the app's
         // mainWindowClosing runs: Window.Close doesn't raise AppWindow.Closing.
         if (auto hwnd = MainHwnd(); hwnd && PostMessageW(hwnd, WM_CLOSE, 0, 0))
         {
+            failed.release();
             return;
         }
 
@@ -258,6 +264,7 @@ namespace docking::ui
         if (auto host = main ? Host(main->id) : nullptr)
         {
             host->CloseApprovedMain();
+            failed.release();
         }
     }
 
@@ -288,18 +295,9 @@ namespace docking::ui
         return m_layout.MainWindow()->id;
     }
 
-    void DockManager::SyncWindows()
+    DockManager::HostWindows DockManager::PrepareWindows()
     {
-        std::vector<WindowId> gone;
-        std::map<WindowId, std::unique_ptr<HostWindow>> added;
-
-        for (auto const& [id, host] : m_hosts)
-        {
-            if (!m_layout.Window(id))
-            {
-                gone.push_back(id);
-            }
-        }
+        HostWindows added;
 
         for (auto const& w : m_layout.Windows())
         {
@@ -359,20 +357,7 @@ namespace docking::ui
             added.emplace(w->id, std::move(host));
         }
 
-        // Every attachment must succeed before removing an old host or detaching its panes.
-        // Until then, local ownership closes any newly made windows on failure.
-        m_hosts.merge(added);
-        DetachAllContent();
-
-        for (auto id : gone)
-        {
-            auto host = std::move(m_hosts.at(id));
-            m_hosts.erase(id);
-            if (!host->IsBorrowed())
-            {
-                host->Close();
-            }
-        }
+        return added;
     }
 
     _Use_decl_annotations_
@@ -383,15 +368,21 @@ namespace docking::ui
             throw winrt::hresult_error(E_ILLEGAL_METHOD_CALL);
         }
 
+        m_syncing = true;
+        auto finished = wil::scope_exit([this] { m_syncing = false; });
         Layout before = std::move(m_layout);
         m_layout = std::move(layout);
         auto rollback = wil::scope_exit([this, &before]
             {
                 m_layout = std::move(before);
             });
-        Sync(placeExisting);
+        auto added = PrepareWindows();
         m_history = std::move(history);
         rollback.release();
+
+        // From here, hosts and content change to match the committed layout. A later view
+        // failure must not restore only the old model and leave it paired with the new hosts.
+        SyncWindows(std::move(added), placeExisting);
     }
 
     _Use_decl_annotations_
@@ -404,7 +395,27 @@ namespace docking::ui
 
         m_syncing = true;
         auto finished = wil::scope_exit([this] { m_syncing = false; });
-        SyncWindows();
+        SyncWindows(PrepareWindows(), placeExisting);
+    }
+
+    _Use_decl_annotations_
+    void DockManager::SyncWindows(HostWindows added, bool placeExisting)
+    {
+        m_hosts.merge(added);
+        DetachAllContent();
+
+        for (auto it = m_hosts.begin(); it != m_hosts.end();)
+        {
+            if (!m_layout.Window(it->first))
+            {
+                // Destruction disconnects and closes owned windows without throwing.
+                it = m_hosts.erase(it);
+            }
+            else
+            {
+                ++it;
+            }
+        }
 
         if (auto slid = m_layout.Find(m_slidOut); !slid || !slid->collapsed)
         {
@@ -1319,24 +1330,25 @@ namespace docking::ui
 
         if (w->isMain)
         {
+            auto failed = wil::scope_exit([this] { m_closeMain = false; });
             Snapshot();
+            m_overlay->Hide();
 
             if (m_options.mainWindowClosing)
             {
                 m_options.mainWindowClosing();
             }
 
-            m_overlay->Hide();
-
+            DetachAllContent();
             for (auto& [id, host] : m_hosts)
             {
                 if (id != window)
                 {
-                    DetachAllContent();
-                    host->Close();
+                    host->CloseOwnedWindow();
                 }
             }
 
+            failed.release();
             return;
         }
 

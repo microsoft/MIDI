@@ -22,6 +22,8 @@ Return a cleanup function for the attachment. The host takes it without a throwi
 
 New hosts are prepared before any old pane content is detached or any old host is removed. If an attachment fails, staged windows close, the previous layout and undo/redo history stay in place, and the next layout change can try again. This applies to startup, layout loading, commands, undo/redo and pointer tear-off. Layout changes cannot reenter an active rebuild.
 
+After preparation succeeds, the new layout and history are committed before hosts or pane content change. A later error while building or showing a pane is reported without restoring the old layout alone. Detaching content and removing old hosts log their errors and continue teardown. They cannot leave the remaining hosts paired with a rolled-back layout.
+
 The generic `appearance.backdrop` command is not registered in this mode. `appearance.useDefaults` does not offer or accept Backdrop, including its translated aliases. All resets only the library-owned appearance values. `SetAppearance` and appearance undo retain the existing library backdrop value without applying it to the window. Apps should use their own settings path for the delegated appearance, not an independent `AppearanceFile` or backdrop menu.
 
 # Routing application keys
@@ -53,6 +55,7 @@ The routing unit tests cover unset and custom policy, key direction and modifier
 - Attach app appearance to main and floating hosts. Check the first visible frame, theme and high-contrast changes, density changes and pane rebuilding; none may cover or replace the app's fills or native backdrop.
 - Cancel closing and confirm the attachment remains live. Then close or detach and confirm cleanup runs once before native teardown. Also throw during attachment and after it returns, and confirm partial work is undone, a new window does not remain open, and a borrowed window remains usable.
 - Fail the second floating attachment in a multi-window layout. Check that the first staged window closes, old pane bodies and focus remain usable, history is unchanged, and retry succeeds. Repeat for a Float command, pointer tear-off, Undo and Redo.
+- Fail a pane factory or window show after attachment succeeds. Check that the error is reported, the new layout and history remain in place, and the synchronization flag clears. Then undo or retry. Separately fail a floating close during main shutdown and confirm teardown continues; a failure before shutdown must clear the accepted-close flag.
 - Exercise `CloseApprovedMain()` directly, as the failed `PostMessageW` fallback does. Check one shutdown callback, one cleanup per host, no second approval question and no live floating windows afterward.
 - Retain a floating WinUI Window object, destroy the manager and check that its native window is closed. Keep the borrowed main alive and create a fresh manager there.
 - Invoke appearance commands by ID and line-name alias. Backdrop changes must be unavailable; All must still reset library-only controls without changing the app's background.

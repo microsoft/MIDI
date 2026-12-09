@@ -64,6 +64,7 @@ namespace docking::ui
         void Hide();
         void Close();
         void CloseApprovedMain();
+        void CloseOwnedWindow() noexcept;
 
         // Screen rectangle (physical pixels) of an element in this window.
         Rect ScreenRect(_In_ xaml::FrameworkElement const& element) const;
@@ -90,7 +91,6 @@ namespace docking::ui
         static BOOL CALLBACK HookChild(_In_ HWND child, _In_ LPARAM data);
         void Disconnect() noexcept;
         void ReleaseAppearance() noexcept;
-        void CloseOwnedWindow() noexcept;
         void BeginMainClose();
 
     public:

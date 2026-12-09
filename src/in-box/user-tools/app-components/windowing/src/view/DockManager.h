@@ -471,7 +471,8 @@ namespace docking::ui
         std::map<PaneId, PaneSpec> m_panes;
         std::vector<PaneId> m_paneOrder;
         std::map<PaneId, winrt::Microsoft::UI::Xaml::UIElement> m_content;
-        std::map<WindowId, std::unique_ptr<HostWindow>> m_hosts;
+        using HostWindows = std::map<WindowId, std::unique_ptr<HostWindow>>;
+        HostWindows m_hosts;
         std::unique_ptr<GuideOverlay> m_overlay;
         std::unique_ptr<DragState> m_drag;
         winrt::Microsoft::UI::Dispatching::DispatcherQueueTimer m_dragTimer{ nullptr };
@@ -509,14 +510,15 @@ namespace docking::ui
         bool OpenBesideNow(_In_ PaneId const& pane, _In_ PaneId const& target, _In_ Side side, _In_ double share);
         void CommitLayout(_In_ Layout layout, _In_ LayoutHistory history, _In_ bool placeExisting = false);
         void Sync(_In_ bool placeExisting = false);
-        void SyncWindows();
+        HostWindows PrepareWindows();
+        void SyncWindows(_In_ HostWindows added, _In_ bool placeExisting);
         void Build(_Inout_ HostWindow& host);
 
         // FitSplit again for one split, or every split, without a rebuild (DockManagerBars.cpp).
         void RefitSplit(_In_ NodeId split);
         void RefitAllSplits();
         winrt::Microsoft::UI::Xaml::UIElement ContentFor(_In_ PaneId const& pane);
-        void DetachAllContent();
+        void DetachAllContent() noexcept;
         Placement NewFloatPlacement(_In_ POINT cursor, _In_ int width, _In_ int height, _In_ POINT grabOffset) const;
         void RegisterCommands();
 
