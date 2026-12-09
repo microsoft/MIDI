@@ -15,6 +15,7 @@
 #include "pch.h"
 #include "MainWindow.xaml.h"
 
+#include "AppCommand.h"
 #include "SequenceRender.h"
 #include "StringResources.h"
 #include "TransportSteps.h"
@@ -116,147 +117,262 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    void MainWindow::OnPositionDisplayClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
+    void MainWindow::OnPositionDisplayClick(foundation::IInspectable const& sender, xaml::RoutedEventArgs const&)
     {
-        ShowPositionEntry();
+        try
+        {
+            auto const anchor = sender.try_as<xaml::FrameworkElement>();
+            auto const root = anchor ? anchor.XamlRoot() : nullptr;
+            if (!root)
+            {
+                MIDIAPP_LOG_WARNING(L"No host is available for Go to position.");
+                return;
+            }
+            auto context = ReadApplicationCommandContext(root);
+            InvokeApplicationCommandInContext(L"transport.positionDisplay", commandkit::Source::Button, std::move(context));
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show Go to position.")
     }
 
     void MainWindow::ShowPositionEntry() noexcept
     {
-        // A dialog, like the app's other text prompts (ShowTextPrompt). The first version was a
-        // flyout in its own pop-up window, where Enter and Go never reached their handlers.
         try
         {
-            if (m_positionEntryOpen)
-            {
-                return;
-            }
+            ShowPositionEntryImpl(Content().XamlRoot(), std::nullopt, {});
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show Go to position.")
+    }
 
-            m_positionEntryOpen = true;
-
-            [](winrt::com_ptr<MainWindow> strong) -> winrt::fire_and_forget
-            {
-                try
-                {
-                    controls::StackPanel panel{};
-                    panel.Spacing(8);
-                    panel.Width(300);
-
-                    controls::TextBox box{};
-                    automation::AutomationProperties::SetName(box, res::GetString(L"PositionEntryBoxName"));
-                    box.MaxLength(MostPositionCharacters);
-                    box.Text(winrt::hstring{ seq::PositionLabel(strong->m_doc.Meter, strong->m_position) });
-                    box.SelectAll();
-                    panel.Children().Append(box);
-
-                    controls::TextBlock help{};
-                    help.Text(res::GetString(L"PositionEntryHelp"));
-                    help.TextWrapping(xaml::TextWrapping::Wrap);
-                    help.Foreground(strong->BrushFor(strong->m_palette.Text2));
-                    panel.Children().Append(help);
-
-                    controls::TextBlock error{};
-                    error.TextWrapping(xaml::TextWrapping::Wrap);
-                    error.Foreground(strong->ThemeBrush(L"SeqWarnTextBrush"));
-                    error.Visibility(xaml::Visibility::Collapsed);
-                    panel.Children().Append(error);
-
-                    controls::ContentDialog dialog{};
-                    dialog.XamlRoot(strong->Content().XamlRoot());
-                    dialog.Title(winrt::box_value(res::GetString(L"PositionEntryTitle")));
-                    dialog.Content(panel);
-                    dialog.PrimaryButtonText(res::GetString(L"PositionEntryGo"));
-                    dialog.CloseButtonText(res::GetString(L"DialogCancel"));
-                    dialog.DefaultButton(controls::ContentDialogButton::Primary);
-                    dialog.RequestedTheme(strong->RootGrid().ActualTheme());
-
-                    auto const chosen = std::make_shared<std::optional<int64_t>>();
-
-                    // A place that isn't in the song keeps the dialog open and says so.
-                    auto const check = [weak = strong->get_weak(), weakBox = winrt::make_weak(box), weakError = winrt::make_weak(error), chosen]() -> bool
-                    {
-                        auto const window = weak.get();
-                        auto const shown = weakBox.get();
-                        auto const message = weakError.get();
-
-                        if (!window || shown == nullptr || message == nullptr)
-                        {
-                            return false;
-                        }
-
-                        std::wstring const text{ shown.Text() };
-                        *chosen = seq::ParsePosition(window->m_doc.Meter, text);
-
-                        if (!chosen->has_value())
-                        {
-                            auto const bad = res::FormatString(L"PositionEntryBadFormat", text);
-                            message.Text(bad);
-                            message.Visibility(xaml::Visibility::Visible);
-                            window->ShowMessage(bad);
-                            shown.SelectAll();
-                            return false;
-                        }
-
-                        return true;
-                    };
-
-                    box.KeyDown([check, weakDialog = winrt::make_weak(dialog)](auto&&, input::KeyRoutedEventArgs const& args)
-                    {
-                        try
-                        {
-                            if (args.Key() == winrt::Windows::System::VirtualKey::Enter)
-                            {
-                                args.Handled(true);
-
-                                if (check())
-                                {
-                                    if (auto const open = weakDialog.get())
-                                    {
-                                        open.Hide();
-                                    }
-                                }
-                            }
-                        }
-                        MIDIAPP_CATCH_AND_LOG(L"Unable to read the position.")
-                    });
-
-                    dialog.PrimaryButtonClick([check](auto&&, controls::ContentDialogButtonClickEventArgs const& args)
-                    {
-                        try
-                        {
-                            if (!check())
-                            {
-                                args.Cancel(true);
-                            }
-                        }
-                        MIDIAPP_CATCH_AND_LOG(L"Unable to read the position.")
-                    });
-
-                    co_await dialog.ShowAsync();
-
-                    strong->m_positionEntryOpen = false;
-
-                    // Enter hides the dialog itself, so a checked position is the answer either way.
-                    if (chosen->has_value())
-                    {
-                        strong->GoToTick(**chosen);
-
-                        auto const label = seq::PositionLabel(strong->m_doc.Meter, strong->m_position);
-                        strong->ShowMessage(res::FormatString(L"PositionEntryMovedFormat", label));
-                    }
-                }
-                catch (...)
-                {
-                    strong->m_positionEntryOpen = false;
-                    MIDIAPP_LOG_GENERAL_EXCEPTION(L"Unable to go to the position.");
-                }
-            }(get_strong());
+    _Use_decl_annotations_
+    void MainWindow::ShowPositionEntry(
+        xaml::XamlRoot root, seq::CommandContext context, seq::CommandCompletion complete) noexcept
+    {
+        try
+        {
+            ShowPositionEntryImpl(root, std::move(context), complete);
         }
         catch (...)
         {
-            m_positionEntryOpen = false;
-            MIDIAPP_LOG_GENERAL_EXCEPTION(L"Unable to show Go to position.");
+            LOG_CAUGHT_EXCEPTION();
+            try { complete(seq::CommandFailed(seq::UnexpectedFailureMessageKey, L"Starting Go to position threw.")); }
+            CATCH_LOG()
         }
+    }
+
+    _Use_decl_annotations_
+    void MainWindow::ShowPositionEntryImpl(
+        xaml::XamlRoot const& root, std::optional<seq::CommandContext> context, seq::CommandCompletion complete)
+    {
+        [](winrt::weak_ref<MainWindow> weak, xaml::XamlRoot root, std::optional<seq::CommandContext> context,
+            seq::CommandContext fallback, seq::CommandCompletion complete) -> winrt::fire_and_forget
+        {
+            std::shared_ptr<bool> ended{};
+            bool ownsOpenFlag{ false };
+            try
+            {
+                auto const checkContext = [weak, weakRoot = root ? winrt::make_weak(root) : winrt::weak_ref<xaml::XamlRoot>{}, context, fallback]
+                    (seq::DialogContextScope scope = seq::DialogContextScope::DocumentVersion)
+                {
+                    auto const window = weak.get();
+                    if (!window || window->m_closing) { return seq::CommandCanceled(seq::CanceledReason::Closing); }
+                    auto const host = weakRoot.get();
+                    if (context) { return window->CheckDialogCommandContext(*context, host, scope); }
+                    if (!host || !host.Content()) { return seq::CommandNotAvailable(seq::CommandShellMessageKey); }
+                    auto const stale = seq::CheckDialogDocumentContext(
+                        window->m_doc, window->m_document.Id(), window->m_version, fallback, scope);
+                    return stale == seq::StaleReason::None ? seq::CommandDone() : seq::CommandStale(stale);
+                };
+                auto applicable = checkContext();
+                if (!applicable.IsDone()) { complete(std::move(applicable)); co_return; }
+                auto strong = weak.get();
+                if (!strong) { complete(seq::CommandCanceled(seq::CanceledReason::Closing)); co_return; }
+                if (strong->m_positionEntryOpen)
+                {
+                    complete(seq::CommandNotAvailable(L"CommandNotAvailablePositionEntryOpen"));
+                    co_return;
+                }
+                ended = std::make_shared<bool>(false);
+                strong->m_positionEntryOpen = true;
+                ownsOpenFlag = true;
+
+                controls::ContentDialog dialog{};
+                auto const dismiss = [weak, weakDialog = winrt::make_weak(dialog), complete, ended](seq::CommandResult result) noexcept
+                {
+                    if (std::exchange(*ended, true)) { return; }
+                    try
+                    {
+                        if (auto window = weak.get()) { window->m_positionEntryOpen = false; }
+                        if (auto open = weakDialog.get()) { open.Hide(); }
+                    }
+                    CATCH_LOG()
+                    try { complete(std::move(result)); }
+                    CATCH_LOG()
+                };
+                controls::StackPanel panel{};
+                panel.Spacing(8);
+                panel.Width(300);
+
+                controls::TextBox box{};
+                automation::AutomationProperties::SetName(box, res::GetString(L"PositionEntryBoxName"));
+                box.MaxLength(MostPositionCharacters);
+                box.Text(winrt::hstring{ seq::PositionLabel(strong->m_doc.Meter, strong->m_position) });
+                box.SelectAll();
+                panel.Children().Append(box);
+
+                controls::TextBlock help{};
+                help.Text(res::GetString(L"PositionEntryHelp"));
+                help.TextWrapping(xaml::TextWrapping::Wrap);
+                help.Foreground(strong->BrushFor(strong->m_palette.Text2));
+                panel.Children().Append(help);
+
+                controls::TextBlock error{};
+                error.TextWrapping(xaml::TextWrapping::Wrap);
+                error.Foreground(strong->ThemeBrush(L"SeqWarnTextBrush"));
+                error.Visibility(xaml::Visibility::Collapsed);
+                panel.Children().Append(error);
+
+                dialog.XamlRoot(root);
+                dialog.Title(winrt::box_value(res::GetString(L"PositionEntryTitle")));
+                dialog.Content(panel);
+                dialog.PrimaryButtonText(res::GetString(L"PositionEntryGo"));
+                dialog.CloseButtonText(res::GetString(L"DialogCancel"));
+                dialog.DefaultButton(controls::ContentDialogButton::Primary);
+                dialog.RequestedTheme(strong->RootGrid().ActualTheme());
+
+                auto const chosen = std::make_shared<std::optional<std::wstring>>();
+                auto const check = [weak, weakBox = winrt::make_weak(box), weakError = winrt::make_weak(error),
+                    chosen, checkContext, dismiss, ended]() -> bool
+                {
+                    if (*ended) { return false; }
+                    auto current = checkContext(seq::DialogContextScope::Document);
+                    if (!current.IsDone()) { dismiss(std::move(current)); return false; }
+                    auto const window = weak.get();
+                    auto const shown = weakBox.get();
+                    auto const message = weakError.get();
+                    if (!window || !shown || !message)
+                    {
+                        dismiss(seq::CommandStale(seq::StaleReason::ObjectGone));
+                        return false;
+                    }
+                    chosen->reset();
+                    std::wstring const text{ shown.Text() };
+                    if (!seq::ParsePosition(window->m_doc.Meter, text))
+                    {
+                        auto const bad = res::FormatString(L"PositionEntryBadFormat", text);
+                        message.Text(bad);
+                        message.Visibility(xaml::Visibility::Visible);
+                        window->ShowMessage(bad);
+                        shown.SelectAll();
+                        return false;
+                    }
+                    *chosen = text;
+                    return true;
+                };
+
+                box.KeyDown([check, dismiss, weakDialog = winrt::make_weak(dialog)](auto&&, input::KeyRoutedEventArgs const& args) noexcept
+                {
+                    try
+                    {
+                        if (args.Key() == winrt::Windows::System::VirtualKey::Enter)
+                        {
+                            args.Handled(true);
+                            if (check())
+                            {
+                                if (auto const open = weakDialog.get()) { open.Hide(); }
+                            }
+                        }
+                    }
+                    catch (...)
+                    {
+                        LOG_CAUGHT_EXCEPTION();
+                        try { dismiss(seq::CommandFailed(seq::UnexpectedFailureMessageKey, L"Reading the position threw.")); }
+                        CATCH_LOG()
+                    }
+                });
+                dialog.PrimaryButtonClick([check, dismiss](auto&&, controls::ContentDialogButtonClickEventArgs const& args) noexcept
+                {
+                    try { if (!check()) { args.Cancel(true); } }
+                    catch (...)
+                    {
+                        LOG_CAUGHT_EXCEPTION();
+                        try { args.Cancel(true); }
+                        CATCH_LOG()
+                        try { dismiss(seq::CommandFailed(seq::UnexpectedFailureMessageKey, L"Reading the position threw.")); }
+                        CATCH_LOG()
+                    }
+                });
+                auto closed = strong->Closed(winrt::auto_revoke, [dismiss](auto&&, auto&&) noexcept
+                {
+                    try { dismiss(seq::CommandCanceled(seq::CanceledReason::Closing)); }
+                    CATCH_LOG()
+                });
+                xaml::FrameworkElement::Unloaded_revoker unloaded{};
+                if (auto content = root.Content().try_as<xaml::FrameworkElement>())
+                {
+                    unloaded = content.Unloaded(winrt::auto_revoke, [weak, dismiss](auto&&, auto&&) noexcept
+                    {
+                        try
+                        {
+                            auto window = weak.get();
+                            dismiss(!window || window->m_closing ? seq::CommandCanceled(seq::CanceledReason::Closing) :
+                                seq::CommandStale(seq::StaleReason::ObjectGone));
+                        }
+                        CATCH_LOG()
+                    });
+                    if (context) { dialog.RequestedTheme(content.ActualTheme()); }
+                }
+                applicable = checkContext();
+                if (*ended) { co_return; }
+                if (!applicable.IsDone()) { dismiss(std::move(applicable)); co_return; }
+                strong = nullptr;
+                co_await dialog.ShowAsync();
+                applicable = checkContext(seq::DialogContextScope::Document);
+                if (*ended) { co_return; }
+                if (!applicable.IsDone()) { dismiss(std::move(applicable)); co_return; }
+                strong = weak.get();
+                if (!strong) { dismiss(seq::CommandCanceled(seq::CanceledReason::Closing)); co_return; }
+
+                if (!chosen->has_value())
+                {
+                    dismiss(seq::CommandCanceled(seq::CanceledReason::Person));
+                    co_return;
+                }
+                // A floating pane may change the meter while the dialog closes.
+                auto const tick = seq::ParsePosition(strong->m_doc.Meter, **chosen);
+                if (!tick)
+                {
+                    dismiss(seq::CommandStale(seq::StaleReason::VersionChanged));
+                    co_return;
+                }
+                auto moved = strong->GoToTick(*tick);
+                if (moved.IsDone())
+                {
+                    auto const label = seq::PositionLabel(strong->m_doc.Meter, strong->m_position);
+                    strong->ShowMessage(res::FormatString(L"PositionEntryMovedFormat", label));
+                }
+                dismiss(std::move(moved));
+            }
+            catch (...)
+            {
+                LOG_CAUGHT_EXCEPTION();
+                if (ended && std::exchange(*ended, true)) { co_return; }
+                try
+                {
+                    if (ownsOpenFlag)
+                    {
+                        if (auto window = weak.get()) { window->m_positionEntryOpen = false; }
+                    }
+                    auto result = seq::CommandFailed(seq::UnexpectedFailureMessageKey, L"Showing or applying Go to position threw.");
+                    if (auto window = weak.get(); !window || window->m_closing)
+                    {
+                        result = seq::CommandCanceled(seq::CanceledReason::Closing);
+                    }
+                    complete(std::move(result));
+                }
+                CATCH_LOG()
+            }
+        }(get_weak(), root, std::move(context),
+            seq::CommandContext{ .Document = m_document.Id(), .DocumentVersion = m_version }, complete);
     }
 
     _Use_decl_annotations_

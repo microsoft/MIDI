@@ -30,7 +30,20 @@ namespace winrt::midisequencer::implementation
         edit->NoteLaneSelected = m_clipLanes.HasSelection();
         edit->TimelinePointSelected = m_selectedLanePoint != SIZE_MAX || m_selectedTempoPoint != SIZE_MAX ||
             m_selectedMeter != SIZE_MAX || m_selectedKey != SIZE_MAX;
+        edit->Arrangement = {
+            .TrackId = m_selectedTrackId,
+            .LaneOwnerId = m_selectedLaneTrackId,
+            .LaneId = m_selectedLaneId,
+            .LanePoint = m_selectedLanePoint,
+            .TempoPoint = m_selectedTempoPoint,
+            .Chord = m_selectedChord,
+            .Key = m_selectedKey,
+            .Meter = m_selectedMeter };
         edit->SelectedNoteCount = m_roll.Selection().size();
+        if (auto const tab = m_clipEditors.Find(m_document.Id(), m_editorClipId))
+        {
+            edit->SelectedNotesEditor = tab->Context;
+        }
         edit->HarmonyShown = m_doc.Harmony && !m_doc.Harmony->Hidden;
         edit->HarmonyActive = m_harmonyRowActive && edit->HarmonyShown;
         edit->HasChords = m_doc.Harmony && !m_doc.Harmony->Chords.empty();
@@ -52,6 +65,7 @@ namespace winrt::midisequencer::implementation
                 edit->PatternStepOn = seq::FindStep(lane, edit->PatternStep) != nullptr;
                 edit->PatternCanAddLane = clip->Pattern->Mode == seq::PatternMode::Drums &&
                     clip->Pattern->Lanes.size() < seq::MaximumPatternLanes;
+                edit->PatternIsMelodic = clip->Pattern->Mode == seq::PatternMode::Melodic;
             }
         }
         for (auto const& row : ClipRows())
@@ -95,7 +109,7 @@ namespace winrt::midisequencer::implementation
             return context;
         }
         auto edit = std::make_shared<seq::EditCommandContext>(*context.Editing);
-        if (context.Editor && context.Editor->ClipId == m_editorClipId)
+        if (auto const editor = seq::SelectedNotesEditorOf(context); editor && editor->ClipId == m_editorClipId)
         {
             edit->Notes = m_roll.Selection();
         }
@@ -136,12 +150,19 @@ namespace winrt::midisequencer::implementation
     {
         try
         {
-            auto const& context = request.Context;
+            auto& context = request.Context;
             auto const target = seq::EditTargetOf(context);
             auto const notes = target == seq::EditCommandTarget::Notes;
             auto const pattern = target == seq::EditCommandTarget::Pattern;
             auto const chords = target == seq::EditCommandTarget::Chords;
-            auto applicable = CheckEditCommandContext(context, notes || pattern, false);
+            auto const arrangementDelete = request.Operation == seq::ApplicationCommand::DeleteArrangementSelection;
+            auto const deletion = arrangementDelete ? seq::ArrangementDeleteTargetOf(context) : seq::ArrangementDeleteTarget::None;
+            if (deletion == seq::ArrangementDeleteTarget::Notes && !context.Editor)
+            {
+                if (auto const editor = seq::SelectedNotesEditorOf(context)) { context.Editor = *editor; }
+            }
+            auto applicable = CheckEditCommandContext(context,
+                arrangementDelete ? deletion == seq::ArrangementDeleteTarget::Notes : notes || pattern, false);
             if (!applicable.IsDone()) { complete(std::move(applicable)); return; }
             auto const enabled = seq::EditCommandEnablement(request.Operation, context);
             if (!enabled.Enabled)
@@ -193,10 +214,36 @@ namespace winrt::midisequencer::implementation
                 return;
             case seq::ApplicationCommand::PastePatternSteps:
             case seq::ApplicationCommand::PasteAsNewPatternLane:
-                complete(PastePatternLaneSteps(0, operation == seq::ApplicationCommand::PasteAsNewPatternLane, context));
+                complete(PastePatternLaneSteps(0,
+                    operation == seq::ApplicationCommand::PasteAsNewPatternLane && !editing.PatternIsMelodic, context));
                 return;
             case seq::ApplicationCommand::Duplicate:
                 complete(DuplicateSelectedClips(context));
+                return;
+            case seq::ApplicationCommand::DeleteArrangementSelection:
+                switch (deletion)
+                {
+                case seq::ArrangementDeleteTarget::Tempo:
+                case seq::ArrangementDeleteTarget::Automation:
+                    complete(DeleteSelectedAutomationPoint(context));
+                    break;
+                case seq::ArrangementDeleteTarget::Harmony:
+                    complete(DeleteSelectedHarmony(context));
+                    break;
+                case seq::ArrangementDeleteTarget::Meter:
+                    complete(DeleteSelectedMeter(context));
+                    break;
+                case seq::ArrangementDeleteTarget::Notes:
+                    complete(ApplyRollEdit(seq::RollEdit{ std::wstring{ res::GetString(L"UndoDeleteNotes") }, editing.Notes, {} }, context));
+                    break;
+                case seq::ArrangementDeleteTarget::Placements:
+                    complete(DeleteSelectedClips(std::wstring{ res::GetString(
+                        context.Selection.Placements.size() > 1 ? L"UndoDeleteClips" : L"UndoDeleteClip") }, context));
+                    break;
+                default:
+                    complete(seq::CommandNotAvailable(seq::EditSelectionMessageKey));
+                    break;
+                }
                 return;
             case seq::ApplicationCommand::Delete:
                 if (notes)

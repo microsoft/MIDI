@@ -7,6 +7,7 @@
 
 #include "pch.h"
 #include "MainWindow.xaml.h"
+#include "AppEditCommand.h"
 
 #include "SequenceRender.h"
 #include "StringResources.h"
@@ -375,7 +376,7 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    void MainWindow::EditLanes(std::wstring const& trackId, std::wstring const& name, std::function<void(std::vector<seq::AutomationLane>&)> const& edit)
+    seq::CommandResult MainWindow::EditLanes(std::wstring const& trackId, std::wstring const& name, std::function<void(std::vector<seq::AutomationLane>&)> const& edit)
     {
         try
         {
@@ -383,7 +384,7 @@ namespace winrt::midisequencer::implementation
 
             if (lanes == nullptr)
             {
-                return;
+                return seq::CommandStale(seq::StaleReason::ObjectGone);
             }
 
             auto before = *lanes;
@@ -400,9 +401,14 @@ namespace winrt::midisequencer::implementation
                 changes.push_back(seq::MakeClipLanesChange(trackId, std::move(before), *lanes));
             }
 
-            Commit(name, std::move(changes));
+            if (!Commit(name, std::move(changes)))
+            {
+                return seq::CommandFailed(seq::PlacementIdsFailedMessageKey, L"The automation edit was refused.");
+            }
+            return seq::CommandDone(name);
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to change the automation.")
+        return seq::CommandFailed(seq::UnexpectedFailureMessageKey, L"Editing automation threw.");
     }
 
     _Use_decl_annotations_
@@ -1239,35 +1245,42 @@ namespace winrt::midisequencer::implementation
         m_selectedMeter = SIZE_MAX;
     }
 
-    void MainWindow::DeleteSelectedAutomationPoint() noexcept
+    _Use_decl_annotations_
+    seq::CommandResult MainWindow::DeleteSelectedAutomationPoint(std::optional<seq::CommandContext> context) noexcept
     {
         try
         {
-            if (m_selectedTempoPoint != SIZE_MAX)
+            if (context)
             {
-                auto const index = m_selectedTempoPoint;
-                m_selectedTempoPoint = SIZE_MAX;
-
+                auto applicable = CheckEditCommandContext(*context, false, false);
+                if (!applicable.IsDone()) { return applicable; }
+            }
+            auto const tempo = context ? context->Editing->Arrangement.TempoPoint : m_selectedTempoPoint;
+            if (tempo != SIZE_MAX)
+            {
+                if (tempo >= m_doc.Tempo.size()) { return seq::CommandStale(seq::StaleReason::ObjectGone); }
+                if (m_selectedTempoPoint == tempo) { m_selectedTempoPoint = SIZE_MAX; }
                 auto before = m_doc.Tempo;
 
-                if (seq::RemoveTempoPoint(m_doc.Tempo, index))
+                if (seq::RemoveTempoPoint(m_doc.Tempo, tempo))
                 {
+                    auto const name = std::wstring{ res::GetString(L"UndoChangeTempo") };
                     seq::ChangeList changes{};
                     changes.push_back(seq::MakeTempoChange(std::move(before), m_doc.Tempo));
-                    Commit(std::wstring{ res::GetString(L"UndoChangeTempo") }, std::move(changes));
-                }
-                else
-                {
-                    InvalidateArrange();
+                    if (!Commit(name, std::move(changes)))
+                    {
+                        return seq::CommandFailed(seq::PlacementIdsFailedMessageKey, L"The tempo deletion was refused.");
+                    }
+                    return seq::CommandDone(name);
                 }
 
-                return;
+                InvalidateArrange();
+                return seq::CommandNotAvailable(seq::FirstMapPointMessageKey);
             }
 
-            auto const trackId = m_selectedLaneTrackId;
-            auto const laneId = m_selectedLaneId;
-            auto const index = m_selectedLanePoint;
-            ClearAutomationSelection();
+            auto const trackId = context ? context->Editing->Arrangement.LaneOwnerId : m_selectedLaneTrackId;
+            auto const laneId = context ? context->Editing->Arrangement.LaneId : m_selectedLaneId;
+            auto const index = context ? context->Editing->Arrangement.LanePoint : m_selectedLanePoint;
 
             auto const track = seq::FindTrack(m_doc, trackId);
             auto const lane = track != nullptr ? seq::FindLane(track->Lanes, laneId) : nullptr;
@@ -1275,10 +1288,14 @@ namespace winrt::midisequencer::implementation
             if (lane == nullptr || index >= lane->Points.size())
             {
                 InvalidateArrange();
-                return;
+                return seq::CommandStale(seq::StaleReason::ObjectGone);
             }
 
-            EditLanes(trackId, std::wstring{ res::GetString(L"UndoDeletePoint") }, [&](std::vector<seq::AutomationLane>& lanes)
+            if (m_selectedLaneTrackId == trackId && m_selectedLaneId == laneId && m_selectedLanePoint == index)
+            {
+                ClearAutomationSelection();
+            }
+            return EditLanes(trackId, std::wstring{ res::GetString(L"UndoDeletePoint") }, [&](std::vector<seq::AutomationLane>& lanes)
             {
                 if (auto found = seq::FindLane(lanes, laneId); found != nullptr && index < found->Points.size())
                 {
@@ -1287,6 +1304,7 @@ namespace winrt::midisequencer::implementation
             });
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to delete a point.")
+        return seq::CommandFailed(seq::UnexpectedFailureMessageKey, L"Deleting an automation or tempo point threw.");
     }
 
     // ---------------------------------------------------------------- pointing at points

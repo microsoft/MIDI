@@ -264,7 +264,7 @@
         'clipboard.pasteHooktheory' = 'MainWindow::PasteNotesAsync with PasteFormat::Hooktheory calls PasteHooktheoryText without another format fallback'
         'clipboard.pasteChords' = 'MainWindow::PasteChordsAsync with PasteFormat::Chords reads chord clip data or chord names, not Hooktheory data'
         'clipboard.pastePatternSteps' = 'MainWindow::PastePatternLaneSteps uses the captured lane and internal copy through EditPattern and seq::PasteLaneSteps'
-        'clipboard.pasteAsNewPatternLane' = 'MainWindow::PastePatternLaneSteps(asNewLane=true) uses seq::PasteAsNewLane for a captured drum pattern with room'
+        'clipboard.pasteAsNewPatternLane' = 'MainWindow::RunEditCommand uses PastePatternLaneSteps with the captured pattern: add a drum lane if there is room, or preserve the melodic single-lane paste fallback'
         'harmony.keyAndChords' = 'MainWindow::ShowHarmonyRow shows or creates the existing Key and chords row in one undo step'
         'remote.remoteControl' = 'MainWindow::ShowRemoteControlDialog(root, context, complete) checks the captured song before display, then only closing and the captured host; completion follows dismissal, teardown or failure; the wire map stays unchanged'
         'record.recordPerformance' = 'MainWindow::SetRecordPerformance applies the requested state using the existing performance recorder'
@@ -279,5 +279,14 @@
         'app.alwaysOnTop' = 'Alias of settings.alwaysOnTop through RunSettingsCommand(SetAlwaysOnTop)'
         'harmony.romanNumerals' = 'RunSettingsCommand(SetRomanNumerals) calls AppearanceSettingsAdapter::Change with settings.showRomanNumerals, creating a Settings entry rather than a song edit'
         'settings.open' = 'ApplicationCommandShell::Run(ShowSettings) opens or focuses the nonmodal Settings window'
+        'transport.goToStart' = 'MainWindow::SetPosition(0) moves without scrolling; the Go-to-start button scrolls after success'
+        'transport.goToSongEnd' = 'MainWindow::GoToSongEnd uses the existing song-end calculation and GoToTick visibility rule'
+        'transport.stepBarBack' = 'MainWindow::StepBar(false) uses the current meter and previous bar calculation'
+        'transport.stepBarForward' = 'MainWindow::StepBar(true) uses the current meter and next bar calculation'
+        'tempo.loop' = 'MainWindow::SetLoop applies the requested or toggled state through ApplyEngineSettings and refreshes the arrangement without song history'
+        'tempo.tapTempo' = 'MainWindow::TapTempoNow reports timer acceptance; the existing FinishTapTempo commits the completed tempo change'
+        'transport.positionDisplay' = 'MainWindow::ShowPositionEntry(root, context, complete) validates the captured host and song, parses the current meter and reports the actual dialog outcome'
+        'track.addTrack' = 'MainWindow::AddTrack(false, context) uses the captured primary arrangement track for destination and insertion through the existing EditTracks operation'
+        'arrange.deleteSelection' = 'MainWindow::RunEditCommand preserves captured tempo/automation, harmony, meter, notes and placement priority, with document/version checks before the existing deletion helpers'
     }
 }

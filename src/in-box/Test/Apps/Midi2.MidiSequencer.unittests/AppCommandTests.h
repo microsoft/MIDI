@@ -44,6 +44,8 @@ public:
     TEST_METHOD(CommandBindingDoesNotDuplicateSongHistory);
     TEST_METHOD(RegistrationCollisionKeepsExistingCommands);
     TEST_METHOD(RegisteredKeysUseEnablementAndOverrides);
+    TEST_METHOD(DocumentedKeysUseOnlyEffectiveBindings);
+    TEST_METHOD(ArrangementDeleteKeepsItsCapturedPriority);
     TEST_METHOD(HostFailuresBecomeFailedResults);
     TEST_METHOD(CreatedResultsExcludeExistingAndMovedObjects);
     TEST_METHOD(MenuKeepsItsExplicitContext);

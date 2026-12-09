@@ -10848,4 +10848,34 @@ Other events it plays: {2}</value>
     <value>Keyboard shortcut changes couldn't be saved. {0}</value>
     <comment>{0} is CommandKit's detail.</comment>
   </data>
+  <data name="CommandNameGoToStart" xml:space="preserve">
+    <value>Go to start</value>
+  </data>
+  <data name="CommandNameGoToSongEnd" xml:space="preserve">
+    <value>Go to end of song</value>
+  </data>
+  <data name="CommandNameStepBarBack" xml:space="preserve">
+    <value>Go to previous bar</value>
+  </data>
+  <data name="CommandNameStepBarForward" xml:space="preserve">
+    <value>Go to next bar</value>
+  </data>
+  <data name="CommandNameLoop" xml:space="preserve">
+    <value>Loop playback</value>
+  </data>
+  <data name="CommandNameTapTempo" xml:space="preserve">
+    <value>Tap tempo</value>
+  </data>
+  <data name="CommandNamePositionDisplay" xml:space="preserve">
+    <value>Go to position</value>
+  </data>
+  <data name="CommandNameAddTrack" xml:space="preserve">
+    <value>Add track</value>
+  </data>
+  <data name="CommandNotAvailableFirstMapPoint" xml:space="preserve">
+    <value>The first tempo or meter change can't be deleted.</value>
+  </data>
+  <data name="CommandNotAvailablePositionEntryOpen" xml:space="preserve">
+    <value>Go to position is already open.</value>
+  </data>
 </root>

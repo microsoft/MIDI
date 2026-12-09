@@ -88,6 +88,14 @@ The ledger's command ID column is a list of candidates, not frozen IDs. Every ID
 
 The mapped Undo, Redo, Cut, Copy and Paste commands carry `Standard = true` into CommandKit because they do the usual Windows job for their keys. Play/Stop does not: Space normally presses the focused button, so its expected-key note stays. This metadata change does not add a shortcut or change focus routing.
 
+The documented Home, End, Page Up, Page Down, L, T, Ctrl+G, Ctrl+T and Delete keys now have application mappings. Ctrl+D maps to the existing `edit.duplicate`, not a second duplicate operation. Ctrl+A stays with the pane or native control. The mappings reuse the existing navigation, loop, tap, track and deletion operations. Home still does not scroll; the Go-to-start button still does. The loop button supplies its checked value, so it does not toggle twice. B owns activating the registry's Effective bindings and retiring the old fixed accelerators together; an overridden or removed key must not reach a fixed-key fallback. Floating-root dispatch and live behavior are not verified by these source changes.
+
+Ctrl+Shift+V maps to the existing `clipboard.pasteAsNewPatternLane` only in the focused pattern editor. It needs a captured lane and an internal lane copy. Drum patterns need room for a new lane; melodic patterns keep the old shortcut behavior of pasting into their one existing lane. `Editing.PatternIsMelodic` captures that distinction, without a second command or a fixed-key fallback. Text controls and other panes keep their own keys.
+
+The arrangement Delete operation captures its target before running: tempo or automation, then harmony, meter, notes and placements, in the existing order. A protected first tempo or meter point, or selected notes that cannot be edited, never falls through to delete placements. `Editing.SelectedNotesEditor` keeps the notes' owner when focus leaves that editor; a missing or mismatched owner refuses deletion instead of deleting placements. Per-pane readers capture this owner with their notes and lifetime validator. Point indices are checked against the captured document version. Add track captures the primary arrangement track for its destination and insertion point, not the Shift-selection anchor or the focused clip editor's track. Per-pane context readers keep those arrangement values while capturing their own editor and selections.
+
+Go to position uses the originating host and document, and reports its actual dialog result. Same-document edits may continue while it is open. It parses the entered position against the current meter again before moving, with no wait between that check and the move. A retired host or replaced document refuses the move.
+
 ### 3.2 What a command has
 
 - **A stable ID** and a localized display name (from a resource file).
@@ -561,6 +569,8 @@ These producers and the captured-host changes below compiled and linked in Relea
 The live-transpose menu captures `LiveTransposeMenuButton`'s root and command context before opening. Set transpose source uses that captured overload, keeps PC-scoped settings and reports its completion. A missing or retired host does not fall back to the main window.
 
 The setlist dirty-save prompt and the common text prompt dismiss their dialog through a weak reference when the captured host unloads. Each subscription is revoked after `ShowAsync` returns, or by scope cleanup on failure. Existing host, document and version checks still decide whether an answer can apply. Save, Discard and Cancel keep their previous meanings. A refused setlist switch returns through its existing scope guard, releasing the pending switch. These are source-lifetime corrections; closing a host with a dialog open has not been tested at runtime.
+
+Go to position uses the button's actual root and captured command context. A missing root refuses the request rather than choosing another host. The shell dispatches the root-aware overload and waits for the dialog's real result. The legacy Ctrl+G route remains until hosted effective-key routing replaces it; dialog placement and hosted keys are not yet checked at runtime.
 
 ## 10. Decisions still open
 

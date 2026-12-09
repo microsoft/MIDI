@@ -501,7 +501,7 @@ namespace winrt::midisequencer::implementation
         bool Commit(_In_ std::wstring const& name, _In_ seq::ChangeList changes);
         // Capture selection before any mutation, with the tracks used by the existing undo step.
         std::vector<seq::Track> TracksBeforeEdit();
-        void EditTracks(_In_ std::wstring const& name, _In_ std::function<void(seq::Sequence&)> const& edit);
+        seq::CommandResult EditTracks(_In_ std::wstring const& name, _In_ std::function<void(seq::Sequence&)> const& edit);
 
         // The undo change for an edit to the tracks, from how they were before it to how they are
         // now. Placements the edit added get their ids first, so undo and redo keep them
@@ -580,7 +580,7 @@ namespace winrt::midisequencer::implementation
 
         // Any color for a track, with the Appearance settings' color picker (MainWindowTrackColor.cpp).
         void ShowTrackColorPicker(_In_ std::wstring const& trackId, _In_ xaml::UIElement const& anchor, _In_ std::optional<foundation::Point> point) noexcept;
-        void AddTrack(_In_ bool folder) noexcept;
+        seq::CommandResult AddTrack(_In_ bool folder, _In_ std::optional<seq::CommandContext> context = std::nullopt) noexcept;
         void DeleteTrack(_In_ std::wstring const& trackId) noexcept;
         void BeginRenameTrack(_In_ std::wstring const& trackId) noexcept;
 
@@ -949,7 +949,7 @@ namespace winrt::midisequencer::implementation
         // ---- detect beat and insert tempo, and tap tempo (MainWindowBeatDetect.cpp, #1379) ----
         winrt::fire_and_forget ShowDetectBeatAsync();
         void ApplyBeatTempo(_In_ seq::BeatTempoSettings const& settings) noexcept;
-        void TapTempoNow() noexcept;
+        seq::CommandResult TapTempoNow() noexcept;
         void FinishTapTempo() noexcept;
         seq::BeatTempoSettings m_beatTempo{};
         midiapp::TapTempo m_tapTempo{ seq::MinimumBeatsPerMinute, seq::MaximumBeatsPerMinute, 0.01 };
@@ -1446,7 +1446,7 @@ namespace winrt::midisequencer::implementation
         void UpdateLaneChips(_In_ int64_t tick) noexcept;
         void ToggleLanes(_In_ std::wstring const& trackId) noexcept;
         void ShowAddLaneDialog(_In_ std::wstring const& trackId);
-        void EditLanes(_In_ std::wstring const& trackId, _In_ std::wstring const& name, _In_ std::function<void(std::vector<seq::AutomationLane>&)> const& edit);
+        seq::CommandResult EditLanes(_In_ std::wstring const& trackId, _In_ std::wstring const& name, _In_ std::function<void(std::vector<seq::AutomationLane>&)> const& edit);
         void RenameLane(_In_ std::wstring const& trackId, _In_ std::wstring const& laneId);
         void ShowLaneRowMenu(_In_ std::wstring const& trackId, _In_ std::wstring const& laneId, _In_ std::optional<seq::LanePoint> addAt, _In_ xaml::UIElement const& anchor, _In_ foundation::Point point);
         void ShowLanePointMenu(_In_ std::wstring const& trackId, _In_ std::wstring const& laneId, _In_ size_t index, _In_ xaml::UIElement const& anchor, _In_ foundation::Point point);
@@ -1531,7 +1531,7 @@ namespace winrt::midisequencer::implementation
         void AddHarmonyMenuItems(_In_ controls::MenuFlyout const& menu, _In_ seq::ArrangeRow const& row, _In_ bool pinned, _In_ foundation::Point point, _In_ int64_t tick);
         void AddChordAt(_In_ int64_t tick) noexcept;
         void AddKeyAt(_In_ int64_t tick) noexcept;
-        void DeleteSelectedHarmony() noexcept;
+        seq::CommandResult DeleteSelectedHarmony(_In_ std::optional<seq::CommandContext> context = std::nullopt) noexcept;
         void ShowChordPicker(_In_ size_t chord, _In_ xaml::UIElement const& anchor, _In_ foundation::Point point);
         void ShowKeyPicker(_In_ size_t key, _In_ xaml::UIElement const& anchor, _In_ foundation::Point point);
         std::vector<winrt::hstring> const& KeyScaleNames();
@@ -1611,7 +1611,7 @@ namespace winrt::midisequencer::implementation
         void OnMeterDragMoved(_In_ input::PointerRoutedEventArgs const& args);
         void OnMeterDragReleased() noexcept;
         void OnMeterDoubleTapped(_In_ foundation::Point point, _In_ int64_t tick);
-        void DeleteSelectedMeter() noexcept;
+        seq::CommandResult DeleteSelectedMeter(_In_ std::optional<seq::CommandContext> context = std::nullopt) noexcept;
         void AddMeterMenuItems(_In_ controls::MenuFlyout const& menu, _In_ foundation::Point point, _In_ int64_t tick);
 
         void ShowSequenceInfo();
@@ -1621,7 +1621,7 @@ namespace winrt::midisequencer::implementation
         void PromptForTempo(_In_ int64_t tick, _In_ std::optional<size_t> index);
         void PromptForMeter(_In_ int64_t bar);
         void ShowTempoFlyout(_In_ xaml::FrameworkElement const& anchor);
-        void DeleteSelectedAutomationPoint() noexcept;
+        seq::CommandResult DeleteSelectedAutomationPoint(_In_ std::optional<seq::CommandContext> context = std::nullopt) noexcept;
         void ClearAutomationSelection() noexcept;
         int64_t TickAtLaneX(_In_ double x) const noexcept;
         size_t HitTestLanePoint(_In_ seq::AutomationLane const& lane, _In_ float rowTop, _In_ float rowHeight, _In_ foundation::Point point) const noexcept;
@@ -1636,16 +1636,17 @@ namespace winrt::midisequencer::implementation
         winrt::fire_and_forget StartMidiAsync();
         void RefreshEndpoints() noexcept;
         winrt::fire_and_forget PrepareConnectionsAsync();
-        void ApplyEngineSettings() noexcept;
+        seq::CommandResult ApplyEngineSettings() noexcept;
+        seq::CommandResult SetLoop(_In_ bool on) noexcept;
         void Play(_In_ int64_t fromTick, _In_ seq::CommandCompletion complete = {}) noexcept;
         seq::CommandResult Stop() noexcept;
         void Silence() noexcept;
-        void SetPosition(_In_ int64_t tick) noexcept;
+        seq::CommandResult SetPosition(_In_ int64_t tick) noexcept;
 
         // End, Page Up and Page Down (MainWindowTransportKeys.cpp).
-        void GoToTick(_In_ int64_t tick) noexcept;
-        void GoToSongEnd() noexcept;
-        void StepBar(_In_ bool forward) noexcept;
+        seq::CommandResult GoToTick(_In_ int64_t tick) noexcept;
+        seq::CommandResult GoToSongEnd() noexcept;
+        seq::CommandResult StepBar(_In_ bool forward) noexcept;
 
         // Which part of the window has the focus, and whether it takes a key the window's own
         // shortcuts would use (MainWindowKeyRouting.cpp, KeyRouting.h).
@@ -1660,6 +1661,8 @@ namespace winrt::midisequencer::implementation
         void FinishPlayheadDrag() noexcept;
         void StepPlayhead(_In_ bool forward) noexcept;
         void ShowPositionEntry() noexcept;
+        void ShowPositionEntry(_In_ winrt::Microsoft::UI::Xaml::XamlRoot root, _In_ seq::CommandContext context, _In_ seq::CommandCompletion complete) noexcept;
+        void ShowPositionEntryImpl(_In_ winrt::Microsoft::UI::Xaml::XamlRoot const& root, _In_ std::optional<seq::CommandContext> context, _In_ seq::CommandCompletion complete);
         void StopAtSongEndIfDue(_In_ int64_t previous) noexcept;
         void UpdateTransport() noexcept;
         void UpdateDisplays(_In_ int64_t tick) noexcept;

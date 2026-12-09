@@ -52,6 +52,7 @@ namespace midisequencer
         case ApplicationCommand::PasteAsNewPatternLane:
         case ApplicationCommand::Duplicate:
         case ApplicationCommand::Delete:
+        case ApplicationCommand::DeleteArrangementSelection:
         case ApplicationCommand::SelectAll:
             return true;
         default:
@@ -70,6 +71,32 @@ namespace midisequencer
             return context.Editing->HarmonyActive ? EditCommandTarget::Chords : EditCommandTarget::Arrangement;
         }
         return EditCommandTarget::None;
+    }
+
+    _Use_decl_annotations_
+    EditorContext const* SelectedNotesEditorOf(CommandContext const& context) noexcept
+    {
+        if (!context.Editing) { return nullptr; }
+        auto const& selected = context.Editing->SelectedNotesEditor;
+        if (context.Editor)
+        {
+            return selected && selected != context.Editor ? nullptr : &*context.Editor;
+        }
+        return selected ? &*selected : nullptr;
+    }
+
+    _Use_decl_annotations_
+    ArrangementDeleteTarget ArrangementDeleteTargetOf(CommandContext const& context) noexcept
+    {
+        if (!context.Editing || context.Focus == FocusedPart::Text) { return ArrangementDeleteTarget::None; }
+        auto const& edit = *context.Editing;
+        auto const& selected = edit.Arrangement;
+        if (selected.TempoPoint != SIZE_MAX) { return ArrangementDeleteTarget::Tempo; }
+        if (selected.LanePoint != SIZE_MAX) { return ArrangementDeleteTarget::Automation; }
+        if (selected.Chord != SIZE_MAX || selected.Key != SIZE_MAX) { return ArrangementDeleteTarget::Harmony; }
+        if (selected.Meter != SIZE_MAX) { return ArrangementDeleteTarget::Meter; }
+        if (edit.SelectedNoteCount > 0) { return ArrangementDeleteTarget::Notes; }
+        return context.Selection.Placements.empty() ? ArrangementDeleteTarget::None : ArrangementDeleteTarget::Placements;
     }
 
     _Use_decl_annotations_
@@ -121,13 +148,28 @@ namespace midisequencer
                 (pattern && edit.PatternStepOn) || (chords && edit.SelectedChordCount > 0) ||
                 (arrangement && !context.Selection.Placements.empty()), EditSelectionMessageKey);
         case ApplicationCommand::Duplicate:
-            return allow(arrangement && !context.Selection.Placements.empty(), EditSelectionMessageKey);
+            return allow(context.Focus != FocusedPart::Text && !context.Selection.Placements.empty(), EditSelectionMessageKey);
+        case ApplicationCommand::DeleteArrangementSelection:
+            switch (ArrangementDeleteTargetOf(context))
+            {
+            case ArrangementDeleteTarget::Tempo:
+                return allow(edit.Arrangement.TempoPoint != 0, FirstMapPointMessageKey);
+            case ArrangementDeleteTarget::Meter:
+                return allow(edit.Arrangement.Meter != 0, FirstMapPointMessageKey);
+            case ArrangementDeleteTarget::Notes:
+                return allow(edit.NotesEditable && SelectedNotesEditorOf(context) != nullptr, EditTargetMessageKey);
+            case ArrangementDeleteTarget::None:
+                return allow(false, EditSelectionMessageKey);
+            default:
+                return {};
+            }
         case ApplicationCommand::SelectAll:
             return allow((notes && edit.HasNotes) || (chords && edit.HasChords) || (arrangement && edit.HasClips), EditTargetMessageKey);
         case ApplicationCommand::PastePatternSteps:
             return allow(pattern && !edit.PatternLaneId.empty() && edit.HasPatternCopy, PasteFormatMessageKey);
         case ApplicationCommand::PasteAsNewPatternLane:
-            return allow(pattern && !edit.PatternLaneId.empty() && edit.HasPatternCopy && edit.PatternCanAddLane, PasteFormatMessageKey);
+            return allow(pattern && !edit.PatternLaneId.empty() && edit.HasPatternCopy &&
+                (edit.PatternCanAddLane || edit.PatternIsMelodic), PasteFormatMessageKey);
         case ApplicationCommand::Paste:
             if (pattern && edit.HasPatternCopy) { return allow(!edit.PatternLaneId.empty(), EditSelectionMessageKey); }
             if (arrangement && edit.HasClipCopy) { return {}; }

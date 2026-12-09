@@ -309,9 +309,11 @@ namespace midisequencer
             CommandInfo{ .Id = L"clipboard.pastePatternSteps", .Scope = CommandScope::Editor, .EditsSong = true, .WaitsForGesture = true,
                 .Operation = ApplicationCommand::PastePatternSteps, .NameKey = L"CommandNamePastePatternSteps", .GroupKey = L"CommandGroupEdit" },
             CommandInfo{ .Id = L"clipboard.pasteAsNewPatternLane", .Scope = CommandScope::Editor, .EditsSong = true, .WaitsForGesture = true,
-                .Operation = ApplicationCommand::PasteAsNewPatternLane, .NameKey = L"CommandNamePasteAsNewPatternLane", .GroupKey = L"CommandGroupEdit" },
+                .Operation = ApplicationCommand::PasteAsNewPatternLane, .NameKey = L"CommandNamePasteAsNewPatternLane", .GroupKey = L"CommandGroupEdit",
+                .DefaultKey = { 'V', commandkit::Ctrl | commandkit::Shift } },
             CommandInfo{ .Id = L"edit.duplicate", .Scope = CommandScope::Document, .EditsSong = true, .WaitsForGesture = true,
-                .Operation = ApplicationCommand::Duplicate, .NameKey = L"CommandNameDuplicate", .GroupKey = L"CommandGroupEdit" },
+                .Operation = ApplicationCommand::Duplicate, .NameKey = L"CommandNameDuplicate", .GroupKey = L"CommandGroupEdit",
+                .DefaultKey = { 'D', commandkit::Ctrl } },
             CommandInfo{ .Id = L"edit.delete", .Scope = CommandScope::Document, .EditsSong = true, .WaitsForGesture = true,
                 .Operation = ApplicationCommand::Delete, .NameKey = L"CommandNameDelete", .GroupKey = L"CommandGroupEdit" },
             CommandInfo{ .Id = L"edit.selectAll", .Scope = CommandScope::Document,
@@ -344,6 +346,33 @@ namespace midisequencer
                 .Operation = ApplicationCommand::SetRomanNumerals, .NameKey = L"RomanNumeralsHeader", .GroupKey = L"CommandGroupSequence", .AcceptsOn = true },
             CommandInfo{ .Id = L"settings.open", .Scope = CommandScope::Window,
                 .Operation = ApplicationCommand::ShowSettings, .NameKey = L"CommandNameSettings", .GroupKey = L"CommandGroupSettings", .HasDialog = true },
+            CommandInfo{ .Id = L"transport.goToStart", .Scope = CommandScope::Document,
+                .Operation = ApplicationCommand::GoToStart, .NameKey = L"CommandNameGoToStart", .GroupKey = L"CommandGroupTransport",
+                .DefaultKey = { 0x24, commandkit::None } },
+            CommandInfo{ .Id = L"transport.goToSongEnd", .Scope = CommandScope::Document,
+                .Operation = ApplicationCommand::GoToSongEnd, .NameKey = L"CommandNameGoToSongEnd", .GroupKey = L"CommandGroupTransport",
+                .DefaultKey = { 0x23, commandkit::None } },
+            CommandInfo{ .Id = L"transport.stepBarBack", .Scope = CommandScope::Document,
+                .Operation = ApplicationCommand::StepBarBack, .NameKey = L"CommandNameStepBarBack", .GroupKey = L"CommandGroupTransport",
+                .DefaultKey = { 0x21, commandkit::None } },
+            CommandInfo{ .Id = L"transport.stepBarForward", .Scope = CommandScope::Document,
+                .Operation = ApplicationCommand::StepBarForward, .NameKey = L"CommandNameStepBarForward", .GroupKey = L"CommandGroupTransport",
+                .DefaultKey = { 0x22, commandkit::None } },
+            CommandInfo{ .Id = L"tempo.loop", .Scope = CommandScope::Document,
+                .Operation = ApplicationCommand::SetLoop, .NameKey = L"CommandNameLoop", .GroupKey = L"CommandGroupTransport", .AcceptsOn = true,
+                .DefaultKey = { 'L', commandkit::None } },
+            CommandInfo{ .Id = L"tempo.tapTempo", .Scope = CommandScope::Document, .EditsSong = true,
+                .Operation = ApplicationCommand::TapTempo, .NameKey = L"CommandNameTapTempo", .GroupKey = L"CommandGroupTransport",
+                .DefaultKey = { 'T', commandkit::None } },
+            CommandInfo{ .Id = L"transport.positionDisplay", .Scope = CommandScope::Document,
+                .Operation = ApplicationCommand::ShowPositionEntry, .NameKey = L"CommandNamePositionDisplay", .GroupKey = L"CommandGroupTransport", .HasDialog = true,
+                .DefaultKey = { 'G', commandkit::Ctrl } },
+            CommandInfo{ .Id = L"track.addTrack", .Scope = CommandScope::Document, .EditsSong = true,
+                .Operation = ApplicationCommand::AddTrack, .NameKey = L"CommandNameAddTrack", .GroupKey = L"CommandGroupSequence",
+                .DefaultKey = { 'T', commandkit::Ctrl } },
+            CommandInfo{ .Id = L"arrange.deleteSelection", .Scope = CommandScope::Document, .EditsSong = true,
+                .Operation = ApplicationCommand::DeleteArrangementSelection, .NameKey = L"CommandNameDelete", .GroupKey = L"CommandGroupEdit",
+                .DefaultKey = { 0x2e, commandkit::None } },
         };
     }
 
@@ -385,6 +414,7 @@ namespace midisequencer
         case ApplicationCommand::OnlineHelp:
         case ApplicationCommand::About:
         case ApplicationCommand::ShowSettings:
+        case ApplicationCommand::ShowPositionEntry:
             return true;
         default:
             return context.Focus == FocusedPart::Text && IsNativeTextCommand(operation);

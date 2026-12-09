@@ -1713,7 +1713,7 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    void MainWindow::EditTracks(std::wstring const& name, std::function<void(seq::Sequence&)> const& edit)
+    seq::CommandResult MainWindow::EditTracks(std::wstring const& name, std::function<void(seq::Sequence&)> const& edit)
     {
         try
         {
@@ -1722,9 +1722,14 @@ namespace winrt::midisequencer::implementation
 
             seq::ChangeList changes{};
             changes.push_back(TracksChange(std::move(before)));
-            Commit(name, std::move(changes));
+            if (!Commit(name, std::move(changes)))
+            {
+                return seq::CommandFailed(seq::PlacementIdsFailedMessageKey, L"The track edit was refused.");
+            }
+            return seq::CommandDone(name);
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to change the tracks.")
+        return seq::CommandFailed(seq::UnexpectedFailureMessageKey, L"Editing tracks threw.");
     }
 
     _Use_decl_annotations_

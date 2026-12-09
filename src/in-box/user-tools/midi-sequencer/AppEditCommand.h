@@ -32,6 +32,30 @@ namespace midisequencer
         Chords,
     };
 
+    enum class ArrangementDeleteTarget : uint8_t
+    {
+        None,
+        Tempo,
+        Automation,
+        Harmony,
+        Meter,
+        Notes,
+        Placements,
+    };
+
+    // Point indices are valid only in the captured document version.
+    struct ArrangementCommandSelection
+    {
+        std::wstring TrackId{};
+        std::wstring LaneOwnerId{};
+        std::wstring LaneId{};
+        size_t LanePoint{ SIZE_MAX };
+        size_t TempoPoint{ SIZE_MAX };
+        size_t Chord{ SIZE_MAX };
+        size_t Key{ SIZE_MAX };
+        size_t Meter{ SIZE_MAX };
+    };
+
     struct ClipboardAvailability
     {
         uint32_t Sequence{ 0 };
@@ -72,9 +96,12 @@ namespace midisequencer
         bool NotesEditable{ false };
         bool NoteLaneSelected{ false };
         bool TimelinePointSelected{ false };
+        ArrangementCommandSelection Arrangement{};
         bool HasNotes{ false };
         size_t SelectedNoteCount{ 0 };
         std::vector<Note> Notes{};
+        // The notes' owner survives focus moving away from their editor.
+        std::optional<EditorContext> SelectedNotesEditor{};
         bool HarmonyActive{ false };
         bool HarmonyShown{ false };
         bool HasChords{ false };
@@ -84,6 +111,7 @@ namespace midisequencer
         uint16_t PatternStep{ 0 };
         bool PatternStepOn{ false };
         bool PatternCanAddLane{ false };
+        bool PatternIsMelodic{ false };
         bool HasPatternCopy{ false };
         std::optional<PatternLaneCopy> PatternCopy{};
         bool HasClipCopy{ false };
@@ -102,6 +130,7 @@ namespace midisequencer
     inline constexpr wchar_t ClipboardFailedMessageKey[]{ L"CommandFailedClipboard" };
     inline constexpr wchar_t ClipboardCopyFailedMessageKey[]{ L"CommandFailedClipboardCopy" };
     inline constexpr wchar_t ClipboardCutFailedMessageKey[]{ L"CommandFailedClipboardCut" };
+    inline constexpr wchar_t FirstMapPointMessageKey[]{ L"CommandNotAvailableFirstMapPoint" };
 
     CommandResult ClipboardPublicationFailed(_In_ bool cut);
     CommandResult ClipboardCommandFailed(_In_ bool published, _In_ bool cut);
@@ -112,6 +141,8 @@ namespace midisequencer
         _In_ std::function<CommandResult()> const& apply);
     bool IsEditCommand(_In_ ApplicationCommand operation) noexcept;
     EditCommandTarget EditTargetOf(_In_ CommandContext const& context) noexcept;
+    EditorContext const* SelectedNotesEditorOf(_In_ CommandContext const& context) noexcept;
+    ArrangementDeleteTarget ArrangementDeleteTargetOf(_In_ CommandContext const& context) noexcept;
     PasteFormat PasteFormatOf(_In_ ApplicationCommand operation) noexcept;
     CommandEnablement EditCommandEnablement(_In_ ApplicationCommand operation, _In_ CommandContext const& context);
     StaleReason CheckEditCommandTarget(

@@ -122,11 +122,8 @@ namespace winrt::midisequencer::implementation
             .GestureActive = GestureActive() || (m_appearanceSettings && m_appearanceSettings->ColorEditActive()),
             .Selection = m_selection.Snapshot(m_document.Id(), m_doc) };
 
-        if (auto const tab = m_clipEditors.Find(m_document.Id(), m_editorClipId))
-        {
-            context.Editor = tab->Context;
-        }
         context.Editing = CaptureEditing();
+        context.Editor = context.Editing->SelectedNotesEditor;
         return context;
     }
 
@@ -180,6 +177,18 @@ namespace winrt::midisequencer::implementation
         }
         case seq::ApplicationCommand::ExportLyrics:
             if (!m_doc.Lyrics || m_doc.Lyrics->Syllables.empty()) { return { false, L"LyricsNothingToExport" }; }
+            break;
+        case seq::ApplicationCommand::AddTrack:
+            if (context.DocumentVersion != m_version)
+            {
+                return { false, seq::StaleMessageKey(seq::StaleReason::VersionChanged) };
+            }
+            if (!context.Editing) { return { false, seq::EditTargetMessageKey }; }
+            if (!context.Editing->Arrangement.TrackId.empty() &&
+                !seq::FindTrack(m_doc, context.Editing->Arrangement.TrackId))
+            {
+                return { false, seq::StaleMessageKey(seq::StaleReason::ObjectGone) };
+            }
             break;
         default:
             break;
@@ -316,6 +325,25 @@ namespace winrt::midisequencer::implementation
                 return;
             case seq::ApplicationCommand::Capture:
                 complete(CapturePlayed());
+                return;
+            case seq::ApplicationCommand::GoToStart:
+                complete(SetPosition(0));
+                return;
+            case seq::ApplicationCommand::GoToSongEnd:
+                complete(GoToSongEnd());
+                return;
+            case seq::ApplicationCommand::StepBarBack:
+            case seq::ApplicationCommand::StepBarForward:
+                complete(StepBar(request.Operation == seq::ApplicationCommand::StepBarForward));
+                return;
+            case seq::ApplicationCommand::SetLoop:
+                complete(SetLoop(request.Arguments.On.value_or(!LoopToggle().IsChecked().Value())));
+                return;
+            case seq::ApplicationCommand::TapTempo:
+                complete(TapTempoNow());
+                return;
+            case seq::ApplicationCommand::AddTrack:
+                complete(AddTrack(false, request.Context));
                 return;
             case seq::ApplicationCommand::ImportStandardMidiFile:
             case seq::ApplicationCommand::ImportClipFile:

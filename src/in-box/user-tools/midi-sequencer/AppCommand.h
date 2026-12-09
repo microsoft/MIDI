@@ -306,6 +306,15 @@ namespace midisequencer
         SetAlwaysOnTop,
         SetRomanNumerals,
         ShowSettings,
+        GoToStart,
+        GoToSongEnd,
+        StepBarBack,
+        StepBarForward,
+        SetLoop,
+        TapTempo,
+        ShowPositionEntry,
+        AddTrack,
+        DeleteArrangementSelection,
     };
 
     bool IsNativeTextCommand(_In_ ApplicationCommand operation) noexcept;
