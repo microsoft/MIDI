@@ -616,6 +616,20 @@ The combined corrections and shared metadata compiled and linked in Release for 
 
 The correction intake is not an activation checkpoint. The physical retirement/replacement callback and safe removal of dynamic docking registrations are still pending. The accepted direct-Open sequencing correction is imported unchanged: legacy IDs stay with their widgets during reconciliation, and only a published target advances the navigation generation. The app rebuilt and linked for Release x64 and ARM64 with the captured setlist management and native picker corrections. Both test-DLL build targets passed using their unchanged binaries; their earlier compilation evidence remains separate from the new app compiler records. No executable ran. The shell's actual callback ordering and runtime lifetime checks remain open. Song cleanup must tolerate roots already retired by direct Close before the new document is installed.
 
+### 9.15 Dynamic pane retirement intake
+
+The shared windowing retirement provider is imported unchanged at `97243e887e1ef9f07a7838456184d361cad2b010`. `Registration` returns the pane's registration and opening; the opening is zero until its first placement. Keep that handle with the manager, actual child and editor tab opening. Do not look up a new handle by ID when retrying old work.
+
+Call `RetirePane` only after the editor has retired its input. A matching call withdraws the pane immediately. While the result is `Busy`, detach only the exact dead child from its retained container; leave live neighbors alone. A withdrawn, already-placed container may still move or be shown, but its factory cannot recreate the child. Late-opening withdrawals withhold even cached content. Transition and close checks skip only the withdrawn entry, not its neighbors.
+
+Retry `Busy` only from its one-shot `ready` callback, which may return `Busy` again. Report `Refused` or `Failed`; do not loop. `Stale` must not affect a newer registration. `Retired` and `Incomplete` both remove the old registration, content, layout entries and history references. Save the layout after either result: retirement calls neither `layoutChanged` nor an announcement. Re-register only after removal, with fresh content. Synchronous re-registration from the post-removal `PanesRegistered` notification is safe.
+
+Every active reorder or tear-off requires a captured press and holds retirement busy through its completion and queued work. If capture fails, the press may activate a tab or slide out an edge pane, but cannot drag it. Presses and queued steps retain their original opening and registration lineage, so same-ID replacement cannot receive old work, including when both registrations have never been placed. Updating a live pane's spec preserves that identity. Tab-list checks stop stale reordering; they do not promise to cancel every pane or group tear-off.
+
+The manager must outlive callbacks, including transition hooks and factories. Defer destruction until the callback has returned. This intake does not make destruction inside a transition gate safe. The editor's synchronous replacement rules in section 9.14 still apply while docking retirement is busy: register and install the exact live replacement before navigation, without placing it under an old registration that pending retirement can remove.
+
+The 23 imported file identities match the reviewed provider. Its DockingModel, DockingView and DockingTests builds passed for x64 and ARM64, Debug and Release. All four changed C++ sources have fresh `/W4 /WX` compiler records in each architecture and configuration. This is provider source and compile evidence, not a combined Sequencer build or executed tests. The shell's retirement callback, replacement ordering, layout persistence and teardown composition remain pending. No shell activation or executable run is included.
+
 ## 10. Decisions still open
 
 - **Which Settings are journaled.** Section 6.4 sets the rule. D marks each Settings row in the ledger at step 2.
