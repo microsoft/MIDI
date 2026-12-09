@@ -778,6 +778,10 @@ namespace winrt::midisequencer::implementation
         std::optional<seq::CommandContext> ReadClipEditorPaneContext(_In_ xaml::FrameworkElement const& content) const;
         bool ClipEditorPaneTakesKey(_In_ xaml::FrameworkElement const& content, _In_ winrt::Windows::System::VirtualKey key, _In_ bool control) const noexcept;
         std::vector<std::shared_ptr<ClipEditorController>> m_editorPanes{};
+        // Advances when Open publishes a validated target or Close clears it, never for an aborted Open.
+        uint64_t m_editorNavigation{};
+        // Replacements the shell is still installing. The legacy editor must not save over their views.
+        std::vector<seq::ClipEditorTarget> m_replacingClipEditorPanes{};
         void OpenClipInEditor(_In_ std::wstring clipId, _In_ std::wstring trackId, _In_ seq::PlacementId placement = seq::NoPlacementId) noexcept;
         void CloseEditor() noexcept;
         seq::CommandResult ApplyRollEdit(_In_ std::optional<seq::RollEdit> edit, _In_ std::optional<seq::CommandContext> context = std::nullopt) noexcept;
@@ -1299,16 +1303,17 @@ namespace winrt::midisequencer::implementation
         // Previous load a song only once the music stops; the next one is read ahead of time.
         struct SetlistWindowState;
         struct SetlistSwitchTarget;
+        struct SetlistDialogState;
         SetlistWindowState& SetlistState();
-        winrt::fire_and_forget ShowSetlistDialog();
+        winrt::fire_and_forget ShowSetlistDialog(_In_ std::shared_ptr<SetlistDialogState> origin);
         void StepSetlist(_In_ bool forward) noexcept;
         void StepSetlistInRoot(_In_ bool forward, _In_ xaml::XamlRoot const& root) noexcept;
         void GoToSetlistEntry(_In_ std::shared_ptr<SetlistSwitchTarget const> const& target) noexcept;
         winrt::fire_and_forget SwitchToSetlistEntryAsync(_In_ std::shared_ptr<SetlistSwitchTarget const> target);
         winrt::Windows::Foundation::IAsyncOperation<bool> KeepWorkBeforeSwitchAsync(_In_ std::shared_ptr<SetlistSwitchTarget const> target);
         winrt::Windows::Foundation::IAsyncOperation<bool> WriteSequenceForSwitchAsync(_In_ std::wstring path);
-        winrt::Windows::Foundation::IAsyncOperation<bool> OpenSetlistFileAsync(_In_ std::wstring path);
-        winrt::Windows::Foundation::IAsyncOperation<bool> SaveSetlistAsync(_In_ bool chooseName);
+        winrt::Windows::Foundation::IAsyncOperation<bool> OpenSetlistFileAsync(_In_ std::wstring path, _In_ std::shared_ptr<SetlistDialogState> origin);
+        winrt::Windows::Foundation::IAsyncOperation<bool> SaveSetlistAsync(_In_ std::wstring path);
         winrt::fire_and_forget PreloadSetlistEntryAsync();
         std::optional<size_t> SetlistPlace() const noexcept;
         bool PlaysSetlistSong() const noexcept;

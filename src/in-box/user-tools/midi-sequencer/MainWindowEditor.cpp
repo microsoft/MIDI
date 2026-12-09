@@ -77,13 +77,21 @@ namespace winrt::midisequencer::implementation
                 ShowMessage(res::GetString(result.MessageKey));
                 return;
             }
+            auto const navigation = m_editorNavigation;
             if (changed) { StopEditorPreview(); }
             auto const opened = m_clipEditors.Capture(m_document.Id(), clipId);
-            m_editorClipId = clipId;
-            m_editorTrackId = opened.Context.TrackId;
+            trackId = opened.Context.TrackId;
+
+            // Replacing shell content can synchronously navigate again. The legacy widgets still show
+            // the previous clip, so its ids stay until those widgets show this one.
             ReconcileClipEditorPanes();
-            // Replacing shell content can synchronously close, reopen, or retarget this tab.
-            if (m_editorClipId != clipId || !m_clipEditors.FindTarget(opened)) { return; }
+            if (navigation != m_editorNavigation || !m_clipEditors.FindTarget(opened)) { return; }
+
+            // Only publishing a target supersedes an outer navigation. An aborted Open must not
+            // suppress an outer Close's widget cleanup.
+            m_editorClipId = std::move(clipId);
+            m_editorTrackId = std::move(trackId);
+            ++m_editorNavigation;
 
             EditorPanel().Visibility(xaml::Visibility::Visible);
 
@@ -112,11 +120,14 @@ namespace winrt::midisequencer::implementation
                 m_auditioning.reset();
             }
 
+            // Clear the ids first, so no save during the shell update can write the closed widgets to
+            // a tab, including one reopened for the same clip.
             auto const closed = m_clipEditors.Close(m_document.Id(), m_editorClipId);
             m_editorClipId.clear();
             m_editorTrackId.clear();
+            auto const navigation = ++m_editorNavigation;
             if (closed) { ReconcileClipEditorPanes(); }
-            if (!m_editorClipId.empty()) { return; }
+            if (navigation != m_editorNavigation) { return; }
             m_roll.SetClip(nullptr, seq::Color{});
             m_pattern.SetClip(nullptr, seq::Color{});
             m_clipLanes.SetClip(nullptr, seq::Color{});

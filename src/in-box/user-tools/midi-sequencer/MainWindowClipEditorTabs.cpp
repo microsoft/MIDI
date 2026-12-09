@@ -17,6 +17,10 @@ namespace winrt::midisequencer::implementation
         {
             return pane->ClipId() == ClipId() && !pane->m_retired && App().m_clipEditors.FindTarget(pane->m_target);
         })) { return; }
+        if (!m_owner && std::any_of(App().m_replacingClipEditorPanes.begin(), App().m_replacingClipEditorPanes.end(), [&](auto const& next)
+        {
+            return next.Context.ClipId == ClipId() && tabs.FindInstance(next);
+        })) { return; }
         auto tab = App().m_clipEditors.Find(App().m_document.Id(), ClipId());
         auto clip = seq::FindClip(App().m_doc, ClipId());
         if (!tab || !clip) { return; }
@@ -184,6 +188,16 @@ namespace winrt::midisequencer::implementation
             }
             auto const content = pane->Root();
             RetireClipEditorPane(content);
+
+            // Until the shell installs the replacement, the view saved above belongs to it. A nested
+            // navigation must not save the legacy widgets over it.
+            auto guarded = false;
+            if (update.Replacement)
+            {
+                try { m_replacingClipEditorPanes.push_back(*update.Replacement); guarded = true; }
+                MIDIAPP_CATCH_AND_LOG(L"Unable to keep the view of a moved clip editor for its replacement.")
+            }
+            auto const unguard = wil::scope_exit([&]() noexcept { if (guarded) { m_replacingClipEditorPanes.pop_back(); } });
             try
             {
                 auto const notify = m_reconcileClipEditorPane;

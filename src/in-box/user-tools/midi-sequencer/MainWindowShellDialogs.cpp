@@ -146,8 +146,25 @@ namespace winrt::midisequencer::implementation
                     }
                 }
 
-                auto const shown = dialog->Show(owner);
+                auto const host = root.Content().try_as<xaml::FrameworkElement>();
+                if (!host) { return seq::CommandStale(seq::StaleReason::ObjectGone); }
+                auto const originUnloaded = std::make_shared<bool>(false);
+                auto hostUnloaded = host.Unloaded(winrt::auto_revoke, [dialog, originUnloaded](auto&&, auto&&) noexcept
+                {
+                    *originUnloaded = true;
+                    try { LOG_IF_FAILED(dialog->Close(HRESULT_FROM_WIN32(ERROR_CANCELLED))); }
+                    MIDIAPP_CATCH_AND_LOG(L"Unable to dismiss the file dialog after its host unloaded.")
+                });
                 if (m_closing) { return seq::CommandCanceled(seq::CanceledReason::Closing); }
+                if (*originUnloaded || !IsShellCommandTargetCurrent(context, root))
+                {
+                    return seq::CommandStale(seq::StaleReason::ObjectGone);
+                }
+
+                auto const shown = dialog->Show(owner);
+                hostUnloaded.revoke();
+                if (m_closing) { return seq::CommandCanceled(seq::CanceledReason::Closing); }
+                if (*originUnloaded) { return seq::CommandStale(seq::StaleReason::ObjectGone); }
                 if (shown == HRESULT_FROM_WIN32(ERROR_CANCELLED)) { return seq::CommandCanceled(seq::CanceledReason::Person); }
                 THROW_IF_FAILED(shown);
                 if (!IsShellCommandTargetCurrent(context, root)) { return seq::CommandStale(seq::StaleReason::ObjectGone); }
@@ -158,6 +175,8 @@ namespace winrt::midisequencer::implementation
                 wil::unique_cotaskmem_string path{};
                 THROW_IF_FAILED(item->GetDisplayName(SIGDN_FILESYSPATH, &path));
                 THROW_HR_IF(E_UNEXPECTED, !path);
+                if (m_closing) { return seq::CommandCanceled(seq::CanceledReason::Closing); }
+                if (!IsShellCommandTargetCurrent(context, root)) { return seq::CommandStale(seq::StaleReason::ObjectGone); }
                 selectedPath = path.get();
                 return seq::CommandDone();
             };

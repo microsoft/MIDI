@@ -32,6 +32,8 @@
 #include <cmath>
 #include <filesystem>
 #include <limits>
+#include <winrt/Microsoft.UI.Content.h>
+#include <winrt/Microsoft.UI.Interop.h>
 
 namespace res = ::midisequencer::resources;
 
@@ -132,49 +134,6 @@ namespace winrt::midisequencer::implementation
             return button;
         }
 
-        // Several sequence files at once, with the Win32 dialog the window's own file dialogs use.
-        std::vector<std::wstring> PickSequenceFiles(_In_ HWND owner, _In_ std::wstring const& typeName)
-        {
-            std::vector<std::wstring> paths{};
-
-            auto const dialog = wil::CoCreateInstance<IFileOpenDialog>(CLSID_FileOpenDialog, CLSCTX_INPROC_SERVER);
-
-            FILEOPENDIALOGOPTIONS options{};
-            dialog->GetOptions(&options);
-            dialog->SetOptions(options | FOS_FORCEFILESYSTEM | FOS_ALLOWMULTISELECT | FOS_FILEMUSTEXIST);
-
-            COMDLG_FILTERSPEC const spec{ typeName.c_str(), L"*.midisequence" };
-            dialog->SetFileTypes(1, &spec);
-            dialog->SetFileTypeIndex(1);
-
-            if (FAILED(dialog->Show(owner)))
-            {
-                return paths;
-            }
-
-            wil::com_ptr<IShellItemArray> items{};
-
-            if (FAILED(dialog->GetResults(&items)) || items == nullptr)
-            {
-                return paths;
-            }
-
-            DWORD count{ 0 };
-            items->GetCount(&count);
-
-            for (DWORD i = 0; i < count; ++i)
-            {
-                wil::com_ptr<IShellItem> item{};
-                wil::unique_cotaskmem_string path{};
-
-                if (SUCCEEDED(items->GetItemAt(i, &item)) && item != nullptr && SUCCEEDED(item->GetDisplayName(SIGDN_FILESYSPATH, &path)) && path != nullptr)
-                {
-                    paths.emplace_back(path.get());
-                }
-            }
-
-            return paths;
-        }
     }
 
     // Both an immediate request and one waiting for Stop belong to the host and song that made it.
@@ -252,13 +211,128 @@ namespace winrt::midisequencer::implementation
         controls::Button StagePrevious{ nullptr };
         controls::Button StageNext{ nullptr };
 
-        struct DialogState
-        {
-            std::set<std::wstring> Missing{};
-            std::shared_ptr<SetlistSwitchTarget const> Chosen{};
-            winrt::weak_ref<controls::ContentDialog> Dialog{};
-        };
+        std::weak_ptr<SetlistDialogState> Editor{};
     };
+
+    struct MainWindow::SetlistDialogState
+    {
+        seq::CommandContext Origin{};
+        std::weak_ptr<SetlistWindowState> List{};
+        uint64_t Identity{};
+        uint64_t OpenRequest{};
+        bool WasShown{};
+        bool Closed{};
+        bool Invalid{};
+        std::set<std::wstring> Missing{};
+        std::shared_ptr<SetlistSwitchTarget const> Chosen{};
+        winrt::weak_ref<controls::ContentDialog> Dialog{};
+
+        static std::shared_ptr<SetlistDialogState> Capture(_In_ MainWindow& window, _In_ xaml::XamlRoot const& root)
+        {
+            auto state = std::make_shared<SetlistDialogState>();
+            state->Identity = window.SetlistState().Identity;
+            state->List = window.m_setlist;
+            state->Origin.Document = window.m_document.Id();
+            state->Origin.ShellTarget = window.m_shellCommandTargets.Capture(root);
+            return state;
+        }
+
+        bool OwnsList(_In_ MainWindow const& window) const noexcept
+        {
+            return window.m_setlist && List.lock() == window.m_setlist && Identity == window.m_setlist->Identity;
+        }
+
+        seq::CommandResult Check(_In_ MainWindow& window, _Out_ xaml::XamlRoot& root) const
+        {
+            root = nullptr;
+            if (window.m_closing) { return seq::CommandCanceled(seq::CanceledReason::Closing); }
+            if (!Origin.ShellTarget) { return seq::CommandNotAvailable(L"ShellHostUnavailable"); }
+            auto captured = window.m_shellCommandTargets.Resolve(Origin.ShellTarget);
+            if (!window.IsShellCommandTargetCurrent(Origin, captured)) { return seq::CommandStale(seq::StaleReason::ObjectGone); }
+            if (window.m_document.Id() != Origin.Document) { return seq::CommandStale(seq::StaleReason::DocumentChanged); }
+            if (!OwnsList(window)) { return seq::CommandStale(seq::StaleReason::ObjectGone); }
+            root = std::move(captured);
+            return seq::CommandDone();
+        }
+
+        xaml::XamlRoot Resolve(_In_ MainWindow& window)
+        {
+            if (Invalid) { return nullptr; }
+            xaml::XamlRoot root{ nullptr };
+            auto result = Check(window, root);
+            if (!result.IsDone())
+            {
+                Invalid = true;
+                window.ReportShellDialogResult(result);
+                if (auto dialog = Dialog.get(); dialog && !Closed) { dialog.Hide(); }
+            }
+            return root;
+        }
+
+        seq::CommandResult PickSequenceFiles(_In_ MainWindow& window, _Out_ std::vector<std::wstring>& paths) const;
+    };
+
+    _Use_decl_annotations_
+    seq::CommandResult MainWindow::SetlistDialogState::PickSequenceFiles(MainWindow& window, std::vector<std::wstring>& paths) const
+    {
+        paths.clear();
+        try
+        {
+            xaml::XamlRoot root{ nullptr };
+            auto const identity = Identity;
+            auto const checkRequest = [&]()
+            {
+                if (auto result = Check(window, root); !result.IsDone()) { return result; }
+                if (Closed) { return seq::CommandCanceled(seq::CanceledReason::Closing); }
+                return identity == Identity ? seq::CommandDone() : seq::CommandCanceled(seq::CanceledReason::Superseded);
+            };
+            if (auto result = checkRequest(); !result.IsDone()) { return result; }
+            auto const owner = winrt::Microsoft::UI::GetWindowFromWindowId(root.ContentIslandEnvironment().AppWindowId());
+            if (!owner || !::IsWindow(owner)) { return seq::CommandNotAvailable(L"ShellHostUnavailable"); }
+
+            auto const dialog = wil::CoCreateInstance<IFileOpenDialog>(CLSID_FileOpenDialog, CLSCTX_INPROC_SERVER);
+            FILEOPENDIALOGOPTIONS options{};
+            THROW_IF_FAILED(dialog->GetOptions(&options));
+            THROW_IF_FAILED(dialog->SetOptions(options | FOS_FORCEFILESYSTEM | FOS_ALLOWMULTISELECT | FOS_FILEMUSTEXIST));
+            auto const type = res::GetString(L"FileTypeSequence");
+            COMDLG_FILTERSPEC const spec{ type.c_str(), L"*.midisequence" };
+            THROW_IF_FAILED(dialog->SetFileTypes(1, &spec));
+            THROW_IF_FAILED(dialog->SetFileTypeIndex(1));
+            auto unloaded = root.Content().as<xaml::FrameworkElement>().Unloaded(winrt::auto_revoke, [dialog](auto&&, auto&&) noexcept
+            {
+                LOG_IF_FAILED(dialog->Close(HRESULT_FROM_WIN32(ERROR_CANCELLED)));
+            });
+            if (auto result = checkRequest(); !result.IsDone()) { return result; }
+            auto const shown = dialog->Show(owner);
+            unloaded.revoke();
+            if (auto result = checkRequest(); !result.IsDone()) { return result; }
+            if (shown == HRESULT_FROM_WIN32(ERROR_CANCELLED)) { return seq::CommandCanceled(seq::CanceledReason::Person); }
+            THROW_IF_FAILED(shown);
+
+            wil::com_ptr<IShellItemArray> items{};
+            THROW_IF_FAILED(dialog->GetResults(&items));
+            THROW_HR_IF(E_UNEXPECTED, !items);
+            DWORD count{};
+            THROW_IF_FAILED(items->GetCount(&count));
+            THROW_HR_IF(E_UNEXPECTED, !count);
+            std::vector<std::wstring> selected{};
+            for (DWORD i = 0; i < count; ++i)
+            {
+                wil::com_ptr<IShellItem> item{};
+                wil::unique_cotaskmem_string path{};
+                THROW_IF_FAILED(items->GetItemAt(i, &item));
+                THROW_HR_IF(E_UNEXPECTED, !item);
+                THROW_IF_FAILED(item->GetDisplayName(SIGDN_FILESYSPATH, &path));
+                THROW_HR_IF(E_UNEXPECTED, !path);
+                selected.emplace_back(path.get());
+            }
+            if (auto result = checkRequest(); !result.IsDone()) { return result; }
+            paths = std::move(selected);
+            return seq::CommandDone();
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to pick the setlist's sequence files.")
+        return seq::CommandFailed(L"CommandFailedFileDialog", L"The setlist multi-file dialog failed.");
+    }
 
     _Use_decl_annotations_
     std::shared_ptr<MainWindow::SetlistSwitchTarget const> MainWindow::SetlistSwitchTarget::Capture(MainWindow& window, size_t index, xaml::XamlRoot const& root)
@@ -339,9 +413,10 @@ namespace winrt::midisequencer::implementation
     // ---------------------------------------------------------------- Next and Previous
 
     _Use_decl_annotations_
-    void MainWindow::OnSetlistMenuClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
+    void MainWindow::OnSetlistMenuClick(foundation::IInspectable const& sender, xaml::RoutedEventArgs const&)
     {
-        ShowSetlistDialog();
+        try { ShowSetlistDialog(SetlistDialogState::Capture(*this, sender.as<xaml::FrameworkElement>().XamlRoot())); }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to capture the setlist menu's host.")
     }
 
     _Use_decl_annotations_
@@ -1229,14 +1304,21 @@ namespace winrt::midisequencer::implementation
                 return;
             }
 
-            auto weak = get_weak();
+            auto const origin = SetlistDialogState::Capture(*this, anchor.XamlRoot());
+            if (!origin->Resolve(*this)) { return; }
+            auto const getWindow = [weak = get_weak(), origin]() -> winrt::com_ptr<MainWindow>
+            {
+                auto window = weak.get();
+                return window && origin->Resolve(*window.get()) ? window : nullptr;
+            };
             controls::MenuFlyout menu{};
 
             controls::MenuFlyoutItem edit{};
             edit.Text(res::GetString(L"SetlistMenuEdit"));
-            edit.Click([weak](auto&&, auto&&)
+            edit.Click([getWindow, origin](auto&&, auto&&)
             {
-                if (auto strong = weak.get()) { strong->ShowSetlistDialog(); }
+                try { if (auto strong = getWindow()) { strong->ShowSetlistDialog(origin); } }
+                MIDIAPP_CATCH_AND_LOG(L"Unable to edit the setlist from its bar.")
             });
             menu.Items().Append(edit);
 
@@ -1247,11 +1329,11 @@ namespace winrt::midisequencer::implementation
                 controls::ToggleMenuFlyoutItem atEnd{};
                 atEnd.Text(res::GetString(L"SetlistMenuAtSongEnd"));
                 atEnd.IsChecked(m_setlist->WaitForSongEnd);
-                atEnd.Click([weak](foundation::IInspectable const& item, auto&&)
+                atEnd.Click([getWindow](foundation::IInspectable const& item, auto&&)
                 {
                     try
                     {
-                        auto strong = weak.get();
+                        auto strong = getWindow();
                         auto const toggle = item.try_as<controls::ToggleMenuFlyoutItem>();
 
                         if (strong != nullptr && toggle != nullptr && strong->m_setlist != nullptr)
@@ -1266,15 +1348,19 @@ namespace winrt::midisequencer::implementation
 
                 controls::MenuFlyoutItem cancel{};
                 cancel.Text(res::GetString(L"SetlistMenuCancel"));
-                cancel.Click([weak](auto&&, auto&&)
+                cancel.Click([getWindow](auto&&, auto&&)
                 {
-                    if (auto strong = weak.get(); strong != nullptr && strong->m_setlist != nullptr)
+                    try
                     {
-                        strong->m_setlist->Waiting.reset();
-                        strong->ShowMessage(res::GetString(L"SetlistSwitchCanceled"));
-                        strong->UpdateSetlistViews();
-                        strong->PreloadSetlistEntryAsync();
+                        if (auto strong = getWindow())
+                        {
+                            strong->m_setlist->Waiting.reset();
+                            strong->ShowMessage(res::GetString(L"SetlistSwitchCanceled"));
+                            strong->UpdateSetlistViews();
+                            strong->PreloadSetlistEntryAsync();
+                        }
                     }
+                    MIDIAPP_CATCH_AND_LOG(L"Unable to cancel the queued setlist song.")
                 });
                 menu.Items().Append(cancel);
             }
@@ -1283,11 +1369,11 @@ namespace winrt::midisequencer::implementation
 
             controls::MenuFlyoutItem close{};
             close.Text(res::GetString(L"SetlistMenuClose"));
-            close.Click([weak](auto&&, auto&&)
+            close.Click([getWindow](auto&&, auto&&)
             {
                 try
                 {
-                    auto strong = weak.get();
+                    auto strong = getWindow();
 
                     if (strong == nullptr || strong->m_setlist == nullptr)
                     {
@@ -1297,7 +1383,7 @@ namespace winrt::midisequencer::implementation
                     // A setlist with a file keeps its changes there.
                     if (strong->m_setlist->Dirty && !strong->m_setlist->Path.empty())
                     {
-                        strong->SaveSetlistAsync(false);
+                        strong->SaveSetlistAsync(strong->m_setlist->Path);
                     }
 
                     // The song playing keeps its tempo and transpose until another opens.
@@ -1366,20 +1452,32 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    winrt::Windows::Foundation::IAsyncOperation<bool> MainWindow::OpenSetlistFileAsync(std::wstring path)
+    winrt::Windows::Foundation::IAsyncOperation<bool> MainWindow::OpenSetlistFileAsync(std::wstring path, std::shared_ptr<SetlistDialogState> origin)
     {
         auto strong = get_strong();
 
         try
         {
-            auto& state = SetlistState();
+            if (origin->Closed || !origin->Resolve(*this)) { co_return false; }
+            auto const keep = m_setlist;
+            auto const identity = origin->Identity;
+            auto const request = ++origin->OpenRequest;
+            auto const current = [&]() { return !origin->Closed && origin->OpenRequest == request && origin->Identity == identity && origin->Resolve(*this); };
 
             // Changes to the setlist open now stay in its file.
-            if (state.Dirty && !state.Path.empty())
+            if (keep->Dirty && !keep->Path.empty())
             {
-                co_await SaveSetlistAsync(false);
+                if (!co_await SaveSetlistAsync(keep->Path) || !current()) { co_return false; }
+                if (keep->Dirty)
+                {
+                    auto result = seq::CommandCanceled(seq::CanceledReason::Superseded);
+                    ReportShellDialogResult(result);
+                    co_return false;
+                }
             }
 
+            auto const before = keep->List;
+            auto const beforePath = keep->Path;
             seq::Setlist list{};
             seq::SetlistReadResult result{};
             auto read{ false };
@@ -1398,8 +1496,11 @@ namespace winrt::midisequencer::implementation
                 read = true;
             });
 
-            if (m_closing)
+            if (!current()) { co_return false; }
+            if (before != keep->List || beforePath != keep->Path)
             {
+                auto changed = seq::CommandCanceled(seq::CanceledReason::Superseded);
+                ReportShellDialogResult(changed);
                 co_return false;
             }
 
@@ -1429,6 +1530,7 @@ namespace winrt::midisequencer::implementation
             now.Preload.reset();
             ++now.PreloadGeneration;
             ++now.Identity;
+            origin->Identity = now.Identity;
 
             // The sequence open now may be one of its songs; it's only the place, not the song's
             // transpose or tempo, until the song is opened from the setlist.
@@ -1465,31 +1567,17 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    winrt::Windows::Foundation::IAsyncOperation<bool> MainWindow::SaveSetlistAsync(bool chooseName)
+    winrt::Windows::Foundation::IAsyncOperation<bool> MainWindow::SaveSetlistAsync(std::wstring path)
     {
         auto strong = get_strong();
         auto const keep = m_setlist;
 
         try
         {
-            if (keep == nullptr)
+            if (!keep || path.empty())
             {
+                MIDIAPP_LOG_WARNING(L"No setlist or destination was supplied for the write.");
                 co_return false;
-            }
-
-            auto path = keep->Path;
-
-            if (chooseName || path.empty())
-            {
-                auto const name = SafeFileName(keep->List.Name.empty() ? std::wstring{ res::GetString(L"UntitledSetlist") } : keep->List.Name);
-
-                path = ShowFileDialog(true, name + seq::SetlistFileExtension, {
-                    { std::wstring{ res::GetString(L"FileTypeSetlist") }, L"*.midisetlist" } });
-
-                if (path.empty())
-                {
-                    co_return false;
-                }
             }
 
             if (keep->List.Name.empty())
@@ -1516,7 +1604,7 @@ namespace winrt::midisequencer::implementation
             });
 
             // Another setlist took its place while it wrote: that one keeps its own file.
-            if (keep->Identity != identity)
+            if (keep != m_setlist || keep->Identity != identity)
             {
                 co_return true;
             }
@@ -1539,20 +1627,27 @@ namespace winrt::midisequencer::implementation
 
     // ---------------------------------------------------------------- File > Setlist…
 
-    winrt::fire_and_forget MainWindow::ShowSetlistDialog()
+    _Use_decl_annotations_
+    winrt::fire_and_forget MainWindow::ShowSetlistDialog(std::shared_ptr<SetlistDialogState> dialogState)
     {
         auto strong = get_strong();
 
         try
         {
-            auto& start = SetlistState();
+            if (!dialogState->Resolve(*this)) { co_return; }
             auto const keep = m_setlist;
-            auto const dialogState = std::make_shared<SetlistWindowState::DialogState>();
+            if (auto other = keep->Editor.lock(); other && !other->Closed && other->Resolve(*this))
+            {
+                ShowMessage(res::GetString(L"SetlistCloseDialogFirst"));
+                co_return;
+            }
+            keep->Editor = dialogState;
+            auto const close = wil::scope_exit([dialogState]() noexcept { dialogState->Closed = true; });
 
             // The songs' files that aren't there now. A network drive can be slow to answer.
             std::vector<std::wstring> paths{};
 
-            for (auto const& entry : start.List.Entries)
+            for (auto const& entry : keep->List.Entries)
             {
                 if (!OnNetworkShare(entry.Path))
                 {
@@ -1575,7 +1670,8 @@ namespace winrt::midisequencer::implementation
                 }
             });
 
-            if (m_closing)
+            auto const root = dialogState->Resolve(*this);
+            if (!root)
             {
                 co_return;
             }
@@ -1698,15 +1794,20 @@ namespace winrt::midisequencer::implementation
             panel.Children().Append(note);
 
             controls::ContentDialog dialog{};
-            dialog.XamlRoot(Content().XamlRoot());
+            dialog.XamlRoot(root);
             dialog.Title(winrt::box_value(res::GetString(L"SetlistDialogTitle")));
             dialog.Content(panel);
             dialog.Resources().Insert(winrt::box_value(L"ContentDialogMaxWidth"), winrt::box_value(SetlistDialogWidth + 80.0));
             dialog.CloseButtonText(res::GetString(L"DialogClose"));
             dialog.DefaultButton(controls::ContentDialogButton::None);
-            dialog.RequestedTheme(RootGrid().ActualTheme());
+            auto const host = root.Content().as<xaml::FrameworkElement>();
+            dialog.RequestedTheme(host.ActualTheme());
 
-            auto const weak = get_weak();
+            auto const getWindow = [weak = get_weak(), dialogState]() -> winrt::com_ptr<MainWindow>
+            {
+                auto window = weak.get();
+                return window && !dialogState->Closed && dialogState->Resolve(*window.get()) ? window : nullptr;
+            };
             auto const weakState = std::weak_ptr{ dialogState };
             auto const weakNote = winrt::make_weak(note);
             auto const rebuild = std::make_shared<std::function<void()>>();
@@ -1723,9 +1824,9 @@ namespace winrt::midisequencer::implementation
             };
 
             // A change to the list: kept, and shown in the bar and the stage view.
-            auto const changed = [weak]()
+            auto const changed = [getWindow]()
             {
-                if (auto const window = weak.get(); window != nullptr && window->m_setlist != nullptr)
+                if (auto const window = getWindow())
                 {
                     window->m_setlist->Dirty = true;
                     window->m_setlist->Active = true;
@@ -1735,9 +1836,9 @@ namespace winrt::midisequencer::implementation
             };
 
             // The order changed: a song waiting has another place now, so it doesn't wait.
-            auto const reordered = [weak]()
+            auto const reordered = [getWindow]()
             {
-                if (auto const window = weak.get(); window != nullptr && window->m_setlist != nullptr)
+                if (auto const window = getWindow())
                 {
                     auto& state = *window->m_setlist;
                     state.Waiting.reset();
@@ -1745,12 +1846,12 @@ namespace winrt::midisequencer::implementation
                 }
             };
 
-            *rebuild = [weak, weakState, weakRows = winrt::make_weak(rows), weakName = winrt::make_weak(name), weakAtEnd = winrt::make_weak(atEnd),
+            *rebuild = [getWindow, weakState, weakRows = winrt::make_weak(rows), weakName = winrt::make_weak(name), weakAtEnd = winrt::make_weak(atEnd),
                 weakRebuild, secondary, tertiary, accent, warning, subtle, changed, reordered, say]()
             {
                 try
                 {
-                    auto const window = weak.get();
+                    auto const window = getWindow();
                     auto const current = weakState.lock();
                     auto const host = weakRows.get();
 
@@ -1849,13 +1950,13 @@ namespace winrt::midisequencer::implementation
                         transpose.Value(entry.Transpose);
                         transpose.VerticalAlignment(xaml::VerticalAlignment::Center);
                         Describe(transpose, res::FormatString(L"SetlistTransposeNameFormat", song), res::GetString(L"SetlistTransposeTip"));
-                        transpose.ValueChanged([weak, index, path, changed](controls::NumberBox const& sender, auto&&)
+                        transpose.ValueChanged([getWindow, index, path, identity = state.Identity, changed](controls::NumberBox const& sender, auto&&)
                         {
                             try
                             {
-                                auto const window = weak.get();
+                                auto const window = getWindow();
 
-                                if (!window || window->m_setlist == nullptr || index >= window->m_setlist->List.Entries.size())
+                                if (!window || window->m_setlist->Identity != identity || index >= window->m_setlist->List.Entries.size())
                                 {
                                     return;
                                 }
@@ -1890,13 +1991,13 @@ namespace winrt::midisequencer::implementation
                         tempo.Value(entry.BeatsPerMinute > 0 ? entry.BeatsPerMinute : std::numeric_limits<double>::quiet_NaN());
                         tempo.VerticalAlignment(xaml::VerticalAlignment::Center);
                         Describe(tempo, res::FormatString(L"SetlistTempoNameFormat", song), res::GetString(L"SetlistTempoTip"));
-                        tempo.ValueChanged([weak, index, path, changed](controls::NumberBox const& sender, auto&&)
+                        tempo.ValueChanged([getWindow, index, path, identity = state.Identity, changed](controls::NumberBox const& sender, auto&&)
                         {
                             try
                             {
-                                auto const window = weak.get();
+                                auto const window = getWindow();
 
-                                if (!window || window->m_setlist == nullptr || index >= window->m_setlist->List.Entries.size())
+                                if (!window || window->m_setlist->Identity != identity || index >= window->m_setlist->List.Entries.size())
                                 {
                                     return;
                                 }
@@ -1922,14 +2023,14 @@ namespace winrt::midisequencer::implementation
                         PlaceIn(row, tempo, 3);
 
                         // ---- up, down, off the list, and go to it
-                        auto const move = [weak, weakRebuild, index, changed, reordered](bool up)
+                        auto const move = [getWindow, weakRebuild, index, path, identity = state.Identity, changed, reordered](bool up)
                         {
                             try
                             {
-                                auto const window = weak.get();
+                                auto const window = getWindow();
                                 auto const again = weakRebuild.lock();
 
-                                if (!window || !again || window->m_setlist == nullptr)
+                                if (!window || !again || window->m_setlist->Identity != identity)
                                 {
                                     return;
                                 }
@@ -1937,7 +2038,7 @@ namespace winrt::midisequencer::implementation
                                 auto& entries = window->m_setlist->List.Entries;
                                 auto const other = up ? index - 1 : index + 1;
 
-                                if ((up && index == 0) || other >= entries.size())
+                                if ((up && index == 0) || index >= entries.size() || other >= entries.size() || !seq::SameSequencePath(entries[index].Path, path))
                                 {
                                     return;
                                 }
@@ -1961,19 +2062,20 @@ namespace winrt::midisequencer::implementation
                         PlaceIn(row, down, 5);
 
                         auto const remove = GlyphButton(subtle, L"\uE711", res::FormatString(L"SetlistRemoveFormat", song));
-                        remove.Click([weak, weakRebuild, index, changed, reordered](auto&&, auto&&)
+                        remove.Click([getWindow, weakRebuild, index, path, identity = state.Identity, changed, reordered](auto&&, auto&&)
                         {
                             try
                             {
-                                auto const window = weak.get();
+                                auto const window = getWindow();
                                 auto const again = weakRebuild.lock();
 
-                                if (!window || !again || window->m_setlist == nullptr || index >= window->m_setlist->List.Entries.size())
+                                if (!window || !again || window->m_setlist->Identity != identity || index >= window->m_setlist->List.Entries.size())
                                 {
                                     return;
                                 }
 
                                 auto& entries = window->m_setlist->List.Entries;
+                                if (!seq::SameSequencePath(entries[index].Path, path)) { return; }
                                 entries.erase(entries.begin() + static_cast<ptrdiff_t>(index));
                                 reordered();
                                 changed();
@@ -1985,11 +2087,11 @@ namespace winrt::midisequencer::implementation
 
                         auto const go = GlyphButton(subtle, L"\uE768", res::FormatString(L"SetlistGoFormat", song));
                         go.IsEnabled(!missingFile);
-                        go.Click([weak, weakState, identity = state.Identity, index, path, say](foundation::IInspectable const& sender, auto&&)
+                        go.Click([getWindow, weakState, identity = state.Identity, index, path, say](foundation::IInspectable const& sender, auto&&)
                         {
                             try
                             {
-                                auto const window = weak.get();
+                                auto const window = getWindow();
                                 auto const current = weakState.lock();
                                 if (window && current)
                                 {
@@ -2029,11 +2131,11 @@ namespace winrt::midisequencer::implementation
 
             dialogState->Dialog = winrt::make_weak(dialog);
 
-            name.TextChanged([weak](foundation::IInspectable const& sender, auto&&)
+            name.TextChanged([getWindow](foundation::IInspectable const& sender, auto&&)
             {
                 try
                 {
-                    auto const window = weak.get();
+                    auto const window = getWindow();
                     auto const box = sender.try_as<controls::TextBox>();
 
                     if (window && box && window->m_setlist != nullptr && window->m_setlist->List.Name != std::wstring_view{ box.Text() })
@@ -2047,11 +2149,11 @@ namespace winrt::midisequencer::implementation
                 MIDIAPP_CATCH_AND_LOG(L"Unable to name the setlist.")
             });
 
-            atEnd.Click([weak, changed](foundation::IInspectable const& sender, auto&&)
+            atEnd.Click([getWindow, changed](foundation::IInspectable const& sender, auto&&)
             {
                 try
                 {
-                    auto const window = weak.get();
+                    auto const window = getWindow();
                     auto const check = sender.try_as<controls::CheckBox>();
 
                     if (window && check && window->m_setlist != nullptr)
@@ -2063,11 +2165,11 @@ namespace winrt::midisequencer::implementation
                 MIDIAPP_CATCH_AND_LOG(L"Unable to change when the setlist's next song opens.")
             });
 
-            addFiles.Click([weak, weakState, weakRebuild, changed, say](auto&&, auto&&)
+            addFiles.Click([getWindow, dialogState, weakRebuild, changed, say](auto&&, auto&&)
             {
                 try
                 {
-                    auto const window = weak.get();
+                    auto const window = getWindow();
                     auto const again = weakRebuild.lock();
 
                     if (!window || !again || window->m_setlist == nullptr)
@@ -2075,10 +2177,11 @@ namespace winrt::midisequencer::implementation
                         return;
                     }
 
-                    auto const picked = PickSequenceFiles(window->WindowHandle(), std::wstring{ res::GetString(L"FileTypeSequence") });
-
-                    if (picked.empty())
+                    std::vector<std::wstring> picked{};
+                    auto pickedResult = dialogState->PickSequenceFiles(*window.get(), picked);
+                    if (!pickedResult.IsDone())
                     {
+                        if (dialogState->Resolve(*window.get())) { window->ReportShellDialogResult(pickedResult); }
                         return;
                     }
 
@@ -2105,16 +2208,11 @@ namespace winrt::midisequencer::implementation
                         }
                     }
 
-                    if (auto const current = weakState.lock(); current != nullptr && !picked.empty())
+                    try
                     {
-                        try
-                        {
-                            seq::AppSettings::Current().LastFolder(FolderOf(picked.front()));
-                        }
-                        catch (...)
-                        {
-                        }
+                        seq::AppSettings::Current().LastFolder(FolderOf(picked.front()));
                     }
+                    MIDIAPP_CATCH_AND_LOG(L"Unable to remember the setlist's sequence folder.")
 
                     say(full ? res::FormatString(L"SetlistFullFormat", seq::MaximumSetlistEntries)
                         : skipped > 0 ? res::FormatString(L"SetlistAddSkippedFormat", skipped, seq::MaximumSetlistPathLength)
@@ -2127,11 +2225,11 @@ namespace winrt::midisequencer::implementation
                 MIDIAPP_CATCH_AND_LOG(L"Unable to add sequences to the setlist.")
             });
 
-            addCurrent.Click([weak, weakRebuild, changed, say](auto&&, auto&&)
+            addCurrent.Click([getWindow, weakRebuild, changed, say](auto&&, auto&&)
             {
                 try
                 {
-                    auto const window = weak.get();
+                    auto const window = getWindow();
                     auto const again = weakRebuild.lock();
 
                     if (!window || !again || window->m_setlist == nullptr)
@@ -2170,11 +2268,11 @@ namespace winrt::midisequencer::implementation
                 MIDIAPP_CATCH_AND_LOG(L"Unable to add this sequence to the setlist.")
             });
 
-            newButton.Click([weak, weakRebuild, say](auto&&, auto&&)
+            newButton.Click([getWindow, dialogState, weakRebuild, say](auto&&, auto&&)
             {
                 try
                 {
-                    auto const window = weak.get();
+                    auto const window = getWindow();
                     auto const again = weakRebuild.lock();
 
                     if (!window || !again || window->m_setlist == nullptr)
@@ -2185,7 +2283,7 @@ namespace winrt::midisequencer::implementation
                     // A setlist with a file keeps its changes there.
                     if (window->m_setlist->Dirty && !window->m_setlist->Path.empty())
                     {
-                        window->SaveSetlistAsync(false);
+                        window->SaveSetlistAsync(window->m_setlist->Path);
                     }
 
                     auto& state = *window->m_setlist;
@@ -2198,6 +2296,8 @@ namespace winrt::midisequencer::implementation
                     state.Preload.reset();
                     ++state.PreloadGeneration;
                     ++state.Identity;
+                    dialogState->Identity = state.Identity;
+                    dialogState->Missing.clear();
                     say(winrt::hstring{});
                     window->UpdateSetlistViews();
                     window->UpdateStageSlots();
@@ -2207,13 +2307,14 @@ namespace winrt::midisequencer::implementation
             });
 
             // After a setlist is read, the rows show it, with its missing songs marked.
-            auto const opened = [weak, weakState, weakRebuild](winrt::Windows::Foundation::IAsyncOperation<bool> const& operation)
+            auto const opened = [getWindow, weakState, weakRebuild](winrt::Windows::Foundation::IAsyncOperation<bool> const& operation)
             {
-                operation.Completed([weak, weakState, weakRebuild](auto const&, auto&&)
+                operation.Completed([getWindow, weakState, weakRebuild](auto const& completed, auto status)
                 {
                     try
                     {
-                        auto const window = weak.get();
+                        if (status == foundation::AsyncStatus::Canceled || !completed.GetResults()) { return; }
+                        auto const window = getWindow();
                         auto const current = weakState.lock();
                         auto const again = weakRebuild.lock();
 
@@ -2242,33 +2343,31 @@ namespace winrt::midisequencer::implementation
                 });
             };
 
-            openButton.Click([weak, opened](auto&&, auto&&)
+            openButton.Click([getWindow, dialogState, opened](auto&&, auto&&)
             {
                 try
                 {
-                    auto const window = weak.get();
-
-                    if (!window)
+                    auto const window = getWindow();
+                    if (!window) { return; }
+                    auto const identity = dialogState->Identity;
+                    auto const owner = dialogState->Resolve(*window.get());
+                    if (!owner) { return; }
+                    std::wstring path{};
+                    auto const result = window->ShowFileDialogInRoot(owner, false, {}, {
+                        { std::wstring{ res::GetString(L"FileTypeSetlist") }, L"*.midisetlist" } }, path);
+                    if (result.IsDone() && identity == dialogState->Identity && getWindow())
                     {
-                        return;
-                    }
-
-                    auto const path = window->ShowFileDialog(false, std::wstring{}, {
-                        { std::wstring{ res::GetString(L"FileTypeSetlist") }, L"*.midisetlist" } });
-
-                    if (!path.empty())
-                    {
-                        opened(window->OpenSetlistFileAsync(path));
+                        opened(window->OpenSetlistFileAsync(std::move(path), dialogState));
                     }
                 }
                 MIDIAPP_CATCH_AND_LOG(L"Unable to open a setlist.")
             });
 
-            recentMenu.Opening([weak, opened, weakMenu = winrt::make_weak(recentMenu)](auto&&, auto&&)
+            recentMenu.Opening([getWindow, dialogState, opened, weakMenu = winrt::make_weak(recentMenu)](auto&&, auto&&)
             {
                 try
                 {
-                    auto const window = weak.get();
+                    auto const window = getWindow();
                     auto const menu = weakMenu.get();
 
                     if (!window || !menu)
@@ -2286,12 +2385,16 @@ namespace winrt::midisequencer::implementation
                         controls::MenuFlyoutItem item{};
                         item.Text(winrt::hstring{ FileStem(path) });
                         controls::ToolTipService::SetToolTip(item, winrt::box_value(winrt::hstring{ path }));
-                        item.Click([weak, opened, path](auto&&, auto&&)
+                        item.Click([getWindow, dialogState, identity = dialogState->Identity, opened, path](auto&&, auto&&)
                         {
-                            if (auto const again = weak.get())
+                            try
                             {
-                                opened(again->OpenSetlistFileAsync(path));
+                                if (auto const again = getWindow(); again && identity == dialogState->Identity)
+                                {
+                                    opened(again->OpenSetlistFileAsync(path, dialogState));
+                                }
                             }
+                            MIDIAPP_CATCH_AND_LOG(L"Unable to open the recent setlist.")
                         });
                         menu.Items().Append(item);
                     }
@@ -2307,51 +2410,80 @@ namespace winrt::midisequencer::implementation
                 MIDIAPP_CATCH_AND_LOG(L"Unable to list the recent setlists.")
             });
 
-            saveButton.Click([weak, opened](auto&&, auto&&)
+            auto const save = [getWindow, dialogState, opened](bool chooseName)
             {
-                if (auto const window = weak.get()) { opened(window->SaveSetlistAsync(false)); }
-            });
-
-            saveAsButton.Click([weak, opened](auto&&, auto&&)
-            {
-                if (auto const window = weak.get()) { opened(window->SaveSetlistAsync(true)); }
-            });
+                try
+                {
+                    auto const window = getWindow();
+                    if (!window) { return; }
+                    auto const& state = *window->m_setlist;
+                    auto path = state.Path;
+                    if (chooseName || path.empty())
+                    {
+                        auto const identity = dialogState->Identity;
+                        auto const owner = dialogState->Resolve(*window.get());
+                        if (!owner) { return; }
+                        auto const name = SafeFileName(state.List.Name.empty() ? std::wstring{ res::GetString(L"UntitledSetlist") } : state.List.Name);
+                        auto const result = window->ShowFileDialogInRoot(owner, true, name + seq::SetlistFileExtension, {
+                            { std::wstring{ res::GetString(L"FileTypeSetlist") }, L"*.midisetlist" } }, path);
+                        if (!result.IsDone() || identity != dialogState->Identity || !getWindow()) { return; }
+                    }
+                    opened(window->SaveSetlistAsync(std::move(path)));
+                }
+                MIDIAPP_CATCH_AND_LOG(L"Unable to save the setlist from its editor.")
+            };
+            saveButton.Click([save](auto&&, auto&&) { save(false); });
+            saveAsButton.Click([save](auto&&, auto&&) { save(true); });
 
             (*rebuild)();
 
+            dialog.Opened([dialogState](auto&&, auto&&) noexcept { dialogState->WasShown = true; });
+            dialog.Closing([dialogState](auto&&, auto&&) noexcept { dialogState->Closed = true; });
+            auto unloaded = host.Unloaded(winrt::auto_revoke, [dialogState](auto&&, auto&&) noexcept
+            {
+                try
+                {
+                    dialogState->Closed = true;
+                    if (auto shown = dialogState->Dialog.get()) { shown.Hide(); }
+                }
+                MIDIAPP_CATCH_AND_LOG(L"Unable to dismiss the setlist editor after its host unloaded.")
+            });
+            if (!dialogState->Resolve(*this)) { co_return; }
+            bool completed{ false };
             try
             {
                 co_await dialog.ShowAsync();
+                completed = true;
             }
             catch (...)
             {
-                // Another dialog is open.
-                ShowMessage(res::GetString(L"SetlistCloseDialogFirst"));
-                co_return;
+                LOG_CAUGHT_EXCEPTION();
+                if (!dialogState->WasShown)
+                {
+                    if (dialogState->Resolve(*this)) { ShowMessage(res::GetString(L"SetlistCloseDialogFirst")); }
+                    co_return;
+                }
             }
+            unloaded.revoke();
+            dialogState->Closed = true;
 
-            if (m_closing || m_setlist == nullptr)
+            if (m_closing || !dialogState->OwnsList(*this))
             {
                 co_return;
             }
 
-            auto& state = *m_setlist;
-
-            // A setlist with a file keeps its changes there, as a sequence does.
-            if (state.Dirty && !state.Path.empty())
+            // Edits to this named list still need writing if its host went away. Never open a picker here.
+            if (keep->Dirty && !keep->Path.empty())
             {
-                co_await SaveSetlistAsync(false);
+                if (!co_await SaveSetlistAsync(keep->Path)) { co_return; }
             }
 
-            if (m_closing || m_setlist == nullptr)
-            {
-                co_return;
-            }
+            if (!dialogState->Resolve(*this) || !completed) { co_return; }
 
             // The song open now from the setlist takes a changed tempo or transpose.
             if (auto const place = SetlistPlace(); place.has_value() && PlaysSetlistSong())
             {
-                auto const& entry = state.List.Entries[*place];
+                auto const& entry = keep->List.Entries[*place];
 
                 if (!entryBefore.has_value() || entryBefore->BeatsPerMinute != entry.BeatsPerMinute)
                 {
