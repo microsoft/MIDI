@@ -84,6 +84,12 @@ namespace winrt::midisequencer::implementation
         xaml::FrameworkElement EditorContent() const;
         winrt::Microsoft::UI::Dispatching::DispatcherQueue EditorQueue() const;
         void InitializePane();
+        void RefreshPaneResources();
+        void DisconnectPaneAppearance() noexcept;
+        xaml::ResourceDictionary m_templates{ nullptr };
+        xaml::ResourceDictionary m_templateResources{ nullptr };
+        xaml::ResourceDictionary m_contentResources{ nullptr };
+        winrt::event_token m_appearanceChanged{};
         static bool IsExpressionTool(_In_ NoteTool tool) noexcept { return tool == NoteTool::Glide || tool == NoteTool::Vibrato; }
         bool InGesture() const noexcept;
         bool HasFocusedField() const;

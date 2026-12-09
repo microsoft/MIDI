@@ -732,6 +732,14 @@ Sequencer writes command details to the `Microsoft.Windows.Midi2.Sequencer` ETW 
 
 A default new song creates a notes clip and opens its editor. Startup acceptance therefore requires a visible clip-editor pane and its canvas, not just an empty editor slot. Empty-slot AutomationIds include the actual layout node ID; `pane.clipEditorSlot:default` is only a temporary input to layout normalization and must not be a fixed probe expectation.
 
+### 9.21 Resource dictionary ownership
+
+A FrameworkElement's resource dictionary stays with that element. `CopySequencerResources` creates new dictionary containers for editor templates, editor content and floating hosts; it recursively copies theme, merged and dictionary-valued resources without moving the source containers. Merged dictionaries retain their order so key precedence is unchanged. Brushes, styles, templates and other non-dictionary values remain shared.
+
+RootGrid currently declares direct resources and theme dictionaries, without merged dictionaries. Applying an app style changes the theme entries, not the merge list. The copier still preserves merged descendants so editor and floating-host lookups cannot lose keys when a source gains a merge.
+
+Each editor retains separate template and content copies. Existing shared brushes update in place. `AppearanceApplied(keysChanged)` replaces both copies and refreshes theme lookup when keys are added, removed or replaced. The event captures a weak editor, checks that its target is still current, and is disconnected on retirement and destruction. Copy and refresh failures keep their operation/stage/HRESULT diagnostics and report a command failure; they are not treated as successful attachment.
+
 ## 10. Decisions still open
 
 - **Which Settings are journaled.** Section 6.4 sets the rule. D marks each Settings row in the ledger at step 2.

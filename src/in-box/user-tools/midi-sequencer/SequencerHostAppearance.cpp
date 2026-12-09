@@ -8,33 +8,13 @@
 #include "pch.h"
 #include "AppSettings.h"
 #include "SequencerHostAppearance.h"
+#include "SequencerResources.h"
 
 namespace midisequencer
 {
     namespace
     {
         namespace view = winrt::Windows::UI::ViewManagement;
-
-        // A floating root is not a descendant of the main grid. Give it its own dictionary
-        // containers but the same brushes, styles and templates that the main window uses.
-        xaml::ResourceDictionary HostResources(_In_ xaml::ResourceDictionary const& source)
-        {
-            xaml::ResourceDictionary resources;
-            for (auto const& entry : source)
-            {
-                resources.Insert(entry.Key(), entry.Value());
-            }
-            for (auto const& theme : source.ThemeDictionaries())
-            {
-                xaml::ResourceDictionary colors;
-                for (auto const& entry : theme.Value().as<xaml::ResourceDictionary>())
-                {
-                    colors.Insert(entry.Key(), entry.Value());
-                }
-                resources.ThemeDictionaries().Insert(theme.Key(), colors);
-            }
-            return resources;
-        }
 
         void FollowProperty(_In_ xaml::FrameworkElement const& target, _In_ xaml::DependencyProperty const& property,
             _In_ xaml::FrameworkElement const& source, _In_ wchar_t const* name)
@@ -100,7 +80,7 @@ namespace midisequencer
                         auto const copies = Root.Resources().MergedDictionaries();
                         uint32_t index{};
                         if (!copies.IndexOf(Resources, index)) throw winrt::hresult_error(E_UNEXPECTED);
-                        auto next = HostResources(Source.Root.Resources());
+                        auto next = CopySequencerResources(Source.Root.Resources());
                         copies.SetAt(index, next);
                         Resources = std::move(next);
 
@@ -123,7 +103,7 @@ namespace midisequencer
 
                 if (Floating)
                 {
-                    Resources = HostResources(Source.Root.Resources());
+                    Resources = CopySequencerResources(Source.Root.Resources());
                     Root.Resources().MergedDictionaries().Append(Resources);
 
                     midiapp::WindowChromeElements elements{};
