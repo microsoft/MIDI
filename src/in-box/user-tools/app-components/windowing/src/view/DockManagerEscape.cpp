@@ -84,7 +84,7 @@ namespace docking::ui
     }
 
     _Use_decl_annotations_
-    EscapeState DockManager::EscapeStateFor(WindowId window) const
+    EscapeState DockManager::EscapeStateFor(WindowId window)
     {
         EscapeState state;
         state.switcher = m_switcher != nullptr;
@@ -105,7 +105,7 @@ namespace docking::ui
 
         if (auto spec = Pane(m_focusedPane); spec && spec->usesEscape)
         {
-            state.paneUsesEscape = spec->usesEscape();
+            state.paneUsesEscape = CallApp(spec->usesEscape);
         }
 
         return state;
@@ -152,7 +152,10 @@ namespace docking::ui
         };
 
         // The line name is in English, so scripts read the same in every language. If another
-        // command already has it, the id is the line name instead.
+        // command already has it, the id is the line name instead. The registry is the app's, so
+        // this counts as a call into the app.
+        auto calling = CallingApp();
+
         if (!m_options.commands->Register(info, body, whyNot) && m_options.commands->Find(info.id) == nullptr)
         {
             info.lineName = info.id;
@@ -173,8 +176,14 @@ namespace docking::ui
         // The same command the menu runs, from the key, so the history has it. Changing the layout
         // inside a key handler can fail silently, so it runs after the event.
         PaneId pane = w->filled;
-        auto leave = [this, pane]
+        auto leave = [this, pane, opening = OpeningOf(pane)]
         {
+            // Not after the manager went, or once the pane was retired, or closed and opened again.
+            if (!opening.Unchanged())
+            {
+                return;
+            }
+
             RunCommand(L"window.fill", { { L"Pane", PaneArg(pane) }, { L"On", L"No" } }, [this, pane] { SetFill(pane, false); }, true);
         };
 

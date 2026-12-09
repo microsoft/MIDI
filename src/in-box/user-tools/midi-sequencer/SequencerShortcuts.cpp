@@ -10,6 +10,7 @@
 #include "AppCommand.h"
 
 #include <algorithm>
+#include <set>
 #include <utility>
 
 namespace midisequencer
@@ -24,12 +25,13 @@ namespace midisequencer
         // and that the mapped commands' default keys are these.
         constexpr DocumentedShortcut Documented[]{
             { L"Space", P::Window, K::Command, L"transport.playStop" },
+            { L"Num 0", P::Window, K::Command, L"transport.stop" },
             { L"Home", P::Window, K::Command, L"transport.goToStart" },
             { L"End", P::Window, K::Command, L"transport.goToSongEnd" },
-            { L"Page Up", P::Window, K::Command, L"transport.stepBarBack" },
-            { L"Page Down", P::Window, K::Command, L"transport.stepBarForward" },
-            { L"L", P::Window, K::Command, L"tempo.loop" },
-            { L"R", P::Window, K::Command, L"record.record" },
+            { L"Num -", P::Window, K::Command, L"transport.stepBarBack" },
+            { L"Num +", P::Window, K::Command, L"transport.stepBarForward" },
+            { L"Num /", P::Window, K::Command, L"tempo.loop" },
+            { L"Num *", P::Window, K::Command, L"record.record" },
             { L"T", P::Window, K::Command, L"tempo.tapTempo" },
             { L"Ctrl+G", P::Window, K::Command, L"transport.positionDisplay" },
             { L"F11", P::Window, K::Command, L"stage.stageView" },
@@ -38,6 +40,10 @@ namespace midisequencer
             { L"Enter", P::Window, K::Typing, L"" },
             { L"Ctrl+Z", P::Window, K::Command, L"edit.undo" },
             { L"Ctrl+Y", P::Window, K::Command, L"edit.redo" },
+            { L"Ctrl+Shift+Z", P::Window, K::Command, L"edit.redo" },
+            { L"Ctrl+A", P::Window, K::Command, L"edit.selectAll" },
+            { L"Ctrl+Comma", P::Window, K::Command, L"settings.open" },
+            { L"F1", P::Window, K::Command, L"app.onlineHelp" },
             { L"Ctrl+T", P::Window, K::Command, L"track.addTrack" },
             { L"Ctrl+N", P::Window, K::Command, L"file.new" },
             { L"Ctrl+O", P::Window, K::Command, L"file.open" },
@@ -126,7 +132,7 @@ namespace midisequencer
             { L"E", P::ClipEditor, K::PaneKey, L"notes.useRollTool" },
             { L"P", P::ClipEditor, K::PaneKey, L"notes.useRollTool" },
             { L"Q", P::ClipEditor, K::PaneKey, L"notes.quantizeSelection" },
-            { L"Ctrl+A", P::ClipEditor, K::PaneKey, L"notes.selectAll" },
+            { L"Ctrl+A", P::ClipEditor, K::PaneKey, L"edit.selectAll" },
             { L"Esc", P::ClipEditor, K::PaneKey, L"notes.clearSelection" },
             { L"Delete", P::ClipEditor, K::PaneKey, L"clipboard.deleteNotes" },
             { L"Backspace", P::ClipEditor, K::PaneKey, L"clipboard.deleteNotes" },
@@ -387,6 +393,25 @@ namespace midisequencer
             findings.push_back(std::move(finding));
         }
 
+        for (auto const& command : mapped)
+        {
+            if (command.AlternateDefaultKey.key == 0) { continue; }
+            ShortcutParityFinding finding{};
+            finding.CommandId = command.Id;
+            finding.Registered = commandkit::ToText(command.AlternateDefaultKey);
+            finding.Kind = ShortcutParity::NotDocumented;
+            for (auto const& entry : Documented)
+            {
+                if (entry.Kind == ShortcutKind::Command && entry.CommandId == command.Id &&
+                    entry.Keys == finding.Registered)
+                {
+                    finding.Documented = entry.Keys;
+                    finding.Kind = ShortcutParity::Matches;
+                    break;
+                }
+            }
+            findings.push_back(std::move(finding));
+        }
         return findings;
     }
 
@@ -557,6 +582,58 @@ namespace midisequencer
     }
 
     _Use_decl_annotations_
+    std::vector<ShortcutOverrideFinding> NormalizeShortcutOverrides(commandkit::CommandRegistry& registry)
+    {
+        std::set<std::wstring> userOverrides{};
+        std::vector<std::pair<std::wstring, std::wstring>> userCommands{};
+        for (auto const command : registry.Commands())
+        {
+            if (registry.IsOverridden(command->id))
+            {
+                userOverrides.insert(command->id);
+                userCommands.emplace_back(command->id, command->scope);
+            }
+        }
+
+        std::vector<ShortcutOverrideFinding> findings{};
+        for (auto const& [id, scope] : userCommands)
+        {
+            for (auto const& shortcut : registry.Effective(id))
+            {
+                std::set<std::wstring> checked{};
+                for (auto const& conflict : registry.ConflictsFor(shortcut, scope, id))
+                {
+                    if (conflict.kind != commandkit::Conflict::Kind::App ||
+                        !checked.insert(conflict.otherCommandId).second) { continue; }
+
+                    auto keys = registry.Effective(conflict.otherCommandId);
+                    bool removed{ false };
+                    std::erase_if(keys, [&](commandkit::Shortcut const& other)
+                    {
+                        if (other == shortcut)
+                        {
+                            auto const user = userOverrides.contains(conflict.otherCommandId);
+                            findings.push_back({ user ? ShortcutOverrideFindingKind::UserConflict :
+                                ShortcutOverrideFindingKind::DefaultRemoved, id, conflict.otherCommandId, shortcut, other });
+                            removed = removed || !user;
+                            return !user;
+                        }
+                        if (!other.chords.empty() && other.chords.size() != shortcut.chords.size() &&
+                            other.chords.front() == shortcut.chords.front())
+                        {
+                            findings.push_back({ ShortcutOverrideFindingKind::PrefixConflict,
+                                id, conflict.otherCommandId, shortcut, other });
+                        }
+                        return false;
+                    });
+                    if (removed) { registry.SetOverride(conflict.otherCommandId, std::move(keys)); }
+                }
+            }
+        }
+        return findings;
+    }
+
+    _Use_decl_annotations_
     std::filesystem::path ShortcutsFileIn(std::filesystem::path const& localAppData)
     {
         return localAppData / ShortcutsFolder / ShortcutsFileName;
@@ -603,9 +680,11 @@ namespace midisequencer
     {
         try
         {
+            m_overrideFindings.clear();
             std::wstring error{};
             if (m_registry.LoadOverridesFile(m_file, &error))
             {
+                m_overrideFindings = NormalizeShortcutOverrides(m_registry);
                 m_unreadable = false;
                 SetProblem(ShortcutFileProblem::None, {}, {});
                 return true;

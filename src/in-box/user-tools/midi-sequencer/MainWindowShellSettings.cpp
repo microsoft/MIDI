@@ -29,22 +29,43 @@ namespace winrt::midisequencer::implementation
                 [weak](seq::AppearanceSetting setting)
                 {
                     auto const window = weak.get();
-                    THROW_HR_IF(RO_E_CLOSED, !window || window->m_closing);
+                    THROW_HR_IF(RO_E_CLOSED, !window || window->m_shellTeardownReleased || window->m_shellChromeDetached ||
+                        (window->m_closing && !(window->m_shellShutdownRequested &&
+                            setting == seq::AppearanceSetting::BackgroundColorArgb)));
                     window->RefreshShellSetting(setting);
                 }, localize));
 
         seq::BindSequencerSettings(m_settingsStore, [weak]() -> std::shared_ptr<seq::AppearanceSettingsAdapter>
         {
-            auto window = weak.get();
-            THROW_HR_IF(RO_E_CLOSED, !window || window->m_closing);
-            auto adapter = window->m_appearanceSettings;
-            THROW_HR_IF(RO_E_CLOSED, !adapter);
-
-            // A refresh may close the window. Keep its journal and the adapter alive for this call.
-            auto owners = std::make_shared<std::pair<winrt::com_ptr<MainWindow>, std::shared_ptr<seq::AppearanceSettingsAdapter>>>(
-                std::move(window), adapter);
-            return { std::move(owners), adapter.get() };
+            auto const window = weak.get();
+            THROW_HR_IF(RO_E_CLOSED, !window);
+            return window->AcquireShellSettingsAdapter();
         });
+    }
+
+    std::shared_ptr<seq::AppearanceSettingsAdapter> MainWindow::AcquireShellSettingsAdapter()
+    {
+        THROW_HR_IF(RO_E_CLOSED, m_closing || m_shellShutdownRequested || !m_appearanceSettings);
+        auto adapter = m_appearanceSettings;
+        struct Lease
+        {
+            Lease(_In_ winrt::com_ptr<MainWindow> owner, _In_ std::shared_ptr<seq::AppearanceSettingsAdapter> adapter) :
+                Owner(std::move(owner)), Adapter(std::move(adapter))
+            {
+                ++Owner->m_shellSettingsLeases;
+            }
+            ~Lease() noexcept
+            {
+                Adapter.reset();
+                --Owner->m_shellSettingsLeases;
+                Owner->ContinueShellShutdown();
+            }
+            winrt::com_ptr<MainWindow> Owner;
+            std::shared_ptr<seq::AppearanceSettingsAdapter> Adapter;
+        };
+        // A color gesture keeps this lease until its commit or deferred cancellation finishes.
+        auto owners = std::make_shared<Lease>(get_strong(), adapter);
+        return { std::move(owners), adapter.get() };
     }
 
     _Use_decl_annotations_
@@ -119,7 +140,7 @@ namespace winrt::midisequencer::implementation
         try
         {
             auto const owner = get_strong();
-            auto const adapter = owner->m_appearanceSettings;
+            auto const adapter = !owner->m_closing && owner->m_appearanceSettings ? owner->AcquireShellSettingsAdapter() : nullptr;
             auto const result = owner->m_closing ? seq::CommandCanceled(seq::CanceledReason::Closing) :
                 adapter ? adapter->Change(key, value) : seq::CommandNotAvailable(seq::CommandShellMessageKey);
             if (result.IsDone()) { return true; }

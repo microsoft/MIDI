@@ -55,6 +55,7 @@ namespace commandkit::ui
         InstallResources();
         m_root = controls::Grid();
         m_root.Style(PartStyle(L"ShortcutsPane"));
+        SetAutomationId(m_root, L"ShortcutsPane");
         automation::AutomationProperties::SetName(m_root, m_host.name.empty() ? text::Get(L"ViewName") : m_host.name);
         m_narrow = -1;
         m_detailWidth = 0;
@@ -68,6 +69,7 @@ namespace commandkit::ui
         controls::ScrollViewer scroll;
         scroll.HorizontalScrollMode(controls::ScrollMode::Disabled);
         m_detail = controls::StackPanel();
+        SetAutomationId(m_detail, L"ShortcutsDetailPanel");
         m_detail.Padding(xaml::ThicknessHelper::FromLengths(16, 12, 16, 16));
         automation::AutomationProperties::SetName(m_detail, text::Get(L"DetailName"));
         scroll.Content(m_detail);
@@ -76,6 +78,7 @@ namespace commandkit::ui
         controls::Grid detailHalf;
         detailHalf.Children().Append(scroll);
         m_noCommand = controls::TextBlock();
+        SetAutomationId(m_noCommand, L"ShortcutsNoCommandText");
         m_noCommand.Text(text::Get(L"NoCommandSelected"));
         m_noCommand.Style(PartStyle(L"ShortcutsSubtleText"));
         m_noCommand.HorizontalAlignment(xaml::HorizontalAlignment::Center);

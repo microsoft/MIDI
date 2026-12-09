@@ -29,6 +29,7 @@
 #include "Geometry.h"
 #include "HostAppearance.h"
 #include "LayoutHistory.h"
+#include "PaneRegistrations.h"
 #include "ShortcutRouting.h"
 
 #include <functional>
@@ -57,6 +58,19 @@ namespace docking::ui
     struct DragState;
     struct KeyboardMoveState;
     struct SwitcherState;
+    struct PaneOpening;
+    class WorkToken;
+
+    // What DockManager::RetirePane did (hosting.md, "Retiring a dynamic pane").
+    enum class PaneRetirement : uint8_t
+    {
+        Retired,     // the registration, its content, and every layout and history reference to it are gone
+        Stale,       // the handle isn't the pane's registration and opening now: nothing changed
+        Busy,        // a transition, drag, keyboard move, switcher, close question, or app callback is running
+        Refused,     // DockOptions::mayTransition refused the Retire transition: nothing else changed
+        Failed,      // preparing the change failed and it rolled back; reported
+        Incomplete,  // the pane is gone, but putting the hosts back together failed; reported
+    };
 
     struct PaneSpec
     {
@@ -240,9 +254,46 @@ namespace docking::ui
         DockManager(DockManager const&) = delete;
         DockManager& operator=(DockManager const&) = delete;
 
+        // Registering an id again replaces its spec and keeps its content. Throws
+        // winrt::hresult_illegal_state_change while the id is withdrawn (RetirePane), changing nothing.
         void RegisterPane(_In_ PaneSpec spec);
         PaneSpec const* Pane(_In_ PaneId const& id) const;
         std::vector<PaneSpec const*> Panes() const;
+
+        // ---- retiring a dynamic pane (hosting.md)
+        //
+        // Registration: the pane's registration and opening now, a handle that means something only
+        // to this manager; empty when the id isn't registered. The opening changes each time a layout
+        // change opens the pane when it wasn't open.
+        //
+        // RetirePane takes that registration out for good once the app has finished with the pane's
+        // content: the pane leaves the layout, the closed panes' places, and undo and redo (their
+        // steps stay), the manager lets its content go, and PanesRegistered handlers run. No
+        // layoutChanged and no announcement; the app saves what it keeps. The pane's mayClose isn't
+        // asked. A placed pane's Retire transition goes through mayTransition and transitionFinished
+        // like any rebuild, listing every other shown or attached pane but not the retired one.
+        // Neither callback may destroy the manager.
+        //
+        // Busy, Refused, and Failed leave the registration withdrawn while the handle still names it:
+        // the pane can't open, its id can't be registered again, and its content isn't given to a
+        // host it isn't in already. A later RetirePane with the same handle finishes it. Busy calls
+        // ready once (if given), later, when nothing that makes it Busy is left; another change can
+        // start before the retry, so it can be Busy again. Never throws: errors go to the log and to
+        // DockOptions::reportError. Failed comes only before the pane is gone; an error after that
+        // gives Retired, or Incomplete when the hosts weren't built again.
+        PaneRegistration Registration(_In_ PaneId const& pane) const;
+        PaneRetirement RetirePane(_In_ PaneRegistration const& registration, _In_ std::function<void()> ready = {}) noexcept;
+
+        // ---- letting the manager go (hosting.md, "Destroying the manager")
+        //
+        // Calls done once, later, from the UI thread's dispatcher (never from inside this call), when
+        // the manager is in no call into the app and nothing that makes RetirePane Busy is left. done
+        // may destroy the manager. RetirePane's ready callbacks that are waiting run first, one per
+        // check as before; then the done callbacks, oldest first, one per check. Changes nothing in
+        // the manager and makes no transition. Dropped without being called when the manager is
+        // destroyed first or when the dispatcher stops first. Call it on the manager's UI thread.
+        // Never throws: errors go to the log and to DockOptions::reportError, and done is dropped.
+        void ReleaseWhenIdle(_In_ std::function<void()> done) noexcept;
 
         // Makes the windows for `layout` and shows them. When the windows are there already and the
         // app refuses the transition, nothing changes.
@@ -387,6 +438,8 @@ namespace docking::ui
 
         // ---- for the library's own controls
 
+        // The pane's opening now, for a step queued to run later (PaneOpening::Unchanged).
+        PaneOpening OpeningOf(_In_ PaneId const& pane) const;
         HostWindow* Host(_In_ WindowId window) const;
         HostWindow* HostForHwnd(_In_ HWND hwnd) const;
         void OnTabPointerPressed(_In_ PaneId const& pane, _In_ winrt::Microsoft::UI::Xaml::UIElement const& tab, _In_ winrt::Microsoft::UI::Xaml::Input::PointerRoutedEventArgs const& args);
@@ -502,6 +555,64 @@ namespace docking::ui
         std::map<PaneId, PaneSpec> m_panes;
         std::vector<PaneId> m_paneOrder;
         std::map<PaneId, winrt::Microsoft::UI::Xaml::UIElement> m_content;
+
+        // Retiring panes (DockManagerRetire.cpp). m_alive goes false first when the manager is
+        // destroyed, for queued steps. m_inFlight: the openings the commit running now makes.
+        PaneRegistrations m_registrations;
+        std::shared_ptr<bool> m_alive = std::make_shared<bool>(true);
+        StagedOpenings m_inFlight;
+        size_t m_pendingWork = 0;
+        std::vector<std::pair<PaneId, std::function<void()>>> m_readyWaiters;
+        bool m_idleCheckPosted = false;
+        winrt::Microsoft::UI::Dispatching::DispatcherQueue m_queue{ nullptr };
+
+        // Held while the manager is in an app callback, a drag, a keyboard move, the switcher, or a
+        // close question, and by their queued steps: RetirePane is Busy until the last one goes.
+        std::shared_ptr<WorkToken> HoldWork();
+        bool RetirementBusy() const;
+
+        // Counts the manager's calls into the app: callbacks, handlers, pane factories, commands.
+        // Separate from HoldWork so RetirePane's Busy answers don't change; ReleaseWhenIdle waits for
+        // both. Held to the end of the frame where the manager goes on using itself after the call.
+        class AppCall
+        {
+        public:
+            AppCall(_In_ DockManager* manager, _In_ std::weak_ptr<bool> alive) noexcept;
+            ~AppCall();
+            AppCall(AppCall const&) = delete;
+            AppCall& operator=(AppCall const&) = delete;
+
+        private:
+            DockManager* m_manager;
+            std::weak_ptr<bool> m_alive;
+        };
+
+        [[nodiscard]] AppCall CallingApp() noexcept { return AppCall{ this, m_alive }; }
+
+        template <typename F, typename... Args>
+        decltype(auto) CallApp(_In_ F const& call, _In_ Args&&... args)
+        {
+            auto calling = CallingApp();
+            return call(std::forward<Args>(args)...);
+        }
+
+        size_t m_appCalls = 0;
+        std::vector<std::function<void()>> m_releaseWaiters;
+
+        // Posts one check: the first ready callback whose retirement isn't Busy now, or when none is
+        // waiting, the first done callback once the manager is idle.
+        void NoteMaybeIdle() noexcept;
+        void CallWaiter();
+        void CallReadyWaiter();
+        void CallReleaseWaiter();
+
+        // Throw only before the pane is forgotten; from then on errors are reported, not thrown.
+        PaneRetirement RetireUnplaced(_In_ PaneRegistration const& registration);
+        PaneRetirement RetirePlaced(_In_ PaneRegistration const& registration);
+        void ForgetPane(_In_ PaneId const& pane) noexcept;
+        void NotePanesChanged() noexcept;
+        void ReportError(_In_ std::wstring const& text) noexcept;
+
         using HostWindows = std::map<WindowId, std::unique_ptr<HostWindow>>;
         HostWindows m_hosts;
         std::unique_ptr<GuideOverlay> m_overlay;
@@ -561,7 +672,7 @@ namespace docking::ui
         void DescribeHosts(_Inout_ DockTransition& transition, _In_ bool placeExisting) const;
 
         // A host's placement as the layout keeps it: the app's normal placement when it gives one.
-        Placement NormalPlacement(_In_ WindowId window, _In_ HostWindow const& host) const;
+        Placement NormalPlacement(_In_ WindowId window, _In_ HostWindow const& host);
 
         // FitSplit again for one split, or every split, without a rebuild (DockManagerBars.cpp).
         void RefitSplit(_In_ NodeId split);
@@ -587,6 +698,10 @@ namespace docking::ui
         void MeasureDragTargets(_In_ WindowId window);
         void CancelDrag();
 
+        // Ends a press, or a reorder, that hasn't torn anything off: its insert marks go, its
+        // capture is released, and its work token is let go.
+        void EndPress();
+
         // Keyboard move and switcher (DockManagerKeys.cpp)
         void UpdateKeyboardMove();
         void FinishKeyboardMove(_In_ bool commit);
@@ -597,7 +712,7 @@ namespace docking::ui
         // the registry is handling now, or NoWindow.
         static constexpr wchar_t FillScope[] = L"window:filled";
         WindowId m_keyWindow = NoWindow;
-        EscapeState EscapeStateFor(_In_ WindowId window) const;
+        EscapeState EscapeStateFor(_In_ WindowId window);
         void RegisterEscapeCommand();
         void LeaveFillFromKey();
 

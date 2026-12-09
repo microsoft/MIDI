@@ -13,6 +13,7 @@
 #include <cmath>
 #include <limits>
 #include <set>
+#include <type_traits>
 
 using winrt::Windows::Data::Json::JsonArray;
 using winrt::Windows::Data::Json::JsonObject;
@@ -40,9 +41,43 @@ namespace docking
             return o;
         }
 
+        // A JSON number as a whole number of type T, truncated toward zero as a cast does.
+        // Casting a number T can't hold is undefined, so those take T's nearest limit instead.
+        template <typename T>
+        T WholeNumber(_In_ double value)
+        {
+            static_assert(std::is_integral_v<T>);
+            using Limits = std::numeric_limits<T>;
+
+            if (std::isnan(value))
+            {
+                return T{};
+            }
+
+            if (value >= std::ldexp(1.0, Limits::digits))
+            {
+                return (Limits::max)();
+            }
+
+            if (value <= static_cast<double>((Limits::min)()) - 1.0)
+            {
+                return (Limits::min)();
+            }
+
+            return static_cast<T>(value);
+        }
+
+        // What Windows.Data.Json reports for a value of the wrong type, a missing value, or a
+        // number it can't read.
+        bool IsJsonValueError(_In_ winrt::hresult code) noexcept
+        {
+            HRESULT const hr = code;
+            return hr == E_ILLEGAL_METHOD_CALL || hr == WEB_E_JSON_VALUE_NOT_FOUND || hr == WEB_E_INVALID_JSON_NUMBER;
+        }
+
         int32_t Int(_In_ JsonObject const& o, _In_ wchar_t const* name, _In_ int32_t fallback = 0)
         {
-            return static_cast<int32_t>(o.GetNamedNumber(name, fallback));
+            return WholeNumber<int32_t>(o.GetNamedNumber(name, fallback));
         }
 
         Placement PlacementFromJson(_In_ JsonObject const& o)
@@ -155,7 +190,7 @@ namespace docking
                     panes.emplace_back(v.GetString().c_str());
                 }
 
-                auto active = static_cast<size_t>(std::max(0.0, o.GetNamedNumber(L"active", 0)));
+                auto active = WholeNumber<size_t>(std::max(0.0, o.GetNamedNumber(L"active", 0)));
                 return Layout::MakeGroup(std::move(panes), active);
             }
 
@@ -315,8 +350,8 @@ namespace docking
         return std::wstring(o.Stringify());
     }
 
-    _Use_decl_annotations_
-    std::optional<Layout> FromJson(std::wstring_view json, std::wstring* error, int* order)
+    // FromJson without its handling of wrong-typed values.
+    static std::optional<Layout> ReadLayout(_In_ std::wstring_view json, _Out_opt_ std::wstring* error, _Out_opt_ int* order)
     {
         std::wstring why;
         auto fail = [&](std::wstring message) -> std::optional<Layout>
@@ -336,7 +371,7 @@ namespace docking
             return fail(L"the file isn't JSON");
         }
 
-        int format = static_cast<int>(o.GetNamedNumber(L"format", 0));
+        int format = WholeNumber<int>(o.GetNamedNumber(L"format", 0));
 
         if (format < 1 || format > LayoutFormat)
         {
@@ -348,7 +383,7 @@ namespace docking
 
         if (order)
         {
-            *order = static_cast<int>(o.GetNamedNumber(L"order", 0));
+            *order = WholeNumber<int>(o.GetNamedNumber(L"order", 0));
         }
 
         bool sawMain = false;
@@ -556,5 +591,29 @@ namespace docking
         }
 
         return layout;
+    }
+
+    _Use_decl_annotations_
+    std::optional<Layout> FromJson(std::wstring_view json, std::wstring* error, int* order)
+    {
+        try
+        {
+            return ReadLayout(json, error, order);
+        }
+        catch (winrt::hresult_error const& e)
+        {
+            // Only a damaged file is refused here; anything else is still the caller's to handle.
+            if (!IsJsonValueError(e.code()))
+            {
+                throw;
+            }
+
+            if (error)
+            {
+                *error = L"a value in the file has the wrong type";
+            }
+
+            return std::nullopt;
+        }
     }
 }

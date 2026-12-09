@@ -32,6 +32,7 @@ namespace docking
         Redo,
         Rebuild,    // an appearance or pane-look change rebuilding every host
         MainClose,  // the main window closing: every host goes
+        Retire,     // DockManager::RetirePane taking a placed pane out for good
     };
 
     struct PaneTransition
@@ -63,6 +64,10 @@ namespace docking
         Layout after;
         PaneId slidOutBefore;
         PaneId slidOutAfter;
+
+        // Retire: the pane being taken out for good. The app has already retired its content, so
+        // it isn't in panes; every other pane is described as usual.
+        PaneId retired;
 
         // Panes shown before or after, or changing window. With rebuild false, only panes whose
         // content goes in or out.

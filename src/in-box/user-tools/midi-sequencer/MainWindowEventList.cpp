@@ -224,14 +224,12 @@ namespace winrt::midisequencer::implementation
 
                 auto const& clip = strong->m_doc.Clips[source.Clip];
 
-                if (clip.Id != strong->m_editorClipId || source.Item >= clip.Notes.size())
+                if (source.Item >= clip.Notes.size())
                 {
                     return;
                 }
 
-                strong->m_roll.SetSelection({ clip.Notes[source.Item] });
-                strong->UpdateNoteInspector();
-                strong->InvalidateEditor();
+                strong->SelectNoteInOpenEditors(clip.Id, clip.Notes[source.Item]);
             };
 
             callbacks.EditFields = [weak](midiapp::EventListRow const& row)

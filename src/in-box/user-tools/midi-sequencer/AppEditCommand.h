@@ -86,6 +86,7 @@ namespace midisequencer
     struct EditCommandContext
     {
         bool HasSelections{ false };
+        std::function<bool()> EditorTargetIsCurrent{};
         std::wstring TrackId{};
         bool HasTrack{ false };
         int64_t SongTick{ 0 };

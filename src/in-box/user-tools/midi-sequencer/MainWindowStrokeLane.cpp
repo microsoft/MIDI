@@ -16,6 +16,7 @@
 
 #include "pch.h"
 #include "MainWindow.xaml.h"
+#include "ClipEditorWidgets.h"
 
 #include "MainWindowStrumParts.h"
 #include "SequenceStrum.h"
@@ -263,11 +264,11 @@ namespace winrt::midisequencer::implementation
     // ---------------------------------------------------------------- the lane
 
     _Use_decl_annotations_
-    canvasXaml::CanvasControl MainWindow::MakeStrokeLane(StrokeLaneSpec const& spec)
+    canvasXaml::CanvasControl ClipEditorController::MakeStrokeLane(StrokeLaneSpec const& spec)
     {
         using namespace strumparts;
 
-        auto const weak = get_weak();
+        auto const weak = WeakEditor();
         auto const panel = spec.Panel;
         auto const hits = spec.Hits;
         auto const focusKey = spec.FocusKey;
@@ -304,7 +305,7 @@ namespace winrt::midisequencer::implementation
                 return;
             }
 
-            auto const& colors = s->m_palette;
+            auto const& colors = s->App().m_palette;
             auto const& pattern = state->Pattern;
             auto const lane = seq::MakeStrokeLaneLayout(width, height, pattern.size());
             auto const focus = ((*s).*panel).LaneStep;
@@ -936,12 +937,12 @@ namespace winrt::midisequencer::implementation
     // ---------------------------------------------------------------- the Paint chips
 
     _Use_decl_annotations_
-    xaml::FrameworkElement MainWindow::MakeLanePaint(bool hits, StrumPanelState MainWindow::* panel, bool enabled)
+    xaml::FrameworkElement ClipEditorController::MakeLanePaint(bool hits, StrumPanelState ClipEditorController::* panel, bool enabled)
     {
         using namespace strumparts;
 
-        auto const weak = get_weak();
-        auto const secondary = BrushFor(m_palette.Text3);
+        auto const weak = WeakEditor();
+        auto const secondary = App().BrushFor(App().m_palette.Text3);
         auto const helpKey = hits ? L"BlockPaintHelp" : L"StrumPaintHelp";
 
         winrt::midisequencer::WrapPanel paint{};
@@ -952,7 +953,7 @@ namespace winrt::midisequencer::implementation
         controls::ToolTipService::SetToolTip(paintLabel, winrt::box_value(res::GetString(helpKey)));
         paint.Children().Append(paintLabel);
 
-        auto const chipStyle = LookUpStyle(RootGrid(), L"ChipToggleStyle");
+        auto const chipStyle = LookUpStyle(ResourceRoot(), L"ChipToggleStyle");
         auto const chips = std::make_shared<std::vector<std::pair<winrt::weak_ref<primitives::ToggleButton>, wchar_t>>>();
 
         auto const showPaint = [weak, panel, chips]()

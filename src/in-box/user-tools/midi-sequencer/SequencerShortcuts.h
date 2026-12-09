@@ -151,7 +151,7 @@ namespace midisequencer
         ShortcutParity Kind{ ShortcutParity::Matches };
         std::wstring CommandId{};
 
-        // The first documented key for the command, or empty.
+        // The documented key being checked, or empty.
         std::wstring Documented{};
 
         // The default key, or empty.
@@ -161,6 +161,7 @@ namespace midisequencer
     // In the table's order: a finding for each documented command id that the window runs as a
     // shortcut (a key of kind Command), and for each other documented id that has a default key.
     // Then one for each mapped command with a default key whose id the table doesn't mention.
+    // Alternate defaults follow, each checked against the command's documented Command keys.
     // Pending and MissingDefault are only for keys of kind Command: a part's own keys can stay
     // with the part.
     std::vector<ShortcutParityFinding> CheckShortcutParity(_In_ std::span<CommandInfo const> mapped);
@@ -254,6 +255,27 @@ namespace midisequencer
 
     // ---------------------------------------------------------------- the saved changes
 
+    enum class ShortcutOverrideFindingKind : uint8_t
+    {
+        DefaultRemoved,
+        UserConflict,
+        PrefixConflict,
+    };
+
+    struct ShortcutOverrideFinding
+    {
+        ShortcutOverrideFindingKind Kind{};
+        std::wstring CommandId;
+        std::wstring OtherCommandId;
+        commandkit::Shortcut Shortcut;
+        commandkit::Shortcut OtherShortcut;
+    };
+
+    // User overrides take exact shortcuts from overlapping defaults, never from other user
+    // overrides. Prefix conflicts stay. Call after every command has registered and overrides
+    // have loaded; the returned findings must be logged by the host.
+    std::vector<ShortcutOverrideFinding> NormalizeShortcutOverrides(_Inout_ commandkit::CommandRegistry& registry);
+
     // Under the person's local app data folder, next to the Sequencer's other per-PC files
     // (MainWindowPerformance.cpp).
     inline constexpr wchar_t ShortcutsFolder[]{ L"Microsoft\\Windows MIDI Sequencer" };
@@ -308,6 +330,7 @@ namespace midisequencer
         // The last Load failed, and the file hasn't been copied aside yet.
         bool Unreadable() const noexcept { return m_unreadable; }
         ShortcutFileProblem Problem() const noexcept { return m_problem; }
+        std::vector<ShortcutOverrideFinding> const& OverrideFindings() const noexcept { return m_overrideFindings; }
 
         // CommandKit's text for the problem, or empty.
         std::wstring const& Detail() const noexcept { return m_detail; }
@@ -328,6 +351,7 @@ namespace midisequencer
         ShortcutFileProblem m_problem{ ShortcutFileProblem::None };
         std::wstring m_detail{};
         std::error_code m_error{};
+        std::vector<ShortcutOverrideFinding> m_overrideFindings{};
         bool m_unreadable{ false };
     };
 

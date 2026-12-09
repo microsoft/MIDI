@@ -10,6 +10,7 @@
 
 #include "pch.h"
 #include "MainWindow.xaml.h"
+#include "ClipEditorWidgets.h"
 
 #include "MainWindowGeneratorPictures.h"
 #include "MainWindowStrumParts.h"
@@ -169,7 +170,7 @@ namespace winrt::midisequencer::implementation::genpictures
 namespace winrt::midisequencer::implementation
 {
     _Use_decl_annotations_
-    xaml::FrameworkElement MainWindow::MakePictureTiles(
+    xaml::FrameworkElement ClipEditorController::MakePictureTiles(
         winrt::hstring const& name,
         std::vector<PictureTile> const& tiles,
         size_t columns,
@@ -180,9 +181,9 @@ namespace winrt::midisequencer::implementation
     {
         using namespace strumparts;
 
-        auto const weak = get_weak();
-        auto const label = BrushFor(m_palette.Text2);
-        auto const tileStyle = LookUpStyle(RootGrid(), L"SourceTileStyle");
+        auto const weak = WeakEditor();
+        auto const label = App().BrushFor(App().m_palette.Text2);
+        auto const tileStyle = LookUpStyle(ResourceRoot(), L"SourceTileStyle");
         auto const group = winrt::hstring{ L"tiles:" + focusKey };
         auto const count = tiles.size();
         columns = std::max<size_t>(1, std::min(columns, std::max<size_t>(1, count)));
@@ -226,7 +227,7 @@ namespace winrt::midisequencer::implementation
                 {
                     if (auto s = weak.get(); s && draw)
                     {
-                        draw(args.DrawingSession(), s->m_palette, static_cast<float>(sender.ActualWidth()), static_cast<float>(sender.ActualHeight()), chosen);
+                        draw(args.DrawingSession(), s->App().m_palette, static_cast<float>(sender.ActualWidth()), static_cast<float>(sender.ActualHeight()), chosen);
                     }
                 }
                 MIDIAPP_CATCH_AND_LOG(L"Unable to draw a picture tile.")

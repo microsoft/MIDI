@@ -174,6 +174,41 @@ namespace commandkit::ui
     <Setter Property="MinHeight" Value="28" />
 </Style>)xaml";
 
+        // The tree makes and reuses its item containers, and a TreeViewItem's automation peer
+        // takes its AutomationId only from the container, so each container gets its command's id
+        // here whenever the tree prepares it for a row. Groups have only their shown path, which
+        // isn't a stable id, so a group's container has none.
+        struct CommandItemStyle : controls::StyleSelectorT<CommandItemStyle>
+        {
+            explicit CommandItemStyle(_In_ xaml::Style const& style) :
+                m_style(style)
+            {
+            }
+
+            xaml::Style SelectStyleCore(_In_ foundation::IInspectable const& item, _In_ xaml::DependencyObject const& container)
+            {
+                auto node = item ? item.try_as<controls::TreeViewNode>() : nullptr;
+                auto fields = FieldsOf(node ? node.Content() : item);
+
+                if (container)
+                {
+                    if (fields[KindField] == L"c" && !fields[IdField].empty())
+                    {
+                        SetAutomationId(container, AutomationId(L"ShortcutsCommandTreeItem", { fields[IdField] }));
+                    }
+                    else
+                    {
+                        container.ClearValue(automation::AutomationProperties::AutomationIdProperty());
+                    }
+                }
+
+                return m_style;
+            }
+
+        private:
+            xaml::Style m_style{ nullptr };
+        };
+
         std::wstring CountWords(_In_ size_t n)
         {
             return text::FormatCount(L"CommandCountOne", L"CommandCountMany", n);
@@ -256,6 +291,7 @@ namespace commandkit::ui
         bar.Style(PartStyle(L"ShortcutsBar"));
         bar.BorderThickness(xaml::ThicknessHelper::FromUniformLength(0));
         controls::TextBox search;
+        SetAutomationId(search, L"ShortcutsSearchBox");
         search.PlaceholderText(text::Get(L"SearchPlaceholder"));
         search.Text(m_search);
         automation::AutomationProperties::SetName(search, text::Get(L"SearchName"));
@@ -276,16 +312,30 @@ namespace commandkit::ui
         chips.Children().Append(m_chipWrap->Root());
         m_chips.clear();
         m_badges.clear();
-        std::pair<wchar_t const*, size_t> infos[] = { { L"ChipAll", ShowAll }, { L"ChipChanged", ShowChanged }, { L"ChipConflicts", ShowConflicts }, { L"ChipUnassigned", ShowUnassigned } };
+        struct ChipInfo
+        {
+            wchar_t const* label;
+            size_t show;
+            wchar_t const* key;  // the chip's AutomationId suffix
+        };
 
-        for (auto const& [label, show] : infos)
+        ChipInfo const infos[] = {
+            { L"ChipAll", ShowAll, L"all" },
+            { L"ChipChanged", ShowChanged, L"changed" },
+            { L"ChipConflicts", ShowConflicts, L"conflicts" },
+            { L"ChipUnassigned", ShowUnassigned, L"unassigned" },
+        };
+
+        for (auto const& [label, show, key] : infos)
         {
             auto chip = Chip(text::Get(label));
+            SetAutomationId(chip, AutomationId(L"ShortcutsFilterChip", { key }));
             auto which = show;
 
             if (show == ShowConflicts)
             {
                 m_conflictCount = Text(L"", L"ShortcutsErrorText");
+                SetAutomationId(m_conflictCount, L"ShortcutsConflictCount");
                 m_conflictCount.FontSize(12);
                 m_conflictCount.FontWeight(winrt::Microsoft::UI::Text::FontWeights::SemiBold());
                 chip.Content().as<controls::StackPanel>().Children().Append(m_conflictCount);
@@ -354,8 +404,9 @@ namespace commandkit::ui
         left.Children().Append(m_heads);
 
         m_tree = controls::TreeView();
+        SetAutomationId(m_tree, L"ShortcutsCommandTree");
         m_tree.SelectionMode(controls::TreeViewSelectionMode::Single);
-        m_tree.ItemContainerStyle(xaml::Markup::XamlReader::Load(ItemStyleXaml).as<xaml::Style>());
+        m_tree.ItemContainerStyleSelector(winrt::make<CommandItemStyle>(xaml::Markup::XamlReader::Load(ItemStyleXaml).as<xaml::Style>()));
         m_tree.CanReorderItems(false);
         automation::AutomationProperties::SetName(m_tree, text::Get(L"TreeName"));
         controls::Grid::SetRow(m_tree, 3);

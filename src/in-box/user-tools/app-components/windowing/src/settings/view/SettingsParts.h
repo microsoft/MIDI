@@ -13,7 +13,9 @@
 #include <sal.h>
 
 #include <functional>
+#include <initializer_list>
 #include <string>
+#include <string_view>
 
 #include <winrt/Microsoft.UI.Xaml.h>
 #include <winrt/Microsoft.UI.Xaml.Controls.h>
@@ -38,6 +40,13 @@ namespace settingskit::ui::parts
     winrt::Windows::UI::Color Accent();
 
     winrt::Microsoft::UI::Xaml::Controls::FontIcon Icon(_In_z_ wchar_t const* glyph, _In_ double size = 14);
+
+    // AutomationIds (see "AutomationIds" in the README). A part's id is its Pascal-case name, and a
+    // control that runs one of the host's commands is "<command>@<pane>". Repeated controls add
+    // their item's id, never its label or position, after a colon: "settings.set@settings:grid:grid.size".
+    std::wstring AutomationId(_In_ std::wstring_view head, _In_ std::initializer_list<std::wstring_view> items = {});
+    std::wstring CommandAutomationId(_In_ std::wstring_view command, _In_ std::wstring_view pane, _In_ std::initializer_list<std::wstring_view> items = {});
+    void SetAutomationId(_In_ winrt::Microsoft::UI::Xaml::DependencyObject const& element, _In_ std::wstring const& id);
 
     // A button with an icon and a tooltip, named for screen readers.
     winrt::Microsoft::UI::Xaml::Controls::Button IconButton(_In_z_ wchar_t const* glyph, _In_ std::wstring const& name, _In_ winrt::Microsoft::UI::Xaml::Style const& style, _In_ std::function<void()> click = {});

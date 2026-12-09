@@ -14,8 +14,10 @@
 #include <sal.h>
 
 #include <functional>
+#include <initializer_list>
 #include <memory>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include <winrt/Microsoft.UI.Xaml.h>
@@ -103,6 +105,11 @@ namespace commandkit::ui::parts
     winrt::Microsoft::UI::Xaml::FrameworkElement Keycaps(_In_ std::wstring const& shortcutText);
     winrt::Microsoft::UI::Xaml::Controls::Button IconButton(_In_ std::wstring const& label, _In_opt_z_ wchar_t const* glyph);
     winrt::Microsoft::UI::Xaml::Controls::Primitives::ToggleButton Chip(_In_ std::wstring const& label, _In_opt_z_ wchar_t const* glyph = nullptr);
+
+    // AutomationIds (see "AutomationIds" in the README): a part's Pascal-case name, then its item's
+    // id, never its label or position, after a colon: "ShortcutsCommandTreeItem:edit.copy".
+    std::wstring AutomationId(_In_ std::wstring_view head, _In_ std::initializer_list<std::wstring_view> items = {});
+    void SetAutomationId(_In_ winrt::Microsoft::UI::Xaml::DependencyObject const& element, _In_ std::wstring const& id);
 
     // Says something to screen readers, from the element.
     void Announce(_In_ winrt::Microsoft::UI::Xaml::UIElement const& element, _In_ std::wstring const& message);

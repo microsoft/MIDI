@@ -8,9 +8,44 @@
 #include "RollView.h"
 
 #include <map>
+#include <deque>
+#include <functional>
 
 namespace midisequencer
 {
+    // The dispatcher normally drains these after the XAML event. A move or close must
+    // drain the same edits before dropping the controls; retirement never applies them.
+    class ClipEditorPendingEdits
+    {
+    public:
+        bool Add(_In_ std::function<void()> edit)
+        {
+            if (m_retired) { return false; }
+            m_edits.emplace_back(std::move(edit));
+            return true;
+        }
+
+        void Finish()
+        {
+            while (!m_edits.empty())
+            {
+                auto edit = std::move(m_edits.front());
+                m_edits.pop_front();
+                edit();
+            }
+        }
+
+        void Retire() noexcept
+        {
+            m_retired = true;
+            m_edits.clear();
+        }
+
+    private:
+        std::deque<std::function<void()>> m_edits;
+        bool m_retired{};
+    };
+
     struct StrokeEditorView
     {
         size_t Step{};
@@ -63,6 +98,12 @@ namespace midisequencer
         uint64_t Instance{};
     };
 
+    struct ClipEditorPaneUpdate
+    {
+        bool Retire{};
+        std::optional<ClipEditorTarget> Replacement{};
+    };
+
     class ClipEditorInteraction
     {
     public:
@@ -113,6 +154,9 @@ namespace midisequencer
         bool Close(_In_ DocumentId document, _In_ std::wstring_view clipId);
         ClipEditorChanges Reconcile(_In_ DocumentId document, _In_ Sequence const& song);
         ClipEditorTarget Capture(_In_ DocumentId document, _In_ std::wstring_view clipId) const;
+        ClipEditorTab const* FindInstance(_In_ ClipEditorTarget const& target) const noexcept;
+        ClipEditorTab const* FindTarget(_In_ ClipEditorTarget const& target) const noexcept;
+        ClipEditorPaneUpdate ReconciledPane(_In_ ClipEditorTarget const& oldTarget) const;
         StaleReason Check(_In_ ClipEditorTarget const& target, _In_ DocumentId document, _In_ std::wstring_view activeClip) const noexcept;
 
     private:
@@ -123,4 +167,7 @@ namespace midisequencer
 
     // Notes are selected by value, including multiplicity. A changed or removed note drops out.
     void KeepExistingEditorNotes(_Inout_ std::vector<Note>& selection, _In_ std::vector<Note> const& notes);
+
+    // Clip-wide harmony and note tools use the earliest placement, not the editor's playback target.
+    int64_t FirstClipPlacementTick(_In_ Sequence const& song, _In_ std::wstring_view clipId);
 }

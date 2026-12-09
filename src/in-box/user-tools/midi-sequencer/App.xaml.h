@@ -15,6 +15,7 @@ namespace winrt::midisequencer::implementation
     struct App : AppT<App>
     {
         App();
+        ~App() noexcept;
 
         void OnLaunched(xaml::LaunchActivatedEventArgs const& args);
 

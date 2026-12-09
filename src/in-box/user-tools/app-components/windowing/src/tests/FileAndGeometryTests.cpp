@@ -17,6 +17,10 @@
 #include <filesystem>
 #include <array>
 #include <barrier>
+#include <fstream>
+#include <iterator>
+#include <limits>
+#include <string_view>
 #include <thread>
 #include <wil/resource.h>
 
@@ -63,6 +67,38 @@ namespace
         fs::remove_all(path, ec);
         fs::create_directories(path);
         return path;
+    }
+
+    constexpr wchar_t LastFile[] = L"last-arrangement.json";
+
+    void WriteBytes(_In_ fs::path const& path, _In_ std::string const& bytes)
+    {
+        std::ofstream file(path, std::ios::binary | std::ios::trunc);
+        file.write(bytes.data(), static_cast<std::streamsize>(bytes.size()));
+        VERIFY_IS_TRUE(static_cast<bool>(file));
+    }
+
+    std::string ReadBytes(_In_ fs::path const& path)
+    {
+        std::ifstream file(path, std::ios::binary);
+        VERIFY_IS_TRUE(static_cast<bool>(file));
+        return std::string((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
+    }
+
+    // Writes the last-arrangement file, reads it back, and checks the status and that the file
+    // wasn't touched.
+    void CheckLastFile(_In_ std::string const& bytes, _In_ LastLayoutStatus expected)
+    {
+        auto user = TempFolder(L"last-status");
+        WriteBytes(user / LastFile, bytes);
+        LayoutStore store({}, user);
+
+        auto last = store.ReadLast();
+        VERIFY_IS_TRUE(last.status == expected);
+        VERIFY_IS_FALSE(last.layout.has_value());
+        VERIFY_IS_FALSE(last.error.empty());
+        VERIFY_IS_FALSE(store.LoadLast().has_value());
+        VERIFY_IS_TRUE(ReadBytes(user / LastFile) == bytes);
     }
 
     struct WriteTestFolder
@@ -305,6 +341,49 @@ public:
         VERIFY_IS_FALSE(FromJson(LR"({"format": 1, "windows": [{"main": true, "root": {"tabs": [""]}}]})", &error).has_value());
     }
 
+    TEST_METHOD(WrongTypedValuesAreRefusedWithAReason)
+    {
+        auto refused = [](_In_ std::wstring_view json)
+        {
+            std::wstring error;
+            int order = 0;
+            VERIFY_IS_FALSE(FromJson(json, &error, &order).has_value());
+            VERIFY_IS_FALSE(error.empty());
+        };
+
+        refused(LR"({"format": "1", "windows": []})");
+        refused(LR"({"format": 1, "name": 5, "windows": []})");
+        refused(LR"({"format": 1, "order": "first", "windows": []})");
+        refused(LR"({"format": 1, "windows": "none"})");
+        refused(LR"({"format": 1, "windows": [{"main": "yes"}]})");
+        refused(LR"({"format": 1, "windows": [{"main": true, "root": {"tabs": ["tracks"], "active": "0"}}]})");
+        refused(LR"({"format": 1, "windows": [{"main": true, "placement": {"x": "left"}, "root": {"tabs": ["tracks"]}}]})");
+        refused(LR"({"format": 1, "windows": [{"main": true, "root": {"tabs": ["tracks"]}, "collapsed": [{"tabs": ["mixer"], "edge": "left", "size": "big"}]}]})");
+        refused(LR"({"format": 1, "windows": [{"main": true, "root": {"tabs": ["tracks"]}}], "outside": [{"id": 7}]})");
+    }
+
+    TEST_METHOD(OutOfRangeNumbersTakeTheNearestLimit)
+    {
+        int order = 0;
+        auto layout = FromJson(LR"({"format": 1, "order": 1e300, "windows": [{"main": true, "placement": {"x": 1e300, "y": -1e300, "width": 1600.9, "height": 1000}, "root": {"tabs": ["tracks", "mixer"], "active": 1e300}}]})", nullptr, &order);
+        VERIFY_IS_TRUE(layout.has_value());
+        VERIFY_ARE_EQUAL((std::numeric_limits<int>::max)(), order);
+        auto const& bounds = layout->MainWindow()->placement.bounds;
+        VERIFY_ARE_EQUAL((std::numeric_limits<int32_t>::max)(), bounds.x);
+        VERIFY_ARE_EQUAL((std::numeric_limits<int32_t>::min)(), bounds.y);
+        VERIFY_ARE_EQUAL(int32_t{ 1600 }, bounds.width);
+        VERIFY_IS_TRUE(*layout->FindNode(layout->Find(L"mixer")->group)->ActivePane() == L"mixer");
+
+        VERIFY_IS_TRUE(FromJson(LR"({"format": 1, "order": -1e300, "windows": [{"main": true, "root": {"tabs": ["tracks"]}}]})", nullptr, &order).has_value());
+        VERIFY_ARE_EQUAL((std::numeric_limits<int>::min)(), order);
+
+        // Numbers in range read as before: truncated toward zero.
+        VERIFY_IS_TRUE(FromJson(LR"({"format": 1.9, "order": 3.7, "windows": [{"main": true, "root": {"tabs": ["tracks"]}}]})", nullptr, &order).has_value());
+        VERIFY_ARE_EQUAL(3, order);
+        VERIFY_IS_FALSE(FromJson(LR"({"format": 1e300, "windows": [{"main": true, "root": {"tabs": ["tracks"]}}]})").has_value());
+        VERIFY_IS_FALSE(FromJson(LR"({"format": -1e300, "windows": [{"main": true, "root": {"tabs": ["tracks"]}}]})").has_value());
+    }
+
     TEST_METHOD(ClosedSingletonRestoresItsFloatingHost)
     {
         for (auto saveAndLoad : { false, true })
@@ -495,5 +574,120 @@ public:
         VERIFY_IS_FALSE(store.Delete(list[0]));
         VERIFY_IS_TRUE(store.Delete(*store.FindByName(L"Review setup")));
         VERIFY_ARE_EQUAL(size_t{ 3 }, store.List().size());
+    }
+
+    TEST_METHOD(DamagedUserLayoutIsLeftOutWithoutStoppingTheOthers)
+    {
+        auto user = TempFolder(L"user-damaged");
+        LayoutStore store({}, user);
+        VERIFY_IS_TRUE(store.Save(L"Good", Sample()).has_value());
+        auto const bad = user / L"bad.json";
+        std::string const badBytes = "{\"format\": 1, \"name\": 5, \"windows\": []}";
+        WriteBytes(bad, badBytes);
+
+        auto list = store.List();
+        VERIFY_ARE_EQUAL(size_t{ 1 }, list.size());
+        VERIFY_IS_TRUE(list[0].name == L"Good");
+        VERIFY_IS_TRUE(store.Load(list[0]).has_value());
+
+        LayoutEntry const entry{ L"bad", bad, false, 0 };
+        std::wstring error;
+        VERIFY_IS_FALSE(store.Load(entry, &error).has_value());
+        VERIFY_IS_FALSE(error.empty());
+        error.clear();
+        VERIFY_IS_FALSE(store.Rename(entry, L"Fixed", &error).has_value());
+        VERIFY_IS_FALSE(error.empty());
+        VERIFY_IS_TRUE(ReadBytes(bad) == badBytes);
+
+        WriteBytes(user / LastFile, "{\"format\": 1, \"windows\": [{\"main\": \"yes\"}]}");
+        VERIFY_IS_FALSE(store.LoadLast().has_value());
+        VERIFY_IS_TRUE(store.ReadLast().status == LastLayoutStatus::Invalid);
+    }
+
+    TEST_METHOD(LastLayoutIsMissingOnlyWhenWindowsSaysSo)
+    {
+        auto user = TempFolder(L"last-missing");
+        LayoutStore store({}, user);
+        auto last = store.ReadLast();
+        VERIFY_IS_TRUE(last.status == LastLayoutStatus::Missing);
+        VERIFY_IS_FALSE(last.layout.has_value());
+        VERIFY_IS_TRUE(last.error.empty());
+        VERIFY_IS_FALSE(store.LoadLast().has_value());
+
+        // A user folder that doesn't exist yet is path not found.
+        LayoutStore noFolder({}, user / L"not-yet" / L"deeper");
+        VERIFY_IS_TRUE(noFolder.ReadLast().status == LastLayoutStatus::Missing);
+    }
+
+    TEST_METHOD(LastLayoutLoads)
+    {
+        auto user = TempFolder(L"last-loaded");
+        LayoutStore store({}, user);
+        auto sample = Sample();
+        VERIFY_IS_TRUE(store.SaveLast(sample));
+
+        auto last = store.ReadLast();
+        VERIFY_IS_TRUE(last.status == LastLayoutStatus::Loaded);
+        VERIFY_IS_TRUE(last.layout.has_value());
+        VERIFY_IS_TRUE(last.error.empty());
+        VERIFY_IS_TRUE(last.layout->AllPanes() == sample.AllPanes());
+        VERIFY_IS_TRUE(store.LoadLast().has_value());
+
+        // A byte order mark is allowed.
+        auto bytes = ReadBytes(user / LastFile);
+        WriteBytes(user / LastFile, "\xEF\xBB\xBF" + bytes);
+        VERIFY_IS_TRUE(store.ReadLast().status == LastLayoutStatus::Loaded);
+    }
+
+    TEST_METHOD(LastLayoutThatCantBeOpenedIsUnreadable)
+    {
+        // A folder with the file's name.
+        auto user = TempFolder(L"last-folder");
+        fs::create_directory(user / LastFile);
+        LayoutStore store({}, user);
+        auto last = store.ReadLast();
+        VERIFY_IS_TRUE(last.status == LastLayoutStatus::Unreadable);
+        VERIFY_IS_FALSE(last.layout.has_value());
+        VERIFY_IS_FALSE(last.error.empty());
+        VERIFY_IS_FALSE(store.LoadLast().has_value());
+        VERIFY_IS_TRUE(fs::is_directory(user / LastFile));
+
+        // A file another handle holds without sharing.
+        auto shared = TempFolder(L"last-locked");
+        LayoutStore locked({}, shared);
+        VERIFY_IS_TRUE(locked.SaveLast(Sample()));
+        auto bytes = ReadBytes(shared / LastFile);
+        {
+            wil::unique_hfile holder{ CreateFileW((shared / LastFile).c_str(), GENERIC_READ, 0, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr) };
+            VERIFY_IS_TRUE(static_cast<bool>(holder));
+            auto held = locked.ReadLast();
+            VERIFY_IS_TRUE(held.status == LastLayoutStatus::Unreadable);
+            VERIFY_IS_FALSE(held.error.empty());
+        }
+        VERIFY_IS_TRUE(ReadBytes(shared / LastFile) == bytes);
+        VERIFY_IS_TRUE(locked.ReadLast().status == LastLayoutStatus::Loaded);
+    }
+
+    TEST_METHOD(LastLayoutThatIsntALayoutIsInvalid)
+    {
+        CheckLastFile("", LastLayoutStatus::Invalid);
+        CheckLastFile("\xEF\xBB\xBF", LastLayoutStatus::Invalid);
+        CheckLastFile("{ nope", LastLayoutStatus::Invalid);
+        CheckLastFile("{\"format\": 1, \"name\": \"\xC3\x28\"}", LastLayoutStatus::Invalid);
+        CheckLastFile("[1]", LastLayoutStatus::Invalid);
+        CheckLastFile("{\"windows\": []}", LastLayoutStatus::Invalid);
+        CheckLastFile("{\"format\": 0, \"windows\": []}", LastLayoutStatus::Invalid);
+        CheckLastFile("{\"format\": -1e300, \"windows\": []}", LastLayoutStatus::Invalid);
+        CheckLastFile("{\"format\": \"2\", \"windows\": []}", LastLayoutStatus::Invalid);
+        CheckLastFile("{\"format\": 1, \"windows\": [5]}", LastLayoutStatus::Invalid);
+    }
+
+    TEST_METHOD(NewerLastLayoutIsUnsupportedAndLeftAlone)
+    {
+        auto newer = std::to_string(LayoutFormat + 1);
+        CheckLastFile("{\"format\": " + newer + ", \"name\": \"Later\", \"windows\": [{\"main\": true, \"root\": {\"tabs\": [\"tracks\"]}}]}", LastLayoutStatus::Unsupported);
+        // Newer files may change anything else, so only the format number decides.
+        CheckLastFile("{\"format\": " + newer + ", \"windows\": \"elsewhere\"}", LastLayoutStatus::Unsupported);
+        CheckLastFile("{\"format\": 1e300}", LastLayoutStatus::Unsupported);
     }
 };

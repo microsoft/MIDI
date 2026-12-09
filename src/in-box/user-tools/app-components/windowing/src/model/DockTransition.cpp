@@ -96,6 +96,11 @@ namespace docking
 
         for (auto const& p : all)
         {
+            if (!t.retired.empty() && p == t.retired)
+            {
+                continue;
+            }
+
             PaneTransition pane;
             pane.pane = p;
 

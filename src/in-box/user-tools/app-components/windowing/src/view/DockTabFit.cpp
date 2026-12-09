@@ -14,6 +14,7 @@
 #include "DockManager.h"
 #include "DockText.h"
 #include "DockControls.h"
+#include "DockState.h"
 #include "DockTrace.h"
 
 namespace docking::ui
@@ -89,11 +90,18 @@ namespace docking::ui
             controls::ToggleMenuFlyoutItem item;
             item.Text(manager.PaneTitle(pane));
             item.IsChecked(node->ActivePane() && *node->ActivePane() == pane);
-            item.Click([&manager, pane](auto&&, auto&&)
+
+            // The opening the menu listed: not a later registration or opening of the same id.
+            item.Click([&manager, pane, opening = manager.OpeningOf(pane)](auto&&, auto&&)
                 {
                     // After the click is over: activating rebuilds the group.
-                    winrt::Microsoft::UI::Dispatching::DispatcherQueue::GetForCurrentThread().TryEnqueue([&manager, pane]
+                    winrt::Microsoft::UI::Dispatching::DispatcherQueue::GetForCurrentThread().TryEnqueue([&manager, pane, opening]
                         {
+                            if (!opening.Unchanged())
+                            {
+                                return;
+                            }
+
                             Guarded(L"overflow tab", [&] { manager.FocusPane(pane); });
                         });
                 });
@@ -103,13 +111,20 @@ namespace docking::ui
         flyout.Items().Append(controls::MenuFlyoutSeparator());
         controls::MenuFlyoutItem more;
         more.Text(text::Get(L"MenuGroupMenu"));
-        more.Click([&manager, group](auto&&, auto&&)
+        auto shown = manager.OpeningOf(node->ActivePane() ? *node->ActivePane() : PaneId{});
+        more.Click([&manager, group, shown](auto&&, auto&&)
             {
-                winrt::Microsoft::UI::Dispatching::DispatcherQueue::GetForCurrentThread().TryEnqueue([&manager, group]
+                winrt::Microsoft::UI::Dispatching::DispatcherQueue::GetForCurrentThread().TryEnqueue([&manager, group, shown]
                     {
+                        if (!shown.Unchanged())
+                        {
+                            return;
+                        }
+
                         Guarded(L"overflow group menu", [&]
                             {
-                                if (auto n = manager.Current().FindNode(group); n && n->ActivePane())
+                                // Only while the pane the menu was for is still the group's shown pane.
+                                if (auto n = manager.Current().FindNode(group); n && n->ActivePane() && *n->ActivePane() == shown.pane)
                                 {
                                     manager.ShowPaneMenu(*n->ActivePane(), true);
                                 }

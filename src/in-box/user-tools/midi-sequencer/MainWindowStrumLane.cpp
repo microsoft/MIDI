@@ -11,6 +11,7 @@
 
 #include "pch.h"
 #include "MainWindow.xaml.h"
+#include "ClipEditorWidgets.h"
 #include "DialogParts.h"
 
 #include "MainWindowStrumParts.h"
@@ -23,14 +24,14 @@ namespace res = ::midisequencer::resources;
 namespace winrt::midisequencer::implementation
 {
     _Use_decl_annotations_
-    controls::Border MainWindow::MakeStrumPatternCard(seq::GeneratorSettings const& generator, GeneratorEdit const& edit)
+    controls::Border ClipEditorController::MakeStrumPatternCard(seq::GeneratorSettings const& generator, GeneratorEdit const& edit)
     {
         using namespace strumparts;
 
-        auto const weak = get_weak();
-        auto const label = BrushFor(m_palette.Text2);
-        auto const secondary = BrushFor(m_palette.Text3);
-        auto const comboStyle = LookUpStyle(RootGrid(), L"SmallComboStyle");
+        auto const weak = WeakEditor();
+        auto const label = App().BrushFor(App().m_palette.Text2);
+        auto const secondary = App().BrushFor(App().m_palette.Text3);
+        auto const comboStyle = LookUpStyle(ResourceRoot(), L"SmallComboStyle");
         auto const asText = m_strumPanel.PatternAsText;
 
         auto pattern = seq::CleanStrumPattern(generator.StrumPattern);
@@ -139,11 +140,11 @@ namespace winrt::midisequencer::implementation
             auto const ticks = static_cast<int64_t>(steps) * std::max<int64_t>(1, generator.StepTicks);
             int64_t start{ 0 };
 
-            seq::ForEachTrack(m_doc, [&](seq::Track const& track, size_t)
+            seq::ForEachTrack(App().m_doc, [&](seq::Track const& track, size_t)
             {
                 for (auto const& placement : track.Timeline)
                 {
-                    if (placement.ClipId == m_editorClipId)
+                    if (placement.ClipId == ClipId())
                     {
                         start = placement.Tick;
                         return false;
@@ -153,7 +154,7 @@ namespace winrt::midisequencer::implementation
                 return true;
             });
 
-            auto const bar = std::max<int64_t>(1, seq::TicksPerBar(seq::MeterAtTick(m_doc.Meter, start)));
+            auto const bar = std::max<int64_t>(1, seq::TicksPerBar(seq::MeterAtTick(App().m_doc.Meter, start)));
             std::wstring length{};
 
             if (ticks % bar == 0)
@@ -175,7 +176,7 @@ namespace winrt::midisequencer::implementation
         }
 
         primitives::ToggleButton textToggle{};
-        textToggle.Style(LookUpStyle(RootGrid(), L"SmallToggleStyle"));
+        textToggle.Style(LookUpStyle(ResourceRoot(), L"SmallToggleStyle"));
         textToggle.Content(winrt::box_value(res::GetString(L"StrumEditAsText")));
         textToggle.IsChecked(asText);
         automation::AutomationProperties::SetName(textToggle, res::GetString(L"StrumEditAsText"));
@@ -194,7 +195,7 @@ namespace winrt::midisequencer::implementation
         content.Children().Append(top);
 
         // Without a chord where the clip plays, the pattern can be changed but nothing sounds.
-        if (auto const clip = seq::FindClip(m_doc, m_editorClipId); clip != nullptr && !ChordsToPlay(*clip))
+        if (auto const clip = seq::FindClip(App().m_doc, ClipId()); clip != nullptr && !ChordsToPlay(*clip))
         {
             auto quiet = Text(res::GetString(L"GeneratorLaneNoChords"), secondary, 11);
             quiet.TextWrapping(xaml::TextWrapping::Wrap);
@@ -213,28 +214,12 @@ namespace winrt::midisequencer::implementation
             box.FontFamily(media::FontFamily{ L"Cascadia Mono,Consolas" });
             box.HorizontalAlignment(xaml::HorizontalAlignment::Stretch);
 
-            auto const commitText = [edit](controls::TextBox const& sender)
+            BindGeneratorTextField(box, [edit](winrt::hstring const& draft)
             {
-                auto const text = seq::CleanStrumPattern(std::wstring_view{ sender.Text() });
-
-                if (!text.empty())
-                {
-                    edit([text](seq::GeneratorSettings& edited) { edited.StrumPattern = text; });
-                }
-            };
-
-            box.LostFocus([commitText](foundation::IInspectable const& sender, auto&&)
-            {
-                commitText(sender.as<controls::TextBox>());
-            });
-
-            box.KeyDown([commitText](foundation::IInspectable const& sender, input::KeyRoutedEventArgs const& args)
-            {
-                if (args.Key() == winrt::Windows::System::VirtualKey::Enter)
-                {
-                    commitText(sender.as<controls::TextBox>());
-                    args.Handled(true);
-                }
+                auto const text = seq::CleanStrumPattern(std::wstring_view{ draft });
+                if (text.empty()) { return false; }
+                edit([text](seq::GeneratorSettings& edited) { edited.StrumPattern = text; });
+                return true;
             });
 
             content.Children().Append(box);
@@ -251,13 +236,13 @@ namespace winrt::midisequencer::implementation
             spec.Low = generator.VelocityLow;
             spec.Ring = generator.StrumRing;
             spec.NoteLength = generator.NoteLength;
-            spec.Panel = &MainWindow::m_strumPanel;
+            spec.Panel = &ClipEditorController::m_strumPanel;
             spec.FocusKey = L"strum:lane";
             spec.CommitPattern = [edit](std::wstring const& changed) { edit([changed](seq::GeneratorSettings& edited) { edited.StrumPattern = changed; }); };
             spec.CommitLevel = [edit](bool strokes, uint16_t velocity) { edit([strokes, velocity](seq::GeneratorSettings& edited) { (strokes ? edited.VelocityHigh : edited.VelocityLow) = velocity; }); };
             spec.CommitLength = [edit](uint16_t length) { edit([length](seq::GeneratorSettings& edited) { edited.NoteLength = length; }); };
             content.Children().Append(MakeStrokeLane(spec));
-            content.Children().Append(MakeLanePaint(false, &MainWindow::m_strumPanel, true));
+            content.Children().Append(MakeLanePaint(false, &ClipEditorController::m_strumPanel, true));
         }
 
         // ---- let strings ring, or how long each note sounds
@@ -292,7 +277,7 @@ namespace winrt::midisequencer::implementation
         ringRow.Children().Append(offLabel);
 
         controls::NumberBox length{};
-        length.Style(LookUpStyle(RootGrid(), L"SmallNumberBoxStyle"));
+        length.Style(LookUpStyle(ResourceRoot(), L"SmallNumberBoxStyle"));
         length.Minimum(1);
         length.Maximum(1600);
         length.SmallChange(5);

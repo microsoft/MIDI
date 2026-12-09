@@ -342,19 +342,19 @@
     <value>Stop</value>
   </data>
   <data name="StopButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
-    <value>Stop. Select it again to go back to the start.</value>
+    <value>Stop (Num 0). Select it again to go back to the start.</value>
   </data>
   <data name="RecordButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Record</value>
   </data>
   <data name="RecordButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
-    <value>Record on the armed tracks (R)</value>
+    <value>Record on the armed tracks (Num *)</value>
   </data>
   <data name="LoopToggle.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Loop</value>
   </data>
   <data name="LoopToggle.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
-    <value>Loop (L). Drag along the ruler to set where.</value>
+    <value>Loop (Num /). Drag along the ruler to set where.</value>
   </data>
   <data name="MetronomeToggle.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Metronome</value>
@@ -660,14 +660,14 @@
     <value>Redo</value>
   </data>
   <data name="RedoButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
-    <value>Redo (Ctrl+Y)</value>
+    <value>Redo (Ctrl+Y or Ctrl+Shift+Z)</value>
   </data>
   <data name="UndoFormat" xml:space="preserve">
     <value>Undo: {0} (Ctrl+Z)</value>
     <comment>{0} is what the step did, such as "Move clip".</comment>
   </data>
   <data name="RedoFormat" xml:space="preserve">
-    <value>Redo: {0} (Ctrl+Y)</value>
+    <value>Redo: {0} (Ctrl+Y or Ctrl+Shift+Z)</value>
   </data>
   <data name="UndoNothing" xml:space="preserve">
     <value>Nothing to undo</value>
@@ -5342,6 +5342,22 @@
   </data>
   <data name="DefaultOutputNone" xml:space="preserve">
     <value>(None)</value>
+  </data>
+  <data name="DefaultOutputGeneralMidiSynth" xml:space="preserve">
+    <value>General MIDI Synth</value>
+    <comment>Name of the built-in default output when discovery has no current endpoint name.</comment>
+  </data>
+  <data name="DefaultOutputImplicitSynth" xml:space="preserve">
+    <value>{0} (default)</value>
+    <comment>Default-output choice that keeps the implicit synth preference. {0} is the synth's discovered name, or the General MIDI Synth resource.</comment>
+  </data>
+  <data name="DefaultOutputUnavailable" xml:space="preserve">
+    <value>{0} (not available)</value>
+    <comment>A configured output missing from the current output snapshot. {0} is its saved name, or its saved endpoint device id if it has no name.</comment>
+  </data>
+  <data name="DefaultOutputUnavailableHelp" xml:space="preserve">
+    <value>This output isn't available. Your selection is kept until you choose another output.</value>
+    <comment>Shown below Default output while its configured endpoint is unavailable.</comment>
   </data>
   <data name="ChordSuggestNextHeader" xml:space="preserve">
     <value>Next chord</value>
@@ -10561,6 +10577,10 @@ Other events it plays: {2}</value>
   <data name="CommandNameOnlineHelp" xml:space="preserve">
     <value>Online help</value>
   </data>
+  <data name="ShellShortcutAlternatives" xml:space="preserve">
+    <value>{0} or {1}</value>
+    <comment>Two alternative shortcuts for one command.</comment>
+  </data>
   <data name="CommandNameAbout" xml:space="preserve">
     <value>About Windows MIDI Sequencer...</value>
   </data>
@@ -10608,6 +10628,9 @@ Other events it plays: {2}</value>
   </data>
   <data name="ClipEditorPlaybackContextLost" xml:space="preserve">
     <value>The placement for this clip was removed. The editor no longer shows a song position.</value>
+  </data>
+  <data name="ClipEditorFinishField" xml:space="preserve">
+    <value>Finish editing this field before moving or closing the clip editor.</value>
   </data>
   <data name="UndoDeleteNotes" xml:space="preserve">
     <value>Delete notes</value>
@@ -10877,5 +10900,18 @@ Other events it plays: {2}</value>
   </data>
   <data name="CommandNotAvailablePositionEntryOpen" xml:space="preserve">
     <value>Go to position is already open.</value>
+  </data>
+  <data name="ShellClipEditorSlotHint" xml:space="preserve">
+    <value>Open a clip to edit it.</value>
+    <comment>Shown in an empty editor area restored from a pane layout.</comment>
+  </data>
+  <data name="ShellToolbarTitle" xml:space="preserve">
+    <value>Toolbar</value>
+  </data>
+  <data name="ShellArrangementTitle" xml:space="preserve">
+    <value>Arrangement</value>
+  </data>
+  <data name="ShellMixerTitle" xml:space="preserve">
+    <value>MIDI Mixer</value>
   </data>
 </root>

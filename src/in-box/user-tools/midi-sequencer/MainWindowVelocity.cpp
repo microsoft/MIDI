@@ -11,6 +11,7 @@
 
 #include "pch.h"
 #include "MainWindow.xaml.h"
+#include "ClipEditorWidgets.h"
 
 #include "GeneratorDrawings.h"
 #include "GeneratorKinds.h"
@@ -65,11 +66,11 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    void MainWindow::AddVelocity(controls::StackPanel const& panel, seq::Clip const& clip, GeneratorEdit const& edit)
+    void ClipEditorController::AddVelocity(controls::StackPanel const& panel, seq::Clip const& clip, GeneratorEdit const& edit)
     {
         auto const& generator = *clip.Generator;
         auto const section = AddGeneratorSection(panel, L"GeneratorVelocity");
-        auto const weak = get_weak();
+        auto const weak = WeakEditor();
 
         // The ways this type sets velocity, its own first. Playing loud and soft as learned needs
         // a clip that said how loud; with none, it plays by surprise, and that chip is lit.
@@ -126,7 +127,7 @@ namespace winrt::midisequencer::implementation
         auto drawing = MakeGeneratorCanvas([weak, color](canvas::CanvasDrawingSession const& ds, float width, float height)
         {
             auto s = weak.get();
-            auto const found = s ? seq::FindClip(s->m_doc, s->m_editorClipId) : nullptr;
+            auto const found = s ? seq::FindClip(s->App().m_doc, s->ClipId()) : nullptr;
 
             if (found == nullptr || !found->Generator.has_value())
             {
@@ -155,7 +156,7 @@ namespace winrt::midisequencer::implementation
                 high = drag.High;
             }
 
-            seq::DrawVelocities(ds, width, height, notes, steps, settings.StepTicks, low, high, s->PlayingGeneratorStep(*found), color, s->m_palette);
+            seq::DrawVelocities(ds, width, height, notes, steps, settings.StepTicks, low, high, s->PlayingGeneratorStep(*found), color, s->App().m_palette);
         });
 
         drawing.Width(DrawingWidth);
@@ -169,9 +170,9 @@ namespace winrt::midisequencer::implementation
         drawing.PointerPressed([weak](foundation::IInspectable const& sender, input::PointerRoutedEventArgs const& args)
         {
             auto s = weak.get();
-            auto const found = s ? seq::FindClip(s->m_doc, s->m_editorClipId) : nullptr;
+            auto const found = s ? seq::FindClip(s->App().m_doc, s->ClipId()) : nullptr;
 
-            if (found == nullptr || !found->Generator.has_value() || s->m_readOnly)
+            if (found == nullptr || !found->Generator.has_value() || s->App().m_readOnly)
             {
                 return;
             }
@@ -299,7 +300,7 @@ namespace winrt::midisequencer::implementation
             auto s = weak.get();
             args.Handled(true);
 
-            auto const found = s ? seq::FindClip(s->m_doc, s->m_editorClipId) : nullptr;
+            auto const found = s ? seq::FindClip(s->App().m_doc, s->ClipId()) : nullptr;
 
             if (found == nullptr || !found->Generator.has_value())
             {
@@ -352,9 +353,9 @@ namespace winrt::midisequencer::implementation
 
                 // After the box's own event, since the boxes are set again to match. A box that lets
                 // go of its value as another clip opens changes nothing: the range was this clip's.
-                defer([lowest, velocity](MainWindow& window)
+                defer([lowest, velocity](ClipEditorController& window)
                 {
-                    auto const found = seq::FindClip(window.m_doc, window.m_editorClipId);
+                    auto const found = seq::FindClip(window.App().m_doc, window.ClipId());
 
                     if (found != nullptr && found->Generator.has_value())
                     {
@@ -368,7 +369,7 @@ namespace winrt::midisequencer::implementation
             return box;
         };
 
-        auto const secondary = BrushFor(m_palette.Text3);
+        auto const secondary = App().BrushFor(App().m_palette.Text3);
         m_velocityLowBox = percentBox(L"GeneratorVelocityFrom", std::min(generator.VelocityLow, generator.VelocityHigh), true);
         m_velocityHighBox = percentBox(L"GeneratorVelocityTo", std::max(generator.VelocityLow, generator.VelocityHigh), false);
 
@@ -382,7 +383,7 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    void MainWindow::SetGeneratorVelocity(uint16_t low, uint16_t high) noexcept
+    void ClipEditorController::SetGeneratorVelocity(uint16_t low, uint16_t high) noexcept
     {
         try
         {
@@ -395,7 +396,7 @@ namespace winrt::midisequencer::implementation
             });
 
             // The boxes follow what was kept: a lowest typed above the highest swaps them.
-            auto const found = seq::FindClip(m_doc, m_editorClipId);
+            auto const found = seq::FindClip(App().m_doc, ClipId());
 
             if (found != nullptr && found->Generator.has_value() && m_velocityLowBox != nullptr && m_velocityHighBox != nullptr)
             {

@@ -93,6 +93,7 @@
     <ClInclude Include="LayoutFile.h" />
     <ClInclude Include="LayoutHistory.h" />
     <ClInclude Include="LayoutStore.h" />
+    <ClInclude Include="PaneRegistrations.h" />
     <ClInclude Include="Splitters.h" />
     <ClInclude Include="ShortcutRouting.h" />
     <ClInclude Include="TabletPosture.h" />
@@ -112,6 +113,7 @@
     <ClCompile Include="Geometry.cpp" />
     <ClCompile Include="LayoutFile.cpp" />
     <ClCompile Include="LayoutStore.cpp" />
+    <ClCompile Include="PaneRegistrations.cpp" />
     <ClCompile Include="Splitters.cpp" />
     <ClCompile Include="TabletPosture.cpp" />
   </ItemGroup>

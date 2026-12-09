@@ -353,7 +353,7 @@ namespace docking::ui
 
         for (auto const& [token, handler] : handlers)
         {
-            handler(m_shown);
+            CallApp(handler, m_shown);
         }
     }
 
@@ -401,7 +401,7 @@ namespace docking::ui
 
         for (auto const& [token, handler] : handlers)
         {
-            handler(m_shown);
+            CallApp(handler, m_shown);
         }
     }
 

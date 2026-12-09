@@ -12,6 +12,7 @@
 
 #include "pch.h"
 #include "MainWindow.xaml.h"
+#include "ClipEditorWidgets.h"
 
 #include "Harmony.h"
 #include "MainWindowGeneratorPictures.h"
@@ -149,7 +150,7 @@ namespace winrt::midisequencer::implementation
     // ---------------------------------------------------------------- what it plays from
 
     _Use_decl_annotations_
-    MainWindow::ArpNotesNow MainWindow::ArpeggiatorNotesNow(seq::Clip const& clip) const
+    ClipEditorController::ArpNotesNow ClipEditorController::ArpeggiatorNotesNow(seq::Clip const& clip) const
     {
         ArpNotesNow now{};
 
@@ -160,9 +161,9 @@ namespace winrt::midisequencer::implementation
 
         auto const& generator = *clip.Generator;
 
-        if (generator.ArpSource == seq::ArpeggiatorSource::Held && m_engine != nullptr)
+        if (generator.ArpSource == seq::ArpeggiatorSource::Held && App().m_engine != nullptr)
         {
-            if (auto keys = m_engine->KeysHeld(m_editorTrackId, generator.ArpLatch); !keys.empty())
+            if (auto keys = App().m_engine->KeysHeld(TrackId(), generator.ArpLatch); !keys.empty())
             {
                 now.Kind = ArpNotesKind::Held;
                 now.Notes = std::move(keys);
@@ -170,19 +171,19 @@ namespace winrt::midisequencer::implementation
             }
         }
 
-        auto const playing = m_engine != nullptr && m_engine->IsPlaying() && m_editorPlayhead >= 0 && m_editorClipId == clip.Id;
+        auto const playing = App().m_engine != nullptr && App().m_engine->IsPlaying() && m_editorPlayhead >= 0 && ClipId() == clip.Id;
         auto const stepTicks = std::max<int64_t>(1, generator.StepTicks);
 
         // The pass playing, or the one the panel shows when stopped, on the timeline.
         auto const pass = playing ? m_editorPass : ShownGeneratorPass(clip);
-        auto const passStart = FirstPlacementTick(m_doc, m_editorTrackId, clip.Id) + static_cast<int64_t>(std::min<uint64_t>(pass, seq::MaximumSteppedPasses)) * std::max<int64_t>(1, clip.Length);
+        auto const passStart = FirstPlacementTick(App().m_doc, TrackId(), clip.Id) + static_cast<int64_t>(std::min<uint64_t>(pass, seq::MaximumSteppedPasses)) * std::max<int64_t>(1, clip.Length);
         auto const tick = passStart + (playing ? m_editorPlayhead : 0);
 
         if (generator.ArpSource == seq::ArpeggiatorSource::Track)
         {
-            if (auto const track = seq::FindTrack(m_doc, generator.ArpTrackId); track != nullptr && !track->IsFolder)
+            if (auto const track = seq::FindTrack(App().m_doc, generator.ArpTrackId); track != nullptr && !track->IsFolder)
             {
-                if (auto sounding = seq::NotesSoundingAt(m_doc, *track, tick); !sounding.Notes.empty())
+                if (auto sounding = seq::NotesSoundingAt(App().m_doc, *track, tick); !sounding.Notes.empty())
                 {
                     now.Kind = ArpNotesKind::Track;
                     now.Notes = std::move(sounding.Notes);
@@ -191,11 +192,11 @@ namespace winrt::midisequencer::implementation
                 }
             }
         }
-        else if (m_doc.Harmony.has_value() && !m_doc.Harmony->Chords.empty())
+        else if (App().m_doc.Harmony.has_value() && !App().m_doc.Harmony->Chords.empty())
         {
-            auto found = seq::ChordAt(*m_doc.Harmony, tick);
+            auto found = seq::ChordAt(*App().m_doc.Harmony, tick);
 
-            for (auto const& candidate : m_doc.Harmony->Chords)
+            for (auto const& candidate : App().m_doc.Harmony->Chords)
             {
                 if (found != nullptr)
                 {
@@ -210,7 +211,7 @@ namespace winrt::midisequencer::implementation
 
             if (found == nullptr)
             {
-                found = &m_doc.Harmony->Chords.front();
+                found = &App().m_doc.Harmony->Chords.front();
             }
 
             for (auto const number : seq::ChordNotes(*found))
@@ -232,7 +233,7 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    std::vector<uint8_t> MainWindow::ArpeggiatorPlaysNow(seq::Clip const& clip, bool transposed) const
+    std::vector<uint8_t> ClipEditorController::ArpeggiatorPlaysNow(seq::Clip const& clip, bool transposed) const
     {
         std::vector<uint8_t> numbers{};
 
@@ -254,7 +255,7 @@ namespace winrt::midisequencer::implementation
         return numbers;
     }
 
-    void MainWindow::RefreshArpeggiatorPanel() noexcept
+    void ClipEditorController::RefreshArpeggiatorPanel() noexcept
     {
         try
         {
@@ -263,7 +264,7 @@ namespace winrt::midisequencer::implementation
                 return;
             }
 
-            auto const clip = seq::FindClip(m_doc, m_editorClipId);
+            auto const clip = seq::FindClip(App().m_doc, ClipId());
 
             if (clip == nullptr || !seq::IsArpeggiator(*clip))
             {
@@ -309,13 +310,13 @@ namespace winrt::midisequencer::implementation
     // ---------------------------------------------------------------- Octaves
 
     _Use_decl_annotations_
-    controls::Border MainWindow::MakeArpOctavesCard(seq::GeneratorSettings const& generator, GeneratorEdit const& edit)
+    controls::Border ClipEditorController::MakeArpOctavesCard(seq::GeneratorSettings const& generator, GeneratorEdit const& edit)
     {
         using namespace strumparts;
 
-        auto const weak = get_weak();
-        auto const clipId = m_editorClipId;
-        auto const clip = seq::FindClip(m_doc, clipId);
+        auto const weak = WeakEditor();
+        auto const clipId = ClipId();
+        auto const clip = seq::FindClip(App().m_doc, clipId);
         auto const now = clip != nullptr ? ArpeggiatorNotesNow(*clip) : ArpNotesNow{};
         auto const octaves = std::clamp<uint8_t>(generator.ArpOctaves, 1, seq::MaximumArpeggiatorOctaves);
 
@@ -325,9 +326,9 @@ namespace winrt::midisequencer::implementation
         controls::Grid top{};
         top.ColumnSpacing(8);
         AddColumns(top, { xaml::GridLengthHelper::Auto(), Star() });
-        top.Children().Append(Heading(res::GetString(L"ArpOctaves"), BrushFor(m_palette.Text2)));
+        top.Children().Append(Heading(res::GetString(L"ArpOctaves"), App().BrushFor(App().m_palette.Text2)));
 
-        auto detail = Text(winrt::hstring{ OctavesDetail(now, octaves) }, BrushFor(m_palette.Text3), 11);
+        auto detail = Text(winrt::hstring{ OctavesDetail(now, octaves) }, App().BrushFor(App().m_palette.Text3), 11);
         detail.TextAlignment(xaml::TextAlignment::Right);
         automation::AutomationProperties::SetLiveSetting(detail, automation::Peers::AutomationLiveSetting::Polite);
         controls::Grid::SetColumn(detail, 1);
@@ -372,7 +373,7 @@ namespace winrt::midisequencer::implementation
         auto keys = MakeGeneratorCanvas([weak, clipId](canvas::CanvasDrawingSession const& ds, float width, float height)
         {
             auto s = weak.get();
-            auto const drawn = s ? seq::FindClip(s->m_doc, clipId) : nullptr;
+            auto const drawn = s ? seq::FindClip(s->App().m_doc, clipId) : nullptr;
 
             if (drawn == nullptr || !seq::IsArpeggiator(*drawn) || width <= 0 || height <= BracketRoom)
             {
@@ -397,12 +398,12 @@ namespace winrt::midisequencer::implementation
             auto const right = seq::PianoKeyBox(first, last, width, keyHeight, high);
             auto const x0 = left.X;
             auto const x1 = right.X + right.Width;
-            ds.DrawLine(x0, 2.0f, x1, 2.0f, s->m_palette.Accent, 1.5f);
-            ds.DrawLine(x0, 2.0f, x0, BracketRoom - 1.0f, s->m_palette.Accent, 1.5f);
-            ds.DrawLine(x1, 2.0f, x1, BracketRoom - 1.0f, s->m_palette.Accent, 1.5f);
+            ds.DrawLine(x0, 2.0f, x1, 2.0f, s->App().m_palette.Accent, 1.5f);
+            ds.DrawLine(x0, 2.0f, x0, BracketRoom - 1.0f, s->App().m_palette.Accent, 1.5f);
+            ds.DrawLine(x1, 2.0f, x1, BracketRoom - 1.0f, s->App().m_palette.Accent, 1.5f);
 
             ds.Transform(winrt::Windows::Foundation::Numerics::make_float3x2_translation(0.0f, BracketRoom));
-            DrawPianoKeys(ds, s->m_palette, first, last, width, keyHeight,
+            DrawPianoKeys(ds, s->App().m_palette, first, last, width, keyHeight,
                 [&numbers](int32_t note) { return std::binary_search(numbers.begin(), numbers.end(), static_cast<uint8_t>(std::clamp(note, 0, 127))) && note >= 0 && note <= 127; }, -1);
             ds.Transform(winrt::Windows::Foundation::Numerics::float3x2::identity());
         });
@@ -419,16 +420,16 @@ namespace winrt::midisequencer::implementation
     // ---------------------------------------------------------------- what it plays
 
     _Use_decl_annotations_
-    controls::Border MainWindow::MakeArpPreviewCard(seq::GeneratorSettings const& generator, GeneratorEdit const& edit)
+    controls::Border ClipEditorController::MakeArpPreviewCard(seq::GeneratorSettings const& generator, GeneratorEdit const& edit)
     {
         using namespace strumparts;
 
-        auto const weak = get_weak();
-        auto const clipId = m_editorClipId;
-        auto const clip = seq::FindClip(m_doc, clipId);
+        auto const weak = WeakEditor();
+        auto const clipId = ClipId();
+        auto const clip = seq::FindClip(App().m_doc, clipId);
         auto const now = clip != nullptr ? ArpeggiatorNotesNow(*clip) : ArpNotesNow{};
-        auto const label = BrushFor(m_palette.Text2);
-        auto const secondary = BrushFor(m_palette.Text3);
+        auto const label = App().BrushFor(App().m_palette.Text2);
+        auto const secondary = App().BrushFor(App().m_palette.Text3);
         auto const drag = std::make_shared<LengthDrag>();
         drag->Length = generator.NoteLength;
         drag->Start = generator.NoteLength;
@@ -457,7 +458,7 @@ namespace winrt::midisequencer::implementation
         auto const layoutFor = [weak, clipId]() -> std::optional<Layout>
         {
             auto s = weak.get();
-            auto const drawn = s ? seq::FindClip(s->m_doc, clipId) : nullptr;
+            auto const drawn = s ? seq::FindClip(s->App().m_doc, clipId) : nullptr;
 
             if (drawn == nullptr || !seq::IsArpeggiator(*drawn))
             {
@@ -472,7 +473,7 @@ namespace winrt::midisequencer::implementation
             layout.Length = static_cast<int64_t>(steps) * layout.StepTicks;
 
             // Where the pass is, while it plays.
-            layout.Playhead = s->PlayingGeneratorStep(*drawn) >= 0 && s->m_editorClipId == clipId ? s->m_editorPlayhead : -1;
+            layout.Playhead = s->PlayingGeneratorStep(*drawn) >= 0 && s->ClipId() == clipId ? s->m_editorPlayhead : -1;
 
             if (!layout.Numbers.empty())
             {
@@ -502,8 +503,8 @@ namespace winrt::midisequencer::implementation
                 roll.push_back(genpictures::RollNote{ static_cast<int64_t>(i) * layout->StepTicks, length, layout->Numbers[i], 0.85 });
             }
 
-            auto const meter = seq::MeterAtTick(s->m_doc.Meter, FirstPlacementTick(s->m_doc, s->m_editorTrackId, clipId));
-            genpictures::DrawPassRoll(ds, s->m_palette, width, height, roll, layout->Length, seq::TicksPerBeat(meter), seq::TicksPerBar(meter), {}, layout->Playhead);
+            auto const meter = seq::MeterAtTick(s->App().m_doc.Meter, FirstPlacementTick(s->App().m_doc, s->TrackId(), clipId));
+            genpictures::DrawPassRoll(ds, s->App().m_palette, width, height, roll, layout->Length, seq::TicksPerBeat(meter), seq::TicksPerBar(meter), {}, layout->Playhead);
         });
 
         preview.Height(PreviewHeight);
@@ -632,7 +633,7 @@ namespace winrt::midisequencer::implementation
         auto lengthRow = Row(10);
 
         controls::NumberBox length{};
-        length.Style(LookUpStyle(RootGrid(), L"SmallNumberBoxStyle"));
+        length.Style(LookUpStyle(ResourceRoot(), L"SmallNumberBoxStyle"));
         length.Minimum(1);
         length.Maximum(1600);
         length.SmallChange(5);
@@ -661,7 +662,7 @@ namespace winrt::midisequencer::implementation
     // ---------------------------------------------------------------- Order
 
     _Use_decl_annotations_
-    controls::Border MainWindow::MakeArpOrderCard(seq::GeneratorSettings const& generator, GeneratorEdit const& edit)
+    controls::Border ClipEditorController::MakeArpOrderCard(seq::GeneratorSettings const& generator, GeneratorEdit const& edit)
     {
         std::vector<PictureTile> tiles{};
 

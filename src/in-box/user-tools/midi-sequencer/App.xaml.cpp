@@ -23,6 +23,23 @@ namespace winrt::midisequencer::implementation
         UnhandledException({ this, &App::OnUnhandledException });
     }
 
+    App::~App() noexcept
+    {
+        try
+        {
+            if (m_window)
+            {
+                // Break the borrowed-window ownership cycle after dispatch ends.
+                // The provider's guarded, logged XAML cleanup after shutdown is accepted here.
+                // If idle release was dropped, Chrome may still retain the window until process exit.
+                // That remaining cycle is an accepted source-only limitation, not runtime-verified.
+                winrt::get_self<MainWindow>(m_window.as<winrt::midisequencer::MainWindow>())->ReleaseShellAtTeardown();
+            }
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to release the shell during application teardown.")
+        m_window = nullptr;
+    }
+
     _Use_decl_annotations_
     void App::OnUnhandledException(
         foundation::IInspectable const& sender,

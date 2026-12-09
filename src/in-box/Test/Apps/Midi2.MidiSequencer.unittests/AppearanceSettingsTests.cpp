@@ -8,6 +8,9 @@
 #include "AppearanceSettingsTests.h"
 #include "AppearanceSettings.h"
 #include "FakeAppearanceSettings.h"
+#include "ShellSettingsJournal.h"
+
+#include <winrt/base.h>
 
 #include <initializer_list>
 #include <optional>
@@ -20,6 +23,136 @@
 
 using namespace WEX::TestExecution;
 using namespace midisequencer;
+
+namespace
+{
+    struct FakeShellAppearance
+    {
+        FakeShellAppearance() { winrt::init_apartment(winrt::apartment_type::multi_threaded); }
+        ~FakeShellAppearance() noexcept { winrt::uninit_apartment(); }
+        FakeShellAppearance(FakeShellAppearance const&) = delete;
+        FakeShellAppearance& operator=(FakeShellAppearance const&) = delete;
+
+        docking::Appearance Value{};
+        bool Available{ true };
+        size_t Applies{};
+
+        ShellAppearanceAccess Access()
+        {
+            return {
+                [this]() -> std::optional<docking::Appearance>
+                {
+                    if (!Available) { return std::nullopt; }
+                    return Value;
+                },
+                [this](docking::Appearance const& value)
+                {
+                    if (!Available) { throw std::runtime_error("No fake shell host."); }
+                    Value = value;
+                    ++Applies;
+                }
+            };
+        }
+    };
+}
+
+void AppearanceSettingsTests::WindowingAppearanceRoundTripsWithoutSongEdits()
+{
+    Sequence song{};
+    UndoStack undo{};
+    EditJournal journal{ undo };
+    FakeAppearance settings{};
+    AppearanceSettingsAdapter adapter{ journal, settings.Access() };
+    FakeShellAppearance host{};
+    ShellSettingsJournal composite{ journal, adapter, host.Access() };
+    auto const before = host.Value;
+    auto after = before;
+    after.paneSpacing = 8;
+
+    composite.ApplyAppearance(after);
+    VERIFY_IS_FALSE(journal.CanUndo());
+    VERIFY_IS_TRUE(composite.RecordAppearance(L"Pane spacing") == SettingApplyResult::Done);
+    VERIFY_ARE_EQUAL(size_t{ 1 }, journal.UndoEntryCount());
+    VERIFY_IS_FALSE(undo.CanUndo());
+    auto const undone = journal.Undo(song, &composite);
+    VERIFY_IS_TRUE(undone.Result.IsDone());
+    VERIFY_IS_FALSE(undone.ChangedSong());
+    VERIFY_IS_TRUE(host.Value.SameAs(before));
+    VERIFY_ARE_EQUAL(size_t{ 0 }, journal.UndoEntryCount());
+    VERIFY_ARE_EQUAL(size_t{ 1 }, journal.RedoEntryCount());
+    auto const redone = journal.Redo(song, &composite);
+    VERIFY_IS_TRUE(redone.Result.IsDone());
+    VERIFY_IS_FALSE(redone.ChangedSong());
+    VERIFY_IS_TRUE(host.Value.SameAs(after));
+    VERIFY_ARE_EQUAL(size_t{ 1 }, journal.UndoEntryCount());
+    VERIFY_ARE_EQUAL(size_t{ 0 }, journal.RedoEntryCount());
+    VERIFY_ARE_EQUAL(size_t{ 3 }, host.Applies);
+}
+
+void AppearanceSettingsTests::WindowingAppearanceRejectsStaleAndMissingHosts()
+{
+    UndoStack undo{};
+    EditJournal journal{ undo };
+    FakeAppearance settings{};
+    AppearanceSettingsAdapter adapter{ journal, settings.Access() };
+    FakeShellAppearance host{};
+    ShellSettingsJournal composite{ journal, adapter, host.Access() };
+    auto const before = docking::AppearanceToJson(host.Value);
+    host.Value.paneSpacing = 8;
+    auto const after = docking::AppearanceToJson(host.Value);
+    VERIFY_IS_TRUE(composite.ApplyIfUnchanged(WindowingAppearanceKey, before, after) == SettingApplyResult::Changed);
+    VERIFY_ARE_EQUAL(size_t{ 0 }, host.Applies);
+    composite.ApplyAppearance(host.Value);
+    host.Available = false;
+    VERIFY_IS_TRUE(composite.ApplyIfUnchanged(WindowingAppearanceKey, after, before) == SettingApplyResult::Gone);
+    VERIFY_IS_TRUE(composite.RecordAppearance(L"Pane spacing") == SettingApplyResult::Gone);
+    VERIFY_ARE_EQUAL(size_t{ 1 }, host.Applies);
+    VERIFY_IS_FALSE(journal.CanUndo());
+}
+
+void AppearanceSettingsTests::WindowingAppearanceRejectsBadHistoryAndDelegatesOtherKeys()
+{
+    Sequence song{};
+    UndoStack undo{};
+    EditJournal journal{ undo };
+    FakeAppearance settings{};
+    AppearanceSettingsAdapter adapter{ journal, settings.Access() };
+    FakeShellAppearance host{};
+    ShellSettingsJournal composite{ journal, adapter, host.Access() };
+    auto const current = docking::AppearanceToJson(host.Value);
+    VERIFY_IS_TRUE(composite.ApplyIfUnchanged(WindowingAppearanceKey, L"{", current) == SettingApplyResult::Failed);
+    VERIFY_IS_TRUE(composite.ApplyIfUnchanged(WindowingAppearanceKey, current, L"{") == SettingApplyResult::Failed);
+    VERIFY_ARE_EQUAL(size_t{ 0 }, host.Applies);
+
+    VERIFY_IS_TRUE(adapter.Change(L"settings.theme", L"2").IsDone());
+    VERIFY_IS_TRUE(journal.Undo(song, &composite).Result.IsDone());
+    VERIFY_ARE_EQUAL(std::wstring{ L"0" }, settings.Values.at(AppearanceSetting::Theme));
+    VERIFY_IS_TRUE(journal.Redo(song, &composite).Result.IsDone());
+    VERIFY_ARE_EQUAL(std::wstring{ L"2" }, settings.Values.at(AppearanceSetting::Theme));
+    VERIFY_ARE_EQUAL(size_t{ 0 }, host.Applies);
+}
+
+void AppearanceSettingsTests::WindowingAppearanceApplierDoesNotRecord()
+{
+    UndoStack undo{};
+    EditJournal journal{ undo };
+    FakeAppearance settings{};
+    AppearanceSettingsAdapter adapter{ journal, settings.Access() };
+    FakeShellAppearance host{};
+    ShellSettingsJournal composite{ journal, adapter, host.Access() };
+    auto appearance = host.Value;
+    appearance.paneSpacing = 8;
+    composite.ApplyAppearance(appearance);
+    VERIFY_IS_FALSE(journal.CanUndo());
+    host.Value.paneSpacing = 12;
+    VERIFY_IS_TRUE(composite.RecordAppearance(L"Pane spacing") == SettingApplyResult::Changed);
+    VERIFY_IS_FALSE(journal.CanUndo());
+
+    composite.ApplyAppearance(host.Value);
+    VERIFY_IS_TRUE(composite.RecordAppearance(L"Pane spacing") == SettingApplyResult::Done);
+    VERIFY_IS_FALSE(journal.CanUndo());
+    VERIFY_IS_TRUE(composite.RecordAppearance(L"Pane spacing") == SettingApplyResult::Failed);
+}
 
 void AppearanceSettingsTests::ChangeUndoAndRedoUseOneApplyPath()
 {

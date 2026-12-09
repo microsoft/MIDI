@@ -49,6 +49,11 @@ namespace winrt::midisequencer::implementation
             try
             {
                 auto const window = weak.get();
+                if (window && state->Context)
+                {
+                    state->Context->GestureActive = window->GestureActive() ||
+                        (window->m_appearanceSettings && window->m_appearanceSettings->ColorEditActive());
+                }
                 for (auto const& [id, reference] : state->Items)
                 {
                     auto const item = reference.get();
@@ -63,7 +68,17 @@ namespace winrt::midisequencer::implementation
 
                     auto const name = window->m_applicationCommands->Name(id, *state->Context);
                     auto const keys = window->m_commandRegistry.Effective(id);
-                    auto const hint = keys.empty() ? std::wstring{} : commandkit::DisplayText(keys.front());
+                    std::wstring hint{};
+                    for (auto const& key : keys)
+                    {
+                        auto const text = commandkit::DisplayText(key);
+                        hint = hint.empty() ? text : std::wstring{ ::midisequencer::resources::FormatString(
+                            L"ShellShortcutAlternatives", hint, text) };
+                    }
+                    if (hint.empty() && id == L"file.closeWindow")
+                    {
+                        hint = commandkit::DisplayText(commandkit::KeyChord{ VK_F4, commandkit::Alt });
+                    }
                     if (auto const toggle = item.try_as<controls::ToggleMenuFlyoutItem>())
                     {
                         toggle.Text(name);
@@ -262,6 +277,7 @@ namespace winrt::midisequencer::implementation
                 MIDIAPP_CATCH_AND_LOG(L"Unable to release a closed menu's context.")
             });
         }
+        m_refreshShellMenu = refresh;
         return bar;
     }
 }

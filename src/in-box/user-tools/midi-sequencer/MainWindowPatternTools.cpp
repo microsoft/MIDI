@@ -13,26 +13,27 @@
 
 #include "pch.h"
 #include "MainWindow.xaml.h"
+#include "ClipEditorWidgets.h"
 
 namespace winrt::midisequencer::implementation
 {
     _Use_decl_annotations_
-    void MainWindow::UsePatternTool(seq::PatternTool tool) noexcept
+    void ClipEditorController::UsePatternTool(seq::PatternTool tool) noexcept
     {
         try
         {
             m_pattern.SetTool(tool);
 
             // One of the group is always on, so a click on the one that's on leaves it on.
-            PatternSelectToggle().IsChecked(tool == seq::PatternTool::Select);
-            PatternDrawToggle().IsChecked(tool == seq::PatternTool::Draw);
-            PatternEraseToggle().IsChecked(tool == seq::PatternTool::Erase);
+            Widgets().PatternSelectToggle.IsChecked(tool == seq::PatternTool::Select);
+            Widgets().PatternDrawToggle.IsChecked(tool == seq::PatternTool::Draw);
+            Widgets().PatternEraseToggle.IsChecked(tool == seq::PatternTool::Erase);
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to change the pattern editor's tool.")
     }
 
     _Use_decl_annotations_
-    bool MainWindow::OnPatternToolKey(winrt::Windows::System::VirtualKey key) noexcept
+    bool ClipEditorController::OnPatternToolKey(winrt::Windows::System::VirtualKey key) noexcept
     {
         try
         {
@@ -75,19 +76,19 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    void MainWindow::OnPatternSelectClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
+    void ClipEditorController::OnPatternSelectClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
     {
         UsePatternTool(seq::PatternTool::Select);
     }
 
     _Use_decl_annotations_
-    void MainWindow::OnPatternDrawClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
+    void ClipEditorController::OnPatternDrawClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
     {
         UsePatternTool(seq::PatternTool::Draw);
     }
 
     _Use_decl_annotations_
-    void MainWindow::OnPatternEraseClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
+    void ClipEditorController::OnPatternEraseClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
     {
         UsePatternTool(seq::PatternTool::Erase);
     }

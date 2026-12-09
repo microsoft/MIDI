@@ -16,11 +16,19 @@ public:
         TEST_CLASS_PROPERTY(L"TestClassification", L"Unit")
     END_TEST_CLASS()
 
+    TEST_METHOD(DefaultLayoutKeepsToolbarArrangementAndBottomEditors);
+    TEST_METHOD(FixedPanesUseTheirDefaultHosts);
     TEST_METHOD(EditorTabsBecomeOneSlotWithoutChangingTheLiveLayout);
     TEST_METHOD(FloatingAndCollapsedGroupsKeepTheirPlacement);
     TEST_METHOD(ReferencesDoNotRetainDocumentIds);
     TEST_METHOD(SlotsSurviveSavingAgain);
     TEST_METHOD(InvalidLayoutIsRejected);
+    TEST_METHOD(NewEditorsUseTheBottomGroup);
+    TEST_METHOD(EmptyEditorSlotsCanBeReopened);
+    TEST_METHOD(OpeningAnEditorConsumesAStoredSlotAndItsReferences);
+    TEST_METHOD(SavedSlotsAreUsedBeforeExistingEditorGroups);
+    TEST_METHOD(ReopeningAConsumedSlotLeavesOtherSlotsIntact);
+    TEST_METHOD(OpeningACollapsedSlotKeepsItsPlacement);
     TEST_METHOD(FullScreenStageGetsAHostWithoutCollapsedPeers);
     TEST_METHOD(AnAlreadySeparateStageKeepsItsHost);
     TEST_METHOD(FloatingFromMainKeepsOtherPanesAndRejectsMissingOnes);

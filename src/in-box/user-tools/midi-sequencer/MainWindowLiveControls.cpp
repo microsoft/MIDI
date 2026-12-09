@@ -15,6 +15,7 @@
 
 #include "pch.h"
 #include "MainWindow.xaml.h"
+#include "ClipEditorWidgets.h"
 
 #include "GeneratorControls.h"
 #include "Intensity.h"
@@ -129,12 +130,12 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    void MainWindow::AttachControllerMenu(xaml::UIElement const& element, std::wstring const& target)
+    void MainWindow::AttachControllerMenu(xaml::UIElement const& element, std::wstring const& target, std::optional<ClipEditorWeak> pane)
     {
         controls::MenuFlyout menu{};
 
         // Filled as it opens, for the clip the editor shows then.
-        menu.Opening([weak = get_weak(), target](foundation::IInspectable const& sender, foundation::IInspectable const&)
+        menu.Opening([weak = get_weak(), target, pane](foundation::IInspectable const& sender, foundation::IInspectable const&)
         {
             try
             {
@@ -142,7 +143,8 @@ namespace winrt::midisequencer::implementation
                 auto const flyout = sender.as<controls::MenuFlyout>();
                 flyout.Items().Clear();
 
-                if (!s)
+                auto const view = pane ? pane->get() : ClipEditorRef{};
+                if (!s || (pane && !view))
                 {
                     return;
                 }
@@ -150,7 +152,7 @@ namespace winrt::midisequencer::implementation
                 // Intensity and Variation belong to the sequence, not to the clip the editor shows
                 // (design section 75). Their mappings are the sequence's, and their clip id is empty.
                 auto const forSequence = seq::SequenceControlRange(target).has_value();
-                auto const clipId = forSequence ? std::wstring{} : s->m_editorClipId;
+                auto const clipId = forSequence ? std::wstring{} : (view ? view->ClipId() : s->m_editorClipId);
                 std::vector<seq::ControllerMapping> const* mappings{ &s->m_doc.Controllers };
 
                 if (!forSequence)
@@ -178,11 +180,11 @@ namespace winrt::midisequencer::implementation
                 controls::FontIcon learnIcon{};
                 learnIcon.Glyph(L"\uE7C9");
                 learn.Icon(learnIcon);
-                learn.Click([weak, clipId, target](auto&&, auto&&)
+                learn.Click([weak, clipId, target, pane](auto&&, auto&&)
                 {
                     if (auto window = weak.get())
                     {
-                        window->StartControllerLearn(clipId, target);
+                        window->StartControllerLearn(clipId, target, pane);
                     }
                 });
                 flyout.Items().Append(learn);
@@ -190,9 +192,9 @@ namespace winrt::midisequencer::implementation
                 controls::MenuFlyoutItem forget{};
                 forget.Text(res::GetString(L"LiveControlForget"));
                 forget.IsEnabled(mapping != nullptr);
-                forget.Click([weak, clipId, target](auto&&, auto&&)
+                forget.Click([weak, clipId, target, pane](auto&&, auto&&)
                 {
-                    if (auto window = weak.get())
+                    if (auto window = weak.get(); window && (!pane || pane->get()))
                     {
                         window->ForgetController(clipId, target);
                     }
@@ -208,10 +210,11 @@ namespace winrt::midisequencer::implementation
     // ---------------------------------------------------------------- Learn
 
     _Use_decl_annotations_
-    void MainWindow::StartControllerLearn(std::wstring const& clipId, std::wstring const& target) noexcept
+    void MainWindow::StartControllerLearn(std::wstring const& clipId, std::wstring const& target, std::optional<ClipEditorWeak> pane) noexcept
     {
         try
         {
+            if (pane && !pane->get()) { return; }
             StopControllerLearn(false);
 
             // An empty clip id is the sequence's Intensity or Variation (design section 75).
@@ -251,6 +254,7 @@ namespace winrt::midisequencer::implementation
 
             m_controlLearnClip = clipId;
             m_controlLearnTarget = target;
+            m_controlLearnPane = std::move(pane);
 
             if (m_controlLearnTimer == nullptr)
             {
@@ -298,6 +302,7 @@ namespace winrt::midisequencer::implementation
             auto const wasLearning = !m_controlLearnTarget.empty();
             m_controlLearnClip.clear();
             m_controlLearnTarget.clear();
+            m_controlLearnPane.reset();
 
             if (sayWhy && wasLearning)
             {
@@ -337,6 +342,12 @@ namespace winrt::midisequencer::implementation
 
             auto const clipId = std::exchange(m_controlLearnClip, {});
             auto const target = std::exchange(m_controlLearnTarget, {});
+            auto const pane = std::exchange(m_controlLearnPane, std::nullopt);
+            if (pane && !pane->get())
+            {
+                PrepareConnectionsAsync();
+                return;
+            }
 
             // The device by its name, so the sequence finds it on another PC, with its id as a hint.
             seq::EndpointRef endpoint{ std::wstring{}, endpointId };
@@ -876,6 +887,10 @@ namespace winrt::midisequencer::implementation
                     UpdateGeneratorToolbar();
                     QueueGeneratorPanelUpdate();
                 }
+                ForEachClipEditorPane([this](auto& pane)
+                {
+                    if (m_controlEdits.contains(pane.ClipId()) && pane.EditorShowsGenerator()) { pane.RefreshEditor(); }
+                });
             }
 
             auto const playing = m_engine != nullptr && m_engine->IsPlaying();
@@ -981,31 +996,31 @@ namespace winrt::midisequencer::implementation
     // ---------------------------------------------------------------- Freeze
 
     _Use_decl_annotations_
-    void MainWindow::OnGeneratorFreezeClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
+    void ClipEditorController::OnGeneratorFreezeClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
     {
         try
         {
-            if (m_engine != nullptr && !m_editorClipId.empty())
+            if (App().m_engine != nullptr && !ClipId().empty())
             {
-                auto const on = GeneratorFreezeToggle().IsChecked() != nullptr && GeneratorFreezeToggle().IsChecked().GetBoolean();
-                m_engine->SetGeneratorFrozen(m_editorClipId, on);
+                auto const on = Widgets().GeneratorFreezeToggle.IsChecked() != nullptr && Widgets().GeneratorFreezeToggle.IsChecked().GetBoolean();
+                App().m_engine->SetGeneratorFrozen(ClipId(), on);
             }
 
             UpdateFreezeButton();
-            UpdateRemoteFeedback();
+            App().UpdateRemoteFeedback();
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to freeze the generator.")
     }
 
-    void MainWindow::UpdateFreezeButton() noexcept
+    void ClipEditorController::UpdateFreezeButton() noexcept
     {
         try
         {
-            auto const clip = seq::FindClip(m_doc, m_editorClipId);
+            auto const clip = seq::FindClip(App().m_doc, ClipId());
             auto const shows = clip != nullptr && clip->Generator.has_value() && clip->Generator->ChangesEachPass;
 
-            GeneratorFreezeToggle().Visibility(shows ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
-            GeneratorFreezeToggle().IsChecked(shows && m_engine != nullptr && m_engine->IsGeneratorFrozen(m_editorClipId));
+            Widgets().GeneratorFreezeToggle.Visibility(shows ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
+            Widgets().GeneratorFreezeToggle.IsChecked(shows && App().m_engine != nullptr && App().m_engine->IsGeneratorFrozen(ClipId()));
         }
         catch (...)
         {
@@ -1068,6 +1083,7 @@ namespace winrt::midisequencer::implementation
             }
 
             UpdateFreezeButton();
+            ForEachClipEditorPane([](auto& pane) { pane.UpdateFreezeButton(); });
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to freeze the track's generators.")
     }

@@ -24,14 +24,14 @@ namespace docking::ui
         }
 
         m_touchInput = touch;
-        std::erase_if(m_splitterHits, [touch](auto& entry)
+        std::erase_if(m_splitterHits, [this, touch](auto& entry)
             {
                 if (!entry.first.get())
                 {
                     return true;
                 }
 
-                entry.second(touch);
+                CallApp(entry.second, touch);
                 return false;
             });
     }

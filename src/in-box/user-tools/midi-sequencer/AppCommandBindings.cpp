@@ -396,9 +396,9 @@ namespace midisequencer
                 registered.lineName = info.Id;
                 registered.hasDialog = info.HasDialog;
                 registered.standard = info.Standard;
-                if (info.DefaultKey.key != 0)
+                for (auto const key : { info.DefaultKey, info.AlternateDefaultKey })
                 {
-                    registered.defaults.push_back(commandkit::Shortcut{ { info.DefaultKey } });
+                    if (key.key != 0) { registered.defaults.push_back(commandkit::Shortcut{ { key } }); }
                 }
 
                 // UndoStack/EditJournal already record the canonical operation. CommandKit must

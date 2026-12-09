@@ -292,6 +292,7 @@ namespace docking::ui
 
             if (auto active = node.ActivePane())
             {
+                // None for a pane being retired (RetirePane): the body stays empty.
                 auto content = ContentFor(*active);
 
                 try
@@ -300,10 +301,15 @@ namespace docking::ui
                 }
                 catch (winrt::hresult_error const&)
                 {
-                    // WinUI wouldn't move this content to another window: make it again here.
                     LOG_CAUGHT_EXCEPTION();
-                    m_content.erase(*active);
-                    view->body.Child(ContentFor(*active));
+
+                    // WinUI wouldn't move this content to another window: make it again here. Not
+                    // for a pane being retired: the app has finished with it.
+                    if (!m_registrations.Withdrawn(*active))
+                    {
+                        m_content.erase(*active);
+                        view->body.Child(ContentFor(*active));
+                    }
                 }
             }
 
@@ -492,7 +498,7 @@ namespace docking::ui
                 {
                     if (m_options.defaultLayout)
                     {
-                        ApplyLayout(m_options.defaultLayout());
+                        ApplyLayout(CallApp(m_options.defaultLayout));
                     }
                 });
             empty.Children().Append(bring);

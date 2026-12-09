@@ -8,7 +8,10 @@
 #include "SequencerShortcutsTests.h"
 #include "SequencerShortcuts.h"
 #include "AppCommand.h"
+#include "AppCommandBindings.h"
+#include "..\..\..\user-tools\app-components\windowing\src\shortcuts\ShortcutsPolicy.h"
 
+#include <algorithm>
 #include <chrono>
 #include <filesystem>
 #include <fstream>
@@ -43,11 +46,13 @@ namespace
         return shortcut.chords.empty() ? commandkit::KeyChord{} : shortcut.chords.front();
     }
 
-    void Add(_Inout_ commandkit::CommandRegistry& registry, _In_ std::wstring const& id, _In_ std::wstring_view keys)
+    void Add(_Inout_ commandkit::CommandRegistry& registry, _In_ std::wstring const& id,
+        _In_ std::wstring_view keys, _In_ std::wstring scope = {})
     {
         commandkit::CommandInfo info{};
         info.id = id;
         info.name = id;
+        info.scope = std::move(scope);
         if (!keys.empty())
         {
             info.defaults.push_back(Keys(keys));
@@ -196,17 +201,20 @@ void SequencerShortcutsTests::ParityMatchesTheMappedDefaults()
     // Every mapped default key is one the documentation gives that command.
     for (auto const& command : MappedCommands())
     {
-        if (command.DefaultKey.key == 0)
+        for (auto const key : { command.DefaultKey, command.AlternateDefaultKey })
         {
-            continue;
-        }
+            if (key.key == 0) { continue; }
 
-        auto const finding = FindingFor(findings, command.Id);
-        VERIFY_IS_NOT_NULL(finding, std::wstring{ command.Id }.c_str());
-        if (finding)
-        {
-            VERIFY_ARE_EQUAL(static_cast<int>(ShortcutParity::Matches), static_cast<int>(finding->Kind), finding->CommandId.c_str());
-            VERIFY_ARE_EQUAL(commandkit::ToText(command.DefaultKey), finding->Registered);
+            auto const registered = commandkit::ToText(key);
+            auto const finding = std::find_if(findings.begin(), findings.end(), [&](auto const& entry)
+            {
+                return entry.CommandId == command.Id && entry.Registered == registered;
+            });
+            VERIFY_IS_TRUE(finding != findings.end(), std::wstring{ command.Id }.c_str());
+            if (finding != findings.end())
+            {
+                VERIFY_ARE_EQUAL(static_cast<int>(ShortcutParity::Matches), static_cast<int>(finding->Kind), finding->CommandId.c_str());
+            }
         }
     }
 }
@@ -244,7 +252,7 @@ void SequencerShortcutsTests::ParityFindsEveryKindOfMismatch()
     finding = FindingFor(findings, L"transport.stepBarBack");
     VERIFY_IS_NOT_NULL(finding);
     VERIFY_ARE_EQUAL(static_cast<int>(ShortcutParity::Pending), static_cast<int>(finding->Kind));
-    VERIFY_ARE_EQUAL(std::wstring{ L"Page Up" }, finding->Documented);
+    VERIFY_ARE_EQUAL(std::wstring{ L"Num -" }, finding->Documented);
 
     // A part's own key: a default is checked against it, but none is required.
     finding = FindingFor(findings, L"arrange.setRazor");
@@ -267,13 +275,25 @@ void SequencerShortcutsTests::ParityFindsEveryKindOfMismatch()
     // The not-documented findings come after the documented ones.
     VERIFY_ARE_EQUAL(std::wstring{ L"test.extra" }, findings.back().CommandId);
 
-    // One finding for each id.
+    // Without alternate defaults, there is one finding for each id.
     for (size_t index = 0; index < findings.size(); ++index)
     {
         for (size_t other = index + 1; other < findings.size(); ++other)
         {
             VERIFY_ARE_NOT_EQUAL(findings[index].CommandId, findings[other].CommandId);
         }
+    }
+    auto redo = Mapped(L"edit.redo", L"Ctrl+Y");
+    redo.AlternateDefaultKey = { 'Q', commandkit::Ctrl | commandkit::Shift };
+    auto const alternate = CheckShortcutParity(std::span<CommandInfo const>{ &redo, 1 });
+    auto const missing = std::find_if(alternate.begin(), alternate.end(), [](auto const& entry)
+    {
+        return entry.CommandId == L"edit.redo" && entry.Registered == L"Ctrl+Shift+Q";
+    });
+    VERIFY_IS_TRUE(missing != alternate.end());
+    if (missing != alternate.end())
+    {
+        VERIFY_ARE_EQUAL(static_cast<int>(ShortcutParity::NotDocumented), static_cast<int>(missing->Kind));
     }
 }
 
@@ -429,6 +449,181 @@ void SequencerShortcutsTests::ViewKeepsTheSetlistKeysAndRefusesConflicts()
 
     // A documented key is its own command's.
     VERIFY_IS_FALSE(ShortcutRefusalNote(empty, L"stage.setlistNext", Keys(L"F8")).has_value());
+}
+
+void SequencerShortcutsTests::AssignmentTakesExactKeysFromOverlappingCommands()
+{
+    commandkit::CommandRegistry registry{};
+    Add(registry, L"test.assigned", L"", L"pane:arrangement");
+    Add(registry, L"test.default", L"Ctrl+Q");
+    Add(registry, L"test.separate", L"Ctrl+Q", L"pane:mixer");
+    Add(registry, L"test.prefix", L"Ctrl+Q, Ctrl+R");
+
+    auto const refusal = commandkit::ui::AddShortcut({}, registry, L"test.assigned", Keys(L"Ctrl+Q"));
+    VERIFY_ARE_EQUAL(static_cast<int>(commandkit::ui::ShortcutRefusal::Kind::None), static_cast<int>(refusal.kind));
+    VERIFY_IS_TRUE(registry.Effective(L"test.assigned") == std::vector{ Keys(L"Ctrl+Q") });
+    VERIFY_IS_TRUE(registry.Effective(L"test.default").empty());
+    VERIFY_IS_TRUE(registry.IsOverridden(L"test.default"));
+    VERIFY_IS_TRUE(registry.Effective(L"test.separate") == std::vector{ Keys(L"Ctrl+Q") });
+    VERIFY_IS_FALSE(registry.IsOverridden(L"test.separate"));
+    VERIFY_IS_TRUE(registry.Effective(L"test.prefix") == std::vector{ Keys(L"Ctrl+Q, Ctrl+R") });
+    // The shared assignment path marks a prefix-only conflict as overridden without removing it.
+    VERIFY_IS_TRUE(registry.IsOverridden(L"test.prefix"));
+    auto const conflicts = registry.FindConflicts();
+    VERIFY_IS_TRUE(std::any_of(conflicts.begin(), conflicts.end(), [](auto const& conflict)
+    {
+        return conflict.kind == commandkit::Conflict::Kind::App &&
+            conflict.commandId == L"test.assigned" && conflict.otherCommandId == L"test.prefix";
+    }));
+}
+
+void SequencerShortcutsTests::LoadedOverridesTakeExactDefaults()
+{
+    TempFolder folder{};
+    commandkit::CommandRegistry registry{};
+    Add(registry, L"test.first", L"");
+    Add(registry, L"test.second", L"");
+    commandkit::CommandInfo defaults{};
+    defaults.id = L"test.defaults";
+    defaults.name = defaults.id;
+    defaults.defaults = { Keys(L"Ctrl+Q"), Keys(L"Ctrl+W"), Keys(L"Ctrl+R") };
+    VERIFY_IS_TRUE(registry.Register(std::move(defaults)));
+    registry.SetOverride(L"test.first", { Keys(L"Ctrl+Q") });
+    registry.SetOverride(L"test.second", { Keys(L"Ctrl+W") });
+    auto const file = ShortcutsFileIn(folder.Path());
+    VERIFY_IS_TRUE(registry.SaveOverridesFile(file));
+    registry.ClearAllOverrides();
+
+    SequencerShortcutStore store{ registry, file };
+    VERIFY_IS_TRUE(store.Load());
+    VERIFY_IS_TRUE(registry.Effective(L"test.first") == std::vector{ Keys(L"Ctrl+Q") });
+    VERIFY_IS_TRUE(registry.Effective(L"test.second") == std::vector{ Keys(L"Ctrl+W") });
+    VERIFY_IS_TRUE(registry.Effective(L"test.defaults") == std::vector{ Keys(L"Ctrl+R") });
+    VERIFY_IS_TRUE(registry.IsOverridden(L"test.defaults"));
+    VERIFY_ARE_EQUAL(size_t{ 2 }, store.OverrideFindings().size());
+    for (auto const& finding : store.OverrideFindings())
+    {
+        VERIFY_ARE_EQUAL(static_cast<int>(ShortcutOverrideFindingKind::DefaultRemoved), static_cast<int>(finding.Kind));
+        VERIFY_ARE_EQUAL(std::wstring{ L"test.defaults" }, finding.OtherCommandId);
+    }
+
+    VERIFY_IS_TRUE(store.Save());
+    registry.ClearAllOverrides();
+    VERIFY_IS_TRUE(store.Load());
+    VERIFY_IS_TRUE(registry.Effective(L"test.defaults") == std::vector{ Keys(L"Ctrl+R") });
+    VERIFY_IS_TRUE(store.OverrideFindings().empty());
+}
+
+void SequencerShortcutsTests::LoadedOverridesKeepUserAndPrefixConflicts()
+{
+    TempFolder folder{};
+    commandkit::CommandRegistry registry{};
+    Add(registry, L"test.first", L"");
+    Add(registry, L"test.second", L"");
+    Add(registry, L"test.prefix", L"Ctrl+K, Ctrl+C");
+    registry.SetOverride(L"test.first", { Keys(L"Ctrl+Q"), Keys(L"Ctrl+K") });
+    registry.SetOverride(L"test.second", { Keys(L"Ctrl+Q") });
+    auto const file = ShortcutsFileIn(folder.Path());
+    VERIFY_IS_TRUE(registry.SaveOverridesFile(file));
+    registry.ClearAllOverrides();
+
+    SequencerShortcutStore store{ registry, file };
+    VERIFY_IS_TRUE(store.Load());
+    std::vector<commandkit::Shortcut> const first{ Keys(L"Ctrl+Q"), Keys(L"Ctrl+K") };
+    VERIFY_IS_TRUE(registry.Effective(L"test.first") == first);
+    VERIFY_IS_TRUE(registry.Effective(L"test.second") == std::vector{ Keys(L"Ctrl+Q") });
+    VERIFY_IS_TRUE(registry.Effective(L"test.prefix") == std::vector{ Keys(L"Ctrl+K, Ctrl+C") });
+    VERIFY_IS_FALSE(registry.IsOverridden(L"test.prefix"));
+    auto const& findings = store.OverrideFindings();
+    VERIFY_IS_TRUE(std::any_of(findings.begin(), findings.end(), [](auto const& finding)
+    {
+        return finding.Kind == ShortcutOverrideFindingKind::UserConflict &&
+            finding.CommandId == L"test.first" && finding.OtherCommandId == L"test.second";
+    }));
+    VERIFY_IS_TRUE(std::any_of(findings.begin(), findings.end(), [](auto const& finding)
+    {
+        return finding.Kind == ShortcutOverrideFindingKind::PrefixConflict &&
+            finding.CommandId == L"test.first" && finding.OtherCommandId == L"test.prefix";
+    }));
+    auto const conflicts = registry.FindConflicts();
+    for (auto const other : { L"test.second", L"test.prefix" })
+    {
+        VERIFY_IS_TRUE(std::any_of(conflicts.begin(), conflicts.end(), [other](auto const& conflict)
+        {
+            return conflict.kind == commandkit::Conflict::Kind::App &&
+                conflict.commandId == L"test.first" && conflict.otherCommandId == other;
+        }));
+    }
+}
+
+void SequencerShortcutsTests::StockSequencerAndDockingDefaultsDoNotConflict()
+{
+    commandkit::CommandRegistry registry{};
+    ApplicationCommandHost host{};
+    host.ReadContext = [] { return CommandContext{}; };
+    host.Enablement = [](ApplicationCommand, CommandContext const&) { return CommandEnablement{}; };
+    host.Run = [](ApplicationCommandRequest, CommandCompletion) { VERIFY_FAIL(L"No command should run."); };
+    host.Text = EchoKey;
+    host.Report = [](std::wstring_view, CommandResult const&) { VERIFY_FAIL(L"No command should report."); };
+    AppCommandBindings bindings{ registry, std::move(host) };
+    VERIFY_IS_TRUE(bindings.Register().IsDone());
+    auto const sequencerCount = registry.Commands().size();
+    for (auto const& [id, keys] : {
+        std::pair{ L"file.new", L"Ctrl+N" }, { L"file.open", L"Ctrl+O" },
+        { L"file.save", L"Ctrl+S" }, { L"file.saveAs", L"Ctrl+Shift+S" },
+        { L"edit.undo", L"Ctrl+Z" }, { L"edit.cut", L"Ctrl+X" },
+        { L"edit.copy", L"Ctrl+C" }, { L"edit.paste", L"Ctrl+V" },
+        { L"edit.selectAll", L"Ctrl+A" }, { L"arrange.deleteSelection", L"Delete" },
+        { L"settings.open", L"Ctrl+Comma" }, { L"app.onlineHelp", L"F1" },
+        { L"transport.playStop", L"Space" }, { L"transport.stop", L"Num 0" },
+        { L"transport.goToStart", L"Home" }, { L"transport.goToSongEnd", L"End" },
+        { L"transport.stepBarBack", L"Num -" }, { L"transport.stepBarForward", L"Num +" },
+        { L"record.record", L"Num *" }, { L"tempo.loop", L"Num /" } })
+    {
+        VERIFY_IS_TRUE(registry.Effective(id) == std::vector{ Keys(keys) }, id);
+        if (std::wstring_view{ id } == L"edit.selectAll")
+        {
+            VERIFY_IS_FALSE(ShortcutRefusalNote(registry, id, Keys(keys)).has_value(), id);
+        }
+    }
+    std::vector<commandkit::Shortcut> const redo{ Keys(L"Ctrl+Y"), Keys(L"Ctrl+Shift+Z") };
+    VERIFY_IS_TRUE(registry.Effective(L"edit.redo") == redo);
+    // Alt+F4 remains native active-window close, not an app-wide exit from a floating pane.
+    VERIFY_IS_TRUE(registry.Effective(L"file.closeWindow").empty());
+
+    // app-components\windowing\src\view\DockCommands.cpp:774-783, 967, 1025.
+    // Model-only snapshot of all 12 keyed provider commands; no DockManager or XAML is created.
+    constexpr std::pair<wchar_t const*, wchar_t const*> dockingDefaults[]{
+        { L"window.nextGroup", L"F6" },
+        { L"window.previousGroup", L"Shift+F6" },
+        { L"window.switcher", L"Ctrl+Tab" },
+        { L"window.switcherBack", L"Ctrl+Shift+Tab" },
+        { L"window.nextTab", L"Ctrl+Page Down" },
+        { L"window.previousTab", L"Ctrl+Page Up" },
+        { L"window.moveTabRight", L"Ctrl+Shift+Page Down" },
+        { L"window.moveTabLeft", L"Ctrl+Shift+Page Up" },
+        { L"window.paneMenu", L"Alt+Minus" },
+        { L"window.groupMenu", L"Shift+Alt+Minus" },
+        { L"window.closePane", L"Ctrl+F4" },
+        { L"window.fill", L"Shift+Alt+Enter" },
+    };
+    VERIFY_ARE_EQUAL(size_t{ 12 }, std::size(dockingDefaults));
+    for (auto const& [id, keys] : dockingDefaults) { Add(registry, id, keys); }
+    auto const registered = registry.Commands();
+    VERIFY_ARE_EQUAL(sequencerCount + std::size(dockingDefaults), registered.size());
+    VERIFY_ARE_EQUAL(std::wstring{ dockingDefaults[0].first }, registered.at(sequencerCount)->id);
+    for (auto const& conflict : registry.FindConflicts())
+    {
+        if (conflict.kind != commandkit::Conflict::Kind::App) { continue; }
+        bool const firstDocking = conflict.commandId.starts_with(L"window.");
+        bool const secondDocking = conflict.otherCommandId.starts_with(L"window.");
+        VERIFY_IS_TRUE(firstDocking == secondDocking, conflict.reason.c_str());
+    }
+    registry.SetOverride(L"edit.redo", { Keys(L"Ctrl+Shift+Q") });
+    auto const saved = registry.OverridesToJson();
+    registry.ClearAllOverrides();
+    VERIFY_IS_TRUE(registry.LoadOverrides(saved));
+    VERIFY_IS_TRUE(registry.Effective(L"edit.redo") == std::vector{ Keys(L"Ctrl+Shift+Q") });
 }
 
 void SequencerShortcutsTests::StoreRoundTripsAndResets()

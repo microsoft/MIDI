@@ -121,6 +121,12 @@ namespace settingskit::ui
         // The style for one of the window's parts; null for the built-in one. Optional.
         std::function<winrt::Microsoft::UI::Xaml::Style(StylePart part)> style;
 
+        // Called once for each number box a settings row makes, after the page sets its range,
+        // steps, spin buttons and validation, and before the row gives it a value, a name or its
+        // change handler. For an app's own control conventions, such as where the spin buttons
+        // show. Don't change the box's value or range, or replace it. Empty: the page's own setup.
+        std::function<void(winrt::Microsoft::UI::Xaml::Controls::NumberBox const& box)> configureNumberBox;
+
         // The commands that change settings, and the names of their parameters. setCommand takes
         // the path and the value; resetCommand takes the path, or the tab.
         std::wstring setCommand = L"settings.set";

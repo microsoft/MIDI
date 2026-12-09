@@ -13,6 +13,7 @@
 #include "DockText.h"
 #include "DockControls.h"
 #include "HostWindow.h"
+#include "DockState.h"
 #include "DockTrace.h"
 
 namespace docking::ui
@@ -192,8 +193,14 @@ namespace docking::ui
                         {
                             if (tab->pane == was)
                             {
-                                host->Window().DispatcherQueue().TryEnqueue(winrt::Microsoft::UI::Dispatching::DispatcherQueuePriority::Low, [weak = tab->get_weak()]
+                                auto opening = OpeningOf(was);
+                                host->Window().DispatcherQueue().TryEnqueue(winrt::Microsoft::UI::Dispatching::DispatcherQueuePriority::Low, [weak = tab->get_weak(), opening]
                                     {
+                                        if (!opening.Unchanged())
+                                        {
+                                            return;
+                                        }
+
                                         if (auto t = weak.get())
                                         {
                                             t->Focus(xaml::FocusState::Keyboard);
@@ -238,7 +245,7 @@ namespace docking::ui
 
         if (m_options.layoutChanged)
         {
-            m_options.layoutChanged();
+            CallApp(m_options.layoutChanged);
         }
 
         return true;
@@ -254,7 +261,7 @@ namespace docking::ui
 
         if (m_options.layoutChanged)
         {
-            m_options.layoutChanged();
+            CallApp(m_options.layoutChanged);
         }
 
         auto node = m_layout.FindNode(group);
@@ -280,8 +287,15 @@ namespace docking::ui
         }
 
         // A press anywhere else in the window: the pane slides away once this event is over.
-        winrt::Microsoft::UI::Dispatching::DispatcherQueue::GetForCurrentThread().TryEnqueue([this]
+        auto opening = OpeningOf(m_slidOut);
+        winrt::Microsoft::UI::Dispatching::DispatcherQueue::GetForCurrentThread().TryEnqueue([this, opening]
             {
+                // Not after the manager went, or once that id was retired and opened again.
+                if (!opening.alive.lock() || (m_slidOut == opening.pane && !opening.Unchanged()))
+                {
+                    return;
+                }
+
                 Guarded(L"slide away", [&] { HideSlideOut(false); });
             });
     }

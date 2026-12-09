@@ -12,6 +12,7 @@
 
 #include "pch.h"
 #include "MainWindow.xaml.h"
+#include "ClipEditorWidgets.h"
 
 #include "SequencePattern.h"
 #include "SequencePatternSlide.h"
@@ -96,11 +97,11 @@ namespace winrt::midisequencer::implementation
         }
     }
 
-    void MainWindow::AddPatternSlideButton() noexcept
+    void ClipEditorController::AddPatternSlideButton() noexcept
     {
         try
         {
-            auto const style = RootGrid().Resources().Lookup(winrt::box_value(L"SubtleSmallButtonStyle")).as<xaml::Style>();
+            auto const style = ResourceRoot().Resources().Lookup(winrt::box_value(L"SubtleSmallButtonStyle")).as<xaml::Style>();
 
             controls::FontIcon icon{};
             icon.Glyph(L"\uE8AB");
@@ -126,7 +127,7 @@ namespace winrt::midisequencer::implementation
             // Built as it opens, from the pattern open then.
             controls::Flyout flyout{};
             flyout.Placement(controls::Primitives::FlyoutPlacementMode::BottomEdgeAlignedLeft);
-            flyout.Opening([weak = get_weak()](foundation::IInspectable const& sender, foundation::IInspectable const&)
+            flyout.Opening([weak = WeakEditor()](foundation::IInspectable const& sender, foundation::IInspectable const&)
             {
                 try
                 {
@@ -137,7 +138,7 @@ namespace winrt::midisequencer::implementation
                         return;
                     }
 
-                    auto const clip = seq::FindClip(strong->m_doc, strong->m_editorClipId);
+                    auto const clip = seq::FindClip(strong->App().m_doc, strong->ClipId());
 
                     if (clip == nullptr || !clip->Pattern.has_value() || clip->Pattern->Mode != seq::PatternMode::Melodic)
                     {
@@ -171,7 +172,7 @@ namespace winrt::midisequencer::implementation
                         text.Children().Append(Text(res::GetString(choice.NameKey)));
 
                         auto help = Text(res::GetString(choice.HelpKey), 11);
-                        help.Foreground(strong->BrushFor(strong->m_palette.Text3));
+                        help.Foreground(strong->App().BrushFor(strong->App().m_palette.Text3));
                         text.Children().Append(help);
 
                         controls::RadioButton item{};
@@ -257,12 +258,12 @@ namespace winrt::midisequencer::implementation
 
             button.Flyout(flyout);
             m_patternSlideButton = button;
-            PatternToolbarItems().Children().Append(button);
+            Widgets().PatternToolbarItems.Children().Append(button);
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to add the slide button.")
     }
 
-    void MainWindow::UpdatePatternSlideButton() noexcept
+    void ClipEditorController::UpdatePatternSlideButton() noexcept
     {
         try
         {
@@ -271,7 +272,7 @@ namespace winrt::midisequencer::implementation
                 return;
             }
 
-            auto const clip = seq::FindClip(m_doc, m_editorClipId);
+            auto const clip = seq::FindClip(App().m_doc, ClipId());
             auto const melodic = clip != nullptr && clip->Pattern.has_value() && clip->Pattern->Mode == seq::PatternMode::Melodic;
 
             // Only a melodic pattern's steps slide.

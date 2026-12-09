@@ -10,7 +10,7 @@ The command registry must outlive the manager. Don't invoke its docking commands
 
 Destroying the manager closes its own windows, including floats whose WinUI Window objects are still held by the app. It never closes the borrowed main window. Each host disconnects its hooks and releases its appearance before closing an owned window.
 
-Keep one close decision. Use `mainWindowMayClose` to return false while the app asks about unsaved work. When the answer allows closing, call `CloseMain()`. Save layout and finish shutdown in `mainWindowClosing`. Don't also ask or finalize shutdown from a separate AppWindow.Closing handler. Callbacks must not destroy the manager while it is handling an event. Destroy it after that event returns.
+Keep one close decision. Use `mainWindowMayClose` to return false while the app asks about unsaved work. When the answer allows closing, call `CloseMain()`. Save layout and finish shutdown in `mainWindowClosing`. Don't also ask or finalize shutdown from a separate AppWindow.Closing handler. Callbacks must not destroy the manager while it is handling an event. Destroy it after that event returns, or from a `ReleaseWhenIdle` callback (see "Destroying the manager").
 
 # Application-owned appearance
 
@@ -50,12 +50,13 @@ Application focus policy belongs in this callback, not in the library. Don't sta
 
 | Field | Meaning |
 | --- | --- |
-| `kind` | `Start`, `Change` (operations and commands), `Drag`, `SlideOut`, `Activate` (another tab shown in a docked group), `Apply` (`ApplyLayout`), `Undo`, `Redo`, `Rebuild` (an appearance change) or `MainClose`. |
+| `kind` | `Start`, `Change` (operations and commands), `Drag`, `SlideOut`, `Activate` (another tab shown in a docked group), `Apply` (`ApplyLayout`), `Undo`, `Redo`, `Rebuild` (an appearance change), `MainClose` or `Retire` (`RetirePane` on an open pane). |
 | `canRefuse` | False only for the first `Start` and for `MainClose`; the answer is ignored. |
 | `rebuild` | True when every shown pane's content is removed and attached again, also in the same host. False only for `Activate`, which swaps one group's content. |
 | `before`, `after` | Copies of the layout before and after. |
 | `slidOutBefore`, `slidOutAfter` | The slid-out pane before and after; the layout doesn't record it. |
 | `panes` | Each affected pane with its `from` and `to` windows, `shownBefore` (its content is attached now) and `shownAfter`. `HostChanges()` and `Leaves()` summarize them. When `rebuild` is false, only panes whose content goes in or out are listed. |
+| `retired` | For `Retire`, the pane being taken out for good. It isn't in `panes`; every other pane is. Empty for every other kind. |
 | `hostsAdded`, `hostsRemoved`, `hostsPlaced` | Windows whose native host is created, destroyed, or moved to its saved placement. |
 
 Hosts are identified by `WindowId`. A host lives as long as its window stays in the layout, so a pane whose `from` and `to` match stays in the same native window, even when `rebuild` is true. Use `HostChanges()` or `hostsRemoved` to detect a real host change; a same-host rebuild isn't one. `Leaves()` is true when content shown now stops showing or moves to another host. `PaneSpec::mayClose` is still asked first for a user close and isn't a substitute for this check; the transition is checked when the close is carried out.
@@ -73,6 +74,7 @@ A refusal leaves the following:
 | Docking a dragged window at a guide, canceling a tear-off | The window stays floating where it was released, and its placement is recorded. A torn-off pane is reported as a float gesture. |
 | Appearance rebuild | The current visual tree stays. The new values are stored and the next rebuild uses them; `SetAppearance(GetAppearance())` retries. |
 | `Start` on a running manager | Nothing changes. |
+| `RetirePane` | Returns `Refused`. The layout, history, focus and every other pane stay as they were; the pane stays withdrawn (see "Retiring a dynamic pane"). |
 
 The first `Start` has no content to keep. `MainClose` follows `mainWindowMayClose`, which is where the app finishes pending edits before it approves the close.
 
@@ -84,9 +86,82 @@ The destructor isn't a transition; it detaches content as described under hostin
 
 `DockOptions::normalPlacement(window, measured)` is optional. The manager calls it wherever it records a host's on-screen placement in the layout: `Snapshot` (and so saved layouts and the undo point that `ApplyLayout` adds), the end of a native move or resize, and a dragged window that stays floating. Return the app's remembered normal placement while a full-screen or other presenter owns the window's rectangle, or nullopt to keep the measured placement. The library doesn't record placement on presenter changes; `AppWindow.Changed` updates only the caption glyph and the minimized state. The callback must not change the layout or destroy the manager.
 
+# Retiring a dynamic pane
+
+An app that makes panes while it runs, such as one editor for each open document, can take one out for good when the thing it shows is deleted. Closing it isn't enough: `RegisterPane` with the same id keeps the cached content, and a closed pane stays in the closed panes' places and in undo and redo, so the pane menu, `OpenPane` or an undo could show the old content again. `RetirePane` removes it. It's opt-in; panes that are never retired behave as before.
+
+`DockManager::Registration(pane)` returns a `docking::PaneRegistration` (`model\PaneRegistrations.h`): the pane's id, its registration number and its opening number. Each `RegisterPane` call makes a new registration number. A layout change that opens the pane when it wasn't open makes a new opening number, which becomes current only when that change can no longer roll back; moving the pane doesn't change it. A pane that hasn't been opened since it was registered has opening 0. The numbers are never 0 otherwise and never reused in the process. A handle means something only to the manager that returned it: keep the manager with it, take it after the opening the app means, and don't build one from an id.
+
+`RetirePane(registration, ready)` takes that registration out once the app has finished with the pane's content: it has saved or dropped the pane's input and retired anything bound to it. It returns a `PaneRetirement`:
+
+| Result | Meaning | What the app does |
+| --- | --- | --- |
+| `Retired` | The registration, its spec and its cached content are gone. The pane is out of the layout, the closed panes' places, the slide-out, focus and recent-pane records, and every undo and redo layout; the steps themselves stay, in order. `PanesRegistered` handlers have run. | Save the layout if it keeps one. The id can be registered again as a new pane. |
+| `Stale` | The handle isn't the pane's registration and opening now: the id was registered again, closed and opened again, already retired, or the handle came from another manager. Nothing changed. | Don't retry with that handle. |
+| `Busy` | Work that can't be interrupted is running: a layout change or transition, a tab or window drag that holds the pointer or moves a window, a keyboard move, the window switcher, a close question that hasn't finished, a native move or resize, a call into the app, or a queued step of one of them. | Retry from `ready`. |
+| `Refused` | `mayTransition` refused the `Retire` transition. Nothing else changed. | Report it; don't retry in a loop. |
+| `Failed` | Preparing the change failed and rolled back. The error went to `reportError`. | Report it. |
+| `Incomplete` | The pane is retired, as for `Retired`, but building the windows again failed. The error went to `reportError`, and `PanesRegistered` handlers have run. | Treat the pane as retired. |
+
+`RetirePane` doesn't throw. Its errors, and those of `ready` callbacks and of `PanesRegistered` handlers it runs, are logged and passed to `DockOptions::reportError`. `Failed` comes only before the pane is gone; once it's gone, an error doesn't change that, and the result is `Retired`, or `Incomplete` when the windows weren't built again.
+
+## Withdrawn panes
+
+A matching handle withdraws the registration as soon as `RetirePane` is called, whatever it returns. A withdrawn pane stays withdrawn until a later `RetirePane` with the same handle returns `Retired` or `Incomplete`:
+
+- It can't open. `OpenPane` and `OpenPaneBeside` return false for it, and so do the menus and commands that use them; a menu built before the withdrawal can still list it, but choosing it opens nothing. A layout from `Start`, `ApplyLayout`, undo or redo loses it when it isn't open now; every other pane in that layout is unchanged.
+- `RegisterPane` with its id throws `winrt::hresult_illegal_state_change` and changes nothing, so its spec and content can't be replaced.
+- Its content isn't made again, and its cached content is given only to a host it's already in. When a layout change that opens the pane is running as it's withdrawn, including one whose preparation calls the app that retires it, the change goes ahead, but the pane's body stays empty and its cached content isn't handed to any host, before or after the change is published.
+- While it's open it can still move with other changes, and their transitions list it as usual. The app should leave nothing usable in it: remove the retired content from the container it gave the pane, and skip only that pane's entry in its transition checks while it waits. Every other pane's checks stay.
+- The handle keeps matching, also after a running change gives the pane a new opening, so the retry can finish it. A newer registration of the id can't exist until then.
+
+## Busy and ready
+
+`ready` is optional. When the result is `Busy`, the manager keeps it and calls it once, from the UI thread's dispatcher, after the last work that made the call `Busy` has finished, including steps that work queued. A close question finishes when its done or close action has run, not when the app answers it. Each check calls at most one `ready` callback, so each one sees the manager as the one before it left it. Call `RetirePane` with the same handle from it. Another change can start before then, so the retry can be `Busy` again; pass `ready` again. `ready` isn't called for any other result, or once the manager is destroyed. Don't poll.
+
+A tab or group drag is `Busy` from a press that captures the pointer until its release or lost capture, and a torn-off or moving window until it's dropped. Only a press that captures the pointer reorders tabs or tears a tab or group off. When WinUI doesn't let a tab or group header capture the pointer, the press still activates the tab (and a click on an edge tab still slides its pane out), but it holds nothing and dragging it does nothing; press again to drag. A drag, and each step it queues, acts only on the opening of the pane it pressed. Closing and reopening that pane invalidates the press. Tab reordering also stops without moving a tab if the group's tabs change. This tab-list check covers reordering, not tearing off a pane or group.
+
+## The Retire transition
+
+Retiring a closed pane changes no host and needs no transition. Retiring an open pane is a transition of kind `Retire` (see "Transition hooks"). The pane's `mayClose` isn't asked, and the transition's `retired` field names it but `panes` doesn't list it: the app has finished with it. Every other shown or attached pane is listed as for any rebuild, because all content is detached and the hosts are built again. A floating window left with no panes closes. `canRefuse` is true. As for every transition, `mayTransition` and `transitionFinished` must not destroy the manager.
+
+The handle is checked again after each call into the app and just before the change is final; if it no longer matches, the change rolls back and the result is `Stale`. The pane is gone before `transitionFinished` runs, so a pane the app registers with the same id from then on, including from a `PanesRegistered` handler, is a new registration that nothing in this retirement touches. An exception from `transitionFinished` after a completed change is reported, and the result is still `Retired`. There's no `layoutChanged` callback and no announcement.
+
+If the retired pane had focus, focus goes where `ClosePane` would put it: the tab before it in its group, or else the first group of its window, or of the main window when its window closes. That happens only when nothing in `transitionFinished` moved focus, focused a pane or registered the id again.
+
+## Queued steps
+
+Steps the manager queues for later, such as focusing a pane, showing or hiding a slide-out, reordering a tab, leaving a filled window or running a pane menu item, check that the pane's opening is the one they were queued for. They do nothing once the pane is retired (even if its id is registered again, before or after it's opened), or closed and opened again, or the manager is gone. Registering a live pane's spec again doesn't stop them. A step that focuses a pane's content also checks that the same host still shows it. A tab or edge tab press keeps the opening it pressed, and its release, its tear-off and its slide-out use that one, never the pane the id names by then.
+
+# Destroying the manager
+
+`ReleaseWhenIdle(done)` finishes an explicit shutdown that starts inside the manager's own work, such as `mainWindowClosing`. Call it on the manager's UI thread. The manager keeps `done` and calls it once, later, from the dispatcher, never from inside `ReleaseWhenIdle`. It runs when the manager is in no call into the app and nothing that makes `RetirePane` `Busy` is left: no drag, keyboard move, switcher, close question, transition, rebuild, window move or queued step of one. `done` may destroy the manager. Apart from after an event returns, it is the one place the app may do that.
+
+`ReleaseWhenIdle` changes nothing: no registration, layout, history, host or content, and it starts no retirement and no transition. `RetirePane`'s results and its `ready` callbacks don't change. When both are waiting, the `ready` callbacks run first, one per check, in their order; then the `done` callbacks, oldest first, one per check. So a retirement that was `Busy` gets its retry before shutdown. Work a `ready` callback starts delays `done` until that work ends too.
+
+`done` isn't called once the manager is destroyed. If the dispatcher stops (the thread's message loop ends) before `done` runs, it's dropped. Then destroy the manager from the app's own teardown, outside any call from the manager: with no message loop there are no events, so no manager call is in progress. `ReleaseWhenIdle` never throws. Called off the UI thread, or when it can't keep `done`, it reports the error to the log and `DockOptions::reportError` and drops `done`. An exception from `done` is logged, and reported when the manager is still there.
+
+The manager counts its calls into the app separately from the work that makes `RetirePane` `Busy`, so a `RetirePane` called from one of them answers as before. A call into the app that runs a nested message loop, such as a modal dialog, delays `done` until it returns. These calls are counted: `PanesRegistered`, `AppearanceChanged` and `PaneTitleChanged` handlers, `ready` and `done`, a pane's `create` (counted until `ContentFor` returns), `usesEscape` and `defaultPlace`, `layoutChanged`, `lockChanged`, `defaultLayout`, `mainWindowMayClose`, `mainTitleContent`, `floatingTitleContent` and `attachHostAppearance` (counted while the manager makes a host), `recordUndo`, the appearance applier, `TrackSplitter` callbacks, `reportError`, `routeShortcut`, and the command registry's key handling, command starts and reports. These are covered by the work that makes `RetirePane` `Busy` instead: `mayTransition` and `transitionFinished`, `mainWindowClosing` (to the end of the main window's close), `normalPlacement`, `mayClose` questions and `AskPanesMayClose`'s `done`, and the `ChangeLayout` operation. The cleanup returned by `attachHostAppearance` runs while a host is taken down, which happens in a rebuild or in the manager's destructor. It is not counted, and it must not run a nested message loop.
+
+# Saving the last layout
+
+`LayoutStore::SaveLast` replaces the last-arrangement file in the user folder. `LoadLast` returns nothing whenever it can't use that file, whatever the reason. To tell the reasons apart, call `LayoutStore::ReadLast` at startup. It returns a `LastLayout` whose `status` is one of these:
+
+| Status | Meaning |
+|---|---|
+| `Missing` | Windows reported that the file or its folder isn't there. |
+| `Loaded` | `layout` holds the arrangement. |
+| `Unreadable` | The file couldn't be opened or read: access denied, a sharing violation, a folder with the file's name, an I/O error, a file too large to read, or any other open failure. |
+| `Invalid` | The file was read but isn't a layout: it's empty, isn't UTF-8 or JSON, has no numeric `format` or one less than 1, or its layout is rejected. |
+| `Unsupported` | Its `format` is newer than `LayoutFormat`, for example a file a later version wrote. |
+
+Turn on automatic last-layout saves only after `Missing` or `Loaded`. After `Unreadable`, `Invalid` or `Unsupported`, start from the default layout and don't call `SaveLast` for the rest of that run, so the file stays as it is. `ReadLast` never changes or deletes the file. Its status is a snapshot from when it ran; it doesn't follow later changes to the file. `error` says why the file wasn't used, for logs.
+
+A damaged layout file is never used and never stops the others. `FromJson` returns nothing, with a reason, for a value of the wrong JSON type anywhere in the file, rather than throwing. `List` leaves such a file out, and `Load` and `Rename` return nothing with that reason. A number too large or too small for the whole number it's read as, such as a tab index or `order`, takes that type's nearest limit.
+
 # Deferred window checks
 
-The routing unit tests cover unset and custom policy, key direction and modifiers, floating-window identity, held-key release and Escape precedence. The transition unit tests cover the gate's order, refusal, failure outcomes and reentrancy, and the description of hosts and shown panes. Window behavior needs a live WinUI check. These checks are not claimed as passed by a compile:
+The routing unit tests cover unset and custom policy, key direction and modifiers, floating-window identity, held-key release and Escape precedence. The transition unit tests cover the gate's order, refusal, failure outcomes and reentrancy, and the description of hosts and shown panes. The model tests cover registration and opening numbers, stale handles, withdrawal, withheld content, and removing a pane from layouts and history. The file tests cover each last-layout load status, and wrong-typed and out-of-range values in layout files. Window behavior needs a live WinUI check. These checks are not claimed as passed by a compile:
 
 - Compare the supplied window and main host HWNDs; starting docking must not create another main window. Float a pane and confirm only that floating window is new.
 - Accept a valid `mainContentHost` at the app's actual construction point. Check before load and template application when a ContentControl or another templated parent is involved; its visual parent chain may not exist yet.
@@ -104,8 +179,13 @@ The routing unit tests cover unset and custom policy, key direction and modifier
 - Exercise `CloseApprovedMain()` directly, as the failed `PostMessageW` fallback does. Check one shutdown callback, one cleanup per host, no second approval question and no live floating windows afterward.
 - Retain a floating WinUI Window object, destroy the manager and check that its native window is closed. Keep the borrowed main alive and create a fresh manager there.
 - Invoke appearance commands by ID and line-name alias. Backdrop changes must be unavailable; All must still reset library-only controls without changing the app's background.
+- Inspect the Settings and Shortcuts views with a UI Automation tool, docked and floating. Check that every id listed under "AutomationIds" in the README is present with a name. Scroll, search and filter the trees until their items are reused, and rebuild both views; each area and command item must keep its own id, and a shortcuts group row must have none.
 - With no transition hooks, repeat layout commands, drags, tab changes, slide-outs, appearance rebuilds, undo/redo and closing, and compare them with the previous behavior.
 - With transition hooks, refuse each path in the refusal table while a pane holds unsaved input. Check that the input control stays attached with its value and focus, nothing is announced, and history is unchanged. Approve each one and check that the finish arrives once, after the new hosts show and before focus moves.
 - Check the description against what changes on screen: a same-host appearance rebuild, a tab change, a slide-out, floating and docking a pane, closing a floating window's last pane, and `ApplyLayout` with moved windows.
 - Fail a floating host during a transition and check the `RolledBack` or `Incomplete` outcome.
 - Put a floating window in full screen with `normalPlacement` returning its remembered bounds. Save a layout, move and resize it, then check that the saved and restored placement is the normal one.
+- Retire a docked, a floating, a slid-out and a closed pane, each with focus and without. Check that the pane can't come back from the pane menu, the window switcher, `OpenPane`, undo, redo or a loaded layout; that undo and redo still step through the other panes' changes; that focus lands as described; and that the `Retire` transition lists every other shown pane once.
+- Call `RetirePane` during a drag, a keyboard move, the window switcher, a pending `mayClose` answer, a native move and a `transitionFinished` callback. Check `Busy`, that the pane can't open or be registered again while it waits, and that `ready` runs once, after that work and its queued steps finish. Refuse the transition and fail a host, and check `Refused`, `Failed` and `Incomplete` with unrelated placement, history, focus and input unchanged.
+- Retire a pane of a group while another of its tabs is dragged along the tab row. Check `Busy` until the release or lost capture, then `ready`. With a press the tab didn't capture, check that dragging does nothing and the tab is still activated, and that retiring the pressed pane and registering and opening its id again before the release doesn't let the release, a move or an edge tab click act on the new pane.
+- Retire a pane while a change that opens it is being prepared, and register a new pane with the same id from `transitionFinished` and from a `PanesRegistered` handler. Check that the old content is never shown again and that queued focus, slide-out and menu steps from the old pane don't act on the new one.

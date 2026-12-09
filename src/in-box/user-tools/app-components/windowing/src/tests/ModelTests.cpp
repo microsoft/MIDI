@@ -14,6 +14,7 @@
 #include "DockTransition.h"
 #include "EscapeRule.h"
 #include "LayoutHistory.h"
+#include "PaneRegistrations.h"
 
 #include <algorithm>
 #include <optional>
@@ -558,6 +559,78 @@ public:
         layout = *history.Redo(layout);
         VERIFY_ARE_EQUAL(size_t{ 2 }, layout.Windows().size());
         VERIFY_IS_FALSE(history.CanRedo());
+    }
+
+    TEST_METHOD(AForgottenPaneLeavesNoReference)
+    {
+        auto layout = Sample();
+        VERIFY_IS_TRUE(layout.Close(L"tracks"));
+        VERIFY_IS_TRUE(layout.closedHints.at(L"tracks").nextTo == L"editor");
+        NodeId browser = GroupOf(layout, L"browser");
+        VERIFY_IS_TRUE(layout.Collapse(browser, Side::Left));
+        auto const& beside = layout.Collapsed(browser)->beside;
+        VERIFY_IS_TRUE(std::find(beside.begin(), beside.end(), L"editor") != beside.end());
+
+        VERIFY_IS_TRUE(layout.Forget(L"editor"));
+        VerifyTidy(layout);
+        VERIFY_IS_FALSE(layout.Contains(L"editor"));
+        VERIFY_IS_FALSE(layout.closedHints.contains(L"editor"));
+        VERIFY_IS_TRUE((layout.AllPanes() == std::vector<PaneId>{ L"assets", L"markers", L"browser", L"outline" }));
+        auto const& left = layout.Collapsed(browser)->beside;
+        VERIFY_IS_TRUE(std::find(left.begin(), left.end(), L"editor") == left.end());
+        VERIFY_IS_FALSE(left.empty());
+
+        // Tracks keeps the rest of its hint; only the reference to Editor goes.
+        auto const& hint = layout.closedHints.at(L"tracks");
+        VERIFY_IS_TRUE(hint.nextTo.empty());
+        VERIFY_ARE_EQUAL(MainId(layout), hint.window);
+        VERIFY_IS_FALSE(layout.Forget(L"editor"));
+
+        VERIFY_IS_TRUE(layout.Open(L"tracks"));
+        VERIFY_IS_TRUE(layout.Expand(browser));
+        VerifyTidy(layout);
+        VERIFY_IS_FALSE(layout.Contains(L"editor"));
+    }
+
+    TEST_METHOD(ForgettingAPaneKeepsEveryHistoryStep)
+    {
+        auto layout = Sample();
+        LayoutHistory history;
+        history.Push(layout);
+        layout.Float(L"markers", At(0, 0));
+        history.Push(layout);
+        layout.Dock(L"browser", GroupOf(layout, L"tracks"), Side::Center);
+        history.Push(layout);
+        layout.Close(L"assets");
+        layout = *history.Undo(layout);
+
+        VERIFY_IS_TRUE(history.Forget(L"markers"));
+        layout.Forget(L"markers");
+        VERIFY_IS_FALSE(history.Forget(L"markers"));
+
+        // The redo step keeps its own change and Assets' hint, without Markers.
+        layout = *history.Redo(layout);
+        VERIFY_IS_FALSE(history.CanRedo());
+        VERIFY_IS_FALSE(layout.Contains(L"markers"));
+        VERIFY_IS_FALSE(layout.Contains(L"assets"));
+        VERIFY_IS_TRUE(layout.closedHints.contains(L"assets"));
+        VERIFY_ARE_EQUAL(GroupOf(layout, L"browser"), GroupOf(layout, L"tracks"));
+
+        // Every undo step is still there, including the one that only floated Markers.
+        int steps = 0;
+
+        while (history.CanUndo())
+        {
+            layout = *history.Undo(layout);
+            VerifyTidy(layout);
+            VERIFY_IS_FALSE(layout.Contains(L"markers"));
+            VERIFY_IS_TRUE(layout.Contains(L"assets"));
+            ++steps;
+        }
+
+        VERIFY_ARE_EQUAL(3, steps);
+        VERIFY_ARE_EQUAL(size_t{ 1 }, layout.Windows().size());
+        VERIFY_ARE_EQUAL(size_t{ 5 }, layout.AllPanes().size());
     }
 
     // Thousands of random operations: after each one the tree must be tidy, and no pane may be
@@ -1221,6 +1294,43 @@ public:
         VERIFY_IS_TRUE(tracks->Leaves());
     }
 
+    TEST_METHOD(ARetirementDescribesEveryPaneButTheRetiredOne)
+    {
+        auto before = Sample();
+        auto after = before;
+        VERIFY_IS_TRUE(after.Forget(L"editor"));
+        DockTransition transition = Described(DockTransitionKind::Retire);
+        transition.before = before;
+        transition.after = after;
+        transition.retired = L"editor";
+        DescribeDockTransition(transition, HostsOf(before), {}, false);
+
+        // A rebuild: every other shown pane is listed, including the tab shown in its place.
+        VERIFY_IS_TRUE(transition.rebuild);
+        VERIFY_IS_NULL(transition.Find(L"editor"));
+        auto assets = transition.Find(L"assets");
+        VERIFY_IS_NOT_NULL(assets);
+        VERIFY_IS_FALSE(assets->shownBefore);
+        VERIFY_IS_TRUE(assets->shownAfter);
+        VERIFY_IS_NOT_NULL(transition.Find(L"browser"));
+        VERIFY_IS_NOT_NULL(transition.Find(L"tracks"));
+        VERIFY_IS_TRUE(transition.hostsRemoved.empty());
+
+        // Retiring a floating window's only pane removes its host.
+        auto floating = Sample();
+        WindowId window = floating.Float(L"markers", At(0, 0));
+        auto gone = floating;
+        VERIFY_IS_TRUE(gone.Forget(L"markers"));
+        DockTransition fromWindow = Described(DockTransitionKind::Retire);
+        fromWindow.before = floating;
+        fromWindow.after = gone;
+        fromWindow.retired = L"markers";
+        DescribeDockTransition(fromWindow, HostsOf(floating), {}, false);
+        VERIFY_IS_NULL(fromWindow.Find(L"markers"));
+        VERIFY_IS_TRUE(fromWindow.hostsRemoved == std::vector<WindowId>{ window });
+        VERIFY_IS_NOT_NULL(fromWindow.Find(L"editor"));
+    }
+
     TEST_METHOD(OnlyPlacingExistingHostsListsThemAsPlaced)
     {
         auto before = Sample();
@@ -1233,5 +1343,214 @@ public:
 
         auto kept = Describe(DockTransitionKind::Redo, before, after);
         VERIFY_IS_TRUE(kept.hostsPlaced.empty());
+    }
+};
+
+namespace
+{
+    // Sample without Tracks: the layout before Tracks opens.
+    Layout SampleWithoutTracks()
+    {
+        auto layout = Sample();
+        layout.Close(L"tracks");
+        return layout;
+    }
+}
+
+// Which registration and opening of a pane a handle names. The view's use of them (Busy, the
+// rebuild, the queued callbacks that check openings) needs a live app; see hosting.md.
+class PaneRegistrationTests : public WEX::TestClass<PaneRegistrationTests>
+{
+public:
+    TEST_CLASS(PaneRegistrationTests);
+
+    TEST_METHOD(EachRegistrationIsNew)
+    {
+        PaneRegistrations panes;
+        VERIFY_IS_FALSE(static_cast<bool>(panes.Current(L"tracks")));
+
+        auto first = panes.Register(L"tracks");
+        VERIFY_IS_TRUE(static_cast<bool>(first));
+        VERIFY_ARE_EQUAL(uint64_t{ 0 }, first.opening);
+        VERIFY_IS_TRUE(panes.Matches(first));
+
+        // The same id registered again (or by another manager) never matches the old handle.
+        auto second = panes.Register(L"tracks");
+        VERIFY_ARE_NOT_EQUAL(first.registration, second.registration);
+        VERIFY_IS_FALSE(panes.Matches(first));
+        VERIFY_IS_TRUE(panes.Matches(second));
+
+        PaneRegistrations other;
+        auto elsewhere = other.Register(L"tracks");
+        VERIFY_IS_FALSE(panes.Matches(elsewhere));
+        VERIFY_IS_FALSE(panes.Matches(PaneRegistration{}));
+    }
+
+    TEST_METHOD(AnOpeningIsCurrentOnlyOnceItsCommitIsPublished)
+    {
+        PaneRegistrations panes;
+        auto tracks = panes.Register(L"tracks");
+        panes.Register(L"editor");
+        auto closed = SampleWithoutTracks();
+        auto open = Sample();
+
+        // Only the registered pane that the commit places gets an opening. Editor stays where it
+        // was, and Browser isn't registered.
+        auto staged = panes.Stage(closed, open);
+        VERIFY_ARE_EQUAL(size_t{ 1 }, staged.size());
+        VERIFY_IS_TRUE(staged.contains(L"tracks"));
+
+        // A commit that rolls back never publishes, so the handle still matches.
+        VERIFY_IS_TRUE(panes.Matches(tracks));
+        VERIFY_ARE_EQUAL(uint64_t{ 0 }, panes.Opening(L"tracks"));
+
+        panes.Publish(staged);
+        auto placed = panes.Current(L"tracks");
+        VERIFY_ARE_EQUAL(staged.at(L"tracks"), placed.opening);
+        VERIFY_ARE_EQUAL(tracks.registration, placed.registration);
+        VERIFY_IS_FALSE(panes.Matches(tracks));
+        VERIFY_IS_TRUE(panes.Matches(placed));
+
+        // Moving the pane keeps its opening; closing and opening it again doesn't.
+        auto moved = open;
+        moved.Float(L"tracks", At(0, 0));
+        VERIFY_IS_TRUE(panes.Stage(open, moved).empty());
+        auto reopened = panes.Stage(closed, open);
+        VERIFY_ARE_NOT_EQUAL(placed.opening, reopened.at(L"tracks"));
+
+        // An id removed while its commit was prepared stays removed.
+        panes.Remove(L"tracks");
+        panes.Publish(reopened);
+        VERIFY_IS_FALSE(static_cast<bool>(panes.Current(L"tracks")));
+    }
+
+    TEST_METHOD(AWithdrawnPaneCantBeRegisteredOrPlacedAgain)
+    {
+        PaneRegistrations panes;
+        panes.Register(L"tracks");
+        panes.Publish(panes.Stage(SampleWithoutTracks(), Sample()));
+        auto tracks = panes.Current(L"tracks");
+
+        VERIFY_IS_FALSE(panes.Withdraw(PaneRegistration{ L"tracks", tracks.registration, tracks.opening + 1 }));
+        VERIFY_IS_FALSE(panes.Withdrawn(L"tracks"));
+        VERIFY_IS_TRUE(panes.Withdraw(tracks));
+        VERIFY_IS_TRUE(panes.Withdrawn(L"tracks"));
+
+        bool refused = false;
+
+        try
+        {
+            panes.Register(L"tracks");
+        }
+        catch (std::logic_error const&)
+        {
+            refused = true;
+        }
+
+        VERIFY_IS_TRUE(refused);
+        VERIFY_IS_TRUE(panes.Current(L"tracks") == tracks);
+
+        // An opening published after the withdrawal doesn't make the withdrawing handle stale, and
+        // the pane it placed anyway never gets its cached content back.
+        VERIFY_IS_FALSE(panes.Withheld(L"tracks"));
+        panes.Publish(StagedOpenings{ { L"tracks", tracks.opening + 100 } });
+        VERIFY_IS_TRUE(panes.Matches(tracks));
+        VERIFY_IS_TRUE(panes.Withheld(L"tracks"));
+        VERIFY_IS_TRUE(panes.Withdraw(tracks));
+
+        // A layout that would place it again (an undo step, a loaded layout, an Open) loses it;
+        // every other pane stays. While it's still placed, a commit can keep or move it.
+        auto incoming = Sample();
+        VERIFY_IS_TRUE(panes.StripWithdrawn(incoming, SampleWithoutTracks()));
+        VERIFY_IS_FALSE(incoming.Contains(L"tracks"));
+        VERIFY_ARE_EQUAL(size_t{ 5 }, incoming.AllPanes().size());
+        auto kept = Sample();
+        VERIFY_IS_FALSE(panes.StripWithdrawn(kept, Sample()));
+        VERIFY_IS_TRUE(kept.Contains(L"tracks"));
+
+        // Retirement removes it; the id then starts fresh.
+        panes.Remove(L"tracks");
+        VERIFY_IS_FALSE(panes.Matches(tracks));
+        VERIFY_IS_FALSE(panes.Withdrawn(L"tracks"));
+        VERIFY_IS_FALSE(panes.Withheld(L"tracks"));
+        auto again = panes.Register(L"tracks");
+        VERIFY_ARE_NOT_EQUAL(tracks.registration, again.registration);
+        VERIFY_ARE_EQUAL(uint64_t{ 0 }, again.opening);
+    }
+
+    TEST_METHOD(AWithdrawalDuringACommitThatOpensThePaneWithholdsItsContent)
+    {
+        // Placed when withdrawn: it stays usable where it is.
+        PaneRegistrations live;
+        live.Register(L"tracks");
+        live.Publish(live.Stage(SampleWithoutTracks(), Sample()));
+        VERIFY_IS_TRUE(live.Withdraw(live.Current(L"tracks")));
+        VERIFY_IS_FALSE(live.Withheld(L"tracks"));
+
+        // Closed, and an undo that reopens it is being prepared: the withdrawal comes after the
+        // commit staged the opening and before it published it.
+        PaneRegistrations panes;
+        auto editor = panes.Register(L"editor");
+        panes.Register(L"tracks");
+        panes.Publish(panes.Stage(SampleWithoutTracks(), Sample()));
+        auto closedHandle = panes.Current(L"tracks");
+        auto staged = panes.Stage(SampleWithoutTracks(), Sample());
+        VERIFY_IS_TRUE(panes.Withdraw(closedHandle));
+        VERIFY_IS_FALSE(panes.Withheld(L"tracks"));
+        panes.Publish(staged);
+        VERIFY_IS_TRUE(panes.Withheld(L"tracks"));
+
+        // The withdrawing handle still names it, the new opening is current, and nothing else
+        // changed.
+        VERIFY_IS_TRUE(panes.Matches(closedHandle));
+        VERIFY_ARE_EQUAL(staged.at(L"tracks"), panes.Current(L"tracks").opening);
+        VERIFY_IS_TRUE(panes.Matches(panes.Current(L"tracks")));
+        VERIFY_IS_TRUE(panes.Matches(editor));
+        VERIFY_IS_FALSE(panes.Withheld(L"editor"));
+
+        // Withdrawn after the commit published its opening, while it still runs.
+        PaneRegistrations late;
+        late.Register(L"tracks");
+        late.Publish(late.Stage(SampleWithoutTracks(), Sample()));
+        auto opened = late.Current(L"tracks");
+        VERIFY_IS_TRUE(late.Withdraw(opened, true));
+        VERIFY_IS_TRUE(late.Withheld(L"tracks"));
+        VERIFY_IS_TRUE(late.Matches(opened));
+
+        // A stale handle withdraws nothing.
+        PaneRegistrations stale;
+        auto first = stale.Register(L"tracks");
+        stale.Publish(stale.Stage(SampleWithoutTracks(), Sample()));
+        VERIFY_IS_FALSE(stale.Withdraw(first, true));
+        VERIFY_IS_FALSE(stale.Withdrawn(L"tracks"));
+        VERIFY_IS_FALSE(stale.Withheld(L"tracks"));
+    }
+
+    TEST_METHOD(ALineageTellsAnUnplacedPaneFromALaterRegistrationOfItsId)
+    {
+        PaneRegistrations panes;
+        VERIFY_ARE_EQUAL(uint64_t{ 0 }, panes.Lineage(L"tracks"));
+
+        // A spec update keeps it, and placing the pane doesn't change it.
+        panes.Register(L"tracks");
+        auto lineage = panes.Lineage(L"tracks");
+        VERIFY_ARE_NOT_EQUAL(uint64_t{ 0 }, lineage);
+        panes.Register(L"tracks");
+        VERIFY_ARE_EQUAL(lineage, panes.Lineage(L"tracks"));
+        panes.Publish(panes.Stage(SampleWithoutTracks(), Sample()));
+        VERIFY_ARE_EQUAL(lineage, panes.Lineage(L"tracks"));
+
+        // An unplaced pane and the next registration of its id both have opening 0; only the
+        // lineage tells them apart.
+        PaneRegistrations unplaced;
+        unplaced.Register(L"editor");
+        auto first = unplaced.Lineage(L"editor");
+        VERIFY_ARE_EQUAL(uint64_t{ 0 }, unplaced.Opening(L"editor"));
+        unplaced.Remove(L"editor");
+        VERIFY_ARE_EQUAL(uint64_t{ 0 }, unplaced.Lineage(L"editor"));
+        unplaced.Register(L"editor");
+        VERIFY_ARE_EQUAL(uint64_t{ 0 }, unplaced.Opening(L"editor"));
+        VERIFY_ARE_NOT_EQUAL(uint64_t{ 0 }, unplaced.Lineage(L"editor"));
+        VERIFY_ARE_NOT_EQUAL(first, unplaced.Lineage(L"editor"));
     }
 };

@@ -182,6 +182,43 @@ public:
         VERIFY_ARE_EQUAL(std::wstring(L"Touch (larger)"), Describe(f.Get(L"view.density"), Value(L"touch")));
     }
 
+    TEST_METHOD(ListsFindEntriesByValueNotByLabel)
+    {
+        // Two entries that read the same are still two entries, each found by its own value.
+        std::vector<Choice> choices{ { Value(L"left"), L"Same" }, { Value(L"right"), L"Same" }, { Value(12), L"Twelve" } };
+        VERIFY_ARE_EQUAL(size_t{ 0 }, FindChoice(choices, Value(L"left")));
+        VERIFY_ARE_EQUAL(size_t{ 1 }, FindChoice(choices, Value(L"right")));
+
+        // A number matches whether it's kept as a whole number or not, the way Describe reads it.
+        VERIFY_ARE_EQUAL(size_t{ 2 }, FindChoice(choices, Value(12.0)));
+        VERIFY_ARE_EQUAL(NoChoice, FindChoice(choices, Value(12.5)));
+
+        // A label, other text, and an empty list find nothing.
+        VERIFY_ARE_EQUAL(NoChoice, FindChoice(choices, Value(L"Same")));
+        VERIFY_ARE_EQUAL(NoChoice, FindChoice(choices, Value(L"12")));
+        VERIFY_ARE_EQUAL(NoChoice, FindChoice({}, Value(L"left")));
+
+        // A number with a zero label: zero, or no value at all, is the zero entry.
+        Fixture f;
+        auto const& density = f.Get(L"view.density");
+        VERIFY_ARE_EQUAL(size_t{ 1 }, FindChoice(density.choices, Value(L"touch")));
+        std::vector<Choice> sizes{ { Value(0), L"Default" }, { Value(8), L"8 epx" } };
+        VERIFY_ARE_EQUAL(size_t{ 0 }, FindChoice(sizes, Value(0)));
+        VERIFY_ARE_EQUAL(size_t{ 0 }, FindChoice(sizes, Value()));
+        VERIFY_ARE_EQUAL(size_t{ 1 }, FindChoice(sizes, Value(8.0)));
+    }
+
+    TEST_METHOD(FontsMatchExactlyBeforeIgnoringCase)
+    {
+        std::vector<std::wstring> families{ L"Segoe UI", L"SEGOE UI", L"segoe ui", L"Consolas" };
+        VERIFY_ARE_EQUAL(size_t{ 2 }, FindFont(families, L"segoe ui"));
+        VERIFY_ARE_EQUAL(size_t{ 1 }, FindFont(families, L"SEGOE UI"));
+        VERIFY_ARE_EQUAL(size_t{ 0 }, FindFont(families, L"Segoe ui"));
+        VERIFY_ARE_EQUAL(size_t{ 3 }, FindFont(families, L"CONSOLAS"));
+        VERIFY_ARE_EQUAL(NoChoice, FindFont(families, L""));
+        VERIFY_ARE_EQUAL(NoChoice, FindFont(families, L"Not Installed"));
+    }
+
     TEST_METHOD(CoerceTakesWhatPeopleWriteAndSaysWhyNot)
     {
         Fixture f;

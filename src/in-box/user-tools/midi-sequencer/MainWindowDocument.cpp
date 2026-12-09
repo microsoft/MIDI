@@ -16,6 +16,7 @@
 #include "SequenceSerializer.h"
 #include "StandardMidiFileBridge.h"
 #include "StringResources.h"
+#include "SettingsView.h"
 
 #include "midi_file_smf_reader.h"
 
@@ -295,14 +296,22 @@ namespace winrt::midisequencer::implementation
     {
         try
         {
+            auto const owner = get_strong();
             if (m_closing)
             {
                 return seq::CommandCanceled(seq::CanceledReason::Closing);
             }
 
-            auto result = seq::PrepareSongTransition(
-                [this]() { return TryFinishEventListEdits(); },
-                [this]() { return TryFinishMixerEdits(); });
+            auto result = m_sequencerSettingsPages ?
+                m_sequencerSettingsPages->FinishColorEdit(true) : seq::CommandDone();
+            if (m_closing) { return seq::CommandCanceled(seq::CanceledReason::Closing); }
+            if (result.IsDone())
+            {
+                result = seq::PrepareSongTransition(
+                    [this]() { return TryFinishEventListEdits(); },
+                    [this]() { return TryFinishMixerEdits(); });
+            }
+            if (result.IsDone()) { result = TryFinishClipEditorEdits(); }
             if (!result.IsDone())
             {
                 MIDIAPP_LOG_INFO(seq::DescribeForLog(L"song.prepareTransition", result).c_str());
@@ -328,6 +337,8 @@ namespace winrt::midisequencer::implementation
     {
         try
         {
+            auto const owner = get_strong();
+            auto const switchingDocument = m_document.Id();
             auto const fromFile = seq::SongComesFromFile(source);
 
             if (fromFile && !result.Succeeded())
@@ -366,6 +377,25 @@ namespace winrt::midisequencer::implementation
             m_mixerEdit = MixerEdit{};
             CloseEditor();
             ResetClipEditors();
+
+            if (auto const manager = m_dockManager.get())
+            {
+                auto const version = m_version;
+                auto const navigation = m_editorNavigation;
+                auto retired = RetireShellClipEditors();
+                if (m_closing) { retired = seq::CommandCanceled(seq::CanceledReason::Closing); }
+                else if (m_document.Id() != switchingDocument) { retired = seq::CommandStale(seq::StaleReason::DocumentChanged); }
+                else if (m_version != version) { retired = seq::CommandStale(seq::StaleReason::VersionChanged); }
+                else if (m_dockManager.get() != manager || m_editorNavigation != navigation)
+                {
+                    retired = seq::CommandCanceled(seq::CanceledReason::Superseded);
+                }
+                if (!retired.IsDone())
+                {
+                    MIDIAPP_LOG_INFO(seq::DescribeForLog(L"song.switch", retired).c_str());
+                    return retired;
+                }
+            }
 
             auto const stopPlayback = [this]()
             {
@@ -1535,6 +1565,20 @@ namespace winrt::midisequencer::implementation
             }
 
             // Words still being typed go in the file too.
+            auto const finished = TryFinishClipEditorEdits();
+            if (!finished.IsDone())
+            {
+                if (finished.Status == seq::CommandStatus::NotAvailable)
+                {
+                    if (m_document.AutosaveWaits()) { m_autosaveTimer.Start(); }
+                }
+                else
+                {
+                    MIDIAPP_LOG_WARNING(seq::DescribeForLog(L"file.autosave", finished).c_str());
+                    ShowMessage(res::GetString(finished.MessageKey));
+                }
+                co_return;
+            }
             FlushGeneratorText();
 
             auto const path = m_path;
@@ -1901,7 +1945,7 @@ namespace winrt::midisequencer::implementation
             m_clipDrag.Pressed || m_tagDrag.Active || m_rowResize.Active || m_pointDrag.What != PointDrag::Kind::None ||
             m_harmonyDrag.Kind != HarmonyDragKind::None || m_meterDrag.Active ||
             m_ringDrag.Active || m_rangeDrag.Active || m_velocityDrag.Active || m_lifePaint.Active ||
-            m_roll.InGesture() || m_pattern.InGesture() || m_clipLanes.InGesture();
+            m_roll.InGesture() || m_pattern.InGesture() || m_clipLanes.InGesture() || ClipEditorPaneGestureActive();
     }
 
     seq::CommandResult MainWindow::Undo() noexcept
@@ -1915,6 +1959,8 @@ namespace winrt::midisequencer::implementation
 
             // Words still being typed, then a mixer change still waiting: the last things done, so
             // the first undone.
+            auto finished = TryFinishClipEditorEdits();
+            if (!finished.IsDone()) { return finished; }
             FlushGeneratorText();
             auto const recorded = RecordMixerEdit();
 
@@ -1922,7 +1968,9 @@ namespace winrt::midisequencer::implementation
             auto const remembered = m_selection.Remember(m_document.Id(), m_doc);
 
             // The journal takes back the last edit, in the order edits were made (EditJournal.h).
-            auto const step = m_document.Journal.Undo(m_doc, m_appearanceSettings.get());
+            seq::SettingsJournalTarget* settings = m_appearanceSettings.get();
+            if (m_shellSettingsJournal) { settings = m_shellSettingsJournal.get(); }
+            auto const step = m_document.Journal.Undo(m_doc, settings);
 
             if (step.ChangedSong())
             {
@@ -1962,12 +2010,16 @@ namespace winrt::midisequencer::implementation
 
             // Words still being typed, or a mixer change still waiting, are new edits, which leave
             // nothing to redo.
+            auto finished = TryFinishClipEditorEdits();
+            if (!finished.IsDone()) { return finished; }
             FlushGeneratorText();
             auto const recorded = RecordMixerEdit();
 
             auto const remembered = m_selection.Remember(m_document.Id(), m_doc);
 
-            auto const step = m_document.Journal.Redo(m_doc, m_appearanceSettings.get());
+            seq::SettingsJournalTarget* settings = m_appearanceSettings.get();
+            if (m_shellSettingsJournal) { settings = m_shellSettingsJournal.get(); }
+            auto const step = m_document.Journal.Redo(m_doc, settings);
 
             if (step.ChangedSong())
             {
@@ -2001,8 +2053,9 @@ namespace winrt::midisequencer::implementation
         try
         {
             auto const& journal = m_document.Journal;
-            UndoButton().IsEnabled(journal.CanUndo());
-            RedoButton().IsEnabled(journal.CanRedo());
+            auto const blocked = GestureActive() || (m_appearanceSettings && m_appearanceSettings->ColorEditActive());
+            UndoButton().IsEnabled(!blocked && journal.CanUndo());
+            RedoButton().IsEnabled(!blocked && journal.CanRedo());
 
             auto const undoName = journal.UndoName();
             auto const redoName = journal.RedoName();
@@ -2017,6 +2070,11 @@ namespace winrt::midisequencer::implementation
             automation::AutomationProperties::SetHelpText(RedoButton(), redoText);
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to update the undo buttons.")
+
+        try { if (auto const settings = m_settingsWindow) { settings->RefreshUndoButtons(); } }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update Settings history buttons.")
+        try { if (auto refresh = m_refreshShellMenu) { refresh(); } }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update shell menu command state.")
     }
 
     _Use_decl_annotations_

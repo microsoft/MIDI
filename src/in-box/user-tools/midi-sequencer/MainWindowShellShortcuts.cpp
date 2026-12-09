@@ -40,6 +40,20 @@ namespace winrt::midisequencer::implementation
         m_shortcutStore = std::make_shared<seq::SequencerShortcutStore>(
             m_commandRegistry, seq::ShortcutsFileIn(std::filesystem::path{ local.get() }));
         if (!m_shortcutStore->Load()) { ReportShellShortcutProblem(); }
+        for (auto const& finding : m_shortcutStore->OverrideFindings())
+        {
+            if (finding.Kind == seq::ShortcutOverrideFindingKind::DefaultRemoved)
+            {
+                MIDIAPP_LOG_WARNING(std::format(L"Removed default shortcut {} from {} because it is assigned to {}.",
+                    commandkit::ToText(finding.Shortcut), finding.OtherCommandId, finding.CommandId).c_str());
+                continue;
+            }
+            auto const action = finding.Kind == seq::ShortcutOverrideFindingKind::UserConflict ?
+                L"Kept conflicting user shortcuts" : L"Kept shortcut prefix conflict";
+            MIDIAPP_LOG_WARNING(std::format(L"{}: {} [{}], {} [{}].", action,
+                finding.CommandId, commandkit::ToText(finding.Shortcut),
+                finding.OtherCommandId, commandkit::ToText(finding.OtherShortcut)).c_str());
+        }
     }
 
     void MainWindow::ReportShellShortcutProblem() noexcept

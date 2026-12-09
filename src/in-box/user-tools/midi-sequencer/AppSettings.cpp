@@ -72,6 +72,8 @@ namespace midisequencer
         constexpr wchar_t ValueRecentSequences[] = L"RecentSequences";
         constexpr wchar_t ValueRecentSetlists[] = L"RecentSetlists";
         constexpr wchar_t ValueStyle[] = L"Style";
+        constexpr wchar_t ValueWindowingAppearance[] = L"WindowingAppearance";
+        constexpr DWORD MaximumWindowingAppearanceBytes = 1024 * 1024;
 
         // Text read back from the registry is capped like anything else read from outside.
         constexpr size_t MaximumSettingText = 1024;
@@ -499,6 +501,36 @@ namespace midisequencer
         auto style = ReadString(ValueStyle, DefaultStyleId);
         auto const validStyle = IsValidAppearanceStyleId(style);
         m_styleId = validStyle ? style : std::wstring{ DefaultStyleId };
+    }
+
+    std::wstring AppSettings::WindowingAppearance() const
+    {
+        DWORD bytes{};
+        auto const status = ::RegGetValueW(HKEY_CURRENT_USER, SettingsKeyPath, ValueWindowingAppearance,
+            RRF_RT_REG_SZ, nullptr, nullptr, &bytes);
+        if (status == ERROR_FILE_NOT_FOUND) { return {}; }
+        THROW_IF_WIN32_ERROR(status);
+        THROW_HR_IF(E_INVALIDARG, bytes < sizeof(wchar_t) || bytes > MaximumWindowingAppearanceBytes ||
+            bytes % sizeof(wchar_t) != 0);
+        std::wstring value(bytes / sizeof(wchar_t), L'\0');
+        THROW_IF_WIN32_ERROR(::RegGetValueW(HKEY_CURRENT_USER, SettingsKeyPath, ValueWindowingAppearance,
+            RRF_RT_REG_SZ, nullptr, value.data(), &bytes));
+        THROW_HR_IF(E_INVALIDARG, bytes < sizeof(wchar_t) || bytes % sizeof(wchar_t) != 0);
+        value.resize(bytes / sizeof(wchar_t) - 1);
+        THROW_HR_IF(E_INVALIDARG, value.find(L'\0') != std::wstring::npos);
+        return value;
+    }
+
+    _Use_decl_annotations_
+    void AppSettings::WindowingAppearance(std::wstring const& value) const
+    {
+        THROW_HR_IF(E_INVALIDARG, value.size() >= MaximumWindowingAppearanceBytes / sizeof(wchar_t) ||
+            value.find(L'\0') != std::wstring::npos);
+        wil::unique_hkey key{};
+        THROW_IF_WIN32_ERROR(::RegCreateKeyExW(HKEY_CURRENT_USER, SettingsKeyPath, 0, nullptr,
+            REG_OPTION_NON_VOLATILE, KEY_SET_VALUE, nullptr, key.put(), nullptr));
+        THROW_IF_WIN32_ERROR(::RegSetValueExW(key.get(), ValueWindowingAppearance, 0, REG_SZ,
+            reinterpret_cast<BYTE const*>(value.c_str()), static_cast<DWORD>((value.size() + 1) * sizeof(wchar_t))));
     }
 
     void AppSettings::MetronomeEnabled(bool value) noexcept

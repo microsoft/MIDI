@@ -250,6 +250,7 @@ namespace midisequencer
 
         if (needsEditor)
         {
+            if (context.Editing->EditorTargetIsCurrent && !context.Editing->EditorTargetIsCurrent()) { return StaleReason::ObjectGone; }
             if (!context.Editor || context.Editor->Document != document) { return StaleReason::DocumentChanged; }
             auto const clip = FindClip(sequence, context.Editor->ClipId);
             if (!clip || (!context.Editor->TrackId.empty() && !FindTrack(sequence, context.Editor->TrackId)))

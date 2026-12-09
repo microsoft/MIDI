@@ -1,0 +1,216 @@
+// Copyright (c) Microsoft Corporation and Contributors.
+// Licensed under the MIT License
+// ============================================================================
+// This is part of Windows MIDI Services
+// Further information: https://aka.ms/midi
+// ============================================================================
+
+#include "pch.h"
+#include "MainWindow.xaml.h"
+#include "SequencerShortcuts.h"
+#include "SettingsView.h"
+#include "ChoiceList.h"
+#include "SpinButtons.h"
+
+namespace winrt::midisequencer::implementation
+{
+    void MainWindow::InitializeShellSettingsWindow()
+    {
+        THROW_HR_IF(RO_E_CLOSED, m_closing);
+        THROW_HR_IF(E_ILLEGAL_METHOD_CALL, !m_dockManager || !m_shortcutStore || !m_applicationCommands ||
+            m_settingsWindow || m_sequencerSettingsPages);
+        auto const weak = get_weak();
+        seq::SequencerSettingsPagesHost pages{};
+        pages.Adapter = [weak]()
+        {
+            auto const window = weak.get();
+            THROW_HR_IF(RO_E_CLOSED, !window);
+            return window->AcquireShellSettingsAdapter();
+        };
+        pages.Outputs = [weak]()
+        {
+            auto const window = weak.get();
+            THROW_HR_IF(RO_E_CLOSED, !window || window->m_closing);
+            auto const directory = window->m_directory;
+            THROW_HR_IF(E_UNEXPECTED, !directory);
+            auto const synth = directory->SynthEndpointId();
+            seq::SettingsOutputSnapshot result{};
+            for (auto const& endpoint : directory->Snapshot())
+            {
+                auto const& live = endpoint.Live;
+                if (live.EndpointDeviceId.empty() ||
+                    !std::any_of(live.DestinationGroups.begin(), live.DestinationGroups.end(), [](bool output) { return output; }))
+                {
+                    continue;
+                }
+                auto reference = seq::EndpointDirectory::MakeRef(live);
+                if (!synth.empty() && midiapp::ChoiceEndpointIdsMatch(reference.Id, synth))
+                {
+                    result.GeneralMidiSynth = reference;
+                }
+                result.Choices.push_back(std::move(reference));
+            }
+            return result;
+        };
+        pages.Report = [weak](seq::CommandResult const& result) noexcept
+        {
+            try
+            {
+                if (auto window = weak.get())
+                {
+                    auto reported = result;
+                    window->ReportShellDialogResult(reported);
+                }
+            }
+            MIDIAPP_CATCH_AND_LOG(L"Unable to report a custom Settings page operation.")
+        };
+        pages.InvalidateCommands = [weak]() noexcept
+        {
+            if (auto window = weak.get(); window && !window->m_closing) { window->UpdateUndoButtons(); }
+        };
+        pages.Styles = [weak]()
+        {
+            auto const window = weak.get();
+            THROW_HR_IF(RO_E_CLOSED, !window || window->m_closing);
+            return window->m_styles;
+        };
+        pages.MakeStylePreview = [weak](themeengine::ThemeDefinition const& definition,
+            bool dark, std::optional<themeengine::Color> tint)
+        {
+            auto const window = weak.get();
+            THROW_HR_IF(RO_E_CLOSED, !window || window->m_closing);
+            return window->MakeStylePreview(definition, dark, tint);
+        };
+        m_sequencerSettingsPages = std::make_unique<seq::SequencerSettingsPages>(std::move(pages));
+
+        auto const expected = std::make_shared<std::weak_ptr<settingskit::ui::SettingsWindow>>();
+        settingskit::ui::SettingsHost host{};
+        host.dock = m_dockManager.get();
+        host.catalog = &m_settingsCatalog;
+        host.store = &m_settingsStore;
+        host.commands = &m_commandRegistry;
+        host.configureNumberBox = [](controls::NumberBox const& box) { midiapp::UseTouchSpinButtons(box); };
+        host.firstArea = seq::settingsids::AppearanceArea;
+        host.makeCustomTab = [weak](settingskit::ui::SettingsPage& page)
+        {
+            auto const window = weak.get();
+            THROW_HR_IF(RO_E_CLOSED, !window || window->m_closing || !window->m_sequencerSettingsPages);
+            return window->m_sequencerSettingsPages->MakeCustomTab(page);
+        };
+        host.makePane = [weak](settingskit::Tab const& tab) -> xaml::UIElement
+        {
+            auto const window = weak.get();
+            THROW_HR_IF(RO_E_CLOSED, !window || window->m_closing);
+            return tab.id == seq::settingsids::ShortcutsTab ? window->CreateShellShortcutsPane() : nullptr;
+        };
+        host.later = [weak, expected](std::function<void()> work) noexcept
+        {
+            try
+            {
+                auto const window = weak.get();
+                if (!window || window->m_closing || expected->expired()) { return; }
+                THROW_HR_IF(E_UNEXPECTED, !window->DispatcherQueue().TryEnqueue(
+                    winrt::Microsoft::UI::Dispatching::DispatcherQueuePriority::Low,
+                    [weak, expected, work = std::move(work)]() noexcept
+                    {
+                        try
+                        {
+                            auto const window = weak.get();
+                            auto const settings = expected->lock();
+                            if (window && !window->m_closing && settings && settings == window->m_settingsWindow) { work(); }
+                        }
+                        MIDIAPP_CATCH_AND_LOG(L"Unable to finish a queued Settings view update.")
+                    }));
+            }
+            MIDIAPP_CATCH_AND_LOG(L"Unable to queue a Settings view update.")
+        };
+        host.run = [weak, expected](std::wstring const& id, commandkit::Record args, commandkit::Source source) noexcept
+        {
+            try
+            {
+                auto const window = weak.get();
+                auto const settings = expected->lock();
+                THROW_HR_IF(RO_E_CLOSED, !window || window->m_closing || !settings || settings != window->m_settingsWindow);
+                THROW_HR_IF(E_INVALIDARG, id != L"settings.set" && id != L"settings.reset" &&
+                    id != L"edit.undo" && id != L"edit.redo");
+                seq::ApplicationCommandArguments arguments{};
+                for (auto const& [name, value] : args)
+                {
+                    if (commandkit::SameName(name, L"Path"))
+                    {
+                        THROW_HR_IF(E_INVALIDARG, arguments.Path || value.GetKind() != commandkit::Value::Kind::Text);
+                        arguments.Path = value.AsText();
+                    }
+                    else if (commandkit::SameName(name, L"Tab"))
+                    {
+                        THROW_HR_IF(E_INVALIDARG, arguments.Tab || value.GetKind() != commandkit::Value::Kind::Text);
+                        arguments.Tab = value.AsText();
+                    }
+                    else if (commandkit::SameName(name, L"Value"))
+                    {
+                        THROW_HR_IF(E_INVALIDARG, arguments.Value);
+                        arguments.Value = value;
+                    }
+                    else { winrt::throw_hresult(E_INVALIDARG); }
+                }
+                if (id == L"settings.set" || id == L"settings.reset")
+                {
+                    auto result = window->m_sequencerSettingsPages->FinishColorEdit(true);
+                    if (!result.IsDone())
+                    {
+                        window->ReportShellDialogResult(result);
+                        return;
+                    }
+                }
+                THROW_HR_IF(RO_E_CLOSED, window->m_closing || settings != window->m_settingsWindow);
+                // Settings title-bar history belongs to the shared journal, not its search box.
+                window->InvokeApplicationCommandInContext(id, source,
+                    window->CaptureApplicationCommandContext(), std::move(arguments));
+                window->UpdateUndoButtons();
+            }
+            catch (...)
+            {
+                LOG_CAUGHT_EXCEPTION();
+                try
+                {
+                    if (auto window = weak.get())
+                    {
+                        auto result = seq::CommandFailed(seq::UnexpectedFailureMessageKey, L"A Settings window command failed.");
+                        window->ReportShellDialogResult(result);
+                    }
+                }
+                MIDIAPP_CATCH_AND_LOG(L"Unable to report a Settings window command failure.")
+            }
+        };
+        auto const historyName = [weak](bool redo) -> std::optional<std::wstring>
+        {
+            auto const window = weak.get();
+            if (!window || window->m_closing || !window->m_applicationCommands) { return std::nullopt; }
+            auto const id = redo ? L"edit.redo" : L"edit.undo";
+            if (!window->m_applicationCommands->Enablement(id, window->CaptureApplicationCommandContext()).Enabled)
+            {
+                return std::nullopt;
+            }
+            auto name = redo ? window->m_document.Journal.RedoName() : window->m_document.Journal.UndoName();
+            return name.empty() ? std::nullopt : std::optional{ std::move(name) };
+        };
+        host.undoName = [historyName]() { return historyName(false); };
+        host.redoName = [historyName]() { return historyName(true); };
+        m_settingsWindow = std::make_shared<settingskit::ui::SettingsWindow>(std::move(host));
+        *expected = m_settingsWindow;
+        m_settingsWindowListener = m_settingsStore.AddListener([weak, expected](std::wstring const& id) noexcept
+        {
+            try
+            {
+                auto const window = weak.get();
+                auto const settings = expected->lock();
+                if (window && !window->m_closing && settings && settings == window->m_settingsWindow)
+                {
+                    settings->SettingChanged(id);
+                }
+            }
+            MIDIAPP_CATCH_AND_LOG(L"Unable to refresh a changed Settings row.")
+        });
+        m_settingsWindow->RegisterPanes();
+    }
+}

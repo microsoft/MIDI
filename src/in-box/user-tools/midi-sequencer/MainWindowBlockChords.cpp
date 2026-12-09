@@ -13,6 +13,7 @@
 
 #include "pch.h"
 #include "MainWindow.xaml.h"
+#include "ClipEditorWidgets.h"
 
 #include "GeneratorParts.h"
 #include "Harmony.h"
@@ -154,7 +155,7 @@ namespace winrt::midisequencer::implementation
     // ---------------------------------------------------------------- one pass
 
     _Use_decl_annotations_
-    std::vector<seq::Note> MainWindow::BlockPassNotes(seq::Clip const& clip, bool humanize) const
+    std::vector<seq::Note> ClipEditorController::BlockPassNotes(seq::Clip const& clip, bool humanize) const
     {
         std::vector<seq::Note> notes{};
 
@@ -170,10 +171,10 @@ namespace winrt::midisequencer::implementation
             played.Generator->Humanize = {};
         }
 
-        auto const start = FirstPlacement(m_doc, m_editorTrackId, clip.Id).value_or(seq::Placement{ clip.Id, 0, 0 }).Tick;
+        auto const start = FirstPlacement(App().m_doc, TrackId(), clip.Id).value_or(seq::Placement{ clip.Id, 0, 0 }).Tick;
         auto const length = std::max<int64_t>(1, clip.Length);
 
-        seq::ForEachBlockChordNote(m_doc, played, start, start + length, 0, start, start + length, [&notes, start](seq::Note const& note)
+        seq::ForEachBlockChordNote(App().m_doc, played, start, start + length, 0, start, start + length, [&notes, start](seq::Note const& note)
         {
             if (notes.size() < MostNotesDrawn)
             {
@@ -187,16 +188,16 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    bool MainWindow::ChordsToPlay(seq::Clip const& clip) const
+    bool ClipEditorController::ChordsToPlay(seq::Clip const& clip) const
     {
-        auto const start = FirstPlacement(m_doc, m_editorTrackId, clip.Id).value_or(seq::Placement{ clip.Id, 0, 0 }).Tick;
-        return seq::HasChordsToPlay(m_doc, clip, start, start + std::max<int64_t>(1, clip.Length));
+        auto const start = FirstPlacement(App().m_doc, TrackId(), clip.Id).value_or(seq::Placement{ clip.Id, 0, 0 }).Tick;
+        return seq::HasChordsToPlay(App().m_doc, clip, start, start + std::max<int64_t>(1, clip.Length));
     }
 
     // ---------------------------------------------------------------- the generator's settings
 
     _Use_decl_annotations_
-    void MainWindow::AddBlockChordsSettings(
+    void ClipEditorController::AddBlockChordsSettings(
         controls::StackPanel const& body,
         seq::Clip const& clip,
         std::function<void(std::function<void(seq::GeneratorSettings&)>)> const& edit)
@@ -204,10 +205,10 @@ namespace winrt::midisequencer::implementation
         using namespace strumparts;
 
         auto const& generator = *clip.Generator;
-        auto const weak = get_weak();
+        auto const weak = WeakEditor();
         auto const clipId = clip.Id;
-        auto const label = BrushFor(m_palette.Text2);
-        auto const secondary = BrushFor(m_palette.Text3);
+        auto const label = App().BrushFor(App().m_palette.Text2);
+        auto const secondary = App().BrushFor(App().m_palette.Text3);
 
         GeneratorAreas areas{};
 
@@ -299,18 +300,18 @@ namespace winrt::midisequencer::implementation
         auto preview = MakeGeneratorCanvas([weak, clipId, emptyText](canvas::CanvasDrawingSession const& ds, float width, float height)
         {
             auto s = weak.get();
-            auto const drawn = s ? seq::FindClip(s->m_doc, clipId) : nullptr;
+            auto const drawn = s ? seq::FindClip(s->App().m_doc, clipId) : nullptr;
 
             if (drawn == nullptr || !seq::IsBlockChords(*drawn) || width <= 16.0f || height <= 16.0f)
             {
                 return;
             }
 
-            auto const& colors = s->m_palette;
+            auto const& colors = s->App().m_palette;
             auto const notes = s->BlockPassNotes(*drawn, true);
-            auto const start = FirstPlacement(s->m_doc, s->m_editorTrackId, clipId).value_or(seq::Placement{ clipId, 0, 0 }).Tick;
+            auto const start = FirstPlacement(s->App().m_doc, s->TrackId(), clipId).value_or(seq::Placement{ clipId, 0, 0 }).Tick;
             auto const length = std::max<int64_t>(1, drawn->Length);
-            auto const meter = seq::MeterAtTick(s->m_doc.Meter, start);
+            auto const meter = seq::MeterAtTick(s->App().m_doc.Meter, start);
 
             if (notes.empty())
             {
@@ -331,11 +332,11 @@ namespace winrt::midisequencer::implementation
             // The chord names along the top, from the row.
             std::vector<genpictures::RollLabel> labels{};
 
-            if (drawn->Generator->ArpSource == seq::ArpeggiatorSource::Chords && s->m_doc.Harmony.has_value())
+            if (drawn->Generator->ArpSource == seq::ArpeggiatorSource::Chords && s->App().m_doc.Harmony.has_value())
             {
-                for (auto const& chord : seq::ChordsBetween(&*s->m_doc.Harmony, start, start + length, 32).Shown)
+                for (auto const& chord : seq::ChordsBetween(&*s->App().m_doc.Harmony, start, start + length, 32).Shown)
                 {
-                    labels.push_back(genpictures::RollLabel{ std::max<int64_t>(0, chord.Tick - start), seq::ChordName(chord, seq::KeyAt(*s->m_doc.Harmony, chord.Tick)) });
+                    labels.push_back(genpictures::RollLabel{ std::max<int64_t>(0, chord.Tick - start), seq::ChordName(chord, seq::KeyAt(*s->App().m_doc.Harmony, chord.Tick)) });
                 }
             }
 

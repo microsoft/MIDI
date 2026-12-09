@@ -402,14 +402,54 @@ namespace settingskit
     }
 
     _Use_decl_annotations_
+    size_t FindChoice(std::vector<Choice> const& choices, Value const& value)
+    {
+        for (size_t i = 0; i < choices.size(); i++)
+        {
+            auto const& choice = choices[i].value;
+
+            if (choice == value || (choice.GetKind() != Value::Kind::Text && value.GetKind() != Value::Kind::Text && std::abs(choice.AsNumber() - value.AsNumber()) < 1e-9))
+            {
+                return i;
+            }
+        }
+
+        return NoChoice;
+    }
+
+    _Use_decl_annotations_
+    size_t FindFont(std::vector<std::wstring> const& families, std::wstring_view family)
+    {
+        if (family.empty())
+        {
+            return NoChoice;
+        }
+
+        for (size_t i = 0; i < families.size(); i++)
+        {
+            if (families[i] == family)
+            {
+                return i;
+            }
+        }
+
+        for (size_t i = 0; i < families.size(); i++)
+        {
+            if (commandkit::SameName(families[i], family))
+            {
+                return i;
+            }
+        }
+
+        return NoChoice;
+    }
+
+    _Use_decl_annotations_
     std::wstring Describe(Setting const& setting, Value const& value)
     {
-        for (auto const& choice : setting.choices)
+        if (auto at = FindChoice(setting.choices, value); at != NoChoice)
         {
-            if (choice.value == value || (choice.value.GetKind() != Value::Kind::Text && value.GetKind() != Value::Kind::Text && std::abs(choice.value.AsNumber() - value.AsNumber()) < 1e-9))
-            {
-                return choice.label;
-            }
+            return setting.choices[at].label;
         }
 
         switch (setting.kind)

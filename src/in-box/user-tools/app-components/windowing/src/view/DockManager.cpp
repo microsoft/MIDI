@@ -28,16 +28,31 @@ namespace docking::ui
         {
             throw winrt::hresult_invalid_argument();
         }
-        SetResourceErrorReporter(m_options.reportError);
+        SetResourceErrorReporter(m_options.reportError ? std::function<void(std::wstring const&)>(
+            [this, alive = std::weak_ptr<bool>(m_alive), report = m_options.reportError](std::wstring const& text)
+            {
+                // Counted as a call into the app while this manager is there, on its thread.
+                if (alive.lock() && m_queue && m_queue.HasThreadAccess())
+                {
+                    CallApp(report, text);
+                    return;
+                }
+
+                report(text);
+            }) : nullptr);
         InstallDockResources();
         m_locked = m_options.lockDragging;
         m_overlay = std::make_unique<GuideOverlay>();
         m_transitions.OnSuppressedError([] { LOG_CAUGHT_EXCEPTION(); });
+        m_queue = winrt::Microsoft::UI::Dispatching::DispatcherQueue::GetForCurrentThread();
         RegisterCommands();
     }
 
     DockManager::~DockManager()
     {
+        // Queued steps and work tokens check this first.
+        m_alive.reset();
+
         try
         {
             if (m_dragTimer) m_dragTimer.Stop();
@@ -57,6 +72,14 @@ namespace docking::ui
     {
         PaneId id = spec.id;
 
+        // Replacing it would give the content the app retired a working registration again.
+        if (m_registrations.Withdrawn(id))
+        {
+            throw winrt::hresult_illegal_state_change(L"A pane being retired can't be registered again until RetirePane finishes.");
+        }
+
+        m_registrations.Register(id);
+
         if (!m_panes.contains(id))
         {
             m_paneOrder.push_back(id);
@@ -66,7 +89,7 @@ namespace docking::ui
 
         for (auto const& [token, handler] : m_registeredHandlers)
         {
-            handler();
+            CallApp(handler);
         }
     }
 
@@ -92,6 +115,12 @@ namespace docking::ui
     _Use_decl_annotations_
     xaml::UIElement DockManager::ContentFor(PaneId const& pane)
     {
+        // Withdrawn while a commit opened it: neither its cached content nor new content goes in.
+        if (m_registrations.Withheld(pane))
+        {
+            return nullptr;
+        }
+
         auto it = m_content.find(pane);
 
         if (it != m_content.end())
@@ -99,12 +128,27 @@ namespace docking::ui
             return it->second;
         }
 
+        // The app has finished with a withdrawn pane, so its content isn't made again.
+        if (m_registrations.Withdrawn(pane))
+        {
+            return nullptr;
+        }
+
         xaml::UIElement content{ nullptr };
         auto spec = Pane(pane);
 
+        // Held to the end: the factory is app code, and the rest goes on using the manager.
+        auto appCall = CallingApp();
+
         if (spec && spec->create)
         {
+            auto calling = HoldWork();
             content = spec->create();
+        }
+
+        if (m_registrations.Withheld(pane))
+        {
+            return nullptr;
         }
 
         if (!content)
@@ -271,7 +315,7 @@ namespace docking::ui
 
     bool DockManager::MainMayClose()
     {
-        return m_closeMain || !m_options.mainWindowMayClose || m_options.mainWindowMayClose();
+        return m_closeMain || !m_options.mainWindowMayClose || CallApp(m_options.mainWindowMayClose);
     }
 
     std::vector<MonitorInfo> DockManager::Monitors() const
@@ -308,6 +352,9 @@ namespace docking::ui
             }
 
             xaml::UIElement titleContent{ nullptr };
+
+            // The title content and the host appearance attacher are app code.
+            auto calling = CallingApp();
 
             if (w->isMain && m_options.mainTitleContent)
             {
@@ -369,8 +416,17 @@ namespace docking::ui
             throw winrt::hresult_error(E_ILLEGAL_METHOD_CALL);
         }
 
+        // A withdrawn pane that isn't open stays closed whatever the layout says (an undo step, a
+        // saved layout). One withdrawn while this commit runs is withheld instead (RetirePane).
+        m_registrations.StripWithdrawn(layout, m_layout);
+        m_inFlight = m_registrations.Stage(m_layout, layout);
         m_syncing = true;
-        auto finished = wil::scope_exit([this] { m_syncing = false; });
+        auto finished = wil::scope_exit([this]
+            {
+                m_syncing = false;
+                m_inFlight.clear();
+                NoteMaybeIdle();
+            });
         HostWindows added;
 
         // Start's first build has nothing in place to keep, so it can't be refused.
@@ -400,6 +456,9 @@ namespace docking::ui
                 m_history = std::move(history);
                 rollback.release();
 
+                // The openings are current from here: the commit can't roll back now.
+                m_registrations.Publish(m_inFlight);
+
                 if (hideSlide)
                 {
                     m_slidOut.clear();
@@ -423,7 +482,11 @@ namespace docking::ui
         }
 
         m_syncing = true;
-        auto finished = wil::scope_exit([this] { m_syncing = false; });
+        auto finished = wil::scope_exit([this]
+            {
+                m_syncing = false;
+                NoteMaybeIdle();
+            });
         SyncWindows(PrepareWindows(), placeExisting);
     }
 
@@ -447,7 +510,11 @@ namespace docking::ui
         }
 
         m_syncing = true;
-        auto finished = wil::scope_exit([this] { m_syncing = false; });
+        auto finished = wil::scope_exit([this]
+            {
+                m_syncing = false;
+                NoteMaybeIdle();
+            });
         return m_transitions.Run(m_options.mayTransition, m_options.transitionFinished,
             [&]
             {
@@ -494,12 +561,14 @@ namespace docking::ui
     }
 
     _Use_decl_annotations_
-    Placement DockManager::NormalPlacement(WindowId window, HostWindow const& host) const
+    Placement DockManager::NormalPlacement(WindowId window, HostWindow const& host)
     {
         Placement measured = host.CurrentPlacement();
 
         if (m_options.normalPlacement)
         {
+            auto calling = HoldWork();
+
             if (auto normal = m_options.normalPlacement(window, measured))
             {
                 return *normal;
@@ -690,8 +759,14 @@ namespace docking::ui
     {
         Layout before = Snapshot();
         Layout layout = before;
+        bool changed = false;
 
-        if (!op(layout))
+        {
+            auto calling = HoldWork();
+            changed = op(layout);
+        }
+
+        if (!changed)
         {
             return false;
         }
@@ -716,7 +791,7 @@ namespace docking::ui
 
         if (m_options.layoutChanged)
         {
-            m_options.layoutChanged();
+            CallApp(m_options.layoutChanged);
         }
 
         return true;
@@ -733,13 +808,14 @@ namespace docking::ui
 
         auto spec = Pane(pane);
 
-        if (!spec)
+        // Being retired: it never opens again.
+        if (!spec || m_registrations.Withdrawn(pane))
         {
             return false;
         }
 
         auto fallback = spec->defaultPlace;
-        return Change([&](Layout& l) { return l.Open(pane, fallback); }, text::Format(L"PaneOpened", { PaneTitle(pane) }), pane);
+        return Change([&](Layout& l) { auto calling = CallingApp(); return l.Open(pane, fallback); }, text::Format(L"PaneOpened", { PaneTitle(pane) }), pane);
     }
 
     _Use_decl_annotations_
@@ -904,6 +980,12 @@ namespace docking::ui
     _Use_decl_annotations_
     bool DockManager::OpenBesideNow(PaneId const& pane, PaneId const& target, Side side, double share)
     {
+        // Being retired: it can move while it's open, but it never opens again.
+        if (m_registrations.Withdrawn(pane) && !m_layout.Contains(pane))
+        {
+            return false;
+        }
+
         auto spec = Pane(pane);
         auto there = pane == target ? std::optional<PanePlace>{} : m_layout.Find(target);
 
@@ -924,7 +1006,7 @@ namespace docking::ui
         std::wstring where = WhereBeside(shown, GroupName(there->group), WindowName(there->window));
         std::wstring words = place ? text::Format(L"MovedWhere", { PaneTitle(pane), where }) : text::Format(L"OpenedWhere", { PaneTitle(pane), where });
         auto fallback = spec->defaultPlace;
-        return Change([&](Layout& l) { return l.OpenBeside(pane, target, side, share, fallback); }, words, pane);
+        return Change([&](Layout& l) { auto calling = CallingApp(); return l.OpenBeside(pane, target, side, share, fallback); }, words, pane);
     }
 
     _Use_decl_annotations_
@@ -1010,7 +1092,7 @@ namespace docking::ui
 
         if (m_options.lockChanged)
         {
-            m_options.lockChanged(locked);
+            CallApp(m_options.lockChanged, locked);
         }
     }
 
@@ -1048,9 +1130,13 @@ namespace docking::ui
                     view.body.Child(nullptr);
                     auto content = ContentFor(pane);
 
-                    if (auto parent = media::VisualTreeHelper::GetParent(content).try_as<controls::Border>())
+                    // None for a pane being retired (RetirePane): the body stays empty.
+                    if (content)
                     {
-                        parent.Child(nullptr);
+                        if (auto parent = media::VisualTreeHelper::GetParent(content).try_as<controls::Border>())
+                        {
+                            parent.Child(nullptr);
+                        }
                     }
 
                     view.body.Child(content);
@@ -1066,12 +1152,25 @@ namespace docking::ui
 
         if (shows && Hooked())
         {
+            // What the body would hold after the change: nothing for a withheld pane, or for a
+            // withdrawn one with no content made.
             auto content = m_content.find(pane);
-            attach = content == m_content.end() || host->groups[place->group]->body.Child() != content->second;
+            bool none = m_registrations.Withheld(pane) || (content == m_content.end() && m_registrations.Withdrawn(pane));
+            auto body = host->groups[place->group]->body.Child();
+
+            if (none)
+            {
+                attach = body != nullptr;
+            }
+            else
+            {
+                attach = content == m_content.end() || body != content->second;
+            }
         }
 
         if (attach && Hooked())
         {
+            auto idle = wil::scope_exit([this] { NoteMaybeIdle(); });
             bool approved = m_transitions.Run(m_options.mayTransition, m_options.transitionFinished,
                 [&]
                 {
@@ -1212,8 +1311,15 @@ namespace docking::ui
         // Focus moving to another group slides the slid-out pane away.
         if (auto slid = m_layout.Find(m_slidOut); slid && slid->group != group)
         {
-            winrt::Microsoft::UI::Dispatching::DispatcherQueue::GetForCurrentThread().TryEnqueue([this]
+            auto opening = OpeningOf(m_slidOut);
+            winrt::Microsoft::UI::Dispatching::DispatcherQueue::GetForCurrentThread().TryEnqueue([this, opening]
                 {
+                    // Not after the manager went, or once that id was retired and opened again.
+                    if (!opening.alive.lock() || (m_slidOut == opening.pane && !opening.Unchanged()))
+                    {
+                        return;
+                    }
+
                     Guarded(L"slide away", [&] { HideSlideOut(false); });
                 });
         }
@@ -1263,14 +1369,32 @@ namespace docking::ui
         auto tab = view.strip->tabs[m_layout.FindNode(place->group)->active];
         auto dispatcher = host->Window().DispatcherQueue();
 
+        // Queued focus acts only on this opening of the pane, so a retired pane's id opened again
+        // (RetirePane) doesn't take focus meant for the one before.
+        auto opening = OpeningOf(pane);
+
         // A pane filling its window with its tab row hidden: focus goes into the pane's content
         // (or the title bar's pane menu when the content takes no focus), never off to the menus.
         if (view.header.Visibility() == xaml::Visibility::Collapsed)
         {
             auto body = view.body;
             auto menuButton = host->PaneMenuButton();
-            dispatcher.TryEnqueue(winrt::Microsoft::UI::Dispatching::DispatcherQueuePriority::Low, [body, menuButton, state]
+            dispatcher.TryEnqueue(winrt::Microsoft::UI::Dispatching::DispatcherQueuePriority::Low, [body, menuButton, state, opening]
                 {
+                    if (!opening.Unchanged())
+                    {
+                        return;
+                    }
+
+                    // Still that group's body in that pane's host, not one a rebuild replaced.
+                    auto now = opening.manager->Current().Find(opening.pane);
+                    auto shown = now ? opening.manager->Host(now->window) : nullptr;
+
+                    if (!shown || !shown->groups.contains(now->group) || shown->groups.at(now->group)->body != body)
+                    {
+                        return;
+                    }
+
                     auto first = input::FocusManager::FindFirstFocusableElement(body).try_as<xaml::Controls::Control>();
 
                     if (!(first && first.Focus(state)) && menuButton)
@@ -1282,8 +1406,13 @@ namespace docking::ui
         }
 
         // Focus after layout, so a group made a moment ago can take it.
-        dispatcher.TryEnqueue(winrt::Microsoft::UI::Dispatching::DispatcherQueuePriority::Low, [weak = tab->get_weak(), state]
+        dispatcher.TryEnqueue(winrt::Microsoft::UI::Dispatching::DispatcherQueuePriority::Low, [weak = tab->get_weak(), state, opening]
             {
+                if (!opening.Unchanged())
+                {
+                    return;
+                }
+
                 if (auto t = weak.get())
                 {
                     t->Focus(state);
@@ -1512,6 +1641,7 @@ namespace docking::ui
         if (w->isMain)
         {
             auto failed = wil::scope_exit([this] { m_closeMain = false; });
+            auto closing = HoldWork();
             Snapshot();
             m_overlay->Hide();
 

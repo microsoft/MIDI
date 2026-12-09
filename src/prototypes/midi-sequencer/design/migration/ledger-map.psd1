@@ -49,12 +49,13 @@
     FileMap = @(
         # B: shell and integration
         @{ Stem = '^MainWindow(\.xaml)?$';                                  Family = 'F27'; Owner = 'B'; Pane = 'Shell: toolbar and window'; Names = $true }
-        @{ Stem = '^MainWindow(Dialogs|Plates|KeyRouting|ShellKeys|ShellClose|ShellCommands|ShellMenu|ShellSettings|ShellDialogs|ShellPanes|ShellEditorClose|ShellShortcuts)$'; Family = 'F27'; Owner = 'B'; Pane = 'Shell: window' }
+        @{ Stem = '^MainWindow(Dialogs|Plates|KeyRouting|ShellKeys|ShellClose|ShellCommands|ShellMenu|ShellSettings(Window)?|ShellDialogs|ShellPanes|ShellEditorClose|ShellShortcuts)$'; Family = 'F27'; Owner = 'B'; Pane = 'Shell: window' }
+        @{ Stem = '^MainWindowShell(Appearance|Editors|LayoutApply|LayoutSlots|Layouts|Shutdown|Startup|Transitions)$'; Family = 'F27'; Owner = 'B'; Pane = 'Shell: window' }
         @{ Stem = '^(App(\.xaml)?|main)$';                                  Family = 'F27'; Owner = 'B'; Pane = 'Shell: startup' }
         @{ Stem = '^CommandLineOptions$';                                   Family = 'F01'; Owner = 'B'; Pane = 'Shell: startup' }
         @{ Stem = '^NativeTextCommands$';                                  Family = 'F27'; Owner = 'B'; Pane = 'Shell: text command targets' }
         @{ Stem = '^ShellInformationCommands$';                            Family = 'F27'; Owner = 'B'; Pane = 'Main menu: Help' }
-        @{ Stem = '^ShellCommandTargets$';                                 Family = 'F27'; Owner = 'B'; Pane = 'Shell: captured command hosts' }
+        @{ Stem = '^(ShellCommandTargets|ShellSettingsJournal)$';           Family = 'F27'; Owner = 'B'; Pane = 'Shell: captured command hosts' }
         @{ Stem = '^SequencerLayout$';                                     Family = 'F27'; Owner = 'B'; Pane = 'Main menu: View > Layouts' }
         @{ Stem = '^(ThemePalette|PixelSnap|WrapPanel|DialogParts|StringResources|BackgroundWork|Telemetry|pch|resource|KeyRouting)$'; Family = 'F27'; Owner = 'B'; Pane = 'Shell: window' }
 
@@ -87,12 +88,12 @@
         @{ Stem = '^(MainWindowTransposeSource|TransposeSource)$';          Family = 'F17'; Owner = 'D'; Pane = 'Settings: MIDI and studio' }
         @{ Stem = '^MainWindowNoteNames$';                                  Family = 'F07'; Owner = 'D'; Pane = 'Settings: Editing and display' }
         @{ Stem = '^(MainWindowStyle|SequencerHostAppearance|AppearanceSettings|AppAppearanceSettings)$'; Family = 'F27'; Owner = 'D'; Pane = 'Settings: Appearance' }
-        @{ Stem = '^SequencerSettingsCatalog$';                             Family = 'F27'; Owner = 'D'; Pane = 'Settings' }
+        @{ Stem = '^SequencerSettings(Catalog|Pages)$';                      Family = 'F27'; Owner = 'D'; Pane = 'Settings' }
         @{ Stem = '^SequencerShortcuts$';                                   Family = 'F27'; Owner = 'D'; Pane = 'Settings: Keyboard shortcuts' }
         @{ Stem = '^AppSettings$';                                          Family = 'F27'; Owner = 'D'; Pane = 'Settings' }
 
         # E: clip editors
-        @{ Stem = '^(MainWindowClipEditorTabs|ClipEditorTabs|ClipEditorTools)$'; Family = 'F07'; Owner = 'E'; Pane = 'Clip editor tabs' }
+        @{ Stem = '^(MainWindowClipEditorTabs|ClipEditor(Tabs|Tools|Controller(Members)?|Widgets|Template))$'; Family = 'F07'; Owner = 'E'; Pane = 'Clip editor tabs'; Names = $true }
         @{ Stem = '^(MainWindow(Editor|RollView|NoteField|NoteEdits|GhostNotes|AsPlayed|Preview|Velocity)|RollView|PianoRoll(Played)?|NoteField(Text)?|NoteExpression|NoteSpelling|SequenceEdits)$'; Family = 'F07'; Owner = 'E'; Pane = 'Clip editor tab: piano roll'; Names = $true }
         @{ Stem = '^(MainWindow(NoteTools|BeatDetect|Humanize)|NoteTools|BeatDetect|SequenceHumanize)$'; Family = 'F08'; Owner = 'E'; Pane = 'Clip editor tab: note tools' }
         # C's bounded menu-adapter exception covers captured targets/results in CopySelectedNotesAsync,
@@ -177,7 +178,7 @@
     # App settings. Match is tested against the stored value name. Page is the Settings page the
     # plan puts it on. Names that differ from the getter are listed in Getters.
     SettingRules = @(
-        @{ Match = '^(Theme|WindowBackdrop|UseCustomBackgroundColor|BackgroundColorArgb|Style|StyleId)$'; Page = 'Appearance';           Family = 'F27' }
+        @{ Match = '^(Theme|WindowBackdrop|UseCustomBackgroundColor|BackgroundColorArgb|Style|StyleId|WindowingAppearance)$'; Page = 'Appearance'; Family = 'F27' }
         @{ Match = '^AlwaysOnTop$';                                                                      Page = 'Appearance';           Family = 'F27' }
         @{ Match = '^(WindowX|WindowY|WindowWidth|WindowHeight|WindowMaximized)$';                          Page = 'Window (not a page)';   Family = 'F27' }
         @{ Match = '^(NoteNames|NoteNamesCustomFlats|ValuesAs|ShowRomanNumerals)$';                         Page = 'Editing and display';   Family = 'F07' }

@@ -224,7 +224,7 @@ namespace docking::ui
             }
 
             auto route = ShortcutRoute::FocusedControl;
-            Guarded(L"application shortcut routing", [&] { route = m_shortcutRouting.Route(event, m_options.routeShortcut); });
+            Guarded(L"application shortcut routing", [&] { auto calling = CallingApp(); route = m_shortcutRouting.Route(event, m_options.routeShortcut); });
             if (route != ShortcutRoute::Registry)
             {
                 return route == ShortcutRoute::Handled;
@@ -256,6 +256,7 @@ namespace docking::ui
         WindowId const outerKeyWindow = m_keyWindow;
         m_keyWindow = window;
         auto restoreKeyWindow = wil::scope_exit([this, outerKeyWindow] { m_keyWindow = outerKeyWindow; });
+        auto calling = CallingApp();
         auto result = m_options.commands->HandleKey(chord, scopes);
         restoreKeyWindow.reset();
         bool handled = result != commandkit::KeyResult::NotHandled;
@@ -312,6 +313,10 @@ namespace docking::ui
         auto node = m_layout.FindNode(group);
         controls::MenuFlyout menu;
 
+        // Every item is for this opening of the pane: nothing once it's retired, or closed and
+        // opened again, while the menu is open.
+        auto opening = OpeningOf(pane);
+
         auto item = [&](std::wstring text, wchar_t const* glyph, std::function<void()> run, std::wstring keys = {})
         {
             controls::MenuFlyoutItem i;
@@ -327,7 +332,13 @@ namespace docking::ui
                 i.KeyboardAcceleratorTextOverride(keys);
             }
 
-            i.Click([run](auto&&, auto&&) { run(); });
+            i.Click([run, opening](auto&&, auto&&)
+                {
+                    if (opening.Unchanged())
+                    {
+                        run();
+                    }
+                });
             return i;
         };
 
@@ -681,6 +692,9 @@ namespace docking::ui
         row.Children().Append(words);
         state->banner.Child(row);
         host->Layer().Children().Append(state->banner);
+
+        // Held until FinishKeyboardMove has done the move.
+        state->busy = HoldWork();
         m_keyMove = std::move(state);
         UpdateKeyboardMove();
     }
@@ -1018,6 +1032,9 @@ namespace docking::ui
         state->panel.Child(outer);
         automation::AutomationProperties::SetName(state->panel, text::Get(L"SwitcherName"));
         host->Layer().Children().Append(state->panel);
+
+        // Held until FinishSwitcher has focused its choice.
+        state->busy = HoldWork();
         m_switcher = std::move(state);
         UpdateSwitcher();
     }

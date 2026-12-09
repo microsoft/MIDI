@@ -11,10 +11,10 @@ This file is made by `New-FeatureLedger.ps1`. Do not edit it by hand.
 | F03 | Exports | 4 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | F04 | Track organization | 39 | 16 | 0 | 1 | 10 | 1 | 10 | 0 | 0 | 0 | 1 |
 | F05 | Arrangement | 88 | 8 | 0 | 15 | 26 | 2 | 28 | 0 | 0 | 0 | 9 |
-| F06 | Timeline navigation and transport | 31 | 9 | 0 | 6 | 2 | 0 | 0 | 11 | 0 | 0 | 3 |
-| F07 | Piano roll | 41 | 12 | 0 | 13 | 0 | 0 | 0 | 11 | 0 | 0 | 5 |
+| F06 | Timeline navigation and transport | 34 | 9 | 0 | 7 | 4 | 0 | 0 | 11 | 0 | 0 | 3 |
+| F07 | Piano roll | 42 | 12 | 0 | 13 | 0 | 0 | 0 | 11 | 0 | 0 | 6 |
 | F08 | Note tools | 86 | 9 | 0 | 0 | 51 | 0 | 26 | 0 | 0 | 0 | 0 |
-| F09 | Pattern editor | 73 | 12 | 0 | 12 | 20 | 2 | 26 | 0 | 0 | 0 | 1 |
+| F09 | Pattern editor | 71 | 12 | 0 | 12 | 18 | 2 | 26 | 0 | 0 | 0 | 1 |
 | F10 | Generators | 43 | 8 | 0 | 0 | 5 | 2 | 3 | 0 | 0 | 13 | 12 |
 | F11 | Harmony | 38 | 4 | 0 | 0 | 13 | 1 | 18 | 2 | 0 | 0 | 0 |
 | F12 | Tempo, meter and automation | 49 | 6 | 0 | 2 | 18 | 3 | 12 | 7 | 0 | 0 | 1 |
@@ -30,26 +30,26 @@ This file is made by `New-FeatureLedger.ps1`. Do not edit it by hand.
 | F22 | Performance recording | 8 | 6 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 |
 | F23 | Lyrics | 8 | 1 | 0 | 0 | 4 | 0 | 2 | 0 | 0 | 0 | 1 |
 | F24 | Event list | 4 | 1 | 1 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 |
-| F25 | Clipboard | 30 | 1 | 0 | 3 | 6 | 0 | 8 | 0 | 0 | 0 | 12 |
+| F25 | Clipboard | 35 | 1 | 0 | 3 | 8 | 3 | 8 | 0 | 0 | 0 | 12 |
 | F26 | Provenance | 3 | 1 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 |
-| F27 | Application behavior | 66 | 5 | 0 | 2 | 2 | 0 | 17 | 11 | 0 | 0 | 29 |
-| Total | | 781 | 147 | 6 | 62 | 181 | 18 | 181 | 60 | 26 | 13 | 87 |
+| F27 | Application behavior | 72 | 5 | 0 | 4 | 2 | 0 | 17 | 12 | 0 | 0 | 32 |
+| Total | | 794 | 147 | 6 | 65 | 183 | 21 | 181 | 61 | 26 | 13 | 91 |
 
 ## Rows by owner
 
 | Owner | Role | Rows |
 | --- | --- | ---: |
-| B | Shell and integration | 55 |
-| C | Application and commands | 328 |
-| D | Settings and shortcuts | 67 |
-| E | Clip editors | 248 |
+| B | Shell and integration | 60 |
+| C | Application and commands | 330 |
+| D | Settings and shortcuts | 69 |
+| E | Clip editors | 252 |
 | F | Mixer, Event list and Stage view | 83 |
 
 ## Evidence status
 
 | Status | Rows |
 | --- | ---: |
-| not yet checked | 781 |
+| not yet checked | 794 |
 | checked in old UI | 0 |
 | checked in new UI | 0 |
 | not applicable | 0 |
@@ -60,14 +60,14 @@ Where each row's command ID comes from. `auto` and `curated` IDs are candidates.
 
 | Source | Rows |
 | --- | ---: |
-| auto | 595 |
-| curated | 88 |
-| mapped | 98 |
+| auto | 596 |
+| curated | 91 |
+| mapped | 107 |
 
 | Mapped ID | Operation | Rows |
 | --- | --- | ---: |
 | `edit.undo` | MainWindow::Undo, which takes back the last entry in the edit journal (EditJournal::Undo) | 2 |
-| `edit.redo` | MainWindow::Redo, which puts back the last entry taken back (EditJournal::Redo) | 2 |
+| `edit.redo` | MainWindow::Redo, which puts back the last entry taken back (EditJournal::Redo) | 3 |
 | `file.new` | MainWindow::NewDocument, which replaces the song through MainWindow::SwitchSong | 2 |
 | `file.open` | MainWindow::OpenFileAsync, which replaces the song through MainWindow::SwitchSong | 2 |
 | `file.openRecent` | MainWindow::ShowRecentSequences, then MainWindow::OpenRecentSequence and MainWindow::OpenFileAsync | 2 |
@@ -75,7 +75,7 @@ Where each row's command ID comes from. `auto` and `curated` IDs are candidates.
 | `file.save` | MainWindow::SaveAsync(false), which completes after the captured song is written | 3 |
 | `file.saveAs` | MainWindow::SaveAsync(true), which chooses a path and completes after the captured song is written | 2 |
 | `transport.playStop` | MainWindow::Play or MainWindow::Stop, selected from the requested state or the current playback state | 4 |
-| `transport.stop` | MainWindow::Stop, which stops playback and completes any active take | 2 |
+| `transport.stop` | MainWindow::Stop, which stops playback and completes any active take | 3 |
 | `record.record` | MainWindow::StartRecording or MainWindow::StopRecording, selected from the requested state or the current recording state | 4 |
 | `record.capture` | MainWindow::CapturePlayed, which adds the heard messages as clips in one undo step | 2 |
 | `file.importStandardMidiFile` | MainWindow::RunFileCommand selects a path, then ImportStandardMidiFileAsync appends through the existing importer | 1 |
@@ -90,32 +90,32 @@ Where each row's command ID comes from. `auto` and `curated` IDs are candidates.
 | `file.exportLyrics` | MainWindow::ExportLyrics uses seq::WriteLrc and reports the file write result | 1 |
 | `file.closeWindow` | ApplicationCommandShell::Run(CloseWindow) connects to RequestWindowClose; completion comes from the save/cancel/close outcome | 2 |
 | `edit.cut` | MainWindow::RunEditCommand selects CopySelectedNotesAsync, CopySelectedChordsAsync or CopySelectedClips with cut=true; FinishClipboardCommand requires publication and a current target before removal; native text uses the shell lease | 2 |
-| `edit.copy` | MainWindow::RunEditCommand selects CopySelectedNotesAsync, CopySelectedChordsAsync, CopyPatternLaneSteps or CopySelectedClips; failed publication reports a localized error; native text uses the shell lease | 2 |
+| `edit.copy` | MainWindow::RunEditCommand selects CopySelectedNotesAsync, CopySelectedChordsAsync, CopyPatternLaneSteps or CopySelectedClips; failed publication reports a localized error; native text uses the shell lease | 4 |
 | `edit.paste` | MainWindow::RunEditCommand preserves the pattern, chord, internal clip, note and Hooktheory paste routes; native text uses the shell lease | 1 |
 | `clipboard.pasteClipFile` | PasteNotesAsync or PasteChordsAsync with PasteFormat::ClipFile uses only the MIDI 2.0 clip reader | 1 |
 | `clipboard.pasteStandardMidiFile` | MainWindow::PasteNotesAsync with PasteFormat::StandardMidiFile uses only the Standard MIDI reader | 1 |
 | `clipboard.pasteMessages` | MainWindow::PasteNotesAsync with PasteFormat::Messages uses the existing note-text reader and PasteMessagesAsync fallback | 1 |
 | `clipboard.pasteHooktheory` | MainWindow::PasteNotesAsync with PasteFormat::Hooktheory calls PasteHooktheoryText without another format fallback | 1 |
 | `clipboard.pasteChords` | MainWindow::PasteChordsAsync with PasteFormat::Chords reads chord clip data or chord names, not Hooktheory data | 2 |
-| `clipboard.pastePatternSteps` | MainWindow::PastePatternLaneSteps uses the captured lane and internal copy through EditPattern and seq::PasteLaneSteps | 1 |
-| `clipboard.pasteAsNewPatternLane` | MainWindow::RunEditCommand uses PastePatternLaneSteps with the captured pattern: add a drum lane if there is room, or preserve the melodic single-lane paste fallback | 2 |
+| `clipboard.pastePatternSteps` | MainWindow::PastePatternLaneSteps uses the captured lane and internal copy through EditPattern and seq::PasteLaneSteps | 2 |
+| `clipboard.pasteAsNewPatternLane` | MainWindow::RunEditCommand uses PastePatternLaneSteps with the captured pattern: add a drum lane if there is room, or preserve the melodic single-lane paste fallback | 3 |
 | `edit.duplicate` | MainWindow::DuplicateSelectedClips resolves the captured placement IDs and uses seq::DuplicateClips | 2 |
 | `edit.delete` | MainWindow::RunEditCommand uses ApplyRollEdit, EditPattern, DeleteSelectedChords or DeleteSelectedClips for the captured supported target; native text uses the shell lease | 1 |
-| `edit.selectAll` | MainWindow::RunEditCommand uses the open roll, SelectAllChords or SelectAllClips for the captured target; native text uses the shell lease | 1 |
+| `edit.selectAll` | MainWindow::RunEditCommand uses the open roll, SelectAllChords or SelectAllClips for the captured target; native text uses the shell lease | 2 |
 | `harmony.keyAndChords` | MainWindow::ShowHarmonyRow shows or creates the existing Key and chords row in one undo step | 1 |
 | `remote.remoteControl` | MainWindow::ShowRemoteControlDialog(root, context, complete) checks the captured song before display, then only closing and the captured host; completion follows dismissal, teardown or failure; the wire map stays unchanged | 2 |
 | `record.recordPerformance` | MainWindow::SetRecordPerformance applies the requested state using the existing performance recorder | 2 |
 | `provenance.sequenceInfo` | MainWindow::ShowSequenceInfo(root, context, complete) checks the captured version before display, then the host and same song; Save keeps background edits as its undo before-state and reports Commit failure without a second UI message | 3 |
 | `clock.clock` | ApplicationCommandShell::Run(ShowClock) opens the existing ShowClockDialog operation | 1 |
 | `studio.setup` | ApplicationCommandShell::Run(ShowStudioSetup) opens the captured-root Studio setup operation without requiring a song | 2 |
-| `app.onlineHelp` | ApplicationCommandShell::Run(OnlineHelp) opens the existing public Sequencer tool guide | 2 |
+| `app.onlineHelp` | ApplicationCommandShell::Run(OnlineHelp) opens the existing public Sequencer tool guide | 3 |
 | `app.about` | ApplicationCommandShell::Run(About) opens application information, separate from sequence information | 2 |
 | `settings.set` | RunSettingsCommand coerces the catalog value, calls ApplySequencerSetting and notifies the Settings store only on Done | 1 |
 | `settings.reset` | RunSettingsCommand applies catalog defaults through ApplySequencerSetting; tab reset skips the shared middle C default and stops on a refused step | 1 |
 | `settings.alwaysOnTop` | RunSettingsCommand(SetAlwaysOnTop) calls AppearanceSettingsAdapter::Change without a journal entry | 1 |
 | `app.alwaysOnTop` | Alias of settings.alwaysOnTop through RunSettingsCommand(SetAlwaysOnTop) | 1 |
 | `harmony.romanNumerals` | RunSettingsCommand(SetRomanNumerals) calls AppearanceSettingsAdapter::Change with settings.showRomanNumerals, creating a Settings entry rather than a song edit | 1 |
-| `settings.open` | ApplicationCommandShell::Run(ShowSettings) opens or focuses the nonmodal Settings window | 1 |
+| `settings.open` | ApplicationCommandShell::Run(ShowSettings) opens or focuses the nonmodal Settings window | 2 |
 | `transport.goToStart` | MainWindow::SetPosition(0) moves without scrolling; the Go-to-start button scrolls after success | 3 |
 | `transport.goToSongEnd` | MainWindow::GoToSongEnd uses the existing song-end calculation and GoToTick visibility rule | 2 |
 | `transport.stepBarBack` | MainWindow::StepBar(false) uses the current meter and previous bar calculation | 2 |
@@ -136,11 +136,11 @@ None.
 
 ## Resource keys not found by the scanner
 
-The scanner didn't find 275 of 3495 keys in Resources.resw in any source file or x:Uid. That doesn't mean they're unused: code can build a key name at run time and look it up. Don't remove them because of this list. They're listed so they aren't lost, and they aren't part of the ledger.
+The scanner didn't find 271 of 3505 keys in Resources.resw in any source file or x:Uid. That doesn't mean they're unused: code can build a key name at run time and look it up. Don't remove them because of this list. They're listed so they aren't lost, and they aren't part of the ledger.
 
 `BlockRhythmBarHelp`, `BlockRhythmBeatHelp`, `BlockRhythmChordChangeHelp`, `BlockRhythmPatternHelp`, `BlockRhythmStepHelp`, `BlockVoicingAsWrittenHelp`, `BlockVoicingCloseHelp`, `BlockVoicingDrop2Help`, `BlockVoicingOpenHelp`, `ControllerName1`, `ControllerName10`, `ControllerName11`, `ControllerName2`, `ControllerName4`, `ControllerName5`, `ControllerName64`, `ControllerName65`, `ControllerName66`, `ControllerName67`, `ControllerName7`, `ControllerName71`, `ControllerName72`, `ControllerName73`, `ControllerName74`, `ControllerName8`, `ControllerName91`, `ControllerName93`, `ControllerName94`, `DecodeLabelAttribute`, `DecodeLabelBank`, `DecodeLabelBend`, `DecodeLabelBytes`, `DecodeLabelController`, `DecodeLabelForm`, `DecodeLabelFrame`, `DecodeLabelFunctionBlock`, `DecodeLabelIndex`, `DecodeLabelKeySignature`, `DecodeLabelName`, `DecodeLabelNote`
 
-And 235 more.
+And 231 more.
 
 ## Notes
 

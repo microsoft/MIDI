@@ -349,6 +349,7 @@ namespace midisequencer
         bool HasDialog{ false };
         bool Standard{ false };
         commandkit::KeyChord DefaultKey{};
+        commandkit::KeyChord AlternateDefaultKey{};
     };
 
     // The operations mapped to canonical ids so far. The rest of the ledger's ids are candidates.

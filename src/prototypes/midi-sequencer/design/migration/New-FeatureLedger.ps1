@@ -144,10 +144,10 @@ function Get-Calls([string] $Code, [int] $Max = 3) {
     return (($found | ForEach-Object { $_ + '()' }) -join '; ')
 }
 
-# The body of a member function of MainWindow, or $null.
+# The body of a window or inherited editor member function, or $null.
 function Get-FunctionBody([string] $File, [string] $Name) {
     $t = $text[$File]
-    $m = [regex]::Match($t, '\bMainWindow::' + [regex]::Escape($Name) + '\s*\(')
+    $m = [regex]::Match($t, '\b(?:MainWindow|ClipEditorController)::' + [regex]::Escape($Name) + '\s*\(')
     if (-not $m.Success) { return $null }
     $params = Get-Balanced $t ($m.Index + $m.Length - 1) '(' ')'
     if ($null -eq $params) { return $null }
@@ -381,7 +381,7 @@ $xnameName = [System.Xml.Linq.XName]::Get('Name', 'http://schemas.microsoft.com/
 $xnameUid = [System.Xml.Linq.XName]::Get('Uid', 'http://schemas.microsoft.com/winfx/2006/xaml')
 $handlerFile = @{}
 foreach ($name in $cppNames) {
-    foreach ($m in [regex]::Matches($text[$name], '\bMainWindow::(On[A-Z]\w+)\s*\(')) {
+    foreach ($m in [regex]::Matches($text[$name], '\b(?:MainWindow|ClipEditorController)::(On[A-Z]\w+)\s*\(')) {
         if (-not $handlerFile.ContainsKey($m.Groups[1].Value)) { $handlerFile[$m.Groups[1].Value] = $name }
     }
 }
@@ -444,7 +444,7 @@ foreach ($el in $xamlDoc.Descendants()) {
 
         $impl = if ($handlerFile.ContainsKey($handler)) { $handlerFile[$handler] } else { '' }
         $body = if ($impl) { Get-FunctionBody $impl $handler } else { $null }
-        if (-not $impl) { $problems.Add("The handler $handler (on $ident) is in MainWindow.xaml but no MainWindow source defines it.") }
+        if (-not $impl) { $problems.Add("The handler $handler (on $ident) is in MainWindow.xaml but no window or inherited editor source defines it.") }
         $calls = if ($null -ne $body) { Get-Calls $body 3 } else { '' }
 
         $entry = "$tag $ident $event -> $handler"
@@ -554,7 +554,7 @@ foreach ($enumName in 'FocusedPart', 'WindowKey') {
 
 # ---- 4. Menu items built in code ------------------------------------------------------------
 
-$menuHelpers = '(?m)^[ \t]*(?:\w+\.)?(?:add|addKind|addItem|AddItem|item|addRow)\s*\('
+$menuHelpers = '(?m)^[ \t]*(?:\w+\.)?(?:add|addKind|addItem|AddItem|item|addRow|command)\s*\('
 foreach ($name in $cppNames) {
     $t = $text[$name]
     if ($t -notmatch 'MenuFlyout') { continue }

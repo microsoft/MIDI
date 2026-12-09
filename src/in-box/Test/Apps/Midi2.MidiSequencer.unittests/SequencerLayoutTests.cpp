@@ -13,6 +13,59 @@
 using namespace WEX::TestExecution;
 using namespace midisequencer;
 
+void SequencerLayoutTests::DefaultLayoutKeepsToolbarArrangementAndBottomEditors()
+{
+    for (auto const showMixer : { false, true })
+    {
+        auto const layout = MakeDefaultSequencerLayout(showMixer);
+        VERIFY_IS_TRUE(layout.IsTidy());
+        VERIFY_ARE_EQUAL(size_t{ 1 }, layout.Windows().size());
+        auto const& root = *layout.MainWindow()->root;
+        VERIFY_IS_FALSE(root.isGroup);
+        VERIFY_IS_TRUE(root.orientation == docking::Orientation::Vertical);
+        VERIFY_ARE_EQUAL(size_t{ 3 }, root.children.size());
+        VERIFY_IS_TRUE(root.children[0]->panes == std::vector<docking::PaneId>{ L"bar.toolbar" });
+        VERIFY_IS_TRUE(root.children[1]->panes == std::vector<docking::PaneId>{ L"pane.arrangement" });
+        auto const& editors = *root.children[2];
+        VERIFY_IS_TRUE(IsClipEditorLayoutSlot(editors.panes.front()));
+        VERIFY_ARE_EQUAL(showMixer, layout.Contains(L"pane.mixer"));
+        VERIFY_ARE_EQUAL(showMixer ? std::wstring{ L"pane.mixer" } : editors.panes.front(), *editors.ActivePane());
+        VERIFY_IS_FALSE(layout.Contains(L"pane.eventList"));
+        VERIFY_IS_FALSE(layout.Contains(L"pane.stage"));
+        VERIFY_IS_TRUE(MakeStoredSequencerLayout(layout).AllPanes() == layout.AllPanes());
+    }
+}
+
+void SequencerLayoutTests::FixedPanesUseTheirDefaultHosts()
+{
+    auto layout = MakeDefaultSequencerLayout(false);
+    auto const main = layout.MainWindow()->id;
+    auto const editorGroup = layout.MainWindow()->root->children[2]->id;
+    VERIFY_IS_TRUE(layout.Open(L"pane.mixer", PlaceFixedSequencerPane));
+    VERIFY_ARE_EQUAL(main, layout.Find(L"pane.mixer")->window);
+    VERIFY_ARE_EQUAL(editorGroup, layout.Find(L"pane.mixer")->group);
+    VERIFY_IS_TRUE(layout.Open(L"pane.eventList", PlaceFixedSequencerPane));
+    VERIFY_IS_TRUE(layout.Open(L"pane.stage", PlaceFixedSequencerPane));
+    auto const events = layout.Find(L"pane.eventList")->window;
+    auto const stage = layout.Find(L"pane.stage")->window;
+    VERIFY_ARE_NOT_EQUAL(main, events);
+    VERIFY_ARE_NOT_EQUAL(main, stage);
+    VERIFY_ARE_NOT_EQUAL(events, stage);
+    VERIFY_IS_TRUE(layout.Panes(events) == std::vector<docking::PaneId>{ L"pane.eventList" });
+    VERIFY_IS_TRUE(layout.Panes(stage) == std::vector<docking::PaneId>{ L"pane.stage" });
+    VERIFY_IS_TRUE(layout.IsTidy());
+
+    docking::Layout missingFixed{};
+    missingFixed.SetMainRoot(docking::Layout::MakeGroup({ L"pane.clipEditor:open" }));
+    VERIFY_IS_TRUE(missingFixed.Open(L"pane.mixer", PlaceFixedSequencerPane));
+    VERIFY_ARE_EQUAL(missingFixed.Find(L"pane.clipEditor:open")->group, missingFixed.Find(L"pane.mixer")->group);
+    VERIFY_IS_TRUE(missingFixed.Open(L"bar.toolbar", PlaceFixedSequencerPane));
+    VERIFY_IS_TRUE(missingFixed.Open(L"pane.arrangement", PlaceFixedSequencerPane));
+    VERIFY_ARE_EQUAL(std::wstring{ L"bar.toolbar" }, missingFixed.Panes(missingFixed.MainWindow()->id).front());
+    VERIFY_ARE_EQUAL(missingFixed.MainWindow()->id, missingFixed.Find(L"pane.arrangement")->window);
+    VERIFY_IS_TRUE(missingFixed.IsTidy());
+}
+
 void SequencerLayoutTests::EditorTabsBecomeOneSlotWithoutChangingTheLiveLayout()
 {
     docking::Layout live{};
@@ -82,7 +135,7 @@ void SequencerLayoutTests::ReferencesDoNotRetainDocumentIds()
     collapsed.beside = { L"pane.clipEditor:first", L"pane.clipEditor:second", L"pane.clipEditor:gone", L"pane.arrangement" };
     VERIFY_IS_TRUE(live.AddCollapsed(live.MainWindow()->id, std::move(collapsed)));
     live.closedHints[L"pane.clipEditor:closed"] = { live.MainWindow()->id, L"pane.arrangement", docking::Side::Bottom };
-    live.closedHints[L"pane.settings"] = { live.MainWindow()->id, L"pane.clipEditor:second", docking::Side::Right };
+    live.closedHints[L"settings:appearance.style"] = { live.MainWindow()->id, L"pane.clipEditor:second", docking::Side::Right };
     live.closedHints[L"pane.stage"] = { live.MainWindow()->id, L"pane.clipEditor:gone", docking::Side::Left };
 
     auto const stored = MakeStoredSequencerLayout(live);
@@ -92,7 +145,7 @@ void SequencerLayoutTests::ReferencesDoNotRetainDocumentIds()
     VERIFY_IS_TRUE(IsClipEditorLayoutSlot(beside.front()));
     VERIFY_ARE_EQUAL(std::wstring{ L"pane.arrangement" }, beside.back());
     VERIFY_ARE_EQUAL(size_t{ 2 }, stored.closedHints.size());
-    VERIFY_ARE_EQUAL(beside.front(), stored.closedHints.at(L"pane.settings").nextTo);
+    VERIFY_ARE_EQUAL(beside.front(), stored.closedHints.at(L"settings:appearance.style").nextTo);
     VERIFY_IS_TRUE(stored.closedHints.at(L"pane.stage").nextTo.empty());
     VERIFY_ARE_EQUAL(size_t{ 3 }, live.closedHints.size());
     VERIFY_ARE_EQUAL(size_t{ 4 }, live.MainWindow()->collapsed.front().beside.size());
@@ -152,6 +205,160 @@ void SequencerLayoutTests::FullScreenStageGetsAHostWithoutCollapsedPeers()
     VERIFY_IS_TRUE(layout.Window(separate)->placement == placement);
     VERIFY_IS_TRUE(layout.Window(separate)->pinned);
     VERIFY_IS_FALSE(layout.closedHints.contains(L"pane.stage"));
+}
+
+void SequencerLayoutTests::NewEditorsUseTheBottomGroup()
+{
+    docking::Layout layout{};
+    layout.SetMainRoot(docking::Layout::MakeGroup({ L"pane.arrangement" }));
+    auto const arrangement = layout.Find(L"pane.arrangement")->group;
+    VERIFY_IS_TRUE(layout.Open(L"pane.clipEditor:first", PlaceNewClipEditor));
+    auto const editor = layout.Find(L"pane.clipEditor:first")->group;
+    VERIFY_ARE_NOT_EQUAL(arrangement, editor);
+    VERIFY_ARE_EQUAL(arrangement, layout.MainWindow()->root->children.front()->id);
+    VERIFY_ARE_EQUAL(editor, layout.MainWindow()->root->children.back()->id);
+    VERIFY_IS_TRUE(layout.Open(L"pane.clipEditor:second", PlaceNewClipEditor));
+    VERIFY_ARE_EQUAL(editor, layout.Find(L"pane.clipEditor:second")->group);
+    VERIFY_IS_TRUE(layout.IsTidy());
+
+    docking::Layout withMixer{};
+    withMixer.SetMainRoot(docking::Layout::MakeGroup({ L"pane.arrangement" }));
+    VERIFY_IS_TRUE(withMixer.OpenBeside(L"pane.mixer", L"pane.arrangement", docking::Side::Bottom));
+    VERIFY_IS_TRUE(withMixer.Open(L"pane.clipEditor:first", PlaceNewClipEditor));
+    VERIFY_ARE_EQUAL(withMixer.Find(L"pane.mixer")->group, withMixer.Find(L"pane.clipEditor:first")->group);
+    VERIFY_IS_TRUE(withMixer.IsTidy());
+
+    docking::Layout withoutArrangement{};
+    withoutArrangement.SetMainRoot(docking::Layout::MakeGroup({ L"bar.toolbar" }));
+    VERIFY_IS_TRUE(withoutArrangement.Open(L"pane.clipEditor:first", PlaceNewClipEditor));
+    VERIFY_ARE_NOT_EQUAL(withoutArrangement.Find(L"bar.toolbar")->group,
+        withoutArrangement.Find(L"pane.clipEditor:first")->group);
+    VERIFY_ARE_EQUAL(withoutArrangement.Find(L"pane.clipEditor:first")->group,
+        withoutArrangement.MainWindow()->root->children.back()->id);
+    VERIFY_IS_TRUE(withoutArrangement.IsTidy());
+}
+
+void SequencerLayoutTests::EmptyEditorSlotsCanBeReopened()
+{
+    docking::Layout layout{};
+    layout.SetMainRoot(docking::Layout::MakeGroup({ L"pane.arrangement" }));
+    docking::PaneId const slot{ L"pane.clipEditorSlot:saved" };
+    auto const arrangement = layout.Find(L"pane.arrangement")->group;
+    VERIFY_IS_TRUE(layout.Open(slot, PlaceNewClipEditor));
+    VERIFY_ARE_NOT_EQUAL(arrangement, layout.Find(slot)->group);
+    VERIFY_ARE_EQUAL(layout.Find(slot)->group, layout.MainWindow()->root->children.back()->id);
+    VERIFY_IS_TRUE(layout.Close(slot));
+    VERIFY_IS_TRUE(layout.Open(slot, PlaceNewClipEditor));
+    VERIFY_ARE_NOT_EQUAL(arrangement, layout.Find(slot)->group);
+    VERIFY_ARE_EQUAL(layout.MainWindow()->id, layout.Find(slot)->window);
+    VERIFY_IS_TRUE(layout.IsTidy());
+}
+
+void SequencerLayoutTests::OpeningAnEditorConsumesAStoredSlotAndItsReferences()
+{
+    docking::Layout layout{};
+    layout.SetMainRoot(docking::Layout::MakeGroup({ L"pane.arrangement" }));
+    docking::Placement placement{ { -1900, 100, 1400, 900 }, L"Second monitor", { -1920, 0, 1920, 1080 }, 144, true };
+    auto const floating = layout.AddFloatingWindow(docking::Layout::MakeGroup({ L"pane.clipEditor:old" }), placement);
+    layout.SetPinned(floating, true);
+    VERIFY_IS_TRUE(layout.Fill(L"pane.clipEditor:old"));
+    docking::CollapsedGroup collapsed{};
+    collapsed.group = docking::Layout::MakeGroup({ L"pane.mixer" });
+    collapsed.beside = { L"pane.clipEditor:old" };
+    VERIFY_IS_TRUE(layout.AddCollapsed(layout.MainWindow()->id, std::move(collapsed)));
+    layout.closedHints[L"settings:appearance.style"] = { floating, L"pane.clipEditor:old", docking::Side::Right };
+    auto stored = MakeStoredSequencerLayout(layout);
+    auto const slot = stored.Window(floating)->root->panes.front();
+    auto const group = stored.Window(floating)->root->id;
+
+    VERIFY_IS_TRUE(stored.Open(L"pane.clipEditor:new", PlaceNewClipEditor));
+    VERIFY_IS_FALSE(stored.Contains(slot));
+    VERIFY_IS_FALSE(stored.Contains(L"pane.clipEditor:old"));
+    VERIFY_ARE_EQUAL(group, stored.Find(L"pane.clipEditor:new")->group);
+    VERIFY_ARE_EQUAL(floating, stored.Find(L"pane.clipEditor:new")->window);
+    VERIFY_IS_TRUE(stored.Window(floating)->placement == placement);
+    VERIFY_IS_TRUE(stored.Window(floating)->pinned);
+    VERIFY_ARE_EQUAL(std::wstring{ L"pane.clipEditor:new" }, stored.Window(floating)->filled);
+    VERIFY_ARE_EQUAL(std::wstring{ L"pane.clipEditor:new" }, stored.MainWindow()->collapsed.front().beside.front());
+    VERIFY_ARE_EQUAL(std::wstring{ L"pane.clipEditor:new" }, stored.closedHints.at(L"settings:appearance.style").nextTo);
+    VERIFY_IS_TRUE(stored.IsTidy());
+    VERIFY_ARE_EQUAL(slot, MakeStoredSequencerLayout(stored).Window(floating)->root->panes.front());
+}
+
+void SequencerLayoutTests::SavedSlotsAreUsedBeforeExistingEditorGroups()
+{
+    docking::Layout layout{};
+    layout.SetMainRoot(docking::Layout::MakeGroup({ L"pane.clipEditor:first" }));
+    auto const floating = layout.AddFloatingWindow(docking::Layout::MakeGroup({ L"pane.clipEditor:second" }), {});
+    auto stored = MakeStoredSequencerLayout(layout);
+    stored.MainWindow()->root->panes.front() = L"pane.clipEditor:alreadyOpen";
+
+    VERIFY_IS_TRUE(stored.Open(L"pane.clipEditor:new", PlaceNewClipEditor));
+    VERIFY_ARE_EQUAL(floating, stored.Find(L"pane.clipEditor:new")->window);
+    VERIFY_ARE_EQUAL(size_t{ 1 }, stored.MainWindow()->root->panes.size());
+    VERIFY_IS_TRUE(stored.IsTidy());
+}
+
+void SequencerLayoutTests::OpeningACollapsedSlotKeepsItsPlacement()
+{
+    docking::Layout layout{};
+    layout.SetMainRoot(docking::Layout::MakeGroup({ L"pane.arrangement" }));
+    docking::CollapsedGroup collapsed{};
+    collapsed.group = docking::Layout::MakeGroup({ L"pane.clipEditor:old" });
+    collapsed.edge = docking::Side::Right;
+    collapsed.side = docking::Side::Bottom;
+    collapsed.size = 410;
+    collapsed.share = 0.3;
+    VERIFY_IS_TRUE(layout.AddCollapsed(layout.MainWindow()->id, std::move(collapsed)));
+    auto stored = MakeStoredSequencerLayout(layout);
+    auto const group = stored.MainWindow()->collapsed.front().group->id;
+
+    VERIFY_IS_TRUE(stored.Open(L"pane.clipEditor:new", PlaceNewClipEditor));
+    VERIFY_IS_TRUE(stored.Find(L"pane.clipEditor:new")->collapsed);
+    VERIFY_ARE_EQUAL(group, stored.Find(L"pane.clipEditor:new")->group);
+    auto const& placed = stored.MainWindow()->collapsed.front();
+    VERIFY_IS_TRUE(placed.edge == docking::Side::Right);
+    VERIFY_IS_TRUE(placed.side == docking::Side::Bottom);
+    VERIFY_ARE_EQUAL(410.0, placed.size);
+    VERIFY_ARE_EQUAL(0.3, placed.share);
+    VERIFY_IS_TRUE(stored.IsTidy());
+}
+
+void SequencerLayoutTests::ReopeningAConsumedSlotLeavesOtherSlotsIntact()
+{
+    docking::Layout layout{};
+    layout.SetMainRoot(docking::Layout::MakeGroup({ L"pane.clipEditor:first", L"pane.arrangement" }));
+    docking::Placement placement{ { 100, 50, 900, 600 }, L"Main monitor", { 0, 0, 1920, 1080 }, 96, false };
+    auto const floating = layout.AddFloatingWindow(docking::Layout::MakeGroup({ L"pane.clipEditor:second" }), placement);
+    layout.SetPinned(floating, true);
+    VERIFY_IS_TRUE(layout.Fill(L"pane.clipEditor:second"));
+    docking::CollapsedGroup collapsed{};
+    collapsed.group = docking::Layout::MakeGroup({ L"pane.mixer" });
+    collapsed.beside = { L"pane.clipEditor:second" };
+    VERIFY_IS_TRUE(layout.AddCollapsed(layout.MainWindow()->id, std::move(collapsed)));
+    layout.closedHints[L"settings:appearance.style"] = { floating, L"pane.clipEditor:second", docking::Side::Right };
+    auto stored = MakeStoredSequencerLayout(layout);
+    auto const first = stored.MainWindow()->root->panes.front();
+    auto const second = stored.Window(floating)->root->panes.front();
+    auto const firstGroup = stored.Find(first)->group;
+    auto const secondGroup = stored.Find(second)->group;
+
+    VERIFY_IS_TRUE(stored.Open(L"pane.clipEditor:new", PlaceNewClipEditor));
+    VERIFY_IS_FALSE(stored.Contains(first));
+    VERIFY_IS_FALSE(stored.closedHints.contains(first));
+    VERIFY_ARE_EQUAL(firstGroup, stored.Find(L"pane.clipEditor:new")->group);
+
+    VERIFY_IS_TRUE(stored.Open(first, PlaceNewClipEditor));
+    VERIFY_ARE_EQUAL(firstGroup, stored.Find(first)->group);
+    VERIFY_IS_TRUE(stored.Contains(second));
+    VERIFY_ARE_EQUAL(secondGroup, stored.Find(second)->group);
+    VERIFY_ARE_EQUAL(floating, stored.Find(second)->window);
+    VERIFY_IS_TRUE(stored.Window(floating)->placement == placement);
+    VERIFY_IS_TRUE(stored.Window(floating)->pinned);
+    VERIFY_ARE_EQUAL(second, stored.Window(floating)->filled);
+    VERIFY_ARE_EQUAL(second, stored.MainWindow()->collapsed.front().beside.front());
+    VERIFY_ARE_EQUAL(second, stored.closedHints.at(L"settings:appearance.style").nextTo);
+    VERIFY_IS_TRUE(stored.IsTidy());
 }
 
 void SequencerLayoutTests::AnAlreadySeparateStageKeepsItsHost()

@@ -12,6 +12,7 @@
 
 #include "pch.h"
 #include "MainWindow.xaml.h"
+#include "ClipEditorWidgets.h"
 
 #include "StringResources.h"
 
@@ -132,19 +133,19 @@ namespace winrt::midisequencer::implementation
         }
     }
 
-    float MainWindow::NotesEditorRollHeight() const noexcept
+    float ClipEditorController::NotesEditorRollHeight() const noexcept
     {
         auto const height = m_editorCanvas != nullptr ? static_cast<float>(m_editorCanvas.ActualHeight()) : 0.0f;
-        return RollHeightFor(m_editorClipId.empty() ? nullptr : seq::FindClip(m_doc, m_editorClipId), height);
+        return RollHeightFor(ClipId().empty() ? nullptr : seq::FindClip(App().m_doc, ClipId()), height);
     }
 
     _Use_decl_annotations_
-    void MainWindow::DrawNotesEditor(canvas::CanvasDrawingSession const& ds, float width, float height)
+    void ClipEditorController::DrawNotesEditor(canvas::CanvasDrawingSession const& ds, float width, float height)
     {
         UpdateGhostNotes();
         UpdatePlayedNotes();
 
-        auto const clip = m_editorClipId.empty() ? nullptr : seq::FindClip(m_doc, m_editorClipId);
+        auto const clip = ClipId().empty() ? nullptr : seq::FindClip(App().m_doc, ClipId());
 
         if (!ShowsLanes(clip))
         {
@@ -161,11 +162,11 @@ namespace winrt::midisequencer::implementation
 
         for (auto const& lane : clip->Lanes)
         {
-            labels.push_back(seq::ClipLaneLabel{ winrt::hstring{ LaneName(lane) }, ShortTarget(lane) });
+            labels.push_back(seq::ClipLaneLabel{ winrt::hstring{ App().LaneName(lane) }, ShortTarget(lane) });
         }
 
         m_clipLanes.SetClip(clip, color);
-        m_clipLanes.SetPalette(&m_palette);
+        m_clipLanes.SetPalette(&App().m_palette);
         m_clipLanes.SetStrings(StripStrings());
         m_clipLanes.SetLabels(std::move(labels));
 
@@ -184,9 +185,9 @@ namespace winrt::midisequencer::implementation
     // ---------------------------------------------------------------- pointer
 
     _Use_decl_annotations_
-    bool MainWindow::OnClipLanesPressed(input::PointerRoutedEventArgs const& args, foundation::Point position, bool right, bool control, bool doubleClick)
+    bool ClipEditorController::OnClipLanesPressed(input::PointerRoutedEventArgs const& args, foundation::Point position, bool right, bool control, bool doubleClick)
     {
-        auto const clip = seq::FindClip(m_doc, m_editorClipId);
+        auto const clip = seq::FindClip(App().m_doc, ClipId());
 
         if (!ShowsLanes(clip) || position.Y < NotesEditorRollHeight())
         {
@@ -203,13 +204,13 @@ namespace winrt::midisequencer::implementation
         args.Handled(true);
 
         auto const hit = m_clipLanes.HitTest(position, m_roll);
-        auto const clipId = m_editorClipId;
+        auto const clipId = ClipId();
 
         if (hit.What == seq::ClipLaneHit::Kind::AddButton)
         {
             if (!right)
             {
-                ShowAddLaneDialog(clipId);
+                App().ShowAddLaneDialog(clipId);
             }
 
             return true;
@@ -226,11 +227,11 @@ namespace winrt::midisequencer::implementation
         {
             if (right)
             {
-                ShowLaneRowMenu(clipId, laneId, std::nullopt, m_editorCanvas, position);
+                App().ShowLaneRowMenu(clipId, laneId, std::nullopt, m_editorCanvas, position);
             }
             else if (doubleClick)
             {
-                RenameLane(clipId, laneId);
+                App().RenameLane(clipId, laneId);
             }
 
             return true;
@@ -241,7 +242,7 @@ namespace winrt::midisequencer::implementation
         {
             m_clipLanes.Select(hit.Lane, hit.Point);
             InvalidateEditor();
-            ShowLanePointMenu(clipId, laneId, hit.Point, m_editorCanvas, position);
+            App().ShowLanePointMenu(clipId, laneId, hit.Point, m_editorCanvas, position);
             return true;
         }
 
@@ -251,7 +252,7 @@ namespace winrt::midisequencer::implementation
             at.Tick = hit.Tick;
             at.Value = hit.Value;
             at.Hold = clip->Lanes[hit.Lane].Target == seq::LaneTarget::Program;
-            ShowLaneRowMenu(clipId, laneId, at, m_editorCanvas, position);
+            App().ShowLaneRowMenu(clipId, laneId, at, m_editorCanvas, position);
             return true;
         }
 
@@ -269,7 +270,7 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    bool MainWindow::OnClipLanesMoved(foundation::Point position)
+    bool ClipEditorController::OnClipLanesMoved(foundation::Point position)
     {
         if (!m_clipLaneGesture)
         {
@@ -285,7 +286,7 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    bool MainWindow::OnClipLanesReleased(foundation::Point position)
+    bool ClipEditorController::OnClipLanesReleased(foundation::Point position)
     {
         if (!m_clipLaneGesture)
         {
@@ -298,7 +299,7 @@ namespace winrt::midisequencer::implementation
         try
         {
             auto edit = m_clipLanes.PointerReleased(position, m_roll, ShiftIsDown());
-            auto const clip = seq::FindClip(m_doc, m_editorClipId);
+            auto const clip = seq::FindClip(App().m_doc, ClipId());
 
             if (!edit.has_value() || clip == nullptr)
             {
@@ -306,23 +307,23 @@ namespace winrt::midisequencer::implementation
                 return true;
             }
 
-            if (m_readOnly)
+            if (App().m_readOnly)
             {
-                ShowMessage(res::GetString(L"ReadOnlyEdit"));
+                App().ShowMessage(res::GetString(L"ReadOnlyEdit"));
             }
 
             clip->Lanes = edit->After;
 
             seq::ChangeList changes{};
-            changes.push_back(seq::MakeClipLanesChange(m_editorClipId, std::move(edit->Before), clip->Lanes));
-            Commit(std::wstring{ res::GetString(edit->Drawn ? L"UndoDrawAutomation" : L"UndoEditAutomation") }, std::move(changes));
+            changes.push_back(seq::MakeClipLanesChange(ClipId(), std::move(edit->Before), clip->Lanes));
+            App().Commit(std::wstring{ res::GetString(edit->Drawn ? L"UndoDrawAutomation" : L"UndoEditAutomation") }, std::move(changes));
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to finish an edit on a clip's lane.")
 
         return true;
     }
 
-    bool MainWindow::DeleteSelectedClipLanePoint() noexcept
+    bool ClipEditorController::DeleteSelectedClipLanePoint() noexcept
     {
         try
         {
@@ -332,16 +333,16 @@ namespace winrt::midisequencer::implementation
             }
 
             auto edit = m_clipLanes.DeleteSelection();
-            auto const clip = seq::FindClip(m_doc, m_editorClipId);
+            auto const clip = seq::FindClip(App().m_doc, ClipId());
 
             if (edit.has_value() && clip != nullptr)
             {
                 clip->Lanes = edit->After;
 
                 seq::ChangeList changes{};
-                changes.push_back(seq::MakeClipLanesChange(m_editorClipId, std::move(edit->Before), clip->Lanes));
-                Commit(std::wstring{ res::GetString(L"UndoDeletePoint") }, std::move(changes));
-                ShowMessage(res::GetString(L"ClipLanePointDeleted"));
+                changes.push_back(seq::MakeClipLanesChange(ClipId(), std::move(edit->Before), clip->Lanes));
+                App().Commit(std::wstring{ res::GetString(L"UndoDeletePoint") }, std::move(changes));
+                App().ShowMessage(res::GetString(L"ClipLanePointDeleted"));
             }
 
             return true;
@@ -352,13 +353,13 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    void MainWindow::OnEditorAutomationClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
+    void ClipEditorController::OnEditorAutomationClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
     {
         try
         {
-            if (!m_editorClipId.empty())
+            if (!ClipId().empty())
             {
-                ShowAddLaneDialog(m_editorClipId);
+                App().ShowAddLaneDialog(ClipId());
             }
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to add automation to a clip.")
@@ -367,7 +368,7 @@ namespace winrt::midisequencer::implementation
     // ---------------------------------------------------------------- keyboard
 
     _Use_decl_annotations_
-    void MainWindow::AnnounceClipLanePoint(seq::Clip const& clip, size_t lane, size_t point)
+    void ClipEditorController::AnnounceClipLanePoint(seq::Clip const& clip, size_t lane, size_t point)
     {
         if (lane >= clip.Lanes.size())
         {
@@ -378,28 +379,28 @@ namespace winrt::midisequencer::implementation
 
         if (point >= found.Points.size())
         {
-            ShowMessage(res::FormatString(L"ClipLaneNoPointsFormat", LaneName(found)));
+            App().ShowMessage(res::FormatString(L"ClipLaneNoPointsFormat", App().LaneName(found)));
             return;
         }
 
         auto const& at = found.Points[point];
-        auto const position = seq::BarPositionAtTick(m_doc.Meter, at.Tick);
+        auto const position = seq::BarPositionAtTick(App().m_doc.Meter, at.Tick);
 
         if (position.TicksIntoBeat > 0)
         {
-            ShowMessage(res::FormatString(L"ClipLanePointTicksFormat", LaneName(found), position.Bar, position.Beat, position.TicksIntoBeat, LaneValueText(found, at.Value)));
+            App().ShowMessage(res::FormatString(L"ClipLanePointTicksFormat", App().LaneName(found), position.Bar, position.Beat, position.TicksIntoBeat, App().LaneValueText(found, at.Value)));
             return;
         }
 
-        ShowMessage(res::FormatString(L"ClipLanePointFormat", LaneName(found), position.Bar, position.Beat, LaneValueText(found, at.Value)));
+        App().ShowMessage(res::FormatString(L"ClipLanePointFormat", App().LaneName(found), position.Bar, position.Beat, App().LaneValueText(found, at.Value)));
     }
 
     _Use_decl_annotations_
-    bool MainWindow::OnClipLanesKeyDown(VirtualKey key, bool shift, bool alt)
+    bool ClipEditorController::OnClipLanesKeyDown(VirtualKey key, bool shift, bool alt)
     {
         try
         {
-            auto const clip = m_editorClipId.empty() ? nullptr : seq::FindClip(m_doc, m_editorClipId);
+            auto const clip = ClipId().empty() ? nullptr : seq::FindClip(App().m_doc, ClipId());
             auto const arrow = key == VirtualKey::Left || key == VirtualKey::Right || key == VirtualKey::Up || key == VirtualKey::Down;
 
             if (!ShowsLanes(clip) || m_clipLanes.InGesture() || !arrow || (!alt && !m_clipLanes.HasSelection()))
@@ -409,7 +410,7 @@ namespace winrt::midisequencer::implementation
 
             if (clip->Lanes.empty())
             {
-                ShowMessage(res::GetString(L"ClipLanesNoneKeyboard"));
+                App().ShowMessage(res::GetString(L"ClipLanesNoneKeyboard"));
                 return true;
             }
 
@@ -472,7 +473,7 @@ namespace winrt::midisequencer::implementation
 
             if (key == VirtualKey::Left || key == VirtualKey::Right)
             {
-                auto const grid = SnapGrid() > 0 ? SnapGrid() : seq::TicksPerQuarterNote / 4;
+                auto const grid = App().SnapGrid() > 0 ? App().SnapGrid() : seq::TicksPerQuarterNote / 4;
                 auto const tick = std::clamp<int64_t>(point.Tick + (key == VirtualKey::Right ? grid : -grid), 0, clip->Length);
                 seq::MoveLanePoint(lanes[laneIndex], index, tick, point.Value);
             }
@@ -489,11 +490,11 @@ namespace winrt::midisequencer::implementation
                 clip->Lanes = std::move(lanes);
 
                 seq::ChangeList changes{};
-                changes.push_back(seq::MakeClipLanesChange(m_editorClipId, std::move(before), clip->Lanes));
-                Commit(std::wstring{ res::GetString(L"UndoEditAutomation") }, std::move(changes));
+                changes.push_back(seq::MakeClipLanesChange(ClipId(), std::move(before), clip->Lanes));
+                App().Commit(std::wstring{ res::GetString(L"UndoEditAutomation") }, std::move(changes));
             }
 
-            if (auto const now = seq::FindClip(m_doc, m_editorClipId); now != nullptr)
+            if (auto const now = seq::FindClip(App().m_doc, ClipId()); now != nullptr)
             {
                 AnnounceClipLanePoint(*now, laneIndex, index);
             }
@@ -507,7 +508,7 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    void MainWindow::OnEditorContextRequested(input::ContextRequestedEventArgs const& args)
+    void ClipEditorController::OnEditorContextRequested(input::ContextRequestedEventArgs const& args)
     {
         try
         {
@@ -520,7 +521,7 @@ namespace winrt::midisequencer::implementation
                 return;
             }
 
-            auto const clip = seq::FindClip(m_doc, m_editorClipId);
+            auto const clip = seq::FindClip(App().m_doc, ClipId());
 
             // The note tools, unless a point on one of the clip's lanes is picked, or no notes are
             // and the lanes are there to add a point to.
@@ -542,7 +543,7 @@ namespace winrt::midisequencer::implementation
 
             if (clip->Lanes.empty())
             {
-                ShowAddLaneDialog(m_editorClipId);
+                App().ShowAddLaneDialog(ClipId());
                 return;
             }
 
@@ -553,7 +554,7 @@ namespace winrt::midisequencer::implementation
 
             if (m_clipLanes.HasSelection() && m_clipLanes.SelectedPoint() < lane.Points.size())
             {
-                ShowLanePointMenu(m_editorClipId, lane.Id, m_clipLanes.SelectedPoint(), m_editorCanvas, m_clipLanes.PointPosition(laneIndex, m_clipLanes.SelectedPoint(), m_roll));
+                App().ShowLanePointMenu(ClipId(), lane.Id, m_clipLanes.SelectedPoint(), m_editorCanvas, m_clipLanes.PointPosition(laneIndex, m_clipLanes.SelectedPoint(), m_roll));
                 return;
             }
 
@@ -565,7 +566,7 @@ namespace winrt::midisequencer::implementation
             at.Value = seq::LaneValueAt(lane, at.Tick).value_or(lane.Target == seq::LaneTarget::PitchBend ? 0x80000000u : 0);
             at.Hold = lane.Target == seq::LaneTarget::Program;
 
-            ShowLaneRowMenu(m_editorClipId, lane.Id, at, m_editorCanvas, m_clipLanes.LaneAnchor(laneIndex));
+            App().ShowLaneRowMenu(ClipId(), lane.Id, at, m_editorCanvas, m_clipLanes.LaneAnchor(laneIndex));
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to open a lane's menu from the keyboard.")
     }

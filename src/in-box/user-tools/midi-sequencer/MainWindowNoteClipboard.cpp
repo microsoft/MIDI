@@ -23,6 +23,7 @@
 
 #include "pch.h"
 #include "MainWindow.xaml.h"
+#include "ClipEditorWidgets.h"
 
 #include "ChordClipboard.h"
 #include "ClipboardAccess.h"
@@ -60,11 +61,11 @@ namespace winrt::midisequencer::implementation
 
     // ---------------------------------------------------------------- where keys and pastes go
 
-    bool MainWindow::RollHasFocus() const noexcept
+    bool ClipEditorController::RollHasFocus() const noexcept
     {
         try
         {
-            return m_editorCanvas != nullptr && input::FocusManager::GetFocusedElement(Content().XamlRoot()) == m_editorCanvas;
+            return m_editorCanvas != nullptr && input::FocusManager::GetFocusedElement(EditorContent().XamlRoot()) == m_editorCanvas;
         }
         catch (...)
         {
@@ -73,7 +74,7 @@ namespace winrt::midisequencer::implementation
     }
 
     // An open notes clip in the roll, which a paste can change.
-    bool MainWindow::RollTakesPaste() const noexcept
+    bool ClipEditorController::RollTakesPaste() const noexcept
     {
         try
         {
@@ -82,7 +83,7 @@ namespace winrt::midisequencer::implementation
                 return false;
             }
 
-            auto const clip = seq::FindClip(m_doc, m_editorClipId);
+            auto const clip = seq::FindClip(App().m_doc, ClipId());
             return clip != nullptr && clip->Kind == seq::ClipKind::Notes;
         }
         catch (...)
@@ -92,7 +93,7 @@ namespace winrt::midisequencer::implementation
     }
 
     // The playhead when it's in view, or the first grid line in view.
-    int64_t MainWindow::RollPasteTick() const noexcept
+    int64_t ClipEditorController::RollPasteTick() const noexcept
     {
         auto const span = m_roll.Span();
         auto const from = span.ScrollTick;
@@ -104,7 +105,7 @@ namespace winrt::midisequencer::implementation
             return playhead;
         }
 
-        auto const grid = std::max<int64_t>(1, SnapGrid());
+        auto const grid = std::max<int64_t>(1, App().SnapGrid());
         return std::max<int64_t>(0, static_cast<int64_t>(std::ceil(from / static_cast<double>(grid))) * grid);
     }
 
@@ -485,12 +486,7 @@ namespace winrt::midisequencer::implementation
 
             DocumentChanged();
 
-            if (clipId == m_editorClipId)
-            {
-                m_roll.SetSelection(std::move(placed));
-                UpdateNoteInspector();
-                InvalidateEditor();
-            }
+            SelectEditedNotes(clipId, std::move(placed), context ? context->Editing.get() : nullptr);
             ShowMessage(res::FormatString(L"NotesPastedFormat", notes.size()));
             return seq::CommandDone(name);
         }
@@ -574,10 +570,18 @@ namespace winrt::midisequencer::implementation
     // ---------------------------------------------------------------- menus
 
     _Use_decl_annotations_
-    void MainWindow::AppendNoteClipboardItems(collections::IVector<controls::MenuFlyoutItemBase> const& items, std::optional<int64_t> clipTick)
+    void ClipEditorController::AppendNoteClipboardItems(collections::IVector<controls::MenuFlyoutItemBase> const& items, std::optional<int64_t> clipTick)
     {
-        auto const weak = get_weak();
-        auto const hasSelection = !m_roll.Selection().empty() && !m_editorClipId.empty();
+        auto const weak = WeakEditor();
+        auto captured = CaptureContext();
+        captured.Focus = seq::FocusedPart::ClipEditor;
+        if (clipTick)
+        {
+            auto edit = std::make_shared<seq::EditCommandContext>(*captured.Editing);
+            edit->ClipTick = *clipTick;
+            captured.Editing = std::move(edit);
+        }
+        auto const hasSelection = !captured.Editing->Notes.empty() && captured.Editor.has_value();
         auto const editable = RollTakesPaste();
 
         auto canPaste{ false };
@@ -590,24 +594,36 @@ namespace winrt::midisequencer::implementation
         {
         }
 
-        auto const add = [&](wchar_t const* key, wchar_t const* keysKey, wchar_t const* glyph, bool enabled, std::function<void(MainWindow&)> action)
+        auto const add = [&](wchar_t const* key, std::wstring id, wchar_t const* glyph, bool enabled)
         {
             controls::MenuFlyoutItem item{};
             item.Text(res::GetString(key));
-            item.KeyboardAcceleratorTextOverride(res::GetString(keysKey));
+            if (m_owner) { automation::AutomationProperties::SetAutomationId(item, winrt::hstring{ id + L"@pane.clipEditor:" + ClipId() }); }
+            auto const shortcuts = App().m_commandRegistry.Effective(id);
+            if (!shortcuts.empty()) { item.KeyboardAcceleratorTextOverride(commandkit::DisplayText(shortcuts.front())); }
             item.IsEnabled(enabled);
 
             controls::FontIcon icon{};
             icon.Glyph(glyph);
             item.Icon(icon);
 
-            item.Click([weak, action](auto&&, auto&&)
+            item.Click([weak, captured, id = std::move(id)](auto&&, auto&&)
             {
                 try
                 {
                     if (auto strong = weak.get())
                     {
-                        action(*strong);
+                        if (id == L"edit.paste")
+                        {
+                            strong->App().PrepareClipboardCommandContextAsync(captured, [weak, id](seq::CommandContext ready)
+                            {
+                                if (auto view = weak.get()) { view->App().InvokeApplicationCommandInContext(id, commandkit::Source::Menu, std::move(ready)); }
+                            });
+                        }
+                        else
+                        {
+                            strong->App().InvokeApplicationCommandInContext(id, commandkit::Source::Menu, captured);
+                        }
                     }
                 }
                 catch (...)
@@ -619,16 +635,13 @@ namespace winrt::midisequencer::implementation
             items.Append(item);
         };
 
-        add(L"NoteMenuCut", L"NoteMenuCutKeys", L"\uE8C6", hasSelection && editable, [](MainWindow& window) { window.CopySelectedNotesAsync(true); });
-        add(L"NoteMenuCopy", L"NoteMenuCopyKeys", L"\uE8C8", hasSelection, [](MainWindow& window) { window.CopySelectedNotesAsync(false); });
-        add(L"NoteMenuPaste", L"NoteMenuPasteKeys", L"\uE77F", canPaste, [clipTick](MainWindow& window)
-        {
-            window.PasteNotesAsync(clipTick.has_value() ? clipTick : std::optional<int64_t>{ window.RollPasteTick() });
-        });
+        add(L"NoteMenuCut", L"edit.cut", L"\uE8C6", hasSelection && editable);
+        add(L"NoteMenuCopy", L"edit.copy", L"\uE8C8", hasSelection);
+        add(L"NoteMenuPaste", L"edit.paste", L"\uE77F", canPaste);
     }
 
     _Use_decl_annotations_
-    void MainWindow::OnNoteEditMenuOpening(foundation::IInspectable const& sender, foundation::IInspectable const&)
+    void ClipEditorController::OnNoteEditMenuOpening(foundation::IInspectable const& sender, foundation::IInspectable const&)
     {
         try
         {
