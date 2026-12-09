@@ -133,9 +133,23 @@ If the retired pane had focus, focus goes where `ClosePane` would put it: the ta
 
 Steps the manager queues for later, such as focusing a pane, showing or hiding a slide-out, reordering a tab, leaving a filled window or running a pane menu item, check that the pane's opening is the one they were queued for. They do nothing once the pane is retired (even if its id is registered again, before or after it's opened), or closed and opened again, or the manager is gone. Registering a live pane's spec again doesn't stop them. A step that focuses a pane's content also checks that the same host still shows it. A tab or edge tab press keeps the opening it pressed, and its release, its tear-off and its slide-out use that one, never the pane the id names by then.
 
+# Saving the last layout
+
+`LayoutStore::SaveLast` replaces the last-arrangement file in the user folder. `LoadLast` returns nothing whenever it can't use that file, whatever the reason. To tell the reasons apart, call `LayoutStore::ReadLast` at startup. It returns a `LastLayout` whose `status` is one of these:
+
+| Status | Meaning |
+|---|---|
+| `Missing` | Windows reported that the file or its folder isn't there. |
+| `Loaded` | `layout` holds the arrangement. |
+| `Unreadable` | The file couldn't be opened or read: access denied, a sharing violation, a folder with the file's name, an I/O error, a file too large to read, or any other open failure. |
+| `Invalid` | The file was read but isn't a layout: it's empty, isn't UTF-8 or JSON, has no numeric `format` or one less than 1, or its layout is rejected. |
+| `Unsupported` | Its `format` is newer than `LayoutFormat`, for example a file a later version wrote. |
+
+Turn on automatic last-layout saves only after `Missing` or `Loaded`. After `Unreadable`, `Invalid` or `Unsupported`, start from the default layout and don't call `SaveLast` for the rest of that run, so the file stays as it is. `ReadLast` never changes or deletes the file. Its status is a snapshot from when it ran; it doesn't follow later changes to the file. `error` says why the file wasn't used, for logs.
+
 # Deferred window checks
 
-The routing unit tests cover unset and custom policy, key direction and modifiers, floating-window identity, held-key release and Escape precedence. The transition unit tests cover the gate's order, refusal, failure outcomes and reentrancy, and the description of hosts and shown panes. The model tests cover registration and opening numbers, stale handles, withdrawal, withheld content, and removing a pane from layouts and history. Window behavior needs a live WinUI check. These checks are not claimed as passed by a compile:
+The routing unit tests cover unset and custom policy, key direction and modifiers, floating-window identity, held-key release and Escape precedence. The transition unit tests cover the gate's order, refusal, failure outcomes and reentrancy, and the description of hosts and shown panes. The model tests cover registration and opening numbers, stale handles, withdrawal, withheld content, and removing a pane from layouts and history. The file tests cover each last-layout load status. Window behavior needs a live WinUI check. These checks are not claimed as passed by a compile:
 
 - Compare the supplied window and main host HWNDs; starting docking must not create another main window. Float a pane and confirm only that floating window is new.
 - Accept a valid `mainContentHost` at the app's actual construction point. Check before load and template application when a ContentControl or another templated parent is involved; its visual parent chain may not exist yet.

@@ -22,6 +22,9 @@
 
 namespace fs = std::filesystem;
 
+using winrt::Windows::Data::Json::JsonObject;
+using winrt::Windows::Data::Json::JsonValueType;
+
 namespace docking
 {
     namespace
@@ -37,6 +40,113 @@ namespace docking
         bool SameName(_In_ std::wstring const& a, _In_ std::wstring const& b)
         {
             return CompareStringOrdinal(a.c_str(), static_cast<int>(a.size()), b.c_str(), static_cast<int>(b.size()), TRUE) == CSTR_EQUAL;
+        }
+
+        // UTF-8 bytes with an optional byte order mark. Empty bytes are empty text; bytes that
+        // aren't UTF-8 are nothing.
+        std::optional<std::wstring> DecodeUtf8(_In_ std::string bytes)
+        {
+            if (bytes.size() >= 3 && static_cast<unsigned char>(bytes[0]) == 0xEF && static_cast<unsigned char>(bytes[1]) == 0xBB && static_cast<unsigned char>(bytes[2]) == 0xBF)
+            {
+                bytes.erase(0, 3);
+            }
+
+            if (bytes.empty())
+            {
+                return std::wstring{};
+            }
+
+            if (bytes.size() > static_cast<size_t>((std::numeric_limits<int>::max)()))
+            {
+                return std::nullopt;
+            }
+
+            int length = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, bytes.data(), static_cast<int>(bytes.size()), nullptr, 0);
+
+            if (length <= 0)
+            {
+                return std::nullopt;
+            }
+
+            std::wstring text(static_cast<size_t>(length), L'\0');
+            MultiByteToWideChar(CP_UTF8, 0, bytes.data(), static_cast<int>(bytes.size()), text.data(), length);
+            return text;
+        }
+
+        enum class FileRead
+        {
+            Read,
+            Missing,
+            Unreadable,
+        };
+
+        // Missing only when Windows reports that the file or a folder on its path isn't there.
+        // Every other failure, including a folder with the file's name, is Unreadable.
+        FileRead ReadFileBytes(_In_ fs::path const& path, _Out_ std::string& bytes, _Out_ DWORD& error)
+        {
+            bytes.clear();
+            error = ERROR_SUCCESS;
+
+            wil::unique_hfile file{ CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr) };
+
+            if (!file)
+            {
+                error = GetLastError();
+                return error == ERROR_FILE_NOT_FOUND || error == ERROR_PATH_NOT_FOUND ? FileRead::Missing : FileRead::Unreadable;
+            }
+
+            if (GetFileType(file.get()) != FILE_TYPE_DISK)
+            {
+                error = ERROR_BAD_FILE_TYPE;
+                return FileRead::Unreadable;
+            }
+
+            LARGE_INTEGER size{};
+
+            if (!GetFileSizeEx(file.get(), &size))
+            {
+                error = GetLastError();
+                return FileRead::Unreadable;
+            }
+
+            if (size.QuadPart > (std::numeric_limits<int>::max)())
+            {
+                error = ERROR_FILE_TOO_LARGE;
+                return FileRead::Unreadable;
+            }
+
+            bytes.resize(static_cast<size_t>(size.QuadPart));
+            size_t total = 0;
+
+            while (total < bytes.size())
+            {
+                DWORD read = 0;
+
+                if (!ReadFile(file.get(), bytes.data() + total, static_cast<DWORD>(bytes.size() - total), &read, nullptr))
+                {
+                    error = GetLastError();
+                    bytes.clear();
+                    return FileRead::Unreadable;
+                }
+
+                if (read == 0)
+                {
+                    break;
+                }
+
+                total += read;
+            }
+
+            bytes.resize(total);
+            return FileRead::Read;
+        }
+
+        LastLayout LastLayoutResult(_In_ LastLayoutStatus status, _In_ std::wstring error)
+        {
+            LastLayout result;
+            result.status = status;
+            result.error = std::move(error);
+            return result;
         }
 
         std::vector<LayoutEntry> Scan(_In_ fs::path const& folder, _In_ bool stock)
@@ -94,27 +204,7 @@ namespace docking
         }
 
         std::string bytes((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
-
-        if (bytes.size() >= 3 && static_cast<unsigned char>(bytes[0]) == 0xEF && static_cast<unsigned char>(bytes[1]) == 0xBB && static_cast<unsigned char>(bytes[2]) == 0xBF)
-        {
-            bytes.erase(0, 3);
-        }
-
-        if (bytes.empty())
-        {
-            return std::wstring{};
-        }
-
-        int length = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, bytes.data(), static_cast<int>(bytes.size()), nullptr, 0);
-
-        if (length <= 0)
-        {
-            return std::nullopt;
-        }
-
-        std::wstring text(static_cast<size_t>(length), L'\0');
-        MultiByteToWideChar(CP_UTF8, 0, bytes.data(), static_cast<int>(bytes.size()), text.data(), length);
-        return text;
+        return DecodeUtf8(std::move(bytes));
     }
 
     _Use_decl_annotations_
@@ -402,6 +492,82 @@ namespace docking
     {
         auto text = ReadUtf8File(m_user / LastFileName);
         return text ? FromJson(*text) : std::nullopt;
+    }
+
+    LastLayout LayoutStore::ReadLast() const
+    {
+        std::string bytes;
+        DWORD error = ERROR_SUCCESS;
+
+        switch (ReadFileBytes(m_user / LastFileName, bytes, error))
+        {
+        case FileRead::Missing:
+            return LastLayoutResult(LastLayoutStatus::Missing, {});
+        case FileRead::Unreadable:
+            return LastLayoutResult(LastLayoutStatus::Unreadable, L"the file couldn't be read (Windows error " + std::to_wstring(error) + L")");
+        case FileRead::Read:
+            break;
+        }
+
+        // The bytes were read, so text that isn't UTF-8 is a problem with the file's content.
+        auto text = DecodeUtf8(std::move(bytes));
+
+        if (!text)
+        {
+            return LastLayoutResult(LastLayoutStatus::Invalid, L"the file isn't UTF-8 text");
+        }
+
+        if (text->empty())
+        {
+            return LastLayoutResult(LastLayoutStatus::Invalid, L"the file is empty");
+        }
+
+        try
+        {
+            JsonObject o{ nullptr };
+
+            if (!JsonObject::TryParse(winrt::hstring(*text), o))
+            {
+                return LastLayoutResult(LastLayoutStatus::Invalid, L"the file isn't JSON");
+            }
+
+            if (!o.HasKey(L"format") || o.GetNamedValue(L"format").ValueType() != JsonValueType::Number)
+            {
+                return LastLayoutResult(LastLayoutStatus::Invalid, L"the file has no layout format number");
+            }
+
+            // FromJson reads the format as a whole number, so anything from the next whole
+            // number up is newer.
+            double const format = o.GetNamedNumber(L"format");
+
+            if (format >= LayoutFormat + 1.0)
+            {
+                return LastLayoutResult(LastLayoutStatus::Unsupported, L"the file is a newer layout format than this version reads");
+            }
+
+            if (format < 1.0)
+            {
+                return LastLayoutResult(LastLayoutStatus::Invalid, L"the file's layout format number isn't valid");
+            }
+
+            std::wstring why;
+            auto layout = FromJson(*text, &why);
+
+            if (!layout)
+            {
+                return LastLayoutResult(LastLayoutStatus::Invalid, std::move(why));
+            }
+
+            LastLayout result;
+            result.status = LastLayoutStatus::Loaded;
+            result.layout = std::move(layout);
+            return result;
+        }
+        catch (winrt::hresult_error const& e)
+        {
+            // A value of the wrong JSON type.
+            return LastLayoutResult(LastLayoutStatus::Invalid, std::wstring{ e.message() });
+        }
     }
 
     _Use_decl_annotations_
