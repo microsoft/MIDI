@@ -45,5 +45,10 @@ namespace docking
     constexpr int LayoutFormat = 1;
 
     std::wstring ToJson(_In_ Layout const& layout, _In_ int order = 0);
+
+    // Nothing, with the reason in error, for text that isn't a layout this version reads,
+    // including one with a value of the wrong JSON type. Numbers too large or small for the
+    // whole number they're read as take that type's nearest limit. Other failures, such as
+    // running out of memory, still throw.
     std::optional<Layout> FromJson(_In_ std::wstring_view json, _Out_opt_ std::wstring* error = nullptr, _Out_opt_ int* order = nullptr);
 }

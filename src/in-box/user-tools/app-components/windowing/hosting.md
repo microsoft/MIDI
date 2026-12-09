@@ -147,9 +147,11 @@ Steps the manager queues for later, such as focusing a pane, showing or hiding a
 
 Turn on automatic last-layout saves only after `Missing` or `Loaded`. After `Unreadable`, `Invalid` or `Unsupported`, start from the default layout and don't call `SaveLast` for the rest of that run, so the file stays as it is. `ReadLast` never changes or deletes the file. Its status is a snapshot from when it ran; it doesn't follow later changes to the file. `error` says why the file wasn't used, for logs.
 
+A damaged layout file is never used and never stops the others. `FromJson` returns nothing, with a reason, for a value of the wrong JSON type anywhere in the file, rather than throwing. `List` leaves such a file out, and `Load` and `Rename` return nothing with that reason. A number too large or too small for the whole number it's read as, such as a tab index or `order`, takes that type's nearest limit.
+
 # Deferred window checks
 
-The routing unit tests cover unset and custom policy, key direction and modifiers, floating-window identity, held-key release and Escape precedence. The transition unit tests cover the gate's order, refusal, failure outcomes and reentrancy, and the description of hosts and shown panes. The model tests cover registration and opening numbers, stale handles, withdrawal, withheld content, and removing a pane from layouts and history. The file tests cover each last-layout load status. Window behavior needs a live WinUI check. These checks are not claimed as passed by a compile:
+The routing unit tests cover unset and custom policy, key direction and modifiers, floating-window identity, held-key release and Escape precedence. The transition unit tests cover the gate's order, refusal, failure outcomes and reentrancy, and the description of hosts and shown panes. The model tests cover registration and opening numbers, stale handles, withdrawal, withheld content, and removing a pane from layouts and history. The file tests cover each last-layout load status, and wrong-typed and out-of-range values in layout files. Window behavior needs a live WinUI check. These checks are not claimed as passed by a compile:
 
 - Compare the supplied window and main host HWNDs; starting docking must not create another main window. Float a pane and confirm only that floating window is new.
 - Accept a valid `mainContentHost` at the app's actual construction point. Check before load and template application when a ContentControl or another templated parent is involved; its visual parent chain may not exist yet.

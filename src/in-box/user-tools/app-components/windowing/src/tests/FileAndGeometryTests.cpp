@@ -19,6 +19,8 @@
 #include <barrier>
 #include <fstream>
 #include <iterator>
+#include <limits>
+#include <string_view>
 #include <thread>
 #include <wil/resource.h>
 
@@ -339,6 +341,49 @@ public:
         VERIFY_IS_FALSE(FromJson(LR"({"format": 1, "windows": [{"main": true, "root": {"tabs": [""]}}]})", &error).has_value());
     }
 
+    TEST_METHOD(WrongTypedValuesAreRefusedWithAReason)
+    {
+        auto refused = [](_In_ std::wstring_view json)
+        {
+            std::wstring error;
+            int order = 0;
+            VERIFY_IS_FALSE(FromJson(json, &error, &order).has_value());
+            VERIFY_IS_FALSE(error.empty());
+        };
+
+        refused(LR"({"format": "1", "windows": []})");
+        refused(LR"({"format": 1, "name": 5, "windows": []})");
+        refused(LR"({"format": 1, "order": "first", "windows": []})");
+        refused(LR"({"format": 1, "windows": "none"})");
+        refused(LR"({"format": 1, "windows": [{"main": "yes"}]})");
+        refused(LR"({"format": 1, "windows": [{"main": true, "root": {"tabs": ["tracks"], "active": "0"}}]})");
+        refused(LR"({"format": 1, "windows": [{"main": true, "placement": {"x": "left"}, "root": {"tabs": ["tracks"]}}]})");
+        refused(LR"({"format": 1, "windows": [{"main": true, "root": {"tabs": ["tracks"]}, "collapsed": [{"tabs": ["mixer"], "edge": "left", "size": "big"}]}]})");
+        refused(LR"({"format": 1, "windows": [{"main": true, "root": {"tabs": ["tracks"]}}], "outside": [{"id": 7}]})");
+    }
+
+    TEST_METHOD(OutOfRangeNumbersTakeTheNearestLimit)
+    {
+        int order = 0;
+        auto layout = FromJson(LR"({"format": 1, "order": 1e300, "windows": [{"main": true, "placement": {"x": 1e300, "y": -1e300, "width": 1600.9, "height": 1000}, "root": {"tabs": ["tracks", "mixer"], "active": 1e300}}]})", nullptr, &order);
+        VERIFY_IS_TRUE(layout.has_value());
+        VERIFY_ARE_EQUAL((std::numeric_limits<int>::max)(), order);
+        auto const& bounds = layout->MainWindow()->placement.bounds;
+        VERIFY_ARE_EQUAL((std::numeric_limits<int32_t>::max)(), bounds.x);
+        VERIFY_ARE_EQUAL((std::numeric_limits<int32_t>::min)(), bounds.y);
+        VERIFY_ARE_EQUAL(int32_t{ 1600 }, bounds.width);
+        VERIFY_IS_TRUE(*layout->FindNode(layout->Find(L"mixer")->group)->ActivePane() == L"mixer");
+
+        VERIFY_IS_TRUE(FromJson(LR"({"format": 1, "order": -1e300, "windows": [{"main": true, "root": {"tabs": ["tracks"]}}]})", nullptr, &order).has_value());
+        VERIFY_ARE_EQUAL((std::numeric_limits<int>::min)(), order);
+
+        // Numbers in range read as before: truncated toward zero.
+        VERIFY_IS_TRUE(FromJson(LR"({"format": 1.9, "order": 3.7, "windows": [{"main": true, "root": {"tabs": ["tracks"]}}]})", nullptr, &order).has_value());
+        VERIFY_ARE_EQUAL(3, order);
+        VERIFY_IS_FALSE(FromJson(LR"({"format": 1e300, "windows": [{"main": true, "root": {"tabs": ["tracks"]}}]})").has_value());
+        VERIFY_IS_FALSE(FromJson(LR"({"format": -1e300, "windows": [{"main": true, "root": {"tabs": ["tracks"]}}]})").has_value());
+    }
+
     TEST_METHOD(ClosedSingletonRestoresItsFloatingHost)
     {
         for (auto saveAndLoad : { false, true })
@@ -529,6 +574,34 @@ public:
         VERIFY_IS_FALSE(store.Delete(list[0]));
         VERIFY_IS_TRUE(store.Delete(*store.FindByName(L"Review setup")));
         VERIFY_ARE_EQUAL(size_t{ 3 }, store.List().size());
+    }
+
+    TEST_METHOD(DamagedUserLayoutIsLeftOutWithoutStoppingTheOthers)
+    {
+        auto user = TempFolder(L"user-damaged");
+        LayoutStore store({}, user);
+        VERIFY_IS_TRUE(store.Save(L"Good", Sample()).has_value());
+        auto const bad = user / L"bad.json";
+        std::string const badBytes = "{\"format\": 1, \"name\": 5, \"windows\": []}";
+        WriteBytes(bad, badBytes);
+
+        auto list = store.List();
+        VERIFY_ARE_EQUAL(size_t{ 1 }, list.size());
+        VERIFY_IS_TRUE(list[0].name == L"Good");
+        VERIFY_IS_TRUE(store.Load(list[0]).has_value());
+
+        LayoutEntry const entry{ L"bad", bad, false, 0 };
+        std::wstring error;
+        VERIFY_IS_FALSE(store.Load(entry, &error).has_value());
+        VERIFY_IS_FALSE(error.empty());
+        error.clear();
+        VERIFY_IS_FALSE(store.Rename(entry, L"Fixed", &error).has_value());
+        VERIFY_IS_FALSE(error.empty());
+        VERIFY_IS_TRUE(ReadBytes(bad) == badBytes);
+
+        WriteBytes(user / LastFile, "{\"format\": 1, \"windows\": [{\"main\": \"yes\"}]}");
+        VERIFY_IS_FALSE(store.LoadLast().has_value());
+        VERIFY_IS_TRUE(store.ReadLast().status == LastLayoutStatus::Invalid);
     }
 
     TEST_METHOD(LastLayoutIsMissingOnlyWhenWindowsSaysSo)

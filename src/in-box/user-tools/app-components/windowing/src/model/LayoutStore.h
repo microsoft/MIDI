@@ -60,10 +60,13 @@ namespace docking
     public:
         LayoutStore(_In_ std::filesystem::path stockFolder, _In_ std::filesystem::path userFolder);
 
-        // Stock layouts first (by their "order", then name), then the user's (by name).
+        // Stock layouts first (by their "order", then name), then the user's (by name). Files
+        // that can't be read or aren't layouts, including ones with a value of the wrong JSON
+        // type, are left out.
         std::vector<LayoutEntry> List() const;
         std::optional<LayoutEntry> FindByName(_In_ std::wstring const& name) const;
 
+        // Nothing, with the reason in error, when the file can't be read or isn't a layout.
         std::optional<Layout> Load(_In_ LayoutEntry const& entry, _Out_opt_ std::wstring* error = nullptr) const;
 
         // Saves to the user's folder. A user layout with the same name is replaced; a stock
