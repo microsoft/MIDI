@@ -110,6 +110,7 @@
     <ClCompile Include="DockManagerEdges.cpp" />
     <ClCompile Include="DockManagerClose.cpp" />
     <ClCompile Include="DockManagerEscape.cpp" />
+    <ClCompile Include="DockManagerRetire.cpp" />
     <ClCompile Include="DockManagerTitle.cpp" />
     <ClCompile Include="DockManagerKeys.cpp" />
     <ClCompile Include="DockManagerTouch.cpp" />

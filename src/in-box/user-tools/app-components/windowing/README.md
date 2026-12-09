@@ -42,6 +42,7 @@ dock.Start(MakeDefaultLayout());
 - `OpenPaneBeside(pane, target, side, share)` opens a pane beside another one instead of as a tab with it. It runs the same command a drag does, so it can be undone and is recorded in the command history.
 - `PaneSpec::mayClose` is asked before the user closes a pane in any way (its tab, the keyboard, a menu, its group or window). Call `answer(true)` to let it close, or `answer(false)` to keep it open, now or later, on the UI thread. `DockOptions::mainWindowMayClose`, `AskPanesMayClose`, and `CloseMain` do the same for the main window.
 - `SetPaneTitle` and `SetPaneTooltip` change a pane's title and tooltip everywhere they're shown, including what screen readers say.
+- `RetirePane` takes a pane the app made while it ran out for good once the app has finished with its content: its registration, its content, and every layout and undo or redo reference to it. It takes the handle from `Registration(pane)`, so a later pane with the same id is never touched, and returns `Retired`, `Stale`, `Busy` (with a `ready` callback for the retry), `Refused`, `Failed` or `Incomplete`. See "Retiring a dynamic pane" in `hosting.md`.
 - Outside windows: windows the library doesn't draw, such as windows that belong to other processes, can be listed through `DockOptions::outside` (`IOutsideWindows`). They show in the window switcher, can be pinned on top, and are placed by layouts, but never dock.
 
 ## Appearance

@@ -70,6 +70,26 @@ namespace docking
             m_redo.clear();
         }
 
+        // Takes a pane that no longer exists out of every remembered layout (see Layout::Forget),
+        // keeping each step. True when any layout changed.
+        bool Forget(_In_ PaneId const& pane)
+        {
+            bool changed = false;
+
+            for (auto* steps : { &m_undo, &m_redo })
+            {
+                for (auto& layout : *steps)
+                {
+                    if (layout.Forget(pane))
+                    {
+                        changed = true;
+                    }
+                }
+            }
+
+            return changed;
+        }
+
     private:
         size_t m_limit;
         std::deque<Layout> m_undo;

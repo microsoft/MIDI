@@ -1143,6 +1143,47 @@ namespace docking
     }
 
     _Use_decl_annotations_
+    bool Layout::Forget(PaneId const& pane)
+    {
+        bool changed = false;
+
+        if (Contains(pane))
+        {
+            TakePane(pane);
+            Tidy();
+            changed = true;
+        }
+
+        if (closedHints.erase(pane) > 0)
+        {
+            changed = true;
+        }
+
+        for (auto& [closedPane, hint] : closedHints)
+        {
+            if (hint.nextTo == pane)
+            {
+                // The rest of the hint (its window, a floating window's placement) still applies.
+                hint.nextTo.clear();
+                changed = true;
+            }
+        }
+
+        for (auto& window : m_windows)
+        {
+            for (auto& c : window->collapsed)
+            {
+                if (std::erase(c.beside, pane) > 0)
+                {
+                    changed = true;
+                }
+            }
+        }
+
+        return changed;
+    }
+
+    _Use_decl_annotations_
     bool Layout::CloseWindow(WindowId windowId)
     {
         auto window = Window(windowId);

@@ -173,8 +173,14 @@ namespace docking::ui
         // The same command the menu runs, from the key, so the history has it. Changing the layout
         // inside a key handler can fail silently, so it runs after the event.
         PaneId pane = w->filled;
-        auto leave = [this, pane]
+        auto leave = [this, pane, opening = OpeningOf(pane)]
         {
+            // Not after the manager went, or once the pane was retired, or closed and opened again.
+            if (!opening.Unchanged())
+            {
+                return;
+            }
+
             RunCommand(L"window.fill", { { L"Pane", PaneArg(pane) }, { L"On", L"No" } }, [this, pane] { SetFill(pane, false); }, true);
         };
 

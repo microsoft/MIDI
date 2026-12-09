@@ -230,6 +230,11 @@ namespace docking
         bool Close(_In_ PaneId const& pane);
         bool CloseWindow(_In_ WindowId window);
 
+        // For a pane that no longer exists: takes it out as Close would but records no hint, and
+        // drops its own hint and every other reference to it (another hint's nextTo, a collapsed
+        // group's beside), so a later pane with the same id starts fresh. True when anything changed.
+        bool Forget(_In_ PaneId const& pane);
+
         // For loading layouts: records a hint and keeps its host id from being reused.
         void SetClosedHint(_In_ PaneId const& pane, _In_ ClosedHint const& hint);
 

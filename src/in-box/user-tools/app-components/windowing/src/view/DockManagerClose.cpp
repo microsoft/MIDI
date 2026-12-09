@@ -10,6 +10,7 @@
 
 #include "pch.h"
 #include "DockManager.h"
+#include "DockState.h"
 
 namespace docking::ui
 {
@@ -20,7 +21,8 @@ namespace docking::ui
 
         for (auto const& p : panes)
         {
-            auto spec = Pane(p);
+            // A pane being retired isn't asked: the app has finished with its content (RetirePane).
+            auto spec = m_registrations.Withdrawn(p) ? nullptr : Pane(p);
             out.emplace_back(p, spec ? CloseQuestion(spec->mayClose) : CloseQuestion{});
         }
 
@@ -30,7 +32,15 @@ namespace docking::ui
     _Use_decl_annotations_
     bool DockManager::AskPanesMayClose(std::vector<PaneId> const& panes, std::function<void(bool)> done)
     {
-        return m_closeAsker.Ask(CloseQuestions(panes), std::move(done));
+        // RetirePane is Busy until done has run (and so the close it makes), or the job is dropped.
+        auto hold = HoldWork();
+        return m_closeAsker.Ask(CloseQuestions(panes), [hold, done = std::move(done)](bool yes)
+            {
+                if (done)
+                {
+                    done(yes);
+                }
+            });
     }
 
     _Use_decl_annotations_

@@ -84,6 +84,7 @@ namespace docking::ui
 
         m_drag = std::make_unique<DragState>();
         m_drag->pane = pane;
+        m_drag->opening = OpeningOf(pane);
         m_drag->group = place->group;
         m_drag->source = tab;
         m_drag->scale = host->Scale();
@@ -91,8 +92,21 @@ namespace docking::ui
         bool captured = tab.CapturePointer(args.Pointer());
         Trace(std::format(L"tab pressed: {} at {},{} captured={}", pane, m_drag->start.x, m_drag->start.y, captured));
 
+        // The press ends with a release or a lost capture. Without capture it may never hear of
+        // its release, so it holds nothing and doesn't drag (OnTabPointerMoved).
+        if (captured)
+        {
+            m_drag->captured = true;
+            m_drag->busy = HoldWork();
+        }
+
         auto& view = *host->groups[place->group];
         m_drag->headerRect = host->ScreenRect(view.header);
+
+        if (auto node = m_layout.FindNode(place->group))
+        {
+            m_drag->panes = node->panes;
+        }
 
         for (auto const& t : view.strip->tabs)
         {
@@ -124,6 +138,7 @@ namespace docking::ui
 
         m_drag = std::make_unique<DragState>();
         m_drag->pane = *node->ActivePane();
+        m_drag->opening = OpeningOf(m_drag->pane);
         m_drag->group = group;
         m_drag->wholeGroup = true;
         m_drag->source = header;
@@ -131,6 +146,13 @@ namespace docking::ui
         GetCursorPos(&m_drag->start);
         bool captured = header.CapturePointer(args.Pointer());
         Trace(std::format(L"header pressed: group {} captured={}", group, captured));
+
+        if (captured)
+        {
+            m_drag->captured = true;
+            m_drag->busy = HoldWork();
+        }
+
         args.Handled(true);
     }
 
@@ -149,15 +171,17 @@ namespace docking::ui
         // dragging is locked.
         m_drag = std::make_unique<DragState>();
         m_drag->pane = pane;
+        m_drag->opening = OpeningOf(pane);
         m_drag->group = place->group;
         m_drag->edge = true;
         m_drag->source = tab;
         m_drag->scale = host->Scale();
         GetCursorPos(&m_drag->start);
 
-        if (!m_locked)
+        if (!m_locked && tab.CapturePointer(args.Pointer()))
         {
-            tab.CapturePointer(args.Pointer());
+            m_drag->captured = true;
+            m_drag->busy = HoldWork();
         }
 
         Trace(L"edge tab pressed: " + pane);
@@ -179,13 +203,22 @@ namespace docking::ui
             d->source.ReleasePointerCaptures();
         }
 
-        if (!clicked)
+        // Only the opening that was pressed: not a later registration or opening of the same id.
+        if (!clicked || !d->opening.Unchanged())
         {
             return;
         }
 
-        winrt::Microsoft::UI::Dispatching::DispatcherQueue::GetForCurrentThread().TryEnqueue([this, pane]
+        // Busy until it runs, and only for that opening of the pane.
+        auto busy = HoldWork();
+        auto opening = d->opening;
+        winrt::Microsoft::UI::Dispatching::DispatcherQueue::GetForCurrentThread().TryEnqueue([this, pane, busy, opening]
             {
+                if (!opening.Unchanged())
+                {
+                    return;
+                }
+
                 Guarded(L"edge tab click", [&]
                     {
                         if (m_slidOut == pane)
@@ -203,7 +236,9 @@ namespace docking::ui
     _Use_decl_annotations_
     void DockManager::OnTabPointerMoved(input::PointerRoutedEventArgs const&)
     {
-        if (!m_drag || m_drag->phase == DragState::Phase::Moving || !m_drag->source || (m_drag->edge && m_locked))
+        // Only a captured press drags: it holds work (so no pane is retired) until its release or
+        // lost capture. An uncaptured press may never hear of its release, so it never drags.
+        if (!m_drag || m_drag->phase == DragState::Phase::Moving || !m_drag->source || !m_drag->captured || (m_drag->edge && m_locked))
         {
             return;
         }
@@ -215,6 +250,15 @@ namespace docking::ui
 
         if (d.phase == DragState::Phase::Pressed && std::abs(cursor.x - d.start.x) < threshold && std::abs(cursor.y - d.start.y) < threshold)
         {
+            return;
+        }
+
+        // The pressed pane was closed and opened again since the press (by a command, say): the
+        // drag ends, and nothing moves.
+        if (!d.opening.Unchanged())
+        {
+            Trace(L"the pressed pane changed: drag ended");
+            EndPress();
             return;
         }
 
@@ -230,6 +274,17 @@ namespace docking::ui
 
             if (band.Contains(cursor.x, cursor.y))
             {
+                // The insert point is measured against the group's tabs at the press, so a change to
+                // them since (a pane closed or opened by a command, say) ends the reorder here.
+                auto node = m_layout.FindNode(d.group);
+
+                if (!node || node->panes != d.panes || view->strip->tabs.size() != d.tabRects.size())
+                {
+                    Trace(L"tabs changed while reordering: drag ended");
+                    EndPress();
+                    return;
+                }
+
                 if (d.phase != DragState::Phase::Reordering)
                 {
                     Trace(L"reordering tabs");
@@ -267,18 +322,32 @@ namespace docking::ui
         }
 
         // Tear off once this pointer event is over: making windows and changing the layout in
-        // the middle of WinUI's input handling isn't safe.
+        // the middle of WinUI's input handling isn't safe. The step belongs to this press: the
+        // press's work token lives only while m_drag holds it, so a later press never matches.
         Trace(std::format(L"tear off {} at {},{}", d.wholeGroup ? L"group" : d.pane.c_str(), cursor.x, cursor.y));
         d.phase = DragState::Phase::Moving;
         bool wholeGroup = d.wholeGroup;
-        winrt::Microsoft::UI::Dispatching::DispatcherQueue::GetForCurrentThread().TryEnqueue([this, wholeGroup]
+        std::weak_ptr<WorkToken> press = d.busy;
+        auto busy = HoldWork();
+        winrt::Microsoft::UI::Dispatching::DispatcherQueue::GetForCurrentThread().TryEnqueue([this, wholeGroup, press, busy]
             {
                 Guarded(L"tear off", [&]
                     {
-                        if (m_drag && m_drag->window == NoWindow)
+                        auto pressed = press.lock();
+
+                        if (!pressed || !m_drag || m_drag->busy != pressed || m_drag->window != NoWindow)
                         {
-                            BeginTearOff(wholeGroup);
+                            return;
                         }
+
+                        if (!m_drag->opening.Unchanged())
+                        {
+                            Trace(L"the pressed pane changed: tear-off canceled");
+                            EndPress();
+                            return;
+                        }
+
+                        BeginTearOff(wholeGroup);
                     });
             });
     }
@@ -303,19 +372,29 @@ namespace docking::ui
             return;
         }
 
-        auto place = m_layout.Find(d->pane);
+        // The marks are on the group the press measured.
+        WindowId pressedWindow = NoWindow;
 
-        if (!place)
+        if (m_layout.FindNode(d->group, &pressedWindow))
         {
-            return;
+            if (auto host = Host(pressedWindow); host && host->groups.contains(d->group))
+            {
+                for (auto const& t : host->groups[d->group]->strip->tabs)
+                {
+                    t->SetInsertMark(false, false);
+                }
+            }
         }
 
-        if (auto host = Host(place->window); host && host->groups.contains(place->group))
+        // Only the pressed opening of the pane moves, and only among the group's tabs at the press,
+        // which the insert point was measured against.
+        auto place = m_layout.Find(d->pane);
+        auto node = place ? m_layout.FindNode(place->group) : nullptr;
+
+        if (!place || !d->opening.Unchanged() || place->group != d->group || !node || node->panes != d->panes)
         {
-            for (auto const& t : host->groups[place->group]->strip->tabs)
-            {
-                t->SetInsertMark(false, false);
-            }
+            Trace(L"tabs changed while reordering: nothing moved");
+            return;
         }
 
         size_t from = place->index;
@@ -326,8 +405,15 @@ namespace docking::ui
             PaneId pane = d->pane;
             int delta = static_cast<int>(to) - static_cast<int>(from);
             Trace(std::format(L"reorder {} by {}", pane, delta));
-            winrt::Microsoft::UI::Dispatching::DispatcherQueue::GetForCurrentThread().TryEnqueue([this, pane, delta]
+            auto busy = HoldWork();
+            auto opening = d->opening;
+            winrt::Microsoft::UI::Dispatching::DispatcherQueue::GetForCurrentThread().TryEnqueue([this, pane, delta, busy, opening]
                 {
+                    if (!opening.Unchanged())
+                    {
+                        return;
+                    }
+
                     Guarded(L"reorder", [&]
                         {
                             if (MoveTab(pane, delta))
@@ -504,6 +590,9 @@ namespace docking::ui
             m_drag = std::make_unique<DragState>();
             m_drag->phase = DragState::Phase::Moving;
             m_drag->window = window;
+
+            // Windows' move loop ends with OnWindowMoveSizeEnd.
+            m_drag->busy = HoldWork();
             MeasureDragTargets(window);
         }
 
@@ -642,6 +731,8 @@ namespace docking::ui
     _Use_decl_annotations_
     void DockManager::OnWindowMoveSizeEnd(WindowId window)
     {
+        // HostWindow::moving is clear now; a ready callback can run once nothing else is busy.
+        auto idle = wil::scope_exit([this] { NoteMaybeIdle(); });
         EndDrag(window);
     }
 
@@ -686,7 +777,9 @@ namespace docking::ui
             {
                 PaneId pane = d->pane;
                 bool group = d->wholeGroup;
-                queue.TryEnqueue([this, pane, window, group]
+                auto busy = HoldWork();
+                auto opening = d->opening;
+                queue.TryEnqueue([this, pane, window, group, busy, opening]
                     {
                         Guarded(L"cancel tear-off", [&]
                             {
@@ -700,8 +793,12 @@ namespace docking::ui
                                         return;
                                     }
 
-                                    FocusPane(pane);
-                                    Announce(text::Format(L"MoveCanceledBack", { PaneTitle(pane) }));
+                                    // Only the pressed opening, not a later one of the same id.
+                                    if (opening.Unchanged())
+                                    {
+                                        FocusPane(pane);
+                                        Announce(text::Format(L"MoveCanceledBack", { PaneTitle(pane) }));
+                                    }
                                 }
                             });
                     });
@@ -724,7 +821,7 @@ namespace docking::ui
         PaneId draggedPane = d->pane;
 
         // Dock after the move loop has fully ended; docking closes this window.
-        queue.TryEnqueue([=, this]
+        queue.TryEnqueue([=, this, busy = HoldWork()]
             {
                 Layout before = Snapshot();
                 auto groups = m_layout.Groups(window);
@@ -851,5 +948,34 @@ namespace docking::ui
 
         m_overlay->Hide();
         m_drag.reset();
+    }
+
+    void DockManager::EndPress()
+    {
+        // Out of m_drag first: releasing the capture calls OnTabPointerReleased again.
+        auto ended = std::move(m_drag);
+
+        if (!ended)
+        {
+            return;
+        }
+
+        WindowId window = NoWindow;
+
+        if (m_layout.FindNode(ended->group, &window))
+        {
+            if (auto host = Host(window); host && host->groups.contains(ended->group))
+            {
+                for (auto const& t : host->groups[ended->group]->strip->tabs)
+                {
+                    t->SetInsertMark(false, false);
+                }
+            }
+        }
+
+        if (ended->source)
+        {
+            ended->source.ReleasePointerCaptures();
+        }
     }
 }
