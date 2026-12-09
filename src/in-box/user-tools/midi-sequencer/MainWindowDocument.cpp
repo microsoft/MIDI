@@ -375,6 +375,7 @@ namespace winrt::midisequencer::implementation
             m_generatorTextClip.clear();
             m_mixerEdit = MixerEdit{};
             CloseEditor();
+            ResetClipEditors();
 
             auto const stopPlayback = [this]()
             {
@@ -419,7 +420,6 @@ namespace winrt::midisequencer::implementation
             // to the new song.
             m_selection.Clear();
             m_selectionBeforeEdit.reset();
-            m_editorPlacementsBefore.clear();
             m_automationArmed.clear();
             m_mixerTrackIds.clear();
 
@@ -505,7 +505,7 @@ namespace winrt::midisequencer::implementation
 
                 m_selectedTrackId = track.Id;
                 m_selectedPlacement = 0;
-                OpenClipInEditor(track.Timeline.front().ClipId, track.Id);
+                OpenClipInEditor(track.Timeline.front().ClipId, track.Id, track.Timeline.front().RuntimeId);
                 return false;
             });
         }
@@ -1769,11 +1769,6 @@ namespace winrt::midisequencer::implementation
         // the same ids. A placement that kept its id, moved or not, isn't touched.
         m_document.AssignNewPlacementIds();
 
-        // Where the editor's clip was, so the editor can follow it to another track once the edit
-        // goes through (DocumentChanged).
-        auto const was = m_selection.EditorPlacementIds(before);
-        m_editorPlacementsBefore.insert(m_editorPlacementsBefore.end(), was.begin(), was.end());
-
         return seq::MakeTracksChange(std::move(before), m_doc.Tracks);
     }
 
@@ -1800,8 +1795,6 @@ namespace winrt::midisequencer::implementation
             {
                 m_selection.RestoreBeforeEdit(*before, m_document.Id(), m_doc);
             }
-
-            m_editorPlacementsBefore.clear();
 
             m_renderer.InvalidateCaches();
             RebuildLayout();
@@ -1865,13 +1858,10 @@ namespace winrt::midisequencer::implementation
 
             m_selectionBeforeEdit.reset();
 
-            // A clip open in the editor follows its placement to another track (contracts.md
-            // section 4.3), before the editor is drawn again.
-            m_selection.FollowEditor(m_doc.Tracks, std::exchange(m_editorPlacementsBefore, {}));
-
             m_dirty = true;
             m_wantsDefaultDestination = false;
             ++m_version;
+            ReconcileClipEditors();
 
             // Placements may have moved, so a Ctrl selection's indexes no longer hold.
             m_morePlacements.clear();
@@ -1958,10 +1948,8 @@ namespace winrt::midisequencer::implementation
             FlushGeneratorText();
             auto const recorded = RecordMixerEdit();
 
-            // What's selected and where the editor's clip is, by id, to find them again after the
-            // undo moves them (contracts.md sections 4.1 and 4.3).
+            // Selection follows its placement ids; the editor tabs reconcile in DocumentChanged.
             auto const remembered = m_selection.Remember(m_document.Id(), m_doc);
-            m_editorPlacementsBefore = m_selection.EditorPlacementIds(m_doc.Tracks);
 
             // The journal takes back the last edit, in the order edits were made (EditJournal.h).
             auto const step = m_document.Journal.Undo(m_doc, m_appearanceSettings.get());
@@ -1977,8 +1965,6 @@ namespace winrt::midisequencer::implementation
             }
             else
             {
-                m_editorPlacementsBefore.clear();
-
                 if (step.Result.Status == seq::CommandStatus::Failed)
                 {
                     MIDIAPP_LOG_WARNING(seq::DescribeForLog(L"edit.undo", step.Result).c_str());
@@ -2010,7 +1996,6 @@ namespace winrt::midisequencer::implementation
             auto const recorded = RecordMixerEdit();
 
             auto const remembered = m_selection.Remember(m_document.Id(), m_doc);
-            m_editorPlacementsBefore = m_selection.EditorPlacementIds(m_doc.Tracks);
 
             auto const step = m_document.Journal.Redo(m_doc, m_appearanceSettings.get());
 
@@ -2025,8 +2010,6 @@ namespace winrt::midisequencer::implementation
             }
             else
             {
-                m_editorPlacementsBefore.clear();
-
                 if (step.Result.Status == seq::CommandStatus::Failed)
                 {
                     MIDIAPP_LOG_WARNING(seq::DescribeForLog(L"edit.redo", step.Result).c_str());

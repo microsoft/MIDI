@@ -333,11 +333,12 @@ namespace winrt::midisequencer::implementation
 
         // The same edges as boxes, in percent, for the keyboard and a screen reader. A box keeps its
         // focus as it changes the range, since only the drawing changes with it.
+        auto const defer = DeferClipEditorAction();
         auto const percentBox = [&](wchar_t const* nameKey, uint16_t value, bool lowest)
         {
             auto box = MakeGeneratorNumberBox(res::GetString(nameKey), 0, 100, Percent(value), false);
             box.Width(110);
-            box.ValueChanged([weak, lowest, clipId = clip.Id](controls::NumberBox const&, controls::NumberBoxValueChangedEventArgs const& args)
+            box.ValueChanged([weak, lowest, defer](controls::NumberBox const&, controls::NumberBoxValueChangedEventArgs const& args)
             {
                 auto s = weak.get();
                 auto const newValue = args.NewValue();
@@ -351,16 +352,15 @@ namespace winrt::midisequencer::implementation
 
                 // After the box's own event, since the boxes are set again to match. A box that lets
                 // go of its value as another clip opens changes nothing: the range was this clip's.
-                s->DispatcherQueue().TryEnqueue([weak, lowest, velocity, clipId]()
+                defer([lowest, velocity](MainWindow& window)
                 {
-                    auto window = weak.get();
-                    auto const found = window && window->m_editorClipId == clipId ? seq::FindClip(window->m_doc, clipId) : nullptr;
+                    auto const found = seq::FindClip(window.m_doc, window.m_editorClipId);
 
                     if (found != nullptr && found->Generator.has_value())
                     {
                         auto const low = std::min(found->Generator->VelocityLow, found->Generator->VelocityHigh);
                         auto const high = std::max(found->Generator->VelocityLow, found->Generator->VelocityHigh);
-                        window->SetGeneratorVelocity(lowest ? velocity : low, lowest ? high : velocity);
+                        window.SetGeneratorVelocity(lowest ? velocity : low, lowest ? high : velocity);
                     }
                 });
             });

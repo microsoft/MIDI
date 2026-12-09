@@ -90,7 +90,7 @@ namespace midisequencer
             { AppearanceSetting::ShowAssistant, settingsids::AssistantTab, L"AssistantSettingHelp", nullptr, L"1" },
         };
 
-        AppearanceSettingDefinition const* DefinitionFor(AppearanceSetting setting) noexcept
+        AppearanceSettingDefinition const* DefinitionFor(_In_ AppearanceSetting setting) noexcept
         {
             for (auto const& definition : AppearanceSettingsCatalog())
             {
@@ -102,7 +102,7 @@ namespace midisequencer
             return nullptr;
         }
 
-        std::wstring ColorText(uint32_t argb)
+        std::wstring ColorText(_In_ uint32_t argb)
         {
             constexpr wchar_t Digits[]{ L"0123456789ABCDEF" };
             std::wstring text(9, L'#');
@@ -114,7 +114,7 @@ namespace midisequencer
             return text;
         }
 
-        std::optional<uint32_t> ColorNumber(std::wstring_view text) noexcept
+        std::optional<uint32_t> ColorNumber(_In_ std::wstring_view text) noexcept
         {
             if (text.size() != 9 || text.front() != L'#')
             {
@@ -145,7 +145,7 @@ namespace midisequencer
             return argb;
         }
 
-        std::optional<uint32_t> WholeNumber(Value const& value)
+        std::optional<uint32_t> WholeNumber(_In_ Value const& value)
         {
             constexpr auto Highest = std::numeric_limits<uint32_t>::max();
             if (value.GetKind() == Value::Kind::Int)
@@ -169,14 +169,16 @@ namespace midisequencer
             return std::nullopt;
         }
 
-        AppearanceSettingsAdapter& LiveAdapter(std::function<AppearanceSettingsAdapter*()> const& adapter)
+        // The caller holds the result until it's done with the adapter.
+        std::shared_ptr<AppearanceSettingsAdapter> LiveAdapter(
+            _In_ std::function<std::shared_ptr<AppearanceSettingsAdapter>()> const& adapter)
         {
-            auto const target = adapter();
+            auto target = adapter();
             if (!target)
             {
                 throw std::logic_error("The Sequencer settings were used after their adapter closed.");
             }
-            return *target;
+            return target;
         }
     }
 
@@ -444,7 +446,7 @@ namespace midisequencer
     }
 
     _Use_decl_annotations_
-    void BindSequencerSettings(settingskit::Store& store, std::function<AppearanceSettingsAdapter*()> adapter)
+    void BindSequencerSettings(settingskit::Store& store, std::function<std::shared_ptr<AppearanceSettingsAdapter>()> adapter)
     {
         if (!adapter)
         {
@@ -462,7 +464,8 @@ namespace midisequencer
             store.Bind(std::wstring{ definition.Key }, settingskit::Binding{
                 [adapter, found]() -> Value
                 {
-                    auto model = ToSequencerModelValue(*found, LiveAdapter(adapter).Current(found->Setting));
+                    auto const live = LiveAdapter(adapter);
+                    auto model = ToSequencerModelValue(*found, live->Current(found->Setting));
                     if (!model)
                     {
                         throw std::runtime_error("A stored Sequencer setting doesn't fit its Settings row.");
@@ -471,7 +474,9 @@ namespace midisequencer
                 },
                 [adapter, found](Value const& value)
                 {
-                    if (!ApplySequencerSetting(LiveAdapter(adapter), found->Key, value).IsDone())
+                    // Held until Change returns: its refresh can drop the window's reference.
+                    auto const live = LiveAdapter(adapter);
+                    if (!ApplySequencerSetting(*live, found->Key, value).IsDone())
                     {
                         throw std::runtime_error("A Sequencer setting couldn't be changed.");
                     }

@@ -279,11 +279,12 @@ namespace winrt::midisequencer::implementation
             xaml::DispatcherTimer rest{};
             rest.Interval(TypingRest);
 
-            rest.Tick([weak, pending, clipId = clip.Id](foundation::IInspectable const& sender, auto&&)
+            rest.Tick([weak, pending, document = m_document.Id(), clipId = clip.Id](foundation::IInspectable const& sender, auto&&)
             {
                 sender.as<xaml::DispatcherTimer>().Stop();
 
-                if (auto s = weak.get(); s && s->m_editorClipId == clipId)
+                if (auto s = weak.get(); s && !s->m_closing && document == s->m_document.Id() && s->m_editorClipId == clipId &&
+                    s->m_generatorTextTimer == sender && s->m_generatorTextPending == pending)
                 {
                     s->EditGeneratorInPlace([text = *pending](seq::GeneratorSettings& edited) { edited.Text = text; });
                 }
@@ -411,11 +412,12 @@ namespace winrt::midisequencer::implementation
         xaml::DispatcherTimer rest{};
         rest.Interval(TypingRest);
 
-        rest.Tick([weak, pending, clipId = clip.Id](foundation::IInspectable const& sender, auto&&)
+        rest.Tick([weak, pending, document = m_document.Id(), clipId = clip.Id](foundation::IInspectable const& sender, auto&&)
         {
             sender.as<xaml::DispatcherTimer>().Stop();
 
-            if (auto s = weak.get(); s && s->m_editorClipId == clipId)
+            if (auto s = weak.get(); s && !s->m_closing && document == s->m_document.Id() && s->m_editorClipId == clipId &&
+                s->m_generatorTextTimer == sender && s->m_generatorTextPending == pending)
             {
                 s->EditGeneratorInPlace([text = *pending](seq::GeneratorSettings& edited) { edited.Text = text; });
             }

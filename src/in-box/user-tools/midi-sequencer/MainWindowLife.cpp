@@ -173,6 +173,8 @@ namespace winrt::midisequencer::implementation
 
                 controls::MenuFlyout menu{};
                 auto const index = static_cast<size_t>(row);
+                auto const interaction = std::make_shared<seq::ClipEditorInteraction>(s->m_version);
+                auto const checkTarget = s->CheckClipEditorDialog(false, interaction);
                 auto const current = index < settings.DrumRows.size() ? settings.DrumRows[index] : uint8_t{ 0 };
 
                 if (settings.DrumRows.size() > 1)
@@ -184,9 +186,9 @@ namespace winrt::midisequencer::implementation
                     icon.Glyph(L"\uE74D");
                     remove.Icon(icon);
 
-                    remove.Click([weak, index](auto&&, auto&&)
+                    remove.Click([weak, index, checkTarget](auto&&, auto&&)
                     {
-                        if (auto window = weak.get())
+                        if (auto window = weak.get(); window && checkTarget())
                         {
                             window->EditGenerator(std::wstring{ res::GetString(L"UndoGeneratorSettings") }, [index](seq::GeneratorSettings& edited)
                             {
@@ -214,7 +216,7 @@ namespace winrt::midisequencer::implementation
                 auto const at = point.Position();
                 auto const canvasRef = winrt::make_weak(canvas);
 
-                choose.Click([weak, index, current, at, canvasRef](auto&&, auto&&)
+                choose.Click([weak, index, current, at, canvasRef, checkTarget, interaction](auto&&, auto&&)
                 {
                     auto window = weak.get();
 
@@ -224,14 +226,14 @@ namespace winrt::midisequencer::implementation
                     }
 
                     // Once the menu has closed.
-                    window->DispatcherQueue().TryEnqueue([weak, index, current, at, canvasRef]()
+                    window->DispatcherQueue().TryEnqueue([weak, index, current, at, canvasRef, checkTarget, interaction]()
                     {
                         try
                         {
                             auto again = weak.get();
                             auto const anchor = canvasRef.get();
 
-                            if (!again || anchor == nullptr)
+                            if (!again || anchor == nullptr || !checkTarget())
                             {
                                 return;
                             }
@@ -243,17 +245,18 @@ namespace winrt::midisequencer::implementation
                                 .Drums = true,
                                 .Width = 220,
                                 .FocusFirst = true,
-                                .Changed = [weak, index](uint8_t note)
+                                .Changed = [weak, index, checkTarget, interaction](uint8_t note)
                                 {
-                                    if (auto edited = weak.get())
+                                    if (auto edited = weak.get(); edited && checkTarget())
                                     {
-                                        edited->EditGenerator(std::wstring{ res::GetString(L"UndoGeneratorSettings") }, [index, note](seq::GeneratorSettings& settings)
+                                        auto const handle = edited->EditGenerator(std::wstring{ res::GetString(L"UndoGeneratorSettings") }, [index, note](seq::GeneratorSettings& settings)
                                         {
                                             if (index < settings.DrumRows.size())
                                             {
                                                 settings.DrumRows[index] = note;
                                             }
                                         });
+                                        interaction->AfterEdit(handle != seq::NoUndoStep, edited->m_version);
                                     }
                                 } });
 

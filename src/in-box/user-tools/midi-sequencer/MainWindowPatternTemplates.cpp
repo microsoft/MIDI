@@ -269,17 +269,19 @@ namespace winrt::midisequencer::implementation
                     text.MaxWidth(440);
 
                     controls::ContentDialog dialog{};
-                    dialog.XamlRoot(strong->Content().XamlRoot());
+                    auto const checkTarget = strong->CheckClipEditorDialog(false);
+                    dialog.XamlRoot(strong->EditorPanel().XamlRoot());
                     dialog.Title(winrt::box_value(title));
                     dialog.Content(text);
                     dialog.PrimaryButtonText(res::GetString(L"PatternTemplateReplace"));
                     dialog.SecondaryButtonText(res::GetString(L"PatternTemplateAddOnTop"));
                     dialog.CloseButtonText(res::GetString(L"DialogCancel"));
                     dialog.DefaultButton(controls::ContentDialogButton::Primary);
-                    dialog.RequestedTheme(strong->RootGrid().ActualTheme());
+                    dialog.RequestedTheme(strong->EditorPanel().ActualTheme());
 
                     auto const result = co_await dialog.ShowAsync();
 
+                    if (result == controls::ContentDialogResult::None || !checkTarget()) { co_return; }
                     if (result == controls::ContentDialogResult::Primary)
                     {
                         answer(true);

@@ -18,6 +18,13 @@ namespace midisequencer
     }
 
     _Use_decl_annotations_
+    CommandResult ClipboardCommandFailed(bool published, bool cut)
+    {
+        return published ? CommandFailed(UnexpectedFailureMessageKey, L"The clipboard command failed after publishing its content.") :
+            ClipboardPublicationFailed(cut);
+    }
+
+    _Use_decl_annotations_
     CommandResult FinishClipboardCommand(bool published, bool cut,
         std::function<CommandResult()> const& validate, std::function<CommandResult()> const& apply)
     {

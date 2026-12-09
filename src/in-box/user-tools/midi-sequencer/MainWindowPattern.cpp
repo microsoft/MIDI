@@ -388,16 +388,7 @@ namespace winrt::midisequencer::implementation
             auto const note = melodic ? m_pattern.NextNote() : lane.Note;
 
             // An edit rebuilds this panel, so it runs after the control's event rather than inside it.
-            auto const later = [queue = DispatcherQueue(), weak = get_weak()](std::function<void(MainWindow&)> action)
-            {
-                queue.TryEnqueue([weak, action]()
-                {
-                    if (auto strong = weak.get())
-                    {
-                        action(*strong);
-                    }
-                });
-            };
+            auto const later = DeferClipEditorAction();
 
             // The step this was built for: a box that lets go of its value as another step or clip
             // is picked changes this one, not the one picked.
@@ -840,13 +831,15 @@ namespace winrt::midisequencer::implementation
 
         controls::MenuFlyout menu{};
         auto weak = get_weak();
+        auto const interaction = std::make_shared<seq::ClipEditorInteraction>(m_version);
+        auto const checkTarget = CheckClipEditorDialog(false, interaction);
 
         // Lanes are found again by id: the menu can outlive an undo that moves them.
-        auto const edit = [weak, laneId](wchar_t const* undoKey, std::function<void(seq::PatternSettings&, size_t)> change)
+        auto const edit = [weak, laneId, checkTarget, interaction](wchar_t const* undoKey, std::function<void(seq::PatternSettings&, size_t)> change, bool keepOpen = false)
         {
-            if (auto strong = weak.get())
+            if (auto strong = weak.get(); strong && checkTarget())
             {
-                strong->EditPattern(std::wstring{ res::GetString(undoKey) }, [&](seq::PatternSettings& edited)
+                auto const result = strong->EditPattern(std::wstring{ res::GetString(undoKey) }, [&](seq::PatternSettings& edited)
                 {
                     auto const found = std::find_if(edited.Lanes.begin(), edited.Lanes.end(), [&laneId](seq::PatternLane const& candidate) { return candidate.Id == laneId; });
 
@@ -855,10 +848,11 @@ namespace winrt::midisequencer::implementation
                         change(edited, static_cast<size_t>(std::distance(edited.Lanes.begin(), found)));
                     }
                 });
+                if (keepOpen) { interaction->AfterEdit(result.IsDone() && !result.StepName.empty(), strong->m_version); }
             }
         };
 
-        auto const add = [&menu](winrt::hstring const& text, wchar_t const* glyph, std::function<void()> action, bool enabled = true)
+        auto const add = [&menu, &checkTarget](winrt::hstring const& text, wchar_t const* glyph, std::function<void()> action, bool enabled = true)
         {
             controls::MenuFlyoutItem item{};
             item.Text(text);
@@ -871,7 +865,7 @@ namespace winrt::midisequencer::implementation
                 item.Icon(icon);
             }
 
-            item.Click([action](auto&&, auto&&) { action(); });
+            item.Click([action, checkTarget](auto&&, auto&&) { if (checkTarget()) { action(); } });
             menu.Items().Append(item);
         };
 
@@ -892,18 +886,18 @@ namespace winrt::midisequencer::implementation
         auto const drumLane = pattern.Mode == seq::PatternMode::Drums;
 
         // The note field every note number uses (comp 11), in a flyout where the menu was.
-        add(res::GetString(L"MenuPatternLaneNote"), L"\uE8D6", [weak, edit, currentNote, drumLane, currentName, point]()
+        add(res::GetString(L"MenuPatternLaneNote"), L"\uE8D6", [weak, edit, currentNote, drumLane, currentName, point, checkTarget]()
         {
             if (auto strong = weak.get())
             {
                 // Once the menu has closed.
-                strong->DispatcherQueue().TryEnqueue([weak, edit, currentNote, drumLane, currentName, point]()
+                strong->DispatcherQueue().TryEnqueue([weak, edit, currentNote, drumLane, currentName, point, checkTarget]()
                 {
                     try
                     {
                         auto again = weak.get();
 
-                        if (!again)
+                        if (!again || !checkTarget())
                         {
                             return;
                         }
@@ -917,7 +911,7 @@ namespace winrt::midisequencer::implementation
                             .FocusFirst = true,
                             .Changed = [edit](uint8_t value)
                             {
-                                edit(L"UndoPatternLane", [value](seq::PatternSettings& edited, size_t index) { edited.Lanes[index].Note = value; });
+                                edit(L"UndoPatternLane", [value](seq::PatternSettings& edited, size_t index) { edited.Lanes[index].Note = value; }, true);
                             } });
 
                         controls::Flyout flyout{};
@@ -933,14 +927,14 @@ namespace winrt::midisequencer::implementation
         });
 
         // Push or pull, swing and step size for this lane (MainWindowPatternTiming.cpp).
-        add(res::GetString(L"MenuPatternLaneTiming"), L"\uE823", [weak, laneIndex, point]()
+        add(res::GetString(L"MenuPatternLaneTiming"), L"\uE823", [weak, laneIndex, point, checkTarget]()
         {
             if (auto strong = weak.get())
             {
                 // Once the menu has closed.
-                strong->DispatcherQueue().TryEnqueue([weak, laneIndex, point]()
+                strong->DispatcherQueue().TryEnqueue([weak, laneIndex, point, checkTarget]()
                 {
-                    if (auto again = weak.get())
+                    if (auto again = weak.get(); again && checkTarget())
                     {
                         again->ShowLaneTimingFlyout(laneIndex, point);
                     }

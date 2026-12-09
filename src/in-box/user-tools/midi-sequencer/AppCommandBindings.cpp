@@ -14,6 +14,19 @@
 
 namespace midisequencer
 {
+    namespace
+    {
+        bool TakesSettingPath(_In_ ApplicationCommand operation) noexcept
+        {
+            return operation == ApplicationCommand::SetSetting || operation == ApplicationCommand::ResetSetting;
+        }
+
+        wchar_t const* PathParameter(_In_ ApplicationCommand operation) noexcept
+        {
+            return TakesSettingPath(operation) ? L"Path" : L"path";
+        }
+    }
+
     struct CommandCompletion::State
     {
         std::function<void(CommandResult)> Callback;
@@ -237,14 +250,16 @@ namespace midisequencer
                 }
                 ApplicationCommandArguments arguments{};
                 bool valid{ true };
-                if (context.Given(L"path"))
+                auto const pathParameter = PathParameter(info->Operation);
+                if (context.Given(pathParameter))
                 {
-                    auto value = context.Arg(L"path");
+                    auto value = context.Arg(pathParameter);
                     valid = info->AcceptsPath && value.GetKind() == commandkit::Value::Kind::Text;
                     if (valid)
                     {
                         arguments.Path = value.AsText();
-                        valid = !arguments.Path->empty() && arguments.Path->find_first_of(std::wstring_view{ L"\0\"", 2 }) == std::wstring::npos;
+                        valid = !arguments.Path->empty() && arguments.Path->find(L'\0') == std::wstring::npos &&
+                            (TakesSettingPath(info->Operation) || arguments.Path->find(L'"') == std::wstring::npos);
                     }
                 }
                 if (context.Given(L"on"))
@@ -255,6 +270,30 @@ namespace midisequencer
                     {
                         arguments.On = value.AsBool();
                     }
+                }
+                if (context.Given(L"Value"))
+                {
+                    valid = valid && info->Operation == ApplicationCommand::SetSetting;
+                    arguments.Value = context.Arg(L"Value");
+                }
+                if (context.Given(L"Tab"))
+                {
+                    auto value = context.Arg(L"Tab");
+                    valid = valid && info->Operation == ApplicationCommand::ResetSetting &&
+                        value.GetKind() == commandkit::Value::Kind::Text;
+                    if (valid)
+                    {
+                        arguments.Tab = value.AsText();
+                        valid = !arguments.Tab->empty() && arguments.Tab->find(L'\0') == std::wstring::npos;
+                    }
+                }
+                if (info->Operation == ApplicationCommand::SetSetting)
+                {
+                    valid = valid && arguments.Path && arguments.Value;
+                }
+                else if (info->Operation == ApplicationCommand::ResetSetting)
+                {
+                    valid = valid && (arguments.Path.has_value() != arguments.Tab.has_value());
                 }
 
                 invocation->Request.Arguments = std::move(arguments);
@@ -365,7 +404,11 @@ namespace midisequencer
                 // not wrap it in a second history step.
                 registered.changesProject = false;
 
-                for (auto const& [name, accepted] : { std::pair{ L"path", info.AcceptsPath }, std::pair{ L"on", info.AcceptsOn } })
+                for (auto const& [name, accepted] : {
+                    std::pair{ PathParameter(info.Operation), info.AcceptsPath },
+                    std::pair{ L"on", info.AcceptsOn },
+                    std::pair{ L"Value", info.Operation == ApplicationCommand::SetSetting },
+                    std::pair{ L"Tab", info.Operation == ApplicationCommand::ResetSetting } })
                 {
                     if (accepted)
                     {
@@ -470,11 +513,19 @@ namespace midisequencer
             options.source = source;
             if (invocation->Request.Arguments.Path)
             {
-                options.args.emplace_back(L"path", commandkit::Value{ *invocation->Request.Arguments.Path });
+                options.args.emplace_back(PathParameter(info->Operation), commandkit::Value{ *invocation->Request.Arguments.Path });
             }
             if (invocation->Request.Arguments.On)
             {
                 options.args.emplace_back(L"on", commandkit::Value{ *invocation->Request.Arguments.On });
+            }
+            if (invocation->Request.Arguments.Value)
+            {
+                options.args.emplace_back(L"Value", *invocation->Request.Arguments.Value);
+            }
+            if (invocation->Request.Arguments.Tab)
+            {
+                options.args.emplace_back(L"Tab", commandkit::Value{ *invocation->Request.Arguments.Tab });
             }
         }
         catch (...)

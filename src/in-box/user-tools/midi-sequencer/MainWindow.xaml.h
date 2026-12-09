@@ -15,6 +15,7 @@
 #include "AppSelection.h"
 #include "AppSettings.h"
 #include "AppearanceSettings.h"
+#include "SequencerSettingsCatalog.h"
 #include "ArrangeLayout.h"
 #include "ArrangeRenderer.h"
 #include "BeatDetect.h"
@@ -39,6 +40,7 @@
 #include "PerformanceStates.h"
 #include "Lyrics.h"
 #include "PianoRoll.h"
+#include "ClipEditorTabs.h"
 #include "PreviewVoices.h"
 #include "NoteTools.h"
 #include "NoteExpression.h"
@@ -76,6 +78,7 @@ namespace winrt::midisequencer::implementation
 
     // The event list window and what it was built from (MainWindowEventList.cpp).
     struct EventListState;
+    struct StagePanePresentation;
 
     // The file a performance is written to as it's recorded (MainWindowPerformance.cpp).
     struct PerformanceWorkingFile;
@@ -374,14 +377,37 @@ namespace winrt::midisequencer::implementation
         seq::CommandContext ReadApplicationCommandContext();
         seq::CommandContext ReadApplicationCommandContext(_In_ xaml::XamlRoot const& root);
         bool IsShellCommandTargetCurrent(_In_ seq::CommandContext const& context, _In_ xaml::XamlRoot const& root) const noexcept;
+        bool ShellPanesReady() const noexcept;
+        seq::CommandResult OpenShellPane(_In_ std::wstring const& id) noexcept;
+        seq::CommandResult HideShellPane(_In_ std::wstring const& id) noexcept;
+        bool IsShellPaneOpen(_In_ std::wstring const& id) const noexcept;
+        seq::CommandResult FloatShellPane(_In_ std::wstring const& id) noexcept;
+        xaml::Window ShellPaneWindow(_In_ std::wstring const& id) const noexcept;
+        xaml::FrameworkElement CreateEventListPane();
+        void InitializeEventList(_In_ bool standalone);
+        bool TryFinishEventListEdits() noexcept;
+        xaml::FrameworkElement CreateMixerPane();
+        void SetMixerPaneShown(_In_ bool show) noexcept;
+        xaml::FrameworkElement CreateStagePane();
+        void SetStagePaneShown(_In_ bool show) noexcept;
+        void ReleaseStageControls() noexcept;
+        seq::CommandResult RunStageF11(_In_ bool stageFocused) noexcept;
+        seq::CommandResult RunStageEscape() noexcept;
+        seq::CommandResult RestoreStagePresentation() noexcept;
+        seq::CommandResult PrepareStageHostChange(_In_ bool rememberFullScreen) noexcept;
+        seq::CommandResult PrepareSongTransition() noexcept;
         void InitializeShellCommands();
+        controls::MenuBar CreateShellMenu();
+        void InitializeShellSettings();
+        void RefreshShellSetting(_In_ seq::AppearanceSetting setting);
+        bool ChangeShellSetting(_In_ std::wstring_view key, _In_ std::wstring_view value) noexcept;
         seq::CommandEnablement ShellCommandEnablement(_In_ seq::ApplicationCommand operation, _In_ seq::CommandContext const& context);
         void RunShellCommand(_In_ seq::ApplicationCommandRequest request, _In_ seq::CommandCompletion complete) noexcept;
         std::shared_ptr<seq::EditCommandContext const> CaptureEditing() const;
         seq::CommandContext CaptureEditCommandContext(_In_ seq::CommandContext context) const;
         winrt::fire_and_forget PrepareClipboardCommandContextAsync(_In_ seq::CommandContext context, _In_ std::function<void(seq::CommandContext)> complete);
         seq::CommandResult CheckEditCommandContext(_In_ seq::CommandContext const& context, _In_ bool needsEditor, _In_ bool checkClipboard) noexcept;
-        seq::CommandResult CheckDialogCommandContext(_In_ seq::CommandContext const& context, _In_ xaml::XamlRoot const& root);
+        seq::CommandResult CheckDialogCommandContext(_In_ seq::CommandContext const& context, _In_ xaml::XamlRoot const& root, _In_ seq::DialogContextScope scope);
         seq::CommandEnablement ApplicationCommandEnablement(_In_ seq::ApplicationCommand operation, _In_ seq::CommandContext const& context);
         void RunApplicationCommand(_In_ seq::ApplicationCommandRequest request, _In_ seq::CommandCompletion complete) noexcept;
         void RunEditCommand(_In_ seq::ApplicationCommandRequest request, _In_ seq::CommandCompletion complete) noexcept;
@@ -612,10 +638,6 @@ namespace winrt::midisequencer::implementation
         seq::AppSelection m_selection{};
         std::optional<seq::SelectionBeforeEdit> m_selectionBeforeEdit{};
 
-        // The ids of the editor's clip's placements on its track before the edit going through, so
-        // DocumentChanged can have the editor follow one that moved to another track.
-        std::vector<seq::PlacementId> m_editorPlacementsBefore{};
-
         // Placements picked besides the selected one, on any track; they hold only while that
         // placement is still the selected one.
         std::vector<seq::ClipRef>& m_morePlacements{ m_selection.More };
@@ -791,7 +813,16 @@ namespace winrt::midisequencer::implementation
 
         // ---- the clip editor (MainWindowEditor.cpp) ----
         // Copies of the ids: words still being typed are kept first, which builds the layout again.
-        void OpenClipInEditor(_In_ std::wstring clipId, _In_ std::wstring trackId) noexcept;
+        seq::ClipEditorTabs m_clipEditors{};
+        void SaveClipEditorView();
+        void RestoreClipEditorView();
+        void ReconcileClipEditors();
+        void ResetClipEditors();
+        void ActivateClipEditor(_In_ std::wstring const& clipId);
+        std::function<void(std::function<void(MainWindow&)>)> DeferClipEditorAction();
+        std::function<bool()> CheckClipEditorDialog(_In_ bool checkNotes, _In_ std::shared_ptr<seq::ClipEditorInteraction> interaction = nullptr);
+        std::function<void(std::function<void(seq::PatternSettings&)>)> DeferredPatternChange(_In_ std::wstring name);
+        void OpenClipInEditor(_In_ std::wstring clipId, _In_ std::wstring trackId, _In_ seq::PlacementId placement = seq::NoPlacementId) noexcept;
         void CloseEditor() noexcept;
         void RefreshEditor() noexcept;
         void UpdateEditorHeader() noexcept;
@@ -1028,7 +1059,7 @@ namespace winrt::midisequencer::implementation
         void UpdateGeneratorPanel() noexcept;
         void UpdateGeneratorFooter() noexcept;
         void UpdateGeneratorInspector() noexcept;
-        void EditGenerator(_In_ std::wstring const& name, _In_ std::function<void(seq::GeneratorSettings&)> const& edit) noexcept;
+        seq::UndoStepHandle EditGenerator(_In_ std::wstring const& name, _In_ std::function<void(seq::GeneratorSettings&)> const& edit) noexcept;
         void SetGeneratorType(_In_ seq::GeneratorType type) noexcept;
         void CommitGeneratorSeed() noexcept;
         seq::Color ClipColor(_In_ seq::Clip const& clip) const;
@@ -1929,6 +1960,7 @@ namespace winrt::midisequencer::implementation
 
         // ---- clock and sync (MainWindowClock.cpp) ----
         void ShowClockDialog();
+        void ShowClockDialog(_In_ xaml::XamlRoot const& root, _In_ seq::CommandContext context, _In_ seq::CommandCompletion complete) noexcept;
 
         // ---- what Windows MIDI Services says about each device (MainWindowDevices.cpp) ----
         void ShowDeviceDetails(_In_ seq::EndpointRef const& endpoint, _In_ xaml::FrameworkElement const& anchor) noexcept;
@@ -1951,6 +1983,7 @@ namespace winrt::midisequencer::implementation
 
         // ---- what each device gets besides its notes (MainWindowStudio.cpp) ----
         void ShowStudioSetup();
+        void ShowStudioSetup(_In_ xaml::XamlRoot const& root, _In_ seq::CommandContext context, _In_ seq::CommandCompletion complete) noexcept;
 
         // ---- groups turned off in Studio setup (MainWindowPorts.cpp) ----
         std::vector<seq::PortSwitch> SavedPortSwitches() const;
@@ -2071,7 +2104,10 @@ namespace winrt::midisequencer::implementation
         // long as the window, and a song switch replaces what's in it. The names below are the
         // ones the window's code has always used for those parts, so they're kept as references.
         seq::AppDocument m_document{};
-        std::unique_ptr<seq::AppearanceSettingsAdapter> m_appearanceSettings{};
+        std::shared_ptr<seq::AppearanceSettingsAdapter> m_appearanceSettings{};
+        settingskit::Catalog m_settingsCatalog{};
+        settingskit::Store m_settingsStore{ m_settingsCatalog };
+        bool m_syncingAlwaysOnTop{ false };
         seq::Sequence& m_doc{ m_document.Song };
         std::wstring& m_path{ m_document.Path };
         bool& m_dirty{ m_document.Dirty };
@@ -2402,6 +2438,7 @@ namespace winrt::midisequencer::implementation
 
         controls::Grid m_stage{ nullptr };
         bool m_stageShown{ false };
+        std::shared_ptr<StagePanePresentation> m_stagePresentation{};
         bool m_stageHighContrast{ false };
         std::vector<StagePad> m_stagePads{};
         std::vector<std::wstring> m_stagePadLabels{};
@@ -2450,6 +2487,8 @@ namespace winrt::midisequencer::implementation
             winrt::weak_ref<primitives::ToggleButton> Button{};
             std::wstring TrackId{};
             wchar_t Flag{ L'M' };
+            seq::MomentarySource Source{ seq::MomentarySource::Header };
+            std::function<void()> CancelPress{};
         };
 
         seq::HeldSwitches m_heldMutes{};

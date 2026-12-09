@@ -835,8 +835,8 @@ namespace winrt::midisequencer::implementation
         {
             if (auto s = weak.get())
             {
-                seq::AppSettings::Current().ShowRomanNumerals(sender.as<controls::ToggleMenuFlyoutItem>().IsChecked());
-                s->InvalidateArrange();
+                s->InvokeApplicationCommand(L"harmony.romanNumerals", commandkit::Source::Menu,
+                    { .On = sender.as<controls::ToggleMenuFlyoutItem>().IsChecked() });
             }
         });
         menu.Items().Append(numerals);

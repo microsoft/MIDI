@@ -18,6 +18,7 @@
 #include "SettingsStore.h"
 
 #include <functional>
+#include <memory>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -84,8 +85,13 @@ namespace midisequencer
     // themselves and never keeps a copy. get reads through AppearanceSettingsAdapter::Current.
     // set runs ApplySequencerSetting and throws unless it's Done; commands should call
     // ApplySequencerSetting instead, then Store::NotifyChanged, so they can report the result.
-    // adapter() must return the live adapter whenever the store can be read; a null one throws.
+    // Each get and set calls adapter() once and holds what it returns until it finishes, so the
+    // window can drop its own reference while a refresh is running. What adapter() returns must
+    // also keep alive the journal and the settings access the adapter uses, because Change
+    // records the journal entry after the refresh: an aliasing shared_ptr whose owner holds the
+    // window as well as the adapter, say. adapter() should hold only weak references itself, and
+    // must return the live adapter whenever the store can be read; a null one throws.
     void BindSequencerSettings(
         _Inout_ settingskit::Store& store,
-        _In_ std::function<AppearanceSettingsAdapter*()> adapter);
+        _In_ std::function<std::shared_ptr<AppearanceSettingsAdapter>()> adapter);
 }

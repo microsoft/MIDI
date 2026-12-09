@@ -10350,7 +10350,7 @@ Other events it plays: {2}</value>
     <value>That change couldn't be made, so the song wasn't changed. The details are in the log.</value>
   </data>
   <data name="CommandFailedUnexpected" xml:space="preserve">
-    <value>Something went wrong, so nothing was changed.</value>
+    <value>Something went wrong. The details are in the log.</value>
   </data>
   <data name="CommandGroupFile" xml:space="preserve">
     <value>File</value>
@@ -10555,6 +10555,9 @@ Other events it plays: {2}</value>
   <data name="CommandNameClock" xml:space="preserve">
     <value>Clock and sync...</value>
   </data>
+  <data name="CommandNameStudioSetup" xml:space="preserve">
+    <value>Studio setup...</value>
+  </data>
   <data name="CommandNameOnlineHelp" xml:space="preserve">
     <value>Online help</value>
   </data>
@@ -10603,8 +10606,14 @@ Other events it plays: {2}</value>
   <data name="CommandFailedExport" xml:space="preserve">
     <value>The file couldn't be exported.</value>
   </data>
+  <data name="ClipEditorPlaybackContextLost" xml:space="preserve">
+    <value>The placement for this clip was removed. The editor no longer shows a song position.</value>
+  </data>
   <data name="UndoDeleteNotes" xml:space="preserve">
     <value>Delete notes</value>
+  </data>
+  <data name="CommandNotAvailablePendingEventList" xml:space="preserve">
+    <value>Finish or cancel the Event list edit before continuing.</value>
   </data>
   <data name="CommandFailedRemoteControlDialog" xml:space="preserve">
     <value>The remote control dialog couldn't finish. Try again.</value>
@@ -10668,5 +10677,44 @@ Other events it plays: {2}</value>
   </data>
   <data name="NoteNamesCustomFlatsHelp" xml:space="preserve">
     <value>With Custom note names, which black keys are written as flats. The rest are written as sharps.</value>
+  </data>
+  <data name="CommandNameSetSetting" xml:space="preserve">
+    <value>Change setting</value>
+  </data>
+  <data name="CommandNameResetSetting" xml:space="preserve">
+    <value>Reset setting</value>
+  </data>
+  <data name="CommandNameSettings" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+  <data name="CommandGroupSettings" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+  <data name="CommandGroupView" xml:space="preserve">
+    <value>View</value>
+  </data>
+  <data name="ShellFileAccessKey" xml:space="preserve">
+    <value>F</value>
+  </data>
+  <data name="ShellEditAccessKey" xml:space="preserve">
+    <value>E</value>
+  </data>
+  <data name="ShellSequenceAccessKey" xml:space="preserve">
+    <value>S</value>
+  </data>
+  <data name="ShellStudioAccessKey" xml:space="preserve">
+    <value>T</value>
+  </data>
+  <data name="ShellViewAccessKey" xml:space="preserve">
+    <value>V</value>
+  </data>
+  <data name="ShellHelpAccessKey" xml:space="preserve">
+    <value>H</value>
+  </data>
+  <data name="ShellPasteSpecial" xml:space="preserve">
+    <value>Paste special</value>
+  </data>
+  <data name="CommandNotAvailableSettings" xml:space="preserve">
+    <value>Settings aren't ready yet.</value>
   </data>
 </root>

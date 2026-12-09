@@ -70,7 +70,6 @@ namespace winrt::midisequencer::implementation
     void MainWindow::AddListenSource(controls::StackPanel const& panel, seq::Clip const& clip, GeneratorEdit const& edit)
     {
         auto const& generator = *clip.Generator;
-        auto const weak = get_weak();
         auto const listening = generator.ListenTo != seq::ListenKind::None && !generator.ListenId.empty();
 
         // The tracks, then the clips, under a heading each. Any clip but this one, and any track,
@@ -189,7 +188,8 @@ namespace winrt::midisequencer::implementation
         m_listenSources = sources;
 
         // Set after the list shows what's picked, so only a pick made here learns.
-        sources.SelectionChanged([weak, choices](foundation::IInspectable const& sender, auto&&)
+        auto const defer = DeferClipEditorAction();
+        sources.SelectionChanged([defer, choices](foundation::IInspectable const& sender, auto&&)
         {
             auto const index = sender.as<controls::ComboBox>().SelectedIndex();
 
@@ -201,16 +201,7 @@ namespace winrt::midisequencer::implementation
             // Learning builds the panel again, so it waits for the list's own event to finish.
             auto const chosen = (*choices)[static_cast<size_t>(index)];
 
-            if (auto s = weak.get())
-            {
-                s->DispatcherQueue().TryEnqueue([weak, chosen]()
-                {
-                    if (auto window = weak.get())
-                    {
-                        window->LearnFromSource(chosen.Kind, chosen.Id);
-                    }
-                });
-            }
+            defer([chosen](MainWindow& window) { window.LearnFromSource(chosen.Kind, chosen.Id); });
         });
 
         // Learn again, from the source picked.
@@ -219,7 +210,7 @@ namespace winrt::midisequencer::implementation
         learn.Content(winrt::box_value(res::GetString(L"LearnButton")));
         learn.IsEnabled(picked >= 0);
         learn.VerticalAlignment(xaml::VerticalAlignment::Center);
-        learn.Click([weak, choices, sources](auto&&, auto&&)
+        learn.Click([defer, choices, sources](auto&&, auto&&)
         {
             auto const index = sources.SelectedIndex();
 
@@ -230,15 +221,9 @@ namespace winrt::midisequencer::implementation
 
             auto const chosen = (*choices)[static_cast<size_t>(index)];
 
-            if (auto s = weak.get(); s && chosen.Kind != seq::ListenKind::None)
+            if (chosen.Kind != seq::ListenKind::None)
             {
-                s->DispatcherQueue().TryEnqueue([weak, chosen]()
-                {
-                    if (auto window = weak.get())
-                    {
-                        window->LearnFromSource(chosen.Kind, chosen.Id);
-                    }
-                });
+                defer([chosen](MainWindow& window) { window.LearnFromSource(chosen.Kind, chosen.Id); });
             }
         });
 

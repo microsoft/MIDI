@@ -33,12 +33,54 @@ namespace winrt::midisequencer::implementation
 
     void MainWindow::ShowClockDialog()
     {
-        [](winrt::com_ptr<MainWindow> strong) -> winrt::fire_and_forget
+        try
+        {
+            auto const root = Content() != nullptr ? Content().XamlRoot() : nullptr;
+            auto context = ReadApplicationCommandContext(root);
+
+            // The Clock button predates command results. Its settings belong to the PC, not to the
+            // song, so they still apply when a different song opens while the dialog is up.
+            context.Document = seq::NoDocument;
+            ShowClockDialog(root, std::move(context), seq::CommandCompletion{});
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the clock settings.")
+    }
+
+    _Use_decl_annotations_
+    void MainWindow::ShowClockDialog(xaml::XamlRoot const& root, seq::CommandContext context, seq::CommandCompletion complete) noexcept
+    {
+        auto const show = [](winrt::weak_ref<MainWindow> weak, xaml::XamlRoot root, seq::CommandContext context, seq::CommandCompletion complete) -> winrt::fire_and_forget
         {
             try
             {
+                auto strong = weak.get();
+
+                if (strong == nullptr || strong->m_closing)
+                {
+                    complete(seq::CommandCanceled(seq::CanceledReason::Closing));
+                    co_return;
+                }
+
+                if (root == nullptr || root.Content() == nullptr)
+                {
+                    complete(seq::CommandNotAvailable(L"ShellHostUnavailable"));
+                    co_return;
+                }
+
+                // The window or floating host the command came from has closed since.
+                if (!strong->IsShellCommandTargetCurrent(context, root))
+                {
+                    complete(seq::CommandCanceled(seq::CanceledReason::Closing));
+                    co_return;
+                }
+
+                if (context.Document != seq::NoDocument && context.Document != strong->m_document.Id())
+                {
+                    complete(seq::CommandStale(seq::StaleReason::DocumentChanged));
+                    co_return;
+                }
+
                 auto& settings = seq::AppSettings::Current();
-                auto const weak = strong->get_weak();
 
                 auto const secondary = strong->BrushFor(strong->m_palette.Text2);
                 auto const endpointTemplate = strong->RootGrid().Resources().Lookup(winrt::box_value(L"EndpointChoiceTemplate")).as<xaml::DataTemplate>();
@@ -346,7 +388,7 @@ namespace winrt::midisequencer::implementation
                 scroller.VerticalScrollBarVisibility(controls::ScrollBarVisibility::Auto);
 
                 controls::ContentDialog dialog{};
-                dialog.XamlRoot(strong->Content().XamlRoot());
+                dialog.XamlRoot(root);
                 dialog.Resources().Insert(winrt::box_value(L"ContentDialogMaxWidth"), winrt::box_value(ClockPanelWidth + 80.0));
                 dialog.Title(winrt::box_value(res::GetString(L"ClockDialogTitle")));
                 dialog.Content(scroller);
@@ -415,58 +457,144 @@ namespace winrt::midisequencer::implementation
                     }
                 });
 
-                auto const result = co_await dialog.ShowAsync();
+                // A host that closes under the dialog takes the dialog with it, so the command still
+                // gets its answer.
+                xaml::FrameworkElement::Unloaded_revoker hostUnloaded{};
 
-                if ((result == controls::ContentDialogResult::Primary || *toStudio) && !strong->m_closing)
+                if (auto const host = root.Content().try_as<xaml::FrameworkElement>())
                 {
-                    auto updated = timeCode;
-                    auto const endpoint = ChosenEndpoint(timeCodeDevice, timeCodeEndpoint, *timeCodeChanged);
-                    updated.Enabled = timeCodeOn.IsOn() && !endpoint.IsEmpty();
-                    updated.EndpointName = endpoint.Name;
-                    updated.EndpointId = endpoint.Id;
-                    updated.Group = ChosenGroup(timeCodeGroup, timeCode.Group);
-                    updated.Rate = std::clamp(rate.SelectedIndex(), 0, 3);
-
-                    midiapp::MidiTimeCodePosition position{};
-                    auto const frameRate = midiapp::FrameRateFromValue(updated.Rate);
-
-                    if (midiapp::TryParsePosition(std::wstring{ start.Text() }, frameRate, position))
+                    hostUnloaded = host.Unloaded(winrt::auto_revoke, [weakDialog = winrt::make_weak(dialog)](auto&&, auto&&) noexcept
                     {
-                        updated.Start = midiapp::FormatPosition(midiapp::ClampPosition(position, frameRate), frameRate);
-                    }
-
-                    settings.TimeCode(updated);
-
-                    auto followUpdated = follow;
-                    auto const followChosen = ChosenEndpoint(followDevice, followEndpoint, *followChanged);
-                    followUpdated.Enabled = IsChecked(fromDevice) && !followChosen.IsEmpty();
-
-                    if (!followChosen.IsEmpty())
-                    {
-                        followUpdated.EndpointName = followChosen.Name;
-                        followUpdated.EndpointId = followChosen.Id;
-                        followUpdated.Group = ChosenGroup(followGroup, follow.Group);
-                    }
-
-                    settings.FollowClock(followUpdated);
-
-                    auto const applyOffsets = IsChecked(offsets);
-                    settings.ApplyDeviceOffsets(applyOffsets);
-                    settings.StopAtSongEnd(IsChecked(stopAtEnd));
-                    strong->m_directory->ApplyOffsets(applyOffsets);
-
-                    strong->ApplyEngineSettings();
-                    strong->PrepareConnectionsAsync();
-                    strong->UpdateProtocolNote();
-                    strong->UpdateStatusBar();
+                        try
+                        {
+                            if (auto const shown = weakDialog.get())
+                            {
+                                shown.Hide();
+                            }
+                        }
+                        CATCH_LOG()
+                    });
                 }
 
-                if (*toStudio && !strong->m_closing)
+                // The window can close while the dialog is up. The dialog doesn't keep it open.
+                strong = nullptr;
+
+                auto const result = co_await dialog.ShowAsync();
+                hostUnloaded.revoke();
+
+                strong = weak.get();
+
+                if (strong == nullptr || !strong->IsShellCommandTargetCurrent(context, root))
                 {
-                    strong->ShowStudioSetup();
+                    complete(seq::CommandCanceled(seq::CanceledReason::Closing));
+                    co_return;
+                }
+
+                if (result != controls::ContentDialogResult::Primary && !*toStudio)
+                {
+                    complete(seq::CommandCanceled(seq::CanceledReason::Person));
+                    co_return;
+                }
+
+                // The settings belong to the PC, so they apply even when a different song opened
+                // while the dialog was up.
+                auto updated = timeCode;
+                auto const endpoint = ChosenEndpoint(timeCodeDevice, timeCodeEndpoint, *timeCodeChanged);
+                updated.Enabled = timeCodeOn.IsOn() && !endpoint.IsEmpty();
+                updated.EndpointName = endpoint.Name;
+                updated.EndpointId = endpoint.Id;
+                updated.Group = ChosenGroup(timeCodeGroup, timeCode.Group);
+                updated.Rate = std::clamp(rate.SelectedIndex(), 0, 3);
+
+                midiapp::MidiTimeCodePosition position{};
+                auto const frameRate = midiapp::FrameRateFromValue(updated.Rate);
+
+                if (midiapp::TryParsePosition(std::wstring{ start.Text() }, frameRate, position))
+                {
+                    updated.Start = midiapp::FormatPosition(midiapp::ClampPosition(position, frameRate), frameRate);
+                }
+
+                settings.TimeCode(updated);
+
+                auto followUpdated = follow;
+                auto const followChosen = ChosenEndpoint(followDevice, followEndpoint, *followChanged);
+                followUpdated.Enabled = IsChecked(fromDevice) && !followChosen.IsEmpty();
+
+                if (!followChosen.IsEmpty())
+                {
+                    followUpdated.EndpointName = followChosen.Name;
+                    followUpdated.EndpointId = followChosen.Id;
+                    followUpdated.Group = ChosenGroup(followGroup, follow.Group);
+                }
+
+                settings.FollowClock(followUpdated);
+
+                auto const applyOffsets = IsChecked(offsets);
+                settings.ApplyDeviceOffsets(applyOffsets);
+                settings.StopAtSongEnd(IsChecked(stopAtEnd));
+                strong->m_directory->ApplyOffsets(applyOffsets);
+
+                strong->ApplyEngineSettings();
+                strong->PrepareConnectionsAsync();
+                strong->UpdateProtocolNote();
+                strong->UpdateStatusBar();
+
+                complete(seq::CommandDone());
+
+                if (*toStudio)
+                {
+                    // The answer above is for the clock settings, which are applied now. Studio setup
+                    // answers for itself in the same host, so a failure to show it isn't lost.
+                    strong->ShowStudioSetup(root, context, seq::CommandCompletion{ [weak](seq::CommandResult result) noexcept
+                    {
+                        try
+                        {
+                            if (result.IsDone() || result.Status == seq::CommandStatus::Canceled)
+                            {
+                                return;
+                            }
+
+                            MIDIAPP_LOG_WARNING(seq::DescribeForLog(L"clock.clock", result).c_str());
+
+                            if (auto const window = weak.get(); window != nullptr && !window->m_closing)
+                            {
+                                window->ShowMessage(res::GetString(result.MessageKey));
+                            }
+                        }
+                        CATCH_LOG()
+                    } });
                 }
             }
             MIDIAPP_CATCH_AND_LOG(L"Unable to show the clock settings.")
-        }(get_strong());
+
+            // Every other way out has answered already, so a completion still waiting here means
+            // something threw.
+            if (complete)
+            {
+                try
+                {
+                    auto const window = weak.get();
+                    complete(window == nullptr || window->m_closing ? seq::CommandCanceled(seq::CanceledReason::Closing) :
+                        seq::CommandFailed(seq::UnexpectedFailureMessageKey, L"Showing the clock settings failed."));
+                }
+                CATCH_LOG()
+            }
+        };
+
+        try
+        {
+            show(get_weak(), root, std::move(context), complete);
+        }
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+
+            try
+            {
+                complete(m_closing ? seq::CommandCanceled(seq::CanceledReason::Closing) :
+                    seq::CommandFailed(seq::UnexpectedFailureMessageKey, L"Starting the clock settings failed."));
+            }
+            CATCH_LOG()
+        }
     }
 }

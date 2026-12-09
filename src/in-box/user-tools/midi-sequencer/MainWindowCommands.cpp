@@ -8,6 +8,7 @@
 #include "pch.h"
 #include "MainWindow.xaml.h"
 #include "AppEditCommand.h"
+#include "AppSettingsCommand.h"
 #include "StringResources.h"
 #include "MixerSlots.h"
 
@@ -121,22 +122,9 @@ namespace winrt::midisequencer::implementation
             .GestureActive = GestureActive() || (m_appearanceSettings && m_appearanceSettings->ColorEditActive()),
             .Selection = m_selection.Snapshot(m_document.Id(), m_doc) };
 
-        if (!m_editorClipId.empty())
+        if (auto const tab = m_clipEditors.Find(m_document.Id(), m_editorClipId))
         {
-            context.Editor = seq::EditorContext{ m_document.Id(), m_editorClipId, m_editorTrackId };
-            for (auto const& selected : context.Selection.Placements)
-            {
-                auto const resolved = seq::ResolvePlacement(m_doc, m_document.Id(), selected, m_editorTrackId);
-                if (resolved.Resolved())
-                {
-                    auto const track = seq::FindTrack(m_doc, resolved.Where.TrackId);
-                    if (track && track->Timeline[resolved.Where.Index].ClipId == m_editorClipId)
-                    {
-                        context.Editor->Placement = selected.Placement;
-                        break;
-                    }
-                }
-            }
+            context.Editor = tab->Context;
         }
         context.Editing = CaptureEditing();
         return context;
@@ -149,6 +137,12 @@ namespace winrt::midisequencer::implementation
         if (m_closing)
         {
             return { false, seq::CanceledMessageKey(seq::CanceledReason::Closing) };
+        }
+        if (seq::IsSettingsCommand(operation))
+        {
+            if (!m_appearanceSettings) { return { false, seq::SettingsUnavailableMessageKey }; }
+            return m_appearanceSettings->ColorEditActive() ?
+                seq::CommandEnablement{ false, seq::GestureMessageKey } : seq::CommandEnablement{};
         }
         if (context.Document != m_document.Id())
         {
@@ -201,6 +195,15 @@ namespace winrt::midisequencer::implementation
             if (m_closing)
             {
                 complete(seq::CommandCanceled(seq::CanceledReason::Closing));
+                return;
+            }
+            if (seq::IsSettingsCommand(request.Operation))
+            {
+                auto const adapter = m_appearanceSettings;
+                auto result = adapter ? seq::RunSettingsCommand(*adapter, m_settingsStore, request) :
+                    seq::CommandNotAvailable(seq::SettingsUnavailableMessageKey);
+                if (!result.IsDone() && !m_closing) { ShowMessage(res::GetString(result.MessageKey)); }
+                complete(std::move(result));
                 return;
             }
             if (request.Context.Document != m_document.Id())

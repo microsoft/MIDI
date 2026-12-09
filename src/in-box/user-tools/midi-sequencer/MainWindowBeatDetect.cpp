@@ -145,7 +145,8 @@ namespace winrt::midisequencer::implementation
             panel.Children().Append(others);
 
             controls::ContentDialog dialog{};
-            dialog.XamlRoot(Content().XamlRoot());
+            auto const checkTarget = CheckClipEditorDialog(true);
+            dialog.XamlRoot(EditorPanel().XamlRoot());
             dialog.Title(winrt::box_value(res::GetString(L"DetectBeatTitle")));
             dialog.Content(panel);
             dialog.PrimaryButtonText(res::GetString(L"DetectBeatApply"));
@@ -157,6 +158,7 @@ namespace winrt::midisequencer::implementation
                 co_return;
             }
 
+            if (!checkTarget()) { co_return; }
             settings.Beat = static_cast<seq::BeatNote>(std::clamp(beat.SelectedIndex(), 0, 2));
             settings.Drift = static_cast<midiapp::BeatFollow>(std::clamp(drift.SelectedIndex(), 0, 2));
             settings.KeepOthersInRealTime = others.SelectedIndex() == 1;

@@ -145,27 +145,8 @@ namespace winrt::midisequencer::implementation
                     }
 
                     auto const& pattern = *clip->Pattern;
-                    auto const clipId = clip->Id;
-
                     // Each change is one undo step, after the control's event, on the pattern it was opened for.
-                    auto const edit = [weak, clipId](std::function<void(seq::PatternSettings&)> change)
-                    {
-                        if (auto s = weak.get())
-                        {
-                            s->DispatcherQueue().TryEnqueue([weak, clipId, change]()
-                            {
-                                try
-                                {
-                                    if (auto t = weak.get(); t && t->m_editorClipId == clipId)
-                                    {
-                                        t->EditPattern(std::wstring{ res::GetString(L"UndoPatternSlide") }, change);
-                                        t->UpdatePatternSlideButton();
-                                    }
-                                }
-                                MIDIAPP_CATCH_AND_LOG(L"Unable to change the pattern's slide.")
-                            });
-                        }
-                    };
+                    auto const edit = strong->DeferredPatternChange(std::wstring{ res::GetString(L"UndoPatternSlide") });
 
                     controls::StackPanel panel{};
                     panel.Spacing(10);

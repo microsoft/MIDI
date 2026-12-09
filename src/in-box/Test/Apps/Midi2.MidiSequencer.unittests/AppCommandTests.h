@@ -51,7 +51,10 @@ public:
     TEST_METHOD(NativeTextTargetsNeverFallBackToTheSong);
     TEST_METHOD(ShellCommandsWaitForTheirRealCompletion);
     TEST_METHOD(AboutKeepsItsCapturedHost);
+    TEST_METHOD(RemoteDialogAllowsSongChangesAfterOpening);
+    TEST_METHOD(SequenceInfoKeepsTypedEditsAcrossVersionChanges);
     TEST_METHOD(ClipboardFailureKeepsTheSongAndHistory);
+    TEST_METHOD(ClipboardFailureAfterPublicationDoesNotClaimNothingWasCut);
     TEST_METHOD(PublishedCutRejectsAChangedTarget);
     TEST_METHOD(HistoryNamesFollowTheCapturedTarget);
     TEST_METHOD(PasteChoicesKeepTheirReadersAndTargets);

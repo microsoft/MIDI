@@ -12,21 +12,13 @@
 // as notes taken out and put in, which the window turns into one undo step.
 
 #include "AppSettings.h"
+#include "ClipEditorTools.h"
 #include "RollView.h"
 #include "SequenceModel.h"
 #include "ThemePalette.h"
 
 namespace midisequencer
 {
-    enum class RollTool : uint8_t
-    {
-        Select = 0,
-        Draw = 1,
-        Strum = 2,          // a drag on a chord strums it (MainWindowNoteTools.cpp handles it)
-        Erase = 3,          // a click on a note, or a drag across notes, takes them out
-        Preview = 4,        // a press or drag plays the notes under the pointer; never edits (MainWindowPreview.cpp)
-    };
-
     // What a gesture changed. The window applies it as one undo step.
     struct RollEdit
     {

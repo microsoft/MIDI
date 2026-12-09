@@ -82,6 +82,7 @@ namespace winrt::midisequencer::implementation
             m_directory->ApplyOffsets(settings.ApplyDeviceOffsets());
 
             CreateCanvases();
+            InitializeShellSettings();
             m_nativeTextCommands = std::make_unique<seq::NativeTextCommands>([weak = get_weak()](seq::CommandResult const& result) noexcept
             {
                 try
@@ -513,8 +514,14 @@ namespace winrt::midisequencer::implementation
     {
         try
         {
-            seq::AppSettings::Current().AlwaysOnTop(AlwaysOnTopToggle().IsChecked().GetBoolean());
-            m_chrome.ApplyAlwaysOnTop();
+            if (!m_loaded || !m_appearanceSettings || m_closing || m_syncingAlwaysOnTop) { return; }
+            auto const on = AlwaysOnTopToggle().IsChecked().GetBoolean();
+            if (!ChangeShellSetting(L"settings.alwaysOnTop", on ? L"1" : L"0"))
+            {
+                auto const wasSyncing = std::exchange(m_syncingAlwaysOnTop, true);
+                auto restore = wil::scope_exit([this, wasSyncing]() noexcept { m_syncingAlwaysOnTop = wasSyncing; });
+                AlwaysOnTopToggle().IsChecked(seq::AppSettings::Current().AlwaysOnTop());
+            }
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to change the always on top setting.")
     }

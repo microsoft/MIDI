@@ -363,7 +363,13 @@ namespace winrt::midisequencer::implementation
                     dialog.SecondaryButtonText(res::GetString(L"MenuRemoveLyrics"));
                 }
 
+                auto const target = seq::EditPreconditions{ .Document = strong->m_document.Id(), .Version = strong->m_version };
                 auto const result = co_await dialog.ShowAsync();
+                if (result == controls::ContentDialogResult::None || strong->m_closing ||
+                    !strong->StillApplies(L"lyrics.edit", target))
+                {
+                    co_return;
+                }
 
                 if (result == controls::ContentDialogResult::Secondary)
                 {

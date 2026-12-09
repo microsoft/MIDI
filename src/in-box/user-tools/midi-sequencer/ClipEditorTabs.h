@@ -1,0 +1,126 @@
+// Copyright (c) Microsoft Corporation and Contributors.
+// Licensed under the MIT License
+
+#pragma once
+
+#include "AppCommand.h"
+#include "ClipEditorTools.h"
+#include "RollView.h"
+
+#include <map>
+
+namespace midisequencer
+{
+    struct StrokeEditorView
+    {
+        size_t Step{};
+        wchar_t Paint{};
+        bool AsText{};
+    };
+
+    struct ClipEditorView
+    {
+        RollTool NotesTool{ RollTool::Draw };
+        PatternTool StepsTool{ PatternTool::Draw };
+        std::vector<Note> Notes{};
+        std::wstring PatternLaneId{};
+        uint16_t Step{};
+        uint8_t NextNote{ 48 };
+        bool StepPickedByKeys{};
+        std::wstring AutomationLaneId{};
+        std::optional<LanePoint> Point{};
+        bool LaneKeyboardFocus{};
+        size_t Ring{ SIZE_MAX };
+        uint64_t GeneratorPass{};
+        StrokeEditorView Strum{};
+        StrokeEditorView Block{};
+
+        // In memory with the layout, never in the song. An unmeasured roll has no saved zoom.
+        std::optional<RollSpan> Span{};
+        RollRows Rows{};
+        float PatternX{};
+        float PatternY{};
+    };
+
+    struct ClipEditorTab
+    {
+        EditorContext Context{};
+        ClipEditorView View{};
+        bool PlaybackContextLost{};
+
+        // The index is only a cache. Never return the placement that took another one's place.
+        Placement const* PlaybackPlacement(_In_ Sequence const& song) const noexcept;
+
+    private:
+        friend class ClipEditorTabs;
+        size_t m_placementIndex{ SIZE_MAX };
+        uint64_t m_instance{};
+    };
+
+    struct ClipEditorTarget
+    {
+        EditorContext Context{};
+        uint64_t Instance{};
+    };
+
+    class ClipEditorInteraction
+    {
+    public:
+        explicit ClipEditorInteraction(_In_ uint64_t version) noexcept : m_version(version) {}
+
+        StaleReason Check(_In_ StaleReason target, _In_ uint64_t version) const noexcept
+        {
+            return target == StaleReason::None && version != m_version ? StaleReason::VersionChanged : target;
+        }
+
+        void AfterEdit(_In_ bool committed, _In_ uint64_t version) noexcept
+        {
+            // Only our single undo step may advance this picker. A refused or intervening edit cannot.
+            if (committed && version > m_version && version - m_version == 1) { m_version = version; }
+        }
+
+    private:
+        uint64_t m_version;
+    };
+
+    // Consecutive changes posted by the same control can run in order. An intervening song edit cannot.
+    struct ClipEditorEditBatch
+    {
+        bool CanApply(_In_ uint64_t queued, _In_ uint64_t current) const noexcept
+        {
+            return queued == current || (queued == StartedAt && current == FinishedAt);
+        }
+
+        uint64_t StartedAt{};
+        uint64_t FinishedAt{};
+    };
+
+    struct ClipEditorChanges
+    {
+        std::vector<std::wstring> Closed{};
+        std::vector<std::wstring> LostPlacement{};
+    };
+
+    // One entry per clip in the open song, independent of how many hosts show the tab group.
+    class ClipEditorTabs
+    {
+    public:
+        void Reset(_In_ DocumentId document) noexcept;
+        DocumentId Document() const noexcept { return m_document; }
+        ClipEditorTab* Find(_In_ DocumentId document, _In_ std::wstring_view clipId) noexcept;
+        ClipEditorTab const* Find(_In_ DocumentId document, _In_ std::wstring_view clipId) const noexcept;
+        StaleReason Open(_In_ Sequence const& song, _In_ EditorContext requested);
+        bool Close(_In_ DocumentId document, _In_ std::wstring_view clipId);
+        ClipEditorChanges Reconcile(_In_ DocumentId document, _In_ Sequence const& song);
+        ClipEditorTarget Capture(_In_ DocumentId document, _In_ std::wstring_view clipId) const;
+        StaleReason Check(_In_ ClipEditorTarget const& target, _In_ DocumentId document, _In_ std::wstring_view activeClip) const noexcept;
+
+    private:
+        DocumentId m_document{ NoDocument };
+        uint64_t m_lastInstance{};
+        std::map<std::wstring, ClipEditorTab, std::less<>> m_tabs{};
+    };
+
+    // Notes are selected by value, including multiplicity. A changed or removed note drops out.
+    void KeepExistingEditorNotes(_Inout_ std::vector<Note>& selection, _In_ std::vector<Note> const& notes);
+}

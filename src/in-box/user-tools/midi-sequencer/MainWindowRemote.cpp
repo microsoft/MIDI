@@ -519,7 +519,7 @@ namespace winrt::midisequencer::implementation
 
     _Use_decl_annotations_
     seq::CommandResult MainWindow::CheckDialogCommandContext(
-        seq::CommandContext const& context, xaml::XamlRoot const& root)
+        seq::CommandContext const& context, xaml::XamlRoot const& root, seq::DialogContextScope scope)
     {
         try
         {
@@ -532,8 +532,7 @@ namespace winrt::midisequencer::implementation
             {
                 return seq::CommandStale(seq::StaleReason::ObjectGone);
             }
-            auto const stale = seq::CheckPreconditions(m_doc, m_document.Id(), m_version,
-                { .Document = context.Document, .Version = context.DocumentVersion });
+            auto const stale = seq::CheckDialogDocumentContext(m_doc, m_document.Id(), m_version, context, scope);
             return stale == seq::StaleReason::None ? seq::CommandDone() : seq::CommandStale(stale);
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to check the captured dialog target.")
@@ -569,12 +568,13 @@ namespace winrt::midisequencer::implementation
         {
             try
             {
-                auto const check = [weak, weakRoot = root ? winrt::make_weak(root) : winrt::weak_ref<xaml::XamlRoot>{}, context]()
+                auto const check = [weak, weakRoot = root ? winrt::make_weak(root) : winrt::weak_ref<xaml::XamlRoot>{}, context]
+                    (seq::DialogContextScope scope = seq::DialogContextScope::DocumentVersion)
                 {
                     auto window = weak.get();
                     if (!window || window->m_closing) { return seq::CommandCanceled(seq::CanceledReason::Closing); }
                     auto host = weakRoot.get();
-                    if (context) { return window->CheckDialogCommandContext(*context, host); }
+                    if (context) { return window->CheckDialogCommandContext(*context, host, scope); }
                     return host != nullptr && host.Content() != nullptr ? seq::CommandDone() :
                         seq::CommandNotAvailable(seq::CommandShellMessageKey);
                 };
@@ -644,7 +644,7 @@ namespace winrt::midisequencer::implementation
                     if (*ended) { return; }
                     try
                     {
-                        auto current = check();
+                        auto current = check(seq::DialogContextScope::Host);
                         if (!current.IsDone()) { dismiss(std::move(current)); return; }
                         auto window = weak.get();
                         auto toggle = weakSwitch.get();
@@ -682,7 +682,7 @@ namespace winrt::midisequencer::implementation
                     if (*ended) { return; }
                     try
                     {
-                        auto current = check();
+                        auto current = check(seq::DialogContextScope::Host);
                         if (!current.IsDone()) { dismiss(std::move(current)); return; }
                         if (auto open = weakDialog.get()) { open.Hide(); }
                         if (auto window = weak.get()) { window->MakeGlassLayoutAsync(); }
@@ -720,7 +720,7 @@ namespace winrt::midisequencer::implementation
                 if (!applicable.IsDone()) { complete(std::move(applicable)); co_return; }
                 strong = nullptr;
                 co_await dialog.ShowAsync();
-                applicable = check();
+                applicable = check(seq::DialogContextScope::Host);
                 if (std::exchange(*ended, true)) { co_return; }
                 complete(std::move(applicable));
             }
@@ -731,7 +731,7 @@ namespace winrt::midisequencer::implementation
                 {
                     auto window = weak.get();
                     auto result = !window || window->m_closing ? seq::CommandCanceled(seq::CanceledReason::Closing) :
-                        (context ? window->CheckDialogCommandContext(*context, root) : seq::CommandDone());
+                        (context ? window->CheckDialogCommandContext(*context, root, seq::DialogContextScope::Host) : seq::CommandDone());
                     complete(result.IsDone() ? seq::CommandFailed(L"CommandFailedRemoteControlDialog",
                         L"Showing the remote control dialog threw.") : std::move(result));
                 }

@@ -104,6 +104,7 @@ namespace midisequencer
     inline constexpr wchar_t ClipboardCutFailedMessageKey[]{ L"CommandFailedClipboardCut" };
 
     CommandResult ClipboardPublicationFailed(_In_ bool cut);
+    CommandResult ClipboardCommandFailed(_In_ bool published, _In_ bool cut);
     CommandResult FinishClipboardCommand(
         _In_ bool published,
         _In_ bool cut,
