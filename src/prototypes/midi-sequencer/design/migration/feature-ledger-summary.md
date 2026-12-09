@@ -60,8 +60,8 @@ Where each row's command ID comes from. `auto` and `curated` IDs are candidates.
 
 | Source | Rows |
 | --- | ---: |
-| auto | 635 |
-| curated | 92 |
+| auto | 630 |
+| curated | 97 |
 | mapped | 28 |
 
 | Mapped ID | Operation | Rows |

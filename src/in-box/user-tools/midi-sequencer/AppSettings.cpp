@@ -7,6 +7,7 @@
 
 #include "pch.h"
 #include "AppSettings.h"
+#include "AppearanceSettings.h"
 #include "MiddleC.h"
 
 #include "MidiTimeCode.h"
@@ -71,9 +72,6 @@ namespace midisequencer
         constexpr wchar_t ValueRecentSequences[] = L"RecentSequences";
         constexpr wchar_t ValueRecentSetlists[] = L"RecentSetlists";
         constexpr wchar_t ValueStyle[] = L"Style";
-
-        // A theme id is short lowercase letters, digits and '-'; anything else in the registry is ignored.
-        constexpr size_t MaximumStyleIdLength = 64;
 
         // Text read back from the registry is capped like anything else read from outside.
         constexpr size_t MaximumSettingText = 1024;
@@ -490,8 +488,7 @@ namespace midisequencer
         m_remoteControlEnabled = ReadDword(ValueRemoteControlEnabled, 0) != 0;
 
         auto style = ReadString(ValueStyle, DefaultStyleId);
-        auto const validStyle = !style.empty() && style.size() <= MaximumStyleIdLength &&
-            std::all_of(style.begin(), style.end(), [](wchar_t c) { return (c >= L'a' && c <= L'z') || (c >= L'0' && c <= L'9') || c == L'-'; });
+        auto const validStyle = IsValidAppearanceStyleId(style);
         m_styleId = validStyle ? style : std::wstring{ DefaultStyleId };
     }
 
