@@ -32,6 +32,7 @@ namespace docking::ui
         InstallDockResources();
         m_locked = m_options.lockDragging;
         m_overlay = std::make_unique<GuideOverlay>();
+        m_transitions.OnSuppressedError([] { LOG_CAUGHT_EXCEPTION(); });
         RegisterCommands();
     }
 
@@ -361,28 +362,56 @@ namespace docking::ui
     }
 
     _Use_decl_annotations_
-    void DockManager::CommitLayout(Layout layout, LayoutHistory history, bool placeExisting)
+    bool DockManager::CommitLayout(Layout layout, LayoutHistory history, bool placeExisting, DockTransitionKind kind, bool hideSlide)
     {
-        if (m_syncing)
+        if (m_syncing || m_transitions.Running())
         {
             throw winrt::hresult_error(E_ILLEGAL_METHOD_CALL);
         }
 
         m_syncing = true;
         auto finished = wil::scope_exit([this] { m_syncing = false; });
-        Layout before = std::move(m_layout);
-        m_layout = std::move(layout);
-        auto rollback = wil::scope_exit([this, &before]
-            {
-                m_layout = std::move(before);
-            });
-        auto added = PrepareWindows();
-        m_history = std::move(history);
-        rollback.release();
+        HostWindows added;
 
-        // From here, hosts and content change to match the committed layout. A later view
-        // failure must not restore only the old model and leave it paired with the new hosts.
-        SyncWindows(std::move(added), placeExisting);
+        // Start's first build has nothing in place to keep, so it can't be refused.
+        bool canRefuse = kind != DockTransitionKind::Start || !m_hosts.empty();
+
+        return m_transitions.Run(m_options.mayTransition, m_options.transitionFinished,
+            [&]
+            {
+                DockTransition transition;
+                transition.kind = kind;
+                transition.before = m_layout;
+                transition.after = layout;
+                transition.slidOutBefore = m_slidOut;
+                transition.slidOutAfter = hideSlide ? PaneId{} : SlidOutAfter(layout, m_slidOut);
+                DescribeHosts(transition, placeExisting);
+                return transition;
+            },
+            [&]
+            {
+                Layout before = std::move(m_layout);
+                m_layout = std::move(layout);
+                auto rollback = wil::scope_exit([this, &before]
+                    {
+                        m_layout = std::move(before);
+                    });
+                added = PrepareWindows();
+                m_history = std::move(history);
+                rollback.release();
+
+                if (hideSlide)
+                {
+                    m_slidOut.clear();
+                }
+            },
+            [&]
+            {
+                // From here, hosts and content change to match the committed layout. A later view
+                // failure must not restore only the old model and leave it paired with the new hosts.
+                SyncWindows(std::move(added), placeExisting);
+            },
+            canRefuse);
     }
 
     _Use_decl_annotations_
@@ -396,6 +425,88 @@ namespace docking::ui
         m_syncing = true;
         auto finished = wil::scope_exit([this] { m_syncing = false; });
         SyncWindows(PrepareWindows(), placeExisting);
+    }
+
+    _Use_decl_annotations_
+    bool DockManager::SyncChange(DockTransitionKind kind, std::function<std::pair<Layout, PaneId>()> const& proposed, std::function<void()> const& commit)
+    {
+        if (!Hooked())
+        {
+            if (commit)
+            {
+                commit();
+            }
+
+            Sync();
+            return true;
+        }
+
+        if (m_syncing || m_transitions.Running())
+        {
+            return false;
+        }
+
+        m_syncing = true;
+        auto finished = wil::scope_exit([this] { m_syncing = false; });
+        return m_transitions.Run(m_options.mayTransition, m_options.transitionFinished,
+            [&]
+            {
+                DockTransition transition;
+                transition.kind = kind;
+                transition.before = m_layout;
+                transition.slidOutBefore = m_slidOut;
+
+                if (proposed)
+                {
+                    std::tie(transition.after, transition.slidOutAfter) = proposed();
+                }
+                else
+                {
+                    transition.after = m_layout;
+                    transition.slidOutAfter = SlidOutAfter(m_layout, m_slidOut);
+                }
+
+                DescribeHosts(transition, false);
+                return transition;
+            },
+            commit,
+            [&]
+            {
+                SyncWindows(PrepareWindows(), false);
+            });
+    }
+
+    _Use_decl_annotations_
+    void DockManager::DescribeHosts(DockTransition& transition, bool placeExisting) const
+    {
+        std::vector<WindowId> hosts;
+
+        for (auto const& [id, host] : m_hosts)
+        {
+            hosts.push_back(id);
+        }
+
+        DescribeDockTransition(transition, hosts, [this](PaneId const& pane)
+            {
+                auto content = m_content.find(pane);
+                return content != m_content.end() && content->second && media::VisualTreeHelper::GetParent(content->second) != nullptr;
+            }, placeExisting);
+    }
+
+    _Use_decl_annotations_
+    Placement DockManager::NormalPlacement(WindowId window, HostWindow const& host) const
+    {
+        Placement measured = host.CurrentPlacement();
+
+        if (m_options.normalPlacement)
+        {
+            if (auto normal = m_options.normalPlacement(window, measured))
+            {
+                return *normal;
+            }
+        }
+
+        return measured;
     }
 
     _Use_decl_annotations_
@@ -459,7 +570,11 @@ namespace docking::ui
             }
         }
 
-        CommitLayout(std::move(layout), LayoutHistory{});
+        if (!CommitLayout(std::move(layout), LayoutHistory{}, false, DockTransitionKind::Start))
+        {
+            return;
+        }
+
         m_started = true;
 
         if (auto main = Host(m_layout.MainWindow()->id))
@@ -482,7 +597,7 @@ namespace docking::ui
         {
             if (host->Hwnd())
             {
-                m_layout.SetPlacement(id, host->CurrentPlacement());
+                m_layout.SetPlacement(id, NormalPlacement(id, *host));
             }
         }
 
@@ -536,7 +651,11 @@ namespace docking::ui
         auto history = m_history;
         history.Push(Snapshot());
         std::wstring layoutName = layout.name;
-        CommitLayout(std::move(layout), std::move(history), true);
+
+        if (!CommitLayout(std::move(layout), std::move(history), true, DockTransitionKind::Apply))
+        {
+            return {};
+        }
 
         if (m_options.outside)
         {
@@ -567,7 +686,7 @@ namespace docking::ui
     // -------------------------------------------------------------------- changes
 
     _Use_decl_annotations_
-    bool DockManager::Change(std::function<bool(Layout&)> const& op, std::wstring const& announce, PaneId const& focusAfter)
+    bool DockManager::Change(std::function<bool(Layout&)> const& op, std::wstring const& announce, PaneId const& focusAfter, bool hideSlide)
     {
         Layout before = Snapshot();
         Layout layout = before;
@@ -579,7 +698,11 @@ namespace docking::ui
 
         auto history = m_history;
         history.Push(before);
-        CommitLayout(std::move(layout), std::move(history));
+
+        if (!CommitLayout(std::move(layout), std::move(history), false, DockTransitionKind::Change, hideSlide))
+        {
+            return false;
+        }
 
         if (!focusAfter.empty() && m_layout.Contains(focusAfter))
         {
@@ -902,36 +1025,82 @@ namespace docking::ui
         }
 
         auto host = Host(place->window);
+        bool shows = host && host->groups.contains(place->group);
 
         // A collapsed pane shows by sliding out.
-        if (place->collapsed && !(host && host->groups.contains(place->group)))
+        if (place->collapsed && !shows)
         {
             return ShowSlideOut(pane);
         }
 
-        m_layout.Activate(pane);
+        auto show = [&](bool attach)
+            {
+                auto& view = *host->groups[place->group];
+                auto node = m_layout.FindNode(place->group);
 
-        if (host && host->groups.contains(place->group))
+                for (size_t i = 0; i < view.strip->tabs.size(); i++)
+                {
+                    view.strip->tabs[i]->SetSelected(i == node->active);
+                }
+
+                if (attach)
+                {
+                    view.body.Child(nullptr);
+                    auto content = ContentFor(pane);
+
+                    if (auto parent = media::VisualTreeHelper::GetParent(content).try_as<controls::Border>())
+                    {
+                        parent.Child(nullptr);
+                    }
+
+                    view.body.Child(content);
+                }
+
+                view.tabScroller.UpdateLayout();
+                view.strip->tabs[node->active]->StartBringIntoView();
+            };
+
+        // With transition hooks, content already in its group stays put, and a tab change that takes
+        // content out is asked about first.
+        bool attach = shows;
+
+        if (shows && Hooked())
         {
-            auto& view = *host->groups[place->group];
-            auto node = m_layout.FindNode(place->group);
+            auto content = m_content.find(pane);
+            attach = content == m_content.end() || host->groups[place->group]->body.Child() != content->second;
+        }
 
-            for (size_t i = 0; i < view.strip->tabs.size(); i++)
+        if (attach && Hooked())
+        {
+            bool approved = m_transitions.Run(m_options.mayTransition, m_options.transitionFinished,
+                [&]
+                {
+                    DockTransition transition;
+                    transition.kind = DockTransitionKind::Activate;
+                    transition.before = m_layout;
+                    transition.after = m_layout;
+                    transition.after.Activate(pane);
+                    transition.slidOutBefore = m_slidOut;
+                    transition.slidOutAfter = m_slidOut;
+                    DescribeHosts(transition, false);
+                    return transition;
+                },
+                [&] { m_layout.Activate(pane); },
+                [&] { show(true); });
+
+            if (!approved)
             {
-                view.strip->tabs[i]->SetSelected(i == node->active);
+                return false;
             }
+        }
+        else
+        {
+            m_layout.Activate(pane);
 
-            view.body.Child(nullptr);
-            auto content = ContentFor(pane);
-
-            if (auto parent = media::VisualTreeHelper::GetParent(content).try_as<controls::Border>())
+            if (shows)
             {
-                parent.Child(nullptr);
+                show(attach);
             }
-
-            view.body.Child(content);
-            view.tabScroller.UpdateLayout();
-            view.strip->tabs[node->active]->StartBringIntoView();
         }
 
         NotePaneUsed(pane);
@@ -972,7 +1141,11 @@ namespace docking::ui
             return false;
         }
 
-        CommitLayout(std::move(*previous), std::move(history), true);
+        if (!CommitLayout(std::move(*previous), std::move(history), true, DockTransitionKind::Undo))
+        {
+            return false;
+        }
+
         Announce(text::Get(L"LayoutChangeUndone"));
         return true;
     }
@@ -987,7 +1160,11 @@ namespace docking::ui
             return false;
         }
 
-        CommitLayout(std::move(*next), std::move(history));
+        if (!CommitLayout(std::move(*next), std::move(history), false, DockTransitionKind::Redo))
+        {
+            return false;
+        }
+
         Announce(text::Get(L"LayoutChangeRedone"));
         return true;
     }
@@ -1062,7 +1239,11 @@ namespace docking::ui
             return;
         }
 
-        ActivatePane(pane);
+        if (!ActivatePane(pane))
+        {
+            return;
+        }
+
         m_focusedPane = pane;
         RefreshFocusLook();
         auto host = Host(place->window);
@@ -1339,14 +1520,31 @@ namespace docking::ui
                 m_options.mainWindowClosing();
             }
 
-            DetachAllContent();
-            for (auto& [id, host] : m_hosts)
-            {
-                if (id != window)
+            // Every host goes with the main window, so the app can't refuse this transition.
+            m_transitions.Run(m_options.mayTransition, m_options.transitionFinished,
+                [&]
                 {
-                    host->CloseOwnedWindow();
-                }
-            }
+                    DockTransition transition;
+                    transition.kind = DockTransitionKind::MainClose;
+                    transition.before = m_layout;
+                    transition.after = m_layout;
+                    transition.slidOutBefore = m_slidOut;
+                    DescribeHosts(transition, false);
+                    return transition;
+                },
+                {},
+                [&]
+                {
+                    DetachAllContent();
+                    for (auto& [id, host] : m_hosts)
+                    {
+                        if (id != window)
+                        {
+                            host->CloseOwnedWindow();
+                        }
+                    }
+                },
+                false);
 
             failed.release();
             return;

@@ -86,6 +86,7 @@
     <ClInclude Include="AppearanceXaml.h" />
     <ClInclude Include="BackdropPicture.h" />
     <ClInclude Include="DockLayout.h" />
+    <ClInclude Include="DockTransition.h" />
     <ClInclude Include="CloseAsk.h" />
     <ClInclude Include="EscapeRule.h" />
     <ClInclude Include="Geometry.h" />
@@ -101,6 +102,7 @@
       <PrecompiledHeader>Create</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="DockLayout.cpp" />
+    <ClCompile Include="DockTransition.cpp" />
     <ClCompile Include="Appearance.cpp" />
     <ClCompile Include="AppearanceEdit.cpp" />
     <ClCompile Include="AppearanceXaml.cpp" />

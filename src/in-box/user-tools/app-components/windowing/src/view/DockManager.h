@@ -24,6 +24,7 @@
 #include "Appearance.h"
 #include "CloseAsk.h"
 #include "DockLayout.h"
+#include "DockTransition.h"
 #include "EscapeRule.h"
 #include "Geometry.h"
 #include "HostAppearance.h"
@@ -180,6 +181,26 @@ namespace docking::ui
         // app asks its own question (unsaved changes, say) and calls CloseMain when it may go. Unset: it always closes.
         std::function<bool()> mainWindowMayClose;
 
+        // Optional transition hooks (DockTransition.h, hosting.md). mayTransition is asked,
+        // synchronously and before anything changes, about every change that takes pane content out
+        // of its host or moves it to another host: operations and commands, drags, tab and slide-out
+        // changes, ApplyLayout, Undo, Redo, appearance rebuilds, Start, and the main window closing.
+        // False refuses it: nothing changes and the operation returns false. Start's first build and
+        // MainClose can't be refused. transitionFinished follows each approved transition once, after
+        // the new hosts and content are in place (or RolledBack or Incomplete when that failed), and
+        // before the operation focuses a pane or announces it. Neither may change the layout or
+        // destroy the manager; a refusable transition started inside either is refused. Unset: no
+        // transition is described and every change runs as before.
+        DockTransitionAsk mayTransition;
+        DockTransitionFinished transitionFinished;
+
+        // Optional normal placement, used whenever the manager reads a host's place into the layout
+        // (Snapshot, the end of a native move or resize, and a dragged window staying floating).
+        // nullopt keeps the measured placement; return the app's remembered bounds while a
+        // full-screen or other presenter owns the window's rectangle. Must not change the layout or
+        // destroy the manager.
+        std::function<std::optional<Placement>(WindowId window, Placement const& measured)> normalPlacement;
+
         // Floating windows on the main window's monitor hide when it's minimized; ones on other
         // monitors stay up.
         bool hideFloatingWithMain = true;
@@ -223,16 +244,19 @@ namespace docking::ui
         PaneSpec const* Pane(_In_ PaneId const& id) const;
         std::vector<PaneSpec const*> Panes() const;
 
-        // Makes the windows for `layout` and shows them.
+        // Makes the windows for `layout` and shows them. When the windows are there already and the
+        // app refuses the transition, nothing changes.
         void Start(_In_ Layout layout);
 
         Layout const& Current() const { return m_layout; }
 
-        // Reads every window's place on screen into the layout, so a saved layout has them.
+        // Reads every window's place on screen into the layout, so a saved layout has them
+        // (DockOptions::normalPlacement can give a window's normal place instead).
         Layout Snapshot();
 
         // Resets to a layout: every window and pane goes where it says. Windows are fitted to
-        // the monitors this PC has now; the result says which windows had to move.
+        // the monitors this PC has now; the result says which windows had to move. Empty, with
+        // nothing changed, when the app refuses the transition.
         std::vector<std::wstring> ApplyLayout(_In_ Layout layout);
 
         winrt::Microsoft::UI::Xaml::Window MainWindow() const;
@@ -249,6 +273,9 @@ namespace docking::ui
         std::vector<MonitorInfo> Monitors() const;
 
         // ---- operations (each one can be undone, and is announced to screen readers)
+        //
+        // With DockOptions::mayTransition set, an operation, ActivatePane, ShowSlideOut, Undo, and
+        // Redo also return false when the app refused the transition; nothing changed then.
 
         bool OpenPane(_In_ PaneId const& pane);
 
@@ -504,15 +531,33 @@ namespace docking::ui
         PaneId m_slideReturn;
         bool m_pressInSlide = false;
 
-        // Applies a change made by `op` as one undoable step, then updates the windows.
-        bool Change(_In_ std::function<bool(Layout&)> const& op, _In_ std::wstring const& announce, _In_ PaneId const& focusAfter = {});
+        // Applies a change made by `op` as one undoable step, then updates the windows. False when
+        // `op` changed nothing or the app refused the transition. hideSlide: the slid-out pane
+        // slides away with it.
+        bool Change(_In_ std::function<bool(Layout&)> const& op, _In_ std::wstring const& announce, _In_ PaneId const& focusAfter = {}, _In_ bool hideSlide = false);
         // OpenPaneBeside's change itself, which window.dock makes.
         bool OpenBesideNow(_In_ PaneId const& pane, _In_ PaneId const& target, _In_ Side side, _In_ double share);
-        void CommitLayout(_In_ Layout layout, _In_ LayoutHistory history, _In_ bool placeExisting = false);
+
+        // Commits a whole layout and rebuilds the hosts through the transition hooks. False when the
+        // app refused; throws when called while a commit or a transition hook runs.
+        bool CommitLayout(_In_ Layout layout, _In_ LayoutHistory history, _In_ bool placeExisting, _In_ DockTransitionKind kind, _In_ bool hideSlide = false);
+
+        // A change to m_layout or m_slidOut made by `commit`, then a rebuild. With hooks set,
+        // `proposed` gives the layout and slid-out pane after (empty: m_layout and the slid-out
+        // pane if it stays collapsed), and false means refused or another change is running.
+        bool SyncChange(_In_ DockTransitionKind kind, _In_ std::function<std::pair<Layout, PaneId>()> const& proposed, _In_ std::function<void()> const& commit);
         void Sync(_In_ bool placeExisting = false);
         HostWindows PrepareWindows();
         void SyncWindows(_In_ HostWindows added, _In_ bool placeExisting);
         void Build(_Inout_ HostWindow& host);
+
+        // Transition hooks (DockTransition.h).
+        DockTransitionGate m_transitions;
+        bool Hooked() const noexcept { return m_options.mayTransition || m_options.transitionFinished; }
+        void DescribeHosts(_Inout_ DockTransition& transition, _In_ bool placeExisting) const;
+
+        // A host's placement as the layout keeps it: the app's normal placement when it gives one.
+        Placement NormalPlacement(_In_ WindowId window, _In_ HostWindow const& host) const;
 
         // FitSplit again for one split, or every split, without a rebuild (DockManagerBars.cpp).
         void RefitSplit(_In_ NodeId split);
@@ -532,6 +577,8 @@ namespace docking::ui
         void BeginTearOff(_In_ bool wholeGroup);
         void UpdateDragTargets(_In_ POINT cursor);
         void EndDrag(_In_ WindowId window, _In_ std::optional<bool> canceled = std::nullopt);
+        // A dragged window staying where it is: records its placement and, for a tear-off, reports it.
+        void KeepFloating(_In_ WindowId window, _In_ bool tornOff, _In_ bool wholeGroup, _In_ PaneId const& pane);
         void DragTick();
         void MeasureDragTargets(_In_ WindowId window);
         void CancelDrag();

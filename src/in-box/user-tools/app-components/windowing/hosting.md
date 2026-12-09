@@ -40,9 +40,51 @@ With no callback, routing is unchanged. Active switcher and keyboard-move modes 
 
 Application focus policy belongs in this callback, not in the library. Don't start a second key dispatcher after returning Handled. Use the same registry for menus, toolbars and shortcuts. The callback must not destroy the manager. A callback exception is logged and leaves the key unhandled without dispatching a registry command.
 
+# Transition hooks
+
+`DockOptions::mayTransition` is an optional synchronous check before any change that takes pane content out of its host or moves it to another host. It runs on the UI thread before the layout, undo history, native hosts or pane content change, so the app can still read and validate the attached controls. Return false to refuse; nothing changes and the operation returns false. `transitionFinished` runs once after each approved transition. With both unset, no transition is described and every path behaves as before.
+
+`DockTransition` (`DockTransition.h`) describes the change:
+
+| Field | Meaning |
+| --- | --- |
+| `kind` | `Start`, `Change` (operations and commands), `Drag`, `SlideOut`, `Activate` (another tab shown in a docked group), `Apply` (`ApplyLayout`), `Undo`, `Redo`, `Rebuild` (an appearance change) or `MainClose`. |
+| `canRefuse` | False only for the first `Start` and for `MainClose`; the answer is ignored. |
+| `rebuild` | True when every shown pane's content is removed and attached again, also in the same host. False only for `Activate`, which swaps one group's content. |
+| `before`, `after` | Copies of the layout before and after. |
+| `slidOutBefore`, `slidOutAfter` | The slid-out pane before and after; the layout doesn't record it. |
+| `panes` | Each affected pane with its `from` and `to` windows, `shownBefore` (its content is attached now) and `shownAfter`. `HostChanges()` and `Leaves()` summarize them. When `rebuild` is false, only panes whose content goes in or out are listed. |
+| `hostsAdded`, `hostsRemoved`, `hostsPlaced` | Windows whose native host is created, destroyed, or moved to its saved placement. |
+
+Hosts are identified by `WindowId`. A host lives as long as its window stays in the layout, so a pane whose `from` and `to` match stays in the same native window, even when `rebuild` is true. Use `HostChanges()` or `hostsRemoved` to detect a real host change; a same-host rebuild isn't one. `Leaves()` is true when content shown now stops showing or moves to another host. `PaneSpec::mayClose` is still asked first for a user close and isn't a substitute for this check; the transition is checked when the close is carried out.
+
+A refusal leaves the following:
+
+| Path | Result of a refusal |
+| --- | --- |
+| Operations and commands (`ClosePane`, `FloatPane`, `CollapseGroup`, layout changes, and others) | Return false. Commands report their ordinary failure text; the app explains its own refusal. |
+| `ActivatePane`, `FocusPane`, pressing a tab | The previous tab stays. A refused tab press doesn't start a drag. |
+| `ShowSlideOut`, `HideSlideOut` | The slide-out stays as it was. |
+| `ApplyLayout` | Returns an empty list. |
+| `Undo`, `Redo` | Return false without an announcement; history is unchanged. |
+| Pointer tear-off | No tear-off. |
+| Docking a dragged window at a guide, canceling a tear-off | The window stays floating where it was released, and its placement is recorded. A torn-off pane is reported as a float gesture. |
+| Appearance rebuild | The current visual tree stays. The new values are stored and the next rebuild uses them; `SetAppearance(GetAppearance())` retries. |
+| `Start` on a running manager | Nothing changes. |
+
+The first `Start` has no content to keep. `MainClose` follows `mainWindowMayClose`, which is where the app finishes pending edits before it approves the close.
+
+`transitionFinished` runs after the new hosts and content are in place and before the operation focuses a pane, announces the change or reports a gesture. Its outcome is `Completed`; `RolledBack` when preparing a new host failed and the layout, history and content are as before; or `Incomplete` when installing hosts or content failed after the layout was committed. Drops, slide-outs and rebuilds commit their layout before preparing hosts, as they did before, so a host failure there is `Incomplete`. An exception from a `Completed` finish propagates. During a failure, a finish exception is logged and the original error propagates.
+
+Both callbacks run while the transition is in progress. They must not change the layout, call operations or destroy the manager. Operations, `ApplyLayout`, `Undo` and `Redo` called from either one throw `E_ILLEGAL_METHOD_CALL`, as they already did during a rebuild. Tab, slide-out, drop and appearance-rebuild transitions started from either one are refused. Queue follow-up work, such as focus or restoring a presentation, on the dispatcher.
+
+The destructor isn't a transition; it detaches content as described under hosting. Splitter moves don't detach content and aren't transitions.
+
+`DockOptions::normalPlacement(window, measured)` is optional. The manager calls it wherever it records a host's on-screen placement in the layout: `Snapshot` (and so saved layouts and the undo point that `ApplyLayout` adds), the end of a native move or resize, and a dragged window that stays floating. Return the app's remembered normal placement while a full-screen or other presenter owns the window's rectangle, or nullopt to keep the measured placement. The library doesn't record placement on presenter changes; `AppWindow.Changed` updates only the caption glyph and the minimized state. The callback must not change the layout or destroy the manager.
+
 # Deferred window checks
 
-The routing unit tests cover unset and custom policy, key direction and modifiers, floating-window identity, held-key release and Escape precedence. Window behavior needs a live WinUI check. These checks are not claimed as passed by a compile:
+The routing unit tests cover unset and custom policy, key direction and modifiers, floating-window identity, held-key release and Escape precedence. The transition unit tests cover the gate's order, refusal, failure outcomes and reentrancy, and the description of hosts and shown panes. Window behavior needs a live WinUI check. These checks are not claimed as passed by a compile:
 
 - Compare the supplied window and main host HWNDs; starting docking must not create another main window. Float a pane and confirm only that floating window is new.
 - Accept a valid `mainContentHost` at the app's actual construction point. Check before load and template application when a ContentControl or another templated parent is involved; its visual parent chain may not exist yet.
@@ -59,3 +101,8 @@ The routing unit tests cover unset and custom policy, key direction and modifier
 - Exercise `CloseApprovedMain()` directly, as the failed `PostMessageW` fallback does. Check one shutdown callback, one cleanup per host, no second approval question and no live floating windows afterward.
 - Retain a floating WinUI Window object, destroy the manager and check that its native window is closed. Keep the borrowed main alive and create a fresh manager there.
 - Invoke appearance commands by ID and line-name alias. Backdrop changes must be unavailable; All must still reset library-only controls without changing the app's background.
+- With no transition hooks, repeat layout commands, drags, tab changes, slide-outs, appearance rebuilds, undo/redo and closing, and compare them with the previous behavior.
+- With transition hooks, refuse each path in the refusal table while a pane holds unsaved input. Check that the input control stays attached with its value and focus, nothing is announced, and history is unchanged. Approve each one and check that the finish arrives once, after the new hosts show and before focus moves.
+- Check the description against what changes on screen: a same-host appearance rebuild, a tab change, a slide-out, floating and docking a pane, closing a floating window's last pane, and `ApplyLayout` with moved windows.
+- Fail a floating host during a transition and check the `RolledBack` or `Incomplete` outcome.
+- Put a floating window in full screen with `normalPlacement` returning its remembered bounds. Save a layout, move and resize it, then check that the saved and restored placement is the normal one.

@@ -58,7 +58,13 @@ namespace docking::ui
             return;
         }
 
-        ActivatePane(pane);
+        // The app refused taking the shown tab's content out: no activation, and no drag.
+        if (!ActivatePane(pane))
+        {
+            m_drag.reset();
+            return;
+        }
+
         m_focusedPane = pane;
         RefreshFocusLook();
 
@@ -384,7 +390,11 @@ namespace docking::ui
             history.Push(before);
             try
             {
-                CommitLayout(std::move(layout), std::move(history));
+                if (!CommitLayout(std::move(layout), std::move(history), false, DockTransitionKind::Drag))
+                {
+                    m_drag.reset();
+                    return;
+                }
             }
             catch (...)
             {
@@ -646,7 +656,7 @@ namespace docking::ui
             // A resize, or a move with no docking (the main window).
             if (host)
             {
-                m_layout.SetPlacement(window, host->CurrentPlacement());
+                m_layout.SetPlacement(window, NormalPlacement(window, *host));
             }
 
             return;
@@ -675,14 +685,21 @@ namespace docking::ui
             if (d->tornOff)
             {
                 PaneId pane = d->pane;
-                queue.TryEnqueue([this, pane]
+                bool group = d->wholeGroup;
+                queue.TryEnqueue([this, pane, window, group]
                     {
                         Guarded(L"cancel tear-off", [&]
                             {
                                 auto history = m_history;
                                 if (auto previous = history.Undo(Snapshot()))
                                 {
-                                    CommitLayout(std::move(*previous), std::move(history));
+                                    // Refused: the torn-off window stays where it is.
+                                    if (!CommitLayout(std::move(*previous), std::move(history), false, DockTransitionKind::Drag))
+                                    {
+                                        KeepFloating(window, true, group, pane);
+                                        return;
+                                    }
+
                                     FocusPane(pane);
                                     Announce(text::Format(L"MoveCanceledBack", { PaneTitle(pane) }));
                                 }
@@ -695,23 +712,7 @@ namespace docking::ui
 
         if (!d->hot)
         {
-            auto placement = host->CurrentPlacement();
-            m_layout.SetPlacement(window, placement);
-
-            if (d->tornOff)
-            {
-                auto const& b = placement.bounds;
-                ReportGesture(d->wholeGroup ? L"window.floatGroup" : L"window.float", {
-                    { L"Pane", PaneArg(d->pane) },
-                    { L"At", std::format(L"{},{}", b.x, b.y) },
-                    { L"Size", std::format(L"{},{}", b.width, b.height) } });
-
-                if (m_options.layoutChanged)
-                {
-                    m_options.layoutChanged();
-                }
-            }
-
+            KeepFloating(window, d->tornOff, d->wholeGroup, d->pane);
             return;
         }
 
@@ -741,16 +742,17 @@ namespace docking::ui
                 std::wstring targetArg = targetNode && targetNode->ActivePane() ? PaneArg(*targetNode->ActivePane()) : std::wstring{};
                 std::wstring windowArg = WindowArg(targetWindow);
                 std::wstring movedArg = PaneArg(tornOff ? draggedPane : focus);
+                Layout after = m_layout;
 
                 if (hot.kind == GuideKind::Group)
                 {
                     where = WhereBeside(hot.side, GroupName(targetGroup), WindowName(targetWindow));
-                    done = m_layout.DockWindowInto(window, targetGroup, hot.side);
+                    done = after.DockWindowInto(window, targetGroup, hot.side);
                 }
                 else
                 {
                     where = WhereAlongEdge(hot.side, WindowName(targetWindow));
-                    done = m_layout.DockWindowToEdge(window, targetWindow, hot.side);
+                    done = after.DockWindowToEdge(window, targetWindow, hot.side);
                 }
 
                 if (!done)
@@ -758,12 +760,27 @@ namespace docking::ui
                     return;
                 }
 
-                if (!tornOff)
-                {
-                    m_history.Push(before);
-                }
+                bool docked = SyncChange(DockTransitionKind::Drag,
+                    [&]
+                    {
+                        return std::pair{ after, SlidOutAfter(after, m_slidOut) };
+                    },
+                    [&]
+                    {
+                        if (!tornOff)
+                        {
+                            m_history.Push(before);
+                        }
 
-                Sync();
+                        m_layout = std::move(after);
+                    });
+
+                // Refused: the dragged window stays where it was dropped.
+                if (!docked)
+                {
+                    KeepFloating(window, tornOff, wholeGroup, draggedPane);
+                    return;
+                }
 
                 if (!focus.empty())
                 {
@@ -795,6 +812,34 @@ namespace docking::ui
                     m_options.layoutChanged();
                 }
             });
+    }
+
+    _Use_decl_annotations_
+    void DockManager::KeepFloating(WindowId window, bool tornOff, bool wholeGroup, PaneId const& pane)
+    {
+        auto host = Host(window);
+
+        if (!host)
+        {
+            return;
+        }
+
+        auto placement = NormalPlacement(window, *host);
+        m_layout.SetPlacement(window, placement);
+
+        if (tornOff)
+        {
+            auto const& b = placement.bounds;
+            ReportGesture(wholeGroup ? L"window.floatGroup" : L"window.float", {
+                { L"Pane", PaneArg(pane) },
+                { L"At", std::format(L"{},{}", b.x, b.y) },
+                { L"Size", std::format(L"{},{}", b.width, b.height) } });
+
+            if (m_options.layoutChanged)
+            {
+                m_options.layoutChanged();
+            }
+        }
     }
 
     void DockManager::CancelDrag()
