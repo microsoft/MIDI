@@ -1948,7 +1948,7 @@ namespace winrt::midisequencer::implementation
     {
         try
         {
-            if (GestureActive())
+            if (GestureActive() || (m_appearanceSettings && m_appearanceSettings->ColorEditActive()))
             {
                 return seq::CommandNotAvailable(seq::GestureMessageKey);
             }
@@ -1999,7 +1999,7 @@ namespace winrt::midisequencer::implementation
     {
         try
         {
-            if (GestureActive())
+            if (GestureActive() || (m_appearanceSettings && m_appearanceSettings->ColorEditActive()))
             {
                 return seq::CommandNotAvailable(seq::GestureMessageKey);
             }

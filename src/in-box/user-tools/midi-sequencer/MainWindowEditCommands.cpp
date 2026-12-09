@@ -164,7 +164,7 @@ namespace winrt::midisequencer::implementation
             case seq::ApplicationCommand::Copy:
                 if (notes) { CopySelectedNotesAsync(operation == seq::ApplicationCommand::Cut, complete, context); }
                 else if (chords) { CopySelectedChordsAsync(operation == seq::ApplicationCommand::Cut, complete, context); }
-                else if (pattern) { complete(CopyPatternLaneSteps(0, context)); }
+                else if (pattern) { CopyPatternLaneSteps(0, context, complete); }
                 else { complete(CopySelectedClips(operation == seq::ApplicationCommand::Cut, context)); }
                 return;
             case seq::ApplicationCommand::Paste:

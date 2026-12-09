@@ -367,7 +367,8 @@ namespace winrt::midisequencer::implementation
             PasteCopiedClips();
             return true;
         }
-        return CopySelectedClips(key == VirtualKey::X).IsDone();
+        CopySelectedClips(key == VirtualKey::X);
+        return true;
     }
 
     _Use_decl_annotations_
@@ -375,17 +376,14 @@ namespace winrt::midisequencer::implementation
     {
         try
         {
+            auto command = context ? std::move(*context) : CaptureEditCommandContext(CaptureApplicationCommandContext());
             std::vector<seq::ClipRef> selected{};
-            if (context)
-            {
-                auto applicable = CheckEditCommandContext(*context, false, false);
-                if (!applicable.IsDone()) { return applicable; }
-                auto const stale = seq::ResolveEditPlacements(m_doc, m_document.Id(), *context, selected);
-                if (stale != seq::StaleReason::None) { return seq::CommandStale(stale); }
-            }
-            else { selected = SelectedClips(); }
+            auto applicable = CheckEditCommandContext(command, false, false);
+            if (!applicable.IsDone()) { return applicable; }
+            auto const stale = seq::ResolveEditPlacements(m_doc, m_document.Id(), command, selected);
+            if (stale != seq::StaleReason::None) { return seq::CommandStale(stale); }
 
-            auto copied = seq::CopyClips(m_doc, context ? context->Editing->Rows : ClipRows(), selected);
+            auto copied = seq::CopyClips(m_doc, command.Editing->Rows, selected);
 
             if (copied.empty())
             {
@@ -405,16 +403,29 @@ namespace winrt::midisequencer::implementation
             }
 
             auto const count = static_cast<uint32_t>(copied.size());
+            // Placement copies stay inside the app. Stage every allocation before publishing.
             m_copiedClips = std::move(copied);
             m_copiedClipBodies = std::move(bodies);
             m_copiedClipsSequence = ::GetClipboardSequenceNumber();
             ++m_copiedClipsRevision;
 
-            seq::CommandResult result{};
-            if (cut)
+            auto result = seq::FinishClipboardCommand(true, cut, [&]()
             {
-                result = DeleteSelectedClips(std::wstring{ res::GetString(count > 1 ? L"UndoCutClips" : L"UndoCutClip") }, context);
-                if (!result.IsDone()) { return result; }
+                auto current = CheckEditCommandContext(command, false, false);
+                if (current.IsDone() && cut && GestureActive())
+                {
+                    return seq::CommandNotAvailable(seq::GestureMessageKey);
+                }
+                return current;
+            }, [&]()
+            {
+                return cut ? DeleteSelectedClips(std::wstring{ res::GetString(count > 1 ? L"UndoCutClips" : L"UndoCutClip") }, command) :
+                    seq::CommandDone();
+            });
+            if (!result.IsDone())
+            {
+                ShowMessage(res::GetString(result.MessageKey));
+                return result;
             }
 
             ShowMessage(count > 1 ? res::FormatString(cut ? L"ClipsCutFormat" : L"ClipsCopiedFormat", count)
@@ -422,7 +433,8 @@ namespace winrt::midisequencer::implementation
             return result;
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to copy the clips.")
-        return seq::CommandFailed(seq::ClipboardFailedMessageKey, L"Copying the clips threw.");
+        ShowMessage(res::GetString(cut ? seq::ClipboardCutFailedMessageKey : seq::ClipboardCopyFailedMessageKey));
+        return seq::ClipboardPublicationFailed(cut);
     }
 
     _Use_decl_annotations_

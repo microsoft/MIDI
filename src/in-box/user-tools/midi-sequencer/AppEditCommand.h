@@ -100,7 +100,15 @@ namespace midisequencer
     inline constexpr wchar_t ClipboardReadingMessageKey[]{ L"CommandClipboardReading" };
     inline constexpr wchar_t ClipboardChangedMessageKey[]{ L"CommandNotAvailableClipboardChanged" };
     inline constexpr wchar_t ClipboardFailedMessageKey[]{ L"CommandFailedClipboard" };
+    inline constexpr wchar_t ClipboardCopyFailedMessageKey[]{ L"CommandFailedClipboardCopy" };
+    inline constexpr wchar_t ClipboardCutFailedMessageKey[]{ L"CommandFailedClipboardCut" };
 
+    CommandResult ClipboardPublicationFailed(_In_ bool cut);
+    CommandResult FinishClipboardCommand(
+        _In_ bool published,
+        _In_ bool cut,
+        _In_ std::function<CommandResult()> const& validate,
+        _In_ std::function<CommandResult()> const& apply);
     bool IsEditCommand(_In_ ApplicationCommand operation) noexcept;
     EditCommandTarget EditTargetOf(_In_ CommandContext const& context) noexcept;
     PasteFormat PasteFormatOf(_In_ ApplicationCommand operation) noexcept;

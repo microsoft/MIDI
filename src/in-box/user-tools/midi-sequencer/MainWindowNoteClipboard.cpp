@@ -215,21 +215,9 @@ namespace winrt::midisequencer::implementation
             auto copied = seq::CopyNotes(selection, context);
             auto const count = copied.Notes.size();
 
-            m_copiedNotes = std::move(copied.Notes);
-            m_copiedClipFile = copied.ClipFile;
-
-            // Cut takes the notes out now, as one undo step, while the clipboard fills.
-            seq::CommandResult result{};
-            if (cut)
-            {
-                result = ApplyRollEdit(seq::RollEdit{ std::wstring{ res::GetString(L"UndoCutNotes") }, selection, {} }, command);
-                if (!result.IsDone()) { complete(std::move(result)); co_return; }
-                command.DocumentVersion = m_version;
-            }
-
             transfer::DataPackage package{};
             package.RequestedOperation(cut ? transfer::DataPackageOperation::Move : transfer::DataPackageOperation::Copy);
-            package.SetData(seq::NoteClipboardFormat::ClipFile, co_await StreamOfAsync(std::move(copied.ClipFile)));
+            package.SetData(seq::NoteClipboardFormat::ClipFile, co_await StreamOfAsync(copied.ClipFile));
             applicable = CheckEditCommandContext(command, true, false);
             if (!applicable.IsDone()) { complete(std::move(applicable)); co_return; }
 
@@ -248,41 +236,38 @@ namespace winrt::midisequencer::implementation
                 co_return;
             }
 
-            transfer::Clipboard::SetContent(package);
-
-            // So the notes stay on the clipboard after the app closes. Right after SetContent,
-            // something else (clipboard history, for one) can have the clipboard open, so Flush
-            // gets a few tries. Without it the notes are still there while this app runs.
-            winrt::apartment_context ui{};
-
-            for (int attempt = 0; attempt < 4; ++attempt)
+            auto const published = co_await seq::clipboard::PublishAsync(std::move(package));
+            auto result = seq::FinishClipboardCommand(published, cut, [&]()
             {
-                try
+                auto current = CheckEditCommandContext(command, true, false);
+                if (current.IsDone() && cut && GestureActive())
                 {
-                    transfer::Clipboard::Flush();
-                    break;
+                    return seq::CommandNotAvailable(seq::GestureMessageKey);
                 }
-                catch (...)
+                return current;
+            }, [&]()
+            {
+                m_copiedNotes = std::move(copied.Notes);
+                m_copiedClipFile = std::move(copied.ClipFile);
+                if (cut)
                 {
-                    if (attempt == 3) { LOG_CAUGHT_EXCEPTION(); }
+                    return ApplyRollEdit(seq::RollEdit{ std::wstring{ res::GetString(L"UndoCutNotes") }, selection, {} }, command);
                 }
-
-                co_await winrt::resume_after(std::chrono::milliseconds{ 50 });
-                co_await ui;
-
-                if (m_closing)
-                {
-                    complete(seq::CommandCanceled(seq::CanceledReason::Closing));
-                    co_return;
-                }
+                return seq::CommandDone();
+            });
+            if (!result.IsDone())
+            {
+                ShowMessage(res::GetString(result.MessageKey));
+                complete(std::move(result));
+                co_return;
             }
-
             ShowMessage(cut ? res::FormatString(L"NotesCutFormat", count) : res::FormatString(L"NotesCopiedFormat", count));
             complete(std::move(result));
             co_return;
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to copy the notes.")
-        complete(seq::CommandFailed(seq::ClipboardFailedMessageKey, L"Copying the notes threw."));
+        ShowMessage(res::GetString(cut ? seq::ClipboardCutFailedMessageKey : seq::ClipboardCopyFailedMessageKey));
+        complete(seq::ClipboardPublicationFailed(cut));
     }
 
     // ---------------------------------------------------------------- paste

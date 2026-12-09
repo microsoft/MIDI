@@ -26,12 +26,15 @@ namespace winrt::midisequencer::implementation
     seq::CommandContext MainWindow::ReadApplicationCommandContext(xaml::XamlRoot const& root)
     {
         auto context = CaptureApplicationCommandContext();
-        context.GestureActive = context.GestureActive || (m_appearanceSettings && m_appearanceSettings->ColorEditActive());
         if (!m_closing)
         {
             context.ShellTarget = m_shellCommandTargets.Capture(root);
         }
         context.Focus = FocusedWindowPart(root);
+        if (context.Focus == seq::FocusedPart::Text && m_nativeTextCommands)
+        {
+            context.NativeTextTarget = m_nativeTextCommands->Capture(root);
+        }
 
         if (m_stageShown && root == RootGrid().XamlRoot())
         {

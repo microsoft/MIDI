@@ -10594,6 +10594,12 @@ Other events it plays: {2}</value>
   <data name="CommandFailedClipboard" xml:space="preserve">
     <value>The clipboard couldn't be read or written.</value>
   </data>
+  <data name="CommandFailedClipboardCopy" xml:space="preserve">
+    <value>The clipboard couldn't keep this copy. Try again.</value>
+  </data>
+  <data name="CommandFailedClipboardCut" xml:space="preserve">
+    <value>The clipboard couldn't keep this copy. Nothing was cut. Try again.</value>
+  </data>
   <data name="CommandFailedExport" xml:space="preserve">
     <value>The file couldn't be exported.</value>
   </data>

@@ -30,17 +30,17 @@ This file is made by `New-FeatureLedger.ps1`. Do not edit it by hand.
 | F22 | Performance recording | 8 | 6 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 |
 | F23 | Lyrics | 8 | 1 | 0 | 0 | 4 | 0 | 2 | 0 | 0 | 0 | 1 |
 | F24 | Event list | 4 | 1 | 1 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 |
-| F25 | Clipboard | 27 | 1 | 0 | 3 | 6 | 0 | 8 | 0 | 0 | 0 | 9 |
+| F25 | Clipboard | 29 | 1 | 0 | 3 | 6 | 0 | 8 | 0 | 0 | 0 | 11 |
 | F26 | Provenance | 2 | 1 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 |
 | F27 | Application behavior | 61 | 5 | 0 | 2 | 0 | 0 | 17 | 11 | 0 | 0 | 26 |
-| Total | | 768 | 147 | 6 | 62 | 179 | 18 | 181 | 60 | 26 | 13 | 76 |
+| Total | | 770 | 147 | 6 | 62 | 179 | 18 | 181 | 60 | 26 | 13 | 78 |
 
 ## Rows by owner
 
 | Owner | Role | Rows |
 | --- | --- | ---: |
 | B | Shell and integration | 52 |
-| C | Application and commands | 320 |
+| C | Application and commands | 322 |
 | D | Settings and shortcuts | 65 |
 | E | Clip editors | 248 |
 | F | Mixer, Event list and Stage view | 83 |
@@ -49,7 +49,7 @@ This file is made by `New-FeatureLedger.ps1`. Do not edit it by hand.
 
 | Status | Rows |
 | --- | ---: |
-| not yet checked | 768 |
+| not yet checked | 770 |
 | checked in old UI | 0 |
 | checked in new UI | 0 |
 | not applicable | 0 |
@@ -62,7 +62,7 @@ Where each row's command ID comes from. `auto` and `curated` IDs are candidates.
 | --- | ---: |
 | auto | 612 |
 | curated | 91 |
-| mapped | 65 |
+| mapped | 67 |
 
 | Mapped ID | Operation | Rows |
 | --- | --- | ---: |
@@ -89,8 +89,8 @@ Where each row's command ID comes from. `auto` and `curated` IDs are candidates.
 | `file.exportDawProject` | MainWindow::ExportDawProject uses the existing project writer and reports its result | 1 |
 | `file.exportLyrics` | MainWindow::ExportLyrics uses seq::WriteLrc and reports the file write result | 1 |
 | `file.closeWindow` | ApplicationCommandShell::Run(CloseWindow) connects to RequestWindowClose; completion comes from the save/cancel/close outcome | 2 |
-| `edit.cut` | MainWindow::RunEditCommand selects CopySelectedNotesAsync, CopySelectedChordsAsync or CopySelectedClips with cut=true; native text uses the shell lease | 1 |
-| `edit.copy` | MainWindow::RunEditCommand selects CopySelectedNotesAsync, CopySelectedChordsAsync, CopyPatternLaneSteps or CopySelectedClips; native text uses the shell lease | 1 |
+| `edit.cut` | MainWindow::RunEditCommand selects CopySelectedNotesAsync, CopySelectedChordsAsync or CopySelectedClips with cut=true; FinishClipboardCommand requires publication and a current target before removal; native text uses the shell lease | 2 |
+| `edit.copy` | MainWindow::RunEditCommand selects CopySelectedNotesAsync, CopySelectedChordsAsync, CopyPatternLaneSteps or CopySelectedClips; failed publication reports a localized error; native text uses the shell lease | 2 |
 | `edit.paste` | MainWindow::RunEditCommand preserves the pattern, chord, internal clip, note and Hooktheory paste routes; native text uses the shell lease | 1 |
 | `clipboard.pasteClipFile` | PasteNotesAsync or PasteChordsAsync with PasteFormat::ClipFile uses only the MIDI 2.0 clip reader | 1 |
 | `clipboard.pasteStandardMidiFile` | MainWindow::PasteNotesAsync with PasteFormat::StandardMidiFile uses only the Standard MIDI reader | 1 |
@@ -120,7 +120,7 @@ None.
 
 ## Resource keys not found by the scanner
 
-The scanner didn't find 281 of 3412 keys in Resources.resw in any source file or x:Uid. That doesn't mean they're unused: code can build a key name at run time and look it up. Don't remove them because of this list. They're listed so they aren't lost, and they aren't part of the ledger.
+The scanner didn't find 281 of 3414 keys in Resources.resw in any source file or x:Uid. That doesn't mean they're unused: code can build a key name at run time and look it up. Don't remove them because of this list. They're listed so they aren't lost, and they aren't part of the ledger.
 
 `BlockRhythmBarHelp`, `BlockRhythmBeatHelp`, `BlockRhythmChordChangeHelp`, `BlockRhythmPatternHelp`, `BlockRhythmStepHelp`, `BlockVoicingAsWrittenHelp`, `BlockVoicingCloseHelp`, `BlockVoicingDrop2Help`, `BlockVoicingOpenHelp`, `ControllerName1`, `ControllerName10`, `ControllerName11`, `ControllerName2`, `ControllerName4`, `ControllerName5`, `ControllerName64`, `ControllerName65`, `ControllerName66`, `ControllerName67`, `ControllerName7`, `ControllerName71`, `ControllerName72`, `ControllerName73`, `ControllerName74`, `ControllerName8`, `ControllerName91`, `ControllerName93`, `ControllerName94`, `DecodeLabelAttribute`, `DecodeLabelBank`, `DecodeLabelBend`, `DecodeLabelBytes`, `DecodeLabelController`, `DecodeLabelForm`, `DecodeLabelFrame`, `DecodeLabelFunctionBlock`, `DecodeLabelIndex`, `DecodeLabelKeySignature`, `DecodeLabelName`, `DecodeLabelNote`
 

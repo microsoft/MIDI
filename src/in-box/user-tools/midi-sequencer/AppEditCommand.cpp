@@ -11,6 +11,23 @@
 namespace midisequencer
 {
     _Use_decl_annotations_
+    CommandResult ClipboardPublicationFailed(bool cut)
+    {
+        return CommandFailed(cut ? ClipboardCutFailedMessageKey : ClipboardCopyFailedMessageKey,
+            L"Clipboard publication did not complete.");
+    }
+
+    _Use_decl_annotations_
+    CommandResult FinishClipboardCommand(bool published, bool cut,
+        std::function<CommandResult()> const& validate, std::function<CommandResult()> const& apply)
+    {
+        if (!published) { return ClipboardPublicationFailed(cut); }
+        auto current = validate();
+        if (!current.IsDone()) { return current; }
+        return apply();
+    }
+
+    _Use_decl_annotations_
     bool IsEditCommand(ApplicationCommand operation) noexcept
     {
         switch (operation)

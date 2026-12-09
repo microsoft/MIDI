@@ -118,7 +118,7 @@ namespace winrt::midisequencer::implementation
             .Document = m_document.Id(),
             .DocumentVersion = m_version,
             .ReadOnly = m_readOnly,
-            .GestureActive = GestureActive(),
+            .GestureActive = GestureActive() || (m_appearanceSettings && m_appearanceSettings->ColorEditActive()),
             .Selection = m_selection.Snapshot(m_document.Id(), m_doc) };
 
         if (!m_editorClipId.empty())

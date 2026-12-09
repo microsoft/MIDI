@@ -82,6 +82,19 @@ namespace winrt::midisequencer::implementation
             m_directory->ApplyOffsets(settings.ApplyDeviceOffsets());
 
             CreateCanvases();
+            m_nativeTextCommands = std::make_unique<seq::NativeTextCommands>([weak = get_weak()](seq::CommandResult const& result) noexcept
+            {
+                try
+                {
+                    MIDIAPP_LOG_WARNING(seq::DescribeForLog(L"nativeText", result).c_str());
+                    if (auto window = weak.get(); window && !window->m_closing)
+                    {
+                        window->ShowMessage(res::GetString(result.MessageKey));
+                    }
+                }
+                MIDIAPP_CATCH_AND_LOG(L"Unable to report a native text operation.")
+            });
+            m_nativeTextCommands->ObserveRoot(RootGrid().XamlRoot());
             InitializeKeyboard();
             InitializeApplicationCommands(m_commandRegistry, [weak = get_weak()]
             {
@@ -934,6 +947,7 @@ namespace winrt::midisequencer::implementation
         }
 
         m_closing = true;
+        if (m_nativeTextCommands) { m_nativeTextCommands->Clear(); }
         m_shellCommandTargets.Clear();
         CompleteWindowCloseRequest(seq::CommandDone());
 

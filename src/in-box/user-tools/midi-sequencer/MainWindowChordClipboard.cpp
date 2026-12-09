@@ -596,19 +596,6 @@ namespace winrt::midisequencer::implementation
             auto copied = seq::CopyChords(*m_doc.Harmony, selected, context);
             auto const count = copied.Chords.size();
 
-            // Cut takes the chords out now, as one undo step, while the clipboard fills.
-            seq::CommandResult result{};
-            if (cut)
-            {
-                ClearChordSelection();
-                result = EditHarmony(res::GetString(L"UndoCutChords"), [&selected](seq::HarmonyTrack& harmony)
-                {
-                    seq::DeleteChords(harmony, selected);
-                }, command);
-                if (!result.IsDone()) { complete(std::move(result)); co_return; }
-                command.DocumentVersion = m_version;
-            }
-
             transfer::DataPackage package{};
             package.RequestedOperation(cut ? transfer::DataPackageOperation::Move : transfer::DataPackageOperation::Copy);
             package.SetData(seq::NoteClipboardFormat::ClipFile, co_await StreamOfAsync(std::move(copied.ClipFile)));
@@ -622,40 +609,40 @@ namespace winrt::midisequencer::implementation
                 co_return;
             }
 
-            transfer::Clipboard::SetContent(package);
-
-            // So the chords stay on the clipboard after the app closes. Something else can have
-            // the clipboard open right after SetContent, so Flush gets a few tries.
-            winrt::apartment_context ui{};
-
-            for (int attempt = 0; attempt < 4; ++attempt)
+            auto const published = co_await seq::clipboard::PublishAsync(std::move(package));
+            auto result = seq::FinishClipboardCommand(published, cut, [&]()
             {
-                try
+                auto current = CheckEditCommandContext(command, false, false);
+                if (current.IsDone() && cut && GestureActive())
                 {
-                    transfer::Clipboard::Flush();
-                    break;
+                    return seq::CommandNotAvailable(seq::GestureMessageKey);
                 }
-                catch (...)
+                return current;
+            }, [&]()
+            {
+                if (cut)
                 {
-                    if (attempt == 3) { LOG_CAUGHT_EXCEPTION(); }
+                    ClearChordSelection();
+                    return EditHarmony(res::GetString(L"UndoCutChords"), [&selected](seq::HarmonyTrack& harmony)
+                    {
+                        seq::DeleteChords(harmony, selected);
+                    }, command);
                 }
-
-                co_await winrt::resume_after(std::chrono::milliseconds{ 50 });
-                co_await ui;
-
-                if (m_closing)
-                {
-                    complete(seq::CommandCanceled(seq::CanceledReason::Closing));
-                    co_return;
-                }
+                return seq::CommandDone();
+            });
+            if (!result.IsDone())
+            {
+                ShowMessage(res::GetString(result.MessageKey));
+                complete(std::move(result));
+                co_return;
             }
-
             ShowMessage(res::FormatString(cut ? L"ChordsCutFormat" : L"ChordsCopiedFormat", count));
             complete(std::move(result));
             co_return;
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to copy the chords.")
-        complete(seq::CommandFailed(seq::ClipboardFailedMessageKey, L"Copying the chords threw."));
+        ShowMessage(res::GetString(cut ? seq::ClipboardCutFailedMessageKey : seq::ClipboardCopyFailedMessageKey));
+        complete(seq::ClipboardPublicationFailed(cut));
     }
 
     // ---------------------------------------------------------------- paste

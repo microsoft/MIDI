@@ -714,6 +714,91 @@ void AppCommandTests::AboutKeepsItsCapturedHost()
     VERIFY_IS_TRUE(host.Requests.empty());
 }
 
+void AppCommandTests::ClipboardFailureKeepsTheSongAndHistory()
+{
+    PlacementIdSource ids{};
+    AppDocument document{};
+    document.Replace(Song(ids), {}, false);
+    auto tracks = document.Song.Tracks;
+    document.Song.Tracks[0].Timeline[0].Tick = Bar;
+    ChangeList changes{};
+    changes.push_back(MakeTracksChange(std::move(tracks), document.Song.Tracks));
+    auto const redo = document.Undo.Commit(L"Move", std::move(changes));
+    VERIFY_IS_TRUE(document.Journal.Undo(document.Song, nullptr).Result.IsDone());
+    auto const original = document.Song.Tracks[0].Timeline;
+    auto const cost = document.Undo.TotalCost();
+    auto const version = document.Version;
+    size_t checks{ 0 };
+    auto const validate = [&]() { ++checks; return CommandDone(); };
+    auto const remove = [&]()
+    {
+        auto before = document.Song.Tracks;
+        document.Song.Tracks[0].Timeline.erase(document.Song.Tracks[0].Timeline.begin());
+        ChangeList cut{};
+        cut.push_back(MakeTracksChange(std::move(before), document.Song.Tracks));
+        document.Undo.Commit(L"Cut", std::move(cut));
+        document.Dirty = true;
+        ++document.Version;
+        return CommandDone(L"Cut");
+    };
+
+    for (bool const cut : { false, true })
+    {
+        auto const failed = FinishClipboardCommand(false, cut, validate, remove);
+        VERIFY_IS_TRUE(failed.Status == CommandStatus::Failed);
+        VERIFY_ARE_EQUAL(std::wstring{ cut ? ClipboardCutFailedMessageKey : ClipboardCopyFailedMessageKey }, failed.MessageKey);
+        VERIFY_IS_TRUE(document.Song.Tracks[0].Timeline == original);
+        VERIFY_ARE_EQUAL(original[0].RuntimeId, document.Song.Tracks[0].Timeline[0].RuntimeId);
+        VERIFY_ARE_EQUAL(version, document.Version);
+        VERIFY_IS_FALSE(document.Dirty);
+        VERIFY_ARE_EQUAL(size_t{ 0 }, document.Journal.UndoEntryCount());
+        VERIFY_ARE_EQUAL(size_t{ 1 }, document.Journal.RedoEntryCount());
+        VERIFY_ARE_EQUAL(redo, document.Undo.RedoHandle());
+        VERIFY_ARE_EQUAL(cost, document.Undo.TotalCost());
+    }
+    VERIFY_ARE_EQUAL(size_t{ 0 }, checks);
+
+    VERIFY_IS_TRUE(FinishClipboardCommand(true, true, validate, remove).IsDone());
+    VERIFY_ARE_EQUAL(size_t{ 1 }, checks);
+    VERIFY_ARE_EQUAL(size_t{ 1 }, document.Song.Tracks[0].Timeline.size());
+    VERIFY_ARE_EQUAL(size_t{ 1 }, document.Journal.UndoEntryCount());
+    VERIFY_ARE_EQUAL(size_t{ 0 }, document.Journal.RedoEntryCount());
+    VERIFY_IS_TRUE(document.Journal.Undo(document.Song, nullptr).Result.IsDone());
+    VERIFY_IS_TRUE(document.Song.Tracks[0].Timeline == original);
+    VERIFY_ARE_EQUAL(original[0].RuntimeId, document.Song.Tracks[0].Timeline[0].RuntimeId);
+}
+
+void AppCommandTests::PublishedCutRejectsAChangedTarget()
+{
+    PlacementIdSource ids{};
+    AppDocument document{};
+    document.Replace(Song(ids), {}, false);
+    auto context = WithSong();
+    context.Document = document.Id();
+    context.DocumentVersion = document.Version;
+    context.Editing = std::make_shared<EditCommandContext>();
+    auto const original = document.Song.Tracks[0].Timeline;
+    size_t cuts{ 0 };
+    ++document.Version;
+    auto const result = FinishClipboardCommand(true, true, [&]()
+    {
+        auto const stale = CheckEditCommandTarget(document.Song, document.Id(), document.Version, context, false);
+        return stale == StaleReason::None ? CommandDone() : CommandStale(stale);
+    }, [&]()
+    {
+        ++cuts;
+        document.Song.Tracks[0].Timeline.clear();
+        return CommandDone();
+    });
+    VERIFY_IS_TRUE(result.Status == CommandStatus::Stale);
+    VERIFY_IS_TRUE(result.WhyStale == StaleReason::VersionChanged);
+    VERIFY_ARE_EQUAL(size_t{ 0 }, cuts);
+    VERIFY_IS_TRUE(document.Song.Tracks[0].Timeline == original);
+    VERIFY_IS_FALSE(document.Dirty);
+    VERIFY_ARE_EQUAL(size_t{ 0 }, document.Journal.UndoEntryCount());
+    VERIFY_ARE_EQUAL(size_t{ 0 }, document.Journal.RedoEntryCount());
+}
+
 void AppCommandTests::HistoryNamesFollowTheCapturedTarget()
 {
     CommandHost host{};

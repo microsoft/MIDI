@@ -51,6 +51,8 @@ public:
     TEST_METHOD(NativeTextTargetsNeverFallBackToTheSong);
     TEST_METHOD(ShellCommandsWaitForTheirRealCompletion);
     TEST_METHOD(AboutKeepsItsCapturedHost);
+    TEST_METHOD(ClipboardFailureKeepsTheSongAndHistory);
+    TEST_METHOD(PublishedCutRejectsAChangedTarget);
     TEST_METHOD(HistoryNamesFollowTheCapturedTarget);
     TEST_METHOD(PasteChoicesKeepTheirReadersAndTargets);
     TEST_METHOD(PatternPasteKeepsItsExistingFallback);

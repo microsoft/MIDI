@@ -13,6 +13,7 @@
 
 #include "pch.h"
 #include "MainWindow.xaml.h"
+#include "ClipboardAccess.h"
 
 #include "SequencePattern.h"
 #include "SequencePatternDynamics.h"
@@ -437,26 +438,27 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    seq::CommandResult MainWindow::CopyPatternLaneSteps(size_t lane, std::optional<seq::CommandContext> context) noexcept
+    winrt::fire_and_forget MainWindow::CopyPatternLaneSteps(size_t lane, std::optional<seq::CommandContext> context,
+        seq::CommandCompletion complete)
     {
+        auto strong = get_strong();
         try
         {
-            if (context)
-            {
-                auto applicable = CheckEditCommandContext(*context, true, false);
-                if (!applicable.IsDone()) { return applicable; }
-            }
-            auto const clip = seq::FindClip(m_doc, context ? context->Editor->ClipId : m_editorClipId);
+            auto command = context ? std::move(*context) : CaptureEditCommandContext(CaptureApplicationCommandContext());
+            auto applicable = CheckEditCommandContext(command, true, false);
+            if (!applicable.IsDone()) { complete(std::move(applicable)); co_return; }
+            auto const clip = seq::FindClip(m_doc, command.Editor->ClipId);
 
             if (clip == nullptr || !clip->Pattern.has_value())
             {
-                return seq::CommandNotAvailable(seq::NoClipEditorMessageKey);
+                complete(seq::CommandNotAvailable(seq::NoClipEditorMessageKey));
+                co_return;
             }
             if (context)
             {
                 auto const found = std::find_if(clip->Pattern->Lanes.begin(), clip->Pattern->Lanes.end(),
-                    [&](seq::PatternLane const& value) { return value.Id == context->Editing->PatternLaneId; });
-                if (found == clip->Pattern->Lanes.end()) { return seq::CommandStale(seq::StaleReason::ObjectGone); }
+                    [&](seq::PatternLane const& value) { return value.Id == command.Editing->PatternLaneId; });
+                if (found == clip->Pattern->Lanes.end()) { complete(seq::CommandStale(seq::StaleReason::ObjectGone)); co_return; }
                 lane = static_cast<size_t>(std::distance(clip->Pattern->Lanes.begin(), found));
             }
 
@@ -464,32 +466,39 @@ namespace winrt::midisequencer::implementation
 
             if (!copy.has_value())
             {
-                return seq::CommandNotAvailable(seq::EditSelectionMessageKey);
+                complete(seq::CommandNotAvailable(seq::EditSelectionMessageKey));
+                co_return;
             }
 
             // A picture of the lane for people goes on the Windows clipboard. Pasting reads only
             // the copy kept here.
             auto const name = clip->Pattern->Mode == seq::PatternMode::Melodic ? std::wstring{ res::GetString(L"PatternNoteRow") } : PatternLaneName(copy->Lane, clip->Pattern->Mode);
             auto const text = seq::PatternLaneText(*copy, name);
-            m_patternLaneClipboard = std::move(copy);
-
-            try
+            winrt::Windows::ApplicationModel::DataTransfer::DataPackage package{};
+            package.SetText(text);
+            auto const published = co_await seq::clipboard::PublishAsync(std::move(package));
+            auto result = seq::FinishClipboardCommand(published, false, [&]()
             {
-                winrt::Windows::ApplicationModel::DataTransfer::DataPackage package{};
-                package.SetText(text);
-                winrt::Windows::ApplicationModel::DataTransfer::Clipboard::SetContent(package);
-            }
-            catch (...)
+                return CheckEditCommandContext(command, true, false);
+            }, [&]()
             {
-                // The copy inside the app still pastes.
-                LOG_CAUGHT_EXCEPTION();
+                m_patternLaneClipboard = std::move(copy);
+                return seq::CommandDone();
+            });
+            if (!result.IsDone())
+            {
+                ShowMessage(res::GetString(result.MessageKey));
+                complete(std::move(result));
+                co_return;
             }
 
             ShowMessage(res::FormatString(L"PatternStepsCopiedFormat", name));
-            return seq::CommandDone();
+            complete(std::move(result));
+            co_return;
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to copy the lane.")
-        return seq::CommandFailed(seq::ClipboardFailedMessageKey, L"Copying the pattern lane threw.");
+        ShowMessage(res::GetString(seq::ClipboardCopyFailedMessageKey));
+        complete(seq::ClipboardPublicationFailed(false));
     }
 
     _Use_decl_annotations_

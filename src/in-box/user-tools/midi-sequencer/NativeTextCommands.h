@@ -7,16 +7,15 @@
 
 #pragma once
 
-#include "AppCommand.h"
+#include "AppCommandBindings.h"
 
 #include <map>
 #include <memory>
 #include <winrt/Microsoft.UI.Xaml.h>
+#include <winrt/Microsoft.UI.Xaml.Controls.h>
 
 namespace midisequencer
 {
-    struct NativeTextCommandTarget;
-
     enum class NativeTextCommand
     {
         Undo,
@@ -33,33 +32,42 @@ namespace midisequencer
     class NativeTextCommands
     {
     public:
-        NativeTextCommands() = default;
+        explicit NativeTextCommands(_In_ std::function<void(CommandResult const&)> report);
         ~NativeTextCommands();
         NativeTextCommands(NativeTextCommands const&) = delete;
         NativeTextCommands& operator=(NativeTextCommands const&) = delete;
 
-        // Zero means the focused control has no supported native text operations.
-        uint64_t Capture(
-            _In_ winrt::Microsoft::UI::Xaml::XamlRoot const& root,
-            _In_ std::shared_ptr<NativeTextCommandTarget const> const& lease);
+        // Observes native keyboard/context-menu Copy and Cut as well as command invocations.
+        // Attach each host before showing it, then release it before closing or disconnecting.
+        void ObserveRoot(_In_ winrt::Microsoft::UI::Xaml::XamlRoot const& root);
+        void ReleaseRoot(_In_ winrt::Microsoft::UI::Xaml::XamlRoot const& root) noexcept;
+        // Null means the focused control has no supported native text operations.
+        std::shared_ptr<NativeTextCommandTarget const> Capture(_In_ winrt::Microsoft::UI::Xaml::XamlRoot const& root);
         CommandEnablement Enablement(
             _In_ NativeTextCommand command,
-            _In_ uint64_t id,
             _In_ std::shared_ptr<NativeTextCommandTarget const> const& lease) const;
-        CommandResult Run(
+        void Run(
             _In_ NativeTextCommand command,
-            _In_ uint64_t id,
-            _In_ std::shared_ptr<NativeTextCommandTarget const> const& lease) const;
+            _In_ std::shared_ptr<NativeTextCommandTarget const> lease,
+            _In_ CommandCompletion complete) const noexcept;
         void Clear() noexcept;
 
     private:
+        struct State;
         struct Target;
         struct Resolution;
-        Resolution Resolve(
-            _In_ uint64_t id,
-            _In_ std::shared_ptr<NativeTextCommandTarget const> const& lease) const;
+        static bool OwnsRoot(_In_ State const& state, _In_ winrt::Microsoft::UI::Xaml::XamlRoot const& root);
+        static void ObserveTree(_In_ std::shared_ptr<State> const& state, _In_ winrt::Microsoft::UI::Xaml::DependencyObject const& element);
+        static void ObserveControl(_In_ std::shared_ptr<State> const& state, _In_ winrt::Microsoft::UI::Xaml::Controls::TextBox const& control);
+        static std::shared_ptr<NativeTextCommandTarget const> CaptureControl(
+            _In_ std::shared_ptr<State> const& state, _In_ winrt::Microsoft::UI::Xaml::Controls::TextBox const& control);
+        static Resolution Resolve(_In_ std::shared_ptr<State> const& state, _In_ std::shared_ptr<NativeTextCommandTarget const> const& lease);
+        static void Complete(_In_ std::shared_ptr<State> const& state, _In_ CommandResult result, _In_ CommandCompletion const& complete) noexcept;
+        static void Invoke(_In_ std::shared_ptr<State> state, _In_ NativeTextCommand command,
+            _In_ std::shared_ptr<NativeTextCommandTarget const> lease, _In_ CommandCompletion complete) noexcept;
+        static winrt::fire_and_forget PublishSelectionAsync(_In_ std::shared_ptr<State> state, _In_ bool cut,
+            _In_ std::shared_ptr<NativeTextCommandTarget const> lease, _In_ CommandCompletion complete);
 
-        uint64_t m_nextId{ 1 };
-        std::map<uint64_t, std::shared_ptr<Target>> m_targets{};
+        std::shared_ptr<State> m_state{};
     };
 }

@@ -56,6 +56,7 @@
 #include "SequenceUndo.h"
 #include "SessionEngineOutput.h"
 #include "ShellCommandTargets.h"
+#include "NativeTextCommands.h"
 #include "SourceMonitor.h"
 #include "NoteField.h"
 #include "NoteFieldText.h"
@@ -1342,7 +1343,7 @@ namespace winrt::midisequencer::implementation
             _In_ std::function<void(std::wstring, std::function<void(seq::PatternStep&)>)> const& stepEdit);
         void AddLaneEditingItems(_In_ controls::MenuFlyout const& menu, _In_ size_t lane);
         void EditPatternLane(_In_ std::wstring const& laneId, _In_ std::wstring const& name, _In_ std::function<bool(seq::PatternSettings&, size_t)> const& change) noexcept;
-        seq::CommandResult CopyPatternLaneSteps(_In_ size_t lane, _In_ std::optional<seq::CommandContext> context = std::nullopt) noexcept;
+        winrt::fire_and_forget CopyPatternLaneSteps(_In_ size_t lane, _In_ std::optional<seq::CommandContext> context = std::nullopt, _In_ seq::CommandCompletion complete = {});
         seq::CommandResult PastePatternLaneSteps(_In_ size_t lane, _In_ bool asNewLane, _In_ std::optional<seq::CommandContext> context = std::nullopt) noexcept;
         bool OnPatternLevelClick(_In_ seq::PatternHit const& hit) noexcept;
         bool OnPatternDynamicsKey(_In_ winrt::Windows::System::VirtualKey key, _In_ bool shift) noexcept;
@@ -2053,6 +2054,7 @@ namespace winrt::midisequencer::implementation
 
         std::unique_ptr<seq::AppCommandBindings> m_applicationCommands{};
         seq::ShellCommandTargets m_shellCommandTargets{};
+        std::unique_ptr<seq::NativeTextCommands> m_nativeTextCommands{};
         std::vector<seq::CommandCompletion> m_pendingWindowCloseCompletions{};
 
         // The open song, its file, its saved state and its undo history (AppDocument.h). It lives as
