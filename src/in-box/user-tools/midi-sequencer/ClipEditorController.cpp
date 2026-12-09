@@ -69,26 +69,53 @@ namespace winrt::midisequencer::implementation
     _Use_decl_annotations_
     std::shared_ptr<ClipEditorController> ClipEditorController::Create(MainWindow& owner, seq::ClipEditorTarget const& target)
     {
-        if (!owner.m_clipEditors.FindTarget(target)) { winrt::throw_hresult(RO_E_CLOSED); }
+        auto stage = L"validateTarget";
+        seq::TraceOperation(L"clip.editor.create", L"begin");
+        try
+        {
+            if (!owner.m_clipEditors.FindTarget(target)) { winrt::throw_hresult(RO_E_CLOSED); }
 
-        auto view = std::make_shared<ClipEditorController>();
-        view->m_owner = &owner;
-        view->m_self = view;
-        view->m_target = target;
+            stage = L"createController";
+            auto view = std::make_shared<ClipEditorController>();
+            view->m_owner = &owner;
+            view->m_self = view;
+            view->m_target = target;
 
-        xaml::ResourceDictionary templates{};
-        templates.Source(foundation::Uri{ L"ms-appx:///ClipEditorTemplate.xaml" });
-        auto const resources = owner.RootGrid().Resources();
-        templates.MergedDictionaries().Append(resources);
-        auto const contents = templates.Lookup(winrt::box_value(L"ClipEditorPaneTemplate")).as<xaml::DataTemplate>().LoadContent().as<controls::Grid>();
-        contents.Resources().MergedDictionaries().Append(resources);
-        view->m_widgets = std::make_unique<ClipEditorWidgets>(contents, target.Context.ClipId);
-        view->InitializePane();
-        return view;
+            stage = L"loadTemplateDictionary";
+            xaml::ResourceDictionary templates{};
+            templates.Source(foundation::Uri{ L"ms-appx:///ClipEditorTemplate.xaml" });
+            stage = L"mergeTemplateResources";
+            auto const resources = owner.RootGrid().Resources();
+            templates.MergedDictionaries().Append(resources);
+            stage = L"findTemplate";
+            auto const editorTemplate = templates.Lookup(winrt::box_value(L"ClipEditorPaneTemplate")).as<xaml::DataTemplate>();
+            stage = L"loadTemplateContent";
+            auto const contents = editorTemplate.LoadContent().as<controls::Grid>();
+            stage = L"mergeContentResources";
+            contents.Resources().MergedDictionaries().Append(resources);
+            stage = L"bindWidgets";
+            view->m_widgets = std::make_unique<ClipEditorWidgets>(contents, target.Context.ClipId);
+            stage = L"initializePane";
+            view->InitializePane();
+            seq::TraceOperation(L"clip.editor.create", L"complete");
+            return view;
+        }
+        catch (winrt::hresult_error const& ex)
+        {
+            seq::TraceOperationFailure(L"clip.editor.create", stage, static_cast<HRESULT>(ex.code()));
+            MIDIAPP_LOG_HRESULT_EXCEPTION(ex, L"Unable to create a clip editor pane.");
+            throw;
+        }
+        catch (...)
+        {
+            seq::TraceOperationFailure(L"clip.editor.create", stage, LOG_CAUGHT_EXCEPTION());
+            throw;
+        }
     }
 
     void ClipEditorController::InitializePane()
     {
+        seq::TraceOperation(L"clip.editor.initialize", L"createCanvas");
         auto const weak = WeakEditor();
         m_editorCanvas = canvasXaml::CanvasControl{};
         m_editorCanvas.ClearColor(winrt::Microsoft::UI::Colors::Transparent());
@@ -130,6 +157,7 @@ namespace winrt::midisequencer::implementation
                 else { view->InvalidateEditor(); }
             }
         });
+        seq::TraceOperation(L"clip.editor.initialize", L"configureRoll");
         m_roll.SetPalette(&App().m_palette);
         m_roll.SetSnap(seq::AppSettings::Current().SnapTicks());
         m_roll.SetValuesAs(seq::AppSettings::Current().ValuesAs());
@@ -143,22 +171,29 @@ namespace winrt::midisequencer::implementation
         strings.CopyNotes = res::GetString(L"UndoCopyNotes");
         strings.ResizeStart = res::GetString(L"UndoNoteStart");
         m_roll.SetStrings(strings);
+        seq::TraceOperation(L"clip.editor.initialize", L"setUpRollView");
         SetUpRollView();
+        seq::TraceOperation(L"clip.editor.initialize", L"initializePattern");
         InitializePatternEditor();
+        seq::TraceOperation(L"clip.editor.initialize", L"initializeGenerator");
         InitializeGeneratorEditor();
+        seq::TraceOperation(L"clip.editor.initialize", L"configureControls");
         AttachGeneratorControllerMenu(Widgets().GeneratorStepSizeCombo, seq::GeneratorControlRate);
         for (auto key : { L"ValuesMidi2", L"ValuesMidi1", L"ValuesPercent" })
         {
             midiapp::AppendChoice(Widgets().ValuesAsCombo.Items(), res::GetString(key));
         }
         Widgets().ValuesAsCombo.SelectedIndex(static_cast<int32_t>(seq::AppSettings::Current().ValuesAs()));
+        seq::TraceOperation(L"clip.editor.initialize", L"restoreView");
         RestoreClipEditorView();
+        seq::TraceOperation(L"clip.editor.initialize", L"bindEvents");
         Widgets().Bind(*this);
         Root().LostFocus([weak](auto&&, auto&&)
         {
             try { if (auto view = weak.get()) { view->ResumePaneRefresh(); } }
             MIDIAPP_CATCH_AND_LOG(L"Unable to resume a clip editor refresh.")
         });
+        seq::TraceOperation(L"clip.editor.initialize", L"setUpAppearance");
         SetUpEditorPlates();
         ApplyEditorPlates();
         Root().ActualThemeChanged([weak](auto&&, auto&&)
@@ -166,6 +201,7 @@ namespace winrt::midisequencer::implementation
             try { if (auto view = weak.get()) { view->ApplyEditorPlates(); } }
             MIDIAPP_CATCH_AND_LOG(L"Unable to change a clip editor's style.")
         });
+        seq::TraceOperation(L"clip.editor.initialize", L"complete");
     }
 
     seq::CommandResult ClipEditorController::Finish()

@@ -571,14 +571,19 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    void MainWindow::ShowMessage(winrt::hstring const& text) noexcept
+    void MainWindow::ShowMessage(winrt::hstring const& text, std::source_location source) noexcept
     {
         try
         {
             MessageStatusText().Text(text);
+            if (text == res::GetString(seq::UnexpectedFailureMessageKey))
+            {
+                seq::TraceOperation(L"status.unexpected", L"display", source);
+            }
         }
         catch (...)
         {
+            seq::TraceOperationFailure(L"status.message", L"display", LOG_CAUGHT_EXCEPTION(), source);
         }
     }
 
