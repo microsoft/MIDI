@@ -84,6 +84,8 @@ A command is one thing a person can ask the app to do. Menus, toolbar buttons, s
 
 The ledger's command ID column is a list of candidates, not frozen IDs. Every ID in it, whether the script made it (source `auto`) or a person wrote it (source `curated`), stays a candidate until its owner maps it to one canonical operation: the one model or service call that every way of starting it (menu, button, key, context menu, remote control, Stage view) uses. Rows that do the same thing get one ID. When the owner maps an ID, it goes at the end of `MappedCommandList` in `AppCommand.cpp`, and the ledger script gives its rows the source `mapped`. From then on the ID is permanent under the rules above. `mapped` means the ID was checked against the source. It doesn't mean the behavior was checked, so the row's evidence status doesn't change.
 
+`MappedCommandList` is application metadata, not a second command registry. C coordinates changes to this one list. Other owners send C their canonical operation mappings rather than editing the list at the same time. B owns the shared CommandKit registry and shell bindings; C supplies the application registration and handlers.
+
 ### 3.2 What a command has
 
 - **A stable ID** and a localized display name (from a resource file).
@@ -371,6 +373,7 @@ How ownership works:
 
 - B is the only owner of how the window is put together from panes, of the project files and of the resource files. Others send B their additions.
 - C first takes the application state and the header out of `MainWindow.xaml.h`. C owns that work until it's done, then hands the shell to B.
+- C's corrected source handoff at `8150b457eb0e9a847c1b2dc663f9d23d4a39c350` is integrated. B now owns composition changes in `MainWindow.xaml.h`; C sends B the declarations its application bindings need. This accepts the source handoff, not runtime parity.
 - C owns the one song-switch service. F owns how the setlist is shown and stepped through, and calls C's service to switch (section 5).
 - Accepted assignments for files that span more than one area: `SceneThen` and `LiveControls` go to F, `Lyrics` to E, and `LiveChords` to C.
 - C owns the song model, including the placement ID in section 4.2 and the edit journal in section 6.
@@ -387,6 +390,18 @@ The coordinator granted these so C can make placement IDs (section 4.2) and the 
 | `MainWindowNoteEdits.cpp` | E | Making a new clip from notes: the same as above. | About 535 to 550 |
 | `MainWindowNoteTools.cpp` | E | Moving notes to a new track: clear the ID on the copied placement, give it a new one, then record the tracks change. | About 850 to 877 |
 | `MainWindowSetlist.cpp` | F | Switching to a setlist song: replace the direct `OpenSequence` call with one call into C's song-switch service. Timing and order don't change. The save question, the check for playback and what happens after the switch stay where they are. | About 488 |
+
+The coordinator also accepted the following bounded corrections in C's final step-1 handoff. These are exact ranges at `8150b457eb0e9a847c1b2dc663f9d23d4a39c350`, not at the baseline. E keeps permanent ownership; these exceptions grant no further editing scope.
+
+| File | Exact lines | Accepted correction |
+| --- | --- | --- |
+| `MainWindowArpeggiator.cpp` | 112, 156-159 | Capture selection and editor context before the track snapshot; open the resulting clip only after Commit succeeds. |
+| `MainWindowPattern.cpp` | 680-684, 999-1003, 1052, 1092-1095 | Stop after a refused edit; capture context before making notes and open the result only after Commit succeeds. |
+| `MainWindowNoteClipboard.cpp` | 490-494, 533, 554-557 | Stop after a refused paste; capture context before creating a clip and update the inspector and editor only after Commit succeeds. |
+| `MainWindowNoteEdits.cpp` | 535, 554-560 | Capture context before the track snapshot; restore the note selection and inspector when Commit refuses the move. |
+| `MainWindowNoteTools.cpp` | 863, 882-885, 935-939 | Capture context before moving notes; stop after a refused move or pitch-bend edit. |
+
+These corrections preserve the existing track-change builders and successful operation order, including clearing the selection before Commit where the old path did so.
 
 Rules for these exceptions:
 
