@@ -18,6 +18,7 @@
 
 #include "pch.h"
 #include "MainWindow.xaml.h"
+#include "ClipEditorWidgets.h"
 
 #include "SequenceMerge.h"
 #include "StringResources.h"
@@ -225,18 +226,18 @@ namespace winrt::midisequencer::implementation
     // ---------------------------------------------------------------- the length chip
 
     _Use_decl_annotations_
-    void MainWindow::OnEditorLengthClick(foundation::IInspectable const& sender, xaml::RoutedEventArgs const&)
+    void ClipEditorController::OnEditorLengthClick(foundation::IInspectable const& sender, xaml::RoutedEventArgs const&)
     {
         try
         {
-            auto const clip = seq::FindClip(m_doc, m_editorClipId);
+            auto const clip = seq::FindClip(App().m_doc, ClipId());
 
             if (clip == nullptr || clip->Kind != seq::ClipKind::Notes)
             {
                 return;
             }
 
-            auto const& meter = m_doc.Meter.empty() ? seq::MeterChange{} : m_doc.Meter.front();
+            auto const& meter = App().m_doc.Meter.empty() ? seq::MeterChange{} : App().m_doc.Meter.front();
             auto const perBar = seq::TicksPerBar(meter);
             auto const perBeat = seq::TicksPerBeat(meter);
             auto const beatsPerBar = std::max<int64_t>(1, perBar / std::max<int64_t>(1, perBeat));
@@ -252,7 +253,7 @@ namespace winrt::midisequencer::implementation
             controls::NumberBox bars{};
             controls::NumberBox beats{};
 
-            auto const weak = get_weak();
+            auto const weak = WeakEditor();
 
             // Both boxes make one length; a clip is never shorter than a beat.
             auto const apply = [weak, perBar, perBeat, bars, beats]()
@@ -261,7 +262,7 @@ namespace winrt::midisequencer::implementation
                 {
                     auto const barCount = std::isfinite(bars.Value()) ? std::llround(bars.Value()) : 0;
                     auto const beatCount = std::isfinite(beats.Value()) ? std::llround(beats.Value()) : 0;
-                    strong->SetEditorClipLength(std::max<int64_t>(perBeat, barCount * perBar + beatCount * perBeat));
+                    strong->App().SetEditorClipLength(strong->ClipId(), std::max<int64_t>(perBeat, barCount * perBar + beatCount * perBeat));
                 }
             };
 
@@ -299,8 +300,8 @@ namespace winrt::midisequencer::implementation
             {
                 if (auto strong = weak.get())
                 {
-                    auto const id = strong->m_editorClipId;
-                    strong->SetClipLoop(id, toggled.as<controls::ToggleSwitch>().IsOn());
+                    auto const id = strong->ClipId();
+                    strong->App().SetClipLoop(id, toggled.as<controls::ToggleSwitch>().IsOn());
                 }
             });
             panel.Children().Append(loop);
@@ -309,7 +310,7 @@ namespace winrt::midisequencer::implementation
             help.Text(res::GetString(L"ClipLoopHelp"));
             help.TextWrapping(xaml::TextWrapping::Wrap);
             help.FontSize(12);
-            help.Foreground(BrushFor(m_palette.Text2));
+            help.Foreground(App().BrushFor(App().m_palette.Text2));
             panel.Children().Append(help);
 
             controls::Flyout flyout{};
@@ -321,11 +322,11 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    void MainWindow::SetEditorClipLength(int64_t length) noexcept
+    void MainWindow::SetEditorClipLength(std::wstring const& clipId, int64_t length) noexcept
     {
         try
         {
-            auto const clip = seq::FindClip(m_doc, m_editorClipId);
+            auto const clip = seq::FindClip(m_doc, clipId);
 
             if (clip == nullptr || clip->Length == length)
             {
@@ -335,13 +336,13 @@ namespace winrt::midisequencer::implementation
             auto const clipBefore = *clip;
             auto const tracksBefore = TracksBeforeEdit();
 
-            if (!seq::ResizeClip(m_doc, m_editorClipId, length))
+            if (!seq::ResizeClip(m_doc, clipId, length))
             {
                 return;
             }
 
             seq::ChangeList changes{};
-            changes.push_back(seq::MakeClipSettingsChange(clipBefore, *seq::FindClip(m_doc, m_editorClipId)));
+            changes.push_back(seq::MakeClipSettingsChange(clipBefore, *seq::FindClip(m_doc, clipId)));
             changes.push_back(TracksChange(tracksBefore));
             if (!Commit(std::wstring{ res::GetString(L"UndoResizeClip") }, std::move(changes)))
             {

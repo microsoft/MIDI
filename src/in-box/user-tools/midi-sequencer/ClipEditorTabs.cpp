@@ -114,11 +114,25 @@ namespace midisequencer
     }
 
     _Use_decl_annotations_
+    ClipEditorTab const* ClipEditorTabs::FindInstance(ClipEditorTarget const& target) const noexcept
+    {
+        auto const tab = Find(target.Context.Document, target.Context.ClipId);
+        return tab && tab->m_instance == target.Instance ? tab : nullptr;
+    }
+
+    _Use_decl_annotations_
+    ClipEditorTab const* ClipEditorTabs::FindTarget(ClipEditorTarget const& target) const noexcept
+    {
+        auto tab = FindInstance(target);
+        return tab && tab->Context == target.Context ? tab : nullptr;
+    }
+
+    _Use_decl_annotations_
     StaleReason ClipEditorTabs::Check(ClipEditorTarget const& target, DocumentId document, std::wstring_view activeClip) const noexcept
     {
         if (document != m_document || target.Context.Document != document) { return StaleReason::DocumentChanged; }
-        auto tab = Find(document, target.Context.ClipId);
-        if (!tab || tab->m_instance != target.Instance || activeClip != target.Context.ClipId) { return StaleReason::ObjectGone; }
+        auto tab = FindInstance(target);
+        if (!tab || activeClip != target.Context.ClipId) { return StaleReason::ObjectGone; }
         if (tab->Context.Placement != target.Context.Placement)
         {
             return tab->PlaybackContextLost ? StaleReason::ObjectGone : StaleReason::VersionChanged;

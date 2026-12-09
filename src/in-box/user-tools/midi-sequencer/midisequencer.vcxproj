@@ -164,6 +164,9 @@
     <ClInclude Include="MidiClipFile.h" />
     <ClInclude Include="PianoRoll.h" />
     <ClInclude Include="ClipEditorTabs.h" />
+    <ClInclude Include="ClipEditorController.h" />
+    <ClInclude Include="ClipEditorControllerMembers.h" />
+    <ClInclude Include="ClipEditorWidgets.h" />
     <ClInclude Include="ClipEditorTools.h" />
     <ClInclude Include="ClipLaneStrip.h" />
     <ClInclude Include="PatternEditor.h" />
@@ -441,6 +444,8 @@
     <ClCompile Include="ArrangeRendererLyrics.cpp" />
     <ClCompile Include="MainWindowEditor.cpp" />
     <ClCompile Include="MainWindowClipEditorTabs.cpp" />
+    <ClCompile Include="ClipEditorController.cpp" />
+    <ClCompile Include="ClipEditorWidgets.cpp" />
     <ClCompile Include="MainWindowPlayback.cpp" />
     <ClCompile Include="MainWindowRemote.cpp" />
     <ClCompile Include="MainWindowTranspose.cpp" />
@@ -896,6 +901,9 @@
       <SubType>Designer</SubType>
     </ApplicationDefinition>
     <Page Include="MainWindow.xaml">
+      <SubType>Designer</SubType>
+    </Page>
+    <Page Include="ClipEditorTemplate.xaml">
       <SubType>Designer</SubType>
     </Page>
   </ItemGroup>

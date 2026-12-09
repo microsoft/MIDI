@@ -15,6 +15,7 @@
 #include "pch.h"
 #include "MiddleC.h"
 #include "MainWindow.xaml.h"
+#include "ClipEditorWidgets.h"
 
 #include "HarmonyFollow.h"
 #include "NoteSpelling.h"
@@ -51,24 +52,24 @@ namespace winrt::midisequencer::implementation
         }
     }
 
-    void MainWindow::UpdatePlayedNotes() noexcept
+    void ClipEditorController::UpdatePlayedNotes() noexcept
     {
         try
         {
-            auto const clip = m_editorClipId.empty() ? nullptr : seq::FindClip(m_doc, m_editorClipId);
+            auto const clip = ClipId().empty() ? nullptr : seq::FindClip(App().m_doc, ClipId());
             auto const follows = clip != nullptr && clip->Kind == seq::ClipKind::Notes && seq::ClipFollowsKey(*clip);
             auto const on = seq::AppSettings::Current().ShowAsPlayed();
 
             auto const visibility = follows ? xaml::Visibility::Visible : xaml::Visibility::Collapsed;
 
-            if (EditorAsPlayedToggle().Visibility() != visibility)
+            if (Widgets().EditorAsPlayedToggle.Visibility() != visibility)
             {
-                EditorAsPlayedToggle().Visibility(visibility);
+                Widgets().EditorAsPlayedToggle.Visibility(visibility);
             }
 
-            if (follows && EditorAsPlayedToggle().IsChecked().GetBoolean() != on)
+            if (follows && Widgets().EditorAsPlayedToggle.IsChecked().GetBoolean() != on)
             {
-                EditorAsPlayedToggle().IsChecked(on);
+                Widgets().EditorAsPlayedToggle.IsChecked(on);
             }
 
             auto const where = follows && on ? EditorPlacement() : std::nullopt;
@@ -77,12 +78,12 @@ namespace winrt::midisequencer::implementation
 
             if (where.has_value())
             {
-                length = seq::PlacementLength(m_doc, *where);
-                pass = seq::ShownPlacementPass(*clip, where->Tick, length, m_position);
+                length = seq::PlacementLength(App().m_doc, *where);
+                pass = seq::ShownPlacementPass(*clip, where->Tick, length, App().m_position);
             }
 
             auto key = !where.has_value() ? std::wstring{} :
-                std::to_wstring(m_version) + L"|" + m_editorClipId + L"|" + m_editorTrackId + L"|" + std::to_wstring(where->Tick) + L"|" +
+                std::to_wstring(App().m_version) + L"|" + ClipId() + L"|" + TrackId() + L"|" + std::to_wstring(where->Tick) + L"|" +
                 std::to_wstring(length) + L"|" + std::to_wstring(pass);
 
             if (key == m_playedKey)
@@ -100,7 +101,7 @@ namespace winrt::midisequencer::implementation
             if (where.has_value())
             {
                 m_playedPassStart = where->Tick + static_cast<int64_t>(pass) * clip->Length;
-                auto const numbers = seq::PlayedNumbers(m_doc, *clip, m_playedPassStart);
+                auto const numbers = seq::PlayedNumbers(App().m_doc, *clip, m_playedPassStart);
 
                 for (size_t i = 0; i < numbers.size() && i < clip->Notes.size(); ++i)
                 {
@@ -115,7 +116,7 @@ namespace winrt::midisequencer::implementation
                 // The bar goes in the label when the clip plays in more than one place.
                 size_t placements{ 0 };
 
-                seq::ForEachTrack(m_doc, [&](seq::Track const& track, size_t)
+                seq::ForEachTrack(App().m_doc, [&](seq::Track const& track, size_t)
                 {
                     for (auto const& placement : track.Timeline)
                     {
@@ -136,7 +137,7 @@ namespace winrt::midisequencer::implementation
             // The inspector says how a selected note plays, so it follows a new pass while playing.
             if (hadNotes && m_roll.Selection().size() == 1)
             {
-                DispatcherQueue().TryEnqueue([weak = get_weak()]()
+                EditorQueue().TryEnqueue([weak = WeakEditor()]()
                 {
                     if (auto s = weak.get())
                     {
@@ -149,7 +150,7 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    std::optional<std::wstring> MainWindow::PlaysAsText(seq::Note const& note) noexcept
+    std::optional<std::wstring> ClipEditorController::PlaysAsText(seq::Note const& note) noexcept
     {
         try
         {
@@ -160,8 +161,8 @@ namespace winrt::midisequencer::implementation
                 if (played.Tick == note.Tick && played.Length == note.Length && played.Written == note.Number)
                 {
                     auto const songTick = m_playedPassStart + played.Tick;
-                    auto const name = PlayedName(m_doc, played.Number, songTick);
-                    auto const bar = PlayedBar(m_doc, songTick);
+                    auto const name = PlayedName(App().m_doc, played.Number, songTick);
+                    auto const bar = PlayedBar(App().m_doc, songTick);
                     return std::wstring{ res::FormatString(L"NotePlaysAtFormat", name, bar) };
                 }
             }
@@ -174,7 +175,7 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    void MainWindow::UpdatePlayedHover(foundation::Point point) noexcept
+    void ClipEditorController::UpdatePlayedHover(foundation::Point point) noexcept
     {
         try
         {
@@ -194,8 +195,8 @@ namespace winrt::midisequencer::implementation
             else
             {
                 auto const songTick = m_playedPassStart + hit->Tick;
-                auto const name = PlayedName(m_doc, hit->Number, songTick);
-                auto const bar = PlayedBar(m_doc, songTick);
+                auto const name = PlayedName(App().m_doc, hit->Number, songTick);
+                auto const bar = PlayedBar(App().m_doc, songTick);
 
                 // Which placement, by the bar it plays in, when the clip plays in more than one.
                 m_roll.SetPlayedLabel(hit, m_playedSeveral ? res::FormatString(L"RollPlaysAsAtFormat", name, bar) : res::FormatString(L"RollPlaysAsFormat", name));
@@ -212,11 +213,11 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    void MainWindow::OnEditorAsPlayedClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
+    void ClipEditorController::OnEditorAsPlayedClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
     {
         try
         {
-            auto const checked = EditorAsPlayedToggle().IsChecked();
+            auto const checked = Widgets().EditorAsPlayedToggle.IsChecked();
             seq::AppSettings::Current().ShowAsPlayed(checked != nullptr && checked.GetBoolean());
             m_playedKey = L"-";
             UpdatePlayedNotes();

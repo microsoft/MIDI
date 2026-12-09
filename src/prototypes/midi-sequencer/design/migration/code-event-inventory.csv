@@ -1,4 +1,7 @@
 "File","Owner","Family","Click","RightTapped","ContextRequested","PointerPressed","PointerMoved","PointerReleased","DoubleTapped","Tapped","WheelChanged","KeyDown","KeyUp","ShowAt","DragDrop","Focus","Manipulation","HandRow"
+"ClipEditorController.cpp","E","F07","0","0","1","1","1","1","0","0","1","1","0","0","0","1","0","yes"
+"ClipEditorControllerMembers.h","E","F07","0","0","0","0","0","0","0","0","0","0","0","0","0","0","0","yes"
+"ClipEditorWidgets.cpp","E","F07","29","0","0","0","0","0","0","0","0","1","0","0","0","1","0","yes"
 "ClipLaneStrip.cpp","E","F12","0","0","0","1","3","1","0","0","0","0","0","0","0","0","0","yes"
 "ClipLaneStrip.h","E","F12","0","0","0","1","1","1","0","0","0","0","0","0","0","0","0","yes"
 "MainWindow.xaml","B","F27","0","0","0","1","1","1","0","0","0","0","0","0","0","0","0","MISSING"

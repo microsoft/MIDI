@@ -11,6 +11,7 @@
 
 #include "pch.h"
 #include "MainWindow.xaml.h"
+#include "ClipEditorWidgets.h"
 
 namespace winrt::midisequencer::implementation
 {
@@ -135,8 +136,7 @@ namespace winrt::midisequencer::implementation
             m_toolbarPlates.Attach(ArrangeToolbar(), 0);
             SpanAll(m_toolbarPlates.Surface(), 4, xaml::Thickness{ -10, 0, -8, 0 });
 
-            m_editorPlates.Attach(EditorHeader(), 0);
-            SpanAll(m_editorPlates.Surface(), 3, xaml::Thickness{ -12, 0, -12, 0 });
+            SetUpEditorPlates();
 
             // The track headers and scene headers: one layer over the ruler's and pinned rows'
             // fills and behind everything else in the arrange's first two columns. Their rows
@@ -181,7 +181,6 @@ namespace winrt::midisequencer::implementation
             // Text a style sets in its own face, with no plate: the window's title and the clip
             // the editor shows.
             m_transportPlates.Add(AppTitleTextBlock(), L"title.text");
-            m_editorPlates.Add(EditorClipName(), L"editor.name");
 
             for (auto const& button : { ClockButton(), TapTempoButton(), CaptureButton(), BackToTimelineButton() })
             {
@@ -214,43 +213,55 @@ namespace winrt::midisequencer::implementation
             m_toolbarPlates.Add(LauncherToggle(), L"button", OnStates());
             m_toolbarPlates.Add(RazorToggle(), L"button", OnStates());
 
-            // The clip editor's header.
-            m_editorPlates.Add(EditorKindChipFrame(), L"chip");
-            m_editorPlates.Add(EditorLengthChipFrame(), L"chip");
-            m_editorPlates.Add(EditorUsesChip(), L"chip", OnStates({ L"info" }));
-
-            for (auto const& separator : { EditorSeparator1(), EditorSeparator2() })
-            {
-                m_editorPlates.Add(separator, L"transport.separator");
-            }
-
-            for (auto const& button : { EditorKeyboardButton(), EditorAutomationButton(),
-                PatternTemplatesButton(), PatternVaryButton(), PatternMakeNotesButton(), EditorCloseButton() })
-            {
-                m_editorPlates.Add(button, L"button.subtle", OnStates());
-            }
-
-            for (auto const& toggle : { EditorGhostToggle(), PatternKeepLengthToggle(), PatternHearToggle() })
-            {
-                m_editorPlates.Add(toggle, L"button.subtle", OnStates());
-            }
-
-            m_editorPlates.Add(ValuesAsCombo(), L"field");
-
-            // The note tools' toolbar above the roll (MainWindowNoteTools.cpp).
-            m_noteToolPlates.Attach(NoteToolbar(), 0);
-            SpanAll(m_noteToolPlates.Surface(), 2, xaml::Thickness{ -12, 0, -12, 0 });
-            m_noteToolPlates.Add(NoteToolsSeparator(), L"transport.separator");
-
-            for (auto const& button : { EditorQuantizeButton(), NoteEditButton(), NoteSelectButton(), NoteTimingButton(), NoteLengthButton(), NotePitchButton(),
-                NoteVelocityButton(), NoteCleanUpButton(), NoteOverlapButton() })
-            {
-                m_noteToolPlates.Add(button, L"button.subtle", OnStates());
-            }
-
-            m_noteToolPlates.Add(NoteStrumToggle(), L"button.subtle", OnStates());
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to set up the style's plates.")
+    }
+
+    void ClipEditorController::SetUpEditorPlates()
+    {
+        auto const& ui = Widgets();
+        m_editorPlates.Attach(ui.EditorHeader, 0);
+        SpanAll(m_editorPlates.Surface(), 3, xaml::Thickness{ -12, 0, -12, 0 });
+        m_editorPlates.Add(ui.EditorClipName, L"editor.name");
+        m_editorPlates.Add(ui.EditorKindChipFrame, L"chip");
+        m_editorPlates.Add(ui.EditorLengthChipFrame, L"chip");
+        m_editorPlates.Add(ui.EditorUsesChip, L"chip", OnStates({ L"info" }));
+        for (auto const& separator : { ui.EditorSeparator1, ui.EditorSeparator2 })
+        {
+            m_editorPlates.Add(separator, L"transport.separator");
+        }
+        for (auto const& button : { ui.EditorKeyboardButton, ui.EditorAutomationButton,
+            ui.PatternTemplatesButton, ui.PatternVaryButton, ui.PatternMakeNotesButton, ui.EditorCloseButton })
+        {
+            m_editorPlates.Add(button, L"button.subtle", OnStates());
+        }
+        for (auto const& toggle : { ui.EditorGhostToggle, ui.PatternKeepLengthToggle, ui.PatternHearToggle })
+        {
+            m_editorPlates.Add(toggle, L"button.subtle", OnStates());
+        }
+        m_editorPlates.Add(ui.ValuesAsCombo, L"field");
+        m_noteToolPlates.Attach(ui.NoteToolbar, 0);
+        SpanAll(m_noteToolPlates.Surface(), 2, xaml::Thickness{ -12, 0, -12, 0 });
+        m_noteToolPlates.Add(ui.NoteToolsSeparator, L"transport.separator");
+        for (auto const& button : { ui.EditorQuantizeButton, ui.NoteEditButton, ui.NoteSelectButton, ui.NoteTimingButton, ui.NoteLengthButton,
+            ui.NotePitchButton, ui.NoteVelocityButton, ui.NoteCleanUpButton, ui.NoteOverlapButton })
+        {
+            m_noteToolPlates.Add(button, L"button.subtle", OnStates());
+        }
+        m_noteToolPlates.Add(ui.NoteStrumToggle, L"button.subtle", OnStates());
+    }
+
+    void ClipEditorController::ApplyEditorPlates()
+    {
+        auto const& header = Widgets().EditorHeader;
+        auto const& style = header.ActualTheme() == xaml::ElementTheme::Light ? App().m_styleLight : App().m_styleDark;
+        m_noteToolPlates.Theme(style);
+        if (m_editorPlates.Theme(style))
+        {
+            auto requested = header.RequestedTheme();
+            header.RequestedTheme(header.ActualTheme() == xaml::ElementTheme::Dark ? xaml::ElementTheme::Light : xaml::ElementTheme::Dark);
+            header.RequestedTheme(requested);
+        }
     }
 
     void MainWindow::ApplyPlates() noexcept
@@ -268,6 +279,7 @@ namespace winrt::midisequencer::implementation
             changed = m_toolbarPlates.Theme(style) || changed;
             changed = m_editorPlates.Theme(style) || changed;
             m_noteToolPlates.Theme(style);
+            for (auto const& pane : m_editorPanes) { pane->ApplyEditorPlates(); }
 
             // The rows and scenes are built again for a new look, which adds their plates.
             m_headerPlates.Theme(style);
@@ -299,6 +311,11 @@ namespace winrt::midisequencer::implementation
         m_toolbarPlates.Refresh();
         m_editorPlates.Refresh();
         m_noteToolPlates.Refresh();
+        for (auto const& pane : m_editorPanes)
+        {
+            pane->m_editorPlates.Refresh();
+            pane->m_noteToolPlates.Refresh();
+        }
         m_headerPlates.Refresh();
     }
 

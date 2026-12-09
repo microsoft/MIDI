@@ -762,7 +762,7 @@ namespace winrt::midisequencer::implementation
                 InvalidateArrange();
             }
 
-            if (!m_editorClipId.empty())
+            if (!m_editorClipId.empty() || !m_editorPanes.empty())
             {
                 InvalidateEditor();
             }

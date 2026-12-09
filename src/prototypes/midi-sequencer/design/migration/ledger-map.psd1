@@ -92,7 +92,7 @@
         @{ Stem = '^AppSettings$';                                          Family = 'F27'; Owner = 'D'; Pane = 'Settings' }
 
         # E: clip editors
-        @{ Stem = '^(MainWindowClipEditorTabs|ClipEditorTabs|ClipEditorTools)$'; Family = 'F07'; Owner = 'E'; Pane = 'Clip editor tabs' }
+        @{ Stem = '^(MainWindowClipEditorTabs|ClipEditor(Tabs|Tools|Controller(Members)?|Widgets|Template))$'; Family = 'F07'; Owner = 'E'; Pane = 'Clip editor tabs'; Names = $true }
         @{ Stem = '^(MainWindow(Editor|RollView|NoteField|NoteEdits|GhostNotes|AsPlayed|Preview|Velocity)|RollView|PianoRoll(Played)?|NoteField(Text)?|NoteExpression|NoteSpelling|SequenceEdits)$'; Family = 'F07'; Owner = 'E'; Pane = 'Clip editor tab: piano roll'; Names = $true }
         @{ Stem = '^(MainWindow(NoteTools|BeatDetect|Humanize)|NoteTools|BeatDetect|SequenceHumanize)$'; Family = 'F08'; Owner = 'E'; Pane = 'Clip editor tab: note tools' }
         # C's bounded menu-adapter exception covers captured targets/results in CopySelectedNotesAsync,

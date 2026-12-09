@@ -574,6 +574,14 @@ The setlist dirty-save prompt and the common text prompt dismiss their dialog th
 
 Go to position uses the button's actual root and captured command context. A missing root refuses the request rather than choosing another host. The shell dispatches the root-aware overload and waits for the dialog's real result. The legacy Ctrl+G route remains until hosted effective-key routing replaces it; dialog placement and hosted keys are not yet checked at runtime.
 
+### 9.12 Retained clip editor content
+
+The retained editor producer uses one `ClipEditorController` per content instance, with the existing MainWindow as its document and service owner. It does not create another MainWindow or playback engine. New roots keep all 95 incumbent editor x:Names and add pane-scoped AutomationIds. The Mixer and its splitter are separate from this editor content. Commands capture the physical editor with its document, placement and selection; retired or replaced content cannot redirect queued work to a reopened tab.
+
+Song transitions, Undo, Redo and autosave finish retained drafts through the existing result paths. The shared gesture check includes retained panes. Snap, endpoint, Freeze, generator and Event list refreshes reach the matching open content without changing engine or mutation semantics. The close bridge and pane factories remain inactive until shell composition installs them. Simultaneous roots, rehosting, close/reopen, flyout resources and remapped keys still need runtime checks.
+
+The combined app and test DLL built in Release for x64 and ARM64 with `/W4 /WX` and no diagnostics. Offline checks matched 213 editor elements, 95 names, 73 localization IDs and 49 event bindings. Both app resource indexes contain the same compiled editor template as their compiler outputs and the localized draft-refusal text. No application or test binary ran.
+
 ## 10. Decisions still open
 
 - **Which Settings are journaled.** Section 6.4 sets the rule. D marks each Settings row in the ledger at step 2.

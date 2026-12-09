@@ -12,6 +12,7 @@
 
 #include "pch.h"
 #include "MainWindow.xaml.h"
+#include "ClipEditorWidgets.h"
 
 #include "ClipIcons.h"
 #include "GeneratorDrawings.h"
@@ -47,14 +48,14 @@ namespace winrt::midisequencer::implementation
 
     // ---------------------------------------------------------------- the type picker
 
-    void MainWindow::BuildGeneratorTypePicker()
+    void ClipEditorController::BuildGeneratorTypePicker()
     {
-        auto const list = GeneratorTypeList();
+        auto const list = Widgets().GeneratorTypeList;
         list.Children().Clear();
 
         m_generatorTypeChoices.assign(seq::GeneratorTypeKeys.size(), nullptr);
 
-        auto const secondary = BrushFor(m_palette.Text3);
+        auto const secondary = App().BrushFor(App().m_palette.Text3);
 
         auto const group = [&](wchar_t const* titleKey, auto const& types)
         {
@@ -138,11 +139,11 @@ namespace winrt::midisequencer::implementation
                 automation::AutomationProperties::SetName(choice, name);
                 automation::AutomationProperties::SetHelpText(choice, about);
 
-                choice.Checked([weak = get_weak(), type](auto&&, auto&&)
+                choice.Checked([weak = WeakEditor(), type](auto&&, auto&&)
                 {
                     if (auto strong = weak.get(); strong && !strong->m_updatingPatternUi)
                     {
-                        strong->GeneratorTypeFlyout().Hide();
+                        strong->Widgets().GeneratorTypeFlyout.Hide();
                         strong->SetGeneratorType(type);
                     }
                 });
@@ -162,10 +163,10 @@ namespace winrt::midisequencer::implementation
         group(L"GeneratorGroupPlayAlong", seq::PlayAlongGenerators);
 
         // The context menus' tinted backdrop.
-        midiapp::UseMenuBackdrop(GeneratorTypeFlyout());
+        midiapp::UseMenuBackdrop(Widgets().GeneratorTypeFlyout);
 
         // It opens on the chosen type, so the arrow keys go on from there.
-        GeneratorTypeFlyout().Opened([weak = get_weak()](auto&&, auto&&)
+        Widgets().GeneratorTypeFlyout.Opened([weak = WeakEditor()](auto&&, auto&&)
         {
             if (auto strong = weak.get())
             {
@@ -182,7 +183,7 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    controls::MenuFlyoutSubItem MainWindow::MakeNewGeneratorMenu(winrt::hstring const& text, std::function<void(seq::GeneratorType)> const& create)
+    controls::MenuFlyoutSubItem ClipEditorController::MakeNewGeneratorMenu(winrt::hstring const& text, std::function<void(seq::GeneratorType)> const& create)
     {
         controls::MenuFlyoutSubItem menu{};
         menu.Text(text);
@@ -217,9 +218,9 @@ namespace winrt::midisequencer::implementation
     // ---------------------------------------------------------------- pieces of a panel
 
     _Use_decl_annotations_
-    controls::StackPanel MainWindow::AddGeneratorSection(controls::StackPanel const& panel, wchar_t const* titleKey)
+    controls::StackPanel ClipEditorController::AddGeneratorSection(controls::StackPanel const& panel, wchar_t const* titleKey)
     {
-        auto title = Label(res::GetString(titleKey), BrushFor(m_palette.Text3), 11);
+        auto title = Label(res::GetString(titleKey), App().BrushFor(App().m_palette.Text3), 11);
         title.Margin(xaml::Thickness{ 0, 4, 0, 0 });
         panel.Children().Append(title);
 
@@ -230,10 +231,10 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    primitives::ToggleButton MainWindow::MakeChip(winrt::hstring const& label, bool on, std::function<void(bool)> const& toggled)
+    primitives::ToggleButton ClipEditorController::MakeChip(winrt::hstring const& label, bool on, std::function<void(bool)> const& toggled)
     {
         primitives::ToggleButton chip{};
-        chip.Style(RootGrid().Resources().Lookup(winrt::box_value(L"ChipToggleStyle")).as<xaml::Style>());
+        chip.Style(ResourceRoot().Resources().Lookup(winrt::box_value(L"ChipToggleStyle")).as<xaml::Style>());
         chip.Content(winrt::box_value(label));
         chip.IsChecked(on);
         automation::AutomationProperties::SetName(chip, label);
@@ -249,7 +250,7 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    controls::StackPanel MainWindow::MakeChipRow(std::vector<winrt::hstring> const& labels, size_t selected, winrt::hstring const& name, std::function<void(size_t)> const& choose)
+    controls::StackPanel ClipEditorController::MakeChipRow(std::vector<winrt::hstring> const& labels, size_t selected, winrt::hstring const& name, std::function<void(size_t)> const& choose)
     {
         // A wrap panel, so a long row goes onto the next line rather than off the edge.
         winrt::midisequencer::WrapPanel wrap{};
@@ -269,7 +270,7 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    void MainWindow::AppendSeparateChip(controls::StackPanel const& row, primitives::ToggleButton const& chip)
+    void ClipEditorController::AppendSeparateChip(controls::StackPanel const& row, primitives::ToggleButton const& chip)
     {
         // A chip that's on or off by itself, after a row of choices, with a short line before
         // it so it doesn't read as one more choice.
@@ -278,7 +279,7 @@ namespace winrt::midisequencer::implementation
         line.Height(14);
         line.Margin(xaml::Thickness{ 4, 0, 4, 0 });
         line.VerticalAlignment(xaml::VerticalAlignment::Center);
-        line.Background(BrushFor(m_palette.StrokeStrong));
+        line.Background(App().BrushFor(App().m_palette.StrokeStrong));
 
         controls::StackPanel pair{};
         pair.Orientation(controls::Orientation::Horizontal);
@@ -290,12 +291,12 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    controls::Border MainWindow::FrameGeneratorDrawing(xaml::FrameworkElement const& drawing)
+    controls::Border ClipEditorController::FrameGeneratorDrawing(xaml::FrameworkElement const& drawing)
     {
         controls::Border frame{};
         frame.CornerRadius(xaml::CornerRadius{ 6, 6, 6, 6 });
         frame.BorderThickness(xaml::Thickness{ 1 });
-        frame.BorderBrush(BrushFor(m_palette.StrokeStrong));
+        frame.BorderBrush(App().BrushFor(App().m_palette.StrokeStrong));
         frame.Padding(xaml::Thickness{ 6 });
         frame.HorizontalAlignment(xaml::HorizontalAlignment::Left);
         frame.Child(drawing);
@@ -303,16 +304,16 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    controls::Button MainWindow::MakeGeneratorNotesButton(std::wstring const& clipId)
+    controls::Button ClipEditorController::MakeGeneratorNotesButton(std::wstring const& clipId)
     {
         controls::Button makeNotes{};
-        makeNotes.Style(RootGrid().Resources().Lookup(winrt::box_value(L"SmallButtonStyle")).as<xaml::Style>());
+        makeNotes.Style(ResourceRoot().Resources().Lookup(winrt::box_value(L"SmallButtonStyle")).as<xaml::Style>());
         makeNotes.Content(winrt::box_value(res::GetString(L"GeneratorMakeNotesFromPasses")));
         makeNotes.Margin(xaml::Thickness{ 0, 10, 0, 0 });
         makeNotes.HorizontalAlignment(xaml::HorizontalAlignment::Left);
-        makeNotes.Click([weak = get_weak(), clipId](auto&&, auto&&)
+        makeNotes.Click([weak = WeakEditor(), clipId](auto&&, auto&&)
         {
-            if (auto s = weak.get(); s && s->m_editorClipId == clipId)
+            if (auto s = weak.get(); s && s->ClipId() == clipId)
             {
                 s->MakeNotesFromPattern();
             }
@@ -322,7 +323,7 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    controls::Grid MainWindow::MakeGeneratorLayout(xaml::FrameworkElement const& drawing, controls::StackPanel const& settings, controls::StackPanel const& side)
+    controls::Grid ClipEditorController::MakeGeneratorLayout(xaml::FrameworkElement const& drawing, controls::StackPanel const& settings, controls::StackPanel const& side)
     {
         // Three columns in a wide editor: the drawing, the generator's own settings, then the key
         // and range with Make notes. In a narrower one, the third goes under the second.
@@ -364,7 +365,7 @@ namespace winrt::midisequencer::implementation
         // drawing has. Then the drawing is measured at the size it'll be.
         auto const own = m_fitGenerator;
 
-        m_fitGenerator = [weak = get_weak(), own, drawing, settings, side]()
+        m_fitGenerator = [weak = WeakEditor(), own, drawing, settings, side]()
         {
             auto s = weak.get();
 
@@ -379,7 +380,7 @@ namespace winrt::midisequencer::implementation
 
             auto const settingsWidth = static_cast<double>(std::min(480.0f, settings.DesiredSize().Width));
             auto const sideWidth = static_cast<double>(std::min(480.0f, side.DesiredSize().Width));
-            auto const panelWidth = s->GeneratorPanel().ActualWidth();
+            auto const panelWidth = s->Widgets().GeneratorPanel.ActualWidth();
 
             // A little short of exact, so rounding can't push the third column under.
             s->m_generatorRoomBeside = panelWidth - 40.0 - 72.0 - settingsWidth - sideWidth - 2.0;
@@ -404,7 +405,7 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    double MainWindow::GeneratorDrawingWidth(double least, double most) const noexcept
+    double ClipEditorController::GeneratorDrawingWidth(double least, double most) const noexcept
     {
         // The drawing's frame adds its padding and border on each side.
         constexpr double Frame = 14.0;
@@ -414,14 +415,14 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    void MainWindow::EditGeneratorInPlace(std::function<void(seq::GeneratorSettings&)> const& change) noexcept
+    void ClipEditorController::EditGeneratorInPlace(std::function<void(seq::GeneratorSettings&)> const& change) noexcept
     {
         m_keepGeneratorPanel = true;
         EditGenerator(std::wstring{ res::GetString(L"UndoGeneratorSettings") }, change);
         m_keepGeneratorPanel = false;
     }
 
-    void MainWindow::QueueGeneratorPanelUpdate() noexcept
+    void ClipEditorController::QueueGeneratorPanelUpdate() noexcept
     {
         try
         {
@@ -430,13 +431,13 @@ namespace winrt::midisequencer::implementation
                 return;
             }
 
-            auto const queued = DispatcherQueue().TryEnqueue([weak = get_weak(), clipId = m_editorClipId]()
+            auto const queued = EditorQueue().TryEnqueue([weak = WeakEditor(), clipId = ClipId()]()
             {
                 if (auto s = weak.get())
                 {
                     s->m_generatorPanelQueued = false;
 
-                    if (s->m_editorClipId == clipId)
+                    if (s->ClipId() == clipId)
                     {
                         s->UpdateGeneratorPanel();
                     }
@@ -455,17 +456,17 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    uint64_t MainWindow::ShownGeneratorPass(seq::Clip const& clip) const noexcept
+    uint64_t ClipEditorController::ShownGeneratorPass(seq::Clip const& clip) const noexcept
     {
         if (clip.Generator.has_value() && !clip.Generator->ChangesEachPass)
         {
             return 0;
         }
 
-        if (m_engine != nullptr && m_engine->IsPlaying() && m_editorPlayhead >= 0)
+        if (App().m_engine != nullptr && App().m_engine->IsPlaying() && m_editorPlayhead >= 0)
         {
             // A frozen generator shows the pass it keeps playing (design section 72).
-            if (auto const frozen = m_engine->FrozenPass(clip.Id); frozen.has_value())
+            if (auto const frozen = App().m_engine->FrozenPass(clip.Id); frozen.has_value())
             {
                 return std::min(*frozen, seq::MaximumSteppedPasses);
             }
@@ -477,9 +478,9 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    int64_t MainWindow::PlayingGeneratorStep(seq::Clip const& clip) const noexcept
+    int64_t ClipEditorController::PlayingGeneratorStep(seq::Clip const& clip) const noexcept
     {
-        if (!clip.Generator.has_value() || m_engine == nullptr || !m_engine->IsPlaying() || m_editorPlayhead < 0)
+        if (!clip.Generator.has_value() || App().m_engine == nullptr || !App().m_engine->IsPlaying() || m_editorPlayhead < 0)
         {
             return -1;
         }
@@ -488,17 +489,17 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    void MainWindow::PickGeneratorPass(uint64_t pass) noexcept
+    void ClipEditorController::PickGeneratorPass(uint64_t pass) noexcept
     {
         m_pickedPass = std::min(pass, seq::MaximumSteppedPasses);
-        m_pickedPassClip = m_editorClipId;
+        m_pickedPassClip = ClipId();
 
         // Built again, so what depends on the pass shown, such as Start from this pass, follows.
         // That runs after the press or click that picked it: built inside a pointer's own event,
         // what replaces the control under the pointer loses the next press.
         try
         {
-            DispatcherQueue().TryEnqueue([weak = get_weak()]()
+            EditorQueue().TryEnqueue([weak = WeakEditor()]()
             {
                 if (auto s = weak.get())
                 {
@@ -514,25 +515,25 @@ namespace winrt::midisequencer::implementation
     // ---------------------------------------------------------------- the key and range
 
     _Use_decl_annotations_
-    void MainWindow::AddKeyAndRange(controls::StackPanel const& panel, seq::Clip const& clip, GeneratorEdit const& edit, bool rules)
+    void ClipEditorController::AddKeyAndRange(controls::StackPanel const& panel, seq::Clip const& clip, GeneratorEdit const& edit, bool rules)
     {
         auto const& generator = *clip.Generator;
         auto const section = AddGeneratorSection(panel, L"GeneratorKeySection");
-        auto const weak = get_weak();
+        auto const weak = WeakEditor();
 
         controls::ComboBox key{};
-        key.Style(RootGrid().Resources().Lookup(winrt::box_value(L"SmallComboStyle")).as<xaml::Style>());
+        key.Style(ResourceRoot().Resources().Lookup(winrt::box_value(L"SmallComboStyle")).as<xaml::Style>());
         key.Width(110);
         automation::AutomationProperties::SetName(key, res::GetString(L"GeneratorKey"));
 
         controls::ComboBox scale{};
-        scale.Style(RootGrid().Resources().Lookup(winrt::box_value(L"SmallComboStyle")).as<xaml::Style>());
+        scale.Style(ResourceRoot().Resources().Lookup(winrt::box_value(L"SmallComboStyle")).as<xaml::Style>());
         scale.Width(170);
         automation::AutomationProperties::SetName(scale, res::GetString(L"GeneratorScale"));
 
         // Song key first, then the roots (MainWindowChordFollow.cpp).
         FillGeneratorKeyPickers(key, scale, clip, edit);
-        AttachControllerMenu(key, seq::GeneratorControlKey);
+        App().AttachControllerMenu(key, seq::GeneratorControlKey);
 
         controls::StackPanel keyRow{};
         keyRow.Orientation(controls::Orientation::Horizontal);
@@ -543,7 +544,7 @@ namespace winrt::midisequencer::implementation
 
         if (seq::GeneratorUsesKey(generator.Type))
         {
-            section.Children().Append(MakeChordTonesSwitch(generator, edit));
+            section.Children().Append(App().MakeChordTonesSwitch(generator, edit));
         }
 
         // The range on a keyboard: drag either end, or the middle to move it all, and scroll to
@@ -553,7 +554,7 @@ namespace winrt::midisequencer::implementation
         auto keyboard = MakeGeneratorCanvas([weak, color](canvas::CanvasDrawingSession const& ds, float width, float height)
         {
             auto s = weak.get();
-            auto const found = s ? seq::FindClip(s->m_doc, s->m_editorClipId) : nullptr;
+            auto const found = s ? seq::FindClip(s->App().m_doc, s->ClipId()) : nullptr;
 
             if (found == nullptr || !found->Generator.has_value())
             {
@@ -567,7 +568,7 @@ namespace winrt::midisequencer::implementation
             // While a grip is dragged the keys stay where they were when it was picked up, so the
             // key under the pointer is the one the range ends on.
             auto const picked = seq::MeasureKeyboard(s->m_rangeDrag.StartLow, s->m_rangeDrag.StartHigh);
-            seq::DrawKeyboard(ds, width, height, settings.ScaleRoot, settings.Scale, low, high, color, s->m_palette, s->m_rangeDrag.Active ? &picked : nullptr);
+            seq::DrawKeyboard(ds, width, height, settings.ScaleRoot, settings.Scale, low, high, color, s->App().m_palette, s->m_rangeDrag.Active ? &picked : nullptr);
         });
 
         keyboard.Width(KeyboardWidth);
@@ -580,14 +581,14 @@ namespace winrt::midisequencer::implementation
         controls::ToolTipService::SetToolTip(keyboard, winrt::box_value(res::GetString(L"GeneratorRangeKeyboard")));
 
         // Right-click it to learn a controller that moves the range an octave at a time.
-        AttachControllerMenu(keyboard, seq::GeneratorControlOctave);
+        App().AttachControllerMenu(keyboard, seq::GeneratorControlOctave);
 
         keyboard.PointerPressed([weak](foundation::IInspectable const& sender, input::PointerRoutedEventArgs const& args)
         {
             auto s = weak.get();
-            auto const found = s ? seq::FindClip(s->m_doc, s->m_editorClipId) : nullptr;
+            auto const found = s ? seq::FindClip(s->App().m_doc, s->ClipId()) : nullptr;
 
-            if (found == nullptr || !found->Generator.has_value() || s->m_readOnly)
+            if (found == nullptr || !found->Generator.has_value() || s->App().m_readOnly)
             {
                 return;
             }
@@ -772,7 +773,7 @@ namespace winrt::midisequencer::implementation
         ends.Spacing(8);
         ends.Children().Append(noteBox(L"GeneratorLowNote", generator.LowNote, [](seq::GeneratorSettings& edited, uint8_t note) { edited.LowNote = note; }));
 
-        auto to = Label(res::GetString(L"GeneratorRangeTo"), BrushFor(m_palette.Text3), 12);
+        auto to = Label(res::GetString(L"GeneratorRangeTo"), App().BrushFor(App().m_palette.Text3), 12);
         to.VerticalAlignment(xaml::VerticalAlignment::Center);
         ends.Children().Append(to);
         ends.Children().Append(noteBox(L"GeneratorHighNote", generator.HighNote, [](seq::GeneratorSettings& edited, uint8_t note) { edited.HighNote = note; }));
@@ -785,7 +786,7 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    void MainWindow::AddKeyRules(controls::StackPanel const& panel, seq::Clip const& clip, GeneratorEdit const& edit)
+    void ClipEditorController::AddKeyRules(controls::StackPanel const& panel, seq::Clip const& clip, GeneratorEdit const& edit)
     {
         auto const& generator = *clip.Generator;
 

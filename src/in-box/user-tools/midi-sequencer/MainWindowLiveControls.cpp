@@ -15,6 +15,7 @@
 
 #include "pch.h"
 #include "MainWindow.xaml.h"
+#include "ClipEditorWidgets.h"
 
 #include "GeneratorControls.h"
 #include "Intensity.h"
@@ -876,6 +877,10 @@ namespace winrt::midisequencer::implementation
                     UpdateGeneratorToolbar();
                     QueueGeneratorPanelUpdate();
                 }
+                ForEachClipEditorPane([this](auto& pane)
+                {
+                    if (m_controlEdits.contains(pane.ClipId()) && pane.EditorShowsGenerator()) { pane.RefreshEditor(); }
+                });
             }
 
             auto const playing = m_engine != nullptr && m_engine->IsPlaying();
@@ -981,31 +986,31 @@ namespace winrt::midisequencer::implementation
     // ---------------------------------------------------------------- Freeze
 
     _Use_decl_annotations_
-    void MainWindow::OnGeneratorFreezeClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
+    void ClipEditorController::OnGeneratorFreezeClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
     {
         try
         {
-            if (m_engine != nullptr && !m_editorClipId.empty())
+            if (App().m_engine != nullptr && !ClipId().empty())
             {
-                auto const on = GeneratorFreezeToggle().IsChecked() != nullptr && GeneratorFreezeToggle().IsChecked().GetBoolean();
-                m_engine->SetGeneratorFrozen(m_editorClipId, on);
+                auto const on = Widgets().GeneratorFreezeToggle.IsChecked() != nullptr && Widgets().GeneratorFreezeToggle.IsChecked().GetBoolean();
+                App().m_engine->SetGeneratorFrozen(ClipId(), on);
             }
 
             UpdateFreezeButton();
-            UpdateRemoteFeedback();
+            App().UpdateRemoteFeedback();
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to freeze the generator.")
     }
 
-    void MainWindow::UpdateFreezeButton() noexcept
+    void ClipEditorController::UpdateFreezeButton() noexcept
     {
         try
         {
-            auto const clip = seq::FindClip(m_doc, m_editorClipId);
+            auto const clip = seq::FindClip(App().m_doc, ClipId());
             auto const shows = clip != nullptr && clip->Generator.has_value() && clip->Generator->ChangesEachPass;
 
-            GeneratorFreezeToggle().Visibility(shows ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
-            GeneratorFreezeToggle().IsChecked(shows && m_engine != nullptr && m_engine->IsGeneratorFrozen(m_editorClipId));
+            Widgets().GeneratorFreezeToggle.Visibility(shows ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
+            Widgets().GeneratorFreezeToggle.IsChecked(shows && App().m_engine != nullptr && App().m_engine->IsGeneratorFrozen(ClipId()));
         }
         catch (...)
         {
@@ -1068,6 +1073,7 @@ namespace winrt::midisequencer::implementation
             }
 
             UpdateFreezeButton();
+            ForEachClipEditorPane([](auto& pane) { pane.UpdateFreezeButton(); });
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to freeze the track's generators.")
     }

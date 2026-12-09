@@ -12,6 +12,7 @@
 
 #include "pch.h"
 #include "MainWindow.xaml.h"
+#include "ClipEditorWidgets.h"
 
 #include "GeneratorParts.h"
 #include "Harmony.h"
@@ -157,7 +158,7 @@ namespace winrt::midisequencer::implementation
     // ---------------------------------------------------------------- cards and areas
 
     _Use_decl_annotations_
-    controls::Border MainWindow::MakeGeneratorCard(winrt::hstring const& title, xaml::UIElement const& content, winrt::hstring const& when)
+    controls::Border ClipEditorController::MakeGeneratorCard(winrt::hstring const& title, xaml::UIElement const& content, winrt::hstring const& when)
     {
         controls::StackPanel inside{};
         inside.Spacing(10);
@@ -167,14 +168,14 @@ namespace winrt::midisequencer::implementation
             controls::Grid top{};
             AddColumns(top, { xaml::GridLength{ 1, xaml::GridUnitType::Star }, xaml::GridLengthHelper::Auto() });
 
-            auto heading = Text(title, BrushFor(m_palette.Text2), 12);
+            auto heading = Text(title, App().BrushFor(App().m_palette.Text2), 12);
             heading.FontWeight(winrt::Microsoft::UI::Text::FontWeights::SemiBold());
             automation::AutomationProperties::SetHeadingLevel(heading, automation::Peers::AutomationHeadingLevel::Level3);
             top.Children().Append(heading);
 
             if (!when.empty())
             {
-                auto whenText = Text(when, BrushFor(m_palette.Text3), 11);
+                auto whenText = Text(when, App().BrushFor(App().m_palette.Text3), 11);
                 whenText.TextWrapping(xaml::TextWrapping::NoWrap);
                 controls::Grid::SetColumn(whenText, 1);
                 top.Children().Append(whenText);
@@ -186,8 +187,8 @@ namespace winrt::midisequencer::implementation
         inside.Children().Append(content);
 
         controls::Border card{};
-        card.Background(ThemeBrush(L"SeqCardBrush"));
-        card.BorderBrush(ThemeBrush(L"SeqCardStrokeBrush"));
+        card.Background(App().ThemeBrush(L"SeqCardBrush"));
+        card.BorderBrush(App().ThemeBrush(L"SeqCardStrokeBrush"));
         card.BorderThickness(xaml::Thickness{ 1 });
         card.CornerRadius(xaml::CornerRadius{ 8, 8, 8, 8 });
         card.Padding(xaml::Thickness{ 14, 12, 14, 12 });
@@ -196,7 +197,7 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    controls::Grid MainWindow::MakeGeneratorAreas(GeneratorAreas const& areas)
+    controls::Grid ClipEditorController::MakeGeneratorAreas(GeneratorAreas const& areas)
     {
         controls::Grid layout{};
         layout.ColumnSpacing(20);
@@ -246,7 +247,7 @@ namespace winrt::midisequencer::implementation
         // When the right column would be too narrow, it goes under the rhythm, as the panels already do.
         auto const own = m_fitGenerator;
 
-        m_fitGenerator = [weak = get_weak(), own, grid = winrt::make_weak(layout), side = winrt::make_weak(right)]()
+        m_fitGenerator = [weak = WeakEditor(), own, grid = winrt::make_weak(layout), side = winrt::make_weak(right)]()
         {
             auto s = weak.get();
             auto const found = grid.get();
@@ -257,7 +258,7 @@ namespace winrt::midisequencer::implementation
                 return;
             }
 
-            auto const width = s->GeneratorPanel().ActualWidth();
+            auto const width = s->Widgets().GeneratorPanel.ActualWidth();
             auto const narrow = width > 0 && width < WrapBelowWidth;
 
             controls::Grid::SetRow(moved, narrow ? 1 : 0);
@@ -278,12 +279,12 @@ namespace winrt::midisequencer::implementation
     // ---------------------------------------------------------------- Chords from
 
     _Use_decl_annotations_
-    controls::Border MainWindow::MakeSourceCard(seq::GeneratorSettings const& generator, GeneratorSourceText const& text, GeneratorEdit const& edit)
+    controls::Border ClipEditorController::MakeSourceCard(seq::GeneratorSettings const& generator, GeneratorSourceText const& text, GeneratorEdit const& edit)
     {
-        auto const secondary = BrushFor(m_palette.Text3);
-        auto const label = BrushFor(m_palette.Text2);
+        auto const secondary = App().BrushFor(App().m_palette.Text3);
+        auto const label = App().BrushFor(App().m_palette.Text2);
         auto const source = generator.ArpSource;
-        auto const style = RootGrid().Resources().Lookup(winrt::box_value(L"SourceTileStyle")).as<xaml::Style>();
+        auto const style = ResourceRoot().Resources().Lookup(winrt::box_value(L"SourceTileStyle")).as<xaml::Style>();
         auto const title = res::GetString(text.Title);
 
         controls::StackPanel content{};
@@ -309,9 +310,9 @@ namespace winrt::midisequencer::implementation
         std::vector<winrt::hstring> trackNames{};
         int32_t followed{ -1 };
 
-        seq::ForEachTrack(m_doc, [&](seq::Track const& candidate, size_t)
+        seq::ForEachTrack(App().m_doc, [&](seq::Track const& candidate, size_t)
         {
-            if (!candidate.IsFolder && candidate.Id != m_editorTrackId)
+            if (!candidate.IsFolder && candidate.Id != TrackId())
             {
                 if (candidate.Id == generator.ArpTrackId)
                 {
@@ -365,7 +366,7 @@ namespace winrt::midisequencer::implementation
             });
 
             // The arrows pick the next tile that can be chosen, as in a radio group.
-            tile.KeyDown([weak = get_weak(), buttons, offered, i](auto&&, input::KeyRoutedEventArgs const& args)
+            tile.KeyDown([weak = WeakEditor(), buttons, offered, i](auto&&, input::KeyRoutedEventArgs const& args)
             {
                 using winrt::Windows::System::VirtualKey;
 
@@ -431,7 +432,7 @@ namespace winrt::midisequencer::implementation
 
         // ---- what the chosen one needs
 
-        auto const hasChords = m_doc.Harmony.has_value() && !m_doc.Harmony->Chords.empty();
+        auto const hasChords = App().m_doc.Harmony.has_value() && !App().m_doc.Harmony->Chords.empty();
 
         switch (source)
         {
@@ -443,7 +444,7 @@ namespace winrt::midisequencer::implementation
             AddColumns(form, { xaml::GridLength{ 64, xaml::GridUnitType::Pixel }, xaml::GridLength{ 1, xaml::GridUnitType::Star } });
 
             controls::ComboBox follow{};
-            follow.Style(RootGrid().Resources().Lookup(winrt::box_value(L"SmallComboStyle")).as<xaml::Style>());
+            follow.Style(ResourceRoot().Resources().Lookup(winrt::box_value(L"SmallComboStyle")).as<xaml::Style>());
             follow.HorizontalAlignment(xaml::HorizontalAlignment::Stretch);
             automation::AutomationProperties::SetName(follow, res::GetString(L"ArpTrackName"));
 
@@ -490,8 +491,8 @@ namespace winrt::midisequencer::implementation
             AddColumns(form, { xaml::GridLength{ 64, xaml::GridUnitType::Pixel }, xaml::GridLength{ 1, xaml::GridUnitType::Star } });
 
             auto const track = EditorTrack();
-            auto const from = track != nullptr && !track->Source.Endpoint.IsEmpty() ? winrt::hstring{ DescribeSource(*track) } : res::GetString(L"ArpNoSource");
-            AddFormRow(form, res::GetString(L"SourceFrom"), label, Text(from, BrushFor(m_palette.Text), 12));
+            auto const from = track != nullptr && !track->Source.Endpoint.IsEmpty() ? winrt::hstring{ App().DescribeSource(*track) } : res::GetString(L"ArpNoSource");
+            AddFormRow(form, res::GetString(L"SourceFrom"), label, Text(from, App().BrushFor(App().m_palette.Text), 12));
 
             controls::ToggleSwitch latch{};
             latch.IsOn(generator.ArpLatch);
@@ -522,26 +523,26 @@ namespace winrt::midisequencer::implementation
             // The next chords on the row, from where the clip first plays.
             if (hasChords)
             {
-                auto const clip = seq::FindClip(m_doc, m_editorClipId);
-                auto const placement = FirstPlacement(m_doc, m_editorTrackId, m_editorClipId);
+                auto const clip = seq::FindClip(App().m_doc, ClipId());
+                auto const placement = FirstPlacement(App().m_doc, TrackId(), ClipId());
                 auto const from = placement.has_value() ? placement->Tick : 0;
                 auto const length = placement.has_value() && placement->Length > 0 ? placement->Length : clip != nullptr ? clip->Length : 0;
                 auto const to = length > 0 ? from + length : std::numeric_limits<int64_t>::max();
-                auto const ahead = seq::ChordsBetween(&*m_doc.Harmony, from, to, ChordChips);
+                auto const ahead = seq::ChordsBetween(&*App().m_doc.Harmony, from, to, ChordChips);
 
                 winrt::midisequencer::WrapPanel chips{};
                 std::wstring spoken{};
 
                 for (auto const& chord : ahead.Shown)
                 {
-                    auto const name = seq::ChordName(chord, seq::KeyAt(*m_doc.Harmony, chord.Tick));
+                    auto const name = seq::ChordName(chord, seq::KeyAt(*App().m_doc.Harmony, chord.Tick));
                     spoken += (spoken.empty() ? L"" : L", ") + name;
 
                     controls::Border chip{};
                     chip.CornerRadius(xaml::CornerRadius{ 11, 11, 11, 11 });
                     chip.BorderThickness(xaml::Thickness{ 1 });
-                    chip.BorderBrush(ThemeBrush(L"SeqStrokeStrongBrush"));
-                    chip.Background(ThemeBrush(L"SeqChipBrush"));
+                    chip.BorderBrush(App().ThemeBrush(L"SeqStrokeStrongBrush"));
+                    chip.Background(App().ThemeBrush(L"SeqChipBrush"));
                     chip.Padding(xaml::Thickness{ 9, 2, 9, 3 });
                     chip.Margin(xaml::Thickness{ 0, 0, 6, 4 });
                     chip.MinWidth(26);
@@ -584,16 +585,16 @@ namespace winrt::midisequencer::implementation
     // ---------------------------------------------------------------- Transpose
 
     _Use_decl_annotations_
-    std::vector<uint8_t> MainWindow::PlayingChordNotes(std::wstring const& clipId) const
+    std::vector<uint8_t> ClipEditorController::PlayingChordNotes(std::wstring const& clipId) const
     {
-        auto const clip = seq::FindClip(m_doc, clipId);
+        auto const clip = seq::FindClip(App().m_doc, clipId);
 
         if (clip == nullptr || !clip->Generator.has_value())
         {
             return {};
         }
 
-        auto const start = FirstPlacement(m_doc, m_editorTrackId, clipId).value_or(seq::Placement{ clipId, 0, 0 }).Tick;
+        auto const start = FirstPlacement(App().m_doc, TrackId(), clipId).value_or(seq::Placement{ clipId, 0, 0 }).Tick;
         auto const length = std::max<int64_t>(1, clip->Length);
         std::vector<seq::Note> notes{};
 
@@ -607,21 +608,21 @@ namespace winrt::midisequencer::implementation
 
         if (seq::IsStrum(*clip))
         {
-            seq::ForEachStrumNote(m_doc, *clip, start, start + length, 0, start, start + length, add);
+            seq::ForEachStrumNote(App().m_doc, *clip, start, start + length, 0, start, start + length, add);
         }
         else if (seq::IsBlockChords(*clip))
         {
-            seq::ForEachBlockChordNote(m_doc, *clip, start, start + length, 0, start, start + length, add);
+            seq::ForEachBlockChordNote(App().m_doc, *clip, start, start + length, 0, start, start + length, add);
         }
 
-        auto const playing = m_engine != nullptr && m_engine->IsPlaying() && m_editorPlayhead >= 0 && m_editorClipId == clipId;
+        auto const playing = App().m_engine != nullptr && App().m_engine->IsPlaying() && m_editorPlayhead >= 0 && ClipId() == clipId;
         return seq::ChordNotesFrom(notes, start + (playing ? m_editorPlayhead : 0), seq::TicksPerQuarterNote / 2);
     }
 
     _Use_decl_annotations_
-    controls::Border MainWindow::MakeTransposeCard(int8_t transpose, std::function<std::vector<uint8_t>()> const& playing, GeneratorEdit const& edit, std::optional<bool> octaveBounce)
+    controls::Border ClipEditorController::MakeTransposeCard(int8_t transpose, std::function<std::vector<uint8_t>()> const& playing, GeneratorEdit const& edit, std::optional<bool> octaveBounce)
     {
-        auto const weak = get_weak();
+        auto const weak = WeakEditor();
         auto const drag = std::make_shared<TransposeDrag>();
         drag->Start = transpose;
         drag->Now = transpose;
@@ -635,11 +636,11 @@ namespace winrt::midisequencer::implementation
         top.ColumnSpacing(8);
         AddColumns(top, { xaml::GridLength{ 1, xaml::GridUnitType::Star }, xaml::GridLengthHelper::Auto() });
 
-        auto heading = Text(res::GetString(L"TransposeTitle"), BrushFor(m_palette.Text2), 12);
+        auto heading = Text(res::GetString(L"TransposeTitle"), App().BrushFor(App().m_palette.Text2), 12);
         heading.FontWeight(winrt::Microsoft::UI::Text::FontWeights::SemiBold());
         automation::AutomationProperties::SetHeadingLevel(heading, automation::Peers::AutomationHeadingLevel::Level3);
 
-        auto value = Text(winrt::hstring{ TransposeText(transpose) }, BrushFor(m_palette.Text3), 12);
+        auto value = Text(winrt::hstring{ TransposeText(transpose) }, App().BrushFor(App().m_palette.Text3), 12);
         value.TextWrapping(xaml::TextWrapping::NoWrap);
         automation::AutomationProperties::SetLiveSetting(value, automation::Peers::AutomationLiveSetting::Polite);
 
@@ -655,7 +656,7 @@ namespace winrt::midisequencer::implementation
         moves.Orientation(controls::Orientation::Horizontal);
         moves.Spacing(6);
 
-        auto const smallButton = RootGrid().Resources().Lookup(winrt::box_value(L"SmallButtonStyle")).as<xaml::Style>();
+        auto const smallButton = ResourceRoot().Resources().Lookup(winrt::box_value(L"SmallButtonStyle")).as<xaml::Style>();
 
         auto const addMove = [&](wchar_t const* textKey, wchar_t const* nameKey, int32_t by)
         {
@@ -741,14 +742,14 @@ namespace winrt::midisequencer::implementation
                     auto const right = seq::PianoKeyBox(TransposeFirstKey, TransposeLastKey, width, height - BracketRoom, static_cast<uint8_t>(*high));
                     auto const x0 = left.X;
                     auto const x1 = right.X + right.Width;
-                    ds.DrawLine(x0, 2.0f, x1, 2.0f, s->m_palette.Accent, 1.5f);
-                    ds.DrawLine(x0, 2.0f, x0, BracketRoom - 1.0f, s->m_palette.Accent, 1.5f);
-                    ds.DrawLine(x1, 2.0f, x1, BracketRoom - 1.0f, s->m_palette.Accent, 1.5f);
+                    ds.DrawLine(x0, 2.0f, x1, 2.0f, s->App().m_palette.Accent, 1.5f);
+                    ds.DrawLine(x0, 2.0f, x0, BracketRoom - 1.0f, s->App().m_palette.Accent, 1.5f);
+                    ds.DrawLine(x1, 2.0f, x1, BracketRoom - 1.0f, s->App().m_palette.Accent, 1.5f);
                 }
             }
 
             ds.Transform(winrt::Windows::Foundation::Numerics::make_float3x2_translation(0.0f, BracketRoom));
-            DrawPianoKeys(ds, s->m_palette, TransposeFirstKey, TransposeLastKey, width, height - BracketRoom,
+            DrawPianoKeys(ds, s->App().m_palette, TransposeFirstKey, TransposeLastKey, width, height - BracketRoom,
                 [&notes](int32_t note) { return std::find(notes.begin(), notes.end(), note) != notes.end(); }, -1);
             ds.Transform(winrt::Windows::Foundation::Numerics::float3x2::identity());
         });
@@ -873,7 +874,7 @@ namespace winrt::midisequencer::implementation
         content.Children().Append(keyboard);
 
         auto const hasNotes = playing && !playing().empty();
-        content.Children().Append(Text(res::GetString(hasNotes ? L"TransposeKeyboardHelp" : L"TransposeNothingLit"), BrushFor(m_palette.Text3), 11));
+        content.Children().Append(Text(res::GetString(hasNotes ? L"TransposeKeyboardHelp" : L"TransposeNothingLit"), App().BrushFor(App().m_palette.Text3), 11));
 
         // Every other hit an octave up: the bouncing bass of 8-bit game music.
         if (octaveBounce.has_value())

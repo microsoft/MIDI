@@ -11,6 +11,7 @@
 
 #include "pch.h"
 #include "MainWindow.xaml.h"
+#include "ClipEditorWidgets.h"
 
 #include "SequenceArpeggiator.h"
 #include "SequenceStrum.h"
@@ -64,7 +65,7 @@ namespace winrt::midisequencer::implementation
     // the keys held now in the middle, and Order and Transpose on the right. The rate is the
     // header's step, labeled Rate (MainWindowEditor.cpp). The cards are in MainWindowArpeggiatorCards.cpp.
     _Use_decl_annotations_
-    void MainWindow::AddArpeggiatorSettings(
+    void ClipEditorController::AddArpeggiatorSettings(
         controls::StackPanel const& body,
         seq::GeneratorSettings const& generator,
         std::function<void(std::function<void(seq::GeneratorSettings&)>)> const& edit)
@@ -78,10 +79,10 @@ namespace winrt::midisequencer::implementation
         areas.HowItPlays = MakeArpOrderCard(generator, edit);
 
         // Up or down, after the order and the octaves, whatever the notes come from.
-        areas.Output = MakeTransposeCard(generator.Transpose, [weak = get_weak(), clipId = m_editorClipId]()
+        areas.Output = MakeTransposeCard(generator.Transpose, [weak = WeakEditor(), clipId = ClipId()]()
         {
             auto s = weak.get();
-            auto const clip = s ? seq::FindClip(s->m_doc, clipId) : nullptr;
+            auto const clip = s ? seq::FindClip(s->App().m_doc, clipId) : nullptr;
             return clip != nullptr ? s->ArpeggiatorPlaysNow(*clip, true) : std::vector<uint8_t>{};
         }, edit, generator.OctaveBounce);
 
@@ -90,11 +91,11 @@ namespace winrt::midisequencer::implementation
 
     // ---------------------------------------------------------------- Make notes
 
-    void MainWindow::MakeNotesFromArpeggiator() noexcept
+    void ClipEditorController::MakeNotesFromArpeggiator() noexcept
     {
         try
         {
-            auto const clip = seq::FindClip(m_doc, m_editorClipId);
+            auto const clip = seq::FindClip(App().m_doc, ClipId());
 
             if (clip == nullptr || !seq::PlaysAlong(*clip))
             {
@@ -103,61 +104,61 @@ namespace winrt::midisequencer::implementation
 
             if (seq::PlaysHeldKeys(*clip))
             {
-                ShowMessage(res::GetString(seq::IsStrum(*clip) ? L"StrumHeldMakeNotes" : L"ArpHeldMakeNotes"));
+                App().ShowMessage(res::GetString(seq::IsStrum(*clip) ? L"StrumHeldMakeNotes" : L"ArpHeldMakeNotes"));
                 return;
             }
 
-            auto const trackId = m_editorTrackId;
+            auto const trackId = TrackId();
             auto const arpeggiator = *clip;
-            auto const before = TracksBeforeEdit();
+            auto const before = App().TracksBeforeEdit();
 
             // Each place it plays on this track gets a notes clip of its own, because what it
             // plays depends on the other track's notes there.
             std::vector<std::pair<size_t, seq::Clip>> made{};
 
-            if (auto const track = seq::FindTrack(m_doc, trackId); track != nullptr)
+            if (auto const track = seq::FindTrack(App().m_doc, trackId); track != nullptr)
             {
                 for (size_t i = 0; i < track->Timeline.size(); ++i)
                 {
                     if (track->Timeline[i].ClipId == arpeggiator.Id)
                     {
-                        made.emplace_back(i, seq::MakeNotesFromArpeggiator(m_doc, arpeggiator, track->Timeline[i]));
+                        made.emplace_back(i, seq::MakeNotesFromArpeggiator(App().m_doc, arpeggiator, track->Timeline[i]));
                     }
                 }
             }
 
             if (made.empty())
             {
-                ShowMessage(res::GetString(seq::IsStrum(arpeggiator) ? L"StrumNothingPlaced" : seq::IsBlockChords(arpeggiator) ? L"BlockChordsNothingPlaced" : L"ArpNothingPlaced"));
+                App().ShowMessage(res::GetString(seq::IsStrum(arpeggiator) ? L"StrumNothingPlaced" : seq::IsBlockChords(arpeggiator) ? L"BlockChordsNothingPlaced" : L"ArpNothingPlaced"));
                 return;
             }
 
             seq::ChangeList changes{};
             auto const firstId = made.front().second.Id;
-            auto track = seq::FindTrack(m_doc, trackId);
+            auto track = seq::FindTrack(App().m_doc, trackId);
 
             for (auto& [index, notes] : made)
             {
                 track->Timeline[index].ClipId = notes.Id;
                 track->Timeline[index].Length = 0;
                 changes.push_back(seq::MakeClipPresenceChange(notes, true));
-                m_doc.Clips.push_back(std::move(notes));
+                App().m_doc.Clips.push_back(std::move(notes));
             }
 
-            changes.push_back(seq::MakeTracksChange(before, m_doc.Tracks));
+            changes.push_back(seq::MakeTracksChange(before, App().m_doc.Tracks));
 
             // The arpeggiator stays while a slot or another track uses it. Undo brings it back
             // either way.
-            for (auto& unused : seq::RemoveUnusedClips(m_doc))
+            for (auto& unused : seq::RemoveUnusedClips(App().m_doc))
             {
                 changes.push_back(seq::MakeClipPresenceChange(std::move(unused), false));
             }
 
-            if (!Commit(std::wstring{ res::GetString(L"UndoMakeNotes") }, std::move(changes)))
+            if (!App().Commit(std::wstring{ res::GetString(L"UndoMakeNotes") }, std::move(changes)))
             {
                 return;
             }
-            OpenClipInEditor(firstId, trackId);
+            App().OpenClipInEditor(firstId, trackId);
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to make notes from the arpeggiator.")
     }

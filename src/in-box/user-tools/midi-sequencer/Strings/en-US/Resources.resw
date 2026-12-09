@@ -10609,6 +10609,9 @@ Other events it plays: {2}</value>
   <data name="ClipEditorPlaybackContextLost" xml:space="preserve">
     <value>The placement for this clip was removed. The editor no longer shows a song position.</value>
   </data>
+  <data name="ClipEditorFinishField" xml:space="preserve">
+    <value>Finish editing this field before moving or closing the clip editor.</value>
+  </data>
   <data name="UndoDeleteNotes" xml:space="preserve">
     <value>Delete notes</value>
   </data>

@@ -4,6 +4,7 @@
 #include <WexTestClass.h>
 
 #include "ClipEditorTabs.h"
+#include "AppEditCommand.h"
 
 using namespace midisequencer;
 
@@ -41,6 +42,9 @@ public:
     TEST_METHOD(PendingEditsCannotFollowFocusOrAReopenedTab);
     TEST_METHOD(QueuedControlEditsCanFollowEachOtherButNotAnOutsideEdit);
     TEST_METHOD(NotePickerFollowsOnlyItsOwnEditsToTheOriginalTab);
+    TEST_METHOD(PhysicalTargetsStayIndependentUntilTheirOwnOccurrenceChanges);
+    TEST_METHOD(FinishingOnePaneDrainsOnlyItsEditsAndRetirementDropsLateWork);
+    TEST_METHOD(ClipboardWorkCannotResumeOnAReplacementRootForTheSameTab);
 };
 
 void ClipEditorTabsTests::LinkedPlacementFollowsItsOwnMoveAndNeverFallsBackAfterDelete()
@@ -160,6 +164,67 @@ void ClipEditorTabsTests::QueuedControlEditsCanFollowEachOtherButNotAnOutsideEdi
     VERIFY_IS_TRUE(batch.CanApply(10, 11));
     VERIFY_IS_FALSE(batch.CanApply(10, 12));
     VERIFY_IS_TRUE(batch.CanApply(12, 12));
+}
+
+void ClipEditorTabsTests::PhysicalTargetsStayIndependentUntilTheirOwnOccurrenceChanges()
+{
+    auto song = Song();
+    ClipEditorTabs tabs{};
+    tabs.Reset(10);
+    VERIFY_IS_TRUE(tabs.Open(song, { 10, L"notes", L"a", 1 }) == StaleReason::None);
+    auto const first = tabs.Capture(10, L"notes");
+    VERIFY_IS_TRUE(tabs.Open(song, { 10, L"pattern", L"b" }) == StaleReason::None);
+    auto const other = tabs.Capture(10, L"pattern");
+    VERIFY_IS_NOT_NULL(tabs.FindTarget(first));
+    VERIFY_IS_NOT_NULL(tabs.FindTarget(other));
+
+    VERIFY_IS_TRUE(tabs.Open(song, { 10, L"notes", L"a", 2 }) == StaleReason::None);
+    VERIFY_IS_NOT_NULL(tabs.FindInstance(first));
+    VERIFY_IS_NULL(tabs.FindTarget(first));
+    VERIFY_IS_NOT_NULL(tabs.FindTarget(other));
+
+    auto const second = tabs.Capture(10, L"notes");
+    VERIFY_IS_TRUE(tabs.Close(10, L"notes"));
+    VERIFY_IS_TRUE(tabs.Open(song, second.Context) == StaleReason::None);
+    VERIFY_IS_NULL(tabs.FindTarget(second));
+    VERIFY_IS_NOT_NULL(tabs.FindTarget(other));
+    tabs.Reset(11);
+    VERIFY_IS_NULL(tabs.FindTarget(other));
+}
+
+void ClipEditorTabsTests::FinishingOnePaneDrainsOnlyItsEditsAndRetirementDropsLateWork()
+{
+    ClipEditorPendingEdits first, other;
+    std::wstring seen;
+    VERIFY_IS_TRUE(other.Add([&] { seen += L"x"; }));
+    VERIFY_IS_TRUE(first.Add([&]
+    {
+        seen += L"a";
+        first.Add([&] { seen += L"b"; });
+    }));
+    first.Finish();
+    VERIFY_IS_TRUE(seen == L"ab");
+    other.Retire();
+    other.Retire();
+    VERIFY_IS_FALSE(other.Add([&] { seen += L"y"; }));
+    other.Finish();
+    first.Finish();
+    VERIFY_IS_TRUE(seen == L"ab");
+}
+
+void ClipEditorTabsTests::ClipboardWorkCannotResumeOnAReplacementRootForTheSameTab()
+{
+    auto song = Song();
+    auto root = std::make_shared<int>(0);
+    auto edit = std::make_shared<EditCommandContext>();
+    edit->EditorTargetIsCurrent = [weak = std::weak_ptr{ root }] { return !weak.expired(); };
+    CommandContext command{ .Document = 10, .DocumentVersion = 2,
+        .Editor = EditorContext{ 10, L"notes", L"a", 1 }, .Editing = edit };
+    VERIFY_IS_TRUE(CheckEditCommandTarget(song, 10, 2, command, true) == StaleReason::None);
+    root = std::make_shared<int>(0);
+    VERIFY_IS_TRUE(CheckEditCommandTarget(song, 10, 2, command, true) == StaleReason::ObjectGone);
+    VERIFY_IS_TRUE(CheckEditCommandTarget(song, 10, 3, command, true) == StaleReason::VersionChanged);
+    VERIFY_IS_TRUE(CheckEditCommandTarget(song, 10, 2, command, false) == StaleReason::None);
 }
 
 void ClipEditorTabsTests::NotePickerFollowsOnlyItsOwnEditsToTheOriginalTab()

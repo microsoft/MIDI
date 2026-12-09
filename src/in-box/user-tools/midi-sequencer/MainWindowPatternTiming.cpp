@@ -14,6 +14,7 @@
 
 #include "pch.h"
 #include "MainWindow.xaml.h"
+#include "ClipEditorWidgets.h"
 
 #include "SequencePattern.h"
 #include "SequencePatternTiming.h"
@@ -109,7 +110,7 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    void MainWindow::SetPatternTimingStrings(seq::PatternStrings& strings)
+    void ClipEditorController::SetPatternTimingStrings(seq::PatternStrings& strings)
     {
         strings.UndoNudge = res::GetString(L"UndoNudge");
 
@@ -129,7 +130,7 @@ namespace winrt::midisequencer::implementation
         // A lane with a step size of its own says so: "C1 (36) · 24 × 1/16T".
         strings.LaneDetail = [this](seq::PatternLane const& lane, uint16_t steps)
         {
-            auto const clip = seq::FindClip(m_doc, m_editorClipId);
+            auto const clip = seq::FindClip(App().m_doc, ClipId());
 
             if (clip != nullptr && clip->Pattern.has_value() && seq::LaneHasOwnStepSize(*clip->Pattern, lane))
             {
@@ -142,11 +143,11 @@ namespace winrt::midisequencer::implementation
         };
     }
 
-    void MainWindow::AddPatternTimingButton() noexcept
+    void ClipEditorController::AddPatternTimingButton() noexcept
     {
         try
         {
-            auto const style = RootGrid().Resources().Lookup(winrt::box_value(L"SubtleSmallButtonStyle")).as<xaml::Style>();
+            auto const style = ResourceRoot().Resources().Lookup(winrt::box_value(L"SubtleSmallButtonStyle")).as<xaml::Style>();
 
             controls::FontIcon icon{};
             icon.Glyph(L"\uE823");
@@ -171,7 +172,7 @@ namespace winrt::midisequencer::implementation
             // Built as it opens, from the pattern open then.
             controls::Flyout flyout{};
             flyout.Placement(controls::Primitives::FlyoutPlacementMode::BottomEdgeAlignedLeft);
-            flyout.Opening([weak = get_weak()](foundation::IInspectable const& sender, foundation::IInspectable const&)
+            flyout.Opening([weak = WeakEditor()](foundation::IInspectable const& sender, foundation::IInspectable const&)
             {
                 try
                 {
@@ -182,7 +183,7 @@ namespace winrt::midisequencer::implementation
                         return;
                     }
 
-                    auto const clip = seq::FindClip(strong->m_doc, strong->m_editorClipId);
+                    auto const clip = seq::FindClip(strong->App().m_doc, strong->ClipId());
 
                     if (clip == nullptr || !clip->Pattern.has_value())
                     {
@@ -226,7 +227,7 @@ namespace winrt::midisequencer::implementation
                     std::vector<std::wstring> ids{};
                     int32_t chosen{ -1 };
 
-                    for (auto const& candidate : strong->m_doc.Clips)
+                    for (auto const& candidate : strong->App().m_doc.Clips)
                     {
                         if (candidate.Id == clipId || candidate.Notes.empty())
                         {
@@ -236,7 +237,7 @@ namespace winrt::midisequencer::implementation
                         std::wstring const name = candidate.Name.empty() ? std::wstring{ res::GetString(L"UntitledClip") } : candidate.Name;
                         std::wstring trackName{};
 
-                        for (auto const& track : strong->m_doc.Tracks)
+                        for (auto const& track : strong->App().m_doc.Tracks)
                         {
                             auto const placed = std::any_of(track.Timeline.begin(), track.Timeline.end(), [&candidate](seq::Placement const& p) { return p.ClipId == candidate.Id; }) ||
                                 std::find(track.Slots.begin(), track.Slots.end(), candidate.Id) != track.Slots.end();
@@ -324,7 +325,7 @@ namespace winrt::midisequencer::implementation
                     panel.Children().Append(softer);
 
                     auto where = Text(res::GetString(L"PatternTimingWhere"), 11);
-                    where.Foreground(strong->BrushFor(strong->m_palette.Text3));
+                    where.Foreground(strong->App().BrushFor(strong->App().m_palette.Text3));
                     panel.Children().Append(where);
 
                     sender.as<controls::Flyout>().Content(panel);
@@ -334,16 +335,16 @@ namespace winrt::midisequencer::implementation
 
             button.Flyout(flyout);
             m_patternTimingButton = button;
-            PatternToolbarItems().Children().Append(button);
+            Widgets().PatternToolbarItems.Children().Append(button);
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to add the timing button.")
     }
 
-    void MainWindow::UpdatePatternTimingButton() noexcept
+    void ClipEditorController::UpdatePatternTimingButton() noexcept
     {
         try
         {
-            auto const clip = seq::FindClip(m_doc, m_editorClipId);
+            auto const clip = seq::FindClip(App().m_doc, ClipId());
 
             if (clip == nullptr || !clip->Pattern.has_value() || m_patternTimingButton == nullptr)
             {
@@ -370,11 +371,11 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    void MainWindow::EditLaneTiming(std::wstring const& clipId, std::wstring const& laneId, std::function<void(seq::PatternSettings&, size_t)> const& change) noexcept
+    void ClipEditorController::EditLaneTiming(std::wstring const& clipId, std::wstring const& laneId, std::function<void(seq::PatternSettings&, size_t)> const& change) noexcept
     {
         try
         {
-            if (m_editorClipId != clipId) { return; }
+            if (ClipId() != clipId) { return; }
             EditPattern(std::wstring{ res::GetString(L"UndoLaneTiming") }, [&](seq::PatternSettings& pattern)
             {
                 auto const found = std::find_if(pattern.Lanes.begin(), pattern.Lanes.end(), [&laneId](seq::PatternLane const& lane) { return lane.Id == laneId; });
@@ -388,11 +389,11 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    void MainWindow::ShowLaneTimingFlyout(size_t laneIndex, foundation::Point point) noexcept
+    void ClipEditorController::ShowLaneTimingFlyout(size_t laneIndex, foundation::Point point) noexcept
     {
         try
         {
-            auto const clip = seq::FindClip(m_doc, m_editorClipId);
+            auto const clip = seq::FindClip(App().m_doc, ClipId());
 
             if (clip == nullptr || !clip->Pattern.has_value() || laneIndex >= clip->Pattern->Lanes.size())
             {
@@ -405,7 +406,7 @@ namespace winrt::midisequencer::implementation
             auto const laneId = lane.Id;
             auto const edit = [defer = DeferClipEditorAction(), clipId, laneId](std::function<void(seq::PatternSettings&, size_t)> change)
             {
-                defer([clipId, laneId, change = std::move(change)](MainWindow& window) { window.EditLaneTiming(clipId, laneId, change); });
+                defer([clipId, laneId, change = std::move(change)](ClipEditorController& window) { window.EditLaneTiming(clipId, laneId, change); });
             };
 
             auto panel = Panel(res::FormatString(L"LaneTimingTitleFormat", PatternLaneName(lane, pattern.Mode)), res::GetString(L"LaneTimingHelp"));
@@ -545,7 +546,7 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    void MainWindow::AddStepTimingSettings(
+    void ClipEditorController::AddStepTimingSettings(
         seq::PatternStep const& step,
         std::function<void(xaml::UIElement const&, double)> const& section,
         std::function<void(std::wstring, std::function<void(seq::PatternStep&)>)> const& stepEdit)
@@ -589,7 +590,7 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    bool MainWindow::BeginPatternNudge(input::PointerRoutedEventArgs const& args, foundation::Point position) noexcept
+    bool ClipEditorController::BeginPatternNudge(input::PointerRoutedEventArgs const& args, foundation::Point position) noexcept
     {
         try
         {
@@ -617,14 +618,14 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    bool MainWindow::OnPatternTimingKey(winrt::Windows::System::VirtualKey key, bool shift) noexcept
+    bool ClipEditorController::OnPatternTimingKey(winrt::Windows::System::VirtualKey key, bool shift) noexcept
     {
         try
         {
             using winrt::Windows::System::VirtualKey;
             using winrt::Windows::UI::Core::CoreVirtualKeyStates;
 
-            auto const clip = seq::FindClip(m_doc, m_editorClipId);
+            auto const clip = seq::FindClip(App().m_doc, ClipId());
 
             if (clip == nullptr || !clip->Pattern.has_value() || !m_pattern.HasSelection())
             {

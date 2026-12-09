@@ -11,6 +11,7 @@
 
 #include "pch.h"
 #include "MainWindow.xaml.h"
+#include "ClipEditorWidgets.h"
 
 #include "GeneratorDrawings.h"
 #include "GeneratorKinds.h"
@@ -38,17 +39,17 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    void MainWindow::AddEvolveSettings(controls::StackPanel const& body, seq::Clip const& clip, GeneratorEdit const& edit)
+    void ClipEditorController::AddEvolveSettings(controls::StackPanel const& body, seq::Clip const& clip, GeneratorEdit const& edit)
     {
         auto const& generator = *clip.Generator;
         auto const color = ClipColor(clip);
-        auto const weak = get_weak();
-        auto const secondary = BrushFor(m_palette.Text3);
+        auto const weak = WeakEditor();
+        auto const secondary = App().BrushFor(App().m_palette.Text3);
 
         auto family = MakeGeneratorCanvas([weak, color](canvas::CanvasDrawingSession const& ds, float width, float height)
         {
             auto s = weak.get();
-            auto const found = s ? seq::FindClip(s->m_doc, s->m_editorClipId) : nullptr;
+            auto const found = s ? seq::FindClip(s->App().m_doc, s->ClipId()) : nullptr;
 
             if (found == nullptr || !found->Generator.has_value())
             {
@@ -60,7 +61,7 @@ namespace winrt::midisequencer::implementation
             auto const steps = seq::GeneratorStepCount(*found);
             auto const hearing = s->ShownPassHearing(*found, 0);
             auto const shown = seq::EvolveFamilyAt(settings, found->Seed, steps, settings.ChangesEachPass ? s->ShownGeneratorPass(*found) + 1 : 0, hearing.Before ? &hearing : nullptr);
-            seq::DrawFamily(ds, width, height, shown, steps, std::min(settings.LowNote, settings.HighNote), std::max(settings.LowNote, settings.HighNote), color, s->m_palette);
+            seq::DrawFamily(ds, width, height, shown, steps, std::min(settings.LowNote, settings.HighNote), std::max(settings.LowNote, settings.HighNote), color, s->App().m_palette);
         });
 
         family.Width(440);
@@ -71,7 +72,7 @@ namespace winrt::midisequencer::implementation
         auto scores = MakeGeneratorCanvas([weak, color](canvas::CanvasDrawingSession const& ds, float width, float height)
         {
             auto s = weak.get();
-            auto const found = s ? seq::FindClip(s->m_doc, s->m_editorClipId) : nullptr;
+            auto const found = s ? seq::FindClip(s->App().m_doc, s->ClipId()) : nullptr;
 
             if (found == nullptr || !found->Generator.has_value())
             {
@@ -82,7 +83,7 @@ namespace winrt::midisequencer::implementation
             auto const shown = s->ShownGeneratorPass(*found);
             auto const count = std::clamp<uint64_t>(shown + 16, 64, 2000);
             auto const hearing = s->ShownPassHearing(*found, 0);
-            seq::DrawScores(ds, width, height, seq::EvolveScores(*found->Generator, found->Seed, seq::GeneratorStepCount(*found), count, hearing.Before ? &hearing : nullptr), shown, color, s->m_palette);
+            seq::DrawScores(ds, width, height, seq::EvolveScores(*found->Generator, found->Seed, seq::GeneratorStepCount(*found), count, hearing.Before ? &hearing : nullptr), shown, color, s->App().m_palette);
         });
 
         scores.Width(440);
@@ -95,7 +96,7 @@ namespace winrt::midisequencer::implementation
         auto const stepper = [&](wchar_t const* glyph, wchar_t const* nameKey, int64_t by)
         {
             controls::Button button{};
-            button.Style(RootGrid().Resources().Lookup(winrt::box_value(L"SubtleSmallButtonStyle")).as<xaml::Style>());
+            button.Style(ResourceRoot().Resources().Lookup(winrt::box_value(L"SubtleSmallButtonStyle")).as<xaml::Style>());
             button.Width(28);
             button.Padding(xaml::Thickness{ 0 });
 
@@ -110,7 +111,7 @@ namespace winrt::midisequencer::implementation
             button.Click([weak, by](auto&&, auto&&)
             {
                 auto s = weak.get();
-                auto const found = s ? seq::FindClip(s->m_doc, s->m_editorClipId) : nullptr;
+                auto const found = s ? seq::FindClip(s->App().m_doc, s->ClipId()) : nullptr;
 
                 if (found != nullptr)
                 {
@@ -144,11 +145,11 @@ namespace winrt::midisequencer::implementation
 
         auto const slider = [&](controls::StackPanel const& panel, winrt::hstring const& name, double maximum, double value, std::function<void(double)> commit)
         {
-            auto readout = Text(winrt::hstring{}, BrushFor(m_palette.Text2));
+            auto readout = Text(winrt::hstring{}, App().BrushFor(App().m_palette.Text2));
             auto control = MakeGeneratorSlider(name, maximum, value, readout, std::move(commit));
             control.Width(200);
 
-            auto label = Text(name, BrushFor(m_palette.Text2), 12);
+            auto label = Text(name, App().BrushFor(App().m_palette.Text2), 12);
             label.Width(150);
 
             controls::StackPanel row{};
@@ -181,7 +182,7 @@ namespace winrt::midisequencer::implementation
         controls::StackPanel busy{};
         busy.Margin(xaml::Thickness{ 0, 10, 0, 0 });
         settings.Children().Append(busy);
-        AttachControllerMenu(busy, seq::GeneratorControlBusy);
+        App().AttachControllerMenu(busy, seq::GeneratorControlBusy);
 
         slider(busy, res::GetString(L"GeneratorBusy"), 100, generator.Busy, [edit](double value)
         {
@@ -191,7 +192,7 @@ namespace winrt::midisequencer::implementation
         {
             auto mutations = MakeChipRow({ L"1", L"2", L"3", L"4" }, static_cast<size_t>(generator.Mutations) - 1, res::GetString(L"EvolveMutations"),
                 [edit](size_t index) { edit([index](seq::GeneratorSettings& edited) { edited.Mutations = static_cast<uint8_t>(index + 1); }); });
-            AttachControllerMenu(mutations, seq::GeneratorControlMutations);
+            App().AttachControllerMenu(mutations, seq::GeneratorControlMutations);
             AddGeneratorSection(settings, L"EvolveMutations").Children().Append(mutations);
         }
 

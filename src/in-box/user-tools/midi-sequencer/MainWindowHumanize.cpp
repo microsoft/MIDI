@@ -12,6 +12,7 @@
 
 #include "pch.h"
 #include "MainWindow.xaml.h"
+#include "ClipEditorWidgets.h"
 
 #include "SequenceArpeggiator.h"
 #include "StringResources.h"
@@ -77,11 +78,11 @@ namespace winrt::midisequencer::implementation
         }
     }
 
-    void MainWindow::AddHumanizeButtons() noexcept
+    void ClipEditorController::AddHumanizeButtons() noexcept
     {
         try
         {
-            auto const style = RootGrid().Resources().Lookup(winrt::box_value(L"SubtleSmallButtonStyle")).as<xaml::Style>();
+            auto const style = ResourceRoot().Resources().Lookup(winrt::box_value(L"SubtleSmallButtonStyle")).as<xaml::Style>();
 
             auto const make = [&]()
             {
@@ -110,7 +111,7 @@ namespace winrt::midisequencer::implementation
                 // Built as it opens, from the clip open then.
                 controls::Flyout flyout{};
                 flyout.Placement(controls::Primitives::FlyoutPlacementMode::BottomEdgeAlignedLeft);
-                flyout.Opening([weak = get_weak()](foundation::IInspectable const& sender, foundation::IInspectable const&)
+                flyout.Opening([weak = WeakEditor()](foundation::IInspectable const& sender, foundation::IInspectable const&)
                 {
                     try
                     {
@@ -121,7 +122,7 @@ namespace winrt::midisequencer::implementation
                             return;
                         }
 
-                        auto const clip = seq::FindClip(strong->m_doc, strong->m_editorClipId);
+                        auto const clip = seq::FindClip(strong->App().m_doc, strong->ClipId());
 
                         if (clip == nullptr || (!clip->Pattern.has_value() && !clip->Generator.has_value()))
                         {
@@ -132,7 +133,7 @@ namespace winrt::midisequencer::implementation
                         auto const clipId = clip->Id;
                         auto const edit = [defer = strong->DeferClipEditorAction(), clipId](std::function<void(seq::HumanizeAmount&)> change)
                         {
-                            defer([clipId, change = std::move(change)](MainWindow& window) { window.EditHumanize(clipId, change); });
+                            defer([clipId, change = std::move(change)](ClipEditorController& window) { window.EditHumanize(clipId, change); });
                         };
 
                         controls::StackPanel panel{};
@@ -185,7 +186,7 @@ namespace winrt::midisequencer::implementation
                         panel.Children().Append(tighter);
 
                         // What changes from pass to pass, and what keys held live can't do.
-                        auto const secondary = strong->BrushFor(strong->m_palette.Text3);
+                        auto const secondary = strong->App().BrushFor(strong->App().m_palette.Text3);
                         auto passes = Text(res::GetString(clip->Pattern.has_value() ? L"HumanizeEachPassPattern" : L"HumanizeEachPassGenerator"), 11);
                         passes.Foreground(secondary);
                         panel.Children().Append(passes);
@@ -207,19 +208,19 @@ namespace winrt::midisequencer::implementation
             };
 
             m_patternHumanizeButton = make();
-            PatternToolbarItems().Children().Append(m_patternHumanizeButton);
+            Widgets().PatternToolbarItems.Children().Append(m_patternHumanizeButton);
 
             m_generatorHumanizeButton = make();
-            GeneratorTools().Children().Append(m_generatorHumanizeButton);
+            Widgets().GeneratorTools.Children().Append(m_generatorHumanizeButton);
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to add the humanize buttons.")
     }
 
-    void MainWindow::UpdateHumanizeButtons() noexcept
+    void ClipEditorController::UpdateHumanizeButtons() noexcept
     {
         try
         {
-            auto const clip = seq::FindClip(m_doc, m_editorClipId);
+            auto const clip = seq::FindClip(App().m_doc, ClipId());
 
             if (clip == nullptr)
             {
@@ -250,11 +251,11 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    void MainWindow::EditHumanize(std::wstring const& clipId, std::function<void(seq::HumanizeAmount&)> const& change) noexcept
+    void ClipEditorController::EditHumanize(std::wstring const& clipId, std::function<void(seq::HumanizeAmount&)> const& change) noexcept
     {
         try
         {
-            auto const clip = seq::FindClip(m_doc, clipId);
+            auto const clip = seq::FindClip(App().m_doc, clipId);
             std::wstring const name{ res::GetString(L"UndoHumanize") };
             if (clip && clip->Pattern)
             {

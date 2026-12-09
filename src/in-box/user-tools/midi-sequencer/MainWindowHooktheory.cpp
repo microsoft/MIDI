@@ -259,11 +259,9 @@ namespace winrt::midisequencer::implementation
 
             InvalidateArrange();
 
-            if (!rollSelection.empty() && (!context || context->Editor->ClipId == m_editorClipId))
+            if (!rollSelection.empty())
             {
-                m_roll.SetSelection(std::move(rollSelection));
-                UpdateNoteInspector();
-                InvalidateEditor();
+                SelectEditedNotes(context ? context->Editor->ClipId : m_editorClipId, std::move(rollSelection), context ? context->Editing.get() : nullptr);
             }
             else if (!newClipId.empty())
             {

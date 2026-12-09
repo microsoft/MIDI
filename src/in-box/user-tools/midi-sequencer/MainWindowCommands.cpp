@@ -82,6 +82,10 @@ namespace winrt::midisequencer::implementation
                         name = key ? std::wstring{ res::GetString(key) } :
                             std::wstring{ res::FormatString(L"UndoMixerFormat", res::GetString(mixer::SlotFor(edit.Controller).NameKey)) };
                     }
+                    else if (strong->ClipEditorHasPendingWords(true))
+                    {
+                        name = std::wstring{ res::GetString(L"UndoGeneratorSettings") };
+                    }
                     else if (strong->m_generatorTextPending && strong->m_generatorTextTimer != nullptr &&
                         strong->m_generatorTextTimer.IsEnabled() && strong->m_generatorTextClip == strong->m_editorClipId)
                     {
@@ -154,7 +158,7 @@ namespace winrt::midisequencer::implementation
             return seq::EditCommandEnablement(operation, context);
         }
 
-        auto const pending = m_mixerEdit.What != MixerEdit::Kind::None ||
+        auto const pending = m_mixerEdit.What != MixerEdit::Kind::None || ClipEditorHasPendingWords() ||
             (m_generatorTextPending && m_generatorTextTimer != nullptr && m_generatorTextTimer.IsEnabled());
         switch (operation)
         {

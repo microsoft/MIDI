@@ -12,29 +12,30 @@
 
 #include "pch.h"
 #include "MainWindow.xaml.h"
+#include "ClipEditorWidgets.h"
 
 #include "SequenceMerge.h"
 
 namespace winrt::midisequencer::implementation
 {
-    std::optional<seq::Placement> MainWindow::EditorPlacement() const noexcept
+    std::optional<seq::Placement> ClipEditorController::EditorPlacement() const noexcept
     {
-        if (auto const tab = m_clipEditors.Find(m_document.Id(), m_editorClipId))
+        if (auto const tab = App().m_clipEditors.Find(App().m_document.Id(), ClipId()))
         {
-            if (auto const placed = tab->PlaybackPlacement(m_doc)) { return *placed; }
+            if (auto const placed = tab->PlaybackPlacement(App().m_doc)) { return *placed; }
         }
         return std::nullopt;
     }
 
-    void MainWindow::UpdateGhostNotes() noexcept
+    void ClipEditorController::UpdateGhostNotes() noexcept
     {
         try
         {
             auto const on = seq::AppSettings::Current().GhostNotes();
 
-            if (EditorGhostToggle().IsChecked().GetBoolean() != on)
+            if (Widgets().EditorGhostToggle.IsChecked().GetBoolean() != on)
             {
-                EditorGhostToggle().IsChecked(on);
+                Widgets().EditorGhostToggle.IsChecked(on);
             }
 
             auto const where = EditorPlacement();
@@ -45,8 +46,8 @@ namespace winrt::midisequencer::implementation
             auto const placed = on ? where : std::nullopt;
 
             auto key = !placed.has_value() ? std::wstring{} :
-                std::to_wstring(m_version) + L"|" + m_editorClipId + L"|" + m_editorTrackId + L"|" + std::to_wstring(placed->Tick) + L"|" +
-                std::to_wstring(seq::PlacementLength(m_doc, *placed));
+                std::to_wstring(App().m_version) + L"|" + ClipId() + L"|" + TrackId() + L"|" + std::to_wstring(placed->Tick) + L"|" +
+                std::to_wstring(seq::PlacementLength(App().m_doc, *placed));
 
             if (key == m_ghostKey)
             {
@@ -60,9 +61,9 @@ namespace winrt::midisequencer::implementation
             if (placed.has_value())
             {
                 auto const from = placed->Tick;
-                auto const to = from + seq::PlacementLength(m_doc, *placed);
+                auto const to = from + seq::PlacementLength(App().m_doc, *placed);
 
-                for (auto const& other : seq::NotesOtherTracksPlay(m_doc, m_editorTrackId, from, to))
+                for (auto const& other : seq::NotesOtherTracksPlay(App().m_doc, TrackId(), from, to))
                 {
                     auto const tint = seq::FromRgb(other.Color);
 
@@ -79,11 +80,11 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    void MainWindow::OnEditorGhostClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
+    void ClipEditorController::OnEditorGhostClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
     {
         try
         {
-            seq::AppSettings::Current().GhostNotes(EditorGhostToggle().IsChecked().GetBoolean());
+            seq::AppSettings::Current().GhostNotes(Widgets().EditorGhostToggle.IsChecked().GetBoolean());
             m_ghostKey = L"-";
             InvalidateEditor();
         }

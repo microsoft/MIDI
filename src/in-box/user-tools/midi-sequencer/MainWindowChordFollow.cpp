@@ -11,6 +11,7 @@
 
 #include "pch.h"
 #include "MainWindow.xaml.h"
+#include "ClipEditorWidgets.h"
 
 #include "Harmony.h"
 #include "HarmonyFollow.h"
@@ -56,7 +57,7 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    void MainWindow::FillGeneratorKeyPickers(
+    void ClipEditorController::FillGeneratorKeyPickers(
         controls::ComboBox const& key,
         controls::ComboBox const& scale,
         seq::Clip const& clip,
@@ -83,11 +84,11 @@ namespace winrt::midisequencer::implementation
         // where the song has none.
         scale.IsEnabled(!generator.SongKey);
 
-        auto const help = res::GetString(m_doc.Harmony && !m_doc.Harmony->Keys.empty() ? L"GeneratorSongKeyHelp" : L"GeneratorSongKeyNoKey");
+        auto const help = res::GetString(App().m_doc.Harmony && !App().m_doc.Harmony->Keys.empty() ? L"GeneratorSongKeyHelp" : L"GeneratorSongKeyNoKey");
         controls::ToolTipService::SetToolTip(key, winrt::box_value(help));
         automation::AutomationProperties::SetHelpText(key, help);
 
-        key.SelectionChanged([weak = get_weak(), edit, clipId = clip.Id](foundation::IInspectable const& sender, auto&&)
+        key.SelectionChanged([weak = WeakEditor(), edit](foundation::IInspectable const& sender, auto&&)
         {
             auto const selected = sender.as<controls::ComboBox>().SelectedIndex();
             auto s = weak.get();
@@ -99,9 +100,8 @@ namespace winrt::midisequencer::implementation
 
             if (selected == 0)
             {
-                // Takes the song's key where the clip is first placed, so what it draws in the
-                // editor is what plays there.
-                auto const songKey = s->SongKeyForClip(clipId);
+                auto const placement = s->EditorPlacement();
+                auto const songKey = seq::SongKeyAt(s->App().m_doc, placement ? placement->Tick : 0);
 
                 edit([songKey](seq::GeneratorSettings& edited)
                 {
@@ -158,20 +158,20 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    void MainWindow::UpdateFollowKeyToggle(seq::Clip const& clip) noexcept
+    void ClipEditorController::UpdateFollowKeyToggle(seq::Clip const& clip) noexcept
     {
         try
         {
             auto const can = clip.Kind == seq::ClipKind::Notes ||
                 (clip.Kind == seq::ClipKind::Pattern && clip.Pattern.has_value() && clip.Pattern->Mode == seq::PatternMode::Melodic);
-            auto const hasKey = m_doc.Harmony && !m_doc.Harmony->Keys.empty();
+            auto const hasKey = App().m_doc.Harmony && !App().m_doc.Harmony->Keys.empty();
 
-            EditorFollowKeyToggle().Visibility(can ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
-            EditorFollowKeyToggle().IsChecked(clip.FollowKey);
+            Widgets().EditorFollowKeyToggle.Visibility(can ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
+            Widgets().EditorFollowKeyToggle.IsChecked(clip.FollowKey);
 
             // Turning it on needs a key to say what the notes were written in. Turning it off
             // never does.
-            EditorFollowKeyToggle().IsEnabled(hasKey || clip.FollowKey);
+            Widgets().EditorFollowKeyToggle.IsEnabled(hasKey || clip.FollowKey);
 
             winrt::hstring tip{};
 
@@ -182,38 +182,39 @@ namespace winrt::midisequencer::implementation
             else if (clip.FollowKey)
             {
                 seq::KeyChange const written{ 0, clip.WrittenRoot, clip.WrittenScale };
-                tip = res::FormatString(L"FollowKeyOnFormat", std::wstring{ KeyDisplayName(written) });
+                tip = res::FormatString(L"FollowKeyOnFormat", std::wstring{ App().KeyDisplayName(written) });
             }
             else
             {
                 tip = res::GetString(L"FollowKeyHelp");
             }
 
-            controls::ToolTipService::SetToolTip(EditorFollowKeyToggle(), winrt::box_value(tip));
-            automation::AutomationProperties::SetHelpText(EditorFollowKeyToggle(), tip);
+            controls::ToolTipService::SetToolTip(Widgets().EditorFollowKeyToggle, winrt::box_value(tip));
+            automation::AutomationProperties::SetHelpText(Widgets().EditorFollowKeyToggle, tip);
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to show Follow key.")
     }
 
     _Use_decl_annotations_
-    void MainWindow::OnEditorFollowKeyClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
+    void ClipEditorController::OnEditorFollowKeyClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
     {
-        auto const checked = EditorFollowKeyToggle().IsChecked();
-        SetClipFollowsKey(m_editorClipId, checked != nullptr && checked.GetBoolean());
+        auto const checked = Widgets().EditorFollowKeyToggle.IsChecked();
+        auto const placement = EditorPlacement();
+        App().SetClipFollowsKey(ClipId(), checked != nullptr && checked.GetBoolean(), placement ? placement->Tick : 0);
     }
 
     _Use_decl_annotations_
-    void MainWindow::UpdateRollScale(seq::Clip const& clip) noexcept
+    void ClipEditorController::UpdateRollScale(seq::Clip const& clip) noexcept
     {
         try
         {
             auto const& settings = seq::AppSettings::Current();
-            auto const hasKey = m_doc.Harmony && !m_doc.Harmony->Keys.empty();
+            auto const hasKey = App().m_doc.Harmony && !App().m_doc.Harmony->Keys.empty();
 
-            EditorScaleHighlightToggle().IsChecked(settings.ScaleHighlight());
-            EditorScaleSnapToggle().IsChecked(settings.ScaleSnap());
-            EditorScaleHighlightToggle().IsEnabled(hasKey);
-            EditorScaleSnapToggle().IsEnabled(hasKey);
+            Widgets().EditorScaleHighlightToggle.IsChecked(settings.ScaleHighlight());
+            Widgets().EditorScaleSnapToggle.IsChecked(settings.ScaleSnap());
+            Widgets().EditorScaleHighlightToggle.IsEnabled(hasKey);
+            Widgets().EditorScaleSnapToggle.IsEnabled(hasKey);
 
             if (!hasKey)
             {
@@ -221,24 +222,9 @@ namespace winrt::midisequencer::implementation
                 return;
             }
 
-            // Where the clip is first placed; the start of the song when it isn't.
-            int64_t first{ INT64_MAX };
-
-            seq::ForEachTrack(m_doc, [&](seq::Track const& track, size_t)
-            {
-                for (auto const& placement : track.Timeline)
-                {
-                    if (placement.ClipId == clip.Id)
-                    {
-                        first = std::min(first, placement.Tick);
-                    }
-                }
-
-                return true;
-            });
-
-            auto const start = first == INT64_MAX ? 0 : first;
-            auto const key = seq::SongKeyAt(m_doc, start);
+            auto const placement = EditorPlacement();
+            auto const start = placement ? placement->Tick : 0;
+            auto const key = seq::SongKeyAt(App().m_doc, start);
 
             if (!key)
             {
@@ -254,7 +240,7 @@ namespace winrt::midisequencer::implementation
             }
 
             // The chords under the clip's first pass, from its start.
-            for (auto const& chord : m_doc.Harmony->Chords)
+            for (auto const& chord : App().m_doc.Harmony->Chords)
             {
                 auto const from = std::max(chord.Tick, start);
                 auto const to = std::min(chord.Tick + chord.Length, start + clip.Length);
@@ -287,17 +273,17 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    void MainWindow::OnEditorScaleHighlightClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
+    void ClipEditorController::OnEditorScaleHighlightClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
     {
-        auto const checked = EditorScaleHighlightToggle().IsChecked();
+        auto const checked = Widgets().EditorScaleHighlightToggle.IsChecked();
         seq::AppSettings::Current().ScaleHighlight(checked != nullptr && checked.GetBoolean());
         RefreshEditor();
     }
 
     _Use_decl_annotations_
-    void MainWindow::OnEditorScaleSnapClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
+    void ClipEditorController::OnEditorScaleSnapClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
     {
-        auto const checked = EditorScaleSnapToggle().IsChecked();
+        auto const checked = Widgets().EditorScaleSnapToggle.IsChecked();
         seq::AppSettings::Current().ScaleSnap(checked != nullptr && checked.GetBoolean());
         RefreshEditor();
     }
@@ -326,7 +312,7 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    void MainWindow::SetClipFollowsKey(std::wstring const& clipId, bool on) noexcept
+    void MainWindow::SetClipFollowsKey(std::wstring const& clipId, bool on, int64_t songTick) noexcept
     {
         try
         {
@@ -342,9 +328,7 @@ namespace winrt::midisequencer::implementation
 
             if (on)
             {
-                // Written in the song's key where it's first placed, or C major when the song
-                // has no key yet.
-                auto const key = SongKeyForClip(clipId).value_or(seq::KeyChange{});
+                auto const key = seq::SongKeyAt(m_doc, songTick).value_or(seq::KeyChange{});
                 changed.WrittenRoot = static_cast<uint8_t>(key.Root % 12);
                 changed.WrittenScale = key.Scale;
             }

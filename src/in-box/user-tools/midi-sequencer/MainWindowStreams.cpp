@@ -11,6 +11,7 @@
 
 #include "pch.h"
 #include "MainWindow.xaml.h"
+#include "ClipEditorWidgets.h"
 
 #include "GeneratorDrawings.h"
 #include "GeneratorKinds.h"
@@ -57,17 +58,17 @@ namespace winrt::midisequencer::implementation
     // ---------------------------------------------------------------- the infinity series
 
     _Use_decl_annotations_
-    void MainWindow::AddInfinitySettings(controls::StackPanel const& body, seq::Clip const& clip, GeneratorEdit const& edit)
+    void ClipEditorController::AddInfinitySettings(controls::StackPanel const& body, seq::Clip const& clip, GeneratorEdit const& edit)
     {
         auto const& generator = *clip.Generator;
         auto const color = ClipColor(clip);
-        auto const weak = get_weak();
-        auto const secondary = BrushFor(m_palette.Text3);
+        auto const weak = WeakEditor();
+        auto const secondary = App().BrushFor(App().m_palette.Text3);
 
         auto series = MakeGeneratorCanvas([weak, color](canvas::CanvasDrawingSession const& ds, float width, float height)
         {
             auto s = weak.get();
-            auto const found = s ? seq::FindClip(s->m_doc, s->m_editorClipId) : nullptr;
+            auto const found = s ? seq::FindClip(s->App().m_doc, s->ClipId()) : nullptr;
 
             if (found == nullptr || !found->Generator.has_value())
             {
@@ -82,7 +83,7 @@ namespace winrt::midisequencer::implementation
             auto const first = passFirst >= static_cast<uint64_t>(steps) ? passFirst - static_cast<uint64_t>(steps) : 0;
             auto const playingStep = s->PlayingGeneratorStep(*found);
 
-            seq::DrawSeries(ds, width, height, first, count, passFirst, steps, playingStep >= 0 ? static_cast<int64_t>(passFirst) + playingStep : -1, color, s->m_palette);
+            seq::DrawSeries(ds, width, height, first, count, passFirst, steps, playingStep >= 0 ? static_cast<int64_t>(passFirst) + playingStep : -1, color, s->App().m_palette);
         });
 
         series.Width(560);
@@ -96,7 +97,7 @@ namespace winrt::midisequencer::implementation
             if (auto s = weak.get())
             {
                 series.Width(s->GeneratorDrawingWidth(400.0, 760.0));
-                series.Height(std::clamp(s->GeneratorPanel().ActualHeight() - 28.0 - 70.0, 160.0, 340.0));
+                series.Height(std::clamp(s->Widgets().GeneratorPanel.ActualHeight() - 28.0 - 70.0, 160.0, 340.0));
             }
         };
 
@@ -122,14 +123,14 @@ namespace winrt::midisequencer::implementation
 
         {
             auto const busy = AddGeneratorSection(settings, L"GeneratorBusy");
-            auto value = Text(winrt::hstring{}, BrushFor(m_palette.Text2));
+            auto value = Text(winrt::hstring{}, App().BrushFor(App().m_palette.Text2));
             auto slider = MakeGeneratorSlider(res::GetString(L"GeneratorBusy"), 100, generator.Busy, value, [edit](double chosen)
             {
                 edit([chosen](seq::GeneratorSettings& edited) { edited.Busy = static_cast<uint8_t>(std::clamp(std::lround(chosen), 0L, 100L)); });
             });
 
             slider.Width(220);
-            AttachControllerMenu(slider, seq::GeneratorControlBusy);
+            App().AttachControllerMenu(slider, seq::GeneratorControlBusy);
 
             controls::StackPanel row{};
             row.Orientation(controls::Orientation::Horizontal);
@@ -150,12 +151,12 @@ namespace winrt::midisequencer::implementation
     // ---------------------------------------------------------------- L-systems
 
     _Use_decl_annotations_
-    void MainWindow::AddLSystemSettings(controls::StackPanel const& body, seq::Clip const& clip, GeneratorEdit const& edit)
+    void ClipEditorController::AddLSystemSettings(controls::StackPanel const& body, seq::Clip const& clip, GeneratorEdit const& edit)
     {
         auto const& generator = *clip.Generator;
         auto const color = ClipColor(clip);
-        auto const weak = get_weak();
-        auto const secondary = BrushFor(m_palette.Text3);
+        auto const weak = WeakEditor();
+        auto const secondary = App().BrushFor(App().m_palette.Text3);
 
         // Grown once for the drawing; any change to the rules builds the panel again.
         auto const turtle = std::make_shared<seq::TurtleDrawing>(seq::LSystemTurtle(generator));
@@ -163,7 +164,7 @@ namespace winrt::midisequencer::implementation
         auto drawing = MakeGeneratorCanvas([weak, color, turtle](canvas::CanvasDrawingSession const& ds, float width, float height)
         {
             auto s = weak.get();
-            auto const found = s ? seq::FindClip(s->m_doc, s->m_editorClipId) : nullptr;
+            auto const found = s ? seq::FindClip(s->App().m_doc, s->ClipId()) : nullptr;
 
             if (found == nullptr || !found->Generator.has_value())
             {
@@ -175,7 +176,7 @@ namespace winrt::midisequencer::implementation
             auto const passFirst = length <= steps ? int64_t{ 0 } : static_cast<int64_t>((s->ShownGeneratorPass(*found) * static_cast<uint64_t>(steps)) % static_cast<uint64_t>(length));
             auto const playingStep = s->PlayingGeneratorStep(*found);
 
-            seq::DrawTurtle(ds, width, height, *turtle, passFirst, steps, playingStep >= 0 ? passFirst + playingStep : -1, color, s->m_palette);
+            seq::DrawTurtle(ds, width, height, *turtle, passFirst, steps, playingStep >= 0 ? passFirst + playingStep : -1, color, s->App().m_palette);
         });
 
         drawing.Width(360);
@@ -188,7 +189,7 @@ namespace winrt::midisequencer::implementation
         {
             if (auto s = weak.get())
             {
-                auto const size = std::clamp(s->GeneratorPanel().ActualHeight() - 28.0 - 80.0, 240.0, 460.0);
+                auto const size = std::clamp(s->Widgets().GeneratorPanel.ActualHeight() - 28.0 - 80.0, 240.0, 460.0);
                 drawing.Width(size);
                 drawing.Height(size);
             }
@@ -325,7 +326,7 @@ namespace winrt::midisequencer::implementation
         }
 
         {
-            auto value = Text(winrt::hstring{}, BrushFor(m_palette.Text2));
+            auto value = Text(winrt::hstring{}, App().BrushFor(App().m_palette.Text2));
             auto angle = MakeGeneratorSlider(res::GetString(L"LSystemAngle"), 180, generator.Angle, value, [edit](double chosen)
             {
                 edit([chosen](seq::GeneratorSettings& edited) { edited.Angle = static_cast<uint8_t>(std::clamp(std::lround(chosen), 0L, 180L)); });
@@ -342,7 +343,7 @@ namespace winrt::midisequencer::implementation
             controls::StackPanel row{};
             row.Orientation(controls::Orientation::Horizontal);
             row.Spacing(10);
-            row.Children().Append(Text(res::GetString(L"LSystemAngle"), BrushFor(m_palette.Text2), 12));
+            row.Children().Append(Text(res::GetString(L"LSystemAngle"), App().BrushFor(App().m_palette.Text2), 12));
             row.Children().Append(angle);
             row.Children().Append(value);
             rules.Children().Append(row);
@@ -369,18 +370,18 @@ namespace winrt::midisequencer::implementation
     // ---------------------------------------------------------------- change ringing
 
     _Use_decl_annotations_
-    void MainWindow::AddRingingSettings(controls::StackPanel const& body, seq::Clip const& clip, GeneratorEdit const& edit)
+    void ClipEditorController::AddRingingSettings(controls::StackPanel const& body, seq::Clip const& clip, GeneratorEdit const& edit)
     {
         auto const& generator = *clip.Generator;
         auto const color = ClipColor(clip);
-        auto const weak = get_weak();
-        auto const secondary = BrushFor(m_palette.Text3);
+        auto const weak = WeakEditor();
+        auto const secondary = App().BrushFor(App().m_palette.Text3);
         auto const course = std::make_shared<std::vector<std::vector<uint8_t>>>(seq::RingingCourse(generator));
 
         auto drawing = MakeGeneratorCanvas([weak, color, course](canvas::CanvasDrawingSession const& ds, float width, float height)
         {
             auto s = weak.get();
-            auto const found = s ? seq::FindClip(s->m_doc, s->m_editorClipId) : nullptr;
+            auto const found = s ? seq::FindClip(s->App().m_doc, s->ClipId()) : nullptr;
 
             if (found == nullptr || !found->Generator.has_value() || course->empty())
             {
@@ -413,7 +414,7 @@ namespace winrt::midisequencer::implementation
             auto const playingRow = row + course->size();
             auto const first = playingRow - 3;
 
-            seq::DrawBlueLine(ds, width, height, *course, first, rows, playingStep >= 0 ? playingRow : SIZE_MAX, playingStep >= 0 ? place : -1, settings.HandstrokeGap, color, s->m_palette);
+            seq::DrawBlueLine(ds, width, height, *course, first, rows, playingStep >= 0 ? playingRow : SIZE_MAX, playingStep >= 0 ? place : -1, settings.HandstrokeGap, color, s->App().m_palette);
         });
 
         drawing.Width(260);
@@ -426,7 +427,7 @@ namespace winrt::midisequencer::implementation
         {
             if (auto s = weak.get())
             {
-                drawing.Height(std::clamp(s->GeneratorPanel().ActualHeight() - 28.0 - 80.0, 200.0, 460.0));
+                drawing.Height(std::clamp(s->Widgets().GeneratorPanel.ActualHeight() - 28.0 - 80.0, 200.0, 460.0));
             }
         };
 

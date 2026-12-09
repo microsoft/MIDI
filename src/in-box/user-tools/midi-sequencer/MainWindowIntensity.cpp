@@ -23,6 +23,7 @@
 
 #include "pch.h"
 #include "MainWindow.xaml.h"
+#include "ClipEditorWidgets.h"
 
 #include "Intensity.h"
 #include "StringResources.h"
@@ -410,12 +411,12 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    void MainWindow::OnGeneratorVariationClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
+    void ClipEditorController::OnGeneratorVariationClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
     {
         try
         {
-            auto const clip = seq::FindClip(m_doc, m_editorClipId);
-            auto const checked = GeneratorVariationToggle().IsChecked();
+            auto const clip = seq::FindClip(App().m_doc, ClipId());
+            auto const checked = Widgets().GeneratorVariationToggle.IsChecked();
             auto const on = checked != nullptr && checked.GetBoolean();
 
             if (clip == nullptr || !clip->Generator.has_value() || clip->Generator->FollowsVariation == on)
@@ -428,23 +429,23 @@ namespace winrt::midisequencer::implementation
             after.FollowsVariation = on;
 
             seq::ChangeList changes{};
-            changes.push_back(seq::MakeClipGeneratorChange(m_editorClipId, *clip->Generator, std::move(after)));
-            m_undo.ApplyAndCommit(m_doc, std::wstring{ res::GetString(on ? L"UndoFollowVariation" : L"UndoIgnoreVariation") }, std::move(changes));
-            DocumentChanged();
+            changes.push_back(seq::MakeClipGeneratorChange(ClipId(), *clip->Generator, std::move(after)));
+            App().m_undo.ApplyAndCommit(App().m_doc, std::wstring{ res::GetString(on ? L"UndoFollowVariation" : L"UndoIgnoreVariation") }, std::move(changes));
+            App().DocumentChanged();
             UpdateVariationButton();
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to change whether a generator follows Variation.")
     }
 
-    void MainWindow::UpdateVariationButton() noexcept
+    void ClipEditorController::UpdateVariationButton() noexcept
     {
         try
         {
-            auto const clip = seq::FindClip(m_doc, m_editorClipId);
+            auto const clip = seq::FindClip(App().m_doc, ClipId());
             auto const shows = clip != nullptr && clip->Generator.has_value() && seq::GeneratorVaries(*clip->Generator);
 
-            GeneratorVariationToggle().Visibility(shows ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
-            GeneratorVariationToggle().IsChecked(shows && clip->Generator->FollowsVariation);
+            Widgets().GeneratorVariationToggle.Visibility(shows ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
+            Widgets().GeneratorVariationToggle.IsChecked(shows && clip->Generator->FollowsVariation);
         }
         catch (...)
         {

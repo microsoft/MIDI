@@ -14,6 +14,7 @@
 
 #include "pch.h"
 #include "MainWindow.xaml.h"
+#include "ClipEditorWidgets.h"
 #include "DialogParts.h"
 
 #include "MainWindowStrumParts.h"
@@ -64,14 +65,14 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    controls::Border MainWindow::MakeBlockPlaysCard(seq::Clip const& clip, GeneratorEdit const& edit)
+    controls::Border ClipEditorController::MakeBlockPlaysCard(seq::Clip const& clip, GeneratorEdit const& edit)
     {
         using namespace strumparts;
 
         auto const& generator = *clip.Generator;
-        auto const weak = get_weak();
-        auto const label = BrushFor(m_palette.Text2);
-        auto const secondary = BrushFor(m_palette.Text3);
+        auto const weak = WeakEditor();
+        auto const label = App().BrushFor(App().m_palette.Text2);
+        auto const secondary = App().BrushFor(App().m_palette.Text3);
         auto const rhythm = std::min<size_t>(static_cast<size_t>(generator.BlockHits), RhythmKeys.size() - 1);
         auto const patterned = generator.BlockHits == seq::BlockRhythm::Pattern;
         auto const asText = patterned && m_blockPanel.PatternAsText;
@@ -114,7 +115,7 @@ namespace winrt::midisequencer::implementation
             edit([chosen](seq::GeneratorSettings& edited) { edited.BlockHits = static_cast<seq::BlockRhythm>(chosen); });
         });
         controls::ToolTipService::SetToolTip(strip, winrt::box_value(res::GetString(std::wstring{ RhythmKeys[rhythm] } + L"Help")));
-        AttachControllerMenu(strip, seq::GeneratorControlBlockRhythm);
+        App().AttachControllerMenu(strip, seq::GeneratorControlBlockRhythm);
         place(strip, 1);
 
         auto stepLabel = Text(res::GetString(L"StrumEachStep"), secondary, 11);
@@ -122,7 +123,7 @@ namespace winrt::midisequencer::implementation
         place(stepLabel, 3);
 
         controls::ComboBox step{};
-        step.Style(LookUpStyle(RootGrid(), L"SmallComboStyle"));
+        step.Style(LookUpStyle(ResourceRoot(), L"SmallComboStyle"));
         step.Width(96);
         automation::AutomationProperties::SetName(step, res::GetString(L"StrumEachStep"));
         automation::AutomationProperties::SetHelpText(step, res::GetString(L"BlockChordsStepHelp"));
@@ -158,8 +159,8 @@ namespace winrt::midisequencer::implementation
 
         // ---- the hits: the pattern, or what the rhythm plays
 
-        auto const start = ClipStart(m_doc, clip.Id);
-        auto const meter = seq::MeterAtTick(m_doc.Meter, start);
+        auto const start = ClipStart(App().m_doc, clip.Id);
+        auto const meter = seq::MeterAtTick(App().m_doc.Meter, start);
         auto unitSteps = 1.0;
 
         switch (generator.BlockHits)
@@ -255,7 +256,7 @@ namespace winrt::midisequencer::implementation
             message.VerticalAlignment(xaml::VerticalAlignment::Center);
 
             controls::Border empty{};
-            empty.Background(BrushFor(m_palette.RollBackground));
+            empty.Background(App().BrushFor(App().m_palette.RollBackground));
             empty.CornerRadius(xaml::CornerRadius{ 6, 6, 6, 6 });
             empty.Padding(xaml::Thickness{ 12, 8, 12, 8 });
             empty.MinHeight(EmptyLaneHeight);
@@ -274,7 +275,7 @@ namespace winrt::midisequencer::implementation
             spec.NoteLength = generator.NoteLength;
             spec.UnitSteps = unitSteps;
             spec.Editable = patterned;
-            spec.Panel = &MainWindow::m_blockPanel;
+            spec.Panel = &ClipEditorController::m_blockPanel;
             spec.FocusKey = L"block:lane";
             spec.CommitPattern = [edit](std::wstring const& changed) { edit([changed](seq::GeneratorSettings& edited) { edited.BlockPattern = seq::CleanBlockPattern(changed); }); };
             spec.CommitLevel = [edit](bool loud, uint16_t velocity) { edit([loud, velocity](seq::GeneratorSettings& edited) { (loud ? edited.VelocityHigh : edited.VelocityLow) = velocity; }); };
@@ -290,11 +291,11 @@ namespace winrt::midisequencer::implementation
 
         if (showsLane)
         {
-            paintRow.Children().Append(MakeLanePaint(true, &MainWindow::m_blockPanel, patterned));
+            paintRow.Children().Append(MakeLanePaint(true, &ClipEditorController::m_blockPanel, patterned));
         }
 
         primitives::ToggleButton textToggle{};
-        textToggle.Style(LookUpStyle(RootGrid(), L"SmallToggleStyle"));
+        textToggle.Style(LookUpStyle(ResourceRoot(), L"SmallToggleStyle"));
         textToggle.Content(winrt::box_value(res::GetString(L"StrumEditAsText")));
         textToggle.IsChecked(asText);
         textToggle.IsEnabled(patterned);
@@ -321,7 +322,7 @@ namespace winrt::midisequencer::implementation
         auto lengthRow = Row(10);
 
         controls::NumberBox length{};
-        length.Style(LookUpStyle(RootGrid(), L"SmallNumberBoxStyle"));
+        length.Style(LookUpStyle(ResourceRoot(), L"SmallNumberBoxStyle"));
         length.Minimum(1);
         length.Maximum(1600);
         length.SmallChange(5);

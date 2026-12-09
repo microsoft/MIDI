@@ -3,14 +3,20 @@
 
 #include "pch.h"
 #include "MainWindow.xaml.h"
+#include "ClipEditorWidgets.h"
 #include "StringResources.h"
 
 namespace winrt::midisequencer::implementation
 {
-    void MainWindow::SaveClipEditorView()
+    void ClipEditorController::SaveClipEditorView()
     {
-        auto tab = m_clipEditors.Find(m_document.Id(), m_editorClipId);
-        auto clip = seq::FindClip(m_doc, m_editorClipId);
+        if (m_owner && (m_retired || !App().m_clipEditors.FindTarget(m_target))) { return; }
+        if (!m_owner && std::any_of(App().m_editorPanes.begin(), App().m_editorPanes.end(), [&](auto const& pane)
+        {
+            return pane->ClipId() == ClipId() && !pane->m_retired && App().m_clipEditors.FindTarget(pane->m_target);
+        })) { return; }
+        auto tab = App().m_clipEditors.Find(App().m_document.Id(), ClipId());
+        auto clip = seq::FindClip(App().m_doc, ClipId());
         if (!tab || !clip) { return; }
         auto& view = tab->View;
 
@@ -61,22 +67,22 @@ namespace winrt::midisequencer::implementation
         }
     }
 
-    void MainWindow::RestoreClipEditorView()
+    void ClipEditorController::RestoreClipEditorView()
     {
-        auto tab = m_clipEditors.Find(m_document.Id(), m_editorClipId);
+        auto tab = App().m_clipEditors.Find(App().m_document.Id(), ClipId());
         if (!tab) { return; }
 
         // RefreshEditor builds the generator's cards, so restore their choices before it runs.
         auto view = tab->View;
         m_selectedRing = view.Ring;
-        m_pickedPassClip = m_editorClipId;
+        m_pickedPassClip = ClipId();
         m_pickedPass = view.GeneratorPass;
         m_strumPanel = { view.Strum.Step, view.Strum.Paint, view.Strum.AsText };
         m_blockPanel = { view.Block.Step, view.Block.Paint, view.Block.AsText };
         m_patternStepByKeys = false;
         RefreshEditor();
 
-        auto clip = seq::FindClip(m_doc, m_editorClipId);
+        auto clip = seq::FindClip(App().m_doc, ClipId());
         if (!clip) { return; }
         if (clip->Kind == seq::ClipKind::Notes)
         {
@@ -155,6 +161,9 @@ namespace winrt::midisequencer::implementation
 
     void MainWindow::ResetClipEditors()
     {
+        auto panes = std::move(m_editorPanes);
+        m_editorPanes.clear();
+        for (auto const& pane : panes) { pane->Retire(); }
         if (m_generatorTextTimer) { m_generatorTextTimer.Stop(); }
         m_generatorTextTimer = nullptr;
         m_generatorTextPending.reset();
@@ -162,29 +171,29 @@ namespace winrt::midisequencer::implementation
         m_clipEditors.Reset(seq::NoDocument);
     }
 
-    std::function<void(std::function<void(MainWindow&)>)> MainWindow::DeferClipEditorAction()
+    std::function<void(std::function<void(ClipEditorController&)>)> ClipEditorController::DeferClipEditorAction()
     {
-        auto target = m_clipEditors.Capture(m_document.Id(), m_editorClipId);
-        return [weak = get_weak(), target = std::move(target), batch = std::make_shared<seq::ClipEditorEditBatch>()](std::function<void(MainWindow&)> action)
+        auto target = App().m_clipEditors.Capture(App().m_document.Id(), ClipId());
+        return [weak = WeakEditor(), target = std::move(target), batch = std::make_shared<seq::ClipEditorEditBatch>()](std::function<void(ClipEditorController&)> action)
         {
             auto window = weak.get();
-            if (!window || window->m_closing) { return; }
-            auto const queued = window->DispatcherQueue().TryEnqueue(
-                [weak, target, batch, version = window->m_version, action = std::move(action)]()
+            if (!window || window->App().m_closing) { return; }
+            auto const queued = window->QueueEditorEdit(
+                [weak, target, batch, version = window->App().m_version, action = std::move(action)]()
                 {
                     try
                     {
                         auto current = weak.get();
-                        if (!current || current->m_closing) { return; }
-                        auto why = current->m_clipEditors.Check(target, current->m_document.Id(), current->m_editorClipId);
-                        if (why == seq::StaleReason::None && !batch->CanApply(version, current->m_version)) { why = seq::StaleReason::VersionChanged; }
+                        if (!current || current->App().m_closing) { return; }
+                        auto why = current->App().m_clipEditors.Check(target, current->App().m_document.Id(), current->ClipId());
+                        if (why == seq::StaleReason::None && !batch->CanApply(version, current->App().m_version)) { why = seq::StaleReason::VersionChanged; }
                         if (why != seq::StaleReason::None)
                         {
                             MIDIAPP_LOG_INFO(seq::DescribeForLog(L"clip.edit", seq::CommandStale(why)).c_str());
                             return;
                         }
                         action(*current);
-                        *batch = { version, current->m_version };
+                        *batch = { version, current->App().m_version };
                     }
                     MIDIAPP_CATCH_AND_LOG(L"Unable to apply a queued clip edit.")
                 });
@@ -193,30 +202,30 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    std::function<void(std::function<void(seq::PatternSettings&)>)> MainWindow::DeferredPatternChange(std::wstring name)
+    std::function<void(std::function<void(seq::PatternSettings&)>)> ClipEditorController::DeferredPatternChange(std::wstring name)
     {
         return [defer = DeferClipEditorAction(), name = std::move(name)](std::function<void(seq::PatternSettings&)> change)
         {
-            defer([name, change = std::move(change)](MainWindow& window) { window.EditPattern(name, change); });
+            defer([name, change = std::move(change)](ClipEditorController& window) { window.EditPattern(name, change); });
         };
     }
 
     _Use_decl_annotations_
-    std::function<bool()> MainWindow::CheckClipEditorDialog(bool checkNotes, std::shared_ptr<seq::ClipEditorInteraction> interaction)
+    std::function<bool()> ClipEditorController::CheckClipEditorDialog(bool checkNotes, std::shared_ptr<seq::ClipEditorInteraction> interaction)
     {
-        auto const root = EditorPanel().XamlRoot();
+        auto const root = Widgets().EditorPanel.XamlRoot();
         seq::CommandContext host{};
-        host.ShellTarget = m_shellCommandTargets.Capture(root);
-        if (!interaction) { interaction = std::make_shared<seq::ClipEditorInteraction>(m_version); }
-        return [weak = get_weak(), root = winrt::make_weak(root), host = std::move(host),
-            target = m_clipEditors.Capture(m_document.Id(), m_editorClipId), interaction = std::move(interaction), checkNotes,
+        host.ShellTarget = App().m_shellCommandTargets.Capture(root);
+        if (!interaction) { interaction = std::make_shared<seq::ClipEditorInteraction>(App().m_version); }
+        return [weak = WeakEditor(), root = winrt::make_weak(root), host = std::move(host),
+            target = App().m_clipEditors.Capture(App().m_document.Id(), ClipId()), interaction = std::move(interaction), checkNotes,
             notes = checkNotes ? m_roll.Selection() : std::vector<seq::Note>{}]()
         {
             auto window = weak.get();
-            if (!window || window->m_closing) { return false; }
-            auto why = window->m_clipEditors.Check(target, window->m_document.Id(), window->m_editorClipId);
-            if (why == seq::StaleReason::None && !window->IsShellCommandTargetCurrent(host, root.get())) { why = seq::StaleReason::ObjectGone; }
-            why = interaction->Check(why, window->m_version);
+            if (!window || window->App().m_closing) { return false; }
+            auto why = window->App().m_clipEditors.Check(target, window->App().m_document.Id(), window->ClipId());
+            if (why == seq::StaleReason::None && !window->App().IsShellCommandTargetCurrent(host, root.get())) { why = seq::StaleReason::ObjectGone; }
+            why = interaction->Check(why, window->App().m_version);
             if (why == seq::StaleReason::None && checkNotes && notes != window->m_roll.Selection())
             {
                 why = seq::StaleReason::VersionChanged;
@@ -224,7 +233,7 @@ namespace winrt::midisequencer::implementation
             if (why == seq::StaleReason::None) { return true; }
             auto const result = seq::CommandStale(why);
             MIDIAPP_LOG_INFO(seq::DescribeForLog(L"clip.edit", result).c_str());
-            window->ShowMessage(::midisequencer::resources::GetString(result.MessageKey));
+            window->App().ShowMessage(::midisequencer::resources::GetString(result.MessageKey));
             return false;
         };
     }

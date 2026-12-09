@@ -330,6 +330,12 @@ namespace winrt::midisequencer::implementation
                     strong->RebuildHeaders();
                     strong->RefreshInspector();
                     strong->UpdateEditorHeader();
+                    strong->ForEachClipEditorPane([](auto& pane)
+                    {
+                        pane.UpdateEditorHeader();
+                        if (pane.EditorShowsPattern()) { pane.UpdatePatternFooter(); }
+                        else if (pane.EditorShowsGenerator()) { pane.UpdateGeneratorFooter(); }
+                    });
 
                     // A pattern's or a generator's footer says where it plays.
                     if (strong->EditorShowsPattern())
@@ -2294,6 +2300,7 @@ namespace winrt::midisequencer::implementation
             auto const ticks = static_cast<uint32_t>(seq::SnapChoices[static_cast<size_t>(index)].Ticks);
             seq::AppSettings::Current().SnapTicks(ticks);
             m_roll.SetSnap(ticks);
+            ForEachClipEditorPane([ticks](auto& pane) { pane.m_roll.SetSnap(ticks); pane.UpdateEditorHeader(); });
 
             if (!m_editorClipId.empty())
             {

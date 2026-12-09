@@ -270,14 +270,12 @@ namespace winrt::midisequencer::implementation
             case seq::ApplicationCommand::SelectAll:
                 if (notes)
                 {
-                    if (context.Editor->ClipId != m_editorClipId)
+                    auto const clip = seq::FindClip(m_doc, context.Editor->ClipId);
+                    if (!clip || !SelectEditedNotes(clip->Id, clip->Notes, &editing))
                     {
-                        complete(seq::CommandNotAvailable(seq::NoClipEditorMessageKey));
+                        complete(seq::CommandStale(seq::StaleReason::ObjectGone));
                         return;
                     }
-                    m_roll.SelectAll();
-                    UpdateNoteInspector();
-                    InvalidateEditor();
                     complete(seq::CommandDone());
                 }
                 else if (chords) { complete(SelectAllChords(context)); }

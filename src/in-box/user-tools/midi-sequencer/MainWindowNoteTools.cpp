@@ -21,6 +21,7 @@
 
 #include "pch.h"
 #include "MainWindow.xaml.h"
+#include "ClipEditorWidgets.h"
 
 #include "StringResources.h"
 
@@ -180,54 +181,54 @@ namespace winrt::midisequencer::implementation
 
     // ---------------------------------------------------------------- the toolbar
 
-    void MainWindow::UpdateNoteToolbar() noexcept
+    void ClipEditorController::UpdateNoteToolbar() noexcept
     {
         try
         {
             auto const count = m_roll.Selection().size();
-            NoteSelectionText().Text(count == 0 ? res::GetString(L"NoteSelectionNone")
+            Widgets().NoteSelectionText.Text(count == 0 ? res::GetString(L"NoteSelectionNone")
                 : count == 1 ? res::GetString(L"NoteSelectionOne")
                 : res::FormatString(L"NoteSelectionManyFormat", count));
 
             size_t overlaps{ 0 };
 
-            if (auto const clip = seq::FindClip(m_doc, m_editorClipId); clip != nullptr && clip->Kind == seq::ClipKind::Notes &&
+            if (auto const clip = seq::FindClip(App().m_doc, ClipId()); clip != nullptr && clip->Kind == seq::ClipKind::Notes &&
                 clip->Notes.size() <= MostNotesToCheckForOverlaps)
             {
                 overlaps = seq::CountSameNoteOverlaps(clip->Notes);
             }
 
-            NoteOverlapButton().Visibility(overlaps > 0 ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
+            Widgets().NoteOverlapButton.Visibility(overlaps > 0 ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
 
             if (overlaps > 0)
             {
-                NoteOverlapText().Text(overlaps == 1 ? res::GetString(L"NoteOverlapOne") : res::FormatString(L"NoteOverlapManyFormat", overlaps));
+                Widgets().NoteOverlapText.Text(overlaps == 1 ? res::GetString(L"NoteOverlapOne") : res::FormatString(L"NoteOverlapManyFormat", overlaps));
             }
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to update the note tools.")
     }
 
     _Use_decl_annotations_
-    void MainWindow::OnNoteToolsMenuOpening(foundation::IInspectable const& sender, foundation::IInspectable const&)
+    void ClipEditorController::OnNoteToolsMenuOpening(foundation::IInspectable const& sender, foundation::IInspectable const&)
     {
         try
         {
             auto const menu = sender.as<controls::MenuFlyout>();
             auto kind = NoteMenu::Select;
 
-            if (menu == NoteTimingMenu())
+            if (menu == Widgets().NoteTimingMenu)
             {
                 kind = NoteMenu::Timing;
             }
-            else if (menu == NoteLengthMenu())
+            else if (menu == Widgets().NoteLengthMenu)
             {
                 kind = NoteMenu::Length;
             }
-            else if (menu == NotePitchMenu())
+            else if (menu == Widgets().NotePitchMenu)
             {
                 kind = NoteMenu::Pitch;
             }
-            else if (menu == NoteVelocityMenu())
+            else if (menu == Widgets().NoteVelocityMenu)
             {
                 kind = NoteMenu::Velocity;
             }
@@ -240,17 +241,17 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    void MainWindow::OnNoteCleanUpClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
+    void ClipEditorController::OnNoteCleanUpClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
     {
         ShowNoteTool(NoteTool::CleanUp);
     }
 
     _Use_decl_annotations_
-    void MainWindow::OnNoteOverlapClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
+    void ClipEditorController::OnNoteOverlapClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
     {
         try
         {
-            auto const clip = seq::FindClip(m_doc, m_editorClipId);
+            auto const clip = seq::FindClip(App().m_doc, ClipId());
 
             if (clip == nullptr)
             {
@@ -271,15 +272,15 @@ namespace winrt::midisequencer::implementation
     // ---------------------------------------------------------------- menus
 
     _Use_decl_annotations_
-    void MainWindow::FillNoteMenu(NoteMenu menu, collections::IVector<controls::MenuFlyoutItemBase> const& items)
+    void ClipEditorController::FillNoteMenu(NoteMenu menu, collections::IVector<controls::MenuFlyoutItemBase> const& items)
     {
-        auto const weak = get_weak();
-        auto const clip = seq::FindClip(m_doc, m_editorClipId);
+        auto const weak = WeakEditor();
+        auto const clip = seq::FindClip(App().m_doc, ClipId());
         auto const hasNotes = clip != nullptr && !clip->Notes.empty();
         auto const hasSelection = !m_roll.Selection().empty();
         auto const hasKey = m_roll.Scale().has_value();
 
-        auto const add = [&](auto&& target, wchar_t const* key, bool enabled, std::function<void(MainWindow&)> action, wchar_t const* keysKey = nullptr)
+        auto const add = [&](auto&& target, wchar_t const* key, bool enabled, std::function<void(ClipEditorController&)> action, wchar_t const* keysKey = nullptr)
         {
             controls::MenuFlyoutItem item{};
             item.Text(res::GetString(key));
@@ -315,12 +316,12 @@ namespace winrt::midisequencer::implementation
 
         auto const tool = [](NoteTool which)
         {
-            return [which](MainWindow& window) { window.ShowNoteTool(which); };
+            return [which](ClipEditorController& window) { window.ShowNoteTool(which); };
         };
 
         auto const select = [](seq::SelectKind kind, uint32_t every = 2)
         {
-            return [kind, every](MainWindow& window)
+            return [kind, every](ClipEditorController& window)
             {
                 seq::SelectSettings settings{};
                 settings.Kind = kind;
@@ -330,11 +331,11 @@ namespace winrt::midisequencer::implementation
         };
 
         // A quick change that needs no settings, applied at once.
-        auto const now = [](wchar_t const* undoKey, std::function<seq::NoteToolResult(MainWindow&, std::vector<seq::Note> const&, seq::NoteToolContext const&)> run)
+        auto const now = [](wchar_t const* undoKey, std::function<seq::NoteToolResult(ClipEditorController&, std::vector<seq::Note> const&, seq::NoteToolContext const&)> run)
         {
-            return [undoKey, run](MainWindow& window)
+            return [undoKey, run](ClipEditorController& window)
             {
-                auto const found = seq::FindClip(window.m_doc, window.m_editorClipId);
+                auto const found = seq::FindClip(window.App().m_doc, window.ClipId());
 
                 if (found == nullptr)
                 {
@@ -349,7 +350,7 @@ namespace winrt::midisequencer::implementation
 
         auto const transpose = [](int32_t semitones)
         {
-            return [semitones](MainWindow& window)
+            return [semitones](ClipEditorController& window)
             {
                 if (window.m_roll.Selection().empty())
                 {
@@ -363,13 +364,13 @@ namespace winrt::midisequencer::implementation
         switch (menu)
         {
         case NoteMenu::Select:
-            add(items, L"NoteMenuSelectAll", hasNotes, [](MainWindow& window)
+            add(items, L"NoteMenuSelectAll", hasNotes, [](ClipEditorController& window)
             {
                 window.m_roll.SelectAll();
                 window.UpdateNoteInspector();
                 window.InvalidateEditor();
             }, L"NoteMenuSelectAllKeys");
-            add(items, L"NoteMenuSelectNone", hasSelection, [](MainWindow& window)
+            add(items, L"NoteMenuSelectNone", hasSelection, [](ClipEditorController& window)
             {
                 window.m_roll.ClearSelection();
                 window.UpdateNoteInspector();
@@ -386,22 +387,22 @@ namespace winrt::midisequencer::implementation
             add(items, L"NoteMenuSelectOnBeat", hasNotes, select(seq::SelectKind::OnBeats));
             add(items, L"NoteMenuSelectOffBeat", hasNotes, select(seq::SelectKind::OffBeats));
             add(items, L"NoteMenuSelectVelocity", hasNotes, tool(NoteTool::SelectVelocity));
-            add(items, L"NoteMenuSelectPitch", hasNotes, [](MainWindow& window) { window.ShowSelectPitchRangeAsync(); });
+            add(items, L"NoteMenuSelectPitch", hasNotes, [](ClipEditorController& window) { window.ShowSelectPitchRangeAsync(); });
             add(items, L"NoteMenuSelectOutsideKey", hasNotes && hasKey, select(seq::SelectKind::OutsideKey));
             separator();
             {
                 auto const hasPlayhead = hasNotes && RollPlayheadTick().has_value();
-                add(items, L"NoteMenuSelectBeforePlayhead", hasPlayhead, [](MainWindow& window) { window.SelectNotesAroundPlayhead(true); });
-                add(items, L"NoteMenuSelectAfterPlayhead", hasPlayhead, [](MainWindow& window) { window.SelectNotesAroundPlayhead(false); });
+                add(items, L"NoteMenuSelectBeforePlayhead", hasPlayhead, [](ClipEditorController& window) { window.SelectNotesAroundPlayhead(true); });
+                add(items, L"NoteMenuSelectAfterPlayhead", hasPlayhead, [](ClipEditorController& window) { window.SelectNotesAroundPlayhead(false); });
             }
             separator();
-            add(items, L"NoteMenuChangeNotes", hasSelection, [](MainWindow& window) { window.ShowChangeNotesAsync(); });
-            add(items, L"NoteMenuMoveToTrack", hasSelection, [](MainWindow& window) { window.MoveSelectionToNewTrack(); });
-            add(items, L"NoteMenuMoveToOtherTrack", hasSelection, [](MainWindow& window) { window.ShowMoveNotesToTrackAsync(); });
+            add(items, L"NoteMenuChangeNotes", hasSelection, [](ClipEditorController& window) { window.ShowChangeNotesAsync(); });
+            add(items, L"NoteMenuMoveToTrack", hasSelection, [](ClipEditorController& window) { window.MoveSelectionToNewTrack(); });
+            add(items, L"NoteMenuMoveToOtherTrack", hasSelection, [](ClipEditorController& window) { window.ShowMoveNotesToTrackAsync(); });
             break;
 
         case NoteMenu::Timing:
-            add(items, L"NoteMenuQuantizeNow", hasNotes, [](MainWindow& window) { window.OnEditorQuantizeClick(nullptr, nullptr); }, L"NoteMenuQuantizeKeys");
+            add(items, L"NoteMenuQuantizeNow", hasNotes, [](ClipEditorController& window) { window.OnEditorQuantizeClick(nullptr, nullptr); }, L"NoteMenuQuantizeKeys");
             add(items, L"NoteMenuQuantize", hasNotes, tool(NoteTool::Quantize));
             add(items, L"NoteMenuHumanize", hasNotes, tool(NoteTool::Humanize));
             add(items, L"NoteMenuGroove", hasNotes, tool(NoteTool::Groove));
@@ -411,17 +412,17 @@ namespace winrt::midisequencer::implementation
             items.Append(controls::MenuFlyoutSeparator{});
 
             // Tempo changes that line a part played freely up with the beats (MainWindowBeatDetect.cpp).
-            add(items, L"NoteMenuDetectBeat", hasNotes, [](MainWindow& window) { window.ShowDetectBeatAsync(); });
+            add(items, L"NoteMenuDetectBeat", hasNotes, [](ClipEditorController& window) { window.ShowDetectBeatAsync(); });
             items.Append(controls::MenuFlyoutSeparator{});
 
             // Back to front in time, so it's with the timing tools (Invert, its pitch partner, is under Pitch).
-            add(items, L"NoteMenuReverse", hasNotes, now(L"UndoNoteReverse", [](MainWindow&, std::vector<seq::Note> const& notes, seq::NoteToolContext const&)
+            add(items, L"NoteMenuReverse", hasNotes, now(L"UndoNoteReverse", [](ClipEditorController&, std::vector<seq::Note> const& notes, seq::NoteToolContext const&)
             {
                 return seq::Reverse(notes);
             }));
             items.Append(controls::MenuFlyoutSeparator{});
             add(items, L"NoteMenuStrum", hasNotes, tool(NoteTool::Strum));
-            add(items, L"NoteMenuRemoveStrum", seq::CountStrummed(NoteToolTargets()) > 0, now(L"UndoNoteRemoveStrum", [](MainWindow&, std::vector<seq::Note> const& notes, seq::NoteToolContext const&)
+            add(items, L"NoteMenuRemoveStrum", seq::CountStrummed(NoteToolTargets()) > 0, now(L"UndoNoteRemoveStrum", [](ClipEditorController&, std::vector<seq::Note> const& notes, seq::NoteToolContext const&)
             {
                 return seq::RemoveStrum(notes);
             }));
@@ -442,11 +443,11 @@ namespace winrt::midisequencer::implementation
             add(items, L"NoteMenuSemitoneDown", hasNotes, transpose(-1));
             add(items, L"NoteMenuOctaveDown", hasNotes, transpose(-12));
             separator();
-            add(items, L"NoteMenuKeyStepUp", hasNotes && hasKey, now(L"UndoNoteTransposeInKey", [](MainWindow&, std::vector<seq::Note> const& notes, seq::NoteToolContext const& context)
+            add(items, L"NoteMenuKeyStepUp", hasNotes && hasKey, now(L"UndoNoteTransposeInKey", [](ClipEditorController&, std::vector<seq::Note> const& notes, seq::NoteToolContext const& context)
             {
                 return seq::TransposeInKey(notes, context, 1);
             }));
-            add(items, L"NoteMenuKeyStepDown", hasNotes && hasKey, now(L"UndoNoteTransposeInKey", [](MainWindow&, std::vector<seq::Note> const& notes, seq::NoteToolContext const& context)
+            add(items, L"NoteMenuKeyStepDown", hasNotes && hasKey, now(L"UndoNoteTransposeInKey", [](ClipEditorController&, std::vector<seq::Note> const& notes, seq::NoteToolContext const& context)
             {
                 return seq::TransposeInKey(notes, context, -1);
             }));
@@ -460,9 +461,9 @@ namespace winrt::midisequencer::implementation
 
             auto const voice = [&](wchar_t const* key, seq::VoicingKind kind)
             {
-                add(voicing.Items(), key, hasNotes, [kind](MainWindow& window)
+                add(voicing.Items(), key, hasNotes, [kind](ClipEditorController& window)
                 {
-                    auto const found = seq::FindClip(window.m_doc, window.m_editorClipId);
+                    auto const found = seq::FindClip(window.App().m_doc, window.ClipId());
 
                     if (found == nullptr)
                     {
@@ -475,7 +476,7 @@ namespace winrt::midisequencer::implementation
 
                     if (result.Empty())
                     {
-                        window.ShowMessage(res::GetString(L"NoteToolNoChords"));
+                        window.App().ShowMessage(res::GetString(L"NoteToolNoChords"));
                         return;
                     }
 
@@ -503,9 +504,9 @@ namespace winrt::midisequencer::implementation
             add(items, L"NoteMenuVibrato", hasNotes, tool(NoteTool::Vibrato));
 
             auto const bends = clip != nullptr && std::any_of(clip->Events.begin(), clip->Events.end(), [](seq::ClipEvent const& event) { return seq::PerNotePitchBendOf(event).has_value(); });
-            add(items, L"NoteMenuRemoveBends", hasNotes && bends, [](MainWindow& window)
+            add(items, L"NoteMenuRemoveBends", hasNotes && bends, [](ClipEditorController& window)
             {
-                if (auto const found = seq::FindClip(window.m_doc, window.m_editorClipId); found != nullptr)
+                if (auto const found = seq::FindClip(window.App().m_doc, window.ClipId()); found != nullptr)
                 {
                     window.ApplyExpression(std::wstring{ res::GetString(L"UndoNoteRemoveBends") }, seq::RemovePerNoteBend(found->Events, window.NoteToolTargets()));
                 }
@@ -522,7 +523,7 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    void MainWindow::ShowNoteToolsContextMenu(foundation::Point position) noexcept
+    void ClipEditorController::ShowNoteToolsContextMenu(foundation::Point position) noexcept
     {
         try
         {
@@ -535,7 +536,7 @@ namespace winrt::midisequencer::implementation
 
             // Cut, copy and paste first, with paste at the point clicked (MainWindowNoteClipboard.cpp).
             auto const clicked = std::max<int64_t>(0, static_cast<int64_t>(std::floor(m_roll.TickAtX(position.X))));
-            AppendNoteClipboardItems(menu.Items(), seq::SnapTick(clicked, std::max<int64_t>(1, SnapGrid())));
+            AppendNoteClipboardItems(menu.Items(), seq::SnapTick(clicked, std::max<int64_t>(1, App().SnapGrid())));
             menu.Items().Append(controls::MenuFlyoutSeparator{});
 
             for (auto const& [kind, key] : std::array<std::pair<NoteMenu, wchar_t const*>, 5>{ {
@@ -558,7 +559,7 @@ namespace winrt::midisequencer::implementation
                 controls::MenuFlyoutItem remove{};
                 remove.Text(res::GetString(L"NoteMenuDelete"));
                 remove.KeyboardAcceleratorTextOverride(res::GetString(L"NoteMenuDeleteKeys"));
-                remove.Click([weak = get_weak()](auto&&, auto&&)
+                remove.Click([weak = WeakEditor()](auto&&, auto&&)
                 {
                     if (auto strong = weak.get())
                     {
@@ -578,20 +579,20 @@ namespace winrt::midisequencer::implementation
     // ---------------------------------------------------------------- running a tool
 
     _Use_decl_annotations_
-    seq::NoteToolContext MainWindow::NoteToolContextFor(seq::Clip const& clip, seq::TempoMap& tempo) const
+    seq::NoteToolContext ClipEditorController::NoteToolContextFor(seq::Clip const& clip, seq::TempoMap& tempo) const
     {
         seq::NoteToolContext context{};
-        context.Meter = &m_doc.Meter;
-        context.ClipStart = FirstPlacement(m_doc, clip.Id);
+        context.Meter = &App().m_doc.Meter;
+        context.ClipStart = FirstPlacement(App().m_doc, clip.Id);
 
-        if (!m_doc.Tempo.empty())
+        if (!App().m_doc.Tempo.empty())
         {
-            tempo = seq::TempoMap{ m_doc.Tempo };
+            tempo = seq::TempoMap{ App().m_doc.Tempo };
             context.Tempo = &tempo;
         }
 
         // The key and chords the roll shows, for the clip it shows.
-        if (clip.Id == m_editorClipId)
+        if (clip.Id == ClipId())
         {
             if (auto const& scale = m_roll.Scale(); scale.has_value())
             {
@@ -607,19 +608,19 @@ namespace winrt::midisequencer::implementation
         return context;
     }
 
-    std::vector<seq::Note> MainWindow::NoteToolTargets() const
+    std::vector<seq::Note> ClipEditorController::NoteToolTargets() const
     {
         if (!m_roll.Selection().empty())
         {
             return m_roll.Selection();
         }
 
-        auto const clip = seq::FindClip(m_doc, m_editorClipId);
+        auto const clip = seq::FindClip(App().m_doc, ClipId());
         return clip != nullptr ? clip->Notes : std::vector<seq::Note>{};
     }
 
     _Use_decl_annotations_
-    seq::NoteToolResult MainWindow::RunNoteTool(NoteTool tool, std::vector<seq::Note> const& notes, seq::NoteToolContext const& context) const
+    seq::NoteToolResult ClipEditorController::RunNoteTool(NoteTool tool, std::vector<seq::Note> const& notes, seq::NoteToolContext const& context) const
     {
         auto const& settings = m_noteTools;
 
@@ -633,7 +634,7 @@ namespace winrt::midisequencer::implementation
 
         case NoteTool::Groove:
         {
-            auto const source = seq::FindClip(m_doc, settings.GrooveClipId);
+            auto const source = seq::FindClip(App().m_doc, settings.GrooveClipId);
 
             if (source == nullptr || source->Notes.empty())
             {
@@ -641,8 +642,8 @@ namespace winrt::midisequencer::implementation
             }
 
             seq::NoteToolContext sourceContext{};
-            sourceContext.Meter = &m_doc.Meter;
-            sourceContext.ClipStart = FirstPlacement(m_doc, source->Id);
+            sourceContext.Meter = &App().m_doc.Meter;
+            sourceContext.ClipStart = FirstPlacement(App().m_doc, source->Id);
 
             auto const groove = seq::ExtractGroove(source->Notes, sourceContext, settings.GrooveGrid);
             return seq::ApplyGroove(notes, context, groove, settings.Groove);
@@ -697,13 +698,13 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    void MainWindow::ApplyNoteToolResult(std::wstring name, seq::NoteToolResult result) noexcept
+    void ClipEditorController::ApplyNoteToolResult(std::wstring name, seq::NoteToolResult result) noexcept
     {
         try
         {
             if (result.Empty())
             {
-                ShowMessage(res::GetString(L"NoteToolNothingToChange"));
+                App().ShowMessage(res::GetString(L"NoteToolNothingToChange"));
                 return;
             }
 
@@ -740,11 +741,11 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    void MainWindow::PreviewNoteTool(NoteTool tool, controls::TextBlock const& summary) noexcept
+    void ClipEditorController::PreviewNoteTool(NoteTool tool, controls::TextBlock const& summary) noexcept
     {
         try
         {
-            auto const clip = seq::FindClip(m_doc, m_editorClipId);
+            auto const clip = seq::FindClip(App().m_doc, ClipId());
 
             if (clip == nullptr)
             {
@@ -792,11 +793,11 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    void MainWindow::SelectNotesWith(seq::SelectSettings settings) noexcept
+    void ClipEditorController::SelectNotesWith(seq::SelectSettings settings) noexcept
     {
         try
         {
-            auto const clip = seq::FindClip(m_doc, m_editorClipId);
+            auto const clip = seq::FindClip(App().m_doc, ClipId());
 
             if (clip == nullptr)
             {
@@ -809,7 +810,7 @@ namespace winrt::midisequencer::implementation
 
             if (picked.empty())
             {
-                ShowMessage(res::GetString(L"NoteSelectNoneFound"));
+                App().ShowMessage(res::GetString(L"NoteSelectNoneFound"));
             }
 
             m_roll.SetSelection(std::move(picked));
@@ -819,11 +820,11 @@ namespace winrt::midisequencer::implementation
         MIDIAPP_CATCH_AND_LOG(L"Unable to select notes.")
     }
 
-    void MainWindow::MoveSelectionToNewTrack() noexcept
+    void ClipEditorController::MoveSelectionToNewTrack() noexcept
     {
         try
         {
-            auto const clip = seq::FindClip(m_doc, m_editorClipId);
+            auto const clip = seq::FindClip(App().m_doc, ClipId());
             auto const track = EditorTrack();
             auto const selection = m_roll.Selection();
 
@@ -843,9 +844,9 @@ namespace winrt::midisequencer::implementation
             moved.Lanes.clear();
             seq::SortClip(moved);
 
-            auto newTrack = seq::MakeTrack(m_doc, seq::NextName(m_doc, track->Name), false);
+            auto newTrack = seq::MakeTrack(App().m_doc, seq::NextName(App().m_doc, track->Name), false);
             newTrack.Destination = track->Destination;
-            newTrack.Slots.resize(m_doc.Scenes.size());
+            newTrack.Slots.resize(App().m_doc.Scenes.size());
 
             for (auto const& placement : track->Timeline)
             {
@@ -860,33 +861,33 @@ namespace winrt::midisequencer::implementation
             }
 
             auto const sourceTrackId = track->Id;
-            auto const tracksBefore = TracksBeforeEdit();
+            auto const tracksBefore = App().TracksBeforeEdit();
 
             // The pointers into the sequence aren't used after this: it's about to change.
             seq::ChangeList changes{};
-            auto notesOut = seq::MakeNoteChange(m_editorClipId, selection, {});
-            notesOut->Apply(m_doc);
+            auto notesOut = seq::MakeNoteChange(ClipId(), selection, {});
+            notesOut->Apply(App().m_doc);
             changes.push_back(std::move(notesOut));
 
             changes.push_back(seq::MakeClipPresenceChange(moved, true));
-            m_doc.Clips.push_back(std::move(moved));
+            App().m_doc.Clips.push_back(std::move(moved));
 
-            if (!InsertTrackAfter(m_doc.Tracks, sourceTrackId, newTrack))
+            if (!InsertTrackAfter(App().m_doc.Tracks, sourceTrackId, newTrack))
             {
-                m_doc.Tracks.push_back(std::move(newTrack));
+                App().m_doc.Tracks.push_back(std::move(newTrack));
             }
 
-            changes.push_back(TracksChange(tracksBefore));
+            changes.push_back(App().TracksChange(tracksBefore));
 
             m_roll.ClearSelection();
-            if (!Commit(std::wstring{ res::GetString(L"UndoMoveNotesToTrack") }, std::move(changes)))
+            if (!App().Commit(std::wstring{ res::GetString(L"UndoMoveNotesToTrack") }, std::move(changes)))
             {
                 return;
             }
 
             RefreshEditor();
-            InvalidateArrange();
-            ShowMessage(selection.size() == 1 ? res::GetString(L"MovedNoteToTrack") : res::FormatString(L"MovedNotesToTrackFormat", selection.size()));
+            App().InvalidateArrange();
+            App().ShowMessage(selection.size() == 1 ? res::GetString(L"MovedNoteToTrack") : res::FormatString(L"MovedNotesToTrackFormat", selection.size()));
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to move the notes to a new track.")
     }
@@ -894,9 +895,9 @@ namespace winrt::midisequencer::implementation
 // ---------------------------------------------------------------- glide and vibrato
 
     _Use_decl_annotations_
-    seq::ExpressionResult MainWindow::RunExpression(NoteTool tool) const
+    seq::ExpressionResult ClipEditorController::RunExpression(NoteTool tool) const
     {
-        auto const clip = seq::FindClip(m_doc, m_editorClipId);
+        auto const clip = seq::FindClip(App().m_doc, ClipId());
 
         if (clip == nullptr)
         {
@@ -912,11 +913,11 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    void MainWindow::ApplyExpression(std::wstring name, seq::ExpressionResult result) noexcept
+    void ClipEditorController::ApplyExpression(std::wstring name, seq::ExpressionResult result) noexcept
     {
         try
         {
-            auto const clip = seq::FindClip(m_doc, m_editorClipId);
+            auto const clip = seq::FindClip(App().m_doc, ClipId());
 
             if (clip == nullptr)
             {
@@ -925,19 +926,19 @@ namespace winrt::midisequencer::implementation
 
             if (result.Added == 0 && result.Removed == 0)
             {
-                ShowMessage(res::GetString(L"NoteToolNothingToChange"));
+                App().ShowMessage(res::GetString(L"NoteToolNothingToChange"));
                 return;
             }
 
             seq::ChangeList changes{};
             changes.push_back(seq::MakeClipEventsChange(clip->Id, clip->Events, std::move(result.Events)));
-            m_undo.ApplyAndCommit(m_doc, name, std::move(changes));
-            if (ShowRefusedEdit())
+            App().m_undo.ApplyAndCommit(App().m_doc, name, std::move(changes));
+            if (App().ShowRefusedEdit())
             {
                 return;
             }
 
-            DocumentChanged();
+            App().DocumentChanged();
             RefreshEditor();
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to change the clip's pitch bends.")
@@ -946,18 +947,18 @@ namespace winrt::midisequencer::implementation
     // ---------------------------------------------------------------- a tool's panel
 
     _Use_decl_annotations_
-    void MainWindow::ShowNoteTool(NoteTool tool) noexcept
+    void ClipEditorController::ShowNoteTool(NoteTool tool) noexcept
     {
         try
         {
-            auto const clip = seq::FindClip(m_doc, m_editorClipId);
+            auto const clip = seq::FindClip(App().m_doc, ClipId());
 
             if (clip == nullptr)
             {
                 return;
             }
 
-            auto const weak = get_weak();
+            auto const weak = WeakEditor();
             auto const [titleKey, helpKey] = TitleKeys(tool);
 
             controls::StackPanel panel{};
@@ -977,7 +978,7 @@ namespace winrt::midisequencer::implementation
                 block.Text(text);
                 block.TextWrapping(xaml::TextWrapping::Wrap);
                 block.FontSize(12);
-                block.Foreground(BrushFor(m_palette.Text2));
+                block.Foreground(App().BrushFor(App().m_palette.Text2));
                 panel.Children().Append(block);
                 return block;
             };
@@ -1162,9 +1163,9 @@ namespace winrt::midisequencer::implementation
                 auto& quantize = m_noteTools.Quantize;
 
                 // Opens on the snap grid the first time.
-                if (SnapGrid() > 0 && quantize.Grid == seq::QuantizeSettings{}.Grid)
+                if (App().SnapGrid() > 0 && quantize.Grid == seq::QuantizeSettings{}.Grid)
                 {
-                    quantize.Grid = SnapGrid();
+                    quantize.Grid = App().SnapGrid();
                 }
 
                 choice(L"NoteToolGrid", gridKeys, IndexOfTicks(GridChoices, quantize.Grid), [](NoteToolSettings& s, int32_t i) { s.Quantize.Grid = GridChoices[static_cast<size_t>(i)].Ticks; });
@@ -1195,7 +1196,7 @@ namespace winrt::midisequencer::implementation
                 automation::AutomationProperties::SetName(clips, res::GetString(L"NoteToolGrooveClip"));
                 int32_t selected{ -1 };
 
-                for (auto const& other : m_doc.Clips)
+                for (auto const& other : App().m_doc.Clips)
                 {
                     if (other.Id == clip->Id || other.Kind != seq::ClipKind::Notes || other.Notes.empty())
                     {
@@ -1580,7 +1581,7 @@ namespace winrt::midisequencer::implementation
             }
 
             // What it will do, and the buttons.
-            summary.Foreground(BrushFor(m_palette.Text2));
+            summary.Foreground(App().BrushFor(App().m_palette.Text2));
             panel.Children().Append(summary);
 
             controls::StackPanel buttons{};
@@ -1615,7 +1616,7 @@ namespace winrt::midisequencer::implementation
                     {
                         strong->ApplyExpression(std::wstring{ res::GetString(UndoNameKey(tool)) }, strong->RunExpression(tool));
                     }
-                    else if (auto const found = seq::FindClip(strong->m_doc, strong->m_editorClipId); found != nullptr)
+                    else if (auto const found = seq::FindClip(strong->App().m_doc, strong->ClipId()); found != nullptr)
                     {
                         seq::TempoMap tempo{};
                         auto const context = strong->NoteToolContextFor(*found, tempo);
@@ -1658,7 +1659,7 @@ namespace winrt::midisequencer::implementation
             });
 
             // Over the note inspector, so the notes it changes stay in sight.
-            auto const inspector = EditorInspector();
+            auto const inspector = Widgets().EditorInspector;
 
             if (inspector.ActualWidth() > 40)
             {
@@ -1670,7 +1671,7 @@ namespace winrt::midisequencer::implementation
             else
             {
                 flyout.Placement(primitives::FlyoutPlacementMode::BottomEdgeAlignedLeft);
-                flyout.ShowAt(NoteTimingButton());
+                flyout.ShowAt(Widgets().NoteTimingButton);
             }
 
             refresh();
@@ -1680,7 +1681,7 @@ namespace winrt::midisequencer::implementation
 
     // ---------------------------------------------------------------- strumming by dragging
 
-    void MainWindow::UseRollTool(seq::RollTool tool) noexcept
+    void ClipEditorController::UseRollTool(seq::RollTool tool) noexcept
     {
         try
         {
@@ -1692,24 +1693,24 @@ namespace winrt::midisequencer::implementation
 
             // Select, Draw, Erase and Preview are one group: one is always on. Strum is on its own,
             // and while it's on none of the four is.
-            EditorSelectToggle().IsChecked(tool == seq::RollTool::Select);
-            EditorDrawToggle().IsChecked(tool == seq::RollTool::Draw);
-            EditorEraseToggle().IsChecked(tool == seq::RollTool::Erase);
-            EditorPreviewToggle().IsChecked(tool == seq::RollTool::Preview);
-            NoteStrumToggle().IsChecked(tool == seq::RollTool::Strum);
+            Widgets().EditorSelectToggle.IsChecked(tool == seq::RollTool::Select);
+            Widgets().EditorDrawToggle.IsChecked(tool == seq::RollTool::Draw);
+            Widgets().EditorEraseToggle.IsChecked(tool == seq::RollTool::Erase);
+            Widgets().EditorPreviewToggle.IsChecked(tool == seq::RollTool::Preview);
+            Widgets().NoteStrumToggle.IsChecked(tool == seq::RollTool::Strum);
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to change the piano roll's tool.")
     }
 
     _Use_decl_annotations_
-    void MainWindow::OnNoteStrumToggleClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
+    void ClipEditorController::OnNoteStrumToggleClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
     {
-        auto const checked = NoteStrumToggle().IsChecked();
+        auto const checked = Widgets().NoteStrumToggle.IsChecked();
         UseRollTool(checked != nullptr && checked.GetBoolean() ? seq::RollTool::Strum : seq::RollTool::Draw);
     }
 
     _Use_decl_annotations_
-    bool MainWindow::StrumDragPressed(foundation::Point position) noexcept
+    bool ClipEditorController::StrumDragPressed(foundation::Point position) noexcept
     {
         try
         {
@@ -1720,7 +1721,7 @@ namespace winrt::midisequencer::implementation
                 m_roll.ClearPreview();
             }
 
-            auto const clip = seq::FindClip(m_doc, m_editorClipId);
+            auto const clip = seq::FindClip(App().m_doc, ClipId());
             auto const pressed = m_roll.NoteAt(position);
 
             if (clip == nullptr || !pressed.has_value())
@@ -1778,11 +1779,11 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    void MainWindow::StrumDragMoved(foundation::Point position) noexcept
+    void ClipEditorController::StrumDragMoved(foundation::Point position) noexcept
     {
         try
         {
-            auto const clip = seq::FindClip(m_doc, m_editorClipId);
+            auto const clip = seq::FindClip(App().m_doc, ClipId());
 
             if (!m_strumDrag.Active || clip == nullptr)
             {
@@ -1804,7 +1805,7 @@ namespace winrt::midisequencer::implementation
         MIDIAPP_CATCH_AND_LOG(L"Unable to show the strum.")
     }
 
-    void MainWindow::StrumDragReleased() noexcept
+    void ClipEditorController::StrumDragReleased() noexcept
     {
         try
         {
@@ -1821,10 +1822,10 @@ namespace winrt::midisequencer::implementation
             m_noteTools.Strum.SpreadTicks = drag.Settings.SpreadTicks;
             m_noteTools.Strum.Direction = drag.Settings.Direction;
 
-            if (auto const clip = seq::FindClip(m_doc, m_editorClipId); clip != nullptr && !m_doc.Tempo.empty())
+            if (auto const clip = seq::FindClip(App().m_doc, ClipId()); clip != nullptr && !App().m_doc.Tempo.empty())
             {
-                seq::TempoMap const tempo{ m_doc.Tempo };
-                auto const start = FirstPlacement(m_doc, clip->Id) + drag.ChordStart;
+                seq::TempoMap const tempo{ App().m_doc.Tempo };
+                auto const start = FirstPlacement(App().m_doc, clip->Id) + drag.ChordStart;
                 m_noteTools.Strum.SpreadMs = (tempo.SecondsAtTick(start + drag.Settings.SpreadTicks) - tempo.SecondsAtTick(start)) * 1000.0;
             }
 

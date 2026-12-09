@@ -11,6 +11,7 @@
 
 #include "pch.h"
 #include "MainWindow.xaml.h"
+#include "ClipEditorWidgets.h"
 
 #include "GeneratorDrawings.h"
 #include "GeneratorKinds.h"
@@ -66,20 +67,20 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    void MainWindow::AddLearnSettings(controls::StackPanel const& body, seq::Clip const& clip, GeneratorEdit const& edit)
+    void ClipEditorController::AddLearnSettings(controls::StackPanel const& body, seq::Clip const& clip, GeneratorEdit const& edit)
     {
         auto const& generator = *clip.Generator;
         auto const color = ClipColor(clip);
-        auto const weak = get_weak();
+        auto const weak = WeakEditor();
         auto const clipId = clip.Id;
-        auto const secondary = BrushFor(m_palette.Text3);
+        auto const secondary = App().BrushFor(App().m_palette.Text3);
 
         // ---- what it learned, round a circle
 
         auto graph = MakeGeneratorCanvas([weak, color](canvas::CanvasDrawingSession const& ds, float width, float height)
         {
             auto s = weak.get();
-            auto const found = s ? seq::FindClip(s->m_doc, s->m_editorClipId) : nullptr;
+            auto const found = s ? seq::FindClip(s->App().m_doc, s->ClipId()) : nullptr;
 
             if (found == nullptr || !found->Generator.has_value())
             {
@@ -106,7 +107,7 @@ namespace winrt::midisequencer::implementation
                 }
             }
 
-            seq::DrawLearnedMoves(ds, width, height, seq::LearnedMoves(settings), DegreeNames(settings), walk, playing, color, s->m_palette);
+            seq::DrawLearnedMoves(ds, width, height, seq::LearnedMoves(settings), DegreeNames(settings), walk, playing, color, s->App().m_palette);
         });
 
         graph.Width(300);
@@ -119,7 +120,7 @@ namespace winrt::midisequencer::implementation
         auto roll = MakeGeneratorCanvas([weak, color](canvas::CanvasDrawingSession const& ds, float width, float height)
         {
             auto s = weak.get();
-            auto const found = s ? seq::FindClip(s->m_doc, s->m_editorClipId) : nullptr;
+            auto const found = s ? seq::FindClip(s->App().m_doc, s->ClipId()) : nullptr;
 
             if (found == nullptr || !found->Generator.has_value())
             {
@@ -128,7 +129,7 @@ namespace winrt::midisequencer::implementation
 
             auto const settings = s->ShownPassSettings(*found, s->ShownGeneratorPass(*found));
             auto const stepTicks = std::max<int64_t>(1, settings.StepTicks);
-            auto const& meter = s->m_doc.Meter.empty() ? seq::MeterChange{} : s->m_doc.Meter.front();
+            auto const& meter = s->App().m_doc.Meter.empty() ? seq::MeterChange{} : s->App().m_doc.Meter.front();
 
             std::vector<seq::RollNote> notes{};
 
@@ -165,7 +166,7 @@ namespace winrt::midisequencer::implementation
             }
 
             seq::DrawRoll(ds, width, height, notes, found->Length, seq::TicksPerBar(meter), seq::TicksPerBeat(meter),
-                static_cast<uint8_t>(std::clamp(low, 0, 127)), static_cast<uint8_t>(std::clamp(high, 0, 127)), 0.0f, color, playing, s->m_palette);
+                static_cast<uint8_t>(std::clamp(low, 0, 127)), static_cast<uint8_t>(std::clamp(high, 0, 127)), 0.0f, color, playing, s->App().m_palette);
         });
 
         roll.Width(300);
@@ -177,7 +178,7 @@ namespace winrt::midisequencer::implementation
         {
             if (auto s = weak.get())
             {
-                auto const size = std::clamp(s->GeneratorPanel().ActualHeight() - 28.0 - 96.0 - 40.0 - 48.0, 220.0, 360.0);
+                auto const size = std::clamp(s->Widgets().GeneratorPanel.ActualHeight() - 28.0 - 96.0 - 40.0 - 48.0, 220.0, 360.0);
                 graph.Width(size);
                 graph.Height(size);
                 roll.Width(size);
@@ -192,7 +193,7 @@ namespace winrt::midisequencer::implementation
         auto const stepper = [&](wchar_t const* glyph, wchar_t const* nameKey, int64_t by)
         {
             controls::Button button{};
-            button.Style(RootGrid().Resources().Lookup(winrt::box_value(L"SubtleSmallButtonStyle")).as<xaml::Style>());
+            button.Style(ResourceRoot().Resources().Lookup(winrt::box_value(L"SubtleSmallButtonStyle")).as<xaml::Style>());
             button.Width(28);
             button.Padding(xaml::Thickness{ 0 });
 
@@ -207,7 +208,7 @@ namespace winrt::midisequencer::implementation
             button.Click([weak, by](auto&&, auto&&)
             {
                 auto s = weak.get();
-                auto const found = s ? seq::FindClip(s->m_doc, s->m_editorClipId) : nullptr;
+                auto const found = s ? seq::FindClip(s->App().m_doc, s->ClipId()) : nullptr;
 
                 if (found != nullptr)
                 {
@@ -269,6 +270,7 @@ namespace winrt::midisequencer::implementation
             auto const pending = typed != nullptr ? typed : std::make_shared<std::wstring>(generator.Text);
 
             controls::TextBox words{};
+            m_wordsBox = winrt::make_weak(words);
             words.Text(winrt::hstring{ *pending });
             words.MaxLength(static_cast<int32_t>(seq::MaximumGeneratorText));
             words.Width(360);
@@ -279,19 +281,20 @@ namespace winrt::midisequencer::implementation
             xaml::DispatcherTimer rest{};
             rest.Interval(TypingRest);
 
-            rest.Tick([weak, pending, document = m_document.Id(), clipId = clip.Id](foundation::IInspectable const& sender, auto&&)
+            rest.Tick([weak, pending, document = App().m_document.Id(), clipId = clip.Id](foundation::IInspectable const& sender, auto&&)
             {
                 sender.as<xaml::DispatcherTimer>().Stop();
 
-                if (auto s = weak.get(); s && !s->m_closing && document == s->m_document.Id() && s->m_editorClipId == clipId &&
+                if (auto s = weak.get(); s && !s->App().m_closing && document == s->App().m_document.Id() && s->ClipId() == clipId &&
                     s->m_generatorTextTimer == sender && s->m_generatorTextPending == pending)
                 {
                     s->EditGeneratorInPlace([text = *pending](seq::GeneratorSettings& edited) { edited.Text = text; });
                 }
             });
 
-            words.TextChanged([pending, rest](foundation::IInspectable const& sender, auto&&)
+            words.TextChanged([weak, pending, rest](foundation::IInspectable const& sender, auto&&)
             {
+                if (!weak.get()) { return; }
                 *pending = std::wstring{ sender.as<controls::TextBox>().Text() };
                 rest.Stop();
                 rest.Start();
@@ -309,7 +312,7 @@ namespace winrt::midisequencer::implementation
 
         {
             auto const repeats = AddGeneratorSection(settings, L"LearnRepeats");
-            auto value = Text(winrt::hstring{}, BrushFor(m_palette.Text2));
+            auto value = Text(winrt::hstring{}, App().BrushFor(App().m_palette.Text2));
             auto slider = MakeGeneratorSlider(res::GetString(L"LearnRepeats"), 100, generator.Keep, value, [edit](double chosen)
             {
                 edit([chosen](seq::GeneratorSettings& edited) { edited.Keep = static_cast<uint8_t>(std::clamp(std::lround(chosen), 0L, 100L)); });
@@ -335,19 +338,19 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    void MainWindow::AddWordsSettings(controls::StackPanel const& body, seq::Clip const& clip, GeneratorEdit const& edit)
+    void ClipEditorController::AddWordsSettings(controls::StackPanel const& body, seq::Clip const& clip, GeneratorEdit const& edit)
     {
         auto const& generator = *clip.Generator;
         auto const color = ClipColor(clip);
-        auto const weak = get_weak();
-        auto const secondary = BrushFor(m_palette.Text3);
+        auto const weak = WeakEditor();
+        auto const secondary = App().BrushFor(App().m_palette.Text3);
 
         // The words as notes, each with its letter over it. Worked out as it draws, so what's
         // typed shows straight away.
         auto drawing = MakeGeneratorCanvas([weak, color](canvas::CanvasDrawingSession const& ds, float width, float height)
         {
             auto s = weak.get();
-            auto const found = s ? seq::FindClip(s->m_doc, s->m_editorClipId) : nullptr;
+            auto const found = s ? seq::FindClip(s->App().m_doc, s->ClipId()) : nullptr;
 
             if (found == nullptr || !found->Generator.has_value())
             {
@@ -366,7 +369,7 @@ namespace winrt::midisequencer::implementation
             auto const count = std::max(steps, length <= steps ? length : steps);
             auto const playing = playingStep >= 0 ? from + playingStep : -1;
 
-            seq::DrawSpelling(ds, width, height, spelled, from, count, std::min(settings.LowNote, settings.HighNote), std::max(settings.LowNote, settings.HighNote), playing, color, s->m_palette);
+            seq::DrawSpelling(ds, width, height, spelled, from, count, std::min(settings.LowNote, settings.HighNote), std::max(settings.LowNote, settings.HighNote), playing, color, s->App().m_palette);
         });
 
         drawing.Height(190);
@@ -399,6 +402,7 @@ namespace winrt::midisequencer::implementation
         auto const pending = typed != nullptr ? typed : std::make_shared<std::wstring>(generator.Text);
 
         controls::TextBox words{};
+        m_wordsBox = winrt::make_weak(words);
         words.Text(winrt::hstring{ *pending });
         words.MaxLength(static_cast<int32_t>(seq::MaximumGeneratorText));
         words.FontSize(16);
@@ -412,19 +416,20 @@ namespace winrt::midisequencer::implementation
         xaml::DispatcherTimer rest{};
         rest.Interval(TypingRest);
 
-        rest.Tick([weak, pending, document = m_document.Id(), clipId = clip.Id](foundation::IInspectable const& sender, auto&&)
+        rest.Tick([weak, pending, document = App().m_document.Id(), clipId = clip.Id](foundation::IInspectable const& sender, auto&&)
         {
             sender.as<xaml::DispatcherTimer>().Stop();
 
-            if (auto s = weak.get(); s && !s->m_closing && document == s->m_document.Id() && s->m_editorClipId == clipId &&
+            if (auto s = weak.get(); s && !s->App().m_closing && document == s->App().m_document.Id() && s->ClipId() == clipId &&
                 s->m_generatorTextTimer == sender && s->m_generatorTextPending == pending)
             {
                 s->EditGeneratorInPlace([text = *pending](seq::GeneratorSettings& edited) { edited.Text = text; });
             }
         });
 
-        words.TextChanged([pending, rest](foundation::IInspectable const& sender, auto&&)
+        words.TextChanged([weak, pending, rest](foundation::IInspectable const& sender, auto&&)
         {
+            if (!weak.get()) { return; }
             *pending = std::wstring{ sender.as<controls::TextBox>().Text() };
             rest.Stop();
             rest.Start();
@@ -448,7 +453,7 @@ namespace winrt::midisequencer::implementation
         body.Children().Append(MakeGeneratorLayout(left, settings, side));
     }
 
-    void MainWindow::FlushGeneratorText() noexcept
+    void ClipEditorController::FlushGeneratorText() noexcept
     {
         try
         {
@@ -460,7 +465,7 @@ namespace winrt::midisequencer::implementation
             // Stopped first: the edit below comes back here.
             m_generatorTextTimer.Stop();
 
-            if (m_generatorTextPending != nullptr && m_generatorTextClip == m_editorClipId)
+            if (m_generatorTextPending != nullptr && m_generatorTextClip == ClipId())
             {
                 EditGeneratorInPlace([text = *m_generatorTextPending](seq::GeneratorSettings& edited) { edited.Text = text; });
             }
@@ -469,7 +474,7 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    std::shared_ptr<std::wstring> MainWindow::WordsStillTyped(std::wstring const& clipId) const noexcept
+    std::shared_ptr<std::wstring> ClipEditorController::WordsStillTyped(std::wstring const& clipId) const noexcept
     {
         try
         {
@@ -486,7 +491,7 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    void MainWindow::TrackTypedWords(xaml::DispatcherTimer const& timer, std::shared_ptr<std::wstring> pending, std::wstring const& clipId, bool waiting) noexcept
+    void ClipEditorController::TrackTypedWords(xaml::DispatcherTimer const& timer, std::shared_ptr<std::wstring> pending, std::wstring const& clipId, bool waiting) noexcept
     {
         try
         {

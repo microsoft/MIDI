@@ -303,6 +303,7 @@ namespace winrt::midisequencer::implementation
             auto result = seq::PrepareSongTransition(
                 [this]() { return TryFinishEventListEdits(); },
                 [this]() { return TryFinishMixerEdits(); });
+            if (result.IsDone()) { result = TryFinishClipEditorEdits(); }
             if (!result.IsDone())
             {
                 MIDIAPP_LOG_INFO(seq::DescribeForLog(L"song.prepareTransition", result).c_str());
@@ -1535,6 +1536,20 @@ namespace winrt::midisequencer::implementation
             }
 
             // Words still being typed go in the file too.
+            auto const finished = TryFinishClipEditorEdits();
+            if (!finished.IsDone())
+            {
+                if (finished.Status == seq::CommandStatus::NotAvailable)
+                {
+                    if (m_document.AutosaveWaits()) { m_autosaveTimer.Start(); }
+                }
+                else
+                {
+                    MIDIAPP_LOG_WARNING(seq::DescribeForLog(L"file.autosave", finished).c_str());
+                    ShowMessage(res::GetString(finished.MessageKey));
+                }
+                co_return;
+            }
             FlushGeneratorText();
 
             auto const path = m_path;
@@ -1901,7 +1916,7 @@ namespace winrt::midisequencer::implementation
             m_clipDrag.Pressed || m_tagDrag.Active || m_rowResize.Active || m_pointDrag.What != PointDrag::Kind::None ||
             m_harmonyDrag.Kind != HarmonyDragKind::None || m_meterDrag.Active ||
             m_ringDrag.Active || m_rangeDrag.Active || m_velocityDrag.Active || m_lifePaint.Active ||
-            m_roll.InGesture() || m_pattern.InGesture() || m_clipLanes.InGesture();
+            m_roll.InGesture() || m_pattern.InGesture() || m_clipLanes.InGesture() || ClipEditorPaneGestureActive();
     }
 
     seq::CommandResult MainWindow::Undo() noexcept
@@ -1915,6 +1930,8 @@ namespace winrt::midisequencer::implementation
 
             // Words still being typed, then a mixer change still waiting: the last things done, so
             // the first undone.
+            auto finished = TryFinishClipEditorEdits();
+            if (!finished.IsDone()) { return finished; }
             FlushGeneratorText();
             auto const recorded = RecordMixerEdit();
 
@@ -1962,6 +1979,8 @@ namespace winrt::midisequencer::implementation
 
             // Words still being typed, or a mixer change still waiting, are new edits, which leave
             // nothing to redo.
+            auto finished = TryFinishClipEditorEdits();
+            if (!finished.IsDone()) { return finished; }
             FlushGeneratorText();
             auto const recorded = RecordMixerEdit();
 
