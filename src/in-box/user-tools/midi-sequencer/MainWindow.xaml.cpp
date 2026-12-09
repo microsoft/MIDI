@@ -437,6 +437,7 @@ namespace winrt::midisequencer::implementation
     {
         try
         {
+            if (m_shellInputReady) { args.Handled(false); return; }
             using winrt::Windows::System::VirtualKey;
             using winrt::Windows::System::VirtualKeyModifiers;
 

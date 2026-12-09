@@ -38,6 +38,13 @@ void FocusRoutingTests::TheSetlistKeysWorkWhileTyping()
 
     // Only the keys a footswitch sends; Ctrl+F8 isn't one.
     VERIFY_IS_FALSE(Route(FocusArea::Main, FocusedPart::Other, RoutedKeys::F8, true) == KeyRoute::SetlistStep);
+    for (auto const chord : { KeyChord{ RoutedKeys::F7, false, true },
+        KeyChord{ RoutedKeys::F8, false, false, true }, KeyChord{ RoutedKeys::F8, false, false, false, true } })
+    {
+        VerifyRoute(KeyRoute::Shortcut, RouteKey({ FocusArea::Main, FocusedPart::Other }, chord));
+        VerifyRoute(KeyRoute::FocusedPart, RouteKey({ FocusArea::Main, FocusedPart::Text }, chord));
+    }
+    VerifyRoute(KeyRoute::SetlistStep, Route(FocusArea::EventList, FocusedPart::Text, RoutedKeys::F8));
 }
 
 void FocusRoutingTests::SpaceTogglesPickedPatternStepsOtherwisePlays()
@@ -75,6 +82,14 @@ void FocusRoutingTests::DeleteGoesToTheFocusedEditor()
     // The arrangement's selection: the window's Delete.
     VerifyRoute(KeyRoute::Shortcut, Route(FocusArea::Main, FocusedPart::Timeline, RoutedKeys::Delete));
     VerifyRoute(KeyRoute::Shortcut, Route(FocusArea::Main, FocusedPart::Other, RoutedKeys::Delete));
+    VerifyRoute(KeyRoute::FocusedPart, Route(FocusArea::EventList, FocusedPart::Other, RoutedKeys::Delete));
+    VerifyRoute(KeyRoute::FocusedPart, Route(FocusArea::EventList, FocusedPart::Other, 'A', true));
+    VerifyRoute(KeyRoute::FocusedPart, Route(FocusArea::EventList, FocusedPart::Other, 'F', true));
+    VerifyRoute(KeyRoute::FocusedPart, Route(FocusArea::EventList, FocusedPart::Other, RoutedKeys::Enter, true));
+    VerifyRoute(KeyRoute::FocusedPart, Route(FocusArea::EventList, FocusedPart::Other, RoutedKeys::F2));
+    VerifyRoute(KeyRoute::FocusedPart, Route(FocusArea::EventList, FocusedPart::Other, RoutedKeys::Home));
+    VerifyRoute(KeyRoute::FocusedPart, Route(FocusArea::EventList, FocusedPart::Other, RoutedKeys::Down));
+    VerifyRoute(KeyRoute::Shortcut, Route(FocusArea::EventList, FocusedPart::Other, KeyZ, true));
 }
 
 void FocusRoutingTests::ABoxKeepsCtrlKeysAndNothingElseDoes()

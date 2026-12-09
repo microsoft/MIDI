@@ -114,7 +114,7 @@ namespace winrt::midisequencer::implementation
                 {
                     auto s = weak.get();
 
-                    if (s && args.Key() == winrt::Windows::System::VirtualKey::Escape && !s->m_controlLearnTarget.empty())
+                    if (s && !s->m_shellInputReady && args.Key() == winrt::Windows::System::VirtualKey::Escape && !s->m_controlLearnTarget.empty())
                     {
                         s->StopControllerLearn(true);
                         args.Handled(true);

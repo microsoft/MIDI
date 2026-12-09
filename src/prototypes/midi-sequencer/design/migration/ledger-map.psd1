@@ -289,5 +289,7 @@
         'transport.positionDisplay' = 'MainWindow::ShowPositionEntry(root, context, complete) validates the captured host and song, parses the current meter and reports the actual dialog outcome'
         'track.addTrack' = 'MainWindow::AddTrack(false, context) uses the captured primary arrangement track for destination and insertion through the existing EditTracks operation'
         'arrange.deleteSelection' = 'MainWindow::RunEditCommand preserves captured tempo/automation, harmony, meter, notes and placement priority, with document/version checks before the existing deletion helpers'
+        'eventlist.eventList' = 'MainWindow::OpenShellPane(pane.eventList) opens or focuses the retained Event list through the guarded shell transition'
+        'stage.stageView' = 'MainWindow::RunStageF11 uses the captured originating focus to open or focus Stage, or toggle its full-screen presentation'
     }
 }

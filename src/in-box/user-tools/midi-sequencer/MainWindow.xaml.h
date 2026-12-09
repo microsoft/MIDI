@@ -83,6 +83,7 @@ namespace docking::ui
 {
     class DockManager;
     struct DockOptions;
+    struct PaneSpec;
 }
 
 namespace commandkit::ui
@@ -328,6 +329,13 @@ namespace winrt::midisequencer::implementation
         HWND WindowHandle() noexcept;
         void OnKeyboardAccelerator(_In_ input::KeyboardAccelerator const& sender, _In_ input::KeyboardAcceleratorInvokedEventArgs const& args);
         bool RunWindowShortcut(_In_ winrt::Windows::System::VirtualKey key, _In_ bool control);
+        void ConfigureShellInput(_Inout_ docking::ui::DockOptions& options);
+        void ConfigureShellPaneEscape(_Inout_ docking::ui::PaneSpec& pane);
+        void RetireLegacyAccelerators();
+        docking::ui::HostAppearanceCleanup AttachShellHostInput(_In_ controls::Grid const& root);
+        void HandleShellEscape(_In_ xaml::XamlRoot const& root, _In_ input::KeyRoutedEventArgs const& args);
+        xaml::XamlRoot ShellWindowRoot(_In_ docking::WindowId id) const;
+        std::shared_ptr<ClipEditorController> FocusedClipEditor(_In_ xaml::XamlRoot const& root) const;
 
         // ---- application commands (MainWindowCommands.cpp) ----
         void InitializeApplicationCommands(_Inout_ commandkit::CommandRegistry& registry, _In_ std::function<seq::CommandContext()> readContext);
@@ -1624,6 +1632,8 @@ namespace winrt::midisequencer::implementation
         std::vector<std::shared_ptr<commandkit::ui::ShortcutsView>> m_shortcutViews{};
         std::function<void()> m_refreshShellMenu{};
         std::map<docking::WindowId, winrt::weak_ref<xaml::Window>> m_shellHostWindows{};
+        bool m_shellInputReady{};
+        winrt::weak_ref<xaml::FrameworkElement> m_shellEventListRoot{};
         seq::CommandResult m_shellTransitionResult{};
         bool m_collectShellTransitionResults{ false };
         std::shared_ptr<docking::LayoutStore> m_shellLayoutStore{};

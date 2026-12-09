@@ -14,17 +14,55 @@
 
 #include "pch.h"
 #include "MainWindow.xaml.h"
+#include "DockManager.h"
 
 namespace winrt::midisequencer::implementation
 {
     seq::CommandContext MainWindow::ReadApplicationCommandContext()
     {
+        if (m_dockManager && m_dockManager->KeyWindow() != docking::NoWindow)
+        {
+            auto const root = ShellWindowRoot(m_dockManager->KeyWindow());
+            THROW_HR_IF(RO_E_CLOSED, !root);
+            return ReadApplicationCommandContext(root);
+        }
         return ReadApplicationCommandContext(Content() != nullptr ? Content().XamlRoot() : nullptr);
+    }
+
+    _Use_decl_annotations_
+    xaml::XamlRoot MainWindow::ShellWindowRoot(docking::WindowId id) const
+    {
+        auto const found = m_shellHostWindows.find(id);
+        auto const window = found != m_shellHostWindows.end() ? found->second.get() : nullptr;
+        auto const content = window ? window.Content() : nullptr;
+        return content ? content.XamlRoot() : nullptr;
+    }
+
+    _Use_decl_annotations_
+    std::shared_ptr<ClipEditorController> MainWindow::FocusedClipEditor(xaml::XamlRoot const& root) const
+    {
+        auto const focused = root ? input::FocusManager::GetFocusedElement(root) : nullptr;
+        for (auto current = focused.try_as<xaml::DependencyObject>(); current;
+            current = media::VisualTreeHelper::GetParent(current))
+        {
+            for (auto const& pane : m_editorPanes)
+            {
+                if (!pane->m_retired && pane->Root() == current && m_clipEditors.FindTarget(pane->m_target))
+                {
+                    return pane;
+                }
+            }
+        }
+        return {};
     }
 
     _Use_decl_annotations_
     seq::CommandContext MainWindow::ReadApplicationCommandContext(xaml::XamlRoot const& root)
     {
+        if (!m_closing)
+        {
+            if (auto const pane = FocusedClipEditor(root)) { return pane->CaptureContext(); }
+        }
         auto context = CaptureApplicationCommandContext();
         if (!m_closing)
         {
@@ -56,6 +94,11 @@ namespace winrt::midisequencer::implementation
             if (current == TransportBar())
             {
                 context.FocusedPane = L"bar.toolbar";
+                break;
+            }
+            if (current == m_shellEventListRoot.get())
+            {
+                context.FocusedPane = L"pane.eventList";
                 break;
             }
             if (current == MixerPanel())
@@ -123,6 +166,8 @@ namespace winrt::midisequencer::implementation
             }
 
             if (focused.try_as<controls::TextBox>() != nullptr ||
+                focused.try_as<controls::RichEditBox>() != nullptr ||
+                focused.try_as<controls::PasswordBox>() != nullptr ||
                 focused.try_as<controls::NumberBox>() != nullptr ||
                 focused.try_as<controls::ComboBox>() != nullptr)
             {
@@ -171,6 +216,16 @@ namespace winrt::midisequencer::implementation
             if (m_editorCanvas != nullptr && focused == m_editorCanvas)
             {
                 return EditorShowsPattern() ? seq::FocusedPart::PatternEditor : seq::FocusedPart::ClipEditor;
+            }
+
+            for (auto const& pane : m_editorPanes)
+            {
+                if (!pane->m_retired && pane->m_editorCanvas && focused == pane->m_editorCanvas &&
+                    m_clipEditors.FindTarget(pane->m_target))
+                {
+                    // Do not call Focus(): its non-canvas path calls this function.
+                    return pane->EditorShowsPattern() ? seq::FocusedPart::PatternEditor : seq::FocusedPart::ClipEditor;
+                }
             }
 
             if (m_scrollLauncherCanvas != nullptr && focused == m_scrollLauncherCanvas)

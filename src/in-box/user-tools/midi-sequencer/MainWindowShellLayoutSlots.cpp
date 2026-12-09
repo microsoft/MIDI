@@ -36,6 +36,7 @@ namespace winrt::midisequencer::implementation
             spec.id = id;
             spec.title = res::GetString(L"ShortcutPlaceClipEditor");
             spec.defaultPlace = seq::PlaceNewClipEditor;
+            ConfigureShellPaneEscape(spec);
             spec.create = [weak = get_weak(), expected = std::weak_ptr{ m_dockManager }, id]() -> xaml::UIElement
             {
                 auto const window = weak.get();

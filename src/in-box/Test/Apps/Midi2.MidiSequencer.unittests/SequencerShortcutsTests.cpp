@@ -180,7 +180,7 @@ void SequencerShortcutsTests::DocumentedKeysParseAndAreUnique()
         }
 
         VERIFY_IS_TRUE(*ShortcutPlaceResourceKey(entry.Place) != L'\0');
-        VERIFY_ARE_EQUAL(entry.Place == ShortcutPlace::EventList, !ShortcutPlaceFocus(entry.Place, entry.Kind).has_value());
+        VERIFY_IS_TRUE(ShortcutPlaceFocus(entry.Place, entry.Kind).has_value());
 
         for (size_t other = index + 1; other < documented.size(); ++other)
         {
@@ -416,9 +416,8 @@ void SequencerShortcutsTests::ViewKeepsTheSetlistKeysAndRefusesConflicts()
 
     commandkit::CommandRegistry empty{};
 
-    // F7 and F8 without Ctrl step the setlist first, so no other command can have them. Shift
-    // doesn't change that: the routing ignores it.
-    for (auto const keys : { L"F8", L"F7", L"Shift+F8" })
+    // Only unmodified F7 and F8 step the setlist.
+    for (auto const keys : { L"F8", L"F7" })
     {
         auto const note = ShortcutRefusalNote(empty, L"test.command", Keys(keys));
         VERIFY_IS_TRUE(note.has_value(), keys);
@@ -431,6 +430,11 @@ void SequencerShortcutsTests::ViewKeepsTheSetlistKeysAndRefusesConflicts()
     // Information never refuses: Ctrl+F8 is only left out of the Stage view, and Delete, once its
     // documented command is registered, is only kept by the parts that use it.
     VERIFY_IS_FALSE(ShortcutRefusalNote(empty, L"test.command", Keys(L"Ctrl+F8")).has_value());
+    for (auto const keys : { L"Shift+F8", L"Alt+F7", L"Win+F8" })
+    {
+        VERIFY_ARE_EQUAL(size_t{ 0 }, Count(ShortcutNotes(empty, L"test.command", Keys(keys)), ShortcutNoteKind::Footswitch));
+        VERIFY_IS_FALSE(ShortcutRefusalNote(empty, L"test.command", Keys(keys)).has_value());
+    }
     commandkit::CommandRegistry registered{};
     Add(registered, L"arrange.deleteSelection", L"Delete");
     VERIFY_IS_FALSE(ShortcutNotes(registered, L"test.command", Keys(L"Delete")).empty());
@@ -574,6 +578,7 @@ void SequencerShortcutsTests::StockSequencerAndDockingDefaultsDoNotConflict()
         { L"edit.undo", L"Ctrl+Z" }, { L"edit.cut", L"Ctrl+X" },
         { L"edit.copy", L"Ctrl+C" }, { L"edit.paste", L"Ctrl+V" },
         { L"edit.selectAll", L"Ctrl+A" }, { L"arrange.deleteSelection", L"Delete" },
+        { L"eventlist.eventList", L"Ctrl+E" }, { L"stage.stageView", L"F11" },
         { L"settings.open", L"Ctrl+Comma" }, { L"app.onlineHelp", L"F1" },
         { L"transport.playStop", L"Space" }, { L"transport.stop", L"Num 0" },
         { L"transport.goToStart", L"Home" }, { L"transport.goToSongEnd", L"End" },

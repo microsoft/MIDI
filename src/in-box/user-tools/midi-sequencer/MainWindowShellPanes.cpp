@@ -50,7 +50,9 @@ namespace winrt::midisequencer::implementation
         auto const inserted = m_shellHostWindows.emplace(target.id, host).second;
         THROW_HR_IF(E_UNEXPECTED, !inserted);
         auto remove = wil::scope_exit([&]() noexcept { m_shellHostWindows.erase(target.id); });
-        docking::ui::HostAppearanceCleanup cleanup = [weak = get_weak(), host, root, id = target.id, release]() mutable noexcept
+        auto inputCleanup = AttachShellHostInput(target.root);
+        auto removeInput = wil::scope_exit([&]() noexcept { if (inputCleanup) { inputCleanup(); } });
+        docking::ui::HostAppearanceCleanup cleanup = [weak = get_weak(), host, root, id = target.id, release, inputCleanup]() mutable noexcept
         {
             try
             {
@@ -59,8 +61,10 @@ namespace winrt::midisequencer::implementation
                     if (window->m_shellTerminalTeardown)
                     {
                         release = {};
+                        inputCleanup = {};
                         return;
                     }
+                    if (auto detach = std::exchange(inputCleanup, {})) { detach(); }
                     if (auto content = root.get())
                     {
                         auto const xamlRoot = content.XamlRoot();
@@ -79,6 +83,7 @@ namespace winrt::midisequencer::implementation
             MIDIAPP_CATCH_AND_LOG(L"Unable to release a shell host's appearance.")
         };
         remove.release();
+        removeInput.release();
         rollback.release();
         return cleanup;
     }

@@ -233,7 +233,9 @@ namespace midisequencer
         // The first chord, as the key routing sees it: it ignores Shift, Alt and the Windows key.
         midisequencer::KeyChord Routed(_In_ commandkit::KeyChord const& chord) noexcept
         {
-            return midisequencer::KeyChord{ chord.key, (chord.modifiers & commandkit::Ctrl) != 0 };
+            return midisequencer::KeyChord{ chord.key, (chord.modifiers & commandkit::Ctrl) != 0,
+                (chord.modifiers & commandkit::Shift) != 0, (chord.modifiers & commandkit::Alt) != 0,
+                (chord.modifiers & commandkit::Win) != 0 };
         }
 
         std::optional<commandkit::KeyChord> FirstChord(_In_ std::wstring_view keys)
@@ -289,7 +291,8 @@ namespace midisequencer
     {
         if (place == ShortcutPlace::EventList)
         {
-            return std::nullopt;
+            return FocusState{ FocusArea::EventList,
+                kind == ShortcutKind::Typing ? FocusedPart::Text : FocusedPart::PageKeys, false };
         }
 
         auto const in = [](FocusedPart part) { return FocusState{ FocusArea::Main, part, false }; };

@@ -315,6 +315,8 @@ namespace midisequencer
         ShowPositionEntry,
         AddTrack,
         DeleteArrangementSelection,
+        ShowEventList,
+        ShowStageView,
     };
 
     bool IsNativeTextCommand(_In_ ApplicationCommand operation) noexcept;
