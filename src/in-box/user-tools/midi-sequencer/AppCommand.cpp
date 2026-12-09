@@ -326,10 +326,24 @@ namespace midisequencer
                 .Operation = ApplicationCommand::ShowSequenceInfo, .NameKey = L"CommandNameSequenceInfo", .GroupKey = L"CommandGroupSequence", .HasDialog = true },
             CommandInfo{ .Id = L"clock.clock", .Scope = CommandScope::Window,
                 .Operation = ApplicationCommand::ShowClock, .NameKey = L"CommandNameClock", .GroupKey = L"CommandGroupStudio", .HasDialog = true },
+            CommandInfo{ .Id = L"studio.setup", .Scope = CommandScope::Window,
+                .Operation = ApplicationCommand::ShowStudioSetup, .NameKey = L"CommandNameStudioSetup", .GroupKey = L"CommandGroupStudio", .HasDialog = true },
             CommandInfo{ .Id = L"app.onlineHelp", .Scope = CommandScope::Window,
                 .Operation = ApplicationCommand::OnlineHelp, .NameKey = L"CommandNameOnlineHelp", .GroupKey = L"CommandGroupHelp" },
             CommandInfo{ .Id = L"app.about", .Scope = CommandScope::Window,
                 .Operation = ApplicationCommand::About, .NameKey = L"CommandNameAbout", .GroupKey = L"CommandGroupHelp", .HasDialog = true },
+            CommandInfo{ .Id = L"settings.set", .Scope = CommandScope::Window,
+                .Operation = ApplicationCommand::SetSetting, .NameKey = L"CommandNameSetSetting", .GroupKey = L"CommandGroupSettings", .AcceptsPath = true },
+            CommandInfo{ .Id = L"settings.reset", .Scope = CommandScope::Window,
+                .Operation = ApplicationCommand::ResetSetting, .NameKey = L"CommandNameResetSetting", .GroupKey = L"CommandGroupSettings", .AcceptsPath = true },
+            CommandInfo{ .Id = L"settings.alwaysOnTop", .Scope = CommandScope::Window,
+                .Operation = ApplicationCommand::SetAlwaysOnTop, .NameKey = L"AlwaysOnTopName", .GroupKey = L"CommandGroupSettings", .AcceptsOn = true },
+            CommandInfo{ .Id = L"app.alwaysOnTop", .Scope = CommandScope::Window,
+                .Operation = ApplicationCommand::SetAlwaysOnTop, .NameKey = L"AlwaysOnTopName", .GroupKey = L"CommandGroupView", .AcceptsOn = true },
+            CommandInfo{ .Id = L"harmony.romanNumerals", .Scope = CommandScope::Window,
+                .Operation = ApplicationCommand::SetRomanNumerals, .NameKey = L"RomanNumeralsHeader", .GroupKey = L"CommandGroupSequence", .AcceptsOn = true },
+            CommandInfo{ .Id = L"settings.open", .Scope = CommandScope::Window,
+                .Operation = ApplicationCommand::ShowSettings, .NameKey = L"CommandNameSettings", .GroupKey = L"CommandGroupSettings", .HasDialog = true },
         };
     }
 
@@ -352,6 +366,13 @@ namespace midisequencer
     }
 
     _Use_decl_annotations_
+    bool IsSettingsCommand(ApplicationCommand operation) noexcept
+    {
+        return operation == ApplicationCommand::SetSetting || operation == ApplicationCommand::ResetSetting ||
+            operation == ApplicationCommand::SetAlwaysOnTop || operation == ApplicationCommand::SetRomanNumerals;
+    }
+
+    _Use_decl_annotations_
     bool UsesShellCommand(ApplicationCommand operation, CommandContext const& context) noexcept
     {
         switch (operation)
@@ -360,8 +381,10 @@ namespace midisequencer
         case ApplicationCommand::ShowRemoteControl:
         case ApplicationCommand::ShowSequenceInfo:
         case ApplicationCommand::ShowClock:
+        case ApplicationCommand::ShowStudioSetup:
         case ApplicationCommand::OnlineHelp:
         case ApplicationCommand::About:
+        case ApplicationCommand::ShowSettings:
             return true;
         default:
             return context.Focus == FocusedPart::Text && IsNativeTextCommand(operation);
@@ -482,6 +505,18 @@ namespace midisequencer
         }
 
         return StaleReason::None;
+    }
+
+    _Use_decl_annotations_
+    StaleReason CheckDialogDocumentContext(
+        Sequence const& sequence, DocumentId openDocument, uint64_t openVersion,
+        CommandContext const& context, DialogContextScope scope)
+    {
+        if (scope == DialogContextScope::Host) { return StaleReason::None; }
+        return CheckPreconditions(sequence, openDocument, openVersion, {
+            .Document = context.Document,
+            .Version = scope == DialogContextScope::Document ? std::nullopt : std::optional{ context.DocumentVersion },
+        });
     }
 
     _Use_decl_annotations_

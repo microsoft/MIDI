@@ -356,6 +356,12 @@ namespace winrt::midisequencer::implementation
 
                 ShowRowForKeyboard(**current);
                 AnnounceKeyboardCursor(false);
+
+                if (m_editorClipId == track->Timeline[pick].ClipId)
+                {
+                    OpenClipInEditor(track->Timeline[pick].ClipId, track->Id, track->Timeline[pick].RuntimeId);
+                }
+
                 break;
             }
 
@@ -365,7 +371,7 @@ namespace winrt::midisequencer::implementation
 
                 if (track != nullptr && m_selectedPlacement < track->Timeline.size())
                 {
-                    OpenClipInEditor(track->Timeline[m_selectedPlacement].ClipId, track->Id);
+                    OpenClipInEditor(track->Timeline[m_selectedPlacement].ClipId, track->Id, track->Timeline[m_selectedPlacement].RuntimeId);
                 }
                 else
                 {

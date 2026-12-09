@@ -111,6 +111,9 @@ namespace midisequencer
         // Failed: what went wrong, for the log. Not shown, so not localized.
         std::wstring Detail{};
 
+        // The operation already displayed its reason. Completion and logging still happen.
+        bool MessageShown{ false };
+
         bool IsDone() const noexcept { return Status == CommandStatus::Done; }
     };
 
@@ -295,11 +298,18 @@ namespace midisequencer
         RecordPerformance,
         ShowSequenceInfo,
         ShowClock,
+        ShowStudioSetup,
         OnlineHelp,
         About,
+        SetSetting,
+        ResetSetting,
+        SetAlwaysOnTop,
+        SetRomanNumerals,
+        ShowSettings,
     };
 
     bool IsNativeTextCommand(_In_ ApplicationCommand operation) noexcept;
+    bool IsSettingsCommand(_In_ ApplicationCommand operation) noexcept;
     bool UsesShellCommand(_In_ ApplicationCommand operation, _In_ CommandContext const& context) noexcept;
 
     // A canonical operation (section 3.1): the one call that every way of asking for it uses, under
@@ -389,6 +399,20 @@ namespace midisequencer
         _In_ DocumentId openDocument,
         _In_ uint64_t openVersion,
         _In_ EditPreconditions const& preconditions);
+
+    enum class DialogContextScope : uint8_t
+    {
+        DocumentVersion,
+        Document,
+        Host,
+    };
+
+    StaleReason CheckDialogDocumentContext(
+        _In_ Sequence const& sequence,
+        _In_ DocumentId openDocument,
+        _In_ uint64_t openVersion,
+        _In_ CommandContext const& context,
+        _In_ DialogContextScope scope);
 
     // Withdraws only this drag's provisional length before a dialog can suspend. Other edits
     // and track ordering are left alone. A length changed by someone else is not overwritten.

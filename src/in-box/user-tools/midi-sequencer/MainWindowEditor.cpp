@@ -51,7 +51,7 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    void MainWindow::OpenClipInEditor(std::wstring clipId, std::wstring trackId) noexcept
+    void MainWindow::OpenClipInEditor(std::wstring clipId, std::wstring trackId, seq::PlacementId placement) noexcept
     {
         try
         {
@@ -61,34 +61,39 @@ namespace winrt::midisequencer::implementation
                 FlushGeneratorText();
             }
 
-            auto const clip = seq::FindClip(m_doc, clipId);
-
-            if (clip == nullptr)
+            if (m_clipEditors.Document() != m_document.Id())
             {
+                m_clipEditors.Reset(m_document.Id());
+            }
+            auto const changed = m_editorClipId != clipId;
+            if (changed) { SaveClipEditorView(); }
+
+            auto const problem = m_clipEditors.Open(m_doc, { m_document.Id(), clipId, trackId, placement });
+            if (problem != seq::StaleReason::None)
+            {
+                auto const result = seq::CommandStale(problem);
+                MIDIAPP_LOG_INFO(seq::DescribeForLog(L"clip.openEditor", result).c_str());
+                ShowMessage(res::GetString(result.MessageKey));
                 return;
             }
-
-            auto const changed = m_editorClipId != clipId;
-
-            // What another clip's preview started doesn't go on under this one.
             if (changed)
             {
                 StopEditorPreview();
             }
 
             m_editorClipId = clipId;
-            m_editorTrackId = trackId;
+            m_editorTrackId = m_clipEditors.Find(m_document.Id(), clipId)->Context.TrackId;
 
             EditorPanel().Visibility(xaml::Visibility::Visible);
 
-            RefreshEditor();
-
-            if (changed && m_editorCanvas != nullptr && m_editorCanvas.ActualHeight() > 1)
+            if (changed)
             {
-                OpenRollView();
+                RestoreClipEditorView();
             }
-
-            InvalidateEditor();
+            else
+            {
+                RefreshEditor();
+            }
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to open a clip in the editor.")
     }
@@ -106,6 +111,7 @@ namespace winrt::midisequencer::implementation
                 m_auditioning.reset();
             }
 
+            m_clipEditors.Close(m_document.Id(), m_editorClipId);
             m_editorClipId.clear();
             m_editorTrackId.clear();
             m_roll.SetClip(nullptr, seq::Color{});
@@ -546,17 +552,15 @@ namespace winrt::midisequencer::implementation
                         pass = view->second.Pass;
                     }
                 }
-                else if (auto const track = EditorTrack(); track != nullptr)
+                else if (auto const tab = m_clipEditors.Find(m_document.Id(), m_editorClipId))
                 {
-                    for (auto const& placement : track->Timeline)
+                    if (auto const placement = tab->PlaybackPlacement(m_doc); placement && m_position >= placement->Tick)
                     {
-                        auto const length = placement.Length > 0 ? placement.Length : clip->Length;
-
-                        if (placement.ClipId == m_editorClipId && m_position >= placement.Tick && m_position < placement.Tick + length)
+                        auto const offset = m_position - placement->Tick;
+                        if (offset < (placement->Length > 0 ? placement->Length : clip->Length))
                         {
-                            playhead = (m_position - placement.Tick) % clip->Length;
-                            pass = static_cast<uint64_t>((m_position - placement.Tick) / clip->Length);
-                            break;
+                            playhead = offset % clip->Length;
+                            pass = static_cast<uint64_t>(offset / clip->Length);
                         }
                     }
                 }

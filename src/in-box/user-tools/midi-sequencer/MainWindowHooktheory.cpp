@@ -31,24 +31,15 @@ namespace res = ::midisequencer::resources;
 
 namespace winrt::midisequencer::implementation
 {
-    // Where the open clip starts in the song: where it's first placed on its track.
+    // An unplaced clip uses the song cursor; linked clips keep their exact placement.
     int64_t MainWindow::EditorClipSongTick() const noexcept
     {
-        try
+        if (auto const tab = m_clipEditors.Find(m_document.Id(), m_editorClipId))
         {
-            if (auto const track = EditorTrack(); track != nullptr)
+            if (auto const placement = tab->PlaybackPlacement(m_doc))
             {
-                for (auto const& placement : track->Timeline)
-                {
-                    if (placement.ClipId == m_editorClipId)
-                    {
-                        return placement.Tick;
-                    }
-                }
+                return placement->Tick;
             }
-        }
-        catch (...)
-        {
         }
 
         return std::max<int64_t>(0, m_position);

@@ -140,26 +140,8 @@ namespace winrt::midisequencer::implementation
                     }
 
                     auto const& pattern = *clip->Pattern;
-                    auto const clipId = clip->Id;
-
                     // Each change is one undo step, after the control's event, on the pattern it was opened for.
-                    auto const edit = [weak, clipId](std::function<void(seq::PatternSettings&)> change)
-                    {
-                        if (auto s = weak.get())
-                        {
-                            s->DispatcherQueue().TryEnqueue([weak, clipId, change]()
-                            {
-                                try
-                                {
-                                    if (auto t = weak.get(); t && t->m_editorClipId == clipId)
-                                    {
-                                        t->EditPattern(std::wstring{ res::GetString(L"UndoPatternDynamics") }, change);
-                                    }
-                                }
-                                MIDIAPP_CATCH_AND_LOG(L"Unable to change the pattern's dynamics.")
-                            });
-                        }
-                    };
+                    auto const edit = strong->DeferredPatternChange(std::wstring{ res::GetString(L"UndoPatternDynamics") });
 
                     // A number box that sets one of the pattern's amounts.
                     auto const amount = [&edit](wchar_t const* headerKey, wchar_t const* helpKey, uint8_t minimum, uint8_t maximum, uint8_t value, uint8_t seq::PatternSettings::* field)
@@ -442,6 +424,7 @@ namespace winrt::midisequencer::implementation
         seq::CommandCompletion complete)
     {
         auto strong = get_strong();
+        bool published{ false };
         try
         {
             auto command = context ? std::move(*context) : CaptureEditCommandContext(CaptureApplicationCommandContext());
@@ -476,7 +459,7 @@ namespace winrt::midisequencer::implementation
             auto const text = seq::PatternLaneText(*copy, name);
             winrt::Windows::ApplicationModel::DataTransfer::DataPackage package{};
             package.SetText(text);
-            auto const published = co_await seq::clipboard::PublishAsync(std::move(package));
+            published = co_await seq::clipboard::PublishAsync(std::move(package));
             auto result = seq::FinishClipboardCommand(published, false, [&]()
             {
                 return CheckEditCommandContext(command, true, false);
@@ -497,8 +480,9 @@ namespace winrt::midisequencer::implementation
             co_return;
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to copy the lane.")
-        ShowMessage(res::GetString(seq::ClipboardCopyFailedMessageKey));
-        complete(seq::ClipboardPublicationFailed(false));
+        auto failure = seq::ClipboardCommandFailed(published, false);
+        ShowMessage(res::GetString(failure.MessageKey));
+        complete(std::move(failure));
     }
 
     _Use_decl_annotations_
@@ -576,26 +560,8 @@ namespace winrt::midisequencer::implementation
         auto const laneId = pattern.Lanes[laneIndex].Id;
         auto const hasSteps = !pattern.Lanes[laneIndex].Steps.empty();
         auto const note = pattern.Mode == seq::PatternMode::Melodic ? m_pattern.NextNote() : pattern.Lanes[laneIndex].Note;
-        auto weak = get_weak();
-
         // Run from the menu, after it has closed.
-        auto const later = [weak](std::function<void(MainWindow&)> action)
-        {
-            if (auto strong = weak.get())
-            {
-                strong->DispatcherQueue().TryEnqueue([weak, action]()
-                {
-                    try
-                    {
-                        if (auto again = weak.get())
-                        {
-                            action(*again);
-                        }
-                    }
-                    MIDIAPP_CATCH_AND_LOG(L"Unable to change the lane.")
-                });
-            }
-        };
+        auto const later = DeferClipEditorAction();
 
         auto const item = [&menu](wchar_t const* textKey, wchar_t const* helpKey, wchar_t const* glyph, wchar_t const* keysKey, bool enabled, std::function<void()> action)
         {

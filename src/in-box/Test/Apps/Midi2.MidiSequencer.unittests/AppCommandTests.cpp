@@ -429,7 +429,13 @@ void AppCommandTests::RegisteredCommandsUseTheCanonicalHandler()
         if (mapped.Operation == ApplicationCommand::None) { continue; }
         VERIFY_IS_NOT_NULL(registry.Find(std::wstring{ mapped.Id }));
         VERIFY_IS_TRUE(registry.WhyNot(std::wstring{ mapped.Id }).empty());
-        auto invocation = bindings.Invoke(mapped.Id, commandkit::Source::Menu);
+        ApplicationCommandArguments arguments{};
+        if (mapped.Operation == ApplicationCommand::SetSetting || mapped.Operation == ApplicationCommand::ResetSetting)
+        {
+            arguments.Path = L"settings.showRomanNumerals";
+        }
+        if (mapped.Operation == ApplicationCommand::SetSetting) { arguments.Value = commandkit::Value{ true }; }
+        auto invocation = bindings.Invoke(mapped.Id, commandkit::Source::Menu, std::move(arguments));
         VERIFY_IS_TRUE(invocation->Result.has_value());
         VERIFY_IS_TRUE(invocation->Result->IsDone());
         VERIFY_ARE_EQUAL(static_cast<int>(commandkit::RunState::Done), static_cast<int>(invocation->Run->State()));
@@ -650,19 +656,29 @@ void AppCommandTests::ShellCommandsWaitForTheirRealCompletion()
 
     // A window command doesn't need a native text lease just because a text box had focus.
     host.Current.Focus = FocusedPart::Text;
-    for (auto const id : { L"file.closeWindow", L"remote.remoteControl", L"provenance.sequenceInfo" })
+    auto reportedFailure = CommandFailed(L"CommandFailedSequenceInfo", L"The commit refusal was already shown.");
+    reportedFailure.MessageShown = true;
+    for (auto const id : { L"file.closeWindow", L"remote.remoteControl", L"provenance.sequenceInfo", L"settings.open", L"studio.setup" })
     {
         for (auto const& result : { CommandCanceled(CanceledReason::Person), CommandCanceled(CanceledReason::Closing),
             CommandStale(StaleReason::ObjectGone), CommandStale(StaleReason::DocumentChanged), CommandStale(StaleReason::VersionChanged),
-            CommandNotAvailable(CommandShellMessageKey), CommandFailed(UnexpectedFailureMessageKey, L"dialog failed"), CommandDone() })
+            CommandNotAvailable(CommandShellMessageKey), CommandFailed(UnexpectedFailureMessageKey, L"dialog failed"), reportedFailure, CommandDone() })
         {
-            auto invocation = bindings.InvokeInContext(id, commandkit::Source::Menu, host.Current);
+            auto captured = host.Current;
+            if (std::wstring_view{ id } == L"settings.open" || std::wstring_view{ id } == L"studio.setup")
+            {
+                captured.Document = NoDocument;
+                captured.DocumentVersion = 0;
+            }
+            auto invocation = bindings.InvokeInContext(id, commandkit::Source::Menu, captured);
             VERIFY_IS_FALSE(invocation->Result.has_value());
             VERIFY_IS_FALSE(invocation->Run->Finished());
             finish(result);
             VERIFY_IS_TRUE(invocation->Result->Status == result.Status);
             VERIFY_IS_TRUE(invocation->Result->WhyCanceled == result.WhyCanceled);
             VERIFY_IS_TRUE(invocation->Result->WhyStale == result.WhyStale);
+            VERIFY_ARE_EQUAL(result.MessageShown, invocation->Result->MessageShown);
+            VERIFY_ARE_EQUAL(result.MessageShown, host.Results.back().MessageShown);
             auto const count = host.Results.size();
             finish(CommandDone());
             VERIFY_ARE_EQUAL(count, host.Results.size());
@@ -718,6 +734,51 @@ void AppCommandTests::AboutKeepsItsCapturedHost()
     VERIFY_IS_TRUE(later->Result->IsDone());
     VERIFY_ARE_EQUAL(size_t{ 0 }, reads);
     VERIFY_IS_TRUE(host.Requests.empty());
+}
+
+void AppCommandTests::RemoteDialogAllowsSongChangesAfterOpening()
+{
+    Sequence sequence{};
+    auto const context = WithSong();
+    VERIFY_IS_TRUE(CheckDialogDocumentContext(sequence, Open, context.DocumentVersion, context,
+        DialogContextScope::DocumentVersion) == StaleReason::None);
+    VERIFY_IS_TRUE(CheckDialogDocumentContext(sequence, Open, context.DocumentVersion + 1, context,
+        DialogContextScope::DocumentVersion) == StaleReason::VersionChanged);
+    VERIFY_IS_TRUE(CheckDialogDocumentContext(sequence, Open + 1, context.DocumentVersion, context,
+        DialogContextScope::DocumentVersion) == StaleReason::DocumentChanged);
+    VERIFY_IS_TRUE(CheckDialogDocumentContext(sequence, Open, context.DocumentVersion + 1, context,
+        DialogContextScope::Host) == StaleReason::None);
+    VERIFY_IS_TRUE(CheckDialogDocumentContext(sequence, Open + 1, context.DocumentVersion + 1, context,
+        DialogContextScope::Host) == StaleReason::None);
+}
+
+void AppCommandTests::SequenceInfoKeepsTypedEditsAcrossVersionChanges()
+{
+    PlacementIdSource ids{};
+    AppDocument document{};
+    document.Replace(Song(ids), {}, false);
+    auto context = WithSong();
+    context.Document = document.Id();
+    context.DocumentVersion = document.Version;
+    document.Song.Name = L"Changed while the dialog was open";
+    ++document.Version;
+    VERIFY_IS_TRUE(CheckDialogDocumentContext(document.Song, document.Id(), document.Version, context,
+        DialogContextScope::DocumentVersion) == StaleReason::VersionChanged);
+    VERIFY_IS_TRUE(CheckDialogDocumentContext(document.Song, document.Id(), document.Version, context,
+        DialogContextScope::Document) == StaleReason::None);
+    VERIFY_IS_TRUE(CheckDialogDocumentContext(document.Song, document.Id() + 1, document.Version, context,
+        DialogContextScope::Document) == StaleReason::DocumentChanged);
+
+    auto const beforeSave = document.Song.Name;
+    std::wstring const typed{ L"Typed in the dialog" };
+    ChangeList changes{};
+    changes.push_back(std::make_unique<SnapshotChange<std::wstring>>(
+        [](Sequence& sequence) { return &sequence.Name; }, beforeSave, typed, beforeSave.size() + typed.size()));
+    document.Song.Name = typed;
+    document.Undo.Commit(L"Sequence information", std::move(changes));
+    VERIFY_ARE_EQUAL(typed, document.Song.Name);
+    VERIFY_IS_TRUE(document.Journal.Undo(document.Song, nullptr).Result.IsDone());
+    VERIFY_ARE_EQUAL(beforeSave, document.Song.Name);
 }
 
 void AppCommandTests::ClipboardFailureKeepsTheSongAndHistory()
@@ -803,6 +864,52 @@ void AppCommandTests::PublishedCutRejectsAChangedTarget()
     VERIFY_IS_FALSE(document.Dirty);
     VERIFY_ARE_EQUAL(size_t{ 0 }, document.Journal.UndoEntryCount());
     VERIFY_ARE_EQUAL(size_t{ 0 }, document.Journal.RedoEntryCount());
+}
+
+void AppCommandTests::ClipboardFailureAfterPublicationDoesNotClaimNothingWasCut()
+{
+    for (bool const cut : { false, true })
+    {
+        PlacementIdSource ids{};
+        AppDocument document{};
+        document.Replace(Song(ids), {}, false);
+        auto const original = document.Song.Tracks[0].Timeline;
+        bool published{ false };
+        CommandResult failure{};
+        try
+        {
+            published = true;
+            auto const result = FinishClipboardCommand(published, cut, []() { return CommandDone(); }, [&]()
+            {
+                if (cut)
+                {
+                    auto before = document.Song.Tracks;
+                    document.Song.Tracks[0].Timeline.erase(document.Song.Tracks[0].Timeline.begin());
+                    ChangeList changes{};
+                    changes.push_back(MakeTracksChange(std::move(before), document.Song.Tracks));
+                    document.Undo.Commit(L"Cut", std::move(changes));
+                }
+                return CommandDone();
+            });
+            VERIFY_IS_TRUE(result.IsDone());
+            throw std::runtime_error("The result notification failed.");
+        }
+        catch (std::runtime_error const&)
+        {
+            failure = ClipboardCommandFailed(published, cut);
+        }
+        VERIFY_IS_TRUE(failure.Status == CommandStatus::Failed);
+        VERIFY_ARE_EQUAL(std::wstring{ UnexpectedFailureMessageKey }, failure.MessageKey);
+        VERIFY_ARE_EQUAL(cut ? size_t{ 1 } : size_t{ 2 }, document.Song.Tracks[0].Timeline.size());
+        VERIFY_ARE_EQUAL(cut ? size_t{ 1 } : size_t{ 0 }, document.Journal.UndoEntryCount());
+        if (cut) { VERIFY_IS_TRUE(document.Journal.Undo(document.Song, nullptr).Result.IsDone()); }
+        VERIFY_IS_TRUE(document.Song.Tracks[0].Timeline == original);
+        VERIFY_ARE_EQUAL(original[0].RuntimeId, document.Song.Tracks[0].Timeline[0].RuntimeId);
+
+        auto const unpublished = ClipboardCommandFailed(false, cut);
+        VERIFY_IS_TRUE(unpublished.Status == CommandStatus::Failed);
+        VERIFY_ARE_EQUAL(std::wstring{ cut ? ClipboardCutFailedMessageKey : ClipboardCopyFailedMessageKey }, unpublished.MessageKey);
+    }
 }
 
 void AppCommandTests::HistoryNamesFollowTheCapturedTarget()

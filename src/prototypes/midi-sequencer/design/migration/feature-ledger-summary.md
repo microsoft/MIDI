@@ -32,15 +32,15 @@ This file is made by `New-FeatureLedger.ps1`. Do not edit it by hand.
 | F24 | Event list | 4 | 1 | 1 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 |
 | F25 | Clipboard | 29 | 1 | 0 | 3 | 6 | 0 | 8 | 0 | 0 | 0 | 11 |
 | F26 | Provenance | 3 | 1 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 |
-| F27 | Application behavior | 61 | 5 | 0 | 2 | 0 | 0 | 17 | 11 | 0 | 0 | 26 |
-| Total | | 774 | 147 | 6 | 62 | 179 | 18 | 181 | 60 | 26 | 13 | 82 |
+| F27 | Application behavior | 65 | 5 | 0 | 2 | 1 | 0 | 17 | 11 | 0 | 0 | 29 |
+| Total | | 778 | 147 | 6 | 62 | 180 | 18 | 181 | 60 | 26 | 13 | 85 |
 
 ## Rows by owner
 
 | Owner | Role | Rows |
 | --- | --- | ---: |
-| B | Shell and integration | 52 |
-| C | Application and commands | 324 |
+| B | Shell and integration | 54 |
+| C | Application and commands | 326 |
 | D | Settings and shortcuts | 67 |
 | E | Clip editors | 248 |
 | F | Mixer, Event list and Stage view | 83 |
@@ -49,7 +49,7 @@ This file is made by `New-FeatureLedger.ps1`. Do not edit it by hand.
 
 | Status | Rows |
 | --- | ---: |
-| not yet checked | 774 |
+| not yet checked | 778 |
 | checked in old UI | 0 |
 | checked in new UI | 0 |
 | not applicable | 0 |
@@ -60,9 +60,9 @@ Where each row's command ID comes from. `auto` and `curated` IDs are candidates.
 
 | Source | Rows |
 | --- | ---: |
-| auto | 602 |
-| curated | 103 |
-| mapped | 69 |
+| auto | 599 |
+| curated | 102 |
+| mapped | 77 |
 
 | Mapped ID | Operation | Rows |
 | --- | --- | ---: |
@@ -103,12 +103,19 @@ Where each row's command ID comes from. `auto` and `curated` IDs are candidates.
 | `edit.delete` | MainWindow::RunEditCommand uses ApplyRollEdit, EditPattern, DeleteSelectedChords or DeleteSelectedClips for the captured supported target; native text uses the shell lease | 1 |
 | `edit.selectAll` | MainWindow::RunEditCommand uses the open roll, SelectAllChords or SelectAllClips for the captured target; native text uses the shell lease | 1 |
 | `harmony.keyAndChords` | MainWindow::ShowHarmonyRow shows or creates the existing Key and chords row in one undo step | 1 |
-| `remote.remoteControl` | MainWindow::ShowRemoteControlDialog(root, context, complete) uses the captured host and song version; completion follows dismissal, teardown or failure; remote endpoint behavior and wire map stay unchanged | 2 |
+| `remote.remoteControl` | MainWindow::ShowRemoteControlDialog(root, context, complete) checks the captured song before display, then only closing and the captured host; completion follows dismissal, teardown or failure; the wire map stays unchanged | 2 |
 | `record.recordPerformance` | MainWindow::SetRecordPerformance applies the requested state using the existing performance recorder | 2 |
-| `provenance.sequenceInfo` | MainWindow::ShowSequenceInfo(root, context, complete) uses the captured host and song version; Save reports the existing Commit result, Cancel and stale work do not edit the song | 3 |
+| `provenance.sequenceInfo` | MainWindow::ShowSequenceInfo(root, context, complete) checks the captured version before display, then the host and same song; Save keeps background edits as its undo before-state and reports Commit failure without a second UI message | 3 |
 | `clock.clock` | ApplicationCommandShell::Run(ShowClock) opens the existing ShowClockDialog operation | 1 |
+| `studio.setup` | ApplicationCommandShell::Run(ShowStudioSetup) opens the captured-root Studio setup operation without requiring a song | 2 |
 | `app.onlineHelp` | ApplicationCommandShell::Run(OnlineHelp) opens the existing public Sequencer tool guide | 2 |
 | `app.about` | ApplicationCommandShell::Run(About) opens application information, separate from sequence information | 2 |
+| `settings.set` | RunSettingsCommand coerces the catalog value, calls ApplySequencerSetting and notifies the Settings store only on Done | 1 |
+| `settings.reset` | RunSettingsCommand applies catalog defaults through ApplySequencerSetting; tab reset skips the shared middle C default and stops on a refused step | 1 |
+| `settings.alwaysOnTop` | RunSettingsCommand(SetAlwaysOnTop) calls AppearanceSettingsAdapter::Change without a journal entry | 1 |
+| `app.alwaysOnTop` | Alias of settings.alwaysOnTop through RunSettingsCommand(SetAlwaysOnTop) | 1 |
+| `harmony.romanNumerals` | RunSettingsCommand(SetRomanNumerals) calls AppearanceSettingsAdapter::Change with settings.showRomanNumerals, creating a Settings entry rather than a song edit | 1 |
+| `settings.open` | ApplicationCommandShell::Run(ShowSettings) opens or focuses the nonmodal Settings window | 1 |
 
 ## Generators
 
@@ -120,11 +127,11 @@ None.
 
 ## Resource keys not found by the scanner
 
-The scanner didn't find 275 of 3435 keys in Resources.resw in any source file or x:Uid. That doesn't mean they're unused: code can build a key name at run time and look it up. Don't remove them because of this list. They're listed so they aren't lost, and they aren't part of the ledger.
+The scanner didn't find 276 of 3451 keys in Resources.resw in any source file or x:Uid. That doesn't mean they're unused: code can build a key name at run time and look it up. Don't remove them because of this list. They're listed so they aren't lost, and they aren't part of the ledger.
 
-`BlockRhythmBarHelp`, `BlockRhythmBeatHelp`, `BlockRhythmChordChangeHelp`, `BlockRhythmPatternHelp`, `BlockRhythmStepHelp`, `BlockVoicingAsWrittenHelp`, `BlockVoicingCloseHelp`, `BlockVoicingDrop2Help`, `BlockVoicingOpenHelp`, `ControllerName1`, `ControllerName10`, `ControllerName11`, `ControllerName2`, `ControllerName4`, `ControllerName5`, `ControllerName64`, `ControllerName65`, `ControllerName66`, `ControllerName67`, `ControllerName7`, `ControllerName71`, `ControllerName72`, `ControllerName73`, `ControllerName74`, `ControllerName8`, `ControllerName91`, `ControllerName93`, `ControllerName94`, `DecodeLabelAttribute`, `DecodeLabelBank`, `DecodeLabelBend`, `DecodeLabelBytes`, `DecodeLabelController`, `DecodeLabelForm`, `DecodeLabelFrame`, `DecodeLabelFunctionBlock`, `DecodeLabelIndex`, `DecodeLabelKeySignature`, `DecodeLabelName`, `DecodeLabelNote`
+`BlockRhythmBarHelp`, `BlockRhythmBeatHelp`, `BlockRhythmChordChangeHelp`, `BlockRhythmPatternHelp`, `BlockRhythmStepHelp`, `BlockVoicingAsWrittenHelp`, `BlockVoicingCloseHelp`, `BlockVoicingDrop2Help`, `BlockVoicingOpenHelp`, `CommandNotAvailablePendingEventList`, `ControllerName1`, `ControllerName10`, `ControllerName11`, `ControllerName2`, `ControllerName4`, `ControllerName5`, `ControllerName64`, `ControllerName65`, `ControllerName66`, `ControllerName67`, `ControllerName7`, `ControllerName71`, `ControllerName72`, `ControllerName73`, `ControllerName74`, `ControllerName8`, `ControllerName91`, `ControllerName93`, `ControllerName94`, `DecodeLabelAttribute`, `DecodeLabelBank`, `DecodeLabelBend`, `DecodeLabelBytes`, `DecodeLabelController`, `DecodeLabelForm`, `DecodeLabelFrame`, `DecodeLabelFunctionBlock`, `DecodeLabelIndex`, `DecodeLabelKeySignature`, `DecodeLabelName`
 
-And 235 more.
+And 236 more.
 
 ## Notes
 

@@ -185,6 +185,7 @@
     <ClInclude Include="SequencerSettingsCatalogTests.h" />
     <ClInclude Include="SequencerLayoutTests.h" />
     <ClInclude Include="AppCommandTests.h" />
+    <ClInclude Include="AppSettingsCommandTests.h" />
     <ClInclude Include="AppDocumentTests.h" />
     <ClInclude Include="AppSelectionTests.h" />
     <ClInclude Include="SongSwitchTests.h" />
@@ -195,6 +196,7 @@
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\SequencerSettingsCatalog.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\SequencerLayout.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\AppCommand.h" />
+    <ClInclude Include="..\..\..\user-tools\midi-sequencer\AppSettingsCommand.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\AppCommandBindings.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\AppEditCommand.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\AppDocument.h" />
@@ -351,8 +353,12 @@
     <ClCompile Include="SequencerSettingsCatalogTests.cpp" />
     <ClCompile Include="SequencerLayoutTests.cpp" />
     <ClCompile Include="AppCommandTests.cpp" />
+    <ClCompile Include="AppSettingsCommandTests.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="AppDocumentTests.cpp" />
     <ClCompile Include="AppSelectionTests.cpp" />
+    <ClCompile Include="ClipEditorTabsTests.cpp" />
     <ClCompile Include="SongSwitchTests.cpp" />
     <ClCompile Include="FocusRoutingTests.cpp" />
     <ClCompile Include="BeatDetectTests.cpp" />
@@ -387,6 +393,9 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\AppCommand.cpp" />
+    <ClCompile Include="..\..\..\user-tools\midi-sequencer\AppSettingsCommand.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\AppCommandBindings.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\AppEditCommand.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
@@ -396,6 +405,9 @@
     </ClCompile>
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\AppDocument.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\AppSelection.cpp" />
+    <ClCompile Include="..\..\..\user-tools\midi-sequencer\ClipEditorTabs.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\SongSwitch.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\MidiClipFile.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\StandardMidiFileBridge.cpp" />

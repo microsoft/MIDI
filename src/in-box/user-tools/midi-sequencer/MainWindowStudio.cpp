@@ -204,12 +204,50 @@ namespace winrt::midisequencer::implementation
 
     void MainWindow::ShowStudioSetup()
     {
-        [](winrt::com_ptr<MainWindow> strong) -> winrt::fire_and_forget
+        try
+        {
+            auto const root = Content() != nullptr ? Content().XamlRoot() : nullptr;
+            auto context = ReadApplicationCommandContext(root);
+
+            // The Studio setup button predates command results. Its choices belong to the PC, not
+            // to the song.
+            context.Document = seq::NoDocument;
+            ShowStudioSetup(root, std::move(context), seq::CommandCompletion{});
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show Studio setup.")
+    }
+
+    _Use_decl_annotations_
+    void MainWindow::ShowStudioSetup(xaml::XamlRoot const& root, seq::CommandContext context, seq::CommandCompletion complete) noexcept
+    {
+        // The choices belong to the PC, so a song opened while the dialog is up doesn't make them
+        // stale. Only the host the command came from has to still be there.
+        auto const show = [](winrt::weak_ref<MainWindow> weak, xaml::XamlRoot root, seq::CommandContext context, seq::CommandCompletion complete) -> winrt::fire_and_forget
         {
             try
             {
+                auto strong = weak.get();
+
+                if (strong == nullptr || strong->m_closing)
+                {
+                    complete(seq::CommandCanceled(seq::CanceledReason::Closing));
+                    co_return;
+                }
+
+                if (root == nullptr || root.Content() == nullptr)
+                {
+                    complete(seq::CommandNotAvailable(L"ShellHostUnavailable"));
+                    co_return;
+                }
+
+                // The window or floating host the command came from has closed since.
+                if (!strong->IsShellCommandTargetCurrent(context, root))
+                {
+                    complete(seq::CommandCanceled(seq::CanceledReason::Closing));
+                    co_return;
+                }
+
                 auto& settings = seq::AppSettings::Current();
-                auto const weak = strong->get_weak();
 
                 auto const secondary = strong->BrushFor(strong->m_palette.Text2);
                 auto const tertiary = strong->BrushFor(strong->m_palette.Text3);
@@ -1046,7 +1084,7 @@ namespace winrt::midisequencer::implementation
                 scroller.VerticalScrollBarVisibility(controls::ScrollBarVisibility::Auto);
 
                 controls::ContentDialog dialog{};
-                dialog.XamlRoot(strong->Content().XamlRoot());
+                dialog.XamlRoot(root);
                 dialog.Resources().Insert(winrt::box_value(L"ContentDialogMaxWidth"), winrt::box_value(StudioTableWidth() + 80.0));
                 dialog.Title(winrt::box_value(res::GetString(L"StudioDialogTitle")));
                 dialog.Content(scroller);
@@ -1099,10 +1137,38 @@ namespace winrt::midisequencer::implementation
                 *dialogRef = winrt::make_weak(dialog);
                 *mayClose = [tooMany]() { return !tooMany(); };
 
+                // A host that closes under the dialog takes the dialog with it, so the command still
+                // gets its answer.
+                xaml::FrameworkElement::Unloaded_revoker hostUnloaded{};
+
+                if (auto const host = root.Content().try_as<xaml::FrameworkElement>())
+                {
+                    hostUnloaded = host.Unloaded(winrt::auto_revoke, [weakDialog = winrt::make_weak(dialog)](auto&&, auto&&) noexcept
+                    {
+                        try
+                        {
+                            if (auto const shown = weakDialog.get())
+                            {
+                                shown.Hide();
+                            }
+                        }
+                        CATCH_LOG()
+                    });
+                }
+
+                // The window can close while the dialog is up. The dialog doesn't keep it open.
+                strong = nullptr;
+
                 auto const result = co_await dialog.ShowAsync();
                 *mayClose = nullptr;
+                hostUnloaded.revoke();
 
-                if ((result == controls::ContentDialogResult::Primary || *openTranspose) && !strong->m_closing)
+                strong = weak.get();
+
+                auto const current = strong != nullptr && strong->IsShellCommandTargetCurrent(context, root);
+                auto const chosen = result == controls::ContentDialogResult::Primary || *openTranspose;
+
+                if (current && chosen)
                 {
                     auto const rows = collect();
 
@@ -1174,13 +1240,56 @@ namespace winrt::midisequencer::implementation
                 // The rows' controls refer back to the list; let them go with the dialog.
                 views->clear();
 
-                if (*openTranspose && !strong->m_closing)
+                if (!current)
+                {
+                    complete(seq::CommandCanceled(seq::CanceledReason::Closing));
+                    co_return;
+                }
+
+                if (!chosen)
+                {
+                    complete(seq::CommandCanceled(seq::CanceledReason::Person));
+                    co_return;
+                }
+
+                complete(seq::CommandDone());
+
+                if (*openTranspose)
                 {
                     strong->ShowSetTransposeSource(true);
                 }
             }
             MIDIAPP_CATCH_AND_LOG(L"Unable to show Studio setup.")
-        }(get_strong());
+
+            // Every other way out has answered already, so a completion still waiting here means
+            // something threw.
+            if (complete)
+            {
+                try
+                {
+                    auto const window = weak.get();
+                    complete(window == nullptr || window->m_closing ? seq::CommandCanceled(seq::CanceledReason::Closing) :
+                        seq::CommandFailed(seq::UnexpectedFailureMessageKey, L"Showing Studio setup failed."));
+                }
+                CATCH_LOG()
+            }
+        };
+
+        try
+        {
+            show(get_weak(), root, std::move(context), complete);
+        }
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+
+            try
+            {
+                complete(m_closing ? seq::CommandCanceled(seq::CanceledReason::Closing) :
+                    seq::CommandFailed(seq::UnexpectedFailureMessageKey, L"Starting Studio setup failed."));
+            }
+            CATCH_LOG()
+        }
     }
 
     _Use_decl_annotations_

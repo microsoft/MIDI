@@ -2745,9 +2745,10 @@ namespace winrt::midisequencer::implementation
 
             canvas.CapturePointer(args.Pointer());
 
-            if (m_editorClipId != placement.ClipId && !keep)
+            auto const editor = m_clipEditors.Find(m_document.Id(), m_editorClipId);
+            if (!keep && (m_editorClipId != placement.ClipId || !editor || editor->Context.Placement != placement.RuntimeId))
             {
-                OpenClipInEditor(placement.ClipId, track->Id);
+                OpenClipInEditor(placement.ClipId, track->Id, placement.RuntimeId);
             }
 
             InvalidateArrange();
@@ -3319,6 +3320,8 @@ namespace winrt::midisequencer::implementation
         }
 
         auto const clipId = track->Timeline[placement].ClipId;
+        auto const document = m_document.Id();
+        auto const placementId = track->Timeline[placement].RuntimeId;
         auto const uses = seq::CountClipUses(m_doc, clipId);
 
         controls::MenuFlyout menu{};
@@ -3341,7 +3344,25 @@ namespace winrt::midisequencer::implementation
             menu.Items().Append(item);
         };
 
-        add(res::GetString(L"MenuEditClip"), L"\uE70F", [weak, clipId, trackId]() { if (auto s = weak.get()) { s->ShowMixer(false); s->OpenClipInEditor(clipId, trackId); } });
+        add(res::GetString(L"MenuEditClip"), L"\uE70F", [weak, clipId, trackId, document, placementId]()
+        {
+            try
+            {
+                if (auto s = weak.get())
+                {
+                    if (s->m_document.Id() != document)
+                    {
+                        auto const stale = seq::CommandStale(seq::StaleReason::DocumentChanged);
+                        MIDIAPP_LOG_INFO(seq::DescribeForLog(L"clip.openEditor", stale).c_str());
+                        s->ShowMessage(res::GetString(stale.MessageKey));
+                        return;
+                    }
+                    s->ShowMixer(false);
+                    s->OpenClipInEditor(clipId, trackId, placementId);
+                }
+            }
+            MIDIAPP_CATCH_AND_LOG(L"Unable to open the captured clip in the editor.")
+        });
         add(res::GetString(L"MenuRenameClip"), L"\uE8AC", [weak, clipId]() { if (auto s = weak.get()) { s->RenameClip(clipId); } });
         auto const selectedCount = static_cast<uint32_t>(SelectedClips().size());
         add(selectedCount > 1 ? res::FormatString(L"MenuDuplicateClipsFormat", selectedCount) : res::GetString(L"MenuDuplicateClip"), L"\uE8C8", [weak]() { if (auto s = weak.get()) { s->DuplicateSelectedPlacement(); } });
@@ -4413,7 +4434,7 @@ namespace winrt::midisequencer::implementation
                 }
                 else
                 {
-                    if (m_editorClipId != clipId)
+                    if (m_editorClipId != clipId || m_editorTrackId != trackId)
                     {
                         OpenClipInEditor(clipId, trackId);
                     }

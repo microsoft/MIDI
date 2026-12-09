@@ -11,6 +11,7 @@
 // notes, accents and slides of a melodic pattern, drawn with Win2D. Like the piano roll, it hands
 // each finished gesture back as the pattern after it, which the window turns into one undo step.
 
+#include "ClipEditorTools.h"
 #include "SequenceModel.h"
 #include "SequencePattern.h"
 #include "ThemePalette.h"
@@ -37,14 +38,6 @@ namespace midisequencer
         PatternTarget Target{ PatternTarget::None };
         size_t Lane{ 0 };
         uint16_t Step{ 0 };
-    };
-
-    // What a click on a step does, picked in the editor's header like the piano roll's tools.
-    enum class PatternTool : uint8_t
-    {
-        Select = 0,         // picks the step for the inspector, and changes nothing
-        Draw = 1,           // turns a step on; a step that's on is only picked
-        Erase = 2,          // turns a step off
     };
 
     // What a gesture changed. The window applies it as one undo step.

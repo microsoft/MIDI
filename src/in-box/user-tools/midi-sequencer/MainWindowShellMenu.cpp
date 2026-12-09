@@ -1,0 +1,261 @@
+// Copyright (c) Microsoft Corporation and Contributors.
+// Licensed under the MIT License
+// ============================================================================
+// This is part of Windows MIDI Services
+// Further information: https://aka.ms/midi
+// ============================================================================
+
+#include "pch.h"
+#include "MainWindow.xaml.h"
+#include "StringResources.h"
+
+namespace winrt::midisequencer::implementation
+{
+    namespace
+    {
+        struct ShellMenuState
+        {
+            std::optional<seq::CommandContext> Context{};
+            std::vector<std::pair<std::wstring, winrt::weak_ref<controls::MenuFlyoutItemBase>>> Items{};
+            size_t VisibleMenus{};
+            uint64_t VisibilityEpoch{};
+        };
+
+        bool IsMenuFocus(_In_ foundation::IInspectable const& focused)
+        {
+            for (auto current = focused.try_as<xaml::DependencyObject>(); current;
+                current = media::VisualTreeHelper::GetParent(current))
+            {
+                if (current.try_as<controls::MenuBar>() || current.try_as<controls::MenuBarItem>() ||
+                    current.try_as<controls::MenuFlyoutItemBase>() || current.try_as<controls::MenuFlyoutPresenter>())
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+    }
+
+    controls::MenuBar MainWindow::CreateShellMenu()
+    {
+        auto const weak = get_weak();
+        auto const state = std::make_shared<ShellMenuState>();
+        controls::MenuBar bar{};
+        auto const menuRef = winrt::make_weak(bar);
+        xaml::Automation::AutomationProperties::SetAutomationId(bar, L"menu.main");
+
+        auto const refresh = [weak, state]() noexcept
+        {
+            try
+            {
+                auto const window = weak.get();
+                for (auto const& [id, reference] : state->Items)
+                {
+                    auto const item = reference.get();
+                    if (!item) { continue; }
+                    auto const ready = window && !window->m_closing && window->m_applicationCommands && state->Context;
+                    auto const enabled = ready ? window->m_applicationCommands->Enablement(id, *state->Context) :
+                        seq::CommandEnablement{ false, L"ShellHostUnavailable" };
+                    item.IsEnabled(enabled.Enabled);
+                    controls::ToolTipService::SetToolTip(item, enabled.Enabled ? nullptr :
+                        winrt::box_value(::midisequencer::resources::GetString(enabled.ReasonKey)));
+                    if (!ready) { continue; }
+
+                    auto const name = window->m_applicationCommands->Name(id, *state->Context);
+                    auto const keys = window->m_commandRegistry.Effective(id);
+                    auto const hint = keys.empty() ? std::wstring{} : commandkit::DisplayText(keys.front());
+                    if (auto const toggle = item.try_as<controls::ToggleMenuFlyoutItem>())
+                    {
+                        toggle.Text(name);
+                        toggle.KeyboardAcceleratorTextOverride(hint);
+                        if (id == L"record.recordPerformance") { toggle.IsChecked(window->m_performanceOn); }
+                        else if (id == L"app.alwaysOnTop") { toggle.IsChecked(seq::AppSettings::Current().AlwaysOnTop()); }
+                        else if (id == L"harmony.romanNumerals") { toggle.IsChecked(seq::AppSettings::Current().ShowRomanNumerals()); }
+                    }
+                    else
+                    {
+                        auto const command = item.as<controls::MenuFlyoutItem>();
+                        command.Text(name);
+                        command.KeyboardAcceleratorTextOverride(hint);
+                    }
+                }
+            }
+            catch (...)
+            {
+                LOG_CAUGHT_EXCEPTION();
+                // Do not leave an item enabled after a failed context refresh.
+                for (auto const& entry : state->Items)
+                {
+                    try { if (auto const item = entry.second.get()) { item.IsEnabled(false); } }
+                    MIDIAPP_CATCH_AND_LOG(L"Unable to disable a menu item after a refresh failure.")
+                }
+            }
+        };
+        auto const capture = [weak, state, menuRef, refresh]() noexcept
+        {
+            try
+            {
+                auto const window = weak.get();
+                auto const menu = menuRef.get();
+                auto const root = menu ? menu.XamlRoot() : nullptr;
+                if (!window || window->m_closing || !root)
+                {
+                    state->Context.reset();
+                }
+                else if (!IsMenuFocus(input::FocusManager::GetFocusedElement(root)))
+                {
+                    state->Context = window->ReadApplicationCommandContext(root);
+                }
+                // Moving between menus must keep the original pane and text selection.
+                refresh();
+            }
+            catch (...)
+            {
+                LOG_CAUGHT_EXCEPTION();
+                state->Context.reset();
+                refresh();
+            }
+        };
+        auto const makeItem = [weak, state, refresh](std::wstring const& id) -> controls::MenuFlyoutItemBase
+        {
+            auto const info = seq::FindCommand(id);
+            THROW_HR_IF(E_INVALIDARG, !info);
+            controls::MenuFlyoutItemBase item{ nullptr };
+            auto const text = ::midisequencer::resources::GetString(info->NameKey);
+            if (info->Operation == seq::ApplicationCommand::RecordPerformance ||
+                info->Operation == seq::ApplicationCommand::SetAlwaysOnTop ||
+                info->Operation == seq::ApplicationCommand::SetRomanNumerals)
+            {
+                controls::ToggleMenuFlyoutItem toggle{};
+                toggle.Text(text);
+                toggle.Click([weak, state, refresh, id](auto const& sender, auto const&) noexcept
+                {
+                    try
+                    {
+                        if (auto const window = weak.get(); window && !window->m_closing && state->Context)
+                        {
+                            window->InvokeApplicationCommandInContext(id, commandkit::Source::Menu, *state->Context,
+                                { .On = sender.template as<controls::ToggleMenuFlyoutItem>().IsChecked() });
+                        }
+                        refresh();
+                    }
+                    MIDIAPP_CATCH_AND_LOG(L"Unable to run a menu toggle.")
+                });
+                item = toggle;
+            }
+            else
+            {
+                controls::MenuFlyoutItem command{};
+                command.Text(text);
+                command.Click([weak, state, refresh, id](auto const&, auto const&) noexcept
+                {
+                    try
+                    {
+                        if (auto const window = weak.get(); window && !window->m_closing && state->Context)
+                        {
+                            window->InvokeApplicationCommandInContext(id, commandkit::Source::Menu, *state->Context);
+                        }
+                        refresh();
+                    }
+                    MIDIAPP_CATCH_AND_LOG(L"Unable to run a menu command.")
+                });
+                item = command;
+            }
+            item.IsEnabled(false);
+            xaml::Automation::AutomationProperties::SetAutomationId(item, id + L"@menu.main");
+            state->Items.emplace_back(id, winrt::make_weak(item));
+            return item;
+        };
+        auto const addItems = [makeItem](auto const& items, std::initializer_list<wchar_t const*> ids)
+        {
+            for (auto const id : ids)
+            {
+                if (*id) { items.Append(makeItem(id)); }
+                else { items.Append(controls::MenuFlyoutSeparator{}); }
+            }
+        };
+        auto const addMenu = [capture, &bar](wchar_t const* name, wchar_t const* id, wchar_t const* accessKey)
+        {
+            controls::MenuBarItem menu{};
+            menu.Title(::midisequencer::resources::GetString(name));
+            menu.AccessKey(::midisequencer::resources::GetString(accessKey));
+            xaml::Automation::AutomationProperties::SetAutomationId(menu, id);
+            menu.PointerEntered([capture](auto const&, auto const&) noexcept { capture(); });
+            menu.GettingFocus([capture](auto const&, auto const&) noexcept { capture(); });
+            menu.AccessKeyInvoked([capture](auto const&, auto const&) noexcept { capture(); });
+            bar.Items().Append(menu);
+            return menu;
+        };
+
+        auto const file = addMenu(L"CommandGroupFile", L"menu.file@menu.main", L"ShellFileAccessKey");
+        addItems(file.Items(), { L"file.new", L"file.open", L"file.openRecent", L"file.openSample", L"",
+            L"file.save", L"file.saveAs", L"" });
+        controls::MenuFlyoutSubItem import{};
+        import.Text(::midisequencer::resources::GetString(L"MenuImport.Text"));
+        addItems(import.Items(), { L"file.importStandardMidiFile", L"file.importClipFile", L"file.importDawProject",
+            L"file.importMusicXml", L"file.importCapture", L"file.importPaste" });
+        file.Items().Append(import);
+        controls::MenuFlyoutSubItem exportMenu{};
+        exportMenu.Text(::midisequencer::resources::GetString(L"MenuExport.Text"));
+        addItems(exportMenu.Items(), { L"file.exportStandardMidiFile", L"file.exportClipFiles",
+            L"file.exportDawProject", L"file.exportLyrics" });
+        file.Items().Append(exportMenu);
+        addItems(file.Items(), { L"", L"file.closeWindow" });
+
+        auto const edit = addMenu(L"CommandGroupEdit", L"menu.edit@menu.main", L"ShellEditAccessKey");
+        addItems(edit.Items(), { L"edit.undo", L"edit.redo", L"", L"edit.cut", L"edit.copy", L"edit.paste",
+            L"edit.duplicate", L"edit.delete", L"edit.selectAll", L"" });
+        controls::MenuFlyoutSubItem paste{};
+        paste.Text(::midisequencer::resources::GetString(L"ShellPasteSpecial"));
+        addItems(paste.Items(), { L"clipboard.pasteClipFile", L"clipboard.pasteStandardMidiFile",
+            L"clipboard.pasteMessages", L"clipboard.pasteHooktheory", L"clipboard.pasteChords",
+            L"clipboard.pastePatternSteps", L"clipboard.pasteAsNewPatternLane" });
+        edit.Items().Append(paste);
+
+        auto const sequence = addMenu(L"CommandGroupSequence", L"menu.sequence@menu.main", L"ShellSequenceAccessKey");
+        addItems(sequence.Items(), { L"transport.playStop", L"transport.stop", L"record.record", L"record.capture",
+            L"", L"harmony.keyAndChords", L"record.recordPerformance", L"provenance.sequenceInfo" });
+        auto const studio = addMenu(L"CommandGroupStudio", L"menu.studio@menu.main", L"ShellStudioAccessKey");
+        addItems(studio.Items(), { L"studio.setup", L"clock.clock", L"remote.remoteControl" });
+        auto const view = addMenu(L"CommandGroupView", L"menu.view@menu.main", L"ShellViewAccessKey");
+        addItems(view.Items(), { L"app.alwaysOnTop", L"harmony.romanNumerals", L"", L"settings.open" });
+        auto const help = addMenu(L"CommandGroupHelp", L"menu.help@menu.main", L"ShellHelpAccessKey");
+        addItems(help.Items(), { L"app.onlineHelp", L"app.about" });
+
+        for (auto const& menu : bar.Items())
+        {
+            auto const first = menu.Items().GetAt(0);
+            first.Loaded([state, capture](auto const&, auto const&) noexcept
+            {
+                ++state->VisibleMenus;
+                ++state->VisibilityEpoch;
+                capture();
+            });
+            first.Unloaded([weak, state](auto const&, auto const&) noexcept
+            {
+                try
+                {
+                    if (state->VisibleMenus) { --state->VisibleMenus; }
+                    auto const window = weak.get();
+                    if (!window || window->m_closing)
+                    {
+                        state->Context.reset();
+                        return;
+                    }
+                    // Closing one menu can immediately open its neighbor. Clear only after that switch.
+                    auto const queued = window->DispatcherQueue().TryEnqueue([state, epoch = state->VisibilityEpoch]()
+                    {
+                        if (!state->VisibleMenus && state->VisibilityEpoch == epoch) { state->Context.reset(); }
+                    });
+                    if (!queued)
+                    {
+                        state->Context.reset();
+                        MIDIAPP_LOG_WARNING(L"The dispatcher refused menu context cleanup.");
+                    }
+                }
+                MIDIAPP_CATCH_AND_LOG(L"Unable to release a closed menu's context.")
+            });
+        }
+        return bar;
+    }
+}

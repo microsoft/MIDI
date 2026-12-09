@@ -212,7 +212,8 @@ namespace winrt::midisequencer::implementation
             auto const to = noteBox(L"SelectPitchTo", L"SelectPitchToTip", m_selectPitch.High);
 
             controls::ContentDialog dialog{};
-            dialog.XamlRoot(Content().XamlRoot());
+            auto const checkTarget = CheckClipEditorDialog(false);
+            dialog.XamlRoot(EditorPanel().XamlRoot());
             dialog.Title(winrt::box_value(res::GetString(L"SelectPitchTitle")));
             dialog.Content(panel);
             dialog.PrimaryButtonText(res::GetString(L"NoteToolSelect"));
@@ -224,6 +225,7 @@ namespace winrt::midisequencer::implementation
                 co_return;
             }
 
+            if (!checkTarget()) { co_return; }
             m_selectPitch.Kind = seq::SelectKind::PitchRange;
             m_selectPitch.Low = std::round(std::clamp(BoxValue(from, 0.0), 0.0, 127.0));
             m_selectPitch.High = std::round(std::clamp(BoxValue(to, 127.0), 0.0, 127.0));
@@ -374,7 +376,8 @@ namespace winrt::midisequencer::implementation
             }
 
             controls::ContentDialog dialog{};
-            dialog.XamlRoot(Content().XamlRoot());
+            auto const checkTarget = CheckClipEditorDialog(true);
+            dialog.XamlRoot(EditorPanel().XamlRoot());
             dialog.Title(winrt::box_value(res::GetString(L"ChangeNotesTitle")));
             dialog.Content(panel);
             dialog.PrimaryButtonText(res::GetString(L"ChangeNotesApply"));
@@ -383,7 +386,7 @@ namespace winrt::midisequencer::implementation
 
             auto const result = co_await dialog.ShowAsync();
 
-            if (result != controls::ContentDialogResult::Primary)
+            if (result != controls::ContentDialogResult::Primary || !checkTarget())
             {
                 co_return;
             }
@@ -465,7 +468,8 @@ namespace winrt::midisequencer::implementation
             panel.Children().Append(tracks);
 
             controls::ContentDialog dialog{};
-            dialog.XamlRoot(Content().XamlRoot());
+            auto const checkTarget = CheckClipEditorDialog(true);
+            dialog.XamlRoot(EditorPanel().XamlRoot());
             dialog.Title(winrt::box_value(res::GetString(L"MoveNotesTitle")));
             dialog.Content(panel);
             dialog.PrimaryButtonText(res::GetString(L"MoveNotesApply"));
@@ -477,6 +481,7 @@ namespace winrt::midisequencer::implementation
                 co_return;
             }
 
+            if (!checkTarget()) { co_return; }
             auto const index = tracks.SelectedIndex();
 
             if (index >= 0 && static_cast<size_t>(index) < ids.size())

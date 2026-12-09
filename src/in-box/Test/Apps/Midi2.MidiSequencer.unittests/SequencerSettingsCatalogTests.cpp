@@ -11,6 +11,7 @@
 #include "FakeAppearanceSettings.h"
 
 #include <initializer_list>
+#include <memory>
 #include <optional>
 #include <stdexcept>
 #include <string>
@@ -289,13 +290,12 @@ void SequencerSettingsCatalogTests::StoreReadsAndWritesThroughTheAdapter()
     UndoStack undo{};
     EditJournal journal{ undo };
     FakeAppearance settings{};
-    std::optional<AppearanceSettingsAdapter> adapter{};
-    adapter.emplace(journal, settings.Access());
+    auto adapter = std::make_shared<AppearanceSettingsAdapter>(journal, settings.Access());
 
     settingskit::Catalog catalog{};
     VERIFY_IS_TRUE(AddSequencerSettings(catalog, EchoKey));
     settingskit::Store store{ catalog };
-    BindSequencerSettings(store, [&adapter]() { return adapter ? &*adapter : nullptr; });
+    BindSequencerSettings(store, [&adapter]() { return adapter; });
 
     VERIFY_IS_TRUE(store.Get(L"settings.theme") == Value(L"system"));
     VERIFY_IS_TRUE(store.IsDefault(L"settings.theme"));
@@ -333,4 +333,76 @@ void SequencerSettingsCatalogTests::StoreReadsAndWritesThroughTheAdapter()
     adapter.reset();
     VERIFY_THROWS(store.Get(L"settings.theme"), std::logic_error);
     VERIFY_THROWS(BindSequencerSettings(store, {}), std::invalid_argument);
+}
+
+void SequencerSettingsCatalogTests::SetKeepsTheAdapterThroughAReentrantClose()
+{
+    // Stands in for the window: it owns the journal, the settings access and the adapter.
+    struct FakeWindow
+    {
+        UndoStack Undo{};
+        EditJournal Journal{ Undo };
+        FakeAppearance Settings{};
+        std::shared_ptr<AppearanceSettingsAdapter> Adapter{};
+        std::optional<size_t>* EntriesAtClose{ nullptr };
+
+        ~FakeWindow()
+        {
+            if (EntriesAtClose != nullptr)
+            {
+                *EntriesAtClose = Journal.UndoEntryCount();
+            }
+        }
+    };
+
+    // The lease the window's provider hands out: the adapter, with the window behind it.
+    struct Lease
+    {
+        std::shared_ptr<FakeWindow> Window;
+        std::shared_ptr<AppearanceSettingsAdapter> Adapter;
+    };
+
+    std::optional<size_t> entriesAtClose{};
+    auto window = std::make_shared<FakeWindow>();
+    window->EntriesAtClose = &entriesAtClose;
+    window->Adapter = std::make_shared<AppearanceSettingsAdapter>(window->Journal, window->Settings.Access());
+    std::weak_ptr<FakeWindow> const watch{ window };
+    std::weak_ptr<AppearanceSettingsAdapter> const watchAdapter{ window->Adapter };
+
+    settingskit::Catalog catalog{};
+    VERIFY_IS_TRUE(AddSequencerSettings(catalog, EchoKey));
+    settingskit::Store store{ catalog };
+    BindSequencerSettings(store, [watch]() -> std::shared_ptr<AppearanceSettingsAdapter>
+    {
+        auto const strong = watch.lock();
+        if (!strong || !strong->Adapter)
+        {
+            return nullptr;
+        }
+        auto lease = std::make_shared<Lease>(Lease{ strong, strong->Adapter });
+        auto const target = lease->Adapter.get();
+        return { std::move(lease), target };
+    });
+
+    // The refresh closes the window: it drops the adapter and the last outside reference to it.
+    window->Settings.OnRefresh = [&window]()
+    {
+        window->Adapter.reset();
+        window.reset();
+    };
+
+    bool aliveAfterSet{ false };
+    (void)store.AddListener([&aliveAfterSet, &watch](std::wstring const&) { aliveAfterSet = !watch.expired(); });
+    store.Set(L"settings.theme", Value(L"dark"));
+
+    // Change finished on the leased adapter and recorded its entry before the window went.
+    VERIFY_IS_TRUE(window == nullptr);
+    VERIFY_IS_TRUE(watchAdapter.expired());
+    VERIFY_IS_TRUE(watch.expired());
+    VERIFY_IS_FALSE(aliveAfterSet);
+    VERIFY_IS_TRUE(entriesAtClose.has_value());
+    VERIFY_ARE_EQUAL(size_t{ 1 }, entriesAtClose.value_or(0));
+
+    // Nothing is kept between calls, so the closed window's settings can't be read.
+    VERIFY_THROWS(store.Get(L"settings.theme"), std::logic_error);
 }

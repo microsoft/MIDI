@@ -193,23 +193,7 @@ namespace winrt::midisequencer::implementation
                     auto const clipId = clip->Id;
 
                     // Each change is one undo step, after the control's event, on the pattern it was opened for.
-                    auto const edit = [weak, clipId](std::function<void(seq::PatternSettings&)> change)
-                    {
-                        if (auto s = weak.get())
-                        {
-                            s->DispatcherQueue().TryEnqueue([weak, clipId, change]()
-                            {
-                                try
-                                {
-                                    if (auto t = weak.get(); t && t->m_editorClipId == clipId)
-                                    {
-                                        t->EditPattern(std::wstring{ res::GetString(L"UndoPatternTiming") }, change);
-                                    }
-                                }
-                                MIDIAPP_CATCH_AND_LOG(L"Unable to change the pattern's timing.")
-                            });
-                        }
-                    };
+                    auto const edit = strong->DeferredPatternChange(std::wstring{ res::GetString(L"UndoPatternTiming") });
 
                     auto panel = Panel(res::GetString(L"PatternTimingTitle"), res::GetString(L"PatternTimingHelp"));
 
@@ -390,30 +374,14 @@ namespace winrt::midisequencer::implementation
     {
         try
         {
-            // After the control's event, only on the pattern it was opened for, and on the lane
-            // found by id, since an undo can move it.
-            DispatcherQueue().TryEnqueue([weak = get_weak(), clipId, laneId, change]()
+            if (m_editorClipId != clipId) { return; }
+            EditPattern(std::wstring{ res::GetString(L"UndoLaneTiming") }, [&](seq::PatternSettings& pattern)
             {
-                try
+                auto const found = std::find_if(pattern.Lanes.begin(), pattern.Lanes.end(), [&laneId](seq::PatternLane const& lane) { return lane.Id == laneId; });
+                if (found != pattern.Lanes.end())
                 {
-                    auto strong = weak.get();
-
-                    if (strong == nullptr || strong->m_editorClipId != clipId)
-                    {
-                        return;
-                    }
-
-                    strong->EditPattern(std::wstring{ res::GetString(L"UndoLaneTiming") }, [&](seq::PatternSettings& pattern)
-                    {
-                        auto const found = std::find_if(pattern.Lanes.begin(), pattern.Lanes.end(), [&laneId](seq::PatternLane const& lane) { return lane.Id == laneId; });
-
-                        if (found != pattern.Lanes.end())
-                        {
-                            change(pattern, static_cast<size_t>(std::distance(pattern.Lanes.begin(), found)));
-                        }
-                    });
+                    change(pattern, static_cast<size_t>(std::distance(pattern.Lanes.begin(), found)));
                 }
-                MIDIAPP_CATCH_AND_LOG(L"Unable to change the lane's timing.")
             });
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to change the lane's timing.")
@@ -435,14 +403,9 @@ namespace winrt::midisequencer::implementation
             auto const& lane = pattern.Lanes[laneIndex];
             auto const clipId = clip->Id;
             auto const laneId = lane.Id;
-            auto weak = get_weak();
-
-            auto const edit = [weak, clipId, laneId](std::function<void(seq::PatternSettings&, size_t)> change)
+            auto const edit = [defer = DeferClipEditorAction(), clipId, laneId](std::function<void(seq::PatternSettings&, size_t)> change)
             {
-                if (auto s = weak.get())
-                {
-                    s->EditLaneTiming(clipId, laneId, change);
-                }
+                defer([clipId, laneId, change = std::move(change)](MainWindow& window) { window.EditLaneTiming(clipId, laneId, change); });
             };
 
             auto panel = Panel(res::FormatString(L"LaneTimingTitleFormat", PatternLaneName(lane, pattern.Mode)), res::GetString(L"LaneTimingHelp"));

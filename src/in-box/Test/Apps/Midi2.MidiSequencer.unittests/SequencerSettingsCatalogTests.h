@@ -21,4 +21,5 @@ public:
     TEST_METHOD(ModelValuesRoundTripAndRejectMisfits);
     TEST_METHOD(ApplyRunsTheAdapterChange);
     TEST_METHOD(StoreReadsAndWritesThroughTheAdapter);
+    TEST_METHOD(SetKeepsTheAdapterThroughAReentrantClose);
 };

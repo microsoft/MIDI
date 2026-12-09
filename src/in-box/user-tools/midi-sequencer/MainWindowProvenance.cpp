@@ -293,12 +293,13 @@ namespace winrt::midisequencer::implementation
             bool applying{ false };
             try
             {
-                auto const check = [weak, weakRoot = root ? winrt::make_weak(root) : winrt::weak_ref<xaml::XamlRoot>{}, context]()
+                auto const check = [weak, weakRoot = root ? winrt::make_weak(root) : winrt::weak_ref<xaml::XamlRoot>{}, context]
+                    (seq::DialogContextScope scope = seq::DialogContextScope::DocumentVersion)
                 {
                     auto window = weak.get();
                     if (!window || window->m_closing) { return seq::CommandCanceled(seq::CanceledReason::Closing); }
                     auto host = weakRoot.get();
-                    if (context) { return window->CheckDialogCommandContext(*context, host); }
+                    if (context) { return window->CheckDialogCommandContext(*context, host, scope); }
                     return host != nullptr && host.Content() != nullptr ? seq::CommandDone() :
                         seq::CommandNotAvailable(seq::CommandShellMessageKey);
                 };
@@ -653,7 +654,7 @@ namespace winrt::midisequencer::implementation
                 if (!applicable.IsDone()) { complete(std::move(applicable)); co_return; }
                 strong = nullptr;
                 auto const answer = co_await dialog.ShowAsync();
-                applicable = check();
+                applicable = check(seq::DialogContextScope::Document);
                 if (std::exchange(*ended, true)) { co_return; }
                 if (!applicable.IsDone()) { complete(std::move(applicable)); co_return; }
                 if (answer != controls::ContentDialogResult::Primary)
@@ -724,7 +725,7 @@ namespace winrt::midisequencer::implementation
                 changes.push_back(std::make_unique<::midisequencer::SnapshotChange<std::optional<::midiapp::ContentProvenance>>>(
                     [](::midisequencer::Sequence& sequence) { return &sequence.Provenance; }, now.Provenance, provenance, sizeof(::midiapp::ContentProvenance) * 2));
 
-                applicable = check();
+                applicable = check(seq::DialogContextScope::Document);
                 if (!applicable.IsDone()) { complete(std::move(applicable)); co_return; }
                 applying = true;
                 now.Name = std::move(newName);
@@ -738,7 +739,9 @@ namespace winrt::midisequencer::implementation
 
                 if (!strong->Commit(undoName, std::move(changes)))
                 {
-                    complete(seq::CommandFailed(L"CommandFailedSequenceInfo", L"The sequence information edit was refused."));
+                    auto refused = seq::CommandFailed(L"CommandFailedSequenceInfo", L"The sequence information edit was refused.");
+                    refused.MessageShown = true;
+                    complete(std::move(refused));
                     co_return;
                 }
                 complete(std::move(done));
@@ -753,7 +756,7 @@ namespace winrt::midisequencer::implementation
                     {
                         auto window = weak.get();
                         auto current = !window || window->m_closing ? seq::CommandCanceled(seq::CanceledReason::Closing) :
-                            (context ? window->CheckDialogCommandContext(*context, root) : seq::CommandDone());
+                            (context ? window->CheckDialogCommandContext(*context, root, seq::DialogContextScope::Document) : seq::CommandDone());
                         if (!current.IsDone()) { result = std::move(current); }
                     }
                     complete(std::move(result));

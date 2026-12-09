@@ -374,6 +374,7 @@ namespace winrt::midisequencer::implementation
     _Use_decl_annotations_
     seq::CommandResult MainWindow::CopySelectedClips(bool cut, std::optional<seq::CommandContext> context) noexcept
     {
+        bool published{ false };
         try
         {
             auto command = context ? std::move(*context) : CaptureEditCommandContext(CaptureApplicationCommandContext());
@@ -408,8 +409,9 @@ namespace winrt::midisequencer::implementation
             m_copiedClipBodies = std::move(bodies);
             m_copiedClipsSequence = ::GetClipboardSequenceNumber();
             ++m_copiedClipsRevision;
+            published = true;
 
-            auto result = seq::FinishClipboardCommand(true, cut, [&]()
+            auto result = seq::FinishClipboardCommand(published, cut, [&]()
             {
                 auto current = CheckEditCommandContext(command, false, false);
                 if (current.IsDone() && cut && GestureActive())
@@ -433,8 +435,9 @@ namespace winrt::midisequencer::implementation
             return result;
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to copy the clips.")
-        ShowMessage(res::GetString(cut ? seq::ClipboardCutFailedMessageKey : seq::ClipboardCopyFailedMessageKey));
-        return seq::ClipboardPublicationFailed(cut);
+        auto failure = seq::ClipboardCommandFailed(published, cut);
+        ShowMessage(res::GetString(failure.MessageKey));
+        return failure;
     }
 
     _Use_decl_annotations_

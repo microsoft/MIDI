@@ -567,6 +567,7 @@ namespace winrt::midisequencer::implementation
         std::optional<seq::CommandContext> captured)
     {
         auto strong = get_strong();
+        bool published{ false };
 
         try
         {
@@ -609,7 +610,7 @@ namespace winrt::midisequencer::implementation
                 co_return;
             }
 
-            auto const published = co_await seq::clipboard::PublishAsync(std::move(package));
+            published = co_await seq::clipboard::PublishAsync(std::move(package));
             auto result = seq::FinishClipboardCommand(published, cut, [&]()
             {
                 auto current = CheckEditCommandContext(command, false, false);
@@ -641,8 +642,9 @@ namespace winrt::midisequencer::implementation
             co_return;
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to copy the chords.")
-        ShowMessage(res::GetString(cut ? seq::ClipboardCutFailedMessageKey : seq::ClipboardCopyFailedMessageKey));
-        complete(seq::ClipboardPublicationFailed(cut));
+        auto failure = seq::ClipboardCommandFailed(published, cut);
+        ShowMessage(res::GetString(failure.MessageKey));
+        complete(std::move(failure));
     }
 
     // ---------------------------------------------------------------- paste

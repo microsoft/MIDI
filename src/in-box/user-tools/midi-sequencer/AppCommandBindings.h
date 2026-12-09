@@ -25,6 +25,8 @@ namespace midisequencer
     {
         std::optional<std::wstring> Path{};
         std::optional<bool> On{};
+        std::optional<commandkit::Value> Value{};
+        std::optional<std::wstring> Tab{};
     };
 
     struct ApplicationCommandRequest

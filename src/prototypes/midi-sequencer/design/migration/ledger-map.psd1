@@ -49,7 +49,7 @@
     FileMap = @(
         # B: shell and integration
         @{ Stem = '^MainWindow(\.xaml)?$';                                  Family = 'F27'; Owner = 'B'; Pane = 'Shell: toolbar and window'; Names = $true }
-        @{ Stem = '^MainWindow(Dialogs|Plates|KeyRouting|ShellKeys|ShellClose|ShellCommands)$'; Family = 'F27'; Owner = 'B'; Pane = 'Shell: window' }
+        @{ Stem = '^MainWindow(Dialogs|Plates|KeyRouting|ShellKeys|ShellClose|ShellCommands|ShellMenu|ShellSettings)$'; Family = 'F27'; Owner = 'B'; Pane = 'Shell: window' }
         @{ Stem = '^(App(\.xaml)?|main)$';                                  Family = 'F27'; Owner = 'B'; Pane = 'Shell: startup' }
         @{ Stem = '^CommandLineOptions$';                                   Family = 'F01'; Owner = 'B'; Pane = 'Shell: startup' }
         @{ Stem = '^NativeTextCommands$';                                  Family = 'F27'; Owner = 'B'; Pane = 'Shell: text command targets' }
@@ -78,7 +78,7 @@
         @{ Stem = '^(MainWindowProvenance|SequenceProvenance)$';            Family = 'F26'; Owner = 'C'; Pane = 'Dialog' }
         @{ Stem = '^(MainWindowKeepNotes|KeepPlayedNotes)$';                Family = 'F14'; Owner = 'C'; Pane = 'Toolbar: transport' }
         @{ Stem = '^Sequence(Model|Undo|Render)$';                          Family = 'F27'; Owner = 'C'; Pane = 'Song model' }
-        @{ Stem = '^(MainWindowCommands|App(Command(Bindings)?|Document|Selection)|EditJournal|PlacementIdentity|SongSwitch|FocusRouting)$'; Family = 'F27'; Owner = 'C'; Pane = 'Application model' }
+        @{ Stem = '^(MainWindowCommands|App(Command(Bindings)?|Document|Selection|SettingsCommand)|EditJournal|PlacementIdentity|SongSwitch|FocusRouting)$'; Family = 'F27'; Owner = 'C'; Pane = 'Application model' }
         @{ Stem = '^(MainWindow(EditCommands|ClipboardCommands)|AppEditCommand|ClipboardAccess)$'; Family = 'F25'; Owner = 'C'; Pane = 'Main menu: Edit' }
 
         # D: settings and shortcuts
@@ -91,6 +91,7 @@
         @{ Stem = '^AppSettings$';                                          Family = 'F27'; Owner = 'D'; Pane = 'Settings' }
 
         # E: clip editors
+        @{ Stem = '^(MainWindowClipEditorTabs|ClipEditorTabs|ClipEditorTools)$'; Family = 'F07'; Owner = 'E'; Pane = 'Clip editor tabs' }
         @{ Stem = '^(MainWindow(Editor|RollView|NoteField|NoteEdits|GhostNotes|AsPlayed|Preview|Velocity)|RollView|PianoRoll(Played)?|NoteField(Text)?|NoteExpression|NoteSpelling|SequenceEdits)$'; Family = 'F07'; Owner = 'E'; Pane = 'Clip editor tab: piano roll'; Names = $true }
         @{ Stem = '^(MainWindow(NoteTools|BeatDetect|Humanize)|NoteTools|BeatDetect|SequenceHumanize)$'; Family = 'F08'; Owner = 'E'; Pane = 'Clip editor tab: note tools' }
         # C's bounded menu-adapter exception covers captured targets/results in CopySelectedNotesAsync,
@@ -263,11 +264,18 @@
         'clipboard.pastePatternSteps' = 'MainWindow::PastePatternLaneSteps uses the captured lane and internal copy through EditPattern and seq::PasteLaneSteps'
         'clipboard.pasteAsNewPatternLane' = 'MainWindow::PastePatternLaneSteps(asNewLane=true) uses seq::PasteAsNewLane for a captured drum pattern with room'
         'harmony.keyAndChords' = 'MainWindow::ShowHarmonyRow shows or creates the existing Key and chords row in one undo step'
-        'remote.remoteControl' = 'MainWindow::ShowRemoteControlDialog(root, context, complete) uses the captured host and song version; completion follows dismissal, teardown or failure; remote endpoint behavior and wire map stay unchanged'
+        'remote.remoteControl' = 'MainWindow::ShowRemoteControlDialog(root, context, complete) checks the captured song before display, then only closing and the captured host; completion follows dismissal, teardown or failure; the wire map stays unchanged'
         'record.recordPerformance' = 'MainWindow::SetRecordPerformance applies the requested state using the existing performance recorder'
-        'provenance.sequenceInfo' = 'MainWindow::ShowSequenceInfo(root, context, complete) uses the captured host and song version; Save reports the existing Commit result, Cancel and stale work do not edit the song'
+        'provenance.sequenceInfo' = 'MainWindow::ShowSequenceInfo(root, context, complete) checks the captured version before display, then the host and same song; Save keeps background edits as its undo before-state and reports Commit failure without a second UI message'
         'clock.clock' = 'ApplicationCommandShell::Run(ShowClock) opens the existing ShowClockDialog operation'
+        'studio.setup' = 'ApplicationCommandShell::Run(ShowStudioSetup) opens the captured-root Studio setup operation without requiring a song'
         'app.onlineHelp' = 'ApplicationCommandShell::Run(OnlineHelp) opens the existing public Sequencer tool guide'
         'app.about' = 'ApplicationCommandShell::Run(About) opens application information, separate from sequence information'
+        'settings.set' = 'RunSettingsCommand coerces the catalog value, calls ApplySequencerSetting and notifies the Settings store only on Done'
+        'settings.reset' = 'RunSettingsCommand applies catalog defaults through ApplySequencerSetting; tab reset skips the shared middle C default and stops on a refused step'
+        'settings.alwaysOnTop' = 'RunSettingsCommand(SetAlwaysOnTop) calls AppearanceSettingsAdapter::Change without a journal entry'
+        'app.alwaysOnTop' = 'Alias of settings.alwaysOnTop through RunSettingsCommand(SetAlwaysOnTop)'
+        'harmony.romanNumerals' = 'RunSettingsCommand(SetRomanNumerals) calls AppearanceSettingsAdapter::Change with settings.showRomanNumerals, creating a Settings entry rather than a song edit'
+        'settings.open' = 'ApplicationCommandShell::Run(ShowSettings) opens or focuses the nonmodal Settings window'
     }
 }

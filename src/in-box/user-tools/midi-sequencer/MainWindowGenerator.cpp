@@ -485,15 +485,9 @@ namespace winrt::midisequencer::implementation
 
             // An edit rebuilds this panel, so it runs after the control's event rather than inside
             // it, and only on the clip it was made for.
-            auto const edit = [queue = DispatcherQueue(), weak = get_weak(), undoName, clipId = clip->Id](std::function<void(seq::GeneratorSettings&)> change)
+            auto const edit = [defer = DeferClipEditorAction(), undoName](std::function<void(seq::GeneratorSettings&)> change)
             {
-                queue.TryEnqueue([weak, undoName, change, clipId]()
-                {
-                    if (auto window = weak.get(); window && window->m_editorClipId == clipId)
-                    {
-                        window->EditGenerator(undoName, change);
-                    }
-                });
+                defer([undoName, change = std::move(change)](MainWindow& window) { window.EditGenerator(undoName, change); });
             };
 
             switch (generator.Type)
@@ -1330,6 +1324,12 @@ namespace winrt::midisequencer::implementation
 
         slider.AddHandler(xaml::UIElement::PointerReleasedEvent(), letGo, true);
         slider.AddHandler(xaml::UIElement::PointerCaptureLostEvent(), letGo, true);
+        slider.Unloaded([held, rest, keep](auto&&, auto&&)
+        {
+            *held = false;
+            rest.Stop();
+            keep();
+        });
 
         return slider;
     }
@@ -1575,7 +1575,7 @@ namespace winrt::midisequencer::implementation
     // ---------------------------------------------------------------- edits
 
     _Use_decl_annotations_
-    void MainWindow::EditGenerator(std::wstring const& name, std::function<void(seq::GeneratorSettings&)> const& edit) noexcept
+    seq::UndoStepHandle MainWindow::EditGenerator(std::wstring const& name, std::function<void(seq::GeneratorSettings&)> const& edit) noexcept
     {
         try
         {
@@ -1586,7 +1586,7 @@ namespace winrt::midisequencer::implementation
 
             if (clip == nullptr || clip->Kind != seq::ClipKind::Generator || !clip->Generator.has_value())
             {
-                return;
+                return seq::NoUndoStep;
             }
 
             auto after = *clip->Generator;
@@ -1596,7 +1596,7 @@ namespace winrt::midisequencer::implementation
             if (SameGenerator(*clip->Generator, after))
             {
                 UpdateGeneratorPanel();
-                return;
+                return seq::NoUndoStep;
             }
 
             if (m_readOnly)
@@ -1607,11 +1607,13 @@ namespace winrt::midisequencer::implementation
             seq::ChangeList changes{};
             changes.push_back(seq::MakeClipGeneratorChange(m_editorClipId, *clip->Generator, std::move(after)));
 
-            m_undo.ApplyAndCommit(m_doc, name, std::move(changes));
+            auto const handle = m_undo.ApplyAndCommit(m_doc, name, std::move(changes));
             DocumentChanged();
             RefreshEditor();
+            return handle;
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to change the generator.")
+        return seq::NoUndoStep;
     }
 
     _Use_decl_annotations_

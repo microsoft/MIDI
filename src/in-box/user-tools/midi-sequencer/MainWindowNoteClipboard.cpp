@@ -166,6 +166,7 @@ namespace winrt::midisequencer::implementation
         std::optional<seq::CommandContext> captured)
     {
         auto strong = get_strong();
+        bool published{ false };
 
         try
         {
@@ -182,21 +183,9 @@ namespace winrt::midisequencer::implementation
                 co_return;
             }
 
-            // The tempo and meter where the copy starts, from where the clip plays on its track.
-            int64_t clipStart{ 0 };
-
-            if (auto const track = seq::FindTrack(m_doc, command.Editor->TrackId); track != nullptr)
-            {
-                for (auto const& placement : track->Timeline)
-                {
-                    if (placement.ClipId == clip->Id)
-                    {
-                        clipStart = placement.Tick;
-                        break;
-                    }
-                }
-            }
-
+            // Keep the captured occurrence, even if another tab or placement is now selected.
+            // Unplaced copies still use tick zero rather than the song cursor.
+            auto const clipStart = command.Editor->Placement == seq::NoPlacementId ? 0 : command.Editing->ClipSongTick;
             auto const first = std::min_element(selection.begin(), selection.end(), [](seq::Note const& a, seq::Note const& b) { return a.Tick < b.Tick; })->Tick;
             auto const songTick = clipStart + first;
 
@@ -236,7 +225,7 @@ namespace winrt::midisequencer::implementation
                 co_return;
             }
 
-            auto const published = co_await seq::clipboard::PublishAsync(std::move(package));
+            published = co_await seq::clipboard::PublishAsync(std::move(package));
             auto result = seq::FinishClipboardCommand(published, cut, [&]()
             {
                 auto current = CheckEditCommandContext(command, true, false);
@@ -266,8 +255,9 @@ namespace winrt::midisequencer::implementation
             co_return;
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to copy the notes.")
-        ShowMessage(res::GetString(cut ? seq::ClipboardCutFailedMessageKey : seq::ClipboardCopyFailedMessageKey));
-        complete(seq::ClipboardPublicationFailed(cut));
+        auto failure = seq::ClipboardCommandFailed(published, cut);
+        ShowMessage(res::GetString(failure.MessageKey));
+        complete(std::move(failure));
     }
 
     // ---------------------------------------------------------------- paste

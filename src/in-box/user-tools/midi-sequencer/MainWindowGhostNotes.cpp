@@ -19,33 +19,10 @@ namespace winrt::midisequencer::implementation
 {
     std::optional<seq::Placement> MainWindow::EditorPlacement() const noexcept
     {
-        // Where the clip plays: the selected placement when it's this clip, or else its first.
-        if (m_editorClipId.empty())
+        if (auto const tab = m_clipEditors.Find(m_document.Id(), m_editorClipId))
         {
-            return std::nullopt;
+            if (auto const placed = tab->PlaybackPlacement(m_doc)) { return *placed; }
         }
-
-        auto const track = seq::FindTrack(m_doc, m_editorTrackId);
-
-        if (track == nullptr)
-        {
-            return std::nullopt;
-        }
-
-        if (m_selectedTrackId == m_editorTrackId && m_selectedPlacement < track->Timeline.size() &&
-            track->Timeline[m_selectedPlacement].ClipId == m_editorClipId)
-        {
-            return track->Timeline[m_selectedPlacement];
-        }
-
-        for (auto const& placement : track->Timeline)
-        {
-            if (placement.ClipId == m_editorClipId)
-            {
-                return placement;
-            }
-        }
-
         return std::nullopt;
     }
 
