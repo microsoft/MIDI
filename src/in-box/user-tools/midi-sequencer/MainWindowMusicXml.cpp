@@ -37,7 +37,7 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    winrt::fire_and_forget MainWindow::ImportMusicXmlAsync(std::wstring path)
+    winrt::fire_and_forget MainWindow::ImportMusicXmlAsync(std::wstring path, seq::CommandCompletion complete)
     {
         auto strong = get_strong();
 
@@ -50,6 +50,7 @@ namespace winrt::midisequencer::implementation
 
             if (m_closing)
             {
+                complete(seq::CommandCanceled(seq::CanceledReason::Closing));
                 co_return;
             }
 
@@ -60,33 +61,41 @@ namespace winrt::midisequencer::implementation
 
             case seq::MusicXmlStatus::Damaged:
                 ShowMessage(res::FormatString(L"DawProjectDamagedFormat", FileStem(path)));
+                complete(seq::CommandFailed(L"CommandFailedOpen", L"The score is damaged."));
                 co_return;
 
             case seq::MusicXmlStatus::TooLarge:
                 ShowMessage(res::FormatString(L"DawProjectTooLargeFormat", FileStem(path)));
+                complete(seq::CommandFailed(L"CommandFailedOpen", L"The score is too large."));
                 co_return;
 
             default:
                 ShowMessage(res::FormatString(L"MusicXmlNotAScoreFormat", FileStem(path)));
+                complete(seq::CommandFailed(L"CommandFailedOpen", L"The file is not a score."));
                 co_return;
             }
 
             if (imported.Tracks.empty())
             {
                 ShowMessage(res::FormatString(L"ImportNothingFormat", FileStem(path)));
+                complete(seq::CommandNotAvailable(L"CommandNotAvailableNothingToImport"));
                 co_return;
             }
 
             // It goes in the song it was asked for, which may not be open any more.
-            if (!StillApplies(L"file.importMusicXml", seq::EditPreconditions{ .Document = song }))
+            seq::CommandResult applicable{};
+            if (!StillApplies(L"file.importMusicXml", seq::EditPreconditions{ .Document = song }, &applicable))
             {
+                complete(std::move(applicable));
                 co_return;
             }
 
-            auto const lines = AddMusicXml(std::move(imported), path);
+            seq::CommandResult applied{};
+            auto const lines = AddMusicXml(std::move(imported), path, applied);
 
-            if (lines.empty() || m_closing)
+            if (!applied.IsDone() || lines.empty() || m_closing)
             {
+                complete(std::move(applied));
                 co_return;
             }
 
@@ -128,13 +137,17 @@ namespace winrt::midisequencer::implementation
             dialog.RequestedTheme(RootGrid().ActualTheme());
 
             co_await dialog.ShowAsync();
+            complete(std::move(applied));
+            co_return;
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to import a MusicXML score.")
+        complete(seq::CommandFailed(L"CommandFailedOpen", L"Importing the score threw."));
     }
 
     // Like a Standard MIDI File: the score's parts become tracks, with one undo step.
     _Use_decl_annotations_
-    std::vector<winrt::hstring> MainWindow::AddMusicXml(seq::ImportedMusicXml imported, std::wstring const& path) noexcept
+    std::vector<winrt::hstring> MainWindow::AddMusicXml(
+        seq::ImportedMusicXml imported, std::wstring const& path, seq::CommandResult& commandResult) noexcept
     {
         std::vector<winrt::hstring> lines{};
 
@@ -142,6 +155,7 @@ namespace winrt::midisequencer::implementation
         {
             seq::ChangeList changes{};
             auto const tracksBefore = TracksBeforeEdit();
+            auto const objectsBefore = seq::CaptureCommandObjectIds(m_doc);
 
             if (IsDefaultTempo(m_doc) && m_doc.Tags.empty())
             {
@@ -265,6 +279,7 @@ namespace winrt::midisequencer::implementation
 
             if (!Commit(std::wstring{ res::GetString(L"UndoImport") }, std::move(changes)))
             {
+                commandResult = seq::CommandFailed(seq::PlacementIdsFailedMessageKey, L"The imported score was refused.");
                 return {};
             }
             ShowMessage(res::FormatString(L"ImportedFormat", FileStem(path), added));
@@ -290,6 +305,7 @@ namespace winrt::midisequencer::implementation
             if (counts.CutShort) found.push_back(res::GetString(L"MusicXmlCutShort"));
 
             // Written-out repeats alone aren't worth a dialog.
+            commandResult = seq::CommandDoneWithAdditions(std::wstring{ res::GetString(L"UndoImport") }, objectsBefore, m_doc);
             if (counts.Any() || !lines.empty())
             {
                 found.insert(found.end(), lines.begin(), lines.end());
@@ -300,6 +316,7 @@ namespace winrt::midisequencer::implementation
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to add a MusicXML score.")
 
+        commandResult = seq::CommandFailed(L"CommandFailedOpen", L"Adding the imported score threw.");
         return {};
     }
 

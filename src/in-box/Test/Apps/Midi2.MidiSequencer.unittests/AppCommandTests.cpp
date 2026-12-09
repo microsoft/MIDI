@@ -8,9 +8,14 @@
 #include "AppCommandTests.h"
 
 #include "AppCommand.h"
+#include "AppCommandBindings.h"
+#include "AppDocument.h"
 #include "PlacementIdentity.h"
+#include "SequenceEdits.h"
 
+#include <algorithm>
 #include <set>
+#include <stdexcept>
 #include <string>
 
 using namespace WEX::Common;
@@ -60,6 +65,39 @@ namespace
         VERIFY_IS_NOT_NULL(found);
         return *found;
     }
+
+    struct CommandHost
+    {
+        CommandContext Current{ WithSong() };
+        CommandEnablement Available{};
+        std::vector<ApplicationCommandRequest> Requests{};
+        std::vector<CommandResult> Results{};
+        std::function<void(ApplicationCommandRequest, CommandCompletion)> Handler{};
+
+        ApplicationCommandHost Callbacks()
+        {
+            return {
+                .ReadContext = [this]() { return Current; },
+                .Enablement = [this](ApplicationCommand, CommandContext const&) { return Available; },
+                .Run = [this](ApplicationCommandRequest request, CommandCompletion complete)
+                {
+                    Requests.push_back(request);
+                    if (Handler) { Handler(std::move(request), complete); }
+                    else { complete(CommandDone()); }
+                },
+                .Text = [](std::wstring_view key) { return std::wstring{ key }; },
+                .Report = [this](std::wstring_view, CommandResult const& result) { Results.push_back(result); },
+            };
+        }
+    };
+
+    struct ExtraUndo : commandkit::IUndo
+    {
+        size_t Calls{ 0 };
+        void Begin(_In_ std::wstring const&) override { ++Calls; }
+        void End() override { ++Calls; }
+        void Cancel() override { ++Calls; }
+    };
 }
 
 void AppCommandTests::EachResultSaysWhatHappened()
@@ -366,4 +404,288 @@ void AppCommandTests::ResizePreviewNeverOverwritesAnotherLengthOrSong()
     VERIFY_ARE_EQUAL(int64_t{ 4800 }, song.Tracks[0].Timeline[0].Length);
     VERIFY_ARE_EQUAL(static_cast<int>(StaleReason::DocumentChanged), static_cast<int>(RevertPlacementLengthPreview(song, Open + 1, ref, original.Length, 4800)));
     VERIFY_ARE_EQUAL(int64_t{ 4800 }, song.Tracks[0].Timeline[0].Length);
+}
+
+void AppCommandTests::RegisteredCommandsUseTheCanonicalHandler()
+{
+    CommandHost host{};
+    commandkit::CommandRegistry registry{};
+    AppCommandBindings bindings{ registry, host.Callbacks() };
+    VERIFY_IS_TRUE(bindings.Register().IsDone());
+
+    for (auto const& mapped : MappedCommands())
+    {
+        if (mapped.Operation == ApplicationCommand::None) { continue; }
+        VERIFY_IS_NOT_NULL(registry.Find(std::wstring{ mapped.Id }));
+        VERIFY_IS_TRUE(registry.WhyNot(std::wstring{ mapped.Id }).empty());
+        auto invocation = bindings.Invoke(mapped.Id, commandkit::Source::Menu);
+        VERIFY_IS_TRUE(invocation->Result.has_value());
+        VERIFY_IS_TRUE(invocation->Result->IsDone());
+        VERIFY_ARE_EQUAL(static_cast<int>(commandkit::RunState::Done), static_cast<int>(invocation->Run->State()));
+        VERIFY_ARE_EQUAL(static_cast<int>(mapped.Operation), static_cast<int>(host.Requests.back().Operation));
+        VERIFY_ARE_EQUAL(host.Current.Document, host.Requests.back().Context.Document);
+    }
+    VERIFY_ARE_EQUAL(host.Requests.size(), host.Results.size());
+}
+
+void AppCommandTests::RegistryEnablementRefusesWithoutInvoking()
+{
+    CommandHost host{};
+    commandkit::CommandRegistry registry{};
+    AppCommandBindings bindings{ registry, host.Callbacks() };
+    VERIFY_IS_TRUE(bindings.Register().IsDone());
+    host.Available = { false, L"UndoNothing" };
+
+    VERIFY_IS_FALSE(bindings.Enablement(L"edit.undo", host.Current).Enabled);
+    VERIFY_ARE_EQUAL(std::wstring{ L"UndoNothing" }, registry.WhyNot(L"edit.undo"));
+    auto denied = bindings.Invoke(L"edit.undo", commandkit::Source::Menu);
+    VERIFY_IS_TRUE(host.Requests.empty());
+    VERIFY_IS_TRUE(denied->Result.has_value());
+    VERIFY_ARE_EQUAL(static_cast<int>(CommandStatus::NotAvailable), static_cast<int>(denied->Result->Status));
+    VERIFY_ARE_EQUAL(static_cast<int>(commandkit::RunState::Failed), static_cast<int>(denied->Run->State()));
+
+    host.Available = {};
+    host.Current.GestureActive = true;
+    VERIFY_ARE_EQUAL(std::wstring{ GestureMessageKey }, registry.WhyNot(L"edit.undo"));
+    host.Current.GestureActive = false;
+    VERIFY_IS_TRUE(bindings.Invoke(L"edit.undo", commandkit::Source::Menu)->Result->IsDone());
+    VERIFY_ARE_EQUAL(size_t{ 1 }, host.Requests.size());
+}
+
+void AppCommandTests::RegistryArgumentsAreStrictlyTyped()
+{
+    CommandHost host{};
+    commandkit::CommandRegistry registry{};
+    AppCommandBindings bindings{ registry, host.Callbacks() };
+    VERIFY_IS_TRUE(bindings.Register().IsDone());
+
+    commandkit::RunOptions wrongPath{};
+    wrongPath.args.emplace_back(L"path", commandkit::Value{ true });
+    auto badPath = registry.Start(L"file.open", std::move(wrongPath));
+    VERIFY_ARE_EQUAL(static_cast<int>(commandkit::RunState::Failed), static_cast<int>(badPath->State()));
+    VERIFY_ARE_EQUAL(std::wstring{ CommandArgumentsMessageKey }, host.Results.back().MessageKey);
+
+    commandkit::RunOptions wrongToggle{};
+    wrongToggle.args.emplace_back(L"on", commandkit::Value{ L"true" });
+    auto badToggle = registry.Start(L"record.record", std::move(wrongToggle));
+    VERIFY_ARE_EQUAL(static_cast<int>(commandkit::RunState::Failed), static_cast<int>(badToggle->State()));
+    VERIFY_IS_TRUE(host.Requests.empty());
+
+    auto quote = bindings.Invoke(L"file.open", commandkit::Source::Menu, { .Path = L"bad\"path.midisequence" });
+    VERIFY_ARE_EQUAL(static_cast<int>(CommandStatus::Failed), static_cast<int>(quote->Result->Status));
+
+    auto good = bindings.Invoke(L"file.open", commandkit::Source::Menu, { .Path = L"C:\\Songs\\Song.midisequence" });
+    VERIFY_IS_TRUE(good->Result->IsDone());
+    VERIFY_ARE_EQUAL(std::wstring{ L"C:\\Songs\\Song.midisequence" }, *host.Requests.back().Arguments.Path);
+    auto off = bindings.Invoke(L"record.record", commandkit::Source::Button, { .On = false });
+    VERIFY_IS_TRUE(off->Result->IsDone());
+    VERIFY_IS_TRUE(host.Requests.back().Arguments.On.has_value());
+    VERIFY_IS_FALSE(*host.Requests.back().Arguments.On);
+}
+
+void AppCommandTests::DeferredCommandsKeepTheirContextAndResult()
+{
+    CommandHost host{};
+    CommandCompletion finish{};
+    host.Current.Selection.TrackIds = { L"original-track" };
+    host.Handler = [&finish](ApplicationCommandRequest, CommandCompletion complete) { finish = std::move(complete); };
+    commandkit::CommandRegistry registry{};
+    AppCommandBindings bindings{ registry, host.Callbacks() };
+    VERIFY_IS_TRUE(bindings.Register().IsDone());
+
+    auto invocation = bindings.Invoke(L"file.open", commandkit::Source::Menu);
+    VERIFY_IS_FALSE(invocation->Result.has_value());
+    VERIFY_IS_FALSE(invocation->Run->Finished());
+    auto const captured = host.Requests.back().Context;
+    ++host.Current.Document;
+    ++host.Current.DocumentVersion;
+    host.Current.Selection.TrackIds = { L"another-track" };
+    VERIFY_ARE_EQUAL(Open, captured.Document);
+    VERIFY_ARE_EQUAL(std::wstring{ L"original-track" }, invocation->Request.Context.Selection.TrackIds.front());
+
+    finish(CommandStale(StaleReason::DocumentChanged));
+    VERIFY_ARE_EQUAL(static_cast<int>(CommandStatus::Stale), static_cast<int>(invocation->Result->Status));
+    VERIFY_ARE_EQUAL(static_cast<int>(commandkit::RunState::Failed), static_cast<int>(invocation->Run->State()));
+
+    for (auto const& result : { CommandDone(), CommandCanceled(CanceledReason::Person),
+        CommandNotAvailable(NoSongMessageKey), CommandFailed(UnexpectedFailureMessageKey, L"test failure") })
+    {
+        invocation = bindings.Invoke(L"file.open", commandkit::Source::Menu);
+        VERIFY_IS_FALSE(invocation->Result.has_value());
+        finish(result);
+        VERIFY_ARE_EQUAL(static_cast<int>(result.Status), static_cast<int>(invocation->Result->Status));
+        auto const expected = result.IsDone() ? commandkit::RunState::Done :
+            result.Status == CommandStatus::Canceled ? commandkit::RunState::Canceled : commandkit::RunState::Failed;
+        VERIFY_ARE_EQUAL(static_cast<int>(expected), static_cast<int>(invocation->Run->State()));
+    }
+}
+
+void AppCommandTests::ClosingAndDroppingCompletePendingRuns()
+{
+    CommandHost host{};
+    CommandCompletion finish{};
+    host.Handler = [&finish](ApplicationCommandRequest, CommandCompletion complete) { finish = std::move(complete); };
+    commandkit::CommandRegistry registry{};
+    AppCommandBindings bindings{ registry, host.Callbacks() };
+    VERIFY_IS_TRUE(bindings.Register().IsDone());
+
+    // A key dispatcher doesn't retain the returned run.
+    auto run = registry.Start(L"file.open");
+    std::weak_ptr<commandkit::CommandRun> alive = run;
+    run.reset();
+    VERIFY_IS_FALSE(alive.expired());
+    finish = {};
+    VERIFY_IS_TRUE(alive.expired());
+    VERIFY_ARE_EQUAL(static_cast<int>(CanceledReason::Superseded), static_cast<int>(host.Results.back().WhyCanceled));
+
+    auto dropped = bindings.Invoke(L"file.open", commandkit::Source::Menu);
+    alive = dropped->Run;
+    dropped.reset();
+    VERIFY_IS_FALSE(alive.expired());
+    finish(CommandDone());
+    VERIFY_IS_TRUE(alive.expired());
+
+    auto invocation = bindings.Invoke(L"file.open", commandkit::Source::Menu);
+    VERIFY_IS_FALSE(invocation->Result.has_value());
+    bindings.Close();
+    VERIFY_ARE_EQUAL(static_cast<int>(CanceledReason::Closing), static_cast<int>(invocation->Result->WhyCanceled));
+    VERIFY_ARE_EQUAL(static_cast<int>(commandkit::RunState::Canceled), static_cast<int>(invocation->Run->State()));
+    auto const reported = host.Results.size();
+    finish(CommandDone());
+    VERIFY_ARE_EQUAL(reported, host.Results.size());
+    VERIFY_ARE_EQUAL(static_cast<int>(CommandStatus::Canceled), static_cast<int>(invocation->Result->Status));
+}
+
+void AppCommandTests::CommandBindingDoesNotDuplicateSongHistory()
+{
+    PlacementIdSource ids{};
+    AppDocument document{};
+    document.Replace(Song(ids), {}, false);
+    auto before = document.Song.Tracks;
+    document.Song.Tracks[0].Timeline[0].Tick = Bar;
+    ChangeList changes{};
+    changes.push_back(MakeTracksChange(std::move(before), document.Song.Tracks));
+    auto const handle = document.Undo.Commit(L"Move", std::move(changes));
+
+    CommandHost host{};
+    host.Current.Document = document.Id();
+    host.Handler = [&document](ApplicationCommandRequest request, CommandCompletion complete)
+    {
+        complete(request.Operation == ApplicationCommand::Undo ?
+            document.Journal.Undo(document.Song, nullptr).Result : document.Journal.Redo(document.Song, nullptr).Result);
+    };
+    ExtraUndo extra{};
+    commandkit::CommandRegistry registry{};
+    registry.SetUndo(&extra);
+    AppCommandBindings bindings{ registry, host.Callbacks() };
+    VERIFY_IS_TRUE(bindings.Register().IsDone());
+    VERIFY_IS_TRUE(bindings.Invoke(L"edit.undo", commandkit::Source::Menu)->Result->IsDone());
+    VERIFY_ARE_EQUAL(int64_t{ 0 }, document.Song.Tracks[0].Timeline[0].Tick);
+    VERIFY_ARE_EQUAL(handle, document.Undo.RedoHandle());
+    VERIFY_IS_TRUE(bindings.Invoke(L"edit.redo", commandkit::Source::Menu)->Result->IsDone());
+    VERIFY_ARE_EQUAL(Bar, document.Song.Tracks[0].Timeline[0].Tick);
+    VERIFY_ARE_EQUAL(handle, document.Undo.UndoHandle());
+    VERIFY_ARE_EQUAL(size_t{ 1 }, document.Journal.UndoEntryCount());
+    VERIFY_ARE_EQUAL(size_t{ 0 }, extra.Calls);
+}
+
+void AppCommandTests::RegistrationCollisionKeepsExistingCommands()
+{
+    CommandHost host{};
+    size_t existingCalls{ 0 };
+    commandkit::CommandRegistry registry{};
+    commandkit::CommandInfo existing{};
+    existing.id = L"file.new";
+    existing.name = L"Existing";
+    VERIFY_IS_TRUE(registry.Register(std::move(existing), [&existingCalls]() { ++existingCalls; }));
+    auto const original = registry.Find(L"file.new");
+    AppCommandBindings bindings{ registry, host.Callbacks() };
+    VERIFY_IS_FALSE(bindings.Register().IsDone());
+    VERIFY_IS_TRUE(original == registry.Find(L"file.new"));
+    VERIFY_IS_NULL(registry.Find(L"edit.undo"));
+    VERIFY_ARE_EQUAL(static_cast<int>(commandkit::RunState::Done), static_cast<int>(registry.Start(L"file.new")->State()));
+    VERIFY_ARE_EQUAL(size_t{ 1 }, existingCalls);
+    VERIFY_IS_TRUE(host.Requests.empty());
+}
+
+void AppCommandTests::RegisteredKeysUseEnablementAndOverrides()
+{
+    CommandHost host{};
+    commandkit::CommandRegistry registry{};
+    AppCommandBindings bindings{ registry, host.Callbacks() };
+    VERIFY_IS_TRUE(bindings.Register().IsDone());
+    VERIFY_IS_TRUE(registry.HandleKey({ 'Z', commandkit::Ctrl }, {}) == commandkit::KeyResult::Handled);
+    VERIFY_IS_TRUE(host.Requests.back().Operation == ApplicationCommand::Undo);
+
+    host.Available = { false, L"UndoNothing" };
+    VERIFY_IS_TRUE(registry.HandleKey({ 'Z', commandkit::Ctrl }, {}) == commandkit::KeyResult::NotHandled);
+    VERIFY_ARE_EQUAL(size_t{ 1 }, host.Requests.size());
+
+    host.Available = {};
+    registry.SetOverride(L"edit.undo", { commandkit::Shortcut{ { { 'U', commandkit::Ctrl } } } });
+    VERIFY_IS_TRUE(registry.HandleKey({ 'Z', commandkit::Ctrl }, {}) == commandkit::KeyResult::NotHandled);
+    VERIFY_IS_TRUE(registry.HandleKey({ 'U', commandkit::Ctrl }, {}) == commandkit::KeyResult::Handled);
+    VERIFY_ARE_EQUAL(size_t{ 2 }, host.Requests.size());
+    VERIFY_IS_TRUE(host.Requests.back().Operation == ApplicationCommand::Undo);
+}
+
+void AppCommandTests::HostFailuresBecomeFailedResults()
+{
+    CommandHost host{};
+    bool failContext{ true };
+    auto callbacks = host.Callbacks();
+    callbacks.ReadContext = [&]()
+    {
+        if (failContext) { throw std::runtime_error("context failure"); }
+        return host.Current;
+    };
+    host.Handler = [](ApplicationCommandRequest, CommandCompletion) { throw std::runtime_error("handler failure"); };
+    commandkit::CommandRegistry registry{};
+    AppCommandBindings bindings{ registry, std::move(callbacks) };
+    VERIFY_IS_TRUE(bindings.Register().IsDone());
+
+    auto invocation = bindings.Invoke(L"file.open", commandkit::Source::Menu);
+    VERIFY_IS_TRUE(invocation->Result->Status == CommandStatus::Failed);
+    VERIFY_IS_FALSE(invocation->HandlerStarted);
+    VERIFY_IS_TRUE(host.Requests.empty());
+
+    failContext = false;
+    invocation = bindings.Invoke(L"file.open", commandkit::Source::Menu);
+    VERIFY_IS_TRUE(invocation->Result->Status == CommandStatus::Failed);
+    VERIFY_IS_TRUE(invocation->HandlerStarted);
+    VERIFY_IS_TRUE(invocation->Run->State() == commandkit::RunState::Failed);
+    VERIFY_ARE_EQUAL(size_t{ 2 }, host.Results.size());
+}
+
+void AppCommandTests::CreatedResultsExcludeExistingAndMovedObjects()
+{
+    PlacementIdSource ids{};
+    auto song = Song(ids);
+    auto const before = CaptureCommandObjectIds(song);
+    auto moved = song.Tracks[0].Timeline.back();
+    song.Tracks[0].Timeline.pop_back();
+    song.Tracks[1].Timeline.push_back(moved);
+    song.Tracks[0].Name = L"Renamed";
+
+    auto added = song.Tracks[0];
+    added.Id = L"new-track";
+    added.Timeline[0].RuntimeId = ids.Next();
+    auto const createdPlacement = added.Timeline[0].RuntimeId;
+    song.Tracks.push_back(std::move(added));
+    Clip clip{};
+    clip.Id = L"new-clip";
+    song.Clips.push_back(std::move(clip));
+    Scene scene{};
+    scene.Id = L"new-scene";
+    song.Scenes.push_back(std::move(scene));
+
+    auto const result = CommandDoneWithAdditions(L"Add", before, song);
+    VERIFY_IS_TRUE(result.IsDone());
+    VERIFY_ARE_EQUAL(std::wstring{ L"Add" }, result.StepName);
+    VERIFY_ARE_EQUAL(size_t{ 3 }, result.CreatedIds.size());
+    VERIFY_IS_TRUE(std::find(result.CreatedIds.begin(), result.CreatedIds.end(), L"new-track") != result.CreatedIds.end());
+    VERIFY_IS_TRUE(std::find(result.CreatedIds.begin(), result.CreatedIds.end(), L"new-clip") != result.CreatedIds.end());
+    VERIFY_IS_TRUE(std::find(result.CreatedIds.begin(), result.CreatedIds.end(), L"new-scene") != result.CreatedIds.end());
+    VERIFY_ARE_EQUAL(size_t{ 1 }, result.CreatedPlacements.size());
+    VERIFY_ARE_EQUAL(createdPlacement, result.CreatedPlacements.front());
 }

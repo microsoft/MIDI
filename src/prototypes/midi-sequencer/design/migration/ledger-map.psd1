@@ -74,7 +74,7 @@
         @{ Stem = '^(MainWindowProvenance|SequenceProvenance)$';            Family = 'F26'; Owner = 'C'; Pane = 'Dialog' }
         @{ Stem = '^(MainWindowKeepNotes|KeepPlayedNotes)$';                Family = 'F14'; Owner = 'C'; Pane = 'Toolbar: transport' }
         @{ Stem = '^Sequence(Model|Undo|Render)$';                          Family = 'F27'; Owner = 'C'; Pane = 'Song model' }
-        @{ Stem = '^(App(Command|Document|Selection)|EditJournal|PlacementIdentity|SongSwitch|FocusRouting)$'; Family = 'F27'; Owner = 'C'; Pane = 'Application model' }
+        @{ Stem = '^(MainWindowCommands|App(Command(Bindings)?|Document|Selection)|EditJournal|PlacementIdentity|SongSwitch|FocusRouting)$'; Family = 'F27'; Owner = 'C'; Pane = 'Application model' }
 
         # D: settings and shortcuts
         @{ Stem = '^(MainWindow(Studio|Ports)|StudioSetup)$';               Family = 'F17'; Owner = 'D'; Pane = 'Settings: MIDI and studio' }
@@ -221,5 +221,11 @@
         'file.open'       = 'MainWindow::OpenFileAsync, which replaces the song through MainWindow::SwitchSong'
         'file.openRecent' = 'MainWindow::ShowRecentSequences, then MainWindow::OpenRecentSequence and MainWindow::OpenFileAsync'
         'file.openSample' = 'MainWindow::OpenSample, which replaces the song through MainWindow::SwitchSong'
+        'file.save'       = 'MainWindow::SaveAsync(false), which completes after the captured song is written'
+        'file.saveAs'     = 'MainWindow::SaveAsync(true), which chooses a path and completes after the captured song is written'
+        'transport.playStop' = 'MainWindow::Play or MainWindow::Stop, selected from the requested state or the current playback state'
+        'transport.stop'  = 'MainWindow::Stop, which stops playback and completes any active take'
+        'record.record'   = 'MainWindow::StartRecording or MainWindow::StopRecording, selected from the requested state or the current recording state'
+        'record.capture'  = 'MainWindow::CapturePlayed, which adds the heard messages as clips in one undo step'
     }
 }

@@ -20,11 +20,13 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <unordered_set>
 #include <vector>
 
 #include "KeyRouting.h"
 #include "PlacementIdentity.h"
 #include "SequenceModel.h"
+#include "Shortcuts.h"
 
 namespace midisequencer
 {
@@ -116,6 +118,22 @@ namespace midisequencer
     CommandResult CommandStale(_In_ StaleReason reason);
     CommandResult CommandNotAvailable(_In_ std::wstring messageKey);
     CommandResult CommandFailed(_In_ std::wstring messageKey, _In_ std::wstring detail);
+
+    // Capture just before a synchronous edit, after any async work and its precondition check.
+    // This keeps IDs, not another copy of the song or its undo changes.
+    struct CommandObjectIds
+    {
+        std::unordered_set<std::wstring> Tracks{};
+        std::unordered_set<std::wstring> Clips{};
+        std::unordered_set<std::wstring> Scenes{};
+        std::unordered_set<PlacementId> Placements{};
+    };
+
+    CommandObjectIds CaptureCommandObjectIds(_In_ Sequence const& sequence);
+    CommandResult CommandDoneWithAdditions(
+        _In_ std::wstring stepName,
+        _In_ CommandObjectIds const& before,
+        _In_ Sequence const& sequence);
 
     // The resource keys of the messages (Strings\en-US\Resources.resw).
     wchar_t const* StaleMessageKey(_In_ StaleReason reason) noexcept;
@@ -214,6 +232,23 @@ namespace midisequencer
         std::wstring ReasonKey{};
     };
 
+    enum class ApplicationCommand : uint8_t
+    {
+        None,
+        Undo,
+        Redo,
+        New,
+        Open,
+        OpenRecent,
+        OpenSample,
+        Save,
+        SaveAs,
+        PlayStop,
+        Stop,
+        Record,
+        Capture,
+    };
+
     // A canonical operation (section 3.1): the one call that every way of asking for it uses, under
     // its permanent id.
     struct CommandInfo
@@ -232,6 +267,15 @@ namespace midisequencer
 
         // Waits while a drag or another gesture is in progress, as Undo and Redo do today.
         bool WaitsForGesture{ false };
+
+        // None leaves registration to the feature's owner.
+        ApplicationCommand Operation{ ApplicationCommand::None };
+        std::wstring_view NameKey{};
+        std::wstring_view GroupKey{};
+        bool AcceptsPath{ false };
+        bool AcceptsOn{ false };
+        bool HasDialog{ false };
+        commandkit::KeyChord DefaultKey{};
     };
 
     // The operations mapped to canonical ids so far. The rest of the ledger's ids are candidates.

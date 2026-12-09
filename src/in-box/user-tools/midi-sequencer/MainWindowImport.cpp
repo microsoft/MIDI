@@ -116,7 +116,7 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    void MainWindow::ImportFile(std::wstring const& path) noexcept
+    void MainWindow::ImportFile(std::wstring const& path, seq::CommandCompletion complete) noexcept
     {
         try
         {
@@ -124,27 +124,29 @@ namespace winrt::midisequencer::implementation
 
             if (_wcsicmp(extension.c_str(), L".midi2") == 0)
             {
-                ImportClipFileAsync(path);
+                ImportClipFileAsync(path, complete);
             }
             else if (_wcsicmp(extension.c_str(), L".dawproject") == 0)
             {
-                ImportDawProjectAsync(path);
+                ImportDawProjectAsync(path, complete);
             }
             else if (_wcsicmp(extension.c_str(), L".musicxml") == 0 || _wcsicmp(extension.c_str(), L".mxl") == 0 ||
                 _wcsicmp(extension.c_str(), L".xml") == 0)
             {
-                ImportMusicXmlAsync(path);
+                ImportMusicXmlAsync(path, complete);
             }
             else if (_wcsicmp(extension.c_str(), L".csv") == 0)
             {
-                ImportCaptureAsync(path);
+                ImportCaptureAsync(path, complete);
             }
             else
             {
-                ImportStandardMidiFileAsync(path);
+                ImportStandardMidiFileAsync(path, complete);
             }
+            return;
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to import a file.")
+        complete(seq::CommandFailed(L"CommandFailedOpen", L"Importing the file threw."));
     }
 
     // An imported track plays to the synth until it's given a device. Right after the window opens
@@ -176,7 +178,7 @@ namespace winrt::midisequencer::implementation
     // A capture plays back the way it was played, at the sequence's tempo, with a track for each
     // group. Read and worked out away from the window, because a long jam is a big file.
     _Use_decl_annotations_
-    winrt::fire_and_forget MainWindow::ImportCaptureAsync(std::wstring path)
+    winrt::fire_and_forget MainWindow::ImportCaptureAsync(std::wstring path, seq::CommandCompletion complete)
     {
         auto strong = get_strong();
 
@@ -223,41 +225,49 @@ namespace winrt::midisequencer::implementation
 
             if (m_closing)
             {
+                complete(seq::CommandCanceled(seq::CanceledReason::Closing));
                 co_return;
             }
 
             if (!read)
             {
                 ShowMessage(res::FormatString(L"ImportFailedFormat", FileStem(path)));
+                complete(seq::CommandFailed(L"CommandFailedOpen", L"The capture could not be read."));
                 co_return;
             }
 
             if (capture.Status == seq::CaptureStatus::NotACapture)
             {
                 ShowMessage(res::FormatString(L"CaptureNotACaptureFormat", FileStem(path)));
+                complete(seq::CommandFailed(L"CommandFailedOpen", L"The file is not a capture."));
                 co_return;
             }
 
             if (capture.Status == seq::CaptureStatus::TooLarge)
             {
                 ShowMessage(res::FormatString(L"CaptureTooLargeFormat", FileStem(path)));
+                complete(seq::CommandFailed(L"CommandFailedOpen", L"The capture is too large."));
                 co_return;
             }
 
             if (imported.Tracks.empty())
             {
                 ShowMessage(res::FormatString(L"ImportNothingFormat", FileStem(path)));
+                complete(seq::CommandNotAvailable(L"CommandNotAvailableNothingToImport"));
                 co_return;
             }
 
             // Unrelated edits can stay, but the maps used to compute the imported ticks must match.
-            if (!StillApplies(L"file.importCapture", timing))
+            seq::CommandResult applicable{};
+            if (!StillApplies(L"file.importCapture", timing, &applicable))
             {
+                complete(std::move(applicable));
                 co_return;
             }
 
             seq::ChangeList changes{};
             auto const tracksBefore = TracksBeforeEdit();
+            auto const objectsBefore = seq::CaptureCommandObjectIds(m_doc);
 
             // A brand new sequence whose only track is the untouched starting one gives way to the capture.
             if (CanReplaceDocument())
@@ -301,6 +311,7 @@ namespace winrt::midisequencer::implementation
 
             if (!Commit(std::wstring{ res::GetString(L"UndoImport") }, std::move(changes)))
             {
+                complete(seq::CommandFailed(seq::PlacementIdsFailedMessageKey, L"The imported capture was refused."));
                 co_return;
             }
 
@@ -311,8 +322,11 @@ namespace winrt::midisequencer::implementation
                 res::FormatString(L"ImportedFormat", FileStem(path), added));
 
             PrepareConnectionsAsync();
+            complete(seq::CommandDoneWithAdditions(std::wstring{ res::GetString(L"UndoImport") }, objectsBefore, m_doc));
+            co_return;
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to import a capture.")
+        complete(seq::CommandFailed(L"CommandFailedOpen", L"Importing the capture threw."));
     }
 
     _Use_decl_annotations_
@@ -495,7 +509,7 @@ namespace winrt::midisequencer::implementation
     // Read away from the window, because a project can be large. Then the person picks a device
     // for each track: the file names the instruments the other app played, not MIDI devices.
     _Use_decl_annotations_
-    winrt::fire_and_forget MainWindow::ImportDawProjectAsync(std::wstring path)
+    winrt::fire_and_forget MainWindow::ImportDawProjectAsync(std::wstring path, seq::CommandCompletion complete)
     {
         auto strong = get_strong();
 
@@ -508,6 +522,7 @@ namespace winrt::midisequencer::implementation
 
             if (m_closing)
             {
+                complete(seq::CommandCanceled(seq::CanceledReason::Closing));
                 co_return;
             }
 
@@ -518,14 +533,17 @@ namespace winrt::midisequencer::implementation
 
             case seq::DawProjectStatus::Damaged:
                 ShowMessage(res::FormatString(L"DawProjectDamagedFormat", FileStem(path)));
+                complete(seq::CommandFailed(L"CommandFailedOpen", L"The project is damaged."));
                 co_return;
 
             case seq::DawProjectStatus::TooLarge:
                 ShowMessage(res::FormatString(L"DawProjectTooLargeFormat", FileStem(path)));
+                complete(seq::CommandFailed(L"CommandFailedOpen", L"The project is too large."));
                 co_return;
 
             default:
                 ShowMessage(res::FormatString(L"DawProjectNotAProjectFormat", FileStem(path)));
+                complete(seq::CommandFailed(L"CommandFailedOpen", L"The file is not a project."));
                 co_return;
             }
 
@@ -551,6 +569,7 @@ namespace winrt::midisequencer::implementation
             if (playing.empty())
             {
                 ShowMessage(res::FormatString(L"ImportNothingFormat", FileStem(path)));
+                complete(seq::CommandNotAvailable(L"CommandNotAvailableNothingToImport"));
                 co_return;
             }
 
@@ -578,6 +597,7 @@ namespace winrt::midisequencer::implementation
 
                 if (m_closing)
                 {
+                    complete(seq::CommandCanceled(seq::CanceledReason::Closing));
                     co_return;
                 }
             }
@@ -712,12 +732,15 @@ namespace winrt::midisequencer::implementation
 
             if (result != controls::ContentDialogResult::Primary || m_closing)
             {
+                complete(seq::CommandCanceled(m_closing ? seq::CanceledReason::Closing : seq::CanceledReason::Person));
                 co_return;
             }
 
             // It goes in the song it was asked for, which may not be open any more.
-            if (!StillApplies(L"file.importDawProject", seq::EditPreconditions{ .Document = song }))
+            seq::CommandResult applicable{};
+            if (!StillApplies(L"file.importDawProject", seq::EditPreconditions{ .Document = song }, &applicable))
             {
+                complete(std::move(applicable));
                 co_return;
             }
 
@@ -735,21 +758,24 @@ namespace winrt::midisequencer::implementation
                 playing[index]->Destination.Endpoint = choice == nullptr ? seq::EndpointRef{} : seq::EndpointFromChoice(choice, {});
             }
 
-            AddDawProject(std::move(imported), path);
+            complete(AddDawProject(std::move(imported), path));
+            co_return;
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to import a DAWproject file.")
+        complete(seq::CommandFailed(L"CommandFailedOpen", L"Importing the project threw."));
     }
 
     // Added to the sequence like a Standard MIDI File, with one undo step. The file's scenes come
     // after the sequence's own.
     _Use_decl_annotations_
-    void MainWindow::AddDawProject(seq::ImportedDawProject imported, std::wstring const& path) noexcept
+    seq::CommandResult MainWindow::AddDawProject(seq::ImportedDawProject imported, std::wstring const& path) noexcept
     {
         try
         {
             seq::ChangeList changes{};
 
             auto const tracksBefore = TracksBeforeEdit();
+            auto const objectsBefore = seq::CaptureCommandObjectIds(m_doc);
 
             if (IsDefaultTempo(m_doc) && m_doc.Tags.empty())
             {
@@ -865,12 +891,14 @@ namespace winrt::midisequencer::implementation
 
             if (!Commit(std::wstring{ res::GetString(L"UndoImport") }, std::move(changes)))
             {
-                return;
+                return seq::CommandFailed(seq::PlacementIdsFailedMessageKey, L"The imported project was refused.");
             }
             ShowMessage(res::FormatString(L"ImportedFormat", FileStem(path), added));
             PrepareConnectionsAsync();
+            return seq::CommandDoneWithAdditions(std::wstring{ res::GetString(L"UndoImport") }, objectsBefore, m_doc);
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to add a DAWproject file.")
+        return seq::CommandFailed(L"CommandFailedOpen", L"Adding the imported project threw.");
     }
 
     _Use_decl_annotations_
