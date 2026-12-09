@@ -66,6 +66,7 @@ namespace midisequencer
     {
         commandkit::CommandRegistry& Registry;
         ApplicationCommandHost Host;
+        ApplicationCommandShell Shell{};
         std::shared_ptr<ApplicationCommandInvocation> Starting{};
         bool Entered{ false };
         bool Registered{ false };
@@ -82,6 +83,22 @@ namespace midisequencer
             if (Closed)
             {
                 return { false, CanceledMessageKey(CanceledReason::Closing) };
+            }
+
+            if (UsesShellCommand(info.Operation, context))
+            {
+                if (!Shell.Enablement || !Shell.Run)
+                {
+                    return { false, CommandShellMessageKey };
+                }
+                auto const nativeText = context.Focus == FocusedPart::Text && IsNativeTextCommand(info.Operation);
+                if (nativeText && (!context.NativeTextTarget || context.NativeTextTarget->Id == 0))
+                {
+                    return { false, CommandTextTargetMessageKey };
+                }
+
+                auto const common = nativeText ? CommandEnablement{} : CanRun(info, context);
+                return common.Enabled ? Shell.Enablement(info.Operation, context) : common;
             }
 
             auto common = CanRun(info, context);
@@ -163,7 +180,14 @@ namespace midisequencer
                 Owner->Pending.push_back(complete.m_state);
                 try
                 {
-                    Owner->Host.Run(std::move(Request), complete);
+                    if (UsesShellCommand(Request.Operation, Request.Context))
+                    {
+                        Owner->Shell.Run(std::move(Request), complete);
+                    }
+                    else
+                    {
+                        Owner->Host.Run(std::move(Request), complete);
+                    }
                 }
                 catch (...)
                 {
@@ -206,6 +230,10 @@ namespace midisequencer
                 if (!hasContext)
                 {
                     invocation->Request.Context = owner->Host.ReadContext();
+                    if (owner->Host.Capture)
+                    {
+                        invocation->Request.Context = owner->Host.Capture(info->Operation, std::move(invocation->Request.Context));
+                    }
                 }
                 ApplicationCommandArguments arguments{};
                 bool valid{ true };
@@ -284,6 +312,16 @@ namespace midisequencer
     AppCommandBindings::~AppCommandBindings()
     {
         Close();
+    }
+
+    _Use_decl_annotations_
+    void AppCommandBindings::SetShellCallbacks(ApplicationCommandShell callbacks)
+    {
+        if (m_state->Closed || m_state->Shell.Run || !callbacks.Enablement || !callbacks.Run)
+        {
+            throw std::invalid_argument("Shell command callbacks must be supplied once, before closing.");
+        }
+        m_state->Shell = std::move(callbacks);
     }
 
     CommandResult AppCommandBindings::Register()
@@ -388,6 +426,21 @@ namespace midisequencer
     std::shared_ptr<ApplicationCommandInvocation> AppCommandBindings::Invoke(
         std::wstring_view id, commandkit::Source source, ApplicationCommandArguments arguments)
     {
+        return InvokeCore(id, source, std::move(arguments), std::nullopt);
+    }
+
+    _Use_decl_annotations_
+    std::shared_ptr<ApplicationCommandInvocation> AppCommandBindings::InvokeInContext(
+        std::wstring_view id, commandkit::Source source, CommandContext context, ApplicationCommandArguments arguments)
+    {
+        return InvokeCore(id, source, std::move(arguments), std::move(context));
+    }
+
+    _Use_decl_annotations_
+    std::shared_ptr<ApplicationCommandInvocation> AppCommandBindings::InvokeCore(
+        std::wstring_view id, commandkit::Source source, ApplicationCommandArguments arguments,
+        std::optional<CommandContext> capturedContext)
+    {
         auto const state = m_state;
         auto invocation = std::make_shared<ApplicationCommandInvocation>();
         invocation->Id = id;
@@ -408,7 +461,12 @@ namespace midisequencer
         commandkit::RunOptions options{};
         try
         {
-            invocation->Request = { info->Operation, state->Host.ReadContext(), std::move(arguments) };
+            invocation->Request = { info->Operation,
+                capturedContext ? std::move(*capturedContext) : state->Host.ReadContext(), std::move(arguments) };
+            if (!capturedContext && state->Host.Capture)
+            {
+                invocation->Request.Context = state->Host.Capture(info->Operation, std::move(invocation->Request.Context));
+            }
             options.source = source;
             if (invocation->Request.Arguments.Path)
             {
@@ -453,6 +511,33 @@ namespace midisequencer
             state->Host.Report(id, *invocation->Result);
         }
         return invocation;
+    }
+
+    _Use_decl_annotations_
+    std::wstring AppCommandBindings::Name(std::wstring_view id, CommandContext const& context) const
+    {
+        auto const state = m_state;
+        try
+        {
+            auto const info = FindCommand(id);
+            if (!info || info->Operation == ApplicationCommand::None)
+            {
+                return state->Host.Text(CommandUnknownMessageKey);
+            }
+            auto const& name = UsesShellCommand(info->Operation, context) ? state->Shell.Name : state->Host.Name;
+            if (name)
+            {
+                auto result = name(info->Operation, context);
+                if (!result.empty()) { return result; }
+            }
+            return state->Host.Text(info->NameKey);
+        }
+        catch (...)
+        {
+            auto const failed = CommandFailed(UnexpectedFailureMessageKey, L"Reading the application command name threw.");
+            state->Host.Report(id, failed);
+            return state->Host.Text(failed.MessageKey);
+        }
     }
 
     void AppCommandBindings::Close()

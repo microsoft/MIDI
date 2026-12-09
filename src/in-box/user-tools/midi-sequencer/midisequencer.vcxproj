@@ -203,6 +203,8 @@
     <ClInclude Include="EditJournal.h" />
     <ClInclude Include="AppCommand.h" />
     <ClInclude Include="AppCommandBindings.h" />
+    <ClInclude Include="AppEditCommand.h" />
+    <ClInclude Include="ClipboardAccess.h" />
     <ClInclude Include="AppearanceSettings.h" />
     <ClInclude Include="NativeTextCommands.h" />
     <ClInclude Include="ShellInformationCommands.h" />
@@ -755,6 +757,11 @@
     <ClCompile Include="AppCommandBindings.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
+    <ClCompile Include="AppEditCommand.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="MainWindowEditCommands.cpp" />
+    <ClCompile Include="MainWindowClipboardCommands.cpp" />
     <ClCompile Include="AppearanceSettings.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>

@@ -77,6 +77,7 @@
         @{ Stem = '^(MainWindowKeepNotes|KeepPlayedNotes)$';                Family = 'F14'; Owner = 'C'; Pane = 'Toolbar: transport' }
         @{ Stem = '^Sequence(Model|Undo|Render)$';                          Family = 'F27'; Owner = 'C'; Pane = 'Song model' }
         @{ Stem = '^(MainWindowCommands|App(Command(Bindings)?|Document|Selection)|EditJournal|PlacementIdentity|SongSwitch|FocusRouting)$'; Family = 'F27'; Owner = 'C'; Pane = 'Application model' }
+        @{ Stem = '^(MainWindow(EditCommands|ClipboardCommands)|AppEditCommand|ClipboardAccess)$'; Family = 'F25'; Owner = 'C'; Pane = 'Main menu: Edit' }
 
         # D: settings and shortcuts
         @{ Stem = '^(MainWindow(Studio|Ports)|StudioSetup)$';               Family = 'F17'; Owner = 'D'; Pane = 'Settings: MIDI and studio' }
@@ -234,5 +235,36 @@
         'transport.stop'  = 'MainWindow::Stop, which stops playback and completes any active take'
         'record.record'   = 'MainWindow::StartRecording or MainWindow::StopRecording, selected from the requested state or the current recording state'
         'record.capture'  = 'MainWindow::CapturePlayed, which adds the heard messages as clips in one undo step'
+        'file.importStandardMidiFile' = 'MainWindow::RunFileCommand selects a path, then ImportStandardMidiFileAsync appends through the existing importer'
+        'file.importClipFile' = 'MainWindow::RunFileCommand selects a path, then ImportClipFileAsync uses the existing MIDI 2.0 clip reader'
+        'file.importDawProject' = 'MainWindow::RunFileCommand selects a path, then ImportDawProjectAsync uses the existing project importer'
+        'file.importMusicXml' = 'MainWindow::RunFileCommand selects a path, then ImportMusicXmlAsync uses the existing score importer'
+        'file.importCapture' = 'MainWindow::RunFileCommand selects a path, then ImportCaptureAsync uses the existing capture importer'
+        'file.importPaste' = 'MainWindow::PasteMessagesAsync uses the captured track and position through its clipboard read and layout dialog'
+        'file.exportStandardMidiFile' = 'MainWindow::ExportStandardMidiFile uses seq::ExportStandardMidiFile and reports the file write result'
+        'file.exportClipFiles' = 'MainWindow::ExportClipFiles uses seq::ExportTrackToClipFile for each playing track and reports any failed writes'
+        'file.exportDawProject' = 'MainWindow::ExportDawProject uses the existing project writer and reports its result'
+        'file.exportLyrics' = 'MainWindow::ExportLyrics uses seq::WriteLrc and reports the file write result'
+        'file.closeWindow' = 'ApplicationCommandShell::Run(CloseWindow) connects to RequestWindowClose; completion comes from the save/cancel/close outcome'
+        'edit.cut' = 'MainWindow::RunEditCommand selects CopySelectedNotesAsync, CopySelectedChordsAsync or CopySelectedClips with cut=true; native text uses the shell lease'
+        'edit.copy' = 'MainWindow::RunEditCommand selects CopySelectedNotesAsync, CopySelectedChordsAsync, CopyPatternLaneSteps or CopySelectedClips; native text uses the shell lease'
+        'edit.paste' = 'MainWindow::RunEditCommand preserves the pattern, chord, internal clip, note and Hooktheory paste routes; native text uses the shell lease'
+        'edit.duplicate' = 'MainWindow::DuplicateSelectedClips resolves the captured placement IDs and uses seq::DuplicateClips'
+        'edit.delete' = 'MainWindow::RunEditCommand uses ApplyRollEdit, EditPattern, DeleteSelectedChords or DeleteSelectedClips for the captured supported target; native text uses the shell lease'
+        'edit.selectAll' = 'MainWindow::RunEditCommand uses the open roll, SelectAllChords or SelectAllClips for the captured target; native text uses the shell lease'
+        'clipboard.pasteClipFile' = 'PasteNotesAsync or PasteChordsAsync with PasteFormat::ClipFile uses only the MIDI 2.0 clip reader'
+        'clipboard.pasteStandardMidiFile' = 'MainWindow::PasteNotesAsync with PasteFormat::StandardMidiFile uses only the Standard MIDI reader'
+        'clipboard.pasteMessages' = 'MainWindow::PasteNotesAsync with PasteFormat::Messages uses the existing note-text reader and PasteMessagesAsync fallback'
+        'clipboard.pasteHooktheory' = 'MainWindow::PasteNotesAsync with PasteFormat::Hooktheory calls PasteHooktheoryText without another format fallback'
+        'clipboard.pasteChords' = 'MainWindow::PasteChordsAsync with PasteFormat::Chords reads chord clip data or chord names, not Hooktheory data'
+        'clipboard.pastePatternSteps' = 'MainWindow::PastePatternLaneSteps uses the captured lane and internal copy through EditPattern and seq::PasteLaneSteps'
+        'clipboard.pasteAsNewPatternLane' = 'MainWindow::PastePatternLaneSteps(asNewLane=true) uses seq::PasteAsNewLane for a captured drum pattern with room'
+        'harmony.keyAndChords' = 'MainWindow::ShowHarmonyRow shows or creates the existing Key and chords row in one undo step'
+        'remote.remoteControl' = 'ApplicationCommandShell::Run(ShowRemoteControl) opens the existing ShowRemoteControlDialog operation'
+        'record.recordPerformance' = 'MainWindow::SetRecordPerformance applies the requested state using the existing performance recorder'
+        'provenance.sequenceInfo' = 'ApplicationCommandShell::Run(ShowSequenceInfo) opens the existing ShowSequenceInfo operation'
+        'clock.clock' = 'ApplicationCommandShell::Run(ShowClock) opens the existing ShowClockDialog operation'
+        'app.onlineHelp' = 'ApplicationCommandShell::Run(OnlineHelp) opens the existing public Sequencer tool guide'
+        'app.about' = 'ApplicationCommandShell::Run(About) opens application information, separate from sequence information'
     }
 }

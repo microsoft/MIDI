@@ -437,22 +437,34 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    void MainWindow::CopyPatternLaneSteps(size_t lane) noexcept
+    seq::CommandResult MainWindow::CopyPatternLaneSteps(size_t lane, std::optional<seq::CommandContext> context) noexcept
     {
         try
         {
-            auto const clip = seq::FindClip(m_doc, m_editorClipId);
+            if (context)
+            {
+                auto applicable = CheckEditCommandContext(*context, true, false);
+                if (!applicable.IsDone()) { return applicable; }
+            }
+            auto const clip = seq::FindClip(m_doc, context ? context->Editor->ClipId : m_editorClipId);
 
             if (clip == nullptr || !clip->Pattern.has_value())
             {
-                return;
+                return seq::CommandNotAvailable(seq::NoClipEditorMessageKey);
+            }
+            if (context)
+            {
+                auto const found = std::find_if(clip->Pattern->Lanes.begin(), clip->Pattern->Lanes.end(),
+                    [&](seq::PatternLane const& value) { return value.Id == context->Editing->PatternLaneId; });
+                if (found == clip->Pattern->Lanes.end()) { return seq::CommandStale(seq::StaleReason::ObjectGone); }
+                lane = static_cast<size_t>(std::distance(clip->Pattern->Lanes.begin(), found));
             }
 
             auto copy = seq::CopyPatternLane(*clip->Pattern, lane);
 
             if (!copy.has_value())
             {
-                return;
+                return seq::CommandNotAvailable(seq::EditSelectionMessageKey);
             }
 
             // A picture of the lane for people goes on the Windows clipboard. Pasting reads only
@@ -470,26 +482,48 @@ namespace winrt::midisequencer::implementation
             catch (...)
             {
                 // The copy inside the app still pastes.
+                LOG_CAUGHT_EXCEPTION();
             }
 
             ShowMessage(res::FormatString(L"PatternStepsCopiedFormat", name));
+            return seq::CommandDone();
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to copy the lane.")
+        return seq::CommandFailed(seq::ClipboardFailedMessageKey, L"Copying the pattern lane threw.");
     }
 
     _Use_decl_annotations_
-    void MainWindow::PastePatternLaneSteps(size_t lane, bool asNewLane) noexcept
+    seq::CommandResult MainWindow::PastePatternLaneSteps(size_t lane, bool asNewLane,
+        std::optional<seq::CommandContext> context) noexcept
     {
         try
         {
-            auto const clip = seq::FindClip(m_doc, m_editorClipId);
-
-            if (!m_patternLaneClipboard.has_value() || clip == nullptr || !clip->Pattern.has_value() || lane >= clip->Pattern->Lanes.size())
+            if (context)
             {
-                return;
+                auto applicable = CheckEditCommandContext(*context, true, false);
+                if (!applicable.IsDone()) { return applicable; }
             }
+            auto const clip = seq::FindClip(m_doc, context ? context->Editor->ClipId : m_editorClipId);
+            auto const copied = context ? context->Editing->PatternCopy : m_patternLaneClipboard;
 
-            auto const copy = *m_patternLaneClipboard;
+            if (!copied || clip == nullptr || !clip->Pattern.has_value())
+            {
+                return seq::CommandNotAvailable(seq::PasteFormatMessageKey);
+            }
+            if (context)
+            {
+                auto const found = std::find_if(clip->Pattern->Lanes.begin(), clip->Pattern->Lanes.end(),
+                    [&](seq::PatternLane const& value) { return value.Id == context->Editing->PatternLaneId; });
+                if (found == clip->Pattern->Lanes.end()) { return seq::CommandStale(seq::StaleReason::ObjectGone); }
+                lane = static_cast<size_t>(std::distance(clip->Pattern->Lanes.begin(), found));
+                if (asNewLane && clip->Pattern->Mode != seq::PatternMode::Drums)
+                {
+                    return seq::CommandNotAvailable(seq::PasteFormatMessageKey);
+                }
+            }
+            if (lane >= clip->Pattern->Lanes.size()) { return seq::CommandNotAvailable(seq::EditSelectionMessageKey); }
+
+            auto const copy = *copied;
 
             // A melodic pattern has one lane, so there it pastes into that lane.
             if (asNewLane && clip->Pattern->Mode == seq::PatternMode::Drums)
@@ -497,19 +531,26 @@ namespace winrt::midisequencer::implementation
                 if (clip->Pattern->Lanes.size() >= seq::MaximumPatternLanes)
                 {
                     ShowMessage(res::GetString(L"PatternPasteLaneNoRoom"));
-                    return;
+                    return seq::CommandNotAvailable(L"PatternPasteLaneNoRoom");
                 }
 
-                EditPattern(std::wstring{ res::GetString(L"UndoPasteLane") }, [copy](seq::PatternSettings& pattern) { seq::PasteAsNewLane(pattern, copy); });
-                return;
+                return EditPattern(std::wstring{ res::GetString(L"UndoPasteLane") },
+                    [copy](seq::PatternSettings& pattern) { seq::PasteAsNewLane(pattern, copy); }, context);
             }
 
-            EditPatternLane(clip->Pattern->Lanes[lane].Id, std::wstring{ res::GetString(L"UndoPasteSteps") }, [copy](seq::PatternSettings& pattern, size_t index)
+            auto const laneId = clip->Pattern->Lanes[lane].Id;
+            return EditPattern(std::wstring{ res::GetString(L"UndoPasteSteps") }, [copy, laneId](seq::PatternSettings& pattern)
             {
-                return seq::PasteLaneSteps(pattern, index, copy);
-            });
+                auto const found = std::find_if(pattern.Lanes.begin(), pattern.Lanes.end(),
+                    [&](seq::PatternLane const& value) { return value.Id == laneId; });
+                if (found != pattern.Lanes.end())
+                {
+                    seq::PasteLaneSteps(pattern, static_cast<size_t>(std::distance(pattern.Lanes.begin(), found)), copy);
+                }
+            }, context);
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to paste the steps.")
+        return seq::CommandFailed(seq::ClipboardFailedMessageKey, L"Pasting the pattern lane threw.");
     }
 
     _Use_decl_annotations_

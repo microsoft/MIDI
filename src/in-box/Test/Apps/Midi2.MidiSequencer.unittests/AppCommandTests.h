@@ -46,4 +46,13 @@ public:
     TEST_METHOD(RegisteredKeysUseEnablementAndOverrides);
     TEST_METHOD(HostFailuresBecomeFailedResults);
     TEST_METHOD(CreatedResultsExcludeExistingAndMovedObjects);
+    TEST_METHOD(MenuKeepsItsExplicitContext);
+    TEST_METHOD(InvocationCapturesOnceButEnablementDoesNot);
+    TEST_METHOD(NativeTextTargetsNeverFallBackToTheSong);
+    TEST_METHOD(ShellCommandsWaitForTheirRealCompletion);
+    TEST_METHOD(HistoryNamesFollowTheCapturedTarget);
+    TEST_METHOD(PasteChoicesKeepTheirReadersAndTargets);
+    TEST_METHOD(PatternPasteKeepsItsExistingFallback);
+    TEST_METHOD(CapturedEditsRejectChangedTargets);
+    TEST_METHOD(CapturedSelectionDoesNotDropMissingPlacements);
 };

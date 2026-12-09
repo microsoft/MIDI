@@ -117,24 +117,36 @@ namespace winrt::midisequencer::implementation
         MIDIAPP_CATCH_AND_LOG(L"Unable to select a range of clips.")
     }
 
-    void MainWindow::SelectAllClips() noexcept
+    _Use_decl_annotations_
+    seq::CommandResult MainWindow::SelectAllClips(std::optional<seq::CommandContext> context) noexcept
     {
         try
         {
-            auto const all = seq::AllClips(m_doc, ClipRows());
+            std::vector<seq::ClipRef> selected{};
+            if (context)
+            {
+                auto applicable = CheckEditCommandContext(*context, false, false);
+                if (!applicable.IsDone()) { return applicable; }
+                auto const stale = seq::ResolveEditPlacements(m_doc, m_document.Id(), *context, selected);
+                if (stale != seq::StaleReason::None) { return seq::CommandStale(stale); }
+            }
+            auto const all = seq::AllClips(m_doc, context ? context->Editing->Rows : ClipRows());
 
             if (all.empty())
             {
                 AnnounceKeyboardCursor(false);
-                return;
+                return seq::CommandDone();
             }
 
-            seq::ClipRef const current{ m_selectedTrackId, m_selectedPlacement };
+            auto const current = context ? (selected.empty() ? seq::ClipRef{} : selected.front()) :
+                seq::ClipRef{ m_selectedTrackId, m_selectedPlacement };
             auto const keep = std::find(all.begin(), all.end(), current) != all.end();
             SetClipSelection(all, keep ? current : all.front());
             AnnounceKeyboardCursor(false);
+            return seq::CommandDone();
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to select every clip.")
+        return seq::CommandFailed(seq::UnexpectedFailureMessageKey, L"Selecting all clips threw.");
     }
 
     void MainWindow::ClearClipSelection() noexcept
@@ -253,39 +265,70 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    void MainWindow::DeleteSelectedClips(std::wstring const& undoName) noexcept
+    seq::CommandResult MainWindow::DeleteSelectedClips(std::wstring const& undoName,
+        std::optional<seq::CommandContext> context) noexcept
     {
         try
         {
-            auto const selected = SelectedClips();
+            std::vector<seq::ClipRef> selected{};
+            if (context)
+            {
+                auto applicable = CheckEditCommandContext(*context, false, false);
+                if (!applicable.IsDone()) { return applicable; }
+                auto const stale = seq::ResolveEditPlacements(m_doc, m_document.Id(), *context, selected);
+                if (stale != seq::StaleReason::None) { return seq::CommandStale(stale); }
+            }
+            else { selected = SelectedClips(); }
 
             if (selected.empty())
             {
-                return;
+                return seq::CommandDone();
             }
 
             auto before = TracksBeforeEdit();
             seq::RemoveClips(m_doc, selected);
-            CommitClipChange(undoName, std::move(before), {});
+            if (!CommitClipChange(undoName, std::move(before), {}))
+            {
+                return seq::CommandFailed(seq::PlacementIdsFailedMessageKey, L"Deleting the clips was refused.");
+            }
+            return seq::CommandDone(undoName);
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to delete clips.")
+        return seq::CommandFailed(seq::UnexpectedFailureMessageKey, L"Deleting the clips threw.");
     }
 
-    void MainWindow::DuplicateSelectedClips() noexcept
+    _Use_decl_annotations_
+    seq::CommandResult MainWindow::DuplicateSelectedClips(std::optional<seq::CommandContext> context) noexcept
     {
         try
         {
+            std::vector<seq::ClipRef> selected{};
+            if (context)
+            {
+                auto applicable = CheckEditCommandContext(*context, false, false);
+                if (!applicable.IsDone()) { return applicable; }
+                auto const stale = seq::ResolveEditPlacements(m_doc, m_document.Id(), *context, selected);
+                if (stale != seq::StaleReason::None) { return seq::CommandStale(stale); }
+            }
+            else { selected = SelectedClips(); }
+            auto const objects = seq::CaptureCommandObjectIds(m_doc);
             auto before = TracksBeforeEdit();
-            auto const copies = seq::DuplicateClips(m_doc, ClipRows(), SelectedClips());
+            auto const copies = seq::DuplicateClips(m_doc, context ? context->Editing->Rows : ClipRows(), selected);
 
             if (copies.empty())
             {
-                return;
+                return seq::CommandDone();
             }
 
-            CommitClipChange(std::wstring{ res::GetString(L"UndoDuplicateClips") }, std::move(before), copies);
+            auto const name = std::wstring{ res::GetString(L"UndoDuplicateClips") };
+            if (!CommitClipChange(name, std::move(before), copies))
+            {
+                return seq::CommandFailed(seq::PlacementIdsFailedMessageKey, L"Duplicating the clips was refused.");
+            }
+            return seq::CommandDoneWithAdditions(name, objects, m_doc);
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to duplicate clips.")
+        return seq::CommandFailed(seq::UnexpectedFailureMessageKey, L"Duplicating the clips threw.");
     }
 
     // ---------------------------------------------------------------- cut, copy and paste
@@ -319,20 +362,34 @@ namespace winrt::midisequencer::implementation
     _Use_decl_annotations_
     bool MainWindow::OnClipClipboardKey(VirtualKey key) noexcept
     {
+        if (key == VirtualKey::V)
+        {
+            PasteCopiedClips();
+            return true;
+        }
+        return CopySelectedClips(key == VirtualKey::X).IsDone();
+    }
+
+    _Use_decl_annotations_
+    seq::CommandResult MainWindow::CopySelectedClips(bool cut, std::optional<seq::CommandContext> context) noexcept
+    {
         try
         {
-            if (key == VirtualKey::V)
+            std::vector<seq::ClipRef> selected{};
+            if (context)
             {
-                PasteCopiedClips();
-                return true;
+                auto applicable = CheckEditCommandContext(*context, false, false);
+                if (!applicable.IsDone()) { return applicable; }
+                auto const stale = seq::ResolveEditPlacements(m_doc, m_document.Id(), *context, selected);
+                if (stale != seq::StaleReason::None) { return seq::CommandStale(stale); }
             }
+            else { selected = SelectedClips(); }
 
-            auto const selected = SelectedClips();
-            auto copied = seq::CopyClips(m_doc, ClipRows(), selected);
+            auto copied = seq::CopyClips(m_doc, context ? context->Editing->Rows : ClipRows(), selected);
 
             if (copied.empty())
             {
-                return false;
+                return seq::CommandNotAvailable(seq::EditSelectionMessageKey);
             }
 
             std::vector<seq::Clip> bodies{};
@@ -351,43 +408,55 @@ namespace winrt::midisequencer::implementation
             m_copiedClips = std::move(copied);
             m_copiedClipBodies = std::move(bodies);
             m_copiedClipsSequence = ::GetClipboardSequenceNumber();
+            ++m_copiedClipsRevision;
 
-            if (key == VirtualKey::X)
+            seq::CommandResult result{};
+            if (cut)
             {
-                DeleteSelectedClips(std::wstring{ res::GetString(count > 1 ? L"UndoCutClips" : L"UndoCutClip") });
+                result = DeleteSelectedClips(std::wstring{ res::GetString(count > 1 ? L"UndoCutClips" : L"UndoCutClip") }, context);
+                if (!result.IsDone()) { return result; }
             }
 
-            ShowMessage(count > 1 ? res::FormatString(key == VirtualKey::X ? L"ClipsCutFormat" : L"ClipsCopiedFormat", count)
-                : res::GetString(key == VirtualKey::X ? L"ClipCut" : L"ClipCopied"));
-            return true;
+            ShowMessage(count > 1 ? res::FormatString(cut ? L"ClipsCutFormat" : L"ClipsCopiedFormat", count)
+                : res::GetString(cut ? L"ClipCut" : L"ClipCopied"));
+            return result;
         }
-        catch (...)
-        {
-            LOG_CAUGHT_EXCEPTION();
-            return false;
-        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to copy the clips.")
+        return seq::CommandFailed(seq::ClipboardFailedMessageKey, L"Copying the clips threw.");
     }
 
-    void MainWindow::PasteCopiedClips() noexcept
+    _Use_decl_annotations_
+    seq::CommandResult MainWindow::PasteCopiedClips(std::optional<seq::CommandContext> context) noexcept
     {
         try
         {
-            auto const rows = ClipRows();
-            auto const row = seq::RowOfTrack(rows, m_selectedTrackId);
+            if (context)
+            {
+                auto applicable = CheckEditCommandContext(*context, false, true);
+                if (!applicable.IsDone()) { return applicable; }
+                if (context->Editing->ClipCopyRevision != m_copiedClipsRevision ||
+                    context->Editing->ClipboardSequence != m_copiedClipsSequence)
+                {
+                    return seq::CommandNotAvailable(seq::ClipboardChangedMessageKey);
+                }
+            }
+            auto const rows = context ? context->Editing->Rows : ClipRows();
+            auto const row = seq::RowOfTrack(rows, context ? context->Editing->TrackId : m_selectedTrackId);
 
             if (!row.has_value())
             {
                 ShowMessage(res::GetString(L"ClipsPasteNoTrack"));
-                return;
+                return seq::CommandNotAvailable(L"ClipsPasteNoTrack");
             }
 
+            auto const objects = seq::CaptureCommandObjectIds(m_doc);
             auto before = TracksBeforeEdit();
-            auto const pasted = seq::PasteClips(m_doc, rows, *row, m_position, m_copiedClips);
+            auto const pasted = seq::PasteClips(m_doc, rows, *row, context ? context->Editing->SongTick : m_position, m_copiedClips);
 
             if (!pasted.has_value())
             {
                 ShowMessage(res::GetString(L"ClipsPasteNoRoom"));
-                return;
+                return seq::CommandNotAvailable(L"ClipsPasteNoRoom");
             }
 
             // Clips a cut took out of the sequence come back with their placements.
@@ -403,10 +472,16 @@ namespace winrt::midisequencer::implementation
                 }
             }
 
-            CommitClipChange(std::wstring{ res::GetString(pasted->size() > 1 ? L"UndoPasteClips" : L"UndoPasteClip") }, std::move(before), *pasted, std::move(added));
+            auto const name = std::wstring{ res::GetString(pasted->size() > 1 ? L"UndoPasteClips" : L"UndoPasteClip") };
+            if (!CommitClipChange(name, std::move(before), *pasted, std::move(added)))
+            {
+                return seq::CommandFailed(seq::PlacementIdsFailedMessageKey, L"Pasting the clips was refused.");
+            }
             AnnounceKeyboardCursor(false);
+            return seq::CommandDoneWithAdditions(name, objects, m_doc);
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to paste clips.")
+        return seq::CommandFailed(seq::ClipboardFailedMessageKey, L"Pasting the clips threw.");
     }
 
     // ---------------------------------------------------------------- dragging several clips

@@ -190,6 +190,7 @@
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\AppearanceSettings.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\AppCommand.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\AppCommandBindings.h" />
+    <ClInclude Include="..\..\..\user-tools\midi-sequencer\AppEditCommand.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\AppDocument.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\AppSelection.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\SongSwitch.h" />
@@ -376,6 +377,9 @@
     </ClCompile>
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\AppCommand.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\AppCommandBindings.cpp" />
+    <ClCompile Include="..\..\..\user-tools\midi-sequencer\AppEditCommand.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\AppDocument.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\AppSelection.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\SongSwitch.cpp" />

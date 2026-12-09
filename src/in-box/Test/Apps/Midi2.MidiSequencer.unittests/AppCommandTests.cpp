@@ -10,6 +10,7 @@
 #include "AppCommand.h"
 #include "AppCommandBindings.h"
 #include "AppDocument.h"
+#include "AppEditCommand.h"
 #include "PlacementIdentity.h"
 #include "SequenceEdits.h"
 
@@ -212,6 +213,7 @@ void AppCommandTests::ASongFromANewerVersionTurnsNothingOff()
     // to turn a command off.
     auto context = WithSong();
     context.ReadOnly = true;
+    context.Editor = EditorContext{ Open, L"k", L"a", 1 };
 
     for (auto const& command : MappedCommands())
     {
@@ -409,8 +411,17 @@ void AppCommandTests::ResizePreviewNeverOverwritesAnotherLengthOrSong()
 void AppCommandTests::RegisteredCommandsUseTheCanonicalHandler()
 {
     CommandHost host{};
+    host.Current.Editor = EditorContext{ Open, L"k", L"a", 1 };
     commandkit::CommandRegistry registry{};
     AppCommandBindings bindings{ registry, host.Callbacks() };
+    bindings.SetShellCallbacks({
+        .Enablement = [](ApplicationCommand, CommandContext const&) { return CommandEnablement{}; },
+        .Run = [&host](ApplicationCommandRequest request, CommandCompletion complete)
+        {
+            host.Requests.push_back(std::move(request));
+            complete(CommandDone());
+        },
+    });
     VERIFY_IS_TRUE(bindings.Register().IsDone());
 
     for (auto const& mapped : MappedCommands())
@@ -481,6 +492,334 @@ void AppCommandTests::RegistryArgumentsAreStrictlyTyped()
     VERIFY_IS_TRUE(off->Result->IsDone());
     VERIFY_IS_TRUE(host.Requests.back().Arguments.On.has_value());
     VERIFY_IS_FALSE(*host.Requests.back().Arguments.On);
+
+    for (auto const id : { L"file.importStandardMidiFile", L"file.importClipFile", L"file.importDawProject",
+        L"file.importMusicXml", L"file.importCapture", L"file.exportStandardMidiFile", L"file.exportClipFiles",
+        L"file.exportDawProject", L"file.exportLyrics" })
+    {
+        auto selected = bindings.Invoke(id, commandkit::Source::Menu, { .Path = L"C:\\Songs\\Selected file" });
+        VERIFY_IS_TRUE(selected->Result->IsDone());
+        VERIFY_ARE_EQUAL(std::wstring{ L"C:\\Songs\\Selected file" }, *host.Requests.back().Arguments.Path);
+
+        commandkit::RunOptions wrong{};
+        wrong.args.emplace_back(L"path", commandkit::Value{ true });
+        auto const count = host.Requests.size();
+        VERIFY_IS_TRUE(registry.Start(id, std::move(wrong))->State() == commandkit::RunState::Failed);
+        VERIFY_ARE_EQUAL(count, host.Requests.size());
+    }
+}
+
+void AppCommandTests::MenuKeepsItsExplicitContext()
+{
+    CommandHost host{};
+    auto captured = WithSong();
+    captured.Focus = FocusedPart::ClipEditor;
+    captured.Editor = EditorContext{ Open, L"k", L"a", 1 };
+    captured.Selection.TrackIds = { L"a" };
+    auto editing = std::make_shared<EditCommandContext>();
+    editing->HasSelections = true;
+    editing->ClipTick = Bar;
+    editing->Notes.push_back(Note{});
+    captured.Editing = editing;
+    CommandCompletion finish{};
+    host.Handler = [&finish](ApplicationCommandRequest, CommandCompletion complete) { finish = std::move(complete); };
+    size_t reads{ 0 };
+    size_t captures{ 0 };
+    auto callbacks = host.Callbacks();
+    callbacks.ReadContext = [&]() { ++reads; return host.Current; };
+    callbacks.Capture = [&](ApplicationCommand, CommandContext context) { ++captures; return context; };
+    commandkit::CommandRegistry registry{};
+    AppCommandBindings bindings{ registry, std::move(callbacks) };
+    VERIFY_IS_TRUE(bindings.Register().IsDone());
+
+    host.Current.Document = Open + 1;
+    host.Current.Focus = FocusedPart::Text;
+    host.Current.Selection.TrackIds = { L"another-track" };
+    auto invocation = bindings.InvokeInContext(L"edit.paste", commandkit::Source::Menu, captured);
+    VERIFY_IS_FALSE(invocation->Result.has_value());
+    VERIFY_ARE_EQUAL(size_t{ 0 }, reads);
+    VERIFY_ARE_EQUAL(size_t{ 0 }, captures);
+    VERIFY_ARE_EQUAL(Open, host.Requests.back().Context.Document);
+    VERIFY_ARE_EQUAL(std::wstring{ L"a" }, host.Requests.back().Context.Selection.TrackIds.front());
+    VERIFY_ARE_EQUAL(Bar, host.Requests.back().Context.Editing->ClipTick);
+    VERIFY_ARE_EQUAL(size_t{ 1 }, host.Requests.back().Context.Editing->Notes.size());
+
+    finish(CommandStale(StaleReason::DocumentChanged));
+    VERIFY_IS_TRUE(invocation->Result->Status == CommandStatus::Stale);
+    VERIFY_ARE_EQUAL(size_t{ 0 }, reads);
+    VERIFY_ARE_EQUAL(size_t{ 0 }, captures);
+}
+
+void AppCommandTests::InvocationCapturesOnceButEnablementDoesNot()
+{
+    CommandHost host{};
+    auto callbacks = host.Callbacks();
+    size_t captures{ 0 };
+    bool failCapture{ false };
+    callbacks.Capture = [&](ApplicationCommand operation, CommandContext context)
+    {
+        VERIFY_IS_TRUE(operation == ApplicationCommand::Copy);
+        ++captures;
+        if (failCapture) { throw std::runtime_error("capture failure"); }
+        context.Selection.TrackIds = { L"captured" };
+        return context;
+    };
+    commandkit::CommandRegistry registry{};
+    AppCommandBindings bindings{ registry, std::move(callbacks) };
+    VERIFY_IS_TRUE(bindings.Register().IsDone());
+    VERIFY_IS_TRUE(bindings.Enablement(L"edit.copy", host.Current).Enabled);
+    VERIFY_IS_TRUE(registry.WhyNot(L"edit.copy").empty());
+    VERIFY_ARE_EQUAL(size_t{ 0 }, captures);
+
+    VERIFY_IS_TRUE(bindings.Invoke(L"edit.copy", commandkit::Source::Key)->Result->IsDone());
+    VERIFY_ARE_EQUAL(size_t{ 1 }, captures);
+    VERIFY_ARE_EQUAL(std::wstring{ L"captured" }, host.Requests.back().Context.Selection.TrackIds.front());
+    VERIFY_IS_TRUE(registry.Start(L"edit.copy")->State() == commandkit::RunState::Done);
+    VERIFY_ARE_EQUAL(size_t{ 2 }, captures);
+
+    failCapture = true;
+    auto failed = bindings.Invoke(L"edit.copy", commandkit::Source::Menu);
+    VERIFY_IS_TRUE(failed->Result->Status == CommandStatus::Failed);
+    VERIFY_IS_FALSE(failed->HandlerStarted);
+    VERIFY_ARE_EQUAL(size_t{ 2 }, host.Requests.size());
+}
+
+void AppCommandTests::NativeTextTargetsNeverFallBackToTheSong()
+{
+    CommandHost host{};
+    commandkit::CommandRegistry registry{};
+    AppCommandBindings bindings{ registry, host.Callbacks() };
+    VERIFY_IS_TRUE(bindings.Register().IsDone());
+    std::vector<ApplicationCommandRequest> native{};
+    std::vector<CommandCompletion> finishes{};
+    bool available{ true };
+    bindings.SetShellCallbacks({
+        .Enablement = [&](ApplicationCommand, CommandContext const&)
+        {
+            return available ? CommandEnablement{} : CommandEnablement{ false, CommandTextTargetMessageKey };
+        },
+        .Run = [&](ApplicationCommandRequest request, CommandCompletion complete)
+        {
+            native.push_back(std::move(request));
+            finishes.push_back(std::move(complete));
+        },
+    });
+
+    auto first = WithSong();
+    first.Focus = FocusedPart::Text;
+    first.NativeTextTarget = std::make_shared<NativeTextCommandTarget>(NativeTextCommandTarget{ 11 });
+    auto second = first;
+    second.NativeTextTarget = std::make_shared<NativeTextCommandTarget>(NativeTextCommandTarget{ 12 });
+    auto pending = bindings.InvokeInContext(L"edit.paste", commandkit::Source::Menu, first);
+    auto later = bindings.InvokeInContext(L"edit.copy", commandkit::Source::Menu, second);
+    VERIFY_IS_FALSE(pending->Result.has_value());
+    VERIFY_IS_FALSE(later->Result.has_value());
+    VERIFY_ARE_EQUAL(uint64_t{ 11 }, native[0].Context.NativeTextTarget->Id);
+    VERIFY_ARE_EQUAL(uint64_t{ 12 }, native[1].Context.NativeTextTarget->Id);
+    finishes[1](CommandDone());
+    finishes[0](CommandStale(StaleReason::VersionChanged));
+    VERIFY_IS_TRUE(later->Result->IsDone());
+    VERIFY_IS_TRUE(pending->Result->Status == CommandStatus::Stale);
+
+    available = false;
+    VERIFY_IS_TRUE(bindings.InvokeInContext(L"edit.undo", commandkit::Source::Menu, first)->Result->Status == CommandStatus::NotAvailable);
+    available = true;
+    first.NativeTextTarget.reset();
+    VERIFY_IS_TRUE(bindings.InvokeInContext(L"edit.delete", commandkit::Source::Menu, first)->Result->Status == CommandStatus::NotAvailable);
+    VERIFY_ARE_EQUAL(size_t{ 2 }, native.size());
+    VERIFY_IS_TRUE(host.Requests.empty());
+}
+
+void AppCommandTests::ShellCommandsWaitForTheirRealCompletion()
+{
+    CommandHost host{};
+    commandkit::CommandRegistry registry{};
+    AppCommandBindings bindings{ registry, host.Callbacks() };
+    VERIFY_IS_TRUE(bindings.Register().IsDone());
+    VERIFY_IS_FALSE(bindings.Enablement(L"file.closeWindow", host.Current).Enabled);
+    CommandCompletion finish{};
+    bindings.SetShellCallbacks({
+        .Enablement = [](ApplicationCommand, CommandContext const&) { return CommandEnablement{}; },
+        .Run = [&finish](ApplicationCommandRequest, CommandCompletion complete) { finish = std::move(complete); },
+    });
+
+    // A window command doesn't need a native text lease just because a text box had focus.
+    host.Current.Focus = FocusedPart::Text;
+    for (auto const& result : { CommandCanceled(CanceledReason::Person),
+        CommandFailed(UnexpectedFailureMessageKey, L"close failed"), CommandDone() })
+    {
+        auto invocation = bindings.InvokeInContext(L"file.closeWindow", commandkit::Source::Menu, host.Current);
+        VERIFY_IS_FALSE(invocation->Result.has_value());
+        VERIFY_IS_FALSE(invocation->Run->Finished());
+        finish(result);
+        VERIFY_IS_TRUE(invocation->Result->Status == result.Status);
+        auto const count = host.Results.size();
+        finish(CommandDone());
+        VERIFY_ARE_EQUAL(count, host.Results.size());
+    }
+    VERIFY_IS_TRUE(host.Requests.empty());
+}
+
+void AppCommandTests::HistoryNamesFollowTheCapturedTarget()
+{
+    CommandHost host{};
+    auto callbacks = host.Callbacks();
+    callbacks.Name = [](ApplicationCommand operation, CommandContext const&)
+    {
+        return operation == ApplicationCommand::Undo ? L"Undo move clip" : L"Redo move clip";
+    };
+    commandkit::CommandRegistry registry{};
+    AppCommandBindings bindings{ registry, std::move(callbacks) };
+    VERIFY_IS_TRUE(bindings.Register().IsDone());
+    bindings.SetShellCallbacks({
+        .Enablement = [](ApplicationCommand, CommandContext const&) { return CommandEnablement{}; },
+        .Run = [](ApplicationCommandRequest, CommandCompletion complete) { complete(CommandDone()); },
+        .Name = [](ApplicationCommand operation, CommandContext const&)
+        {
+            return operation == ApplicationCommand::Undo ? L"Undo typing" : L"Redo typing";
+        },
+    });
+    auto text = host.Current;
+    text.Focus = FocusedPart::Text;
+    text.NativeTextTarget = std::make_shared<NativeTextCommandTarget>(NativeTextCommandTarget{ 11 });
+    host.Current.Focus = FocusedPart::Text;
+    auto song = WithSong();
+    VERIFY_ARE_EQUAL(std::wstring{ L"Undo move clip" }, bindings.Name(L"edit.undo", song));
+    VERIFY_ARE_EQUAL(std::wstring{ L"Redo move clip" }, bindings.Name(L"edit.redo", song));
+    VERIFY_ARE_EQUAL(std::wstring{ L"Undo typing" }, bindings.Name(L"edit.undo", text));
+    VERIFY_ARE_EQUAL(std::wstring{ L"Redo typing" }, bindings.Name(L"edit.redo", text));
+}
+
+void AppCommandTests::PasteChoicesKeepTheirReadersAndTargets()
+{
+    auto context = WithSong();
+    context.Focus = FocusedPart::ClipEditor;
+    context.Editor = EditorContext{ Open, L"k", L"a", 1 };
+    auto edit = std::make_shared<EditCommandContext>();
+    auto clipboard = std::make_shared<ClipboardAvailability>();
+    edit->NotesEditable = edit->HasTrack = true;
+    edit->Clipboard = clipboard;
+    context.Editing = edit;
+
+    clipboard->ClipOffered = true;
+    VERIFY_IS_TRUE(EditCommandEnablement(ApplicationCommand::Paste, context).Enabled);
+    VERIFY_IS_FALSE(EditCommandEnablement(ApplicationCommand::PasteClipFile, context).Enabled);
+    clipboard->Ready = true;
+    clipboard->ClipChords = true;
+    clipboard->StandardMidiNotes = true;
+    VERIFY_IS_FALSE(EditCommandEnablement(ApplicationCommand::Paste, context).Enabled);
+    VERIFY_IS_TRUE(EditCommandEnablement(ApplicationCommand::PasteStandardMidiFile, context).Enabled);
+
+    clipboard->ClipChords = false;
+    clipboard->ClipTooLarge = true;
+    VERIFY_IS_TRUE(EditCommandEnablement(ApplicationCommand::Paste, context).Enabled);
+    clipboard->StandardMidiNotes = false;
+    clipboard->TextMessages = true;
+    VERIFY_IS_FALSE(EditCommandEnablement(ApplicationCommand::Paste, context).Enabled);
+    VERIFY_IS_TRUE(EditCommandEnablement(ApplicationCommand::PasteMessages, context).Enabled);
+
+    clipboard->ClipTooLarge = false;
+    clipboard->ClipFailed = true;
+    clipboard->StandardMidiNotes = true;
+    VERIFY_IS_FALSE(EditCommandEnablement(ApplicationCommand::Paste, context).Enabled);
+    VERIFY_IS_TRUE(EditCommandEnablement(ApplicationCommand::PasteStandardMidiFile, context).Enabled);
+    clipboard->ClipFailed = false;
+    clipboard->Hooktheory = true;
+    VERIFY_IS_FALSE(EditCommandEnablement(ApplicationCommand::PasteHooktheory, context).Enabled);
+    clipboard->HooktheoryNotes = true;
+    VERIFY_IS_TRUE(EditCommandEnablement(ApplicationCommand::PasteHooktheory, context).Enabled);
+
+    clipboard->Hooktheory = clipboard->StandardMidiNotes = edit->HasTrack = false;
+    VERIFY_IS_FALSE(EditCommandEnablement(ApplicationCommand::PasteMessages, context).Enabled);
+    clipboard->TextNotes = true;
+    VERIFY_IS_TRUE(EditCommandEnablement(ApplicationCommand::PasteMessages, context).Enabled);
+    edit->HasTrack = true;
+    context.Focus = FocusedPart::Timeline;
+    edit->HarmonyShown = edit->HarmonyActive = true;
+    clipboard->ClipChords = true;
+    VERIFY_IS_TRUE(EditCommandEnablement(ApplicationCommand::PasteClipFile, context).Enabled);
+    VERIFY_IS_TRUE(EditCommandEnablement(ApplicationCommand::PasteChords, context).Enabled);
+    VERIFY_IS_FALSE(EditCommandEnablement(ApplicationCommand::PasteStandardMidiFile, context).Enabled);
+    clipboard->Changed = true;
+    VERIFY_IS_FALSE(EditCommandEnablement(ApplicationCommand::PasteChords, context).Enabled);
+    edit->SelectedChordCount = 1;
+    VERIFY_IS_TRUE(EditCommandEnablement(ApplicationCommand::Delete, context).Enabled);
+    edit->TimelinePointSelected = true;
+    VERIFY_IS_FALSE(EditCommandEnablement(ApplicationCommand::Delete, context).Enabled);
+}
+
+void AppCommandTests::PatternPasteKeepsItsExistingFallback()
+{
+    auto context = WithSong();
+    context.Focus = FocusedPart::PatternEditor;
+    context.Editor = EditorContext{ Open, L"k", L"a", 1 };
+    auto edit = std::make_shared<EditCommandContext>();
+    auto clipboard = std::make_shared<ClipboardAvailability>();
+    clipboard->Ready = clipboard->ClipNotes = true;
+    edit->Clipboard = clipboard;
+    edit->HasTrack = true;
+    edit->PatternLaneId = L"lane";
+    context.Editing = edit;
+    VERIFY_IS_TRUE(EditCommandEnablement(ApplicationCommand::Paste, context).Enabled);
+    VERIFY_IS_FALSE(EditCommandEnablement(ApplicationCommand::PasteClipFile, context).Enabled);
+
+    edit->HasPatternCopy = true;
+    VERIFY_IS_TRUE(EditCommandEnablement(ApplicationCommand::Paste, context).Enabled);
+    VERIFY_IS_TRUE(EditCommandEnablement(ApplicationCommand::PastePatternSteps, context).Enabled);
+    VERIFY_IS_FALSE(EditCommandEnablement(ApplicationCommand::PasteAsNewPatternLane, context).Enabled);
+    edit->PatternCanAddLane = true;
+    VERIFY_IS_TRUE(EditCommandEnablement(ApplicationCommand::PasteAsNewPatternLane, context).Enabled);
+    clipboard->Changed = true;
+    VERIFY_IS_TRUE(EditCommandEnablement(ApplicationCommand::PastePatternSteps, context).Enabled);
+    edit->PatternLaneId.clear();
+    VERIFY_IS_FALSE(EditCommandEnablement(ApplicationCommand::Paste, context).Enabled);
+    VERIFY_IS_FALSE(EditCommandEnablement(ApplicationCommand::PasteAsNewPatternLane, context).Enabled);
+}
+
+void AppCommandTests::CapturedEditsRejectChangedTargets()
+{
+    PlacementIdSource ids{};
+    auto song = Song(ids);
+    auto context = WithSong();
+    context.Focus = FocusedPart::ClipEditor;
+    context.Editor = EditorContext{ Open, L"k", L"a", song.Tracks[0].Timeline[0].RuntimeId };
+    auto edit = std::make_shared<EditCommandContext>();
+    edit->TrackId = L"a";
+    edit->HasTrack = edit->NotesEditable = true;
+    context.Editing = edit;
+    VERIFY_IS_TRUE(CheckEditCommandTarget(song, Open, 3, context, true) == StaleReason::None);
+    VERIFY_IS_TRUE(CheckEditCommandTarget(song, Open + 1, 3, context, true) == StaleReason::DocumentChanged);
+    VERIFY_IS_TRUE(CheckEditCommandTarget(song, Open, 4, context, true) == StaleReason::VersionChanged);
+
+    song.Clips.front().Kind = ClipKind::Generator;
+    VERIFY_IS_TRUE(CheckEditCommandTarget(song, Open, 3, context, true) == StaleReason::ObjectGone);
+    song.Clips.front().Kind = ClipKind::Notes;
+    song.Tracks[1].Timeline.push_back(song.Tracks[0].Timeline[0]);
+    song.Tracks[0].Timeline.erase(song.Tracks[0].Timeline.begin());
+    VERIFY_IS_TRUE(CheckEditCommandTarget(song, Open, 3, context, true) == StaleReason::TrackChanged);
+    context.Editor->TrackId = L"b";
+    VERIFY_IS_TRUE(CheckEditCommandTarget(song, Open, 3, context, true) == StaleReason::None);
+    song.Clips.clear();
+    VERIFY_IS_TRUE(CheckEditCommandTarget(song, Open, 3, context, true) == StaleReason::ObjectGone);
+}
+
+void AppCommandTests::CapturedSelectionDoesNotDropMissingPlacements()
+{
+    PlacementIdSource ids{};
+    auto song = Song(ids);
+    auto context = WithSong();
+    context.Selection.Placements = {
+        { Open, song.Tracks[0].Timeline[0].RuntimeId },
+        { Open, song.Tracks[1].Timeline[0].RuntimeId },
+    };
+    std::vector<ClipRef> selected{};
+    VERIFY_IS_TRUE(ResolveEditPlacements(song, Open, context, selected) == StaleReason::None);
+    VERIFY_ARE_EQUAL(size_t{ 2 }, selected.size());
+    song.Tracks[1].Timeline.erase(song.Tracks[1].Timeline.begin());
+    VERIFY_IS_TRUE(ResolveEditPlacements(song, Open, context, selected) == StaleReason::ObjectGone);
+    VERIFY_IS_TRUE(selected.empty());
+    VERIFY_IS_TRUE(ResolveEditPlacements(song, Open + 1, context, selected) == StaleReason::DocumentChanged);
+    VERIFY_ARE_EQUAL(size_t{ 2 }, song.Tracks[0].Timeline.size());
 }
 
 void AppCommandTests::DeferredCommandsKeepTheirContextAndResult()

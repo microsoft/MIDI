@@ -252,7 +252,7 @@ namespace winrt::midisequencer::implementation
     {
         try
         {
-            SetRecordPerformance(IsChecked(PerformanceToggle()));
+            InvokeApplicationCommand(L"record.recordPerformance", commandkit::Source::Button, { .On = IsChecked(PerformanceToggle()) });
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to turn performance recording on or off.")
     }
@@ -262,13 +262,13 @@ namespace winrt::midisequencer::implementation
     {
         try
         {
-            SetRecordPerformance(MenuRecordPerformanceItem().IsChecked());
+            InvokeApplicationCommand(L"record.recordPerformance", commandkit::Source::Menu, { .On = MenuRecordPerformanceItem().IsChecked() });
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to turn performance recording on or off.")
     }
 
     _Use_decl_annotations_
-    void MainWindow::SetRecordPerformance(bool on) noexcept
+    seq::CommandResult MainWindow::SetRecordPerformance(bool on) noexcept
     {
         try
         {
@@ -338,8 +338,10 @@ namespace winrt::midisequencer::implementation
             }
 
             UpdatePerformanceStatus();
+            return seq::CommandDone();
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to turn performance recording on or off.")
+        return seq::CommandFailed(seq::UnexpectedFailureMessageKey, L"Changing live performance recording threw.");
     }
 
     // ---------------------------------------------------------------- recording

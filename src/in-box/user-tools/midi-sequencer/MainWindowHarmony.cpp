@@ -71,7 +71,7 @@ namespace winrt::midisequencer::implementation
     _Use_decl_annotations_
     void MainWindow::OnKeyAndChordsClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
     {
-        ShowHarmonyRow();
+        InvokeApplicationCommand(L"harmony.keyAndChords", commandkit::Source::Menu);
     }
 
     std::vector<winrt::hstring> const& MainWindow::KeyScaleNames()
@@ -110,13 +110,13 @@ namespace winrt::midisequencer::implementation
         return toggle;
     }
 
-    void MainWindow::ShowHarmonyRow() noexcept
+    seq::CommandResult MainWindow::ShowHarmonyRow() noexcept
     {
         try
         {
             if (m_doc.Harmony && !m_doc.Harmony->Hidden)
             {
-                return;
+                return seq::CommandDone();
             }
 
             auto after = m_doc.Harmony.value_or(seq::HarmonyTrack{});
@@ -131,11 +131,17 @@ namespace winrt::midisequencer::implementation
             seq::ChangeList changes{};
             changes.push_back(seq::MakeHarmonyChange(m_doc.Harmony, after));
             m_doc.Harmony = std::move(after);
-            Commit(std::wstring{ res::GetString(L"UndoShowKeyAndChords") }, std::move(changes));
+            auto const name = std::wstring{ res::GetString(L"UndoShowKeyAndChords") };
+            if (!Commit(name, std::move(changes)))
+            {
+                return seq::CommandFailed(seq::PlacementIdsFailedMessageKey, L"The Key and chords row edit was refused.");
+            }
             RebuildLayout();
             InvalidateArrange();
+            return seq::CommandDone(name);
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to show the Key and chords row.")
+        return seq::CommandFailed(seq::UnexpectedFailureMessageKey, L"Showing the Key and chords row threw.");
     }
 
     void MainWindow::HideHarmonyRow() noexcept
@@ -163,13 +169,19 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    void MainWindow::EditHarmony(winrt::hstring const& undoName, std::function<void(seq::HarmonyTrack&)> const& edit) noexcept
+    seq::CommandResult MainWindow::EditHarmony(winrt::hstring const& undoName,
+        std::function<void(seq::HarmonyTrack&)> const& edit, std::optional<seq::CommandContext> context) noexcept
     {
         try
         {
+            if (context)
+            {
+                auto applicable = CheckEditCommandContext(*context, false, false);
+                if (!applicable.IsDone()) { return applicable; }
+            }
             if (!m_doc.Harmony)
             {
-                return;
+                return seq::CommandNotAvailable(seq::EditTargetMessageKey);
             }
 
             auto before = m_doc.Harmony;
@@ -180,10 +192,15 @@ namespace winrt::midisequencer::implementation
             seq::ChangeList changes{};
             changes.push_back(seq::MakeHarmonyChange(std::move(before), after));
             m_doc.Harmony = std::move(after);
-            Commit(std::wstring{ undoName }, std::move(changes));
+            if (!Commit(std::wstring{ undoName }, std::move(changes)))
+            {
+                return seq::CommandFailed(seq::PlacementIdsFailedMessageKey, L"The harmony edit was refused.");
+            }
             InvalidateArrange();
+            return seq::CommandDone(std::wstring{ undoName });
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to change the Key and chords row.")
+        return seq::CommandFailed(seq::UnexpectedFailureMessageKey, L"Editing harmony threw.");
     }
 
     // ---------------------------------------------------------------- the header

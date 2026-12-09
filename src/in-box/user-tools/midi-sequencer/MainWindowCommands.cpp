@@ -7,7 +7,9 @@
 
 #include "pch.h"
 #include "MainWindow.xaml.h"
+#include "AppEditCommand.h"
 #include "StringResources.h"
+#include "MixerSlots.h"
 
 namespace res = ::midisequencer::resources;
 
@@ -20,6 +22,14 @@ namespace winrt::midisequencer::implementation
         auto const weak = get_weak();
         seq::ApplicationCommandHost host{};
         host.ReadContext = std::move(readContext);
+        host.Capture = [weak](seq::ApplicationCommand operation, seq::CommandContext context)
+        {
+            if (seq::IsEditCommand(operation) && !seq::UsesShellCommand(operation, context))
+            {
+                if (auto strong = weak.get()) { return strong->CaptureEditCommandContext(std::move(context)); }
+            }
+            return context;
+        };
         host.Enablement = [weak](seq::ApplicationCommand operation, seq::CommandContext const& context)
         {
             if (auto strong = weak.get())
@@ -55,6 +65,40 @@ namespace winrt::midisequencer::implementation
                 }
             }
             MIDIAPP_CATCH_AND_LOG(L"Unable to report an application command result.")
+        };
+        host.Name = [weak](seq::ApplicationCommand operation, seq::CommandContext const&) -> std::wstring
+        {
+            if (auto strong = weak.get())
+            {
+                if (operation == seq::ApplicationCommand::Undo)
+                {
+                    auto name = strong->m_document.Journal.UndoName();
+                    if (strong->m_mixerEdit.What != MixerEdit::Kind::None)
+                    {
+                        auto const& edit = strong->m_mixerEdit;
+                        auto const key = edit.What == MixerEdit::Kind::Write ? L"UndoRecordAutomation" :
+                            edit.What == MixerEdit::Kind::Point ? L"UndoEditAutomation" : nullptr;
+                        name = key ? std::wstring{ res::GetString(key) } :
+                            std::wstring{ res::FormatString(L"UndoMixerFormat", res::GetString(mixer::SlotFor(edit.Controller).NameKey)) };
+                    }
+                    else if (strong->m_generatorTextPending && strong->m_generatorTextTimer != nullptr &&
+                        strong->m_generatorTextTimer.IsEnabled() && strong->m_generatorTextClip == strong->m_editorClipId)
+                    {
+                        auto const clip = seq::FindClip(strong->m_doc, strong->m_generatorTextClip);
+                        if (clip && clip->Generator && clip->Generator->Text != *strong->m_generatorTextPending)
+                        {
+                            name = std::wstring{ res::GetString(L"UndoGeneratorSettings") };
+                        }
+                    }
+                    if (!name.empty()) { return std::wstring{ res::FormatString(L"UndoFormat", name) }; }
+                }
+                else if (operation == seq::ApplicationCommand::Redo)
+                {
+                    auto const name = strong->m_document.Journal.RedoName();
+                    if (!name.empty()) { return std::wstring{ res::FormatString(L"RedoFormat", name) }; }
+                }
+            }
+            return {};
         };
 
         auto bindings = std::make_unique<seq::AppCommandBindings>(registry, std::move(host));
@@ -94,6 +138,7 @@ namespace winrt::midisequencer::implementation
                 }
             }
         }
+        context.Editing = CaptureEditing();
         return context;
     }
 
@@ -108,6 +153,14 @@ namespace winrt::midisequencer::implementation
         if (context.Document != m_document.Id())
         {
             return { false, seq::StaleMessageKey(seq::StaleReason::DocumentChanged) };
+        }
+        if (seq::IsEditCommand(operation))
+        {
+            if (context.DocumentVersion != m_version)
+            {
+                return { false, seq::StaleMessageKey(seq::StaleReason::VersionChanged) };
+            }
+            return seq::EditCommandEnablement(operation, context);
         }
 
         auto const pending = m_mixerEdit.What != MixerEdit::Kind::None ||
@@ -131,6 +184,9 @@ namespace winrt::midisequencer::implementation
             }
             break;
         }
+        case seq::ApplicationCommand::ExportLyrics:
+            if (!m_doc.Lyrics || m_doc.Lyrics->Syllables.empty()) { return { false, L"LyricsNothingToExport" }; }
+            break;
         default:
             break;
         }
@@ -150,6 +206,11 @@ namespace winrt::midisequencer::implementation
             if (request.Context.Document != m_document.Id())
             {
                 complete(seq::CommandStale(seq::StaleReason::DocumentChanged));
+                return;
+            }
+            if (seq::IsEditCommand(request.Operation))
+            {
+                RunEditCommand(std::move(request), complete);
                 return;
             }
 
@@ -233,6 +294,23 @@ namespace winrt::midisequencer::implementation
             case seq::ApplicationCommand::Capture:
                 complete(CapturePlayed());
                 return;
+            case seq::ApplicationCommand::ImportStandardMidiFile:
+            case seq::ApplicationCommand::ImportClipFile:
+            case seq::ApplicationCommand::ImportDawProject:
+            case seq::ApplicationCommand::ImportMusicXml:
+            case seq::ApplicationCommand::ImportCapture:
+            case seq::ApplicationCommand::ExportStandardMidiFile:
+            case seq::ApplicationCommand::ExportClipFiles:
+            case seq::ApplicationCommand::ExportDawProject:
+            case seq::ApplicationCommand::ExportLyrics:
+                RunFileCommand(std::move(request), complete);
+                return;
+            case seq::ApplicationCommand::ShowKeyAndChords:
+                complete(ShowHarmonyRow());
+                return;
+            case seq::ApplicationCommand::RecordPerformance:
+                complete(SetRecordPerformance(request.Arguments.On.value_or(!m_performanceOn)));
+                return;
             default:
                 complete(seq::CommandNotAvailable(seq::CommandUnknownMessageKey));
                 return;
@@ -262,6 +340,23 @@ namespace winrt::midisequencer::implementation
         invocation->Result = seq::CommandNotAvailable(seq::CommandUnknownMessageKey);
         MIDIAPP_LOG_WARNING(seq::DescribeForLog(id, *invocation->Result).c_str());
         ShowMessage(res::GetString(invocation->Result->MessageKey));
+        return invocation;
+    }
+
+    _Use_decl_annotations_
+    std::shared_ptr<seq::ApplicationCommandInvocation> MainWindow::InvokeApplicationCommandInContext(
+        std::wstring_view id, commandkit::Source source, seq::CommandContext context, seq::ApplicationCommandArguments arguments)
+    {
+        if (!m_applicationCommands)
+        {
+            return InvokeApplicationCommand(id, source, std::move(arguments));
+        }
+
+        auto invocation = m_applicationCommands->InvokeInContext(id, source, std::move(context), std::move(arguments));
+        if (!m_closing && !invocation->HandlerStarted && invocation->Result && !invocation->Result->IsDone())
+        {
+            ShowMessage(res::GetString(invocation->Result->MessageKey));
+        }
         return invocation;
     }
 }
