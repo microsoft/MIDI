@@ -36,6 +36,7 @@ namespace winrt::midisequencer::implementation
     _Use_decl_annotations_
     docking::ui::HostAppearanceCleanup MainWindow::AttachShellHostAppearance(docking::ui::HostAppearanceTarget const& target)
     {
+        if (m_closing || m_shellChromeDetached) { return {}; }
         auto release = seq::AttachSequencerAppearance(
             { RootGrid(), WindowFill(), WindowSurface(), AppTitleBar() },
             target.isMain, target.window, target.root, target.titleBar, target.backdropLayer);
@@ -55,6 +56,11 @@ namespace winrt::midisequencer::implementation
             {
                 if (auto window = weak.get())
                 {
+                    if (window->m_shellTerminalTeardown)
+                    {
+                        release = {};
+                        return;
+                    }
                     if (auto content = root.get())
                     {
                         auto const xamlRoot = content.XamlRoot();
@@ -90,7 +96,7 @@ namespace winrt::midisequencer::implementation
     {
         try
         {
-            auto const manager = m_dockManager;
+            auto const manager = m_dockManager.get();
             if (!manager || m_closing) { return nullptr; }
             auto const place = manager->Current().Find(id);
             auto const host = place ? m_shellHostWindows.find(place->window) : m_shellHostWindows.end();
@@ -106,7 +112,7 @@ namespace winrt::midisequencer::implementation
         try
         {
             auto const owner = get_strong();
-            auto const manager = m_dockManager;
+            auto const manager = m_dockManager.get();
             if (m_closing) { return seq::CommandCanceled(seq::CanceledReason::Closing); }
             if (!manager || !manager->Pane(id)) { return seq::CommandNotAvailable(L"ShellHostUnavailable"); }
             m_shellTransitionResult = seq::CommandDone();
@@ -114,7 +120,7 @@ namespace winrt::midisequencer::implementation
             {
                 return m_shellTransitionResult.IsDone() ? seq::CommandNotAvailable(L"ShellHostUnavailable") : m_shellTransitionResult;
             }
-            if (m_closing || manager != m_dockManager) { return seq::CommandCanceled(seq::CanceledReason::Closing); }
+            if (m_closing || manager != m_dockManager.get()) { return seq::CommandCanceled(seq::CanceledReason::Closing); }
             if (!m_shellTransitionResult.IsDone()) { return m_shellTransitionResult; }
             if (!docking::IsPaneShown(manager->Current(), manager->SlidOutPane(), id))
             {
@@ -124,12 +130,11 @@ namespace winrt::midisequencer::implementation
             {
                 // The manager queues its tab focus first. Stage's selected pad gets focus after it.
                 auto const queued = DispatcherQueue().TryEnqueue(winrt::Microsoft::UI::Dispatching::DispatcherQueuePriority::Low,
-                    [weak = get_weak(), expected = std::weak_ptr{ manager }]() noexcept
+                    [weak = get_weak(), expected = std::weak_ptr{ m_dockManager }]() noexcept
                     {
                         try
                         {
-                            auto const manager = expected.lock();
-                            if (auto window = weak.get(); manager && window && !window->m_closing && window->m_dockManager == manager)
+                            if (auto window = weak.get(); window && !window->m_closing && window->IsShellManager(expected))
                             {
                                 window->FocusStagePane();
                             }
@@ -154,7 +159,7 @@ namespace winrt::midisequencer::implementation
         try
         {
             auto const owner = get_strong();
-            auto const manager = m_dockManager;
+            auto const manager = m_dockManager.get();
             if (m_closing) { return seq::CommandCanceled(seq::CanceledReason::Closing); }
             if (!manager || !manager->Pane(id)) { return seq::CommandNotAvailable(L"ShellHostUnavailable"); }
             if (!manager->Current().Contains(id)) { return seq::CommandDone(); }
@@ -175,7 +180,7 @@ namespace winrt::midisequencer::implementation
         try
         {
             auto const owner = get_strong();
-            auto const manager = m_dockManager;
+            auto const manager = m_dockManager.get();
             if (m_closing) { return seq::CommandCanceled(seq::CanceledReason::Closing); }
             if (!manager || !manager->Pane(id)) { return seq::CommandNotAvailable(L"ShellHostUnavailable"); }
             auto const place = manager->Current().Find(id);

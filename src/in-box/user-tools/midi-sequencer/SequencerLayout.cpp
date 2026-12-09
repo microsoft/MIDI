@@ -85,6 +85,65 @@ namespace midisequencer
     }
 
     _Use_decl_annotations_
+    bool PlaceNewClipEditor(docking::Layout& layout, docking::PaneId const& pane)
+    {
+        if ((!pane.starts_with(EditorPrefix) || pane.size() == EditorPrefix.size()) && !IsClipEditorLayoutSlot(pane))
+        {
+            throw std::invalid_argument("A clip editor pane ID is required.");
+        }
+        if (layout.Contains(pane)) { return layout.Activate(pane); }
+
+        auto const panes = layout.AllPanes();
+        if (auto slot = std::find_if(panes.begin(), panes.end(), IsClipEditorLayoutSlot); slot != panes.end())
+        {
+            auto const place = layout.Find(*slot).value();
+            auto const group = layout.FindNode(place.group);
+            group->panes.at(place.index) = pane;
+            group->active = place.index;
+            for (auto const& window : layout.Windows())
+            {
+                if (window->filled == *slot) { window->filled = pane; }
+                for (auto& collapsed : window->collapsed)
+                {
+                    std::replace(collapsed.beside.begin(), collapsed.beside.end(), *slot, pane);
+                }
+            }
+            layout.closedHints.erase(*slot);
+            layout.closedHints.erase(pane);
+            for (auto& [closedPane, hint] : layout.closedHints)
+            {
+                if (hint.nextTo == *slot) { hint.nextTo = pane; }
+            }
+            return true;
+        }
+        for (auto const& existing : panes)
+        {
+            if (existing.starts_with(EditorPrefix))
+            {
+                return layout.OpenBeside(pane, existing, docking::Side::Center);
+            }
+        }
+        auto const main = layout.MainWindow()->id;
+        if (auto const mixer = layout.Find(L"pane.mixer"); mixer && mixer->window == main)
+        {
+            return layout.OpenBeside(pane, L"pane.mixer", docking::Side::Center);
+        }
+        if (auto const arrangement = layout.Find(L"pane.arrangement"); arrangement && arrangement->window == main && !arrangement->collapsed)
+        {
+            return layout.OpenBeside(pane, L"pane.arrangement", docking::Side::Bottom);
+        }
+        if (!layout.Open(pane))
+        {
+            throw std::logic_error("The clip editor could not be placed in the main window.");
+        }
+        if (layout.Panes(main).size() > 1 && !layout.DockToEdge(pane, main, docking::Side::Bottom))
+        {
+            throw std::logic_error("The clip editor could not be placed at the bottom of the main window.");
+        }
+        return true;
+    }
+
+    _Use_decl_annotations_
     docking::WindowId FloatPaneSeparately(docking::Layout& layout, docking::PaneId const& pane)
     {
         auto const place = layout.Find(pane);

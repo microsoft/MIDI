@@ -56,6 +56,7 @@ namespace winrt::midisequencer::implementation
     {
         try
         {
+            auto const owner = get_strong();
             // Words still being typed into the clip that's open now are kept before it changes.
             if (m_editorClipId != clipId)
             {
@@ -91,7 +92,7 @@ namespace winrt::midisequencer::implementation
             // suppress an outer Close's widget cleanup.
             m_editorClipId = std::move(clipId);
             m_editorTrackId = std::move(trackId);
-            ++m_editorNavigation;
+            auto const publishedNavigation = ++m_editorNavigation;
 
             EditorPanel().Visibility(xaml::Visibility::Visible);
 
@@ -103,6 +104,14 @@ namespace winrt::midisequencer::implementation
             {
                 RefreshEditor();
             }
+
+            if (m_closing || publishedNavigation != m_editorNavigation || !m_clipEditors.FindTarget(opened)) { return; }
+            try
+            {
+                auto publish = m_publishClipEditorPane;
+                if (publish) { publish(opened); }
+            }
+            MIDIAPP_CATCH_AND_LOG(L"Unable to publish a clip editor target to the shell.")
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to open a clip in the editor.")
     }

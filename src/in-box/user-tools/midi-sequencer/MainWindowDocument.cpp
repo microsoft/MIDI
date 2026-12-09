@@ -337,6 +337,8 @@ namespace winrt::midisequencer::implementation
     {
         try
         {
+            auto const owner = get_strong();
+            auto const switchingDocument = m_document.Id();
             auto const fromFile = seq::SongComesFromFile(source);
 
             if (fromFile && !result.Succeeded())
@@ -375,6 +377,25 @@ namespace winrt::midisequencer::implementation
             m_mixerEdit = MixerEdit{};
             CloseEditor();
             ResetClipEditors();
+
+            if (auto const manager = m_dockManager.get())
+            {
+                auto const version = m_version;
+                auto const navigation = m_editorNavigation;
+                auto retired = RetireShellClipEditors();
+                if (m_closing) { retired = seq::CommandCanceled(seq::CanceledReason::Closing); }
+                else if (m_document.Id() != switchingDocument) { retired = seq::CommandStale(seq::StaleReason::DocumentChanged); }
+                else if (m_version != version) { retired = seq::CommandStale(seq::StaleReason::VersionChanged); }
+                else if (m_dockManager.get() != manager || m_editorNavigation != navigation)
+                {
+                    retired = seq::CommandCanceled(seq::CanceledReason::Superseded);
+                }
+                if (!retired.IsDone())
+                {
+                    MIDIAPP_LOG_INFO(seq::DescribeForLog(L"song.switch", retired).c_str());
+                    return retired;
+                }
+            }
 
             auto const stopPlayback = [this]()
             {

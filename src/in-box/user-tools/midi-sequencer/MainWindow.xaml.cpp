@@ -13,6 +13,7 @@
 
 #include "App.xaml.h"
 #include "BackgroundWork.h"
+#include "DockManager.h"
 #include "StringResources.h"
 #include "resource.h"
 
@@ -982,7 +983,8 @@ namespace winrt::midisequencer::implementation
             }
 
             ReleaseMixerControls();
-            Close();
+            if (auto const manager = m_dockManager.get()) { manager->CloseMain(); }
+            else { Close(); }
         }
         catch (...)
         {
@@ -993,25 +995,20 @@ namespace winrt::midisequencer::implementation
 
     void MainWindow::Shutdown() noexcept
     {
-        if (m_closing)
+        if (m_shutdownStarted)
         {
             return;
         }
 
-        m_closing = true;
-        if (m_shellInformationCommands) { m_shellInformationCommands->Close(); }
-        if (m_nativeTextCommands) { m_nativeTextCommands->Clear(); }
-        m_shellCommandTargets.Clear();
-        CompleteWindowCloseRequest(seq::CommandDone());
-
-        try
+        m_shutdownStarted = true;
+        auto finished = wil::scope_exit([this]() noexcept
         {
-            if (m_applicationCommands)
-            {
-                m_applicationCommands->Close();
-            }
-        }
-        MIDIAPP_CATCH_AND_LOG(L"Unable to finish pending application commands.")
+            m_shutdownFinished = true;
+            if (m_shellShutdownRequested) { ContinueShellShutdown(); }
+        });
+        BeginShellShutdown();
+        m_closing = true;
+        if (!m_shellShutdownRequested || m_shellTeardownReleased) { CloseShellCommandFacilities(); }
 
         // The event list belongs to this window, and goes with it.
         CloseEventList();
@@ -1065,7 +1062,7 @@ namespace winrt::midisequencer::implementation
             midiapp::EndpointCatalog::Current().Stop();
 
             m_chrome.SavePlacement();
-            m_chrome.Shutdown();
+            if (!m_shellShutdownRequested) { m_chrome.Shutdown(); }
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to shut down cleanly.")
     }

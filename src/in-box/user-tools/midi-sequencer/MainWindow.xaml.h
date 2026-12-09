@@ -71,10 +71,17 @@
 #include "ThemePlates.h"
 #include "ThemeCanvas.h"
 #include "HostAppearance.h"
+#include "DockTransition.h"
+
+namespace docking
+{
+    class LayoutStore;
+}
 
 namespace docking::ui
 {
     class DockManager;
+    struct DockOptions;
 }
 
 namespace commandkit::ui
@@ -102,6 +109,10 @@ namespace winrt::midisequencer::implementation
     // The event list window and what it was built from (MainWindowEventList.cpp).
     struct EventListState;
     struct StagePanePresentation;
+    struct ShellClipEditorSlot;
+    struct ShellLayoutApplyReceipt;
+
+    enum class ShellLayoutSaveReason { Change, FinalClose };
 
     // The file a performance is written to as it's recorded (MainWindowPerformance.cpp).
     struct PerformanceWorkingFile;
@@ -114,6 +125,7 @@ namespace winrt::midisequencer::implementation
         MainWindow();
 
         void RestoreWindowPlacement() noexcept;
+        void ReleaseShellAtTeardown() noexcept;
 
         // ---- XAML events ----
         void OnRootLoaded(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
@@ -300,6 +312,13 @@ namespace winrt::midisequencer::implementation
         void CompleteWindowCloseRequest(_In_ seq::CommandResult result) noexcept;
         void ReportWindowCloseFailure() noexcept;
         void Shutdown() noexcept;
+        void CreateShellDockManager(_In_ docking::ui::DockOptions options);
+        void BeginShellShutdown() noexcept;
+        void ContinueShellShutdown() noexcept;
+        bool IsShellManager(_In_ std::weak_ptr<docking::ui::DockManager> const& expected) const noexcept;
+        void FinishShellManagerRelease() noexcept;
+        void CloseShellCommandUi() noexcept;
+        void CloseShellCommandFacilities() noexcept;
         HWND WindowHandle() noexcept;
         void OnKeyboardAccelerator(_In_ input::KeyboardAccelerator const& sender, _In_ input::KeyboardAcceleratorInvokedEventArgs const& args);
         bool RunWindowShortcut(_In_ winrt::Windows::System::VirtualKey key, _In_ bool control);
@@ -318,6 +337,37 @@ namespace winrt::midisequencer::implementation
         xaml::Window ShellPaneWindow(_In_ std::wstring const& id) const noexcept;
         docking::ui::HostAppearanceCleanup AttachShellHostAppearance(_In_ docking::ui::HostAppearanceTarget const& target);
         void RequestCloseClipEditorPane(_In_ xaml::FrameworkElement const& content) noexcept;
+        void InitializeShellEditorCallbacks();
+        bool ShellClipEditorCurrent(_In_ std::shared_ptr<ShellClipEditorSlot> const& slot) const noexcept;
+        void RememberShellClipEditorOpening(_In_ std::shared_ptr<ShellClipEditorSlot> const& slot);
+        void PublishShellClipEditor(_In_ seq::ClipEditorTarget const& target) noexcept;
+        void ReconcileShellClipEditor(_In_ xaml::FrameworkElement const& child, _In_ seq::ClipEditorTarget const& oldTarget,
+            _In_ std::optional<seq::ClipEditorTarget> const& replacement) noexcept;
+        xaml::UIElement CreateShellClipEditorContainer(_In_ std::shared_ptr<ShellClipEditorSlot> slot);
+        void AttachShellClipEditor(_In_ std::shared_ptr<ShellClipEditorSlot> slot) noexcept;
+        void AttachShellClipEditorNow(_In_ std::shared_ptr<ShellClipEditorSlot> slot, _In_ uint64_t navigation,
+            _In_ std::wstring const& focusedPane, _In_ docking::WindowId focusedWindow) noexcept;
+        seq::CommandResult PrepareShellClipEditorClose(_In_ std::shared_ptr<ShellClipEditorSlot> slot) noexcept;
+        void RequestCloseShellClipEditor(_In_ xaml::FrameworkElement const& child) noexcept;
+        void StageShellClipEditorRetirement(_In_ std::shared_ptr<ShellClipEditorSlot> const& slot);
+        seq::CommandResult RetireShellClipEditor(_In_ std::shared_ptr<ShellClipEditorSlot> slot) noexcept;
+        seq::CommandResult RetryShellClipEditorRetirement(_In_ std::shared_ptr<ShellClipEditorSlot> slot) noexcept;
+        seq::CommandResult FinishShellClipEditor(_In_ std::wstring const& id, _In_ docking::DockTransition const& transition);
+        seq::CommandResult RememberShellClipEditorOpenings() noexcept;
+        void FinishShellClipEditorTransition(_In_ docking::DockTransition const& transition, _In_ docking::DockTransitionOutcome outcome) noexcept;
+        seq::CommandResult RetireShellClipEditors() noexcept;
+        void ReportShellEditorFailure() noexcept;
+        void ConfigureShellTransitions(_Inout_ docking::ui::DockOptions& options);
+        seq::CommandResult PrepareShellTransition(_In_ docking::DockTransition const& transition);
+        void FinishShellTransition(_In_ docking::DockTransition const& transition, _In_ docking::DockTransitionOutcome outcome) noexcept;
+        docking::Layout PrepareShellLayout(_Inout_ docking::ui::DockOptions& options,
+            _In_ std::shared_ptr<docking::LayoutStore> store, _In_ docking::Layout const& fallback);
+        seq::CommandResult SaveShellLayout(_In_ ShellLayoutSaveReason reason = ShellLayoutSaveReason::Change) noexcept;
+        void RegisterShellLayoutSlots(_In_ docking::Layout const& layout);
+        seq::CommandResult ApplyShellLayout(_In_ docking::Layout const& layout, _Out_ std::vector<std::wstring>& warnings) noexcept;
+        void BeginShellLayoutApplyTransition(_In_ docking::DockTransition const& transition);
+        void FinishShellLayoutApplyTransition(_In_ docking::DockTransition const& transition,
+            _In_ docking::DockTransitionOutcome outcome) noexcept;
         xaml::FrameworkElement CreateEventListPane();
         void InitializeEventList(_In_ bool standalone);
         bool TryFinishEventListEdits() noexcept;
@@ -1539,6 +1589,8 @@ namespace winrt::midisequencer::implementation
         midiapp::WindowChrome m_chrome{};
         bool m_loaded{ false };
         bool m_closing{ false };
+        bool m_shutdownStarted{ false };
+        bool m_shutdownFinished{ false };
         bool m_closeConfirmed{ false };
 
         // A save closing the window couldn't write, so closing asks rather than trying again.
@@ -1552,12 +1604,26 @@ namespace winrt::midisequencer::implementation
         commandkit::CommandRegistry m_commandRegistry{};
         std::shared_ptr<seq::SequencerShortcutStore> m_shortcutStore{};
         std::vector<std::shared_ptr<commandkit::ui::ShortcutsView>> m_shortcutViews{};
-        std::shared_ptr<docking::ui::DockManager> m_dockManager{};
         std::function<void()> m_refreshShellMenu{};
         std::map<docking::WindowId, winrt::weak_ref<xaml::Window>> m_shellHostWindows{};
         seq::CommandResult m_shellTransitionResult{};
+        std::shared_ptr<docking::LayoutStore> m_shellLayoutStore{};
+        bool m_saveLastShellLayout{ false };
+        bool m_shellLayoutFinalized{ false };
+        std::set<std::wstring> m_shellLayoutSlots{};
+        std::shared_ptr<ShellLayoutApplyReceipt> m_shellLayoutApply{};
+        bool m_shellShutdownRequested{ false };
+        bool m_shellSettingsShutdownStarted{ false };
+        bool m_shellReleaseRequested{ false };
+        bool m_shellTeardownReleased{ false };
+        bool m_shellTerminalTeardown{ false };
+        bool m_shellChromeDetached{ false };
+        size_t m_shellSettingsLeases{ 0 };
         std::function<void(xaml::FrameworkElement const&)> m_requestClipEditorPaneClose{};
         std::function<void(xaml::FrameworkElement const&, seq::ClipEditorTarget const&, std::optional<seq::ClipEditorTarget> const&)> m_reconcileClipEditorPane{};
+        std::function<void(seq::ClipEditorTarget const&)> m_publishClipEditorPane{};
+        std::map<std::wstring, std::shared_ptr<ShellClipEditorSlot>> m_shellClipEditors{};
+        std::map<std::wstring, std::shared_ptr<ShellClipEditorSlot>> m_retiringShellClipEditors{};
 
         // One save at a time: a save asked for while another writes waits for it. 1 saves, 2 asks
         // for a name.
@@ -2399,6 +2465,10 @@ namespace winrt::midisequencer::implementation
         xaml::DispatcherTimer m_serviceTimer{ nullptr };
         xaml::DispatcherTimer m_autosaveTimer{ nullptr };
         winrt::event_token m_closingToken{};
+
+        // Release hosts and their content before the views, command registry and document.
+        // Sole strong owner. Consumer calls borrow; callbacks and receipts keep weak identities.
+        std::shared_ptr<docking::ui::DockManager> m_dockManager{};
 
         static constexpr uint32_t SampleSeed = 20266;
     };

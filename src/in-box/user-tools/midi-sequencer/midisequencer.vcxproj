@@ -589,6 +589,12 @@
     <ClCompile Include="MainWindowShellDialogs.cpp" />
     <ClCompile Include="MainWindowShellPanes.cpp" />
     <ClCompile Include="MainWindowShellEditorClose.cpp" />
+    <ClCompile Include="MainWindowShellEditors.cpp" />
+    <ClCompile Include="MainWindowShellTransitions.cpp" />
+    <ClCompile Include="MainWindowShellLayouts.cpp" />
+    <ClCompile Include="MainWindowShellLayoutSlots.cpp" />
+    <ClCompile Include="MainWindowShellLayoutApply.cpp" />
+    <ClCompile Include="MainWindowShellShutdown.cpp" />
     <ClCompile Include="MainWindowShellShortcuts.cpp" />
     <ClCompile Include="MainWindowShellSettings.cpp" />
     <ClCompile Include="MainWindowShellSettingsWindow.cpp" />

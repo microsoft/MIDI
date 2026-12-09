@@ -10897,4 +10897,8 @@ Other events it plays: {2}</value>
   <data name="CommandNotAvailablePositionEntryOpen" xml:space="preserve">
     <value>Go to position is already open.</value>
   </data>
+  <data name="ShellClipEditorSlotHint" xml:space="preserve">
+    <value>Open a clip to edit it.</value>
+    <comment>Shown in an empty editor area restored from a pane layout.</comment>
+  </data>
 </root>

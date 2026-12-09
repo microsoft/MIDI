@@ -10,6 +10,7 @@
 #include "SequencerShortcuts.h"
 #include "SettingsView.h"
 #include "ChoiceList.h"
+#include "SpinButtons.h"
 
 namespace winrt::midisequencer::implementation
 {
@@ -88,6 +89,7 @@ namespace winrt::midisequencer::implementation
         host.catalog = &m_settingsCatalog;
         host.store = &m_settingsStore;
         host.commands = &m_commandRegistry;
+        host.configureNumberBox = [](controls::NumberBox const& box) { midiapp::UseTouchSpinButtons(box); };
         host.firstArea = seq::settingsids::AppearanceArea;
         host.makeCustomTab = [weak](settingskit::ui::SettingsPage& page)
         {
