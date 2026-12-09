@@ -85,6 +85,8 @@ namespace winrt::midisequencer::implementation
         auto initial = PrepareShellLayout(options, std::move(store), fallback);
         CreateShellDockManager(std::move(options));
         RegisterShellFixedPanes();
+        RegisterShellLayoutSlots(fallback);
+        RegisterShellLayoutSlots(initial);
         InitializeShellEditorCallbacks();
         InitializeShellShortcuts();
         InitializeShellSettingsWindow();
