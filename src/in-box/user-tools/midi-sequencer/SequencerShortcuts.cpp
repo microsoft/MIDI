@@ -10,6 +10,7 @@
 #include "AppCommand.h"
 
 #include <algorithm>
+#include <set>
 #include <utility>
 
 namespace midisequencer
@@ -557,6 +558,58 @@ namespace midisequencer
     }
 
     _Use_decl_annotations_
+    std::vector<ShortcutOverrideFinding> NormalizeShortcutOverrides(commandkit::CommandRegistry& registry)
+    {
+        std::set<std::wstring> userOverrides{};
+        std::vector<std::pair<std::wstring, std::wstring>> userCommands{};
+        for (auto const command : registry.Commands())
+        {
+            if (registry.IsOverridden(command->id))
+            {
+                userOverrides.insert(command->id);
+                userCommands.emplace_back(command->id, command->scope);
+            }
+        }
+
+        std::vector<ShortcutOverrideFinding> findings{};
+        for (auto const& [id, scope] : userCommands)
+        {
+            for (auto const& shortcut : registry.Effective(id))
+            {
+                std::set<std::wstring> checked{};
+                for (auto const& conflict : registry.ConflictsFor(shortcut, scope, id))
+                {
+                    if (conflict.kind != commandkit::Conflict::Kind::App ||
+                        !checked.insert(conflict.otherCommandId).second) { continue; }
+
+                    auto keys = registry.Effective(conflict.otherCommandId);
+                    bool removed{ false };
+                    std::erase_if(keys, [&](commandkit::Shortcut const& other)
+                    {
+                        if (other == shortcut)
+                        {
+                            auto const user = userOverrides.contains(conflict.otherCommandId);
+                            findings.push_back({ user ? ShortcutOverrideFindingKind::UserConflict :
+                                ShortcutOverrideFindingKind::DefaultRemoved, id, conflict.otherCommandId, shortcut, other });
+                            removed = removed || !user;
+                            return !user;
+                        }
+                        if (!other.chords.empty() && other.chords.size() != shortcut.chords.size() &&
+                            other.chords.front() == shortcut.chords.front())
+                        {
+                            findings.push_back({ ShortcutOverrideFindingKind::PrefixConflict,
+                                id, conflict.otherCommandId, shortcut, other });
+                        }
+                        return false;
+                    });
+                    if (removed) { registry.SetOverride(conflict.otherCommandId, std::move(keys)); }
+                }
+            }
+        }
+        return findings;
+    }
+
+    _Use_decl_annotations_
     std::filesystem::path ShortcutsFileIn(std::filesystem::path const& localAppData)
     {
         return localAppData / ShortcutsFolder / ShortcutsFileName;
@@ -603,9 +656,11 @@ namespace midisequencer
     {
         try
         {
+            m_overrideFindings.clear();
             std::wstring error{};
             if (m_registry.LoadOverridesFile(m_file, &error))
             {
+                m_overrideFindings = NormalizeShortcutOverrides(m_registry);
                 m_unreadable = false;
                 SetProblem(ShortcutFileProblem::None, {}, {});
                 return true;
