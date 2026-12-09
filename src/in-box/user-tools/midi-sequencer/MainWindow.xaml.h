@@ -364,6 +364,7 @@ namespace winrt::midisequencer::implementation
         void InitializeApplicationCommands(_Inout_ commandkit::CommandRegistry& registry, _In_ std::function<seq::CommandContext()> readContext);
         seq::CommandContext CaptureApplicationCommandContext() const;
         seq::CommandContext ReadApplicationCommandContext();
+        seq::CommandContext ReadApplicationCommandContext(_In_ xaml::XamlRoot const& root);
         seq::CommandEnablement ApplicationCommandEnablement(_In_ seq::ApplicationCommand operation, _In_ seq::CommandContext const& context);
         void RunApplicationCommand(_In_ seq::ApplicationCommandRequest request, _In_ seq::CommandCompletion complete) noexcept;
         std::shared_ptr<seq::ApplicationCommandInvocation> InvokeApplicationCommand(

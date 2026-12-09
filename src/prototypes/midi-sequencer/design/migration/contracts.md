@@ -418,6 +418,8 @@ For the menu-command adapters, C may also change `CopySelectedNotesAsync`, `Past
 
 The coordinator extended that exception to `MainWindowEditor.cpp::ApplyRollEdit` and `MainWindowPattern.cpp::ApplyPatternEdit/EditPattern`, returning `CommandResult` with optional captured document and clip targets. Existing callers keep working. `ApplyRollEdit` may add the missing `ShowRefusedEdit` check as a coupled correction. C owns edits to exactly those three `MainWindow.xaml.h` declarations for its coherent dependency patch; B owns the remaining integration declarations.
 
+C's three-helper checkpoint `83ec90468b4a19a71e325dab0e4ed0835426a91e` is integrated. It checks captured document, version, clip, track and placement before committing, returns the actual commit result, and refreshes the editor only if it still shows that target. The larger menu adapters remain separate.
+
 Rules for these exceptions:
 
 - Nothing else in those files changes under these exceptions. Any other edit to a file C doesn't own still needs the owner's OK in writing, through the coordinator.
@@ -431,6 +433,8 @@ C's binding source handoff is `f78c28cc208c98431c332749397ee3136ff43632`. B owns
 The twelve mapped document, history and transport commands now register their real handlers. Existing menus, buttons, window shortcuts for Undo, Redo, Play/Stop and Record, and discrete remote Play, Stop and Record use those operations. Async commands report their result when the operation finishes, not when it starts. Existing document history remains the only owner of song undo. Unmapped handlers, continuous controls and held controls stay on their existing paths.
 
 B's current context adapter reads the existing main window's focus and supplies its logical pane ID. It clears editor context when focus is outside the clip editor. Floating-root selection belongs to the later shell composition. The nine existing shortcut defaults are registered as metadata, but the registry's global key handling is not active in this integration. The existing accelerator path remains the only shortcut dispatcher, so it cannot invoke a command twice. No runtime parity is claimed.
+
+The context adapter also accepts an explicit `XamlRoot` for a host or a menu's pre-focus capture. It resolves focus only within that root; the current main-window Stage overlay does not turn a floating host's context into Stage. The no-argument entry still reads the main root. Host routing and pre-menu capture must select the originating root when they are connected.
 
 `MainWindowShellKeys.cpp` holds the existing shortcut operations so host routing can call the same code. The accelerator handler still applies the existing focus and Stage filters before calling it. This extraction adds no shortcut or dispatcher.
 

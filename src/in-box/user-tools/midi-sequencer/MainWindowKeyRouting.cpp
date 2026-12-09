@@ -19,17 +19,22 @@ namespace winrt::midisequencer::implementation
 {
     seq::CommandContext MainWindow::ReadApplicationCommandContext()
     {
-        auto context = CaptureApplicationCommandContext();
-        context.Focus = FocusedWindowPart();
+        return ReadApplicationCommandContext(Content() != nullptr ? Content().XamlRoot() : nullptr);
+    }
 
-        if (m_stageShown)
+    _Use_decl_annotations_
+    seq::CommandContext MainWindow::ReadApplicationCommandContext(xaml::XamlRoot const& root)
+    {
+        auto context = CaptureApplicationCommandContext();
+        context.Focus = FocusedWindowPart(root);
+
+        if (m_stageShown && root == RootGrid().XamlRoot())
         {
             context.FocusedPane = L"pane.stage";
             context.Editor.reset();
             return context;
         }
 
-        auto const root = Content() != nullptr ? Content().XamlRoot() : nullptr;
         auto const focused = root != nullptr ? input::FocusManager::GetFocusedElement(root) : nullptr;
         for (auto current = focused.try_as<xaml::DependencyObject>(); current != nullptr;
             current = media::VisualTreeHelper::GetParent(current))
