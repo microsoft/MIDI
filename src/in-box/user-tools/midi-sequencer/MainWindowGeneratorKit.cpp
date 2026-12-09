@@ -533,7 +533,7 @@ namespace winrt::midisequencer::implementation
 
         // Song key first, then the roots (MainWindowChordFollow.cpp).
         FillGeneratorKeyPickers(key, scale, clip, edit);
-        App().AttachControllerMenu(key, seq::GeneratorControlKey);
+        AttachGeneratorControllerMenu(key, seq::GeneratorControlKey);
 
         controls::StackPanel keyRow{};
         keyRow.Orientation(controls::Orientation::Horizontal);
@@ -581,7 +581,7 @@ namespace winrt::midisequencer::implementation
         controls::ToolTipService::SetToolTip(keyboard, winrt::box_value(res::GetString(L"GeneratorRangeKeyboard")));
 
         // Right-click it to learn a controller that moves the range an octave at a time.
-        App().AttachControllerMenu(keyboard, seq::GeneratorControlOctave);
+        AttachGeneratorControllerMenu(keyboard, seq::GeneratorControlOctave);
 
         keyboard.PointerPressed([weak](foundation::IInspectable const& sender, input::PointerRoutedEventArgs const& args)
         {

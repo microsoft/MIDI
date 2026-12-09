@@ -37,23 +37,7 @@ namespace winrt::midisequencer::implementation
             return std::nullopt;
         }
 
-        // Where it's first placed; the start of the song when it isn't placed.
-        int64_t first{ INT64_MAX };
-
-        seq::ForEachTrack(m_doc, [&](seq::Track const& track, size_t)
-        {
-            for (auto const& placement : track.Timeline)
-            {
-                if (placement.ClipId == clipId)
-                {
-                    first = std::min(first, placement.Tick);
-                }
-            }
-
-            return true;
-        });
-
-        return seq::SongKeyAt(m_doc, first == INT64_MAX ? 0 : first);
+        return seq::SongKeyAt(m_doc, seq::FirstClipPlacementTick(m_doc, clipId));
     }
 
     _Use_decl_annotations_
@@ -88,7 +72,7 @@ namespace winrt::midisequencer::implementation
         controls::ToolTipService::SetToolTip(key, winrt::box_value(help));
         automation::AutomationProperties::SetHelpText(key, help);
 
-        key.SelectionChanged([weak = WeakEditor(), edit](foundation::IInspectable const& sender, auto&&)
+        key.SelectionChanged([weak = WeakEditor(), edit, clipId = clip.Id](foundation::IInspectable const& sender, auto&&)
         {
             auto const selected = sender.as<controls::ComboBox>().SelectedIndex();
             auto s = weak.get();
@@ -100,8 +84,7 @@ namespace winrt::midisequencer::implementation
 
             if (selected == 0)
             {
-                auto const placement = s->EditorPlacement();
-                auto const songKey = seq::SongKeyAt(s->App().m_doc, placement ? placement->Tick : 0);
+                auto const songKey = s->App().SongKeyForClip(clipId);
 
                 edit([songKey](seq::GeneratorSettings& edited)
                 {
@@ -199,8 +182,7 @@ namespace winrt::midisequencer::implementation
     void ClipEditorController::OnEditorFollowKeyClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
     {
         auto const checked = Widgets().EditorFollowKeyToggle.IsChecked();
-        auto const placement = EditorPlacement();
-        App().SetClipFollowsKey(ClipId(), checked != nullptr && checked.GetBoolean(), placement ? placement->Tick : 0);
+        App().SetClipFollowsKey(ClipId(), checked != nullptr && checked.GetBoolean());
     }
 
     _Use_decl_annotations_
@@ -222,8 +204,7 @@ namespace winrt::midisequencer::implementation
                 return;
             }
 
-            auto const placement = EditorPlacement();
-            auto const start = placement ? placement->Tick : 0;
+            auto const start = seq::FirstClipPlacementTick(App().m_doc, clip.Id);
             auto const key = seq::SongKeyAt(App().m_doc, start);
 
             if (!key)
@@ -312,7 +293,7 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    void MainWindow::SetClipFollowsKey(std::wstring const& clipId, bool on, int64_t songTick) noexcept
+    void MainWindow::SetClipFollowsKey(std::wstring const& clipId, bool on) noexcept
     {
         try
         {
@@ -328,7 +309,7 @@ namespace winrt::midisequencer::implementation
 
             if (on)
             {
-                auto const key = seq::SongKeyAt(m_doc, songTick).value_or(seq::KeyChange{});
+                auto const key = SongKeyForClip(clipId).value_or(seq::KeyChange{});
                 changed.WrittenRoot = static_cast<uint8_t>(key.Root % 12);
                 changed.WrittenScale = key.Scale;
             }

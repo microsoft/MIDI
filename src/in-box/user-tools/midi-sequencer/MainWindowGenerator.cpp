@@ -1449,8 +1449,8 @@ namespace winrt::midisequencer::implementation
         {
             edit([value](seq::GeneratorSettings& edited) { edited.Busy = static_cast<uint8_t>(std::clamp(std::lround(value), 0L, 100L)); });
         });
-        App().AttachControllerMenu(busy, seq::GeneratorControlBusy);
-        App().AttachControllerMenu(key, seq::GeneratorControlKey);
+        AttachGeneratorControllerMenu(busy, seq::GeneratorControlBusy);
+        AttachGeneratorControllerMenu(key, seq::GeneratorControlKey);
         pair(busy, busyValue, nullptr);
 
         heading(L"GeneratorKeep");

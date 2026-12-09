@@ -115,7 +115,7 @@ namespace winrt::midisequencer::implementation
             edit([chosen](seq::GeneratorSettings& edited) { edited.BlockHits = static_cast<seq::BlockRhythm>(chosen); });
         });
         controls::ToolTipService::SetToolTip(strip, winrt::box_value(res::GetString(std::wstring{ RhythmKeys[rhythm] } + L"Help")));
-        App().AttachControllerMenu(strip, seq::GeneratorControlBlockRhythm);
+        AttachGeneratorControllerMenu(strip, seq::GeneratorControlBlockRhythm);
         place(strip, 1);
 
         auto stepLabel = Text(res::GetString(L"StrumEachStep"), secondary, 11);
@@ -222,28 +222,12 @@ namespace winrt::midisequencer::implementation
             box.FontFamily(media::FontFamily{ L"Cascadia Mono,Consolas" });
             box.HorizontalAlignment(xaml::HorizontalAlignment::Stretch);
 
-            auto const commitText = [edit](controls::TextBox const& sender)
+            BindGeneratorTextField(box, [edit](winrt::hstring const& draft)
             {
-                auto const text = seq::CleanBlockPattern(std::wstring_view{ sender.Text() });
-
-                if (!text.empty())
-                {
-                    edit([text](seq::GeneratorSettings& edited) { edited.BlockPattern = text; });
-                }
-            };
-
-            box.LostFocus([commitText](foundation::IInspectable const& sender, auto&&)
-            {
-                commitText(sender.as<controls::TextBox>());
-            });
-
-            box.KeyDown([commitText](foundation::IInspectable const& sender, input::KeyRoutedEventArgs const& args)
-            {
-                if (args.Key() == winrt::Windows::System::VirtualKey::Enter)
-                {
-                    commitText(sender.as<controls::TextBox>());
-                    args.Handled(true);
-                }
+                auto const text = seq::CleanBlockPattern(std::wstring_view{ draft });
+                if (text.empty()) { return false; }
+                edit([text](seq::GeneratorSettings& edited) { edited.BlockPattern = text; });
+                return true;
             });
 
             content.Children().Append(box);

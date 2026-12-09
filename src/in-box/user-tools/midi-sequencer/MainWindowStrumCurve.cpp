@@ -185,7 +185,7 @@ namespace winrt::midisequencer::implementation
             shapes.Children().Append(chip);
         }
 
-        App().AttachControllerMenu(shapes, seq::GeneratorControlStrumShape);
+        AttachGeneratorControllerMenu(shapes, seq::GeneratorControlStrumShape);
         content.Children().Append(shapes);
 
         // ---- the curve

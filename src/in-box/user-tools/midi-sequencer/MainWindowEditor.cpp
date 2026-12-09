@@ -77,13 +77,13 @@ namespace winrt::midisequencer::implementation
                 ShowMessage(res::GetString(result.MessageKey));
                 return;
             }
-            if (changed)
-            {
-                StopEditorPreview();
-            }
-
+            if (changed) { StopEditorPreview(); }
+            auto const opened = m_clipEditors.Capture(m_document.Id(), clipId);
             m_editorClipId = clipId;
-            m_editorTrackId = m_clipEditors.Find(m_document.Id(), clipId)->Context.TrackId;
+            m_editorTrackId = opened.Context.TrackId;
+            ReconcileClipEditorPanes();
+            // Replacing shell content can synchronously close, reopen, or retarget this tab.
+            if (m_editorClipId != clipId || !m_clipEditors.FindTarget(opened)) { return; }
 
             EditorPanel().Visibility(xaml::Visibility::Visible);
 
@@ -112,9 +112,11 @@ namespace winrt::midisequencer::implementation
                 m_auditioning.reset();
             }
 
-            m_clipEditors.Close(m_document.Id(), m_editorClipId);
+            auto const closed = m_clipEditors.Close(m_document.Id(), m_editorClipId);
             m_editorClipId.clear();
             m_editorTrackId.clear();
+            if (closed) { ReconcileClipEditorPanes(); }
+            if (!m_editorClipId.empty()) { return; }
             m_roll.SetClip(nullptr, seq::Color{});
             m_pattern.SetClip(nullptr, seq::Color{});
             m_clipLanes.SetClip(nullptr, seq::Color{});

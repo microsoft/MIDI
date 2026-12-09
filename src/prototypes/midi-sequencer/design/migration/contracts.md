@@ -408,11 +408,11 @@ These are what screen readers, UI tests and the measuring script use to find con
 
 ## 9. Who owns which MainWindow file
 
-There are 113 `MainWindow*.cpp` partial files. Each has one owning session, listed in full in [partial-ownership.md](partial-ownership.md) (made from `ledger-map.psd1`). The coordinator accepted this split. To change an owner, change the map and run the generator again.
+There are 114 `MainWindow*.cpp` partial files. Each has one owning session, listed in full in [partial-ownership.md](partial-ownership.md) (made from `ledger-map.psd1`). The coordinator accepted this split. To change an owner, change the map and run the generator again.
 
 | Owner | Role | Files | Examples |
 | --- | --- | ---: | --- |
-| B | Shell and integration | 13 | `MainWindow.xaml(.cpp)`, `Dialogs`, `Plates`, `KeyRouting`, `ShellKeys`, `ShellClose`, `ShellCommands`, `ShellMenu`, `ShellSettings`, `ShellDialogs`, `ShellPanes`, `ShellEditorClose`, `ShellShortcuts` |
+| B | Shell and integration | 14 | `MainWindow.xaml(.cpp)`, `Dialogs`, `Plates`, `KeyRouting`, `ShellKeys`, `ShellClose`, `ShellCommands`, `ShellMenu`, `ShellSettings`, `ShellSettingsWindow`, `ShellDialogs`, `ShellPanes`, `ShellEditorClose`, `ShellShortcuts` |
 | C | Application and commands | 40 | `Commands`, `Document`, `Recent`, `AutoSave`, `Import`, `Playback`, `Arrange`, `Track`, `Automation`, `Harmony`, `Chord*`, `LiveChords`, `Remote`, `Performance` |
 | D | Settings and shortcuts | 6 | `Style`, `NoteNames`, `Studio`, `Clock`, `Ports`, `TransposeSource` |
 | E | Clip editors | 39 | `ClipEditorTabs`, `RollView`, `NoteEdits`, `Pattern*`, `Strum*`, `Block*`, `Arpeggiator*`, `Generator*`, `Life`, `Lyrics` |
@@ -590,11 +590,23 @@ The combined app and test DLL built in Release for x64 and ARM64 with `/W4 /WX` 
 
 The custom Style, Note names and Default output pages use the same scoped adapter provider as the Settings store. The provider keeps the adapter, journal and window alive through each operation. Style previews use the existing renderer, and output choices use the existing directory snapshot without creating another watcher or MIDI session. The three roots and 19 app-authored interactive controls have stable IDs and localized names.
 
-The prepared Settings window factory registers the shared physical panes and supplies the custom pages and Keyboard shortcuts. Store notifications refresh its rows, and discovery refreshes the Default output page. Settings title-bar Undo and Redo use the shared journal, not the search box's text history. Menu, toolbar, Settings and visible shortcut command details refresh after an edit; shortcut capture is not rebuilt. Queued work checks the retained Settings window identity before running.
+The prepared Settings window factory registers the shared physical panes and supplies the custom pages and Keyboard shortcuts. Store notifications refresh its rows, and discovery refreshes the Default output page. Settings title-bar Undo and Redo use the shared journal, not the search box's text history. Menu, toolbar and Settings history controls refresh after an edit. Keyboard shortcuts refreshes through the shared view's command and override listeners, not by rebuilding its focused controls on song or color edits. Queued work checks the retained Settings window identity before running.
 
 Release x64 and ARM64 compile/link checks passed for the app, the test DLL and the rebuilt SettingsView library, with no compiler diagnostics and `/W4 /WX` records checked. Both app PRIs contain the exact 126 checked Settings and Keyboard shortcuts strings, including all custom-control names and the four new Default output strings. Their retained-editor XBF remains byte-identical to the preceding checkpoint. These are build and offline resource checks, not executed tests.
 
-The factory has no startup call yet. Activation must finish color edits before owner or host changes, preserve refusals, shut down custom pages while refresh callbacks still work, then release docking content before the Settings window and adapter dependencies. Standard shared Settings and Keyboard shortcuts control metadata is still pending. No UI, gesture, teardown or accessibility behavior has been checked at runtime.
+The factory has no startup call yet. Activation must finish color edits before owner or host changes, preserve refusals, shut down custom pages while refresh callbacks still work, then release docking content before the Settings window and adapter dependencies. Standard shared Settings and Keyboard shortcuts control metadata is imported unchanged. Shared picker value identity, touch-only number-box spin buttons, and runtime checks of recycled tree containers and UI Automation peers remain separate activation gates. No UI, gesture, teardown or accessibility behavior has been checked at runtime.
+
+### 9.14 Retained-editor correction intake
+
+The correction producer retires a presenter's old target after reconciliation, saves the surviving tab's view, and reports the old child and original tab opening to the shell. A NumberBox finishes through its own formatter instead of refusing every focused inner TextBox. Generator Learn and Forget retain the originating presenter. Clip-wide Follow key, Song key and note-tool harmony use the earliest placement across tracks, not the editor's selected occurrence.
+
+Direct tab Open and Close run the same physical reconciliation pass as document changes. They check the captured tab again after the synchronous callback, so an outer call does not redraw a superseding tab. Reset retires all presenters without this callback; song replacement must remove those physical roots and registrations separately.
+
+The shell must install the reconciliation callback before creating an editor. It matches the actual child and the document, clip and tab-opening instance. Replacement stays in the same container and rechecks both that identity and the replacement target after construction. A target captured from the latest state is allowed only to rebuild the same opening, never to redirect a captured edit or menu operation. Retired children are not asked to finish again.
+
+The combined corrections and shared metadata compiled and linked in Release for x64 and ARM64: SettingsView, ShortcutsView, the app and the test DLL all passed with no diagnostics. Actual `/W4 /WX` compiler records are preserved separately from final-link logs; those records can include reused objects. Both app PRIs match the 126 checked Settings and Keyboard shortcuts strings and the unchanged editor XBF. No application or test binary ran.
+
+The correction intake is not an activation checkpoint. The physical retirement/replacement callback and safe removal of dynamic docking registrations are still pending. Source review and runtime lifetime checks remain open.
 
 ## 10. Decisions still open
 

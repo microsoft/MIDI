@@ -17,7 +17,6 @@
 #include "StandardMidiFileBridge.h"
 #include "StringResources.h"
 #include "SettingsView.h"
-#include "ShortcutsView.h"
 
 #include "midi_file_smf_reader.h"
 
@@ -2044,19 +2043,6 @@ namespace winrt::midisequencer::implementation
         MIDIAPP_CATCH_AND_LOG(L"Unable to update Settings history buttons.")
         try { if (auto refresh = m_refreshShellMenu) { refresh(); } }
         MIDIAPP_CATCH_AND_LOG(L"Unable to update shell menu command state.")
-        try
-        {
-            auto const views = m_shortcutViews;
-            if (!m_commandRegistry.Capturing())
-            {
-                for (auto const& view : views)
-                {
-                    try { if (view && view->Root() && view->Root().IsLoaded()) { view->ShowDetail(); } }
-                    MIDIAPP_CATCH_AND_LOG(L"Unable to update Keyboard shortcuts command state.")
-                }
-            }
-        }
-        MIDIAPP_CATCH_AND_LOG(L"Unable to capture Keyboard shortcuts views.")
     }
 
     _Use_decl_annotations_

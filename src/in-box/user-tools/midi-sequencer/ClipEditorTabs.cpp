@@ -128,6 +128,15 @@ namespace midisequencer
     }
 
     _Use_decl_annotations_
+    ClipEditorPaneUpdate ClipEditorTabs::ReconciledPane(ClipEditorTarget const& oldTarget) const
+    {
+        auto const tab = FindInstance(oldTarget);
+        if (!tab) { return { true, std::nullopt }; }
+        if (tab->Context == oldTarget.Context) { return {}; }
+        return { true, ClipEditorTarget{ tab->Context, oldTarget.Instance } };
+    }
+
+    _Use_decl_annotations_
     StaleReason ClipEditorTabs::Check(ClipEditorTarget const& target, DocumentId document, std::wstring_view activeClip) const noexcept
     {
         if (document != m_document || target.Context.Document != document) { return StaleReason::DocumentChanged; }
@@ -193,6 +202,21 @@ namespace midisequencer
             ++it;
         }
         return changes;
+    }
+
+    _Use_decl_annotations_
+    int64_t FirstClipPlacementTick(Sequence const& song, std::wstring_view clipId)
+    {
+        std::optional<int64_t> first;
+        ForEachTrack(song, [&](Track const& track, size_t)
+        {
+            for (auto const& placement : track.Timeline)
+            {
+                if (placement.ClipId == clipId && (!first || placement.Tick < *first)) { first = placement.Tick; }
+            }
+            return true;
+        });
+        return first.value_or(0);
     }
 
     _Use_decl_annotations_

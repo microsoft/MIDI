@@ -5,6 +5,7 @@
 
 #include "ClipEditorTabs.h"
 #include "AppEditCommand.h"
+#include "HarmonyFollow.h"
 
 using namespace midisequencer;
 
@@ -43,6 +44,8 @@ public:
     TEST_METHOD(QueuedControlEditsCanFollowEachOtherButNotAnOutsideEdit);
     TEST_METHOD(NotePickerFollowsOnlyItsOwnEditsToTheOriginalTab);
     TEST_METHOD(PhysicalTargetsStayIndependentUntilTheirOwnOccurrenceChanges);
+    TEST_METHOD(ReconciliationReplacesMovedPanesAndRetiresDeletedOnes);
+    TEST_METHOD(ClipWideKeyUsesItsEarliestPlacementEvenAfterTheEditorLosesItsOwn);
     TEST_METHOD(FinishingOnePaneDrainsOnlyItsEditsAndRetirementDropsLateWork);
     TEST_METHOD(ClipboardWorkCannotResumeOnAReplacementRootForTheSameTab);
 };
@@ -178,18 +181,60 @@ void ClipEditorTabsTests::PhysicalTargetsStayIndependentUntilTheirOwnOccurrenceC
     VERIFY_IS_NOT_NULL(tabs.FindTarget(first));
     VERIFY_IS_NOT_NULL(tabs.FindTarget(other));
 
+    tabs.Find(10, L"notes")->View.NotesTool = RollTool::Strum;
     VERIFY_IS_TRUE(tabs.Open(song, { 10, L"notes", L"a", 2 }) == StaleReason::None);
+    auto const retargeted = tabs.ReconciledPane(first);
+    VERIFY_IS_TRUE(retargeted.Retire && retargeted.Replacement.has_value());
+    VERIFY_ARE_EQUAL(first.Instance, retargeted.Replacement->Instance);
+    VERIFY_ARE_EQUAL(PlacementId{ 2 }, retargeted.Replacement->Context.Placement);
+    auto const replacementTab = tabs.FindTarget(*retargeted.Replacement);
+    VERIFY_IS_NOT_NULL(replacementTab);
+    VERIFY_IS_TRUE(replacementTab->View.NotesTool == RollTool::Strum);
+    VERIFY_IS_FALSE(tabs.ReconciledPane(other).Retire);
     VERIFY_IS_NOT_NULL(tabs.FindInstance(first));
     VERIFY_IS_NULL(tabs.FindTarget(first));
     VERIFY_IS_NOT_NULL(tabs.FindTarget(other));
 
     auto const second = tabs.Capture(10, L"notes");
     VERIFY_IS_TRUE(tabs.Close(10, L"notes"));
+    auto const closed = tabs.ReconciledPane(second);
+    VERIFY_IS_TRUE(closed.Retire && !closed.Replacement);
     VERIFY_IS_TRUE(tabs.Open(song, second.Context) == StaleReason::None);
+    auto const reopened = tabs.Capture(10, L"notes");
+    VERIFY_IS_TRUE(reopened.Instance != second.Instance);
+    auto const oldAfterReopen = tabs.ReconciledPane(second);
+    VERIFY_IS_TRUE(oldAfterReopen.Retire && !oldAfterReopen.Replacement);
+    VERIFY_IS_FALSE(tabs.ReconciledPane(reopened).Retire);
     VERIFY_IS_NULL(tabs.FindTarget(second));
     VERIFY_IS_NOT_NULL(tabs.FindTarget(other));
     tabs.Reset(11);
     VERIFY_IS_NULL(tabs.FindTarget(other));
+}
+
+void ClipEditorTabsTests::ClipWideKeyUsesItsEarliestPlacementEvenAfterTheEditorLosesItsOwn()
+{
+    auto song = Song();
+    int64_t const bar = TicksPerQuarterNote * 4;
+    song.Harmony.emplace();
+    song.Harmony->Keys = { { 0, 0, ScaleKind::Major }, { 16 * bar, 2, ScaleKind::Major } };
+    song.Tracks[0].Timeline = { { L"notes", 16 * bar, 0, 1 }, { L"notes", 20 * bar, 0, 2 } };
+    song.Tracks[1].Timeline = { { L"notes", 0, 0, 3 } };
+    ClipEditorTabs tabs{};
+    tabs.Reset(10);
+    VERIFY_IS_TRUE(tabs.Open(song, { 10, L"notes", L"a", 1 }) == StaleReason::None);
+    auto const first = [&] { return FirstClipPlacementTick(song, L"notes"); };
+    VERIFY_ARE_EQUAL(int64_t{ 0 }, first());
+    VERIFY_ARE_EQUAL(uint8_t{ 0 }, SongKeyAt(song, first())->Root);
+
+    song.Tracks[0].Timeline.erase(song.Tracks[0].Timeline.begin());
+    song.Tracks[1].Timeline[0].Tick = 17 * bar;
+    tabs.Reconcile(10, song);
+    VERIFY_IS_TRUE(tabs.Find(10, L"notes")->PlaybackContextLost);
+    VERIFY_ARE_EQUAL(17 * bar, first());
+    VERIFY_ARE_EQUAL(uint8_t{ 2 }, SongKeyAt(song, first())->Root);
+    song.Tracks[0].Timeline.clear();
+    song.Tracks[1].Timeline.clear();
+    VERIFY_ARE_EQUAL(int64_t{ 0 }, first());
 }
 
 void ClipEditorTabsTests::FinishingOnePaneDrainsOnlyItsEditsAndRetirementDropsLateWork()
@@ -210,6 +255,42 @@ void ClipEditorTabsTests::FinishingOnePaneDrainsOnlyItsEditsAndRetirementDropsLa
     other.Finish();
     first.Finish();
     VERIFY_IS_TRUE(seen == L"ab");
+}
+
+void ClipEditorTabsTests::ReconciliationReplacesMovedPanesAndRetiresDeletedOnes()
+{
+    auto song = Song();
+    ClipEditorTabs tabs{};
+    tabs.Reset(10);
+    VERIFY_IS_TRUE(tabs.Open(song, { 10, L"notes", L"a", 2 }) == StaleReason::None);
+    auto const first = tabs.Capture(10, L"notes");
+    VERIFY_IS_FALSE(tabs.ReconciledPane(first).Retire);
+    song.Tracks[1].Timeline.push_back(song.Tracks[0].Timeline.back());
+    song.Tracks[0].Timeline.pop_back();
+    tabs.Reconcile(10, song);
+    auto const moved = tabs.ReconciledPane(first);
+    VERIFY_IS_TRUE(moved.Retire && moved.Replacement.has_value());
+    VERIFY_IS_TRUE(moved.Replacement->Context.TrackId == L"b" && moved.Replacement->Context.Placement == 2);
+    VERIFY_ARE_EQUAL(first.Instance, moved.Replacement->Instance);
+    VERIFY_IS_NULL(tabs.FindTarget(first));
+    VERIFY_IS_NOT_NULL(tabs.FindTarget(*moved.Replacement));
+
+    song.Tracks.pop_back();
+    tabs.Reconcile(10, song);
+    auto const unplaced = tabs.ReconciledPane(*moved.Replacement);
+    VERIFY_IS_TRUE(unplaced.Retire && unplaced.Replacement.has_value());
+    VERIFY_IS_TRUE(unplaced.Replacement->Context.TrackId.empty() && unplaced.Replacement->Context.Placement == NoPlacementId);
+    VERIFY_IS_NULL(tabs.FindTarget(*moved.Replacement));
+    VERIFY_IS_FALSE(tabs.ReconciledPane(*unplaced.Replacement).Retire);
+
+    song.Clips.erase(song.Clips.begin());
+    tabs.Reconcile(10, song);
+    auto const deleted = tabs.ReconciledPane(*unplaced.Replacement);
+    VERIFY_IS_TRUE(deleted.Retire && !deleted.Replacement);
+    song = Song();
+    VERIFY_IS_TRUE(tabs.Open(song, first.Context) == StaleReason::None);
+    auto const reopened = tabs.ReconciledPane(first);
+    VERIFY_IS_TRUE(reopened.Retire && !reopened.Replacement);
 }
 
 void ClipEditorTabsTests::ClipboardWorkCannotResumeOnAReplacementRootForTheSameTab()

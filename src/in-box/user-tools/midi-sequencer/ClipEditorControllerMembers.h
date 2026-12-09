@@ -136,7 +136,7 @@
             Velocity,
         };
 
-        void SaveClipEditorView();
+        void SaveClipEditorView(_In_ bool afterReconcile = false);
 
         void RestoreClipEditorView();
 

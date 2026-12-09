@@ -106,14 +106,17 @@ namespace winrt::midisequencer::implementation
         themeengine::PlateLayer m_noteToolPlates{};
         uint64_t m_ownedListenToken{};
         bool QueueEditorEdit(_In_ std::function<void()> edit);
+        bool m_finishingEdits{};
         seq::ClipEditorPendingEdits m_pendingEdits{};
-        winrt::weak_ref<controls::TextBox> m_noteField{};
+        void BindGeneratorTextField(_In_ controls::TextBox const& box, _In_ std::function<bool(winrt::hstring const&)> commit);
+        winrt::weak_ref<controls::TextBox> m_editField{};
         winrt::weak_ref<controls::TextBox> m_wordsBox{};
-        std::function<seq::CommandResult()> m_finishNoteField{};
+        std::function<seq::CommandResult()> m_finishField{};
         void AuditionNote(_In_ uint8_t note, _In_ bool on) noexcept;
         std::optional<seq::PreviewVoice> m_auditionVoice{};
 
         void CloseEditor();
+        void AttachGeneratorControllerMenu(_In_ xaml::UIElement const& element, _In_ std::wstring const& target);
         seq::CommandResult ApplyRollEdit(_In_ std::optional<seq::RollEdit> edit);
         seq::CommandResult ApplyPatternEdit(_In_ std::optional<seq::PatternEdit> edit);
         seq::CommandResult EditPattern(_In_ std::wstring const& name, _In_ std::function<void(seq::PatternSettings&)> const& edit);

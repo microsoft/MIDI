@@ -76,27 +76,6 @@ namespace winrt::midisequencer::implementation
             return 0;
         }
 
-        // Where the clip first plays in the song; the start of the song when it isn't placed.
-        int64_t FirstPlacement(seq::Sequence const& sequence, std::wstring const& clipId)
-        {
-            int64_t first{ INT64_MAX };
-
-            seq::ForEachTrack(sequence, [&](seq::Track const& track, size_t)
-            {
-                for (auto const& placement : track.Timeline)
-                {
-                    if (placement.ClipId == clipId)
-                    {
-                        first = std::min(first, placement.Tick);
-                    }
-                }
-
-                return true;
-            });
-
-            return first == INT64_MAX ? 0 : first;
-        }
-
         // Puts a track just after another, wherever that one is, in a folder or not.
         bool InsertTrackAfter(std::vector<seq::Track>& tracks, std::wstring const& id, seq::Track& track)
         {
@@ -583,7 +562,7 @@ namespace winrt::midisequencer::implementation
     {
         seq::NoteToolContext context{};
         context.Meter = &App().m_doc.Meter;
-        context.ClipStart = FirstPlacement(App().m_doc, clip.Id);
+        context.ClipStart = seq::FirstClipPlacementTick(App().m_doc, clip.Id);
 
         if (!App().m_doc.Tempo.empty())
         {
@@ -643,7 +622,7 @@ namespace winrt::midisequencer::implementation
 
             seq::NoteToolContext sourceContext{};
             sourceContext.Meter = &App().m_doc.Meter;
-            sourceContext.ClipStart = FirstPlacement(App().m_doc, source->Id);
+            sourceContext.ClipStart = seq::FirstClipPlacementTick(App().m_doc, source->Id);
 
             auto const groove = seq::ExtractGroove(source->Notes, sourceContext, settings.GrooveGrid);
             return seq::ApplyGroove(notes, context, groove, settings.Groove);
@@ -1825,7 +1804,7 @@ namespace winrt::midisequencer::implementation
             if (auto const clip = seq::FindClip(App().m_doc, ClipId()); clip != nullptr && !App().m_doc.Tempo.empty())
             {
                 seq::TempoMap const tempo{ App().m_doc.Tempo };
-                auto const start = FirstPlacement(App().m_doc, clip->Id) + drag.ChordStart;
+                auto const start = seq::FirstClipPlacementTick(App().m_doc, clip->Id) + drag.ChordStart;
                 m_noteTools.Strum.SpreadMs = (tempo.SecondsAtTick(start + drag.Settings.SpreadTicks) - tempo.SecondsAtTick(start)) * 1000.0;
             }
 

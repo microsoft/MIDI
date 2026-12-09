@@ -98,6 +98,12 @@ namespace midisequencer
         uint64_t Instance{};
     };
 
+    struct ClipEditorPaneUpdate
+    {
+        bool Retire{};
+        std::optional<ClipEditorTarget> Replacement{};
+    };
+
     class ClipEditorInteraction
     {
     public:
@@ -150,6 +156,7 @@ namespace midisequencer
         ClipEditorTarget Capture(_In_ DocumentId document, _In_ std::wstring_view clipId) const;
         ClipEditorTab const* FindInstance(_In_ ClipEditorTarget const& target) const noexcept;
         ClipEditorTab const* FindTarget(_In_ ClipEditorTarget const& target) const noexcept;
+        ClipEditorPaneUpdate ReconciledPane(_In_ ClipEditorTarget const& oldTarget) const;
         StaleReason Check(_In_ ClipEditorTarget const& target, _In_ DocumentId document, _In_ std::wstring_view activeClip) const noexcept;
 
     private:
@@ -160,4 +167,7 @@ namespace midisequencer
 
     // Notes are selected by value, including multiplicity. A changed or removed note drops out.
     void KeepExistingEditorNotes(_Inout_ std::vector<Note>& selection, _In_ std::vector<Note> const& notes);
+
+    // Clip-wide harmony and note tools use the earliest placement, not the editor's playback target.
+    int64_t FirstClipPlacementTick(_In_ Sequence const& song, _In_ std::wstring_view clipId);
 }

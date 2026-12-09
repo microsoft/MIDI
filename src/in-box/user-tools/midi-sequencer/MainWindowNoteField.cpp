@@ -327,8 +327,8 @@ namespace winrt::midisequencer::implementation
             {
                 auto s = weak.get();
                 if (!s) { return; }
-                s->m_noteField = state->Box;
-                s->m_finishNoteField = [weak, state, drums, commit]()
+                s->m_editField = state->Box;
+                s->m_finishField = [weak, state, drums, commit]()
                 {
                     auto view = weak.get();
                     auto field = state->Box.get();

@@ -5,7 +5,9 @@
 #include "MainWindow.xaml.h"
 #include "ClipEditorWidgets.h"
 #include "ChoiceList.h"
+#include "GeneratorControls.h"
 #include "StringResources.h"
+#include <winrt/Windows.Globalization.NumberFormatting.h>
 
 namespace res = ::midisequencer::resources;
 
@@ -144,6 +146,7 @@ namespace winrt::midisequencer::implementation
         SetUpRollView();
         InitializePatternEditor();
         InitializeGeneratorEditor();
+        AttachGeneratorControllerMenu(Widgets().GeneratorStepSizeCombo, seq::GeneratorControlRate);
         for (auto key : { L"ValuesMidi2", L"ValuesMidi1", L"ValuesPercent" })
         {
             midiapp::AppendChoice(Widgets().ValuesAsCombo.Items(), res::GetString(key));
@@ -169,11 +172,13 @@ namespace winrt::midisequencer::implementation
     {
         if (m_retired || !App().m_clipEditors.FindTarget(m_target)) { return seq::CommandStale(seq::StaleReason::ObjectGone); }
         if (InGesture()) { return seq::CommandNotAvailable(seq::GestureMessageKey); }
+        auto const wasFinishing = std::exchange(m_finishingEdits, true);
+        auto restore = wil::scope_exit([&] { m_finishingEdits = wasFinishing; });
         auto const root = Root().XamlRoot();
         auto const focused = root ? input::FocusManager::GetFocusedElement(root) : nullptr;
-        if (focused && focused == m_noteField.get() && m_finishNoteField)
+        if (focused && focused == m_editField.get() && m_finishField)
         {
-            auto finishField = m_finishNoteField;
+            auto finishField = m_finishField;
             auto result = finishField();
             if (result.Status != seq::CommandStatus::Done) { return result; }
         }
@@ -182,19 +187,39 @@ namespace winrt::midisequencer::implementation
             auto result = CommitGeneratorSeed();
             if (!result.IsDone()) { return result; }
         }
-        else if (focused && focused.try_as<controls::TextBox>() && focused != m_wordsBox.get())
+        else if (auto text = focused.try_as<controls::TextBox>(); text && !text.IsReadOnly() && text != m_wordsBox.get())
         {
-            for (auto node = focused.as<xaml::DependencyObject>(); node; node = media::VisualTreeHelper::GetParent(node))
+            controls::NumberBox number{ nullptr };
+            for (auto node = text.as<xaml::DependencyObject>(); node; node = media::VisualTreeHelper::GetParent(node))
             {
-                if (node == Root()) { return seq::CommandNotAvailable(L"ClipEditorFinishField"); }
+                if (!number) { number = node.try_as<controls::NumberBox>(); }
+                if (node != Root()) { continue; }
+                if (!number) { return seq::CommandNotAvailable(L"ClipEditorFinishField"); }
+
+                // Value can lag the inner text until Enter or focus loss. Use the same parser as
+                // the control, including its MIDI note/percent formatter, and fire ValueChanged once.
+                auto const draft = text.Text();
+                auto const formatter = number.NumberFormatter();
+                if (std::isfinite(number.Value()) && formatter.FormatDouble(number.Value()) == draft) { break; }
+                auto const parsed = formatter.as<winrt::Windows::Globalization::NumberFormatting::INumberParser>().ParseDouble(draft);
+                if (!parsed) { return seq::CommandNotAvailable(L"ClipEditorFinishField"); }
+                auto const value = parsed.Value();
+                if (!std::isfinite(value) || value < number.Minimum() || value > number.Maximum())
+                {
+                    return seq::CommandNotAvailable(L"ClipEditorFinishField");
+                }
+                if (value != number.Value()) { number.Value(value); }
+                break;
             }
         }
+        if (m_retired || !App().m_clipEditors.FindTarget(m_target)) { return seq::CommandStale(seq::StaleReason::ObjectGone); }
         auto const sliders = m_sliderEdits;
         for (auto const& weak : sliders) { if (auto slider = weak.lock()) { slider->Finish(true); } }
         auto const words = WordsStillTyped(ClipId());
         m_pendingEdits.Finish();
-        if (!App().m_clipEditors.FindTarget(m_target)) { return seq::CommandStale(seq::StaleReason::ObjectGone); }
+        if (m_retired || !App().m_clipEditors.FindTarget(m_target)) { return seq::CommandStale(seq::StaleReason::ObjectGone); }
         FlushGeneratorText();
+        if (m_retired || !App().m_clipEditors.FindTarget(m_target)) { return seq::CommandStale(seq::StaleReason::ObjectGone); }
         if (words)
         {
             auto const clip = seq::FindClip(App().m_doc, ClipId());
@@ -213,19 +238,31 @@ namespace winrt::midisequencer::implementation
         if (m_retired) { return; }
         m_retired = true;
         m_pendingEdits.Retire();
-        m_finishNoteField = {};
+        m_finishField = {};
         try
         {
             for (auto const& weak : m_sliderEdits) { if (auto slider = weak.lock()) { slider->Finish(false); } }
             m_sliderEdits.clear();
             if (m_generatorTextTimer) { m_generatorTextTimer.Stop(); }
             if (m_ownedListenToken && m_ownedListenToken == App().m_noteListenToken) { App().StopNoteListen(); }
+            if (App().m_controlLearnPane && App().m_controlLearnPane->m_view.lock().get() == this)
+            {
+                App().StopControllerLearn(false);
+            }
             if (m_previewTimer) { m_previewTimer.Stop(); }
             if (m_auditionVoice) { AuditionNote(m_auditionVoice->Number, false); }
             m_generatorTextPending.reset();
             StopEditorPreview();
-            for (auto const& canvas : m_generatorCanvases) { canvas.RemoveFromVisualTree(); }
-            if (m_editorCanvas) { m_editorCanvas.RemoveFromVisualTree(); }
+            for (auto const& canvas : m_generatorCanvases)
+            {
+                canvas.ReleasePointerCaptures();
+                canvas.RemoveFromVisualTree();
+            }
+            if (m_editorCanvas)
+            {
+                m_editorCanvas.ReleasePointerCaptures();
+                m_editorCanvas.RemoveFromVisualTree();
+            }
             m_generatorCanvases.clear();
             m_fitGenerator = {};
         }
@@ -269,6 +306,47 @@ namespace winrt::midisequencer::implementation
         return false;
     }
 
+    _Use_decl_annotations_
+    void ClipEditorController::BindGeneratorTextField(controls::TextBox const& box, std::function<bool(winrt::hstring const&)> commit)
+    {
+        auto const weak = WeakEditor();
+        auto const field = winrt::make_weak(box);
+        auto const finish = [weak, field, commit = std::move(commit), kept = std::make_shared<winrt::hstring>(box.Text())]()
+        {
+            try
+            {
+                auto view = weak.get();
+                auto text = field.get();
+                if (!view || !text) { return seq::CommandStale(seq::StaleReason::ObjectGone); }
+                auto const draft = text.Text();
+                if (*kept != draft)
+                {
+                    // A commit can rebuild the card and raise LostFocus inside this call.
+                    auto previous = std::exchange(*kept, draft);
+                    auto undo = wil::scope_exit([&] { *kept = std::move(previous); });
+                    if (!commit(draft)) { return seq::CommandNotAvailable(L"ClipEditorFinishField"); }
+                    undo.release();
+                }
+                return seq::CommandDone();
+            }
+            MIDIAPP_CATCH_AND_LOG(L"Unable to finish a generator text field.")
+            return seq::CommandFailed(seq::UnexpectedFailureMessageKey, L"Finishing the generator text field threw.");
+        };
+        box.GotFocus([weak, field, finish](auto&&, auto&&)
+        {
+            try
+            {
+                if (auto view = weak.get()) { view->m_editField = field; view->m_finishField = finish; }
+            }
+            MIDIAPP_CATCH_AND_LOG(L"Unable to focus a generator text field.")
+        });
+        box.LostFocus([finish](auto&&, auto&&) { finish(); });
+        box.KeyDown([finish](auto&&, input::KeyRoutedEventArgs const& args)
+        {
+            if (args.Key() == winrt::Windows::System::VirtualKey::Enter) { args.Handled(true); finish(); }
+        });
+    }
+
     void ClipEditorController::ResumePaneRefresh()
     {
         if (!m_refreshAfterField) { return; }
@@ -281,6 +359,7 @@ namespace winrt::midisequencer::implementation
     _Use_decl_annotations_
     bool ClipEditorController::QueueEditorEdit(std::function<void()> edit)
     {
+        if (m_finishingEdits) { return m_pendingEdits.Add(std::move(edit)); }
         if (!EditorQueue().TryEnqueue([weak = WeakEditor()]
         {
             try
@@ -403,6 +482,12 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
+    void ClipEditorController::AttachGeneratorControllerMenu(xaml::UIElement const& element, std::wstring const& target)
+    {
+        App().AttachControllerMenu(element, target, m_owner ? std::optional{ WeakEditor() } : std::nullopt);
+    }
+
+    _Use_decl_annotations_
     void MainWindow::ForEachClipEditorPane(std::function<void(ClipEditorController&)> const& update)
     {
         auto const panes = m_editorPanes;
@@ -504,6 +589,11 @@ namespace winrt::midisequencer::implementation
     _Use_decl_annotations_
     xaml::FrameworkElement MainWindow::CreateClipEditorPane(seq::ClipEditorTarget const& target)
     {
+        if (!m_reconcileClipEditorPane)
+        {
+            MIDIAPP_LOG_WARNING(L"The shell must register for clip editor target changes before opening a pane.");
+            winrt::throw_hresult(E_UNEXPECTED);
+        }
         auto view = ClipEditorController::Create(*this, target);
         auto root = view->Root();
         m_editorPanes.push_back(std::move(view));

@@ -579,7 +579,7 @@ namespace winrt::midisequencer::implementation
             });
 
             density.Width(220);
-            App().AttachControllerMenu(density, seq::GeneratorControlDensity);
+            AttachGeneratorControllerMenu(density, seq::GeneratorControlDensity);
 
             controls::StackPanel row{};
             row.Orientation(controls::Orientation::Horizontal);
@@ -596,7 +596,7 @@ namespace winrt::midisequencer::implementation
         {
             auto rules = MakeChipRow(Strings({ L"LifeRuleLife", L"LifeRuleHighLife", L"LifeRuleSeeds" }), static_cast<size_t>(generator.Rule), res::GetString(L"LifeRule"),
                 [edit](size_t index) { edit([index](seq::GeneratorSettings& edited) { edited.Rule = static_cast<seq::LifeRule>(index); }); });
-            App().AttachControllerMenu(rules, seq::GeneratorControlLifeRule);
+            AttachGeneratorControllerMenu(rules, seq::GeneratorControlLifeRule);
             AddGeneratorSection(settings, L"LifeRule").Children().Append(rules);
         }
 

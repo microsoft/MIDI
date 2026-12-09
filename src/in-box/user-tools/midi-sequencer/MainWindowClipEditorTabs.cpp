@@ -8,9 +8,11 @@
 
 namespace winrt::midisequencer::implementation
 {
-    void ClipEditorController::SaveClipEditorView()
+    _Use_decl_annotations_
+    void ClipEditorController::SaveClipEditorView(bool afterReconcile)
     {
-        if (m_owner && (m_retired || !App().m_clipEditors.FindTarget(m_target))) { return; }
+        auto const& tabs = App().m_clipEditors;
+        if (m_owner && (m_retired || !(afterReconcile ? tabs.FindInstance(m_target) : tabs.FindTarget(m_target)))) { return; }
         if (!m_owner && std::any_of(App().m_editorPanes.begin(), App().m_editorPanes.end(), [&](auto const& pane)
         {
             return pane->ClipId() == ClipId() && !pane->m_retired && App().m_clipEditors.FindTarget(pane->m_target);
@@ -18,6 +20,12 @@ namespace winrt::midisequencer::implementation
         auto tab = App().m_clipEditors.Find(App().m_document.Id(), ClipId());
         auto clip = seq::FindClip(App().m_doc, ClipId());
         if (!tab || !clip) { return; }
+        if (afterReconcile)
+        {
+            // The edit may have moved the clip in memory. Scroll and lane getters use these pointers.
+            m_pattern.SetClip(clip, {});
+            m_clipLanes.SetClip(clip->Kind == seq::ClipKind::Notes ? clip : nullptr, {});
+        }
         auto& view = tab->View;
 
         if (clip->Kind == seq::ClipKind::Notes)
@@ -153,9 +161,36 @@ namespace winrt::midisequencer::implementation
         {
             m_editorTrackId = tab->Context.TrackId;
         }
+        ReconcileClipEditorPanes();
         if (!changes.LostPlacement.empty())
         {
             ShowMessage(::midisequencer::resources::GetString(L"ClipEditorPlaybackContextLost"));
+        }
+    }
+
+    void MainWindow::ReconcileClipEditorPanes()
+    {
+        // The tab has already changed. Never finish an old gesture or draft on its replacement.
+        auto const panes = m_editorPanes;
+        for (auto const& pane : panes)
+        {
+            if (pane->m_retired) { continue; }
+            auto const update = m_clipEditors.ReconciledPane(pane->m_target);
+            if (!update.Retire) { continue; }
+            if (update.Replacement)
+            {
+                try { pane->SaveClipEditorView(true); }
+                MIDIAPP_CATCH_AND_LOG(L"Unable to save the view of a moved clip editor.")
+            }
+            auto const content = pane->Root();
+            RetireClipEditorPane(content);
+            try
+            {
+                auto const notify = m_reconcileClipEditorPane;
+                if (!notify) { winrt::throw_hresult(E_UNEXPECTED); }
+                notify(content, pane->m_target, update.Replacement);
+            }
+            MIDIAPP_CATCH_AND_LOG(L"Unable to update the shell after a clip editor target changed.")
         }
     }
 

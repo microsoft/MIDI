@@ -130,7 +130,7 @@ namespace winrt::midisequencer::implementation
             });
 
             slider.Width(220);
-            App().AttachControllerMenu(slider, seq::GeneratorControlBusy);
+            AttachGeneratorControllerMenu(slider, seq::GeneratorControlBusy);
 
             controls::StackPanel row{};
             row.Orientation(controls::Orientation::Horizontal);
@@ -245,7 +245,9 @@ namespace winrt::midisequencer::implementation
                 {
                     edited.Axiom = axiom.substr(0, seq::MaximumGrammarLength);
                 });
+                return true;
             }
+            return false;
         };
 
         controls::TextBox axiom{};
@@ -255,15 +257,7 @@ namespace winrt::midisequencer::implementation
         axiom.Width(300);
         axiom.HorizontalAlignment(xaml::HorizontalAlignment::Left);
         automation::AutomationProperties::SetName(axiom, res::GetString(L"LSystemAxiom"));
-        axiom.LostFocus([commitAxiom](foundation::IInspectable const& sender, auto&&) { commitAxiom(sender.as<controls::TextBox>().Text()); });
-        axiom.KeyDown([commitAxiom](foundation::IInspectable const& sender, input::KeyRoutedEventArgs const& args)
-        {
-            if (args.Key() == winrt::Windows::System::VirtualKey::Enter)
-            {
-                args.Handled(true);
-                commitAxiom(sender.as<controls::TextBox>().Text());
-            }
-        });
+        BindGeneratorTextField(axiom, commitAxiom);
         rules.Children().Append(axiom);
 
         // A box for each rule, and one more for a new one. Emptied, a rule goes.
@@ -277,12 +271,13 @@ namespace winrt::midisequencer::implementation
 
                 if (!s)
                 {
-                    return;
+                    return false;
                 }
 
                 std::wstring typed{ text };
                 std::erase(typed, L' ');
                 auto const equals = typed.find(L'=');
+                if (!typed.empty() && equals != 1) { return false; }
 
                 s->EditGenerator(std::wstring{ res::GetString(L"UndoGeneratorSettings") }, [typed, equals, i](seq::GeneratorSettings& edited)
                 {
@@ -304,6 +299,7 @@ namespace winrt::midisequencer::implementation
                         edited.Grammar.erase(edited.Grammar.begin() + static_cast<ptrdiff_t>(i));
                     }
                 });
+                return true;
             };
 
             controls::TextBox rule{};
@@ -313,15 +309,7 @@ namespace winrt::midisequencer::implementation
             rule.Width(300);
             rule.HorizontalAlignment(xaml::HorizontalAlignment::Left);
             automation::AutomationProperties::SetName(rule, res::FormatString(L"LSystemRuleFormat", i + 1));
-            rule.LostFocus([commit](foundation::IInspectable const& sender, auto&&) { commit(sender.as<controls::TextBox>().Text()); });
-            rule.KeyDown([commit](foundation::IInspectable const& sender, input::KeyRoutedEventArgs const& args)
-            {
-                if (args.Key() == winrt::Windows::System::VirtualKey::Enter)
-                {
-                    args.Handled(true);
-                    commit(sender.as<controls::TextBox>().Text());
-                }
-            });
+            BindGeneratorTextField(rule, commit);
             rules.Children().Append(rule);
         }
 

@@ -761,6 +761,7 @@ namespace winrt::midisequencer::implementation
         // Copies of the ids: words still being typed are kept first, which builds the layout again.
         seq::ClipEditorTabs m_clipEditors{};
         void ReconcileClipEditors();
+        void ReconcileClipEditorPanes();
         void ResetClipEditors();
         void ActivateClipEditor(_In_ std::wstring const& clipId);
         xaml::FrameworkElement CreateClipEditorPane(_In_ seq::ClipEditorTarget const& target);
@@ -833,7 +834,7 @@ namespace winrt::midisequencer::implementation
 
         // Follow key on a notes clip or a melodic pattern: turning it on records the key the
         // notes are written in, the song's key where the clip is first placed.
-        void SetClipFollowsKey(_In_ std::wstring const& clipId, _In_ bool on, _In_ int64_t songTick) noexcept;
+        void SetClipFollowsKey(_In_ std::wstring const& clipId, _In_ bool on) noexcept;
 
         // Find key on a clip's menu: puts the picked key on the Key and chords row where the clip
         // starts, showing the row if needed. One undo step.
@@ -1379,8 +1380,8 @@ namespace winrt::midisequencer::implementation
         // Right-click (or Shift+F10) on a setting: Learn controller and Forget controller, for the
         // clip the editor shows. Target is a GeneratorControls.h id, or an Intensity.h id for the
         // sequence's Intensity and Variation, whose clip id is empty.
-        void AttachControllerMenu(_In_ xaml::UIElement const& element, _In_ std::wstring const& target);
-        void StartControllerLearn(_In_ std::wstring const& clipId, _In_ std::wstring const& target) noexcept;
+        void AttachControllerMenu(_In_ xaml::UIElement const& element, _In_ std::wstring const& target, _In_ std::optional<ClipEditorWeak> pane = std::nullopt);
+        void StartControllerLearn(_In_ std::wstring const& clipId, _In_ std::wstring const& target, _In_ std::optional<ClipEditorWeak> pane) noexcept;
         void StopControllerLearn(_In_ bool sayWhy) noexcept;
         void ForgetController(_In_ std::wstring const& clipId, _In_ std::wstring const& target) noexcept;
         void ControllerLearned(_In_ uint64_t token, _In_ std::wstring const& endpointId, _In_ bool remote, _In_ seq::HeardController heard) noexcept;
@@ -1551,6 +1552,7 @@ namespace winrt::midisequencer::implementation
         std::map<docking::WindowId, winrt::weak_ref<xaml::Window>> m_shellHostWindows{};
         seq::CommandResult m_shellTransitionResult{};
         std::function<void(xaml::FrameworkElement const&)> m_requestClipEditorPaneClose{};
+        std::function<void(xaml::FrameworkElement const&, seq::ClipEditorTarget const&, std::optional<seq::ClipEditorTarget> const&)> m_reconcileClipEditorPane{};
 
         // One save at a time: a save asked for while another writes waits for it. 1 saves, 2 asks
         // for a name.
@@ -2008,6 +2010,7 @@ namespace winrt::midisequencer::implementation
         uint64_t m_controlLearnToken{ 0 };
         std::wstring m_controlLearnClip{};
         std::wstring m_controlLearnTarget{};
+        std::optional<ClipEditorWeak> m_controlLearnPane{};
         winrt::Microsoft::UI::Dispatching::DispatcherQueueTimer m_controlLearnTimer{ nullptr };
 
         // Each clip's generator before the first move since the last step, and as the last move
