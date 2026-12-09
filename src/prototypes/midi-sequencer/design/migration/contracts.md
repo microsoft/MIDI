@@ -353,7 +353,7 @@ Rules for the migration:
 Keys are decided in this order. The first rule that takes the key wins.
 
 1. **F7 and F8** step to the previous and next song in the setlist. They work everywhere, including text boxes and the Stage view.
-2. **While the Stage view has focus,** only Space, Home, End, Page Up, Page Down, L, R, T and F11 are kept, and only without Ctrl. Keys that would edit the song or the arrangement do nothing. This is a new rule. Today the same key list applies whenever the Stage view is shown (`m_stageShown` in `MainWindow.xaml.cpp`), because it covers the whole window. In the new design the Stage view is a pane that can float, so this rule applies only while focus is inside it. When focus is in another pane or window, keys work there as usual, even with the Stage view open on another screen. The key list is today's list. Section 7.1 defines the accepted F11 and Esc behavior.
+2. **While the Stage view has focus,** Space, Home, End, T, F11 and the numeric-keypad transport keys are kept, and only without Ctrl. Page Up, Page Down, L and R remain allowed for saved overrides, not as defaults. Keys that would edit the song or the arrangement do nothing. The legacy overlay applies the same filter whenever Stage is shown (`m_stageShown` in `MainWindow.xaml.cpp`), because it covers the whole window. In the new design Stage is a pane that can float, so this rule applies only while focus is inside it. When focus is in another pane or window, keys work there as usual, even with Stage open on another screen. Section 7.1 defines the accepted F11 and Esc behavior.
 3. **The focused part decides next** (`FocusedPartTakesKey`). With Ctrl held, only a text control takes the key, so Ctrl shortcuts such as Undo work everywhere else. Without Ctrl:
    - Text, number and combo boxes take every key.
    - A part tagged `TakesOwnKeys` (such as the Strum stroke lane) takes every key.
@@ -373,6 +373,22 @@ Bindings are scoped by editor type, including the dynamic `pane.clipEditor:<clip
 The shared registry does not prioritize assigned keys over defaults. The consumer enforces rules 4 through 6 before dispatch instead of adding another key dispatcher. Assignment uses the existing `ShortcutsView` path: it calls `ConflictsFor`, tells the person which command loses the shortcut, and removes that exact whole shortcut from each overlapping command with `SetOverride`. An empty override means no shortcut. After loading, `SequencerShortcutStore` takes a snapshot of which commands had user overrides, then removes their exact shortcuts from overlapping defaults. Generated overrides can be saved later. Each removal is logged. Two user overrides that conflict stay unchanged, are logged, and remain visible through `FindConflicts`. Single-chord versus two-chord-prefix collisions also stay and are reported, both at assignment and load. This is an explicit exception to conflict-free effective keys; the registry's existing dispatch order still decides those unresolved conflicts.
 
 The stock Sequencer and docking defaults have no cross-family conflict allow-list. A model test registers the real Sequencer command metadata before a source-pinned snapshot of all 12 keyed docking commands and checks `FindConflicts`. Keep the snapshot aligned with `app-components\windowing\src\view\DockCommands.cpp`. Shared-library follow-up, outside this migration: `ShortcutsPolicy.h:130-147` marks another command as overridden even when only a prefix collided and no shortcut was removed. B keeps that behavior; A's owner can review it separately.
+
+The default changes below use standard Windows editing keys and numeric-keypad transport keys. Existing saved overrides are not rewritten; an override replaces both primary and alternate defaults. Home and End stay on start and end. Alt+F4 stays with Windows so it closes the active host rather than always exiting from a floating pane. There is no mapped Find command, so no Ctrl+F command is added. The phase-2 command palette remains unassigned. No nearest-free exception or library-default change is needed.
+
+| Action | Old default | New default | Reason |
+| --- | --- | --- | --- |
+| Redo | Ctrl+Y | Ctrl+Y and Ctrl+Shift+Z | Support both common editing shortcuts. |
+| Select all | Local Ctrl+A handlers only | Registered Ctrl+A, with the same local selection | Use the same command in the menu and shortcut registry. |
+| Settings | None | Ctrl+Comma | Use the standard Settings shortcut. |
+| Online help | None | F1 | Use the standard Help shortcut. |
+| Stop | None | Num 0 | Keep transport actions together on the numeric keypad. |
+| Record | R | Num * | Use the numeric-keypad Record shortcut. |
+| Loop | L | Num / | Use the numeric-keypad Loop shortcut. |
+| Previous bar | Page Up | Num - | Use the numeric-keypad backward shortcut. |
+| Next bar | Page Down | Num + | Use the numeric-keypad forward shortcut. |
+
+The legacy accelerator path changes with these defaults, but remains the only dispatcher until hosted routing replaces it. Stage allows the new transport keys and still allows R, L, Page Up and Page Down for saved overrides; allowing a key does not assign it. The basic focus rules, F7/F8, F11/Esc and held-key release are unchanged. Menus display all effective alternatives, and the key catalog, tooltips, help and feature ledger record the new defaults.
 
 C's focus adapter (`FocusRouting.h`) puts this order into code that can be tested without the window. B has connected it to the existing window accelerators through `MainWindowKeyRouting.cpp`. No new global or docking shortcut is active yet. Floating-window routing is still needed for those shortcuts, and the live key cases below remain unverified. Until F moves the Stage view, today's Stage view key filtering stays in place. Section 10 tracks this.
 

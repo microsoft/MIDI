@@ -397,14 +397,19 @@ namespace winrt::midisequencer::implementation
             add(VirtualKey::Space, VirtualKeyModifiers::None);
             add(VirtualKey::Z, VirtualKeyModifiers::Control);
             add(VirtualKey::Y, VirtualKeyModifiers::Control);
+            add(VirtualKey::Z, VirtualKeyModifiers::Control | VirtualKeyModifiers::Shift);
+            add(VirtualKey::A, VirtualKeyModifiers::Control);
+            add(static_cast<VirtualKey>(VK_OEM_COMMA), VirtualKeyModifiers::Control);
+            add(VirtualKey::F1, VirtualKeyModifiers::None);
             add(VirtualKey::Delete, VirtualKeyModifiers::None);
             add(VirtualKey::D, VirtualKeyModifiers::Control);
             add(VirtualKey::Home, VirtualKeyModifiers::None);
             add(VirtualKey::End, VirtualKeyModifiers::None);
-            add(VirtualKey::PageUp, VirtualKeyModifiers::None);
-            add(VirtualKey::PageDown, VirtualKeyModifiers::None);
-            add(VirtualKey::L, VirtualKeyModifiers::None);
-            add(VirtualKey::R, VirtualKeyModifiers::None);
+            add(VirtualKey::Subtract, VirtualKeyModifiers::None);
+            add(VirtualKey::Add, VirtualKeyModifiers::None);
+            add(VirtualKey::Divide, VirtualKeyModifiers::None);
+            add(VirtualKey::Multiply, VirtualKeyModifiers::None);
+            add(VirtualKey::NumberPad0, VirtualKeyModifiers::None);
             add(VirtualKey::T, VirtualKeyModifiers::Control);
             add(VirtualKey::T, VirtualKeyModifiers::None);
             add(VirtualKey::V, VirtualKeyModifiers::Control);
@@ -447,13 +452,12 @@ namespace winrt::midisequencer::implementation
             // Typing in a box is typing, not a command, and a part of the window that has the
             // focus keeps the keys it uses itself (MainWindowKeyRouting.cpp). Ctrl shortcuts such
             // as Undo still work outside a box.
-            if (FocusTakesWindowKey(sender.Key(), sender.Modifiers() == VirtualKeyModifiers::Control))
+            auto const control = (sender.Modifiers() & VirtualKeyModifiers::Control) != VirtualKeyModifiers::None;
+            if (FocusTakesWindowKey(sender.Key(), control))
             {
                 args.Handled(false);
                 return;
             }
-
-            auto const control = sender.Modifiers() == VirtualKeyModifiers::Control;
 
             // The stage view keeps the transport's keys and leaves out editing what it hides.
             if (m_stageShown && !StageKeepsShortcut(sender.Key(), control))
@@ -463,6 +467,12 @@ namespace winrt::midisequencer::implementation
             }
 
             args.Handled(true);
+            if (sender.Key() == VirtualKey::Z && control &&
+                (sender.Modifiers() & VirtualKeyModifiers::Shift) != VirtualKeyModifiers::None)
+            {
+                InvokeApplicationCommand(L"edit.redo", commandkit::Source::Key);
+                return;
+            }
             args.Handled(RunWindowShortcut(sender.Key(), control));
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to run a keyboard shortcut.")

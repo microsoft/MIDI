@@ -44,6 +44,11 @@ namespace midisequencer
         inline constexpr uint32_t L{ 0x4C };
         inline constexpr uint32_t R{ 0x52 };
         inline constexpr uint32_t T{ 0x54 };
+        inline constexpr uint32_t NumberPad0{ 0x60 };
+        inline constexpr uint32_t Multiply{ 0x6A };
+        inline constexpr uint32_t Add{ 0x6B };
+        inline constexpr uint32_t Subtract{ 0x6D };
+        inline constexpr uint32_t Divide{ 0x6F };
         inline constexpr uint32_t F7{ 0x76 };
         inline constexpr uint32_t F8{ 0x77 };
         inline constexpr uint32_t F11{ 0x7A };
@@ -117,7 +122,8 @@ namespace midisequencer
 
     // The keys the Stage view keeps: the transport's, and F11. The same list as
     // MainWindow::StageKeepsShortcut (MainWindowStage.cpp), which the window uses until the Stage
-    // view moves into a pane. Nothing with Ctrl, because those keys edit the song.
+    // view moves into a pane. Former transport keys remain allowed for saved overrides; this
+    // list does not assign them. Nothing with Ctrl, because those keys can edit the song.
     constexpr bool StageKeepsKey(_In_ KeyChord chord) noexcept
     {
         if (chord.Control)
@@ -136,6 +142,11 @@ namespace midisequencer
         case RoutedKeys::R:
         case RoutedKeys::T:
         case RoutedKeys::F11:
+        case RoutedKeys::NumberPad0:
+        case RoutedKeys::Multiply:
+        case RoutedKeys::Add:
+        case RoutedKeys::Subtract:
+        case RoutedKeys::Divide:
             return true;
 
         default:

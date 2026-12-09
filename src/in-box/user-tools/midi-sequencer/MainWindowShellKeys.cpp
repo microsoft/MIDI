@@ -15,6 +15,12 @@ namespace winrt::midisequencer::implementation
     {
         using winrt::Windows::System::VirtualKey;
 
+        if (control && key == static_cast<VirtualKey>(VK_OEM_COMMA))
+        {
+            InvokeApplicationCommand(L"settings.open", commandkit::Source::Key);
+            return true;
+        }
+
         switch (key)
         {
         case VirtualKey::F7:
@@ -28,6 +34,18 @@ namespace winrt::midisequencer::implementation
 
         case VirtualKey::Space:
             InvokeApplicationCommand(L"transport.playStop", commandkit::Source::Key);
+            break;
+
+        case VirtualKey::NumberPad0:
+            InvokeApplicationCommand(L"transport.stop", commandkit::Source::Key);
+            break;
+
+        case VirtualKey::F1:
+            InvokeApplicationCommand(L"app.onlineHelp", commandkit::Source::Key);
+            break;
+
+        case VirtualKey::A:
+            InvokeApplicationCommand(L"edit.selectAll", commandkit::Source::Key);
             break;
 
         case VirtualKey::Z:
@@ -81,18 +99,18 @@ namespace winrt::midisequencer::implementation
             GoToSongEnd();
             break;
 
-        case VirtualKey::PageUp:
-        case VirtualKey::PageDown:
-            StepBar(key == VirtualKey::PageDown);
+        case VirtualKey::Subtract:
+        case VirtualKey::Add:
+            StepBar(key == VirtualKey::Add);
             break;
 
-        case VirtualKey::L:
+        case VirtualKey::Divide:
             LoopToggle().IsChecked(!LoopToggle().IsChecked().GetBoolean());
             ApplyEngineSettings();
             InvalidateArrange();
             break;
 
-        case VirtualKey::R:
+        case VirtualKey::Multiply:
             InvokeApplicationCommand(L"record.record", commandkit::Source::Key);
             break;
 

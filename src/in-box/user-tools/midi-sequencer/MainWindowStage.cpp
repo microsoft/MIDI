@@ -146,6 +146,11 @@ namespace winrt::midisequencer::implementation
         case VirtualKey::R:
         case VirtualKey::T:
         case VirtualKey::F11:
+        case VirtualKey::NumberPad0:
+        case VirtualKey::Multiply:
+        case VirtualKey::Add:
+        case VirtualKey::Subtract:
+        case VirtualKey::Divide:
             return true;
 
         default:

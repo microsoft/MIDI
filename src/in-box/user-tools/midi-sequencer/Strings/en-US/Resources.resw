@@ -342,19 +342,19 @@
     <value>Stop</value>
   </data>
   <data name="StopButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
-    <value>Stop. Select it again to go back to the start.</value>
+    <value>Stop (Num 0). Select it again to go back to the start.</value>
   </data>
   <data name="RecordButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Record</value>
   </data>
   <data name="RecordButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
-    <value>Record on the armed tracks (R)</value>
+    <value>Record on the armed tracks (Num *)</value>
   </data>
   <data name="LoopToggle.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Loop</value>
   </data>
   <data name="LoopToggle.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
-    <value>Loop (L). Drag along the ruler to set where.</value>
+    <value>Loop (Num /). Drag along the ruler to set where.</value>
   </data>
   <data name="MetronomeToggle.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Metronome</value>
@@ -660,14 +660,14 @@
     <value>Redo</value>
   </data>
   <data name="RedoButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
-    <value>Redo (Ctrl+Y)</value>
+    <value>Redo (Ctrl+Y or Ctrl+Shift+Z)</value>
   </data>
   <data name="UndoFormat" xml:space="preserve">
     <value>Undo: {0} (Ctrl+Z)</value>
     <comment>{0} is what the step did, such as "Move clip".</comment>
   </data>
   <data name="RedoFormat" xml:space="preserve">
-    <value>Redo: {0} (Ctrl+Y)</value>
+    <value>Redo: {0} (Ctrl+Y or Ctrl+Shift+Z)</value>
   </data>
   <data name="UndoNothing" xml:space="preserve">
     <value>Nothing to undo</value>
@@ -10576,6 +10576,10 @@ Other events it plays: {2}</value>
   </data>
   <data name="CommandNameOnlineHelp" xml:space="preserve">
     <value>Online help</value>
+  </data>
+  <data name="ShellShortcutAlternatives" xml:space="preserve">
+    <value>{0} or {1}</value>
+    <comment>Two alternative shortcuts for one command.</comment>
   </data>
   <data name="CommandNameAbout" xml:space="preserve">
     <value>About Windows MIDI Sequencer...</value>

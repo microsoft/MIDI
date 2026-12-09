@@ -151,7 +151,7 @@ namespace midisequencer
         ShortcutParity Kind{ ShortcutParity::Matches };
         std::wstring CommandId{};
 
-        // The first documented key for the command, or empty.
+        // The documented key being checked, or empty.
         std::wstring Documented{};
 
         // The default key, or empty.
@@ -161,6 +161,7 @@ namespace midisequencer
     // In the table's order: a finding for each documented command id that the window runs as a
     // shortcut (a key of kind Command), and for each other documented id that has a default key.
     // Then one for each mapped command with a default key whose id the table doesn't mention.
+    // Alternate defaults follow, each checked against the command's documented Command keys.
     // Pending and MissingDefault are only for keys of kind Command: a part's own keys can stay
     // with the part.
     std::vector<ShortcutParityFinding> CheckShortcutParity(_In_ std::span<CommandInfo const> mapped);

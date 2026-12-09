@@ -97,6 +97,14 @@ void FocusRoutingTests::TheStageViewLeavesOutEditingKeysOnlyWhileFocused()
 
     VerifyRoute(KeyRoute::Shortcut, Route(FocusArea::StagePane, FocusedPart::Other, RoutedKeys::T));
     VerifyRoute(KeyRoute::Shortcut, Route(FocusArea::StagePane, FocusedPart::Other, RoutedKeys::F11));
+    for (auto const key : { RoutedKeys::NumberPad0, RoutedKeys::Multiply, RoutedKeys::Add,
+        RoutedKeys::Subtract, RoutedKeys::Divide })
+    {
+        VerifyRoute(KeyRoute::Shortcut, Route(FocusArea::StagePane, FocusedPart::Other, key));
+        VerifyRoute(KeyRoute::FocusedPart, Route(FocusArea::StagePane, FocusedPart::Text, key));
+        VerifyRoute(KeyRoute::FocusedPart, Route(FocusArea::Main, FocusedPart::OwnKeys, key));
+        VerifyRoute(KeyRoute::StageLeavesOut, Route(FocusArea::StagePane, FocusedPart::Other, key, true));
+    }
 
     // The Stage view open on another screen, with the focus in the main window.
     VerifyRoute(KeyRoute::Shortcut, Route(FocusArea::Main, FocusedPart::Other, RoutedKeys::Delete));

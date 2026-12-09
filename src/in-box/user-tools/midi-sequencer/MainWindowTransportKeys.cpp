@@ -5,8 +5,8 @@
 // Further information: https://aka.ms/midi
 // ============================================================================
 
-// The transport keys beside Home (#1354): End goes to the end of the song, where its last clip
-// stops, and Page Up and Page Down go to the previous and next bar line, following the meter.
+// The transport keys: End goes to the end of the song, where its last clip stops, and Num - and
+// Num + go to the previous and next bar line, following the meter.
 // The timeline's scroll bar keeps its own Home, End and Page keys while it has focus, and a list
 // or a slider keeps them too (MainWindowKeyRouting.cpp).
 

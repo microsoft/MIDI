@@ -201,17 +201,20 @@ void SequencerShortcutsTests::ParityMatchesTheMappedDefaults()
     // Every mapped default key is one the documentation gives that command.
     for (auto const& command : MappedCommands())
     {
-        if (command.DefaultKey.key == 0)
+        for (auto const key : { command.DefaultKey, command.AlternateDefaultKey })
         {
-            continue;
-        }
+            if (key.key == 0) { continue; }
 
-        auto const finding = FindingFor(findings, command.Id);
-        VERIFY_IS_NOT_NULL(finding, std::wstring{ command.Id }.c_str());
-        if (finding)
-        {
-            VERIFY_ARE_EQUAL(static_cast<int>(ShortcutParity::Matches), static_cast<int>(finding->Kind), finding->CommandId.c_str());
-            VERIFY_ARE_EQUAL(commandkit::ToText(command.DefaultKey), finding->Registered);
+            auto const registered = commandkit::ToText(key);
+            auto const finding = std::find_if(findings.begin(), findings.end(), [&](auto const& entry)
+            {
+                return entry.CommandId == command.Id && entry.Registered == registered;
+            });
+            VERIFY_IS_TRUE(finding != findings.end(), std::wstring{ command.Id }.c_str());
+            if (finding != findings.end())
+            {
+                VERIFY_ARE_EQUAL(static_cast<int>(ShortcutParity::Matches), static_cast<int>(finding->Kind), finding->CommandId.c_str());
+            }
         }
     }
 }
@@ -249,7 +252,7 @@ void SequencerShortcutsTests::ParityFindsEveryKindOfMismatch()
     finding = FindingFor(findings, L"transport.stepBarBack");
     VERIFY_IS_NOT_NULL(finding);
     VERIFY_ARE_EQUAL(static_cast<int>(ShortcutParity::Pending), static_cast<int>(finding->Kind));
-    VERIFY_ARE_EQUAL(std::wstring{ L"Page Up" }, finding->Documented);
+    VERIFY_ARE_EQUAL(std::wstring{ L"Num -" }, finding->Documented);
 
     // A part's own key: a default is checked against it, but none is required.
     finding = FindingFor(findings, L"arrange.setRazor");
@@ -272,13 +275,25 @@ void SequencerShortcutsTests::ParityFindsEveryKindOfMismatch()
     // The not-documented findings come after the documented ones.
     VERIFY_ARE_EQUAL(std::wstring{ L"test.extra" }, findings.back().CommandId);
 
-    // One finding for each id.
+    // Without alternate defaults, there is one finding for each id.
     for (size_t index = 0; index < findings.size(); ++index)
     {
         for (size_t other = index + 1; other < findings.size(); ++other)
         {
             VERIFY_ARE_NOT_EQUAL(findings[index].CommandId, findings[other].CommandId);
         }
+    }
+    auto redo = Mapped(L"edit.redo", L"Ctrl+Y");
+    redo.AlternateDefaultKey = { 'Q', commandkit::Ctrl | commandkit::Shift };
+    auto const alternate = CheckShortcutParity(std::span<CommandInfo const>{ &redo, 1 });
+    auto const missing = std::find_if(alternate.begin(), alternate.end(), [](auto const& entry)
+    {
+        return entry.CommandId == L"edit.redo" && entry.Registered == L"Ctrl+Shift+Q";
+    });
+    VERIFY_IS_TRUE(missing != alternate.end());
+    if (missing != alternate.end())
+    {
+        VERIFY_ARE_EQUAL(static_cast<int>(ShortcutParity::NotDocumented), static_cast<int>(missing->Kind));
     }
 }
 
@@ -553,6 +568,28 @@ void SequencerShortcutsTests::StockSequencerAndDockingDefaultsDoNotConflict()
     AppCommandBindings bindings{ registry, std::move(host) };
     VERIFY_IS_TRUE(bindings.Register().IsDone());
     auto const sequencerCount = registry.Commands().size();
+    for (auto const& [id, keys] : {
+        std::pair{ L"file.new", L"Ctrl+N" }, { L"file.open", L"Ctrl+O" },
+        { L"file.save", L"Ctrl+S" }, { L"file.saveAs", L"Ctrl+Shift+S" },
+        { L"edit.undo", L"Ctrl+Z" }, { L"edit.cut", L"Ctrl+X" },
+        { L"edit.copy", L"Ctrl+C" }, { L"edit.paste", L"Ctrl+V" },
+        { L"edit.selectAll", L"Ctrl+A" }, { L"arrange.deleteSelection", L"Delete" },
+        { L"settings.open", L"Ctrl+Comma" }, { L"app.onlineHelp", L"F1" },
+        { L"transport.playStop", L"Space" }, { L"transport.stop", L"Num 0" },
+        { L"transport.goToStart", L"Home" }, { L"transport.goToSongEnd", L"End" },
+        { L"transport.stepBarBack", L"Num -" }, { L"transport.stepBarForward", L"Num +" },
+        { L"record.record", L"Num *" }, { L"tempo.loop", L"Num /" } })
+    {
+        VERIFY_IS_TRUE(registry.Effective(id) == std::vector{ Keys(keys) }, id);
+        if (std::wstring_view{ id } == L"edit.selectAll")
+        {
+            VERIFY_IS_FALSE(ShortcutRefusalNote(registry, id, Keys(keys)).has_value(), id);
+        }
+    }
+    std::vector<commandkit::Shortcut> const redo{ Keys(L"Ctrl+Y"), Keys(L"Ctrl+Shift+Z") };
+    VERIFY_IS_TRUE(registry.Effective(L"edit.redo") == redo);
+    // Alt+F4 remains native active-window close, not an app-wide exit from a floating pane.
+    VERIFY_IS_TRUE(registry.Effective(L"file.closeWindow").empty());
 
     // app-components\windowing\src\view\DockCommands.cpp:774-783, 967, 1025.
     // Model-only snapshot of all 12 keyed provider commands; no DockManager or XAML is created.
@@ -582,6 +619,11 @@ void SequencerShortcutsTests::StockSequencerAndDockingDefaultsDoNotConflict()
         bool const secondDocking = conflict.otherCommandId.starts_with(L"window.");
         VERIFY_IS_TRUE(firstDocking == secondDocking, conflict.reason.c_str());
     }
+    registry.SetOverride(L"edit.redo", { Keys(L"Ctrl+Shift+Q") });
+    auto const saved = registry.OverridesToJson();
+    registry.ClearAllOverrides();
+    VERIFY_IS_TRUE(registry.LoadOverrides(saved));
+    VERIFY_IS_TRUE(registry.Effective(L"edit.redo") == std::vector{ Keys(L"Ctrl+Shift+Q") });
 }
 
 void SequencerShortcutsTests::StoreRoundTripsAndResets()

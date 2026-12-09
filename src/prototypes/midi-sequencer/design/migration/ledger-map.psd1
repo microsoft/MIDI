@@ -50,11 +50,12 @@
         # B: shell and integration
         @{ Stem = '^MainWindow(\.xaml)?$';                                  Family = 'F27'; Owner = 'B'; Pane = 'Shell: toolbar and window'; Names = $true }
         @{ Stem = '^MainWindow(Dialogs|Plates|KeyRouting|ShellKeys|ShellClose|ShellCommands|ShellMenu|ShellSettings(Window)?|ShellDialogs|ShellPanes|ShellEditorClose|ShellShortcuts)$'; Family = 'F27'; Owner = 'B'; Pane = 'Shell: window' }
+        @{ Stem = '^MainWindowShell(Appearance|Editors|LayoutApply|LayoutSlots|Layouts|Shutdown|Startup|Transitions)$'; Family = 'F27'; Owner = 'B'; Pane = 'Shell: window' }
         @{ Stem = '^(App(\.xaml)?|main)$';                                  Family = 'F27'; Owner = 'B'; Pane = 'Shell: startup' }
         @{ Stem = '^CommandLineOptions$';                                   Family = 'F01'; Owner = 'B'; Pane = 'Shell: startup' }
         @{ Stem = '^NativeTextCommands$';                                  Family = 'F27'; Owner = 'B'; Pane = 'Shell: text command targets' }
         @{ Stem = '^ShellInformationCommands$';                            Family = 'F27'; Owner = 'B'; Pane = 'Main menu: Help' }
-        @{ Stem = '^ShellCommandTargets$';                                 Family = 'F27'; Owner = 'B'; Pane = 'Shell: captured command hosts' }
+        @{ Stem = '^(ShellCommandTargets|ShellSettingsJournal)$';           Family = 'F27'; Owner = 'B'; Pane = 'Shell: captured command hosts' }
         @{ Stem = '^SequencerLayout$';                                     Family = 'F27'; Owner = 'B'; Pane = 'Main menu: View > Layouts' }
         @{ Stem = '^(ThemePalette|PixelSnap|WrapPanel|DialogParts|StringResources|BackgroundWork|Telemetry|pch|resource|KeyRouting)$'; Family = 'F27'; Owner = 'B'; Pane = 'Shell: window' }
 
@@ -177,7 +178,7 @@
     # App settings. Match is tested against the stored value name. Page is the Settings page the
     # plan puts it on. Names that differ from the getter are listed in Getters.
     SettingRules = @(
-        @{ Match = '^(Theme|WindowBackdrop|UseCustomBackgroundColor|BackgroundColorArgb|Style|StyleId)$'; Page = 'Appearance';           Family = 'F27' }
+        @{ Match = '^(Theme|WindowBackdrop|UseCustomBackgroundColor|BackgroundColorArgb|Style|StyleId|WindowingAppearance)$'; Page = 'Appearance'; Family = 'F27' }
         @{ Match = '^AlwaysOnTop$';                                                                      Page = 'Appearance';           Family = 'F27' }
         @{ Match = '^(WindowX|WindowY|WindowWidth|WindowHeight|WindowMaximized)$';                          Page = 'Window (not a page)';   Family = 'F27' }
         @{ Match = '^(NoteNames|NoteNamesCustomFlats|ValuesAs|ShowRomanNumerals)$';                         Page = 'Editing and display';   Family = 'F07' }

@@ -110,7 +110,7 @@ The bar under the timeline shows the whole sequence: a line for each track where
 - **To zoom**, drag either end of the frame. You can also press Ctrl and turn the mouse wheel, or pinch on a touchpad or a touch screen, to zoom where you point. Dragging the frame up or down zooms too.
 - **The keys at the bar's right end** zoom out, zoom in, and fit the whole sequence. On the timeline, Ctrl+plus and Ctrl+minus zoom, Ctrl+0 fits the sequence, and Ctrl+Shift+0 fits the selected clip.
 - **Double-click the frame** to see the whole sequence, and again to go back.
-- **Keys.** Home goes to the start of the song, and End goes to the end, where the last clip stops. Page Up and Page Down go to the bar line before or after the playhead, following the meter. When the timeline has focus, Ctrl+Left and Ctrl+Right move the playhead back or ahead one step of the **Snap** grid. With **Snap** off, they move one beat.
+- **Keys.** Home goes to the start of the song, and End goes to the end, where the last clip stops. The numeric keypad's minus and plus keys go to the bar line before or after the playhead, following the meter. When the timeline has focus, Ctrl+Left and Ctrl+Right move the playhead back or ahead one step of the **Snap** grid. With **Snap** off, they move one beat.
 - **Drag the playhead.** Grab the playhead's handle at the top of the ruler and drag it. The pointer turns into a left-right arrow when you're on it. The playhead snaps to the **Snap** grid as you drag. Hold Alt to drag it freely. When the sequence is stopped, the playhead moves as you drag. When it's playing, the music jumps to where you let go, and any notes that were sounding stop first. Click anywhere else on the ruler to move the playhead there, or drag anywhere else to set the loop.
 - **Hear the song at one spot.** Hold Ctrl and drag along the ruler. You hear every note playing under the pointer, on every track you can hear. Muted tracks stay quiet, and when a track is soloed, only soloed tracks play. Nothing moves: not the playhead and not the loop. Let go to stop the notes. The pointer turns into a hand while you hold Ctrl over the ruler.
 - **Go to a position.** Select the position display, or press Ctrl+G, and type where to go as bar.beat.tick, such as 9.3.240. You can also type just the bar, like 9, or the bar and beat, like 9.3. Beats follow the meter at that bar. Press Enter to go there. If the position isn't in the song, such as beat 4 in a 3/4 bar, the box says so and the playhead stays where it was.
@@ -697,7 +697,7 @@ The stage view fills the window with what you need on stage, in type big enough 
 - **The setlist**, when one is open, is at the top right: the song's place, its name, what comes next, and big **Previous** and **Next** buttons. See [Play a setlist](#play-a-setlist).
 - **Performance states** are in a **States** card at the bottom right, as big buttons. The side panel scrolls when its cards don't fit. See [Performance states](#performance-states).
 - **Along the top**: Play, Stop, **Record performance** (it shows how long it's been recording), the **Transpose** button with the amount, the tempo, and the bar and beat. **Transpose** turns live transpose on or off for the sequence, like the button by the metronome.
-- **Keys.** The arrow keys move between pads. Enter or Space launches the pad you're on. When no pad has the focus, Space plays and stops. Home, End, Page Up, Page Down, L, R and T work as usual, and F7 and F8 step through the setlist. Keys that edit the sequence, such as Delete, Ctrl+Z and Ctrl+V, do nothing in the stage view, so you can't change something you can't see.
+- **Keys.** The arrow keys move between pads. Enter or Space launches the pad you're on. When no pad has the focus, Space plays and stops. Home, End and T work as usual. On the numeric keypad, 0 stops, minus and plus step back or forward a bar, / switches looping, and * switches recording. F7 and F8 step through the setlist. Keys that edit the sequence, such as Delete, Ctrl+Z and Ctrl+V, do nothing in the stage view, so you can't change something you can't see.
 
 The stage view uses the window's style and theme. In high contrast, the pads use your high contrast colors, and the playing pad is highlighted. Messages that normally show in the status bar wait there until you leave the stage view.
 
@@ -1055,16 +1055,19 @@ The list and your pins are kept for your Windows account on this PC, not in the 
 
 Here's every key command in one place, with the mouse moves that use a key too. Many keys work only in one part of the window. **Track view** means the timeline has the focus, so click it first. The same goes for the clip editor, the pattern editor and the Key and chords row: click the one you want to use.
 
-Keys without Ctrl, such as Space, L or Delete, don't work while you're typing in a box. They also don't work while a Strum or Block chords lane, the strum curve or the guitar neck has the focus, because those use the keys for themselves. Ctrl keys, such as Ctrl+Z, still work there. A few other parts of the window keep a key for themselves while they have the focus. Delete works on what's picked in the clip editor, the pattern editor or the clip launcher, and never deletes a clip on the timeline from there. A list, a slider and the bar under the timeline keep Home, End, Page Up and Page Down.
+Keys without Ctrl, such as Space, Num * or Delete, don't work while you're typing in a box. They also don't work while a Strum or Block chords lane, the strum curve or the guitar neck has the focus, because those use the keys for themselves. Ctrl keys, such as Ctrl+Z, still work there. A few other parts of the window keep a key for themselves while they have the focus. Delete works on what's picked in the clip editor, the pattern editor or the clip launcher, and never deletes a clip on the timeline from there. A list, a slider and the bar under the timeline keep Home, End, Page Up and Page Down.
+
+**Num** means a key on the numeric keypad, not the row of number keys above the letters. The transport defaults use Num 0, Num *, Num /, Num - and Num +. Earlier versions used R for Record, L for Loop, and Page Up and Page Down to step a bar. Saved shortcut changes are kept. Redo also accepts Ctrl+Shift+Z, Settings uses Ctrl+Comma, and F1 opens this guide.
 
 | Keys | What it does | Where it works |
 | --- | --- | --- |
 | Space | Play, or stop if it's playing | Everywhere but a step you picked with the arrow keys in the pattern editor |
+| Num 0 | Stop. Press it again to go back to the start | Everywhere |
 | Home | Move the playhead to the start of the song | Everywhere but a list, a slider or the bar under the timeline |
 | End | Move the playhead to the end of the song, where the last clip stops | Everywhere but a list, a slider or the bar under the timeline |
-| Page Up or Page Down | Move the playhead to the bar line before or after it | Everywhere but a list, a slider or the bar under the timeline |
-| L | Turn the loop on or off | Everywhere |
-| R | Turn recording on or off | Everywhere |
+| Num - or Num + | Move the playhead to the bar line before or after it | Everywhere |
+| Num / | Turn the loop on or off | Everywhere |
+| Num * | Turn recording on or off | Everywhere |
 | T | Tap the tempo. Press it on each beat, at least four times | Everywhere |
 | Ctrl+G | Type where the playhead goes, such as 9.3.240 | Everywhere |
 | F11 | Open the stage view | Everywhere |
@@ -1072,7 +1075,11 @@ Keys without Ctrl, such as Space, L or Delete, don't work while you're typing in
 | F7 | Go to the previous song in the setlist | Everywhere, even in a box you're typing in, and in the stage view |
 | Enter, in the Go to position box | Move the playhead there | Everywhere |
 | Ctrl+Z | Undo | Everywhere |
-| Ctrl+Y | Redo | Everywhere |
+| Ctrl+Y or Ctrl+Shift+Z | Redo | Everywhere |
+| Ctrl+A | Select all in the part you're editing | Text boxes, arrangement, clip editor and Key and chords row |
+| Ctrl+Comma | Open Settings | Outside the Stage view |
+| F1 | Open this guide | Outside the Stage view |
+| Alt+F4 | Close the active window. Closing the main window exits the app | Native Windows shortcut |
 | Ctrl+T | Add a track | Everywhere |
 | Ctrl+N | Start a new sequence | Everywhere |
 | Ctrl+O | Open a sequence | Everywhere |
