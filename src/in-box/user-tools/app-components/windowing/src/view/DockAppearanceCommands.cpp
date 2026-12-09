@@ -90,6 +90,7 @@ namespace docking::ui
     bool DockManager::ChangeAppearance(Appearance after, std::wstring const& undoName)
     {
         after.preserved = m_appearance.preserved;
+        if (m_options.attachHostAppearance) after.backdrop = m_appearance.backdrop;
         after.Clamp();
 
         if (after.SameAs(m_appearance))
@@ -195,65 +196,68 @@ namespace docking::ui
                 co_return {};
             });
 
-        add(L"appearance.backdrop", text::Get(L"AppearanceBackdropName"), L"SetBackdrop",
-            text::Get(m_options.offerAcrylic ? L"AppearanceBackdropDescriptionWithAcrylic" : L"AppearanceBackdropDescription"),
-            {
-                Choice(L"Kind", text::Get(m_options.offerAcrylic ? L"AppearanceBackdropKindPromptWithAcrylic" : L"AppearanceBackdropKindPrompt"), BackdropChoices(m_options.offerAcrylic), true),
-                Param(L"Color", text::Get(L"AppearanceBackdropColorPrompt"), ParamKind::Text, true),
-                Param(L"Picture", text::Get(L"AppearanceBackdropPicturePrompt"), ParamKind::File, true),
-                Choice(L"Fit", text::Get(L"AppearanceBackdropFitPrompt"), PictureFitChoices(), true),
-                Number(L"Blur", text::Get(L"AppearanceBackdropBlurPrompt"), 0, MaxBackdropBlur, L"px", true),
-                Number(L"Dimming", text::Get(L"AppearanceBackdropDimmingPrompt"), 0, MaxBackdropDimming * 100, L"%", true),
-            },
-            [this, apply](commandkit::Context& c) -> commandkit::Task
-            {
-                BackdropEdit edit;
-
-                if (auto v = c.Arg(L"Kind"); !v.IsNothing())
+        if (!m_options.attachHostAppearance)
+        {
+            add(L"appearance.backdrop", text::Get(L"AppearanceBackdropName"), L"SetBackdrop",
+                text::Get(m_options.offerAcrylic ? L"AppearanceBackdropDescriptionWithAcrylic" : L"AppearanceBackdropDescription"),
                 {
-                    edit.kind = BackdropKindFromWord(v.AsText());
-                }
-
-                if (auto v = c.Arg(L"Color"); !v.IsNothing())
+                    Choice(L"Kind", text::Get(m_options.offerAcrylic ? L"AppearanceBackdropKindPromptWithAcrylic" : L"AppearanceBackdropKindPrompt"), BackdropChoices(m_options.offerAcrylic), true),
+                    Param(L"Color", text::Get(L"AppearanceBackdropColorPrompt"), ParamKind::Text, true),
+                    Param(L"Picture", text::Get(L"AppearanceBackdropPicturePrompt"), ParamKind::File, true),
+                    Choice(L"Fit", text::Get(L"AppearanceBackdropFitPrompt"), PictureFitChoices(), true),
+                    Number(L"Blur", text::Get(L"AppearanceBackdropBlurPrompt"), 0, MaxBackdropBlur, L"px", true),
+                    Number(L"Dimming", text::Get(L"AppearanceBackdropDimmingPrompt"), 0, MaxBackdropDimming * 100, L"%", true),
+                },
+                [this, apply](commandkit::Context& c) -> commandkit::Task
                 {
-                    edit.color = ColorFromText(v.AsText());
+                    BackdropEdit edit;
 
-                    if (!edit.color)
+                    if (auto v = c.Arg(L"Kind"); !v.IsNothing())
                     {
-                        c.Fail(text::Format(L"NotAColor", { v.AsText() }));
+                        edit.kind = BackdropKindFromWord(v.AsText());
                     }
-                }
 
-                if (auto v = c.Arg(L"Picture"); !v.IsNothing())
-                {
-                    edit.picture = v.AsText();
-                }
+                    if (auto v = c.Arg(L"Color"); !v.IsNothing())
+                    {
+                        edit.color = ColorFromText(v.AsText());
 
-                if (auto v = c.Arg(L"Fit"); !v.IsNothing())
-                {
-                    edit.fit = PictureFitFromWord(v.AsText());
-                }
+                        if (!edit.color)
+                        {
+                            c.Fail(text::Format(L"NotAColor", { v.AsText() }));
+                        }
+                    }
 
-                if (auto v = c.Arg(L"Blur"); !v.IsNothing())
-                {
-                    edit.blur = v.AsNumber();
-                }
+                    if (auto v = c.Arg(L"Picture"); !v.IsNothing())
+                    {
+                        edit.picture = v.AsText();
+                    }
 
-                if (auto v = c.Arg(L"Dimming"); !v.IsNothing())
-                {
-                    edit.dimming = v.AsNumber() / 100;
-                }
+                    if (auto v = c.Arg(L"Fit"); !v.IsNothing())
+                    {
+                        edit.fit = PictureFitFromWord(v.AsText());
+                    }
 
-                if (edit.IsEmpty())
-                {
-                    c.Fail(text::Get(L"BackdropSayWhatChanges"));
-                }
+                    if (auto v = c.Arg(L"Blur"); !v.IsNothing())
+                    {
+                        edit.blur = v.AsNumber();
+                    }
 
-                Appearance a = m_appearance;
-                ApplyBackdropEdit(a, edit);
-                apply(c, a, text::Get(L"BackdropLabel"), BackdropIsNowText(a.backdrop.kind));
-                co_return {};
-            });
+                    if (auto v = c.Arg(L"Dimming"); !v.IsNothing())
+                    {
+                        edit.dimming = v.AsNumber() / 100;
+                    }
+
+                    if (edit.IsEmpty())
+                    {
+                        c.Fail(text::Get(L"BackdropSayWhatChanges"));
+                    }
+
+                    Appearance a = m_appearance;
+                    ApplyBackdropEdit(a, edit);
+                    apply(c, a, text::Get(L"BackdropLabel"), BackdropIsNowText(a.backdrop.kind));
+                    co_return {};
+                });
+        }
 
         auto reset = [](std::wstring prompt)
         {
@@ -430,7 +434,7 @@ namespace docking::ui
                 co_return {};
             });
 
-        auto area = Choice(L"Area", text::Get(L"AppearanceUseDefaultsAreaPrompt"), AppearanceAreaChoices(), true);
+        auto area = Choice(L"Area", text::Get(L"AppearanceUseDefaultsAreaPrompt"), AppearanceAreaChoices(!m_options.attachHostAppearance), true);
         area.defaultValue = Value(L"All");
 
         add(L"appearance.useDefaults", text::Get(L"AppearanceUseDefaultsName"), L"UseDefaultAppearance", text::Get(L"AppearanceUseDefaultsDescription"),
@@ -443,9 +447,13 @@ namespace docking::ui
                 {
                     c.Fail(text::Get(L"NoSuchAppearancePart"));
                 }
+                if (m_options.attachHostAppearance && *which == AppearanceArea::Backdrop)
+                {
+                    c.Fail(text::Get(L"AppearanceBackdropOwnedByApp"));
+                }
 
                 Appearance a = m_appearance;
-                UseDefaults(a, *which);
+                UseDefaults(a, *which, static_cast<bool>(m_options.attachHostAppearance));
                 std::wstring label = UseDefaultsLabel(*which);
                 apply(c, a, label, text::Format(L"UsesDefaultsNow", { label }));
                 co_return {};

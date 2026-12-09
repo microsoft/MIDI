@@ -248,6 +248,48 @@ public:
         VERIFY_ARE_EQUAL(changed.preserved, a.preserved);
     }
 
+    TEST_METHOD(DelegatedBackdropSurvivesAllAndDirectReset)
+    {
+        Appearance changed;
+        changed.density = Density::Touch;
+        changed.paneSpacing = 12;
+        changed.Font(FontPlace::Tabs).size = 19;
+        changed.backdrop.kind = BackdropKind::Picture;
+        changed.backdrop.picture = L"application-background.png";
+        changed.backdrop.color = 0xFF123456;
+        changed.backdrop.blur = 7;
+        changed.preserved = LR"({"future":true})";
+
+        auto expected = Appearance{};
+        expected.backdrop = changed.backdrop;
+        auto reset = changed;
+        UseDefaults(reset, AppearanceArea::All, true);
+        VERIFY_IS_TRUE(reset.SameAs(expected));
+        VERIFY_ARE_EQUAL(changed.preserved, reset.preserved);
+
+        reset = changed;
+        UseDefaults(reset, AppearanceArea::Backdrop, true);
+        VERIFY_IS_TRUE(reset.SameAs(changed));
+
+        UseDefaults(reset, AppearanceArea::All);
+        VERIFY_IS_TRUE(reset.SameAs(Appearance{}));
+    }
+
+    TEST_METHOD(DelegatedResetChoicesRejectBackdropAndItsTranslatedAlias)
+    {
+        LookupReset reset;
+        UseTranslatedText();
+        auto const areas = ChoiceParam(ui::AppearanceAreaChoices(false));
+        for (auto const* word : { L"Backdrop", L"Hintergrund" })
+        {
+            std::wstring why;
+            VERIFY_IS_TRUE(commandkit::Coerce(areas, commandkit::Value(word), why).IsNothing());
+            VERIFY_IS_FALSE(why.empty());
+        }
+        VERIFY_ARE_EQUAL(std::wstring{ L"All" }, Coerced(areas, L"Alles"));
+        VERIFY_ARE_EQUAL(std::wstring{ L"Density" }, Coerced(areas, L"Dichte"));
+    }
+
     // In a translated app the commands show their choices and say what they did in the app's
     // language, but the choices are still the English words: typed in either language, or in English
     // only with _, a choice reaches the command, the model, and saved command lines as English.

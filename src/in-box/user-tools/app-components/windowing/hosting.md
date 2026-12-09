@@ -4,11 +4,21 @@
 
 `mainContentHost` optionally supplies a Panel inside that window's existing content. The manager adds its root to that panel. It doesn't replace the window's root, resources, siblings or overlays. A panel without a supplied window, a panel outside that window's content, or a window already hosted by this library is an invalid argument. Without a panel, the manager temporarily replaces the supplied window's Content and restores the previous content at teardown.
 
-Create, use and destroy the manager on the window's UI thread. The app keeps the window alive until teardown finishes. Destroying the manager detaches its content and native hooks, revokes its window subscriptions and disables its queued host callbacks. It doesn't close the borrowed window. A retained docking control must not be used after teardown. The app then restores its own custom title bar; WinUI has no getter for the previous title-bar element. The prior extended-content mode, native title-bar height and SystemBackdrop are restored.
+Create, use and destroy the manager on the window's UI thread. The app keeps the window alive until teardown finishes. Destroying the manager detaches its content and native hooks, revokes its window subscriptions and disables its queued host callbacks. It doesn't close the borrowed window. A retained docking control must not be used after teardown. The app then restores its own custom title bar; WinUI has no getter for the previous title-bar element. The prior extended-content mode and native title-bar height are restored. SystemBackdrop is restored only when the library owns it.
 
 The command registry must outlive the manager. Don't invoke its docking commands after the manager is gone; their handlers belong to that manager. Start a new manager with a fresh registry, and finish any pending commands before teardown.
 
 Keep one close decision. Use `mainWindowMayClose` to return false while the app asks about unsaved work. When the answer allows closing, call `CloseMain()`. Save layout and finish shutdown in `mainWindowClosing`. Don't also ask or finalize shutdown from a separate AppWindow.Closing handler. Callbacks must not destroy the manager while it is handling an event. Destroy it after that event returns.
+
+# Application-owned appearance
+
+`DockOptions::attachHostAppearance` optionally gives the app ownership of each host's backgrounds and native backdrop. It is called once before the first appearance pass and before the library shows the host. `HostAppearanceTarget` supplies the window ID, main-window flag, WinUI Window, root Grid, title-bar Grid and backdrop-layer Grid. Copy any handles the attachment needs; don't keep a reference to the target argument.
+
+The backdrop layer covers both rows behind the title bar and pane content. It is not the overlay layer. In this mode the root, title bar and pane bodies start clear. The app must provide the appropriate fills, including high contrast, and update them when its settings or the system theme change. The library still handles fonts, density, pane headers, caption geometry and hit testing. Later appearance passes do not clear or restyle the app's layers, install a native backdrop or restore a previous SystemBackdrop.
+
+Return a cleanup function for the attachment. The host takes it without a throwing copy, then calls it once before an accepted main close, a floating close or disconnect, including construction rollback. Ownership is cleared before the call, so reentrant cleanup does not run twice. A cleanup exception is logged and teardown continues. An attachment that throws before returning must unwind its own partial work. Attachment failure aborts host construction; it does not switch to the library's appearance. A newly created window is closed on that failure, and a borrowed window is restored without closing it.
+
+The generic `appearance.backdrop` command is not registered in this mode. `appearance.useDefaults` does not offer or accept Backdrop, including its translated aliases. All resets only the library-owned appearance values. `SetAppearance` and appearance undo retain the existing library backdrop value without applying it to the window. Apps should use their own settings path for the delegated appearance, not an independent `AppearanceFile` or backdrop menu.
 
 # Routing application keys
 
@@ -35,3 +45,7 @@ The routing unit tests cover unset and custom policy, key direction and modifier
 - Destroy the manager while keeping the supplied window alive. Resize, activate and close that window, drain queued callbacks, and reuse the app's menu in a new host. Check that no old host handler or native child subclass runs.
 - Destroy a host before its first activation callback or delayed picture resize completes. Also reject an invalid content host and verify the original window content remains intact.
 - In main and floating panes, check control-local hold/release, popup and editor Escape, pane-content Escape, filled-window restoration, keyboard move and the window switcher.
+- With no appearance attachment, compare native backdrops, pane fills and reset commands with the previous behavior.
+- Attach app appearance to main and floating hosts. Check the first visible frame, theme and high-contrast changes, density changes and pane rebuilding; none may cover or replace the app's fills or native backdrop.
+- Cancel closing and confirm the attachment remains live. Then close or detach and confirm cleanup runs once before native teardown. Also throw during attachment and after it returns, and confirm partial work is undone, a new window does not remain open, and a borrowed window remains usable.
+- Invoke appearance commands by ID and line-name alias. Backdrop changes must be unavailable; All must still reset library-only controls without changing the app's background.

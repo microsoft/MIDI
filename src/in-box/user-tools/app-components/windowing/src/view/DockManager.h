@@ -26,6 +26,7 @@
 #include "DockLayout.h"
 #include "EscapeRule.h"
 #include "Geometry.h"
+#include "HostAppearance.h"
 #include "LayoutHistory.h"
 #include "ShortcutRouting.h"
 
@@ -136,6 +137,13 @@ namespace docking::ui
         // Use mainWindowMayClose for the one save/cancel path, not a second Closing handler.
         winrt::Microsoft::UI::Xaml::Window mainWindow{ nullptr };
         winrt::Microsoft::UI::Xaml::Controls::Panel mainContentHost{ nullptr };
+
+        // Optional application-owned backgrounds and native backdrop, for every host. Called once
+        // before its first appearance pass/show. The app supplies high-contrast fills too, and
+        // unwinds its own partial attachment if it throws. Returned cleanup runs once before close
+        // or disconnect, including constructor rollback. Neither callback may destroy the manager.
+        // Unset: the library owns the backdrop as before.
+        HostAppearanceAttacher attachHostAppearance;
 
         // Content for the main window's title bar, between the name and the pin button (the
         // app's menus, a layout picker). Interactive controls there still work. A MenuBar, given

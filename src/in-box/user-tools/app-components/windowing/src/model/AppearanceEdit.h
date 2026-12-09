@@ -45,8 +45,9 @@ namespace docking
     std::wstring AppearanceAreaLabel(_In_ AppearanceArea area);    // "Pane spacing"
 
     // Puts an area back to the built-in defaults; what the file had that this version doesn't know
-    // stays. All also turns Touch in tablet posture off.
-    void UseDefaults(_Inout_ Appearance& appearance, _In_ AppearanceArea area);
+    // stays. All also turns Touch in tablet posture off. keepBackdrop leaves an application-owned
+    // backdrop untouched, including when resetting All.
+    void UseDefaults(_Inout_ Appearance& appearance, _In_ AppearanceArea area, _In_ bool keepBackdrop = false);
 
     // appearance.font: a family, a size, or both; useDefault puts the place back to Default first.
     // An empty family, or "Default", means Default; so does a size of 0.
