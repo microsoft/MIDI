@@ -10606,4 +10606,67 @@ Other events it plays: {2}</value>
   <data name="UndoDeleteNotes" xml:space="preserve">
     <value>Delete notes</value>
   </data>
+  <data name="CommandFailedRemoteControlDialog" xml:space="preserve">
+    <value>The remote control dialog couldn't finish. Try again.</value>
+  </data>
+  <data name="CommandFailedSequenceInfo" xml:space="preserve">
+    <value>The sequence information command couldn't finish. Try again.</value>
+  </data>
+  <data name="TimelineBarPlaceName" xml:space="preserve">
+    <value>Timeline scroll bar position</value>
+  </data>
+  <data name="NoteNamesCustomFlatsName" xml:space="preserve">
+    <value>Custom note names</value>
+  </data>
+  <data name="MiddleCOverrideName" xml:space="preserve">
+    <value>Middle C in this app</value>
+  </data>
+  <data name="MiddleCDefaultName" xml:space="preserve">
+    <value>Middle C for all Windows MIDI tools</value>
+  </data>
+  <data name="MiddleCFollowDefault" xml:space="preserve">
+    <value>Use the default</value>
+  </data>
+  <data name="AlwaysOnTopName" xml:space="preserve">
+    <value>Always on top</value>
+  </data>
+  <data name="SettingsAreaEditing" xml:space="preserve">
+    <value>Editing and display</value>
+  </data>
+  <data name="SettingsAreaFiles" xml:space="preserve">
+    <value>Files and saving</value>
+  </data>
+  <data name="SettingsAreaMidi" xml:space="preserve">
+    <value>MIDI and studio</value>
+  </data>
+  <data name="SettingsAreaAssistance" xml:space="preserve">
+    <value>Assistance</value>
+  </data>
+  <data name="SettingsTabStyle" xml:space="preserve">
+    <value>Style and color</value>
+  </data>
+  <data name="SettingsTabSaving" xml:space="preserve">
+    <value>Saving</value>
+  </data>
+  <data name="AppearanceStyleHelp" xml:space="preserve">
+    <value>The look of the whole window: its colors, its controls and the material behind them.</value>
+  </data>
+  <data name="AppearanceThemeHelp" xml:space="preserve">
+    <value>Light or dark. Use system setting follows the choice in Windows.</value>
+  </data>
+  <data name="AppearanceBackdropHelp" xml:space="preserve">
+    <value>What shows behind the window. Mica and Acrylic let a little of your desktop's color through. A solid style doesn't use this.</value>
+  </data>
+  <data name="AppearanceCustomColorHelp" xml:space="preserve">
+    <value>Tints the window with a color you pick.</value>
+  </data>
+  <data name="AppearanceColorPickerHelp" xml:space="preserve">
+    <value>The color the window uses when Custom window color is on.</value>
+  </data>
+  <data name="TimelineBarPlaceHelp" xml:space="preserve">
+    <value>Whether the timeline scroll bar sits at the top, above the ruler, or at the bottom.</value>
+  </data>
+  <data name="NoteNamesCustomFlatsHelp" xml:space="preserve">
+    <value>With Custom note names, which black keys are written as flats. The rest are written as sharps.</value>
+  </data>
 </root>

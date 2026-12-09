@@ -1,0 +1,336 @@
+// Copyright (c) Microsoft Corporation and Contributors.
+// Licensed under the MIT License
+// ============================================================================
+// This is part of Windows MIDI Services
+// Further information: https://aka.ms/midi
+// ============================================================================
+
+#include "SequencerSettingsCatalogTests.h"
+#include "SequencerSettingsCatalog.h"
+#include "AppCommandBindings.h"
+#include "FakeAppearanceSettings.h"
+
+#include <initializer_list>
+#include <optional>
+#include <stdexcept>
+#include <string>
+#include <string_view>
+#include <tuple>
+#include <utility>
+#include <vector>
+
+using namespace WEX::TestExecution;
+using namespace midisequencer;
+using commandkit::Value;
+
+namespace
+{
+    std::wstring EchoKey(std::wstring_view key)
+    {
+        return std::wstring{ key };
+    }
+
+    AppearanceSettingDefinition const& Definition(AppearanceSetting setting)
+    {
+        for (auto const& definition : AppearanceSettingsCatalog())
+        {
+            if (definition.Setting == setting)
+            {
+                return definition;
+            }
+        }
+        throw std::logic_error("Every setting is in the catalog.");
+    }
+
+    size_t SettingCount(settingskit::Catalog const& catalog)
+    {
+        return catalog.All().size();
+    }
+}
+
+void SequencerSettingsCatalogTests::AddsEveryRowButAlwaysOnTop()
+{
+    settingskit::Catalog catalog{};
+    VERIFY_IS_TRUE(AddSequencerSettings(catalog, EchoKey));
+
+    // The contract's pages, in its order, for the ones that have settings.
+    std::vector<std::wstring> areaIds{};
+    for (auto const& area : catalog.Areas())
+    {
+        VERIFY_IS_FALSE(area.title.empty());
+        VERIFY_IS_FALSE(area.glyph.empty());
+        areaIds.push_back(area.id);
+    }
+    VERIFY_IS_TRUE(areaIds == (std::vector<std::wstring>{
+        settingsids::AppearanceArea, settingsids::EditingArea, settingsids::FilesArea, settingsids::MidiArea, settingsids::AssistanceArea }));
+
+    for (auto const& [id, area, custom] : std::initializer_list<std::tuple<wchar_t const*, wchar_t const*, wchar_t const*>>{
+        { settingsids::StyleTab, settingsids::AppearanceArea, settingsids::StylePage },
+        { settingsids::TimelineTab, settingsids::EditingArea, L"" },
+        { settingsids::NoteNamesTab, settingsids::EditingArea, settingsids::NoteNamesPage },
+        { settingsids::KeyAndChordsTab, settingsids::EditingArea, L"" },
+        { settingsids::SavingTab, settingsids::FilesArea, L"" },
+        { settingsids::DefaultOutputTab, settingsids::MidiArea, settingsids::DefaultOutputPage },
+        { settingsids::AssistantTab, settingsids::AssistanceArea, L"" } })
+    {
+        auto const tab = catalog.FindTab(id);
+        VERIFY_IS_NOT_NULL(tab);
+        VERIFY_ARE_EQUAL(std::wstring{ area }, tab->area);
+        VERIFY_ARE_EQUAL(std::wstring{ custom }, tab->custom);
+    }
+
+    size_t rows{ 0 };
+    for (auto const& definition : AppearanceSettingsCatalog())
+    {
+        auto const setting = catalog.Find(definition.Key);
+        VERIFY_ARE_EQUAL(HasSequencerSettingRow(definition.Setting), setting != nullptr);
+        if (!setting)
+        {
+            continue;
+        }
+        ++rows;
+        VERIFY_ARE_EQUAL(std::wstring{ definition.NameResourceKey }, setting->label);
+        VERIFY_IS_TRUE(setting->kind == SequencerSettingKind(definition.Setting));
+        VERIFY_ARE_EQUAL(definition.Choices.size(), setting->choices.size());
+        for (size_t index = 0; index < setting->choices.size(); ++index)
+        {
+            VERIFY_IS_TRUE(setting->choices[index].value == Value(definition.Choices[index].ModelValue));
+            VERIFY_ARE_EQUAL(std::wstring{ definition.Choices[index].NameResourceKey }, setting->choices[index].label);
+        }
+    }
+    VERIFY_ARE_EQUAL(AppearanceSettingsCatalog().size() - 1, rows);
+    VERIFY_ARE_EQUAL(rows, SettingCount(catalog));
+    VERIFY_IS_NULL(catalog.Find(L"settings.alwaysOnTop"));
+
+    // Defaults match AppSettings' and middle C's own.
+    VERIFY_IS_TRUE(catalog.Find(L"settings.style")->defaultValue == Value(L"night-drive"));
+    VERIFY_IS_TRUE(catalog.Find(L"settings.theme")->defaultValue == Value(L"system"));
+    VERIFY_IS_TRUE(catalog.Find(L"settings.windowBackdrop")->defaultValue == Value(L"solid"));
+    VERIFY_IS_TRUE(catalog.Find(L"settings.useCustomBackgroundColor")->defaultValue == Value(false));
+    VERIFY_IS_TRUE(catalog.Find(L"settings.backgroundColorArgb")->defaultValue == Value(L"#FF202020"));
+    VERIFY_IS_TRUE(catalog.Find(L"settings.timelineScrollBar")->defaultValue == Value(L"overview"));
+    VERIFY_IS_TRUE(catalog.Find(L"settings.timelineScrollBarPlace")->defaultValue == Value(L"bottom"));
+    VERIFY_IS_TRUE(catalog.Find(L"settings.noteNames")->defaultValue == Value(L"followKey"));
+    VERIFY_IS_TRUE(catalog.Find(L"settings.middleCOverride")->defaultValue == Value(L"default"));
+    VERIFY_IS_TRUE(catalog.Find(L"settings.middleCDefault")->defaultValue.IsNothing());
+    VERIFY_IS_TRUE(catalog.Find(L"settings.showRomanNumerals")->defaultValue == Value(true));
+    VERIFY_IS_TRUE(catalog.Find(L"settings.defaultOutput")->defaultValue == Value(L"0:"));
+    VERIFY_IS_TRUE(catalog.Find(L"settings.showAssistant")->defaultValue == Value(true));
+    VERIFY_IS_TRUE(catalog.Find(L"settings.autoSave")->defaultValue == Value(true));
+
+    auto const flats = catalog.Find(L"settings.noteNamesCustomFlats");
+    VERIFY_IS_TRUE(flats->defaultValue == Value(int64_t{ 26 }));
+    VERIFY_ARE_EQUAL(0.0, flats->min);
+    VERIFY_ARE_EQUAL(31.0, flats->max);
+    VERIFY_ARE_EQUAL(1.0, flats->step);
+    VERIFY_ARE_EQUAL(std::wstring{ L"MiddleCHeader" }, catalog.Find(L"settings.middleCOverride")->group);
+    VERIFY_ARE_EQUAL(std::wstring{ L"MiddleCHeader" }, catalog.Find(L"settings.middleCDefault")->group);
+    for (auto const& [key, tab] : std::initializer_list<std::pair<wchar_t const*, wchar_t const*>>{
+        { L"settings.style", settingsids::StyleTab },
+        { L"settings.timelineScrollBarPlace", settingsids::TimelineTab },
+        { L"settings.middleCDefault", settingsids::NoteNamesTab },
+        { L"settings.showRomanNumerals", settingsids::KeyAndChordsTab },
+        { L"settings.autoSave", settingsids::SavingTab },
+        { L"settings.defaultOutput", settingsids::DefaultOutputTab },
+        { L"settings.showAssistant", settingsids::AssistantTab } })
+    {
+        VERIFY_ARE_EQUAL(std::wstring{ tab }, catalog.Find(key)->tab);
+    }
+}
+
+void SequencerSettingsCatalogTests::MissingTextOrDuplicatesAddNothing()
+{
+    for (auto const missing : { L"SettingsAreaMidi", L"SettingsTabSaving", L"AutoSaveHeader", L"MiddleCHeader", L"NoteNamesCustom" })
+    {
+        settingskit::Catalog catalog{};
+        auto const localize = [missing](std::wstring_view key)
+        {
+            return key == missing ? std::wstring{} : std::wstring{ key };
+        };
+        VERIFY_IS_FALSE(AddSequencerSettings(catalog, localize));
+        VERIFY_ARE_EQUAL(size_t{ 0 }, catalog.Areas().size());
+        VERIFY_ARE_EQUAL(size_t{ 0 }, SettingCount(catalog));
+    }
+
+    // A missing description is allowed.
+    {
+        settingskit::Catalog catalog{};
+        auto const localize = [](std::wstring_view key)
+        {
+            return key == L"AutoSaveHelp" ? std::wstring{} : std::wstring{ key };
+        };
+        VERIFY_IS_TRUE(AddSequencerSettings(catalog, localize));
+        VERIFY_IS_TRUE(catalog.Find(L"settings.autoSave")->description.empty());
+    }
+
+    // An area another part of the app added is reused; a second add finds its own tabs and stops.
+    settingskit::Catalog catalog{};
+    VERIFY_IS_TRUE(catalog.AddArea({ settingsids::AppearanceArea, L"Existing", L"", L"" }));
+    VERIFY_IS_TRUE(AddSequencerSettings(catalog, EchoKey));
+    VERIFY_ARE_EQUAL(std::wstring{ L"Existing" }, catalog.FindArea(settingsids::AppearanceArea)->title);
+    VERIFY_ARE_EQUAL(size_t{ 5 }, catalog.Areas().size());
+    auto const settings = SettingCount(catalog);
+    VERIFY_IS_FALSE(AddSequencerSettings(catalog, EchoKey));
+    VERIFY_ARE_EQUAL(size_t{ 5 }, catalog.Areas().size());
+    VERIFY_ARE_EQUAL(settings, SettingCount(catalog));
+
+    settingskit::Catalog empty{};
+    VERIFY_IS_FALSE(AddSequencerSettings(empty, {}));
+    VERIFY_ARE_EQUAL(size_t{ 0 }, empty.Areas().size());
+}
+
+void SequencerSettingsCatalogTests::ModelValuesRoundTripAndRejectMisfits()
+{
+    auto const roundTrip = [](AppearanceSetting setting, std::wstring_view journal, Value const& model)
+    {
+        auto const& definition = Definition(setting);
+        auto const converted = ToSequencerModelValue(definition, journal);
+        VERIFY_IS_TRUE(converted.has_value());
+        VERIFY_IS_TRUE(*converted == model);
+        auto const back = FromSequencerModelValue(definition, model);
+        VERIFY_IS_TRUE(back.has_value());
+        VERIFY_ARE_EQUAL(std::wstring{ journal }, *back);
+    };
+    roundTrip(AppearanceSetting::Style, L"vellum", Value(L"vellum"));
+    roundTrip(AppearanceSetting::Style, L"removed-style", Value(L"removed-style"));
+    roundTrip(AppearanceSetting::Theme, L"2", Value(L"dark"));
+    roundTrip(AppearanceSetting::Backdrop, L"1", Value(L"mica"));
+    roundTrip(AppearanceSetting::UseCustomBackgroundColor, L"1", Value(true));
+    roundTrip(AppearanceSetting::BackgroundColorArgb, L"0", Value(L"#00000000"));
+    roundTrip(AppearanceSetting::BackgroundColorArgb, L"4294967295", Value(L"#FFFFFFFF"));
+    roundTrip(AppearanceSetting::BackgroundColorArgb, L"305419896", Value(L"#12345678"));
+    roundTrip(AppearanceSetting::TimelineScrollBar, L"1", Value(L"standard"));
+    roundTrip(AppearanceSetting::TimelineScrollBarPlace, L"1", Value(L"top"));
+    roundTrip(AppearanceSetting::AutoSave, L"0", Value(false));
+    roundTrip(AppearanceSetting::NoteNames, L"3", Value(L"custom"));
+    roundTrip(AppearanceSetting::NoteNamesCustomFlats, L"31", Value(int64_t{ 31 }));
+    roundTrip(AppearanceSetting::MiddleCOverride, L"", Value(L"default"));
+    roundTrip(AppearanceSetting::MiddleCOverride, L"5", Value(L"c5"));
+    roundTrip(AppearanceSetting::MiddleCDefault, L"3", Value(L"c3"));
+    roundTrip(AppearanceSetting::DefaultOutput, L"4:id:1Synth  ", Value(L"4:id:1Synth  "));
+    roundTrip(AppearanceSetting::ShowAssistant, L"1", Value(true));
+
+    auto const& color = Definition(AppearanceSetting::BackgroundColorArgb);
+    VERIFY_ARE_EQUAL(std::wstring{ L"4280295456" }, FromSequencerModelValue(color, Value(L"#ff202020")).value());
+    for (auto const bad : { L"#FF20202", L"FF202020", L"#FF20202G", L"#FF2020200", L"" })
+    {
+        VERIFY_IS_FALSE(FromSequencerModelValue(color, Value(bad)).has_value());
+    }
+    VERIFY_IS_FALSE(FromSequencerModelValue(color, Value(int64_t{ 7 })).has_value());
+
+    // No shared middle C default reads as Nothing, which can't be written back.
+    auto const& middleC = Definition(AppearanceSetting::MiddleCDefault);
+    VERIFY_IS_TRUE(ToSequencerModelValue(middleC, L"").value().IsNothing());
+    VERIFY_IS_FALSE(FromSequencerModelValue(middleC, Value{}).has_value());
+    VERIFY_IS_FALSE(FromSequencerModelValue(middleC, Value(L"default")).has_value());
+
+    auto const& flats = Definition(AppearanceSetting::NoteNamesCustomFlats);
+    VERIFY_ARE_EQUAL(std::wstring{ L"26" }, FromSequencerModelValue(flats, Value(26.0)).value());
+    VERIFY_IS_FALSE(FromSequencerModelValue(flats, Value(26.5)).has_value());
+    VERIFY_IS_FALSE(FromSequencerModelValue(flats, Value(int64_t{ 32 })).has_value());
+    VERIFY_IS_FALSE(FromSequencerModelValue(flats, Value(int64_t{ -1 })).has_value());
+    VERIFY_IS_FALSE(FromSequencerModelValue(flats, Value(L"26")).has_value());
+
+    VERIFY_IS_FALSE(FromSequencerModelValue(Definition(AppearanceSetting::AutoSave), Value(int64_t{ 1 })).has_value());
+    VERIFY_IS_FALSE(FromSequencerModelValue(Definition(AppearanceSetting::Theme), Value(L"Dark")).has_value());
+    VERIFY_IS_FALSE(FromSequencerModelValue(Definition(AppearanceSetting::Theme), Value(int64_t{ 2 })).has_value());
+    VERIFY_IS_FALSE(FromSequencerModelValue(Definition(AppearanceSetting::Style), Value(L"Bad Style")).has_value());
+    VERIFY_IS_FALSE(FromSequencerModelValue(Definition(AppearanceSetting::DefaultOutput), Value(L"2:a")).has_value());
+
+    // Stored values a row can't show are reported, not guessed at.
+    VERIFY_IS_FALSE(ToSequencerModelValue(Definition(AppearanceSetting::Theme), L"3").has_value());
+    VERIFY_IS_FALSE(ToSequencerModelValue(Definition(AppearanceSetting::NoteNames), L"").has_value());
+}
+
+void SequencerSettingsCatalogTests::ApplyRunsTheAdapterChange()
+{
+    Sequence song{};
+    UndoStack undo{};
+    EditJournal journal{ undo };
+    FakeAppearance settings{};
+    AppearanceSettingsAdapter adapter{ journal, settings.Access() };
+
+    auto const done = ApplySequencerSetting(adapter, L"settings.noteNames", Value(L"custom"));
+    VERIFY_IS_TRUE(done.IsDone());
+    VERIFY_ARE_EQUAL(std::wstring{ L"NoteNamesHeader" }, done.StepName);
+    VERIFY_ARE_EQUAL(std::wstring{ L"3" }, settings.Values.at(AppearanceSetting::NoteNames));
+    VERIFY_ARE_EQUAL(size_t{ 1 }, journal.UndoEntryCount());
+    VERIFY_IS_TRUE(journal.Undo(song, &adapter).Result.IsDone());
+    VERIFY_ARE_EQUAL(std::wstring{ L"0" }, settings.Values.at(AppearanceSetting::NoteNames));
+
+    VERIFY_IS_TRUE(ApplySequencerSetting(adapter, L"settings.autoSave", Value(false)).IsDone());
+    VERIFY_ARE_EQUAL(std::wstring{ L"0" }, settings.Values.at(AppearanceSetting::AutoSave));
+    VERIFY_IS_TRUE(ApplySequencerSetting(adapter, L"settings.alwaysOnTop", Value(true)).IsDone());
+    VERIFY_ARE_EQUAL(std::wstring{ L"1" }, settings.Values.at(AppearanceSetting::AlwaysOnTop));
+    VERIFY_IS_TRUE(journal.CanRedo());
+
+    auto const writes = settings.Writes;
+    for (auto const& [id, value] : std::initializer_list<std::pair<wchar_t const*, Value>>{
+        { L"settings.windowPlacement", Value(true) },
+        { L"settings.noteNames", Value(L"bogus") },
+        { L"settings.theme", Value(int64_t{ 2 }) },
+        { L"settings.middleCDefault", Value{} } })
+    {
+        auto const failed = ApplySequencerSetting(adapter, id, value);
+        VERIFY_IS_TRUE(failed.Status == CommandStatus::Failed);
+        VERIFY_ARE_EQUAL(std::wstring{ CommandArgumentsMessageKey }, failed.MessageKey);
+    }
+    VERIFY_ARE_EQUAL(writes, settings.Writes);
+    VERIFY_IS_TRUE(journal.CanRedo());
+
+    AppearanceEditToken token{};
+    VERIFY_IS_TRUE(adapter.BeginColorEdit(token).IsDone());
+    VERIFY_IS_TRUE(ApplySequencerSetting(adapter, L"settings.theme", Value(L"dark")).Status == CommandStatus::NotAvailable);
+    VERIFY_IS_TRUE(adapter.CancelColorEdit(token).IsDone());
+}
+
+void SequencerSettingsCatalogTests::StoreReadsAndWritesThroughTheAdapter()
+{
+    UndoStack undo{};
+    EditJournal journal{ undo };
+    FakeAppearance settings{};
+    std::optional<AppearanceSettingsAdapter> adapter{};
+    adapter.emplace(journal, settings.Access());
+
+    settingskit::Catalog catalog{};
+    VERIFY_IS_TRUE(AddSequencerSettings(catalog, EchoKey));
+    settingskit::Store store{ catalog };
+    BindSequencerSettings(store, [&adapter]() { return adapter ? &*adapter : nullptr; });
+
+    VERIFY_IS_TRUE(store.Get(L"settings.theme") == Value(L"system"));
+    VERIFY_IS_TRUE(store.IsDefault(L"settings.theme"));
+    VERIFY_IS_TRUE(store.Get(L"settings.middleCDefault").IsNothing());
+    VERIFY_IS_TRUE(store.IsDefault(L"settings.middleCDefault"));
+
+    size_t changes{ 0 };
+    (void)store.AddListener([&changes](std::wstring const&) { ++changes; });
+    store.Set(L"settings.theme", Value(L"dark"));
+    VERIFY_ARE_EQUAL(std::wstring{ L"2" }, settings.Values.at(AppearanceSetting::Theme));
+    VERIFY_ARE_EQUAL(size_t{ 1 }, journal.UndoEntryCount());
+    VERIFY_ARE_EQUAL(size_t{ 1 }, changes);
+    VERIFY_IS_FALSE(store.IsDefault(L"settings.theme"));
+
+    // The store keeps no copy: a change made elsewhere reads straight through.
+    settings.Values.at(AppearanceSetting::Theme) = L"1";
+    VERIFY_IS_TRUE(store.Get(L"settings.theme") == Value(L"light"));
+    store.Reset(L"settings.theme");
+    VERIFY_ARE_EQUAL(std::wstring{ L"0" }, settings.Values.at(AppearanceSetting::Theme));
+    VERIFY_ARE_EQUAL(size_t{ 2 }, journal.UndoEntryCount());
+
+    // A value the setting can't take throws from set, so the store tells no listener.
+    VERIFY_THROWS(store.Set(L"settings.noteNamesCustomFlats", Value(int64_t{ 40 })), std::runtime_error);
+    VERIFY_ARE_EQUAL(std::wstring{ L"26" }, settings.Values.at(AppearanceSetting::NoteNamesCustomFlats));
+    VERIFY_ARE_EQUAL(size_t{ 2 }, changes);
+
+    settings.Values.at(AppearanceSetting::MiddleCDefault) = L"4";
+    VERIFY_IS_TRUE(store.Get(L"settings.middleCDefault") == Value(L"c4"));
+    VERIFY_THROWS(store.Reset(L"settings.middleCDefault"), std::runtime_error);
+    VERIFY_ARE_EQUAL(std::wstring{ L"4" }, settings.Values.at(AppearanceSetting::MiddleCDefault));
+
+    settings.Values.at(AppearanceSetting::NoteNames) = L"9";
+    VERIFY_THROWS(store.Get(L"settings.noteNames"), std::runtime_error);
+
+    adapter.reset();
+    VERIFY_THROWS(store.Get(L"settings.theme"), std::logic_error);
+    VERIFY_THROWS(BindSequencerSettings(store, {}), std::invalid_argument);
+}

@@ -22,6 +22,8 @@ namespace midisequencer
 {
     class AppSettings;
 
+    // Every setting from the former gear popup, and the window's Always on top. The type names
+    // keep the Appearance prefix they had when this held only the Appearance page.
     enum class AppearanceSetting : uint8_t
     {
         Style,
@@ -29,12 +31,25 @@ namespace midisequencer
         Backdrop,
         UseCustomBackgroundColor,
         BackgroundColorArgb,
+        TimelineScrollBar,
+        TimelineScrollBarPlace,
+        AutoSave,
+        ShowRomanNumerals,
+        NoteNames,
+        NoteNamesCustomFlats,
+        MiddleCOverride,
+        MiddleCDefault,
+        DefaultOutput,
+        ShowAssistant,
+        AlwaysOnTop,
     };
 
     struct AppearanceSettingChoice
     {
         std::wstring_view Value;
         std::wstring_view NameResourceKey;
+        // The SettingsModel value: a stable English word that scripts and macros can use.
+        std::wstring_view ModelValue{};
     };
 
     struct AppearanceSettingDefinition
@@ -42,11 +57,33 @@ namespace midisequencer
         AppearanceSetting Setting;
         std::wstring_view Key;
         std::wstring_view NameResourceKey;
+        // False for app records and for settings an undo can't safely replay. Those still apply
+        // through Change, but make no journal entry.
         bool Journaled;
         std::span<AppearanceSettingChoice const> Choices;
     };
 
-    // App records and pane layouts are deliberately not part of this catalog.
+    // Middle C is named in octave 3, 4 or 5. An empty value means the octave isn't chosen (or the
+    // stored one isn't valid), so the tool follows the default.
+    inline constexpr uint32_t LowestMiddleCOctave = 3;
+    inline constexpr uint32_t HighestMiddleCOctave = 5;
+
+    // The bits Custom note names keep, one for each black key.
+    inline constexpr uint32_t CustomFlatsMask = 0x1F;
+
+    // The default output is one value: "<length of id>:<id><name>", with the length in canonical
+    // decimal. "0:" is no device, which means the General MIDI Synth. Any characters are allowed,
+    // so every stored id and name round-trips.
+    struct DefaultOutputSettingParts
+    {
+        std::wstring_view Id;
+        std::wstring_view Name;
+    };
+    std::wstring EncodeDefaultOutputSetting(_In_ std::wstring_view id, _In_ std::wstring_view name);
+    // The parts view into value, so value must outlive them.
+    std::optional<DefaultOutputSettingParts> DecodeDefaultOutputSetting(_In_ std::wstring_view value) noexcept;
+
+    // Window placement, recent lists, the last folder and pane layouts are not part of this catalog.
     std::span<AppearanceSettingDefinition const> AppearanceSettingsCatalog() noexcept;
     AppearanceSettingDefinition const* FindAppearanceSetting(_In_ std::wstring_view key) noexcept;
     // Unknown but well-formed IDs retain the existing Night drive fallback and can be restored.
@@ -60,8 +97,9 @@ namespace midisequencer
     }
     bool IsValidAppearanceSettingValue(_In_ AppearanceSetting setting, _In_ std::wstring_view value) noexcept;
 
-    // Journal values are style IDs or canonical unsigned decimal strings. They are not a new
-    // storage format: the AppSettings bridge keeps the existing strings, DWORDs and defaults.
+    // Journal values are style IDs, canonical unsigned decimal strings, an empty or decimal middle C
+    // octave, or the default output's encoding above. They are not a new storage format: the
+    // AppSettings bridge keeps the existing strings, DWORDs and defaults.
     std::optional<uint32_t> AppearanceSettingNumber(_In_ std::wstring_view value) noexcept;
 
     class AppearanceEditToken
@@ -95,17 +133,19 @@ namespace midisequencer
     {
         std::function<std::wstring(AppearanceSetting)> Read;
         std::function<void(AppearanceSetting, std::wstring const&)> Write;
-        std::function<void()> Refresh;
+        // Called with the setting just written. Must throw if the change can't be shown.
+        std::function<void(AppearanceSetting)> Refresh;
         std::function<std::wstring(std::wstring_view)> Localize;
         std::shared_ptr<AppearanceEditGate> EditGate;
     };
 
     // The production accessors use AppSettings directly, with no cached copy. The app supplies
-    // resource lookup and a checked apply callback (RefreshStyleChecked), not the legacy
-    // noexcept entry point. The callback must also throw if its window is unavailable.
+    // resource lookup and a checked refresh for each setting: RefreshStyleChecked for the five
+    // Appearance settings, not the legacy noexcept entry point. The callback must also throw if
+    // its window is unavailable.
     AppearanceSettingsAccess MakeAppAppearanceSettingsAccess(
         _Inout_ AppSettings& settings,
-        _In_ std::function<void()> refresh,
+        _In_ std::function<void(AppearanceSetting)> refresh,
         _In_ std::function<std::wstring(std::wstring_view)> localize);
 
     // UI-thread only, one per window's journal. The journal and access callbacks must outlive
@@ -121,8 +161,12 @@ namespace midisequencer
         AppearanceSettingsAdapter& operator=(AppearanceSettingsAdapter const&) = delete;
 
         // Immediate controls and commands use this operation. A no-op makes no journal entry and
-        // leaves redo intact. The caller reports CommandResult through the normal command path.
+        // leaves redo intact. A setting that isn't journaled reports Done with no step name. The
+        // caller reports CommandResult through the normal command path.
         CommandResult Change(_In_ std::wstring_view key, _In_ std::wstring_view value);
+
+        // The value as Change and the journal see it, read from the settings each time.
+        std::wstring Current(_In_ AppearanceSetting setting) const;
 
         // Use a fresh output token and retain it only on Done. Tokens may be copied into
         // callbacks; an old token cannot affect a later gesture or another adapter.

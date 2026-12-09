@@ -12,7 +12,7 @@ This file is made by `New-FeatureLedger.ps1`. Do not edit it by hand.
 | F04 | Track organization | 39 | 16 | 0 | 1 | 10 | 1 | 10 | 0 | 0 | 0 | 1 |
 | F05 | Arrangement | 88 | 8 | 0 | 15 | 26 | 2 | 28 | 0 | 0 | 0 | 9 |
 | F06 | Timeline navigation and transport | 31 | 9 | 0 | 6 | 2 | 0 | 0 | 11 | 0 | 0 | 3 |
-| F07 | Piano roll | 39 | 12 | 0 | 13 | 0 | 0 | 0 | 11 | 0 | 0 | 3 |
+| F07 | Piano roll | 41 | 12 | 0 | 13 | 0 | 0 | 0 | 11 | 0 | 0 | 5 |
 | F08 | Note tools | 86 | 9 | 0 | 0 | 51 | 0 | 26 | 0 | 0 | 0 | 0 |
 | F09 | Pattern editor | 73 | 12 | 0 | 12 | 20 | 2 | 26 | 0 | 0 | 0 | 1 |
 | F10 | Generators | 43 | 8 | 0 | 0 | 5 | 2 | 3 | 0 | 0 | 13 | 12 |
@@ -24,24 +24,24 @@ This file is made by `New-FeatureLedger.ps1`. Do not edit it by hand.
 | F16 | Devices and sounds | 4 | 3 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 |
 | F17 | Studio setup | 9 | 3 | 0 | 0 | 0 | 0 | 0 | 5 | 0 | 0 | 1 |
 | F18 | Clock and sync | 5 | 1 | 0 | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 0 |
-| F19 | Remote control | 29 | 1 | 0 | 0 | 0 | 0 | 0 | 1 | 26 | 0 | 1 |
+| F19 | Remote control | 30 | 1 | 0 | 0 | 0 | 0 | 0 | 1 | 26 | 0 | 2 |
 | F20 | Live performance | 61 | 10 | 0 | 0 | 17 | 7 | 21 | 2 | 0 | 0 | 4 |
 | F21 | Stage view and setlists | 19 | 6 | 0 | 7 | 5 | 0 | 0 | 0 | 0 | 0 | 1 |
 | F22 | Performance recording | 8 | 6 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 |
 | F23 | Lyrics | 8 | 1 | 0 | 0 | 4 | 0 | 2 | 0 | 0 | 0 | 1 |
 | F24 | Event list | 4 | 1 | 1 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 |
 | F25 | Clipboard | 29 | 1 | 0 | 3 | 6 | 0 | 8 | 0 | 0 | 0 | 11 |
-| F26 | Provenance | 2 | 1 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 |
+| F26 | Provenance | 3 | 1 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 |
 | F27 | Application behavior | 61 | 5 | 0 | 2 | 0 | 0 | 17 | 11 | 0 | 0 | 26 |
-| Total | | 770 | 147 | 6 | 62 | 179 | 18 | 181 | 60 | 26 | 13 | 78 |
+| Total | | 774 | 147 | 6 | 62 | 179 | 18 | 181 | 60 | 26 | 13 | 82 |
 
 ## Rows by owner
 
 | Owner | Role | Rows |
 | --- | --- | ---: |
 | B | Shell and integration | 52 |
-| C | Application and commands | 322 |
-| D | Settings and shortcuts | 65 |
+| C | Application and commands | 324 |
+| D | Settings and shortcuts | 67 |
 | E | Clip editors | 248 |
 | F | Mixer, Event list and Stage view | 83 |
 
@@ -49,7 +49,7 @@ This file is made by `New-FeatureLedger.ps1`. Do not edit it by hand.
 
 | Status | Rows |
 | --- | ---: |
-| not yet checked | 770 |
+| not yet checked | 774 |
 | checked in old UI | 0 |
 | checked in new UI | 0 |
 | not applicable | 0 |
@@ -60,9 +60,9 @@ Where each row's command ID comes from. `auto` and `curated` IDs are candidates.
 
 | Source | Rows |
 | --- | ---: |
-| auto | 612 |
-| curated | 91 |
-| mapped | 67 |
+| auto | 602 |
+| curated | 103 |
+| mapped | 69 |
 
 | Mapped ID | Operation | Rows |
 | --- | --- | ---: |
@@ -103,9 +103,9 @@ Where each row's command ID comes from. `auto` and `curated` IDs are candidates.
 | `edit.delete` | MainWindow::RunEditCommand uses ApplyRollEdit, EditPattern, DeleteSelectedChords or DeleteSelectedClips for the captured supported target; native text uses the shell lease | 1 |
 | `edit.selectAll` | MainWindow::RunEditCommand uses the open roll, SelectAllChords or SelectAllClips for the captured target; native text uses the shell lease | 1 |
 | `harmony.keyAndChords` | MainWindow::ShowHarmonyRow shows or creates the existing Key and chords row in one undo step | 1 |
-| `remote.remoteControl` | ApplicationCommandShell::Run(ShowRemoteControl) opens the existing ShowRemoteControlDialog operation | 1 |
+| `remote.remoteControl` | MainWindow::ShowRemoteControlDialog(root, context, complete) uses the captured host and song version; completion follows dismissal, teardown or failure; remote endpoint behavior and wire map stay unchanged | 2 |
 | `record.recordPerformance` | MainWindow::SetRecordPerformance applies the requested state using the existing performance recorder | 2 |
-| `provenance.sequenceInfo` | ApplicationCommandShell::Run(ShowSequenceInfo) opens the existing ShowSequenceInfo operation | 2 |
+| `provenance.sequenceInfo` | MainWindow::ShowSequenceInfo(root, context, complete) uses the captured host and song version; Save reports the existing Commit result, Cancel and stale work do not edit the song | 3 |
 | `clock.clock` | ApplicationCommandShell::Run(ShowClock) opens the existing ShowClockDialog operation | 1 |
 | `app.onlineHelp` | ApplicationCommandShell::Run(OnlineHelp) opens the existing public Sequencer tool guide | 2 |
 | `app.about` | ApplicationCommandShell::Run(About) opens application information, separate from sequence information | 2 |
@@ -120,11 +120,11 @@ None.
 
 ## Resource keys not found by the scanner
 
-The scanner didn't find 281 of 3414 keys in Resources.resw in any source file or x:Uid. That doesn't mean they're unused: code can build a key name at run time and look it up. Don't remove them because of this list. They're listed so they aren't lost, and they aren't part of the ledger.
+The scanner didn't find 275 of 3435 keys in Resources.resw in any source file or x:Uid. That doesn't mean they're unused: code can build a key name at run time and look it up. Don't remove them because of this list. They're listed so they aren't lost, and they aren't part of the ledger.
 
 `BlockRhythmBarHelp`, `BlockRhythmBeatHelp`, `BlockRhythmChordChangeHelp`, `BlockRhythmPatternHelp`, `BlockRhythmStepHelp`, `BlockVoicingAsWrittenHelp`, `BlockVoicingCloseHelp`, `BlockVoicingDrop2Help`, `BlockVoicingOpenHelp`, `ControllerName1`, `ControllerName10`, `ControllerName11`, `ControllerName2`, `ControllerName4`, `ControllerName5`, `ControllerName64`, `ControllerName65`, `ControllerName66`, `ControllerName67`, `ControllerName7`, `ControllerName71`, `ControllerName72`, `ControllerName73`, `ControllerName74`, `ControllerName8`, `ControllerName91`, `ControllerName93`, `ControllerName94`, `DecodeLabelAttribute`, `DecodeLabelBank`, `DecodeLabelBend`, `DecodeLabelBytes`, `DecodeLabelController`, `DecodeLabelForm`, `DecodeLabelFrame`, `DecodeLabelFunctionBlock`, `DecodeLabelIndex`, `DecodeLabelKeySignature`, `DecodeLabelName`, `DecodeLabelNote`
 
-And 241 more.
+And 235 more.
 
 ## Notes
 

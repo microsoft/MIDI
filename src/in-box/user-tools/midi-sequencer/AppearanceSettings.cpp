@@ -17,20 +17,48 @@ namespace midisequencer
     namespace
     {
         constexpr AppearanceSettingChoice Styles[]{
-            { L"night-drive", L"StyleNightDrive" },
-            { L"tactile", L"StyleTactile" },
-            { L"aluminum", L"StyleAluminum" },
-            { L"vellum", L"StyleVellum" },
+            { L"night-drive", L"StyleNightDrive", L"night-drive" },
+            { L"tactile", L"StyleTactile", L"tactile" },
+            { L"aluminum", L"StyleAluminum", L"aluminum" },
+            { L"vellum", L"StyleVellum", L"vellum" },
         };
         constexpr AppearanceSettingChoice Themes[]{
-            { L"0", L"AppearanceThemeSystem" },
-            { L"1", L"AppearanceThemeLight" },
-            { L"2", L"AppearanceThemeDark" },
+            { L"0", L"AppearanceThemeSystem", L"system" },
+            { L"1", L"AppearanceThemeLight", L"light" },
+            { L"2", L"AppearanceThemeDark", L"dark" },
         };
         constexpr AppearanceSettingChoice Backdrops[]{
-            { L"0", L"AppearanceBackdropSolid" },
-            { L"1", L"AppearanceBackdropMica" },
-            { L"2", L"AppearanceBackdropAcrylic" },
+            { L"0", L"AppearanceBackdropSolid", L"solid" },
+            { L"1", L"AppearanceBackdropMica", L"mica" },
+            { L"2", L"AppearanceBackdropAcrylic", L"acrylic" },
+        };
+        // Stored as TimelineScrollBar: 0 is the overview.
+        constexpr AppearanceSettingChoice TimelineBars[]{
+            { L"0", L"TimelineBarOverviewItem", L"overview" },
+            { L"1", L"TimelineBarPlainItem", L"standard" },
+        };
+        // Stored as TimelineScrollBarPlace: 1 is above the ruler.
+        constexpr AppearanceSettingChoice TimelineBarPlaces[]{
+            { L"0", L"TimelineBarUnderItem", L"bottom" },
+            { L"1", L"TimelineBarAboveItem", L"top" },
+        };
+        constexpr AppearanceSettingChoice NoteNameChoices[]{
+            { L"0", L"NoteNamesFollowKey", L"followKey" },
+            { L"1", L"NoteNamesSharps", L"sharps" },
+            { L"2", L"NoteNamesFlats", L"flats" },
+            { L"3", L"NoteNamesCustom", L"custom" },
+        };
+        constexpr AppearanceSettingChoice MiddleCOverrides[]{
+            { L"", L"MiddleCFollowDefault", L"default" },
+            { L"3", L"MiddleCChoiceC3", L"c3" },
+            { L"4", L"MiddleCChoiceC4", L"c4" },
+            { L"5", L"MiddleCChoiceC5", L"c5" },
+        };
+        // The panel never removes the shared default, so it has no empty choice.
+        constexpr AppearanceSettingChoice MiddleCDefaults[]{
+            { L"3", L"MiddleCChoiceC3", L"c3" },
+            { L"4", L"MiddleCChoiceC4", L"c4" },
+            { L"5", L"MiddleCChoiceC5", L"c5" },
         };
         constexpr AppearanceSettingDefinition ColorDefinition{
             AppearanceSetting::BackgroundColorArgb, L"settings.backgroundColorArgb", L"AppearanceColorPickerName", true, {},
@@ -41,6 +69,23 @@ namespace midisequencer
             { AppearanceSetting::Backdrop, L"settings.windowBackdrop", L"AppearanceBackdrop", true, Backdrops },
             { AppearanceSetting::UseCustomBackgroundColor, L"settings.useCustomBackgroundColor", L"AppearanceCustomColor", true, {} },
             ColorDefinition,
+            { AppearanceSetting::TimelineScrollBar, L"settings.timelineScrollBar", L"AppearanceTimelineBar", true, TimelineBars },
+            { AppearanceSetting::TimelineScrollBarPlace, L"settings.timelineScrollBarPlace", L"TimelineBarPlaceName", true, TimelineBarPlaces },
+            // An app record (contracts 6.1 and 6.4): replaying it would start or stop saving the
+            // song file, which an undo can't take back.
+            { AppearanceSetting::AutoSave, L"settings.autoSave", L"AutoSaveHeader", false, {} },
+            { AppearanceSetting::ShowRomanNumerals, L"settings.showRomanNumerals", L"RomanNumeralsHeader", true, {} },
+            { AppearanceSetting::NoteNames, L"settings.noteNames", L"NoteNamesHeader", true, NoteNameChoices },
+            { AppearanceSetting::NoteNamesCustomFlats, L"settings.noteNamesCustomFlats", L"NoteNamesCustomFlatsName", true, {} },
+            // Undo of an invalid stored override removes it, which names middle C the same way.
+            { AppearanceSetting::MiddleCOverride, L"settings.middleCOverride", L"MiddleCOverrideName", true, MiddleCOverrides },
+            // Shared by every Windows MIDI tool. Another tool can change it without this one
+            // seeing it, so an undo couldn't tell whether it would overwrite a newer choice.
+            { AppearanceSetting::MiddleCDefault, L"settings.middleCDefault", L"MiddleCDefaultName", false, MiddleCDefaults },
+            { AppearanceSetting::DefaultOutput, L"settings.defaultOutput", L"DefaultOutputHeader", true, {} },
+            { AppearanceSetting::ShowAssistant, L"settings.showAssistant", L"AssistantSettingHeader", true, {} },
+            // Window state, an app record like the window's placement. Not on a Settings page.
+            { AppearanceSetting::AlwaysOnTop, L"settings.alwaysOnTop", L"AlwaysOnTopName", false, {} },
         };
 
         class ApplyingScope
@@ -94,11 +139,55 @@ namespace midisequencer
     }
 
     _Use_decl_annotations_
+    std::wstring EncodeDefaultOutputSetting(std::wstring_view id, std::wstring_view name)
+    {
+        if (id.size() > std::numeric_limits<uint32_t>::max())
+        {
+            throw std::length_error("The default output's id is too long.");
+        }
+        auto value = std::to_wstring(id.size());
+        value.reserve(value.size() + 1 + id.size() + name.size());
+        value += L':';
+        value += id;
+        value += name;
+        return value;
+    }
+
+    _Use_decl_annotations_
+    std::optional<DefaultOutputSettingParts> DecodeDefaultOutputSetting(std::wstring_view value) noexcept
+    {
+        auto const colon = value.find(L':');
+        if (colon == std::wstring_view::npos)
+        {
+            return std::nullopt;
+        }
+        auto const length = AppearanceSettingNumber(value.substr(0, colon));
+        auto const rest = value.substr(colon + 1);
+        if (!length || *length > rest.size())
+        {
+            return std::nullopt;
+        }
+        return DefaultOutputSettingParts{ rest.substr(0, *length), rest.substr(*length) };
+    }
+
+    _Use_decl_annotations_
     bool IsValidAppearanceSettingValue(AppearanceSetting setting, std::wstring_view value) noexcept
     {
-        if (setting == AppearanceSetting::Style)
+        switch (setting)
         {
+        case AppearanceSetting::Style:
             return IsValidAppearanceStyleId(value);
+        case AppearanceSetting::DefaultOutput:
+            return DecodeDefaultOutputSetting(value).has_value();
+        case AppearanceSetting::MiddleCOverride:
+        case AppearanceSetting::MiddleCDefault:
+            if (value.empty())
+            {
+                return true;
+            }
+            break;
+        default:
+            break;
         }
         auto const number = AppearanceSettingNumber(value);
         if (!number)
@@ -111,7 +200,20 @@ namespace midisequencer
         case AppearanceSetting::Backdrop:
             return *number <= 2;
         case AppearanceSetting::UseCustomBackgroundColor:
+        case AppearanceSetting::TimelineScrollBar:
+        case AppearanceSetting::TimelineScrollBarPlace:
+        case AppearanceSetting::AutoSave:
+        case AppearanceSetting::ShowRomanNumerals:
+        case AppearanceSetting::ShowAssistant:
+        case AppearanceSetting::AlwaysOnTop:
             return *number <= 1;
+        case AppearanceSetting::NoteNames:
+            return *number <= 3;
+        case AppearanceSetting::NoteNamesCustomFlats:
+            return (*number & ~CustomFlatsMask) == 0;
+        case AppearanceSetting::MiddleCOverride:
+        case AppearanceSetting::MiddleCDefault:
+            return *number >= LowestMiddleCOctave && *number <= HighestMiddleCOctave;
         case AppearanceSetting::BackgroundColorArgb:
             return true;
         default:
@@ -142,9 +244,11 @@ namespace midisequencer
             return CommandNotAvailable(GestureMessageKey);
         }
         auto const definition = FindAppearanceSetting(key);
-        if (definition == nullptr || !IsValidAppearanceSettingValue(definition->Setting, value))
+        // The Middle C panel never removes the default every tool shares, so neither does Change.
+        if (definition == nullptr || !IsValidAppearanceSettingValue(definition->Setting, value) ||
+            (definition->Setting == AppearanceSetting::MiddleCDefault && value.empty()))
         {
-            return CommandFailed(UnexpectedFailureMessageKey, L"Unknown appearance setting or invalid value.");
+            return CommandFailed(UnexpectedFailureMessageKey, L"Unknown setting or invalid value.");
         }
         if (m_access.EditGate->m_applying)
         {
@@ -158,6 +262,16 @@ namespace midisequencer
         {
             return CommandDone();
         }
+        if (!definition->Journaled)
+        {
+            auto done = CommandDone();
+            switch (Apply(*definition, before, after, nullptr))
+            {
+            case SettingApplyResult::Done: return done;
+            case SettingApplyResult::Changed: return CommandStale(StaleReason::SettingChanged);
+            default: return CommandFailed(UnexpectedFailureMessageKey, L"The setting could not be applied.");
+            }
+        }
         auto const name = m_access.Localize(definition->NameResourceKey);
         if (name.empty())
         {
@@ -166,12 +280,18 @@ namespace midisequencer
         SettingsEdit edit{ std::wstring{ key }, name, before, after };
         auto done = CommandDone(name);
 
-        switch (Apply(*definition, before, after, definition->Journaled ? &edit : nullptr))
+        switch (Apply(*definition, before, after, &edit))
         {
         case SettingApplyResult::Done: return done;
         case SettingApplyResult::Changed: return CommandStale(StaleReason::SettingChanged);
         default: return CommandFailed(UnexpectedFailureMessageKey, L"The appearance setting could not be applied.");
         }
+    }
+
+    _Use_decl_annotations_
+    std::wstring AppearanceSettingsAdapter::Current(AppearanceSetting setting) const
+    {
+        return m_access.Read(setting);
     }
 
     _Use_decl_annotations_
@@ -377,7 +497,8 @@ namespace midisequencer
             return SettingApplyResult::Failed;
         }
         auto const definition = FindAppearanceSetting(key);
-        if (definition == nullptr)
+        // The journal never holds an entry for a setting that isn't journaled.
+        if (definition == nullptr || !definition->Journaled)
         {
             return SettingApplyResult::Gone;
         }
@@ -440,7 +561,7 @@ namespace midisequencer
             {
                 return actual == expected ? SettingApplyResult::Failed : SettingApplyResult::Changed;
             }
-            m_access.Refresh();
+            m_access.Refresh(definition.Setting);
             if (edit != nullptr)
             {
                 return RecordIfCurrent(definition, *edit);
@@ -464,12 +585,12 @@ namespace midisequencer
                     {
                         throw std::runtime_error("The previous appearance value could not be restored.");
                     }
-                    m_access.Refresh();
+                    m_access.Refresh(definition.Setting);
                 }
             }
             catch (...)
             {
-                std::throw_with_nested(std::runtime_error("Unable to restore the appearance setting after a failed change."));
+                std::throw_with_nested(std::runtime_error("Unable to restore the setting after a failed change."));
             }
             throw;
         }

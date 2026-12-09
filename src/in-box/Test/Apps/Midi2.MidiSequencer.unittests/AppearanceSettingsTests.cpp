@@ -7,70 +7,19 @@
 
 #include "AppearanceSettingsTests.h"
 #include "AppearanceSettings.h"
+#include "FakeAppearanceSettings.h"
 
-#include <map>
+#include <initializer_list>
+#include <optional>
 #include <stdexcept>
+#include <string>
+#include <string_view>
+#include <tuple>
 #include <utility>
+#include <vector>
 
 using namespace WEX::TestExecution;
 using namespace midisequencer;
-
-namespace
-{
-    struct FakeAppearance
-    {
-        std::map<AppearanceSetting, std::wstring> Values{
-            { AppearanceSetting::Style, L"night-drive" },
-            { AppearanceSetting::Theme, L"0" },
-            { AppearanceSetting::Backdrop, L"0" },
-            { AppearanceSetting::UseCustomBackgroundColor, L"0" },
-            { AppearanceSetting::BackgroundColorArgb, L"4280295456" },
-        };
-        size_t Writes{ 0 };
-        size_t Refreshes{ 0 };
-        bool FailRefresh{ false };
-        bool IgnoreWrites{ false };
-        std::function<void()> OnRead{};
-        std::function<void()> OnRefresh{};
-        std::shared_ptr<AppearanceEditGate> EditGate{ std::make_shared<AppearanceEditGate>() };
-
-        AppearanceSettingsAccess Access()
-        {
-            return {
-                [this](AppearanceSetting setting)
-                {
-                    if (OnRead)
-                    {
-                        OnRead();
-                    }
-                    return Values.at(setting);
-                },
-                [this](AppearanceSetting setting, std::wstring const& value)
-                {
-                    ++Writes;
-                    if (!IgnoreWrites)
-                    {
-                        Values.at(setting) = value;
-                    }
-                },
-                [this]()
-                {
-                    ++Refreshes;
-                    if (std::exchange(FailRefresh, false))
-                    {
-                        throw std::runtime_error("Injected appearance refresh failure.");
-                    }
-                    if (OnRefresh)
-                    {
-                        OnRefresh();
-                    }
-                },
-                [](std::wstring_view key) { return std::wstring{ key }; },
-                EditGate,
-            };
-        }
-    };
-}
 
 void AppearanceSettingsTests::ChangeUndoAndRedoUseOneApplyPath()
 {
@@ -618,4 +567,261 @@ void AppearanceSettingsTests::TokensDoNotSurviveAdapterRecreation()
     VERIFY_ARE_EQUAL(writes, settings.Writes);
     VERIFY_IS_TRUE(adapter->CancelColorEdit(current).IsDone());
     VERIFY_IS_FALSE(journal.CanUndo());
+}
+
+void AppearanceSettingsTests::CatalogCoversEveryGearSettingOnce()
+{
+    auto const catalog = AppearanceSettingsCatalog();
+    VERIFY_ARE_EQUAL(static_cast<size_t>(AppearanceSetting::AlwaysOnTop) + 1, catalog.size());
+    for (size_t index = 0; index < catalog.size(); ++index)
+    {
+        auto const& definition = catalog[index];
+        VERIFY_IS_TRUE(definition.Setting == static_cast<AppearanceSetting>(index));
+        VERIFY_IS_TRUE(FindAppearanceSetting(definition.Key) == &definition);
+        VERIFY_IS_FALSE(definition.NameResourceKey.empty());
+        auto const journaled = definition.Setting != AppearanceSetting::AutoSave &&
+            definition.Setting != AppearanceSetting::MiddleCDefault &&
+            definition.Setting != AppearanceSetting::AlwaysOnTop;
+        VERIFY_ARE_EQUAL(journaled, definition.Journaled);
+        for (auto const& choice : definition.Choices)
+        {
+            VERIFY_IS_TRUE(IsValidAppearanceSettingValue(definition.Setting, choice.Value));
+            VERIFY_IS_FALSE(choice.ModelValue.empty());
+        }
+    }
+    VERIFY_IS_TRUE(FindAppearanceSetting(L"settings.windowPlacement") == nullptr);
+    VERIFY_IS_TRUE(FindAppearanceSetting(L"Settings.AutoSave") == nullptr);
+}
+
+void AppearanceSettingsTests::GearSettingsValidateTheirStoredForms()
+{
+    struct Case
+    {
+        AppearanceSetting Setting;
+        std::vector<std::wstring_view> Good;
+        std::vector<std::wstring_view> Bad;
+    };
+    Case const cases[]{
+        { AppearanceSetting::TimelineScrollBar, { L"0", L"1" }, { L"2", L"", L"01" } },
+        { AppearanceSetting::TimelineScrollBarPlace, { L"0", L"1" }, { L"2", L"-1" } },
+        { AppearanceSetting::AutoSave, { L"0", L"1" }, { L"2", L"" } },
+        { AppearanceSetting::ShowRomanNumerals, { L"0", L"1" }, { L"2", L"yes" } },
+        { AppearanceSetting::NoteNames, { L"0", L"3" }, { L"4", L"" } },
+        { AppearanceSetting::NoteNamesCustomFlats, { L"0", L"26", L"31" }, { L"32", L"-1", L"", L"026" } },
+        { AppearanceSetting::MiddleCOverride, { L"", L"3", L"4", L"5" }, { L"2", L"6", L"03", L" 4" } },
+        { AppearanceSetting::MiddleCDefault, { L"", L"3", L"5" }, { L"0", L"6", L"c4" } },
+        { AppearanceSetting::DefaultOutput, { L"0:", L"0:Synth ", L"3:a:bName", L"2:12" }, { L"", L"x", L":a", L"2:a", L"01:a", L"-1:" } },
+        { AppearanceSetting::ShowAssistant, { L"0", L"1" }, { L"2" } },
+        { AppearanceSetting::AlwaysOnTop, { L"0", L"1" }, { L"2", L"" } },
+    };
+    for (auto const& test : cases)
+    {
+        for (auto const good : test.Good)
+        {
+            VERIFY_IS_TRUE(IsValidAppearanceSettingValue(test.Setting, good));
+        }
+        for (auto const bad : test.Bad)
+        {
+            VERIFY_IS_FALSE(IsValidAppearanceSettingValue(test.Setting, bad));
+        }
+    }
+}
+
+void AppearanceSettingsTests::DefaultOutputCodecRoundTripsAnyIdAndName()
+{
+    VERIFY_ARE_EQUAL(std::wstring{ L"0:" }, EncodeDefaultOutputSetting(L"", L""));
+    std::wstring const id{ L"\\\\?\\SWD#MIDISRV#MIDIU_KS_12:34#{e7cce071}" };
+    std::wstring const name{ L"Synth \u00E9\u4E2D: 2 " };
+    auto const encoded = EncodeDefaultOutputSetting(id, name);
+    VERIFY_ARE_EQUAL(std::to_wstring(id.size()) + L":" + id + name, encoded);
+    auto const parts = DecodeDefaultOutputSetting(encoded);
+    VERIFY_IS_TRUE(parts.has_value());
+    VERIFY_ARE_EQUAL(id, std::wstring{ parts->Id });
+    VERIFY_ARE_EQUAL(name, std::wstring{ parts->Name });
+
+    auto const nameOnly = DecodeDefaultOutputSetting(L"0:General MIDI");
+    VERIFY_IS_TRUE(nameOnly.has_value());
+    VERIFY_IS_TRUE(nameOnly->Id.empty());
+    VERIFY_ARE_EQUAL(std::wstring{ L"General MIDI" }, std::wstring{ nameOnly->Name });
+
+    for (auto const bad : { L"x", L"2:a", L"01:a", L":a", L"4294967296:", L"1a:b" })
+    {
+        VERIFY_IS_FALSE(DecodeDefaultOutputSetting(bad).has_value());
+    }
+}
+
+void AppearanceSettingsTests::GearSettingsReplayThroughOneApplyPath()
+{
+    struct Case
+    {
+        AppearanceSetting Setting;
+        wchar_t const* Key;
+        std::wstring Value;
+    };
+    Case const cases[]{
+        { AppearanceSetting::TimelineScrollBar, L"settings.timelineScrollBar", L"1" },
+        { AppearanceSetting::TimelineScrollBarPlace, L"settings.timelineScrollBarPlace", L"1" },
+        { AppearanceSetting::ShowRomanNumerals, L"settings.showRomanNumerals", L"0" },
+        { AppearanceSetting::NoteNames, L"settings.noteNames", L"3" },
+        { AppearanceSetting::NoteNamesCustomFlats, L"settings.noteNamesCustomFlats", L"31" },
+        { AppearanceSetting::MiddleCOverride, L"settings.middleCOverride", L"4" },
+        { AppearanceSetting::DefaultOutput, L"settings.defaultOutput", EncodeDefaultOutputSetting(L"out:1", L"Synth  ") },
+        { AppearanceSetting::ShowAssistant, L"settings.showAssistant", L"0" },
+    };
+    for (auto const& test : cases)
+    {
+        Sequence song{};
+        UndoStack undo{};
+        EditJournal journal{ undo };
+        FakeAppearance settings{};
+        AppearanceSettingsAdapter adapter{ journal, settings.Access() };
+        auto const original = settings.Values.at(test.Setting);
+
+        auto const changed = adapter.Change(test.Key, test.Value);
+        VERIFY_IS_TRUE(changed.IsDone());
+        VERIFY_ARE_EQUAL(std::wstring{ FindAppearanceSetting(test.Key)->NameResourceKey }, changed.StepName);
+        VERIFY_ARE_EQUAL(test.Value, adapter.Current(test.Setting));
+        VERIFY_IS_TRUE(settings.LastRefreshed == test.Setting);
+        VERIFY_ARE_EQUAL(size_t{ 1 }, journal.UndoEntryCount());
+        VERIFY_IS_FALSE(undo.CanUndo());
+
+        settings.LastRefreshed.reset();
+        VERIFY_IS_TRUE(journal.Undo(song, &adapter).Result.IsDone());
+        VERIFY_ARE_EQUAL(original, settings.Values.at(test.Setting));
+        VERIFY_IS_TRUE(settings.LastRefreshed == test.Setting);
+        VERIFY_IS_TRUE(journal.Redo(song, &adapter).Result.IsDone());
+        VERIFY_ARE_EQUAL(test.Value, settings.Values.at(test.Setting));
+
+        VERIFY_IS_TRUE(adapter.Change(test.Key, test.Value).IsDone());
+        VERIFY_ARE_EQUAL(size_t{ 1 }, journal.UndoEntryCount());
+        VERIFY_ARE_EQUAL(size_t{ 3 }, settings.Writes);
+
+        // Another tool or window changed it since: the undo is stale and writes nothing.
+        settings.Values.at(test.Setting) = original;
+        auto const stale = journal.Undo(song, &adapter);
+        VERIFY_IS_TRUE(stale.Result.Status == CommandStatus::Stale);
+        VERIFY_IS_TRUE(stale.Result.WhyStale == StaleReason::SettingChanged);
+        VERIFY_ARE_EQUAL(original, settings.Values.at(test.Setting));
+        VERIFY_ARE_EQUAL(size_t{ 3 }, settings.Writes);
+    }
+
+    UndoStack undo{};
+    EditJournal journal{ undo };
+    FakeAppearance settings{};
+    AppearanceSettingsAdapter adapter{ journal, settings.Access() };
+    for (auto const& [key, value] : std::initializer_list<std::pair<wchar_t const*, wchar_t const*>>{
+        { L"settings.noteNamesCustomFlats", L"32" },
+        { L"settings.noteNames", L"4" },
+        { L"settings.middleCOverride", L"6" },
+        { L"settings.defaultOutput", L"2:a" },
+        { L"settings.timelineScrollBarPlace", L"2" },
+        { L"settings.alwaysOnTop", L"2" },
+        { L"settings.autoSave", L"" } })
+    {
+        VERIFY_IS_TRUE(adapter.Change(key, value).Status == CommandStatus::Failed);
+    }
+    VERIFY_ARE_EQUAL(size_t{ 0 }, settings.Writes);
+
+    // A middle C that couldn't be saved reads back unchanged, so the change fails and records nothing.
+    settings.IgnoreWrites = true;
+    VERIFY_IS_TRUE(adapter.Change(L"settings.middleCOverride", L"5").Status == CommandStatus::Failed);
+    VERIFY_IS_TRUE(settings.Values.at(AppearanceSetting::MiddleCOverride).empty());
+    VERIFY_IS_FALSE(journal.CanUndo());
+}
+
+void AppearanceSettingsTests::NonJournaledSettingsApplyWithoutUndoEntries()
+{
+    Sequence song{};
+    UndoStack undo{};
+    EditJournal journal{ undo };
+    FakeAppearance settings{};
+    AppearanceSettingsAdapter adapter{ journal, settings.Access() };
+    VERIFY_IS_TRUE(adapter.Change(L"settings.theme", L"2").IsDone());
+    VERIFY_IS_TRUE(journal.Undo(song, &adapter).Result.IsDone());
+    VERIFY_IS_TRUE(journal.CanRedo());
+
+    for (auto const& [setting, key, value] : std::initializer_list<std::tuple<AppearanceSetting, wchar_t const*, wchar_t const*>>{
+        { AppearanceSetting::AutoSave, L"settings.autoSave", L"0" },
+        { AppearanceSetting::MiddleCDefault, L"settings.middleCDefault", L"4" },
+        { AppearanceSetting::AlwaysOnTop, L"settings.alwaysOnTop", L"1" } })
+    {
+        auto const refreshes = settings.Refreshes;
+        auto const changed = adapter.Change(key, value);
+        VERIFY_IS_TRUE(changed.IsDone());
+        VERIFY_IS_TRUE(changed.StepName.empty());
+        VERIFY_ARE_EQUAL(std::wstring{ value }, settings.Values.at(setting));
+        VERIFY_ARE_EQUAL(refreshes + 1, settings.Refreshes);
+        VERIFY_IS_TRUE(settings.LastRefreshed == setting);
+        VERIFY_IS_FALSE(journal.CanUndo());
+        VERIFY_IS_TRUE(journal.CanRedo());
+
+        // The journal never holds these, so a replay can't reach them.
+        VERIFY_IS_TRUE(adapter.ApplyIfUnchanged(key, value, L"") == SettingApplyResult::Gone);
+        VERIFY_ARE_EQUAL(std::wstring{ value }, settings.Values.at(setting));
+    }
+
+    // The shared middle C default is chosen, never removed.
+    auto const writes = settings.Writes;
+    VERIFY_IS_TRUE(adapter.Change(L"settings.middleCDefault", L"").Status == CommandStatus::Failed);
+    VERIFY_ARE_EQUAL(std::wstring{ L"4" }, settings.Values.at(AppearanceSetting::MiddleCDefault));
+    VERIFY_ARE_EQUAL(writes, settings.Writes);
+
+    // A refresh failure takes the write back, as it does for journaled settings.
+    settings.FailRefresh = true;
+    bool failed{ false };
+    try
+    {
+        (void)adapter.Change(L"settings.autoSave", L"1");
+    }
+    catch (std::runtime_error const&)
+    {
+        failed = true;
+    }
+    VERIFY_IS_TRUE(failed);
+    VERIFY_ARE_EQUAL(std::wstring{ L"0" }, settings.Values.at(AppearanceSetting::AutoSave));
+    VERIFY_IS_TRUE(journal.CanRedo());
+    VERIFY_IS_TRUE(journal.Redo(song, &adapter).Result.IsDone());
+    VERIFY_ARE_EQUAL(std::wstring{ L"2" }, settings.Values.at(AppearanceSetting::Theme));
+}
+
+void AppearanceSettingsTests::ColorGestureBlocksEveryGearSetting()
+{
+    UndoStack undo{};
+    EditJournal journal{ undo };
+    FakeAppearance settings{};
+    AppearanceSettingsAdapter first{ journal, settings.Access() };
+    AppearanceSettingsAdapter second{ journal, settings.Access() };
+    AppearanceEditToken token{};
+    VERIFY_IS_TRUE(first.BeginColorEdit(token).IsDone());
+    auto const writes = settings.Writes;
+    auto const values = settings.Values;
+    auto const otherValue = [&settings](AppearanceSetting setting) -> std::wstring
+    {
+        switch (setting)
+        {
+        case AppearanceSetting::Style: return L"tactile";
+        case AppearanceSetting::BackgroundColorArgb: return L"7";
+        case AppearanceSetting::NoteNamesCustomFlats: return L"31";
+        case AppearanceSetting::MiddleCOverride:
+        case AppearanceSetting::MiddleCDefault: return L"5";
+        case AppearanceSetting::DefaultOutput: return L"0:Other";
+        default: return settings.Values.at(setting) == L"1" ? L"0" : L"1";
+        }
+    };
+    for (auto const& definition : AppearanceSettingsCatalog())
+    {
+        auto const value = otherValue(definition.Setting);
+        VERIFY_ARE_NOT_EQUAL(settings.Values.at(definition.Setting), value);
+        VERIFY_IS_TRUE(IsValidAppearanceSettingValue(definition.Setting, value));
+        VERIFY_IS_TRUE(first.Change(definition.Key, value).Status == CommandStatus::NotAvailable);
+        VERIFY_IS_TRUE(second.Change(definition.Key, value).Status == CommandStatus::NotAvailable);
+        VERIFY_IS_TRUE(second.ApplyIfUnchanged(definition.Key, settings.Values.at(definition.Setting), value) == SettingApplyResult::Failed);
+    }
+    VERIFY_ARE_EQUAL(writes, settings.Writes);
+    VERIFY_IS_TRUE(values == settings.Values);
+
+    VERIFY_IS_TRUE(first.CommitColorEdit(token).IsDone());
+    VERIFY_IS_TRUE(second.Change(L"settings.autoSave", L"0").IsDone());
+    VERIFY_IS_TRUE(second.Change(L"settings.noteNames", L"2").IsDone());
+    VERIFY_ARE_EQUAL(size_t{ 1 }, journal.UndoEntryCount());
 }
