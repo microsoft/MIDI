@@ -357,6 +357,10 @@ namespace docking::ui
         void FocusPane(_In_ PaneId const& pane, _In_ bool fromKeyboard = true);
         PaneId FocusedPane() const { return m_focusedPane; }
         WindowId FocusedWindow() const;
+
+        // The window whose key press the command registry is handling (the innermost one if key
+        // handling nests), or NoWindow outside that call. Read it synchronously; see hosting.md.
+        WindowId KeyWindow() const noexcept { return m_keyWindow; }
         void FocusNextGroup(_In_ bool backwards);
         void NextTab(_In_ bool backwards);
         void ShowSwitcher(_In_ bool backwards);
