@@ -72,26 +72,24 @@ namespace winrt::midisequencer::implementation
         }
         auto const root = m_shellCommandTargets.Resolve(context.ShellTarget);
         if (!IsShellCommandTargetCurrent(context, root)) { return { false, L"ShellHostUnavailable" }; }
-        switch (operation)
+        switch (seq::ShellHandlerFor(operation))
         {
-        case seq::ApplicationCommand::LoadLayout:
-        case seq::ApplicationCommand::ResetLayout:
+        case seq::ShellCommandHandler::Layout:
             return ShellPanesReady() && m_shellLayoutStore && m_defaultShellLayout && !m_shellLayoutFinalized ?
                 seq::CommandEnablement{} : seq::CommandEnablement{ false, L"ShellHostUnavailable" };
-        case seq::ApplicationCommand::ShowEventList:
-        case seq::ApplicationCommand::ShowStageView:
+        case seq::ShellCommandHandler::EventList:
+        case seq::ShellCommandHandler::StageView:
             return ShellPanesReady() ? seq::CommandEnablement{} : seq::CommandEnablement{ false, L"ShellHostUnavailable" };
-        case seq::ApplicationCommand::CloseWindow:
-        case seq::ApplicationCommand::ShowRemoteControl:
-        case seq::ApplicationCommand::ShowSequenceInfo:
-        case seq::ApplicationCommand::ShowClock:
-        case seq::ApplicationCommand::ShowStudioSetup:
-        case seq::ApplicationCommand::ShowPositionEntry:
+        case seq::ShellCommandHandler::Settings:
+            return ShellPanesReady() && m_settingsWindow ? seq::CommandEnablement{} :
+                seq::CommandEnablement{ false, L"ShellHostUnavailable" };
+        case seq::ShellCommandHandler::CloseWindow:
+        case seq::ShellCommandHandler::Dialog:
             return {};
-        case seq::ApplicationCommand::OnlineHelp:
-        case seq::ApplicationCommand::About:
+        case seq::ShellCommandHandler::Information:
             return m_shellInformationCommands ? seq::CommandEnablement{} :
                 seq::CommandEnablement{ false, seq::CommandShellMessageKey };
+        case seq::ShellCommandHandler::None:
         default:
             return { false, seq::CommandShellMessageKey };
         }
@@ -124,23 +122,19 @@ namespace winrt::midisequencer::implementation
                     seq::CommandStale(seq::StaleReason::ObjectGone) : seq::CommandNotAvailable(L"ShellHostUnavailable"));
                 return;
             }
-            if (request.Operation == seq::ApplicationCommand::CloseWindow)
+            switch (seq::ShellHandlerFor(request.Operation))
             {
+            case seq::ShellCommandHandler::CloseWindow:
                 // A successful close deliberately invalidates its originating root.
                 RequestWindowClose(complete);
                 return;
-            }
-            if (request.Operation == seq::ApplicationCommand::ShowEventList)
-            {
+            case seq::ShellCommandHandler::EventList:
                 complete(OpenShellPane(L"pane.eventList"));
                 return;
-            }
-            if (request.Operation == seq::ApplicationCommand::ShowStageView)
-            {
+            case seq::ShellCommandHandler::StageView:
                 complete(RunStageF11(request.Context.FocusedPane == L"pane.stage"));
                 return;
-            }
-            if (request.Operation == seq::ApplicationCommand::LoadLayout || request.Operation == seq::ApplicationCommand::ResetLayout)
+            case seq::ShellCommandHandler::Layout:
             {
                 auto result = RunShellLayoutCommand(request);
                 ReportShellDialogResult(result);
@@ -148,14 +142,22 @@ namespace winrt::midisequencer::implementation
                 complete(std::move(result));
                 return;
             }
-            auto const dialog = request.Operation == seq::ApplicationCommand::ShowRemoteControl ||
-                request.Operation == seq::ApplicationCommand::ShowSequenceInfo ||
-                request.Operation == seq::ApplicationCommand::ShowClock ||
-                request.Operation == seq::ApplicationCommand::ShowStudioSetup ||
-                request.Operation == seq::ApplicationCommand::ShowPositionEntry;
-            if (!dialog && (!m_shellInformationCommands ||
-                (request.Operation != seq::ApplicationCommand::OnlineHelp && request.Operation != seq::ApplicationCommand::About)))
+            case seq::ShellCommandHandler::Settings:
             {
+                auto result = ToggleShellSettings();
+                ReportShellDialogResult(result);
+                // Closing the Settings window from its own keys removes the requesting host.
+                complete(std::move(result));
+                return;
+            }
+            case seq::ShellCommandHandler::Dialog:
+                break;
+            case seq::ShellCommandHandler::Information:
+                if (m_shellInformationCommands) { break; }
+                complete(seq::CommandNotAvailable(seq::CommandShellMessageKey));
+                return;
+            case seq::ShellCommandHandler::None:
+            default:
                 complete(seq::CommandNotAvailable(seq::CommandShellMessageKey));
                 return;
             }

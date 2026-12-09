@@ -424,6 +424,9 @@ namespace winrt::midisequencer::implementation
         bool ChangeShellSetting(_In_ std::wstring_view key, _In_ std::wstring_view value) noexcept;
         seq::CommandEnablement ShellCommandEnablement(_In_ seq::ApplicationCommand operation, _In_ seq::CommandContext const& context);
         void RunShellCommand(_In_ seq::ApplicationCommandRequest request, _In_ seq::CommandCompletion complete) noexcept;
+        // settings.open: opens the Settings window, or brings it forward with its tree focused; while
+        // the window already has the keys, closes it (SettingsWindow::Open with nothing given).
+        seq::CommandResult ToggleShellSettings() noexcept;
         std::shared_ptr<seq::EditCommandContext const> CaptureEditing() const;
         seq::CommandContext CaptureEditCommandContext(_In_ seq::CommandContext context) const;
         winrt::fire_and_forget PrepareClipboardCommandContextAsync(_In_ seq::CommandContext context, _In_ std::function<void(seq::CommandContext)> complete);

@@ -440,6 +440,36 @@ namespace midisequencer
         }
     }
 
+    _Use_decl_annotations_
+    ShellCommandHandler ShellHandlerFor(ApplicationCommand operation) noexcept
+    {
+        switch (operation)
+        {
+        case ApplicationCommand::CloseWindow:
+            return ShellCommandHandler::CloseWindow;
+        case ApplicationCommand::ShowEventList:
+            return ShellCommandHandler::EventList;
+        case ApplicationCommand::ShowStageView:
+            return ShellCommandHandler::StageView;
+        case ApplicationCommand::LoadLayout:
+        case ApplicationCommand::ResetLayout:
+            return ShellCommandHandler::Layout;
+        case ApplicationCommand::ShowRemoteControl:
+        case ApplicationCommand::ShowSequenceInfo:
+        case ApplicationCommand::ShowClock:
+        case ApplicationCommand::ShowStudioSetup:
+        case ApplicationCommand::ShowPositionEntry:
+            return ShellCommandHandler::Dialog;
+        case ApplicationCommand::OnlineHelp:
+        case ApplicationCommand::About:
+            return ShellCommandHandler::Information;
+        case ApplicationCommand::ShowSettings:
+            return ShellCommandHandler::Settings;
+        default:
+            return ShellCommandHandler::None;
+        }
+    }
+
     std::span<CommandInfo const> MappedCommands() noexcept
     {
         return MappedCommandList;
