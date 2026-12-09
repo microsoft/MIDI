@@ -49,7 +49,7 @@
     FileMap = @(
         # B: shell and integration
         @{ Stem = '^MainWindow(\.xaml)?$';                                  Family = 'F27'; Owner = 'B'; Pane = 'Shell: toolbar and window'; Names = $true }
-        @{ Stem = '^MainWindow(Dialogs|Plates|KeyRouting|ShellKeys|ShellClose|ShellCommands|ShellMenu|ShellSettings|ShellDialogs|ShellPanes|ShellEditorClose|ShellShortcuts)$'; Family = 'F27'; Owner = 'B'; Pane = 'Shell: window' }
+        @{ Stem = '^MainWindow(Dialogs|Plates|KeyRouting|ShellKeys|ShellClose|ShellCommands|ShellMenu|ShellSettings(Window)?|ShellDialogs|ShellPanes|ShellEditorClose|ShellShortcuts)$'; Family = 'F27'; Owner = 'B'; Pane = 'Shell: window' }
         @{ Stem = '^(App(\.xaml)?|main)$';                                  Family = 'F27'; Owner = 'B'; Pane = 'Shell: startup' }
         @{ Stem = '^CommandLineOptions$';                                   Family = 'F01'; Owner = 'B'; Pane = 'Shell: startup' }
         @{ Stem = '^NativeTextCommands$';                                  Family = 'F27'; Owner = 'B'; Pane = 'Shell: text command targets' }
@@ -87,7 +87,7 @@
         @{ Stem = '^(MainWindowTransposeSource|TransposeSource)$';          Family = 'F17'; Owner = 'D'; Pane = 'Settings: MIDI and studio' }
         @{ Stem = '^MainWindowNoteNames$';                                  Family = 'F07'; Owner = 'D'; Pane = 'Settings: Editing and display' }
         @{ Stem = '^(MainWindowStyle|SequencerHostAppearance|AppearanceSettings|AppAppearanceSettings)$'; Family = 'F27'; Owner = 'D'; Pane = 'Settings: Appearance' }
-        @{ Stem = '^SequencerSettingsCatalog$';                             Family = 'F27'; Owner = 'D'; Pane = 'Settings' }
+        @{ Stem = '^SequencerSettings(Catalog|Pages)$';                      Family = 'F27'; Owner = 'D'; Pane = 'Settings' }
         @{ Stem = '^SequencerShortcuts$';                                   Family = 'F27'; Owner = 'D'; Pane = 'Settings: Keyboard shortcuts' }
         @{ Stem = '^AppSettings$';                                          Family = 'F27'; Owner = 'D'; Pane = 'Settings' }
 

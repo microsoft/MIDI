@@ -17,6 +17,7 @@
 #include "AppSettings.h"
 #include "AppearanceSettings.h"
 #include "SequencerSettingsCatalog.h"
+#include "SequencerSettingsPages.h"
 #include "ArrangeLayout.h"
 #include "ArrangeRenderer.h"
 #include "BeatDetect.h"
@@ -79,6 +80,11 @@ namespace docking::ui
 namespace commandkit::ui
 {
     class ShortcutsView;
+}
+
+namespace settingskit::ui
+{
+    class SettingsWindow;
 }
 
 namespace midisequencer
@@ -330,6 +336,8 @@ namespace winrt::midisequencer::implementation
         void InitializeShellCommands();
         controls::MenuBar CreateShellMenu();
         void InitializeShellSettings();
+        std::shared_ptr<seq::AppearanceSettingsAdapter> AcquireShellSettingsAdapter();
+        void InitializeShellSettingsWindow();
         void InitializeShellShortcuts();
         xaml::UIElement CreateShellShortcutsPane();
         void ReportShellShortcutProblem() noexcept;
@@ -1539,6 +1547,7 @@ namespace winrt::midisequencer::implementation
         std::shared_ptr<seq::SequencerShortcutStore> m_shortcutStore{};
         std::vector<std::shared_ptr<commandkit::ui::ShortcutsView>> m_shortcutViews{};
         std::shared_ptr<docking::ui::DockManager> m_dockManager{};
+        std::function<void()> m_refreshShellMenu{};
         std::map<docking::WindowId, winrt::weak_ref<xaml::Window>> m_shellHostWindows{};
         seq::CommandResult m_shellTransitionResult{};
         std::function<void(xaml::FrameworkElement const&)> m_requestClipEditorPaneClose{};
@@ -1563,6 +1572,9 @@ namespace winrt::midisequencer::implementation
         std::shared_ptr<seq::AppearanceSettingsAdapter> m_appearanceSettings{};
         settingskit::Catalog m_settingsCatalog{};
         settingskit::Store m_settingsStore{ m_settingsCatalog };
+        std::shared_ptr<settingskit::ui::SettingsWindow> m_settingsWindow{};
+        std::unique_ptr<seq::SequencerSettingsPages> m_sequencerSettingsPages{};
+        int m_settingsWindowListener{};
         bool m_syncingAlwaysOnTop{ false };
         seq::Sequence& m_doc{ m_document.Song };
         std::wstring& m_path{ m_document.Path };

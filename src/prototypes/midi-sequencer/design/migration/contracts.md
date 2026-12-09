@@ -33,7 +33,8 @@ A pane is a piece of the window that can be shown, hidden, moved or docked. Each
 | `pane.clipEditor:<clipId>` | One open clip: piano roll, pattern editor, note tools or a generator | Bottom tab group, one tab per open clip | One per clip | E |
 | `pane.mixer` | MIDI Mixer | Bottom tab group | One | F |
 | `pane.eventList` | Event list | Floating, can dock | One | F |
-| `pane.settings` | Settings with its pages | Floating, not modal | One | D |
+| `settings:tree` | Settings navigation tree | Floating Settings window, not modal | One | D |
+| `settings:<tabId>` | One Settings catalog tab, including Keyboard shortcuts | Beside the Settings tree; can move to another host | One per tab | D |
 | `pane.stage` | Stage view | Floating, can dock, can fill the main window, can go full screen on its own monitor | One | F |
 
 Rules for every pane:
@@ -58,10 +59,12 @@ How the ledger names the places maps to these IDs like this:
 | MIDI Mixer tab | `pane.mixer` |
 | Stage view pane | `pane.stage` |
 | MIDI Mixer tab and Stage view pane | Both (live controls that appear in each) |
-| Settings and every page that begins with "Settings:" | `pane.settings` |
+| Settings and every page that begins with "Settings:" | `settings:tree` and the matching `settings:<tabId>` |
 | Shell: window, Shell: key routing | Not a pane: the shell (B) |
 
 Settings pages: Appearance, Editing and display, Files and saving, MIDI and studio, Playback and performance, Assistance. The gear popup items map to these pages.
+
+The Settings identity refinement keeps the shared tree-and-tabs host. `pane.settings` is only the logical destination of `settings.open`, not a registered pane, another renderer or an ID shared by all tabs. Focus, close and layout handling use the actual physical IDs. For example, the Style tab is `settings:appearance.style` and Keyboard shortcuts is `settings:keyboard.shortcuts`.
 
 ## 3. Commands
 
@@ -397,6 +400,7 @@ These are what screen readers, UI tests and the measuring script use to find con
 - **New structural parts** use `<PaneName><Part><Role>` in Pascal case, for example `ArrangementTimelineRuler`, `MixerStripList`, `EventListTable`. A pane's root is `<PaneName>Pane`, such as `StagePane`.
 - **New controls that run a command** use `<commandId>@<paneId>` as the AutomationId, for example `transport.playStop@pane.stage` or `file.save@menu.main`. Only new controls get these IDs, and only once the command ID is mapped (section 3.1), not while it's a candidate. Because the pane ID is part of it, the same command shown in two places in one window (the toolbar and the Stage view's top bar) gets two different IDs.
 - **Repeated items** add the object ID after a colon: `track.mute@pane.mixer:<trackId>`. A clip editor tab is `pane.clipEditor:<clipId>`.
+- Settings setters use `settings.set@settings:<tabId>:<canonicalSettingKey>`. Repeated style choices append their style ID; black-key choices append `pitch-<pitchClass>`, and Common appends `common`. Structural roots and groups keep Pascal-case IDs. None of these IDs depend on the host window, translated label or current list order.
 - New independent clip editor presenters keep the incumbent `x:Name` values for their generated accessors. Their explicit AutomationIds use `<existingId>@pane.clipEditor:<clipId>`; new mapped command controls use the command form above. The legacy editor keeps its original IDs. A presenter's IDs stay the same when it moves between hosts.
 - Every AutomationId is unique within its window, and so within its pane. A floating pane is its own window, and keeps the same IDs as when it's docked.
 - Names a person hears (the `Name` property) come from resource files. They are not the AutomationId.
@@ -581,6 +585,16 @@ The retained editor producer uses one `ClipEditorController` per content instanc
 Song transitions, Undo, Redo and autosave finish retained drafts through the existing result paths. The shared gesture check includes retained panes. Snap, endpoint, Freeze, generator and Event list refreshes reach the matching open content without changing engine or mutation semantics. The close bridge and pane factories remain inactive until shell composition installs them. Simultaneous roots, rehosting, close/reopen, flyout resources and remapped keys still need runtime checks.
 
 The combined app and test DLL built in Release for x64 and ARM64 with `/W4 /WX` and no diagnostics. Offline checks matched 213 editor elements, 95 names, 73 localization IDs and 49 event bindings. Both app resource indexes contain the same compiled editor template as their compiler outputs and the localized draft-refusal text. No application or test binary ran.
+
+### 9.13 Settings page and window producers
+
+The custom Style, Note names and Default output pages use the same scoped adapter provider as the Settings store. The provider keeps the adapter, journal and window alive through each operation. Style previews use the existing renderer, and output choices use the existing directory snapshot without creating another watcher or MIDI session. The three roots and 19 app-authored interactive controls have stable IDs and localized names.
+
+The prepared Settings window factory registers the shared physical panes and supplies the custom pages and Keyboard shortcuts. Store notifications refresh its rows, and discovery refreshes the Default output page. Settings title-bar Undo and Redo use the shared journal, not the search box's text history. Menu, toolbar, Settings and visible shortcut command details refresh after an edit; shortcut capture is not rebuilt. Queued work checks the retained Settings window identity before running.
+
+Release x64 and ARM64 compile/link checks passed for the app, the test DLL and the rebuilt SettingsView library, with no compiler diagnostics and `/W4 /WX` records checked. Both app PRIs contain the exact 126 checked Settings and Keyboard shortcuts strings, including all custom-control names and the four new Default output strings. Their retained-editor XBF remains byte-identical to the preceding checkpoint. These are build and offline resource checks, not executed tests.
+
+The factory has no startup call yet. Activation must finish color edits before owner or host changes, preserve refusals, shut down custom pages while refresh callbacks still work, then release docking content before the Settings window and adapter dependencies. Standard shared Settings and Keyboard shortcuts control metadata is still pending. No UI, gesture, teardown or accessibility behavior has been checked at runtime.
 
 ## 10. Decisions still open
 

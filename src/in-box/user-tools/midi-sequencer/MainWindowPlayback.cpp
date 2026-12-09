@@ -13,6 +13,7 @@
 #include "MessageTranslation.h"
 #include "SequenceRender.h"
 #include "StringResources.h"
+#include "SettingsView.h"
 
 namespace res = ::midisequencer::resources;
 
@@ -329,6 +330,10 @@ namespace winrt::midisequencer::implementation
 
                     strong->RebuildHeaders();
                     strong->RefreshInspector();
+                    if (auto const settingsWindow = strong->m_settingsWindow)
+                    {
+                        settingsWindow->RebuildPages(seq::settingsids::DefaultOutputTab);
+                    }
                     strong->UpdateEditorHeader();
                     strong->ForEachClipEditorPane([](auto& pane)
                     {

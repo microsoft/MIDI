@@ -32,8 +32,8 @@ This file is made by `New-FeatureLedger.ps1`. Do not edit it by hand.
 | F24 | Event list | 4 | 1 | 1 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 |
 | F25 | Clipboard | 35 | 1 | 0 | 3 | 8 | 3 | 8 | 0 | 0 | 0 | 12 |
 | F26 | Provenance | 3 | 1 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 |
-| F27 | Application behavior | 66 | 5 | 0 | 2 | 2 | 0 | 17 | 11 | 0 | 0 | 29 |
-| Total | | 787 | 147 | 6 | 62 | 183 | 21 | 181 | 60 | 26 | 13 | 88 |
+| F27 | Application behavior | 67 | 5 | 0 | 2 | 2 | 0 | 17 | 11 | 0 | 0 | 30 |
+| Total | | 788 | 147 | 6 | 62 | 183 | 21 | 181 | 60 | 26 | 13 | 89 |
 
 ## Rows by owner
 
@@ -41,7 +41,7 @@ This file is made by `New-FeatureLedger.ps1`. Do not edit it by hand.
 | --- | --- | ---: |
 | B | Shell and integration | 55 |
 | C | Application and commands | 330 |
-| D | Settings and shortcuts | 67 |
+| D | Settings and shortcuts | 68 |
 | E | Clip editors | 252 |
 | F | Mixer, Event list and Stage view | 83 |
 
@@ -49,7 +49,7 @@ This file is made by `New-FeatureLedger.ps1`. Do not edit it by hand.
 
 | Status | Rows |
 | --- | ---: |
-| not yet checked | 787 |
+| not yet checked | 788 |
 | checked in old UI | 0 |
 | checked in new UI | 0 |
 | not applicable | 0 |
@@ -61,7 +61,7 @@ Where each row's command ID comes from. `auto` and `curated` IDs are candidates.
 | Source | Rows |
 | --- | ---: |
 | auto | 595 |
-| curated | 90 |
+| curated | 91 |
 | mapped | 102 |
 
 | Mapped ID | Operation | Rows |
@@ -136,11 +136,11 @@ None.
 
 ## Resource keys not found by the scanner
 
-The scanner didn't find 279 of 3496 keys in Resources.resw in any source file or x:Uid. That doesn't mean they're unused: code can build a key name at run time and look it up. Don't remove them because of this list. They're listed so they aren't lost, and they aren't part of the ledger.
+The scanner didn't find 272 of 3500 keys in Resources.resw in any source file or x:Uid. That doesn't mean they're unused: code can build a key name at run time and look it up. Don't remove them because of this list. They're listed so they aren't lost, and they aren't part of the ledger.
 
 `BlockRhythmBarHelp`, `BlockRhythmBeatHelp`, `BlockRhythmChordChangeHelp`, `BlockRhythmPatternHelp`, `BlockRhythmStepHelp`, `BlockVoicingAsWrittenHelp`, `BlockVoicingCloseHelp`, `BlockVoicingDrop2Help`, `BlockVoicingOpenHelp`, `ControllerName1`, `ControllerName10`, `ControllerName11`, `ControllerName2`, `ControllerName4`, `ControllerName5`, `ControllerName64`, `ControllerName65`, `ControllerName66`, `ControllerName67`, `ControllerName7`, `ControllerName71`, `ControllerName72`, `ControllerName73`, `ControllerName74`, `ControllerName8`, `ControllerName91`, `ControllerName93`, `ControllerName94`, `DecodeLabelAttribute`, `DecodeLabelBank`, `DecodeLabelBend`, `DecodeLabelBytes`, `DecodeLabelController`, `DecodeLabelForm`, `DecodeLabelFrame`, `DecodeLabelFunctionBlock`, `DecodeLabelIndex`, `DecodeLabelKeySignature`, `DecodeLabelName`, `DecodeLabelNote`
 
-And 239 more.
+And 232 more.
 
 ## Notes
 

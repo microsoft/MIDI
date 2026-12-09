@@ -49,6 +49,11 @@ namespace winrt::midisequencer::implementation
             try
             {
                 auto const window = weak.get();
+                if (window && state->Context)
+                {
+                    state->Context->GestureActive = window->GestureActive() ||
+                        (window->m_appearanceSettings && window->m_appearanceSettings->ColorEditActive());
+                }
                 for (auto const& [id, reference] : state->Items)
                 {
                     auto const item = reference.get();
@@ -262,6 +267,7 @@ namespace winrt::midisequencer::implementation
                 MIDIAPP_CATCH_AND_LOG(L"Unable to release a closed menu's context.")
             });
         }
+        m_refreshShellMenu = refresh;
         return bar;
     }
 }

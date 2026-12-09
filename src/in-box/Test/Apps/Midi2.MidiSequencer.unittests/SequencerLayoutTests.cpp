@@ -82,7 +82,7 @@ void SequencerLayoutTests::ReferencesDoNotRetainDocumentIds()
     collapsed.beside = { L"pane.clipEditor:first", L"pane.clipEditor:second", L"pane.clipEditor:gone", L"pane.arrangement" };
     VERIFY_IS_TRUE(live.AddCollapsed(live.MainWindow()->id, std::move(collapsed)));
     live.closedHints[L"pane.clipEditor:closed"] = { live.MainWindow()->id, L"pane.arrangement", docking::Side::Bottom };
-    live.closedHints[L"pane.settings"] = { live.MainWindow()->id, L"pane.clipEditor:second", docking::Side::Right };
+    live.closedHints[L"settings:appearance.style"] = { live.MainWindow()->id, L"pane.clipEditor:second", docking::Side::Right };
     live.closedHints[L"pane.stage"] = { live.MainWindow()->id, L"pane.clipEditor:gone", docking::Side::Left };
 
     auto const stored = MakeStoredSequencerLayout(live);
@@ -92,7 +92,7 @@ void SequencerLayoutTests::ReferencesDoNotRetainDocumentIds()
     VERIFY_IS_TRUE(IsClipEditorLayoutSlot(beside.front()));
     VERIFY_ARE_EQUAL(std::wstring{ L"pane.arrangement" }, beside.back());
     VERIFY_ARE_EQUAL(size_t{ 2 }, stored.closedHints.size());
-    VERIFY_ARE_EQUAL(beside.front(), stored.closedHints.at(L"pane.settings").nextTo);
+    VERIFY_ARE_EQUAL(beside.front(), stored.closedHints.at(L"settings:appearance.style").nextTo);
     VERIFY_IS_TRUE(stored.closedHints.at(L"pane.stage").nextTo.empty());
     VERIFY_ARE_EQUAL(size_t{ 3 }, live.closedHints.size());
     VERIFY_ARE_EQUAL(size_t{ 4 }, live.MainWindow()->collapsed.front().beside.size());

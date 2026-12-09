@@ -35,16 +35,20 @@ namespace winrt::midisequencer::implementation
 
         seq::BindSequencerSettings(m_settingsStore, [weak]() -> std::shared_ptr<seq::AppearanceSettingsAdapter>
         {
-            auto window = weak.get();
-            THROW_HR_IF(RO_E_CLOSED, !window || window->m_closing);
-            auto adapter = window->m_appearanceSettings;
-            THROW_HR_IF(RO_E_CLOSED, !adapter);
-
-            // A refresh may close the window. Keep its journal and the adapter alive for this call.
-            auto owners = std::make_shared<std::pair<winrt::com_ptr<MainWindow>, std::shared_ptr<seq::AppearanceSettingsAdapter>>>(
-                std::move(window), adapter);
-            return { std::move(owners), adapter.get() };
+            auto const window = weak.get();
+            THROW_HR_IF(RO_E_CLOSED, !window);
+            return window->AcquireShellSettingsAdapter();
         });
+    }
+
+    std::shared_ptr<seq::AppearanceSettingsAdapter> MainWindow::AcquireShellSettingsAdapter()
+    {
+        THROW_HR_IF(RO_E_CLOSED, m_closing || !m_appearanceSettings);
+        auto adapter = m_appearanceSettings;
+        // A refresh may close the window. Keep its journal and the adapter alive for this call.
+        auto owners = std::make_shared<std::pair<winrt::com_ptr<MainWindow>, std::shared_ptr<seq::AppearanceSettingsAdapter>>>(
+            get_strong(), adapter);
+        return { std::move(owners), adapter.get() };
     }
 
     _Use_decl_annotations_

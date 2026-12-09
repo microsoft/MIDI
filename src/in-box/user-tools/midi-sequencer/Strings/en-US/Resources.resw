@@ -5343,6 +5343,22 @@
   <data name="DefaultOutputNone" xml:space="preserve">
     <value>(None)</value>
   </data>
+  <data name="DefaultOutputGeneralMidiSynth" xml:space="preserve">
+    <value>General MIDI Synth</value>
+    <comment>Name of the built-in default output when discovery has no current endpoint name.</comment>
+  </data>
+  <data name="DefaultOutputImplicitSynth" xml:space="preserve">
+    <value>{0} (default)</value>
+    <comment>Default-output choice that keeps the implicit synth preference. {0} is the synth's discovered name, or the General MIDI Synth resource.</comment>
+  </data>
+  <data name="DefaultOutputUnavailable" xml:space="preserve">
+    <value>{0} (not available)</value>
+    <comment>A configured output missing from the current output snapshot. {0} is its saved name, or its saved endpoint device id if it has no name.</comment>
+  </data>
+  <data name="DefaultOutputUnavailableHelp" xml:space="preserve">
+    <value>This output isn't available. Your selection is kept until you choose another output.</value>
+    <comment>Shown below Default output while its configured endpoint is unavailable.</comment>
+  </data>
   <data name="ChordSuggestNextHeader" xml:space="preserve">
     <value>Next chord</value>
   </data>

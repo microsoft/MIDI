@@ -113,7 +113,7 @@
       <WarningLevel>Level4</WarningLevel>
       <TreatWarningAsError>true</TreatWarningAsError>
       <LanguageStandard>stdcpp20</LanguageStandard>
-      <AdditionalIncludeDirectories>%(AdditionalIncludeDirectories);$(SolutionDir)Inc;$(GeneratedFilesDir);$(ProjectDir);$(ProjectDir)..\midi-app-shared;$(ProjectDir)..\theme-engine;$(CommandKitIncludeDir);$(DockingModelIncludeDir);$(DockingViewIncludeDir);$(SettingsModelIncludeDir);$(ShortcutsViewIncludeDir)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>%(AdditionalIncludeDirectories);$(SolutionDir)Inc;$(GeneratedFilesDir);$(ProjectDir);$(ProjectDir)..\midi-app-shared;$(ProjectDir)..\theme-engine;$(CommandKitIncludeDir);$(DockingModelIncludeDir);$(DockingViewIncludeDir);$(SettingsModelIncludeDir);$(SettingsViewIncludeDir);$(ShortcutsViewIncludeDir)</AdditionalIncludeDirectories>
       <AdditionalOptions>%(AdditionalOptions) /permissive- /bigobj /utf-8</AdditionalOptions>
       <ConformanceMode>true</ConformanceMode>
     </ClCompile>
@@ -123,8 +123,8 @@
     <Link>
       <SubSystem>Windows</SubSystem>
       <GenerateWindowsMetadata>false</GenerateWindowsMetadata>
-      <AdditionalDependencies>%(AdditionalDependencies);windowsapp.lib;shlwapi.lib;shell32.lib;shcore.lib;ole32.lib;uuid.lib;advapi32.lib;pathcch.lib;dwmapi.lib;comctl32.lib;CommandKit.lib;DockingModel.lib;DockingView.lib;SettingsModel.lib;ShortcutsView.lib</AdditionalDependencies>
-      <AdditionalLibraryDirectories>$(CommandKitLibDir);$(WindowingLibDir)DockingModel\;$(WindowingLibDir)DockingView\;$(WindowingLibDir)SettingsModel\;$(WindowingLibDir)ShortcutsView\;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalDependencies>%(AdditionalDependencies);windowsapp.lib;shlwapi.lib;shell32.lib;shcore.lib;ole32.lib;uuid.lib;advapi32.lib;pathcch.lib;dwmapi.lib;comctl32.lib;CommandKit.lib;DockingModel.lib;DockingView.lib;SettingsModel.lib;SettingsView.lib;ShortcutsView.lib</AdditionalDependencies>
+      <AdditionalLibraryDirectories>$(CommandKitLibDir);$(WindowingLibDir)DockingModel\;$(WindowingLibDir)DockingView\;$(WindowingLibDir)SettingsModel\;$(WindowingLibDir)SettingsView\;$(WindowingLibDir)ShortcutsView\;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
     </Link>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)'=='Debug'">
@@ -213,6 +213,7 @@
     <ClInclude Include="ClipboardAccess.h" />
     <ClInclude Include="AppearanceSettings.h" />
     <ClInclude Include="SequencerSettingsCatalog.h" />
+    <ClInclude Include="SequencerSettingsPages.h" />
     <ClInclude Include="SequencerShortcuts.h" />
     <ClInclude Include="NativeTextCommands.h" />
     <ClInclude Include="ShellInformationCommands.h" />
@@ -590,6 +591,7 @@
     <ClCompile Include="MainWindowShellEditorClose.cpp" />
     <ClCompile Include="MainWindowShellShortcuts.cpp" />
     <ClCompile Include="MainWindowShellSettings.cpp" />
+    <ClCompile Include="MainWindowShellSettingsWindow.cpp" />
     <ClCompile Include="NativeTextCommands.cpp" />
     <ClCompile Include="ShellInformationCommands.cpp" />
     <ClCompile Include="ShellCommandTargets.cpp" />
@@ -799,6 +801,7 @@
     <ClCompile Include="SequencerSettingsCatalog.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
+    <ClCompile Include="SequencerSettingsPages.cpp" />
     <ClCompile Include="SequencerShortcuts.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
@@ -946,6 +949,7 @@
     <ProjectReference Include="$(DockingModelProject)" />
     <ProjectReference Include="$(DockingViewProject)" />
     <ProjectReference Include="$(SettingsModelProject)" />
+    <ProjectReference Include="$(SettingsViewProject)" />
     <ProjectReference Include="$(ShortcutsViewProject)" />
     <ProjectReference Include="..\..\Client\WinRT\com-extensions-idl\com-extensions-idl.vcxproj">
       <Project>{9a508d6d-08cb-473a-995e-d069f00eb8bb}</Project>
