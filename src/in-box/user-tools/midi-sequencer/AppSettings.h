@@ -13,6 +13,7 @@
 
 #include <string>
 #include <vector>
+#include <winrt/base.h>
 
 namespace midisequencer
 {
@@ -295,6 +296,10 @@ namespace midisequencer
         // a theme any more falls back to Night drive when the window applies it.
         std::wstring const& StyleId() const noexcept { return m_styleId; }
         void StyleId(_In_ std::wstring const& value) noexcept;
+
+        // UI-thread notification after the main window has applied the settings. True means
+        // theme resource keys changed, not just the colors of the existing brushes.
+        winrt::event<winrt::delegate<bool>> AppearanceApplied;
 
         static constexpr wchar_t DefaultStyleId[] = L"night-drive";
 
