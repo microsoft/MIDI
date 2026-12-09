@@ -526,6 +526,8 @@ Close checks pending Event list and Mixer drafts before deciding whether the son
 
 C's source checkpoint `4883e17c379de4664291f62c00cdc391abebebdd` rechecks pending drafts after a background save returns and before recording saved state. Refusal leaves that bookkeeping unchanged and does not approve closing. The final shell close check remains independent of this save check. Undo and Redo pass `false` to Mixer cleanup so they reset touch displays without releasing physical holds. Boolean settings aliases use the catalog conversion/apply path, and the five native edit commands carry the registry's standard-command metadata. These sources are covered by the combined Release x64 and ARM64 app and test-DLL build. The shared-lease fake fixture remains unchanged. No executable ran.
 
+Setlist writes use the same post-write draft boundary. A refusal is reported and completes pending Save and Close requests with that result, without recording a new path or saved state. The song switch stays blocked. Successful writes keep the existing retry limit and pending-save handling.
+
 ### 9.6 Reopening closed floating panes
 
 The shared layout model retains a closed floating pane's monitor-aware normal placement, window name and pin. Reopening beside a still-open neighbor does not move that host. When the old host is gone, reopening creates a floating host from the retained values and lets other closed panes from that host join it. Optional `closed` entries in the existing layout format persist these hints; old layouts without them keep their existing fallback. The host still fits restored placement to the monitors currently available. This is layout state, not song state or a second app-specific placement file.

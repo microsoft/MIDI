@@ -764,7 +764,6 @@ namespace winrt::midisequencer::implementation
             StampProvenance();
 
             // Edits made while it writes are written too, a few times at most.
-            bool maySwitch = true;
             for (int32_t pass = 0; pass < 3; ++pass)
             {
                 auto const version = m_version;
@@ -791,7 +790,15 @@ namespace winrt::midisequencer::implementation
                     co_return false;
                 }
 
-                maySwitch = SetlistWindowState::PrepareTransition(*this);
+                auto prepared = PrepareSongTransition();
+                if (!prepared.IsDone())
+                {
+                    ReportShellDialogResult(prepared);
+                    CompleteWindowCloseRequest(prepared);
+                    CompletePendingSave(std::move(prepared));
+                    co_return false;
+                }
+
                 m_path = path;
                 m_readOnly = false;
                 m_closeSaveFailed = false;
@@ -799,7 +806,7 @@ namespace winrt::midisequencer::implementation
                 m_autosaved = false;
                 m_dirty = version != m_version;
 
-                if (!m_dirty || !maySwitch)
+                if (!m_dirty)
                 {
                     break;
                 }
@@ -819,7 +826,7 @@ namespace winrt::midisequencer::implementation
                 co_return false;
             }
 
-            co_return maySwitch && pendingFinished && !m_saving && !m_closing && document == m_document.Id() && !m_dirty;
+            co_return pendingFinished && !m_saving && !m_closing && document == m_document.Id() && !m_dirty;
         }
         catch (...)
         {
