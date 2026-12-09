@@ -60,9 +60,9 @@ Where each row's command ID comes from. `auto` and `curated` IDs are candidates.
 
 | Source | Rows |
 | --- | ---: |
-| auto | 638 |
+| auto | 635 |
 | curated | 89 |
-| mapped | 25 |
+| mapped | 28 |
 
 | Mapped ID | Operation | Rows |
 | --- | --- | ---: |
@@ -74,9 +74,9 @@ Where each row's command ID comes from. `auto` and `curated` IDs are candidates.
 | `file.openSample` | MainWindow::OpenSample, which replaces the song through MainWindow::SwitchSong | 1 |
 | `file.save` | MainWindow::SaveAsync(false), which completes after the captured song is written | 3 |
 | `file.saveAs` | MainWindow::SaveAsync(true), which chooses a path and completes after the captured song is written | 2 |
-| `transport.playStop` | MainWindow::Play or MainWindow::Stop, selected from the requested state or the current playback state | 3 |
-| `transport.stop` | MainWindow::Stop, which stops playback and completes any active take | 1 |
-| `record.record` | MainWindow::StartRecording or MainWindow::StopRecording, selected from the requested state or the current recording state | 3 |
+| `transport.playStop` | MainWindow::Play or MainWindow::Stop, selected from the requested state or the current playback state | 4 |
+| `transport.stop` | MainWindow::Stop, which stops playback and completes any active take | 2 |
+| `record.record` | MainWindow::StartRecording or MainWindow::StopRecording, selected from the requested state or the current recording state | 4 |
 | `record.capture` | MainWindow::CapturePlayed, which adds the heard messages as clips in one undo step | 2 |
 
 ## Generators
