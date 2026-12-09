@@ -138,8 +138,12 @@ namespace winrt::midisequencer::implementation
                 if (!folder.empty())
                 {
                     wil::com_ptr<IShellItem> start{};
-                    THROW_IF_FAILED(::SHCreateItemFromParsingName(folder.c_str(), nullptr, IID_PPV_ARGS(&start)));
-                    THROW_IF_FAILED(dialog->SetFolder(start.get()));
+                    auto const folderResult = ::SHCreateItemFromParsingName(folder.c_str(), nullptr, IID_PPV_ARGS(&start));
+                    LOG_IF_FAILED(folderResult);
+                    if (SUCCEEDED(folderResult))
+                    {
+                        LOG_IF_FAILED(dialog->SetFolder(start.get()));
+                    }
                 }
 
                 auto const shown = dialog->Show(owner);
