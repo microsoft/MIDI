@@ -23,6 +23,9 @@ public:
     TEST_METHOD(AnEarlierOpenIsSupersededByALaterOne);
     TEST_METHOD(AnotherSongOpenedMeanwhileMakesItStale);
     TEST_METHOD(EditsMadeWhileTheFileWasReadAreKept);
+    TEST_METHOD(UnfinishedEventListEditVetoesTransition);
+    TEST_METHOD(UnfinishedMixerEditVetoesTransition);
+    TEST_METHOD(PendingEditsFinishBeforeTheReplacementDecision);
     TEST_METHOD(EveryHandlerIsToldInOrder);
     TEST_METHOD(AHandlerThatThrowsDoesNotStopTheOthers);
     TEST_METHOD(AHandlerRemovedMeanwhileIsNotCalled);

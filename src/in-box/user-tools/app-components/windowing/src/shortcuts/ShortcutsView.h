@@ -9,6 +9,8 @@
 // in a CommandRegistry in its group, with its keys and any conflict, and the picked command's
 // description and shortcuts. Add shortcut takes the next key presses (one chord, or two in a row),
 // says in words what they would take from other commands, and keeps them on Enter (Esc cancels).
+// An app's policy (ShortcutsPolicy.h) can keep some commands' shortcuts as they are, and refuse
+// keys a command can't have.
 //
 // Chips over the tree show All, Changed, Conflicts, or Unassigned commands. An app can add pages of
 // its own, each with a chip after those, and its own details for each command.
@@ -32,6 +34,7 @@
 #include <winrt/Microsoft.UI.Xaml.Controls.Primitives.h>
 
 #include "CommandRegistry.h"
+#include "ShortcutsPolicy.h"
 
 namespace commandkit::ui
 {
@@ -65,6 +68,10 @@ namespace commandkit::ui
 
         // The view's name for screen readers. Empty: "Commands".
         std::wstring name;
+
+        // Which commands' shortcuts can change, and which new ones can't be kept. Empty: every
+        // command's can change, and a new shortcut takes its keys from any other command.
+        ShortcutsPolicy policy;
     };
 
     // A page of the app's own, shown in place of the column headings and the tree while its chip
@@ -153,7 +160,8 @@ namespace commandkit::ui
         void EndCapture(_In_ bool keep);
         void OnCapturedKey(_In_ commandkit::KeyChord chord);
         void UpdateCapture();
-        void SetShortcuts(_In_ std::wstring const& id, _In_ std::vector<commandkit::Shortcut> shortcuts);
+        std::wstring RefusalText(_In_ ShortcutRefusal const& refusal, _In_ std::wstring const& keys) const;
+        void NotifyShortcutsChanged();
 
         // Work queued for later checks this, so it's skipped once the view is gone.
         std::shared_ptr<int> m_alive{ std::make_shared<int>(0) };

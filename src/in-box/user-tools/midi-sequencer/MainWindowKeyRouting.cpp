@@ -36,7 +36,7 @@ namespace winrt::midisequencer::implementation
             context.NativeTextTarget = m_nativeTextCommands->Capture(root);
         }
 
-        if (m_stageShown && root == RootGrid().XamlRoot())
+        if (!ShellPanesReady() && m_stageShown && root == RootGrid().XamlRoot())
         {
             context.FocusedPane = L"pane.stage";
             context.Editor.reset();
@@ -47,6 +47,12 @@ namespace winrt::midisequencer::implementation
         for (auto current = focused.try_as<xaml::DependencyObject>(); current != nullptr;
             current = media::VisualTreeHelper::GetParent(current))
         {
+            if (m_stage && current == m_stage)
+            {
+                context.FocusedPane = L"pane.stage";
+                context.Editor.reset();
+                return context;
+            }
             if (current == TransportBar())
             {
                 context.FocusedPane = L"bar.toolbar";
@@ -190,10 +196,16 @@ namespace winrt::midisequencer::implementation
     _Use_decl_annotations_
     bool MainWindow::FocusTakesWindowKey(winrt::Windows::System::VirtualKey key, bool control) noexcept
     {
-        seq::FocusState focus{
-            m_stageShown ? seq::FocusArea::StagePane : seq::FocusArea::Main,
-            FocusedWindowPart(),
-            m_patternStepByKeys && m_pattern.HasSelection() };
-        return !seq::WindowHandlesKey(seq::RouteKey(focus, { static_cast<uint32_t>(key), control }));
+        try
+        {
+            auto const context = ReadApplicationCommandContext();
+            seq::FocusState focus{
+                context.FocusedPane == L"pane.stage" ? seq::FocusArea::StagePane : seq::FocusArea::Main,
+                context.Focus,
+                m_patternStepByKeys && m_pattern.HasSelection() };
+            return !seq::WindowHandlesKey(seq::RouteKey(focus, { static_cast<uint32_t>(key), control }));
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to check the focused part's keyboard handling.")
+        return true;
     }
 }

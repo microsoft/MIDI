@@ -199,8 +199,17 @@ namespace commandkit
     bool CommandRegistry::LoadOverridesFile(fs::path const& path, std::wstring* error)
     {
         std::error_code ec;
+        auto const found = fs::exists(path, ec);
 
-        if (!fs::exists(path, ec))
+        // Only a file that's really not there means nobody has changed a shortcut yet. When the
+        // check itself fails, there may be changes there, so nothing is cleared.
+        if (ec)
+        {
+            SetError(error, text::Get(L"FileCouldntOpen"));
+            return false;
+        }
+
+        if (!found)
         {
             return true;
         }

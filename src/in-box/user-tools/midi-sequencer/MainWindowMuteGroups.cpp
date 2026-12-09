@@ -113,7 +113,6 @@ namespace winrt::midisequencer::implementation
     void MainWindow::AttachMomentaryFlag(primitives::ToggleButton const& toggle, std::wstring const& trackId, wchar_t flag, seq::MomentarySource source)
     {
         std::erase_if(m_momentaryButtons, [](MomentaryButton const& entry) { return entry.Button.get() == nullptr; });
-        m_momentaryButtons.push_back(MomentaryButton{ winrt::make_weak(toggle), trackId, flag });
 
         // Space plays and stops while it has the focus (FocusedPart::TrackFlag, MainWindowKeyRouting.cpp).
         toggle.Tag(winrt::box_value(L"MomentaryFlag"));
@@ -179,6 +178,32 @@ namespace winrt::midisequencer::implementation
         };
 
         // The timer that turns a press into a hold, made on the first press.
+        auto const weakButton = winrt::make_weak(toggle);
+        m_momentaryButtons.push_back(MomentaryButton{ weakButton, trackId, flag, source, [weakState, weakButton]()
+        {
+            if (auto press = weakState.lock(); press && press->Press.IsDown())
+            {
+                if (press->Timer) { press->Timer.Stop(); }
+                press->Press.Cancel();
+                press->SwallowClick = true;
+                try
+                {
+                    if (auto button = weakButton.get())
+                    {
+                        button.ReleasePointerCaptures();
+                        // The button may emit Click as capture is released. Don't suppress a later Invoke.
+                        if (!button.DispatcherQueue().TryEnqueue(winrt::Microsoft::UI::Dispatching::DispatcherQueuePriority::Low, [weakState]()
+                        {
+                            if (auto later = weakState.lock(); later && !later->Press.IsDown()) { later->SwallowClick = false; }
+                        }))
+                        {
+                            press->SwallowClick = false;
+                        }
+                    }
+                }
+                MIDIAPP_CATCH_AND_LOG(L"Unable to release a momentary button's capture.")
+            }
+        } });
         auto const begin = [weak, weakState, trackId, flag, source, end](bool byKey)
         {
             auto const press = weakState.lock();
@@ -419,6 +444,15 @@ namespace winrt::midisequencer::implementation
     {
         try
         {
+            // Stop even a short press that hasn't reached its hold timer yet. Otherwise it can
+            // mute a track after its pane or document has gone away.
+            // Releasing capture can raise a button Click and prune expired buttons.
+            std::vector<std::function<void()>> cancel;
+            for (auto const& entry : m_momentaryButtons)
+            {
+                if (entry.Source == source && entry.CancelPress) { cancel.push_back(entry.CancelPress); }
+            }
+            for (auto const& stop : cancel) { stop(); }
             auto const mutes = m_heldMutes.ReleaseAll(source);
             auto const solos = m_heldSolos.ReleaseAll(source);
 

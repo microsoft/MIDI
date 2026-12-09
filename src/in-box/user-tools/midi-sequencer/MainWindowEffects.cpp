@@ -318,8 +318,14 @@ namespace winrt::midisequencer::implementation
             {
                 if (button.Source == source)
                 {
+                    if (button.PointerHeld || button.KeyHeld)
+                    {
+                        // A late Click after canceling a physical press isn't an accessibility Invoke.
+                        button.ReleasedAt = ::GetTickCount64();
+                    }
                     button.PointerHeld = false;
                     button.KeyHeld = false;
+                    if (button.Button) { button.Button.ReleasePointerCaptures(); }
                 }
             }
 

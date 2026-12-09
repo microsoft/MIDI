@@ -3244,7 +3244,7 @@ namespace winrt::midisequencer::implementation
             }
             else if (m_editorCanvas != nullptr)
             {
-                ShowMixer(false);
+                if (!ShellPanesReady()) { ShowMixer(false); }
                 m_editorCanvas.Focus(xaml::FocusState::Programmatic);
             }
 
@@ -3357,7 +3357,7 @@ namespace winrt::midisequencer::implementation
                         s->ShowMessage(res::GetString(stale.MessageKey));
                         return;
                     }
-                    s->ShowMixer(false);
+                    if (!s->ShellPanesReady()) { s->ShowMixer(false); }
                     s->OpenClipInEditor(clipId, trackId, placementId);
                 }
             }
@@ -4592,7 +4592,14 @@ namespace winrt::midisequencer::implementation
         else
         {
             add(res::GetString(L"MenuLaunchClip"), L"\uE768", [weak, trackId, scene]() { if (auto s = weak.get()) { s->LaunchSlot(trackId, scene); } });
-            add(res::GetString(L"MenuEditClip"), L"\uE70F", [weak, trackId, clipId]() { if (auto s = weak.get()) { s->ShowMixer(false); s->OpenClipInEditor(clipId, trackId); } });
+            add(res::GetString(L"MenuEditClip"), L"\uE70F", [weak, trackId, clipId]()
+            {
+                if (auto s = weak.get())
+                {
+                    if (!s->ShellPanesReady()) { s->ShowMixer(false); }
+                    s->OpenClipInEditor(clipId, trackId);
+                }
+            });
             add(res::GetString(L"MenuRenameClip"), L"\uE8AC", [weak, clipId]() { if (auto s = weak.get()) { s->RenameClip(clipId); } });
             add(res::GetString(L"MenuPlaceOnTimeline"), L"\uE8A5", [weak, trackId, scene]() { if (auto s = weak.get()) { s->PlaceSlotClipOnTimeline(trackId, scene); } });
             menu.Items().Append(controls::MenuFlyoutSeparator{});
@@ -4609,65 +4616,6 @@ namespace winrt::midisequencer::implementation
     _Use_decl_annotations_
     void MainWindow::ShowTextPrompt(winrt::hstring const& title, winrt::hstring const& initial, std::function<void(std::wstring const&)> done)
     {
-        [](winrt::com_ptr<MainWindow> strong, winrt::hstring title, winrt::hstring initial, std::function<void(std::wstring const&)> done) -> winrt::fire_and_forget
-        {
-            try
-            {
-                // Every answer names or sets something in the song that was open when it was asked.
-                auto const song = strong->m_document.Id();
-
-                controls::TextBox box{};
-                box.Text(initial);
-                box.SelectAll();
-                box.MinWidth(280);
-                automation::AutomationProperties::SetName(box, title);
-
-                controls::ContentDialog dialog{};
-                dialog.XamlRoot(strong->Content().XamlRoot());
-                dialog.Title(winrt::box_value(title));
-                dialog.Content(box);
-                dialog.PrimaryButtonText(res::GetString(L"DialogOk"));
-                dialog.CloseButtonText(res::GetString(L"DialogCancel"));
-                dialog.DefaultButton(controls::ContentDialogButton::Primary);
-                dialog.RequestedTheme(strong->RootGrid().ActualTheme());
-
-                // Enter accepts. Hide reports None, the same as Escape, so Enter says so first.
-                auto const accepted = std::make_shared<bool>(false);
-
-                box.KeyDown([accepted, weak = winrt::make_weak(dialog)](auto&&, input::KeyRoutedEventArgs const& args)
-                {
-                    if (args.Key() == winrt::Windows::System::VirtualKey::Enter)
-                    {
-                        *accepted = true;
-                        args.Handled(true);
-
-                        if (auto d = weak.get())
-                        {
-                            d.Hide();
-                        }
-                    }
-                });
-
-                auto const result = co_await dialog.ShowAsync();
-
-                if (result == controls::ContentDialogResult::Primary)
-                {
-                    *accepted = true;
-                }
-
-                std::wstring text{ box.Text() };
-
-                // Trim, so "  Verse " is "Verse".
-                auto const first = text.find_first_not_of(L" \t");
-                auto const last = text.find_last_not_of(L" \t");
-                text = first == std::wstring::npos ? std::wstring{} : text.substr(first, last - first + 1);
-
-                if (*accepted && done && strong->StillApplies(L"app.promptText", seq::EditPreconditions{ .Document = song }))
-                {
-                    done(text);
-                }
-            }
-            MIDIAPP_CATCH_AND_LOG(L"Unable to ask for text.")
-        }(get_strong(), title, initial, std::move(done));
+        ShowTextPromptInRoot(Content() ? Content().XamlRoot() : nullptr, title, initial, std::move(done));
     }
 }

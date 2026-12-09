@@ -8,7 +8,7 @@
 // The Settings window's description of the former gear popup's settings: their areas, tabs and
 // rows. Each SettingsModel id is the setting's journal key, and every change goes through
 // AppearanceSettingsAdapter::Change, so the Settings window, the old controls, commands and
-// undo all share one path. Always on top is a window toggle, so it has no row here.
+// undo all share one path. Always on top also has a row under Appearance > Window.
 
 #pragma once
 
@@ -36,6 +36,7 @@ namespace midisequencer
         inline constexpr wchar_t AssistanceArea[]{ L"assistance" };
 
         inline constexpr wchar_t StyleTab[]{ L"appearance.style" };
+        inline constexpr wchar_t WindowTab[]{ L"appearance.window" };
         inline constexpr wchar_t TimelineTab[]{ L"editing.timeline" };
         inline constexpr wchar_t NoteNamesTab[]{ L"editing.noteNames" };
         inline constexpr wchar_t KeyAndChordsTab[]{ L"editing.keyAndChords" };
@@ -50,7 +51,7 @@ namespace midisequencer
         inline constexpr wchar_t DefaultOutputPage[]{ L"sequencer.defaultOutput" };
     }
 
-    // False for Always on top, which has no row.
+    // Whether the setting has a row in this catalog.
     bool HasSequencerSettingRow(_In_ AppearanceSetting setting) noexcept;
     settingskit::Kind SequencerSettingKind(_In_ AppearanceSetting setting) noexcept;
 

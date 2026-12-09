@@ -86,6 +86,8 @@ The ledger's command ID column is a list of candidates, not frozen IDs. Every ID
 
 `MappedCommandList` is application metadata, not a second command registry. C coordinates changes to this one list. Other owners send C their canonical operation mappings rather than editing the list at the same time. B owns the shared CommandKit registry and shell bindings; C supplies the application registration and handlers.
 
+The mapped Undo, Redo, Cut, Copy and Paste commands carry `Standard = true` into CommandKit because they do the usual Windows job for their keys. Play/Stop does not: Space normally presses the focused button, so its expected-key note stays. This metadata change does not add a shortcut or change focus routing.
+
 ### 3.2 What a command has
 
 - **A stable ID** and a localized display name (from a resource file).
@@ -182,6 +184,8 @@ A clip can be placed many times, on one track or several (linked placements). So
 
 C's caller adapters now take command context from the app-owned editor tab, not arrangement selection. Song edits reconcile the tabs after the version changes, and a song switch resets them before replacing the document. Note Copy uses the captured placement and song tick for tempo and meter. The existing unplaced rules stay separate: Copy uses tick zero; Hooktheory uses the song cursor. This is source-only evidence, not verification of the on-screen behavior.
 
+Opening or focusing a clip editor from the arrangement leaves an independently hosted Mixer visible. The three legacy Mixer-hide calls run only before the shell panes are ready. This is source-only evidence; the visible behavior still needs verification.
+
 ### 4.4 Captured shell host (approved amendment)
 
 `CommandContext::ShellTarget` is an optional `std::shared_ptr<ShellCommandTarget const>`. The app-only target holds an opaque, nonzero `uint64_t Id`; an empty pointer or ID 0 means there is no host target. No XAML object, window handle or root is part of the command context. This is separate from `NativeTextTarget`, which identifies a captured text control and selection.
@@ -222,6 +226,7 @@ New rules on top of that:
 - The Mixer, Event list, toolbar and Stage view rebind through one "song replaced" notification. No pane is rebuilt by a direct call from the command.
 - Floating panes (Event list, Stage view, Settings) stay open through a switch and show the new song.
 - Edits that are pending (a slider drag, a mixer edit) are committed or canceled before step 1. They are never applied to the new song.
+- `PrepareSongTransition` first asks the Event list to finish its edit. A queued commit or unresolved draft returns `NotAvailable` without committing the Mixer, saving, discarding or replacing the song. On success it asks the Mixer to finish its controls and typed playback offset; an unresolved offset also returns `NotAvailable`. Callers then read dirty/version and make their save or replacement decision. Recheck after a wait. Stage and Mixer hold controls are released only after the final decision, immediately before replacement. The C caller changes and fake cases are source-only evidence until the combined app is exercised.
 - The new song gets a new `DocumentId`. Placement references, editor contexts and async work from the old song resolve to `Stale` (`DocumentChanged`). Background work started for the old song checks the `DocumentId` when it finishes, drops its result and reports `Stale`.
 - A setlist switch keeps its current timing: the next song is prepared ahead of time and the switch happens at the safe moment. It is not slowed down by this work.
 - Closing the window goes through the same "ready to close" check as today. It can cancel the close.
@@ -262,11 +267,13 @@ This is the approved policy for the new design.
 - Windows clipboard publication requires both `SetContent` and `Flush` to succeed. `PublishAsync(DataPackage)` keeps the four Flush attempts, 50 ms apart, but stops if the clipboard sequence changes during a wait. Exhausted retries count as failure: Cut must not remove data that might disappear when the app closes. Nothing is cut between awaits. The clipboard itself may already hold a temporary copy when Flush fails; the app does not replace newer clipboard content to undo that failure.
 - Notes, chords, pattern steps and the native text adapter share this checked publisher. Arrangement placements keep their existing in-app clipboard: all placement and clip-body copies are prepared before publication, and only then may Cut remove the captured placements. This does not invent a Windows clipboard format for placements. Pattern Copy still keeps its full internal step data, but only after its Windows text publication succeeds. Existing menu, context-menu and keyboard routes use the same operations.
 - Undo and redo of a song entry keep placement IDs (section 4.2). The selection keeps every entry that still resolves.
+- Undo and redo clear the Mixer's touch-display overrides without canceling physical mute or solo holds. Song replacement still releases those holds.
 
 ### 6.3 Unsaved changes
 
 - Whether the song has unsaved changes is tracked apart from the journal. Song entries mark it, and so do the live values in 6.1 that are kept in the song. Settings entries never mark it, and undoing a Settings entry never clears it.
 - Today any song edit, undo or redo marks the song as changed, and saving clears it. That rule stays.
+- After writing a snapshot, Save checks the same document identity and finishes pending pane drafts again before updating saved state or deciding to close. Accepted drafts advance the current version, so that snapshot cannot mark them saved. A refusal keeps saved-state bookkeeping unchanged, completes the save and close requests with the reported result, and lets queued saves proceed without approving a close. It does not release physical holds.
 
 ### 6.4 Settings in the journal
 
@@ -277,7 +284,7 @@ This is the approved policy for the new design.
 - Undo expects the stored value to equal the entry's new value, then applies the old value. Redo expects the old value, then applies the new value. The shared setting path checks that precondition before applying. If another operation or window changed the expected value, return `Stale` (`SettingChanged`), change nothing, and remove that stale entry. Neither undo nor redo may overwrite an unexpected value.
 - A song switch removes the old song's entries but keeps Settings entries.
 - `settings.set` takes a catalog `Path` and typed `Value`; `settings.reset` takes either a setting `Path` or a `Tab`. Both use `ApplySequencerSetting` and notify the Settings store only on `Done`. They never use `Store::Set` to translate a refusal into an exception or create a second undo record. Tab reset skips the middle C default shared by all tools. It applies the other values in catalog order, with one entry per changed reversible setting; a refused step stops the reset, and earlier successful steps remain undoable. If earlier steps completed, the tab reset reports `Failed` rather than claiming that a stale request changed nothing; the log keeps the refused step's result.
-- `settings.alwaysOnTop` and `app.alwaysOnTop` are aliases for one non-journaled window-state operation. `harmony.romanNumerals` changes `settings.showRomanNumerals` through the same adapter as Settings and records a Settings entry, not a song edit. These commands do not require the captured song to remain open. The shared color-edit gate still prevents overlapping setting changes.
+- `settings.alwaysOnTop` and `app.alwaysOnTop` are aliases for one non-journaled window-state operation. `harmony.romanNumerals` changes `settings.showRomanNumerals` and records a Settings entry, not a song edit. Both toggles pass a Boolean value through `ApplySequencerSetting` and notify the canonical Settings row once on `Done`, just like `settings.set`. They do not require the captured song to remain open. The shared color-edit gate still prevents overlapping setting changes.
 
 ### 6.5 Text boxes and layouts
 
@@ -388,15 +395,15 @@ These are what screen readers, UI tests and the measuring script use to find con
 
 ## 9. Who owns which MainWindow file
 
-There are 105 `MainWindow*.cpp` partial files. Each has one owning session, listed in full in [partial-ownership.md](partial-ownership.md) (made from `ledger-map.psd1`). The coordinator accepted this split. To change an owner, change the map and run the generator again.
+There are 107 `MainWindow*.cpp` partial files. Each has one owning session, listed in full in [partial-ownership.md](partial-ownership.md) (made from `ledger-map.psd1`). The coordinator accepted this split. To change an owner, change the map and run the generator again.
 
 | Owner | Role | Files | Examples |
 | --- | --- | ---: | --- |
-| B | Shell and integration | 9 | `MainWindow.xaml(.cpp)`, `Dialogs`, `Plates`, `KeyRouting`, `ShellKeys`, `ShellClose`, `ShellCommands`, `ShellMenu`, `ShellSettings` |
+| B | Shell and integration | 10 | `MainWindow.xaml(.cpp)`, `Dialogs`, `Plates`, `KeyRouting`, `ShellKeys`, `ShellClose`, `ShellCommands`, `ShellMenu`, `ShellSettings`, `ShellDialogs` |
 | C | Application and commands | 38 | `Commands`, `Document`, `Recent`, `AutoSave`, `Import`, `Playback`, `Arrange`, `Track`, `Automation`, `Harmony`, `Chord*`, `LiveChords`, `Remote`, `Performance` |
 | D | Settings and shortcuts | 6 | `Style`, `NoteNames`, `Studio`, `Clock`, `Ports`, `TransposeSource` |
 | E | Clip editors | 38 | `ClipEditorTabs`, `RollView`, `NoteEdits`, `Pattern*`, `Strum*`, `Block*`, `Arpeggiator*`, `Generator*`, `Life`, `Lyrics` |
-| F | Mixer, Event list and Stage view | 14 | `Mixer*`, `EventList`, `Stage`, `Setlist`, `Intensity`, `MuteGroups`, `PerformanceStates`, `Effects`, `SceneThen`, `LiveControls` |
+| F | Mixer, Event list and Stage view | 15 | `Mixer*`, `EventList`, `Stage`, `StagePane`, `Setlist`, `Intensity`, `MuteGroups`, `PerformanceStates`, `Effects`, `SceneThen`, `LiveControls` |
 
 How ownership works:
 
@@ -496,7 +503,47 @@ D's settings catalog extends the adapter to every gear setting and Always on top
 
 `CreateShellMenu` builds the six native menus from mapped command IDs. Names, enablement and shortcut labels come from the command bindings and registry. Menu activation retains the originating root, pane, selection and native text lease before focus moves; switching between menus keeps that capture. Each command control uses `<commandId>@menu.main`. This producer is compiled but not attached yet. The existing menu remains available until the docking shell and the remaining pane commands are ready. Keyboard, pointer, accessibility and overlapping-dialog behavior have not been checked at runtime.
 
-The private Event list, Mixer and Stage method declarations and pending-edit resource are registered separately at `a4b13ba121bd0ae5aa0c97204d8df5f339bc84f5`. They do not activate the panes. B owns open, hide, float and host lookup; F owns content and held-input cleanup. Pending edits must finish before close or song-switch decisions. Stage presentation must leave full screen before normal layout bounds are captured, without forgetting whether reopening should restore full screen. The actual adapters and lifecycle connections remain pending.
+The Event list, Mixer and Stage adapters and their private declarations are integrated as source. They do not activate the panes. B owns open, hide, float and host lookup; F owns retained content and held-input cleanup. Pending edits must finish before close or song-switch decisions. A Stage host being hidden, moved or removed must first leave full screen. Ordinary geometry snapshots instead keep its remembered normal placement while `StagePresentationOwnsBounds()` is true; merely saving a layout must not exit full screen. Shared transition hooks and the combined Release consumer build are now integrated; shell composition and runtime checks remain pending.
+
+The menu hierarchy places Settings under Edit, Remote control under Sequence, and the transport actions under Sequence > Transport. Unavailable future features are not added as inactive entries. Always on top has one Boolean Settings row under Appearance > Window and uses the existing non-journaled adapter path.
+
+### 9.5 Common modal services and final close
+
+`MainWindowShellDialogs` owns the explicit-root text and native file services. `ShowTextPromptInRoot` retains the originating root and document, preserves Enter, Escape and trimming, and checks both before accepting text. `ShowFileDialogInRoot` uses the HWND belonging to that root, checks its lease after the native modal loop, and returns a command result plus an output path. Unknown or retired roots never fall back to the main window. Person cancellation is quiet; failures are logged and shown once. Legacy signatures delegate to these services with their existing main-window origin. The network-folder timeout is preserved. Floating callers must use the explicit-root methods and retain their own object or setlist guards.
+
+Close checks pending Event list and Mixer drafts before deciding whether the song is dirty, after a Save/Discard answer, and again at the actual close boundary. A completed background write does not bypass that last check. If finishing a draft makes the song dirty, normal close revisits saving; explicit Discard remains a separate choice. Stage normal presentation is restored before teardown, and physical Mixer holds are released only after close is accepted. These consumers and the common modal services have compile-only evidence; interactive checks remain pending.
+
+C's source checkpoint `4883e17c379de4664291f62c00cdc391abebebdd` rechecks pending drafts after a background save returns and before recording saved state. Refusal leaves that bookkeeping unchanged and does not approve closing. The final shell close check remains independent of this save check. Undo and Redo pass `false` to Mixer cleanup so they reset touch displays without releasing physical holds. Boolean settings aliases use the catalog conversion/apply path, and the five native edit commands carry the registry's standard-command metadata. These sources are covered by the combined Release x64 and ARM64 app and test-DLL build. The shared-lease fake fixture remains unchanged. No executable ran.
+
+### 9.6 Reopening closed floating panes
+
+The shared layout model retains a closed floating pane's monitor-aware normal placement, window name and pin. Reopening beside a still-open neighbor does not move that host. When the old host is gone, reopening creates a floating host from the retained values and lets other closed panes from that host join it. Optional `closed` entries in the existing layout format persist these hints; old layouts without them keep their existing fallback. The host still fits restored placement to the monitors currently available. This is layout state, not song state or a second app-specific placement file.
+
+This prerequisite is isolated in `f35354e92fccb8c97f6a3a93ba87d4803e953b48`. The model, docking view and test DLL built for Release and Debug on x64 and ARM64. Six focused cases are compiled but unexecuted. Shell composition must still supply normal Stage bounds while full-screen presentation owns the native rectangle.
+
+### 9.7 Shortcut and captured-dialog source intake
+
+D's shortcut catalog, store, fixed-command policy and captured Studio/transpose dialog roundtrip are applied as source. `SequencerShortcuts` and its test fixture are registered without a precompiled header. The store uses CommandKit's shared file loader; a failed existence query is an unreadable-file failure, not a missing file. The temporary app-side status query and `Unchecked` state are removed. The 29 app resource entries come from the final source's resource manifest.
+
+The Keyboard shortcuts page stays inactive until its `ShortcutsHost` supplies both policy callbacks and hosted keyboard routing uses the registry's effective shortcuts. F7/F8 remain reserved, and documented pane keys cannot be removed through conflict replacement. The captured Studio/transpose overload keeps the originating root and completion; the legacy Boolean wrapper remains for existing callers. CommandKit, ShortcutsView, their test DLLs, and the combined app and Sequencer test DLL have Release x64 and ARM64 compile/link evidence. Live keyboard checks and dialog checks remain pending.
+
+F's `ae5f0f0ac9402b1c08e5ff214a173092670166f2` supplies the captured-origin setlist and state dialogs. A hosted F7/F8 command must call `StepSetlistInRoot` with the actual originating root. The pending switch keeps the same document, setlist, entry and request through playback waits, save prompts, file picking and reads. State Save and Rename keep their own control origin. B's integration also passes the explicit document scope to the live-tempo dialog check.
+
+### 9.8 Pane helpers and host ownership
+
+`MainWindowShellPanes` implements open, hide, float, open-state and host queries against the shared manager. The manager is not created or started yet, so the existing UI remains active. A host is registered through the public appearance callback and held weakly; host lookup does not substitute the main window. Appearance cleanup releases the host's command and native-text leases before teardown. Pane failures use the shared result reporter, which keeps person cancellation quiet and respects a message already shown.
+
+Full-screen Stage needs a host containing no other panes, including collapsed panes. `FloatPaneSeparately` makes this a single candidate-layout change. It preserves the floating placement and pin, leaves peers in their original host, and keeps an already separate host unchanged. Three focused model cases compile into the rebuilt test DLL; execution is still paused.
+
+The combined app, SettingsModel and Sequencer test DLL built in Release for x64 and ARM64 with warnings treated as errors. Source hashes, compiler flags, output hashes and executable architectures were checked. This proves compilation and linking, not startup, focus, layout transitions or feature parity.
+
+### 9.9 Shared transition hooks
+
+`a236e7ed93ecb28767be175615bce6e061ec4320` adds the shared transition and normal-placement hooks. DockingModel, DockingView and DockingTests built in Release and Debug for x64 and ARM64 on the combined integration tree, including the pending shortcut-policy tests. The hooks are not yet connected to Sequencer startup.
+
+The shell must finish affected drafts before accepting a transition. A refusal keeps its exact command result. Same-host rebuilds are not Stage host changes; host removal, movement to another host and an existing host's changed placement require the appropriate Stage preparation. Work that changes layout after a finish must be queued, not run from inside a hook.
+
+For layout load and reset, an empty `ApplyLayout` warning list does not mean success. The command adapter must record its own Apply operation and require the synchronous `transitionFinished(Completed)` result plus a normal return from `ApplyLayout`. A veto has no finish; rollback, incomplete work and exceptions fail. An exception after a Completed callback also wins over success. Unarmed Apply calls, such as the empty-window button, still use the same draft checks and explain refusals.
 
 ## 10. Decisions still open
 

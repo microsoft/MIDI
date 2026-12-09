@@ -49,7 +49,7 @@ namespace
     }
 }
 
-void SequencerSettingsCatalogTests::AddsEveryRowButAlwaysOnTop()
+void SequencerSettingsCatalogTests::AddsEveryGearAndWindowRow()
 {
     settingskit::Catalog catalog{};
     VERIFY_IS_TRUE(AddSequencerSettings(catalog, EchoKey));
@@ -67,6 +67,7 @@ void SequencerSettingsCatalogTests::AddsEveryRowButAlwaysOnTop()
 
     for (auto const& [id, area, custom] : std::initializer_list<std::tuple<wchar_t const*, wchar_t const*, wchar_t const*>>{
         { settingsids::StyleTab, settingsids::AppearanceArea, settingsids::StylePage },
+        { settingsids::WindowTab, settingsids::AppearanceArea, L"" },
         { settingsids::TimelineTab, settingsids::EditingArea, L"" },
         { settingsids::NoteNamesTab, settingsids::EditingArea, settingsids::NoteNamesPage },
         { settingsids::KeyAndChordsTab, settingsids::EditingArea, L"" },
@@ -84,11 +85,8 @@ void SequencerSettingsCatalogTests::AddsEveryRowButAlwaysOnTop()
     for (auto const& definition : AppearanceSettingsCatalog())
     {
         auto const setting = catalog.Find(definition.Key);
-        VERIFY_ARE_EQUAL(HasSequencerSettingRow(definition.Setting), setting != nullptr);
-        if (!setting)
-        {
-            continue;
-        }
+        VERIFY_IS_TRUE(HasSequencerSettingRow(definition.Setting));
+        VERIFY_IS_NOT_NULL(setting);
         ++rows;
         VERIFY_ARE_EQUAL(std::wstring{ definition.NameResourceKey }, setting->label);
         VERIFY_IS_TRUE(setting->kind == SequencerSettingKind(definition.Setting));
@@ -99,9 +97,8 @@ void SequencerSettingsCatalogTests::AddsEveryRowButAlwaysOnTop()
             VERIFY_ARE_EQUAL(std::wstring{ definition.Choices[index].NameResourceKey }, setting->choices[index].label);
         }
     }
-    VERIFY_ARE_EQUAL(AppearanceSettingsCatalog().size() - 1, rows);
+    VERIFY_ARE_EQUAL(AppearanceSettingsCatalog().size(), rows);
     VERIFY_ARE_EQUAL(rows, SettingCount(catalog));
-    VERIFY_IS_NULL(catalog.Find(L"settings.alwaysOnTop"));
 
     // Defaults match AppSettings' and middle C's own.
     VERIFY_IS_TRUE(catalog.Find(L"settings.style")->defaultValue == Value(L"night-drive"));
@@ -109,6 +106,8 @@ void SequencerSettingsCatalogTests::AddsEveryRowButAlwaysOnTop()
     VERIFY_IS_TRUE(catalog.Find(L"settings.windowBackdrop")->defaultValue == Value(L"solid"));
     VERIFY_IS_TRUE(catalog.Find(L"settings.useCustomBackgroundColor")->defaultValue == Value(false));
     VERIFY_IS_TRUE(catalog.Find(L"settings.backgroundColorArgb")->defaultValue == Value(L"#FF202020"));
+    VERIFY_IS_TRUE(catalog.Find(L"settings.alwaysOnTop")->defaultValue == Value(false));
+    VERIFY_ARE_EQUAL(std::wstring{ L"AlwaysOnTopHelp" }, catalog.Find(L"settings.alwaysOnTop")->description);
     VERIFY_IS_TRUE(catalog.Find(L"settings.timelineScrollBar")->defaultValue == Value(L"overview"));
     VERIFY_IS_TRUE(catalog.Find(L"settings.timelineScrollBarPlace")->defaultValue == Value(L"bottom"));
     VERIFY_IS_TRUE(catalog.Find(L"settings.noteNames")->defaultValue == Value(L"followKey"));
@@ -128,6 +127,7 @@ void SequencerSettingsCatalogTests::AddsEveryRowButAlwaysOnTop()
     VERIFY_ARE_EQUAL(std::wstring{ L"MiddleCHeader" }, catalog.Find(L"settings.middleCDefault")->group);
     for (auto const& [key, tab] : std::initializer_list<std::pair<wchar_t const*, wchar_t const*>>{
         { L"settings.style", settingsids::StyleTab },
+        { L"settings.alwaysOnTop", settingsids::WindowTab },
         { L"settings.timelineScrollBarPlace", settingsids::TimelineTab },
         { L"settings.middleCDefault", settingsids::NoteNamesTab },
         { L"settings.showRomanNumerals", settingsids::KeyAndChordsTab },
@@ -141,7 +141,7 @@ void SequencerSettingsCatalogTests::AddsEveryRowButAlwaysOnTop()
 
 void SequencerSettingsCatalogTests::MissingTextOrDuplicatesAddNothing()
 {
-    for (auto const missing : { L"SettingsAreaMidi", L"SettingsTabSaving", L"AutoSaveHeader", L"MiddleCHeader", L"NoteNamesCustom" })
+    for (auto const missing : { L"SettingsAreaMidi", L"SettingsTabSaving", L"SettingsTabWindow", L"AlwaysOnTopName", L"AutoSaveHeader", L"MiddleCHeader", L"NoteNamesCustom" })
     {
         settingskit::Catalog catalog{};
         auto const localize = [missing](std::wstring_view key)
@@ -210,6 +210,8 @@ void SequencerSettingsCatalogTests::ModelValuesRoundTripAndRejectMisfits()
     roundTrip(AppearanceSetting::MiddleCDefault, L"3", Value(L"c3"));
     roundTrip(AppearanceSetting::DefaultOutput, L"4:id:1Synth  ", Value(L"4:id:1Synth  "));
     roundTrip(AppearanceSetting::ShowAssistant, L"1", Value(true));
+    roundTrip(AppearanceSetting::AlwaysOnTop, L"0", Value(false));
+    roundTrip(AppearanceSetting::AlwaysOnTop, L"1", Value(true));
 
     auto const& color = Definition(AppearanceSetting::BackgroundColorArgb);
     VERIFY_ARE_EQUAL(std::wstring{ L"4280295456" }, FromSequencerModelValue(color, Value(L"#ff202020")).value());
@@ -233,6 +235,7 @@ void SequencerSettingsCatalogTests::ModelValuesRoundTripAndRejectMisfits()
     VERIFY_IS_FALSE(FromSequencerModelValue(flats, Value(L"26")).has_value());
 
     VERIFY_IS_FALSE(FromSequencerModelValue(Definition(AppearanceSetting::AutoSave), Value(int64_t{ 1 })).has_value());
+    VERIFY_IS_FALSE(FromSequencerModelValue(Definition(AppearanceSetting::AlwaysOnTop), Value(L"true")).has_value());
     VERIFY_IS_FALSE(FromSequencerModelValue(Definition(AppearanceSetting::Theme), Value(L"Dark")).has_value());
     VERIFY_IS_FALSE(FromSequencerModelValue(Definition(AppearanceSetting::Theme), Value(int64_t{ 2 })).has_value());
     VERIFY_IS_FALSE(FromSequencerModelValue(Definition(AppearanceSetting::Style), Value(L"Bad Style")).has_value());
@@ -333,6 +336,84 @@ void SequencerSettingsCatalogTests::StoreReadsAndWritesThroughTheAdapter()
     adapter.reset();
     VERIFY_THROWS(store.Get(L"settings.theme"), std::logic_error);
     VERIFY_THROWS(BindSequencerSettings(store, {}), std::invalid_argument);
+}
+
+void SequencerSettingsCatalogTests::WindowRowUsesSharedGateWithoutHistory()
+{
+    Sequence song{};
+    UndoStack undo{};
+    EditJournal journal{ undo };
+    UndoStack otherUndo{};
+    EditJournal otherJournal{ otherUndo };
+    FakeAppearance settings{};
+    auto adapter = std::make_shared<AppearanceSettingsAdapter>(journal, settings.Access());
+    AppearanceSettingsAdapter otherAdapter{ otherJournal, settings.Access() };
+
+    settingskit::Catalog catalog{};
+    VERIFY_IS_TRUE(AddSequencerSettings(catalog, EchoKey));
+    settingskit::Store store{ catalog };
+    BindSequencerSettings(store, [&adapter]() { return adapter; });
+
+    // Window preferences don't consume the redo left by a reversible setting.
+    VERIFY_IS_TRUE(adapter->Change(L"settings.theme", L"2").IsDone());
+    VERIFY_IS_TRUE(journal.Undo(song, adapter.get()).Result.IsDone());
+    VERIFY_IS_FALSE(Definition(AppearanceSetting::AlwaysOnTop).Journaled);
+    VERIFY_IS_TRUE(store.Get(L"settings.alwaysOnTop") == Value(false));
+    VERIFY_IS_TRUE(store.IsDefault(L"settings.alwaysOnTop"));
+
+    size_t changes{ 0 };
+    (void)store.AddListener([&changes](std::wstring const& id)
+    {
+        VERIFY_ARE_EQUAL(std::wstring{ L"settings.alwaysOnTop" }, id);
+        ++changes;
+    });
+
+    auto const refreshes = settings.Refreshes;
+    store.Set(L"settings.alwaysOnTop", Value(true));
+    VERIFY_ARE_EQUAL(std::wstring{ L"1" }, settings.Values.at(AppearanceSetting::AlwaysOnTop));
+    VERIFY_IS_TRUE(settings.LastRefreshed == AppearanceSetting::AlwaysOnTop);
+    VERIFY_ARE_EQUAL(refreshes + 1, settings.Refreshes);
+    VERIFY_IS_FALSE(store.IsDefault(L"settings.alwaysOnTop"));
+    VERIFY_ARE_EQUAL(size_t{ 1 }, changes);
+    VERIFY_ARE_EQUAL(size_t{ 0 }, journal.UndoEntryCount());
+    VERIFY_IS_TRUE(journal.CanRedo());
+    VERIFY_IS_TRUE(adapter->ApplyIfUnchanged(L"settings.alwaysOnTop", L"1", L"0") == SettingApplyResult::Gone);
+
+    // An edit in another window blocks both commands and the Settings store.
+    AppearanceEditToken token{};
+    VERIFY_IS_TRUE(otherAdapter.BeginColorEdit(token).IsDone());
+    auto const writes = settings.Writes;
+    auto const blocked = ApplySequencerSetting(*adapter, L"settings.alwaysOnTop", Value(false));
+    VERIFY_IS_TRUE(blocked.Status == CommandStatus::NotAvailable);
+    VERIFY_ARE_EQUAL(std::wstring{ GestureMessageKey }, blocked.MessageKey);
+    VERIFY_THROWS(store.Reset(L"settings.alwaysOnTop"), std::runtime_error);
+    VERIFY_ARE_EQUAL(writes, settings.Writes);
+    VERIFY_ARE_EQUAL(size_t{ 1 }, changes);
+    VERIFY_IS_TRUE(otherAdapter.CancelColorEdit(token).IsDone());
+
+    store.Reset(L"settings.alwaysOnTop");
+    VERIFY_ARE_EQUAL(std::wstring{ L"0" }, settings.Values.at(AppearanceSetting::AlwaysOnTop));
+    VERIFY_ARE_EQUAL(size_t{ 2 }, changes);
+    auto const resetWrites = settings.Writes;
+    store.Reset(L"settings.alwaysOnTop");
+    VERIFY_THROWS(store.Set(L"settings.alwaysOnTop", Value(L"true")), std::runtime_error);
+    VERIFY_ARE_EQUAL(resetWrites, settings.Writes);
+    VERIFY_ARE_EQUAL(size_t{ 2 }, changes);
+
+    // Failure restores the old preference and does not report a successful change.
+    settings.FailRefresh = true;
+    VERIFY_THROWS(store.Set(L"settings.alwaysOnTop", Value(true)), std::runtime_error);
+    VERIFY_ARE_EQUAL(std::wstring{ L"0" }, settings.Values.at(AppearanceSetting::AlwaysOnTop));
+    VERIFY_ARE_EQUAL(size_t{ 2 }, changes);
+    VERIFY_IS_FALSE(adapter->ColorEditActive());
+
+    settings.Values.at(AppearanceSetting::AlwaysOnTop) = L"1";
+    VERIFY_IS_TRUE(store.Get(L"settings.alwaysOnTop") == Value(true));
+    store.Reset(L"settings.alwaysOnTop");
+    VERIFY_ARE_EQUAL(std::wstring{ L"0" }, settings.Values.at(AppearanceSetting::AlwaysOnTop));
+    VERIFY_ARE_EQUAL(size_t{ 3 }, changes);
+    VERIFY_ARE_EQUAL(size_t{ 0 }, journal.UndoEntryCount());
+    VERIFY_IS_TRUE(journal.CanRedo());
 }
 
 void SequencerSettingsCatalogTests::SetKeepsTheAdapterThroughAReentrantClose()

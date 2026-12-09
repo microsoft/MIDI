@@ -816,14 +816,22 @@ namespace winrt::midisequencer::implementation
                 return false;
             }
 
-            if (m_closeConfirmed)
-            {
-                return true;
-            }
-
             if (m_askingToClose)
             {
                 return false;
+            }
+
+            auto prepared = PrepareSongTransition();
+            if (!prepared.IsDone())
+            {
+                ReportShellDialogResult(prepared);
+                CompleteWindowCloseRequest(std::move(prepared));
+                return false;
+            }
+
+            if (m_closeConfirmed)
+            {
+                return true;
             }
 
             // What's being recorded goes into the sequence, so closing can ask about it.
@@ -909,6 +917,17 @@ namespace winrt::midisequencer::implementation
                 co_return;
             }
 
+            if (result == controls::ContentDialogResult::Primary || result == controls::ContentDialogResult::Secondary)
+            {
+                auto prepared = PrepareSongTransition();
+                if (!prepared.IsDone())
+                {
+                    ReportShellDialogResult(prepared);
+                    CompleteWindowCloseRequest(std::move(prepared));
+                    co_return;
+                }
+            }
+
             if (result == controls::ContentDialogResult::Primary)
             {
                 // To its file when it has one that saves (saving by itself is off). Otherwise under
@@ -920,7 +939,7 @@ namespace winrt::midisequencer::implementation
             else if (result == controls::ContentDialogResult::Secondary)
             {
                 m_closeConfirmed = true;
-                CloseApprovedWindow();
+                CloseApprovedWindow(true);
             }
             else
             {
@@ -934,10 +953,35 @@ namespace winrt::midisequencer::implementation
             ReportWindowCloseFailure();
         }
     }
-    void MainWindow::CloseApprovedWindow() noexcept
+    _Use_decl_annotations_
+    void MainWindow::CloseApprovedWindow(bool discard) noexcept
     {
         try
         {
+            auto prepared = PrepareSongTransition();
+            if (!prepared.IsDone())
+            {
+                ReportShellDialogResult(prepared);
+                CompleteWindowCloseRequest(std::move(prepared));
+                return;
+            }
+            FlushGeneratorText();
+            if (!discard && m_dirty)
+            {
+                m_closeConfirmed = false;
+                if (!ReadyToClose()) { return; }
+                m_closeConfirmed = true;
+            }
+
+            prepared = PrepareStageHostChange(true);
+            if (!prepared.IsDone())
+            {
+                ReportShellDialogResult(prepared);
+                CompleteWindowCloseRequest(std::move(prepared));
+                return;
+            }
+
+            ReleaseMixerControls();
             Close();
         }
         catch (...)
@@ -1088,6 +1132,13 @@ namespace winrt::midisequencer::implementation
                 {
                     std::wstring const path{ file.Path() };
                     auto const extension = std::filesystem::path{ path }.extension().wstring();
+
+                    auto prepared = PrepareSongTransition();
+                    if (!prepared.IsDone())
+                    {
+                        ReportShellDialogResult(prepared);
+                        co_return;
+                    }
 
                     if (_wcsicmp(extension.c_str(), L".midisequence") == 0)
                     {

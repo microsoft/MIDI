@@ -265,6 +265,18 @@ namespace winrt::midisequencer::implementation
                 co_return;
             }
 
+            auto prepared = PrepareSongTransition();
+            if (!prepared.IsDone())
+            {
+                complete(std::move(prepared));
+                co_return;
+            }
+            if (!StillApplies(L"file.importCapture", timing, &applicable))
+            {
+                complete(std::move(applicable));
+                co_return;
+            }
+
             seq::ChangeList changes{};
             auto const tracksBefore = TracksBeforeEdit();
             auto const objectsBefore = seq::CaptureCommandObjectIds(m_doc);
@@ -787,6 +799,12 @@ namespace winrt::midisequencer::implementation
     {
         try
         {
+            auto prepared = PrepareSongTransition();
+            if (!prepared.IsDone())
+            {
+                return prepared;
+            }
+
             seq::ChangeList changes{};
 
             auto const tracksBefore = TracksBeforeEdit();

@@ -10615,6 +10615,15 @@ Other events it plays: {2}</value>
   <data name="CommandNotAvailablePendingEventList" xml:space="preserve">
     <value>Finish or cancel the Event list edit before continuing.</value>
   </data>
+  <data name="CommandNotAvailablePendingMixerOffset" xml:space="preserve">
+    <value>Finish or cancel the playback offset in the Mixer before continuing.</value>
+  </data>
+  <data name="CommandFailedFileDialog" xml:space="preserve">
+    <value>The file dialog couldn't finish. Try again.</value>
+  </data>
+  <data name="CommandFailedTextPrompt" xml:space="preserve">
+    <value>The text dialog couldn't finish. Try again.</value>
+  </data>
   <data name="CommandFailedRemoteControlDialog" xml:space="preserve">
     <value>The remote control dialog couldn't finish. Try again.</value>
   </data>
@@ -10638,6 +10647,12 @@ Other events it plays: {2}</value>
   </data>
   <data name="AlwaysOnTopName" xml:space="preserve">
     <value>Always on top</value>
+  </data>
+  <data name="AlwaysOnTopHelp" xml:space="preserve">
+    <value>Keep the Sequencer window above other windows.</value>
+  </data>
+  <data name="SettingsTabWindow" xml:space="preserve">
+    <value>Window</value>
   </data>
   <data name="SettingsAreaEditing" xml:space="preserve">
     <value>Editing and display</value>
@@ -10716,5 +10731,121 @@ Other events it plays: {2}</value>
   </data>
   <data name="CommandNotAvailableSettings" xml:space="preserve">
     <value>Settings aren't ready yet.</value>
+  </data>
+  <data name="SettingsAreaKeyboard" xml:space="preserve">
+    <value>Keyboard</value>
+    <comment>Settings area title.</comment>
+  </data>
+  <data name="SettingsTabShortcuts" xml:space="preserve">
+    <value>Keyboard shortcuts</value>
+    <comment>Settings tab title.</comment>
+  </data>
+  <data name="ShortcutPlaceWindow" xml:space="preserve">
+    <value>Everywhere</value>
+    <comment>Documented shortcut location.</comment>
+  </data>
+  <data name="ShortcutPlaceTrackView" xml:space="preserve">
+    <value>Track view</value>
+    <comment>Documented shortcut location.</comment>
+  </data>
+  <data name="ShortcutPlaceTimelineBar" xml:space="preserve">
+    <value>Bar under the timeline</value>
+    <comment>Documented shortcut location.</comment>
+  </data>
+  <data name="ShortcutPlaceClipLauncher" xml:space="preserve">
+    <value>Clip launcher</value>
+    <comment>Documented shortcut location.</comment>
+  </data>
+  <data name="ShortcutPlaceStageView" xml:space="preserve">
+    <value>Stage view</value>
+    <comment>Documented shortcut location.</comment>
+  </data>
+  <data name="ShortcutPlaceTrackFlag" xml:space="preserve">
+    <value>A track's M or S</value>
+    <comment>Documented shortcut location.</comment>
+  </data>
+  <data name="ShortcutPlaceIntensityAndVariation" xml:space="preserve">
+    <value>Intensity or Variation</value>
+    <comment>Documented shortcut location.</comment>
+  </data>
+  <data name="ShortcutPlaceClipEditor" xml:space="preserve">
+    <value>Clip editor</value>
+    <comment>Documented shortcut location.</comment>
+  </data>
+  <data name="ShortcutPlacePatternEditor" xml:space="preserve">
+    <value>Pattern editor</value>
+    <comment>Documented shortcut location.</comment>
+  </data>
+  <data name="ShortcutPlaceKeyAndChords" xml:space="preserve">
+    <value>Key and chords row</value>
+    <comment>Documented shortcut location.</comment>
+  </data>
+  <data name="ShortcutPlaceEventList" xml:space="preserve">
+    <value>Event list</value>
+    <comment>Documented shortcut location.</comment>
+  </data>
+  <data name="ShortcutPlaceStrumLane" xml:space="preserve">
+    <value>Strum lane</value>
+    <comment>Documented shortcut location.</comment>
+  </data>
+  <data name="ShortcutNoteFootswitch" xml:space="preserve">
+    <value>F7 and F8 step through the setlist, so they can't run another command.</value>
+    <comment>Shown for F7/F8 without Ctrl, including Shift or Alt.</comment>
+  </data>
+  <data name="ShortcutNoteLeftOutInStageView" xml:space="preserve">
+    <value>This shortcut won't run while Stage view has focus.</value>
+    <comment>Informational note; does not refuse assignment.</comment>
+  </data>
+  <data name="ShortcutNotePartKeepsKey" xml:space="preserve">
+    <value>In {0}, the focused control uses this key instead.</value>
+    <comment>{0} is the localized focused-part name. Informational note.</comment>
+  </data>
+  <data name="ShortcutNoteTakesDocumentedKey" xml:space="preserve">
+    <value>In {0}, this shortcut would take {1} from its existing action.</value>
+    <comment>{0} is the localized place; {1} is the documented key.</comment>
+  </data>
+  <data name="ShortcutPartOwnKeys" xml:space="preserve">
+    <value>controls with their own keys</value>
+    <comment>FocusedPart::OwnKeys.</comment>
+  </data>
+  <data name="ShortcutPartPageKeys" xml:space="preserve">
+    <value>controls with page and arrow keys</value>
+    <comment>FocusedPart::PageKeys.</comment>
+  </data>
+  <data name="ShortcutPartTimeline" xml:space="preserve">
+    <value>the track view and Key and chords row</value>
+    <comment>FocusedPart::Timeline.</comment>
+  </data>
+  <data name="ShortcutPartLauncher" xml:space="preserve">
+    <value>the clip launcher</value>
+    <comment>FocusedPart::Launcher.</comment>
+  </data>
+  <data name="ShortcutPartClipEditor" xml:space="preserve">
+    <value>the clip editor</value>
+    <comment>FocusedPart::ClipEditor.</comment>
+  </data>
+  <data name="ShortcutPartPatternEditor" xml:space="preserve">
+    <value>the pattern editor</value>
+    <comment>FocusedPart::PatternEditor.</comment>
+  </data>
+  <data name="ShortcutPartStagePad" xml:space="preserve">
+    <value>a Stage view pad</value>
+    <comment>FocusedPart::StagePad.</comment>
+  </data>
+  <data name="ShortcutPartTrackFlag" xml:space="preserve">
+    <value>a track's M or S</value>
+    <comment>FocusedPart::TrackFlag.</comment>
+  </data>
+  <data name="ShortcutFileUnreadable" xml:space="preserve">
+    <value>Keyboard shortcuts couldn't be loaded. {0} Your current shortcuts are unchanged. Before saving, the app will keep a copy as {1}.</value>
+    <comment>{0} is CommandKit's detail; {1} is UnreadableCopy(). Also covers an existence-query error.</comment>
+  </data>
+  <data name="ShortcutFileCopyFailed" xml:space="preserve">
+    <value>The unreadable keyboard shortcuts file couldn't be copied. Nothing was saved. {0}</value>
+    <comment>{0} is Detail(); log Error() as well.</comment>
+  </data>
+  <data name="ShortcutFileWriteFailed" xml:space="preserve">
+    <value>Keyboard shortcut changes couldn't be saved. {0}</value>
+    <comment>{0} is CommandKit's detail.</comment>
   </data>
 </root>

@@ -6,7 +6,7 @@ This file is made by `New-FeatureLedger.ps1`. Do not edit it by hand.
 
 | Family | Title | Total | xaml-handler | xaml-accelerator | key | code-menu | resw-menu | resw-undo | setting | remote | generator | hand |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| F01 | Documents | 20 | 9 | 5 | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 2 |
+| F01 | Documents | 21 | 9 | 5 | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 3 |
 | F02 | Imports | 8 | 6 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 |
 | F03 | Exports | 4 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | F04 | Track organization | 39 | 16 | 0 | 1 | 10 | 1 | 10 | 0 | 0 | 0 | 1 |
@@ -32,15 +32,15 @@ This file is made by `New-FeatureLedger.ps1`. Do not edit it by hand.
 | F24 | Event list | 4 | 1 | 1 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 |
 | F25 | Clipboard | 29 | 1 | 0 | 3 | 6 | 0 | 8 | 0 | 0 | 0 | 11 |
 | F26 | Provenance | 3 | 1 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 |
-| F27 | Application behavior | 65 | 5 | 0 | 2 | 1 | 0 | 17 | 11 | 0 | 0 | 29 |
-| Total | | 778 | 147 | 6 | 62 | 180 | 18 | 181 | 60 | 26 | 13 | 85 |
+| F27 | Application behavior | 66 | 5 | 0 | 2 | 2 | 0 | 17 | 11 | 0 | 0 | 29 |
+| Total | | 780 | 147 | 6 | 62 | 181 | 18 | 181 | 60 | 26 | 13 | 86 |
 
 ## Rows by owner
 
 | Owner | Role | Rows |
 | --- | --- | ---: |
-| B | Shell and integration | 54 |
-| C | Application and commands | 326 |
+| B | Shell and integration | 55 |
+| C | Application and commands | 327 |
 | D | Settings and shortcuts | 67 |
 | E | Clip editors | 248 |
 | F | Mixer, Event list and Stage view | 83 |
@@ -49,7 +49,7 @@ This file is made by `New-FeatureLedger.ps1`. Do not edit it by hand.
 
 | Status | Rows |
 | --- | ---: |
-| not yet checked | 778 |
+| not yet checked | 780 |
 | checked in old UI | 0 |
 | checked in new UI | 0 |
 | not applicable | 0 |
@@ -60,8 +60,8 @@ Where each row's command ID comes from. `auto` and `curated` IDs are candidates.
 
 | Source | Rows |
 | --- | ---: |
-| auto | 599 |
-| curated | 102 |
+| auto | 600 |
+| curated | 103 |
 | mapped | 77 |
 
 | Mapped ID | Operation | Rows |
@@ -127,11 +127,11 @@ None.
 
 ## Resource keys not found by the scanner
 
-The scanner didn't find 276 of 3451 keys in Resources.resw in any source file or x:Uid. That doesn't mean they're unused: code can build a key name at run time and look it up. Don't remove them because of this list. They're listed so they aren't lost, and they aren't part of the ledger.
+The scanner didn't find 275 of 3485 keys in Resources.resw in any source file or x:Uid. That doesn't mean they're unused: code can build a key name at run time and look it up. Don't remove them because of this list. They're listed so they aren't lost, and they aren't part of the ledger.
 
-`BlockRhythmBarHelp`, `BlockRhythmBeatHelp`, `BlockRhythmChordChangeHelp`, `BlockRhythmPatternHelp`, `BlockRhythmStepHelp`, `BlockVoicingAsWrittenHelp`, `BlockVoicingCloseHelp`, `BlockVoicingDrop2Help`, `BlockVoicingOpenHelp`, `CommandNotAvailablePendingEventList`, `ControllerName1`, `ControllerName10`, `ControllerName11`, `ControllerName2`, `ControllerName4`, `ControllerName5`, `ControllerName64`, `ControllerName65`, `ControllerName66`, `ControllerName67`, `ControllerName7`, `ControllerName71`, `ControllerName72`, `ControllerName73`, `ControllerName74`, `ControllerName8`, `ControllerName91`, `ControllerName93`, `ControllerName94`, `DecodeLabelAttribute`, `DecodeLabelBank`, `DecodeLabelBend`, `DecodeLabelBytes`, `DecodeLabelController`, `DecodeLabelForm`, `DecodeLabelFrame`, `DecodeLabelFunctionBlock`, `DecodeLabelIndex`, `DecodeLabelKeySignature`, `DecodeLabelName`
+`BlockRhythmBarHelp`, `BlockRhythmBeatHelp`, `BlockRhythmChordChangeHelp`, `BlockRhythmPatternHelp`, `BlockRhythmStepHelp`, `BlockVoicingAsWrittenHelp`, `BlockVoicingCloseHelp`, `BlockVoicingDrop2Help`, `BlockVoicingOpenHelp`, `ControllerName1`, `ControllerName10`, `ControllerName11`, `ControllerName2`, `ControllerName4`, `ControllerName5`, `ControllerName64`, `ControllerName65`, `ControllerName66`, `ControllerName67`, `ControllerName7`, `ControllerName71`, `ControllerName72`, `ControllerName73`, `ControllerName74`, `ControllerName8`, `ControllerName91`, `ControllerName93`, `ControllerName94`, `DecodeLabelAttribute`, `DecodeLabelBank`, `DecodeLabelBend`, `DecodeLabelBytes`, `DecodeLabelController`, `DecodeLabelForm`, `DecodeLabelFrame`, `DecodeLabelFunctionBlock`, `DecodeLabelIndex`, `DecodeLabelKeySignature`, `DecodeLabelName`, `DecodeLabelNote`
 
-And 236 more.
+And 235 more.
 
 ## Notes
 

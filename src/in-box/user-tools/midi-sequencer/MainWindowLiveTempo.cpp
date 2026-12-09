@@ -146,8 +146,16 @@ namespace winrt::midisequencer::implementation
         Describe(tempoTo, L"TempoToButton", L"TempoToTip");
         tempoTo.Click([weak, weakFlyout](auto&&, auto&&)
         {
-            if (auto f = weakFlyout.get()) { f.Hide(); }
-            if (auto strong = weak.get()) { strong->PromptForTempoRamp(); }
+            try
+            {
+                if (auto f = weakFlyout.get())
+                {
+                    auto const origin = f.Target();
+                    f.Hide();
+                    if (auto strong = weak.get()) { strong->PromptForTempoRamp(origin); }
+                }
+            }
+            MIDIAPP_CATCH_AND_LOG(L"Unable to open the live tempo dialog.")
         });
         ramps.Children().Append(tempoTo);
 
@@ -263,7 +271,7 @@ namespace winrt::midisequencer::implementation
         controls::Grid::SetRow(m_stageTempoTo, 1);
         m_stageTempoTo.Click([weak](auto&&, auto&&)
         {
-            if (auto strong = weak.get()) { strong->PromptForTempoRamp(); }
+            if (auto strong = weak.get()) { strong->PromptForTempoRamp(strong->m_stageTempoTo); }
         });
         grid.Children().Append(m_stageTempoTo);
 
@@ -294,7 +302,8 @@ namespace winrt::midisequencer::implementation
 
     // ---------------------------------------------------------------- Tempo to…
 
-    winrt::fire_and_forget MainWindow::PromptForTempoRamp()
+    _Use_decl_annotations_
+    winrt::fire_and_forget MainWindow::PromptForTempoRamp(xaml::FrameworkElement origin)
     {
         auto strong = get_strong();
 
@@ -302,6 +311,23 @@ namespace winrt::midisequencer::implementation
         {
             if (m_engine == nullptr)
             {
+                co_return;
+            }
+
+            auto const root = origin ? origin.XamlRoot() : nullptr;
+            auto const context = ReadApplicationCommandContext(root);
+            auto check = [&]()
+            {
+                if (!origin || !origin.IsLoaded() || !root || origin.XamlRoot() != root ||
+                    (origin == m_stageTempoTo && ShellPanesReady() && !IsShellPaneOpen(L"pane.stage")))
+                {
+                    return seq::CommandStale(seq::StaleReason::ObjectGone);
+                }
+                return CheckDialogCommandContext(context, root, seq::DialogContextScope::Document);
+            };
+            if (auto const ready = check(); !ready.IsDone())
+            {
+                if (!m_closing) { ShowMessage(res::GetString(ready.MessageKey)); }
                 co_return;
             }
 
@@ -356,7 +382,8 @@ namespace winrt::midisequencer::implementation
             panel.Children().Append(help);
 
             controls::ContentDialog dialog{};
-            dialog.XamlRoot(Content().XamlRoot());
+            dialog.XamlRoot(root);
+            dialog.RequestedTheme(origin.ActualTheme());
             dialog.Title(winrt::box_value(res::GetString(L"TempoToTitle")));
             dialog.Content(panel);
             dialog.PrimaryButtonText(res::GetString(L"TempoToStart"));
@@ -365,6 +392,17 @@ namespace winrt::midisequencer::implementation
 
             if (co_await dialog.ShowAsync() != controls::ContentDialogResult::Primary || m_engine == nullptr)
             {
+                co_return;
+            }
+
+            if (auto const ready = check(); !ready.IsDone())
+            {
+                if (!m_closing) { ShowMessage(res::GetString(ready.MessageKey)); }
+                co_return;
+            }
+            if (m_engine->IsFollowing())
+            {
+                ShowMessage(res::GetString(L"LiveTempoFollowing"));
                 co_return;
             }
 

@@ -5,9 +5,8 @@
 // Further information: https://aka.ms/midi
 // ============================================================================
 
-// The event list window (design section 45): File > Event list, or Ctrl+E. The window itself is
-// shared with Windows MIDI Player (midi-app-shared\EventListWindow.h); the rows and the edits are
-// in SequenceEventList.h.
+// The Event List pane uses the same content as MIDI Player's standalone window.
+// SequenceEventList owns the mapping between the snapshot's rows and editable song objects.
 
 #include "pch.h"
 #include "MainWindow.xaml.h"
@@ -29,6 +28,7 @@ namespace winrt::midisequencer::implementation
         // The document version and tracks the list was built from. An edit is only made from a
         // list that matches the document.
         uint64_t BuiltVersion{ UINT64_MAX };
+        seq::DocumentId BuiltDocument{};
         std::vector<std::wstring> BuiltTracks{};
 
         // A change waits for others to settle before the list is built again.
@@ -37,6 +37,11 @@ namespace winrt::midisequencer::implementation
         std::chrono::steady_clock::time_point ChangedAt{};
 
         int32_t Scope{ 0 };
+
+        bool Matches(_In_ seq::AppDocument const& document) const noexcept
+        {
+            return BuiltVersion == document.Version && BuiltDocument == document.Id();
+        }
     };
 
     namespace
@@ -116,19 +121,54 @@ namespace winrt::midisequencer::implementation
     {
         try
         {
+            if (ShellPanesReady())
+            {
+                auto result = OpenShellPane(L"pane.eventList");
+                ReportShellDialogResult(result);
+                return;
+            }
             if (m_eventList != nullptr && m_eventList->Window != nullptr && m_eventList->Window->IsOpen())
             {
                 m_eventList->Window->Activate();
                 return;
             }
+            InitializeEventList(true);
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the event list.")
+    }
 
+    xaml::FrameworkElement MainWindow::CreateEventListPane()
+    {
+        if (!m_eventList || !m_eventList->Window || !m_eventList->Window->IsOpen())
+        {
+            InitializeEventList(false);
+        }
+        auto body = m_eventList->Window->Content();
+        if (!body || body.Parent() || media::VisualTreeHelper::GetParent(body))
+        {
+            throw winrt::hresult_illegal_method_call();
+        }
+        return body;
+    }
+
+    bool MainWindow::TryFinishEventListEdits() noexcept
+    {
+        auto const state = m_eventList;
+        return !state || !state->Window || state->Window->TryFinishEdits();
+    }
+
+    _Use_decl_annotations_
+    void MainWindow::InitializeEventList(bool standalone)
+    {
+        try
+        {
             auto state = std::make_shared<EventListState>();
             auto& settings = seq::AppSettings::Current();
             state->Scope = settings.ReadNamedValue(ScopeSetting, ScopeSong) == static_cast<uint32_t>(ScopeTracks) ? ScopeTracks : ScopeSong;
             m_eventList = state;
 
             midiapp::EventListOptions options{};
-            options.Owner = WindowHandle();
+            options.Owner = standalone ? WindowHandle() : nullptr;
             options.Settings = &settings;
             options.IconResourceId = IDI_APPICON;
             options.Scopes = { res::GetString(L"EventListScopeSong"), res::GetString(L"EventListScopeTracks") };
@@ -151,7 +191,7 @@ namespace winrt::midisequencer::implementation
 
             callbacks.Jump = [weak](midiapp::EventListRow const& row)
             {
-                if (auto const strong = weak.get())
+                if (auto const strong = weak.get(); strong && strong->m_eventList && strong->m_eventList->Matches(strong->m_document))
                 {
                     strong->SetPosition(row.Tick);
                 }
@@ -163,7 +203,7 @@ namespace winrt::midisequencer::implementation
                 auto const strong = weak.get();
 
                 if (strong == nullptr || strong->m_eventList == nullptr || strong->m_eventList->List == nullptr ||
-                    strong->m_eventList->BuiltVersion != strong->m_version)
+                    !strong->m_eventList->Matches(strong->m_document))
                 {
                     return;
                 }
@@ -206,7 +246,7 @@ namespace winrt::midisequencer::implementation
 
                 auto const& state = *strong->m_eventList;
 
-                if (state.BuiltVersion != strong->m_version || row.Source >= state.List->Sources.size())
+                if (!state.Matches(strong->m_document) || row.Source >= state.List->Sources.size())
                 {
                     fields.ReadOnlyReason = res::GetString(L"EventListReadOnlyStale");
                     return fields;
@@ -243,7 +283,7 @@ namespace winrt::midisequencer::implementation
 
                 auto const state = strong->m_eventList;
 
-                if (state->BuiltVersion != strong->m_version || row.Source >= state->List->Sources.size())
+                if (!state->Matches(strong->m_document) || row.Source >= state->List->Sources.size())
                 {
                     strong->RefreshEventList();
                     return std::wstring{ res::GetString(L"EventListProblemGone") };
@@ -326,7 +366,7 @@ namespace winrt::midisequencer::implementation
 
                 auto const state = strong->m_eventList;
 
-                if (state->BuiltVersion != strong->m_version)
+                if (!state->Matches(strong->m_document))
                 {
                     strong->RefreshEventList();
                     return std::wstring{ res::GetString(L"EventListProblemGone") };
@@ -394,7 +434,7 @@ namespace winrt::midisequencer::implementation
                 auto& state = *strong->m_eventList;
                 auto tracks = state.Scope == ScopeTracks ? strong->SelectedTrackIds() : std::vector<std::wstring>{};
 
-                if (state.BuiltVersion == strong->m_version && state.BuiltTracks == tracks)
+                if (state.Matches(strong->m_document) && state.BuiltTracks == tracks)
                 {
                     return;
                 }
@@ -440,15 +480,22 @@ namespace winrt::midisequencer::implementation
 
             state->Window = std::make_shared<midiapp::EventListWindow>();
 
-            if (!state->Window->Open(options, midiapp::MakeEventListStrings([](std::wstring_view key) { return res::GetString(key); }), std::move(callbacks)))
+            auto strings = midiapp::MakeEventListStrings([](std::wstring_view key) { return res::GetString(key); });
+            bool const opened = standalone ? state->Window->Open(std::move(options), std::move(strings), std::move(callbacks)) :
+                state->Window->CreateContent(std::move(options), std::move(strings), std::move(callbacks)) != nullptr;
+            if (!opened)
             {
                 m_eventList = nullptr;
-                return;
+                throw winrt::hresult_error(E_FAIL);
             }
 
             RefreshEventList();
         }
-        MIDIAPP_CATCH_AND_LOG(L"Unable to show the event list.")
+        catch (...)
+        {
+            CloseEventList();
+            throw;
+        }
     }
 
     void MainWindow::RefreshEventList() noexcept
@@ -489,6 +536,7 @@ namespace winrt::midisequencer::implementation
 
             state.List = list;
             state.BuiltVersion = m_version;
+            state.BuiltDocument = m_document.Id();
             state.SeenVersion = m_version;
             state.BuiltTracks = tracks;
             state.SeenTracks = std::move(tracks);

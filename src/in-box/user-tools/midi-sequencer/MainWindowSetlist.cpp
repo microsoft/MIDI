@@ -175,19 +175,34 @@ namespace winrt::midisequencer::implementation
 
             return paths;
         }
-
-        // What the setlist window shows, shared by its controls' handlers.
-        struct SetlistDialogState
-        {
-            std::set<std::wstring> Missing{};
-            std::optional<size_t> Chosen{};
-            winrt::weak_ref<controls::ContentDialog> Dialog{};
-        };
     }
+
+    // Both an immediate request and one waiting for Stop belong to the host and song that made it.
+    struct MainWindow::SetlistSwitchTarget
+    {
+        seq::CommandContext Origin;
+        std::weak_ptr<SetlistWindowState> List;
+        uint64_t Identity;
+        size_t Index;
+        seq::SetlistEntry Entry;
+
+        static std::shared_ptr<SetlistSwitchTarget const> Capture(_In_ MainWindow& window, _In_ size_t index, _In_ xaml::XamlRoot const& root);
+        xaml::XamlRoot Resolve(_In_ MainWindow& window, _In_ bool newRequest = false) const;
+    };
 
     // The window's setlist. Only the UI thread touches it.
     struct MainWindow::SetlistWindowState
     {
+        static bool PrepareTransition(_In_ MainWindow& window)
+        {
+            auto const result = window.PrepareSongTransition();
+            if (!result.IsDone() && !result.MessageShown)
+            {
+                window.ShowMessage(result.MessageKey.empty() ? res::GetString(seq::UnexpectedFailureMessageKey) : res::GetString(result.MessageKey));
+            }
+            return result.IsDone();
+        }
+
         seq::Setlist List{};
 
         // The setlist's file, empty until it's saved.
@@ -208,10 +223,12 @@ namespace winrt::midisequencer::implementation
 
         // Where Next or Previous goes once the music stops, and whether it waits for the end of
         // the song.
-        std::optional<size_t> Waiting{};
+        std::shared_ptr<SetlistSwitchTarget const> Waiting{};
+        std::optional<size_t> WaitingIndex() const noexcept { return Waiting ? std::optional{ Waiting->Index } : std::nullopt; }
         bool WaitForSongEnd{ false };
 
         bool Switching{ false };
+        std::weak_ptr<SetlistSwitchTarget const> LatestRequest{};
         bool WasPlaying{ false };
 
         // The song Next opens, read ahead of time.
@@ -234,7 +251,63 @@ namespace winrt::midisequencer::implementation
         controls::TextBlock StageComing{ nullptr };
         controls::Button StagePrevious{ nullptr };
         controls::Button StageNext{ nullptr };
+
+        struct DialogState
+        {
+            std::set<std::wstring> Missing{};
+            std::shared_ptr<SetlistSwitchTarget const> Chosen{};
+            winrt::weak_ref<controls::ContentDialog> Dialog{};
+        };
     };
+
+    _Use_decl_annotations_
+    std::shared_ptr<MainWindow::SetlistSwitchTarget const> MainWindow::SetlistSwitchTarget::Capture(MainWindow& window, size_t index, xaml::XamlRoot const& root)
+    {
+        auto const list = window.m_setlist;
+        if (window.m_closing) { return {}; }
+        if (!list || index >= list->List.Entries.size())
+        {
+            window.ShowMessage(res::GetString(seq::StaleMessageKey(seq::StaleReason::ObjectGone)));
+            return {};
+        }
+        auto const identity = list->Identity;
+        auto entry = list->List.Entries[index];
+        seq::CommandContext origin{ .Document = window.m_document.Id(), .ShellTarget = window.m_shellCommandTargets.Capture(root) };
+        if (!window.IsShellCommandTargetCurrent(origin, root))
+        {
+            window.ShowMessage(res::GetString(L"ShellHostUnavailable"));
+            return {};
+        }
+        return std::make_shared<SetlistSwitchTarget const>(SetlistSwitchTarget{
+            std::move(origin), list, identity, index, std::move(entry) });
+    }
+
+    _Use_decl_annotations_
+    xaml::XamlRoot MainWindow::SetlistSwitchTarget::Resolve(MainWindow& window, bool newRequest) const
+    {
+        if (window.m_closing) { return nullptr; }
+        auto root = window.m_shellCommandTargets.Resolve(Origin.ShellTarget);
+        if (!window.IsShellCommandTargetCurrent(Origin, root))
+        {
+            window.ShowMessage(res::GetString(L"ShellHostUnavailable"));
+            return nullptr;
+        }
+        if (Origin.Document != window.m_document.Id())
+        {
+            window.ShowMessage(res::GetString(seq::StaleMessageKey(seq::StaleReason::DocumentChanged)));
+            return nullptr;
+        }
+        auto const list = List.lock();
+        if (!list || list != window.m_setlist || Identity != list->Identity || Index >= list->List.Entries.size() ||
+            Entry != list->List.Entries[Index])
+        {
+            window.ShowMessage(res::GetString(seq::StaleMessageKey(seq::StaleReason::ObjectGone)));
+            return nullptr;
+        }
+        // A request from another host may have taken this one's place while a dialog was open.
+        if (!newRequest && list->LatestRequest.lock().get() != this) { return nullptr; }
+        return root;
+    }
 
     MainWindow::SetlistWindowState& MainWindow::SetlistState()
     {
@@ -272,22 +345,37 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    void MainWindow::OnSetlistPreviousClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
+    void MainWindow::OnSetlistPreviousClick(foundation::IInspectable const& sender, xaml::RoutedEventArgs const&)
     {
-        StepSetlist(false);
+        try { StepSetlistInRoot(false, sender.as<xaml::FrameworkElement>().XamlRoot()); }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to get the previous setlist button's host.")
     }
 
     _Use_decl_annotations_
-    void MainWindow::OnSetlistNextClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
+    void MainWindow::OnSetlistNextClick(foundation::IInspectable const& sender, xaml::RoutedEventArgs const&)
     {
-        StepSetlist(true);
+        try { StepSetlistInRoot(true, sender.as<xaml::FrameworkElement>().XamlRoot()); }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to get the next setlist button's host.")
     }
 
     _Use_decl_annotations_
     void MainWindow::StepSetlist(bool forward) noexcept
     {
+        // The window's own remote receiver and pre-shell keyboard have no floating UI origin.
         try
         {
+            auto const content = Content();
+            StepSetlistInRoot(forward, content ? content.XamlRoot() : nullptr);
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to get the setlist receiver's host.")
+    }
+
+    _Use_decl_annotations_
+    void MainWindow::StepSetlistInRoot(bool forward, xaml::XamlRoot const& root) noexcept
+    {
+        try
+        {
+            if (m_closing) { return; }
             if (m_setlist == nullptr || !m_setlist->Active || m_setlist->List.Entries.empty())
             {
                 ShowMessage(res::GetString(L"SetlistNoneOpen"));
@@ -296,7 +384,7 @@ namespace winrt::midisequencer::implementation
 
             auto& state = *m_setlist;
             auto const place = SetlistPlace();
-            auto const from = state.Waiting.has_value() ? state.Waiting : place;
+            auto const from = state.Waiting ? state.WaitingIndex() : place;
             auto const to = seq::SetlistStep(state.List, from, forward);
 
             if (!to.has_value())
@@ -305,8 +393,11 @@ namespace winrt::midisequencer::implementation
                 return;
             }
 
+            auto const target = SetlistSwitchTarget::Capture(*this, *to, root);
+            if (!target) { return; }
+
             // Back to the song that's playing: nothing waits any more.
-            if (state.Waiting.has_value() && place.has_value() && *to == *place && m_engine != nullptr && m_engine->IsPlaying())
+            if (state.Waiting && place.has_value() && *to == *place && m_engine != nullptr && m_engine->IsPlaying())
             {
                 state.Waiting.reset();
                 ShowMessage(res::GetString(L"SetlistSwitchCanceled"));
@@ -315,29 +406,27 @@ namespace winrt::midisequencer::implementation
                 return;
             }
 
-            GoToSetlistEntry(*to);
+            GoToSetlistEntry(target);
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to step through the setlist.")
     }
 
     _Use_decl_annotations_
-    void MainWindow::GoToSetlistEntry(size_t index) noexcept
+    void MainWindow::GoToSetlistEntry(std::shared_ptr<SetlistSwitchTarget const> const& target) noexcept
     {
         try
         {
-            auto& state = SetlistState();
-
-            if (index >= state.List.Entries.size())
-            {
-                return;
-            }
-
-            auto const name = FileStem(state.List.Entries[index].Path);
+            if (!target || !target->Resolve(*this, true)) { return; }
+            auto& state = *m_setlist;
+            auto const name = FileStem(target->Entry.Path);
+            auto const playing = m_engine != nullptr && m_engine->IsPlaying();
+            if (!playing && state.Switching) { return; }
+            state.LatestRequest = target;
 
             // While the music plays, the song waits for Stop, or for the end of the song.
-            if (m_engine != nullptr && m_engine->IsPlaying())
+            if (playing)
             {
-                state.Waiting = index;
+                state.Waiting = target;
                 state.WaitForSongEnd = state.List.SwitchAtSongEnd;
                 ShowMessage(res::FormatString(state.WaitForSongEnd ? L"SetlistQueuedEndFormat" : L"SetlistQueuedFormat", name));
                 UpdateSetlistViews();
@@ -345,20 +434,20 @@ namespace winrt::midisequencer::implementation
                 return;
             }
 
-            SwitchToSetlistEntryAsync(index);
+            SwitchToSetlistEntryAsync(target);
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to go to a song in the setlist.")
     }
 
     _Use_decl_annotations_
-    winrt::fire_and_forget MainWindow::SwitchToSetlistEntryAsync(size_t index)
+    winrt::fire_and_forget MainWindow::SwitchToSetlistEntryAsync(std::shared_ptr<SetlistSwitchTarget const> target)
     {
         auto strong = get_strong();
         auto const keep = m_setlist;
 
         try
         {
-            if (keep == nullptr || keep->Switching || index >= keep->List.Entries.size())
+            if (!keep || keep->Switching || !target)
             {
                 co_return;
             }
@@ -370,11 +459,13 @@ namespace winrt::midisequencer::implementation
             keep->Waiting.reset();
             UpdateSetlistViews();
 
-            auto const entry = keep->List.Entries[index];
+            if (!target->Resolve(*this)) { co_return; }
+            auto const index = target->Index;
+            auto const& entry = target->Entry;
             auto const name = FileStem(entry.Path);
 
             // The sequence open now is saved, or the person says not to, or nothing happens.
-            if (!co_await KeepWorkBeforeSwitchAsync() || m_closing)
+            if (!co_await KeepWorkBeforeSwitchAsync(target) || !target->Resolve(*this))
             {
                 co_return;
             }
@@ -385,7 +476,7 @@ namespace winrt::midisequencer::implementation
             if (m_engine != nullptr && m_engine->IsPlaying())
             {
                 switching.reset();
-                GoToSetlistEntry(index);
+                GoToSetlistEntry(target);
                 co_return;
             }
 
@@ -410,6 +501,7 @@ namespace winrt::midisequencer::implementation
                     there = !error;
                 });
 
+                if (!target->Resolve(*this)) { co_return; }
                 if (there && writtenAt == preload->WrittenAt && keep->Preload == preload)
                 {
                     doc = std::move(preload->Doc);
@@ -438,7 +530,7 @@ namespace winrt::midisequencer::implementation
                     read = true;
                 });
 
-                if (m_closing)
+                if (!target->Resolve(*this))
                 {
                     co_return;
                 }
@@ -450,29 +542,22 @@ namespace winrt::midisequencer::implementation
                 }
             }
 
-            if (m_closing)
-            {
-                co_return;
-            }
-
             if (m_engine != nullptr && m_engine->IsPlaying())
             {
                 switching.reset();
-                GoToSetlistEntry(index);
-                co_return;
-            }
-
-            // The setlist may have changed while the file was read.
-            if (index >= keep->List.Entries.size() || !seq::SameSequencePath(keep->List.Entries[index].Path, entry.Path))
-            {
+                GoToSetlistEntry(target);
                 co_return;
             }
 
             // Edits made while the song was read are kept the same way. Nothing waits between
             // this and opening the song.
+            if (!SetlistWindowState::PrepareTransition(*this))
+            {
+                co_return;
+            }
             if (m_version != keptVersion)
             {
-                if (!co_await KeepWorkBeforeSwitchAsync() || m_closing)
+                if (!co_await KeepWorkBeforeSwitchAsync(target) || !target->Resolve(*this))
                 {
                     co_return;
                 }
@@ -480,12 +565,12 @@ namespace winrt::midisequencer::implementation
                 if (m_engine != nullptr && m_engine->IsPlaying())
                 {
                     switching.reset();
-                    GoToSetlistEntry(index);
+                    GoToSetlistEntry(target);
                     co_return;
                 }
             }
 
-            if (!SwitchSong(seq::SongSource::Setlist, std::move(doc), entry.Path, result).IsDone())
+            if (!target->Resolve(*this) || !SwitchSong(seq::SongSource::Setlist, std::move(doc), entry.Path, result).IsDone())
             {
                 co_return;
             }
@@ -515,23 +600,20 @@ namespace winrt::midisequencer::implementation
         MIDIAPP_CATCH_AND_LOG(L"Unable to open a song from the setlist.")
     }
 
-    winrt::Windows::Foundation::IAsyncOperation<bool> MainWindow::KeepWorkBeforeSwitchAsync()
+    _Use_decl_annotations_
+    winrt::Windows::Foundation::IAsyncOperation<bool> MainWindow::KeepWorkBeforeSwitchAsync(std::shared_ptr<SetlistSwitchTarget const> target)
     {
         auto strong = get_strong();
 
         try
         {
-            // A mixer change still waiting, and words still being typed, are changes too.
-            CommitMixerEdit();
-            FlushGeneratorText();
-
             // A save writing now finishes first.
             for (int32_t wait = 0; m_saving && wait < 100 && !m_closing; ++wait)
             {
                 co_await ::midisequencer::RunOnBackgroundAsync([]() { ::Sleep(50); });
             }
 
-            if (m_closing)
+            if (!target->Resolve(*this))
             {
                 co_return false;
             }
@@ -542,6 +624,13 @@ namespace winrt::midisequencer::implementation
                 co_return false;
             }
 
+            if (!SetlistWindowState::PrepareTransition(*this))
+            {
+                co_return false;
+            }
+            FlushGeneratorText();
+            auto const root = target->Resolve(*this);
+            if (!root) { co_return false; }
             if (!m_dirty)
             {
                 co_return true;
@@ -558,15 +647,16 @@ namespace winrt::midisequencer::implementation
             auto const name = m_doc.Name.empty() ? std::wstring{ res::GetString(L"UntitledSequence") } : m_doc.Name;
 
             controls::ContentDialog dialog{};
-            dialog.XamlRoot(Content().XamlRoot());
+            dialog.XamlRoot(root);
             dialog.Title(winrt::box_value(res::FormatString(L"SetlistSaveChangesTitleFormat", name)));
             dialog.Content(winrt::box_value(res::GetString(L"SetlistSaveChangesBody")));
             dialog.PrimaryButtonText(res::GetString(L"SaveChangesSave"));
             dialog.SecondaryButtonText(res::GetString(L"SaveChangesDiscard"));
             dialog.CloseButtonText(res::GetString(L"SaveChangesCancel"));
             dialog.DefaultButton(controls::ContentDialogButton::Primary);
-            dialog.RequestedTheme(RootGrid().ActualTheme());
+            dialog.RequestedTheme(root.Content().as<xaml::FrameworkElement>().ActualTheme());
 
+            auto const askedVersion = m_version;
             controls::ContentDialogResult answer{ controls::ContentDialogResult::None };
 
             try
@@ -575,13 +665,22 @@ namespace winrt::midisequencer::implementation
             }
             catch (...)
             {
-                // Another dialog is open: nothing switches, and nothing is lost.
-                ShowMessage(res::GetString(L"SetlistCloseDialogFirst"));
+                LOG_CAUGHT_EXCEPTION();
+                if (target->Resolve(*this)) { ShowMessage(res::GetString(L"SetlistCloseDialogFirst")); }
                 co_return false;
             }
 
-            if (m_closing)
+            if (!target->Resolve(*this))
             {
+                co_return false;
+            }
+            if (!SetlistWindowState::PrepareTransition(*this))
+            {
+                co_return false;
+            }
+            if (m_version != askedVersion)
+            {
+                ShowMessage(res::GetString(seq::StaleMessageKey(seq::StaleReason::VersionChanged)));
                 co_return false;
             }
 
@@ -600,15 +699,26 @@ namespace winrt::midisequencer::implementation
             // A new sequence, or a file from a newer version, is saved under a name of its own.
             if (!inPlace)
             {
-                path = ShowFileDialog(true, SafeFileName(name) + L".midisequence", {
-                    { std::wstring{ res::GetString(L"FileTypeSequence") }, L"*.midisequence" } });
+                auto const picked = ShowFileDialogInRoot(root, true, SafeFileName(name) + L".midisequence", {
+                    { std::wstring{ res::GetString(L"FileTypeSequence") }, L"*.midisequence" } }, path);
 
-                if (path.empty())
+                // The picker reports failures itself; a person canceling it needs no message.
+                if (!picked.IsDone() || !target->Resolve(*this))
                 {
                     co_return false;
                 }
             }
 
+            if (!SetlistWindowState::PrepareTransition(*this))
+            {
+                co_return false;
+            }
+            if (m_version != askedVersion)
+            {
+                ShowMessage(res::GetString(seq::StaleMessageKey(seq::StaleReason::VersionChanged)));
+                co_return false;
+            }
+            if (!target->Resolve(*this)) { co_return false; }
             co_return co_await WriteSequenceForSwitchAsync(path);
         }
         catch (...)
@@ -640,6 +750,7 @@ namespace winrt::midisequencer::implementation
             StampProvenance();
 
             // Edits made while it writes are written too, a few times at most.
+            bool maySwitch = true;
             for (int32_t pass = 0; pass < 3; ++pass)
             {
                 auto const version = m_version;
@@ -666,6 +777,7 @@ namespace winrt::midisequencer::implementation
                     co_return false;
                 }
 
+                maySwitch = SetlistWindowState::PrepareTransition(*this);
                 m_path = path;
                 m_readOnly = false;
                 m_closeSaveFailed = false;
@@ -673,7 +785,7 @@ namespace winrt::midisequencer::implementation
                 m_autosaved = false;
                 m_dirty = version != m_version;
 
-                if (!m_dirty)
+                if (!m_dirty || !maySwitch)
                 {
                     break;
                 }
@@ -693,7 +805,7 @@ namespace winrt::midisequencer::implementation
                 co_return false;
             }
 
-            co_return pendingFinished && !m_saving && !m_closing && document == m_document.Id() && !m_dirty;
+            co_return maySwitch && pendingFinished && !m_saving && !m_closing && document == m_document.Id() && !m_dirty;
         }
         catch (...)
         {
@@ -720,7 +832,7 @@ namespace winrt::midisequencer::implementation
             }
 
             // The song waiting for Stop, or the one Next opens.
-            auto const target = keep->Waiting.has_value() ? keep->Waiting : seq::SetlistStep(keep->List, SetlistPlace(), true);
+            auto const target = keep->Waiting ? keep->WaitingIndex() : seq::SetlistStep(keep->List, SetlistPlace(), true);
 
             if (!target.has_value() || *target >= keep->List.Entries.size())
             {
@@ -846,19 +958,22 @@ namespace winrt::midisequencer::implementation
 
             // A song waiting opens once the music isn't playing, however it stopped. The switch
             // takes it off the wait as it starts, so this asks once.
-            if (!playing && state.Waiting.has_value() && !state.Switching)
+            if (!playing && state.Waiting && !state.Switching)
             {
-                auto const index = *state.Waiting;
+                auto const target = state.Waiting;
 
                 // Not from inside UpdateTransport, which much of the window calls.
-                DispatcherQueue().TryEnqueue([weak = get_weak(), index]()
+                if (!DispatcherQueue().TryEnqueue([weak = get_weak(), target]()
                 {
-                    if (auto strong = weak.get(); strong != nullptr && strong->m_setlist != nullptr && strong->m_setlist->Waiting == index &&
+                    if (auto strong = weak.get(); strong != nullptr && strong->m_setlist != nullptr && strong->m_setlist->Waiting == target &&
                         !(strong->m_engine != nullptr && strong->m_engine->IsPlaying()))
                     {
-                        strong->SwitchToSetlistEntryAsync(index);
+                        strong->SwitchToSetlistEntryAsync(target);
                     }
-                });
+                }))
+                {
+                    LOG_HR(E_ABORT);
+                }
             }
 
             UpdateSetlistViews();
@@ -872,7 +987,7 @@ namespace winrt::midisequencer::implementation
         try
         {
             // The same end of the song as Stop at the end of the song, whatever that setting says.
-            if (m_setlist == nullptr || !m_setlist->Waiting.has_value() || !m_setlist->WaitForSongEnd ||
+            if (m_setlist == nullptr || !m_setlist->Waiting || !m_setlist->WaitForSongEnd ||
                 m_engine == nullptr || !m_engine->IsPlaying() || m_engine->IsFollowing() || m_recording || m_slotTake.has_value())
             {
                 return;
@@ -895,6 +1010,16 @@ namespace winrt::midisequencer::implementation
                 return;
             }
 
+            auto const waiting = m_setlist->Waiting;
+            if (!waiting->Resolve(*this))
+            {
+                if (m_setlist && m_setlist->Waiting == waiting)
+                {
+                    m_setlist->Waiting.reset();
+                    UpdateSetlistViews();
+                }
+                return;
+            }
             Stop();
             SetPosition(end);
         }
@@ -923,16 +1048,17 @@ namespace winrt::midisequencer::implementation
             auto const& state = *m_setlist;
             auto const& entries = state.List.Entries;
             auto const place = SetlistPlace();
-            auto const from = state.Waiting.has_value() ? state.Waiting : place;
+            auto const waiting = state.WaitingIndex();
+            auto const from = waiting.has_value() ? waiting : place;
             auto const canGoBack = seq::SetlistStep(state.List, from, false).has_value();
             auto const canGoOn = seq::SetlistStep(state.List, from, true).has_value();
             auto const setlistName = state.List.Name.empty() ? std::wstring{ res::GetString(L"UntitledSetlist") } : state.List.Name;
 
             winrt::hstring text{};
 
-            if (state.Waiting.has_value() && *state.Waiting < entries.size())
+            if (waiting.has_value() && *waiting < entries.size())
             {
-                text = res::FormatString(state.WaitForSongEnd ? L"SetlistBarWaitingEndFormat" : L"SetlistBarWaitingFormat", FileStem(entries[*state.Waiting].Path));
+                text = res::FormatString(state.WaitForSongEnd ? L"SetlistBarWaitingEndFormat" : L"SetlistBarWaitingFormat", FileStem(entries[*waiting].Path));
             }
             else if (place.has_value())
             {
@@ -963,9 +1089,9 @@ namespace winrt::midisequencer::implementation
 
             winrt::hstring coming{};
 
-            if (state.Waiting.has_value() && *state.Waiting < entries.size())
+            if (waiting.has_value() && *waiting < entries.size())
             {
-                coming = res::FormatString(state.WaitForSongEnd ? L"StageSetlistWaitingEndFormat" : L"StageSetlistWaitingFormat", FileStem(entries[*state.Waiting].Path));
+                coming = res::FormatString(state.WaitForSongEnd ? L"StageSetlistWaitingEndFormat" : L"StageSetlistWaitingFormat", FileStem(entries[*waiting].Path));
             }
             else if (auto const next = seq::SetlistStep(state.List, place, true); next.has_value())
             {
@@ -1036,18 +1162,18 @@ namespace winrt::midisequencer::implementation
 
         state.StagePrevious = controls::Button{};
         bigButton(state.StagePrevious, L"StageSetlistPrevious", L"SetlistPreviousTip");
-        state.StagePrevious.Click([weak](auto&&, auto&&)
+        state.StagePrevious.Click([weak](auto const& sender, auto const& args)
         {
-            if (auto strong = weak.get()) { strong->StepSetlist(false); }
+            if (auto window = weak.get()) { window->OnSetlistPreviousClick(sender, args); }
         });
         buttons.Children().Append(state.StagePrevious);
 
         state.StageNext = controls::Button{};
         bigButton(state.StageNext, L"StageSetlistNext", L"SetlistNextTip");
         controls::Grid::SetColumn(state.StageNext, 1);
-        state.StageNext.Click([weak](auto&&, auto&&)
+        state.StageNext.Click([weak](auto const& sender, auto const& args)
         {
-            if (auto strong = weak.get()) { strong->StepSetlist(true); }
+            if (auto window = weak.get()) { window->OnSetlistNextClick(sender, args); }
         });
         buttons.Children().Append(state.StageNext);
 
@@ -1093,7 +1219,7 @@ namespace winrt::midisequencer::implementation
             });
             menu.Items().Append(edit);
 
-            if (m_setlist->Waiting.has_value())
+            if (m_setlist->Waiting)
             {
                 menu.Items().Append(controls::MenuFlyoutSeparator{});
 
@@ -1400,7 +1526,7 @@ namespace winrt::midisequencer::implementation
         {
             auto& start = SetlistState();
             auto const keep = m_setlist;
-            auto const dialogState = std::make_shared<SetlistDialogState>();
+            auto const dialogState = std::make_shared<SetlistWindowState::DialogState>();
 
             // The songs' files that aren't there now. A network drive can be slow to answer.
             std::vector<std::wstring> paths{};
@@ -1560,7 +1686,7 @@ namespace winrt::midisequencer::implementation
             dialog.RequestedTheme(RootGrid().ActualTheme());
 
             auto const weak = get_weak();
-            auto const weakState = std::weak_ptr<SetlistDialogState>{ dialogState };
+            auto const weakState = std::weak_ptr{ dialogState };
             auto const weakNote = winrt::make_weak(note);
             auto const rebuild = std::make_shared<std::function<void()>>();
             auto const weakRebuild = std::weak_ptr<std::function<void()>>{ rebuild };
@@ -1636,7 +1762,7 @@ namespace winrt::midisequencer::implementation
                         auto const song = FileStem(path);
                         auto const missingFile = current->Missing.contains(path);
                         auto const isPlace = place.has_value() && *place == index;
-                        auto const isWaiting = state.Waiting.has_value() && *state.Waiting == index;
+                        auto const isWaiting = state.WaitingIndex() == index;
 
                         controls::Grid row{};
                         row.ColumnSpacing(4);
@@ -1838,18 +1964,29 @@ namespace winrt::midisequencer::implementation
 
                         auto const go = GlyphButton(subtle, L"\uE768", res::FormatString(L"SetlistGoFormat", song));
                         go.IsEnabled(!missingFile);
-                        go.Click([weakState, index, say](auto&&, auto&&)
+                        go.Click([weak, weakState, identity = state.Identity, index, path, say](foundation::IInspectable const& sender, auto&&)
                         {
-                            if (auto const current = weakState.lock())
+                            try
                             {
-                                current->Chosen = index;
-                                say(winrt::hstring{});
-
-                                if (auto const shown = current->Dialog.get())
+                                auto const window = weak.get();
+                                auto const current = weakState.lock();
+                                if (window && current)
                                 {
-                                    shown.Hide();
+                                    current->Chosen = SetlistSwitchTarget::Capture(*window, index, sender.as<xaml::FrameworkElement>().XamlRoot());
+                                    if (current->Chosen)
+                                    {
+                                        if (current->Chosen->Identity != identity || !seq::SameSequencePath(current->Chosen->Entry.Path, path))
+                                        {
+                                            current->Chosen.reset();
+                                            say(res::GetString(seq::StaleMessageKey(seq::StaleReason::ObjectGone)));
+                                            return;
+                                        }
+                                        say(winrt::hstring{});
+                                        if (auto const shown = current->Dialog.get()) { shown.Hide(); }
+                                    }
                                 }
                             }
+                            MIDIAPP_CATCH_AND_LOG(L"Unable to choose a song from the setlist.")
                         });
                         PlaceIn(row, go, 7);
 
@@ -2217,9 +2354,9 @@ namespace winrt::midisequencer::implementation
             UpdateStageSlots();
             PreloadSetlistEntryAsync();
 
-            if (dialogState->Chosen.has_value())
+            if (dialogState->Chosen)
             {
-                GoToSetlistEntry(*dialogState->Chosen);
+                GoToSetlistEntry(dialogState->Chosen);
             }
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to show the setlist.")

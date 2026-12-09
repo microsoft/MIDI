@@ -21,4 +21,7 @@ public:
     TEST_METHOD(ReferencesDoNotRetainDocumentIds);
     TEST_METHOD(SlotsSurviveSavingAgain);
     TEST_METHOD(InvalidLayoutIsRejected);
+    TEST_METHOD(FullScreenStageGetsAHostWithoutCollapsedPeers);
+    TEST_METHOD(AnAlreadySeparateStageKeepsItsHost);
+    TEST_METHOD(FloatingFromMainKeepsOtherPanesAndRejectsMissingOnes);
 };

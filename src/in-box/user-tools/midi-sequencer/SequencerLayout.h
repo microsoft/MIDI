@@ -19,4 +19,7 @@ namespace midisequencer
     // Named and last-used layouts keep one empty editor slot per group, not song-specific tabs.
     // Use this before saving and before registering panes from a loaded layout.
     docking::Layout MakeStoredSequencerLayout(_In_ docking::Layout const& layout);
+
+    // Applied to ChangeLayout's candidate. Full screen must not take collapsed peers with it.
+    docking::WindowId FloatPaneSeparately(_Inout_ docking::Layout& layout, _In_ docking::PaneId const& pane);
 }

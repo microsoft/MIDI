@@ -338,6 +338,7 @@ namespace midisequencer
         bool AcceptsPath{ false };
         bool AcceptsOn{ false };
         bool HasDialog{ false };
+        bool Standard{ false };
         commandkit::KeyChord DefaultKey{};
     };
 

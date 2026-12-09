@@ -145,13 +145,7 @@ namespace winrt::midisequencer::implementation
                             result = seq::CommandStale(seq::StaleReason::ObjectGone);
                         }
                     }
-                    auto const personCanceled = result.Status == seq::CommandStatus::Canceled &&
-                        result.WhyCanceled == seq::CanceledReason::Person;
-                    if (!result.IsDone() && !personCanceled && !result.MessageShown && window && !window->m_closing)
-                    {
-                        try { window->ShowMessage(::midisequencer::resources::GetString(result.MessageKey)); }
-                        MIDIAPP_CATCH_AND_LOG(L"Unable to display a shell command result.")
-                    }
+                    if (window) { window->ReportShellDialogResult(result); }
                     complete(std::move(result));
                 }
                 catch (...)
@@ -177,11 +171,7 @@ namespace winrt::midisequencer::implementation
                 if (finished) { finished(std::move(result)); }
                 else
                 {
-                    if (!m_closing)
-                    {
-                        try { ShowMessage(::midisequencer::resources::GetString(result.MessageKey)); }
-                        MIDIAPP_CATCH_AND_LOG(L"Unable to display a shell command failure.")
-                    }
+                    ReportShellDialogResult(result);
                     complete(std::move(result));
                 }
             }

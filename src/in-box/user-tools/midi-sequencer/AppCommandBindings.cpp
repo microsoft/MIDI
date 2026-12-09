@@ -395,6 +395,7 @@ namespace midisequencer
                 registered.group = state->Host.Text(info.GroupKey);
                 registered.lineName = info.Id;
                 registered.hasDialog = info.HasDialog;
+                registered.standard = info.Standard;
                 if (info.DefaultKey.key != 0)
                 {
                     registered.defaults.push_back(commandkit::Shortcut{ { info.DefaultKey } });

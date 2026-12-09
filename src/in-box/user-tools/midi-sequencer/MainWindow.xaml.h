@@ -68,6 +68,12 @@
 #include "TimelineBar.h"
 #include "ThemePlates.h"
 #include "ThemeCanvas.h"
+#include "HostAppearance.h"
+
+namespace docking::ui
+{
+    class DockManager;
+}
 
 namespace winrt::midisequencer::implementation
 {
@@ -362,7 +368,7 @@ namespace winrt::midisequencer::implementation
 
         // A close asked for while a save was writing goes ahead once it's done.
         void CloseIfAsked() noexcept;
-        void CloseApprovedWindow() noexcept;
+        void CloseApprovedWindow(_In_ bool discard = false) noexcept;
         void RequestWindowClose(_In_ seq::CommandCompletion complete) noexcept;
         void CompleteWindowCloseRequest(_In_ seq::CommandResult result) noexcept;
         void ReportWindowCloseFailure() noexcept;
@@ -383,6 +389,7 @@ namespace winrt::midisequencer::implementation
         bool IsShellPaneOpen(_In_ std::wstring const& id) const noexcept;
         seq::CommandResult FloatShellPane(_In_ std::wstring const& id) noexcept;
         xaml::Window ShellPaneWindow(_In_ std::wstring const& id) const noexcept;
+        docking::ui::HostAppearanceCleanup AttachShellHostAppearance(_In_ docking::ui::HostAppearanceTarget const& target);
         xaml::FrameworkElement CreateEventListPane();
         void InitializeEventList(_In_ bool standalone);
         bool TryFinishEventListEdits() noexcept;
@@ -395,6 +402,8 @@ namespace winrt::midisequencer::implementation
         seq::CommandResult RunStageEscape() noexcept;
         seq::CommandResult RestoreStagePresentation() noexcept;
         seq::CommandResult PrepareStageHostChange(_In_ bool rememberFullScreen) noexcept;
+        bool StagePresentationOwnsBounds() const noexcept;
+        void FocusStagePane() noexcept;
         seq::CommandResult PrepareSongTransition() noexcept;
         void InitializeShellCommands();
         controls::MenuBar CreateShellMenu();
@@ -470,6 +479,8 @@ namespace winrt::midisequencer::implementation
         void OpenRecentSequence(_In_ std::wstring const& path, _In_ seq::CommandCompletion complete = {}) noexcept;
         void ShowRecentSequences(_In_ seq::CommandCompletion complete = {});
         std::wstring ShowFileDialog(_In_ bool save, _In_ std::wstring const& defaultName, _In_ std::vector<std::pair<std::wstring, std::wstring>> const& filters, _In_ bool folders = false, _In_ std::wstring const& startFolder = {}) noexcept;
+        seq::CommandResult ShowFileDialogInRoot(_In_ xaml::XamlRoot const& root, _In_ bool save, _In_ std::wstring const& defaultName, _In_ std::vector<std::pair<std::wstring, std::wstring>> const& filters, _Out_ std::wstring& selectedPath, _In_ bool folders = false, _In_ std::wstring const& startFolder = {}) noexcept;
+        void ReportShellDialogResult(_Inout_ seq::CommandResult& result) noexcept;
         std::wstring DocumentsFolder(_In_ std::wstring const& subfolder) noexcept;
 
         // Records the changes for undo, marks the sequence changed, and redraws. False on refusal.
@@ -703,6 +714,7 @@ namespace winrt::midisequencer::implementation
         // The scene under a point on a launcher canvas, by its distance from the canvas's left edge.
         std::optional<size_t> SceneAtLauncherX(_In_ double x) const noexcept;
         void ShowTextPrompt(_In_ winrt::hstring const& title, _In_ winrt::hstring const& initial, _In_ std::function<void(std::wstring const&)> done);
+        void ShowTextPromptInRoot(_In_ xaml::XamlRoot root, _In_ winrt::hstring const& title, _In_ winrt::hstring const& initial, _In_ std::function<void(std::wstring const&)> done);
         void OnArrangeSizeChanged() noexcept;
         void SetLauncherVisible(_In_ bool visible) noexcept;
 
@@ -800,7 +812,8 @@ namespace winrt::midisequencer::implementation
         void CommitMixerEdit() noexcept;
 
         // Undo and redo show what they bring back, even on a control that was just moved.
-        void ReleaseMixerControls() noexcept;
+        void ReleaseMixerControls(_In_ bool cancelPhysical = true) noexcept;
+        bool TryFinishMixerEdits() noexcept;
         void UpdateLeds() noexcept;
         int64_t SnapGrid() const noexcept;
 
@@ -1826,7 +1839,7 @@ namespace winrt::midisequencer::implementation
         // changes the sequence (one undo step); the rest is a live change the engine plays.
         void AppendLiveTempoControls(_In_ controls::StackPanel const& panel, _In_ controls::Flyout const& flyout);
         void FillStageLiveTempo();
-        winrt::fire_and_forget PromptForTempoRamp();
+        winrt::fire_and_forget PromptForTempoRamp(_In_ xaml::FrameworkElement origin);
         void SetTempoScale(_In_ seq::TempoScale scale) noexcept;
         void BackToSongTempo() noexcept;
         void WriteTempoRampIntoSong(_In_ double beatsPerMinute, _In_ int32_t bars) noexcept;
@@ -1840,12 +1853,14 @@ namespace winrt::midisequencer::implementation
         // File > Setlist…, the transport's setlist bar and the stage view's card. Next and
         // Previous load a song only once the music stops; the next one is read ahead of time.
         struct SetlistWindowState;
+        struct SetlistSwitchTarget;
         SetlistWindowState& SetlistState();
         winrt::fire_and_forget ShowSetlistDialog();
         void StepSetlist(_In_ bool forward) noexcept;
-        void GoToSetlistEntry(_In_ size_t index) noexcept;
-        winrt::fire_and_forget SwitchToSetlistEntryAsync(_In_ size_t index);
-        winrt::Windows::Foundation::IAsyncOperation<bool> KeepWorkBeforeSwitchAsync();
+        void StepSetlistInRoot(_In_ bool forward, _In_ xaml::XamlRoot const& root) noexcept;
+        void GoToSetlistEntry(_In_ std::shared_ptr<SetlistSwitchTarget const> const& target) noexcept;
+        winrt::fire_and_forget SwitchToSetlistEntryAsync(_In_ std::shared_ptr<SetlistSwitchTarget const> target);
+        winrt::Windows::Foundation::IAsyncOperation<bool> KeepWorkBeforeSwitchAsync(_In_ std::shared_ptr<SetlistSwitchTarget const> target);
         winrt::Windows::Foundation::IAsyncOperation<bool> WriteSequenceForSwitchAsync(_In_ std::wstring path);
         winrt::Windows::Foundation::IAsyncOperation<bool> OpenSetlistFileAsync(_In_ std::wstring path);
         winrt::Windows::Foundation::IAsyncOperation<bool> SaveSetlistAsync(_In_ bool chooseName);
@@ -1866,10 +1881,10 @@ namespace winrt::midisequencer::implementation
         // at the next bar while playing or now. WatchStateRecalls runs with each frame and after a
         // launch: it recalls a launched scene's state where the scene takes over.
         controls::StackPanel MakeStatesPanel(_In_ bool forStage);
-        void PromptToSaveState() noexcept;
+        void PromptToSaveState(_In_ xaml::XamlRoot const& root) noexcept;
         void SaveState(_In_ std::wstring const& name) noexcept;
         void UpdateStateToNow(_In_ std::wstring const& id) noexcept;
-        void RenameState(_In_ std::wstring const& id) noexcept;
+        void RenameState(_In_ std::wstring const& id, _In_ xaml::XamlRoot const& root) noexcept;
         void DeleteState(_In_ std::wstring const& id) noexcept;
         void RecallState(_In_ std::wstring const& id, _In_ bool now) noexcept;
         void RecallStateByNumber(_In_ size_t index) noexcept;
@@ -1885,6 +1900,7 @@ namespace winrt::midisequencer::implementation
         // ---- the transpose source (MainWindowTransposeSource.cpp, design section 67) ----
         // Set transpose source…; back to Studio setup afterward when opened from there.
         void ShowSetTransposeSource(_In_ bool backToStudio);
+        void ShowSetTransposeSource(_In_ xaml::XamlRoot const& root, _In_ seq::CommandContext context, _In_ bool backToStudio, _In_ seq::CommandCompletion complete) noexcept;
 
         // The choices in use: Set transpose source's while it's open, the PC's otherwise.
         seq::TransposeSourceSettings TransposeSourceInUse() const;
@@ -2086,6 +2102,9 @@ namespace winrt::midisequencer::implementation
 
         // The registry outlives its bindings and any queued completion.
         commandkit::CommandRegistry m_commandRegistry{};
+        std::shared_ptr<docking::ui::DockManager> m_dockManager{};
+        std::map<docking::WindowId, winrt::weak_ref<xaml::Window>> m_shellHostWindows{};
+        seq::CommandResult m_shellTransitionResult{};
 
         // One save at a time: a save asked for while another writes waits for it. 1 saves, 2 asks
         // for a name.

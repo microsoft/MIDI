@@ -85,7 +85,8 @@ namespace commandkit::ui
         children.Append(Text(text::Get(L"ShortcutsHeading"), L"ShortcutsHeading"));
         auto effective = registry->Effective(info->id);
         bool overridden = registry->IsOverridden(info->id);
-        auto shortcutRow = [&](commandkit::Shortcut const& s, std::wstring const& note, bool removable)
+        bool changeable = CanChangeShortcuts(m_host.policy, *registry, info->id);
+        auto shortcutRow = [&](commandkit::Shortcut const& s, std::wstring const& note, bool removable, bool faint)
         {
             controls::Grid line;
             line.ColumnSpacing(10);
@@ -99,7 +100,7 @@ namespace commandkit::ui
             line.ColumnDefinitions().Append(removeColumn);
             auto keysText = commandkit::DisplayText(s);
             line.Children().Append(Keycaps(keysText));
-            auto noteText = Text(note, removable ? L"ShortcutsSubtleText" : L"ShortcutsFaintText");
+            auto noteText = Text(note, faint ? L"ShortcutsFaintText" : L"ShortcutsSubtleText");
             controls::Grid::SetColumn(noteText, 1);
             line.Children().Append(noteText);
 
@@ -113,9 +114,11 @@ namespace commandkit::ui
                 std::wstring id = info->id;
                 remove.Click([this, id, s](auto&&, auto&&)
                     {
-                        auto keys = m_host.registry->Effective(id);
-                        std::erase(keys, s);
-                        SetShortcuts(id, keys);
+                        // Asked again: the policy is the app's, and may have changed since.
+                        if (RemoveShortcut(m_host.policy, *m_host.registry, id, s))
+                        {
+                            NotifyShortcutsChanged();
+                        }
                     });
                 controls::Grid::SetColumn(remove, 2);
                 line.Children().Append(remove);
@@ -127,7 +130,7 @@ namespace commandkit::ui
 
         for (auto const& s : effective)
         {
-            shortcutRow(s, text::Get(!overridden || Has(info->defaults, s) ? L"NoteDefault" : L"NoteCustom"), true);
+            shortcutRow(s, text::Get(!overridden || Has(info->defaults, s) ? L"NoteDefault" : L"NoteCustom"), changeable, false);
         }
 
         if (overridden)
@@ -136,7 +139,7 @@ namespace commandkit::ui
             {
                 if (!Has(effective, s))
                 {
-                    shortcutRow(s, text::Get(L"NoteDefaultRemoved"), false);
+                    shortcutRow(s, text::Get(L"NoteDefaultRemoved"), false, true);
                 }
             }
         }
@@ -144,6 +147,13 @@ namespace commandkit::ui
         if (effective.empty())
         {
             children.Append(Text(text::Get(L"NoShortcuts"), L"ShortcutsSubtleText"));
+        }
+
+        if (!changeable)
+        {
+            auto fixedNote = Paragraph(text::Get(L"FixedNote"), L"ShortcutsSubtleText");
+            fixedNote.Margin(xaml::ThicknessHelper::FromLengths(0, 4, 0, 0));
+            children.Append(fixedNote);
         }
 
         m_captureBox = controls::Border();
@@ -179,6 +189,7 @@ namespace commandkit::ui
         auto add = IconButton(text::Get(L"AddShortcut"), glyph::Add);
         controls::ToolTipService::SetToolTip(add, winrt::box_value(text::Get(L"AddShortcutToolTip")));
         add.Click([this](auto&&, auto&&) { StartCapture(); });
+        add.IsEnabled(changeable);
         auto reset = IconButton(text::Get(L"Reset"), nullptr);
         reset.IsEnabled(overridden);
         controls::ToolTipService::SetToolTip(reset, winrt::box_value(text::Get(L"ResetToolTip")));
@@ -186,11 +197,7 @@ namespace commandkit::ui
         reset.Click([this, id](auto&&, auto&&)
             {
                 m_host.registry->ClearOverride(id);
-
-                if (m_host.shortcutsChanged)
-                {
-                    m_host.shortcutsChanged();
-                }
+                NotifyShortcutsChanged();
             });
         buttons.Children().Append(add);
         buttons.Children().Append(reset);
@@ -223,7 +230,7 @@ namespace commandkit::ui
     {
         auto registry = m_host.registry;
 
-        if (!registry || m_selected.empty())
+        if (!registry || m_selected.empty() || !CanChangeShortcuts(m_host.policy, *registry, m_selected))
         {
             return;
         }
@@ -249,6 +256,14 @@ namespace commandkit::ui
         {
             if (!m_capture.empty())
             {
+                // Keys that can't be kept aren't: the capture goes on, and says why again.
+                if (m_host.registry &&
+                    CheckNewShortcut(m_host.policy, *m_host.registry, m_selected, commandkit::Shortcut{ m_capture }).kind != ShortcutRefusal::Kind::None)
+                {
+                    UpdateCapture();
+                    return;
+                }
+
                 EndCapture(true);
             }
 
@@ -293,6 +308,19 @@ namespace commandkit::ui
 
         commandkit::Shortcut shortcut{ m_capture };
         auto keys = commandkit::DisplayText(shortcut);
+        auto refusal = CheckNewShortcut(m_host.policy, *registry, m_selected, shortcut);
+
+        if (refusal.kind != ShortcutRefusal::Kind::None)
+        {
+            auto refused = text::Format(L"CaptureRefused", { keys });
+            auto why = RefusalText(refusal, keys);
+            m_captureText.Text(refused);
+            m_conflictText.Text(why);
+            m_conflictBox.Visibility(xaml::Visibility::Visible);
+            Announce(m_captureText, text::Format(L"CaptureSpoken", { refused, why }));
+            return;
+        }
+
         auto pressed = text::Format(L"CapturePressed", { keys });
         m_captureText.Text(pressed);
         std::wstring conflicts;
@@ -340,38 +368,55 @@ namespace commandkit::ui
 
         commandkit::Shortcut shortcut{ captured };
         auto info = registry->Find(m_selected);
+        std::wstring name = info ? info->name : m_selected;
 
         // Keys this command takes from another command come off that one.
-        for (auto const& c : registry->ConflictsFor(shortcut, info ? info->scope : std::wstring{}, m_selected))
+        auto refusal = AddShortcut(m_host.policy, *registry, m_selected, shortcut);
+
+        if (refusal.kind != ShortcutRefusal::Kind::None)
         {
-            if (c.kind == commandkit::Conflict::Kind::App && !c.otherCommandId.empty())
+            // The app's rules changed after the keys were pressed. Nothing was changed.
+            UpdateCapture();
+
+            if (m_root)
             {
-                auto theirs = registry->Effective(c.otherCommandId);
-                std::erase(theirs, shortcut);
-                registry->SetOverride(c.otherCommandId, theirs);
+                Announce(m_root, RefusalText(refusal, commandkit::DisplayText(shortcut)));
             }
+
+            return;
         }
 
-        auto mine = registry->Effective(m_selected);
-
-        if (!Has(mine, shortcut))
-        {
-            mine.push_back(shortcut);
-        }
-
-        SetShortcuts(m_selected, mine);
+        NotifyShortcutsChanged();
 
         if (m_root)
         {
-            Announce(m_root, text::Format(L"CaptureKept", { commandkit::DisplayText(shortcut), info ? info->name : m_selected }));
+            Announce(m_root, text::Format(L"CaptureKept", { commandkit::DisplayText(shortcut), name }));
         }
     }
 
     _Use_decl_annotations_
-    void ShortcutsView::SetShortcuts(std::wstring const& id, std::vector<commandkit::Shortcut> shortcuts)
+    std::wstring ShortcutsView::RefusalText(ShortcutRefusal const& refusal, std::wstring const& keys) const
     {
-        m_host.registry->SetOverride(id, std::move(shortcuts));
+        switch (refusal.kind)
+        {
+        case ShortcutRefusal::Kind::Fixed:
+            return text::Get(L"FixedNote");
+        case ShortcutRefusal::Kind::Reason:
+            return refusal.reason;
+        case ShortcutRefusal::Kind::TakesFixed:
+        {
+            auto other = m_host.registry ? m_host.registry->Find(refusal.otherCommandId) : nullptr;
+            return text::Format(L"CaptureKeptByFixed", { other ? other->name : refusal.otherCommandId, keys });
+        }
+        case ShortcutRefusal::Kind::None:
+            break;
+        }
 
+        return {};
+    }
+
+    void ShortcutsView::NotifyShortcutsChanged()
+    {
         if (m_host.shortcutsChanged)
         {
             m_host.shortcutsChanged();

@@ -243,13 +243,51 @@ namespace winrt::midisequencer::implementation
     _Use_decl_annotations_
     void MainWindow::ShowSetTransposeSource(bool backToStudio)
     {
-        [](winrt::com_ptr<MainWindow> strong, bool backToStudio) -> winrt::fire_and_forget
+        try
+        {
+            auto const root = Content() != nullptr ? Content().XamlRoot() : nullptr;
+            auto context = ReadApplicationCommandContext(root);
+
+            // The menu item predates command results. Its choices belong to the PC, not to the
+            // song.
+            context.Document = seq::NoDocument;
+            ShowSetTransposeSource(root, std::move(context), backToStudio, seq::CommandCompletion{});
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show Set transpose source.")
+    }
+
+    _Use_decl_annotations_
+    void MainWindow::ShowSetTransposeSource(xaml::XamlRoot const& root, seq::CommandContext context, bool backToStudio, seq::CommandCompletion complete) noexcept
+    {
+        // The choices belong to the PC, so a song opened while the dialog is up doesn't make them
+        // stale. Only the host the command came from has to still be there.
+        auto const show = [](winrt::weak_ref<MainWindow> weak, xaml::XamlRoot root, seq::CommandContext context, bool backToStudio, seq::CommandCompletion complete) -> winrt::fire_and_forget
         {
             try
             {
+                auto strong = weak.get();
+
+                if (strong == nullptr || strong->m_closing)
+                {
+                    complete(seq::CommandCanceled(seq::CanceledReason::Closing));
+                    co_return;
+                }
+
+                if (root == nullptr || root.Content() == nullptr)
+                {
+                    complete(seq::CommandNotAvailable(L"ShellHostUnavailable"));
+                    co_return;
+                }
+
+                // The window or floating host the command came from has closed since.
+                if (!strong->IsShellCommandTargetCurrent(context, root))
+                {
+                    complete(seq::CommandCanceled(seq::CanceledReason::Closing));
+                    co_return;
+                }
+
                 auto& settings = seq::AppSettings::Current();
                 auto const saved = settings.TransposeSource();
-                auto const weak = strong->get_weak();
 
                 auto const secondary = strong->BrushFor(strong->m_palette.Text2);
                 auto const warning = strong->ThemeBrush(L"SeqWarnTextBrush");
@@ -705,7 +743,7 @@ namespace winrt::midisequencer::implementation
                 scroller.VerticalScrollBarVisibility(controls::ScrollBarVisibility::Auto);
 
                 controls::ContentDialog dialog{};
-                dialog.XamlRoot(strong->Content().XamlRoot());
+                dialog.XamlRoot(root);
                 dialog.Resources().Insert(winrt::box_value(L"ContentDialogMaxWidth"), winrt::box_value(TransposeDialogWidth + 64.0));
                 panel.Width(TransposeDialogWidth);
                 dialog.Title(winrt::box_value(res::GetString(L"TransposeSourceDialogTitle")));
@@ -732,11 +770,11 @@ namespace winrt::midisequencer::implementation
                 // back to setting the transpose, and Learn stops.
                 struct TryingGuard
                 {
-                    winrt::com_ptr<MainWindow> Window{};
+                    winrt::weak_ref<MainWindow> Window{};
 
                     void Done() noexcept
                     {
-                        if (auto window = std::exchange(Window, nullptr); window && !window->m_closing)
+                        if (auto const window = std::exchange(Window, nullptr).get(); window && !window->m_closing)
                         {
                             window->StopTransposeLearn();
                             window->TryTransposeSource(std::nullopt, nullptr);
@@ -746,63 +784,142 @@ namespace winrt::midisequencer::implementation
                     ~TryingGuard() { Done(); }
                 };
 
-                TryingGuard trying{ strong };
+                TryingGuard trying{ weak };
                 refresh();
 
-                auto const result = co_await dialog.ShowAsync();
+                // A host that closes under the dialog takes the dialog with it, so the command still
+                // gets its answer.
+                xaml::FrameworkElement::Unloaded_revoker hostUnloaded{};
 
-                auto const working = WorkingSettings(*state);
-
-                if (!strong->m_closing)
+                if (auto const host = root.Content().try_as<xaml::FrameworkElement>())
                 {
-                    strong->StopTransposeLearn();
-
-                    if (result == controls::ContentDialogResult::Primary)
+                    hostUnloaded = host.Unloaded(winrt::auto_revoke, [weakDialog = winrt::make_weak(dialog)](auto&&, auto&&) noexcept
                     {
-                        auto chosen = working;
-
-                        // Kept by name too, so the keyboard is found again on another port.
-                        if (chosen.IsOn() && chosen.Endpoint.Name.empty())
+                        try
                         {
-                            if (auto const summary = strong->m_directory->Resolve(chosen.Endpoint); summary.has_value())
+                            if (auto const shown = weakDialog.get())
                             {
-                                chosen.Endpoint.Name = summary->Live.Name;
+                                shown.Hide();
                             }
                         }
+                        CATCH_LOG()
+                    });
+                }
 
-                        settings.TransposeSource(chosen);
+                // The window can close while the dialog is up. The dialog doesn't keep it open.
+                strong = nullptr;
 
-                        if (strong->m_engine != nullptr)
-                        {
-                            strong->m_engine->SetTransposeSettings(chosen.Playing);
-                        }
+                auto const result = co_await dialog.ShowAsync();
+                hostUnloaded.revoke();
 
-                        // Semitones or scale steps changes what the button says.
-                        strong->UpdateLiveTransposeButton();
+                strong = weak.get();
 
-                        // No keyboard means no way back from an amount: go back now.
-                        if (!chosen.IsOn() && saved.IsOn())
-                        {
-                            strong->BackToNoTranspose();
-                        }
+                if (strong == nullptr || !strong->IsShellCommandTargetCurrent(context, root))
+                {
+                    complete(seq::CommandCanceled(seq::CanceledReason::Closing));
+                    co_return;
+                }
 
-                        // The keys stop making chords: back to the Key and chords row.
-                        if (saved.KeysDo == seq::TransposeKeysDo::Chords && (!chosen.IsOn() || chosen.KeysDo != seq::TransposeKeysDo::Chords))
-                        {
-                            strong->BackToRowChords();
-                        }
-                    }
+                auto const working = WorkingSettings(*state);
+                auto const chosen = result == controls::ContentDialogResult::Primary;
 
-                    trying.Done();
+                strong->StopTransposeLearn();
 
-                    if (backToStudio)
+                if (chosen)
+                {
+                    auto kept = working;
+
+                    // Kept by name too, so the keyboard is found again on another port.
+                    if (kept.IsOn() && kept.Endpoint.Name.empty())
                     {
-                        strong->ShowStudioSetup();
+                        if (auto const summary = strong->m_directory->Resolve(kept.Endpoint); summary.has_value())
+                        {
+                            kept.Endpoint.Name = summary->Live.Name;
+                        }
                     }
+
+                    settings.TransposeSource(kept);
+
+                    if (strong->m_engine != nullptr)
+                    {
+                        strong->m_engine->SetTransposeSettings(kept.Playing);
+                    }
+
+                    // Semitones or scale steps changes what the button says.
+                    strong->UpdateLiveTransposeButton();
+
+                    // No keyboard means no way back from an amount: go back now.
+                    if (!kept.IsOn() && saved.IsOn())
+                    {
+                        strong->BackToNoTranspose();
+                    }
+
+                    // The keys stop making chords: back to the Key and chords row.
+                    if (saved.KeysDo == seq::TransposeKeysDo::Chords && (!kept.IsOn() || kept.KeysDo != seq::TransposeKeysDo::Chords))
+                    {
+                        strong->BackToRowChords();
+                    }
+                }
+
+                trying.Done();
+
+                complete(chosen ? seq::CommandDone() : seq::CommandCanceled(seq::CanceledReason::Person));
+
+                if (backToStudio)
+                {
+                    // The answer above is for the transpose source. Studio setup answers for itself
+                    // in the same host, so a failure to show it isn't lost.
+                    strong->ShowStudioSetup(root, context, seq::CommandCompletion{ [weak](seq::CommandResult result) noexcept
+                    {
+                        try
+                        {
+                            if (result.IsDone() || result.Status == seq::CommandStatus::Canceled)
+                            {
+                                return;
+                            }
+
+                            MIDIAPP_LOG_WARNING(seq::DescribeForLog(L"studio.studioSetup", result).c_str());
+
+                            if (auto const window = weak.get(); window != nullptr && !window->m_closing)
+                            {
+                                window->ShowMessage(res::GetString(result.MessageKey));
+                            }
+                        }
+                        CATCH_LOG()
+                    } });
                 }
             }
             MIDIAPP_CATCH_AND_LOG(L"Unable to show Set transpose source.")
-        }(get_strong(), backToStudio);
+
+            // Every other way out has answered already, so a completion still waiting here means
+            // something threw.
+            if (complete)
+            {
+                try
+                {
+                    auto const window = weak.get();
+                    complete(window == nullptr || window->m_closing ? seq::CommandCanceled(seq::CanceledReason::Closing) :
+                        seq::CommandFailed(seq::UnexpectedFailureMessageKey, L"Showing Set transpose source failed."));
+                }
+                CATCH_LOG()
+            }
+        };
+
+        try
+        {
+            show(get_weak(), root, std::move(context), backToStudio, complete);
+        }
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+
+            try
+            {
+                complete(m_closing ? seq::CommandCanceled(seq::CanceledReason::Closing) :
+                    seq::CommandFailed(seq::UnexpectedFailureMessageKey, L"Starting Set transpose source failed."));
+            }
+            CATCH_LOG()
+        }
     }
 
     seq::TransposeSourceSettings MainWindow::TransposeSourceInUse() const

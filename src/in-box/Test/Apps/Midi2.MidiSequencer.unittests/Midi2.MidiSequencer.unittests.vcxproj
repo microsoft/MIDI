@@ -183,6 +183,7 @@
     <ClInclude Include="AppearanceSettingsTests.h" />
     <ClInclude Include="FakeAppearanceSettings.h" />
     <ClInclude Include="SequencerSettingsCatalogTests.h" />
+    <ClInclude Include="SequencerShortcutsTests.h" />
     <ClInclude Include="SequencerLayoutTests.h" />
     <ClInclude Include="AppCommandTests.h" />
     <ClInclude Include="AppSettingsCommandTests.h" />
@@ -194,6 +195,7 @@
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\EditJournal.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\AppearanceSettings.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\SequencerSettingsCatalog.h" />
+    <ClInclude Include="..\..\..\user-tools\midi-sequencer\SequencerShortcuts.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\SequencerLayout.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\AppCommand.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\AppSettingsCommand.h" />
@@ -351,6 +353,9 @@
     <ClCompile Include="EditJournalTests.cpp" />
     <ClCompile Include="AppearanceSettingsTests.cpp" />
     <ClCompile Include="SequencerSettingsCatalogTests.cpp" />
+    <ClCompile Include="SequencerShortcutsTests.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="SequencerLayoutTests.cpp" />
     <ClCompile Include="AppCommandTests.cpp" />
     <ClCompile Include="AppSettingsCommandTests.cpp">
@@ -390,6 +395,9 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\SequencerSettingsCatalog.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="..\..\..\user-tools\midi-sequencer\SequencerShortcuts.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\AppCommand.cpp" />

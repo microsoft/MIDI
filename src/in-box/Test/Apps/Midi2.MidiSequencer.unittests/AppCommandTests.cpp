@@ -1205,6 +1205,20 @@ void AppCommandTests::RegisteredKeysUseEnablementAndOverrides()
     commandkit::CommandRegistry registry{};
     AppCommandBindings bindings{ registry, host.Callbacks() };
     VERIFY_IS_TRUE(bindings.Register().IsDone());
+
+    auto const conflicts = registry.FindConflicts();
+    for (auto const id : { L"edit.undo", L"edit.redo", L"edit.cut", L"edit.copy", L"edit.paste" })
+    {
+        VERIFY_IS_FALSE(std::any_of(conflicts.begin(), conflicts.end(), [id](auto const& conflict)
+        {
+            return conflict.kind == commandkit::Conflict::Kind::Expected && conflict.commandId == id;
+        }));
+    }
+    VERIFY_IS_TRUE(std::any_of(conflicts.begin(), conflicts.end(), [](auto const& conflict)
+    {
+        return conflict.kind == commandkit::Conflict::Kind::Expected && conflict.commandId == L"transport.playStop";
+    }));
+
     VERIFY_IS_TRUE(registry.HandleKey({ 'Z', commandkit::Ctrl }, {}) == commandkit::KeyResult::Handled);
     VERIFY_IS_TRUE(host.Requests.back().Operation == ApplicationCommand::Undo);
 

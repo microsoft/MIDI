@@ -49,7 +49,7 @@
     FileMap = @(
         # B: shell and integration
         @{ Stem = '^MainWindow(\.xaml)?$';                                  Family = 'F27'; Owner = 'B'; Pane = 'Shell: toolbar and window'; Names = $true }
-        @{ Stem = '^MainWindow(Dialogs|Plates|KeyRouting|ShellKeys|ShellClose|ShellCommands|ShellMenu|ShellSettings)$'; Family = 'F27'; Owner = 'B'; Pane = 'Shell: window' }
+        @{ Stem = '^MainWindow(Dialogs|Plates|KeyRouting|ShellKeys|ShellClose|ShellCommands|ShellMenu|ShellSettings|ShellDialogs|ShellPanes)$'; Family = 'F27'; Owner = 'B'; Pane = 'Shell: window' }
         @{ Stem = '^(App(\.xaml)?|main)$';                                  Family = 'F27'; Owner = 'B'; Pane = 'Shell: startup' }
         @{ Stem = '^CommandLineOptions$';                                   Family = 'F01'; Owner = 'B'; Pane = 'Shell: startup' }
         @{ Stem = '^NativeTextCommands$';                                  Family = 'F27'; Owner = 'B'; Pane = 'Shell: text command targets' }
@@ -88,6 +88,7 @@
         @{ Stem = '^MainWindowNoteNames$';                                  Family = 'F07'; Owner = 'D'; Pane = 'Settings: Editing and display' }
         @{ Stem = '^(MainWindowStyle|SequencerHostAppearance|AppearanceSettings|AppAppearanceSettings)$'; Family = 'F27'; Owner = 'D'; Pane = 'Settings: Appearance' }
         @{ Stem = '^SequencerSettingsCatalog$';                             Family = 'F27'; Owner = 'D'; Pane = 'Settings' }
+        @{ Stem = '^SequencerShortcuts$';                                   Family = 'F27'; Owner = 'D'; Pane = 'Settings: Keyboard shortcuts' }
         @{ Stem = '^AppSettings$';                                          Family = 'F27'; Owner = 'D'; Pane = 'Settings' }
 
         # E: clip editors
@@ -108,7 +109,7 @@
         # F: mixer, event list and Stage view
         @{ Stem = '^(MainWindow(Mixer|MixerOffset|MixerStrip)|MixerSlots)$'; Family = 'F15'; Owner = 'F'; Pane = 'MIDI Mixer tab' }
         @{ Stem = '^(MainWindowEventList|SequenceEventList)$';              Family = 'F24'; Owner = 'F'; Pane = 'Event list pane' }
-        @{ Stem = '^(MainWindow(Stage|Setlist)|StageView|Setlist)$';        Family = 'F21'; Owner = 'F'; Pane = 'Stage view pane' }
+        @{ Stem = '^(MainWindow(Stage(Pane)?|Setlist)|StageView|Setlist)$';  Family = 'F21'; Owner = 'F'; Pane = 'Stage view pane' }
         @{ Stem = '^(MainWindow(Transpose|Intensity|MuteGroups|LiveTempo|Effects|PerformanceStates|SceneThen|LiveControls)|LiveTranspose|TransposeSteps|Intensity|LiveTempo|MuteGroups|PerformanceEffects|PerformanceStates|SceneThen|LiveControls)$'; Family = 'F20'; Owner = 'F'; Pane = 'MIDI Mixer tab and Stage view pane' }
     )
 
@@ -177,7 +178,8 @@
     # plan puts it on. Names that differ from the getter are listed in Getters.
     SettingRules = @(
         @{ Match = '^(Theme|WindowBackdrop|UseCustomBackgroundColor|BackgroundColorArgb|Style|StyleId)$'; Page = 'Appearance';           Family = 'F27' }
-        @{ Match = '^(AlwaysOnTop|WindowX|WindowY|WindowWidth|WindowHeight|WindowMaximized)$';              Page = 'Window (not a page)';   Family = 'F27' }
+        @{ Match = '^AlwaysOnTop$';                                                                      Page = 'Appearance';           Family = 'F27' }
+        @{ Match = '^(WindowX|WindowY|WindowWidth|WindowHeight|WindowMaximized)$';                          Page = 'Window (not a page)';   Family = 'F27' }
         @{ Match = '^(NoteNames|NoteNamesCustomFlats|ValuesAs|ShowRomanNumerals)$';                         Page = 'Editing and display';   Family = 'F07' }
         @{ Match = '^(ScaleHighlight|ScaleSnap|GhostNotes|RollFollowPlayhead|ShowAsPlayed|HearPatternSteps|HearRollNotes)$'; Page = 'Editing and display'; Family = 'F07' }
         @{ Match = '^(TimelineScrollBar|TimelineScrollBarPlace|BarWidthTenths|SnapTicks|LaunchQuantizeTicks|SlotRecordBars|EditorHeight|HeaderWidth|LauncherWidth|ShowLauncher|ShowMixer)$'; Page = 'Editing and display'; Family = 'F06' }

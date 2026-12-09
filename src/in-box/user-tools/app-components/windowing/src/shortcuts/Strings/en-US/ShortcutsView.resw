@@ -111,11 +111,14 @@
   <data name="Run" xml:space="preserve"><value>Run</value><comment>Button that runs the picked command.</comment></data>
   <data name="RunToolTip" xml:space="preserve"><value>Runs the command now.</value><comment>Tooltip on Run, when the app doesn't give one.</comment></data>
   <data name="IdLine" xml:space="preserve"><value>Id: {0}</value><comment>The command's id, under its details. {0} is the id, which stays as it is.</comment></data>
+  <data name="FixedNote" xml:space="preserve"><value>This command's shortcuts can't be changed.</value><comment>Under the shortcuts of a command the app keeps as they are, which has no Add shortcut or remove buttons.</comment></data>
 
   <!-- Taking a new shortcut -->
   <data name="CapturePrompt" xml:space="preserve"><value>Press the keys for the new shortcut. Esc cancels</value><comment>Shown and read while the view waits for the new shortcut's keys. Esc is the key's name.</comment></data>
   <data name="CapturePressed" xml:space="preserve"><value>{0}, pressed. Enter keeps it, Esc cancels</value><comment>Shown and read after keys are pressed for a new shortcut. {0} is the keys, like Ctrl+K, Ctrl+M. Enter and Esc are the keys' names.</comment></data>
   <data name="CaptureTakes" xml:space="preserve"><value>If you keep it, {0} loses {1}.</value><comment>Said when the new shortcut belongs to another command. {0} is that command's name, {1} is the shortcut.</comment></data>
-  <data name="CaptureSpoken" xml:space="preserve"><value>{0}. {1}</value><comment>Read after keys are pressed for a new shortcut that clashes. {0} is CapturePressed, {1} says what it clashes with.</comment></data>
+  <data name="CaptureRefused" xml:space="preserve"><value>{0}, pressed. Press other keys, or Esc to cancel</value><comment>Shown and read after keys are pressed that the command can't have. {0} is the keys, like Ctrl+K, Ctrl+M. Esc is the key's name.</comment></data>
+  <data name="CaptureKeptByFixed" xml:space="preserve"><value>{0} keeps {1}. Its shortcuts can't be changed.</value><comment>Says why a new shortcut can't be kept: another command has it, and the app keeps that command's shortcuts as they are. {0} is that command's name, {1} is the shortcut.</comment></data>
+  <data name="CaptureSpoken" xml:space="preserve"><value>{0}. {1}</value><comment>Read after keys are pressed for a new shortcut that clashes or can't be kept. {0} is CapturePressed or CaptureRefused, {1} says what it clashes with, or why it can't be kept.</comment></data>
   <data name="CaptureKept" xml:space="preserve"><value>Kept {0} for {1}.</value><comment>Read when a new shortcut is kept. {0} is the shortcut, {1} is the command's name.</comment></data>
 </root>
