@@ -296,14 +296,21 @@ namespace winrt::midisequencer::implementation
     {
         try
         {
+            auto const owner = get_strong();
             if (m_closing)
             {
                 return seq::CommandCanceled(seq::CanceledReason::Closing);
             }
 
-            auto result = seq::PrepareSongTransition(
-                [this]() { return TryFinishEventListEdits(); },
-                [this]() { return TryFinishMixerEdits(); });
+            auto result = m_sequencerSettingsPages ?
+                m_sequencerSettingsPages->FinishColorEdit(true) : seq::CommandDone();
+            if (m_closing) { return seq::CommandCanceled(seq::CanceledReason::Closing); }
+            if (result.IsDone())
+            {
+                result = seq::PrepareSongTransition(
+                    [this]() { return TryFinishEventListEdits(); },
+                    [this]() { return TryFinishMixerEdits(); });
+            }
             if (result.IsDone()) { result = TryFinishClipEditorEdits(); }
             if (!result.IsDone())
             {

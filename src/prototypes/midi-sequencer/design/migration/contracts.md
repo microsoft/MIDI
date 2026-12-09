@@ -592,6 +592,8 @@ The custom Style, Note names and Default output pages use the same scoped adapte
 
 The prepared Settings window factory registers the shared physical panes and supplies the custom pages and Keyboard shortcuts. Store notifications refresh its rows, and discovery refreshes the Default output page. Settings title-bar Undo and Redo use the shared journal, not the search box's text history. Menu, toolbar and Settings history controls refresh after an edit. Keyboard shortcuts refreshes through the shared view's command and override listeners, not by rebuilding its focused controls on song or color edits. Queued work checks the retained Settings window identity before running.
 
+The existing song, manual-save and close preflight now finishes a Settings color edit before other pending edits. A refusal stops the operation through its existing result path. The window stays alive through refresh callbacks, and closing during the color commit stops the remaining preflight. Undo and Redo still refuse while a color gesture is active. Docking host transitions and shutdown ordering remain to be connected.
+
 Release x64 and ARM64 compile/link checks passed for the app, the test DLL and the rebuilt SettingsView library, with no compiler diagnostics and `/W4 /WX` records checked. Both app PRIs contain the exact 126 checked Settings and Keyboard shortcuts strings, including all custom-control names and the four new Default output strings. Their retained-editor XBF remains byte-identical to the preceding checkpoint. These are build and offline resource checks, not executed tests.
 
 The factory has no startup call yet. Activation must finish color edits before owner or host changes, preserve refusals, shut down custom pages while refresh callbacks still work, then release docking content before the Settings window and adapter dependencies. Standard shared Settings and Keyboard shortcuts control metadata is imported unchanged. Shared picker value identity, touch-only number-box spin buttons, and runtime checks of recycled tree containers and UI Automation peers remain separate activation gates. No UI, gesture, teardown or accessibility behavior has been checked at runtime.
@@ -606,7 +608,7 @@ The shell must install the reconciliation callback before creating an editor. It
 
 The combined corrections and shared metadata compiled and linked in Release for x64 and ARM64: SettingsView, ShortcutsView, the app and the test DLL all passed with no diagnostics. Actual `/W4 /WX` compiler records are preserved separately from final-link logs; those records can include reused objects. Both app PRIs match the 126 checked Settings and Keyboard shortcuts strings and the unchanged editor XBF. No application or test binary ran.
 
-The correction intake is not an activation checkpoint. The physical retirement/replacement callback and safe removal of dynamic docking registrations are still pending. Source review and runtime lifetime checks remain open.
+The correction intake is not an activation checkpoint. The physical retirement/replacement callback and safe removal of dynamic docking registrations are still pending. Source review also identified a direct-Open reentry gap: publishing the new legacy editor IDs before its widgets change can save the previous clip's view into the new tab. That sequencing correction and runtime lifetime checks remain open. Song cleanup must tolerate roots already retired by direct Close before the new document is installed.
 
 ## 10. Decisions still open
 
