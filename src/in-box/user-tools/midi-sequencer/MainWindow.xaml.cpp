@@ -767,7 +767,16 @@ namespace winrt::midisequencer::implementation
                 args.Cancel(true);
             }
         }
-        MIDIAPP_CATCH_AND_LOG(L"Unable to handle closing the window.")
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+            try
+            {
+                args.Cancel(true);
+            }
+            MIDIAPP_CATCH_AND_LOG(L"Unable to cancel the failed window close.")
+            ReportWindowCloseFailure();
+        }
     }
 
     bool MainWindow::ReadyToClose() noexcept
@@ -789,6 +798,11 @@ namespace winrt::midisequencer::implementation
             if (m_closeConfirmed)
             {
                 return true;
+            }
+
+            if (m_askingToClose)
+            {
+                return false;
             }
 
             // What's being recorded goes into the sequence, so closing can ask about it.
@@ -828,7 +842,8 @@ namespace winrt::midisequencer::implementation
         catch (...)
         {
             LOG_CAUGHT_EXCEPTION();
-            return true;
+            ReportWindowCloseFailure();
+            return false;
         }
     }
 
@@ -848,6 +863,9 @@ namespace winrt::midisequencer::implementation
     winrt::fire_and_forget MainWindow::AskAboutUnsavedChanges()
     {
         auto strong = get_strong();
+        auto const document = m_document.Id();
+        m_askingToClose = true;
+        auto finished = wil::scope_exit([this] { m_askingToClose = false; });
 
         try
         {
@@ -861,6 +879,14 @@ namespace winrt::midisequencer::implementation
             dialog.DefaultButton(controls::ContentDialogButton::Primary);
 
             auto const result = co_await dialog.ShowAsync();
+            finished.reset();
+
+            if (m_closing || document != m_document.Id())
+            {
+                CompleteWindowCloseRequest(m_closing ? seq::CommandCanceled(seq::CanceledReason::Closing) :
+                    seq::CommandStale(seq::StaleReason::DocumentChanged));
+                co_return;
+            }
 
             if (result == controls::ContentDialogResult::Primary)
             {
@@ -875,8 +901,17 @@ namespace winrt::midisequencer::implementation
                 m_closeConfirmed = true;
                 CloseApprovedWindow();
             }
+            else
+            {
+                CompleteWindowCloseRequest(seq::CommandCanceled(seq::CanceledReason::Person));
+            }
         }
-        MIDIAPP_CATCH_AND_LOG(L"Unable to ask about unsaved changes.")
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+            finished.reset();
+            ReportWindowCloseFailure();
+        }
     }
     void MainWindow::CloseApprovedWindow() noexcept
     {
@@ -884,7 +919,11 @@ namespace winrt::midisequencer::implementation
         {
             Close();
         }
-        MIDIAPP_CATCH_AND_LOG(L"Unable to close the approved window.")
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+            ReportWindowCloseFailure();
+        }
     }
 
     void MainWindow::Shutdown() noexcept
@@ -895,6 +934,7 @@ namespace winrt::midisequencer::implementation
         }
 
         m_closing = true;
+        CompleteWindowCloseRequest(seq::CommandDone());
 
         try
         {
@@ -1051,15 +1091,6 @@ namespace winrt::midisequencer::implementation
     _Use_decl_annotations_
     void MainWindow::OnCloseWindowClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
     {
-        try
-        {
-            // Window.Close doesn't raise AppWindow.Closing, so this asks about unsaved changes itself.
-            if (ReadyToClose())
-            {
-                m_closeConfirmed = true;
-                CloseApprovedWindow();
-            }
-        }
-        MIDIAPP_CATCH_AND_LOG(L"Unable to close the window.")
+        RequestWindowClose({});
     }
 }

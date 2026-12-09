@@ -352,6 +352,9 @@ namespace winrt::midisequencer::implementation
         // A close asked for while a save was writing goes ahead once it's done.
         void CloseIfAsked() noexcept;
         void CloseApprovedWindow() noexcept;
+        void RequestWindowClose(_In_ seq::CommandCompletion complete) noexcept;
+        void CompleteWindowCloseRequest(_In_ seq::CommandResult result) noexcept;
+        void ReportWindowCloseFailure() noexcept;
         void Shutdown() noexcept;
         HWND WindowHandle() noexcept;
         void OnKeyboardAccelerator(_In_ input::KeyboardAccelerator const& sender, _In_ input::KeyboardAcceleratorInvokedEventArgs const& args);
@@ -2014,6 +2017,7 @@ namespace winrt::midisequencer::implementation
 
         // The window was asked to close while a save was writing.
         bool m_closeRequested{ false };
+        bool m_askingToClose{ false };
 
         // The registry outlives its bindings and any queued completion.
         commandkit::CommandRegistry m_commandRegistry{};
@@ -2026,6 +2030,7 @@ namespace winrt::midisequencer::implementation
         seq::DocumentId m_pendingSaveDocument{ seq::NoDocument };
 
         std::unique_ptr<seq::AppCommandBindings> m_applicationCommands{};
+        std::vector<seq::CommandCompletion> m_pendingWindowCloseCompletions{};
 
         // The open song, its file, its saved state and its undo history (AppDocument.h). It lives as
         // long as the window, and a song switch replaces what's in it. The names below are the

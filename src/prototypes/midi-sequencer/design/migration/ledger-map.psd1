@@ -49,7 +49,7 @@
     FileMap = @(
         # B: shell and integration
         @{ Stem = '^MainWindow(\.xaml)?$';                                  Family = 'F27'; Owner = 'B'; Pane = 'Shell: toolbar and window'; Names = $true }
-        @{ Stem = '^MainWindow(Dialogs|Plates|KeyRouting|ShellKeys)$';      Family = 'F27'; Owner = 'B'; Pane = 'Shell: window' }
+        @{ Stem = '^MainWindow(Dialogs|Plates|KeyRouting|ShellKeys|ShellClose)$'; Family = 'F27'; Owner = 'B'; Pane = 'Shell: window' }
         @{ Stem = '^(App(\.xaml)?|main)$';                                  Family = 'F27'; Owner = 'B'; Pane = 'Shell: startup' }
         @{ Stem = '^CommandLineOptions$';                                   Family = 'F01'; Owner = 'B'; Pane = 'Shell: startup' }
         @{ Stem = '^(ThemePalette|PixelSnap|WrapPanel|DialogParts|StringResources|BackgroundWork|Telemetry|pch|resource|KeyRouting)$'; Family = 'F27'; Owner = 'B'; Pane = 'Shell: window' }
@@ -87,6 +87,11 @@
         # E: clip editors
         @{ Stem = '^(MainWindow(Editor|RollView|NoteField|NoteEdits|GhostNotes|AsPlayed|Preview|Velocity)|RollView|PianoRoll(Played)?|NoteField(Text)?|NoteExpression|NoteSpelling|SequenceEdits)$'; Family = 'F07'; Owner = 'E'; Pane = 'Clip editor tab: piano roll'; Names = $true }
         @{ Stem = '^(MainWindow(NoteTools|BeatDetect|Humanize)|NoteTools|BeatDetect|SequenceHumanize)$'; Family = 'F08'; Owner = 'E'; Pane = 'Clip editor tab: note tools' }
+        # C's bounded menu-adapter exception covers captured targets/results in CopySelectedNotesAsync,
+        # PasteNotesAsync/PasteNotesIntoRoll/PasteNotesAsNewClip (and clipboard-read helper reuse),
+        # CopyPatternLaneSteps/PastePatternLaneSteps, and lyrics export behind OnExportLyricsClick.
+        # It also covers ApplyRollEdit, ApplyPatternEdit and EditPattern plus exactly those three
+        # header declarations; ApplyRollEdit may add ShowRefusedEdit. E keeps permanent ownership.
         @{ Stem = '^(MainWindowNoteClipboard|NoteClipboard)$';              Family = 'F25'; Owner = 'E'; Pane = 'Clip editor tab: piano roll' }
         @{ Stem = '^(MainWindowClipLanes|ClipLaneStrip)$';                  Family = 'F12'; Owner = 'E'; Pane = 'Clip editor tab: lanes' }
         @{ Stem = '^(MainWindowPattern\w*|PatternEditor\w*|PatternTemplates|SequencePattern\w*)$'; Family = 'F09'; Owner = 'E'; Pane = 'Clip editor tab: pattern' }

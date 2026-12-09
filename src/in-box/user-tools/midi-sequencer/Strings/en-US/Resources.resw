@@ -10415,6 +10415,9 @@ Other events it plays: {2}</value>
   <data name="CommandFailedNewWindow" xml:space="preserve">
     <value>Another window couldn't be opened.</value>
   </data>
+  <data name="CommandFailedClose" xml:space="preserve">
+    <value>The window couldn't be closed.</value>
+  </data>
   <data name="CommandNotAvailableNothingToImport" xml:space="preserve">
     <value>This file contains nothing to import.</value>
   </data>

@@ -368,11 +368,11 @@ These are what screen readers, UI tests and the measuring script use to find con
 
 ## 9. Who owns which MainWindow file
 
-There are 101 `MainWindow*.cpp` partial files. Each has one owning session, listed in full in [partial-ownership.md](partial-ownership.md) (made from `ledger-map.psd1`). The coordinator accepted this split. To change an owner, change the map and run the generator again.
+There are 102 `MainWindow*.cpp` partial files. Each has one owning session, listed in full in [partial-ownership.md](partial-ownership.md) (made from `ledger-map.psd1`). The coordinator accepted this split. To change an owner, change the map and run the generator again.
 
 | Owner | Role | Files | Examples |
 | --- | --- | ---: | --- |
-| B | Shell and integration | 5 | `MainWindow.xaml(.cpp)`, `Dialogs`, `Plates`, `KeyRouting`, `ShellKeys` |
+| B | Shell and integration | 6 | `MainWindow.xaml(.cpp)`, `Dialogs`, `Plates`, `KeyRouting`, `ShellKeys`, `ShellClose` |
 | C | Application and commands | 38 | `Commands`, `Document`, `Recent`, `AutoSave`, `Import`, `Playback`, `Arrange`, `Track`, `Automation`, `Harmony`, `Chord*`, `LiveChords`, `Remote`, `Performance` |
 | D | Settings and shortcuts | 6 | `Style`, `NoteNames`, `Studio`, `Clock`, `Ports`, `TransposeSource` |
 | E | Clip editors | 38 | `RollView`, `NoteEdits`, `Pattern*`, `Strum*`, `Block*`, `Arpeggiator*`, `Generator*`, `Life`, `Lyrics` |
@@ -416,6 +416,8 @@ For the command-binding follow-up, the coordinator also approved changes only in
 
 For the menu-command adapters, C may also change `CopySelectedNotesAsync`, `PasteNotesAsync`, `PasteNotesIntoRoll` and `PasteNotesAsNewClip` in `MainWindowNoteClipboard.cpp`, reusing the clipboard-read helper; `CopyPatternLaneSteps` and `PastePatternLaneSteps` in `MainWindowPatternDynamics.cpp`; and the result-returning lyrics export behind `OnExportLyricsClick` in `MainWindowLyrics.cpp`. These exceptions cover captured context and command results only. They do not authorize pane migration, algorithm changes or identity redesign. E keeps permanent ownership.
 
+The coordinator extended that exception to `MainWindowEditor.cpp::ApplyRollEdit` and `MainWindowPattern.cpp::ApplyPatternEdit/EditPattern`, returning `CommandResult` with optional captured document and clip targets. Existing callers keep working. `ApplyRollEdit` may add the missing `ShowRefusedEdit` check as a coupled correction. C owns edits to exactly those three `MainWindow.xaml.h` declarations for its coherent dependency patch; B owns the remaining integration declarations.
+
 Rules for these exceptions:
 
 - Nothing else in those files changes under these exceptions. Any other edit to a file C doesn't own still needs the owner's OK in writing, through the coordinator.
@@ -433,6 +435,8 @@ B's current context adapter reads the existing main window's focus and supplies 
 `MainWindowShellKeys.cpp` holds the existing shortcut operations so host routing can call the same code. The accelerator handler still applies the existing focus and Stage filters before calling it. This extraction adds no shortcut or dispatcher.
 
 C and B agreed on the next menu boundary; it is not connected yet. The shell captures context before menu focus replaces editor or text focus, then invokes the command with that explicit context. A native text target has a distinct nonzero ID and a shared lease. The shell keeps the weak control reference, selection and content checks while that lease is live; opening another menu does not replace the record. Command arguments contain no control or HWND. Missing or stale native capabilities return `NotAvailable`, never a song edit. Shell callbacks also own UI-only actions. Close completion follows the actual save, discard, cancel or failure result, not merely the start of the close request.
+
+`RequestWindowClose` retains command completions while the existing close flow saves or asks the person. A canceled or stale dialog and a native-close failure complete those requests without closing. The actual Closed path completes success before shutting down the command bindings. Repeated close requests share one dialog. C's save path must call `CompleteWindowCloseRequest` for a failed or canceled close-driven save, including a retry after further edits; that connection is still pending. The close command is not registered through this shell callback yet.
 
 ### 9.3 Appearance attachment
 

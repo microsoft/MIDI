@@ -560,6 +560,7 @@
     <ClCompile Include="MainWindowTransportKeys.cpp" />
     <ClCompile Include="MainWindowKeyRouting.cpp" />
     <ClCompile Include="MainWindowShellKeys.cpp" />
+    <ClCompile Include="MainWindowShellClose.cpp" />
     <ClCompile Include="MainWindowCommands.cpp" />
     <ClCompile Include="MainWindowPlayheadPosition.cpp" />
     <ClCompile Include="ClipSelection.cpp">
