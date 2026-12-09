@@ -389,20 +389,21 @@ These are what screen readers, UI tests and the measuring script use to find con
 - **New structural parts** use `<PaneName><Part><Role>` in Pascal case, for example `ArrangementTimelineRuler`, `MixerStripList`, `EventListTable`. A pane's root is `<PaneName>Pane`, such as `StagePane`.
 - **New controls that run a command** use `<commandId>@<paneId>` as the AutomationId, for example `transport.playStop@pane.stage` or `file.save@menu.main`. Only new controls get these IDs, and only once the command ID is mapped (section 3.1), not while it's a candidate. Because the pane ID is part of it, the same command shown in two places in one window (the toolbar and the Stage view's top bar) gets two different IDs.
 - **Repeated items** add the object ID after a colon: `track.mute@pane.mixer:<trackId>`. A clip editor tab is `pane.clipEditor:<clipId>`.
+- New independent clip editor presenters keep the incumbent `x:Name` values for their generated accessors. Their explicit AutomationIds use `<existingId>@pane.clipEditor:<clipId>`; new mapped command controls use the command form above. The legacy editor keeps its original IDs. A presenter's IDs stay the same when it moves between hosts.
 - Every AutomationId is unique within its window, and so within its pane. A floating pane is its own window, and keeps the same IDs as when it's docked.
 - Names a person hears (the `Name` property) come from resource files. They are not the AutomationId.
 - Every new interactive control has an AutomationId and an accessible name. A control with no ID is a defect in review.
 
 ## 9. Who owns which MainWindow file
 
-There are 107 `MainWindow*.cpp` partial files. Each has one owning session, listed in full in [partial-ownership.md](partial-ownership.md) (made from `ledger-map.psd1`). The coordinator accepted this split. To change an owner, change the map and run the generator again.
+There are 113 `MainWindow*.cpp` partial files. Each has one owning session, listed in full in [partial-ownership.md](partial-ownership.md) (made from `ledger-map.psd1`). The coordinator accepted this split. To change an owner, change the map and run the generator again.
 
 | Owner | Role | Files | Examples |
 | --- | --- | ---: | --- |
-| B | Shell and integration | 10 | `MainWindow.xaml(.cpp)`, `Dialogs`, `Plates`, `KeyRouting`, `ShellKeys`, `ShellClose`, `ShellCommands`, `ShellMenu`, `ShellSettings`, `ShellDialogs` |
-| C | Application and commands | 38 | `Commands`, `Document`, `Recent`, `AutoSave`, `Import`, `Playback`, `Arrange`, `Track`, `Automation`, `Harmony`, `Chord*`, `LiveChords`, `Remote`, `Performance` |
+| B | Shell and integration | 13 | `MainWindow.xaml(.cpp)`, `Dialogs`, `Plates`, `KeyRouting`, `ShellKeys`, `ShellClose`, `ShellCommands`, `ShellMenu`, `ShellSettings`, `ShellDialogs`, `ShellPanes`, `ShellEditorClose`, `ShellShortcuts` |
+| C | Application and commands | 40 | `Commands`, `Document`, `Recent`, `AutoSave`, `Import`, `Playback`, `Arrange`, `Track`, `Automation`, `Harmony`, `Chord*`, `LiveChords`, `Remote`, `Performance` |
 | D | Settings and shortcuts | 6 | `Style`, `NoteNames`, `Studio`, `Clock`, `Ports`, `TransposeSource` |
-| E | Clip editors | 38 | `ClipEditorTabs`, `RollView`, `NoteEdits`, `Pattern*`, `Strum*`, `Block*`, `Arpeggiator*`, `Generator*`, `Life`, `Lyrics` |
+| E | Clip editors | 39 | `ClipEditorTabs`, `RollView`, `NoteEdits`, `Pattern*`, `Strum*`, `Block*`, `Arpeggiator*`, `Generator*`, `Life`, `Lyrics` |
 | F | Mixer, Event list and Stage view | 15 | `Mixer*`, `EventList`, `Stage`, `StagePane`, `Setlist`, `Intensity`, `MuteGroups`, `PerformanceStates`, `Effects`, `SceneThen`, `LiveControls` |
 
 How ownership works:
@@ -544,6 +545,20 @@ The combined app, SettingsModel and Sequencer test DLL built in Release for x64 
 The shell must finish affected drafts before accepting a transition. A refusal keeps its exact command result. Same-host rebuilds are not Stage host changes; host removal, movement to another host and an existing host's changed placement require the appropriate Stage preparation. Work that changes layout after a finish must be queued, not run from inside a hook.
 
 For layout load and reset, an empty `ApplyLayout` warning list does not mean success. The command adapter must record its own Apply operation and require the synchronous `transitionFinished(Completed)` result plus a normal return from `ApplyLayout`. A veto has no finish; rollback, incomplete work and exceptions fail. An exception after a Completed callback also wins over success. Unarmed Apply calls, such as the empty-window button, still use the same draft checks and explain refusals.
+
+### 9.10 Retained editor close and Keyboard shortcuts producers
+
+`RequestCloseClipEditorPane` delegates to the installed shell callback with the actual content. Without that callback it reports an unavailable host; it never closes the legacy editor instead. The activation callback must match the installed editor instance, finish its drafts and recheck the target before closing its pane. That callback is not installed yet.
+
+The Keyboard shortcuts producer retains each shared view while its root can still receive callbacks. The registry outlives the views and store. The producer supplies the fixed-command policy, explanatory notes, file-error reporting and Run actions captured from the page's actual root. The Settings catalog includes its tab, but neither the view factory nor shortcut-store initialization is connected to startup. Loading overrides must wait for hosted Effective routing and retirement of the matching fixed-key paths.
+
+These producers and the captured-host changes below compiled and linked in Release for x64 and ARM64 with `/W4 /WX` and no diagnostics. Source hashes, compiler records, output hashes and executable architectures were checked. No executable ran.
+
+### 9.11 Captured modal host lifetime
+
+The live-transpose menu captures `LiveTransposeMenuButton`'s root and command context before opening. Set transpose source uses that captured overload, keeps PC-scoped settings and reports its completion. A missing or retired host does not fall back to the main window.
+
+The setlist dirty-save prompt and the common text prompt dismiss their dialog through a weak reference when the captured host unloads. Each subscription is revoked after `ShowAsync` returns, or by scope cleanup on failure. Existing host, document and version checks still decide whether an answer can apply. Save, Discard and Cancel keep their previous meanings. A refused setlist switch returns through its existing scope guard, releasing the pending switch. These are source-lifetime corrections; closing a host with a dialog open has not been tested at runtime.
 
 ## 10. Decisions still open
 

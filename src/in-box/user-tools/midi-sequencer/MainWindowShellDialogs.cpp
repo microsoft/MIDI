@@ -225,7 +225,20 @@ namespace winrt::midisequencer::implementation
                         LOG_CAUGHT_EXCEPTION();
                     }
                 });
+                xaml::FrameworkElement::Unloaded_revoker hostUnloaded{};
+                if (auto const host = root.Content().try_as<xaml::FrameworkElement>())
+                {
+                    hostUnloaded = host.Unloaded(winrt::auto_revoke, [weakDialog = winrt::make_weak(dialog)](auto&&, auto&&) noexcept
+                    {
+                        try
+                        {
+                            if (auto const shown = weakDialog.get()) { shown.Hide(); }
+                        }
+                        MIDIAPP_CATCH_AND_LOG(L"Unable to dismiss the text prompt after its host unloaded.")
+                    });
+                }
                 auto const answer = co_await dialog.ShowAsync();
+                hostUnloaded.revoke();
                 if (answer != controls::ContentDialogResult::Primary && !*accepted) { co_return; }
                 if (!strong->IsShellCommandTargetCurrent(context, root))
                 {

@@ -75,6 +75,16 @@ namespace docking::ui
     class DockManager;
 }
 
+namespace commandkit::ui
+{
+    class ShortcutsView;
+}
+
+namespace midisequencer
+{
+    class SequencerShortcutStore;
+}
+
 namespace winrt::midisequencer::implementation
 {
     namespace seq = ::midisequencer;
@@ -390,6 +400,7 @@ namespace winrt::midisequencer::implementation
         seq::CommandResult FloatShellPane(_In_ std::wstring const& id) noexcept;
         xaml::Window ShellPaneWindow(_In_ std::wstring const& id) const noexcept;
         docking::ui::HostAppearanceCleanup AttachShellHostAppearance(_In_ docking::ui::HostAppearanceTarget const& target);
+        void RequestCloseClipEditorPane(_In_ xaml::FrameworkElement const& content) noexcept;
         xaml::FrameworkElement CreateEventListPane();
         void InitializeEventList(_In_ bool standalone);
         bool TryFinishEventListEdits() noexcept;
@@ -408,6 +419,9 @@ namespace winrt::midisequencer::implementation
         void InitializeShellCommands();
         controls::MenuBar CreateShellMenu();
         void InitializeShellSettings();
+        void InitializeShellShortcuts();
+        xaml::UIElement CreateShellShortcutsPane();
+        void ReportShellShortcutProblem() noexcept;
         void RefreshShellSetting(_In_ seq::AppearanceSetting setting);
         bool ChangeShellSetting(_In_ std::wstring_view key, _In_ std::wstring_view value) noexcept;
         seq::CommandEnablement ShellCommandEnablement(_In_ seq::ApplicationCommand operation, _In_ seq::CommandContext const& context);
@@ -2102,9 +2116,12 @@ namespace winrt::midisequencer::implementation
 
         // The registry outlives its bindings and any queued completion.
         commandkit::CommandRegistry m_commandRegistry{};
+        std::shared_ptr<seq::SequencerShortcutStore> m_shortcutStore{};
+        std::vector<std::shared_ptr<commandkit::ui::ShortcutsView>> m_shortcutViews{};
         std::shared_ptr<docking::ui::DockManager> m_dockManager{};
         std::map<docking::WindowId, winrt::weak_ref<xaml::Window>> m_shellHostWindows{};
         seq::CommandResult m_shellTransitionResult{};
+        std::function<void(xaml::FrameworkElement const&)> m_requestClipEditorPaneClose{};
 
         // One save at a time: a save asked for while another writes waits for it. 1 saves, 2 asks
         // for a name.

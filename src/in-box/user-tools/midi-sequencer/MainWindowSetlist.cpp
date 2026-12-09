@@ -656,12 +656,26 @@ namespace winrt::midisequencer::implementation
             dialog.DefaultButton(controls::ContentDialogButton::Primary);
             dialog.RequestedTheme(root.Content().as<xaml::FrameworkElement>().ActualTheme());
 
+            xaml::FrameworkElement::Unloaded_revoker hostUnloaded{};
+            if (auto const host = root.Content().try_as<xaml::FrameworkElement>())
+            {
+                hostUnloaded = host.Unloaded(winrt::auto_revoke, [weakDialog = winrt::make_weak(dialog)](auto&&, auto&&) noexcept
+                {
+                    try
+                    {
+                        if (auto const shown = weakDialog.get()) { shown.Hide(); }
+                    }
+                    MIDIAPP_CATCH_AND_LOG(L"Unable to dismiss the setlist save prompt after its host unloaded.")
+                });
+            }
+
             auto const askedVersion = m_version;
             controls::ContentDialogResult answer{ controls::ContentDialogResult::None };
 
             try
             {
                 answer = co_await dialog.ShowAsync();
+                hostUnloaded.revoke();
             }
             catch (...)
             {
