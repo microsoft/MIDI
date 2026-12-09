@@ -336,3 +336,64 @@ void AppDocumentTests::ASongFromANewerVersionNeverSavesByItself()
     VERIFY_IS_FALSE(document.SavesByItself(false, true));
     VERIFY_IS_FALSE(document.AutosaveWaits());
 }
+
+void AppDocumentTests::PendingSaveCompletesOnlyForTheWrittenCleanSong()
+{
+    AppDocument document{};
+    document.Replace(Song(), L"song.midiseq", false);
+    auto const written = document.Id();
+
+    document.Dirty = true;
+    VERIFY_IS_FALSE(document.PendingSaveResult(written, written, true, false, false, false).has_value());
+    document.Dirty = false;
+    VERIFY_IS_FALSE(document.PendingSaveResult(written, written, false, false, false, false).has_value());
+    auto done = document.PendingSaveResult(written, written, true, false, false, false);
+    VERIFY_IS_TRUE(done.has_value());
+    VERIFY_IS_TRUE(done->IsDone());
+
+    document.Replace(Song(), L"another.midiseq", false);
+    auto stale = document.PendingSaveResult(written, written, true, false, false, false);
+    VERIFY_IS_TRUE(stale.has_value());
+    VERIFY_IS_TRUE(stale->Status == CommandStatus::Stale);
+    VERIFY_IS_TRUE(stale->WhyStale == StaleReason::DocumentChanged);
+    VERIFY_IS_FALSE(document.PendingSaveResult(document.Id(), written, true, false, false, false).has_value());
+}
+
+void AppDocumentTests::PendingSaveAsWaitsForItsOwnWrite()
+{
+    AppDocument document{};
+    document.Replace(Song(), L"song.midiseq", false);
+    auto const written = document.Id();
+
+    VERIFY_IS_FALSE(document.PendingSaveResult(written, written, true, true, false, false).has_value());
+    document.Dirty = true;
+    VERIFY_IS_FALSE(document.PendingSaveResult(written, written, true, true, false, false).has_value());
+    VERIFY_IS_FALSE(document.PendingSaveResult(written, written, false, true, false, false).has_value());
+}
+
+void AppDocumentTests::ClosingResolvesEveryPendingSave()
+{
+    AppDocument document{};
+    document.Replace(Song(), L"song.midiseq", false);
+    auto const written = document.Id();
+
+    auto saved = document.PendingSaveResult(written, written, true, false, false, true);
+    VERIFY_IS_TRUE(saved.has_value());
+    VERIFY_IS_TRUE(saved->IsDone());
+
+    for (auto const chooseName : { false, true })
+    {
+        auto closing = document.PendingSaveResult(written, written, true, chooseName, true, false);
+        VERIFY_IS_TRUE(closing.has_value());
+        VERIFY_IS_TRUE(closing->WhyCanceled == CanceledReason::Closing);
+    }
+
+    auto saveAs = document.PendingSaveResult(written, written, true, true, false, true);
+    VERIFY_IS_TRUE(saveAs.has_value());
+    VERIFY_IS_TRUE(saveAs->WhyCanceled == CanceledReason::Closing);
+
+    document.Dirty = true;
+    auto notWritten = document.PendingSaveResult(written, written, true, false, false, true);
+    VERIFY_IS_TRUE(notWritten.has_value());
+    VERIFY_IS_TRUE(notWritten->WhyCanceled == CanceledReason::Closing);
+}

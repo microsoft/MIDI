@@ -623,6 +623,7 @@ namespace winrt::midisequencer::implementation
     winrt::Windows::Foundation::IAsyncOperation<bool> MainWindow::WriteSequenceForSwitchAsync(std::wstring path)
     {
         auto strong = get_strong();
+        auto const document = m_document.Id();
 
         try
         {
@@ -650,6 +651,13 @@ namespace winrt::midisequencer::implementation
                 co_await ::midisequencer::RunOnBackgroundAsync([&]() { saved = midiapp::WriteFileBytes(path, text.data(), text.size()).Succeeded(); });
                 writing.reset();
 
+                if (m_closing || document != m_document.Id())
+                {
+                    FinishPendingSaveAfterWrite(document, saved);
+                    CloseIfAsked();
+                    co_return false;
+                }
+
                 if (!saved)
                 {
                     ShowMessage(res::FormatString(L"SaveFailedFormat", FileStem(path)));
@@ -675,31 +683,25 @@ namespace winrt::midisequencer::implementation
             UpdateSavedState();
             RememberRecentSequence(path);
 
+            auto const closeRequested = m_closeRequested;
+            auto const pendingFinished = FinishPendingSaveAfterWrite(document, true);
+
             // Closing the window while it wrote wins over the switch, as it would over a save.
-            if (m_closeRequested)
+            if (closeRequested || m_closeRequested)
             {
                 CloseIfAsked();
                 co_return false;
             }
 
-            // A Save as… asked for while it wrote still runs, and the switch waits for another
-            // press. A plain save has nothing left to do, and must not write this sequence's file
-            // after the next song has opened.
-            if (m_savePending == 2)
-            {
-                RunPendingSave();
-                co_return false;
-            }
-
-            m_savePending = 0;
-
-            co_return !m_dirty;
+            co_return pendingFinished && !m_saving && !m_closing && document == m_document.Id() && !m_dirty;
         }
         catch (...)
         {
             LOG_CAUGHT_EXCEPTION();
         }
 
+        RunPendingSave();
+        CloseIfAsked();
         co_return false;
     }
 

@@ -403,10 +403,7 @@ namespace winrt::midisequencer::implementation
             auto const before = m_document.Id();
             m_document.Replace(std::move(doc), fromFile ? path : std::wstring{}, fromFile && result.FromNewerVersion);
 
-            m_savePending = 0;
-            m_pendingSaveDocument = seq::NoDocument;
-            auto pendingSave = std::exchange(m_pendingSaveCompletion, {});
-            pendingSave(seq::CommandStale(seq::StaleReason::DocumentChanged));
+            CompletePendingSave(seq::CommandStale(seq::StaleReason::DocumentChanged));
 
             // A setlist's tempo is for the song it opened (MainWindowSetlist.cpp), which sets it after this.
             m_setlistTempo = 0;
@@ -1314,27 +1311,70 @@ namespace winrt::midisequencer::implementation
         CloseIfAsked();
     }
 
+    _Use_decl_annotations_
+    void MainWindow::CompletePendingSave(seq::CommandResult result) noexcept
+    {
+        try
+        {
+            m_savePending = 0;
+            m_pendingSaveDocument = seq::NoDocument;
+            auto complete = std::exchange(m_pendingSaveCompletion, {});
+            complete(std::move(result));
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to complete a save that was waiting.")
+    }
+
+    _Use_decl_annotations_
+    bool MainWindow::FinishPendingSaveAfterWrite(seq::DocumentId writtenDocument, bool saved) noexcept
+    {
+        try
+        {
+            if (m_savePending == 0)
+            {
+                return true;
+            }
+
+            auto result = m_document.PendingSaveResult(
+                m_pendingSaveDocument, writtenDocument, saved, m_savePending == 2, m_closing, m_closeRequested);
+            if (result)
+            {
+                auto const done = result->IsDone();
+                CompletePendingSave(std::move(*result));
+                return done;
+            }
+
+            RunPendingSave();
+            return false;
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to finish a save after a setlist write.")
+
+        CompletePendingSave(seq::CommandFailed(L"CommandFailedSave", L"Completing the pending save threw."));
+        return false;
+    }
+
     void MainWindow::RunPendingSave() noexcept
     {
+        seq::CommandCompletion complete{};
         try
         {
             if (m_closing)
             {
-                m_savePending = 0;
-                m_pendingSaveDocument = seq::NoDocument;
-                auto complete = std::exchange(m_pendingSaveCompletion, {});
-                complete(seq::CommandCanceled(seq::CanceledReason::Closing));
+                CompletePendingSave(seq::CommandCanceled(seq::CanceledReason::Closing));
             }
             else if (m_savePending != 0)
             {
                 auto const chooseName = m_savePending == 2;
                 m_savePending = 0;
                 auto const document = std::exchange(m_pendingSaveDocument, seq::NoDocument);
-                auto complete = std::exchange(m_pendingSaveCompletion, {});
-                SaveAsync(chooseName, std::move(complete), document);
+                complete = std::exchange(m_pendingSaveCompletion, {});
+                SaveAsync(chooseName, complete, document);
             }
+            return;
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to start a save that was waiting.")
+        auto failed = seq::CommandFailed(L"CommandFailedSave", L"Starting the pending save threw.");
+        if (complete) { complete(std::move(failed)); }
+        else { CompletePendingSave(std::move(failed)); }
     }
 
     winrt::fire_and_forget MainWindow::AutosaveAsync()
