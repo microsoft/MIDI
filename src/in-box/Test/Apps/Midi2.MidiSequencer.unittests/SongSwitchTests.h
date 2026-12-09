@@ -26,6 +26,9 @@ public:
     TEST_METHOD(UnfinishedEventListEditVetoesTransition);
     TEST_METHOD(UnfinishedMixerEditVetoesTransition);
     TEST_METHOD(PendingEditsFinishBeforeTheReplacementDecision);
+    TEST_METHOD(CleanSongAndApprovedCloseStillRefuseUnresolvedDrafts);
+    TEST_METHOD(CloseReadsDirtyAfterFinishingDrafts);
+    TEST_METHOD(PostedDiscardApprovalDoesNotCoverANewerEditOrSong);
     TEST_METHOD(EveryHandlerIsToldInOrder);
     TEST_METHOD(AHandlerThatThrowsDoesNotStopTheOthers);
     TEST_METHOD(AHandlerRemovedMeanwhileIsNotCalled);

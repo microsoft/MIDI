@@ -129,6 +129,58 @@ void SongSwitchTests::PendingEditsFinishBeforeTheReplacementDecision()
     VERIFY_ARE_EQUAL(static_cast<int>(StaleReason::VersionChanged), static_cast<int>(check.WhyStale));
 }
 
+void SongSwitchTests::CleanSongAndApprovedCloseStillRefuseUnresolvedDrafts()
+{
+    for (auto const& approval : { std::optional<SongCloseApproval>{},
+        std::optional{ SongCloseApproval{ Open, 12, false } }, std::optional{ SongCloseApproval{ Open, 12, true } } })
+    {
+        for (auto refusal : { CommandNotAvailable(L"CommandNotAvailablePendingEventList"),
+            CommandCanceled(CanceledReason::Closing), CommandFailed(UnexpectedFailureMessageKey, L"Finishing failed.") })
+        {
+            refusal.MessageShown = true;
+            bool read{};
+            auto const check = CheckSongClose(approval, [&]() { return refusal; }, [&]()
+            {
+                read = true;
+                return SongCloseState{ Open, 12, false };
+            });
+            VERIFY_IS_FALSE(read);
+            VERIFY_IS_TRUE(check.Result.Status == refusal.Status);
+            VERIFY_IS_TRUE(check.Result.WhyCanceled == refusal.WhyCanceled);
+            VERIFY_ARE_EQUAL(refusal.MessageKey, check.Result.MessageKey);
+            VERIFY_IS_TRUE(check.Result.MessageShown);
+        }
+    }
+}
+
+void SongSwitchTests::CloseReadsDirtyAfterFinishingDrafts()
+{
+    SongCloseState state{ Open, 12, false };
+    auto const check = CheckSongClose(SongCloseApproval{ Open, 12, false }, [&]()
+    {
+        state.Dirty = true;
+        ++state.Version;
+        return CommandDone();
+    }, [&]() { return state; });
+    VERIFY_IS_TRUE(check.Result.IsDone());
+    VERIFY_IS_TRUE(check.NeedsSave);
+}
+
+void SongSwitchTests::PostedDiscardApprovalDoesNotCoverANewerEditOrSong()
+{
+    SongCloseApproval const approval{ Open, 12, true };
+    SongCloseState state{ Open, 12, true };
+    auto const check = [&]() { return CheckSongClose(approval, []() { return CommandDone(); }, [&]() { return state; }); };
+    VERIFY_IS_TRUE(check().Result.IsDone());
+    VERIFY_IS_FALSE(check().NeedsSave);
+    ++state.Version;
+    VERIFY_IS_TRUE(check().Result.WhyStale == StaleReason::VersionChanged);
+    state.Dirty = false;
+    VERIFY_IS_TRUE(check().Result.IsDone());
+    state.Document = Other;
+    VERIFY_IS_TRUE(check().Result.WhyStale == StaleReason::DocumentChanged);
+}
+
 void SongSwitchTests::EveryHandlerIsToldInOrder()
 {
     SongReplacedNotifier notifier{};

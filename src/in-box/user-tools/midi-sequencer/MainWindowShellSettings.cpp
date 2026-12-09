@@ -9,6 +9,7 @@
 #include "MainWindow.xaml.h"
 #include "SequencerShortcuts.h"
 #include "StringResources.h"
+#include "DockManager.h"
 
 #include <utility>
 
@@ -113,7 +114,17 @@ namespace winrt::midisequencer::implementation
         {
             auto const wasSyncing = std::exchange(m_syncingAlwaysOnTop, true);
             auto restore = wil::scope_exit([this, wasSyncing]() noexcept { m_syncingAlwaysOnTop = wasSyncing; });
-            m_chrome.ApplyAlwaysOnTop();
+            if (m_shellStarted && m_dockManager)
+            {
+                auto const manager = m_dockManager.get();
+                auto const main = manager->Current().MainWindow();
+                THROW_HR_IF(E_UNEXPECTED, !main);
+                ShellTransitionOperation operation{ *this };
+                THROW_HR_IF(E_FAIL, !manager->SetPinned(main->id, settings.AlwaysOnTop()));
+                THROW_HR_IF(RO_E_CLOSED, m_closing || manager != m_dockManager.get());
+                THROW_HR_IF(E_FAIL, !m_shellTransitionResult.IsDone());
+            }
+            else { m_chrome.ApplyAlwaysOnTop(); }
             AlwaysOnTopToggle().IsChecked(settings.AlwaysOnTop());
             break;
         }

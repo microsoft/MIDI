@@ -88,7 +88,7 @@ Where each row's command ID comes from. `auto` and `curated` IDs are candidates.
 | `file.exportClipFiles` | MainWindow::ExportClipFiles uses seq::ExportTrackToClipFile for each playing track and reports any failed writes | 1 |
 | `file.exportDawProject` | MainWindow::ExportDawProject uses the existing project writer and reports its result | 1 |
 | `file.exportLyrics` | MainWindow::ExportLyrics uses seq::WriteLrc and reports the file write result | 1 |
-| `file.closeWindow` | ApplicationCommandShell::Run(CloseWindow) connects to RequestWindowClose; completion comes from the save/cancel/close outcome | 2 |
+| `file.closeWindow` | RequestWindowClose uses the provider may-close policy; CheckSongClose rechecks drafts and any posted Save/Discard approval; completion comes from the actual outcome | 2 |
 | `edit.cut` | MainWindow::RunEditCommand selects CopySelectedNotesAsync, CopySelectedChordsAsync or CopySelectedClips with cut=true; FinishClipboardCommand requires publication and a current target before removal; native text uses the shell lease | 2 |
 | `edit.copy` | MainWindow::RunEditCommand selects CopySelectedNotesAsync, CopySelectedChordsAsync, CopyPatternLaneSteps or CopySelectedClips; failed publication reports a localized error; native text uses the shell lease | 4 |
 | `edit.paste` | MainWindow::RunEditCommand preserves the pattern, chord, internal clip, note and Hooktheory paste routes; native text uses the shell lease | 1 |
@@ -112,7 +112,7 @@ Where each row's command ID comes from. `auto` and `curated` IDs are candidates.
 | `app.about` | ApplicationCommandShell::Run(About) opens application information, separate from sequence information | 2 |
 | `settings.set` | RunSettingsCommand coerces the catalog value, calls ApplySequencerSetting and notifies the Settings store only on Done | 1 |
 | `settings.reset` | RunSettingsCommand applies catalog defaults through ApplySequencerSetting; tab reset skips the shared middle C default and stops on a refused step | 1 |
-| `settings.alwaysOnTop` | RunSettingsCommand(SetAlwaysOnTop) calls AppearanceSettingsAdapter::Change without a journal entry | 1 |
+| `settings.alwaysOnTop` | RunSettingsCommand(SetAlwaysOnTop) calls AppearanceSettingsAdapter::Change without a journal entry; the active shell applies the main pin through DockManager::SetPinned | 1 |
 | `app.alwaysOnTop` | Alias of settings.alwaysOnTop through RunSettingsCommand(SetAlwaysOnTop) | 1 |
 | `harmony.romanNumerals` | RunSettingsCommand(SetRomanNumerals) calls AppearanceSettingsAdapter::Change with settings.showRomanNumerals, creating a Settings entry rather than a song edit | 1 |
 | `settings.open` | ApplicationCommandShell::Run(ShowSettings) opens or focuses the nonmodal Settings window | 2 |
