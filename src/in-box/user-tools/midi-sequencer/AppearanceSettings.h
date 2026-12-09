@@ -71,7 +71,8 @@ namespace midisequencer
     };
 
     // The production accessors use AppSettings directly, with no cached copy. The app supplies
-    // the existing apply callback (ending in RefreshStyle) and resource lookup.
+    // resource lookup and a checked apply callback (RefreshStyleChecked), not the legacy
+    // noexcept entry point. The callback must also throw if its window is unavailable.
     AppearanceSettingsAccess MakeAppAppearanceSettingsAccess(
         _Inout_ AppSettings& settings,
         _In_ std::function<void()> refresh,

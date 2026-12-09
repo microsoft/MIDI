@@ -306,7 +306,10 @@ namespace winrt::midisequencer::implementation
         // ---- the style: the theme the window takes its look from (MainWindowStyle.cpp) ----
         void LoadStyles() noexcept;
         void ApplyStyle() noexcept;
+        void ApplyStyleChecked();
         void RefreshStyle() noexcept;
+        void RefreshStyleChecked();
+        void RefreshStyleCore(_In_ bool checked);
         xaml::UIElement MakeStylePicker();
         xaml::UIElement MakeTimelineBarSettings();
         xaml::UIElement MakeAutoSaveSetting();

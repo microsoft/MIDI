@@ -71,81 +71,105 @@ namespace winrt::midisequencer::implementation
     {
         try
         {
-            auto& settings = seq::AppSettings::Current();
-            m_style = themeengine::FindTheme(m_styles, settings.StyleId());
-
-            if (m_style == nullptr)
-            {
-                // No theme could be read: the palette the app was built with.
-                m_styleLight = nullptr;
-                m_styleDark = nullptr;
-                ApplyPalette();
-                ColorDialogs();
-                settings.AppearanceApplied(false);
-                return;
-            }
-
-            std::optional<themeengine::Color> tint{};
-            m_styleTint.reset();
-
-            if (settings.UseCustomBackgroundColor())
-            {
-                m_styleTint = settings.BackgroundColorArgb() | 0xFF000000u;
-                tint = themeengine::Color::FromArgb(*m_styleTint);
-            }
-
-            m_styleLight = themeengine::ResolvedTheme::Resolve(m_style, false, tint);
-            m_styleDark = themeengine::ResolvedTheme::Resolve(m_style, true, tint);
-
-            bool const keysChanged = m_styleResources.Apply(RootGrid().Resources(), *m_styleLight, *m_styleDark);
-            if (keysChanged)
-            {
-                // A brush the style added or took away is only picked up when the theme changes,
-                // so it changes to the other one and back.
-                auto const root = RootGrid();
-                auto const requested = root.RequestedTheme();
-                root.RequestedTheme(root.ActualTheme() == xaml::ElementTheme::Dark ? xaml::ElementTheme::Light : xaml::ElementTheme::Dark);
-                root.RequestedTheme(requested);
-            }
-
-            ApplyPalette();
-            ApplyStrips();
-            ColorDialogs();
-            settings.AppearanceApplied(keysChanged);
+            ApplyStyleChecked();
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to apply the style.")
+    }
+
+    void MainWindow::ApplyStyleChecked()
+    {
+        auto& settings = seq::AppSettings::Current();
+        m_style = themeengine::FindTheme(m_styles, settings.StyleId());
+
+        if (m_style == nullptr)
+        {
+            // No theme could be read: the palette the app was built with.
+            m_styleLight = nullptr;
+            m_styleDark = nullptr;
+            ApplyPalette();
+            ColorDialogs();
+            settings.AppearanceApplied(false);
+            return;
+        }
+
+        std::optional<themeengine::Color> tint{};
+        m_styleTint.reset();
+
+        if (settings.UseCustomBackgroundColor())
+        {
+            m_styleTint = settings.BackgroundColorArgb() | 0xFF000000u;
+            tint = themeengine::Color::FromArgb(*m_styleTint);
+        }
+
+        m_styleLight = themeengine::ResolvedTheme::Resolve(m_style, false, tint);
+        m_styleDark = themeengine::ResolvedTheme::Resolve(m_style, true, tint);
+
+        bool const keysChanged = m_styleResources.Apply(RootGrid().Resources(), *m_styleLight, *m_styleDark);
+        if (keysChanged)
+        {
+            // A brush the style added or took away is only picked up when the theme changes,
+            // so it changes to the other one and back.
+            auto const root = RootGrid();
+            auto const requested = root.RequestedTheme();
+            root.RequestedTheme(root.ActualTheme() == xaml::ElementTheme::Dark ? xaml::ElementTheme::Light : xaml::ElementTheme::Dark);
+            root.RequestedTheme(requested);
+        }
+
+        ApplyPalette();
+        ApplyStrips();
+        ColorDialogs();
+        settings.AppearanceApplied(keysChanged);
     }
 
     void MainWindow::RefreshStyle() noexcept
     {
         try
         {
-            auto& settings = seq::AppSettings::Current();
-            m_chrome.ApplyTheme();
-            midiapp::TintToolTips(settings.UseCustomBackgroundColor(), settings.BackgroundColorArgb());
-
-            auto const style = themeengine::FindTheme(m_styles, settings.StyleId());
-            auto const tint = settings.UseCustomBackgroundColor()
-                ? std::optional<uint32_t>{ settings.BackgroundColorArgb() | 0xFF000000u } : std::nullopt;
-            if (style == m_style && (!style || style->WindowColor != themeengine::WindowColorUse::Material || tint == m_styleTint))
-            {
-                ApplyStrips();
-                ColorDialogs();
-                settings.AppearanceApplied(false);
-                return;
-            }
-
-            ApplyStyle();
-            RebuildHeaders();
-            RebuildSceneHeaders();
-            InvalidateArrange();
-            InvalidateLaunchers();
-            InvalidateEditor();
-
-            // The strips take their colors from the theme when they're built.
-            RebuildMixer();
+            RefreshStyleCore(false);
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to show the style.")
+    }
+
+    void MainWindow::RefreshStyleChecked()
+    {
+        RefreshStyleCore(true);
+    }
+
+    _Use_decl_annotations_
+    void MainWindow::RefreshStyleCore(bool checked)
+    {
+        auto& settings = seq::AppSettings::Current();
+        m_chrome.ApplyTheme();
+        midiapp::TintToolTips(settings.UseCustomBackgroundColor(), settings.BackgroundColorArgb());
+
+        auto const style = themeengine::FindTheme(m_styles, settings.StyleId());
+        auto const tint = settings.UseCustomBackgroundColor()
+            ? std::optional<uint32_t>{ settings.BackgroundColorArgb() | 0xFF000000u } : std::nullopt;
+        if (style == m_style && (!style || style->WindowColor != themeengine::WindowColorUse::Material || tint == m_styleTint))
+        {
+            ApplyStrips();
+            ColorDialogs();
+            settings.AppearanceApplied(false);
+            return;
+        }
+
+        if (checked)
+        {
+            ApplyStyleChecked();
+        }
+        else
+        {
+            // Legacy callers still rebuild the views after a logged style-apply failure.
+            ApplyStyle();
+        }
+        RebuildHeaders();
+        RebuildSceneHeaders();
+        InvalidateArrange();
+        InvalidateLaunchers();
+        InvalidateEditor();
+
+        // The strips take their colors from the theme when they're built.
+        RebuildMixer();
     }
 
     // A style whose title bar, transport and status bar are a dark strip in light too (Aluminum)
