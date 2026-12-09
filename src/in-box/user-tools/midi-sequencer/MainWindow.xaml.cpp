@@ -105,6 +105,7 @@ namespace winrt::midisequencer::implementation
                 }
                 return strong->ReadApplicationCommandContext();
             });
+            InitializeShellCommands();
 
             // Launch quantize, snap and value display choices.
             {
@@ -947,6 +948,7 @@ namespace winrt::midisequencer::implementation
         }
 
         m_closing = true;
+        if (m_shellInformationCommands) { m_shellInformationCommands->Close(); }
         if (m_nativeTextCommands) { m_nativeTextCommands->Clear(); }
         m_shellCommandTargets.Clear();
         CompleteWindowCloseRequest(seq::CommandDone());

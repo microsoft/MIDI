@@ -49,7 +49,7 @@
     FileMap = @(
         # B: shell and integration
         @{ Stem = '^MainWindow(\.xaml)?$';                                  Family = 'F27'; Owner = 'B'; Pane = 'Shell: toolbar and window'; Names = $true }
-        @{ Stem = '^MainWindow(Dialogs|Plates|KeyRouting|ShellKeys|ShellClose)$'; Family = 'F27'; Owner = 'B'; Pane = 'Shell: window' }
+        @{ Stem = '^MainWindow(Dialogs|Plates|KeyRouting|ShellKeys|ShellClose|ShellCommands)$'; Family = 'F27'; Owner = 'B'; Pane = 'Shell: window' }
         @{ Stem = '^(App(\.xaml)?|main)$';                                  Family = 'F27'; Owner = 'B'; Pane = 'Shell: startup' }
         @{ Stem = '^CommandLineOptions$';                                   Family = 'F01'; Owner = 'B'; Pane = 'Shell: startup' }
         @{ Stem = '^NativeTextCommands$';                                  Family = 'F27'; Owner = 'B'; Pane = 'Shell: text command targets' }
@@ -87,6 +87,7 @@
         @{ Stem = '^(MainWindowTransposeSource|TransposeSource)$';          Family = 'F17'; Owner = 'D'; Pane = 'Settings: MIDI and studio' }
         @{ Stem = '^MainWindowNoteNames$';                                  Family = 'F07'; Owner = 'D'; Pane = 'Settings: Editing and display' }
         @{ Stem = '^(MainWindowStyle|SequencerHostAppearance|AppearanceSettings|AppAppearanceSettings)$'; Family = 'F27'; Owner = 'D'; Pane = 'Settings: Appearance' }
+        @{ Stem = '^SequencerSettingsCatalog$';                             Family = 'F27'; Owner = 'D'; Pane = 'Settings' }
         @{ Stem = '^AppSettings$';                                          Family = 'F27'; Owner = 'D'; Pane = 'Settings' }
 
         # E: clip editors
@@ -262,9 +263,9 @@
         'clipboard.pastePatternSteps' = 'MainWindow::PastePatternLaneSteps uses the captured lane and internal copy through EditPattern and seq::PasteLaneSteps'
         'clipboard.pasteAsNewPatternLane' = 'MainWindow::PastePatternLaneSteps(asNewLane=true) uses seq::PasteAsNewLane for a captured drum pattern with room'
         'harmony.keyAndChords' = 'MainWindow::ShowHarmonyRow shows or creates the existing Key and chords row in one undo step'
-        'remote.remoteControl' = 'ApplicationCommandShell::Run(ShowRemoteControl) opens the existing ShowRemoteControlDialog operation'
+        'remote.remoteControl' = 'MainWindow::ShowRemoteControlDialog(root, context, complete) uses the captured host and song version; completion follows dismissal, teardown or failure; remote endpoint behavior and wire map stay unchanged'
         'record.recordPerformance' = 'MainWindow::SetRecordPerformance applies the requested state using the existing performance recorder'
-        'provenance.sequenceInfo' = 'ApplicationCommandShell::Run(ShowSequenceInfo) opens the existing ShowSequenceInfo operation'
+        'provenance.sequenceInfo' = 'MainWindow::ShowSequenceInfo(root, context, complete) uses the captured host and song version; Save reports the existing Commit result, Cancel and stale work do not edit the song'
         'clock.clock' = 'ApplicationCommandShell::Run(ShowClock) opens the existing ShowClockDialog operation'
         'app.onlineHelp' = 'ApplicationCommandShell::Run(OnlineHelp) opens the existing public Sequencer tool guide'
         'app.about' = 'ApplicationCommandShell::Run(About) opens application information, separate from sequence information'

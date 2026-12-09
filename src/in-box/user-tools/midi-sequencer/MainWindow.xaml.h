@@ -56,6 +56,7 @@
 #include "SequenceUndo.h"
 #include "SessionEngineOutput.h"
 #include "ShellCommandTargets.h"
+#include "ShellInformationCommands.h"
 #include "NativeTextCommands.h"
 #include "SourceMonitor.h"
 #include "NoteField.h"
@@ -373,10 +374,14 @@ namespace winrt::midisequencer::implementation
         seq::CommandContext ReadApplicationCommandContext();
         seq::CommandContext ReadApplicationCommandContext(_In_ xaml::XamlRoot const& root);
         bool IsShellCommandTargetCurrent(_In_ seq::CommandContext const& context, _In_ xaml::XamlRoot const& root) const noexcept;
+        void InitializeShellCommands();
+        seq::CommandEnablement ShellCommandEnablement(_In_ seq::ApplicationCommand operation, _In_ seq::CommandContext const& context);
+        void RunShellCommand(_In_ seq::ApplicationCommandRequest request, _In_ seq::CommandCompletion complete) noexcept;
         std::shared_ptr<seq::EditCommandContext const> CaptureEditing() const;
         seq::CommandContext CaptureEditCommandContext(_In_ seq::CommandContext context) const;
         winrt::fire_and_forget PrepareClipboardCommandContextAsync(_In_ seq::CommandContext context, _In_ std::function<void(seq::CommandContext)> complete);
         seq::CommandResult CheckEditCommandContext(_In_ seq::CommandContext const& context, _In_ bool needsEditor, _In_ bool checkClipboard) noexcept;
+        seq::CommandResult CheckDialogCommandContext(_In_ seq::CommandContext const& context, _In_ xaml::XamlRoot const& root);
         seq::CommandEnablement ApplicationCommandEnablement(_In_ seq::ApplicationCommand operation, _In_ seq::CommandContext const& context);
         void RunApplicationCommand(_In_ seq::ApplicationCommandRequest request, _In_ seq::CommandCompletion complete) noexcept;
         void RunEditCommand(_In_ seq::ApplicationCommandRequest request, _In_ seq::CommandCompletion complete) noexcept;
@@ -1552,6 +1557,8 @@ namespace winrt::midisequencer::implementation
         void AddMeterMenuItems(_In_ controls::MenuFlyout const& menu, _In_ foundation::Point point, _In_ int64_t tick);
 
         void ShowSequenceInfo();
+        void ShowSequenceInfo(_In_ xaml::XamlRoot const& root, _In_ seq::CommandContext context, _In_ seq::CommandCompletion complete) noexcept;
+        void ShowSequenceInfoImpl(_In_ xaml::XamlRoot const& root, _In_ std::optional<seq::CommandContext> context, _In_ seq::CommandCompletion complete);
         void StampProvenance() noexcept;
         void PromptForTempo(_In_ int64_t tick, _In_ std::optional<size_t> index);
         void PromptForMeter(_In_ int64_t bar);
@@ -2006,6 +2013,8 @@ namespace winrt::midisequencer::implementation
         seq::RemoteState CurrentRemoteState();
         void UpdateRemoteFeedback() noexcept;
         void ShowRemoteControlDialog();
+        void ShowRemoteControlDialog(_In_ xaml::XamlRoot const& root, _In_ seq::CommandContext context, _In_ seq::CommandCompletion complete) noexcept;
+        void ShowRemoteControlDialogImpl(_In_ xaml::XamlRoot const& root, _In_ std::optional<seq::CommandContext> context, _In_ seq::CommandCompletion complete);
         winrt::fire_and_forget MakeGlassLayoutAsync();
 
         // Another tool installed beside this one, or empty when it isn't.
@@ -2055,6 +2064,7 @@ namespace winrt::midisequencer::implementation
         std::unique_ptr<seq::AppCommandBindings> m_applicationCommands{};
         seq::ShellCommandTargets m_shellCommandTargets{};
         std::unique_ptr<seq::NativeTextCommands> m_nativeTextCommands{};
+        std::unique_ptr<seq::ShellInformationCommands> m_shellInformationCommands{};
         std::vector<seq::CommandCompletion> m_pendingWindowCloseCompletions{};
 
         // The open song, its file, its saved state and its undo history (AppDocument.h). It lives as

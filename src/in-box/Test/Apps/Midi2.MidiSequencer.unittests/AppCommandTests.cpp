@@ -650,17 +650,23 @@ void AppCommandTests::ShellCommandsWaitForTheirRealCompletion()
 
     // A window command doesn't need a native text lease just because a text box had focus.
     host.Current.Focus = FocusedPart::Text;
-    for (auto const& result : { CommandCanceled(CanceledReason::Person),
-        CommandFailed(UnexpectedFailureMessageKey, L"close failed"), CommandDone() })
+    for (auto const id : { L"file.closeWindow", L"remote.remoteControl", L"provenance.sequenceInfo" })
     {
-        auto invocation = bindings.InvokeInContext(L"file.closeWindow", commandkit::Source::Menu, host.Current);
-        VERIFY_IS_FALSE(invocation->Result.has_value());
-        VERIFY_IS_FALSE(invocation->Run->Finished());
-        finish(result);
-        VERIFY_IS_TRUE(invocation->Result->Status == result.Status);
-        auto const count = host.Results.size();
-        finish(CommandDone());
-        VERIFY_ARE_EQUAL(count, host.Results.size());
+        for (auto const& result : { CommandCanceled(CanceledReason::Person), CommandCanceled(CanceledReason::Closing),
+            CommandStale(StaleReason::ObjectGone), CommandStale(StaleReason::DocumentChanged), CommandStale(StaleReason::VersionChanged),
+            CommandNotAvailable(CommandShellMessageKey), CommandFailed(UnexpectedFailureMessageKey, L"dialog failed"), CommandDone() })
+        {
+            auto invocation = bindings.InvokeInContext(id, commandkit::Source::Menu, host.Current);
+            VERIFY_IS_FALSE(invocation->Result.has_value());
+            VERIFY_IS_FALSE(invocation->Run->Finished());
+            finish(result);
+            VERIFY_IS_TRUE(invocation->Result->Status == result.Status);
+            VERIFY_IS_TRUE(invocation->Result->WhyCanceled == result.WhyCanceled);
+            VERIFY_IS_TRUE(invocation->Result->WhyStale == result.WhyStale);
+            auto const count = host.Results.size();
+            finish(CommandDone());
+            VERIFY_ARE_EQUAL(count, host.Results.size());
+        }
     }
     VERIFY_IS_TRUE(host.Requests.empty());
 }

@@ -510,10 +510,78 @@ namespace winrt::midisequencer::implementation
 
     void MainWindow::ShowRemoteControlDialog()
     {
-        [](winrt::com_ptr<MainWindow> strong) -> winrt::fire_and_forget
+        try
+        {
+            ShowRemoteControlDialogImpl(Content().XamlRoot(), std::nullopt, {});
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to start the remote control dialog.")
+    }
+
+    _Use_decl_annotations_
+    seq::CommandResult MainWindow::CheckDialogCommandContext(
+        seq::CommandContext const& context, xaml::XamlRoot const& root)
+    {
+        try
+        {
+            if (m_closing) { return seq::CommandCanceled(seq::CanceledReason::Closing); }
+            if (!context.ShellTarget || context.ShellTarget->Id == 0)
+            {
+                return seq::CommandNotAvailable(seq::CommandShellMessageKey);
+            }
+            if (root == nullptr || !IsShellCommandTargetCurrent(context, root))
+            {
+                return seq::CommandStale(seq::StaleReason::ObjectGone);
+            }
+            auto const stale = seq::CheckPreconditions(m_doc, m_document.Id(), m_version,
+                { .Document = context.Document, .Version = context.DocumentVersion });
+            return stale == seq::StaleReason::None ? seq::CommandDone() : seq::CommandStale(stale);
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to check the captured dialog target.")
+        return seq::CommandFailed(seq::UnexpectedFailureMessageKey, L"Checking the dialog target threw.");
+    }
+
+    _Use_decl_annotations_
+    void MainWindow::ShowRemoteControlDialog(
+        xaml::XamlRoot const& root, seq::CommandContext context, seq::CommandCompletion complete) noexcept
+    {
+        try
+        {
+            ShowRemoteControlDialogImpl(root, std::move(context), complete);
+        }
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+            try
+            {
+                complete(m_closing ? seq::CommandCanceled(seq::CanceledReason::Closing) :
+                    seq::CommandFailed(L"CommandFailedRemoteControlDialog", L"Starting the remote control dialog threw."));
+            }
+            CATCH_LOG()
+        }
+    }
+
+    _Use_decl_annotations_
+    void MainWindow::ShowRemoteControlDialogImpl(
+        xaml::XamlRoot const& root, std::optional<seq::CommandContext> context, seq::CommandCompletion complete)
+    {
+        [](winrt::weak_ref<MainWindow> weak, xaml::XamlRoot root,
+            std::optional<seq::CommandContext> context, seq::CommandCompletion complete) -> winrt::fire_and_forget
         {
             try
             {
+                auto const check = [weak, weakRoot = root ? winrt::make_weak(root) : winrt::weak_ref<xaml::XamlRoot>{}, context]()
+                {
+                    auto window = weak.get();
+                    if (!window || window->m_closing) { return seq::CommandCanceled(seq::CanceledReason::Closing); }
+                    auto host = weakRoot.get();
+                    if (context) { return window->CheckDialogCommandContext(*context, host); }
+                    return host != nullptr && host.Content() != nullptr ? seq::CommandDone() :
+                        seq::CommandNotAvailable(seq::CommandShellMessageKey);
+                };
+                auto applicable = check();
+                if (!applicable.IsDone()) { complete(std::move(applicable)); co_return; }
+                auto strong = weak.get();
+                if (!strong) { complete(seq::CommandCanceled(seq::CanceledReason::Closing)); co_return; }
                 auto const secondary = strong->BrushFor(strong->m_palette.Text2);
                 auto const name = std::wstring{ res::GetString(L"RemoteEndpointName") };
 
@@ -558,54 +626,118 @@ namespace winrt::midisequencer::implementation
                 panel.Children().Append(makeLayout);
                 panel.Children().Append(note(res::GetString(L"RemoteMakeLayoutHelp")));
 
-                enabled.Toggled([weak = strong->get_weak(), weakSwitch = winrt::make_weak(enabled)](auto&&, auto&&)
+                controls::ContentDialog dialog{};
+                auto ended = std::make_shared<bool>(false);
+                auto const dismiss = [weakDialog = winrt::make_weak(dialog), complete, ended](seq::CommandResult result) noexcept
                 {
-                    auto window = weak.get();
-                    auto toggle = weakSwitch.get();
-
-                    if (!window || !toggle)
+                    if (std::exchange(*ended, true)) { return; }
+                    try
                     {
-                        return;
+                        if (auto open = weakDialog.get()) { open.Hide(); }
                     }
-
-                    seq::AppSettings::Current().RemoteControlEnabled(toggle.IsOn());
-
-                    if (toggle.IsOn())
+                    CATCH_LOG()
+                    try { complete(std::move(result)); }
+                    CATCH_LOG()
+                };
+                enabled.Toggled([weak, weakSwitch = winrt::make_weak(enabled), check, dismiss, ended](auto&&, auto&&) noexcept
+                {
+                    if (*ended) { return; }
+                    try
                     {
-                        window->StartRemoteControlAsync();
+                        auto current = check();
+                        if (!current.IsDone()) { dismiss(std::move(current)); return; }
+                        auto window = weak.get();
+                        auto toggle = weakSwitch.get();
+                        if (!window || !toggle) { dismiss(seq::CommandCanceled(seq::CanceledReason::Closing)); return; }
+
+                        seq::AppSettings::Current().RemoteControlEnabled(toggle.IsOn());
+
+                        if (toggle.IsOn())
+                        {
+                            window->StartRemoteControlAsync();
+                        }
+                        else
+                        {
+                            window->StopRemoteControl(true);
+                            window->ShowMessage(res::GetString(L"RemoteOff"));
+                        }
                     }
-                    else
+                    catch (...)
                     {
-                        window->StopRemoteControl(true);
-                        window->ShowMessage(res::GetString(L"RemoteOff"));
+                        LOG_CAUGHT_EXCEPTION();
+                        try { dismiss(seq::CommandFailed(L"CommandFailedRemoteControlDialog", L"Changing remote control threw.")); }
+                        CATCH_LOG()
                     }
                 });
 
-                controls::ContentDialog dialog{};
-                dialog.XamlRoot(strong->Content().XamlRoot());
+                dialog.XamlRoot(root);
                 dialog.Title(winrt::box_value(res::GetString(L"RemoteDialogTitle")));
                 dialog.Content(panel);
                 dialog.CloseButtonText(res::GetString(L"DialogDone"));
                 dialog.DefaultButton(controls::ContentDialogButton::Close);
                 dialog.RequestedTheme(strong->RootGrid().ActualTheme());
 
-                makeLayout.Click([weak = strong->get_weak(), weakDialog = winrt::make_weak(dialog)](auto&&, auto&&)
+                makeLayout.Click([weak, weakDialog = winrt::make_weak(dialog), check, dismiss, ended](auto&&, auto&&) noexcept
                 {
-                    if (auto open = weakDialog.get())
+                    if (*ended) { return; }
+                    try
                     {
-                        open.Hide();
+                        auto current = check();
+                        if (!current.IsDone()) { dismiss(std::move(current)); return; }
+                        if (auto open = weakDialog.get()) { open.Hide(); }
+                        if (auto window = weak.get()) { window->MakeGlassLayoutAsync(); }
                     }
-
-                    if (auto window = weak.get())
+                    catch (...)
                     {
-                        window->MakeGlassLayoutAsync();
+                        LOG_CAUGHT_EXCEPTION();
+                        try { dismiss(seq::CommandFailed(L"CommandFailedRemoteControlDialog", L"Starting the remote layout action threw.")); }
+                        CATCH_LOG()
                     }
                 });
 
+                auto closed = strong->Closed(winrt::auto_revoke, [dismiss](auto&&, auto&&) noexcept
+                {
+                    try { dismiss(seq::CommandCanceled(seq::CanceledReason::Closing)); }
+                    CATCH_LOG()
+                });
+                xaml::FrameworkElement::Unloaded_revoker unloaded{};
+                if (auto content = root.Content().try_as<xaml::FrameworkElement>())
+                {
+                    unloaded = content.Unloaded(winrt::auto_revoke, [weak, dismiss](auto&&, auto&&) noexcept
+                    {
+                        try
+                        {
+                            auto window = weak.get();
+                            dismiss(!window || window->m_closing ? seq::CommandCanceled(seq::CanceledReason::Closing) :
+                                seq::CommandStale(seq::StaleReason::ObjectGone));
+                        }
+                        CATCH_LOG()
+                    });
+                    if (context) { dialog.RequestedTheme(content.ActualTheme()); }
+                }
+                applicable = check();
+                if (*ended) { co_return; }
+                if (!applicable.IsDone()) { complete(std::move(applicable)); co_return; }
+                strong = nullptr;
                 co_await dialog.ShowAsync();
+                applicable = check();
+                if (std::exchange(*ended, true)) { co_return; }
+                complete(std::move(applicable));
             }
-            MIDIAPP_CATCH_AND_LOG(L"Unable to show the remote control settings.")
-        }(get_strong());
+            catch (...)
+            {
+                LOG_CAUGHT_EXCEPTION();
+                try
+                {
+                    auto window = weak.get();
+                    auto result = !window || window->m_closing ? seq::CommandCanceled(seq::CanceledReason::Closing) :
+                        (context ? window->CheckDialogCommandContext(*context, root) : seq::CommandDone());
+                    complete(result.IsDone() ? seq::CommandFailed(L"CommandFailedRemoteControlDialog",
+                        L"Showing the remote control dialog threw.") : std::move(result));
+                }
+                CATCH_LOG()
+            }
+        }(get_weak(), root, std::move(context), std::move(complete));
     }
 
     // ---------------------------------------------------------------- MIDI Glass

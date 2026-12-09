@@ -32,4 +32,10 @@ public:
     TEST_METHOD(RestorationFailuresReleaseOwnership);
     TEST_METHOD(BeginFailuresLeaveOwnershipAvailable);
     TEST_METHOD(TokensDoNotSurviveAdapterRecreation);
+    TEST_METHOD(CatalogCoversEveryGearSettingOnce);
+    TEST_METHOD(GearSettingsValidateTheirStoredForms);
+    TEST_METHOD(DefaultOutputCodecRoundTripsAnyIdAndName);
+    TEST_METHOD(GearSettingsReplayThroughOneApplyPath);
+    TEST_METHOD(NonJournaledSettingsApplyWithoutUndoEntries);
+    TEST_METHOD(ColorGestureBlocksEveryGearSetting);
 };
