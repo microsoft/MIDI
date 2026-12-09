@@ -1,0 +1,1366 @@
+// Copyright (c) Microsoft Corporation and Contributors.
+// Licensed under the MIT License
+// ============================================================================
+// This is part of Windows MIDI Services
+// Further information: https://aka.ms/midi
+// ============================================================================
+
+// The docking view's manager: panes, windows, operations, focus, and announcements.
+// Building controls is in DockManagerBuild.cpp, dragging in DockManagerDrag.cpp, and the
+// keyboard (commands, menus, keyboard move, switcher) in DockManagerKeys.cpp.
+
+#include "pch.h"
+#include "DockManager.h"
+#include "DockText.h"
+#include "DockControls.h"
+#include "GuideOverlay.h"
+#include "HostWindow.h"
+#include "DockState.h"
+#include "DockTrace.h"
+
+namespace docking::ui
+{
+    _Use_decl_annotations_
+    DockManager::DockManager(DockOptions options) :
+        m_options(std::move(options))
+    {
+        if (m_options.mainContentHost && !m_options.mainWindow)
+        {
+            throw winrt::hresult_invalid_argument();
+        }
+        SetResourceErrorReporter(m_options.reportError);
+        InstallDockResources();
+        m_locked = m_options.lockDragging;
+        m_overlay = std::make_unique<GuideOverlay>();
+        RegisterCommands();
+    }
+
+    DockManager::~DockManager()
+    {
+        m_drag.reset();
+        m_keyMove.reset();
+        m_switcher.reset();
+        m_overlay.reset();
+        m_hosts.clear();
+    }
+
+    // -------------------------------------------------------------------- panes
+
+    _Use_decl_annotations_
+    void DockManager::RegisterPane(PaneSpec spec)
+    {
+        PaneId id = spec.id;
+
+        if (!m_panes.contains(id))
+        {
+            m_paneOrder.push_back(id);
+        }
+
+        m_panes[id] = std::move(spec);
+
+        for (auto const& [token, handler] : m_registeredHandlers)
+        {
+            handler();
+        }
+    }
+
+    _Use_decl_annotations_
+    PaneSpec const* DockManager::Pane(PaneId const& id) const
+    {
+        auto it = m_panes.find(id);
+        return it == m_panes.end() ? nullptr : &it->second;
+    }
+
+    std::vector<PaneSpec const*> DockManager::Panes() const
+    {
+        std::vector<PaneSpec const*> out;
+
+        for (auto const& id : m_paneOrder)
+        {
+            out.push_back(&m_panes.at(id));
+        }
+
+        return out;
+    }
+
+    _Use_decl_annotations_
+    xaml::UIElement DockManager::ContentFor(PaneId const& pane)
+    {
+        auto it = m_content.find(pane);
+
+        if (it != m_content.end())
+        {
+            return it->second;
+        }
+
+        xaml::UIElement content{ nullptr };
+        auto spec = Pane(pane);
+
+        if (spec && spec->create)
+        {
+            content = spec->create();
+        }
+
+        if (!content)
+        {
+            controls::TextBlock text;
+            text.Text(PaneTitle(pane));
+            text.Margin(xaml::ThicknessHelper::FromUniformLength(12));
+            content = text;
+        }
+
+        content = WrapPaneContent(pane, content);
+        m_content.insert_or_assign(pane, content);
+        return content;
+    }
+
+    void DockManager::DetachAllContent()
+    {
+        for (auto& [id, host] : m_hosts)
+        {
+            for (auto& [gid, view] : host->groups)
+            {
+                view->body.Child(nullptr);
+            }
+        }
+    }
+
+    // -------------------------------------------------------------------- names
+
+    _Use_decl_annotations_
+    std::wstring DockManager::PaneTitle(PaneId const& pane) const
+    {
+        auto spec = Pane(pane);
+        return spec && !spec->title.empty() ? spec->title : pane;
+    }
+
+    _Use_decl_annotations_
+    std::wstring DockManager::GroupName(NodeId group) const
+    {
+        auto node = m_layout.FindNode(group);
+
+        if (!node || !node->isGroup)
+        {
+            return {};
+        }
+
+        std::wstring name;
+
+        for (auto const& p : node->panes)
+        {
+            name = name.empty() ? PaneTitle(p) : text::Format(L"NameList", { name, PaneTitle(p) });
+        }
+
+        return name;
+    }
+
+    _Use_decl_annotations_
+    std::wstring DockManager::WindowName(WindowId window) const
+    {
+        auto w = m_layout.Window(window);
+
+        if (!w)
+        {
+            return {};
+        }
+
+        if (w->isMain)
+        {
+            return text::Get(L"MainWindowName");
+        }
+
+        if (!w->name.empty())
+        {
+            return text::Format(L"NamedWindow", { w->name });
+        }
+
+        std::wstring name;
+
+        for (auto g : m_layout.Groups(window))
+        {
+            if (auto p = g->ActivePane())
+            {
+                name = name.empty() ? PaneTitle(*p) : text::Format(L"NameList", { name, PaneTitle(*p) });
+            }
+        }
+
+        return text::Format(L"NamedWindow", { name });
+    }
+
+    // -------------------------------------------------------------------- windows
+
+    _Use_decl_annotations_
+    HostWindow* DockManager::Host(WindowId window) const
+    {
+        auto it = m_hosts.find(window);
+        return it == m_hosts.end() ? nullptr : it->second.get();
+    }
+
+    _Use_decl_annotations_
+    HostWindow* DockManager::HostForHwnd(HWND hwnd) const
+    {
+        for (auto const& [id, host] : m_hosts)
+        {
+            if (host->Hwnd() == hwnd)
+            {
+                return host.get();
+            }
+        }
+
+        return nullptr;
+    }
+
+    xaml::Window DockManager::MainWindow() const
+    {
+        auto host = Host(m_layout.MainWindow()->id);
+        return host ? host->Window() : nullptr;
+    }
+
+    HWND DockManager::MainHwnd() const
+    {
+        auto host = Host(m_layout.MainWindow()->id);
+        return host ? host->Hwnd() : nullptr;
+    }
+
+    _Use_decl_annotations_
+    void DockManager::SetMainTitle(std::wstring const& title, std::wstring const& accessibleName)
+    {
+        m_mainTitle = title;
+        m_mainSpoken = accessibleName;
+        auto main = m_layout.MainWindow();
+        auto host = main ? Host(main->id) : nullptr;
+
+        // A main window a pane fills keeps its pane's name after the title; the next sync puts that back.
+        if (host && main->filled.empty())
+        {
+            std::wstring spoken = m_mainSpoken.empty() ? text::Format(L"AppMainWindow", { m_options.appName }) : m_mainSpoken;
+            host->SetTitle(m_mainTitle.empty() ? m_options.appName : m_mainTitle, main->pinned ? text::Format(L"SpokenPinnedOnTop", { spoken }) : spoken);
+        }
+    }
+
+    void DockManager::CloseMain()
+    {
+        m_closeMain = true;
+
+        // As a close from the system (WM_CLOSE), so it goes through the window's Closing like any other close and the app's
+        // mainWindowClosing runs: Window.Close doesn't raise AppWindow.Closing.
+        if (auto hwnd = MainHwnd(); hwnd && PostMessageW(hwnd, WM_CLOSE, 0, 0))
+        {
+            return;
+        }
+
+        if (auto window = MainWindow())
+        {
+            window.Close();
+        }
+    }
+
+    bool DockManager::MainMayClose()
+    {
+        return m_closeMain || !m_options.mainWindowMayClose || m_options.mainWindowMayClose();
+    }
+
+    std::vector<MonitorInfo> DockManager::Monitors() const
+    {
+        return EnumerateMonitors();
+    }
+
+    WindowId DockManager::FocusedWindow() const
+    {
+        if (auto place = m_layout.Find(m_focusedPane))
+        {
+            return place->window;
+        }
+
+        HWND foreground = GetForegroundWindow();
+
+        if (auto host = HostForHwnd(foreground))
+        {
+            return host->Id();
+        }
+
+        return m_layout.MainWindow()->id;
+    }
+
+    void DockManager::SyncWindows()
+    {
+        std::vector<WindowId> gone;
+
+        for (auto const& [id, host] : m_hosts)
+        {
+            if (!m_layout.Window(id))
+            {
+                gone.push_back(id);
+            }
+        }
+
+        for (auto id : gone)
+        {
+            auto host = std::move(m_hosts[id]);
+            m_hosts.erase(id);
+            DetachAllContent();
+            if (!host->IsBorrowed())
+            {
+                host->Close();
+            }
+        }
+
+        for (auto const& w : m_layout.Windows())
+        {
+            if (m_hosts.contains(w->id))
+            {
+                continue;
+            }
+
+            xaml::UIElement titleContent{ nullptr };
+
+            if (w->isMain && m_options.mainTitleContent)
+            {
+                titleContent = m_options.mainTitleContent();
+            }
+            else if (!w->isMain && m_options.floatingTitleContent)
+            {
+                titleContent = m_options.floatingTitleContent(*w);
+            }
+
+            auto host = std::make_unique<HostWindow>(this, w->id, w->isMain, titleContent,
+                w->isMain ? m_options.mainWindow : nullptr, w->isMain ? m_options.mainContentHost : nullptr);
+            Placement placement = w->placement;
+
+            if (placement.bounds.Empty())
+            {
+                auto monitors = EnumerateMonitors();
+                HWND main = MainHwnd();
+                MonitorInfo monitor = main ? MonitorForWindow(main) : (monitors.empty() ? MonitorInfo{} : monitors.front());
+
+                for (auto const& m : monitors)
+                {
+                    if (!main && m.primary)
+                    {
+                        monitor = m;
+                    }
+                }
+
+                double scale = monitor.dpi / 96.0;
+                int width = static_cast<int>((w->isMain ? 1440 : m_options.floatWidth) * scale);
+                int height = static_cast<int>((w->isMain ? 900 : m_options.floatHeight) * scale);
+                Rect work = monitor.work.Empty() ? Rect{ 0, 0, 1920, 1080 } : monitor.work;
+                width = std::min(width, work.width);
+                height = std::min(height, work.height);
+                placement.bounds = Rect{ work.x + (work.width - width) / 2, work.y + (work.height - height) / 2, width, height };
+                m_layout.SetPlacement(w->id, placement);
+            }
+
+            host->Place(placement);
+            m_hosts[w->id] = std::move(host);
+        }
+    }
+
+    void DockManager::Sync()
+    {
+        if (m_syncing)
+        {
+            return;
+        }
+
+        m_syncing = true;
+
+        if (auto slid = m_layout.Find(m_slidOut); !slid || !slid->collapsed)
+        {
+            m_slidOut.clear();
+        }
+
+        DetachAllContent();
+        SyncWindows();
+
+        for (auto const& w : m_layout.Windows())
+        {
+            auto host = Host(w->id);
+            Build(*host);
+            host->SetPinned(w->pinned);
+            host->SetLocked(m_locked);
+            host->HookChildWindows();
+            ShowWindowTitle(*w);
+
+
+            if (!host->IsVisible() && !host->hiddenWithMain)
+            {
+                host->Show(!w->isMain && m_started);
+            }
+        }
+
+        RefreshFocusLook();
+        m_syncing = false;
+    }
+
+    _Use_decl_annotations_
+    void DockManager::Start(Layout layout)
+    {
+        std::vector<PaneId> known(m_paneOrder.begin(), m_paneOrder.end());
+        layout.Reconcile(known);
+
+        for (auto const& w : layout.Windows())
+        {
+            if (!w->placement.bounds.Empty())
+            {
+                layout.SetPlacement(w->id, FitToMonitors(w->placement, EnumerateMonitors()));
+            }
+        }
+
+        m_layout = std::move(layout);
+        m_history.Clear();
+        Sync();
+        m_started = true;
+
+        if (auto main = Host(m_layout.MainWindow()->id))
+        {
+            main->Show(true);
+        }
+
+        auto panes = m_layout.Panes(m_layout.MainWindow()->id);
+
+        if (!panes.empty())
+        {
+            auto groups = m_layout.Groups(m_layout.MainWindow()->id);
+            FocusPane(*groups.front()->ActivePane(), false);
+        }
+    }
+
+    Layout DockManager::Snapshot()
+    {
+        for (auto const& [id, host] : m_hosts)
+        {
+            if (host->Hwnd())
+            {
+                m_layout.SetPlacement(id, host->CurrentPlacement());
+            }
+        }
+
+        if (m_options.outside)
+        {
+            m_layout.outside.clear();
+
+            for (auto const& info : m_options.outside->List())
+            {
+                OutsideWindow ow;
+                ow.id = info.id;
+                ow.pinned = info.pinned;
+                ow.open = info.visible;
+
+                if (auto p = m_options.outside->GetPlacement(info.id))
+                {
+                    ow.placement = *p;
+                }
+
+                m_layout.outside.push_back(std::move(ow));
+            }
+        }
+
+        return m_layout;
+    }
+
+    _Use_decl_annotations_
+    std::vector<std::wstring> DockManager::ApplyLayout(Layout layout)
+    {
+        std::vector<std::wstring> moved;
+        auto monitors = EnumerateMonitors();
+        std::vector<PaneId> known(m_paneOrder.begin(), m_paneOrder.end());
+        layout.Reconcile(known);
+
+        for (auto const& w : layout.Windows())
+        {
+            if (w->placement.bounds.Empty())
+            {
+                continue;
+            }
+
+            bool wasMoved = false;
+            layout.SetPlacement(w->id, FitToMonitors(w->placement, monitors, &wasMoved));
+
+            if (wasMoved)
+            {
+                moved.push_back(w->isMain ? text::Get(L"MovedMainWindow") : (w->name.empty() ? text::Get(L"MovedFloatingWindow") : text::Format(L"MovedNamedWindow", { w->name })));
+            }
+        }
+
+        m_history.Push(Snapshot());
+        std::wstring layoutName = layout.name;
+        m_layout = std::move(layout);
+
+        // Windows that stay open are placed again; new ones are placed as they're made.
+        for (auto const& w : m_layout.Windows())
+        {
+            if (auto host = Host(w->id); host && !w->placement.bounds.Empty())
+            {
+                host->Place(w->placement);
+            }
+        }
+
+        Sync();
+
+        if (m_options.outside)
+        {
+            for (auto const& ow : m_layout.outside)
+            {
+                if (!ow.placement.bounds.Empty())
+                {
+                    bool wasMoved = false;
+                    m_options.outside->SetPlacement(ow.id, FitToMonitors(ow.placement, monitors, &wasMoved));
+                }
+
+                m_options.outside->SetPinned(ow.id, ow.pinned);
+                m_options.outside->SetVisible(ow.id, ow.open);
+            }
+        }
+
+        auto groups = m_layout.Groups(m_layout.MainWindow()->id);
+
+        if (!groups.empty())
+        {
+            FocusPane(*groups.front()->ActivePane());
+        }
+
+        Announce(layoutName.empty() ? text::Get(L"LayoutReset") : text::Format(L"LayoutNamed", { layoutName }));
+        return moved;
+    }
+
+    // -------------------------------------------------------------------- changes
+
+    _Use_decl_annotations_
+    bool DockManager::Change(std::function<bool(Layout&)> const& op, std::wstring const& announce, PaneId const& focusAfter)
+    {
+        Layout before = Snapshot();
+
+        if (!op(m_layout))
+        {
+            return false;
+        }
+
+        m_history.Push(before);
+        Sync();
+
+        if (!focusAfter.empty() && m_layout.Contains(focusAfter))
+        {
+            FocusPane(focusAfter);
+        }
+
+        if (!announce.empty())
+        {
+            Announce(announce);
+        }
+
+        if (m_options.layoutChanged)
+        {
+            m_options.layoutChanged();
+        }
+
+        return true;
+    }
+
+    _Use_decl_annotations_
+    bool DockManager::OpenPane(PaneId const& pane)
+    {
+        if (m_layout.Contains(pane))
+        {
+            FocusPane(pane);
+            return true;
+        }
+
+        auto spec = Pane(pane);
+
+        if (!spec)
+        {
+            return false;
+        }
+
+        auto fallback = spec->defaultPlace;
+        return Change([&](Layout& l) { return l.Open(pane, fallback); }, text::Format(L"PaneOpened", { PaneTitle(pane) }), pane);
+    }
+
+    _Use_decl_annotations_
+    bool DockManager::ClosePane(PaneId const& pane)
+    {
+        auto spec = Pane(pane);
+
+        if (spec && !spec->canClose)
+        {
+            Announce(text::Format(L"PaneCantBeClosed", { PaneTitle(pane) }));
+            return false;
+        }
+
+        auto place = m_layout.Find(pane);
+        PaneId next;
+
+        if (place)
+        {
+            auto group = m_layout.FindNode(place->group);
+
+            if (group->panes.size() > 1)
+            {
+                next = group->panes[place->index > 0 ? place->index - 1 : 1];
+            }
+        }
+
+        bool done = Change([&](Layout& l) { return l.Close(pane); }, text::Format(L"NameClosed", { PaneTitle(pane) }), next);
+
+        if (done && next.empty())
+        {
+            auto groups = m_layout.Groups(FocusedWindow());
+
+            if (!groups.empty())
+            {
+                FocusPane(*groups.front()->ActivePane());
+            }
+        }
+
+        return done;
+    }
+
+    _Use_decl_annotations_
+    bool DockManager::CloseOtherTabs(PaneId const& pane)
+    {
+        auto place = m_layout.Find(pane);
+
+        if (!place)
+        {
+            return false;
+        }
+
+        std::vector<PaneId> others;
+
+        for (auto const& p : m_layout.FindNode(place->group)->panes)
+        {
+            auto spec = Pane(p);
+
+            if (p != pane && (!spec || spec->canClose))
+            {
+                others.push_back(p);
+            }
+        }
+
+        return Change([&](Layout& l)
+            {
+                bool any = false;
+
+                for (auto const& p : others)
+                {
+                    any = l.Close(p) || any;
+                }
+
+                return any;
+            }, text::Get(L"OtherTabsClosed"), pane);
+    }
+
+    _Use_decl_annotations_
+    Placement DockManager::NewFloatPlacement(POINT cursor, int width, int height, POINT grabOffset) const
+    {
+        Placement p;
+        p.bounds = Rect{ cursor.x - grabOffset.x, cursor.y - grabOffset.y, width, height };
+        HMONITOR monitor = MonitorFromPoint(cursor, MONITOR_DEFAULTTONEAREST);
+        MONITORINFOEXW info{};
+        info.cbSize = sizeof(info);
+        GetMonitorInfoW(monitor, &info);
+        UINT dpiX = 96;
+        UINT dpiY = 96;
+        GetDpiForMonitor(monitor, MDT_EFFECTIVE_DPI, &dpiX, &dpiY);
+        p.monitor = info.szDevice;
+        p.monitorRect = Rect{ info.rcMonitor.left, info.rcMonitor.top, info.rcMonitor.right - info.rcMonitor.left, info.rcMonitor.bottom - info.rcMonitor.top };
+        p.dpi = dpiX;
+        return p;
+    }
+
+    _Use_decl_annotations_
+    bool DockManager::FloatPane(PaneId const& pane)
+    {
+        auto place = m_layout.Find(pane);
+
+        if (!place)
+        {
+            return false;
+        }
+
+        // Near where the pane was, offset a little so it's clearly a new window.
+        auto host = Host(place->window);
+        POINT at{ 200, 200 };
+        double scale = host ? host->Scale() : 1.0;
+
+        if (host && host->groups.contains(place->group))
+        {
+            auto r = host->ScreenRect(host->groups[place->group]->root);
+            at = POINT{ r.x + static_cast<LONG>(40 * scale), r.y + static_cast<LONG>(40 * scale) };
+        }
+
+        auto placement = NewFloatPlacement(at, static_cast<int>(m_options.floatWidth * scale), static_cast<int>(m_options.floatHeight * scale), POINT{ 0, 0 });
+        return Change([&](Layout& l) { return l.Float(pane, placement) != NoWindow; }, text::Format(L"PaneInOwnWindow", { PaneTitle(pane) }), pane);
+    }
+
+    _Use_decl_annotations_
+    bool DockManager::MovePaneToNewWindow(PaneId const& pane)
+    {
+        return FloatPane(pane);
+    }
+
+    _Use_decl_annotations_
+    bool DockManager::FloatGroup(NodeId group)
+    {
+        WindowId window = NoWindow;
+        auto node = m_layout.FindNode(group, &window);
+
+        if (!node || !node->isGroup)
+        {
+            return false;
+        }
+
+        auto host = Host(window);
+        double scale = host ? host->Scale() : 1.0;
+        POINT at{ 200, 200 };
+
+        if (host && host->groups.contains(group))
+        {
+            auto r = host->ScreenRect(host->groups[group]->root);
+            at = POINT{ r.x + static_cast<LONG>(40 * scale), r.y + static_cast<LONG>(40 * scale) };
+        }
+
+        PaneId active = *node->ActivePane();
+        std::wstring name = GroupName(group);
+        auto placement = NewFloatPlacement(at, static_cast<int>(m_options.floatWidth * scale), static_cast<int>(m_options.floatHeight * scale), POINT{ 0, 0 });
+        return Change([&](Layout& l) { return l.FloatGroup(group, placement) != NoWindow; }, text::Format(L"GroupInOwnWindow", { name }), active);
+    }
+
+    _Use_decl_annotations_
+    bool DockManager::DockPane(PaneId const& pane, NodeId targetGroup, Side side)
+    {
+        WindowId window = NoWindow;
+        m_layout.FindNode(targetGroup, &window);
+        std::wstring words = text::Format(L"MovedWhere", { PaneTitle(pane), WhereBeside(side, GroupName(targetGroup), WindowName(window)) });
+        return Change([&](Layout& l) { return l.Dock(pane, targetGroup, side); }, words, pane);
+    }
+
+    _Use_decl_annotations_
+    bool DockManager::OpenBesideNow(PaneId const& pane, PaneId const& target, Side side, double share)
+    {
+        auto spec = Pane(pane);
+        auto there = pane == target ? std::optional<PanePlace>{} : m_layout.Find(target);
+
+        if (!spec || !there)
+        {
+            return OpenPane(pane);
+        }
+
+        auto place = m_layout.Find(pane);
+        Side shown = there->collapsed ? Side::Center : side;
+
+        if (place && place->group == there->group && shown == Side::Center)
+        {
+            FocusPane(pane);
+            return true;
+        }
+
+        std::wstring where = WhereBeside(shown, GroupName(there->group), WindowName(there->window));
+        std::wstring words = place ? text::Format(L"MovedWhere", { PaneTitle(pane), where }) : text::Format(L"OpenedWhere", { PaneTitle(pane), where });
+        auto fallback = spec->defaultPlace;
+        return Change([&](Layout& l) { return l.OpenBeside(pane, target, side, share, fallback); }, words, pane);
+    }
+
+    _Use_decl_annotations_
+    bool DockManager::DockGroup(NodeId group, NodeId targetGroup, Side side)
+    {
+        WindowId window = NoWindow;
+        m_layout.FindNode(targetGroup, &window);
+        auto node = m_layout.FindNode(group);
+        PaneId active = node && node->ActivePane() ? *node->ActivePane() : PaneId{};
+        std::wstring words = text::Format(L"MovedWhere", { GroupName(group), WhereBeside(side, GroupName(targetGroup), WindowName(window)) });
+        return Change([&](Layout& l) { return l.DockGroup(group, targetGroup, side); }, words, active);
+    }
+
+    _Use_decl_annotations_
+    bool DockManager::DockPaneToEdge(PaneId const& pane, WindowId window, Side side)
+    {
+        std::wstring words = text::Format(L"MovedWhere", { PaneTitle(pane), WhereAlongEdge(side, WindowName(window)) });
+        return Change([&](Layout& l) { return l.DockToEdge(pane, window, side); }, words, pane);
+    }
+
+    _Use_decl_annotations_
+    bool DockManager::DockGroupToEdge(NodeId group, WindowId window, Side side)
+    {
+        auto node = m_layout.FindNode(group);
+        PaneId active = node && node->ActivePane() ? *node->ActivePane() : PaneId{};
+        std::wstring words = text::Format(L"MovedWhere", { GroupName(group), WhereAlongEdge(side, WindowName(window)) });
+        return Change([&](Layout& l) { return l.DockGroupToEdge(group, window, side); }, words, active);
+    }
+
+    _Use_decl_annotations_
+    bool DockManager::ToggleFill(PaneId const& pane)
+    {
+        auto place = m_layout.Find(pane);
+
+        if (!place)
+        {
+            return false;
+        }
+
+        auto window = m_layout.Window(place->window);
+
+        if (!window->filled.empty())
+        {
+            return Change([&](Layout& l) { return l.Unfill(place->window); }, text::Get(L"LayoutRestored"), pane);
+        }
+
+        return Change([&](Layout& l) { return l.Fill(pane); }, text::Format(L"PaneFillsWindow", { PaneTitle(pane) }), pane);
+    }
+
+    _Use_decl_annotations_
+    bool DockManager::TogglePinned(WindowId window)
+    {
+        auto w = m_layout.Window(window);
+
+        if (!w)
+        {
+            return false;
+        }
+
+        bool pinned = !w->pinned;
+        std::wstring name = w->isMain ? m_options.appName : WindowName(window);
+        return Change([&](Layout& l) { return l.SetPinned(window, pinned); }, pinned ? text::Format(L"WindowPinnedOnTop", { name }) : text::Format(L"WindowNoLongerPinned", { name }));
+    }
+
+    _Use_decl_annotations_
+    void DockManager::SetDraggingLocked(bool locked)
+    {
+        if (locked == m_locked)
+        {
+            return;
+        }
+
+        m_locked = locked;
+        m_drag.reset();
+        m_overlay->Hide();
+
+        for (auto& [id, host] : m_hosts)
+        {
+            host->SetLocked(locked);
+        }
+
+        Announce(locked ? text::Get(L"DraggingLocked") : text::Get(L"DraggingUnlocked"));
+
+        if (m_options.lockChanged)
+        {
+            m_options.lockChanged(locked);
+        }
+    }
+
+    _Use_decl_annotations_
+    bool DockManager::ActivatePane(PaneId const& pane)
+    {
+        auto place = m_layout.Find(pane);
+
+        if (!place)
+        {
+            return false;
+        }
+
+        auto host = Host(place->window);
+
+        // A collapsed pane shows by sliding out.
+        if (place->collapsed && !(host && host->groups.contains(place->group)))
+        {
+            return ShowSlideOut(pane);
+        }
+
+        m_layout.Activate(pane);
+
+        if (host && host->groups.contains(place->group))
+        {
+            auto& view = *host->groups[place->group];
+            auto node = m_layout.FindNode(place->group);
+
+            for (size_t i = 0; i < view.strip->tabs.size(); i++)
+            {
+                view.strip->tabs[i]->SetSelected(i == node->active);
+            }
+
+            view.body.Child(nullptr);
+            auto content = ContentFor(pane);
+
+            if (auto parent = media::VisualTreeHelper::GetParent(content).try_as<controls::Border>())
+            {
+                parent.Child(nullptr);
+            }
+
+            view.body.Child(content);
+            view.tabScroller.UpdateLayout();
+            view.strip->tabs[node->active]->StartBringIntoView();
+        }
+
+        NotePaneUsed(pane);
+        return true;
+    }
+
+    _Use_decl_annotations_
+    bool DockManager::MoveTab(PaneId const& pane, int delta)
+    {
+        auto place = m_layout.Find(pane);
+
+        if (!place)
+        {
+            return false;
+        }
+
+        auto node = m_layout.FindNode(place->group);
+        int to = static_cast<int>(place->index) + delta;
+
+        if (to < 0 || to >= static_cast<int>(node->panes.size()))
+        {
+            return false;
+        }
+
+        NodeId group = place->group;
+        size_t from = place->index;
+        return Change([&](Layout& l) { return l.Reorder(group, from, static_cast<size_t>(to)); },
+            text::Format(L"TabPosition", { PaneTitle(pane), std::to_wstring(to + 1), std::to_wstring(node->panes.size()) }), pane);
+    }
+
+    bool DockManager::Undo()
+    {
+        auto previous = m_history.Undo(Snapshot());
+
+        if (!previous)
+        {
+            return false;
+        }
+
+        m_layout = std::move(*previous);
+
+        for (auto const& w : m_layout.Windows())
+        {
+            if (auto host = Host(w->id))
+            {
+                host->Place(w->placement);
+            }
+        }
+
+        Sync();
+        Announce(text::Get(L"LayoutChangeUndone"));
+        return true;
+    }
+
+    bool DockManager::Redo()
+    {
+        auto next = m_history.Redo(Snapshot());
+
+        if (!next)
+        {
+            return false;
+        }
+
+        m_layout = std::move(*next);
+        Sync();
+        Announce(text::Get(L"LayoutChangeRedone"));
+        return true;
+    }
+
+    // -------------------------------------------------------------------- focus
+
+    _Use_decl_annotations_
+    void DockManager::NotePaneUsed(PaneId const& pane)
+    {
+        std::erase(m_recentPanes, pane);
+        m_recentPanes.insert(m_recentPanes.begin(), pane);
+    }
+
+    void DockManager::RefreshFocusLook()
+    {
+        auto place = m_layout.Find(m_focusedPane);
+
+        for (auto& [id, host] : m_hosts)
+        {
+            for (auto& [gid, view] : host->groups)
+            {
+                view->SetFocused(place && place->group == gid);
+            }
+
+            for (auto& [edge, strip] : host->edgeStrips)
+            {
+                for (auto& tab : strip->tabs)
+                {
+                    tab->SetSelected(tab->pane == m_slidOut);
+                }
+            }
+        }
+    }
+
+    _Use_decl_annotations_
+    void DockManager::OnGroupFocused(NodeId group)
+    {
+        auto node = m_layout.FindNode(group);
+
+        if (!node || !node->ActivePane())
+        {
+            return;
+        }
+
+        // Focus moving to another group slides the slid-out pane away.
+        if (auto slid = m_layout.Find(m_slidOut); slid && slid->group != group)
+        {
+            winrt::Microsoft::UI::Dispatching::DispatcherQueue::GetForCurrentThread().TryEnqueue([this]
+                {
+                    Guarded(L"slide away", [&] { HideSlideOut(false); });
+                });
+        }
+
+        if (m_focusedPane != *node->ActivePane())
+        {
+            m_focusedPane = *node->ActivePane();
+            NotePaneUsed(m_focusedPane);
+            RefreshFocusLook();
+        }
+    }
+
+    _Use_decl_annotations_
+    void DockManager::FocusPane(PaneId const& pane, bool fromKeyboard)
+    {
+        // Pointer state never draws a focus rectangle; programmatic focus would at start, when WinUI
+        // treats the keyboard as the last input.
+        auto state = fromKeyboard ? xaml::FocusState::Keyboard : xaml::FocusState::Pointer;
+        auto place = m_layout.Find(pane);
+
+        if (!place)
+        {
+            return;
+        }
+
+        ActivatePane(pane);
+        m_focusedPane = pane;
+        RefreshFocusLook();
+        auto host = Host(place->window);
+
+        if (!host || !host->groups.contains(place->group))
+        {
+            return;
+        }
+
+        if (GetForegroundWindow() != host->Hwnd())
+        {
+            host->Show(true);
+            SetForegroundWindow(host->Hwnd());
+        }
+
+        auto& view = *host->groups[place->group];
+        auto tab = view.strip->tabs[m_layout.FindNode(place->group)->active];
+        auto dispatcher = host->Window().DispatcherQueue();
+
+        // A pane filling its window with its tab row hidden: focus goes into the pane's content
+        // (or the title bar's pane menu when the content takes no focus), never off to the menus.
+        if (view.header.Visibility() == xaml::Visibility::Collapsed)
+        {
+            auto body = view.body;
+            auto menuButton = host->PaneMenuButton();
+            dispatcher.TryEnqueue(winrt::Microsoft::UI::Dispatching::DispatcherQueuePriority::Low, [body, menuButton, state]
+                {
+                    auto first = input::FocusManager::FindFirstFocusableElement(body).try_as<xaml::Controls::Control>();
+
+                    if (!(first && first.Focus(state)) && menuButton)
+                    {
+                        menuButton.as<xaml::Controls::Control>().Focus(state);
+                    }
+                });
+            return;
+        }
+
+        // Focus after layout, so a group made a moment ago can take it.
+        dispatcher.TryEnqueue(winrt::Microsoft::UI::Dispatching::DispatcherQueuePriority::Low, [weak = tab->get_weak(), state]
+            {
+                if (auto t = weak.get())
+                {
+                    t->Focus(state);
+                }
+            });
+    }
+
+    _Use_decl_annotations_
+    void DockManager::FocusNextGroup(bool backwards)
+    {
+        WindowId window = FocusedWindow();
+        auto w = m_layout.Window(window);
+        auto host = Host(window);
+
+        if (!w)
+        {
+            return;
+        }
+
+        // The stops: each docked group (just the one filling the window, if any), then each strip
+        // of collapsed groups.
+        struct Stop
+        {
+            NodeId group = NoNode;
+            Side edge = Side::Center;
+        };
+
+        std::vector<Stop> stops;
+
+        if (!w->filled.empty())
+        {
+            stops.push_back({ m_layout.Find(w->filled)->group });
+        }
+        else
+        {
+            for (auto g : m_layout.Groups(window))
+            {
+                stops.push_back({ g->id });
+            }
+        }
+
+        if (host)
+        {
+            for (auto const& [edge, strip] : host->edgeStrips)
+            {
+                if (!strip->tabs.empty())
+                {
+                    stops.push_back({ NoNode, edge });
+                }
+            }
+        }
+
+        if (stops.empty())
+        {
+            return;
+        }
+
+        // Where focus is now: a tab on a strip, or the focused pane's group (a slid-out pane
+        // counts as its strip).
+        std::optional<size_t> index;
+
+        if (host && host->Root().XamlRoot())
+        {
+            auto focused = input::FocusManager::GetFocusedElement(host->Root().XamlRoot());
+
+            for (size_t i = 0; i < stops.size() && focused && !index; i++)
+            {
+                if (stops[i].group == NoNode)
+                {
+                    for (auto const& tab : host->edgeStrips[stops[i].edge]->tabs)
+                    {
+                        if (tab.as<foundation::IInspectable>() == focused)
+                        {
+                            index = i;
+                        }
+                    }
+                }
+            }
+        }
+
+        if (!index)
+        {
+            auto place = m_layout.Find(m_focusedPane);
+            auto collapsed = place && place->collapsed ? m_layout.Collapsed(place->group) : nullptr;
+
+            for (size_t i = 0; i < stops.size() && place; i++)
+            {
+                if ((!place->collapsed && stops[i].group == place->group) || (collapsed && stops[i].group == NoNode && stops[i].edge == collapsed->edge))
+                {
+                    index = i;
+                }
+            }
+        }
+
+        size_t at = index.value_or(backwards ? 0 : stops.size() - 1);
+        size_t next = backwards ? (at + stops.size() - 1) % stops.size() : (at + 1) % stops.size();
+        auto const& stop = stops[next];
+
+        if (stop.group != NoNode)
+        {
+            FocusPane(*m_layout.FindNode(stop.group)->ActivePane());
+            // The tab says its own name when it takes focus; this adds which group it's in.
+            Announce(text::Format(L"GroupFocused", { GroupName(stop.group) }));
+            return;
+        }
+
+        auto const& tabs = host->edgeStrips[stop.edge]->tabs;
+        auto pick = tabs.front();
+
+        for (auto const& tab : tabs)
+        {
+            if (tab->pane == m_slidOut)
+            {
+                pick = tab;
+            }
+        }
+
+        pick->Focus(xaml::FocusState::Keyboard);
+        Announce(text::Format(L"EdgeStripFocused", { EdgeLabel(stop.edge) }));
+    }
+    _Use_decl_annotations_
+    void DockManager::NextTab(bool backwards)
+    {
+        auto place = m_layout.Find(m_focusedPane);
+
+        if (!place)
+        {
+            return;
+        }
+
+        auto node = m_layout.FindNode(place->group);
+        size_t n = node->panes.size();
+        size_t next = backwards ? (place->index + n - 1) % n : (place->index + 1) % n;
+        FocusPane(node->panes[next]);
+    }
+
+    _Use_decl_annotations_
+    void DockManager::Announce(std::wstring const& text)
+    {
+        Trace(L"announce: " + text);
+        auto host = Host(FocusedWindow());
+
+        if (!host)
+        {
+            return;
+        }
+
+        auto root = host->Root();
+        auto peer = peers::FrameworkElementAutomationPeer::FromElement(root);
+
+        if (!peer)
+        {
+            peer = peers::FrameworkElementAutomationPeer::CreatePeerForElement(root);
+        }
+
+        if (peer)
+        {
+            peer.RaiseNotificationEvent(peers::AutomationNotificationKind::ActionCompleted, peers::AutomationNotificationProcessing::ImportantMostRecent, text, L"DockingAnnouncement");
+        }
+    }
+
+    // -------------------------------------------------------------------- splitters
+
+    _Use_decl_annotations_
+    void DockManager::OnSplitterDrag(NodeId split, size_t index, double deltaDips, double splitSizeDips, bool starting)
+    {
+        if (starting)
+        {
+            m_history.Push(Snapshot());
+            return;
+        }
+
+        if (splitSizeDips <= 0 || !m_layout.MoveSplitter(split, index, deltaDips / splitSizeDips, 60.0 / splitSizeDips))
+        {
+            return;
+        }
+
+        WindowId window = NoWindow;
+        auto node = m_layout.FindNode(split, &window);
+        auto host = Host(window);
+
+        if (host && host->splits.contains(split))
+        {
+            FitSplit(host->splits[split], *node, host->splitMins[split], m_appearance.paneSpacing, host->splitFit[split]);
+        }
+    }
+
+    _Use_decl_annotations_
+    bool DockManager::OnSplitterKey(NodeId split, size_t index, double deltaFraction)
+    {
+        WindowId window = NoWindow;
+        auto node = m_layout.FindNode(split, &window);
+        auto host = Host(window);
+
+        if (!node || !host || !host->splits.contains(split))
+        {
+            return false;
+        }
+
+        auto grid = host->splits[split];
+        double size = node->orientation == Orientation::Horizontal ? grid.ActualWidth() : grid.ActualHeight();
+        Layout before = m_layout;
+
+        if (!m_layout.MoveSplitter(split, index, deltaFraction, size > 0 ? 60.0 / size : 0.05))
+        {
+            return false;
+        }
+
+        m_history.Push(before);
+        FitSplit(grid, *m_layout.FindNode(split), host->splitMins[split], m_appearance.paneSpacing, host->splitFit[split]);
+        return true;
+    }
+
+    // -------------------------------------------------------------------- window events
+
+    _Use_decl_annotations_
+    void DockManager::OnWindowClosing(WindowId window)
+    {
+        auto w = m_layout.Window(window);
+
+        if (!w)
+        {
+            return;
+        }
+
+        if (w->isMain)
+        {
+            Snapshot();
+
+            if (m_options.mainWindowClosing)
+            {
+                m_options.mainWindowClosing();
+            }
+
+            m_overlay->Hide();
+
+            for (auto& [id, host] : m_hosts)
+            {
+                if (id != window)
+                {
+                    DetachAllContent();
+                    host->Close();
+                }
+            }
+
+            return;
+        }
+
+        CloseAfterAsking(m_layout.Panes(window), [this, window]
+            {
+                std::wstring which = WindowArg(window);
+
+                if (CloseFloatingWindow(window))
+                {
+                    ReportGesture(L"window.closeWindow", { { L"Pane", which } });
+                }
+            });
+    }
+
+    _Use_decl_annotations_
+    void DockManager::OnWindowMinimizedChanged(WindowId window, bool minimized)
+    {
+        auto w = m_layout.Window(window);
+
+        if (!w || !w->isMain || !m_options.hideFloatingWithMain)
+        {
+            return;
+        }
+
+        HMONITOR mainMonitor = MonitorFromWindow(MainHwnd(), MONITOR_DEFAULTTONEAREST);
+
+        for (auto& [id, host] : m_hosts)
+        {
+            if (id == window)
+            {
+                continue;
+            }
+
+            if (minimized)
+            {
+                if (host->IsVisible() && MonitorFromWindow(host->Hwnd(), MONITOR_DEFAULTTONEAREST) == mainMonitor)
+                {
+                    host->hiddenWithMain = true;
+                    host->Hide();
+                }
+            }
+            else if (host->hiddenWithMain)
+            {
+                host->hiddenWithMain = false;
+                host->Show(false);
+            }
+        }
+    }
+}

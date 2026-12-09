@@ -9,6 +9,8 @@
 
 #include "MainWindow.g.h"
 
+#include "AppDocument.h"
+#include "AppSelection.h"
 #include "AppSettings.h"
 #include "ArrangeLayout.h"
 #include "ArrangeRenderer.h"
@@ -19,6 +21,7 @@
 #include "MidiCiProgramListQuery.h"
 #include "RecentSequences.h"
 #include "Setlist.h"
+#include "SongSwitch.h"
 #include "StudioSetup.h"
 #include "TrackSound.h"
 #include "EndpointDirectory.h"
@@ -354,10 +357,14 @@ namespace winrt::midisequencer::implementation
         // ---- the document (MainWindowDocument.cpp) ----
         void NewDocument() noexcept;
         void OpenSample() noexcept;
-        void ShowNewDocument(_In_ seq::Sequence doc) noexcept;
+
+        // The one way the song is replaced (SongSwitch.h). Whoever calls it has already asked
+        // about unsaved changes. path and result are for a song from a file; New and Sample pass
+        // them empty.
+        seq::CommandResult SwitchSong(_In_ seq::SongSource source, _In_ seq::Sequence doc, _In_ std::wstring const& path, _In_ seq::SequenceReadResult const& result) noexcept;
+        void EnsureSongReplacementSubscriptions();
         void OpenFirstClipInEditor() noexcept;
         winrt::fire_and_forget OpenFileAsync(std::wstring path);
-        bool OpenSequence(_In_ std::wstring const& path, _In_ seq::Sequence doc, _In_ seq::SequenceReadResult const& result) noexcept;
         winrt::fire_and_forget ImportStandardMidiFileAsync(std::wstring path);
         winrt::fire_and_forget ImportClipFileAsync(std::wstring path);
 
@@ -396,9 +403,25 @@ namespace winrt::midisequencer::implementation
         std::wstring ShowFileDialog(_In_ bool save, _In_ std::wstring const& defaultName, _In_ std::vector<std::pair<std::wstring, std::wstring>> const& filters, _In_ bool folders = false, _In_ std::wstring const& startFolder = {}) noexcept;
         std::wstring DocumentsFolder(_In_ std::wstring const& subfolder) noexcept;
 
-        // Records the changes for undo, marks the sequence changed, and redraws.
-        void Commit(_In_ std::wstring const& name, _In_ seq::ChangeList changes);
+        // Records the changes for undo, marks the sequence changed, and redraws. False on refusal.
+        bool Commit(_In_ std::wstring const& name, _In_ seq::ChangeList changes);
+        // Capture selection before any mutation, with the tracks used by the existing undo step.
+        std::vector<seq::Track> TracksBeforeEdit();
         void EditTracks(_In_ std::wstring const& name, _In_ std::function<void(seq::Sequence&)> const& edit);
+
+        // The undo change for an edit to the tracks, from how they were before it to how they are
+        // now. Placements the edit added get their ids first, so undo and redo keep them
+        // (PlacementIdentity.h). Every edit that adds a placement uses this.
+        std::unique_ptr<seq::SequenceChange> TracksChange(_In_ std::vector<seq::Track> before);
+
+        // Shows that an edit was refused (AppDocument::TakeRefusal) and puts the views back to the
+        // song as it is. Returns whether there was one.
+        bool ShowRefusedEdit() noexcept;
+
+        // Work that waited for something (a dialog, a file, the clipboard) calls this right before
+        // it changes the song, with no wait between the two. When what it started with no longer
+        // holds, it logs and shows why nothing changed and returns false (contracts.md section 3.3).
+        bool StillApplies(_In_ std::wstring_view commandId, _In_ seq::EditPreconditions const& preconditions) noexcept;
         void DocumentChanged() noexcept;
         void Publish() noexcept;
         void Undo() noexcept;
@@ -521,6 +544,10 @@ namespace winrt::midisequencer::implementation
         void SelectClipRange(_In_ std::wstring const& trackId, _In_ size_t placement) noexcept;
         void SelectAllClips() noexcept;
         void ClearClipSelection() noexcept;
+
+        // After undo or redo: selects the placements again wherever they are now, and says how many
+        // aren't there any more.
+        void RestoreClipSelection(_In_ seq::RememberedSelection const& remembered) noexcept;
         bool CommitClipChange(_In_ std::wstring const& undoName, _In_ std::vector<seq::Track> before, _In_ std::vector<seq::ClipRef> const& selected, _In_ seq::ChangeList extra = {}) noexcept;
         void NudgeSelectedClips(_In_ bool later) noexcept;
         void DeleteSelectedClips(_In_ std::wstring const& undoName) noexcept;
@@ -535,11 +562,21 @@ namespace winrt::midisequencer::implementation
         bool FinishClipBox() noexcept;
         void DrawClipBox(_In_ canvas::CanvasDrawingSession const& ds, _In_ bool pinned);
 
+        // What's selected, and the clip open in the editor (AppSelection.h). The window owns it, not
+        // a pane. The members below and further down are its fields under their old names, and
+        // come after it so they're made after it.
+        seq::AppSelection m_selection{};
+        std::optional<seq::SelectionBeforeEdit> m_selectionBeforeEdit{};
+
+        // The ids of the editor's clip's placements on its track before the edit going through, so
+        // DocumentChanged can have the editor follow one that moved to another track.
+        std::vector<seq::PlacementId> m_editorPlacementsBefore{};
+
         // Placements picked besides the selected one, on any track; they hold only while that
         // placement is still the selected one.
-        std::vector<seq::ClipRef> m_morePlacements{};
-        size_t m_moreAnchor{ SIZE_MAX };
-        std::wstring m_moreTrackId{};
+        std::vector<seq::ClipRef>& m_morePlacements{ m_selection.More };
+        size_t& m_moreAnchor{ m_selection.MoreAnchor };
+        std::wstring& m_moreTrackId{ m_selection.MoreTrackId };
 
         // A box being dragged over empty timeline to pick the clips it touches. Points are from the
         // top left of everything the canvas scrolls over.
@@ -580,8 +617,8 @@ namespace winrt::midisequencer::implementation
         // end of a clip that doesn't loop changes the clip; when it plays elsewhere too, the person
         // is asked whether to change only this one, as its own copy, or all of them.
         bool FinishClipResize(_In_ std::vector<seq::Track> before) noexcept;
-        winrt::fire_and_forget AskHowToResizeClip(_In_ std::vector<seq::Track> before, _In_ std::wstring trackId, _In_ size_t placement, _In_ int64_t length);
-        void ApplyClipResize(_In_ std::vector<seq::Track> const& before, _In_ std::wstring const& trackId, _In_ size_t placement, _In_ int64_t length, _In_ bool onlyHere) noexcept;
+        winrt::fire_and_forget AskHowToResizeClip(_In_ seq::EditPreconditions target, _In_ int64_t length);
+        void ApplyClipResize(_In_ seq::EditPreconditions const& target, _In_ int64_t length, _In_ bool onlyHere) noexcept;
         void SetEditorClipLength(_In_ int64_t length) noexcept;
         void SetClipLoop(_In_ std::wstring const& clipId, _In_ bool loop) noexcept;
         void AddTagAt(_In_ std::wstring const& trackId, _In_ int64_t tick) noexcept;
@@ -1967,14 +2004,24 @@ namespace winrt::midisequencer::implementation
         bool m_saving{ false };
         uint8_t m_savePending{ 0 };
 
-        seq::Sequence m_doc{};
-        std::wstring m_path{};
-        bool m_dirty{ false };
-        bool m_readOnly{ false };
-        std::optional<std::chrono::system_clock::time_point> m_savedAt{};
-        bool m_autosaved{ false };
-        seq::UndoStack m_undo{};
-        uint64_t m_version{ 0 };
+        // The open song, its file, its saved state and its undo history (AppDocument.h). It lives as
+        // long as the window, and a song switch replaces what's in it. The names below are the
+        // ones the window's code has always used for those parts, so they're kept as references.
+        seq::AppDocument m_document{};
+        seq::Sequence& m_doc{ m_document.Song };
+        std::wstring& m_path{ m_document.Path };
+        bool& m_dirty{ m_document.Dirty };
+        bool& m_readOnly{ m_document.ReadOnly };
+        std::optional<std::chrono::system_clock::time_point>& m_savedAt{ m_document.SavedAt };
+        bool& m_autosaved{ m_document.Autosaved };
+        seq::UndoStack& m_undo{ m_document.Undo };
+        uint64_t& m_version{ m_document.Version };
+
+        // Opens still reading their file, so the one that finishes can tell whether it may still
+        // replace the song, and who's told once it has (SongSwitch.h).
+        seq::SongSwitchRequests m_songOpens{};
+        seq::SongReplacedNotifier m_songReplaced{};
+        bool m_songReplacementSubscribed{ false };
 
         // A new sequence's first track plays to the General MIDI Synth once it's been found.
         bool m_wantsDefaultDestination{ false };
@@ -2024,12 +2071,12 @@ namespace winrt::midisequencer::implementation
         std::vector<SceneThenParts> m_sceneThenParts{};
         std::optional<seq::SceneThenView> m_sceneThenShown{};
 
-        std::wstring m_selectedTrackId{};
-        size_t m_selectedPlacement{ SIZE_MAX };
-        std::wstring m_selectedSlotTrackId{};
-        size_t m_selectedSlot{ SIZE_MAX };
-        std::wstring m_editorClipId{};
-        std::wstring m_editorTrackId{};
+        std::wstring& m_selectedTrackId{ m_selection.TrackId };
+        size_t& m_selectedPlacement{ m_selection.Placement };
+        std::wstring& m_selectedSlotTrackId{ m_selection.SlotTrackId };
+        size_t& m_selectedSlot{ m_selection.Slot };
+        std::wstring& m_editorClipId{ m_selection.EditorClipId };
+        std::wstring& m_editorTrackId{ m_selection.EditorTrackId };
         std::wstring m_inspectorTrackId{};
         bool m_inspectorUpdating{ false };
 
@@ -2083,8 +2130,8 @@ namespace winrt::midisequencer::implementation
         RowResize m_rowResize{};
 
         // Every selected track, m_selectedTrackId among them, and where Shift+click runs from.
-        std::vector<std::wstring> m_selectedTrackIds{};
-        std::wstring m_selectionAnchorId{};
+        std::vector<std::wstring>& m_selectedTrackIds{ m_selection.TrackIds };
+        std::wstring& m_selectionAnchorId{ m_selection.AnchorTrackId };
 
         // A track header being dragged, and where its tracks would go: into FolderId (the top level
         // when empty), before BeforeId (the end when empty). IntoFolderId is the folder whose own

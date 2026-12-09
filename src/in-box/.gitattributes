@@ -1,6 +1,10 @@
 # Set the default behavior, in case people don't have core.autocrlf set.
 * text=auto
 
+# Preserve the exact bytes of the reviewed shared-library documentation.
+user-tools/app-components/commands/README.md -text whitespace=cr-at-eol
+user-tools/app-components/windowing/README.md -text whitespace=cr-at-eol
+
 # Explicitly declare text files you want to always be normalized and converted
 # to native line endings on checkout.
 

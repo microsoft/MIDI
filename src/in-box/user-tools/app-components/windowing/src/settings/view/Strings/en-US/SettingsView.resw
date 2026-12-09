@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>  <data name="WindowTitle" xml:space="preserve"><value>Settings</value><comment>The Settings window's title, and the name of its tree pane.</comment></data>
+  <data name="AreaLayoutName" xml:space="preserve"><value>{0} settings</value><comment>The name of a saved layout of the Settings window, announced when it changes. {0} is an area's title, as in "Editing".</comment></data>
+  <data name="PageName" xml:space="preserve"><value>{0} settings</value><comment>Screen reader name of a tab's page. {0} is the tab's path, as in "Editing &gt; Grid".</comment></data>
+  <data name="TreeName" xml:space="preserve"><value>Settings areas</value><comment>Screen reader name of the tree of areas.</comment></data>
+  <data name="AreasWithResults" xml:space="preserve"><value>Areas with results</value><comment>Heading over the tree during a search.</comment></data>
+  <data name="NoAreasHaveResults" xml:space="preserve"><value>No areas have results</value><comment>Heading over the tree during a search that found nothing.</comment></data>
+  <data name="AreaWithResults" xml:space="preserve"><value>{0}, {1}</value><comment>An area in the tree during a search. {0} is the area's title, {1} is how many settings it has that match, as in "1 result".</comment></data>
+  <data name="OneResult" xml:space="preserve"><value>1 result</value><comment>How many settings in an area match a search, when it's one.</comment></data>
+  <data name="ManyResults" xml:space="preserve"><value>{0} results</value><comment>How many settings in an area match a search. {0} is the count.</comment></data>
+  <data name="SearchSettings" xml:space="preserve"><value>Search settings</value><comment>The search box's placeholder and name, and the search button's name.</comment></data>
+  <data name="SearchHelp" xml:space="preserve"><value>Finds a setting by its name, description, or keywords. Up and Down pick one; Enter goes to it.</value><comment>Help text for the search box.</comment></data>
+  <data name="SearchBoxOptions" xml:space="preserve"><value>Search box options</value><comment>Name of the button that opens the search box's menu.</comment></data>
+  <data name="HideSearchBox" xml:space="preserve"><value>Hide search box</value><comment>Search box menu item, while the box always shows.</comment></data>
+  <data name="AlwaysShowSearchBox" xml:space="preserve"><value>Always show search box</value><comment>Search box menu item, while a search button takes the box's place.</comment></data>
+  <data name="WindowOptions" xml:space="preserve"><value>Settings window options</value><comment>Search box menu item that goes to the tab with the Settings window's own settings.</comment></data>
+  <data name="SearchScope" xml:space="preserve"><value>Names, descriptions, and keywords</value><comment>Shown at the top of the search results: what the search looks in.</comment></data>
+  <data name="SearchKeysHint" xml:space="preserve"><value>Up and Down pick a setting. Enter goes to it.</value><comment>Shown at the bottom of the search results.</comment></data>
+  <data name="SearchResults" xml:space="preserve"><value>Search results</value><comment>Screen reader name of the list of search results.</comment></data>
+  <data name="ResultName" xml:space="preserve"><value>{0}, {1}, {2}</value><comment>Screen reader name of a search result. {0} is the setting's name, {1} is its tab's path, {2} is its value.</comment></data>
+  <data name="ResultNameWhy" xml:space="preserve"><value>{0}, {1}, {2}, {3}</value><comment>Screen reader name of a search result that matched outside its name. {0} is the setting's name, {1} is its tab's path, {2} is its value, {3} is why it's listed (WhyDescription, WhyKeyword, or WhyChoice).</comment></data>
+  <data name="WhyDescription" xml:space="preserve"><value>Description: “{0}”</value><comment>Under a search result whose description matched. {0} is the words around the match.</comment></data>
+  <data name="WhyKeyword" xml:space="preserve"><value>Keyword: {0}</value><comment>Under a search result whose keyword matched. {0} is the matching keyword, then its other keywords (ListJoin).</comment></data>
+  <data name="WhyChoice" xml:space="preserve"><value>In its list: {0}</value><comment>Under a search result with a list item that matched. {0} is the item.</comment></data>
+  <data name="ListJoin" xml:space="preserve"><value>{0}, {1}</value><comment>Joins one more item onto a list of keywords. {0} is the list so far, {1} is the next item.</comment></data>
+  <data name="NoSettingsFound" xml:space="preserve"><value>No settings found</value><comment>Count under the search results, and announced, when nothing matches.</comment></data>
+  <data name="SettingCountOne" xml:space="preserve"><value>1 setting</value><comment>Count under the search results, when one setting matches.</comment></data>
+  <data name="SettingCountMany" xml:space="preserve"><value>{0} settings</value><comment>Count under the search results. {0} is how many settings match.</comment></data>
+  <data name="SettingsFoundOne" xml:space="preserve"><value>1 setting found</value><comment>Announced after a search, when one setting matches.</comment></data>
+  <data name="SettingsFoundMany" xml:space="preserve"><value>{0} settings found</value><comment>Announced after a search. {0} is how many settings match.</comment></data>
+  <data name="Undo" xml:space="preserve"><value>Undo</value><comment>Name of the title bar's Undo button.</comment></data>
+  <data name="Redo" xml:space="preserve"><value>Redo</value><comment>Name of the title bar's Redo button.</comment></data>
+  <data name="UndoNamed" xml:space="preserve"><value>Undo {0}</value><comment>Undo button's name and tooltip. {0} is what undo would do, as in "Change Grid size".</comment></data>
+  <data name="RedoNamed" xml:space="preserve"><value>Redo {0}</value><comment>Redo button's name and tooltip. {0} is what redo would do, as in "Change Grid size".</comment></data>
+  <data name="NothingToUndo" xml:space="preserve"><value>Nothing to undo</value><comment>Undo button's name and tooltip when there's nothing to undo.</comment></data>
+  <data name="NothingToRedo" xml:space="preserve"><value>Nothing to redo</value><comment>Redo button's name and tooltip when there's nothing to redo.</comment></data>
+  <data name="WithKeys" xml:space="preserve"><value>{0} ({1})</value><comment>A button's tooltip with its keyboard shortcut. {0} is the tooltip, {1} is the keys, as in "Ctrl+Z".</comment></data>
+  <data name="ResetTab" xml:space="preserve"><value>Reset tab</value><comment>Button on a tab's page that resets every setting on the tab.</comment></data>
+  <data name="ResetTabTip" xml:space="preserve"><value>Puts every setting on this tab back to its default. One undo step.</value><comment>Tooltip of the Reset tab button.</comment></data>
+  <data name="NotBuiltYet" xml:space="preserve"><value>Not built yet. {0}</value><comment>A tab's note when the tab has no settings yet. {0} is the note: what the tab will hold.</comment></data>
+  <data name="NotUsedYet" xml:space="preserve"><value>Not used yet</value><comment>Tag after a setting that is stored but not used by anything yet.</comment></data>
+  <data name="Changed" xml:space="preserve"><value>Changed</value><comment>Label in a pill after a setting that isn't at its default.</comment></data>
+  <data name="ResetSetting" xml:space="preserve"><value>Reset {0}</value><comment>Name of the button that resets one setting. {0} is the setting's name.</comment></data>
+  <data name="ResetTo" xml:space="preserve"><value>Reset to {0}</value><comment>Tooltip of the button that resets one setting. {0} is the setting's default value.</comment></data>
+  <data name="ResetToDefault" xml:space="preserve"><value>Reset to default</value><comment>Menu item on a setting's row.</comment></data>
+  <data name="CopySettingPath" xml:space="preserve"><value>Copy setting path</value><comment>Menu item on a setting's row: copies the setting's id.</comment></data>
+  <data name="RowName" xml:space="preserve"><value>{0}, {1}</value><comment>Screen reader name of a setting's control. {0} is the setting's name, {1} is its value.</comment></data>
+  <data name="RowNameChanged" xml:space="preserve"><value>{0}, {1}, changed from the default, {2}</value><comment>Screen reader name of a setting's control when it isn't at its default. {0} is the setting's name, {1} is its value, {2} is its default value.</comment></data>
+  <data name="On" xml:space="preserve"><value>On</value><comment>A switch that's on.</comment></data>
+  <data name="Off" xml:space="preserve"><value>Off</value><comment>A switch that's off.</comment></data>
+  <data name="NumberWithUnit" xml:space="preserve"><value>{0} {1}</value><comment>A size in a list of sizes. {0} is the number, {1} is the unit, as in "12 pt".</comment></data>
+  <data name="DefaultFont" xml:space="preserve"><value>Default</value><comment>First item in a list of fonts: the app's own font.</comment></data>
+  <data name="ThemeColor" xml:space="preserve"><value>Theme</value><comment>Placeholder in an empty color box: the theme's color is used.</comment></data>
+  <data name="DefaultFolder" xml:space="preserve"><value>(Default)</value><comment>Placeholder in an empty folder box: the default folder is used.</comment></data>
+  <data name="NoFile" xml:space="preserve"><value>(None)</value><comment>Placeholder in an empty file box.</comment></data>
+  <data name="Browse" xml:space="preserve"><value>Browse</value><comment>Button next to a file or folder box that opens a dialog to pick one.</comment></data>
+</root>

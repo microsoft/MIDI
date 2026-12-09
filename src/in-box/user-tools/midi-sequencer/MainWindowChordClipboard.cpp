@@ -658,6 +658,7 @@ namespace winrt::midisequencer::implementation
 
         try
         {
+            auto const song = m_document.Id();
             auto const at = std::max<int64_t>(0, tick);
             auto const content = transfer::Clipboard::GetContent();
 
@@ -687,8 +688,10 @@ namespace winrt::midisequencer::implementation
             {
                 auto const text = co_await content.GetTextAsync();
 
-                // Hooktheory's JSON text wins over chord names (MainWindowHooktheory.cpp).
-                if (m_closing || PasteHooktheoryText(std::wstring_view{ text }, std::nullopt, at))
+                // Hooktheory's JSON text wins over chord names (MainWindowHooktheory.cpp). The
+                // position is in the song that was open when the paste started.
+                if (m_closing || !StillApplies(L"clipboard.pasteChords", seq::EditPreconditions{ .Document = song }) ||
+                    PasteHooktheoryText(std::wstring_view{ text }, std::nullopt, at))
                 {
                     co_return;
                 }
@@ -702,7 +705,7 @@ namespace winrt::midisequencer::implementation
                 }
             }
 
-            if (m_closing)
+            if (m_closing || !StillApplies(L"clipboard.pasteChords", seq::EditPreconditions{ .Document = song }))
             {
                 co_return;
             }

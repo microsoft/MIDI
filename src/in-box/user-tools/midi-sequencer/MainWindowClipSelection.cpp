@@ -60,31 +60,7 @@ namespace winrt::midisequencer::implementation
 
     std::vector<seq::ClipRef> MainWindow::SelectedClips() const
     {
-        std::vector<seq::ClipRef> selected{};
-        seq::ClipRef const primary{ m_selectedTrackId, m_selectedPlacement };
-
-        if (m_selectedPlacement == SIZE_MAX || !seq::IsValidClipRef(m_doc, primary))
-        {
-            return selected;
-        }
-
-        selected.push_back(primary);
-
-        // Only while the clip they were picked with is still the selected one.
-        if (m_moreAnchor != m_selectedPlacement || m_moreTrackId != m_selectedTrackId)
-        {
-            return selected;
-        }
-
-        for (auto const& more : m_morePlacements)
-        {
-            if (seq::IsValidClipRef(m_doc, more) && std::find(selected.begin(), selected.end(), more) == selected.end())
-            {
-                selected.push_back(more);
-            }
-        }
-
-        return selected;
+        return m_selection.Clips(m_doc);
     }
 
     _Use_decl_annotations_
@@ -169,6 +145,31 @@ namespace winrt::midisequencer::implementation
         InvalidateArrange();
     }
 
+    _Use_decl_annotations_
+    void MainWindow::RestoreClipSelection(seq::RememberedSelection const& remembered) noexcept
+    {
+        try
+        {
+            auto const restored = seq::AppSelection::Resolve(remembered, m_document.Id(), m_doc);
+
+            if (restored.Main)
+            {
+                SetClipSelection(restored.Clips, *restored.Main);
+            }
+
+            // Said like any other change to what's selected (contracts.md section 4.1).
+            if (restored.Dropped == 1)
+            {
+                ShowMessage(res::GetString(L"SelectionClipGone"));
+            }
+            else if (restored.Dropped > 1)
+            {
+                ShowMessage(res::FormatString(L"SelectionClipsGoneFormat", restored.Dropped));
+            }
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to select the clips again.")
+    }
+
     // ---------------------------------------------------------------- edits to several clips
 
     _Use_decl_annotations_
@@ -177,7 +178,7 @@ namespace winrt::midisequencer::implementation
         try
         {
             auto changes = std::move(extra);
-            changes.push_back(seq::MakeTracksChange(std::move(before), m_doc.Tracks));
+            changes.push_back(TracksChange(std::move(before)));
 
             for (auto& clip : seq::RemoveUnusedClips(m_doc))
             {
@@ -192,7 +193,10 @@ namespace winrt::midisequencer::implementation
             // The indexes may have moved, so nothing is selected while the change goes through.
             m_selectedPlacement = SIZE_MAX;
             m_morePlacements.clear();
-            Commit(undoName, std::move(changes));
+            if (!Commit(undoName, std::move(changes)))
+            {
+                return false;
+            }
 
             if (!selected.empty())
             {
@@ -222,7 +226,7 @@ namespace winrt::midisequencer::implementation
                 return;
             }
 
-            auto before = m_doc.Tracks;
+            auto before = TracksBeforeEdit();
             auto const moved = seq::ShiftClips(m_doc, rows, selected, *shift, false);
 
             if (moved.empty())
@@ -260,7 +264,7 @@ namespace winrt::midisequencer::implementation
                 return;
             }
 
-            auto before = m_doc.Tracks;
+            auto before = TracksBeforeEdit();
             seq::RemoveClips(m_doc, selected);
             CommitClipChange(undoName, std::move(before), {});
         }
@@ -271,7 +275,7 @@ namespace winrt::midisequencer::implementation
     {
         try
         {
-            auto before = m_doc.Tracks;
+            auto before = TracksBeforeEdit();
             auto const copies = seq::DuplicateClips(m_doc, ClipRows(), SelectedClips());
 
             if (copies.empty())
@@ -377,7 +381,7 @@ namespace winrt::midisequencer::implementation
                 return;
             }
 
-            auto before = m_doc.Tracks;
+            auto before = TracksBeforeEdit();
             auto const pasted = seq::PasteClips(m_doc, rows, *row, m_position, m_copiedClips);
 
             if (!pasted.has_value())
@@ -517,7 +521,7 @@ namespace winrt::midisequencer::implementation
             auto all = drag.Group;
             all.insert(all.begin(), seq::ClipRef{ drag.FromTrackId, drag.FromPlacement });
 
-            auto before = m_doc.Tracks;
+            auto before = TracksBeforeEdit();
             auto const placed = seq::ShiftClips(m_doc, rows, all, shift, view.Copy);
 
             if (!placed.empty())

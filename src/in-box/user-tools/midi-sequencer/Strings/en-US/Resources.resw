@@ -10306,4 +10306,58 @@ Other events it plays: {2}</value>
   <data name="TrackEffectsSub.Text" xml:space="preserve">
     <value>Repeat, Half time and Fill change this track while you hold them. Turn it off to keep the track playing straight through.</value>
   </data>
+  <data name="CommandStaleDocumentChanged" xml:space="preserve">
+    <value>A different song is open now, so nothing was changed.</value>
+    <comment>Shown when a command finishes after the person opened another song.</comment>
+  </data>
+  <data name="CommandStaleObjectGone" xml:space="preserve">
+    <value>What this was for is gone now, so nothing was changed.</value>
+    <comment>Shown when the clip, track or other item a command was working on was deleted before it finished.</comment>
+  </data>
+  <data name="CommandStaleTrackChanged" xml:space="preserve">
+    <value>The clip is on a different track now, so nothing was changed.</value>
+  </data>
+  <data name="CommandStaleVersionChanged" xml:space="preserve">
+    <value>The song changed while this was working, so nothing was changed.</value>
+  </data>
+  <data name="CommandStaleSettingChanged" xml:space="preserve">
+    <value>This setting was changed somewhere else, so it wasn't undone.</value>
+  </data>
+  <data name="CommandCanceledPerson" xml:space="preserve">
+    <value>Canceled.</value>
+    <comment>The person canceled the command.</comment>
+  </data>
+  <data name="CommandCanceledSuperseded" xml:space="preserve">
+    <value>A newer request replaced this one.</value>
+  </data>
+  <data name="CommandCanceledClosing" xml:space="preserve">
+    <value>The window is closing.</value>
+  </data>
+  <data name="CommandNotAvailableNoSong" xml:space="preserve">
+    <value>No song is open.</value>
+  </data>
+  <data name="CommandNotAvailableOtherPane" xml:space="preserve">
+    <value>Not available in this pane.</value>
+    <comment>Shown when a command can't run from the pane that has focus.</comment>
+  </data>
+  <data name="CommandNotAvailableNoClipEditor" xml:space="preserve">
+    <value>No clip editor is focused.</value>
+  </data>
+  <data name="CommandNotAvailableGesture" xml:space="preserve">
+    <value>Finish what you're dragging first.</value>
+  </data>
+  <data name="CommandFailedPlacementIds" xml:space="preserve">
+    <value>That change couldn't be made, so the song wasn't changed. The details are in the log.</value>
+  </data>
+  <data name="CommandFailedUnexpected" xml:space="preserve">
+    <value>Something went wrong, so nothing was changed.</value>
+  </data>
+  <data name="SelectionClipGone" xml:space="preserve">
+    <value>The selected clip is gone</value>
+    <comment>Used when one selected clip is gone. SelectionClipsGoneFormat is used for two or more.</comment>
+  </data>
+  <data name="SelectionClipsGoneFormat" xml:space="preserve">
+    <value>{0} selected clips are gone</value>
+    <comment>{0} is a number of clips.</comment>
+  </data>
 </root>

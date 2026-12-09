@@ -109,7 +109,7 @@ namespace winrt::midisequencer::implementation
 
             auto const trackId = m_editorTrackId;
             auto const arpeggiator = *clip;
-            auto const before = m_doc.Tracks;
+            auto const before = TracksBeforeEdit();
 
             // Each place it plays on this track gets a notes clip of its own, because what it
             // plays depends on the other track's notes there.
@@ -153,7 +153,10 @@ namespace winrt::midisequencer::implementation
                 changes.push_back(seq::MakeClipPresenceChange(std::move(unused), false));
             }
 
-            Commit(std::wstring{ res::GetString(L"UndoMakeNotes") }, std::move(changes));
+            if (!Commit(std::wstring{ res::GetString(L"UndoMakeNotes") }, std::move(changes)))
+            {
+                return;
+            }
             OpenClipInEditor(firstId, trackId);
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to make notes from the arpeggiator.")

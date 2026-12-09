@@ -1,0 +1,225 @@
+// Copyright (c) Microsoft Corporation and Contributors.
+// Licensed under the MIT License
+// ============================================================================
+// This is part of Windows MIDI Services
+// Further information: https://aka.ms/midi
+// ============================================================================
+
+// Tests for the settings model (SettingsCatalog.h, SettingsStore.h): search order and what it
+// finds, paths as the tree shows them, values as people read and write them, and the settings
+// file keeping what it doesn't know.
+
+#include "pch.h"
+
+#include "SettingsCatalog.h"
+#include "SettingsStore.h"
+
+using namespace settingskit;
+using commandkit::Value;
+
+namespace
+{
+    Setting Make(_In_z_ wchar_t const* id, _In_z_ wchar_t const* tab, _In_z_ wchar_t const* label, _In_ Kind kind)
+    {
+        Setting setting;
+        setting.id = id;
+        setting.tab = tab;
+        setting.label = label;
+        setting.kind = kind;
+        return setting;
+    }
+
+    Setting Number(_In_z_ wchar_t const* id, _In_z_ wchar_t const* tab, _In_z_ wchar_t const* label, _In_ double min, _In_ double max, _In_z_ wchar_t const* unit, _In_ int value)
+    {
+        auto setting = Make(id, tab, label, Kind::Number);
+        setting.min = min;
+        setting.max = max;
+        setting.unit = unit;
+        setting.defaultValue = Value(value);
+        return setting;
+    }
+
+    // A small catalog; the "border" settings come in the opposite order to how search lists them.
+    void Fill(_Inout_ Catalog& catalog)
+    {
+        VERIFY_IS_TRUE(catalog.AddArea({ L"editing", L"Editing", L"", L"\uE70F" }));
+        VERIFY_IS_TRUE(catalog.AddArea({ L"view", L"View", L"", L"\uE7B3" }));
+        VERIFY_IS_TRUE(catalog.AddArea({ L"view.panels", L"Panels", L"view", L"" }));
+        VERIFY_IS_TRUE(catalog.AddTab({ L"editing.grid", L"editing", L"Grid" }));
+        VERIFY_IS_TRUE(catalog.AddTab({ L"view.look", L"view", L"Look" }));
+        VERIFY_IS_TRUE(catalog.AddTab({ L"view.panels.list", L"view.panels", L"List" }));
+
+        auto outline = Make(L"view.outline", L"view.look", L"Outline", Kind::Switch);
+        outline.description = L"Draws a thin line around each panel.";
+        outline.keywords = { L"border" };
+        outline.defaultValue = Value(false);
+        VERIFY_IS_TRUE(catalog.AddSetting(std::move(outline)));
+
+        auto highlight = Make(L"view.highlight", L"view.look", L"Highlight", Kind::Color);
+        highlight.description = L"The border color of the selected panel.";
+        highlight.defaultValue = Value(L"#FF0078D4");
+        VERIFY_IS_TRUE(catalog.AddSetting(std::move(highlight)));
+
+        VERIFY_IS_TRUE(catalog.AddSetting(Number(L"view.borderWidth", L"view.look", L"Border width", 0, 4, L"epx", 1)));
+
+        auto density = Make(L"view.density", L"view.look", L"Density", Kind::Choice);
+        density.description = L"How much room the controls take.";
+        density.choices = { { Value(L"compact"), L"Compact" }, { Value(L"touch"), L"Touch (larger)" } };
+        density.defaultValue = Value(L"compact");
+        VERIFY_IS_TRUE(catalog.AddSetting(std::move(density)));
+
+        auto textSize = Number(L"view.textSize", L"view.look", L"Text size", 8, 32, L"epx", 0);
+        textSize.zeroLabel = L"Default";
+        VERIFY_IS_TRUE(catalog.AddSetting(std::move(textSize)));
+
+        auto gridSize = Number(L"editing.gridSize", L"editing.grid", L"Grid size", 1, 64, L"epx", 8);
+        gridSize.description = L"How far apart the grid lines are.";
+        VERIFY_IS_TRUE(catalog.AddSetting(std::move(gridSize)));
+
+        auto snap = Make(L"editing.snap", L"editing.grid", L"Snap to grid", Kind::Switch);
+        snap.description = L"Moves dragged items to the nearest grid line.";
+        snap.defaultValue = Value(true);
+        VERIFY_IS_TRUE(catalog.AddSetting(std::move(snap)));
+
+        VERIFY_IS_TRUE(catalog.AddSetting(Number(L"view.panels.listWidth", L"view.panels.list", L"List width", 100, 400, L"", 200)));
+    }
+
+    struct Fixture
+    {
+        Catalog catalog;
+        Store store{ catalog };
+
+        Fixture()
+        {
+            Fill(catalog);
+        }
+
+        Setting const& Get(_In_z_ wchar_t const* id) const
+        {
+            auto setting = catalog.Find(id);
+            THROW_HR_IF_NULL(E_INVALIDARG, setting);
+            return *setting;
+        }
+
+        // Why Coerce turned a value down; empty when it took it.
+        std::wstring Why(_In_z_ wchar_t const* id, _In_ Value const& value) const
+        {
+            std::wstring why;
+            auto coerced = Coerce(Get(id), value, why);
+            return coerced.IsNothing() ? why : std::wstring{};
+        }
+    };
+}
+
+class SettingsModelTests : public WEX::TestClass<SettingsModelTests>
+{
+public:
+    TEST_CLASS(SettingsModelTests);
+
+    TEST_METHOD(CatalogTakesOnlyWhatFits)
+    {
+        Fixture f;
+        VERIFY_IS_FALSE(f.catalog.AddArea({ L"view", L"Again" }));
+        VERIFY_IS_FALSE(f.catalog.AddArea({ L"orphan", L"Orphan", L"missing" }));
+        VERIFY_IS_FALSE(f.catalog.AddTab({ L"nowhere.tab", L"nowhere", L"Tab" }));
+        VERIFY_IS_FALSE(f.catalog.AddSetting(Make(L"editing.snap", L"editing.grid", L"Again", Kind::Switch)));
+        VERIFY_IS_FALSE(f.catalog.AddSetting(Make(L"nowhere.setting", L"nowhere.tab", L"Setting", Kind::Switch)));
+        VERIFY_ARE_EQUAL(size_t{ 8 }, f.catalog.All().size());
+    }
+
+    TEST_METHOD(SearchFindsNamesFirstThenDescriptionsThenKeywords)
+    {
+        Fixture f;
+        auto border = f.catalog.Search(L"BORDER");
+        VERIFY_ARE_EQUAL(size_t{ 3 }, border.size());
+
+        VERIFY_ARE_EQUAL(std::wstring(L"view.borderWidth"), border[0].setting->id);
+        VERIFY_IS_TRUE(border[0].match == SearchResult::Match::Name);
+        VERIFY_ARE_EQUAL(size_t{ 0 }, border[0].start);
+        VERIFY_ARE_EQUAL(size_t{ 6 }, border[0].length);
+
+        VERIFY_ARE_EQUAL(std::wstring(L"view.highlight"), border[1].setting->id);
+        VERIFY_IS_TRUE(border[1].match == SearchResult::Match::Description);
+        VERIFY_ARE_EQUAL(std::wstring(L"The border color of the selected panel."), border[1].matched);
+        VERIFY_ARE_EQUAL(size_t{ 4 }, border[1].start);
+
+        VERIFY_ARE_EQUAL(std::wstring(L"view.outline"), border[2].setting->id);
+        VERIFY_IS_TRUE(border[2].match == SearchResult::Match::Keyword);
+
+        // The names in a setting's list are found too.
+        auto larger = f.catalog.Search(L"larger");
+        VERIFY_ARE_EQUAL(size_t{ 1 }, larger.size());
+        VERIFY_ARE_EQUAL(std::wstring(L"view.density"), larger[0].setting->id);
+        VERIFY_IS_TRUE(larger[0].match == SearchResult::Match::Choice);
+        VERIFY_ARE_EQUAL(std::wstring(L"Touch (larger)"), larger[0].matched);
+
+        VERIFY_ARE_EQUAL(size_t{ 0 }, f.catalog.Search(L"   ").size());
+        VERIFY_ARE_EQUAL(size_t{ 0 }, f.catalog.Search(L"nothing like this").size());
+    }
+
+    TEST_METHOD(PathsIgnoreCaseAndSpaces)
+    {
+        Fixture f;
+        auto list = f.catalog.FindTab(L"view.panels.list");
+        auto width = f.catalog.Find(L"view.panels.listWidth");
+        VERIFY_ARE_EQUAL(std::wstring(L"View > Panels > List"), f.catalog.PathOf(*list));
+        VERIFY_ARE_EQUAL(std::wstring(L"View > Panels > List > List width"), f.catalog.PathOf(*width));
+
+        VERIFY_ARE_EQUAL(width, f.catalog.FindByPath(L" view >panels>  LIST > list WIDTH "));
+        VERIFY_ARE_EQUAL(width, f.catalog.FindByPath(L"view.panels.listWidth"));
+        VERIFY_ARE_EQUAL(list, f.catalog.FindTabByPath(L"view > panels > list"));
+        VERIFY_IS_NULL(f.catalog.FindByPath(L"View > Panels > List > Nothing"));
+    }
+
+    TEST_METHOD(DescribeReadsValuesAsPeopleDo)
+    {
+        Fixture f;
+        VERIFY_ARE_EQUAL(std::wstring(L"On"), Describe(f.Get(L"editing.snap"), Value(true)));
+        VERIFY_ARE_EQUAL(std::wstring(L"Off"), Describe(f.Get(L"editing.snap"), Value(false)));
+        VERIFY_ARE_EQUAL(std::wstring(L"8 epx"), Describe(f.Get(L"editing.gridSize"), Value(8)));
+        VERIFY_ARE_EQUAL(std::wstring(L"250"), Describe(f.Get(L"view.panels.listWidth"), Value(250)));
+        VERIFY_ARE_EQUAL(std::wstring(L"Default"), Describe(f.Get(L"view.textSize"), Value(0)));
+        VERIFY_ARE_EQUAL(std::wstring(L"Touch (larger)"), Describe(f.Get(L"view.density"), Value(L"touch")));
+    }
+
+    TEST_METHOD(CoerceTakesWhatPeopleWriteAndSaysWhyNot)
+    {
+        Fixture f;
+        std::wstring why;
+        VERIFY_ARE_EQUAL(int64_t{ 16 }, Coerce(f.Get(L"editing.gridSize"), Value(L"16 epx"), why).AsInt());
+        VERIFY_ARE_EQUAL(std::wstring(L"touch"), Coerce(f.Get(L"view.density"), Value(L"Touch"), why).AsText());
+        VERIFY_IS_TRUE(Coerce(f.Get(L"editing.snap"), Value(L"yes"), why).AsBool());
+        VERIFY_ARE_EQUAL(std::wstring(L"#FF2A2440"), Coerce(f.Get(L"view.highlight"), Value(L"#2a2440"), why).AsText());
+        VERIFY_ARE_EQUAL(std::wstring(L""), why);
+
+        VERIFY_ARE_EQUAL(std::wstring(L"Grid size goes from 1 to 64 epx."), f.Why(L"editing.gridSize", Value(100)));
+        VERIFY_ARE_EQUAL(std::wstring(L"List width goes from 100 to 400."), f.Why(L"view.panels.listWidth", Value(500)));
+        VERIFY_ARE_EQUAL(std::wstring(L"List width is a number from 100 to 400."), f.Why(L"view.panels.listWidth", Value(L"wide")));
+        VERIFY_ARE_EQUAL(std::wstring(L"Text size is Default, or from 8 to 32 epx."), f.Why(L"view.textSize", Value(5)));
+        VERIFY_ARE_EQUAL(std::wstring(L"Density takes one of: Compact, Touch (larger)."), f.Why(L"view.density", Value(L"Wide")));
+        VERIFY_ARE_EQUAL(std::wstring(L"Snap to grid is on or off."), f.Why(L"editing.snap", Value(L"maybe")));
+        VERIFY_ARE_EQUAL(std::wstring(L"Highlight is a color like #FF2A2440."), f.Why(L"view.highlight", Value(L"red")));
+    }
+
+    TEST_METHOD(SettingsFileKeepsUnknownValues)
+    {
+        Fixture f;
+        VERIFY_IS_TRUE(f.store.FromJson(LR"({"format":1,"values":{"editing.snap":false,"future.thing":{"a":1},"editing.gridSize":"wrong"}})"));
+        VERIFY_IS_FALSE(f.store.Get(L"editing.snap").AsBool());
+        VERIFY_IS_TRUE(f.store.IsDefault(L"editing.gridSize"));
+
+        auto text = f.store.ToJson();
+        VERIFY_IS_TRUE(text.find(L"future.thing") != std::wstring::npos);
+        VERIFY_IS_TRUE(text.find(L"gridSize") == std::wstring::npos);
+
+        // What's kept survives the next save too.
+        Fixture again;
+        VERIFY_IS_TRUE(again.store.FromJson(text));
+        VERIFY_IS_FALSE(again.store.Get(L"editing.snap").AsBool());
+        VERIFY_IS_TRUE(again.store.ToJson().find(L"future.thing") != std::wstring::npos);
+
+        std::wstring error;
+        VERIFY_IS_FALSE(again.store.FromJson(L"not json", &error));
+        VERIFY_ARE_EQUAL(std::wstring(L"The settings file isn't JSON."), error);
+    }
+};

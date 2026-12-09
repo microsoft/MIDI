@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Tells the CommandKit and windowing libraries in this folder where to find each other and where to put
+     their build output. Their own Directory.Build.props files find this file by searching up from their
+     folders, so nothing else has to be set to build them.
+
+     A project elsewhere in the repository that uses the libraries imports this file once, with the same
+     condition the libraries use, and then imports $(CommandKitProps) and $(WindowingProps):
+
+       <Import Project="..\app-components\SharedComponents.props" Condition="'$(SharedComponentsImported)' != 'true'" />
+
+     The libraries' own options keep their defaults here. A consumer sets them itself:
+       - SharedComponentsCopyLooseStrings: false for an app that calls commandkit::strings::UseAppResources().
+       - TaefRoot: the TAEF folder for the libraries' tests. The default is the copy in the Windows SDK.
+       - DockingTestsExtraSources: more test sources for DockingTests. None are added here. -->
+<Project>
+  <PropertyGroup>
+    <SharedComponentsImported>true</SharedComponentsImported>
+    <CommandKitProps>$(MSBuildThisFileDirectory)commands\CommandKit.props</CommandKitProps>
+    <WindowingProps>$(MSBuildThisFileDirectory)windowing\Windowing.props</WindowingProps>
+
+    <!-- Build output goes with the rest of src\in-box, under vsfiles-sdk, not next to the sources. The
+         libraries add <platform>\<configuration>\<project name>\ to these. -->
+    <AppComponentsBuildRoot>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)', '..', '..', 'vsfiles-sdk'))</AppComponentsBuildRoot>
+    <CommandKitOutRoot Condition="'$(CommandKitOutRoot)' == ''">$(AppComponentsBuildRoot)out\app-components\</CommandKitOutRoot>
+    <CommandKitObjRoot Condition="'$(CommandKitObjRoot)' == ''">$(AppComponentsBuildRoot)intermediate\app-components\</CommandKitObjRoot>
+    <WindowingOutRoot Condition="'$(WindowingOutRoot)' == ''">$(AppComponentsBuildRoot)out\app-components\</WindowingOutRoot>
+    <WindowingObjRoot Condition="'$(WindowingObjRoot)' == ''">$(AppComponentsBuildRoot)intermediate\app-components\</WindowingObjRoot>
+
+    <InBoxDirectoryBuildProps>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..\..\Directory.Build.props'))</InBoxDirectoryBuildProps>
+  </PropertyGroup>
+
+  <!-- The libraries have their own Directory.Build.props, so MSBuild doesn't pick up the one for src\in-box.
+       Import it here so they build with the same settings as the rest of src\in-box, such as the 64-bit hosted
+       compiler that link-time code generation needs for ARM64. A project that MSBuild already gave it to
+       doesn't get it twice. -->
+  <Import Project="$(InBoxDirectoryBuildProps)" Condition="'$(DirectoryBuildPropsPath)' != '$(InBoxDirectoryBuildProps)' and Exists('$(InBoxDirectoryBuildProps)')" />
+</Project>

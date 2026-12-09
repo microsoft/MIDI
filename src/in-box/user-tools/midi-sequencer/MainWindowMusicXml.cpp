@@ -43,6 +43,7 @@ namespace winrt::midisequencer::implementation
 
         try
         {
+            auto const song = m_document.Id();
             seq::ImportedMusicXml imported{};
 
             co_await ::midisequencer::RunOnBackgroundAsync([&]() { imported = seq::ImportMusicXmlFile(std::filesystem::path{ path }); });
@@ -73,6 +74,12 @@ namespace winrt::midisequencer::implementation
             if (imported.Tracks.empty())
             {
                 ShowMessage(res::FormatString(L"ImportNothingFormat", FileStem(path)));
+                co_return;
+            }
+
+            // It goes in the song it was asked for, which may not be open any more.
+            if (!StillApplies(L"file.importMusicXml", seq::EditPreconditions{ .Document = song }))
+            {
                 co_return;
             }
 
@@ -134,7 +141,7 @@ namespace winrt::midisequencer::implementation
         try
         {
             seq::ChangeList changes{};
-            auto const tracksBefore = m_doc.Tracks;
+            auto const tracksBefore = TracksBeforeEdit();
 
             if (IsDefaultTempo(m_doc) && m_doc.Tags.empty())
             {
@@ -254,9 +261,12 @@ namespace winrt::midisequencer::implementation
                 }
             }
 
-            changes.push_back(seq::MakeTracksChange(tracksBefore, m_doc.Tracks));
+            changes.push_back(TracksChange(tracksBefore));
 
-            Commit(std::wstring{ res::GetString(L"UndoImport") }, std::move(changes));
+            if (!Commit(std::wstring{ res::GetString(L"UndoImport") }, std::move(changes)))
+            {
+                return {};
+            }
             ShowMessage(res::FormatString(L"ImportedFormat", FileStem(path), added));
             PrepareConnectionsAsync();
 

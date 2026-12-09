@@ -1,0 +1,222 @@
+// Copyright (c) Microsoft Corporation and Contributors.
+// Licensed under the MIT License
+// ============================================================================
+// This is part of Windows MIDI Services
+// Further information: https://aka.ms/midi
+// ============================================================================
+
+#pragma once
+
+// The order in which a key press is decided, for when the window's panes can float (migration
+// contract, section 7). The first rule that takes the key wins:
+//
+//   1. F7 and F8 step through the setlist, wherever the focus is.
+//   2. While the Stage view has the focus, only its keys run as shortcuts.
+//   3. The focused part keeps the keys it uses itself (KeyRouting.h, which the window uses today).
+//   4. to 6. Shortcuts: one the person assigned, then the Sequencer's own, then the docking
+//      defaults.
+//
+// Not connected to the window yet. Today MainWindow.xaml.cpp decides the same things itself, and
+// the Stage view's filter (MainWindowStage.cpp) applies whenever the Stage view is shown, because
+// it covers the whole window. Until the Stage view becomes a pane, connecting this with
+// FocusArea::StagePane whenever the Stage view is shown keeps today's behavior.
+//
+// Free of pch.h and XAML like the rest of the model, so the unit tests use the same code.
+
+#include "KeyRouting.h"
+
+#include <sal.h>
+
+#include <cstdint>
+
+namespace midisequencer
+{
+    // Windows' virtual-key codes, the values of Windows::System::VirtualKey, for the keys the
+    // order names.
+    namespace RoutedKeys
+    {
+        inline constexpr uint32_t Enter{ 0x0D };
+        inline constexpr uint32_t Space{ 0x20 };
+        inline constexpr uint32_t PageUp{ 0x21 };
+        inline constexpr uint32_t PageDown{ 0x22 };
+        inline constexpr uint32_t End{ 0x23 };
+        inline constexpr uint32_t Home{ 0x24 };
+        inline constexpr uint32_t Delete{ 0x2E };
+        inline constexpr uint32_t L{ 0x4C };
+        inline constexpr uint32_t R{ 0x52 };
+        inline constexpr uint32_t T{ 0x54 };
+        inline constexpr uint32_t F7{ 0x76 };
+        inline constexpr uint32_t F8{ 0x77 };
+        inline constexpr uint32_t F11{ 0x7A };
+    }
+
+    // A key press as the window's shortcuts see it. Today's shortcuts use no modifier or Ctrl only.
+    struct KeyChord
+    {
+        uint32_t Key{ 0 };
+        bool Control{ false };
+    };
+
+    // Which window or pane has the focus.
+    enum class FocusArea : uint8_t
+    {
+        // The main window and its docked panes.
+        Main,
+
+        // The Stage view.
+        StagePane,
+    };
+
+    // Everything the order needs to know about the focus, read when the key is pressed.
+    struct FocusState
+    {
+        FocusArea Area{ FocusArea::Main };
+        FocusedPart Part{ FocusedPart::Other };
+
+        // A step in the pattern editor was picked with the arrow keys since the last click.
+        bool PatternStepPickedByKeys{ false };
+    };
+
+    // Who gets the key.
+    enum class KeyRoute : uint8_t
+    {
+        // Rule 1: the setlist steps to the previous or next song.
+        SetlistStep,
+
+        // Rule 2: the Stage view has the focus and this isn't one of its keys. No shortcut runs.
+        // The focused control still gets the key, as it does today, so a box in the Stage view
+        // still types.
+        StageLeavesOut,
+
+        // Rule 3: the focused part keeps the key. No shortcut runs.
+        FocusedPart,
+
+        // Rules 4 to 6: a shortcut runs if one is bound to the key (PickShortcutLayer).
+        Shortcut,
+    };
+
+    // True when the window handles the key itself. Otherwise it goes on to the focused control.
+    constexpr bool WindowHandlesKey(_In_ KeyRoute route) noexcept
+    {
+        return route == KeyRoute::SetlistStep || route == KeyRoute::Shortcut;
+    }
+
+    // The window keys that KeyRouting.h knows about.
+    constexpr WindowKey ToWindowKey(_In_ uint32_t key) noexcept
+    {
+        switch (key)
+        {
+        case RoutedKeys::Space: return WindowKey::Space;
+        case RoutedKeys::Delete: return WindowKey::Delete;
+        case RoutedKeys::Home: return WindowKey::Home;
+        case RoutedKeys::End: return WindowKey::End;
+        case RoutedKeys::PageUp: return WindowKey::PageUp;
+        case RoutedKeys::PageDown: return WindowKey::PageDown;
+        default: return WindowKey::Other;
+        }
+    }
+
+    // The keys the Stage view keeps: the transport's, and F11. The same list as
+    // MainWindow::StageKeepsShortcut (MainWindowStage.cpp), which the window uses until the Stage
+    // view moves into a pane. Nothing with Ctrl, because those keys edit the song.
+    constexpr bool StageKeepsKey(_In_ KeyChord chord) noexcept
+    {
+        if (chord.Control)
+        {
+            return false;
+        }
+
+        switch (chord.Key)
+        {
+        case RoutedKeys::Space:
+        case RoutedKeys::Home:
+        case RoutedKeys::End:
+        case RoutedKeys::PageUp:
+        case RoutedKeys::PageDown:
+        case RoutedKeys::L:
+        case RoutedKeys::R:
+        case RoutedKeys::T:
+        case RoutedKeys::F11:
+            return true;
+
+        default:
+            return false;
+        }
+    }
+
+    // A part that holds while a key is down keeps that key, so its key-up reaches it and ends the
+    // hold. A track's M or S holds on Enter, and a Stage view pad or effect button on Space. No
+    // shortcut may take these from them, even one bound later.
+    constexpr bool PartHoldsKey(_In_ FocusedPart part, _In_ KeyChord chord) noexcept
+    {
+        if (chord.Control)
+        {
+            return false;
+        }
+
+        switch (part)
+        {
+        case FocusedPart::TrackFlag:
+            return chord.Key == RoutedKeys::Enter;
+
+        case FocusedPart::StagePad:
+            return chord.Key == RoutedKeys::Space;
+
+        default:
+            return false;
+        }
+    }
+
+    constexpr KeyRoute RouteKey(_In_ FocusState const& focus, _In_ KeyChord chord) noexcept
+    {
+        // A footswitch's keys. They type nothing, so they work in a box being typed in too.
+        if (!chord.Control && (chord.Key == RoutedKeys::F7 || chord.Key == RoutedKeys::F8))
+        {
+            return KeyRoute::SetlistStep;
+        }
+
+        if (focus.Area == FocusArea::StagePane && !StageKeepsKey(chord))
+        {
+            return KeyRoute::StageLeavesOut;
+        }
+
+        if (FocusedPartTakesKey(focus.Part, ToWindowKey(chord.Key), chord.Control, focus.PatternStepPickedByKeys) ||
+            PartHoldsKey(focus.Part, chord))
+        {
+            return KeyRoute::FocusedPart;
+        }
+
+        return KeyRoute::Shortcut;
+    }
+
+    // Where the shortcut for a key comes from, once the key reaches rules 4 to 6.
+    enum class ShortcutLayer : uint8_t
+    {
+        None,
+
+        // One the person assigned. It replaces the default for that command.
+        Assigned,
+
+        // The Sequencer's documented shortcuts.
+        Sequencer,
+
+        // The docking shell's defaults. They come last: one that collides with a Sequencer
+        // shortcut moves or ships unassigned.
+        Docking,
+    };
+
+    constexpr ShortcutLayer PickShortcutLayer(_In_ bool assigned, _In_ bool sequencerDefault, _In_ bool dockingDefault) noexcept
+    {
+        if (assigned)
+        {
+            return ShortcutLayer::Assigned;
+        }
+
+        if (sequencerDefault)
+        {
+            return ShortcutLayer::Sequencer;
+        }
+
+        return dockingDefault ? ShortcutLayer::Docking : ShortcutLayer::None;
+    }
+}

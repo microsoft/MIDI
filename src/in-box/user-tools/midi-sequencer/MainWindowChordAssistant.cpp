@@ -151,6 +151,7 @@ namespace winrt::midisequencer::implementation
             try
             {
                 auto const prompt = strong->BuildSongPrompt();
+                auto const song = strong->m_document.Id();
 
                 controls::StackPanel panel{};
                 panel.Spacing(8);
@@ -352,7 +353,8 @@ namespace winrt::midisequencer::implementation
 
                 auto const result = co_await dialog.ShowAsync();
 
-                if (result == controls::ContentDialogResult::Primary && checkedPlan->has_value())
+                if (result == controls::ContentDialogResult::Primary && checkedPlan->has_value() &&
+                    strong->StillApplies(L"harmony.askAssistant", seq::EditPreconditions{ .Document = song }))
                 {
                     strong->ApplySongPlan(**checkedPlan, *checkedStart, where.SelectedIndex() == 0);
                 }

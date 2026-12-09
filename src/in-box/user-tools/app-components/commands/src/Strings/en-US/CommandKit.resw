@@ -1,0 +1,226 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+
+  <!-- Why a command can't run -->
+  <data name="NotInThisApp" xml:space="preserve"><value>{0} isn't available in this app.</value><comment>{0} is a command name.</comment></data>
+  <data name="CantRunNow" xml:space="preserve"><value>{0} can't run right now.</value><comment>{0} is a command name.</comment></data>
+  <data name="NoSuchCommand" xml:space="preserve"><value>There's no command called {0}.</value><comment>{0} is the command id that was asked for.</comment></data>
+  <data name="WaitingForSecondKey" xml:space="preserve"><value>{0} was pressed. Waiting for the second key.</value><comment>{0} is the first key of a two-key shortcut, like Ctrl+K.</comment></data>
+  <data name="QuestionName" xml:space="preserve"><value>Question</value><comment>The name shown for a question a script asks with no command around it.</comment></data>
+
+  <!-- Running a command -->
+  <data name="TakesNoPlainAnswers" xml:space="preserve"><value>{0} takes no plain answers</value><comment>{0} is a command name. A plain answer is one given without its name.</comment></data>
+  <data name="TakesOnePlainAnswer" xml:space="preserve"><value>{0} takes 1 plain answer</value><comment>{0} is a command name.</comment></data>
+  <data name="TakesPlainAnswers" xml:space="preserve"><value>{0} takes {1} plain answers</value><comment>{0} is a command name, {1} is how many.</comment></data>
+  <data name="OneTooMany" xml:space="preserve"><value>{0} is one too many.</value><comment>{0} is the answer that wasn't expected.</comment></data>
+  <data name="SomeTooMany" xml:space="preserve"><value>{0} are {1} too many.</value><comment>{0} is a list of answers, {1} is how many.</comment></data>
+  <data name="TooManyAnswers" xml:space="preserve"><value>{0}; {1}</value><comment>{0} says how many plain answers a command takes, {1} says which ones are extra.</comment></data>
+  <data name="GiveByName" xml:space="preserve"><value>Give {0} by name: {0}={1}.</value><comment>{0} is a parameter name and stays as it is. {1} is the value. Keep "{0}={1}" as it is: it's what to type.</comment></data>
+  <data name="TwoSentences" xml:space="preserve"><value>{0} {1}</value><comment>Two sentences, one after the other.</comment></data>
+  <data name="ListMore" xml:space="preserve"><value>{0}, {1}</value><comment>Adds an item to a list that has more to come, as in "A, B".</comment></data>
+  <data name="ListLast" xml:space="preserve"><value>{0} and {1}</value><comment>Adds the last item to a list, as in "A, B and C".</comment></data>
+  <data name="DoesntTake" xml:space="preserve"><value>{0} doesn't take {1}.</value><comment>{0} is a command name, {1} is a parameter name.</comment></data>
+  <data name="TakesNothing" xml:space="preserve"><value>{0} doesn't take anything.</value><comment>{0} is a command name.</comment></data>
+  <data name="FailedWith" xml:space="preserve"><value>{0} failed: {1}</value><comment>{0} is a command name, {1} is what went wrong.</comment></data>
+  <data name="CouldntStart" xml:space="preserve"><value>{0} couldn't start.</value><comment>{0} is a command name.</comment></data>
+  <data name="Failed" xml:space="preserve"><value>{0} failed.</value><comment>{0} is a command name.</comment></data>
+  <data name="AskedForUnlisted" xml:space="preserve"><value>{0} asked for {1}, which it doesn't list. This is a bug in the command.</value><comment>{0} is a command name, {1} is a parameter name.</comment></data>
+  <data name="Canceled" xml:space="preserve"><value>Canceled.</value></data>
+  <data name="NotGivenInScript" xml:space="preserve"><value>{0} stopped: {1} wasn't given, and a script can't be asked.</value><comment>{0} is a command name, {1} is a parameter name.</comment></data>
+  <data name="NotGivenNoOneToAsk" xml:space="preserve"><value>{0} stopped: {1} wasn't given, and there's no one to ask.</value><comment>{0} is a command name, {1} is a parameter name.</comment></data>
+  <data name="NotAsking" xml:space="preserve"><value>{0} isn't asking anything.</value><comment>{0} is a command name.</comment></data>
+  <data name="NoDefault" xml:space="preserve"><value>{0} has no default. Type a value, or press Esc.</value><comment>{0} is a parameter name.</comment></data>
+  <data name="NotAnOption" xml:space="preserve"><value>{0} isn't an option here.</value><comment>{0} is a parameter name.</comment></data>
+
+  <!-- Answers that don't fit a parameter -->
+  <data name="RangeFromTo" xml:space="preserve"><value>{0} is from {1} to {2}.</value><comment>{0} is a parameter name, {1} and {2} are numbers.</comment></data>
+  <data name="RangeAtLeast" xml:space="preserve"><value>{0} is {1} or more.</value><comment>{0} is a parameter name, {1} is a number.</comment></data>
+  <data name="RangeAtMost" xml:space="preserve"><value>{0} is {1} or less.</value><comment>{0} is a parameter name, {1} is a number.</comment></data>
+  <data name="ChoiceMore" xml:space="preserve"><value>{0}, {1}</value><comment>Adds a choice to a list of choices that has more to come.</comment></data>
+  <data name="ChoiceLast" xml:space="preserve"><value>{0}, or {1}</value><comment>Adds the last choice to a list of choices, as in "Left, Right, or Above".</comment></data>
+  <data name="IsYesOrNo" xml:space="preserve"><value>{0} is Yes or No.</value><comment>{0} is a parameter name. Yes and No are typed as they are.</comment></data>
+  <data name="IsWholeNumber" xml:space="preserve"><value>{0} is a whole number.</value><comment>{0} is a parameter name.</comment></data>
+  <data name="IsNumber" xml:space="preserve"><value>{0} is a number.</value><comment>{0} is a parameter name.</comment></data>
+  <data name="IsText" xml:space="preserve"><value>{0} is text.</value><comment>{0} is a parameter name.</comment></data>
+  <data name="IsKind" xml:space="preserve"><value>{0} is {1}.</value><comment>{0} is a parameter name, {1} is what it takes, like "a file" or "Left, Right, or Above".</comment></data>
+  <data name="IsRefKind" xml:space="preserve"><value>{0} is a {1}.</value><comment>{0} is a parameter name, {1} is the kind of thing it names.</comment></data>
+  <data name="IsRefKindNot" xml:space="preserve"><value>{0} is a {1}, not a {2}.</value><comment>{0} is a parameter name, {1} is the kind of thing it names, {2} is the kind that was given.</comment></data>
+  <data name="CantTakeThat" xml:space="preserve"><value>{0} can't take that.</value><comment>{0} is a parameter name.</comment></data>
+  <data name="NeedsValue" xml:space="preserve"><value>{0} needs a value.</value><comment>{0} is a parameter name.</comment></data>
+  <data name="UnknownThing" xml:space="preserve"><value>{0}: {1} isn't something this app knows.</value><comment>{0} is a parameter name, {1} is what was typed.</comment></data>
+
+  <!-- What a parameter takes -->
+  <data name="KindYesOrNo" xml:space="preserve"><value>yes or no</value></data>
+  <data name="KindWholeNumber" xml:space="preserve"><value>whole number</value></data>
+  <data name="KindNumber" xml:space="preserve"><value>number</value></data>
+  <data name="KindText" xml:space="preserve"><value>text</value></data>
+  <data name="KindOneOf" xml:space="preserve"><value>one of {0}</value><comment>{0} is a list of choices.</comment></data>
+  <data name="KindThing" xml:space="preserve"><value>thing in the project</value></data>
+  <data name="KindTime" xml:space="preserve"><value>a time</value></data>
+  <data name="KindFile" xml:space="preserve"><value>a file</value></data>
+  <data name="KindFolder" xml:space="preserve"><value>a folder</value></data>
+  <data name="KindAnything" xml:space="preserve"><value>anything</value></data>
+  <data name="KindRange" xml:space="preserve"><value>{0}, {1} to {2}</value><comment>{0} is "number" or "whole number", {1} and {2} are numbers.</comment></data>
+  <data name="KindList" xml:space="preserve"><value>list of {0}</value><comment>{0} is what each item takes.</comment></data>
+
+  <!-- Shortcuts that clash -->
+  <data name="WindowsKeepsWinKey" xml:space="preserve"><value>Windows keeps every shortcut with the Windows key, including {0}</value><comment>{0} is a shortcut.</comment></data>
+  <data name="WindowsScreenshots" xml:space="preserve"><value>Windows uses {0} to take screenshots</value><comment>{0} is a shortcut.</comment></data>
+  <data name="ScreenReaderKeys" xml:space="preserve"><value>Narrator and other screen readers use {0} for their own commands</value><comment>{0} is a shortcut.</comment></data>
+  <data name="WindowsSwitchApps" xml:space="preserve"><value>Windows uses {0} to switch apps</value><comment>{0} is a shortcut.</comment></data>
+  <data name="WindowsShowOpenApps" xml:space="preserve"><value>Windows uses {0} to show the open apps</value><comment>{0} is a shortcut.</comment></data>
+  <data name="WindowsNextApp" xml:space="preserve"><value>Windows uses {0} to go to the next app</value><comment>{0} is a shortcut.</comment></data>
+  <data name="WindowsCloseWindow" xml:space="preserve"><value>Windows uses {0} to close the window</value><comment>{0} is a shortcut.</comment></data>
+  <data name="WindowsWindowMenu" xml:space="preserve"><value>Windows uses {0} to open the window menu</value><comment>{0} is a shortcut.</comment></data>
+  <data name="WindowsStart" xml:space="preserve"><value>Windows uses {0} to open Start</value><comment>{0} is a shortcut.</comment></data>
+  <data name="WindowsTaskManager" xml:space="preserve"><value>Windows uses {0} to open Task Manager</value><comment>{0} is a shortcut.</comment></data>
+  <data name="WindowsSecurityScreen" xml:space="preserve"><value>Windows uses {0} to open the security screen</value><comment>{0} is a shortcut.</comment></data>
+  <data name="ExpectedCopy" xml:space="preserve"><value>Every Windows app uses {0} for Copy</value><comment>{0} is a shortcut.</comment></data>
+  <data name="ExpectedCut" xml:space="preserve"><value>Every Windows app uses {0} for Cut</value><comment>{0} is a shortcut.</comment></data>
+  <data name="ExpectedPaste" xml:space="preserve"><value>Every Windows app uses {0} for Paste</value><comment>{0} is a shortcut.</comment></data>
+  <data name="ExpectedUndo" xml:space="preserve"><value>Every Windows app uses {0} for Undo</value><comment>{0} is a shortcut.</comment></data>
+  <data name="ExpectedRedo" xml:space="preserve"><value>Every Windows app uses {0} for Redo</value><comment>{0} is a shortcut.</comment></data>
+  <data name="ExpectedSelectAll" xml:space="preserve"><value>Every Windows app uses {0} for Select all</value><comment>{0} is a shortcut.</comment></data>
+  <data name="ExpectedNextControl" xml:space="preserve"><value>Every Windows app uses {0} for moving to the next control</value><comment>{0} is a shortcut.</comment></data>
+  <data name="ExpectedPreviousControl" xml:space="preserve"><value>Every Windows app uses {0} for moving to the previous control</value><comment>{0} is a shortcut.</comment></data>
+  <data name="ExpectedCancel" xml:space="preserve"><value>Every Windows app uses {0} for canceling and closing menus</value><comment>{0} is a shortcut.</comment></data>
+  <data name="ExpectedDefaultButton" xml:space="preserve"><value>Every Windows app uses {0} for the default button</value><comment>{0} is a shortcut.</comment></data>
+  <data name="ExpectedPressButton" xml:space="preserve"><value>Every Windows app uses {0} for pressing the focused button</value><comment>{0} is a shortcut.</comment></data>
+  <data name="ExpectedHelp" xml:space="preserve"><value>Every Windows app uses {0} for Help</value><comment>{0} is a shortcut.</comment></data>
+  <data name="ExpectedNextPane" xml:space="preserve"><value>Every Windows app uses {0} for moving to the next pane</value><comment>{0} is a shortcut.</comment></data>
+  <data name="ExpectedPreviousPane" xml:space="preserve"><value>Every Windows app uses {0} for moving to the previous pane</value><comment>{0} is a shortcut.</comment></data>
+  <data name="ExpectedMenuBar" xml:space="preserve"><value>Every Windows app uses {0} for the menu bar</value><comment>{0} is a shortcut.</comment></data>
+  <data name="ExpectedShortcutMenu" xml:space="preserve"><value>Every Windows app uses {0} for the shortcut menu</value><comment>{0} is a shortcut.</comment></data>
+  <data name="ExpectedCloseDocument" xml:space="preserve"><value>Every Windows app uses {0} for closing the current document</value><comment>{0} is a shortcut.</comment></data>
+  <data name="AlsoUses" xml:space="preserve"><value>{0} also uses {1}</value><comment>{0} is a command name, {1} is a shortcut.</comment></data>
+  <data name="UsesStartingWith" xml:space="preserve"><value>{0} uses {1}, which starts with {2}</value><comment>{0} is a command name, {1} is a two-key shortcut, {2} is its first key.</comment></data>
+  <data name="UsesSoCantBeUsed" xml:space="preserve"><value>{0} uses {1}, so {2} can't be used</value><comment>{0} is a command name, {1} is a shortcut, {2} is a two-key shortcut that starts with it.</comment></data>
+
+  <!-- The shortcuts file -->
+  <data name="FileNotJson" xml:space="preserve"><value>the file isn't JSON</value><comment>Follows a sentence that says which file couldn't be read.</comment></data>
+  <data name="FileTooNew" xml:space="preserve"><value>the file is from a newer version of the app</value></data>
+  <data name="FileNoFormat" xml:space="preserve"><value>the file has no format number</value></data>
+  <data name="FileNoOverrides" xml:space="preserve"><value>the file has no list of overrides</value></data>
+  <data name="FileShortcutsNotList" xml:space="preserve"><value>the shortcuts for {0} aren't a list</value><comment>{0} is a command id.</comment></data>
+  <data name="FileShortcutNotText" xml:space="preserve"><value>a shortcut for {0} isn't text</value><comment>{0} is a command id.</comment></data>
+  <data name="FileCouldntWrite" xml:space="preserve"><value>the file couldn't be written</value></data>
+  <data name="FileCouldntReplace" xml:space="preserve"><value>the file couldn't be replaced</value></data>
+  <data name="FileCouldntOpen" xml:space="preserve"><value>the file couldn't be opened</value></data>
+  <data name="FileNotUtf8" xml:space="preserve"><value>the file isn't UTF-8 text</value></data>
+
+  <!-- Key names as people read them. Shortcuts are saved with the English names, whatever these say. -->
+  <data name="ShortcutTwoChords" xml:space="preserve"><value>{0}, {1}</value><comment>A two-key shortcut, like "Ctrl+K, Ctrl+M".</comment></data>
+  <data name="ShortcutModifier" xml:space="preserve"><value>{0}+{1}</value><comment>A modifier key held with another key, like "Ctrl+M".</comment></data>
+  <data name="ModifierCtrl" xml:space="preserve"><value>Ctrl</value><comment>The name of the key on the keyboard.</comment></data>
+  <data name="ModifierShift" xml:space="preserve"><value>Shift</value><comment>The name of the key on the keyboard.</comment></data>
+  <data name="ModifierAlt" xml:space="preserve"><value>Alt</value><comment>The name of the key on the keyboard.</comment></data>
+  <data name="ModifierWin" xml:space="preserve"><value>Win</value><comment>The Windows key.</comment></data>
+  <data name="KeyFunction" xml:space="preserve"><value>F{0}</value><comment>A function key. {0} is its number.</comment></data>
+  <data name="KeyNumberPad" xml:space="preserve"><value>Num {0}</value><comment>A digit key on the number pad. {0} is the digit.</comment></data>
+  <data name="KeyCode" xml:space="preserve"><value>Key {0}</value><comment>A key with no name. {0} is its virtual-key code.</comment></data>
+  <data name="KeyBackspace" xml:space="preserve"><value>Backspace</value></data>
+  <data name="KeyTab" xml:space="preserve"><value>Tab</value></data>
+  <data name="KeyClear" xml:space="preserve"><value>Clear</value></data>
+  <data name="KeyEnter" xml:space="preserve"><value>Enter</value></data>
+  <data name="KeyPause" xml:space="preserve"><value>Pause</value></data>
+  <data name="KeyCapsLock" xml:space="preserve"><value>Caps Lock</value></data>
+  <data name="KeyEsc" xml:space="preserve"><value>Esc</value></data>
+  <data name="KeySpace" xml:space="preserve"><value>Space</value></data>
+  <data name="KeyPageUp" xml:space="preserve"><value>Page Up</value></data>
+  <data name="KeyPageDown" xml:space="preserve"><value>Page Down</value></data>
+  <data name="KeyEnd" xml:space="preserve"><value>End</value></data>
+  <data name="KeyHome" xml:space="preserve"><value>Home</value></data>
+  <data name="KeyLeft" xml:space="preserve"><value>Left</value><comment>The Left Arrow key.</comment></data>
+  <data name="KeyUp" xml:space="preserve"><value>Up</value><comment>The Up Arrow key.</comment></data>
+  <data name="KeyRight" xml:space="preserve"><value>Right</value><comment>The Right Arrow key.</comment></data>
+  <data name="KeyDown" xml:space="preserve"><value>Down</value><comment>The Down Arrow key.</comment></data>
+  <data name="KeyPrintScreen" xml:space="preserve"><value>Print Screen</value></data>
+  <data name="KeyInsert" xml:space="preserve"><value>Insert</value></data>
+  <data name="KeyDelete" xml:space="preserve"><value>Delete</value></data>
+  <data name="KeyApps" xml:space="preserve"><value>Apps</value><comment>The Application (menu) key.</comment></data>
+  <data name="KeyNumMultiply" xml:space="preserve"><value>Num *</value></data>
+  <data name="KeyNumAdd" xml:space="preserve"><value>Num +</value></data>
+  <data name="KeyNumSubtract" xml:space="preserve"><value>Num -</value></data>
+  <data name="KeyNumDecimal" xml:space="preserve"><value>Num .</value></data>
+  <data name="KeyNumDivide" xml:space="preserve"><value>Num /</value></data>
+  <data name="KeyNumLock" xml:space="preserve"><value>Num Lock</value></data>
+  <data name="KeyScrollLock" xml:space="preserve"><value>Scroll Lock</value></data>
+  <data name="KeyBrowserBack" xml:space="preserve"><value>Browser Back</value></data>
+  <data name="KeyBrowserForward" xml:space="preserve"><value>Browser Forward</value></data>
+  <data name="KeyVolumeMute" xml:space="preserve"><value>Volume Mute</value></data>
+  <data name="KeyVolumeDown" xml:space="preserve"><value>Volume Down</value></data>
+  <data name="KeyVolumeUp" xml:space="preserve"><value>Volume Up</value></data>
+  <data name="KeyNextTrack" xml:space="preserve"><value>Next Track</value></data>
+  <data name="KeyPreviousTrack" xml:space="preserve"><value>Previous Track</value></data>
+  <data name="KeyStop" xml:space="preserve"><value>Stop</value></data>
+  <data name="KeyPlayPause" xml:space="preserve"><value>Play/Pause</value></data>
+  <data name="KeySemicolon" xml:space="preserve"><value>Semicolon</value></data>
+  <data name="KeyPlus" xml:space="preserve"><value>Plus</value></data>
+  <data name="KeyComma" xml:space="preserve"><value>Comma</value></data>
+  <data name="KeyMinus" xml:space="preserve"><value>Minus</value></data>
+  <data name="KeyPeriod" xml:space="preserve"><value>Period</value></data>
+  <data name="KeySlash" xml:space="preserve"><value>Slash</value></data>
+  <data name="KeyBacktick" xml:space="preserve"><value>Backtick</value></data>
+  <data name="KeyOpenBracket" xml:space="preserve"><value>Open bracket</value></data>
+  <data name="KeyBackslash" xml:space="preserve"><value>Backslash</value></data>
+  <data name="KeyCloseBracket" xml:space="preserve"><value>Close bracket</value></data>
+  <data name="KeyQuote" xml:space="preserve"><value>Quote</value></data>
+</root>

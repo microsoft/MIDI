@@ -94,7 +94,7 @@ namespace winrt::midisequencer::implementation
                 icon.VerticalAlignment(xaml::VerticalAlignment::Top);
                 icon.Margin(xaml::Thickness{ 0, 2, 0, 0 });
 
-                if (auto const font = icon.try_as<controls::FontIcon>())
+                if (auto const font = icon.template try_as<controls::FontIcon>())
                 {
                     font.FontSize(18);
                 }

@@ -1,0 +1,474 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <!-- Tabs, splitters, and edges -->
+  <data name="SplitterControlType" xml:space="preserve"><value>splitter</value><comment>The kind of control screen readers say for the bar between panes.</comment></data>
+  <data name="CloseName" xml:space="preserve"><value>Close {0}</value><comment>The name screen readers say for a close button. {0} is the title of the pane, or the names of the panes in the group.</comment></data>
+  <data name="CloseTabTooltip" xml:space="preserve"><value>Close (Ctrl+F4)</value><comment>Tooltip on a tab's close button.</comment></data>
+  <data name="EdgeStripLeft" xml:space="preserve"><value>Left edge, collapsed panes</value><comment>The name of the strip of collapsed panes along a window's left edge.</comment></data>
+  <data name="EdgeStripRight" xml:space="preserve"><value>Right edge, collapsed panes</value></data>
+  <data name="EdgeStripTop" xml:space="preserve"><value>Top edge, collapsed panes</value></data>
+  <data name="EdgeStripBottom" xml:space="preserve"><value>Bottom edge, collapsed panes</value></data>
+  <data name="EdgeLeft" xml:space="preserve"><value>Left</value><comment>A window's left edge, in menus.</comment></data>
+  <data name="EdgeRight" xml:space="preserve"><value>Right</value><comment>A window's right edge, in menus.</comment></data>
+  <data name="EdgeTop" xml:space="preserve"><value>Top</value><comment>A window's top edge, in menus.</comment></data>
+  <data name="EdgeBottom" xml:space="preserve"><value>Bottom</value><comment>A window's bottom edge, in menus.</comment></data>
+  <data name="WhereLeftOf" xml:space="preserve"><value>left of {0}, {1}</value><comment>Where a pane goes, inside a sentence. {0} is the names of the panes in the group, {1} is the window's name.</comment></data>
+  <data name="WhereRightOf" xml:space="preserve"><value>right of {0}, {1}</value><comment>{0} is the names of the panes in the group, {1} is the window's name.</comment></data>
+  <data name="WhereAbove" xml:space="preserve"><value>above {0}, {1}</value><comment>{0} is the names of the panes in the group, {1} is the window's name.</comment></data>
+  <data name="WhereBelow" xml:space="preserve"><value>below {0}, {1}</value><comment>{0} is the names of the panes in the group, {1} is the window's name.</comment></data>
+  <data name="WhereAsTabWith" xml:space="preserve"><value>as a tab with {0}, {1}</value><comment>{0} is the names of the panes in the group, {1} is the window's name.</comment></data>
+  <data name="WhereAlongLeftEdge" xml:space="preserve"><value>along the left edge of the {0}</value><comment>Where a pane goes, inside a sentence. {0} is the window's name, such as "Main window".</comment></data>
+  <data name="WhereAlongRightEdge" xml:space="preserve"><value>along the right edge of the {0}</value><comment>{0} is the window's name.</comment></data>
+  <data name="WhereAlongTop" xml:space="preserve"><value>along the top of the {0}</value><comment>{0} is the window's name.</comment></data>
+  <data name="WhereAlongBottom" xml:space="preserve"><value>along the bottom of the {0}</value><comment>{0} is the window's name.</comment></data>
+
+  <!-- Names and layout announcements -->
+  <data name="NameList" xml:space="preserve"><value>{0}, {1}</value><comment>Joins names in a list, such as the panes in a group. {0} is the names so far, {1} is the next name.</comment></data>
+  <data name="MainWindowName" xml:space="preserve"><value>Main window</value><comment>The app's main window, as menus and announcements name it.</comment></data>
+  <data name="NamedWindow" xml:space="preserve"><value>{0} window</value><comment>A floating window's name. {0} is the name someone gave it, or the names of the panes in it.</comment></data>
+  <data name="AppMainWindow" xml:space="preserve"><value>{0}, main window</value><comment>The main window's name for screen readers. {0} is the app's name.</comment></data>
+  <data name="SpokenPinnedOnTop" xml:space="preserve"><value>{0}, pinned on top</value><comment>A window's name for screen readers while it's pinned on top. {0} is the window's name.</comment></data>
+  <data name="MovedMainWindow" xml:space="preserve"><value>The main window</value><comment>In a list of windows that were moved back onto a screen.</comment></data>
+  <data name="MovedFloatingWindow" xml:space="preserve"><value>A floating window</value><comment>In a list of windows that were moved back onto a screen.</comment></data>
+  <data name="MovedNamedWindow" xml:space="preserve"><value>The {0} window</value><comment>In a list of windows that were moved back onto a screen. {0} is the window's name.</comment></data>
+  <data name="LayoutReset" xml:space="preserve"><value>Layout reset</value></data>
+  <data name="LayoutNamed" xml:space="preserve"><value>Layout {0}</value><comment>Said when a saved layout is put in place. {0} is the layout's name.</comment></data>
+  <data name="PaneOpened" xml:space="preserve"><value>{0} opened</value><comment>{0} is the pane's title.</comment></data>
+  <data name="PaneCantBeClosed" xml:space="preserve"><value>{0} can't be closed</value><comment>{0} is the pane's title.</comment></data>
+  <data name="NameClosed" xml:space="preserve"><value>{0} closed</value><comment>{0} is the name of the pane, group, or window that closed.</comment></data>
+  <data name="OtherTabsClosed" xml:space="preserve"><value>Other tabs closed</value></data>
+  <data name="PaneInOwnWindow" xml:space="preserve"><value>{0} is in its own window</value><comment>{0} is the pane's title.</comment></data>
+  <data name="GroupInOwnWindow" xml:space="preserve"><value>{0} are in their own window</value><comment>{0} is the names of the panes in the group.</comment></data>
+  <data name="MovedWhere" xml:space="preserve"><value>{0} moved {1}</value><comment>{0} is what moved (a pane's title, or the names of the panes in a group), {1} is where it went, such as "left of Explorer, Main window".</comment></data>
+  <data name="OpenedWhere" xml:space="preserve"><value>{0} opened {1}</value><comment>{0} is the pane's title, {1} is where it opened, such as "left of Explorer, Main window".</comment></data>
+  <data name="LayoutRestored" xml:space="preserve"><value>Layout restored</value></data>
+  <data name="PaneFillsWindow" xml:space="preserve"><value>{0} fills the window. Esc or Shift+Alt+Enter restores the layout</value><comment>{0} is the pane's title.</comment></data>
+  <data name="WindowPinnedOnTop" xml:space="preserve"><value>{0} pinned on top</value><comment>{0} is the window's name.</comment></data>
+  <data name="WindowNoLongerPinned" xml:space="preserve"><value>{0} no longer pinned on top</value><comment>{0} is the window's name.</comment></data>
+  <data name="DraggingLocked" xml:space="preserve"><value>Pane dragging locked. Splitters, menus, and the keyboard still move panes</value></data>
+  <data name="DraggingUnlocked" xml:space="preserve"><value>Pane dragging unlocked</value></data>
+  <data name="TabPosition" xml:space="preserve"><value>{0}, tab {1} of {2}</value><comment>{0} is the pane's title, {1} is the tab's position, {2} is the number of tabs.</comment></data>
+  <data name="LayoutChangeUndone" xml:space="preserve"><value>Layout change undone</value></data>
+  <data name="LayoutChangeRedone" xml:space="preserve"><value>Layout change redone</value></data>
+  <data name="GroupFocused" xml:space="preserve"><value>{0} group</value><comment>Said when a group of panes gets focus. {0} is the names of the panes in the group.</comment></data>
+  <data name="EdgeStripFocused" xml:space="preserve"><value>{0}. Enter slides a pane out</value><comment>{0} is the strip's name, such as "Left edge, collapsed panes".</comment></data>
+
+  <!-- Pane menu, keyboard move, and switcher -->
+  <data name="MonitorNumber" xml:space="preserve"><value>Monitor {0}</value><comment>Which screen a window is on, in the switcher. {0} is the screen's number.</comment></data>
+  <data name="SpokenPinned" xml:space="preserve"><value>{0}, pinned</value><comment>A window in the switcher that's pinned on top. {0} is the window's name.</comment></data>
+  <data name="MenuFloat" xml:space="preserve"><value>Float</value><comment>Pane menu: moves the pane into its own window.</comment></data>
+  <data name="MenuFloatGroup" xml:space="preserve"><value>Float group</value><comment>Pane menu: moves the group into its own window.</comment></data>
+  <data name="MenuDock" xml:space="preserve"><value>Dock</value><comment>Pane menu: a submenu of places to dock the pane.</comment></data>
+  <data name="MenuDockAsATab" xml:space="preserve"><value>As a tab</value><comment>Pane menu, Dock submenu: docks the pane as a tab in the group.</comment></data>
+  <data name="MenuDockLeft" xml:space="preserve"><value>Left</value><comment>Pane menu, Dock submenu: docks the pane left of the group.</comment></data>
+  <data name="MenuDockRight" xml:space="preserve"><value>Right</value><comment>Pane menu, Dock submenu: docks the pane right of the group.</comment></data>
+  <data name="MenuDockAbove" xml:space="preserve"><value>Above</value><comment>Pane menu, Dock submenu: docks the pane above the group.</comment></data>
+  <data name="MenuDockBelow" xml:space="preserve"><value>Below</value><comment>Pane menu, Dock submenu: docks the pane below the group.</comment></data>
+  <data name="MenuWindowEdge" xml:space="preserve"><value>Window edge</value><comment>Pane menu, Dock submenu: a submenu of a window's edges.</comment></data>
+  <data name="MenuNewWindow" xml:space="preserve"><value>New window</value><comment>Pane menu, Dock submenu: moves the pane into a new window.</comment></data>
+  <data name="MenuMoveWithKeyboard" xml:space="preserve"><value>Move with the keyboard</value></data>
+  <data name="MenuMoveToEdge" xml:space="preserve"><value>Move to edge</value><comment>Pane menu, for a group collapsed to an edge: a submenu of other edges.</comment></data>
+  <data name="MenuCollapseToEdge" xml:space="preserve"><value>Collapse to edge</value><comment>Pane menu: a submenu of edges to collapse the group to.</comment></data>
+  <data name="MenuNearestEdge" xml:space="preserve"><value>Nearest ({0})</value><comment>Pane menu: collapses to the nearest edge. {0} is that edge, such as "Left".</comment></data>
+  <data name="MenuDockBack" xml:space="preserve"><value>Dock back</value><comment>Pane menu: docks a collapsed group back where it was.</comment></data>
+  <data name="MenuRenameWindow" xml:space="preserve"><value>Rename window...</value></data>
+  <data name="MenuLockDragging" xml:space="preserve"><value>Lock pane dragging</value></data>
+  <data name="MenuPinOnTop" xml:space="preserve"><value>Pin window on top</value></data>
+  <data name="MenuRestoreLayout" xml:space="preserve"><value>Restore layout</value><comment>Pane menu, while one pane fills its window: puts the other panes back.</comment></data>
+  <data name="MenuFillWindow" xml:space="preserve"><value>Fill window</value><comment>Pane menu: the pane fills its window.</comment></data>
+  <data name="MenuClose" xml:space="preserve"><value>Close</value></data>
+  <data name="MenuCloseOtherTabs" xml:space="preserve"><value>Close other tabs</value></data>
+  <data name="MenuCloseGroup" xml:space="preserve"><value>Close group</value></data>
+  <data name="MenuShowPane" xml:space="preserve"><value>Show {0}</value><comment>Group menu: shows one of the group's panes. {0} is the pane's title.</comment></data>
+  <data name="MenuFor" xml:space="preserve"><value>Menu for {0}</value><comment>A menu button's name for screen readers. {0} is the pane's title, or the names of the panes in the group.</comment></data>
+  <data name="NowhereToMove" xml:space="preserve"><value>There's nowhere to move {0}</value><comment>{0} is the pane's title.</comment></data>
+  <data name="KeyboardMoveKeys" xml:space="preserve"><value>Tab: next place.  Arrow keys: side.  Space: as a tab.  Enter: move.  Esc: cancel.</value><comment>The keys shown while moving a pane with the keyboard.</comment></data>
+  <data name="KeyboardMoveBanner" xml:space="preserve"><value>Move {0}: {1}</value><comment>Shown while moving a pane with the keyboard. {0} is what moves, {1} is where it would go, such as "left of Explorer, Main window".</comment></data>
+  <data name="KeyboardMoveWhere" xml:space="preserve"><value>{0}. Press Enter to move, or Escape to cancel.</value><comment>Said while moving a pane with the keyboard. {0} is where it would go, such as "Left of Explorer, Main window".</comment></data>
+  <data name="MoveCanceled" xml:space="preserve"><value>Move canceled</value></data>
+  <data name="SwitcherWindows" xml:space="preserve"><value>Windows</value><comment>Switcher heading over the list of windows.</comment></data>
+  <data name="SwitcherPanes" xml:space="preserve"><value>Panes</value><comment>Switcher heading over the list of panes.</comment></data>
+  <data name="SwitcherHint" xml:space="preserve"><value>Hold Ctrl and press Tab to move. Let go of Ctrl to switch. Esc cancels.</value></data>
+  <data name="SwitcherName" xml:space="preserve"><value>Switch to a window or pane</value><comment>The switcher's name for screen readers.</comment></data>
+
+  <!-- Dragging -->
+  <data name="MoveCanceledBack" xml:space="preserve"><value>Move canceled. {0} is back where it was</value><comment>{0} is the pane's title.</comment></data>
+  <data name="DockedWhere" xml:space="preserve"><value>{0} docked {1}</value><comment>Said when a dragged window docks. {0} is the names of the panes in it, {1} is where it went, such as "left of Explorer, Main window".</comment></data>
+
+  <!-- Command groups -->
+  <data name="GroupWindowFocus" xml:space="preserve"><value>Window &gt; Focus</value></data>
+  <data name="GroupWindowTabs" xml:space="preserve"><value>Window &gt; Tabs</value></data>
+  <data name="GroupWindowPanes" xml:space="preserve"><value>Window &gt; Panes</value></data>
+  <data name="GroupWindowLayouts" xml:space="preserve"><value>Window &gt; Layouts</value></data>
+  <data name="GroupWindowWindows" xml:space="preserve"><value>Window &gt; Windows</value></data>
+
+  <!-- Window commands -->
+  <data name="WindowNextGroupName" xml:space="preserve"><value>Next pane group</value><comment>The window.nextGroup command's name. Its line name for scripts stays NextPaneGroup.</comment></data>
+  <data name="WindowNextGroupDescription" xml:space="preserve"><value>Moves focus to the next group of tabs in this window.</value></data>
+  <data name="WindowPreviousGroupName" xml:space="preserve"><value>Previous pane group</value><comment>The window.previousGroup command's name. Its line name for scripts stays PreviousPaneGroup.</comment></data>
+  <data name="WindowPreviousGroupDescription" xml:space="preserve"><value>Moves focus to the previous group of tabs in this window.</value></data>
+  <data name="WindowSwitcherName" xml:space="preserve"><value>Switch to a window or pane</value><comment>The window.switcher command's name. Its line name for scripts stays SwitchToAWindowOrPane.</comment></data>
+  <data name="WindowSwitcherDescription" xml:space="preserve"><value>Lists every window and pane. Hold Ctrl and press Tab to move, let go to switch.</value></data>
+  <data name="WindowSwitcherBackName" xml:space="preserve"><value>Switch to a window or pane, backwards</value><comment>The window.switcherBack command's name. Its line name for scripts stays SwitchToAWindowOrPaneBackwards.</comment></data>
+  <data name="WindowSwitcherBackDescription" xml:space="preserve"><value>Like the switcher, moving up the list.</value></data>
+  <data name="WindowNextTabName" xml:space="preserve"><value>Next tab</value><comment>The window.nextTab command's name. Its line name for scripts stays NextTab.</comment></data>
+  <data name="WindowNextTabDescription" xml:space="preserve"><value>Shows the next tab in the focused group.</value></data>
+  <data name="WindowPreviousTabName" xml:space="preserve"><value>Previous tab</value><comment>The window.previousTab command's name. Its line name for scripts stays PreviousTab.</comment></data>
+  <data name="WindowPreviousTabDescription" xml:space="preserve"><value>Shows the previous tab in the focused group.</value></data>
+  <data name="WindowMoveTabRightName" xml:space="preserve"><value>Move tab right</value><comment>The window.moveTabRight command's name. Its line name for scripts stays MoveTabRight.</comment></data>
+  <data name="WindowMoveTabRightDescription" xml:space="preserve"><value>Moves the focused tab one place to the right.</value></data>
+  <data name="WindowMoveTabLeftName" xml:space="preserve"><value>Move tab left</value><comment>The window.moveTabLeft command's name. Its line name for scripts stays MoveTabLeft.</comment></data>
+  <data name="WindowMoveTabLeftDescription" xml:space="preserve"><value>Moves the focused tab one place to the left.</value></data>
+  <data name="WindowPaneMenuName" xml:space="preserve"><value>Pane menu</value><comment>The window.paneMenu command's name. Its line name for scripts stays PaneMenu.</comment></data>
+  <data name="WindowPaneMenuDescription" xml:space="preserve"><value>Float, dock, pin, fill, or close the focused pane.</value></data>
+  <data name="WindowGroupMenuName" xml:space="preserve"><value>Group menu</value><comment>The window.groupMenu command's name. Its line name for scripts stays GroupMenu.</comment></data>
+  <data name="WindowGroupMenuDescription" xml:space="preserve"><value>The same menu for the focused group and all its tabs.</value></data>
+  <data name="WindowKeyboardMoveName" xml:space="preserve"><value>Move pane with the keyboard</value><comment>The window.keyboardMove command's name. Its line name for scripts stays MovePaneWithTheKeyboard.</comment></data>
+  <data name="WindowKeyboardMoveDescription" xml:space="preserve"><value>Shows the dock guides; Tab picks a place, the arrow keys pick a side, Enter moves.</value></data>
+  <data name="WindowUndoLayoutName" xml:space="preserve"><value>Undo layout change</value><comment>The window.undoLayout command's name. Its line name for scripts stays UndoLayoutChange.</comment></data>
+  <data name="WindowUndoLayoutDescription" xml:space="preserve"><value>Undoes the last move, close, or resize of a pane or window.</value></data>
+  <data name="WindowRedoLayoutName" xml:space="preserve"><value>Redo layout change</value><comment>The window.redoLayout command's name. Its line name for scripts stays RedoLayoutChange.</comment></data>
+  <data name="WindowRedoLayoutDescription" xml:space="preserve"><value>Redoes the layout change you just undid.</value></data>
+  <data name="WindowMoveTabName" xml:space="preserve"><value>Move tab</value><comment>The window.moveTab command's name. Its line name for scripts stays MoveTab.</comment></data>
+  <data name="WindowMoveTabDescription" xml:space="preserve"><value>Moves a tab to a place in its strip, counting from 1 on the left.</value></data>
+  <data name="WindowFloatName" xml:space="preserve"><value>Float pane</value><comment>The window.float command's name. Its line name for scripts stays FloatPane.</comment></data>
+  <data name="WindowFloatDescription" xml:space="preserve"><value>Puts a pane in a window of its own.</value></data>
+  <data name="WindowFloatGroupName" xml:space="preserve"><value>Float group</value><comment>The window.floatGroup command's name. Its line name for scripts stays FloatGroup.</comment></data>
+  <data name="WindowFloatGroupDescription" xml:space="preserve"><value>Puts a pane's whole group of tabs in a window of its own.</value></data>
+  <data name="WindowDockName" xml:space="preserve"><value>Dock pane</value><comment>The window.dock command's name. Its line name for scripts stays DockPane.</comment></data>
+  <data name="WindowDockDescription" xml:space="preserve"><value>Docks a pane beside another pane's group, or as a tab with it. A closed pane opens there.</value></data>
+  <data name="WindowDockGroupName" xml:space="preserve"><value>Dock group</value><comment>The window.dockGroup command's name. Its line name for scripts stays DockGroup.</comment></data>
+  <data name="WindowDockGroupDescription" xml:space="preserve"><value>Docks a pane's whole group beside another pane's group, or into its tabs.</value></data>
+  <data name="WindowDockWindowName" xml:space="preserve"><value>Dock window</value><comment>The window.dockWindow command's name. Its line name for scripts stays DockWindow.</comment></data>
+  <data name="WindowDockWindowDescription" xml:space="preserve"><value>Docks everything in a floating window beside a pane's group, or into its tabs.</value></data>
+  <data name="WindowDockToEdgeName" xml:space="preserve"><value>Dock pane to edge</value><comment>The window.dockToEdge command's name. Its line name for scripts stays DockPaneToEdge.</comment></data>
+  <data name="WindowDockToEdgeDescription" xml:space="preserve"><value>Docks a pane along a whole edge of a window.</value></data>
+  <data name="WindowDockGroupToEdgeName" xml:space="preserve"><value>Dock group to edge</value><comment>The window.dockGroupToEdge command's name. Its line name for scripts stays DockGroupToEdge.</comment></data>
+  <data name="WindowDockGroupToEdgeDescription" xml:space="preserve"><value>Docks a pane's whole group along a whole edge of a window.</value></data>
+  <data name="WindowDockWindowToEdgeName" xml:space="preserve"><value>Dock window to edge</value><comment>The window.dockWindowToEdge command's name. Its line name for scripts stays DockWindowToEdge.</comment></data>
+  <data name="WindowDockWindowToEdgeDescription" xml:space="preserve"><value>Docks everything in a floating window along a whole edge of another window.</value></data>
+  <data name="WindowSetSplitName" xml:space="preserve"><value>Set split</value><comment>The window.setSplit command's name. Its line name for scripts stays SetSplit.</comment></data>
+  <data name="WindowSetSplitDescription" xml:space="preserve"><value>Sets how two side-by-side (or stacked) panes share their space.</value></data>
+  <data name="WindowOpenPaneName" xml:space="preserve"><value>Open pane</value><comment>The window.openPane command's name. Its line name for scripts stays OpenPane.</comment></data>
+  <data name="WindowOpenPaneDescription" xml:space="preserve"><value>Opens a pane where it last was.</value></data>
+  <data name="WindowClosePaneName" xml:space="preserve"><value>Close pane</value><comment>The window.closePane command's name. Its line name for scripts stays ClosePane.</comment></data>
+  <data name="WindowClosePaneDescription" xml:space="preserve"><value>Closes a pane. Open pane brings it back where it was.</value></data>
+  <data name="WindowCloseGroupName" xml:space="preserve"><value>Close group</value><comment>The window.closeGroup command's name. Its line name for scripts stays CloseGroup.</comment></data>
+  <data name="WindowCloseGroupDescription" xml:space="preserve"><value>Closes every pane in a pane's group that can close.</value></data>
+  <data name="WindowCloseWindowName" xml:space="preserve"><value>Close window</value><comment>The window.closeWindow command's name. Its line name for scripts stays CloseWindow.</comment></data>
+  <data name="WindowCloseWindowDescription" xml:space="preserve"><value>Closes a floating window and the panes in it.</value></data>
+  <data name="WindowFillName" xml:space="preserve"><value>Fill window</value><comment>The window.fill command's name. Its line name for scripts stays FillWindow.</comment></data>
+  <data name="WindowFillDescription" xml:space="preserve"><value>Gives a pane the whole window, or restores the layout.</value></data>
+  <data name="WindowPinName" xml:space="preserve"><value>Pin window on top</value><comment>The window.pin command's name. Its line name for scripts stays PinWindowOnTop.</comment></data>
+  <data name="WindowPinDescription" xml:space="preserve"><value>Keeps a window above other windows, or stops.</value></data>
+  <data name="WindowRenameWindowName" xml:space="preserve"><value>Rename window</value><comment>The window.renameWindow command's name. Its line name for scripts stays RenameWindow.</comment></data>
+  <data name="WindowRenameWindowDescription" xml:space="preserve"><value>Names a floating window; an empty name names it for its panes again.</value></data>
+  <data name="WindowLockDraggingName" xml:space="preserve"><value>Lock pane dragging</value><comment>The window.lockDragging command's name. Its line name for scripts stays LockPaneDragging.</comment></data>
+  <data name="WindowLockDraggingDescription" xml:space="preserve"><value>Stops tabs and group headers from being dragged, so a stray drag can't rearrange panes. Resizing and menus still work.</value></data>
+  <data name="WindowCollapseGroupName" xml:space="preserve"><value>Collapse group to edge</value><comment>The window.collapseGroup command's name. Its line name for scripts stays CollapseGroupToEdge.</comment></data>
+  <data name="WindowCollapseGroupDescription" xml:space="preserve"><value>Collapses a pane's whole group to a strip of tabs on an edge of its window; a tab slides the pane out.</value></data>
+  <data name="WindowExpandGroupName" xml:space="preserve"><value>Dock group back</value><comment>The window.expandGroup command's name. Its line name for scripts stays DockGroupBack.</comment></data>
+  <data name="WindowExpandGroupDescription" xml:space="preserve"><value>Docks a collapsed group back where it was.</value></data>
+  <data name="WindowSlideOutName" xml:space="preserve"><value>Slide out pane</value><comment>The window.slideOut command's name. Its line name for scripts stays SlideOutPane.</comment></data>
+  <data name="WindowSlideOutDescription" xml:space="preserve"><value>Slides a collapsed pane out over the layout. Esc slides it away.</value></data>
+  <data name="WindowSetSlideOutSizeName" xml:space="preserve"><value>Set slide-out size</value><comment>The window.setSlideOutSize command's name. Its line name for scripts stays SetSlideOutSize.</comment></data>
+  <data name="WindowSetSlideOutSizeDescription" xml:space="preserve"><value>Sets how far a collapsed group slides out, in pixels.</value></data>
+
+  <!-- Window command parameters -->
+  <data name="WhichPanePrompt" xml:space="preserve"><value>Which pane</value></data>
+  <data name="WindowMoveTabPanePrompt" xml:space="preserve"><value>Which pane's tab</value></data>
+  <data name="WindowMoveTabToPrompt" xml:space="preserve"><value>Which place, counting from 1 on the left</value></data>
+  <data name="PaneInGroupPrompt" xml:space="preserve"><value>A pane in the group</value></data>
+  <data name="TargetPanePrompt" xml:space="preserve"><value>Next to which pane</value></data>
+  <data name="SidePrompt" xml:space="preserve"><value>Which side, or Tab</value><comment>Tab is a word the command line takes; keep it in English.</comment></data>
+  <data name="EdgePrompt" xml:space="preserve"><value>Which edge</value></data>
+  <data name="WindowPrompt" xml:space="preserve"><value>Which window: Main, or a pane in it</value><comment>Main is a word the command line takes; keep it in English.</comment></data>
+  <data name="PaneInFloatingWindowPrompt" xml:space="preserve"><value>A pane in the floating window</value></data>
+  <data name="PaneInCollapsedGroupPrompt" xml:space="preserve"><value>A pane in the collapsed group</value></data>
+  <data name="WindowSetSplitFirstPrompt" xml:space="preserve"><value>The pane on the left or top</value></data>
+  <data name="WindowSetSplitSecondPrompt" xml:space="preserve"><value>The pane on the right or bottom</value></data>
+  <data name="WindowSetSplitPercentPrompt" xml:space="preserve"><value>The first pane's share, in percent</value></data>
+  <data name="WindowRenameWindowNamePrompt" xml:space="preserve"><value>The window's new name</value></data>
+  <data name="WindowCollapseGroupEdgePrompt" xml:space="preserve"><value>Which edge, or Nearest</value><comment>Nearest is a word the command line takes; keep it in English.</comment></data>
+  <data name="WindowSlideOutPanePrompt" xml:space="preserve"><value>Which collapsed pane</value></data>
+  <data name="WindowSetSlideOutSizeSizePrompt" xml:space="preserve"><value>How far it slides out, in pixels</value></data>
+  <data name="AtPrompt" xml:space="preserve"><value>Where the window's top left goes, as x,y in screen pixels</value></data>
+  <data name="SizePrompt" xml:space="preserve"><value>The window's size, as width,height in pixels</value></data>
+  <data name="OnPrompt" xml:space="preserve"><value>On or off; leave it out to switch</value></data>
+  <data name="SharePrompt" xml:space="preserve"><value>The pane's part of the target's space, in percent; leave it out for half</value></data>
+
+  <!-- Window command messages -->
+  <data name="AlreadyAskingToClose" xml:space="preserve"><value>{0} is already asking whether it may close.</value><comment>{0} is a pane, group, or window name.</comment></data>
+  <data name="StayedOpen" xml:space="preserve"><value>{0} stayed open.</value><comment>{0} is a pane, group, or window name. Said when a pane asked to stay open.</comment></data>
+  <data name="WindowDockedInto" xml:space="preserve"><value>{0} docked into {1}</value><comment>{0} is a window's name, {1} is a group of panes.</comment></data>
+  <data name="WindowDockedAlongEdge" xml:space="preserve"><value>{0} docked along the edge of the {1}</value><comment>{0} is the window that docked, {1} is the window it docked into, such as "Main window".</comment></data>
+  <data name="PanesSplit" xml:space="preserve"><value>{0} and {1} split {2} to {3}</value><comment>{0} and {1} are pane titles, {2} and {3} are their shares in percent.</comment></data>
+  <data name="WindowNamedForPanes" xml:space="preserve"><value>{0} is named for its panes again</value><comment>{0} is the window's old name.</comment></data>
+  <data name="WindowRenamed" xml:space="preserve"><value>{0} is now the {1} window</value><comment>{0} is the window's old name, {1} its new one.</comment></data>
+  <data name="RenameDialogTitle" xml:space="preserve"><value>Rename window</value></data>
+  <data name="RenameDialogRename" xml:space="preserve"><value>Rename</value><comment>The Rename window dialog's button that renames.</comment></data>
+  <data name="RenameDialogCancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="RenameDialogNameHeader" xml:space="preserve"><value>Name (leave it empty to name the window for its panes)</value></data>
+  <data name="NoPaneCalled" xml:space="preserve"><value>There's no pane called {0}</value><comment>{0} is what was typed for a pane.</comment></data>
+  <data name="PaneNotOpen" xml:space="preserve"><value>That pane isn't open.</value></data>
+  <data name="TabCantGoThere" xml:space="preserve"><value>The tab can't go there.</value></data>
+  <data name="PaneCantFloat" xml:space="preserve"><value>That pane can't float.</value></data>
+  <data name="GroupCantFloat" xml:space="preserve"><value>That group can't float.</value></data>
+  <data name="PaneCantDockThere" xml:space="preserve"><value>The pane can't dock there.</value></data>
+  <data name="GroupCantDockThere" xml:space="preserve"><value>The group can't dock there.</value></data>
+  <data name="WindowCantDockThere" xml:space="preserve"><value>That window can't dock there.</value></data>
+  <data name="PaneCantDockAlongEdge" xml:space="preserve"><value>The pane can't dock along that edge.</value></data>
+  <data name="GroupCantDockAlongEdge" xml:space="preserve"><value>The group can't dock along that edge.</value></data>
+  <data name="WindowCantDockAlongEdge" xml:space="preserve"><value>That window can't dock along that edge.</value></data>
+  <data name="PanesNotSideBySide" xml:space="preserve"><value>Those two panes aren't side by side, or one of them is a bar, which is as big as its content.</value></data>
+  <data name="PaneCantOpen" xml:space="preserve"><value>That pane can't open.</value></data>
+  <data name="PaneCantClose" xml:space="preserve"><value>That pane can't close.</value></data>
+  <data name="GroupCantClose" xml:space="preserve"><value>That group can't close.</value></data>
+  <data name="OnlyFloatingWindowCloses" xml:space="preserve"><value>Only a floating window can close this way.</value></data>
+  <data name="NoSuchWindow" xml:space="preserve"><value>There's no such window.</value></data>
+  <data name="OnlyFloatingWindowRenamed" xml:space="preserve"><value>Only a floating window can be renamed.</value></data>
+  <data name="GroupCantCollapseThere" xml:space="preserve"><value>That group can't collapse to that edge.</value></data>
+  <data name="PaneNotCollapsed" xml:space="preserve"><value>That pane isn't collapsed.</value></data>
+
+  <!-- Appearance commands -->
+  <data name="GroupAppearance" xml:space="preserve"><value>Appearance</value><comment>The appearance commands' group.</comment></data>
+  <data name="AppearanceDensityName" xml:space="preserve"><value>Set density</value><comment>The appearance.density command's name. Its line name for scripts stays SetDensity.</comment></data>
+  <data name="AppearanceDensityDescription" xml:space="preserve"><value>How much room controls get: Max is the tightest, Compact the default, Standard WinUI's own, Touch for fingers.</value></data>
+  <data name="AppearanceTouchInTabletName" xml:space="preserve"><value>Touch in tablet posture</value><comment>The appearance.touchInTablet command's name. Its line name for scripts stays TouchInTabletPosture.</comment></data>
+  <data name="AppearanceTouchInTabletDescription" xml:space="preserve"><value>Whether density switches to Touch while the PC is in tablet posture (a 2-in-1 folded back or without its keyboard), and back to your own when it isn't.</value></data>
+  <data name="AppearancePaneSpacingName" xml:space="preserve"><value>Set pane spacing</value><comment>The appearance.paneSpacing command's name. Its line name for scripts stays SetPaneSpacing.</comment></data>
+  <data name="AppearancePaneSpacingDescription" xml:space="preserve"><value>The gap between docked panes, where the backdrop shows through. 0 draws a thin line instead.</value></data>
+  <data name="AppearanceCornerRadiusName" xml:space="preserve"><value>Set corner radius</value><comment>The appearance.cornerRadius command's name. Its line name for scripts stays SetCornerRadius.</comment></data>
+  <data name="AppearanceCornerRadiusDescription" xml:space="preserve"><value>How round the corners of docked panes are. 0 makes them square.</value></data>
+  <data name="AppearanceBackdropName" xml:space="preserve"><value>Set backdrop</value><comment>The appearance.backdrop command's name. Its line name for scripts stays SetBackdrop.</comment></data>
+  <data name="AppearanceBackdropDescription" xml:space="preserve"><value>What shows through the gap between panes: the theme, a color, a picture (blurred and dimmed), or Mica. Give only what changes; a color or picture also switches to it.</value></data>
+  <data name="AppearanceBackdropDescriptionWithAcrylic" xml:space="preserve"><value>What shows through the gap between panes: the theme, a color, a picture (blurred and dimmed), Mica, or Acrylic. Give only what changes; a color or picture also switches to it.</value><comment>AppearanceBackdropDescription, for an app that offers Acrylic.</comment></data>
+  <data name="AppearanceFontName" xml:space="preserve"><value>Set font</value><comment>The appearance.font command's name. Its line name for scripts stays SetFont.</comment></data>
+  <data name="AppearanceFontDescription" xml:space="preserve"><value>The font family and size for one place (Tabs, Window title bars, Menus, Code...). Family=Default, or Reset=Yes, puts the place back to its default.</value></data>
+  <data name="AppearancePaneName" xml:space="preserve"><value>Set pane look</value><comment>The appearance.pane command's name. Its line name for scripts stays SetPaneLook.</comment></data>
+  <data name="AppearancePaneDescription" xml:space="preserve"><value>One pane's own font, text size, tab title size and color, and density. Font=Default, TabTitleColor=Default, and Density=App follow the app again; Reset=Yes empties the pane's look first.</value></data>
+  <data name="AppearanceUseDefaultsName" xml:space="preserve"><value>Use default appearance</value><comment>The appearance.useDefaults command's name. Its line name for scripts stays UseDefaultAppearance.</comment></data>
+  <data name="AppearanceUseDefaultsDescription" xml:space="preserve"><value>Puts the whole appearance, or one part of it (Fonts, Corners, Pane spacing, Backdrop, Density, Panes), back to the defaults.</value></data>
+
+  <!-- Appearance command parameters -->
+  <data name="AppearanceDensityLevelPrompt" xml:space="preserve"><value>Which density</value></data>
+  <data name="AppearanceTouchInTabletOnPrompt" xml:space="preserve"><value>Switch to Touch in tablet posture</value></data>
+  <data name="AppearancePaneSpacingSizePrompt" xml:space="preserve"><value>How wide the gap is, in pixels at 100% scale</value></data>
+  <data name="AppearanceCornerRadiusRadiusPrompt" xml:space="preserve"><value>The radius, in pixels at 100% scale</value></data>
+  <data name="AppearanceBackdropKindPrompt" xml:space="preserve"><value>Theme, Color, Picture, or Mica</value><comment>Theme, Color, Picture, and Mica are the choices' names (BackdropTheme and so on).</comment></data>
+  <data name="AppearanceBackdropKindPromptWithAcrylic" xml:space="preserve"><value>Theme, Color, Picture, Mica, or Acrylic</value><comment>AppearanceBackdropKindPrompt, for an app that offers Acrylic. Theme, Color, Picture, Mica, and Acrylic are the choices' names (BackdropTheme and so on).</comment></data>
+  <data name="AppearanceBackdropColorPrompt" xml:space="preserve"><value>The color, as #RRGGBB or #AARRGGBB</value></data>
+  <data name="AppearanceBackdropPicturePrompt" xml:space="preserve"><value>The picture file</value></data>
+  <data name="AppearanceBackdropFitPrompt" xml:space="preserve"><value>How the picture fills the window</value></data>
+  <data name="AppearanceBackdropBlurPrompt" xml:space="preserve"><value>How much the picture is blurred, in pixels</value></data>
+  <data name="AppearanceBackdropDimmingPrompt" xml:space="preserve"><value>How far the picture fades toward the theme's background, in percent</value></data>
+  <data name="AppearanceFontPlacePrompt" xml:space="preserve"><value>Which place</value></data>
+  <data name="AppearanceFontFamilyPrompt" xml:space="preserve"><value>The font family, or Default</value><comment>Default is a word the command line takes; keep it in English.</comment></data>
+  <data name="AppearanceFontSizePrompt" xml:space="preserve"><value>The size, in pixels at 100% scale (Counters go to 48)</value><comment>Counters is a place for a font.</comment></data>
+  <data name="AppearanceFontResetPrompt" xml:space="preserve"><value>Put the place back to its default first</value></data>
+  <data name="AppearancePanePanePrompt" xml:space="preserve"><value>Which pane, by its title, or an id prefix ending in * for a family of panes</value></data>
+  <data name="AppearancePaneFontPrompt" xml:space="preserve"><value>The font family of the pane's text, or Default</value><comment>Default is a word the command line takes; keep it in English.</comment></data>
+  <data name="AppearancePaneTextSizePrompt" xml:space="preserve"><value>The size of the pane's text, in pixels at 100% scale</value></data>
+  <data name="AppearancePaneTabTitleSizePrompt" xml:space="preserve"><value>The size of the pane's tab title, in pixels at 100% scale</value></data>
+  <data name="AppearancePaneTabTitleColorPrompt" xml:space="preserve"><value>The tab title's color, as #RRGGBB or #AARRGGBB, or Default</value><comment>Default is a word the command line takes; keep it in English.</comment></data>
+  <data name="AppearancePaneDensityPrompt" xml:space="preserve"><value>The density of the pane's content, or App</value><comment>App is a word the command line takes; keep it in English.</comment></data>
+  <data name="AppearancePaneResetPrompt" xml:space="preserve"><value>Empty the pane's look first</value></data>
+  <data name="AppearanceUseDefaultsAreaPrompt" xml:space="preserve"><value>Which part, or All</value><comment>All is a word the command line takes; keep it in English.</comment></data>
+  <data name="DensityMax" xml:space="preserve"><value>Max</value><comment>A density. The command line also takes the English word.</comment></data>
+  <data name="DensityCompact" xml:space="preserve"><value>Compact</value><comment>A density. The command line also takes the English word.</comment></data>
+  <data name="DensityStandard" xml:space="preserve"><value>Standard</value><comment>A density. The command line also takes the English word.</comment></data>
+  <data name="DensityTouch" xml:space="preserve"><value>Touch</value><comment>A density. The command line also takes the English word.</comment></data>
+  <data name="DensityFollowsApp" xml:space="preserve"><value>Follows the app</value><comment>A pane's density choice App: the pane uses the app's density.</comment></data>
+  <data name="BackdropTheme" xml:space="preserve"><value>Theme</value><comment>A backdrop kind. The command line also takes the English word.</comment></data>
+  <data name="BackdropColor" xml:space="preserve"><value>Color</value><comment>A backdrop kind. The command line also takes the English word.</comment></data>
+  <data name="BackdropPicture" xml:space="preserve"><value>Picture</value><comment>A backdrop kind. The command line also takes the English word.</comment></data>
+  <data name="BackdropMica" xml:space="preserve"><value>Mica</value><comment>A backdrop kind (the Windows Mica material). The command line also takes the English word.</comment></data>
+  <data name="BackdropAcrylic" xml:space="preserve"><value>Acrylic</value><comment>A backdrop kind (the Windows Acrylic material). The command line also takes the English word.</comment></data>
+  <data name="PictureFitFill" xml:space="preserve"><value>Fill</value><comment>How a backdrop picture fills the window. The command line also takes the English word.</comment></data>
+  <data name="PictureFitFit" xml:space="preserve"><value>Fit</value><comment>How a backdrop picture fills the window. The command line also takes the English word.</comment></data>
+  <data name="PictureFitTile" xml:space="preserve"><value>Tile</value><comment>How a backdrop picture fills the window. The command line also takes the English word.</comment></data>
+  <data name="PictureFitCenter" xml:space="preserve"><value>Center</value><comment>How a backdrop picture fills the window. The command line also takes the English word.</comment></data>
+  <data name="FontPlaceEnvironment" xml:space="preserve"><value>Environment</value><comment>A place for a font: everything that has no font of its own. The command line also takes the English word Environment.</comment></data>
+  <data name="FontPlaceTitleBars" xml:space="preserve"><value>Window title bars</value><comment>A place for a font. The command line also takes the English word TitleBars.</comment></data>
+  <data name="FontPlaceTabs" xml:space="preserve"><value>Tabs</value><comment>A place for a font: the titles on panes' tabs. The command line also takes the English word Tabs.</comment></data>
+  <data name="FontPlaceMenus" xml:space="preserve"><value>Menus</value><comment>A place for a font. The command line also takes the English word Menus.</comment></data>
+  <data name="FontPlaceToolbars" xml:space="preserve"><value>Toolbars</value><comment>A place for a font. The command line also takes the English word Toolbars.</comment></data>
+  <data name="FontPlacePaneText" xml:space="preserve"><value>Pane text</value><comment>A place for a font: the text inside panes. The command line also takes the English word PaneText.</comment></data>
+  <data name="FontPlaceStatusBar" xml:space="preserve"><value>Status bar</value><comment>A place for a font. The command line also takes the English word StatusBar.</comment></data>
+  <data name="FontPlaceTooltips" xml:space="preserve"><value>Tooltips</value><comment>A place for a font. The command line also takes the English word Tooltips.</comment></data>
+  <data name="FontPlaceCounters" xml:space="preserve"><value>Counters</value><comment>A place for a font: large numeric readouts such as a time or position counter. The command line also takes the English word Counters.</comment></data>
+  <data name="FontPlaceCommandLine" xml:space="preserve"><value>Command line</value><comment>A place for a font. The command line also takes the English word CommandLine.</comment></data>
+  <data name="FontPlaceCode" xml:space="preserve"><value>Code</value><comment>A place for a font: code and scripts, usually monospaced. The command line also takes the English word Code.</comment></data>
+  <data name="FontPlaceNodeEditor" xml:space="preserve"><value>Node editor</value><comment>A place for a font: the graph of connected nodes. The command line also takes the English word NodeEditor.</comment></data>
+  <data name="AppearanceAreaAll" xml:space="preserve"><value>All</value><comment>A part of the appearance that can go back to the defaults: all of it. The command line also takes the English word All.</comment></data>
+  <data name="AppearanceAreaFonts" xml:space="preserve"><value>Fonts</value><comment>A part of the appearance that can go back to the defaults. The command line also takes the English word Fonts.</comment></data>
+  <data name="AppearanceAreaCorners" xml:space="preserve"><value>Corners</value><comment>A part of the appearance that can go back to the defaults: the corner radius. The command line also takes the English word Corners.</comment></data>
+  <data name="AppearanceAreaPaneSpacing" xml:space="preserve"><value>Pane spacing</value><comment>A part of the appearance that can go back to the defaults. The command line also takes the English word PaneSpacing.</comment></data>
+  <data name="AppearanceAreaBackdrop" xml:space="preserve"><value>Backdrop</value><comment>A part of the appearance that can go back to the defaults. The command line also takes the English word Backdrop.</comment></data>
+  <data name="AppearanceAreaDensity" xml:space="preserve"><value>Density</value><comment>A part of the appearance that can go back to the defaults. The command line also takes the English word Density.</comment></data>
+  <data name="AppearanceAreaPanes" xml:space="preserve"><value>Panes</value><comment>A part of the appearance that can go back to the defaults: the looks given to single panes. The command line also takes the English word Panes.</comment></data>
+
+  <!-- Appearance command messages -->
+  <data name="AlreadyLikeThat" xml:space="preserve"><value>{0} is already like that.</value><comment>{0} is the name of the setting, such as Density.</comment></data>
+  <data name="DensityLabel" xml:space="preserve"><value>Density</value><comment>The setting's name, used as its undo step's name and in the appearance menu.</comment></data>
+  <data name="DensityIsNow" xml:space="preserve"><value>Density is now {0}.</value><comment>{0} is a density's name, as DensityMax, DensityCompact, DensityStandard, and DensityTouch give it.</comment></data>
+  <data name="TouchInTabletLabel" xml:space="preserve"><value>Touch in tablet posture</value><comment>The setting's name, used as its undo step's name and in the appearance menu.</comment></data>
+  <data name="TouchInTabletOn" xml:space="preserve"><value>Density switches to Touch in tablet posture now.</value></data>
+  <data name="TouchInTabletOnInTablet" xml:space="preserve"><value>Density switches to Touch in tablet posture now. The PC is in tablet posture.</value></data>
+  <data name="TouchInTabletOff" xml:space="preserve"><value>Density stays your own in tablet posture now.</value></data>
+  <data name="PaneSpacingLabel" xml:space="preserve"><value>Pane spacing</value><comment>The setting's name, used as its undo step's name and in the appearance menu.</comment></data>
+  <data name="PaneSpacingIsNow" xml:space="preserve"><value>Pane spacing is now {0} epx.</value><comment>{0} is a number. epx means effective pixels (pixels at 100% scale).</comment></data>
+  <data name="CornerRadiusLabel" xml:space="preserve"><value>Corner radius</value><comment>The setting's name, used as its undo step's name.</comment></data>
+  <data name="CornerRadiusIsNow" xml:space="preserve"><value>Corner radius is now {0} epx.</value><comment>{0} is a number. epx means effective pixels (pixels at 100% scale).</comment></data>
+  <data name="NotAColor" xml:space="preserve"><value>{0} isn't a color. Write it as #RRGGBB or #AARRGGBB.</value><comment>{0} is what was typed for a color.</comment></data>
+  <data name="BackdropLabel" xml:space="preserve"><value>Backdrop</value><comment>The setting's name, used as its undo step's name and in the appearance menu.</comment></data>
+  <data name="BackdropIsNow" xml:space="preserve"><value>The backdrop is now {0}.</value><comment>{0} is a backdrop kind's name, as BackdropTheme, BackdropColor, BackdropPicture, BackdropMica, and BackdropAcrylic give it.</comment></data>
+  <data name="FontLabel" xml:space="preserve"><value>{0} font</value><comment>The undo step's name for a font change. {0} is a place for a font, as the FontPlace strings give it, such as Tabs.</comment></data>
+  <data name="FontIsNow" xml:space="preserve"><value>{0} font is now {1} at {2} epx.</value><comment>{0} is a place for a font, as the FontPlace strings give it, such as Tabs, {1} the font family, {2} the size. epx means effective pixels.</comment></data>
+  <data name="NotAColorOrDefault" xml:space="preserve"><value>{0} isn't a color. Write it as #RRGGBB or #AARRGGBB, or Default.</value><comment>{0} is what was typed for a color. Default is a word the command line takes; keep it in English.</comment></data>
+  <data name="PaneLookLabel" xml:space="preserve"><value>{0} look</value><comment>The undo step's name for a change to one pane's look. {0} is the pane's title.</comment></data>
+  <data name="PaneHasOwnLook" xml:space="preserve"><value>{0} has its own look now.</value><comment>{0} is a pane's title.</comment></data>
+  <data name="PaneFollowsAppLook" xml:space="preserve"><value>{0} follows the app's look now.</value><comment>{0} is a pane's title.</comment></data>
+  <data name="AppearanceLabel" xml:space="preserve"><value>Appearance</value><comment>The whole appearance, as the undo step's name when it all goes back to the defaults.</comment></data>
+  <data name="UsesDefaultsNow" xml:space="preserve"><value>{0} uses the defaults now.</value><comment>{0} is Appearance (AppearanceLabel), or a part of it as the AppearanceArea strings give it, such as Fonts.</comment></data>
+  <data name="DensityNotKnown" xml:space="preserve"><value>Density is Max, Compact, Standard, or Touch.</value><comment>Max, Compact, Standard, and Touch are words the command line takes; keep them in English.</comment></data>
+  <data name="BackdropSayWhatChanges" xml:space="preserve"><value>Say what changes: Kind, Color, Picture, Fit, Blur, or Dimming.</value><comment>Kind, Color, Picture, Fit, Blur, and Dimming are parameter names; keep them in English.</comment></data>
+  <data name="NoSuchFontPlace" xml:space="preserve"><value>There's no such place for a font.</value></data>
+  <data name="FontSayWhatChanges" xml:space="preserve"><value>Say what changes: Family, Size, or Reset.</value><comment>Family, Size, and Reset are parameter names; keep them in English.</comment></data>
+  <data name="NoPaneFocused" xml:space="preserve"><value>No pane has the focus.</value></data>
+  <data name="PaneSayWhatChanges" xml:space="preserve"><value>Say what changes: Font, TextSize, TabTitleSize, TabTitleColor, Density, or Reset.</value><comment>Font, TextSize, TabTitleSize, TabTitleColor, Density, and Reset are parameter names; keep them in English.</comment></data>
+  <data name="NoSuchAppearancePart" xml:space="preserve"><value>There's no such part of the appearance.</value></data>
+
+  <!-- Esc in a filled window -->
+  <data name="WindowEscapeFillName" xml:space="preserve"><value>Restore layout with Esc</value><comment>The window.escapeFill command's name. Its line name for scripts stays RestoreLayoutWithEsc.</comment></data>
+  <data name="WindowEscapeFillDescription" xml:space="preserve"><value>While one pane fills its window, Esc puts the other panes back, unless a drag, a menu, a slid-out pane, a text box, or the pane itself uses Esc first.</value></data>
+  <data name="EscapeSwitcherFirst" xml:space="preserve"><value>Esc closes the switcher first.</value><comment>Why Esc doesn't restore the layout right now.</comment></data>
+  <data name="EscapeKeyboardMoveFirst" xml:space="preserve"><value>Esc cancels the keyboard move first.</value><comment>Why Esc doesn't restore the layout right now.</comment></data>
+  <data name="EscapeDragFirst" xml:space="preserve"><value>Esc cancels the drag first.</value><comment>Why Esc doesn't restore the layout right now.</comment></data>
+  <data name="EscapePopupFirst" xml:space="preserve"><value>Esc closes the open menu first.</value><comment>Why Esc doesn't restore the layout right now.</comment></data>
+  <data name="EscapeSlideOutFirst" xml:space="preserve"><value>Esc slides the pane away first.</value><comment>Why Esc doesn't restore the layout right now.</comment></data>
+  <data name="EscapeEditorFirst" xml:space="preserve"><value>Esc belongs to the text box that has focus.</value><comment>Why Esc doesn't restore the layout right now.</comment></data>
+  <data name="EscapePaneContentFirst" xml:space="preserve"><value>The pane uses Esc itself right now.</value><comment>Why Esc doesn't restore the layout right now.</comment></data>
+  <data name="EscapeNoFilledPane" xml:space="preserve"><value>No pane fills this window.</value><comment>Why Esc doesn't restore the layout right now.</comment></data>
+
+  <!-- Group headers, splitters, and the empty window -->
+  <data name="DockBackTooltip" xml:space="preserve"><value>Dock back (keep it open)</value><comment>Tooltip on a collapsed group's button that docks it back.</comment></data>
+  <data name="CollapseToEdgeTooltip" xml:space="preserve"><value>Collapse to edge</value><comment>Tooltip on a group's button that collapses it to the window's edge.</comment></data>
+  <data name="DockBackName" xml:space="preserve"><value>Dock back {0}</value><comment>The button's name for screen readers. {0} is the names of the panes in the group.</comment></data>
+  <data name="CollapseToEdgeName" xml:space="preserve"><value>Collapse to edge {0}</value><comment>The button's name for screen readers. {0} is the names of the panes in the group.</comment></data>
+  <data name="GroupMenuTooltip" xml:space="preserve"><value>Group menu (Shift+Alt+Minus)</value><comment>Tooltip on a group's menu button. Shift+Alt+Minus is its shortcut.</comment></data>
+  <data name="CloseGroupTooltip" xml:space="preserve"><value>Close group</value><comment>Tooltip on a group's close button.</comment></data>
+  <data name="PaneLandmarkType" xml:space="preserve"><value>pane</value><comment>The landmark type screen readers say for each group of panes, like "Explorer, pane".</comment></data>
+  <data name="SplitterName" xml:space="preserve"><value>Splitter between {0} and {1}</value><comment>{0} and {1} are the titles of the panes on each side.</comment></data>
+  <data name="NoPanesInWindow" xml:space="preserve"><value>There are no panes in this window.</value></data>
+  <data name="BringPanesBack" xml:space="preserve"><value>Bring the panes back</value><comment>A button in an empty main window.</comment></data>
+  <data name="ResizeName" xml:space="preserve"><value>Resize {0}</value><comment>The slid-out pane's resize grip, for screen readers. {0} is the names of the panes in the group.</comment></data>
+
+  <!-- Collapsed groups and slide-outs -->
+  <data name="CollapsedToLeftEdge" xml:space="preserve"><value>{0} collapsed to the left edge. F6 reaches it</value><comment>Said when a group collapses to the window's edge. {0} is the names of the panes in the group. F6 is the key that moves focus to it.</comment></data>
+  <data name="CollapsedToRightEdge" xml:space="preserve"><value>{0} collapsed to the right edge. F6 reaches it</value><comment>Said when a group collapses to the window's edge. {0} is the names of the panes in the group. F6 is the key that moves focus to it.</comment></data>
+  <data name="CollapsedToTopEdge" xml:space="preserve"><value>{0} collapsed to the top edge. F6 reaches it</value><comment>Said when a group collapses to the window's edge. {0} is the names of the panes in the group. F6 is the key that moves focus to it.</comment></data>
+  <data name="CollapsedToBottomEdge" xml:space="preserve"><value>{0} collapsed to the bottom edge. F6 reaches it</value><comment>Said when a group collapses to the window's edge. {0} is the names of the panes in the group. F6 is the key that moves focus to it.</comment></data>
+  <data name="GroupDockedBack" xml:space="preserve"><value>{0} docked back</value><comment>Said when a collapsed group docks back into the layout. {0} is the names of the panes in the group.</comment></data>
+  <data name="PaneSlidOut" xml:space="preserve"><value>{0}, slid out. Esc hides it, the pin docks it back</value><comment>Said when a collapsed pane slides out over the layout. {0} is the pane's title.</comment></data>
+  <data name="PaneSlidAway" xml:space="preserve"><value>{0} slid away</value><comment>Said when a slid-out pane hides again. {0} is the pane's title.</comment></data>
+  <data name="SlideOutSizePixels" xml:space="preserve"><value>{0} pixels</value><comment>Said while resizing a slid-out pane with the keyboard. {0} is a whole number.</comment></data>
+
+  <!-- Window titles -->
+  <data name="MainTitleFilled" xml:space="preserve"><value>{0}: {1}</value><comment>The main window's title while one pane fills it. {0} is the app's title; {1} is the pane's title, or the names of the panes in its group.</comment></data>
+  <data name="SpokenFillsWindow" xml:space="preserve"><value>{0}, {1} fills the window</value><comment>A window's name for screen readers while one pane fills it. {0} is the window's name; {1} is the pane's title, or the names of the panes in its group.</comment></data>
+
+  <!-- Tabs that don't fit -->
+  <data name="AllTabsTooltip" xml:space="preserve"><value>All tabs, and the group menu</value><comment>Tooltip on a group's menu button when some of its tabs don't fit.</comment></data>
+  <data name="MenuGroupMenu" xml:space="preserve"><value>Group menu</value><comment>The last item in the list of a group's tabs: opens the group's own menu.</comment></data>
+
+  <!-- Title bar buttons -->
+  <data name="PinOnTop" xml:space="preserve"><value>Pin on top</value><comment>Name and tooltip of a window's title bar button that keeps it above other windows.</comment></data>
+  <data name="PinnedOnTopClickToUnpin" xml:space="preserve"><value>Pinned on top. Click to unpin</value><comment>Tooltip on the same button while the window is pinned.</comment></data>
+  <data name="LockPaneDragging" xml:space="preserve"><value>Lock pane dragging</value><comment>Name and tooltip of the main window's title bar button that stops tabs and group headers from dragging.</comment></data>
+  <data name="DraggingLockedClickToUnlock" xml:space="preserve"><value>Pane dragging is locked. Click to unlock</value><comment>Tooltip on the same button while dragging is locked.</comment></data>
+  <data name="PaneMenuTooltip" xml:space="preserve"><value>{0} menu (Alt+Minus)</value><comment>Tooltip on the menu button of a pane that fills its window. {0} is the pane's title. Alt+Minus is its shortcut.</comment></data>
+
+  <!-- Caption buttons -->
+  <data name="CaptionMinimize" xml:space="preserve"><value>Minimize</value><comment>Name and tooltip of the window's minimize button.</comment></data>
+  <data name="CaptionMaximize" xml:space="preserve"><value>Maximize</value><comment>Name and tooltip of the window's maximize button.</comment></data>
+  <data name="CaptionRestore" xml:space="preserve"><value>Restore</value><comment>Name and tooltip of the maximize button while the window is maximized.</comment></data>
+  <data name="CaptionClose" xml:space="preserve"><value>Close</value><comment>Name and tooltip of the window's close button.</comment></data>
+
+  <!-- The appearance menu -->
+  <data name="MenuCompactDefault" xml:space="preserve"><value>Compact (default)</value><comment>Appearance menu, Density submenu.</comment></data>
+  <data name="MenuEpx" xml:space="preserve"><value>{0} epx</value><comment>Appearance menu, Pane spacing submenu. {0} is a number. epx means effective pixels (pixels at 100% scale).</comment></data>
+  <data name="MenuEpxDefault" xml:space="preserve"><value>{0} epx (default)</value><comment>Appearance menu, Pane spacing submenu: the default spacing. {0} is a number. epx means effective pixels (pixels at 100% scale).</comment></data>
+  <data name="MenuCorners" xml:space="preserve"><value>Corners</value><comment>Appearance menu: a submenu of corner radii.</comment></data>
+  <data name="MenuCornersSquare" xml:space="preserve"><value>Square (0 epx)</value><comment>Appearance menu, Corners submenu. epx means effective pixels (pixels at 100% scale).</comment></data>
+  <data name="MenuCornersMedium" xml:space="preserve"><value>Medium (6 epx, default)</value><comment>Appearance menu, Corners submenu. epx means effective pixels (pixels at 100% scale).</comment></data>
+  <data name="MenuBackdropThemeDefault" xml:space="preserve"><value>Theme (default)</value><comment>Appearance menu, Backdrop submenu: the theme's own background.</comment></data>
+  <data name="MenuBackdropDeepPurple" xml:space="preserve"><value>Color (deep purple)</value><comment>Appearance menu, Backdrop submenu: a plain deep purple.</comment></data>
+  <data name="MenuBackdropWallpaper" xml:space="preserve"><value>Picture (your wallpaper, blurred)</value><comment>Appearance menu, Backdrop submenu: the desktop wallpaper, blurred.</comment></data>
+  <data name="MenuPictureFillsDefault" xml:space="preserve"><value>Picture fills (default)</value><comment>Appearance menu, Backdrop submenu: the picture fills the window.</comment></data>
+  <data name="MenuPictureTiles" xml:space="preserve"><value>Picture tiles</value><comment>Appearance menu, Backdrop submenu: the picture repeats across the window.</comment></data>
+  <data name="MenuTabAndTitleText" xml:space="preserve"><value>Tab and title bar text</value><comment>Appearance menu: a submenu of text sizes for tabs and title bars.</comment></data>
+  <data name="MenuFontsSmall" xml:space="preserve"><value>Small (tabs 10, title bars 11, default)</value><comment>Appearance menu, text submenu. The numbers are text sizes.</comment></data>
+  <data name="MenuFontsLarger" xml:space="preserve"><value>Larger (tabs 12, title bars 12)</value><comment>Appearance menu, text submenu. The numbers are text sizes.</comment></data>
+  <data name="MenuSmallPanesExample" xml:space="preserve"><value>Small panes example</value><comment>Appearance menu: gives some example panes their own smaller look.</comment></data>
+  <data name="MenuReloadAppearance" xml:space="preserve"><value>Reload appearance</value><comment>Appearance menu: reads appearance.json again.</comment></data>
+  <data name="MenuUseDefaults" xml:space="preserve"><value>Use defaults</value><comment>Appearance menu: puts every appearance setting back to its default.</comment></data>
+</root>
