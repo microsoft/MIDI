@@ -590,13 +590,13 @@ namespace winrt::midisequencer::implementation
         }
     }
 
-    void MainWindow::ApplyEngineSettings() noexcept
+    seq::CommandResult MainWindow::ApplyEngineSettings() noexcept
     {
         try
         {
             if (m_engine == nullptr)
             {
-                return;
+                return seq::CommandDone();
             }
 
             auto const& settings = seq::AppSettings::Current();
@@ -656,8 +656,10 @@ namespace winrt::midisequencer::implementation
             m_engine->SetSettings(engine);
             m_engine->SetTransposeSettings(settings.TransposeSource().Playing);
             m_engine->SetFollowing(settings.FollowClock().IsOn());
+            return seq::CommandDone();
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to apply the playback settings.")
+        return seq::CommandFailed(seq::UnexpectedFailureMessageKey, L"Applying the playback settings threw.");
     }
 
     // ---------------------------------------------------------------- the transport
@@ -823,7 +825,7 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    void MainWindow::SetPosition(int64_t tick) noexcept
+    seq::CommandResult MainWindow::SetPosition(int64_t tick) noexcept
     {
         try
         {
@@ -844,8 +846,10 @@ namespace winrt::midisequencer::implementation
             UpdatePlayhead();
             InvalidateArrange();
             InvalidateEditor();
+            return seq::CommandDone();
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to move the playhead.")
+        return seq::CommandFailed(seq::UnexpectedFailureMessageKey, L"Moving the playhead threw.");
     }
 
     void MainWindow::UpdateTransport() noexcept
@@ -2192,8 +2196,8 @@ namespace winrt::midisequencer::implementation
     _Use_decl_annotations_
     void MainWindow::OnGoToStartClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
     {
-        SetPosition(0);
-        ScrollToTick(0);
+        auto const invocation = InvokeApplicationCommand(L"transport.goToStart", commandkit::Source::Button);
+        if (invocation->Result && invocation->Result->IsDone()) { ScrollToTick(0); }
     }
 
     _Use_decl_annotations_
@@ -2220,8 +2224,22 @@ namespace winrt::midisequencer::implementation
     _Use_decl_annotations_
     void MainWindow::OnLoopClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
     {
-        ApplyEngineSettings();
-        InvalidateArrange();
+        InvokeApplicationCommand(L"tempo.loop", commandkit::Source::Button,
+            seq::ApplicationCommandArguments{ .On = LoopToggle().IsChecked().GetBoolean() });
+    }
+
+    _Use_decl_annotations_
+    seq::CommandResult MainWindow::SetLoop(bool on) noexcept
+    {
+        try
+        {
+            LoopToggle().IsChecked(on);
+            auto result = ApplyEngineSettings();
+            InvalidateArrange();
+            return result;
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to change looping.")
+        return seq::CommandFailed(seq::UnexpectedFailureMessageKey, L"Changing looping threw.");
     }
 
     _Use_decl_annotations_

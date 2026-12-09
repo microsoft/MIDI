@@ -99,6 +99,7 @@
     <ClCompile Include="SplitterTests.cpp" />
     <ClCompile Include="CloseAskTests.cpp" />
     <ClCompile Include="ShortcutRoutingTests.cpp" />
+    <ClCompile Include="ShortcutsPolicyTests.cpp" />
     <ClCompile Include="BackdropPictureTests.cpp" />
     <ClCompile Include="SettingsModelTests.cpp" />
   </ItemGroup>

@@ -56,9 +56,7 @@ namespace midisequencer
             auto const key = request.Operation == ApplicationCommand::SetAlwaysOnTop ?
                 L"settings.alwaysOnTop" : L"settings.showRomanNumerals";
             auto const on = arguments.On ? *arguments.On : adapter.Current(setting) != L"1";
-            auto result = adapter.Change(key, on ? L"1" : L"0");
-            if (result.IsDone()) { store.NotifyChanged(key); }
-            return result;
+            return ApplyAndNotify(adapter, store, key, commandkit::Value{ on });
         }
 
         auto const& catalog = store.GetCatalog();

@@ -253,6 +253,32 @@ public:
         std::filesystem::remove_all(TestFolder(), ec);
     }
 
+    TEST_METHOD(AnOverridesFileThatCantBeCheckedChangesNothing)
+    {
+        // Longer than any Windows path can be, so whether a file is there can't be found out.
+        // That isn't the same as no file: it might hold changes.
+        auto path = TestFolder();
+
+        while (path.native().size() <= 32767)
+        {
+            path /= std::wstring(200, L'a');
+        }
+
+        path /= L"overrides.json";
+
+        std::error_code check;
+        VERIFY_IS_FALSE(std::filesystem::exists(path, check));
+        VERIFY_IS_TRUE(static_cast<bool>(check));
+
+        CommandRegistry registry;
+        registry.SetOverride(L"keep", { Keys(L"F2") });
+
+        std::wstring error;
+        VERIFY_IS_FALSE(registry.LoadOverridesFile(path, &error));
+        VERIFY_IS_FALSE(error.empty());
+        VERIFY_IS_TRUE(registry.Effective(L"keep") == std::vector<Shortcut>{ Keys(L"F2") });
+    }
+
     TEST_METHOD(SameKeysInTheAppConflict)
     {
         CommandRegistry registry;

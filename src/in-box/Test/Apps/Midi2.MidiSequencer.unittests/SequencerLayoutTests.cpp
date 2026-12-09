@@ -129,3 +129,61 @@ void SequencerLayoutTests::InvalidLayoutIsRejected()
     VERIFY_IS_TRUE(rejected);
     VERIFY_ARE_EQUAL(size_t{ 2 }, live.MainWindow()->root->panes.size());
 }
+
+void SequencerLayoutTests::FullScreenStageGetsAHostWithoutCollapsedPeers()
+{
+    docking::Layout layout{};
+    layout.SetMainRoot(docking::Layout::MakeGroup({ L"pane.arrangement" }));
+    docking::Placement placement{ { -1900, 100, 1400, 900 }, L"Second monitor", { -1920, 0, 1920, 1080 }, 144, false };
+    auto const oldHost = layout.AddFloatingWindow(docking::Layout::MakeGroup({ L"pane.stage" }), placement);
+    layout.SetPinned(oldHost, true);
+    VERIFY_IS_TRUE(layout.OpenBeside(L"pane.mixer", L"pane.stage", docking::Side::Right));
+    VERIFY_IS_TRUE(layout.Collapse(layout.Find(L"pane.mixer")->group, docking::Side::Right));
+    VERIFY_IS_TRUE(layout.IsTidy());
+
+    auto const separate = FloatPaneSeparately(layout, L"pane.stage");
+    VERIFY_ARE_NOT_EQUAL(docking::NoWindow, separate);
+    VERIFY_ARE_NOT_EQUAL(oldHost, separate);
+    VERIFY_IS_TRUE(layout.IsTidy());
+    VERIFY_ARE_EQUAL(size_t{ 3 }, layout.AllPanes().size());
+    VERIFY_ARE_EQUAL(oldHost, layout.Find(L"pane.mixer")->window);
+    VERIFY_ARE_EQUAL(separate, layout.Find(L"pane.stage")->window);
+    VERIFY_IS_TRUE(layout.Panes(separate) == std::vector<docking::PaneId>{ L"pane.stage" });
+    VERIFY_IS_TRUE(layout.Window(separate)->placement == placement);
+    VERIFY_IS_TRUE(layout.Window(separate)->pinned);
+    VERIFY_IS_FALSE(layout.closedHints.contains(L"pane.stage"));
+}
+
+void SequencerLayoutTests::AnAlreadySeparateStageKeepsItsHost()
+{
+    docking::Layout layout{};
+    layout.SetMainRoot(docking::Layout::MakeGroup({ L"pane.arrangement" }));
+    docking::Placement placement{ { 100, 50, 900, 600 }, L"Main monitor", { 0, 0, 1920, 1080 }, 96, false };
+    auto const host = layout.AddFloatingWindow(docking::Layout::MakeGroup({ L"pane.stage" }), placement, L"Performance");
+    layout.SetPinned(host, true);
+
+    VERIFY_ARE_EQUAL(host, FloatPaneSeparately(layout, L"pane.stage"));
+    VERIFY_ARE_EQUAL(size_t{ 2 }, layout.Windows().size());
+    VERIFY_ARE_EQUAL(std::wstring{ L"Performance" }, layout.Window(host)->name);
+    VERIFY_IS_TRUE(layout.Window(host)->placement == placement);
+    VERIFY_IS_TRUE(layout.Window(host)->pinned);
+    VERIFY_IS_TRUE(layout.IsTidy());
+}
+
+void SequencerLayoutTests::FloatingFromMainKeepsOtherPanesAndRejectsMissingOnes()
+{
+    docking::Layout layout{};
+    layout.SetMainRoot(docking::Layout::MakeGroup({ L"pane.stage", L"pane.arrangement" }));
+    auto const main = layout.MainWindow()->id;
+    auto const separate = FloatPaneSeparately(layout, L"pane.stage");
+    VERIFY_ARE_NOT_EQUAL(docking::NoWindow, separate);
+    VERIFY_ARE_NOT_EQUAL(main, separate);
+    VERIFY_ARE_EQUAL(main, layout.Find(L"pane.arrangement")->window);
+    VERIFY_IS_TRUE(layout.Panes(separate) == std::vector<docking::PaneId>{ L"pane.stage" });
+
+    auto const panes = layout.AllPanes();
+    VERIFY_ARE_EQUAL(docking::NoWindow, FloatPaneSeparately(layout, L"missing"));
+    VERIFY_IS_TRUE(layout.AllPanes() == panes);
+    VERIFY_ARE_EQUAL(size_t{ 2 }, layout.Windows().size());
+    VERIFY_IS_TRUE(layout.IsTidy());
+}

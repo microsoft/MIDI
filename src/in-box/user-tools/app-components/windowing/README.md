@@ -8,7 +8,7 @@ A docking and window library for WinUI 3 apps, written in C++/WinRT. It gives an
 |---|---|---|---|
 | `src\model` | DockingModel | `docking` | The dock model, layout files, the layout store, and appearance settings. Plain C++, no WinUI, so unit tests can use it. |
 | `src\view` | DockingView | `docking::ui` | The WinUI 3 windows, groups, tabs, splitters, drag and drop, dock guides, keyboard, and screen reader support. |
-| `src\shortcuts` | ShortcutsView | `commandkit::ui` | A view of an app's commands and their keyboard shortcuts, with search, conflicts, and key capture for new shortcuts. |
+| `src\shortcuts` | ShortcutsView | `commandkit::ui` | A view of an app's commands and their keyboard shortcuts, with search, conflicts, and key capture for new shortcuts. An optional policy (`ShortcutsPolicy.h`) keeps some commands' shortcuts as they are and refuses keys a command can't have. |
 | `src\settings` | SettingsModel, SettingsView | `settingskit`, `settingskit::ui` | A searchable settings window (a tree of areas and tabs) on top of an app's settings catalog and store. |
 | `src\tests` | DockingTests | (test classes) | Unit tests (TAEF) for the model, appearance, and the libraries' XAML styles. |
 

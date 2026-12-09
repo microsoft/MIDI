@@ -81,6 +81,7 @@
   <ItemGroup>
     <ClInclude Include="pch.h" />
     <ClInclude Include="ShortcutsView.h" />
+    <ClInclude Include="ShortcutsPolicy.h" />
     <ClInclude Include="ShortcutsParts.h" />
     <ClInclude Include="ShortcutsText.h" />
   </ItemGroup>

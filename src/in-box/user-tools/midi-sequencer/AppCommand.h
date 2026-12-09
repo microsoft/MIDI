@@ -306,6 +306,15 @@ namespace midisequencer
         SetAlwaysOnTop,
         SetRomanNumerals,
         ShowSettings,
+        GoToStart,
+        GoToSongEnd,
+        StepBarBack,
+        StepBarForward,
+        SetLoop,
+        TapTempo,
+        ShowPositionEntry,
+        AddTrack,
+        DeleteArrangementSelection,
     };
 
     bool IsNativeTextCommand(_In_ ApplicationCommand operation) noexcept;
@@ -338,6 +347,7 @@ namespace midisequencer
         bool AcceptsPath{ false };
         bool AcceptsOn{ false };
         bool HasDialog{ false };
+        bool Standard{ false };
         commandkit::KeyChord DefaultKey{};
     };
 

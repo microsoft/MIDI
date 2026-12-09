@@ -7,6 +7,7 @@
 
 #include "pch.h"
 #include "MainWindow.xaml.h"
+#include "SequencerShortcuts.h"
 #include "StringResources.h"
 
 #include <utility>
@@ -19,6 +20,7 @@ namespace winrt::midisequencer::implementation
     {
         auto const localize = [](std::wstring_view key) { return std::wstring{ res::GetString(key) }; };
         THROW_HR_IF(E_UNEXPECTED, !seq::AddSequencerSettings(m_settingsCatalog, localize));
+        THROW_HR_IF(E_UNEXPECTED, !seq::AddSequencerShortcutsTab(m_settingsCatalog, localize));
 
         auto const weak = get_weak();
         m_appearanceSettings = std::make_shared<seq::AppearanceSettingsAdapter>(

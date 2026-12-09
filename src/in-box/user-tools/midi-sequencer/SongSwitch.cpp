@@ -12,6 +12,24 @@
 namespace midisequencer
 {
     _Use_decl_annotations_
+    CommandResult PrepareSongTransition(
+        std::function<bool()> const& finishEventList,
+        std::function<bool()> const& finishMixer)
+    {
+        if (!finishEventList())
+        {
+            return CommandNotAvailable(L"CommandNotAvailablePendingEventList");
+        }
+
+        if (!finishMixer())
+        {
+            return CommandNotAvailable(L"CommandNotAvailablePendingMixerOffset");
+        }
+
+        return CommandDone();
+    }
+
+    _Use_decl_annotations_
     SongSwitchTicket SongSwitchRequests::Start(DocumentId openDocument) noexcept
     {
         return SongSwitchTicket{ ++m_latest, openDocument };

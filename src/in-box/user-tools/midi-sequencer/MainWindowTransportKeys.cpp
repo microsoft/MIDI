@@ -24,11 +24,12 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    void MainWindow::GoToTick(int64_t tick) noexcept
+    seq::CommandResult MainWindow::GoToTick(int64_t tick) noexcept
     {
         try
         {
-            SetPosition(tick);
+            auto moved = SetPosition(tick);
+            if (!moved.IsDone()) { return moved; }
 
             // The timeline follows only when the playhead would be out of sight.
             auto const x = static_cast<double>(m_position) * (m_barWidth / TicksPerFourFourBar) - m_scrollX;
@@ -37,18 +38,20 @@ namespace winrt::midisequencer::implementation
             {
                 ScrollToTick(m_position);
             }
+            return moved;
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to move the playhead.")
+        return seq::CommandFailed(seq::UnexpectedFailureMessageKey, L"Moving to the position threw.");
     }
 
-    void MainWindow::GoToSongEnd() noexcept
+    seq::CommandResult MainWindow::GoToSongEnd() noexcept
     {
-        GoToTick(seq::SequenceEndTick(m_doc));
+        return GoToTick(seq::SequenceEndTick(m_doc));
     }
 
     _Use_decl_annotations_
-    void MainWindow::StepBar(bool forward) noexcept
+    seq::CommandResult MainWindow::StepBar(bool forward) noexcept
     {
-        GoToTick(forward ? seq::NextBarTick(m_doc.Meter, m_position) : seq::PreviousBarTick(m_doc.Meter, m_position));
+        return GoToTick(forward ? seq::NextBarTick(m_doc.Meter, m_position) : seq::PreviousBarTick(m_doc.Meter, m_position));
     }
 }

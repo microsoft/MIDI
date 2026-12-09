@@ -87,6 +87,35 @@ namespace winrt::midisequencer::implementation
     controls::StackPanel MainWindow::MakeStatesPanel(bool forStage)
     {
         auto weak = get_weak();
+        auto const promptRoot = [forStage](MainWindow& window, seq::CommandContext origin) -> xaml::XamlRoot
+        {
+            auto const resolve = [&]() -> xaml::XamlRoot
+            {
+                if (window.m_closing) { return nullptr; }
+                if (origin.Document != window.m_document.Id())
+                {
+                    window.ShowMessage(res::GetString(seq::StaleMessageKey(seq::StaleReason::DocumentChanged)));
+                    return nullptr;
+                }
+                auto root = window.m_shellCommandTargets.Resolve(origin.ShellTarget);
+                if (!window.IsShellCommandTargetCurrent(origin, root))
+                {
+                    window.ShowMessage(res::GetString(L"ShellHostUnavailable"));
+                    return nullptr;
+                }
+                return root;
+            };
+            auto root = resolve();
+            if (root && !forStage)
+            {
+                if (auto flyout = window.m_statesFlyout; flyout && flyout.IsOpen() && flyout.Target() && flyout.Target().XamlRoot() == root)
+                {
+                    flyout.Hide();
+                    return resolve();
+                }
+            }
+            return root;
+        };
 
         controls::StackPanel panel{};
         panel.Spacing(forStage ? 8 : 4);
@@ -165,6 +194,21 @@ namespace winrt::midisequencer::implementation
             });
 
             controls::MenuFlyout menu{};
+            auto const origin = std::make_shared<seq::CommandContext>();
+            menu.Opening([weak, anchor = winrt::make_weak(button), origin](auto&&, auto&&)
+            {
+                try
+                {
+                    *origin = {};
+                    auto const window = weak.get();
+                    auto const owner = anchor.get();
+                    if (window && owner)
+                    {
+                        *origin = { .Document = window->m_document.Id(), .ShellTarget = window->m_shellCommandTargets.Capture(owner.XamlRoot()) };
+                    }
+                }
+                MIDIAPP_CATCH_AND_LOG(L"Unable to capture the performance state menu's origin.")
+            });
 
             controls::MenuFlyoutItem now{};
             now.Text(res::GetString(L"MenuStateRecallNow"));
@@ -178,7 +222,17 @@ namespace winrt::midisequencer::implementation
 
             controls::MenuFlyoutItem rename{};
             rename.Text(res::GetString(L"MenuStateRename"));
-            rename.Click([weak, id](auto&&, auto&&) { if (auto s = weak.get()) { s->RenameState(id); } });
+            rename.Click([weak, promptRoot, id, origin](auto&&, auto&&)
+            {
+                try
+                {
+                    if (auto window = weak.get())
+                    {
+                        if (auto root = promptRoot(*window.get(), *origin)) { window->RenameState(id, root); }
+                    }
+                }
+                MIDIAPP_CATCH_AND_LOG(L"Unable to open the performance state rename prompt.")
+            });
             menu.Items().Append(rename);
 
             controls::MenuFlyoutItem remove{};
@@ -205,12 +259,20 @@ namespace winrt::midisequencer::implementation
             save.FontSize(18);
         }
 
-        save.Click([weak](auto&&, auto&&)
+        save.Click([weak, promptRoot](foundation::IInspectable const& sender, auto&&)
         {
-            if (auto strong = weak.get())
+            try
             {
-                strong->PromptToSaveState();
+                if (auto strong = weak.get())
+                {
+                    auto const root = sender.as<xaml::FrameworkElement>().XamlRoot();
+                    if (auto current = promptRoot(*strong.get(), { .Document = strong->m_document.Id(), .ShellTarget = strong->m_shellCommandTargets.Capture(root) }))
+                    {
+                        strong->PromptToSaveState(current);
+                    }
+                }
             }
+            MIDIAPP_CATCH_AND_LOG(L"Unable to open the performance state save prompt.")
         });
         panel.Children().Append(save);
 
@@ -333,15 +395,11 @@ namespace winrt::midisequencer::implementation
 
     // ---------------------------------------------------------------- saving and editing them
 
-    void MainWindow::PromptToSaveState() noexcept
+    _Use_decl_annotations_
+    void MainWindow::PromptToSaveState(xaml::XamlRoot const& root) noexcept
     {
         try
         {
-            if (m_statesFlyout != nullptr)
-            {
-                m_statesFlyout.Hide();
-            }
-
             if (m_doc.States.size() >= seq::MaximumPerformanceStates)
             {
                 ShowMessage(res::GetString(L"StatesFull"));
@@ -350,7 +408,7 @@ namespace winrt::midisequencer::implementation
 
             auto const suggested = res::FormatString(L"StateDefaultNameFormat", m_doc.States.size() + 1);
 
-            ShowTextPrompt(res::GetString(L"SaveStateTitle"), suggested, [weak = get_weak()](std::wstring const& text)
+            ShowTextPromptInRoot(root, res::GetString(L"SaveStateTitle"), suggested, [weak = get_weak()](std::wstring const& text)
             {
                 if (auto strong = weak.get())
                 {
@@ -413,7 +471,7 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    void MainWindow::RenameState(std::wstring const& id) noexcept
+    void MainWindow::RenameState(std::wstring const& id, xaml::XamlRoot const& root) noexcept
     {
         try
         {
@@ -421,15 +479,12 @@ namespace winrt::midisequencer::implementation
 
             if (state == nullptr)
             {
+                ShowMessage(res::GetString(seq::StaleMessageKey(seq::StaleReason::ObjectGone)));
                 return;
             }
 
-            if (m_statesFlyout != nullptr)
-            {
-                m_statesFlyout.Hide();
-            }
-
-            ShowTextPrompt(res::GetString(L"RenameStateTitle"), winrt::hstring{ StateDisplayName(*state) }, [weak = get_weak(), id](std::wstring const& text)
+            auto const initial = winrt::hstring{ StateDisplayName(*state) };
+            ShowTextPromptInRoot(root, res::GetString(L"RenameStateTitle"), initial, [weak = get_weak(), id, before = state->Name](std::wstring const& text)
             {
                 auto strong = weak.get();
 
@@ -441,8 +496,15 @@ namespace winrt::midisequencer::implementation
                 auto states = strong->m_doc.States;
                 auto const found = std::find_if(states.begin(), states.end(), [&id](seq::PerformanceState const& candidate) { return candidate.Id == id; });
 
-                if (found == states.end() || found->Name == text)
+                if (found == states.end())
                 {
+                    strong->ShowMessage(res::GetString(seq::StaleMessageKey(seq::StaleReason::ObjectGone)));
+                    return;
+                }
+                if (found->Name == text) { return; }
+                if (found->Name != before)
+                {
+                    strong->ShowMessage(res::GetString(seq::StaleMessageKey(seq::StaleReason::VersionChanged)));
                     return;
                 }
 

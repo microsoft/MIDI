@@ -16,10 +16,11 @@ public:
         TEST_CLASS_PROPERTY(L"TestClassification", L"Unit")
     END_TEST_CLASS()
 
-    TEST_METHOD(AddsEveryRowButAlwaysOnTop);
+    TEST_METHOD(AddsEveryGearAndWindowRow);
     TEST_METHOD(MissingTextOrDuplicatesAddNothing);
     TEST_METHOD(ModelValuesRoundTripAndRejectMisfits);
     TEST_METHOD(ApplyRunsTheAdapterChange);
     TEST_METHOD(StoreReadsAndWritesThroughTheAdapter);
+    TEST_METHOD(WindowRowUsesSharedGateWithoutHistory);
     TEST_METHOD(SetKeepsTheAdapterThroughAReentrantClose);
 };

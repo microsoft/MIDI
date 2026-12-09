@@ -246,10 +246,10 @@ namespace winrt::midisequencer::implementation
     _Use_decl_annotations_
     void MainWindow::OnTapTempoClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
     {
-        TapTempoNow();
+        InvokeApplicationCommand(L"tempo.tapTempo", commandkit::Source::Button);
     }
 
-    void MainWindow::TapTempoNow() noexcept
+    seq::CommandResult MainWindow::TapTempoNow() noexcept
     {
         try
         {
@@ -276,8 +276,10 @@ namespace winrt::midisequencer::implementation
 
             m_tapTempoTimer.Stop();
             m_tapTempoTimer.Start();
+            return seq::CommandDone();
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to tap the tempo.")
+        return seq::CommandFailed(seq::UnexpectedFailureMessageKey, L"Starting the tap tempo timer failed.");
     }
 
     void MainWindow::FinishTapTempo() noexcept

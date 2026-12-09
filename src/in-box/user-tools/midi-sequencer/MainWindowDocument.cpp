@@ -108,54 +108,6 @@ namespace winrt::midisequencer::implementation
 
     using namespace documentfiles;
 
-    namespace
-    {
-        // Whether a folder is there, without waiting long on a share that's gone, which can take
-        // a minute to say so. A share that doesn't answer in time counts as gone. Never throws:
-        // std::filesystem::exists does for a share that's been removed, which took the file
-        // dialogs with it.
-        bool FolderIsThere(_In_ std::wstring const& folder) noexcept
-        {
-            try
-            {
-                if (folder.empty())
-                {
-                    return false;
-                }
-
-                auto const drive = folder.size() >= 2 && folder[1] == L':' ? folder.substr(0, 2) + L"\\" : std::wstring{};
-                auto const network = folder.starts_with(L"\\\\") || (!drive.empty() && ::GetDriveTypeW(drive.c_str()) == DRIVE_REMOTE);
-
-                if (!network)
-                {
-                    std::error_code error{};
-                    return std::filesystem::is_directory(folder, error);
-                }
-
-                auto const answer = std::make_shared<std::promise<bool>>();
-                auto there = answer->get_future();
-
-                std::thread([answer, folder]()
-                {
-                    try
-                    {
-                        std::error_code error{};
-                        answer->set_value(std::filesystem::is_directory(folder, error));
-                    }
-                    catch (...)
-                    {
-                    }
-                }).detach();
-
-                return there.wait_for(std::chrono::milliseconds{ 1500 }) == std::future_status::ready && there.get();
-            }
-            catch (...)
-            {
-                return false;
-            }
-        }
-    }
-
     // ---------------------------------------------------------------- new and open
 
     seq::CommandResult MainWindow::NewDocument() noexcept
@@ -339,6 +291,38 @@ namespace winrt::midisequencer::implementation
         m_songReplacementSubscribed = true;
     }
 
+    seq::CommandResult MainWindow::PrepareSongTransition() noexcept
+    {
+        try
+        {
+            if (m_closing)
+            {
+                return seq::CommandCanceled(seq::CanceledReason::Closing);
+            }
+
+            auto result = seq::PrepareSongTransition(
+                [this]() { return TryFinishEventListEdits(); },
+                [this]() { return TryFinishMixerEdits(); });
+            if (!result.IsDone())
+            {
+                MIDIAPP_LOG_INFO(seq::DescribeForLog(L"song.prepareTransition", result).c_str());
+                ShowMessage(res::GetString(result.MessageKey));
+                result.MessageShown = true;
+            }
+            return result;
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to finish pending song edits.")
+
+        try
+        {
+            return seq::CommandFailed(seq::UnexpectedFailureMessageKey, L"song.prepareTransition threw");
+        }
+        catch (...)
+        {
+            return seq::CommandResult{ .Status = seq::CommandStatus::Failed };
+        }
+    }
+
     _Use_decl_annotations_
     seq::CommandResult MainWindow::SwitchSong(seq::SongSource source, seq::Sequence doc, std::wstring const& path, seq::SequenceReadResult const& result) noexcept
     {
@@ -360,6 +344,12 @@ namespace winrt::midisequencer::implementation
                 auto canceled = seq::CommandCanceled(seq::CanceledReason::Closing);
                 MIDIAPP_LOG_INFO(seq::DescribeForLog(L"song.switch", canceled).c_str());
                 return canceled;
+            }
+
+            auto prepared = PrepareSongTransition();
+            if (!prepared.IsDone())
+            {
+                return prepared;
             }
 
             EnsureSongReplacementSubscriptions();
@@ -402,6 +392,8 @@ namespace winrt::midisequencer::implementation
             // version (AppDocument::Replace). A file from a newer version is marked, which changes
             // how it's saved.
             auto const before = m_document.Id();
+            ReleaseStageControls();
+            ReleaseMixerControls();
             m_document.Replace(std::move(doc), fromFile ? path : std::wstring{}, fromFile && result.FromNewerVersion);
 
             CompletePendingSave(seq::CommandStale(seq::StaleReason::DocumentChanged));
@@ -588,6 +580,13 @@ namespace winrt::midisequencer::implementation
 
         try
         {
+            auto prepared = PrepareSongTransition();
+            if (!prepared.IsDone())
+            {
+                complete(std::move(prepared));
+                co_return;
+            }
+
             auto const extension = std::filesystem::path{ path }.extension().wstring();
 
             if (_wcsicmp(extension.c_str(), L".midisequence") != 0)
@@ -649,7 +648,15 @@ namespace winrt::midisequencer::implementation
             // changed while the file was read. Its edits are kept rather than lost. Nothing waits
             // between this check and the switch. A file that isn't a sequence changes nothing, so
             // SwitchSong says so as it always has.
-            auto const check = result.Succeeded() ? m_songOpens.Check(ticket, m_document.Id(), CanReplaceDocument()) : seq::CommandDone();
+            auto check = result.Succeeded() ? m_songOpens.Check(ticket, m_document.Id(), true) : seq::CommandDone();
+            if (result.Succeeded() && check.IsDone())
+            {
+                check = PrepareSongTransition();
+                if (check.IsDone())
+                {
+                    check = m_songOpens.Check(ticket, m_document.Id(), CanReplaceDocument());
+                }
+            }
 
             if (!check.IsDone())
             {
@@ -727,6 +734,13 @@ namespace winrt::midisequencer::implementation
             if (!StillApplies(L"file.importStandardMidiFile", seq::EditPreconditions{ .Document = song }, &applicable))
             {
                 complete(std::move(applicable));
+                co_return;
+            }
+
+            auto prepared = PrepareSongTransition();
+            if (!prepared.IsDone())
+            {
+                complete(std::move(prepared));
                 co_return;
             }
 
@@ -1266,14 +1280,19 @@ namespace winrt::midisequencer::implementation
                 co_return;
             }
 
+            auto prepared = PrepareSongTransition();
+            if (!prepared.IsDone())
+            {
+                complete(std::move(prepared));
+                co_return;
+            }
+
             // Set before the file dialog, which runs the window's timers while it's open, so an
             // autosave can't write the same file while this one is choosing where to write.
             m_saving = true;
             auto writing = wil::scope_exit([this]() noexcept { m_saving = false; });
 
-            // A mixer change still waiting, and words still being typed, go on the history before
-            // they go in the file.
-            CommitMixerEdit();
+            // Words still being typed go on the history before they go in the file.
             FlushGeneratorText();
 
             auto path = m_path;
@@ -1314,6 +1333,16 @@ namespace winrt::midisequencer::implementation
                     CloseIfAsked();
                     co_return;
                 }
+
+                prepared = PrepareSongTransition();
+                if (!prepared.IsDone())
+                {
+                    writing.reset();
+                    complete(std::move(prepared));
+                    RunPendingSave();
+                    co_return;
+                }
+                FlushGeneratorText();
             }
 
             if (m_doc.Name.empty())
@@ -1353,6 +1382,16 @@ namespace winrt::midisequencer::implementation
                 complete(seq::CommandFailed(L"CommandFailedSave", L"Writing the sequence file failed."));
                 RunPendingSave();
                 CloseIfAsked();
+                co_return;
+            }
+
+            // A floating pane can acquire a draft during the write without changing the version.
+            prepared = PrepareSongTransition();
+            if (!prepared.IsDone())
+            {
+                if (!observesClose) { CompleteWindowCloseRequest(prepared); }
+                complete(std::move(prepared));
+                RunPendingSave();
                 co_return;
             }
 
@@ -1604,97 +1643,23 @@ namespace winrt::midisequencer::implementation
     _Use_decl_annotations_
     std::wstring MainWindow::ShowFileDialog(bool save, std::wstring const& defaultName, std::vector<std::pair<std::wstring, std::wstring>> const& filters, bool folders, std::wstring const& startFolder) noexcept
     {
-        // The Win32 dialog, not the WinRT picker: the picker does nothing in an elevated process
-        // or over an open ContentDialog, which is how it has failed silently in this family before.
         try
         {
-            wil::com_ptr<IFileDialog> dialog{};
-
-            if (save)
-            {
-                dialog = wil::CoCreateInstance<IFileSaveDialog>(CLSID_FileSaveDialog, CLSCTX_INPROC_SERVER).query<IFileDialog>();
-            }
-            else
-            {
-                dialog = wil::CoCreateInstance<IFileOpenDialog>(CLSID_FileOpenDialog, CLSCTX_INPROC_SERVER).query<IFileDialog>();
-            }
-
-            FILEOPENDIALOGOPTIONS options{};
-            dialog->GetOptions(&options);
-            options |= FOS_FORCEFILESYSTEM;
-
-            if (folders)
-            {
-                options |= FOS_PICKFOLDERS;
-            }
-
-            dialog->SetOptions(options);
-
-            std::vector<COMDLG_FILTERSPEC> specs{};
-
-            for (auto const& [name, pattern] : filters)
-            {
-                specs.push_back(COMDLG_FILTERSPEC{ name.c_str(), pattern.c_str() });
-            }
-
-            if (!specs.empty())
-            {
-                dialog->SetFileTypes(static_cast<UINT>(specs.size()), specs.data());
-                dialog->SetFileTypeIndex(1);
-            }
-
-            if (save && !defaultName.empty())
-            {
-                dialog->SetFileName(defaultName.c_str());
-
-                auto const extension = std::filesystem::path{ defaultName }.extension().wstring();
-
-                if (extension.size() > 1)
-                {
-                    dialog->SetDefaultExtension(extension.c_str() + 1);
-                }
-            }
-
-            auto folder = startFolder.empty() ? seq::AppSettings::Current().LastFolder() : startFolder;
-
-            if (!FolderIsThere(folder))
-            {
-                folder = DocumentsFolder(L"MIDI Sequences");
-            }
-
-            if (!folder.empty())
-            {
-                wil::com_ptr<IShellItem> start{};
-
-                if (SUCCEEDED(::SHCreateItemFromParsingName(folder.c_str(), nullptr, IID_PPV_ARGS(&start))))
-                {
-                    dialog->SetFolder(start.get());
-                }
-            }
-
-            if (FAILED(dialog->Show(WindowHandle())))
-            {
-                return {};
-            }
-
-            wil::com_ptr<IShellItem> item{};
-
-            if (FAILED(dialog->GetResult(&item)) || item == nullptr)
-            {
-                return {};
-            }
-
-            wil::unique_cotaskmem_string path{};
-
-            if (FAILED(item->GetDisplayName(SIGDN_FILESYSPATH, &path)) || path == nullptr)
-            {
-                return {};
-            }
-
-            return std::wstring{ path.get() };
+            std::wstring path{};
+            auto const root = Content() ? Content().XamlRoot() : nullptr;
+            auto const result = ShowFileDialogInRoot(root, save, defaultName, filters, path, folders, startFolder);
+            return result.IsDone() ? path : std::wstring{};
         }
-        MIDIAPP_CATCH_AND_LOG(L"Unable to show a file dialog.")
-
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+            try
+            {
+                auto result = seq::CommandFailed(L"CommandFailedFileDialog", L"The legacy file dialog host could not be read.");
+                ReportShellDialogResult(result);
+            }
+            MIDIAPP_CATCH_AND_LOG(L"Unable to report a file dialog host failure.")
+        }
         return {};
     }
 
@@ -1748,7 +1713,7 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    void MainWindow::EditTracks(std::wstring const& name, std::function<void(seq::Sequence&)> const& edit)
+    seq::CommandResult MainWindow::EditTracks(std::wstring const& name, std::function<void(seq::Sequence&)> const& edit)
     {
         try
         {
@@ -1757,9 +1722,14 @@ namespace winrt::midisequencer::implementation
 
             seq::ChangeList changes{};
             changes.push_back(TracksChange(std::move(before)));
-            Commit(name, std::move(changes));
+            if (!Commit(name, std::move(changes)))
+            {
+                return seq::CommandFailed(seq::PlacementIdsFailedMessageKey, L"The track edit was refused.");
+            }
+            return seq::CommandDone(name);
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to change the tracks.")
+        return seq::CommandFailed(seq::UnexpectedFailureMessageKey, L"Editing tracks threw.");
     }
 
     _Use_decl_annotations_
@@ -1959,7 +1929,7 @@ namespace winrt::midisequencer::implementation
                 m_roll.ClearSelection();
                 m_selectedPlacement = SIZE_MAX;
                 ClearAutomationSelection();
-                ReleaseMixerControls();
+                ReleaseMixerControls(false);
                 DocumentChanged();
                 RestoreClipSelection(remembered);
             }
@@ -2004,7 +1974,7 @@ namespace winrt::midisequencer::implementation
                 m_roll.ClearSelection();
                 m_selectedPlacement = SIZE_MAX;
                 ClearAutomationSelection();
-                ReleaseMixerControls();
+                ReleaseMixerControls(false);
                 DocumentChanged();
                 RestoreClipSelection(remembered);
             }

@@ -252,10 +252,12 @@ namespace docking::ui
             scopes.push_back(FillScope);
         }
 
+        // A command that handles another key nests; the outer window comes back when it returns.
+        WindowId const outerKeyWindow = m_keyWindow;
         m_keyWindow = window;
-        auto clearKeyWindow = wil::scope_exit([this] { m_keyWindow = NoWindow; });
+        auto restoreKeyWindow = wil::scope_exit([this, outerKeyWindow] { m_keyWindow = outerKeyWindow; });
         auto result = m_options.commands->HandleKey(chord, scopes);
-        clearKeyWindow.reset();
+        restoreKeyWindow.reset();
         bool handled = result != commandkit::KeyResult::NotHandled;
 
         if (handled && (chord.modifiers & commandkit::Alt))

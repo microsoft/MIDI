@@ -49,7 +49,7 @@
     FileMap = @(
         # B: shell and integration
         @{ Stem = '^MainWindow(\.xaml)?$';                                  Family = 'F27'; Owner = 'B'; Pane = 'Shell: toolbar and window'; Names = $true }
-        @{ Stem = '^MainWindow(Dialogs|Plates|KeyRouting|ShellKeys|ShellClose|ShellCommands|ShellMenu|ShellSettings)$'; Family = 'F27'; Owner = 'B'; Pane = 'Shell: window' }
+        @{ Stem = '^MainWindow(Dialogs|Plates|KeyRouting|ShellKeys|ShellClose|ShellCommands|ShellMenu|ShellSettings|ShellDialogs|ShellPanes|ShellEditorClose|ShellShortcuts)$'; Family = 'F27'; Owner = 'B'; Pane = 'Shell: window' }
         @{ Stem = '^(App(\.xaml)?|main)$';                                  Family = 'F27'; Owner = 'B'; Pane = 'Shell: startup' }
         @{ Stem = '^CommandLineOptions$';                                   Family = 'F01'; Owner = 'B'; Pane = 'Shell: startup' }
         @{ Stem = '^NativeTextCommands$';                                  Family = 'F27'; Owner = 'B'; Pane = 'Shell: text command targets' }
@@ -88,6 +88,7 @@
         @{ Stem = '^MainWindowNoteNames$';                                  Family = 'F07'; Owner = 'D'; Pane = 'Settings: Editing and display' }
         @{ Stem = '^(MainWindowStyle|SequencerHostAppearance|AppearanceSettings|AppAppearanceSettings)$'; Family = 'F27'; Owner = 'D'; Pane = 'Settings: Appearance' }
         @{ Stem = '^SequencerSettingsCatalog$';                             Family = 'F27'; Owner = 'D'; Pane = 'Settings' }
+        @{ Stem = '^SequencerShortcuts$';                                   Family = 'F27'; Owner = 'D'; Pane = 'Settings: Keyboard shortcuts' }
         @{ Stem = '^AppSettings$';                                          Family = 'F27'; Owner = 'D'; Pane = 'Settings' }
 
         # E: clip editors
@@ -108,7 +109,7 @@
         # F: mixer, event list and Stage view
         @{ Stem = '^(MainWindow(Mixer|MixerOffset|MixerStrip)|MixerSlots)$'; Family = 'F15'; Owner = 'F'; Pane = 'MIDI Mixer tab' }
         @{ Stem = '^(MainWindowEventList|SequenceEventList)$';              Family = 'F24'; Owner = 'F'; Pane = 'Event list pane' }
-        @{ Stem = '^(MainWindow(Stage|Setlist)|StageView|Setlist)$';        Family = 'F21'; Owner = 'F'; Pane = 'Stage view pane' }
+        @{ Stem = '^(MainWindow(Stage(Pane)?|Setlist)|StageView|Setlist)$';  Family = 'F21'; Owner = 'F'; Pane = 'Stage view pane' }
         @{ Stem = '^(MainWindow(Transpose|Intensity|MuteGroups|LiveTempo|Effects|PerformanceStates|SceneThen|LiveControls)|LiveTranspose|TransposeSteps|Intensity|LiveTempo|MuteGroups|PerformanceEffects|PerformanceStates|SceneThen|LiveControls)$'; Family = 'F20'; Owner = 'F'; Pane = 'MIDI Mixer tab and Stage view pane' }
     )
 
@@ -177,7 +178,8 @@
     # plan puts it on. Names that differ from the getter are listed in Getters.
     SettingRules = @(
         @{ Match = '^(Theme|WindowBackdrop|UseCustomBackgroundColor|BackgroundColorArgb|Style|StyleId)$'; Page = 'Appearance';           Family = 'F27' }
-        @{ Match = '^(AlwaysOnTop|WindowX|WindowY|WindowWidth|WindowHeight|WindowMaximized)$';              Page = 'Window (not a page)';   Family = 'F27' }
+        @{ Match = '^AlwaysOnTop$';                                                                      Page = 'Appearance';           Family = 'F27' }
+        @{ Match = '^(WindowX|WindowY|WindowWidth|WindowHeight|WindowMaximized)$';                          Page = 'Window (not a page)';   Family = 'F27' }
         @{ Match = '^(NoteNames|NoteNamesCustomFlats|ValuesAs|ShowRomanNumerals)$';                         Page = 'Editing and display';   Family = 'F07' }
         @{ Match = '^(ScaleHighlight|ScaleSnap|GhostNotes|RollFollowPlayhead|ShowAsPlayed|HearPatternSteps|HearRollNotes)$'; Page = 'Editing and display'; Family = 'F07' }
         @{ Match = '^(TimelineScrollBar|TimelineScrollBarPlace|BarWidthTenths|SnapTicks|LaunchQuantizeTicks|SlotRecordBars|EditorHeight|HeaderWidth|LauncherWidth|ShowLauncher|ShowMixer)$'; Page = 'Editing and display'; Family = 'F06' }
@@ -262,7 +264,7 @@
         'clipboard.pasteHooktheory' = 'MainWindow::PasteNotesAsync with PasteFormat::Hooktheory calls PasteHooktheoryText without another format fallback'
         'clipboard.pasteChords' = 'MainWindow::PasteChordsAsync with PasteFormat::Chords reads chord clip data or chord names, not Hooktheory data'
         'clipboard.pastePatternSteps' = 'MainWindow::PastePatternLaneSteps uses the captured lane and internal copy through EditPattern and seq::PasteLaneSteps'
-        'clipboard.pasteAsNewPatternLane' = 'MainWindow::PastePatternLaneSteps(asNewLane=true) uses seq::PasteAsNewLane for a captured drum pattern with room'
+        'clipboard.pasteAsNewPatternLane' = 'MainWindow::RunEditCommand uses PastePatternLaneSteps with the captured pattern: add a drum lane if there is room, or preserve the melodic single-lane paste fallback'
         'harmony.keyAndChords' = 'MainWindow::ShowHarmonyRow shows or creates the existing Key and chords row in one undo step'
         'remote.remoteControl' = 'MainWindow::ShowRemoteControlDialog(root, context, complete) checks the captured song before display, then only closing and the captured host; completion follows dismissal, teardown or failure; the wire map stays unchanged'
         'record.recordPerformance' = 'MainWindow::SetRecordPerformance applies the requested state using the existing performance recorder'
@@ -277,5 +279,14 @@
         'app.alwaysOnTop' = 'Alias of settings.alwaysOnTop through RunSettingsCommand(SetAlwaysOnTop)'
         'harmony.romanNumerals' = 'RunSettingsCommand(SetRomanNumerals) calls AppearanceSettingsAdapter::Change with settings.showRomanNumerals, creating a Settings entry rather than a song edit'
         'settings.open' = 'ApplicationCommandShell::Run(ShowSettings) opens or focuses the nonmodal Settings window'
+        'transport.goToStart' = 'MainWindow::SetPosition(0) moves without scrolling; the Go-to-start button scrolls after success'
+        'transport.goToSongEnd' = 'MainWindow::GoToSongEnd uses the existing song-end calculation and GoToTick visibility rule'
+        'transport.stepBarBack' = 'MainWindow::StepBar(false) uses the current meter and previous bar calculation'
+        'transport.stepBarForward' = 'MainWindow::StepBar(true) uses the current meter and next bar calculation'
+        'tempo.loop' = 'MainWindow::SetLoop applies the requested or toggled state through ApplyEngineSettings and refreshes the arrangement without song history'
+        'tempo.tapTempo' = 'MainWindow::TapTempoNow reports timer acceptance; the existing FinishTapTempo commits the completed tempo change'
+        'transport.positionDisplay' = 'MainWindow::ShowPositionEntry(root, context, complete) validates the captured host and song, parses the current meter and reports the actual dialog outcome'
+        'track.addTrack' = 'MainWindow::AddTrack(false, context) uses the captured primary arrangement track for destination and insertion through the existing EditTracks operation'
+        'arrange.deleteSelection' = 'MainWindow::RunEditCommand preserves captured tempo/automation, harmony, meter, notes and placement priority, with document/version checks before the existing deletion helpers'
     }
 }

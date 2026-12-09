@@ -159,7 +159,8 @@ namespace commandkit
         bool LoadOverrides(_In_ std::wstring_view json, _Out_opt_ std::wstring* error = nullptr);
 
         // The same, to and from a UTF-8 file. Loading a file that isn't there clears nothing and
-        // returns true (nobody has changed a shortcut yet).
+        // returns true (nobody has changed a shortcut yet). A file that can't be checked or read
+        // changes nothing and returns false.
         bool SaveOverridesFile(_In_ std::filesystem::path const& path, _Out_opt_ std::wstring* error = nullptr) const;
         bool LoadOverridesFile(_In_ std::filesystem::path const& path, _Out_opt_ std::wstring* error = nullptr);
 

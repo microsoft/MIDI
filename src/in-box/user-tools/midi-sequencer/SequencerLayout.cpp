@@ -85,6 +85,27 @@ namespace midisequencer
     }
 
     _Use_decl_annotations_
+    docking::WindowId FloatPaneSeparately(docking::Layout& layout, docking::PaneId const& pane)
+    {
+        auto const place = layout.Find(pane);
+        if (!place) { return docking::NoWindow; }
+        auto const window = layout.Window(place->window);
+        if (!window) { return docking::NoWindow; }
+        if (!window->isMain && !place->collapsed && layout.Panes(window->id).size() == 1)
+        {
+            return window->id;
+        }
+
+        auto const placement = window->placement;
+        auto const pinned = !window->isMain && window->pinned;
+        if (!layout.Close(pane)) { return docking::NoWindow; }
+        auto const target = layout.AddFloatingWindow(docking::Layout::MakeGroup({ pane }), placement);
+        layout.SetPinned(target, pinned);
+        layout.closedHints.erase(pane);
+        return target;
+    }
+
+    _Use_decl_annotations_
     docking::Layout MakeStoredSequencerLayout(docking::Layout const& layout)
     {
         if (!layout.IsTidy())

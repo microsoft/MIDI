@@ -7,7 +7,7 @@
 
 #pragma once
 
-// The event list: a window of its own, shared by Windows MIDI Sequencer and Windows MIDI Player,
+// The event list: a pane or standalone window, shared by Windows MIDI Sequencer and Windows MIDI Player,
 // that lists every event of a song in time order, like a tracker. It filters by track, channel,
 // type and text, follows playback, jumps playback to a row, and, when the app allows it, edits
 // and deletes events.
@@ -185,6 +185,20 @@ namespace midiapp
             _In_ EventListStrings strings,
             _In_ EventListCallbacks callbacks) noexcept;
 
+        // On the UI thread, create one body per controller. No Window, placement, or chrome.
+        // Retain the controller and reparent the same Content() on that thread (remove it from
+        // its old parent first). Unloading pauses the heartbeat; loading resumes it.
+        winrt::Microsoft::UI::Xaml::FrameworkElement CreateContent(
+            _In_ EventListOptions options,
+            _In_ EventListStrings strings,
+            _In_ EventListCallbacks callbacks) noexcept;
+        winrt::Microsoft::UI::Xaml::FrameworkElement Content() const noexcept { return IsOpen() ? m_root : nullptr; }
+
+        // Before removing the document, destroying the body, or moving an active editor, finish
+        // its edit against the original snapshot. False: leave the pane and document in place.
+        // Queued edits run on the next dispatcher turn. Invalid text remains available to fix.
+        bool TryFinishEdits() noexcept;
+
         // Replaces what the list shows. Keeps the filters, and where the list was scrolled to as
         // near as it can.
         void SetSnapshot(_In_ std::shared_ptr<EventListSnapshot const> snapshot) noexcept;
@@ -198,14 +212,14 @@ namespace midiapp
         void Activate() noexcept;
         void Close() noexcept;
 
-        bool IsOpen() const noexcept { return m_window != nullptr && !m_closing; }
+        bool IsOpen() const noexcept { return m_root != nullptr && !m_closing; }
 
         // A value is being typed in a row, or is about to be saved. The app shouldn't hand in a
         // new snapshot of its own accord until it's done.
-        bool IsEditing() const noexcept { return m_cell.has_value() || m_pendingCell.has_value() || m_queuedCellCommits > 0; }
+        bool IsEditing() const noexcept;
 
     private:
-        void Build() noexcept;
+        HRESULT Build() noexcept;
         void PlaceWindow() noexcept;
         void OnClosed() noexcept;
         void OnTick() noexcept;
@@ -229,7 +243,8 @@ namespace midiapp
         void JumpToSelected() noexcept;
         void DeleteSelected() noexcept;
         void ShowEditStrip() noexcept;
-        void ApplyEditStrip() noexcept;
+        bool ApplyEditStrip() noexcept;
+        bool HasStripDraft() const;
 
         // Typing a value in its row (EventListWindowCells.cpp).
         enum class CellMove : uint8_t
@@ -292,7 +307,7 @@ namespace midiapp
             _In_ EventListEditField const& field) noexcept;
         void CloseCellEditor() noexcept;
         void QueueCellCommit(_In_ CellMove move, _In_ bool quiet) noexcept;
-        void RunCellCommit(_In_ CellCommit commit) noexcept;
+        bool RunCellCommit(_In_ CellCommit commit, _In_ bool finishOnly = false) noexcept;
         void MoveCell(_In_ size_t filteredIndex, _In_ EventListEditField const& field, _In_ CellMove move) noexcept;
         void ShowViewAfterCommit(_In_ double offset, _In_ size_t keepFiltered) noexcept;
         void ShowCellProblem(_In_ winrt::hstring const& problem) noexcept;
@@ -354,6 +369,8 @@ namespace midiapp
         winrt::Microsoft::UI::Xaml::Controls::Grid m_root{ nullptr };
         winrt::Microsoft::UI::Xaml::Controls::ListView m_list{ nullptr };
         winrt::Microsoft::UI::Xaml::Controls::ScrollViewer m_scroller{ nullptr };
+        winrt::Microsoft::UI::Xaml::Controls::ScrollViewer::DirectManipulationStarted_revoker m_manipulationStarted{};
+        winrt::Microsoft::UI::Xaml::Controls::ScrollViewer::ViewChanged_revoker m_viewChanged{};
         winrt::Microsoft::UI::Xaml::Controls::ComboBox m_scopeBox{ nullptr };
         winrt::Microsoft::UI::Xaml::Controls::ComboBox m_trackBox{ nullptr };
         winrt::Microsoft::UI::Xaml::Controls::ComboBox m_channelBox{ nullptr };

@@ -1,0 +1,202 @@
+// Copyright (c) Microsoft Corporation and Contributors.
+// Licensed under the MIT License
+// ============================================================================
+// This is part of Windows MIDI Services
+// Further information: https://aka.ms/midi
+// ============================================================================
+
+#include "pch.h"
+#include "MainWindow.xaml.h"
+#include "SequencerLayout.h"
+#include "SequencerHostAppearance.h"
+
+#include "DockManager.h"
+#include "DockText.h"
+
+namespace winrt::midisequencer::implementation
+{
+    namespace
+    {
+        seq::CommandResult PaneOperationFailed() noexcept
+        {
+            try { return seq::CommandFailed(seq::UnexpectedFailureMessageKey, L"A shell pane operation failed."); }
+            catch (...)
+            {
+                LOG_CAUGHT_EXCEPTION();
+                return seq::CommandResult{ .Status = seq::CommandStatus::Failed };
+            }
+        }
+    }
+
+    bool MainWindow::ShellPanesReady() const noexcept
+    {
+        return !m_closing && m_dockManager != nullptr;
+    }
+
+    _Use_decl_annotations_
+    docking::ui::HostAppearanceCleanup MainWindow::AttachShellHostAppearance(docking::ui::HostAppearanceTarget const& target)
+    {
+        auto release = seq::AttachSequencerAppearance(
+            { RootGrid(), WindowFill(), WindowSurface(), AppTitleBar() },
+            target.isMain, target.window, target.root, target.titleBar, target.backdropLayer);
+        auto rollback = wil::scope_exit([&]() noexcept
+        {
+            try { if (release) { release(); } }
+            MIDIAPP_CATCH_AND_LOG(L"Unable to unwind a shell host's appearance.")
+        });
+        auto const host = winrt::make_weak(target.window);
+        auto const root = winrt::make_weak(target.root);
+        auto const inserted = m_shellHostWindows.emplace(target.id, host).second;
+        THROW_HR_IF(E_UNEXPECTED, !inserted);
+        auto remove = wil::scope_exit([&]() noexcept { m_shellHostWindows.erase(target.id); });
+        docking::ui::HostAppearanceCleanup cleanup = [weak = get_weak(), host, root, id = target.id, release]() mutable noexcept
+        {
+            try
+            {
+                if (auto window = weak.get())
+                {
+                    if (auto content = root.get())
+                    {
+                        auto const xamlRoot = content.XamlRoot();
+                        window->m_shellCommandTargets.ReleaseRoot(xamlRoot);
+                        if (window->m_nativeTextCommands) { window->m_nativeTextCommands->ReleaseRoot(xamlRoot); }
+                    }
+                    auto const found = window->m_shellHostWindows.find(id);
+                    if (found != window->m_shellHostWindows.end() && found->second.get() == host.get())
+                    {
+                        window->m_shellHostWindows.erase(found);
+                    }
+                }
+            }
+            MIDIAPP_CATCH_AND_LOG(L"Unable to retire a shell host.")
+            try { if (auto finish = std::exchange(release, {})) { finish(); } }
+            MIDIAPP_CATCH_AND_LOG(L"Unable to release a shell host's appearance.")
+        };
+        remove.release();
+        rollback.release();
+        return cleanup;
+    }
+
+    _Use_decl_annotations_
+    bool MainWindow::IsShellPaneOpen(std::wstring const& id) const noexcept
+    {
+        try { return ShellPanesReady() && m_dockManager->Current().Contains(id); }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to read a shell pane's open state.")
+        return false;
+    }
+
+    _Use_decl_annotations_
+    xaml::Window MainWindow::ShellPaneWindow(std::wstring const& id) const noexcept
+    {
+        try
+        {
+            auto const manager = m_dockManager;
+            if (!manager || m_closing) { return nullptr; }
+            auto const place = manager->Current().Find(id);
+            auto const host = place ? m_shellHostWindows.find(place->window) : m_shellHostWindows.end();
+            return host != m_shellHostWindows.end() ? host->second.get() : nullptr;
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to find a shell pane's window.")
+        return nullptr;
+    }
+
+    _Use_decl_annotations_
+    seq::CommandResult MainWindow::OpenShellPane(std::wstring const& id) noexcept
+    {
+        try
+        {
+            auto const owner = get_strong();
+            auto const manager = m_dockManager;
+            if (m_closing) { return seq::CommandCanceled(seq::CanceledReason::Closing); }
+            if (!manager || !manager->Pane(id)) { return seq::CommandNotAvailable(L"ShellHostUnavailable"); }
+            m_shellTransitionResult = seq::CommandDone();
+            if (!manager->OpenPane(id))
+            {
+                return m_shellTransitionResult.IsDone() ? seq::CommandNotAvailable(L"ShellHostUnavailable") : m_shellTransitionResult;
+            }
+            if (m_closing || manager != m_dockManager) { return seq::CommandCanceled(seq::CanceledReason::Closing); }
+            if (!m_shellTransitionResult.IsDone()) { return m_shellTransitionResult; }
+            if (!docking::IsPaneShown(manager->Current(), manager->SlidOutPane(), id))
+            {
+                return seq::CommandNotAvailable(L"ShellHostUnavailable");
+            }
+            if (id == L"pane.stage")
+            {
+                // The manager queues its tab focus first. Stage's selected pad gets focus after it.
+                auto const queued = DispatcherQueue().TryEnqueue(winrt::Microsoft::UI::Dispatching::DispatcherQueuePriority::Low,
+                    [weak = get_weak(), expected = std::weak_ptr{ manager }]() noexcept
+                    {
+                        try
+                        {
+                            auto const manager = expected.lock();
+                            if (auto window = weak.get(); manager && window && !window->m_closing && window->m_dockManager == manager)
+                            {
+                                window->FocusStagePane();
+                            }
+                        }
+                        MIDIAPP_CATCH_AND_LOG(L"Unable to reconcile Stage focus.")
+                    });
+                if (!queued)
+                {
+                    MIDIAPP_LOG_WARNING(L"The dispatcher refused Stage focus reconciliation.");
+                    return seq::CommandFailed(seq::UnexpectedFailureMessageKey, L"Stage focus could not be queued.");
+                }
+            }
+            return seq::CommandDone();
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to open a shell pane.")
+        return PaneOperationFailed();
+    }
+
+    _Use_decl_annotations_
+    seq::CommandResult MainWindow::HideShellPane(std::wstring const& id) noexcept
+    {
+        try
+        {
+            auto const owner = get_strong();
+            auto const manager = m_dockManager;
+            if (m_closing) { return seq::CommandCanceled(seq::CanceledReason::Closing); }
+            if (!manager || !manager->Pane(id)) { return seq::CommandNotAvailable(L"ShellHostUnavailable"); }
+            if (!manager->Current().Contains(id)) { return seq::CommandDone(); }
+            m_shellTransitionResult = seq::CommandDone();
+            if (!manager->ClosePane(id))
+            {
+                return m_shellTransitionResult.IsDone() ? seq::CommandNotAvailable(L"ShellHostUnavailable") : m_shellTransitionResult;
+            }
+            return seq::CommandDone();
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to hide a shell pane.")
+        return PaneOperationFailed();
+    }
+
+    _Use_decl_annotations_
+    seq::CommandResult MainWindow::FloatShellPane(std::wstring const& id) noexcept
+    {
+        try
+        {
+            auto const owner = get_strong();
+            auto const manager = m_dockManager;
+            if (m_closing) { return seq::CommandCanceled(seq::CanceledReason::Closing); }
+            if (!manager || !manager->Pane(id)) { return seq::CommandNotAvailable(L"ShellHostUnavailable"); }
+            auto const place = manager->Current().Find(id);
+            if (!place) { return seq::CommandNotAvailable(L"ShellHostUnavailable"); }
+            auto const host = manager->Current().Window(place->window);
+            if (host && !host->isMain && !place->collapsed && manager->Current().Panes(host->id).size() == 1)
+            {
+                return seq::CommandDone();
+            }
+            m_shellTransitionResult = seq::CommandDone();
+            auto const floated = manager->ChangeLayout([&id](docking::Layout& layout)
+            {
+                return seq::FloatPaneSeparately(layout, id) != docking::NoWindow;
+            }, docking::ui::text::Format(L"PaneInOwnWindow", { manager->PaneTitle(id) }), id);
+            if (!floated)
+            {
+                return m_shellTransitionResult.IsDone() ? seq::CommandNotAvailable(L"ShellHostUnavailable") : m_shellTransitionResult;
+            }
+            return seq::CommandDone();
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to float a shell pane.")
+        return PaneOperationFailed();
+    }
+}

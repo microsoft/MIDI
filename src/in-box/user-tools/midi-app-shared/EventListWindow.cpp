@@ -53,25 +53,16 @@ namespace midiapp
         constexpr uint32_t CellCount = 8;
 
         // The window's layout. It holds no words: every word shown is set from the app's resources.
-        constexpr wchar_t LayoutXaml[] = LR"xaml(
+        constexpr wchar_t ChromeXaml[] = LR"xaml(
 <Grid xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
   <Grid.RowDefinitions>
     <RowDefinition Height="32" />
-    <RowDefinition Height="Auto" />
-    <RowDefinition Height="Auto" />
     <RowDefinition Height="*" />
-    <RowDefinition Height="Auto" />
-    <RowDefinition Height="Auto" />
   </Grid.RowDefinitions>
 
-  <Border x:Name="Fill" Grid.RowSpan="6" Background="{ThemeResource ApplicationPageBackgroundThemeBrush}" />
-  <Border x:Name="Tint" Grid.RowSpan="6" Visibility="Collapsed" IsHitTestVisible="False" />
-
-  <Border x:Name="ValueBrushSource" Width="0" Height="0" Background="{ThemeResource AccentTextFillColorPrimaryBrush}" />
-  <Border x:Name="QuietBrushSource" Width="0" Height="0" Background="{ThemeResource TextFillColorTertiaryBrush}" />
-  <Border x:Name="CurrentBrushSource" Width="0" Height="0" Background="{ThemeResource SubtleFillColorSecondaryBrush}" />
-  <Border x:Name="ErrorBrushSource" Width="0" Height="0" Background="{ThemeResource SystemFillColorCriticalBrush}" />
+  <Border x:Name="Fill" Grid.RowSpan="2" Background="{ThemeResource ApplicationPageBackgroundThemeBrush}" />
+  <Border x:Name="Tint" Grid.RowSpan="2" Visibility="Collapsed" IsHitTestVisible="False" />
 
   <Grid x:Name="TitleBar" Grid.Row="0" Height="32" Background="Transparent">
     <Grid.ColumnDefinitions>
@@ -82,8 +73,25 @@ namespace midiapp
     <TextBlock x:Name="Caption" Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                IsHitTestVisible="False" Style="{ThemeResource CaptionTextBlockStyle}" />
   </Grid>
+</Grid>
+)xaml";
 
-  <Grid Grid.Row="1" Margin="10,0,10,8" ColumnSpacing="6">
+        constexpr wchar_t LayoutXaml[] = LR"xaml(
+<Grid xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <Grid.RowDefinitions>
+    <RowDefinition Height="Auto" />
+    <RowDefinition Height="Auto" />
+    <RowDefinition Height="*" />
+    <RowDefinition Height="Auto" />
+    <RowDefinition Height="Auto" />
+  </Grid.RowDefinitions>
+  <Border x:Name="ValueBrushSource" Width="0" Height="0" Background="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+  <Border x:Name="QuietBrushSource" Width="0" Height="0" Background="{ThemeResource TextFillColorTertiaryBrush}" />
+  <Border x:Name="CurrentBrushSource" Width="0" Height="0" Background="{ThemeResource SubtleFillColorSecondaryBrush}" />
+  <Border x:Name="ErrorBrushSource" Width="0" Height="0" Background="{ThemeResource SystemFillColorCriticalBrush}" />
+
+  <Grid Grid.Row="0" Margin="10,0,10,8" ColumnSpacing="6">
     <Grid.ColumnDefinitions>
       <ColumnDefinition Width="Auto" />
       <ColumnDefinition Width="Auto" />
@@ -113,7 +121,7 @@ namespace midiapp
     </ToggleButton>
   </Grid>
 
-  <Grid Grid.Row="2" Margin="12,0,12,6" ColumnSpacing="12">
+  <Grid Grid.Row="1" Margin="12,0,12,6" ColumnSpacing="12">
     <Grid.ColumnDefinitions>
       <ColumnDefinition Width="*" />
       <ColumnDefinition Width="Auto" />
@@ -122,7 +130,7 @@ namespace midiapp
     <TextBlock x:Name="CountText" Grid.Column="1" FontSize="12" VerticalAlignment="Bottom" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
   </Grid>
 
-  <Border Grid.Row="3" Margin="10,0,10,8" CornerRadius="6" BorderThickness="1"
+  <Border Grid.Row="2" Margin="10,0,10,8" CornerRadius="6" BorderThickness="1"
           Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
           BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}">
     <Grid>
@@ -190,7 +198,7 @@ namespace midiapp
     </Grid>
   </Border>
 
-  <Border x:Name="EditStrip" Grid.Row="4" Margin="10,0,10,8" Padding="10,8" CornerRadius="6" BorderThickness="1"
+  <Border x:Name="EditStrip" Grid.Row="3" Margin="10,0,10,8" Padding="10,8" CornerRadius="6" BorderThickness="1"
           Visibility="Collapsed"
           Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
           BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}">
@@ -211,7 +219,7 @@ namespace midiapp
     </Grid>
   </Border>
 
-  <TextBlock x:Name="MessageText" Grid.Row="5" Margin="12,0,12,8" FontSize="12" TextWrapping="Wrap" />
+  <TextBlock x:Name="MessageText" Grid.Row="4" Margin="12,0,12,8" FontSize="12" TextWrapping="Wrap" />
 </Grid>
 )xaml";
 
@@ -511,33 +519,22 @@ namespace midiapp
     {
         try
         {
-            m_options = std::move(options);
-            m_strings = std::move(strings);
-            m_callbacks = std::move(callbacks);
-
-            if (m_options.Settings != nullptr)
+            auto const content = CreateContent(std::move(options), std::move(strings), std::move(callbacks));
+            if (!content)
             {
-                auto const& prefix = m_options.SettingsPrefix;
-                m_follow = m_options.Settings->ReadNamedValue(prefix + L"Follow", 1) != 0;
-                m_showBars = m_options.Settings->ReadNamedValue(prefix + L"ShowBars", 1) != 0;
-                m_filter.Kinds = m_options.Settings->ReadNamedValue(prefix + L"Kinds", AllEventListKinds) & AllEventListKinds;
-
-                if (m_filter.Kinds == 0)
-                {
-                    m_filter.Kinds = AllEventListKinds;
-                }
+                return false;
             }
-
+            auto const chrome = ui::Markup::XamlReader::Load(ChromeXaml).as<uic::Grid>();
+            chrome.FindName(L"Caption").as<uic::TextBlock>().Text(m_strings.Title);
+            uic::Grid::SetRow(content, 1);
+            chrome.Children().Append(content);
             m_window = ui::Window{};
-            m_root = ui::Markup::XamlReader::Load(LayoutXaml).as<uic::Grid>();
-            m_window.Content(m_root);
+            m_window.Content(chrome);
             m_window.Title(m_strings.Title);
-
-            Build();
 
             auto const weak = weak_from_this();
 
-            m_root.Loaded([weak](auto&&, auto&&)
+            chrome.Loaded([weak](wf::IInspectable const& sender, auto&&)
             {
                 auto const self = weak.lock();
 
@@ -551,12 +548,13 @@ namespace midiapp
                     WindowChromeElements elements{};
 
                     elements.Window = self->m_window;
-                    elements.Root = self->m_root;
-                    elements.Fill = self->m_root.FindName(L"Fill").as<ui::UIElement>();
-                    elements.Tint = self->m_root.FindName(L"Tint").as<uic::Border>();
-                    elements.TitleBar = self->m_root.FindName(L"TitleBar").as<ui::UIElement>();
-                    elements.LeftInset = self->m_root.FindName(L"LeftInset").as<uic::ColumnDefinition>();
-                    elements.RightInset = self->m_root.FindName(L"RightInset").as<uic::ColumnDefinition>();
+                    auto const root = sender.as<uic::Grid>();
+                    elements.Root = root;
+                    elements.Fill = root.FindName(L"Fill").as<ui::UIElement>();
+                    elements.Tint = root.FindName(L"Tint").as<uic::Border>();
+                    elements.TitleBar = root.FindName(L"TitleBar").as<ui::UIElement>();
+                    elements.LeftInset = root.FindName(L"LeftInset").as<uic::ColumnDefinition>();
+                    elements.RightInset = root.FindName(L"RightInset").as<uic::ColumnDefinition>();
 
                     self->m_chrome.Initialize(elements, *self->m_options.Settings);
 
@@ -586,8 +584,46 @@ namespace midiapp
             }
 
             PlaceWindow();
+            m_window.Activate();
+            return true;
+        }
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+            Close();
+            return false;
+        }
+    }
 
-            auto const queue = winrt::Microsoft::UI::Dispatching::DispatcherQueue::GetForCurrentThread();
+    _Use_decl_annotations_
+    ui::FrameworkElement EventListWindow::CreateContent(EventListOptions options, EventListStrings strings, EventListCallbacks callbacks) noexcept
+    {
+        if (m_root || m_closing || weak_from_this().expired())
+        {
+            LOG_HR(E_UNEXPECTED);
+            return nullptr;
+        }
+        try
+        {
+            m_options = std::move(options);
+            m_strings = std::move(strings);
+            m_callbacks = std::move(callbacks);
+            if (m_options.Settings != nullptr)
+            {
+                auto const& prefix = m_options.SettingsPrefix;
+                m_follow = m_options.Settings->ReadNamedValue(prefix + L"Follow", 1) != 0;
+                m_showBars = m_options.Settings->ReadNamedValue(prefix + L"ShowBars", 1) != 0;
+                m_filter.Kinds = m_options.Settings->ReadNamedValue(prefix + L"Kinds", AllEventListKinds) & AllEventListKinds;
+                if (m_filter.Kinds == 0)
+                {
+                    m_filter.Kinds = AllEventListKinds;
+                }
+            }
+
+            m_root = ui::Markup::XamlReader::Load(LayoutXaml).as<uic::Grid>();
+            winrt::check_hresult(Build());
+            auto const weak = weak_from_this();
+            auto const queue = m_root.DispatcherQueue();
 
             m_timer = queue.CreateTimer();
             m_timer.Interval(TickInterval);
@@ -595,7 +631,7 @@ namespace midiapp
             {
                 auto const self = weak.lock();
 
-                if (self == nullptr || self->m_closing)
+                if (self == nullptr || self->m_closing || !self->m_root.IsLoaded())
                 {
                     return;
                 }
@@ -614,40 +650,55 @@ namespace midiapp
 
                 self->OnTick();
             });
-            m_timer.Start();
+            m_root.Loaded([weak](auto&&, auto&&)
+            {
+                if (auto self = weak.lock(); self && !self->m_closing)
+                {
+                    self->m_timer.Start();
+                    self->TryPendingCell();
+                }
+            });
+            m_root.Unloaded([weak](auto&&, auto&&)
+            {
+                if (auto self = weak.lock(); self && !self->m_closing)
+                {
+                    self->m_timer.Stop();
+                    self->m_manipulationStarted.revoke();
+                    self->m_viewChanged.revoke();
+                    self->m_scroller = nullptr;
+                }
+            });
 
             m_findTimer = queue.CreateTimer();
             m_findTimer.Interval(FindDelay);
             m_findTimer.IsRepeating(false);
             m_findTimer.Tick([weak](auto&&, auto&&)
             {
-                if (auto const self = weak.lock(); self != nullptr && self->m_findBox != nullptr)
+                if (auto const self = weak.lock(); self != nullptr && !self->m_closing && self->m_findBox != nullptr)
                 {
                     self->m_findText = std::wstring{ self->m_findBox.Text() };
                     self->ApplyFilters();
                 }
             });
 
-            m_window.Activate();
-
-            return true;
+            return m_root;
         }
         catch (...)
         {
             LOG_CAUGHT_EXCEPTION();
+            OnClosed();
         }
 
-        return false;
+        return nullptr;
     }
 
-    void EventListWindow::Build() noexcept
+    HRESULT EventListWindow::Build() noexcept
     {
         try
         {
             auto const find = [this](wchar_t const* name) { return m_root.FindName(name); };
             auto const weak = weak_from_this();
 
-            find(L"Caption").as<uic::TextBlock>().Text(m_strings.Title);
             find(L"HeaderTime").as<uic::TextBlock>().Text(m_strings.ColumnTime);
             find(L"HeaderTrack").as<uic::TextBlock>().Text(m_strings.ColumnTrack);
             find(L"HeaderGroup").as<uic::TextBlock>().Text(m_strings.ColumnGroup);
@@ -783,7 +834,7 @@ namespace midiapp
             uia::AutomationProperties::SetName(m_findBox, m_strings.FindName);
             m_findBox.TextChanged([weak](auto&&, auto&&)
             {
-                if (auto const self = weak.lock(); self != nullptr && self->m_findTimer != nullptr)
+                if (auto const self = weak.lock(); self != nullptr && !self->m_closing && self->m_findTimer != nullptr)
                 {
                     self->m_findTimer.Stop();
                     self->m_findTimer.Start();
@@ -914,14 +965,14 @@ namespace midiapp
             {
                 auto const self = weak.lock();
 
-                if (self == nullptr)
+                if (self == nullptr || self->m_closing)
                 {
                     return;
                 }
 
                 if (auto const scroller = self->ListScroller())
                 {
-                    scroller.DirectManipulationStarted([weak](auto&&, auto&&)
+                    self->m_manipulationStarted = scroller.DirectManipulationStarted(winrt::auto_revoke, [weak](auto&&, auto&&)
                     {
                         if (auto const inner = weak.lock())
                         {
@@ -930,7 +981,7 @@ namespace midiapp
                     });
 
                     // A row being typed in that scrolls out of view saves what was typed.
-                    scroller.ViewChanged([weak](auto&&, uic::ScrollViewerViewChangedEventArgs const& args)
+                    self->m_viewChanged = scroller.ViewChanged(winrt::auto_revoke, [weak](auto&&, uic::ScrollViewerViewChangedEventArgs const& args)
                     {
                         if (auto const inner = weak.lock(); inner != nullptr && !args.IsIntermediate())
                         {
@@ -975,11 +1026,9 @@ namespace midiapp
             m_editStrip.Visibility(m_callbacks.EditFields && m_callbacks.ApplyEdit ? ui::Visibility::Visible : ui::Visibility::Collapsed);
             ShowEditStrip();
             UpdateCount();
+            return S_OK;
         }
-        catch (...)
-        {
-            LOG_CAUGHT_EXCEPTION();
-        }
+        CATCH_RETURN();
     }
 
     void EventListWindow::PlaceWindow() noexcept
@@ -1077,23 +1126,84 @@ namespace midiapp
                 m_findTimer.Stop();
             }
 
-            m_chrome.Shutdown();
+            m_manipulationStarted.revoke();
+            m_viewChanged.revoke();
+            if (m_window)
+            {
+                m_chrome.Shutdown();
+            }
         }
         catch (...)
         {
             LOG_CAUGHT_EXCEPTION();
         }
 
-        if (m_callbacks.Closed)
+        auto closed = std::move(m_callbacks.Closed);
+        m_callbacks = {};
+        m_options.Settings = nullptr;
+        if (closed)
         {
             try
             {
-                m_callbacks.Closed();
+                closed();
             }
             catch (...)
             {
                 LOG_CAUGHT_EXCEPTION();
             }
+        }
+    }
+
+    bool EventListWindow::HasStripDraft() const
+    {
+        return std::any_of(m_editBoxes.begin(), m_editBoxes.end(), [](auto const& field)
+        {
+            return field.second.Text() != field.first.Value;
+        });
+    }
+
+    bool EventListWindow::IsEditing() const noexcept
+    {
+        try
+        {
+            return m_cell.has_value() || m_pendingCell.has_value() || m_queuedCellCommits > 0 || HasStripDraft();
+        }
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+            return true;
+        }
+    }
+
+    bool EventListWindow::TryFinishEdits() noexcept
+    {
+        try
+        {
+            if (m_committingCell || m_queuedCellCommits != 0)
+            {
+                return false;
+            }
+            if (m_cell)
+            {
+                if (HasStripDraft())
+                {
+                    // Applying a cell rebuilds the strip. Don't replace another unsubmitted edit.
+                    return false;
+                }
+                auto const& cell = *m_cell;
+                CellCommit commit{ cell.Id, m_snapshot, cell.RowIndex, cell.Row, cell.Field, std::wstring{ cell.Box.Text() } };
+                if (!RunCellCommit(std::move(commit), true))
+                {
+                    return false;
+                }
+            }
+            // A navigation request has no typed value. It may resume after a non-destructive move.
+            return !HasStripDraft() || ApplyEditStrip();
+        }
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+            return false;
         }
     }
 
@@ -1105,7 +1215,6 @@ namespace midiapp
             {
                 return;
             }
-
             if (auto const presenter = m_window.AppWindow().Presenter().try_as<winrt::Microsoft::UI::Windowing::OverlappedPresenter>();
                 presenter != nullptr && presenter.State() == winrt::Microsoft::UI::Windowing::OverlappedPresenterState::Minimized)
             {
@@ -1179,7 +1288,7 @@ namespace midiapp
             {
                 auto const weak = weak_from_this();
 
-                m_window.DispatcherQueue().TryEnqueue(winrt::Microsoft::UI::Dispatching::DispatcherQueuePriority::Low, [weak, offset]()
+                m_root.DispatcherQueue().TryEnqueue(winrt::Microsoft::UI::Dispatching::DispatcherQueuePriority::Low, [weak, offset]()
                 {
                     auto const self = weak.lock();
 
@@ -1305,7 +1414,7 @@ namespace midiapp
         auto const labels = m_strings.Labels;
         auto const generated = m_strings.Generated;
         auto const counter = m_findGenerationShared;
-        auto const queue = m_window.DispatcherQueue();
+        auto const queue = m_root.DispatcherQueue();
 
         try
         {
@@ -2061,13 +2170,13 @@ namespace midiapp
         }
     }
 
-    void EventListWindow::ApplyEditStrip() noexcept
+    bool EventListWindow::ApplyEditStrip() noexcept
     {
         try
         {
             if (!m_editRow.has_value() || !m_callbacks.ApplyEdit)
             {
-                return;
+                return false;
             }
 
             std::vector<EventListFieldValue> values{};
@@ -2082,17 +2191,19 @@ namespace midiapp
 
             if (values.empty())
             {
-                return;
+                return true;
             }
 
             auto const row = m_editRow.value();
             auto const problem = m_callbacks.ApplyEdit(row, values);
 
             ShowMessage(winrt::hstring{ problem });
+            return problem.empty();
         }
         catch (...)
         {
             LOG_CAUGHT_EXCEPTION();
+            return false;
         }
     }
 

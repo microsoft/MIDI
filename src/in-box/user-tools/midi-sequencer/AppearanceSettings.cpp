@@ -84,7 +84,7 @@ namespace midisequencer
             { AppearanceSetting::MiddleCDefault, L"settings.middleCDefault", L"MiddleCDefaultName", false, MiddleCDefaults },
             { AppearanceSetting::DefaultOutput, L"settings.defaultOutput", L"DefaultOutputHeader", true, {} },
             { AppearanceSetting::ShowAssistant, L"settings.showAssistant", L"AssistantSettingHeader", true, {} },
-            // Window state, an app record like the window's placement. Not on a Settings page.
+            // Window state, an app record like the window's placement, even on a Settings page.
             { AppearanceSetting::AlwaysOnTop, L"settings.alwaysOnTop", L"AlwaysOnTopName", false, {} },
         };
 

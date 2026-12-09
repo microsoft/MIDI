@@ -79,6 +79,56 @@ void SongSwitchTests::EditsMadeWhileTheFileWasReadAreKept()
     VERIFY_ARE_EQUAL(static_cast<int>(StaleReason::VersionChanged), static_cast<int>(result.WhyStale));
 }
 
+void SongSwitchTests::UnfinishedEventListEditVetoesTransition()
+{
+    auto mixerCommitted{ false };
+    auto const result = PrepareSongTransition(
+        []() { return false; },
+        [&]() { mixerCommitted = true; return true; });
+
+    VERIFY_ARE_EQUAL(static_cast<int>(CommandStatus::NotAvailable), static_cast<int>(result.Status));
+    VERIFY_ARE_EQUAL(std::wstring{ L"CommandNotAvailablePendingEventList" }, result.MessageKey);
+    VERIFY_IS_FALSE(mixerCommitted);
+}
+
+void SongSwitchTests::UnfinishedMixerEditVetoesTransition()
+{
+    auto eventListFinished{ false };
+    auto const result = PrepareSongTransition(
+        [&]() { eventListFinished = true; return true; },
+        []() { return false; });
+
+    VERIFY_ARE_EQUAL(static_cast<int>(CommandStatus::NotAvailable), static_cast<int>(result.Status));
+    VERIFY_ARE_EQUAL(std::wstring{ L"CommandNotAvailablePendingMixerOffset" }, result.MessageKey);
+    VERIFY_IS_TRUE(eventListFinished);
+}
+
+void SongSwitchTests::PendingEditsFinishBeforeTheReplacementDecision()
+{
+    SongSwitchRequests opens{};
+    auto const ticket = opens.Start(Open);
+    auto canReplace{ true };
+    std::vector<int> calls{};
+
+    VERIFY_IS_TRUE(opens.Check(ticket, Open, canReplace).IsDone());
+    auto const prepared = PrepareSongTransition(
+        [&]()
+        {
+            calls.push_back(1);
+            canReplace = false;
+            return true;
+        },
+        [&]() { calls.push_back(2); return true; });
+
+    VERIFY_IS_TRUE(prepared.IsDone());
+    VERIFY_ARE_EQUAL(size_t{ 2 }, calls.size());
+    VERIFY_ARE_EQUAL(1, calls[0]);
+    VERIFY_ARE_EQUAL(2, calls[1]);
+    auto const check = opens.Check(ticket, Open, canReplace);
+    VERIFY_ARE_EQUAL(static_cast<int>(CommandStatus::Stale), static_cast<int>(check.Status));
+    VERIFY_ARE_EQUAL(static_cast<int>(StaleReason::VersionChanged), static_cast<int>(check.WhyStale));
+}
+
 void SongSwitchTests::EveryHandlerIsToldInOrder()
 {
     SongReplacedNotifier notifier{};

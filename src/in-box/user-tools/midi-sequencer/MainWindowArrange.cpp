@@ -7,6 +7,7 @@
 
 #include "pch.h"
 #include "MainWindow.xaml.h"
+#include "AppEditCommand.h"
 #include "PixelSnap.h"
 
 #include "GeneratorNames.h"
@@ -2311,10 +2312,23 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    void MainWindow::AddTrack(bool folder) noexcept
+    seq::CommandResult MainWindow::AddTrack(bool folder, std::optional<seq::CommandContext> context) noexcept
     {
         try
         {
+            if (context)
+            {
+                if (m_closing) { return seq::CommandCanceled(seq::CanceledReason::Closing); }
+                auto const stale = seq::CheckPreconditions(m_doc, m_document.Id(), m_version,
+                    { .Document = context->Document, .Version = context->DocumentVersion });
+                if (stale != seq::StaleReason::None) { return seq::CommandStale(stale); }
+                if (!context->Editing) { return seq::CommandNotAvailable(seq::EditTargetMessageKey); }
+            }
+            auto const after = context ? context->Editing->Arrangement.TrackId : m_selectedTrackId;
+            if (!after.empty() && !seq::FindTrack(m_doc, after))
+            {
+                return seq::CommandStale(seq::StaleReason::ObjectGone);
+            }
             auto const stem = std::wstring{ res::GetString(folder ? L"DefaultFolderName" : L"DefaultTrackName") };
             auto track = seq::MakeTrack(m_doc, seq::NextName(m_doc, stem), folder);
             track.Slots.resize(m_doc.Scenes.size());
@@ -2326,7 +2340,7 @@ namespace winrt::midisequencer::implementation
                 seq::EndpointRef endpoint{};
                 uint8_t group{ 0 };
 
-                if (auto const selected = seq::FindTrack(m_doc, m_selectedTrackId); selected != nullptr && !selected->IsFolder && !selected->Destination.Endpoint.IsEmpty())
+                if (auto const selected = seq::FindTrack(m_doc, after); selected != nullptr && !selected->IsFolder && !selected->Destination.Endpoint.IsEmpty())
                 {
                     endpoint = selected->Destination.Endpoint;
                     group = selected->Destination.Group;
@@ -2342,14 +2356,14 @@ namespace winrt::midisequencer::implementation
             }
 
             auto const id = track.Id;
-            auto const after = m_selectedTrackId;
 
-            EditTracks(std::wstring{ res::GetString(folder ? L"UndoAddFolder" : L"UndoAddTrack") }, [&](seq::Sequence& doc)
+            auto result = EditTracks(std::wstring{ res::GetString(folder ? L"UndoAddFolder" : L"UndoAddTrack") }, [&](seq::Sequence& doc)
             {
                 // A new track goes after the selected one; inside a folder that's selected and open,
                 // unless that's deeper than a sequence file keeps.
                 seq::InsertTrackAfter(doc, after, std::move(track));
             });
+            if (!result.IsDone()) { return result; }
 
             SelectTrack(id);
 
@@ -2364,8 +2378,11 @@ namespace winrt::midisequencer::implementation
                     InvalidateLaunchers();
                 }
             }
+            result.CreatedIds.push_back(id);
+            return result;
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to add a track.")
+        return seq::CommandFailed(seq::UnexpectedFailureMessageKey, L"Adding a track threw.");
     }
 
     _Use_decl_annotations_
@@ -2442,7 +2459,7 @@ namespace winrt::midisequencer::implementation
     _Use_decl_annotations_
     void MainWindow::OnAddTrackClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
     {
-        AddTrack(false);
+        InvokeApplicationCommand(L"track.addTrack", commandkit::Source::Button);
     }
 
     _Use_decl_annotations_
@@ -3244,7 +3261,7 @@ namespace winrt::midisequencer::implementation
             }
             else if (m_editorCanvas != nullptr)
             {
-                ShowMixer(false);
+                if (!ShellPanesReady()) { ShowMixer(false); }
                 m_editorCanvas.Focus(xaml::FocusState::Programmatic);
             }
 
@@ -3357,7 +3374,7 @@ namespace winrt::midisequencer::implementation
                         s->ShowMessage(res::GetString(stale.MessageKey));
                         return;
                     }
-                    s->ShowMixer(false);
+                    if (!s->ShellPanesReady()) { s->ShowMixer(false); }
                     s->OpenClipInEditor(clipId, trackId, placementId);
                 }
             }
@@ -4592,7 +4609,14 @@ namespace winrt::midisequencer::implementation
         else
         {
             add(res::GetString(L"MenuLaunchClip"), L"\uE768", [weak, trackId, scene]() { if (auto s = weak.get()) { s->LaunchSlot(trackId, scene); } });
-            add(res::GetString(L"MenuEditClip"), L"\uE70F", [weak, trackId, clipId]() { if (auto s = weak.get()) { s->ShowMixer(false); s->OpenClipInEditor(clipId, trackId); } });
+            add(res::GetString(L"MenuEditClip"), L"\uE70F", [weak, trackId, clipId]()
+            {
+                if (auto s = weak.get())
+                {
+                    if (!s->ShellPanesReady()) { s->ShowMixer(false); }
+                    s->OpenClipInEditor(clipId, trackId);
+                }
+            });
             add(res::GetString(L"MenuRenameClip"), L"\uE8AC", [weak, clipId]() { if (auto s = weak.get()) { s->RenameClip(clipId); } });
             add(res::GetString(L"MenuPlaceOnTimeline"), L"\uE8A5", [weak, trackId, scene]() { if (auto s = weak.get()) { s->PlaceSlotClipOnTimeline(trackId, scene); } });
             menu.Items().Append(controls::MenuFlyoutSeparator{});
@@ -4609,65 +4633,6 @@ namespace winrt::midisequencer::implementation
     _Use_decl_annotations_
     void MainWindow::ShowTextPrompt(winrt::hstring const& title, winrt::hstring const& initial, std::function<void(std::wstring const&)> done)
     {
-        [](winrt::com_ptr<MainWindow> strong, winrt::hstring title, winrt::hstring initial, std::function<void(std::wstring const&)> done) -> winrt::fire_and_forget
-        {
-            try
-            {
-                // Every answer names or sets something in the song that was open when it was asked.
-                auto const song = strong->m_document.Id();
-
-                controls::TextBox box{};
-                box.Text(initial);
-                box.SelectAll();
-                box.MinWidth(280);
-                automation::AutomationProperties::SetName(box, title);
-
-                controls::ContentDialog dialog{};
-                dialog.XamlRoot(strong->Content().XamlRoot());
-                dialog.Title(winrt::box_value(title));
-                dialog.Content(box);
-                dialog.PrimaryButtonText(res::GetString(L"DialogOk"));
-                dialog.CloseButtonText(res::GetString(L"DialogCancel"));
-                dialog.DefaultButton(controls::ContentDialogButton::Primary);
-                dialog.RequestedTheme(strong->RootGrid().ActualTheme());
-
-                // Enter accepts. Hide reports None, the same as Escape, so Enter says so first.
-                auto const accepted = std::make_shared<bool>(false);
-
-                box.KeyDown([accepted, weak = winrt::make_weak(dialog)](auto&&, input::KeyRoutedEventArgs const& args)
-                {
-                    if (args.Key() == winrt::Windows::System::VirtualKey::Enter)
-                    {
-                        *accepted = true;
-                        args.Handled(true);
-
-                        if (auto d = weak.get())
-                        {
-                            d.Hide();
-                        }
-                    }
-                });
-
-                auto const result = co_await dialog.ShowAsync();
-
-                if (result == controls::ContentDialogResult::Primary)
-                {
-                    *accepted = true;
-                }
-
-                std::wstring text{ box.Text() };
-
-                // Trim, so "  Verse " is "Verse".
-                auto const first = text.find_first_not_of(L" \t");
-                auto const last = text.find_last_not_of(L" \t");
-                text = first == std::wstring::npos ? std::wstring{} : text.substr(first, last - first + 1);
-
-                if (*accepted && done && strong->StillApplies(L"app.promptText", seq::EditPreconditions{ .Document = song }))
-                {
-                    done(text);
-                }
-            }
-            MIDIAPP_CATCH_AND_LOG(L"Unable to ask for text.")
-        }(get_strong(), title, initial, std::move(done));
+        ShowTextPromptInRoot(Content() ? Content().XamlRoot() : nullptr, title, initial, std::move(done));
     }
 }

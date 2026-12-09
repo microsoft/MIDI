@@ -90,6 +90,61 @@ namespace winrt::midisequencer::implementation
 
     // ---------------------------------------------------------------- showing it
 
+    xaml::FrameworkElement MainWindow::CreateMixerPane()
+    {
+        auto const panel = MixerPanel();
+        auto const legacy = EditorPanel();
+        uint32_t index{};
+        if (legacy.Children().IndexOf(panel, index))
+        {
+            legacy.Children().RemoveAt(index);
+            controls::Grid::SetRowSpan(panel, 1);
+            panel.LosingFocus([weak = get_weak()](auto&&, input::LosingFocusEventArgs const& args)
+            {
+                try
+                {
+                    if (auto strong = weak.get())
+                    {
+                        for (auto node = args.NewFocusedElement().try_as<xaml::DependencyObject>(); node;
+                            node = media::VisualTreeHelper::GetParent(node))
+                        {
+                            if (node == strong->MixerPanel()) { return; }
+                        }
+                        strong->ReleaseMixerControls();
+                    }
+                }
+                MIDIAPP_CATCH_AND_LOG(L"Unable to release Mixer controls when focus leaves.")
+            });
+        }
+        if (panel.Parent() || media::VisualTreeHelper::GetParent(panel))
+        {
+            throw winrt::hresult_illegal_method_call();
+        }
+        SetMixerPaneShown(true);
+        return panel;
+    }
+
+    _Use_decl_annotations_
+    void MainWindow::SetMixerPaneShown(bool show) noexcept
+    {
+        try
+        {
+            if (!show)
+            {
+                CommitMixerEdit();
+                ReleaseMixerControls();
+            }
+            MixerPanel().Visibility(show ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
+            MixerToggle().IsChecked(show);
+            if (show)
+            {
+                if (MixerStrips().Children().Size() == 0) { RebuildMixer(); }
+                else { RefreshMixer(); }
+            }
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to update the Mixer pane.")
+    }
+
     bool MainWindow::MixerShown() noexcept
     {
         try
@@ -98,6 +153,7 @@ namespace winrt::midisequencer::implementation
         }
         catch (...)
         {
+            LOG_CAUGHT_EXCEPTION();
             return false;
         }
     }
@@ -107,6 +163,16 @@ namespace winrt::midisequencer::implementation
     {
         try
         {
+            if (ShellPanesReady())
+            {
+                auto result = show ? OpenShellPane(L"pane.mixer") : HideShellPane(L"pane.mixer");
+                if (!result.IsDone())
+                {
+                    MixerToggle().IsChecked(IsShellPaneOpen(L"pane.mixer"));
+                    ReportShellDialogResult(result);
+                }
+                return;
+            }
             if (!show)
             {
                 CommitMixerEdit();
@@ -127,6 +193,7 @@ namespace winrt::midisequencer::implementation
             }
             else
             {
+                ReleaseMixerControls();
                 MixerStrips().Children().Clear();
                 m_mixerControls.clear();
                 m_mixerTrackIds.clear();
@@ -173,6 +240,7 @@ namespace winrt::midisequencer::implementation
                 });
             }
 
+            ReleaseMixerControls();
             MixerStrips().Children().Clear();
             m_mixerControls.clear();
             m_mixerTrackIds.clear();
@@ -719,11 +787,23 @@ namespace winrt::midisequencer::implementation
         }
     }
 
-    void MainWindow::ReleaseMixerControls() noexcept
+    _Use_decl_annotations_
+    void MainWindow::ReleaseMixerControls(bool cancelPhysical) noexcept
     {
-        for (auto& control : m_mixerControls)
+        try
         {
-            control.TouchedAt = std::chrono::steady_clock::time_point{};
+            for (auto& control : m_mixerControls)
+            {
+                control.TouchedAt = {};
+                if (cancelPhysical && control.Slider) { control.Slider.ReleasePointerCaptures(); }
+            }
+            if (!cancelPhysical) { return; }
+            for (auto const& view : m_intensityViews)
+            {
+                if (!view.Stage && view.Slider) { view.Slider.ReleasePointerCaptures(); }
+            }
+            ReleaseHeldMuteSolo(seq::MomentarySource::Mixer);
         }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to release the Mixer controls.")
     }
 }

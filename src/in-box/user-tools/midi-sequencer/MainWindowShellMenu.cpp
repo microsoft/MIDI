@@ -211,14 +211,20 @@ namespace winrt::midisequencer::implementation
             L"clipboard.pasteMessages", L"clipboard.pasteHooktheory", L"clipboard.pasteChords",
             L"clipboard.pastePatternSteps", L"clipboard.pasteAsNewPatternLane" });
         edit.Items().Append(paste);
+        addItems(edit.Items(), { L"", L"settings.open" });
 
         auto const sequence = addMenu(L"CommandGroupSequence", L"menu.sequence@menu.main", L"ShellSequenceAccessKey");
-        addItems(sequence.Items(), { L"transport.playStop", L"transport.stop", L"record.record", L"record.capture",
-            L"", L"harmony.keyAndChords", L"record.recordPerformance", L"provenance.sequenceInfo" });
+        addItems(sequence.Items(), { L"harmony.keyAndChords", L"remote.remoteControl",
+            L"record.recordPerformance", L"provenance.sequenceInfo", L"" });
+        controls::MenuFlyoutSubItem transport{};
+        transport.Text(::midisequencer::resources::GetString(L"CommandGroupTransport"));
+        xaml::Automation::AutomationProperties::SetAutomationId(transport, L"menu.transport@menu.main");
+        addItems(transport.Items(), { L"transport.playStop", L"transport.stop", L"record.record", L"record.capture" });
+        sequence.Items().Append(transport);
         auto const studio = addMenu(L"CommandGroupStudio", L"menu.studio@menu.main", L"ShellStudioAccessKey");
-        addItems(studio.Items(), { L"studio.setup", L"clock.clock", L"remote.remoteControl" });
+        addItems(studio.Items(), { L"studio.setup", L"clock.clock" });
         auto const view = addMenu(L"CommandGroupView", L"menu.view@menu.main", L"ShellViewAccessKey");
-        addItems(view.Items(), { L"app.alwaysOnTop", L"harmony.romanNumerals", L"", L"settings.open" });
+        addItems(view.Items(), { L"app.alwaysOnTop", L"harmony.romanNumerals" });
         auto const help = addMenu(L"CommandGroupHelp", L"menu.help@menu.main", L"ShellHelpAccessKey");
         addItems(help.Items(), { L"app.onlineHelp", L"app.about" });
 

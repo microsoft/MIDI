@@ -222,7 +222,7 @@ namespace midiapp
     {
         try
         {
-            if (!m_pendingCell.has_value() || m_closing)
+            if (!m_pendingCell.has_value() || m_closing || !m_root.IsLoaded())
             {
                 return;
             }
@@ -280,7 +280,7 @@ namespace midiapp
 
             auto const weak = weak_from_this();
 
-            if (!m_window.DispatcherQueue().TryEnqueue(winrt::Microsoft::UI::Dispatching::DispatcherQueuePriority::Low, [weak]()
+            if (!m_root.DispatcherQueue().TryEnqueue(winrt::Microsoft::UI::Dispatching::DispatcherQueuePriority::Low, [weak]()
             {
                 if (auto const self = weak.lock())
                 {
@@ -495,7 +495,7 @@ namespace midiapp
     {
         try
         {
-            if (!m_cell.has_value() || m_cell->CommitQueued || m_window == nullptr)
+            if (!m_cell.has_value() || m_cell->CommitQueued || !IsOpen())
             {
                 return;
             }
@@ -518,7 +518,7 @@ namespace midiapp
             cell.CommitQueued = true;
             ++m_queuedCellCommits;
 
-            if (!m_window.DispatcherQueue().TryEnqueue([weak, commit = std::move(commit)]() mutable
+            if (!m_root.DispatcherQueue().TryEnqueue([weak, commit = std::move(commit)]() mutable
             {
                 if (auto const self = weak.lock())
                 {
@@ -537,7 +537,7 @@ namespace midiapp
     }
 
     _Use_decl_annotations_
-    void EventListWindow::RunCellCommit(CellCommit commit) noexcept
+    bool EventListWindow::RunCellCommit(CellCommit commit, bool finishOnly) noexcept
     {
         try
         {
@@ -548,7 +548,7 @@ namespace midiapp
 
             if (m_closing)
             {
-                return;
+                return false;
             }
 
             auto const isOpen = [this, id = commit.Id]() { return m_cell.has_value() && m_cell->Id == id; };
@@ -583,7 +583,7 @@ namespace midiapp
                     ShowMessage(m_strings.EditStale);
                 }
 
-                return;
+                return !changed;
             }
 
             if (!changed)
@@ -595,7 +595,7 @@ namespace midiapp
                     CloseCellEditor();
                 }
 
-                if (!commit.Quiet && filteredIndex != SIZE_MAX)
+                if (!finishOnly && !commit.Quiet && filteredIndex != SIZE_MAX)
                 {
                     ShowMessage({});
 
@@ -609,7 +609,7 @@ namespace midiapp
                     }
                 }
 
-                return;
+                return true;
             }
 
             auto const scroller = ListScroller();
@@ -641,7 +641,7 @@ namespace midiapp
                 if (!replaced && !commit.Quiet && isOpen())
                 {
                     ShowCellProblem(winrt::hstring{ problem });
-                    return;
+                    return false;
                 }
 
                 CloseCellEditor();
@@ -651,7 +651,7 @@ namespace midiapp
                     ShowViewAfterCommit(offset, SIZE_MAX);
                 }
 
-                return;
+                return false;
             }
 
             ShowMessage({});
@@ -666,15 +666,15 @@ namespace midiapp
                 ShowViewAfterCommit(offset, commit.Quiet ? SIZE_MAX : target);
             }
 
-            if (commit.Quiet)
+            if (finishOnly || commit.Quiet)
             {
-                return;
+                return true;
             }
 
             if (target == SIZE_MAX)
             {
                 m_list.Focus(ui::FocusState::Keyboard);
-                return;
+                return true;
             }
 
             if (commit.Move == CellMove::None)
@@ -685,11 +685,13 @@ namespace midiapp
             {
                 MoveCell(target, commit.Field, commit.Move);
             }
+            return true;
         }
         catch (...)
         {
             m_committingCell = false;
             LOG_CAUGHT_EXCEPTION();
+            return false;
         }
     }
 

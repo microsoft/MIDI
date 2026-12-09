@@ -146,6 +146,13 @@ namespace winrt::midisequencer::implementation
                 return;
             }
 
+            auto prepared = PrepareSongTransition();
+            if (!prepared.IsDone())
+            {
+                complete(std::move(prepared));
+                return;
+            }
+
             if (CanReplaceDocument())
             {
                 OpenFileAsync(path, complete);

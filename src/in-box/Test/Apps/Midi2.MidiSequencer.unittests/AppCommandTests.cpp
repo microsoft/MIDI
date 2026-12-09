@@ -658,7 +658,7 @@ void AppCommandTests::ShellCommandsWaitForTheirRealCompletion()
     host.Current.Focus = FocusedPart::Text;
     auto reportedFailure = CommandFailed(L"CommandFailedSequenceInfo", L"The commit refusal was already shown.");
     reportedFailure.MessageShown = true;
-    for (auto const id : { L"file.closeWindow", L"remote.remoteControl", L"provenance.sequenceInfo", L"settings.open", L"studio.setup" })
+    for (auto const id : { L"file.closeWindow", L"remote.remoteControl", L"provenance.sequenceInfo", L"settings.open", L"studio.setup", L"transport.positionDisplay" })
     {
         for (auto const& result : { CommandCanceled(CanceledReason::Person), CommandCanceled(CanceledReason::Closing),
             CommandStale(StaleReason::ObjectGone), CommandStale(StaleReason::DocumentChanged), CommandStale(StaleReason::VersionChanged),
@@ -1019,8 +1019,24 @@ void AppCommandTests::PatternPasteKeepsItsExistingFallback()
     VERIFY_IS_TRUE(EditCommandEnablement(ApplicationCommand::Paste, context).Enabled);
     VERIFY_IS_TRUE(EditCommandEnablement(ApplicationCommand::PastePatternSteps, context).Enabled);
     VERIFY_IS_FALSE(EditCommandEnablement(ApplicationCommand::PasteAsNewPatternLane, context).Enabled);
+    edit->PatternIsMelodic = true;
+    VERIFY_IS_TRUE(EditCommandEnablement(ApplicationCommand::PasteAsNewPatternLane, context).Enabled);
+    edit->PatternIsMelodic = false;
     edit->PatternCanAddLane = true;
     VERIFY_IS_TRUE(EditCommandEnablement(ApplicationCommand::PasteAsNewPatternLane, context).Enabled);
+    for (auto const focus : { FocusedPart::Other, FocusedPart::Timeline, FocusedPart::ClipEditor, FocusedPart::Text })
+    {
+        context.Focus = focus;
+        VERIFY_IS_FALSE(EditCommandEnablement(ApplicationCommand::PasteAsNewPatternLane, context).Enabled);
+    }
+    context.Focus = FocusedPart::PatternEditor;
+    auto const editor = context.Editor;
+    context.Editor.reset();
+    VERIFY_IS_FALSE(EditCommandEnablement(ApplicationCommand::PasteAsNewPatternLane, context).Enabled);
+    context.Editor = editor;
+    edit->HasPatternCopy = false;
+    VERIFY_IS_FALSE(EditCommandEnablement(ApplicationCommand::PasteAsNewPatternLane, context).Enabled);
+    edit->HasPatternCopy = true;
     clipboard->Changed = true;
     VERIFY_IS_TRUE(EditCommandEnablement(ApplicationCommand::PastePatternSteps, context).Enabled);
     edit->PatternLaneId.clear();
@@ -1205,6 +1221,20 @@ void AppCommandTests::RegisteredKeysUseEnablementAndOverrides()
     commandkit::CommandRegistry registry{};
     AppCommandBindings bindings{ registry, host.Callbacks() };
     VERIFY_IS_TRUE(bindings.Register().IsDone());
+
+    auto const conflicts = registry.FindConflicts();
+    for (auto const id : { L"edit.undo", L"edit.redo", L"edit.cut", L"edit.copy", L"edit.paste" })
+    {
+        VERIFY_IS_FALSE(std::any_of(conflicts.begin(), conflicts.end(), [id](auto const& conflict)
+        {
+            return conflict.kind == commandkit::Conflict::Kind::Expected && conflict.commandId == id;
+        }));
+    }
+    VERIFY_IS_TRUE(std::any_of(conflicts.begin(), conflicts.end(), [](auto const& conflict)
+    {
+        return conflict.kind == commandkit::Conflict::Kind::Expected && conflict.commandId == L"transport.playStop";
+    }));
+
     VERIFY_IS_TRUE(registry.HandleKey({ 'Z', commandkit::Ctrl }, {}) == commandkit::KeyResult::Handled);
     VERIFY_IS_TRUE(host.Requests.back().Operation == ApplicationCommand::Undo);
 
@@ -1218,6 +1248,166 @@ void AppCommandTests::RegisteredKeysUseEnablementAndOverrides()
     VERIFY_IS_TRUE(registry.HandleKey({ 'U', commandkit::Ctrl }, {}) == commandkit::KeyResult::Handled);
     VERIFY_ARE_EQUAL(size_t{ 2 }, host.Requests.size());
     VERIFY_IS_TRUE(host.Requests.back().Operation == ApplicationCommand::Undo);
+}
+
+void AppCommandTests::DocumentedKeysUseOnlyEffectiveBindings()
+{
+    struct Binding
+    {
+        wchar_t const* Id;
+        commandkit::KeyChord Key;
+        ApplicationCommand Operation;
+    };
+    Binding const keys[]{
+        { L"transport.goToStart", { 0x24, commandkit::None }, ApplicationCommand::GoToStart },
+        { L"transport.goToSongEnd", { 0x23, commandkit::None }, ApplicationCommand::GoToSongEnd },
+        { L"transport.stepBarBack", { 0x21, commandkit::None }, ApplicationCommand::StepBarBack },
+        { L"transport.stepBarForward", { 0x22, commandkit::None }, ApplicationCommand::StepBarForward },
+        { L"tempo.loop", { 'L', commandkit::None }, ApplicationCommand::SetLoop },
+        { L"tempo.tapTempo", { 'T', commandkit::None }, ApplicationCommand::TapTempo },
+        { L"transport.positionDisplay", { 'G', commandkit::Ctrl }, ApplicationCommand::ShowPositionEntry },
+        { L"track.addTrack", { 'T', commandkit::Ctrl }, ApplicationCommand::AddTrack },
+        { L"arrange.deleteSelection", { 0x2e, commandkit::None }, ApplicationCommand::DeleteArrangementSelection },
+        { L"edit.duplicate", { 'D', commandkit::Ctrl }, ApplicationCommand::Duplicate },
+        { L"clipboard.pasteAsNewPatternLane", { 'V', commandkit::Ctrl | commandkit::Shift }, ApplicationCommand::PasteAsNewPatternLane },
+    };
+    commandkit::KeyChord const replacement{ 'J', commandkit::Ctrl | commandkit::Alt };
+    for (auto const& binding : keys)
+    {
+        CommandHost host{};
+        host.Current.Editor = EditorContext{ Open, L"k", L"b", 3 };
+        auto editing = std::make_shared<EditCommandContext>();
+        editing->HasSelections = true;
+        editing->Arrangement.TrackId = L"a";
+        editing->PatternLaneId = L"lane";
+        editing->HasPatternCopy = editing->PatternCanAddLane = true;
+        if (binding.Operation == ApplicationCommand::PasteAsNewPatternLane)
+        {
+            host.Current.Focus = FocusedPart::PatternEditor;
+        }
+        host.Current.Editing = editing;
+        commandkit::CommandRegistry registry{};
+        auto callbacks = host.Callbacks();
+        callbacks.Enablement = [&host](ApplicationCommand operation, CommandContext const& context)
+        {
+            return host.Available.Enabled && operation == ApplicationCommand::PasteAsNewPatternLane ?
+                EditCommandEnablement(operation, context) : host.Available;
+        };
+        AppCommandBindings bindings{ registry, std::move(callbacks) };
+        bindings.SetShellCallbacks({
+            .Enablement = [&host](ApplicationCommand, CommandContext const&) { return host.Available; },
+            .Run = [&host](ApplicationCommandRequest request, CommandCompletion complete)
+            {
+                host.Requests.push_back(std::move(request));
+                complete(CommandDone());
+            },
+        });
+        VERIFY_IS_TRUE(bindings.Register().IsDone());
+        VERIFY_IS_TRUE(registry.HandleKey(binding.Key, {}) == commandkit::KeyResult::Handled);
+        VERIFY_ARE_EQUAL(size_t{ 1 }, host.Requests.size());
+        VERIFY_IS_TRUE(host.Requests.back().Operation == binding.Operation);
+        VERIFY_IS_TRUE(host.Requests.back().Context.Editor == host.Current.Editor);
+        VERIFY_ARE_EQUAL(std::wstring{ L"a" }, host.Requests.back().Context.Editing->Arrangement.TrackId);
+
+        host.Available = { false, EditTargetMessageKey };
+        VERIFY_IS_TRUE(registry.HandleKey(binding.Key, {}) == commandkit::KeyResult::NotHandled);
+        VERIFY_ARE_EQUAL(size_t{ 1 }, host.Requests.size());
+        host.Available = {};
+
+        registry.SetOverride(binding.Id, { commandkit::Shortcut{ { replacement } } });
+        VERIFY_IS_TRUE(registry.HandleKey(binding.Key, {}) == commandkit::KeyResult::NotHandled);
+        VERIFY_IS_TRUE(registry.HandleKey(replacement, {}) == commandkit::KeyResult::Handled);
+        VERIFY_ARE_EQUAL(size_t{ 2 }, host.Requests.size());
+        VERIFY_IS_TRUE(host.Requests.back().Operation == binding.Operation);
+        VERIFY_IS_TRUE(host.Requests.back().Context.Editor == host.Current.Editor);
+        if (binding.Operation == ApplicationCommand::PasteAsNewPatternLane)
+        {
+            for (auto const focus : { FocusedPart::Other, FocusedPart::Timeline, FocusedPart::ClipEditor, FocusedPart::Text })
+            {
+                host.Current.Focus = focus;
+                VERIFY_IS_TRUE(registry.HandleKey(replacement, {}) == commandkit::KeyResult::NotHandled);
+                VERIFY_ARE_EQUAL(size_t{ 2 }, host.Requests.size());
+            }
+            host.Current.Focus = FocusedPart::PatternEditor;
+        }
+
+        registry.SetOverride(binding.Id, {});
+        VERIFY_IS_TRUE(registry.HandleKey(binding.Key, {}) == commandkit::KeyResult::NotHandled);
+        VERIFY_IS_TRUE(registry.HandleKey(replacement, {}) == commandkit::KeyResult::NotHandled);
+        VERIFY_IS_TRUE(registry.HandleKey({ 'A', commandkit::Ctrl }, {}) == commandkit::KeyResult::NotHandled);
+        VERIFY_ARE_EQUAL(size_t{ 2 }, host.Requests.size());
+    }
+}
+
+void AppCommandTests::ArrangementDeleteKeepsItsCapturedPriority()
+{
+    auto context = WithSong();
+    context.Editor = EditorContext{ Open, L"k", L"a", 1 };
+    context.Selection.Placements.push_back({ Open, 1 });
+    auto edit = std::make_shared<EditCommandContext>();
+    edit->HasSelections = edit->NotesEditable = true;
+    edit->SelectedNoteCount = 1;
+    edit->Arrangement = { .TrackId = L"a", .LaneOwnerId = L"a", .LaneId = L"volume",
+        .LanePoint = 2, .TempoPoint = 1, .Chord = 0, .Key = 0, .Meter = 1 };
+    context.Editing = edit;
+    VERIFY_IS_TRUE(ArrangementDeleteTargetOf(context) == ArrangementDeleteTarget::Tempo);
+    edit->Arrangement.TempoPoint = 0;
+    VERIFY_IS_FALSE(EditCommandEnablement(ApplicationCommand::DeleteArrangementSelection, context).Enabled);
+    VERIFY_IS_TRUE(ArrangementDeleteTargetOf(context) == ArrangementDeleteTarget::Tempo);
+    edit->Arrangement.TempoPoint = SIZE_MAX;
+    VERIFY_IS_TRUE(ArrangementDeleteTargetOf(context) == ArrangementDeleteTarget::Automation);
+    edit->Arrangement.LanePoint = SIZE_MAX;
+    VERIFY_IS_TRUE(ArrangementDeleteTargetOf(context) == ArrangementDeleteTarget::Harmony);
+    edit->Arrangement.Chord = SIZE_MAX;
+    VERIFY_IS_TRUE(ArrangementDeleteTargetOf(context) == ArrangementDeleteTarget::Harmony);
+    edit->Arrangement.Key = SIZE_MAX;
+    VERIFY_IS_TRUE(ArrangementDeleteTargetOf(context) == ArrangementDeleteTarget::Meter);
+    edit->Arrangement.Meter = 0;
+    VERIFY_IS_FALSE(EditCommandEnablement(ApplicationCommand::DeleteArrangementSelection, context).Enabled);
+    edit->Arrangement.Meter = SIZE_MAX;
+    VERIFY_IS_TRUE(ArrangementDeleteTargetOf(context) == ArrangementDeleteTarget::Notes);
+    edit->NotesEditable = false;
+    VERIFY_IS_FALSE(EditCommandEnablement(ApplicationCommand::DeleteArrangementSelection, context).Enabled);
+    VERIFY_IS_TRUE(ArrangementDeleteTargetOf(context) == ArrangementDeleteTarget::Notes);
+    edit->NotesEditable = true;
+    edit->SelectedNotesEditor = context.Editor;
+    context.Editor.reset();
+    context.Focus = FocusedPart::Timeline;
+    VERIFY_IS_TRUE(ArrangementDeleteTargetOf(context) == ArrangementDeleteTarget::Notes);
+    VERIFY_IS_TRUE(EditCommandEnablement(ApplicationCommand::DeleteArrangementSelection, context).Enabled);
+    VERIFY_IS_NOT_NULL(SelectedNotesEditorOf(context));
+    VERIFY_IS_TRUE(*SelectedNotesEditorOf(context) == *edit->SelectedNotesEditor);
+    auto applied = context;
+    applied.Editor = *SelectedNotesEditorOf(context);
+    PlacementIdSource ids{};
+    auto const song = Song(ids);
+    VERIFY_IS_TRUE(CheckEditCommandTarget(song, Open, applied.DocumentVersion, applied, true) == StaleReason::None);
+    context.Editor = EditorContext{ Open, L"different", L"a", 1 };
+    VERIFY_IS_NULL(SelectedNotesEditorOf(context));
+    VERIFY_IS_FALSE(EditCommandEnablement(ApplicationCommand::DeleteArrangementSelection, context).Enabled);
+    context.Editor.reset();
+    edit->SelectedNotesEditor.reset();
+    VERIFY_IS_TRUE(ArrangementDeleteTargetOf(context) == ArrangementDeleteTarget::Notes);
+    VERIFY_IS_FALSE(EditCommandEnablement(ApplicationCommand::DeleteArrangementSelection, context).Enabled);
+    edit->SelectedNoteCount = 0;
+    VERIFY_IS_TRUE(ArrangementDeleteTargetOf(context) == ArrangementDeleteTarget::Placements);
+    VERIFY_IS_TRUE(EditCommandEnablement(ApplicationCommand::DeleteArrangementSelection, context).Enabled);
+
+    for (auto const focus : { FocusedPart::Other, FocusedPart::Timeline, FocusedPart::ClipEditor, FocusedPart::PatternEditor })
+    {
+        context.Focus = focus;
+        VERIFY_IS_TRUE(EditCommandEnablement(ApplicationCommand::Duplicate, context).Enabled);
+    }
+    context.Focus = FocusedPart::Text;
+    VERIFY_IS_TRUE(ArrangementDeleteTargetOf(context) == ArrangementDeleteTarget::None);
+    VERIFY_IS_FALSE(EditCommandEnablement(ApplicationCommand::DeleteArrangementSelection, context).Enabled);
+    VERIFY_IS_FALSE(EditCommandEnablement(ApplicationCommand::Duplicate, context).Enabled);
+
+    context.Focus = FocusedPart::Other;
+    VERIFY_IS_TRUE(CheckEditCommandTarget(song, Open, context.DocumentVersion + 1, context, false) == StaleReason::VersionChanged);
+    VERIFY_IS_TRUE(CheckEditCommandTarget(song, Open + 1, context.DocumentVersion, context, false) == StaleReason::DocumentChanged);
+    context.Selection.Placements.clear();
+    VERIFY_IS_FALSE(EditCommandEnablement(ApplicationCommand::DeleteArrangementSelection, context).Enabled);
 }
 
 void AppCommandTests::HostFailuresBecomeFailedResults()

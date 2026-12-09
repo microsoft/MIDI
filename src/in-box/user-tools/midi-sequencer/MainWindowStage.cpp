@@ -10,10 +10,8 @@
 // the live transpose amount, the chord from the keyboard, the tempo, the bar and beat, Play, Stop
 // and Record performance are big enough to read from a few feet away.
 //
-// - It isn't a window of its own. It's a grid over rows 1 to 4 of the window, and the transport,
-//   the timeline, the editor and the status bar are collapsed under it, so Tab, a screen reader
-//   and the pointer only find the stage. The title bar stays, and so does the window's backdrop,
-//   so the stage has the style's colors.
+// - MainWindowStagePane hosts this grid in a docked, floating or full-screen pane. Before the
+//   shell is ready, the grid can still cover rows 1 to 4 of the main window as an overlay.
 // - Layout, top to bottom: the transport strip; the scene playing in large type with what its
 //   Then does next and a bar that fills, and the chord from the keyboard at the right; the pads,
 //   with a side panel at the right; and a strip of effects under them. The strip holds the
@@ -21,8 +19,7 @@
 //   Variation (MainWindowIntensity.cpp), then Live tempo (MainWindowLiveTempo.cpp), then the performance states (MainWindowPerformanceStates.cpp). Each is hidden while it's empty (StageSidePanel and
 //   StageEffectsStrip).
 // - Keys: the arrow keys move between pads, Enter or Space launches the pad with the focus, and
-//   Space plays and stops when no pad has it. Esc or F11 leaves. The window's editing shortcuts
-//   do nothing here, so nothing hidden can be changed by a stray key.
+//   Space plays and stops when no pad has it. The shell routes Stage shortcuts by focus.
 // - A pad launches its scene the way the launcher's scene header does, with the Launch quantize
 //   in effect. Its state is said in words on it ("Playing", "Starting", "Next"), not only by
 //   color, and high contrast uses the system's colors.
@@ -123,7 +120,7 @@ namespace winrt::midisequencer::implementation
     {
         try
         {
-            ShowStageView(!m_stageShown);
+            ShowStageView(ShellPanesReady() || !m_stageShown);
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to show the stage view.")
     }
@@ -161,6 +158,12 @@ namespace winrt::midisequencer::implementation
     {
         try
         {
+            if (ShellPanesReady())
+            {
+                auto result = show ? OpenShellPane(L"pane.stage") : HideShellPane(L"pane.stage");
+                ReportShellDialogResult(result);
+                return;
+            }
             if (show == m_stageShown)
             {
                 return;
@@ -176,6 +179,11 @@ namespace winrt::midisequencer::implementation
                 return;
             }
 
+            if (show && !m_stage.Parent())
+            {
+                RootGrid().Children().Append(m_stage);
+            }
+            if (!show) { ReleaseStageControls(); }
             m_stageShown = show;
 
             auto const rest = show ? xaml::Visibility::Collapsed : xaml::Visibility::Visible;
@@ -553,7 +561,26 @@ namespace winrt::midisequencer::implementation
             if (auto strong = weak.get()) { strong->OnStagePreviewKeyDown(args); }
         });
 
-        RootGrid().Children().Append(stage);
+        stage.Unloaded([weak](auto&&, auto&&)
+        {
+            if (auto strong = weak.get()) { strong->ReleaseStageControls(); }
+        });
+        stage.LosingFocus([weak](auto&&, input::LosingFocusEventArgs const& args)
+        {
+            try
+            {
+                if (auto strong = weak.get())
+                {
+                    for (auto node = args.NewFocusedElement().try_as<xaml::DependencyObject>(); node;
+                        node = media::VisualTreeHelper::GetParent(node))
+                    {
+                        if (node == strong->m_stage) { return; }
+                    }
+                    strong->ReleaseStageControls();
+                }
+            }
+            MIDIAPP_CATCH_AND_LOG(L"Unable to release Stage controls when focus leaves.")
+        });
         m_stage = stage;
 
         // The performance effects' buttons (MainWindowEffects.cpp).
@@ -846,8 +873,8 @@ namespace winrt::midisequencer::implementation
                 return;
             }
 
-            // Something reopened the editor under the stage.
-            if (EditorPanel().Visibility() == xaml::Visibility::Visible)
+            // Only the legacy overlay covers the editor.
+            if (!m_stagePresentation && EditorPanel().Visibility() == xaml::Visibility::Visible)
             {
                 EditorPanel().Visibility(xaml::Visibility::Collapsed);
             }
@@ -1021,7 +1048,8 @@ namespace winrt::midisequencer::implementation
 
             auto const key = args.Key();
 
-            if (key == VirtualKey::Escape)
+            // The shell gives docking and other Escape owners priority over a hosted Stage.
+            if (key == VirtualKey::Escape && !ShellPanesReady())
             {
                 ShowStageView(false);
                 args.Handled(true);

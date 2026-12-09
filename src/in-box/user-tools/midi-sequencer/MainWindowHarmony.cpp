@@ -12,6 +12,7 @@
 
 #include "pch.h"
 #include "MainWindow.xaml.h"
+#include "AppEditCommand.h"
 
 #include "Harmony.h"
 #include "StringResources.h"
@@ -713,39 +714,49 @@ namespace winrt::midisequencer::implementation
         MIDIAPP_CATCH_AND_LOG(L"Unable to add a key change.")
     }
 
-    void MainWindow::DeleteSelectedHarmony() noexcept
+    _Use_decl_annotations_
+    seq::CommandResult MainWindow::DeleteSelectedHarmony(std::optional<seq::CommandContext> context) noexcept
     {
         try
         {
+            if (context)
+            {
+                auto applicable = CheckEditCommandContext(*context, false, false);
+                if (!applicable.IsDone()) { return applicable; }
+            }
             if (!m_doc.Harmony)
             {
-                return;
+                return seq::CommandNotAvailable(seq::EditTargetMessageKey);
             }
 
-            if (SelectedChordIndices().size() > 1)
+            auto const chords = context ? context->Editing->Chords : SelectedChordIndices();
+            if (chords.size() > 1)
             {
-                DeleteSelectedChords();
-                return;
+                return DeleteSelectedChords(context);
             }
 
-            if (m_selectedChord < m_doc.Harmony->Chords.size())
+            auto const chord = context ? context->Editing->Arrangement.Chord : m_selectedChord;
+            auto const key = context ? context->Editing->Arrangement.Key : m_selectedKey;
+            if (chord < m_doc.Harmony->Chords.size())
             {
-                auto const index = std::exchange(m_selectedChord, SIZE_MAX);
-                EditHarmony(res::GetString(L"UndoDeleteChord"), [index](seq::HarmonyTrack& harmony)
+                if (m_selectedChord == chord) { m_selectedChord = SIZE_MAX; }
+                return EditHarmony(res::GetString(L"UndoDeleteChord"), [chord](seq::HarmonyTrack& harmony)
                 {
-                    harmony.Chords.erase(harmony.Chords.begin() + static_cast<ptrdiff_t>(index));
-                });
+                    harmony.Chords.erase(harmony.Chords.begin() + static_cast<ptrdiff_t>(chord));
+                }, context);
             }
-            else if (m_selectedKey < m_doc.Harmony->Keys.size())
+            if (key < m_doc.Harmony->Keys.size())
             {
-                auto const index = std::exchange(m_selectedKey, SIZE_MAX);
-                EditHarmony(res::GetString(L"UndoDeleteKey"), [index](seq::HarmonyTrack& harmony)
+                if (m_selectedKey == key) { m_selectedKey = SIZE_MAX; }
+                return EditHarmony(res::GetString(L"UndoDeleteKey"), [key](seq::HarmonyTrack& harmony)
                 {
-                    harmony.Keys.erase(harmony.Keys.begin() + static_cast<ptrdiff_t>(index));
-                });
+                    harmony.Keys.erase(harmony.Keys.begin() + static_cast<ptrdiff_t>(key));
+                }, context);
             }
+            return seq::CommandStale(seq::StaleReason::ObjectGone);
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to delete from the Key and chords row.")
+        return seq::CommandFailed(seq::UnexpectedFailureMessageKey, L"Deleting a chord or key change threw.");
     }
 
     // ---------------------------------------------------------------- the menu

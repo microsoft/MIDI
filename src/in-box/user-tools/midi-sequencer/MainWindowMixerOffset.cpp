@@ -14,11 +14,50 @@
 #include "MainWindow.xaml.h"
 
 #include "StringResources.h"
+#include <winrt/Windows.Globalization.NumberFormatting.h>
 
 namespace res = ::midisequencer::resources;
 
 namespace winrt::midisequencer::implementation
 {
+    bool MainWindow::TryFinishMixerEdits() noexcept
+    {
+        try
+        {
+            // Before NumberBox loses focus its Value need not include what the person just typed.
+            auto const root = MixerPanel().XamlRoot();
+            auto const focused = root ? input::FocusManager::GetFocusedElement(root) : nullptr;
+            auto const text = focused.try_as<controls::TextBox>();
+            for (auto node = text.try_as<xaml::DependencyObject>(); node; node = media::VisualTreeHelper::GetParent(node))
+            {
+                auto const box = node.try_as<controls::NumberBox>();
+                if (!box) { continue; }
+                auto const match = std::find_if(m_mixerStrips.begin(), m_mixerStrips.end(), [&](auto const& strip)
+                {
+                    return strip.Offset == box;
+                });
+                if (match == m_mixerStrips.end()) { break; }
+
+                auto const trackId = match->TrackId;
+                auto const parser = box.NumberFormatter().as<winrt::Windows::Globalization::NumberFormatting::INumberParser>();
+                auto const parsed = parser.ParseDouble(text.Text());
+                auto const offset = parsed ? seq::TypedPlaybackOffset(parsed.Value()) : std::nullopt;
+                if (!offset) { return false; }
+
+                // Committing a fader can refresh every strip. Keep the target and value by copy.
+                auto const document = m_document.Id();
+                CommitMixerEdit();
+                if (document != m_document.Id() || !SetPlaybackOffset(trackId, static_cast<double>(*offset))) { return false; }
+                auto const track = seq::FindTrack(m_doc, trackId);
+                return document == m_document.Id() && track && track->PlaybackOffsetMs == *offset;
+            }
+            CommitMixerEdit();
+            return true;
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to finish the pending Mixer edits.")
+        return false;
+    }
+
     _Use_decl_annotations_
     xaml::FrameworkElement MainWindow::MakeMixerOffset(seq::Track const& track, MixerStripView& view)
     {

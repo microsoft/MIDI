@@ -68,6 +68,22 @@
 #include "TimelineBar.h"
 #include "ThemePlates.h"
 #include "ThemeCanvas.h"
+#include "HostAppearance.h"
+
+namespace docking::ui
+{
+    class DockManager;
+}
+
+namespace commandkit::ui
+{
+    class ShortcutsView;
+}
+
+namespace midisequencer
+{
+    class SequencerShortcutStore;
+}
 
 namespace winrt::midisequencer::implementation
 {
@@ -362,7 +378,7 @@ namespace winrt::midisequencer::implementation
 
         // A close asked for while a save was writing goes ahead once it's done.
         void CloseIfAsked() noexcept;
-        void CloseApprovedWindow() noexcept;
+        void CloseApprovedWindow(_In_ bool discard = false) noexcept;
         void RequestWindowClose(_In_ seq::CommandCompletion complete) noexcept;
         void CompleteWindowCloseRequest(_In_ seq::CommandResult result) noexcept;
         void ReportWindowCloseFailure() noexcept;
@@ -383,6 +399,8 @@ namespace winrt::midisequencer::implementation
         bool IsShellPaneOpen(_In_ std::wstring const& id) const noexcept;
         seq::CommandResult FloatShellPane(_In_ std::wstring const& id) noexcept;
         xaml::Window ShellPaneWindow(_In_ std::wstring const& id) const noexcept;
+        docking::ui::HostAppearanceCleanup AttachShellHostAppearance(_In_ docking::ui::HostAppearanceTarget const& target);
+        void RequestCloseClipEditorPane(_In_ xaml::FrameworkElement const& content) noexcept;
         xaml::FrameworkElement CreateEventListPane();
         void InitializeEventList(_In_ bool standalone);
         bool TryFinishEventListEdits() noexcept;
@@ -395,10 +413,15 @@ namespace winrt::midisequencer::implementation
         seq::CommandResult RunStageEscape() noexcept;
         seq::CommandResult RestoreStagePresentation() noexcept;
         seq::CommandResult PrepareStageHostChange(_In_ bool rememberFullScreen) noexcept;
+        bool StagePresentationOwnsBounds() const noexcept;
+        void FocusStagePane() noexcept;
         seq::CommandResult PrepareSongTransition() noexcept;
         void InitializeShellCommands();
         controls::MenuBar CreateShellMenu();
         void InitializeShellSettings();
+        void InitializeShellShortcuts();
+        xaml::UIElement CreateShellShortcutsPane();
+        void ReportShellShortcutProblem() noexcept;
         void RefreshShellSetting(_In_ seq::AppearanceSetting setting);
         bool ChangeShellSetting(_In_ std::wstring_view key, _In_ std::wstring_view value) noexcept;
         seq::CommandEnablement ShellCommandEnablement(_In_ seq::ApplicationCommand operation, _In_ seq::CommandContext const& context);
@@ -470,13 +493,15 @@ namespace winrt::midisequencer::implementation
         void OpenRecentSequence(_In_ std::wstring const& path, _In_ seq::CommandCompletion complete = {}) noexcept;
         void ShowRecentSequences(_In_ seq::CommandCompletion complete = {});
         std::wstring ShowFileDialog(_In_ bool save, _In_ std::wstring const& defaultName, _In_ std::vector<std::pair<std::wstring, std::wstring>> const& filters, _In_ bool folders = false, _In_ std::wstring const& startFolder = {}) noexcept;
+        seq::CommandResult ShowFileDialogInRoot(_In_ xaml::XamlRoot const& root, _In_ bool save, _In_ std::wstring const& defaultName, _In_ std::vector<std::pair<std::wstring, std::wstring>> const& filters, _Out_ std::wstring& selectedPath, _In_ bool folders = false, _In_ std::wstring const& startFolder = {}) noexcept;
+        void ReportShellDialogResult(_Inout_ seq::CommandResult& result) noexcept;
         std::wstring DocumentsFolder(_In_ std::wstring const& subfolder) noexcept;
 
         // Records the changes for undo, marks the sequence changed, and redraws. False on refusal.
         bool Commit(_In_ std::wstring const& name, _In_ seq::ChangeList changes);
         // Capture selection before any mutation, with the tracks used by the existing undo step.
         std::vector<seq::Track> TracksBeforeEdit();
-        void EditTracks(_In_ std::wstring const& name, _In_ std::function<void(seq::Sequence&)> const& edit);
+        seq::CommandResult EditTracks(_In_ std::wstring const& name, _In_ std::function<void(seq::Sequence&)> const& edit);
 
         // The undo change for an edit to the tracks, from how they were before it to how they are
         // now. Placements the edit added get their ids first, so undo and redo keep them
@@ -555,7 +580,7 @@ namespace winrt::midisequencer::implementation
 
         // Any color for a track, with the Appearance settings' color picker (MainWindowTrackColor.cpp).
         void ShowTrackColorPicker(_In_ std::wstring const& trackId, _In_ xaml::UIElement const& anchor, _In_ std::optional<foundation::Point> point) noexcept;
-        void AddTrack(_In_ bool folder) noexcept;
+        seq::CommandResult AddTrack(_In_ bool folder, _In_ std::optional<seq::CommandContext> context = std::nullopt) noexcept;
         void DeleteTrack(_In_ std::wstring const& trackId) noexcept;
         void BeginRenameTrack(_In_ std::wstring const& trackId) noexcept;
 
@@ -703,6 +728,7 @@ namespace winrt::midisequencer::implementation
         // The scene under a point on a launcher canvas, by its distance from the canvas's left edge.
         std::optional<size_t> SceneAtLauncherX(_In_ double x) const noexcept;
         void ShowTextPrompt(_In_ winrt::hstring const& title, _In_ winrt::hstring const& initial, _In_ std::function<void(std::wstring const&)> done);
+        void ShowTextPromptInRoot(_In_ xaml::XamlRoot root, _In_ winrt::hstring const& title, _In_ winrt::hstring const& initial, _In_ std::function<void(std::wstring const&)> done);
         void OnArrangeSizeChanged() noexcept;
         void SetLauncherVisible(_In_ bool visible) noexcept;
 
@@ -800,7 +826,8 @@ namespace winrt::midisequencer::implementation
         void CommitMixerEdit() noexcept;
 
         // Undo and redo show what they bring back, even on a control that was just moved.
-        void ReleaseMixerControls() noexcept;
+        void ReleaseMixerControls(_In_ bool cancelPhysical = true) noexcept;
+        bool TryFinishMixerEdits() noexcept;
         void UpdateLeds() noexcept;
         int64_t SnapGrid() const noexcept;
 
@@ -922,7 +949,7 @@ namespace winrt::midisequencer::implementation
         // ---- detect beat and insert tempo, and tap tempo (MainWindowBeatDetect.cpp, #1379) ----
         winrt::fire_and_forget ShowDetectBeatAsync();
         void ApplyBeatTempo(_In_ seq::BeatTempoSettings const& settings) noexcept;
-        void TapTempoNow() noexcept;
+        seq::CommandResult TapTempoNow() noexcept;
         void FinishTapTempo() noexcept;
         seq::BeatTempoSettings m_beatTempo{};
         midiapp::TapTempo m_tapTempo{ seq::MinimumBeatsPerMinute, seq::MaximumBeatsPerMinute, 0.01 };
@@ -1419,7 +1446,7 @@ namespace winrt::midisequencer::implementation
         void UpdateLaneChips(_In_ int64_t tick) noexcept;
         void ToggleLanes(_In_ std::wstring const& trackId) noexcept;
         void ShowAddLaneDialog(_In_ std::wstring const& trackId);
-        void EditLanes(_In_ std::wstring const& trackId, _In_ std::wstring const& name, _In_ std::function<void(std::vector<seq::AutomationLane>&)> const& edit);
+        seq::CommandResult EditLanes(_In_ std::wstring const& trackId, _In_ std::wstring const& name, _In_ std::function<void(std::vector<seq::AutomationLane>&)> const& edit);
         void RenameLane(_In_ std::wstring const& trackId, _In_ std::wstring const& laneId);
         void ShowLaneRowMenu(_In_ std::wstring const& trackId, _In_ std::wstring const& laneId, _In_ std::optional<seq::LanePoint> addAt, _In_ xaml::UIElement const& anchor, _In_ foundation::Point point);
         void ShowLanePointMenu(_In_ std::wstring const& trackId, _In_ std::wstring const& laneId, _In_ size_t index, _In_ xaml::UIElement const& anchor, _In_ foundation::Point point);
@@ -1504,7 +1531,7 @@ namespace winrt::midisequencer::implementation
         void AddHarmonyMenuItems(_In_ controls::MenuFlyout const& menu, _In_ seq::ArrangeRow const& row, _In_ bool pinned, _In_ foundation::Point point, _In_ int64_t tick);
         void AddChordAt(_In_ int64_t tick) noexcept;
         void AddKeyAt(_In_ int64_t tick) noexcept;
-        void DeleteSelectedHarmony() noexcept;
+        seq::CommandResult DeleteSelectedHarmony(_In_ std::optional<seq::CommandContext> context = std::nullopt) noexcept;
         void ShowChordPicker(_In_ size_t chord, _In_ xaml::UIElement const& anchor, _In_ foundation::Point point);
         void ShowKeyPicker(_In_ size_t key, _In_ xaml::UIElement const& anchor, _In_ foundation::Point point);
         std::vector<winrt::hstring> const& KeyScaleNames();
@@ -1584,7 +1611,7 @@ namespace winrt::midisequencer::implementation
         void OnMeterDragMoved(_In_ input::PointerRoutedEventArgs const& args);
         void OnMeterDragReleased() noexcept;
         void OnMeterDoubleTapped(_In_ foundation::Point point, _In_ int64_t tick);
-        void DeleteSelectedMeter() noexcept;
+        seq::CommandResult DeleteSelectedMeter(_In_ std::optional<seq::CommandContext> context = std::nullopt) noexcept;
         void AddMeterMenuItems(_In_ controls::MenuFlyout const& menu, _In_ foundation::Point point, _In_ int64_t tick);
 
         void ShowSequenceInfo();
@@ -1594,7 +1621,7 @@ namespace winrt::midisequencer::implementation
         void PromptForTempo(_In_ int64_t tick, _In_ std::optional<size_t> index);
         void PromptForMeter(_In_ int64_t bar);
         void ShowTempoFlyout(_In_ xaml::FrameworkElement const& anchor);
-        void DeleteSelectedAutomationPoint() noexcept;
+        seq::CommandResult DeleteSelectedAutomationPoint(_In_ std::optional<seq::CommandContext> context = std::nullopt) noexcept;
         void ClearAutomationSelection() noexcept;
         int64_t TickAtLaneX(_In_ double x) const noexcept;
         size_t HitTestLanePoint(_In_ seq::AutomationLane const& lane, _In_ float rowTop, _In_ float rowHeight, _In_ foundation::Point point) const noexcept;
@@ -1609,16 +1636,17 @@ namespace winrt::midisequencer::implementation
         winrt::fire_and_forget StartMidiAsync();
         void RefreshEndpoints() noexcept;
         winrt::fire_and_forget PrepareConnectionsAsync();
-        void ApplyEngineSettings() noexcept;
+        seq::CommandResult ApplyEngineSettings() noexcept;
+        seq::CommandResult SetLoop(_In_ bool on) noexcept;
         void Play(_In_ int64_t fromTick, _In_ seq::CommandCompletion complete = {}) noexcept;
         seq::CommandResult Stop() noexcept;
         void Silence() noexcept;
-        void SetPosition(_In_ int64_t tick) noexcept;
+        seq::CommandResult SetPosition(_In_ int64_t tick) noexcept;
 
         // End, Page Up and Page Down (MainWindowTransportKeys.cpp).
-        void GoToTick(_In_ int64_t tick) noexcept;
-        void GoToSongEnd() noexcept;
-        void StepBar(_In_ bool forward) noexcept;
+        seq::CommandResult GoToTick(_In_ int64_t tick) noexcept;
+        seq::CommandResult GoToSongEnd() noexcept;
+        seq::CommandResult StepBar(_In_ bool forward) noexcept;
 
         // Which part of the window has the focus, and whether it takes a key the window's own
         // shortcuts would use (MainWindowKeyRouting.cpp, KeyRouting.h).
@@ -1633,6 +1661,8 @@ namespace winrt::midisequencer::implementation
         void FinishPlayheadDrag() noexcept;
         void StepPlayhead(_In_ bool forward) noexcept;
         void ShowPositionEntry() noexcept;
+        void ShowPositionEntry(_In_ winrt::Microsoft::UI::Xaml::XamlRoot root, _In_ seq::CommandContext context, _In_ seq::CommandCompletion complete) noexcept;
+        void ShowPositionEntryImpl(_In_ winrt::Microsoft::UI::Xaml::XamlRoot const& root, _In_ std::optional<seq::CommandContext> context, _In_ seq::CommandCompletion complete);
         void StopAtSongEndIfDue(_In_ int64_t previous) noexcept;
         void UpdateTransport() noexcept;
         void UpdateDisplays(_In_ int64_t tick) noexcept;
@@ -1826,7 +1856,7 @@ namespace winrt::midisequencer::implementation
         // changes the sequence (one undo step); the rest is a live change the engine plays.
         void AppendLiveTempoControls(_In_ controls::StackPanel const& panel, _In_ controls::Flyout const& flyout);
         void FillStageLiveTempo();
-        winrt::fire_and_forget PromptForTempoRamp();
+        winrt::fire_and_forget PromptForTempoRamp(_In_ xaml::FrameworkElement origin);
         void SetTempoScale(_In_ seq::TempoScale scale) noexcept;
         void BackToSongTempo() noexcept;
         void WriteTempoRampIntoSong(_In_ double beatsPerMinute, _In_ int32_t bars) noexcept;
@@ -1840,12 +1870,14 @@ namespace winrt::midisequencer::implementation
         // File > Setlist…, the transport's setlist bar and the stage view's card. Next and
         // Previous load a song only once the music stops; the next one is read ahead of time.
         struct SetlistWindowState;
+        struct SetlistSwitchTarget;
         SetlistWindowState& SetlistState();
         winrt::fire_and_forget ShowSetlistDialog();
         void StepSetlist(_In_ bool forward) noexcept;
-        void GoToSetlistEntry(_In_ size_t index) noexcept;
-        winrt::fire_and_forget SwitchToSetlistEntryAsync(_In_ size_t index);
-        winrt::Windows::Foundation::IAsyncOperation<bool> KeepWorkBeforeSwitchAsync();
+        void StepSetlistInRoot(_In_ bool forward, _In_ xaml::XamlRoot const& root) noexcept;
+        void GoToSetlistEntry(_In_ std::shared_ptr<SetlistSwitchTarget const> const& target) noexcept;
+        winrt::fire_and_forget SwitchToSetlistEntryAsync(_In_ std::shared_ptr<SetlistSwitchTarget const> target);
+        winrt::Windows::Foundation::IAsyncOperation<bool> KeepWorkBeforeSwitchAsync(_In_ std::shared_ptr<SetlistSwitchTarget const> target);
         winrt::Windows::Foundation::IAsyncOperation<bool> WriteSequenceForSwitchAsync(_In_ std::wstring path);
         winrt::Windows::Foundation::IAsyncOperation<bool> OpenSetlistFileAsync(_In_ std::wstring path);
         winrt::Windows::Foundation::IAsyncOperation<bool> SaveSetlistAsync(_In_ bool chooseName);
@@ -1866,10 +1898,10 @@ namespace winrt::midisequencer::implementation
         // at the next bar while playing or now. WatchStateRecalls runs with each frame and after a
         // launch: it recalls a launched scene's state where the scene takes over.
         controls::StackPanel MakeStatesPanel(_In_ bool forStage);
-        void PromptToSaveState() noexcept;
+        void PromptToSaveState(_In_ xaml::XamlRoot const& root) noexcept;
         void SaveState(_In_ std::wstring const& name) noexcept;
         void UpdateStateToNow(_In_ std::wstring const& id) noexcept;
-        void RenameState(_In_ std::wstring const& id) noexcept;
+        void RenameState(_In_ std::wstring const& id, _In_ xaml::XamlRoot const& root) noexcept;
         void DeleteState(_In_ std::wstring const& id) noexcept;
         void RecallState(_In_ std::wstring const& id, _In_ bool now) noexcept;
         void RecallStateByNumber(_In_ size_t index) noexcept;
@@ -1885,6 +1917,7 @@ namespace winrt::midisequencer::implementation
         // ---- the transpose source (MainWindowTransposeSource.cpp, design section 67) ----
         // Set transpose source…; back to Studio setup afterward when opened from there.
         void ShowSetTransposeSource(_In_ bool backToStudio);
+        void ShowSetTransposeSource(_In_ xaml::XamlRoot const& root, _In_ seq::CommandContext context, _In_ bool backToStudio, _In_ seq::CommandCompletion complete) noexcept;
 
         // The choices in use: Set transpose source's while it's open, the PC's otherwise.
         seq::TransposeSourceSettings TransposeSourceInUse() const;
@@ -2086,6 +2119,12 @@ namespace winrt::midisequencer::implementation
 
         // The registry outlives its bindings and any queued completion.
         commandkit::CommandRegistry m_commandRegistry{};
+        std::shared_ptr<seq::SequencerShortcutStore> m_shortcutStore{};
+        std::vector<std::shared_ptr<commandkit::ui::ShortcutsView>> m_shortcutViews{};
+        std::shared_ptr<docking::ui::DockManager> m_dockManager{};
+        std::map<docking::WindowId, winrt::weak_ref<xaml::Window>> m_shellHostWindows{};
+        seq::CommandResult m_shellTransitionResult{};
+        std::function<void(xaml::FrameworkElement const&)> m_requestClipEditorPaneClose{};
 
         // One save at a time: a save asked for while another writes waits for it. 1 saves, 2 asks
         // for a name.

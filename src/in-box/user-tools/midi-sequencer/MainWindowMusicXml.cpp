@@ -153,6 +153,12 @@ namespace winrt::midisequencer::implementation
 
         try
         {
+            commandResult = PrepareSongTransition();
+            if (!commandResult.IsDone())
+            {
+                return lines;
+            }
+
             seq::ChangeList changes{};
             auto const tracksBefore = TracksBeforeEdit();
             auto const objectsBefore = seq::CaptureCommandObjectIds(m_doc);

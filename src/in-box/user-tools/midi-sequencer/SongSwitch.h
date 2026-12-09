@@ -48,6 +48,12 @@ namespace midisequencer
         return source == SongSource::File || source == SongSource::Setlist;
     }
 
+    // Finish pending edits before reading dirty/version or deciding whether to save or replace.
+    // A refused Event list edit leaves the Mixer edit pending too.
+    CommandResult PrepareSongTransition(
+        _In_ std::function<bool()> const& finishEventList,
+        _In_ std::function<bool()> const& finishMixer);
+
     // What an open knew when it started reading its file.
     struct SongSwitchTicket
     {

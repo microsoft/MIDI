@@ -1256,7 +1256,26 @@ namespace winrt::midisequencer::implementation
 
                 if (*openTranspose)
                 {
-                    strong->ShowSetTransposeSource(true);
+                    // The answer above is for Studio setup, which is saved now. Set transpose source
+                    // answers for itself in the same host, so a failure to show it isn't lost.
+                    strong->ShowSetTransposeSource(root, context, true, seq::CommandCompletion{ [weak](seq::CommandResult result) noexcept
+                    {
+                        try
+                        {
+                            if (result.IsDone() || result.Status == seq::CommandStatus::Canceled)
+                            {
+                                return;
+                            }
+
+                            MIDIAPP_LOG_WARNING(seq::DescribeForLog(L"studio.setTransposeSource", result).c_str());
+
+                            if (auto const window = weak.get(); window != nullptr && !window->m_closing)
+                            {
+                                window->ShowMessage(res::GetString(result.MessageKey));
+                            }
+                        }
+                        CATCH_LOG()
+                    } });
                 }
             }
             MIDIAPP_CATCH_AND_LOG(L"Unable to show Studio setup.")

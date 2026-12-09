@@ -187,16 +187,30 @@ namespace winrt::midisequencer::implementation
 
     void MainWindow::ShowLiveTransposeMenu()
     {
+        auto const anchor = LiveTransposeMenuButton();
+        auto const root = anchor ? anchor.XamlRoot() : nullptr;
+        auto context = ReadApplicationCommandContext(root);
+        context.Document = seq::NoDocument;
         controls::MenuFlyout menu{};
         auto weak = get_weak();
 
         controls::MenuFlyoutItem source{};
         source.Text(res::GetString(L"MenuSetTransposeSource"));
-        source.Click([weak](auto&&, auto&&)
+        source.Click([weak, root, context](auto&&, auto&&) noexcept
         {
             try
             {
-                if (auto s = weak.get()) { s->ShowSetTransposeSource(false); }
+                if (auto s = weak.get())
+                {
+                    s->ShowSetTransposeSource(root, context, false, seq::CommandCompletion{ [weak](seq::CommandResult result) noexcept
+                    {
+                        try
+                        {
+                            if (auto window = weak.get()) { window->ReportShellDialogResult(result); }
+                        }
+                        MIDIAPP_CATCH_AND_LOG(L"Unable to report a Set transpose source result.")
+                    } });
+                }
             }
             MIDIAPP_CATCH_AND_LOG(L"Unable to show Set transpose source.")
         });
@@ -263,7 +277,7 @@ namespace winrt::midisequencer::implementation
         }
 
         menu.Items().Append(moveBy);
-        menu.ShowAt(LiveTransposeMenuButton());
+        menu.ShowAt(anchor);
     }
 
     void MainWindow::UpdateLiveTransposeButton() noexcept

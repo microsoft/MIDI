@@ -9,6 +9,7 @@
 
 #include "AppCommandBindings.h"
 
+#include <algorithm>
 #include <cmath>
 #include <iterator>
 #include <limits>
@@ -61,6 +62,7 @@ namespace midisequencer
 
         constexpr TabText Tabs[]{
             { settingsids::StyleTab, settingsids::AppearanceArea, L"SettingsTabStyle", settingsids::StylePage },
+            { settingsids::WindowTab, settingsids::AppearanceArea, L"SettingsTabWindow", L"" },
             { settingsids::TimelineTab, settingsids::EditingArea, L"TimelineBarName", L"" },
             { settingsids::NoteNamesTab, settingsids::EditingArea, L"NoteNamesHeader", settingsids::NoteNamesPage },
             { settingsids::KeyAndChordsTab, settingsids::EditingArea, L"KeyAndChordsRowName", L"" },
@@ -76,6 +78,7 @@ namespace midisequencer
             { AppearanceSetting::UseCustomBackgroundColor, settingsids::StyleTab, L"AppearanceCustomColorHelp", nullptr, L"0" },
             // 0xFF202020
             { AppearanceSetting::BackgroundColorArgb, settingsids::StyleTab, L"AppearanceColorPickerHelp", nullptr, L"4280295456" },
+            { AppearanceSetting::AlwaysOnTop, settingsids::WindowTab, L"AlwaysOnTopHelp", nullptr, L"0" },
             { AppearanceSetting::TimelineScrollBar, settingsids::TimelineTab, L"TimelineBarHelp", nullptr, L"0" },
             { AppearanceSetting::TimelineScrollBarPlace, settingsids::TimelineTab, L"TimelineBarPlaceHelp", nullptr, L"0" },
             { AppearanceSetting::NoteNames, settingsids::NoteNamesTab, L"NoteNamesHelp", nullptr, L"0" },
@@ -185,7 +188,8 @@ namespace midisequencer
     _Use_decl_annotations_
     bool HasSequencerSettingRow(AppearanceSetting setting) noexcept
     {
-        return setting != AppearanceSetting::AlwaysOnTop;
+        return std::any_of(std::begin(Rows), std::end(Rows),
+            [setting](RowText const& row) { return row.Setting == setting; });
     }
 
     _Use_decl_annotations_
