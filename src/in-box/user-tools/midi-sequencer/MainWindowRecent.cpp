@@ -136,33 +136,38 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    void MainWindow::OpenRecentSequence(std::wstring const& path) noexcept
+    void MainWindow::OpenRecentSequence(std::wstring const& path, seq::CommandCompletion complete) noexcept
     {
         try
         {
             if (seq::SameSequencePath(path, m_path))
             {
+                complete(seq::CommandDone());
                 return;
             }
 
             if (CanReplaceDocument())
             {
-                OpenFileAsync(path);
+                OpenFileAsync(path, complete);
             }
             else
             {
-                OpenInNewWindow(path);
+                complete(OpenInNewWindow(path));
             }
+            return;
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to open a recent sequence.")
+        complete(seq::CommandFailed(L"CommandFailedOpen", L"Opening the recent sequence threw."));
     }
 
-    void MainWindow::ShowRecentSequences()
+    _Use_decl_annotations_
+    void MainWindow::ShowRecentSequences(seq::CommandCompletion complete)
     {
-        [](winrt::com_ptr<MainWindow> strong) -> winrt::fire_and_forget
+        [](winrt::com_ptr<MainWindow> strong, seq::CommandCompletion complete) -> winrt::fire_and_forget
         {
             try
             {
+                auto const document = strong->m_document.Id();
                 auto const state = std::make_shared<RecentDialogState>();
                 state->List = strong->EditRecentSequences(nullptr);
 
@@ -192,6 +197,7 @@ namespace winrt::midisequencer::implementation
 
                 if (strong->m_closing)
                 {
+                    complete(seq::CommandCanceled(seq::CanceledReason::Closing));
                     co_return;
                 }
 
@@ -491,18 +497,32 @@ namespace winrt::midisequencer::implementation
 
                 co_await dialog.ShowAsync();
 
-                if (!strong->m_closing && !state->Chosen.empty())
+                if (strong->m_closing)
                 {
-                    strong->OpenRecentSequence(state->Chosen);
+                    complete(seq::CommandCanceled(seq::CanceledReason::Closing));
                 }
+                else if (state->Chosen.empty())
+                {
+                    complete(seq::CommandCanceled(seq::CanceledReason::Person));
+                }
+                else if (document != strong->m_document.Id())
+                {
+                    complete(seq::CommandStale(seq::StaleReason::DocumentChanged));
+                }
+                else
+                {
+                    strong->OpenRecentSequence(state->Chosen, complete);
+                }
+                co_return;
             }
             MIDIAPP_CATCH_AND_LOG(L"Unable to show the recent sequences.")
-        }(get_strong());
+            complete(seq::CommandFailed(L"CommandFailedOpen", L"Choosing a recent sequence threw."));
+        }(get_strong(), std::move(complete));
     }
 
     _Use_decl_annotations_
     void MainWindow::OnOpenRecentClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
     {
-        ShowRecentSequences();
+        InvokeApplicationCommand(L"file.openRecent", commandkit::Source::Menu);
     }
 }

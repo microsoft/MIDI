@@ -106,4 +106,27 @@ namespace midisequencer
     {
         return !Path.empty() && !ReadOnly;
     }
+
+    _Use_decl_annotations_
+    std::optional<CommandResult> AppDocument::PendingSaveResult(
+        DocumentId pendingDocument, DocumentId writtenDocument, bool saved, bool chooseName, bool closing, bool closeRequested) const
+    {
+        if (closing)
+        {
+            return CommandCanceled(CanceledReason::Closing);
+        }
+        if (pendingDocument != Id())
+        {
+            return CommandStale(StaleReason::DocumentChanged);
+        }
+        if (saved && writtenDocument == Id() && !Dirty && !chooseName)
+        {
+            return CommandDone();
+        }
+        if (closeRequested)
+        {
+            return CommandCanceled(CanceledReason::Closing);
+        }
+        return std::nullopt;
+    }
 }

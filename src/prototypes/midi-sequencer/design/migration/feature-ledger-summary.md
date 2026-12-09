@@ -60,9 +60,9 @@ Where each row's command ID comes from. `auto` and `curated` IDs are candidates.
 
 | Source | Rows |
 | --- | ---: |
-| auto | 647 |
-| curated | 94 |
-| mapped | 11 |
+| auto | 635 |
+| curated | 89 |
+| mapped | 28 |
 
 | Mapped ID | Operation | Rows |
 | --- | --- | ---: |
@@ -72,6 +72,12 @@ Where each row's command ID comes from. `auto` and `curated` IDs are candidates.
 | `file.open` | MainWindow::OpenFileAsync, which replaces the song through MainWindow::SwitchSong | 2 |
 | `file.openRecent` | MainWindow::ShowRecentSequences, then MainWindow::OpenRecentSequence and MainWindow::OpenFileAsync | 2 |
 | `file.openSample` | MainWindow::OpenSample, which replaces the song through MainWindow::SwitchSong | 1 |
+| `file.save` | MainWindow::SaveAsync(false), which completes after the captured song is written | 3 |
+| `file.saveAs` | MainWindow::SaveAsync(true), which chooses a path and completes after the captured song is written | 2 |
+| `transport.playStop` | MainWindow::Play or MainWindow::Stop, selected from the requested state or the current playback state | 4 |
+| `transport.stop` | MainWindow::Stop, which stops playback and completes any active take | 2 |
+| `record.record` | MainWindow::StartRecording or MainWindow::StopRecording, selected from the requested state or the current recording state | 4 |
+| `record.capture` | MainWindow::CapturePlayed, which adds the heard messages as clips in one undo step | 2 |
 
 ## Generators
 
@@ -83,7 +89,7 @@ None.
 
 ## Resource keys not found by the scanner
 
-The scanner didn't find 281 of 3332 keys in Resources.resw in any source file or x:Uid. That doesn't mean they're unused: code can build a key name at run time and look it up. Don't remove them because of this list. They're listed so they aren't lost, and they aren't part of the ledger.
+The scanner didn't find 281 of 3354 keys in Resources.resw in any source file or x:Uid. That doesn't mean they're unused: code can build a key name at run time and look it up. Don't remove them because of this list. They're listed so they aren't lost, and they aren't part of the ledger.
 
 `BlockRhythmBarHelp`, `BlockRhythmBeatHelp`, `BlockRhythmChordChangeHelp`, `BlockRhythmPatternHelp`, `BlockRhythmStepHelp`, `BlockVoicingAsWrittenHelp`, `BlockVoicingCloseHelp`, `BlockVoicingDrop2Help`, `BlockVoicingOpenHelp`, `ControllerName1`, `ControllerName10`, `ControllerName11`, `ControllerName2`, `ControllerName4`, `ControllerName5`, `ControllerName64`, `ControllerName65`, `ControllerName66`, `ControllerName67`, `ControllerName7`, `ControllerName71`, `ControllerName72`, `ControllerName73`, `ControllerName74`, `ControllerName8`, `ControllerName91`, `ControllerName93`, `ControllerName94`, `DecodeLabelAttribute`, `DecodeLabelBank`, `DecodeLabelBend`, `DecodeLabelBytes`, `DecodeLabelController`, `DecodeLabelForm`, `DecodeLabelFrame`, `DecodeLabelFunctionBlock`, `DecodeLabelIndex`, `DecodeLabelKeySignature`, `DecodeLabelName`, `DecodeLabelNote`
 

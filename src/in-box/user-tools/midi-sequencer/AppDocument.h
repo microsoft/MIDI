@@ -103,6 +103,16 @@ namespace midisequencer
         // Whether an edit starts the AutoSave countdown again.
         bool AutosaveWaits() const noexcept;
 
+        // No result means the queued request still needs its own write. Save As is never
+        // satisfied by another write; a plain save is only satisfied for this unchanged song.
+        std::optional<CommandResult> PendingSaveResult(
+            _In_ DocumentId pendingDocument,
+            _In_ DocumentId writtenDocument,
+            _In_ bool saved,
+            _In_ bool chooseName,
+            _In_ bool closing,
+            _In_ bool closeRequested) const;
+
     private:
         bool CheckCommit(_In_ std::vector<std::unique_ptr<SequenceChange>> const& changes);
 

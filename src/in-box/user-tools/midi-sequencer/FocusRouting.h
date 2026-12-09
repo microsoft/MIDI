@@ -16,10 +16,9 @@
 //   4. to 6. Shortcuts: one the person assigned, then the Sequencer's own, then the docking
 //      defaults.
 //
-// Not connected to the window yet. Today MainWindow.xaml.cpp decides the same things itself, and
-// the Stage view's filter (MainWindowStage.cpp) applies whenever the Stage view is shown, because
-// it covers the whole window. Until the Stage view becomes a pane, connecting this with
-// FocusArea::StagePane whenever the Stage view is shown keeps today's behavior.
+// MainWindowKeyRouting.cpp uses this policy for the window's accelerators. The Stage view's
+// existing filter (MainWindowStage.cpp) still applies whenever it is shown, because it covers
+// the whole window. Until it becomes a pane, use FocusArea::StagePane whenever it is shown.
 //
 // Free of pch.h and XAML like the rest of the model, so the unit tests use the same code.
 

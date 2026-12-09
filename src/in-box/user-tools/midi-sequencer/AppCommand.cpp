@@ -67,6 +67,45 @@ namespace midisequencer
     }
 
     _Use_decl_annotations_
+    CommandObjectIds CaptureCommandObjectIds(Sequence const& sequence)
+    {
+        CommandObjectIds ids{};
+        ForEachTrack(sequence, [&](Track const& track, size_t)
+        {
+            ids.Tracks.insert(track.Id);
+            for (auto const& placement : track.Timeline) { ids.Placements.insert(placement.RuntimeId); }
+            return true;
+        });
+        for (auto const& clip : sequence.Clips) { ids.Clips.insert(clip.Id); }
+        for (auto const& scene : sequence.Scenes) { ids.Scenes.insert(scene.Id); }
+        return ids;
+    }
+
+    _Use_decl_annotations_
+    CommandResult CommandDoneWithAdditions(std::wstring stepName, CommandObjectIds const& before, Sequence const& sequence)
+    {
+        auto result = CommandDone(std::move(stepName));
+        ForEachTrack(sequence, [&](Track const& track, size_t)
+        {
+            if (!before.Tracks.contains(track.Id)) { result.CreatedIds.push_back(track.Id); }
+            for (auto const& placement : track.Timeline)
+            {
+                if (!before.Placements.contains(placement.RuntimeId)) { result.CreatedPlacements.push_back(placement.RuntimeId); }
+            }
+            return true;
+        });
+        for (auto const& clip : sequence.Clips)
+        {
+            if (!before.Clips.contains(clip.Id)) { result.CreatedIds.push_back(clip.Id); }
+        }
+        for (auto const& scene : sequence.Scenes)
+        {
+            if (!before.Scenes.contains(scene.Id)) { result.CreatedIds.push_back(scene.Id); }
+        }
+        return result;
+    }
+
+    _Use_decl_annotations_
     wchar_t const* StaleMessageKey(StaleReason reason) noexcept
     {
         switch (reason)
@@ -191,14 +230,41 @@ namespace midisequencer
     namespace
     {
         // The ids here are permanent (contracts.md section 3.1). Add to the end; never reuse one.
-        constexpr std::array<CommandInfo, 6> MappedCommandList
+        constexpr std::array<CommandInfo, 12> MappedCommandList
         {
-            CommandInfo{ .Id = L"edit.undo", .Scope = CommandScope::Document, .EditsSong = true, .WaitsForGesture = true },
-            CommandInfo{ .Id = L"edit.redo", .Scope = CommandScope::Document, .EditsSong = true, .WaitsForGesture = true },
-            CommandInfo{ .Id = L"file.new", .Scope = CommandScope::Window, .ReplacesSong = true },
-            CommandInfo{ .Id = L"file.open", .Scope = CommandScope::Window, .ReplacesSong = true },
-            CommandInfo{ .Id = L"file.openRecent", .Scope = CommandScope::Window, .ReplacesSong = true },
-            CommandInfo{ .Id = L"file.openSample", .Scope = CommandScope::Window, .ReplacesSong = true },
+            CommandInfo{ .Id = L"edit.undo", .Scope = CommandScope::Document, .EditsSong = true, .WaitsForGesture = true,
+                .Operation = ApplicationCommand::Undo, .NameKey = L"CommandNameUndo", .GroupKey = L"CommandGroupEdit",
+                .DefaultKey = { 'Z', commandkit::Ctrl } },
+            CommandInfo{ .Id = L"edit.redo", .Scope = CommandScope::Document, .EditsSong = true, .WaitsForGesture = true,
+                .Operation = ApplicationCommand::Redo, .NameKey = L"CommandNameRedo", .GroupKey = L"CommandGroupEdit",
+                .DefaultKey = { 'Y', commandkit::Ctrl } },
+            CommandInfo{ .Id = L"file.new", .Scope = CommandScope::Window, .ReplacesSong = true,
+                .Operation = ApplicationCommand::New, .NameKey = L"CommandNameNew", .GroupKey = L"CommandGroupFile",
+                .DefaultKey = { 'N', commandkit::Ctrl } },
+            CommandInfo{ .Id = L"file.open", .Scope = CommandScope::Window, .ReplacesSong = true,
+                .Operation = ApplicationCommand::Open, .NameKey = L"CommandNameOpen", .GroupKey = L"CommandGroupFile", .AcceptsPath = true, .HasDialog = true,
+                .DefaultKey = { 'O', commandkit::Ctrl } },
+            CommandInfo{ .Id = L"file.openRecent", .Scope = CommandScope::Window, .ReplacesSong = true,
+                .Operation = ApplicationCommand::OpenRecent, .NameKey = L"CommandNameOpenRecent", .GroupKey = L"CommandGroupFile", .AcceptsPath = true, .HasDialog = true,
+                .DefaultKey = { 'O', commandkit::Ctrl | commandkit::Shift } },
+            CommandInfo{ .Id = L"file.openSample", .Scope = CommandScope::Window, .ReplacesSong = true,
+                .Operation = ApplicationCommand::OpenSample, .NameKey = L"CommandNameOpenSample", .GroupKey = L"CommandGroupFile" },
+            CommandInfo{ .Id = L"file.save", .Scope = CommandScope::Document,
+                .Operation = ApplicationCommand::Save, .NameKey = L"CommandNameSave", .GroupKey = L"CommandGroupFile", .HasDialog = true,
+                .DefaultKey = { 'S', commandkit::Ctrl } },
+            CommandInfo{ .Id = L"file.saveAs", .Scope = CommandScope::Document,
+                .Operation = ApplicationCommand::SaveAs, .NameKey = L"CommandNameSaveAs", .GroupKey = L"CommandGroupFile", .HasDialog = true,
+                .DefaultKey = { 'S', commandkit::Ctrl | commandkit::Shift } },
+            CommandInfo{ .Id = L"transport.playStop", .Scope = CommandScope::Document,
+                .Operation = ApplicationCommand::PlayStop, .NameKey = L"CommandNamePlayStop", .GroupKey = L"CommandGroupTransport", .AcceptsOn = true,
+                .DefaultKey = { ' ', commandkit::None } },
+            CommandInfo{ .Id = L"transport.stop", .Scope = CommandScope::Document,
+                .Operation = ApplicationCommand::Stop, .NameKey = L"CommandNameStop", .GroupKey = L"CommandGroupTransport" },
+            CommandInfo{ .Id = L"record.record", .Scope = CommandScope::Document, .EditsSong = true,
+                .Operation = ApplicationCommand::Record, .NameKey = L"CommandNameRecord", .GroupKey = L"CommandGroupTransport", .AcceptsOn = true,
+                .DefaultKey = { 'R', commandkit::None } },
+            CommandInfo{ .Id = L"record.capture", .Scope = CommandScope::Document, .EditsSong = true,
+                .Operation = ApplicationCommand::Capture, .NameKey = L"CommandNameCapture", .GroupKey = L"CommandGroupTransport" },
         };
     }
 

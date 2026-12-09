@@ -359,23 +359,17 @@ namespace winrt::midisequencer::implementation
             case seq::RemoteAction::Play:
                 if (m_engine != nullptr && !m_engine->IsPlaying())
                 {
-                    Play(m_position);
+                    InvokeApplicationCommand(L"transport.playStop", commandkit::Source::Other,
+                        seq::ApplicationCommandArguments{ .On = true });
                 }
                 break;
 
             case seq::RemoteAction::Stop:
-                Stop();
+                InvokeApplicationCommand(L"transport.stop", commandkit::Source::Other);
                 break;
 
             case seq::RemoteAction::Record:
-                if (m_recording)
-                {
-                    StopRecording();
-                }
-                else
-                {
-                    StartRecording();
-                }
+                InvokeApplicationCommand(L"record.record", commandkit::Source::Other);
                 break;
 
             case seq::RemoteAction::Loop:

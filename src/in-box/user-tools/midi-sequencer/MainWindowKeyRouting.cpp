@@ -7,7 +7,7 @@
 
 // Keys reach the part of the window that has the focus (design section 64). The window's own
 // shortcuts, such as Space, Delete and Home, run before the focused part sees a key, so each one
-// first asks whether that part takes the key for itself (KeyRouting.h decides). Typing in a box,
+// first asks whether that part takes the key for itself (FocusRouting.h decides). Typing in a box,
 // the Strum's lanes, the pattern editor's Delete, the clip editor's Delete, the launcher's Delete,
 // and Home, End and the Page keys in a list, a slider or the bar under the timeline all work that
 // way. When nothing that wants the key has the focus, the shortcut works as before.
@@ -17,12 +17,66 @@
 
 namespace winrt::midisequencer::implementation
 {
+    seq::CommandContext MainWindow::ReadApplicationCommandContext()
+    {
+        auto context = CaptureApplicationCommandContext();
+        context.Focus = FocusedWindowPart();
+
+        if (m_stageShown)
+        {
+            context.FocusedPane = L"pane.stage";
+            context.Editor.reset();
+            return context;
+        }
+
+        auto const root = Content() != nullptr ? Content().XamlRoot() : nullptr;
+        auto const focused = root != nullptr ? input::FocusManager::GetFocusedElement(root) : nullptr;
+        for (auto current = focused.try_as<xaml::DependencyObject>(); current != nullptr;
+            current = media::VisualTreeHelper::GetParent(current))
+        {
+            if (current == TransportBar())
+            {
+                context.FocusedPane = L"bar.toolbar";
+                break;
+            }
+            if (current == MixerPanel())
+            {
+                context.FocusedPane = L"pane.mixer";
+                break;
+            }
+            if (current == EditorPanel() && context.Editor)
+            {
+                context.FocusedPane = L"pane.clipEditor:" + context.Editor->ClipId;
+                return context;
+            }
+            if (current == ArrangeGrid())
+            {
+                context.FocusedPane = L"pane.arrangement";
+                break;
+            }
+        }
+        context.Editor.reset();
+        return context;
+    }
+
     seq::FocusedPart MainWindow::FocusedWindowPart() noexcept
     {
         try
         {
-            auto const root = Content() != nullptr ? Content().XamlRoot() : nullptr;
+            return FocusedWindowPart(Content() != nullptr ? Content().XamlRoot() : nullptr);
+        }
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+            return seq::FocusedPart::Other;
+        }
+    }
 
+    _Use_decl_annotations_
+    seq::FocusedPart MainWindow::FocusedWindowPart(xaml::XamlRoot const& root) noexcept
+    {
+        try
+        {
             if (root == nullptr)
             {
                 return seq::FocusedPart::Other;
@@ -100,6 +154,7 @@ namespace winrt::midisequencer::implementation
         }
         catch (...)
         {
+            LOG_CAUGHT_EXCEPTION();
             return seq::FocusedPart::Other;
         }
     }
@@ -107,21 +162,10 @@ namespace winrt::midisequencer::implementation
     _Use_decl_annotations_
     bool MainWindow::FocusTakesWindowKey(winrt::Windows::System::VirtualKey key, bool control) noexcept
     {
-        using winrt::Windows::System::VirtualKey;
-
-        auto windowKey = seq::WindowKey::Other;
-
-        switch (key)
-        {
-        case VirtualKey::Space: windowKey = seq::WindowKey::Space; break;
-        case VirtualKey::Delete: windowKey = seq::WindowKey::Delete; break;
-        case VirtualKey::Home: windowKey = seq::WindowKey::Home; break;
-        case VirtualKey::End: windowKey = seq::WindowKey::End; break;
-        case VirtualKey::PageUp: windowKey = seq::WindowKey::PageUp; break;
-        case VirtualKey::PageDown: windowKey = seq::WindowKey::PageDown; break;
-        default: break;
-        }
-
-        return seq::FocusedPartTakesKey(FocusedWindowPart(), windowKey, control, m_patternStepByKeys && m_pattern.HasSelection());
+        seq::FocusState focus{
+            m_stageShown ? seq::FocusArea::StagePane : seq::FocusArea::Main,
+            FocusedWindowPart(),
+            m_patternStepByKeys && m_pattern.HasSelection() };
+        return !seq::WindowHandlesKey(seq::RouteKey(focus, { static_cast<uint32_t>(key), control }));
     }
 }
