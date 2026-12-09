@@ -10914,4 +10914,19 @@ Other events it plays: {2}</value>
   <data name="ShellMixerTitle" xml:space="preserve">
     <value>MIDI Mixer</value>
   </data>
+  <data name="ShellLayouts" xml:space="preserve">
+    <value>Layouts</value>
+  </data>
+  <data name="ShellLoadLayout" xml:space="preserve">
+    <value>Load layout</value>
+  </data>
+  <data name="ShellResetLayout" xml:space="preserve">
+    <value>Reset to default layout</value>
+  </data>
+  <data name="ShellNoLayouts" xml:space="preserve">
+    <value>No saved layouts</value>
+  </data>
+  <data name="ShellLayoutLoadFailed" xml:space="preserve">
+    <value>The layout couldn't be loaded. Check that its file is available and readable.</value>
+  </data>
 </root>

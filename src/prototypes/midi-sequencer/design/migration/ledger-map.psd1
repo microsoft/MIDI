@@ -291,5 +291,7 @@
         'arrange.deleteSelection' = 'MainWindow::RunEditCommand preserves captured tempo/automation, harmony, meter, notes and placement priority, with document/version checks before the existing deletion helpers'
         'eventlist.eventList' = 'MainWindow::OpenShellPane(pane.eventList) opens or focuses the retained Event list through the guarded shell transition'
         'stage.stageView' = 'MainWindow::RunStageF11 uses the captured originating focus to open or focus Stage, or toggle its full-screen presentation'
+        'layout.load' = 'MainWindow::RunShellLayoutCommand resolves Name through LayoutStore and calls ApplyShellLayout; the command keeps the captured host and exact transition result'
+        'layout.reset' = 'MainWindow::RunShellLayoutCommand applies the startup default through ApplyShellLayout without replacing a failed last-layout read'
     }
 }

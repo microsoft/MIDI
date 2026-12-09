@@ -24,6 +24,7 @@ namespace winrt::midisequencer::implementation
 
         // Keep the first read's policy for this window's lifetime, even if preparation fails.
         m_shellLayoutStore = std::move(store);
+        m_defaultShellLayout = std::make_shared<docking::Layout const>(fallback);
         auto const last = m_shellLayoutStore->ReadLast();
         auto initial = seq::MakeStoredSequencerLayout(fallback);
         if (last.status == docking::LastLayoutStatus::Loaded)
@@ -57,6 +58,57 @@ namespace winrt::midisequencer::implementation
         m_saveLastShellLayout = last.status == docking::LastLayoutStatus::Missing ||
             last.status == docking::LastLayoutStatus::Loaded;
         return initial;
+    }
+
+    _Use_decl_annotations_
+    seq::CommandResult MainWindow::RunShellLayoutCommand(seq::ApplicationCommandRequest const& request) noexcept
+    {
+        try
+        {
+            auto const owner = get_strong();
+            auto const manager = m_dockManager.get();
+            auto const store = m_shellLayoutStore;
+            auto const fallback = m_defaultShellLayout;
+            if (m_closing || m_shellLayoutFinalized) { return seq::CommandCanceled(seq::CanceledReason::Closing); }
+            if (!manager || !store || !fallback) { return seq::CommandNotAvailable(L"ShellHostUnavailable"); }
+            std::optional<docking::Layout> layout{};
+            if (request.Operation == seq::ApplicationCommand::ResetLayout)
+            {
+                layout = *fallback;
+            }
+            else if (request.Operation == seq::ApplicationCommand::LoadLayout && request.Arguments.LayoutName &&
+                !request.Arguments.LayoutName->empty() && request.Arguments.LayoutName->find(L'\0') == std::wstring::npos)
+            {
+                auto const entry = store->FindByName(*request.Arguments.LayoutName);
+                if (!entry)
+                {
+                    return seq::CommandFailed(L"ShellLayoutLoadFailed", L"The named pane layout was not found or could not be read.");
+                }
+                std::wstring error{};
+                layout = store->Load(*entry, &error);
+                if (!layout) { return seq::CommandFailed(L"ShellLayoutLoadFailed", std::move(error)); }
+            }
+            else
+            {
+                return seq::CommandFailed(seq::CommandArgumentsMessageKey, L"The pane layout command arguments are invalid.");
+            }
+            if (m_closing || m_shellLayoutFinalized) { return seq::CommandCanceled(seq::CanceledReason::Closing); }
+            if (manager != m_dockManager.get() || store != m_shellLayoutStore)
+            {
+                return seq::CommandCanceled(seq::CanceledReason::Superseded);
+            }
+            auto const root = m_shellCommandTargets.Resolve(request.Context.ShellTarget);
+            if (!IsShellCommandTargetCurrent(request.Context, root)) { return seq::CommandStale(seq::StaleReason::ObjectGone); }
+            std::vector<std::wstring> warnings{};
+            auto result = ApplyShellLayout(*layout, warnings);
+            for (auto const& warning : warnings) { MIDIAPP_LOG_WARNING(warning.c_str()); }
+            return result;
+        }
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+            return seq::CommandResult{ .Status = seq::CommandStatus::Failed };
+        }
     }
 
     _Use_decl_annotations_

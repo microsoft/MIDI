@@ -287,7 +287,22 @@ namespace midisequencer
                         valid = !arguments.Tab->empty() && arguments.Tab->find(L'\0') == std::wstring::npos;
                     }
                 }
-                if (info->Operation == ApplicationCommand::SetSetting)
+                if (context.Given(L"Name"))
+                {
+                    auto const value = context.Arg(L"Name");
+                    valid = valid && info->Operation == ApplicationCommand::LoadLayout &&
+                        value.GetKind() == commandkit::Value::Kind::Text;
+                    if (valid)
+                    {
+                        arguments.LayoutName = value.AsText();
+                        valid = !arguments.LayoutName->empty() && arguments.LayoutName->find(L'\0') == std::wstring::npos;
+                    }
+                }
+                if (info->Operation == ApplicationCommand::LoadLayout)
+                {
+                    valid = valid && arguments.LayoutName.has_value();
+                }
+                else if (info->Operation == ApplicationCommand::SetSetting)
                 {
                     valid = valid && arguments.Path && arguments.Value;
                 }
@@ -409,7 +424,8 @@ namespace midisequencer
                     std::pair{ PathParameter(info.Operation), info.AcceptsPath },
                     std::pair{ L"on", info.AcceptsOn },
                     std::pair{ L"Value", info.Operation == ApplicationCommand::SetSetting },
-                    std::pair{ L"Tab", info.Operation == ApplicationCommand::ResetSetting } })
+                    std::pair{ L"Tab", info.Operation == ApplicationCommand::ResetSetting },
+                    std::pair{ L"Name", info.Operation == ApplicationCommand::LoadLayout } })
                 {
                     if (accepted)
                     {
@@ -527,6 +543,10 @@ namespace midisequencer
             if (invocation->Request.Arguments.Tab)
             {
                 options.args.emplace_back(L"Tab", commandkit::Value{ *invocation->Request.Arguments.Tab });
+            }
+            if (invocation->Request.Arguments.LayoutName)
+            {
+                options.args.emplace_back(L"Name", commandkit::Value{ *invocation->Request.Arguments.LayoutName });
             }
         }
         catch (...)

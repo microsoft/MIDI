@@ -8,6 +8,7 @@
 #include "pch.h"
 #include "MainWindow.xaml.h"
 #include "StringResources.h"
+#include "LayoutStore.h"
 
 namespace winrt::midisequencer::implementation
 {
@@ -240,17 +241,88 @@ namespace winrt::midisequencer::implementation
         addItems(studio.Items(), { L"studio.setup", L"clock.clock" });
         auto const view = addMenu(L"CommandGroupView", L"menu.view@menu.main", L"ShellViewAccessKey");
         addItems(view.Items(), { L"eventlist.eventList", L"stage.stageView", L"", L"app.alwaysOnTop", L"harmony.romanNumerals" });
+        controls::MenuFlyoutSubItem layouts{};
+        layouts.Text(::midisequencer::resources::GetString(L"ShellLayouts"));
+        xaml::Automation::AutomationProperties::SetAutomationId(layouts, L"menu.layouts@menu.main");
+        controls::MenuFlyoutSubItem load{};
+        load.Text(::midisequencer::resources::GetString(L"ShellLoadLayout"));
+        xaml::Automation::AutomationProperties::SetAutomationId(load, L"menu.loadLayout@menu.main");
+        layouts.Items().Append(load);
+        addItems(layouts.Items(), { L"layout.reset" });
+        view.Items().Append(layouts);
+        auto const refreshLayouts = [weak, state, target = winrt::make_weak(load)]() noexcept
+        {
+            try
+            {
+                auto const menu = target.get();
+                if (!menu) { return; }
+                menu.Items().Clear();
+                auto const window = weak.get();
+                if (!window || window->m_closing) { return; }
+                THROW_HR_IF(E_ILLEGAL_METHOD_CALL, !window->m_shellLayoutStore || !window->m_applicationCommands);
+                auto const entries = window->m_shellLayoutStore->List();
+                if (entries.empty())
+                {
+                    controls::MenuFlyoutItem empty{};
+                    empty.Text(::midisequencer::resources::GetString(L"ShellNoLayouts"));
+                    empty.IsEnabled(false);
+                    menu.Items().Append(empty);
+                }
+                for (auto const& entry : entries)
+                {
+                    controls::MenuFlyoutItem item{};
+                    item.Text(entry.name);
+                    auto const enabled = state->Context ?
+                        window->m_applicationCommands->Enablement(L"layout.load", *state->Context) :
+                        seq::CommandEnablement{ false, L"ShellHostUnavailable" };
+                    item.IsEnabled(enabled.Enabled);
+                    controls::ToolTipService::SetToolTip(item, enabled.Enabled ? nullptr :
+                        winrt::box_value(::midisequencer::resources::GetString(enabled.ReasonKey)));
+                    xaml::Automation::AutomationProperties::SetAutomationId(item, L"layout.load@menu.main:" + entry.name);
+                    item.Click([weak, state, name = entry.name](auto const&, auto const&) noexcept
+                    {
+                        try
+                        {
+                            if (auto const owner = weak.get(); owner && !owner->m_closing && state->Context)
+                            {
+                                owner->InvokeApplicationCommandInContext(L"layout.load", commandkit::Source::Menu,
+                                    *state->Context, { .LayoutName = name });
+                            }
+                        }
+                        MIDIAPP_CATCH_AND_LOG(L"Unable to load the selected pane layout.")
+                    });
+                    menu.Items().Append(item);
+                }
+            }
+            catch (...)
+            {
+                LOG_CAUGHT_EXCEPTION();
+                try
+                {
+                    if (auto const menu = target.get())
+                    {
+                        menu.Items().Clear();
+                        controls::MenuFlyoutItem error{};
+                        error.Text(::midisequencer::resources::GetString(L"ShellLayoutLoadFailed"));
+                        error.IsEnabled(false);
+                        menu.Items().Append(error);
+                    }
+                }
+                MIDIAPP_CATCH_AND_LOG(L"Unable to show the pane layout list failure.")
+            }
+        };
         auto const help = addMenu(L"CommandGroupHelp", L"menu.help@menu.main", L"ShellHelpAccessKey");
         addItems(help.Items(), { L"app.onlineHelp", L"app.about" });
 
         for (auto const& menu : bar.Items())
         {
             auto const first = menu.Items().GetAt(0);
-            first.Loaded([state, capture](auto const&, auto const&) noexcept
+            first.Loaded([state, capture, refreshLayouts, isView = menu == view](auto const&, auto const&) noexcept
             {
                 ++state->VisibleMenus;
                 ++state->VisibilityEpoch;
                 capture();
+                if (isView) { refreshLayouts(); }
             });
             first.Unloaded([weak, state](auto const&, auto const&) noexcept
             {
