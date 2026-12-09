@@ -20,7 +20,7 @@ Keep one close decision. Use `mainWindowMayClose` to return false while the app 
 | `ShortcutRoute::Handled` | Mark the event handled; don't dispatch it again. |
 | `ShortcutRoute::FocusedControl` | Leave the event unhandled for the control; don't run a registry command. |
 
-With no callback, routing is unchanged. Active switcher and keyboard-move modes keep priority. Escape still follows `EscapeRule`: drag, popup, slide-out, editor, pane content and filled-window restoration retain their order. The callback cannot take Escape from those owners. With no Escape owner it can handle the key normally. A key-down left to a control keeps its key-up even if a docking mode starts or focus moves to another host before release.
+With no callback, routing is unchanged. Active switcher and keyboard-move modes keep priority. Escape still follows `EscapeRule`: drag, popup, slide-out, editor, pane content and filled-window restoration retain their order. The callback cannot take Escape from those owners. With no Escape owner it can handle the key normally. A non-modifier key-down left to a control keeps its key-up even if a docking mode starts or focus moves to another host before release. Modifier releases retain the docking mode's behavior, so releasing Ctrl still commits the window switcher. Without an active mode, modifier releases still reach the control.
 
 Application focus policy belongs in this callback, not in the library. Don't start a second key dispatcher after returning Handled. Use the same registry for menus, toolbars and shortcuts. The callback must not destroy the manager. A callback exception is logged and leaves the key unhandled without dispatching a registry command.
 
@@ -29,6 +29,7 @@ Application focus policy belongs in this callback, not in the library. Don't sta
 The routing unit tests cover unset and custom policy, key direction and modifiers, floating-window identity, held-key release and Escape precedence. Window behavior needs a live WinUI check. These checks are not claimed as passed by a compile:
 
 - Compare the supplied window and main host HWNDs; starting docking must not create another main window. Float a pane and confirm only that floating window is new.
+- Accept a valid `mainContentHost` at the app's actual construction point. Check before load and template application when a ContentControl or another templated parent is involved; its visual parent chain may not exist yet.
 - Keep a resource, sibling and full-client overlay outside `mainContentHost`; confirm all survive layout changes, floating and teardown.
 - Cancel close, then allow it; confirm one save question, no floating-window close on Cancel, and one shutdown callback after approval.
 - Destroy the manager while keeping the supplied window alive. Resize, activate and close that window, drain queued callbacks, and reuse the app's menu in a new host. Check that no old host handler or native child subclass runs.

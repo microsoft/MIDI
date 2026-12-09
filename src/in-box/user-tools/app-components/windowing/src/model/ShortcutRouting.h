@@ -9,6 +9,7 @@
 
 #include "DockLayout.h"
 #include "EscapeRule.h"
+#include "Shortcuts.h"
 
 #include <cstdint>
 #include <functional>
@@ -73,7 +74,7 @@ namespace docking
                 result = router(event);
             }
 
-            if (event.down && result == ShortcutRoute::FocusedControl)
+            if (event.down && result == ShortcutRoute::FocusedControl && !commandkit::IsModifierKey(event.key))
             {
                 m_controlKeys.insert(event.key);
             }

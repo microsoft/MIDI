@@ -86,4 +86,24 @@ public:
         VERIFY_IS_TRUE(routing.Route({ 1, VK_ESCAPE, commandkit::Ctrl, true, EscapeOwner::Editor }, router) == ShortcutRoute::Handled);
         VERIFY_ARE_EQUAL(2, calls);
     }
+
+    TEST_METHOD(ControlHoldCannotTakeTheSwitchersCommitKey)
+    {
+        ShortcutRouting routing;
+        ShortcutRouter router = [](ShortcutKeyEvent const& event)
+        {
+            return event.key == VK_CONTROL ? ShortcutRoute::FocusedControl : ShortcutRoute::Registry;
+        };
+        VERIFY_IS_TRUE(routing.Route({ 1, VK_CONTROL, commandkit::Ctrl, true }, router) == ShortcutRoute::FocusedControl);
+        VERIFY_IS_TRUE(routing.Route({ 1, VK_TAB, commandkit::Ctrl, true }, router) == ShortcutRoute::Registry);
+
+        // After the registry opens the switcher, DockManager's switcher branch must see Ctrl-up.
+        ShortcutKeyEvent release{ 1, VK_CONTROL, 0, false, EscapeOwner::Switcher };
+        VERIFY_IS_FALSE(routing.ReleaseToControl(release));
+
+        // Without a switcher, the same modifier release is still left unhandled for the control.
+        release.escapeOwner = EscapeOwner::Nobody;
+        VERIFY_IS_FALSE(routing.ReleaseToControl(release));
+        VERIFY_IS_TRUE(routing.Route(release, router) == ShortcutRoute::FocusedControl);
+    }
 };
