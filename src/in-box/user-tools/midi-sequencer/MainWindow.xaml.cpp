@@ -454,18 +454,11 @@ namespace winrt::midisequencer::implementation
                 break;
 
             case VirtualKey::Space:
-                if (m_engine != nullptr && m_engine->IsPlaying())
-                {
-                    Stop();
-                }
-                else
-                {
-                    Play(m_position);
-                }
+                InvokeApplicationCommand(L"transport.playStop", commandkit::Source::Key);
                 break;
 
             case VirtualKey::Z:
-                Undo();
+                InvokeApplicationCommand(L"edit.undo", commandkit::Source::Key);
                 break;
 
             case VirtualKey::C:
@@ -476,7 +469,7 @@ namespace winrt::midisequencer::implementation
                 break;
 
             case VirtualKey::Y:
-                Redo();
+                InvokeApplicationCommand(L"edit.redo", commandkit::Source::Key);
                 break;
 
             case VirtualKey::Delete:
@@ -534,8 +527,7 @@ namespace winrt::midisequencer::implementation
                 break;
 
             case VirtualKey::R:
-                RecordButton().IsChecked(!RecordButton().IsChecked().GetBoolean());
-                OnRecordClick(nullptr, nullptr);
+                InvokeApplicationCommand(L"record.record", commandkit::Source::Key);
                 break;
 
             case VirtualKey::T:
