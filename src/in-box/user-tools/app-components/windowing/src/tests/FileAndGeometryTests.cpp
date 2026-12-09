@@ -229,13 +229,14 @@ public:
         VERIFY_ARE_EQUAL(size_t{ 1 }, static_cast<size_t>(std::distance(fs::directory_iterator(folder.path), fs::directory_iterator{})));
     }
 
-    TEST_METHOD(InvalidTextCannotReplaceTheFileButEmptyTextCan)
+    TEST_METHOD(UnpairedSurrogatesAndEmptyTextKeepTheirSavedForm)
     {
         WriteTestFolder folder;
         auto path = folder.path / L"layout.json";
         VERIFY_IS_TRUE(WriteUtf8File(path, L"Piano \u00E9"));
-        VERIFY_IS_FALSE(WriteUtf8File(path, std::wstring(1, L'\xD800')));
         VERIFY_IS_TRUE(ReadUtf8File(path) == std::optional<std::wstring>{ L"Piano \u00E9" });
+        VERIFY_IS_TRUE(WriteUtf8File(path, std::wstring(1, L'\xD800')));
+        VERIFY_IS_TRUE(ReadUtf8File(path) == std::optional<std::wstring>{ L"\uFFFD" });
         VERIFY_IS_TRUE(WriteUtf8File(path, L""));
         VERIFY_IS_TRUE(ReadUtf8File(path) == std::optional<std::wstring>{ L"" });
         VERIFY_ARE_EQUAL(size_t{ 1 }, static_cast<size_t>(std::distance(fs::directory_iterator(folder.path), fs::directory_iterator{})));

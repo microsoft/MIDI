@@ -130,13 +130,13 @@ namespace docking
             std::string bytes;
             if (!text.empty())
             {
-                int length = WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, text.data(), static_cast<int>(text.size()), nullptr, 0, nullptr, nullptr);
+                int length = WideCharToMultiByte(CP_UTF8, 0, text.data(), static_cast<int>(text.size()), nullptr, 0, nullptr, nullptr);
                 if (length == 0)
                 {
                     return WriteFailure(path, L"UTF-8 conversion", GetLastError());
                 }
                 bytes.resize(static_cast<size_t>(length));
-                if (WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, text.data(), static_cast<int>(text.size()), bytes.data(), length, nullptr, nullptr) != length)
+                if (WideCharToMultiByte(CP_UTF8, 0, text.data(), static_cast<int>(text.size()), bytes.data(), length, nullptr, nullptr) != length)
                 {
                     return WriteFailure(path, L"UTF-8 conversion", GetLastError());
                 }
