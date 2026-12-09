@@ -1031,6 +1031,12 @@ namespace winrt::midisequencer::implementation
         m_shutdownStarted = true;
         auto finished = wil::scope_exit([this]() noexcept
         {
+            // Release backdrops before native close, even if other shutdown work fails.
+            if (!std::exchange(m_shellChromeDetached, true))
+            {
+                m_chrome.SavePlacement();
+                m_chrome.Shutdown();
+            }
             m_shutdownFinished = true;
             if (m_shellShutdownRequested) { ContinueShellShutdown(); }
         });
@@ -1088,9 +1094,6 @@ namespace winrt::midisequencer::implementation
             }
 
             midiapp::EndpointCatalog::Current().Stop();
-
-            m_chrome.SavePlacement();
-            if (!m_shellShutdownRequested) { m_chrome.Shutdown(); }
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to shut down cleanly.")
     }

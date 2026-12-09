@@ -30,10 +30,11 @@ namespace winrt::midisequencer::implementation
                 [weak](seq::AppearanceSetting setting)
                 {
                     auto const window = weak.get();
-                    THROW_HR_IF(RO_E_CLOSED, !window || window->m_shellTeardownReleased || window->m_shellChromeDetached ||
-                        (window->m_closing && !(window->m_shellShutdownRequested &&
+                    THROW_HR_IF(RO_E_CLOSED, !window || window->m_shellTeardownReleased ||
+                        ((window->m_closing || window->m_shellChromeDetached) && !(window->m_closing && window->m_shellShutdownRequested &&
                             setting == seq::AppearanceSetting::BackgroundColorArgb)));
-                    window->RefreshShellSetting(setting);
+                    // Deferred color cancellation still restores the setting after Chrome is gone.
+                    if (!window->m_shellChromeDetached) { window->RefreshShellSetting(setting); }
                 }, localize));
 
         seq::BindSequencerSettings(m_settingsStore, [weak]() -> std::shared_ptr<seq::AppearanceSettingsAdapter>
