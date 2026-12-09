@@ -57,6 +57,7 @@ namespace midisequencer
             xaml::ResourceDictionary Resources{ nullptr };
             midiapp::WindowChrome Chrome;
             view::AccessibilitySettings Accessibility;
+            view::IUISettings3 Colors{ nullptr };
             std::optional<winrt::event_token> ContrastChanged;
             xaml::FrameworkElement::ActualThemeChanged_revoker ThemeChanged;
             winrt::event_token SettingsChanged{};
@@ -114,6 +115,7 @@ namespace midisequencer
             void Attach(_In_ xaml::Window const& window)
             {
                 auto& settings = AppSettings::Current();
+                Colors = view::UISettings{}.as<view::IUISettings3>();
                 Layers = controls::Grid{};
                 Layers.IsHitTestVisible(false);
                 automation::AutomationProperties::SetAccessibilityView(Layers, xaml::Automation::Peers::AccessibilityView::Raw);
@@ -164,7 +166,7 @@ namespace midisequencer
                     }
                     MIDIAPP_CATCH_AND_LOG(L"Unable to update a sequencer host's theme.")
                 });
-                ContrastChanged = Accessibility.HighContrastChanged([queue = window.DispatcherQueue(), weak](auto&&, auto&&)
+                ContrastChanged = Colors.ColorValuesChanged([queue = window.DispatcherQueue(), weak](auto&&, auto&&)
                 {
                     try
                     {
@@ -184,7 +186,13 @@ namespace midisequencer
             void Detach() noexcept
             {
                 if (!std::exchange(Attached, false)) return;
-                if (ContrastChanged) Accessibility.HighContrastChanged(*ContrastChanged);
+                if (auto token = std::exchange(ContrastChanged, std::nullopt); token && Colors)
+                {
+                    // The projected remove overload discards the HRESULT.
+                    auto const source = static_cast<winrt::impl::abi_t<view::IUISettings3>*>(winrt::get_abi(Colors));
+                    LOG_IF_FAILED(static_cast<HRESULT>(source->remove_ColorValuesChanged(*token)));
+                }
+                Colors = nullptr;
                 ThemeChanged.revoke();
                 if (SettingsChanged) AppSettings::Current().AppearanceApplied.remove(SettingsChanged);
                 Chrome.Shutdown();

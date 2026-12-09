@@ -31,8 +31,7 @@ namespace winrt::midisequencer::implementation
             {
                 // Break the borrowed-window ownership cycle after dispatch ends.
                 // The provider's guarded, logged XAML cleanup after shutdown is accepted here.
-                // If idle release was dropped, Chrome may still retain the window until process exit.
-                // That remaining cycle is an accepted source-only limitation, not runtime-verified.
+                // Shutdown already retired Chrome; manager release may still be pending.
                 winrt::get_self<MainWindow>(m_window.as<winrt::midisequencer::MainWindow>())->ReleaseShellAtTeardown();
             }
         }

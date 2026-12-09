@@ -67,11 +67,6 @@ namespace winrt::midisequencer::implementation
                 if (auto window = weak.get(); window && window->m_dockManager.get() == expected)
                 {
                     window->m_shellLayoutApply.reset();
-                    if (!std::exchange(window->m_shellChromeDetached, true))
-                    {
-                        // Detaching before manager destruction is safe only because the window is closing.
-                        window->m_chrome.Shutdown();
-                    }
                     if (window->m_dockManager.get() == expected) { window->m_dockManager.reset(); }
                 }
             };

@@ -664,6 +664,8 @@ The shared Settings picker and NumberBox policies are imported unchanged at `e0d
 
 ### 9.17 Editor consumer preparation
 
+The earlier idle-only Chrome teardown described in this section is superseded by section 9.19.
+
 Saved empty editor slots have document-independent factories with localized text and stable per-slot AutomationIds. Register them before Start or Apply so reconciliation keeps their groups. Their registrations remain for the manager's lifetime, including after a real editor replaces a slot, because layout history may still refer to the empty slot.
 
 The prepared Apply adapter owns a receipt for its exact manager and synchronous transition. Nested adapter calls fail; a missing finish, the wrong transition, rollback, incomplete work, consumer reconciliation failure, or an exception after Completed cannot produce success. Only a normal return with Completed and the same manager/document allows the post-Apply save. Unarmed provider Apply calls retain the draft checks and reporting but cannot supply another operation's success receipt.
@@ -712,7 +714,17 @@ The provider's `mainWindowMayClose` is the only active Closing policy. The legac
 
 `CheckSongClose` finishes drafts before reading dirty state, document identity and version. An unresolved draft refuses close even when the song is clean or a prior prompt approved closing. A newly committed draft after Save returns to saving or prompting. Explicit Discard applies only to its captured document and version; a newer unsaved edit or another song refuses that stale approval. It does not introduce another way to discard drafts. The model tests cover clean and approved-close refusals, reading state after a draft commits, and stale Discard approvals. They are authored for compilation only; behavior remains not yet checked.
 
-Normal shutdown keeps the ordering in section 9.17: final snapshot, Settings cancellation, synchronous engine shutdown, idle Chrome detach, manager destruction, then command-facility cleanup. `App::~App` retains the accepted terminal fallback. No provider or Windows MIDI Services API change is part of activation.
+Normal shutdown keeps the final snapshot, Settings cancellation and synchronous engine shutdown before Chrome placement save and teardown. Section 9.19 moves that teardown before idle release and native close. Manager destruction remains deferred, followed by command-facility cleanup. `App::~App` retains the accepted terminal fallback. No provider or Windows MIDI Services API change is part of activation.
+
+### 9.19 Startup appearance and close correction
+
+Each main or floating appearance attachment follows the shared NavIcons notification pattern: retain a `UISettings` object, observe `ColorValuesChanged`, then use the dispatcher to refresh the host. Sequencer continues to read `AccessibilitySettings.HighContrast()` on the UI thread. The attachment retains `IUISettings3` so its explicit token can be removed with a checked ABI result without querying another interface during teardown. Detach first marks the attachment inactive and takes the token, removes the subscription, then releases the color settings object. The callback remains weak, and repeated detach does nothing. `AccessibilitySettings.HighContrastChanged` is not used because it requires a CoreWindow rather than a WinUI 3 desktop window.
+
+`Shutdown` saves placement and releases the main Chrome in its completion guard, even when another cleanup operation fails. It sets the existing detached flag once before that work, marks shutdown finished afterward, and only then requests idle release. The failed-startup path returns from Shutdown before calling native Close. Normal provider-driven close keeps its final snapshot, Settings cancellation and engine-stop order. The idle callback clears the Apply field and releases the manager; it no longer detaches Chrome. This supersedes section 9.17's idle-only Chrome lifetime and its Chrome-cycle limitation. Manager and content lifetimes remain deferred until idle or the existing terminal fallback.
+
+An in-progress background-color gesture may finish its deferred cancellation after Chrome is detached. The existing background-color-only shutdown exception still permits restoring its setting, but no longer refreshes the closed Chrome. Other settings remain refused. The existing Settings lease keeps the manager alive until cancellation finishes.
+
+These are consumer-only changes. The provider's secondary title-height restoration error is outside this correction. Live startup, high-contrast changes and early/normal close remain unverified until separately approved checks.
 
 ## 10. Decisions still open
 
