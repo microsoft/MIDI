@@ -49,7 +49,7 @@
     FileMap = @(
         # B: shell and integration
         @{ Stem = '^MainWindow(\.xaml)?$';                                  Family = 'F27'; Owner = 'B'; Pane = 'Shell: toolbar and window'; Names = $true }
-        @{ Stem = '^MainWindow(Dialogs|Plates|KeyRouting)$';                Family = 'F27'; Owner = 'B'; Pane = 'Shell: window' }
+        @{ Stem = '^MainWindow(Dialogs|Plates|KeyRouting|ShellKeys)$';      Family = 'F27'; Owner = 'B'; Pane = 'Shell: window' }
         @{ Stem = '^(App(\.xaml)?|main)$';                                  Family = 'F27'; Owner = 'B'; Pane = 'Shell: startup' }
         @{ Stem = '^CommandLineOptions$';                                   Family = 'F01'; Owner = 'B'; Pane = 'Shell: startup' }
         @{ Stem = '^(ThemePalette|PixelSnap|WrapPanel|DialogParts|StringResources|BackgroundWork|Telemetry|pch|resource|KeyRouting)$'; Family = 'F27'; Owner = 'B'; Pane = 'Shell: window' }
@@ -81,7 +81,7 @@
         @{ Stem = '^MainWindowClock$';                                      Family = 'F18'; Owner = 'D'; Pane = 'Settings: MIDI and studio' }
         @{ Stem = '^(MainWindowTransposeSource|TransposeSource)$';          Family = 'F17'; Owner = 'D'; Pane = 'Settings: MIDI and studio' }
         @{ Stem = '^MainWindowNoteNames$';                                  Family = 'F07'; Owner = 'D'; Pane = 'Settings: Editing and display' }
-        @{ Stem = '^MainWindowStyle$';                                      Family = 'F27'; Owner = 'D'; Pane = 'Settings: Appearance' }
+        @{ Stem = '^(MainWindowStyle|SequencerHostAppearance)$';             Family = 'F27'; Owner = 'D'; Pane = 'Settings: Appearance' }
         @{ Stem = '^AppSettings$';                                          Family = 'F27'; Owner = 'D'; Pane = 'Settings' }
 
         # E: clip editors
@@ -136,7 +136,7 @@
         @{ Match = 'New|Open|Save|Recent|Sample|Close|AutoSave|Folder';                      Family = 'F01' }
     )
 
-    # The window key table is read from MainWindow.xaml.cpp. These are the tables of single panes:
+    # Window keys come from MainWindow.xaml.cpp and MainWindowShellKeys.cpp. These are single-pane tables:
     # a switch on the key inside one handler. Keys handled with an if are not found here, so the
     # hand-written rows name them (see ledger-curated.csv).
     KeyTables = @(

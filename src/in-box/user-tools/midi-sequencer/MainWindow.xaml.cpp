@@ -317,6 +317,7 @@ namespace winrt::midisequencer::implementation
 
                     // The strips take their colors from the theme when they're built.
                     strong->RebuildMixer();
+                    strong->m_chrome.ApplyBackdrop();
                 }
             });
         }
@@ -423,7 +424,7 @@ namespace winrt::midisequencer::implementation
             if (sender.Key() == VirtualKey::F7 || sender.Key() == VirtualKey::F8)
             {
                 args.Handled(true);
-                StepSetlist(sender.Key() == VirtualKey::F8);
+                RunWindowShortcut(sender.Key(), false);
                 return;
             }
 
@@ -446,111 +447,7 @@ namespace winrt::midisequencer::implementation
             }
 
             args.Handled(true);
-
-            switch (sender.Key())
-            {
-            case VirtualKey::F11:
-                ShowStageView(!m_stageShown);
-                break;
-
-            case VirtualKey::Space:
-                InvokeApplicationCommand(L"transport.playStop", commandkit::Source::Key);
-                break;
-
-            case VirtualKey::Z:
-                InvokeApplicationCommand(L"edit.undo", commandkit::Source::Key);
-                break;
-
-            case VirtualKey::C:
-            case VirtualKey::X:
-            case VirtualKey::V:
-                // Notes, a pattern's steps or messages (MainWindowNoteClipboard.cpp).
-                args.Handled(OnClipboardKey(sender.Key()));
-                break;
-
-            case VirtualKey::Y:
-                InvokeApplicationCommand(L"edit.redo", commandkit::Source::Key);
-                break;
-
-            case VirtualKey::Delete:
-                if (m_selectedLanePoint != SIZE_MAX || m_selectedTempoPoint != SIZE_MAX)
-                {
-                    DeleteSelectedAutomationPoint();
-                }
-                else if (m_selectedChord != SIZE_MAX || m_selectedKey != SIZE_MAX)
-                {
-                    DeleteSelectedHarmony();
-                }
-                else if (m_selectedMeter != SIZE_MAX)
-                {
-                    DeleteSelectedMeter();
-                }
-                else if (!m_roll.Selection().empty() && !m_editorClipId.empty())
-                {
-                    ApplyRollEdit(m_roll.DeleteSelection());
-                }
-                else
-                {
-                    DeleteSelectedPlacement();
-                }
-                break;
-
-            case VirtualKey::D:
-                if (control)
-                {
-                    DuplicateSelectedPlacement();
-                }
-                break;
-
-            case VirtualKey::Home:
-                SetPosition(0);
-                break;
-
-            case VirtualKey::End:
-            case VirtualKey::PageUp:
-            case VirtualKey::PageDown:
-                // MainWindowTransportKeys.cpp
-                if (sender.Key() == VirtualKey::End)
-                {
-                    GoToSongEnd();
-                }
-                else
-                {
-                    StepBar(sender.Key() == VirtualKey::PageDown);
-                }
-                break;
-
-            case VirtualKey::L:
-                LoopToggle().IsChecked(!LoopToggle().IsChecked().GetBoolean());
-                ApplyEngineSettings();
-                InvalidateArrange();
-                break;
-
-            case VirtualKey::R:
-                InvokeApplicationCommand(L"record.record", commandkit::Source::Key);
-                break;
-
-            case VirtualKey::T:
-                if (control)
-                {
-                    AddTrack(false);
-                }
-                else
-                {
-                    // Tap tempo (MainWindowBeatDetect.cpp).
-                    TapTempoNow();
-                }
-                break;
-
-            case VirtualKey::G:
-                // Go to position (MainWindowPlayheadPosition.cpp).
-                ShowPositionEntry();
-                break;
-
-            default:
-                args.Handled(false);
-                break;
-            }
+            args.Handled(RunWindowShortcut(sender.Key(), control));
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to run a keyboard shortcut.")
     }
@@ -588,20 +485,7 @@ namespace winrt::midisequencer::implementation
                 {
                     if (auto strong = weak.get())
                     {
-                        auto const& settings = seq::AppSettings::Current();
-
-                        strong->m_chrome.ApplyTheme();
-                        midiapp::TintToolTips(settings.UseCustomBackgroundColor(), settings.BackgroundColorArgb());
-                        strong->ColorDialogs();
-
-                        // A style made of a material takes the window color into its own colors.
-                        std::optional<uint32_t> const tint = settings.UseCustomBackgroundColor()
-                            ? std::optional<uint32_t>{ settings.BackgroundColorArgb() | 0xFF000000u } : std::nullopt;
-
-                        if (strong->m_style != nullptr && strong->m_style->WindowColor == themeengine::WindowColorUse::Material && tint != strong->m_styleTint)
-                        {
-                            strong->RefreshStyle();
-                        }
+                        strong->RefreshStyle();
                     }
                 },
                 nullptr,

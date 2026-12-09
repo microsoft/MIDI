@@ -22,14 +22,16 @@ namespace midiapp
 {
     HWND WindowChrome::WindowHandle() const noexcept
     {
-        if (m_elements.Window == nullptr)
+        // A tool can disable its chrome while its window is still in use.
+        auto const window = m_elements.Window ? m_elements.Window : m_windowForHandle.get();
+        if (!window)
         {
             return nullptr;
         }
 
         HWND handle{ nullptr };
 
-        if (auto const native = m_elements.Window.try_as<::IWindowNative>())
+        if (auto const native = window.try_as<::IWindowNative>())
         {
             LOG_IF_FAILED(native->get_WindowHandle(&handle));
         }
@@ -222,11 +224,20 @@ namespace midiapp
         }
     }
 
+    WindowChrome::~WindowChrome() noexcept
+    {
+        Shutdown();
+    }
+
+    _Use_decl_annotations_
     void WindowChrome::Initialize(WindowChromeElements const& elements, MidiAppSettings& settings) noexcept
     {
         try
         {
+            Shutdown();
+            m_appearanceOnly = false;
             m_elements = elements;
+            m_windowForHandle = winrt::make_weak(elements.Window);
             m_settings = &settings;
 
             m_elements.Window.ExtendsContentIntoTitleBar(true);
@@ -243,17 +254,15 @@ namespace midiapp
 
             // A window that starts minimized cannot be measured yet, and nothing else in the
             // window changes when it is restored, so the insets are measured again then.
-            RevokeAppWindowChanged();
-            m_appWindow = GetAppWindow();
-
-            if (m_appWindow != nullptr)
+            if (auto const appWindow = GetAppWindow())
             {
-                m_appWindowChangedToken = m_appWindow.Changed(
-                    [this](wuw::AppWindow const&, wuw::AppWindowChangedEventArgs const& args)
+                m_insetsAlive = std::make_shared<bool>(true);
+                m_appWindowChanged = appWindow.Changed(winrt::auto_revoke,
+                    [this, alive = m_insetsAlive](wuw::AppWindow const&, wuw::AppWindowChangedEventArgs const& args)
                     {
                         // A restore from minimized is a size change, raised before the insets
                         // have their final values.
-                        if (args.DidSizeChange() || args.DidPresenterChange() || args.DidVisibilityChange())
+                        if (*alive && (args.DidSizeChange() || args.DidPresenterChange() || args.DidVisibilityChange()))
                         {
                             QueueTitleBarInsetsUpdate();
                         }
@@ -266,13 +275,35 @@ namespace midiapp
         }
     }
 
+    _Use_decl_annotations_
+    HRESULT WindowChrome::InitializeAppearance(WindowChromeElements const& elements, MidiAppSettings& settings) noexcept
+    {
+        RETURN_HR_IF(E_INVALIDARG, !elements.Window || !elements.Root);
+        Shutdown();
+        m_appearanceOnly = true;
+        m_windowForHandle = {};
+        m_elements = elements;
+        m_settings = &settings;
+        auto const hr = TryApplyTheme();
+        if (FAILED(hr))
+        {
+            Shutdown();
+        }
+        return hr;
+    }
+
     void WindowChrome::ApplyTheme() noexcept
+    {
+        LOG_IF_FAILED(TryApplyTheme());
+    }
+
+    HRESULT WindowChrome::TryApplyTheme() noexcept
     {
         try
         {
             if (m_settings == nullptr || m_elements.Root == nullptr)
             {
-                return;
+                return S_OK;
             }
 
             auto const theme = m_settings->Theme();
@@ -284,22 +315,27 @@ namespace midiapp
 
             m_elements.Root.RequestedTheme(requested);
 
-            ApplyTitleBarColors();
-            ApplyBackdrop();
+            if (!m_appearanceOnly)
+            {
+                ApplyTitleBarColors();
+            }
+            return TryApplyBackdrop();
         }
-        catch (...)
-        {
-            LOG_CAUGHT_EXCEPTION();
-        }
+        CATCH_RETURN();
     }
 
     void WindowChrome::ApplyBackdrop() noexcept
+    {
+        LOG_IF_FAILED(TryApplyBackdrop());
+    }
+
+    HRESULT WindowChrome::TryApplyBackdrop() noexcept
     {
         try
         {
             if (m_settings == nullptr)
             {
-                return;
+                return S_OK;
             }
 
             auto const backdrop = m_settings->Backdrop();
@@ -307,11 +343,13 @@ namespace midiapp
             // Rebuilding the material tears it down and flickers. Only do it when it changes.
             if (!m_backdropApplied || m_appliedBackdrop != backdrop)
             {
-                ReleaseBackdropControllers();
+                m_backdropApplied = false;
+                RETURN_IF_FAILED(ReleaseBackdropControllers());
 
                 auto const target =
                     m_elements.Window.try_as<winrt::Microsoft::UI::Composition::ICompositionSupportsSystemBackdrop>();
 
+                RETURN_HR_IF(E_NOINTERFACE, m_appearanceOnly && backdrop != WindowBackdrop::Solid && !target);
                 if (target != nullptr)
                 {
                     if (m_backdropConfiguration == nullptr)
@@ -320,14 +358,14 @@ namespace midiapp
                         m_backdropConfiguration.IsInputActive(true);
 
                         // the material dims when the window is not the active one
-                        m_activatedToken = m_elements.Window.Activated(
-                            [this](auto&&, wux::WindowActivatedEventArgs const& args)
+                        m_activated = m_elements.Window.Activated(winrt::auto_revoke,
+                            [configuration = m_backdropConfiguration](auto&&, wux::WindowActivatedEventArgs const& args)
                             {
-                                if (m_backdropConfiguration != nullptr)
+                                try
                                 {
-                                    m_backdropConfiguration.IsInputActive(
-                                        args.WindowActivationState() != wux::WindowActivationState::Deactivated);
+                                    configuration.IsInputActive(args.WindowActivationState() != wux::WindowActivationState::Deactivated);
                                 }
+                                CATCH_LOG();
                             });
                     }
 
@@ -336,6 +374,7 @@ namespace midiapp
                     case WindowBackdrop::Mica:
                         if (backdrops::MicaController::IsSupported())
                         {
+                            // Keep the controller's default Mica Base material.
                             m_micaController = backdrops::MicaController{};
                             m_micaController.SetSystemBackdropConfiguration(m_backdropConfiguration);
                             m_micaController.AddSystemBackdropTarget(target);
@@ -360,31 +399,38 @@ namespace midiapp
                 m_backdropApplied = true;
             }
 
-            UpdateBackdropConfiguration();
+            if (m_backdropConfiguration && m_elements.Root)
+            {
+                m_backdropConfiguration.Theme(m_elements.Root.ActualTheme() == wux::ElementTheme::Dark
+                    ? backdrops::SystemBackdropTheme::Dark
+                    : backdrops::SystemBackdropTheme::Light);
+            }
 
             // a system material only shows if the window is not painting over it
             if (m_elements.Fill != nullptr)
             {
-                m_elements.Fill.Visibility(backdrop == WindowBackdrop::Solid
+                m_elements.Fill.Visibility(backdrop == WindowBackdrop::Solid || (m_appearanceOnly && !m_micaController && !m_acrylicController)
                     ? wux::Visibility::Visible
                     : wux::Visibility::Collapsed);
             }
 
-            ApplyBackgroundColor();
+            return TryApplyBackgroundColor();
         }
-        catch (...)
-        {
-            LOG_CAUGHT_EXCEPTION();
-        }
+        CATCH_RETURN();
     }
 
     void WindowChrome::ApplyBackgroundColor() noexcept
+    {
+        LOG_IF_FAILED(TryApplyBackgroundColor());
+    }
+
+    HRESULT WindowChrome::TryApplyBackgroundColor() noexcept
     {
         try
         {
             if (m_settings == nullptr)
             {
-                return;
+                return S_OK;
             }
 
             auto const useCustom = m_settings->UseCustomBackgroundColor();
@@ -392,11 +438,15 @@ namespace midiapp
 
             // Lists and the other pop-ups that can't take the menus' backdrop are filled to match
             // the menus over this color.
-            SetPopupWindowColor(useCustom, m_settings->BackgroundColorArgb(), m_settings->Backdrop() != WindowBackdrop::Solid);
+            if (!m_appearanceOnly)
+            {
+                SetPopupWindowColor(useCustom, m_settings->BackgroundColorArgb(), m_settings->Backdrop() != WindowBackdrop::Solid);
+            }
 
             // Solid has no material to tint, so the color goes on a layer of its own. Mica and
             // Acrylic take it as the material's tint instead, which keeps their texture.
-            auto const showTint = useCustom && m_settings->Backdrop() == WindowBackdrop::Solid;
+            auto const showTint = useCustom && (m_settings->Backdrop() == WindowBackdrop::Solid ||
+                (m_appearanceOnly && !m_micaController && !m_acrylicController));
 
             if (m_elements.Tint != nullptr)
             {
@@ -433,67 +483,45 @@ namespace midiapp
                     m_acrylicController.ResetProperties();
                 }
             }
+            return S_OK;
         }
-        catch (...)
-        {
-            LOG_CAUGHT_EXCEPTION();
-        }
+        CATCH_RETURN();
     }
 
-    void WindowChrome::UpdateBackdropConfiguration() noexcept
+    HRESULT WindowChrome::ReleaseBackdropControllers() noexcept
     {
         try
         {
-            if (m_backdropConfiguration == nullptr || m_elements.Root == nullptr)
-            {
-                return;
-            }
-
-            m_backdropConfiguration.Theme(m_elements.Root.ActualTheme() == wux::ElementTheme::Dark
-                ? backdrops::SystemBackdropTheme::Dark
-                : backdrops::SystemBackdropTheme::Light);
-        }
-        catch (...)
-        {
-            LOG_CAUGHT_EXCEPTION();
-        }
-    }
-
-    void WindowChrome::ReleaseBackdropControllers() noexcept
-    {
-        try
-        {
-            if (m_micaController != nullptr)
+            if (m_micaController)
             {
                 m_micaController.Close();
                 m_micaController = nullptr;
             }
-
-            if (m_acrylicController != nullptr)
+            if (m_acrylicController)
             {
                 m_acrylicController.Close();
                 m_acrylicController = nullptr;
             }
+            return S_OK;
         }
-        catch (...)
-        {
-            LOG_CAUGHT_EXCEPTION();
-        }
-    }
-
-    void WindowChrome::RevokeAppWindowChanged() noexcept
-    {
-        if (m_appWindow != nullptr)
-        {
-            m_appWindow.Changed(m_appWindowChangedToken);
-            m_appWindow = nullptr;
-        }
+        CATCH_RETURN();
     }
 
     void WindowChrome::Shutdown() noexcept
     {
-        RevokeAppWindowChanged();
-        ReleaseBackdropControllers();
+        if (m_insetsAlive)
+        {
+            *m_insetsAlive = false;
+            m_insetsAlive.reset();
+        }
+        m_titleBarInsetsUpdateQueued = false;
+        m_appWindowChanged.revoke();
+        m_activated.revoke();
+        LOG_IF_FAILED(ReleaseBackdropControllers());
+        m_backdropConfiguration = nullptr;
+        m_backdropApplied = false;
+        m_settings = nullptr;
+        m_elements = {};
     }
 
     void WindowChrome::ApplyTitleBarColors() noexcept
@@ -589,7 +617,7 @@ namespace midiapp
     {
         try
         {
-            if (m_titleBarInsetsUpdateQueued || m_elements.Window == nullptr)
+            if (!m_insetsAlive || m_titleBarInsetsUpdateQueued || m_elements.Window == nullptr)
             {
                 return;
             }
@@ -601,14 +629,11 @@ namespace midiapp
                 return;
             }
 
-            // The chrome is part of its window, so a live window means a live chrome.
-            winrt::weak_ref<wux::Window> weakWindow{ m_elements.Window };
-
             m_titleBarInsetsUpdateQueued = queue.TryEnqueue(
                 winrt::Microsoft::UI::Dispatching::DispatcherQueuePriority::Low,
-                [this, weakWindow]()
+                [this, alive = m_insetsAlive]()
                 {
-                    if (auto const window = weakWindow.get())
+                    if (*alive)
                     {
                         m_titleBarInsetsUpdateQueued = false;
                         UpdateTitleBarInsets();

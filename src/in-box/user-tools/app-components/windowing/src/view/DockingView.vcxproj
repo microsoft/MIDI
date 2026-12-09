@@ -85,6 +85,7 @@
     <ClInclude Include="DockControls.h" />
     <ClInclude Include="GuideOverlay.h" />
     <ClInclude Include="HostWindow.h" />
+    <ClInclude Include="HostAppearance.h" />
     <ClInclude Include="DockState.h" />
     <ClInclude Include="DockTrace.h" />
     <ClInclude Include="DockText.h" />

@@ -396,6 +396,7 @@
   <data name="NoPaneFocused" xml:space="preserve"><value>No pane has the focus.</value></data>
   <data name="PaneSayWhatChanges" xml:space="preserve"><value>Say what changes: Font, TextSize, TabTitleSize, TabTitleColor, Density, or Reset.</value><comment>Font, TextSize, TabTitleSize, TabTitleColor, Density, and Reset are parameter names; keep them in English.</comment></data>
   <data name="NoSuchAppearancePart" xml:space="preserve"><value>There's no such part of the appearance.</value></data>
+  <data name="AppearanceBackdropOwnedByApp" xml:space="preserve"><value>The application manages this window's background. Change it in the application's settings.</value></data>
 
   <!-- Esc in a filled window -->
   <data name="WindowEscapeFillName" xml:space="preserve"><value>Restore layout with Esc</value><comment>The window.escapeFill command's name. Its line name for scripts stays RestoreLayoutWithEsc.</comment></data>

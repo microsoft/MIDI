@@ -19,6 +19,7 @@
 #include "DockLayout.h"
 #include "DockControls.h"
 #include "Geometry.h"
+#include "HostAppearance.h"
 
 namespace docking::ui
 {
@@ -28,7 +29,8 @@ namespace docking::ui
     {
     public:
         HostWindow(_In_ DockManager* manager, _In_ WindowId id, _In_ bool isMain, _In_ xaml::UIElement titleContent,
-            _In_ xaml::Window existingWindow = nullptr, _In_ controls::Panel contentHost = nullptr);
+            _In_ xaml::Window existingWindow = nullptr, _In_ controls::Panel contentHost = nullptr,
+            _In_ HostAppearanceAttacher const& attachAppearance = {});
         ~HostWindow();
 
         HostWindow(HostWindow const&) = delete;
@@ -61,6 +63,8 @@ namespace docking::ui
         void Show(_In_ bool activate);
         void Hide();
         void Close();
+        void CloseApprovedMain();
+        void CloseOwnedWindow() noexcept;
 
         // Screen rectangle (physical pixels) of an element in this window.
         Rect ScreenRect(_In_ xaml::FrameworkElement const& element) const;
@@ -86,6 +90,8 @@ namespace docking::ui
         static LRESULT CALLBACK ChildProc(_In_ HWND hwnd, _In_ UINT message, _In_ WPARAM wParam, _In_ LPARAM lParam, _In_ UINT_PTR id, _In_ DWORD_PTR data);
         static BOOL CALLBACK HookChild(_In_ HWND child, _In_ LPARAM data);
         void Disconnect() noexcept;
+        void ReleaseAppearance() noexcept;
+        void BeginMainClose();
 
     public:
         // WinUI sends keys to child windows of its own. After an Alt shortcut the manager handled,
@@ -98,6 +104,9 @@ namespace docking::ui
         WindowId m_id;
         bool m_isMain;
         bool m_borrowed = false;
+        bool m_closed = false;
+        bool m_applicationAppearance = false;
+        HostAppearanceCleanup m_releaseAppearance;
         bool m_contentAttached = false;
         bool m_chromeChanged = false;
         bool m_previousExtendsContent = false;

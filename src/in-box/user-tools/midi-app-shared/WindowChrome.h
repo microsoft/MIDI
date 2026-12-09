@@ -8,6 +8,7 @@
 #pragma once
 
 #include "MidiAppSettings.h"
+#include <memory>
 
 namespace midiapp
 {
@@ -30,8 +31,17 @@ namespace midiapp
     class WindowChrome
     {
     public:
+        WindowChrome() = default;
+        WindowChrome(WindowChrome const&) = delete;
+        WindowChrome& operator=(WindowChrome const&) = delete;
+        ~WindowChrome() noexcept;
+
         // call once the root element has loaded, before the window is activated
-        void Initialize(WindowChromeElements const& elements, MidiAppSettings& settings) noexcept;
+        void Initialize(_In_ WindowChromeElements const& elements, _Inout_ MidiAppSettings& settings) noexcept;
+
+        // The host owns the title bar, placement and pin. Only theme, fill, tint and material
+        // are attached. The settings must outlive the attachment; a failed attachment is undone.
+        HRESULT InitializeAppearance(_In_ WindowChromeElements const& elements, _Inout_ MidiAppSettings& settings) noexcept;
 
         // theme, then everything whose colors are derived from it
         void ApplyTheme() noexcept;
@@ -98,18 +108,21 @@ namespace midiapp
         void Shutdown() noexcept;
 
     private:
-        void UpdateBackdropConfiguration() noexcept;
-        void ReleaseBackdropControllers() noexcept;
-        void RevokeAppWindowChanged() noexcept;
+        HRESULT TryApplyTheme() noexcept;
+        HRESULT TryApplyBackdrop() noexcept;
+        HRESULT TryApplyBackgroundColor() noexcept;
+        HRESULT ReleaseBackdropControllers() noexcept;
         void QueueTitleBarInsetsUpdate() noexcept;
 
         winrt::Microsoft::UI::Windowing::AppWindow GetAppWindow() const noexcept;
 
         WindowChromeElements m_elements{};
+        winrt::weak_ref<winrt::Microsoft::UI::Xaml::Window> m_windowForHandle;
         MidiAppSettings* m_settings{ nullptr };
 
-        winrt::Microsoft::UI::Windowing::AppWindow m_appWindow{ nullptr };
-        winrt::event_token m_appWindowChangedToken{};
+        bool m_appearanceOnly{ false };
+        winrt::Microsoft::UI::Windowing::AppWindow::Changed_revoker m_appWindowChanged;
+        std::shared_ptr<bool> m_insetsAlive;
         bool m_titleBarInsetsUpdateQueued{ false };
 
         // the material is driven through the controllers rather than the XAML SystemBackdrop
@@ -117,7 +130,7 @@ namespace midiapp
         winrt::Microsoft::UI::Composition::SystemBackdrops::SystemBackdropConfiguration m_backdropConfiguration{ nullptr };
         winrt::Microsoft::UI::Composition::SystemBackdrops::MicaController m_micaController{ nullptr };
         winrt::Microsoft::UI::Composition::SystemBackdrops::DesktopAcrylicController m_acrylicController{ nullptr };
-        winrt::event_token m_activatedToken{};
+        winrt::Microsoft::UI::Xaml::Window::Activated_revoker m_activated;
 
         bool m_backdropApplied{ false };
         WindowBackdrop m_appliedBackdrop{ WindowBackdrop::Solid };

@@ -13,6 +13,8 @@
 #include "DockText.h"
 #include "DockTrace.h"
 
+#include <utility>
+
 namespace docking::ui
 {
     namespace
@@ -63,10 +65,15 @@ namespace docking::ui
 
     _Use_decl_annotations_
     HostWindow::HostWindow(DockManager* manager, WindowId id, bool isMain, xaml::UIElement titleContent,
-        xaml::Window existingWindow, controls::Panel contentHost) :
-        m_manager(manager), m_id(id), m_isMain(isMain), m_borrowed(existingWindow != nullptr), m_contentHost(contentHost)
+        xaml::Window existingWindow, controls::Panel contentHost, HostAppearanceAttacher const& attachAppearance) :
+        m_manager(manager), m_id(id), m_isMain(isMain), m_borrowed(existingWindow != nullptr),
+        m_applicationAppearance(static_cast<bool>(attachAppearance)), m_contentHost(contentHost)
     {
-        auto failed = wil::scope_exit([this] { Disconnect(); });
+        auto failed = wil::scope_exit([this]
+            {
+                Disconnect();
+                CloseOwnedWindow();
+            });
         if ((existingWindow && !isMain) || (contentHost && !existingWindow))
         {
             throw winrt::hresult_invalid_argument();
@@ -79,7 +86,7 @@ namespace docking::ui
             m_previousContent = m_window.Content();
             m_previousExtendsContent = m_window.ExtendsContentIntoTitleBar();
             m_previousTitleHeight = m_appWindow.TitleBar().PreferredHeightOption();
-            m_previousBackdrop = m_window.SystemBackdrop();
+            if (!m_applicationAppearance) m_previousBackdrop = m_window.SystemBackdrop();
         }
         if (contentHost)
         {
@@ -103,7 +110,7 @@ namespace docking::ui
         }
 
         m_root = controls::Grid();
-        m_root.Style(DockStyle(L"DockWindowRoot"));
+        m_root.Style(DockStyle(m_applicationAppearance ? L"DockWindowRootClear" : L"DockWindowRoot"));
         auto rows = m_root.RowDefinitions();
         m_titleRow = controls::RowDefinition();
         m_titleRow.Height(xaml::GridLengthHelper::FromPixels(32));
@@ -111,7 +118,7 @@ namespace docking::ui
         rows.Append(controls::RowDefinition());
 
         m_titleBar = controls::Grid();
-        m_titleBar.Style(DockStyle(L"DockTitleBar"));
+        m_titleBar.Style(DockStyle(m_applicationAppearance ? L"DockTitleBarClear" : L"DockTitleBar"));
         auto cols = m_titleBar.ColumnDefinitions();
         double widths[] = { -1, -1, -1, 0, -1, -1 };
 
@@ -208,7 +215,15 @@ namespace docking::ui
 
         m_backdrop = controls::Grid();
         m_backdrop.IsHitTestVisible(false);
-        controls::Grid::SetRow(m_backdrop, 1);
+        if (m_applicationAppearance)
+        {
+            controls::Grid::SetRowSpan(m_backdrop, 2);
+            controls::Canvas::SetZIndex(m_backdrop, -1);
+        }
+        else
+        {
+            controls::Grid::SetRow(m_backdrop, 1);
+        }
         m_root.Children().Append(m_backdrop);
 
         m_dockArea = controls::Grid();
@@ -284,25 +299,36 @@ namespace docking::ui
                     return;
                 }
 
-                // The app may keep the main window open to ask first (unsaved changes); it closes it itself after.
-                if (m_isMain && !m_manager->MainMayClose())
+                try
+                {
+                    // The app may keep the main window open to ask first (unsaved changes); it closes it itself after.
+                    if (m_isMain && !m_manager->MainMayClose())
+                    {
+                        args.Cancel(true);
+                        return;
+                    }
+
+                    if (!m_isMain)
+                    {
+                        // The manager closes it once the layout says so.
+                        args.Cancel(true);
+                        m_manager->OnWindowClosing(m_id);
+                    }
+                    else
+                    {
+                        BeginMainClose();
+                    }
+                }
+                catch (...)
                 {
                     args.Cancel(true);
-                    return;
+                    LOG_CAUGHT_EXCEPTION();
                 }
-
-                if (!m_isMain)
-                {
-                    // The manager closes it once the layout says so.
-                    args.Cancel(true);
-                }
-
-                m_manager->OnWindowClosing(m_id);
             });
 
         m_changedEvent = m_appWindow.Changed(winrt::auto_revoke, [this, alive = m_alive](auto&&, uiwin::AppWindowChangedEventArgs const& args)
             {
-                if (!*alive) return;
+                if (!*alive || closing) return;
                 if (args.DidPresenterChange() || args.DidSizeChange() || args.DidVisibilityChange())
                 {
                     UpdateMaximizeGlyph();
@@ -316,6 +342,11 @@ namespace docking::ui
                     }
                 }
             });
+
+        if (attachAppearance)
+        {
+            m_releaseAppearance = attachAppearance({ m_id, m_isMain, m_window, m_root, m_titleBar, m_backdrop });
+        }
 
         ApplyAppearance(m_manager->ShownAppearance(), m_manager->Sizes());
         KeepStartFocusOffTheMenus();
@@ -334,11 +365,58 @@ namespace docking::ui
     HostWindow::~HostWindow()
     {
         Disconnect();
+        CloseOwnedWindow();
+    }
+
+    void HostWindow::CloseOwnedWindow() noexcept
+    {
+        if (!m_borrowed && !m_closed && m_window && (!m_hwnd || IsWindow(m_hwnd)))
+        {
+            try
+            {
+                Close();
+            }
+            CATCH_LOG();
+        }
+    }
+
+    void HostWindow::BeginMainClose()
+    {
+        if (closing)
+        {
+            return;
+        }
+
+        closing = true;
+        auto failed = wil::scope_exit([this] { closing = false; });
+        m_manager->OnWindowClosing(m_id);
+        ReleaseAppearance();
+        failed.release();
+    }
+
+    void HostWindow::CloseApprovedMain()
+    {
+        BeginMainClose();
+        Close();
+    }
+
+    void HostWindow::ReleaseAppearance() noexcept
+    {
+        auto release = std::exchange(m_releaseAppearance, {});
+        if (release)
+        {
+            try
+            {
+                release();
+            }
+            CATCH_LOG();
+        }
     }
 
     void HostWindow::Disconnect() noexcept
     {
         *m_alive = false;
+        ReleaseAppearance();
         m_closingEvent.revoke();
         m_changedEvent.revoke();
         m_activatedEvent.revoke();
@@ -392,7 +470,7 @@ namespace docking::ui
                 m_window.SetTitleBar(nullptr);
                 m_window.ExtendsContentIntoTitleBar(m_previousExtendsContent);
                 m_appWindow.TitleBar().PreferredHeightOption(m_previousTitleHeight);
-                m_window.SystemBackdrop(m_previousBackdrop);
+                if (!m_applicationAppearance) m_window.SystemBackdrop(m_previousBackdrop);
                 auto source = winrt::Microsoft::UI::Input::InputNonClientPointerSource::GetForWindowId(m_appWindow.Id());
                 source.ClearRegionRects(winrt::Microsoft::UI::Input::NonClientRegionKind::Maximize);
             }
@@ -658,8 +736,14 @@ namespace docking::ui
 
     void HostWindow::Close()
     {
+        if (m_closed)
+        {
+            return;
+        }
         closing = true;
+        ReleaseAppearance();
         m_window.Close();
+        m_closed = true;
     }
 
     _Use_decl_annotations_

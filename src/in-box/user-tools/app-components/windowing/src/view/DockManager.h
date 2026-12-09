@@ -26,6 +26,7 @@
 #include "DockLayout.h"
 #include "EscapeRule.h"
 #include "Geometry.h"
+#include "HostAppearance.h"
 #include "LayoutHistory.h"
 #include "ShortcutRouting.h"
 
@@ -137,6 +138,13 @@ namespace docking::ui
         winrt::Microsoft::UI::Xaml::Window mainWindow{ nullptr };
         winrt::Microsoft::UI::Xaml::Controls::Panel mainContentHost{ nullptr };
 
+        // Optional application-owned backgrounds and native backdrop, for every host. Called once
+        // before its first appearance pass/show. The app supplies high-contrast fills too, and
+        // unwinds its own partial attachment if it throws. Returned cleanup runs once before close
+        // or disconnect, including constructor rollback. Neither callback may destroy the manager.
+        // Unset: the library owns the backdrop as before.
+        HostAppearanceAttacher attachHostAppearance;
+
         // Content for the main window's title bar, between the name and the pin button (the
         // app's menus, a layout picker). Interactive controls there still work. A MenuBar, given
         // alone or as a child of a panel given here, is fitted to the title bar's height and font.
@@ -165,7 +173,7 @@ namespace docking::ui
         // After any change the user makes to the arrangement (not after ApplyLayout).
         std::function<void()> layoutChanged;
 
-        // The main window is closing; the app should save and exit.
+        // The main window is closing; the app should save and exit. Must not destroy the manager.
         std::function<void()> mainWindowClosing;
 
         // Asked before the main window closes (its close button, Alt+F4, the taskbar). Return false to keep it open: the
@@ -463,7 +471,8 @@ namespace docking::ui
         std::map<PaneId, PaneSpec> m_panes;
         std::vector<PaneId> m_paneOrder;
         std::map<PaneId, winrt::Microsoft::UI::Xaml::UIElement> m_content;
-        std::map<WindowId, std::unique_ptr<HostWindow>> m_hosts;
+        using HostWindows = std::map<WindowId, std::unique_ptr<HostWindow>>;
+        HostWindows m_hosts;
         std::unique_ptr<GuideOverlay> m_overlay;
         std::unique_ptr<DragState> m_drag;
         winrt::Microsoft::UI::Dispatching::DispatcherQueueTimer m_dragTimer{ nullptr };
@@ -499,15 +508,17 @@ namespace docking::ui
         bool Change(_In_ std::function<bool(Layout&)> const& op, _In_ std::wstring const& announce, _In_ PaneId const& focusAfter = {});
         // OpenPaneBeside's change itself, which window.dock makes.
         bool OpenBesideNow(_In_ PaneId const& pane, _In_ PaneId const& target, _In_ Side side, _In_ double share);
-        void Sync();
-        void SyncWindows();
+        void CommitLayout(_In_ Layout layout, _In_ LayoutHistory history, _In_ bool placeExisting = false);
+        void Sync(_In_ bool placeExisting = false);
+        HostWindows PrepareWindows();
+        void SyncWindows(_In_ HostWindows added, _In_ bool placeExisting);
         void Build(_Inout_ HostWindow& host);
 
         // FitSplit again for one split, or every split, without a rebuild (DockManagerBars.cpp).
         void RefitSplit(_In_ NodeId split);
         void RefitAllSplits();
         winrt::Microsoft::UI::Xaml::UIElement ContentFor(_In_ PaneId const& pane);
-        void DetachAllContent();
+        void DetachAllContent() noexcept;
         Placement NewFloatPlacement(_In_ POINT cursor, _In_ int width, _In_ int height, _In_ POINT grabOffset) const;
         void RegisterCommands();
 

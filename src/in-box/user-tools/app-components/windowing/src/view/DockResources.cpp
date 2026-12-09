@@ -99,6 +99,10 @@ namespace docking::ui
         <Setter Property="Background" Value="{ThemeResource SolidBackgroundFillColorBaseBrush}" />
     </Style>
 
+    <Style x:Key="DockBodyClear" TargetType="Border" BasedOn="{StaticResource DockBody}">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+
     <Style x:Key="DockTabRoot" TargetType="Grid">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderBrush" Value="{ThemeResource DividerStrokeColorDefaultBrush}" />

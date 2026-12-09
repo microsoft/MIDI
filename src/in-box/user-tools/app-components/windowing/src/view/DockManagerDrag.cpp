@@ -371,7 +371,8 @@ namespace docking::ui
         {
             Placement placement = NewFloatPlacement(cursor, width, height, grab);
             Layout before = Snapshot();
-            moving = wholeGroup ? m_layout.FloatGroup(d.group, placement) : m_layout.Float(d.pane, placement);
+            Layout layout = before;
+            moving = wholeGroup ? layout.FloatGroup(d.group, placement) : layout.Float(d.pane, placement);
 
             if (moving == NoWindow)
             {
@@ -379,9 +380,18 @@ namespace docking::ui
                 return;
             }
 
-            m_history.Push(before);
+            auto history = m_history;
+            history.Push(before);
+            try
+            {
+                CommitLayout(std::move(layout), std::move(history));
+            }
+            catch (...)
+            {
+                m_drag.reset();
+                throw;
+            }
             d.tornOff = true;
-            Sync();
             RefreshFocusLook();
         }
 
@@ -667,14 +677,16 @@ namespace docking::ui
                 PaneId pane = d->pane;
                 queue.TryEnqueue([this, pane]
                     {
-                        // Put the layout back as it was before the tear-off, and say so plainly.
-                        if (auto previous = m_history.Undo(Snapshot()))
-                        {
-                            m_layout = std::move(*previous);
-                            Sync();
-                            FocusPane(pane);
-                            Announce(text::Format(L"MoveCanceledBack", { PaneTitle(pane) }));
-                        }
+                        Guarded(L"cancel tear-off", [&]
+                            {
+                                auto history = m_history;
+                                if (auto previous = history.Undo(Snapshot()))
+                                {
+                                    CommitLayout(std::move(*previous), std::move(history));
+                                    FocusPane(pane);
+                                    Announce(text::Format(L"MoveCanceledBack", { PaneTitle(pane) }));
+                                }
+                            });
                     });
             }
 

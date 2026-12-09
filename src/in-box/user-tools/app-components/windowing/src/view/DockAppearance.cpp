@@ -359,6 +359,7 @@ namespace docking::ui
     _Use_decl_annotations_
     void DockManager::SetAppearance(Appearance appearance)
     {
+        if (m_options.attachHostAppearance) appearance.backdrop = m_appearance.backdrop;
         appearance.Clamp();
         m_appearance = std::move(appearance);
         UpdateShownAppearance();

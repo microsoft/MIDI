@@ -287,7 +287,7 @@ namespace docking::ui
             view->root.Children().Append(view->header);
 
             view->body = controls::Border();
-            view->body.Style(DockStyle(L"DockBody"));
+            view->body.Style(DockStyle(m_options.attachHostAppearance ? L"DockBodyClear" : L"DockBody"));
             controls::Grid::SetRow(view->body, 1);
 
             if (auto active = node.ActivePane())

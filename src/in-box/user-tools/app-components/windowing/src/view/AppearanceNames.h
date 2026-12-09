@@ -171,12 +171,13 @@ namespace docking::ui
     }
 
     // Each also goes by its label, "Pane spacing", as it did before the names were translated.
-    inline ChoiceWords AppearanceAreaChoices()
+    inline ChoiceWords AppearanceAreaChoices(_In_ bool includeBackdrop = true)
     {
         ChoiceWords out;
 
         for (auto area : { AppearanceArea::All, AppearanceArea::Fonts, AppearanceArea::Corners, AppearanceArea::PaneSpacing, AppearanceArea::Backdrop, AppearanceArea::Density, AppearanceArea::Panes })
         {
+            if (!includeBackdrop && area == AppearanceArea::Backdrop) continue;
             out.words.push_back(AppearanceAreaWord(area));
             out.names.push_back(AppearanceAreaName(area));
             out.englishNames.push_back(AppearanceAreaLabel(area));

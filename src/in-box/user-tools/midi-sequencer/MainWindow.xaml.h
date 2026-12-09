@@ -355,6 +355,7 @@ namespace winrt::midisequencer::implementation
         void Shutdown() noexcept;
         HWND WindowHandle() noexcept;
         void OnKeyboardAccelerator(_In_ input::KeyboardAccelerator const& sender, _In_ input::KeyboardAcceleratorInvokedEventArgs const& args);
+        bool RunWindowShortcut(_In_ winrt::Windows::System::VirtualKey key, _In_ bool control);
 
         // ---- application commands (MainWindowCommands.cpp) ----
         void InitializeApplicationCommands(_Inout_ commandkit::CommandRegistry& registry, _In_ std::function<seq::CommandContext()> readContext);

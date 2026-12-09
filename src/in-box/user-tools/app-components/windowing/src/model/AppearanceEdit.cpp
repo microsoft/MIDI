@@ -193,9 +193,13 @@ namespace docking
     }
 
     _Use_decl_annotations_
-    void UseDefaults(Appearance& appearance, AppearanceArea area)
+    void UseDefaults(Appearance& appearance, AppearanceArea area, bool keepBackdrop)
     {
-        Appearance const defaults{};
+        Appearance defaults{};
+        if (keepBackdrop)
+        {
+            defaults.backdrop = appearance.backdrop;
+        }
 
         switch (area)
         {

@@ -4,7 +4,7 @@ Status: **infrastructure contracts frozen for step 1 after the coordinator's rev
 
 - **Infrastructure contracts** are the pane IDs, the shape of a command and its results, the context and selection rules, placement identity, song switching, the edit journal, the key order, the AutomationId rules and file ownership. These rules are accepted and frozen for step 1. Changing them needs a written request to session B and a ledger update, so every session builds against the same rules.
 - **Per-feature command IDs** are the IDs in the ledger's command ID column. They are not frozen by this page. Each one is a candidate until its owner maps it to a real operation (section 3.1).
-- **Stage view F11/Esc behavior** is not frozen. Pete must decide it before step 3. Freezing the focus and hold-release rules does not choose those keys.
+- **Stage view F11/Esc behavior** is accepted by the product owner, including restoring its last presentation and monitor. Section 7.1 records the requirement; the current overlay has not been migrated to it.
 
 The word "session" here means one of the sessions doing the migration: B (shell and integration), C (application and commands), D (Settings and shortcuts), E (clip editors) and F (Mixer, Event list and Stage view).
 
@@ -315,7 +315,7 @@ Rules for the migration:
 Keys are decided in this order. The first rule that takes the key wins.
 
 1. **F7 and F8** step to the previous and next song in the setlist. They work everywhere, including text boxes and the Stage view.
-2. **While the Stage view has focus,** only Space, Home, End, Page Up, Page Down, L, R, T and F11 are kept, and only without Ctrl. Keys that would edit the song or the arrangement do nothing. This is a new rule. Today the same key list applies whenever the Stage view is shown (`m_stageShown` in `MainWindow.xaml.cpp`), because it covers the whole window. In the new design the Stage view is a pane that can float, so this rule applies only while focus is inside it. When focus is in another pane or window, keys work there as usual, even with the Stage view open on another screen. The key list is today's list. What F11 and Esc do to the pane is still open (section 10).
+2. **While the Stage view has focus,** only Space, Home, End, Page Up, Page Down, L, R, T and F11 are kept, and only without Ctrl. Keys that would edit the song or the arrangement do nothing. This is a new rule. Today the same key list applies whenever the Stage view is shown (`m_stageShown` in `MainWindow.xaml.cpp`), because it covers the whole window. In the new design the Stage view is a pane that can float, so this rule applies only while focus is inside it. When focus is in another pane or window, keys work there as usual, even with the Stage view open on another screen. The key list is today's list. Section 7.1 defines the accepted F11 and Esc behavior.
 3. **The focused part decides next** (`FocusedPartTakesKey`). With Ctrl held, only a text control takes the key, so Ctrl shortcuts such as Undo work everywhere else. Without Ctrl:
    - Text, number and combo boxes take every key.
    - A part tagged `TakesOwnKeys` (such as the Strum stroke lane) takes every key.
@@ -345,6 +345,15 @@ Cases that must still pass after each step (the ledger rows `route:*`, `key:*` a
 - While the Stage view has focus, keys that edit the song do nothing. With the Stage view open but focus in the main window, the same keys work there.
 - Key-up, pointer release and loss of focus end any hold (held effects, held Enter, a pad held with Space, a momentary mute or solo). The floating Stage view adds three more: a hold started in it also ends when the Stage view is hidden, is moved or docked, or has its controls rebuilt. Today the flyout's effect buttons already end their holds when the flyout closes.
 
+### 7.1 Stage keys and remembered presentation
+
+The product owner accepted these rules for F's pane migration. They are requirements, not claims about the current overlay:
+
+- F11 opens and focuses Stage when it is hidden, or focuses it when it is open elsewhere. When Stage already has focus, F11 toggles full screen on its own monitor.
+- Esc leaves full screen first. A later Esc hides the pane. Higher-priority docking modes and Escape owners still take the key first.
+- Opening or reopening Stage restores its last docked, floating or full-screen presentation, its monitor and its usable bounds. It does not force the default docked presentation. Hiding or tearing down the pane must not erase that state.
+- If the saved monitor is unavailable, restore Stage to a safe, visible place on an available monitor. Use the existing placement and layout facilities where possible. Remembering Stage presentation is view state, not song data.
+
 ## 8. AutomationId names
 
 These are what screen readers, UI tests and the measuring script use to find controls.
@@ -359,11 +368,11 @@ These are what screen readers, UI tests and the measuring script use to find con
 
 ## 9. Who owns which MainWindow file
 
-There are 100 `MainWindow*.cpp` partial files. Each has one owning session, listed in full in [partial-ownership.md](partial-ownership.md) (made from `ledger-map.psd1`). The coordinator accepted this split. To change an owner, change the map and run the generator again.
+There are 101 `MainWindow*.cpp` partial files. Each has one owning session, listed in full in [partial-ownership.md](partial-ownership.md) (made from `ledger-map.psd1`). The coordinator accepted this split. To change an owner, change the map and run the generator again.
 
 | Owner | Role | Files | Examples |
 | --- | --- | ---: | --- |
-| B | Shell and integration | 4 | `MainWindow.xaml(.cpp)`, `Dialogs`, `Plates`, `KeyRouting` |
+| B | Shell and integration | 5 | `MainWindow.xaml(.cpp)`, `Dialogs`, `Plates`, `KeyRouting`, `ShellKeys` |
 | C | Application and commands | 38 | `Commands`, `Document`, `Recent`, `AutoSave`, `Import`, `Playback`, `Arrange`, `Track`, `Automation`, `Harmony`, `Chord*`, `LiveChords`, `Remote`, `Performance` |
 | D | Settings and shortcuts | 6 | `Style`, `NoteNames`, `Studio`, `Clock`, `Ports`, `TransposeSource` |
 | E | Clip editors | 38 | `RollView`, `NoteEdits`, `Pattern*`, `Strum*`, `Block*`, `Arpeggiator*`, `Generator*`, `Life`, `Lyrics` |
@@ -405,6 +414,8 @@ These corrections preserve the existing track-change builders and successful ope
 
 For the command-binding follow-up, the coordinator also approved changes only inside `WriteSequenceForSwitchAsync(std::wstring path)` in `MainWindowSetlist.cpp`. This connects C's pending-save completion and drain helper. A queued plain Save completes as Done only when the matching document was saved without further edits. Still-dirty saves and pending Save As requests drain without switching. Failure, exception and close paths complete or hand off pending requests. No other setlist function, UI, preload, MIDI or switching-policy changes are included. F remains the owner.
 
+For the menu-command adapters, C may also change `CopySelectedNotesAsync`, `PasteNotesAsync`, `PasteNotesIntoRoll` and `PasteNotesAsNewClip` in `MainWindowNoteClipboard.cpp`, reusing the clipboard-read helper; `CopyPatternLaneSteps` and `PastePatternLaneSteps` in `MainWindowPatternDynamics.cpp`; and the result-returning lyrics export behind `OnExportLyricsClick` in `MainWindowLyrics.cpp`. These exceptions cover captured context and command results only. They do not authorize pane migration, algorithm changes or identity redesign. E keeps permanent ownership.
+
 Rules for these exceptions:
 
 - Nothing else in those files changes under these exceptions. Any other edit to a file C doesn't own still needs the owner's OK in writing, through the coordinator.
@@ -419,6 +430,10 @@ The twelve mapped document, history and transport commands now register their re
 
 B's current context adapter reads the existing main window's focus and supplies its logical pane ID. It clears editor context when focus is outside the clip editor. Floating-root selection belongs to the later shell composition. The nine existing shortcut defaults are registered as metadata, but the registry's global key handling is not active in this integration. The existing accelerator path remains the only shortcut dispatcher, so it cannot invoke a command twice. No runtime parity is claimed.
 
+`MainWindowShellKeys.cpp` holds the existing shortcut operations so host routing can call the same code. The accelerator handler still applies the existing focus and Stage filters before calling it. This extraction adds no shortcut or dispatcher.
+
+C and B agreed on the next menu boundary; it is not connected yet. The shell captures context before menu focus replaces editor or text focus, then invokes the command with that explicit context. A native text target has a distinct nonzero ID and a shared lease. The shell keeps the weak control reference, selection and content checks while that lease is live; opening another menu does not replace the record. Command arguments contain no control or HWND. Missing or stale native capabilities return `NotAvailable`, never a song edit. Shell callbacks also own UI-only actions. Close completion follows the actual save, discard, cancel or failure result, not merely the start of the close request.
+
 ### 9.3 Appearance attachment
 
 The coordinator assigned D the app-specific appearance adapter and a narrow exception for `midi-app-shared\WindowChrome.h/.cpp`: add appearance-only initialization, report essential initialization failures, revoke appearance subscriptions and make queued inset work safe during teardown or reuse. Other tools keep their existing initialization behavior. B owns the optional `DockOptions::attachHostAppearance` hook in the shared windowing library, along with shell startup, XAML, headers, palette and plate integration, resources and project registration.
@@ -427,9 +442,10 @@ The attachment receives each host's identity, main flag, Window, root, title bar
 
 AppSettings and the existing application apply path remain authoritative for overlapping appearance options. Keep the original root resources and fill, tint and material layers, Mica Base, tint and fallback colors, custom colors and high-contrast behavior. Keep the existing main controller for its original lifetime; floating hosts get their own attachments. Generic backdrop commands and backdrop resets cannot change those settings or controllers. Library-only docking appearance controls remain available. No appearance runtime checks have been run.
 
+The appearance flyout applies settings through `RefreshStyle()`, which also notifies floating attachments. Future Settings commands must use that same apply path. Actual-theme changes refresh the main material without rerunning style-key replacement. Host attachment failure must leave the previous layout, pane content and layout history usable. Accepted main close uses one shutdown path even when posting the native close message fails; manager teardown closes owned floats but not the borrowed main window.
+
 ## 10. Decisions still open
 
-- **Stage view keys (needs the product owner before step 3).** Proposed: F11, the Stage button and View > Stage view show the pane and focus it. F11 while it is focused switches between pane size and full screen. Esc, or the arrow at the pane's top left, leaves full screen first and then hides the pane. Today F11 toggles the view and Esc hides it. This page does not choose. The focus rule in section 7 holds whichever keys are chosen.
 - **Which Settings are journaled.** Section 6.4 sets the rule. D marks each Settings row in the ledger at step 2.
 - **Placement ID runtime verification (C, step 1).** The implementation and focused test sources are integrated from C's accepted foundation. Placement IDs stay out of serialization and value equality, and creation paths assign them before undo snapshots. The authored cases cover copying, cross-track movement, delete/undo/redo, and song switching. Execution remains paused, so runtime verification is still pending.
 - **Checking the connected focus adapter (B, pending).** The existing window accelerators now use C's adapter. Floating-root routing remains to be connected, and the key cases in section 7 remain unverified. No new global or docking shortcut is active in this integration. Today's Stage view key filtering stays until F moves the Stage view. This item stays pending until the routing is connected and those key cases pass.

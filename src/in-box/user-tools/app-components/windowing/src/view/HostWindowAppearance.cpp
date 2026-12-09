@@ -473,7 +473,7 @@ namespace docking::ui
 
         FitTitleContent(appearance, sizes);
         UpdateMaximizeGlyph();
-        ApplyBackdrop(appearance.backdrop);
+        if (!m_applicationAppearance) ApplyBackdrop(appearance.backdrop);
         UpdateCaptionRegions();
     }
 
