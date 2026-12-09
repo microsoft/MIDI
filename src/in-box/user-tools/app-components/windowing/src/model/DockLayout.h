@@ -147,12 +147,20 @@ namespace docking
         bool collapsed = false;
     };
 
-    // Where a closed pane goes back to when it's opened again.
+    struct ClosedFloatingWindow
+    {
+        Placement placement;
+        std::wstring name;
+        bool pinned = false;
+    };
+
+    // Where a closed pane goes back to when it's opened again, even if its floating host is gone.
     struct ClosedHint
     {
         WindowId window = NoWindow;
         PaneId nextTo;
         Side side = Side::Center;
+        std::optional<ClosedFloatingWindow> floating;
     };
 
     class Layout
@@ -221,6 +229,9 @@ namespace docking
         // Closing records where the pane was, so Open can put it back.
         bool Close(_In_ PaneId const& pane);
         bool CloseWindow(_In_ WindowId window);
+
+        // For loading layouts: records a hint and keeps its host id from being reused.
+        void SetClosedHint(_In_ PaneId const& pane, _In_ ClosedHint const& hint);
 
         // Opens a pane where it last was. If there's nowhere sensible, `fallback` decides
         // (it should call Dock/AddTab itself); with no fallback it becomes a tab of the main

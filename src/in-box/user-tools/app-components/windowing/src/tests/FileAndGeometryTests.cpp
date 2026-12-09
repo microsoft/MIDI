@@ -305,6 +305,139 @@ public:
         VERIFY_IS_FALSE(FromJson(LR"({"format": 1, "windows": [{"main": true, "root": {"tabs": [""]}}]})", &error).has_value());
     }
 
+    TEST_METHOD(ClosedSingletonRestoresItsFloatingHost)
+    {
+        for (auto saveAndLoad : { false, true })
+        {
+            Layout layout;
+            layout.SetMainRoot(Layout::MakeGroup({ L"tracks" }));
+            auto const placement = Sample().Windows()[1]->placement;
+            auto const window = layout.AddFloatingWindow(Layout::MakeGroup({ L"stage" }), placement, L"Stage");
+            layout.SetPinned(window, true);
+            VERIFY_IS_TRUE(layout.Close(L"stage"));
+            VERIFY_ARE_EQUAL(size_t{ 1 }, layout.Windows().size());
+            if (saveAndLoad)
+            {
+                auto const json = ToJson(layout);
+                auto restored = FromJson(json);
+                VERIFY_IS_TRUE(restored.has_value());
+                VERIFY_IS_TRUE(ToJson(*restored) == json);
+                layout = std::move(*restored);
+            }
+            auto const unrelated = layout.AddFloatingWindow(Layout::MakeGroup({ L"mixer" }), {});
+            bool usedFallback = false;
+            VERIFY_IS_TRUE(layout.Open(L"stage", [&](Layout&, PaneId const&) { usedFallback = true; return false; }));
+            VERIFY_IS_FALSE(usedFallback);
+            auto const reopened = layout.Window(layout.Find(L"stage")->window);
+            VERIFY_IS_FALSE(reopened->isMain);
+            VERIFY_IS_TRUE(reopened->id != unrelated);
+            VERIFY_IS_TRUE(reopened->placement == placement);
+            VERIFY_IS_TRUE(reopened->name == L"Stage");
+            VERIFY_IS_TRUE(reopened->pinned);
+            VERIFY_IS_TRUE(layout.IsTidy());
+        }
+    }
+
+    TEST_METHOD(ClosedPeersShareTheirLatestFloatingHost)
+    {
+        Layout layout;
+        layout.SetMainRoot(Layout::MakeGroup({ L"tracks" }));
+        auto const window = layout.AddFloatingWindow(Layout::MakeGroup({ L"a", L"b", L"c" }), {});
+        VERIFY_IS_TRUE(layout.Close(L"a"));
+        auto const placement = Sample().Windows()[1]->placement;
+        layout.SetPlacement(window, placement);
+        layout.SetName(window, L"Updated");
+        layout.SetPinned(window, true);
+        VERIFY_IS_TRUE(layout.CloseWindow(window));
+        auto restored = FromJson(ToJson(layout));
+        VERIFY_IS_TRUE(restored.has_value());
+        auto const unrelated = restored->AddFloatingWindow(Layout::MakeGroup({ L"other" }), {});
+        VERIFY_IS_TRUE(restored->Open(L"a"));
+        VERIFY_IS_TRUE(restored->Open(L"c"));
+        VERIFY_IS_TRUE(restored->Open(L"b"));
+        auto const reopened = restored->Find(L"a")->window;
+        VERIFY_IS_TRUE(reopened != unrelated);
+        VERIFY_ARE_EQUAL(reopened, restored->Find(L"b")->window);
+        VERIFY_ARE_EQUAL(reopened, restored->Find(L"c")->window);
+        VERIFY_IS_TRUE(restored->Window(reopened)->placement == placement);
+        VERIFY_IS_TRUE(restored->Window(reopened)->name == L"Updated");
+        VERIFY_IS_TRUE(restored->Window(reopened)->pinned);
+        VERIFY_IS_TRUE(restored->IsTidy());
+    }
+
+    TEST_METHOD(ReopeningBesideALiveNeighborDoesNotMoveTheHost)
+    {
+        auto layout = Sample();
+        VERIFY_IS_TRUE(layout.Close(L"navigator"));
+        auto const window = layout.Find(L"messages")->window;
+        Placement moved{ Rect{ 100, 100, 700, 500 }, L"\\\\.\\DISPLAY1", Rect{ 0, 0, 2560, 1440 }, 96, false };
+        layout.SetPlacement(window, moved);
+        layout.SetName(window, L"Changed");
+        layout.SetPinned(window, false);
+        VERIFY_IS_TRUE(layout.Close(L"outline"));
+        auto restored = FromJson(ToJson(layout));
+        VERIFY_IS_TRUE(restored.has_value());
+        VERIFY_IS_TRUE(restored->Open(L"navigator"));
+        VERIFY_IS_TRUE(restored->Open(L"outline"));
+        VERIFY_ARE_EQUAL(restored->Find(L"messages")->group, restored->Find(L"navigator")->group);
+        VERIFY_ARE_EQUAL(restored->Find(L"browser")->group, restored->Find(L"outline")->group);
+        auto const host = restored->Window(restored->Find(L"navigator")->window);
+        VERIFY_IS_TRUE(host->placement == moved);
+        VERIFY_IS_TRUE(host->name == L"Changed");
+        VERIFY_IS_FALSE(host->pinned);
+    }
+
+    TEST_METHOD(ReopenedPlacementFitsAChangedMonitorSet)
+    {
+        auto layout = Sample();
+        auto const window = layout.Find(L"navigator")->window;
+        VERIFY_IS_TRUE(layout.CloseWindow(window));
+        auto restored = FromJson(ToJson(layout));
+        VERIFY_IS_TRUE(restored.has_value());
+        VERIFY_IS_TRUE(restored->Open(L"navigator"));
+        auto monitors = TwoMonitors();
+        monitors.resize(1);
+        auto const fitted = FitToMonitors(restored->Window(restored->Find(L"navigator")->window)->placement, monitors);
+        VERIFY_IS_TRUE(fitted.monitor == monitors[0].name);
+        VERIFY_ARE_EQUAL(uint32_t{ 96 }, fitted.dpi);
+        VERIFY_ARE_EQUAL(800, fitted.bounds.width);
+        VERIFY_IS_TRUE(fitted.bounds.x >= 0 && fitted.bounds.Right() <= 2560);
+    }
+
+    TEST_METHOD(OldLayoutsAndUnknownClosedPanesKeepTheirFallback)
+    {
+        auto layout = FromJson(LR"({"format":1,"windows":[{"main":true,"root":{"tabs":["tracks"]}}]})");
+        VERIFY_IS_TRUE(layout.has_value());
+        VERIFY_IS_TRUE(layout->Open(L"stage"));
+        VERIFY_ARE_EQUAL(layout->MainWindow()->id, layout->Find(L"stage")->window);
+        auto const window = layout->Float(L"stage", Sample().Windows()[1]->placement);
+        VERIFY_IS_TRUE(layout->CloseWindow(window));
+        layout->Reconcile({ L"tracks" });
+        VERIFY_IS_TRUE(layout->closedHints.empty());
+        VERIFY_IS_TRUE(layout->Open(L"stage"));
+        VERIFY_ARE_EQUAL(layout->MainWindow()->id, layout->Find(L"stage")->window);
+    }
+
+    TEST_METHOD(InvalidClosedPaneHintsAreRefused)
+    {
+        for (auto const json : {
+            LR"({"format":1,"closed":false})",
+            LR"({"format":1,"closed":[{"pane":"","window":0}]})",
+            LR"({"format":1,"closed":[{"pane":"stage","window":-1}]})",
+            LR"({"format":1,"closed":[{"pane":"stage","window":0.5}]})",
+            LR"({"format":1,"closed":[{"pane":"stage","window":1e30}]})",
+            LR"({"format":1,"closed":[{"pane":"stage","window":1,"side":"nowhere"}]})",
+            LR"({"format":1,"closed":[{"pane":"stage","window":1,"floating":false}]})",
+            LR"({"format":1,"closed":[{"pane":"stage","window":1,"floating":{"placement":{"width":1e30}}}]})",
+            LR"({"format":1,"closed":[{"pane":"stage","window":1,"floating":{"placement":{},"pinned":"yes"}}]})",
+            LR"({"format":1,"closed":[{"pane":"stage","window":1},{"pane":"stage","window":1}]})" })
+        {
+            std::wstring error;
+            VERIFY_IS_FALSE(FromJson(json, &error).has_value());
+            VERIFY_IS_FALSE(error.empty());
+        }
+    }
+
     TEST_METHOD(OddFilesAreTidiedUp)
     {
         // A split with one child, a pane named twice, a zero weight, and an empty floating window.
