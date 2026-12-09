@@ -50,6 +50,7 @@ namespace midisequencer
         };
         access.Refresh = std::move(refresh);
         access.Localize = std::move(localize);
+        access.EditGate = settings.AppearanceEdits();
         return access;
     }
 }

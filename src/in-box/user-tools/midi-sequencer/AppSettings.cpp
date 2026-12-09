@@ -415,6 +415,15 @@ namespace midisequencer
         return instance;
     }
 
+    std::shared_ptr<AppearanceEditGate> AppSettings::AppearanceEdits()
+    {
+        if (!m_appearanceEditGate)
+        {
+            m_appearanceEditGate = std::make_shared<AppearanceEditGate>();
+        }
+        return m_appearanceEditGate;
+    }
+
     void AppSettings::Load() noexcept
     {
         LoadShared();
