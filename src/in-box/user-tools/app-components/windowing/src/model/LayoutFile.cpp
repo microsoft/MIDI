@@ -10,6 +10,8 @@
 #include "pch.h"
 #include "LayoutFile.h"
 
+#include <cmath>
+#include <limits>
 #include <set>
 
 using winrt::Windows::Data::Json::JsonArray;
@@ -52,6 +54,24 @@ namespace docking
             p.dpi = static_cast<uint32_t>(std::max(48, Int(o, L"dpi", 96)));
             p.maximized = o.GetNamedBoolean(L"maximized", false);
             return p;
+        }
+
+        bool ClosedPlacementIsValid(_In_ JsonObject const& o)
+        {
+            for (auto key : { L"x", L"y", L"width", L"height", L"monitorX", L"monitorY", L"monitorWidth", L"monitorHeight", L"dpi" })
+            {
+                if (!o.HasKey(key)) { continue; }
+                auto value = o.GetNamedValue(key);
+                if (value.ValueType() != JsonValueType::Number) { return false; }
+                auto const number = value.GetNumber();
+                if (!std::isfinite(number) || std::floor(number) != number ||
+                    number < (std::numeric_limits<int32_t>::min)() || number > (std::numeric_limits<int32_t>::max)())
+                {
+                    return false;
+                }
+            }
+            return (!o.HasKey(L"monitor") || o.GetNamedValue(L"monitor").ValueType() == JsonValueType::String) &&
+                (!o.HasKey(L"maximized") || o.GetNamedValue(L"maximized").ValueType() == JsonValueType::Boolean);
         }
 
         wchar_t const* SideName(_In_ Side side)
@@ -250,6 +270,35 @@ namespace docking
         }
 
         o.SetNamedValue(L"windows", windows);
+        if (!layout.closedHints.empty())
+        {
+            std::map<WindowId, uint32_t> references{ { NoWindow, 0 } };
+            for (auto const& window : layout.Windows())
+            {
+                references.emplace(window->id, static_cast<uint32_t>(references.size()));
+            }
+            JsonArray closed;
+            for (auto const& [pane, hint] : layout.closedHints)
+            {
+                if (layout.Contains(pane)) { continue; }
+                auto const reference = references.emplace(hint.window, static_cast<uint32_t>(references.size())).first;
+                JsonObject item;
+                item.SetNamedValue(L"pane", JsonValue::CreateStringValue(pane));
+                item.SetNamedValue(L"window", JsonValue::CreateNumberValue(reference->second));
+                item.SetNamedValue(L"nextTo", JsonValue::CreateStringValue(hint.nextTo));
+                item.SetNamedValue(L"side", JsonValue::CreateStringValue(SideName(hint.side)));
+                if (hint.floating)
+                {
+                    JsonObject floating;
+                    floating.SetNamedValue(L"name", JsonValue::CreateStringValue(hint.floating->name));
+                    floating.SetNamedValue(L"pinned", JsonValue::CreateBooleanValue(hint.floating->pinned));
+                    floating.SetNamedValue(L"placement", PlacementToJson(hint.floating->placement));
+                    item.SetNamedValue(L"floating", floating);
+                }
+                closed.Append(item);
+            }
+            if (closed.Size()) { o.SetNamedValue(L"closed", closed); }
+        }
         JsonArray outside;
 
         for (auto const& ow : layout.outside)
@@ -303,6 +352,8 @@ namespace docking
         }
 
         bool sawMain = false;
+        std::map<uint32_t, WindowId> references{ { 0, NoWindow } };
+        uint32_t windowReference = 0;
 
         for (auto const& v : o.GetNamedArray(L"windows", JsonArray{}))
         {
@@ -339,6 +390,7 @@ namespace docking
             {
                 id = layout.AddFloatingWindow(std::move(root), placement, jw.GetNamedString(L"name", L"").c_str());
             }
+            references.emplace(++windowReference, id);
 
             if (id != NoWindow)
             {
@@ -437,6 +489,70 @@ namespace docking
         if (unique.size() != all.size())
         {
             layout.Reconcile(unique);
+        }
+
+        if (o.HasKey(L"closed"))
+        {
+            if (o.GetNamedValue(L"closed").ValueType() != JsonValueType::Array)
+            {
+                return fail(L"closed panes aren't an array");
+            }
+            auto const closed = o.GetNamedArray(L"closed");
+            WindowId nextWindow = layout.MainWindow()->id + 1;
+            for (auto const& window : layout.Windows()) { nextWindow = std::max(nextWindow, window->id + 1); }
+            std::set<PaneId> closedPanes;
+            for (auto const& value : closed)
+            {
+                if (value.ValueType() != JsonValueType::Object) { return fail(L"a closed pane isn't an object"); }
+                auto const item = value.GetObject();
+                if (!item.HasKey(L"pane") || item.GetNamedValue(L"pane").ValueType() != JsonValueType::String ||
+                    !item.HasKey(L"window") || item.GetNamedValue(L"window").ValueType() != JsonValueType::Number ||
+                    (item.HasKey(L"nextTo") && item.GetNamedValue(L"nextTo").ValueType() != JsonValueType::String) ||
+                    (item.HasKey(L"side") && item.GetNamedValue(L"side").ValueType() != JsonValueType::String))
+                {
+                    return fail(L"a closed pane's reference is invalid");
+                }
+                PaneId pane{ item.GetNamedString(L"pane") };
+                auto const number = item.GetNamedNumber(L"window");
+                auto const side = SideFrom(item.GetNamedString(L"side", L"center").c_str());
+                if (pane.empty() || !closedPanes.insert(pane).second || !side ||
+                    !std::isfinite(number) || std::floor(number) != number || number < 0 ||
+                    number >= (std::numeric_limits<WindowId>::max)() ||
+                    number > static_cast<double>(windowReference) + closed.Size())
+                {
+                    return fail(L"a closed pane's reference is invalid");
+                }
+                auto const reference = static_cast<uint32_t>(number);
+                auto found = references.find(reference);
+                if (found == references.end())
+                {
+                    found = references.emplace(reference, nextWindow++).first;
+                }
+                ClosedHint hint;
+                hint.window = found->second;
+                hint.nextTo = item.GetNamedString(L"nextTo", L"").c_str();
+                hint.side = *side;
+                if (item.HasKey(L"floating"))
+                {
+                    if (item.GetNamedValue(L"floating").ValueType() != JsonValueType::Object)
+                    {
+                        return fail(L"a closed pane's floating window isn't an object");
+                    }
+                    auto const floating = item.GetNamedObject(L"floating");
+                    if (!floating.HasKey(L"placement") || floating.GetNamedValue(L"placement").ValueType() != JsonValueType::Object ||
+                        (floating.HasKey(L"name") && floating.GetNamedValue(L"name").ValueType() != JsonValueType::String) ||
+                        (floating.HasKey(L"pinned") && floating.GetNamedValue(L"pinned").ValueType() != JsonValueType::Boolean) ||
+                        !ClosedPlacementIsValid(floating.GetNamedObject(L"placement")))
+                    {
+                        return fail(L"a closed pane's floating window is invalid");
+                    }
+                    hint.floating = ClosedFloatingWindow{
+                        PlacementFromJson(floating.GetNamedObject(L"placement")),
+                        std::wstring{ floating.GetNamedString(L"name", L"") },
+                        floating.GetNamedBoolean(L"pinned", false) };
+                }
+                if (!layout.Contains(pane)) { layout.SetClosedHint(pane, hint); }
+            }
         }
 
         return layout;

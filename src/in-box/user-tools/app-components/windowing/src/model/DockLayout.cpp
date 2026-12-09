@@ -11,8 +11,10 @@
 #include "DockLayout.h"
 
 #include <algorithm>
+#include <limits>
 #include <numeric>
 #include <set>
+#include <stdexcept>
 
 namespace docking
 {
@@ -1081,6 +1083,17 @@ namespace docking
 
         ClosedHint hint;
         hint.window = place->window;
+        if (auto window = Window(place->window); window && !window->isMain)
+        {
+            hint.floating = ClosedFloatingWindow{ window->placement, window->name, window->pinned };
+            for (auto& [closedPane, remembered] : closedHints)
+            {
+                if (remembered.window == hint.window)
+                {
+                    remembered.floating = hint.floating;
+                }
+            }
+        }
         auto group = FindNode(place->group);
 
         if (group->panes.size() > 1)
@@ -1151,6 +1164,17 @@ namespace docking
     }
 
     _Use_decl_annotations_
+    void Layout::SetClosedHint(PaneId const& pane, ClosedHint const& hint)
+    {
+        if (pane.empty() || hint.window == (std::numeric_limits<WindowId>::max)())
+        {
+            throw std::invalid_argument("Invalid closed pane hint");
+        }
+        closedHints[pane] = hint;
+        m_nextWindow = std::max(m_nextWindow, hint.window + 1);
+    }
+
+    _Use_decl_annotations_
     bool Layout::AddTab(PaneId const& pane, NodeId groupId)
     {
         auto group = FindNode(groupId);
@@ -1194,11 +1218,32 @@ namespace docking
                     return true;
                 }
             }
-            else if (auto window = Window(hint.window); window && !window->root)
+            auto window = Window(hint.window);
+            if (window && !window->root)
             {
                 window->root = MakeGroup({ pane });
                 AssignIds(*window->root);
                 return true;
+            }
+            if (hint.floating)
+            {
+                if (window && !window->isMain)
+                {
+                    return AddTab(pane, Groups(window->id).front()->id);
+                }
+                if (!window)
+                {
+                    auto const restored = AddFloatingWindow(MakeGroup({ pane }), hint.floating->placement, hint.floating->name);
+                    SetPinned(restored, hint.floating->pinned);
+                    for (auto& [closedPane, remembered] : closedHints)
+                    {
+                        if (hint.window != NoWindow && remembered.window == hint.window)
+                        {
+                            remembered.window = restored;
+                        }
+                    }
+                    return restored != NoWindow;
+                }
             }
         }
 
@@ -1621,6 +1666,7 @@ namespace docking
     {
         std::set<PaneId> knownSet(known.begin(), known.end());
         std::set<PaneId> seen;
+        std::erase_if(closedHints, [&](auto const& entry) { return !knownSet.contains(entry.first); });
 
         std::function<void(Node&)> prune = [&](Node& node)
         {

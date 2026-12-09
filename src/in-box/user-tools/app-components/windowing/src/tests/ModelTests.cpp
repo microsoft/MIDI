@@ -11,11 +11,15 @@
 #include "pch.h"
 
 #include "DockLayout.h"
+#include "DockTransition.h"
 #include "EscapeRule.h"
 #include "LayoutHistory.h"
 
+#include <algorithm>
+#include <optional>
 #include <random>
 #include <set>
+#include <stdexcept>
 
 using namespace docking;
 
@@ -851,5 +855,383 @@ public:
         }
 
         (void)all;
+    }
+};
+
+namespace
+{
+    DockTransition Described(_In_ DockTransitionKind kind)
+    {
+        DockTransition transition;
+        transition.kind = kind;
+        return transition;
+    }
+
+    std::vector<WindowId> HostsOf(_In_ Layout const& layout)
+    {
+        std::vector<WindowId> hosts;
+
+        for (auto const& w : layout.Windows())
+        {
+            hosts.push_back(w->id);
+        }
+
+        return hosts;
+    }
+
+    // A transition from `before` (every window has a host) to `after`, with content shown as the
+    // layouts say.
+    DockTransition Describe(_In_ DockTransitionKind kind, _In_ Layout const& before, _In_ Layout const& after,
+        _In_ PaneId slidOutBefore = {}, _In_ PaneId slidOutAfter = {}, _In_ bool placeExisting = false)
+    {
+        DockTransition transition = Described(kind);
+        transition.before = before;
+        transition.after = after;
+        transition.slidOutBefore = std::move(slidOutBefore);
+        transition.slidOutAfter = std::move(slidOutAfter);
+        DescribeDockTransition(transition, HostsOf(before), {}, placeExisting);
+        return transition;
+    }
+}
+
+// The transition hooks' gate and description. The view's own use of them (which change asks, and
+// what a refusal leaves on screen) needs a live app; see hosting.md.
+class TransitionTests : public WEX::TestClass<TransitionTests>
+{
+public:
+    TEST_CLASS(TransitionTests);
+
+    TEST_METHOD(WithoutHooksTheWorkRunsAsBefore)
+    {
+        DockTransitionGate gate;
+        std::vector<std::wstring> steps;
+        bool approved = gate.Run({}, {},
+            [&] { steps.push_back(L"describe"); return Described(DockTransitionKind::Change); },
+            [&] { steps.push_back(L"prepare"); },
+            [&] { steps.push_back(L"apply"); });
+
+        VERIFY_IS_TRUE(approved);
+        VERIFY_IS_TRUE((steps == std::vector<std::wstring>{ L"prepare", L"apply" }));
+        VERIFY_IS_FALSE(gate.Running());
+    }
+
+    TEST_METHOD(ARefusalChangesNothing)
+    {
+        DockTransitionGate gate;
+        std::vector<std::wstring> steps;
+        bool approved = gate.Run(
+            [&](DockTransition const& t) { VERIFY_IS_TRUE(t.canRefuse); steps.push_back(L"ask"); return false; },
+            [&](DockTransition const&, DockTransitionOutcome) { steps.push_back(L"finish"); },
+            [] { return Described(DockTransitionKind::Change); },
+            [&] { steps.push_back(L"prepare"); },
+            [&] { steps.push_back(L"apply"); });
+
+        VERIFY_IS_FALSE(approved);
+        VERIFY_IS_TRUE((steps == std::vector<std::wstring>{ L"ask" }));
+        VERIFY_IS_FALSE(gate.Running());
+    }
+
+    TEST_METHOD(AnApprovedTransitionFinishesAfterTheWork)
+    {
+        DockTransitionGate gate;
+        std::vector<std::wstring> steps;
+        std::optional<DockTransitionOutcome> outcome;
+        bool approved = gate.Run(
+            [&](DockTransition const& t)
+            {
+                VERIFY_IS_TRUE(gate.Running());
+                VERIFY_IS_TRUE(t.kind == DockTransitionKind::Undo);
+                steps.push_back(L"ask");
+                return true;
+            },
+            [&](DockTransition const& t, DockTransitionOutcome o)
+            {
+                VERIFY_IS_TRUE(gate.Running());
+                VERIFY_IS_TRUE(t.kind == DockTransitionKind::Undo);
+                outcome = o;
+                steps.push_back(L"finish");
+            },
+            [&] { steps.push_back(L"describe"); return Described(DockTransitionKind::Undo); },
+            [&] { steps.push_back(L"prepare"); },
+            [&] { steps.push_back(L"apply"); });
+
+        VERIFY_IS_TRUE(approved);
+        VERIFY_IS_TRUE((steps == std::vector<std::wstring>{ L"describe", L"ask", L"prepare", L"apply", L"finish" }));
+        VERIFY_IS_TRUE(outcome == DockTransitionOutcome::Completed);
+        VERIFY_IS_FALSE(gate.Running());
+    }
+
+    TEST_METHOD(APrepareFailureFinishesRolledBack)
+    {
+        DockTransitionGate gate;
+        std::vector<std::wstring> steps;
+        std::optional<DockTransitionOutcome> outcome;
+        bool thrown = false;
+
+        try
+        {
+            gate.Run([](DockTransition const&) { return true; },
+                [&](DockTransition const&, DockTransitionOutcome o) { outcome = o; },
+                [] { return Described(DockTransitionKind::Change); },
+                [&] { steps.push_back(L"prepare"); throw std::runtime_error("prepare"); },
+                [&] { steps.push_back(L"apply"); });
+        }
+        catch (std::runtime_error const&)
+        {
+            thrown = true;
+        }
+
+        VERIFY_IS_TRUE(thrown);
+        VERIFY_IS_TRUE((steps == std::vector<std::wstring>{ L"prepare" }));
+        VERIFY_IS_TRUE(outcome == DockTransitionOutcome::RolledBack);
+        VERIFY_IS_FALSE(gate.Running());
+    }
+
+    TEST_METHOD(AnApplyFailureFinishesIncomplete)
+    {
+        DockTransitionGate gate;
+        std::optional<DockTransitionOutcome> outcome;
+        bool thrown = false;
+
+        try
+        {
+            gate.Run([](DockTransition const&) { return true; },
+                [&](DockTransition const&, DockTransitionOutcome o) { outcome = o; },
+                [] { return Described(DockTransitionKind::Drag); },
+                [] {},
+                [] { throw std::runtime_error("apply"); });
+        }
+        catch (std::runtime_error const&)
+        {
+            thrown = true;
+        }
+
+        VERIFY_IS_TRUE(thrown);
+        VERIFY_IS_TRUE(outcome == DockTransitionOutcome::Incomplete);
+        VERIFY_IS_FALSE(gate.Running());
+    }
+
+    TEST_METHOD(AFailingFinishDoesNotHideTheWorkFailure)
+    {
+        DockTransitionGate gate;
+        int reported = 0;
+        gate.OnSuppressedError([&] { reported++; });
+        bool workError = false;
+
+        try
+        {
+            gate.Run([](DockTransition const&) { return true; },
+                [](DockTransition const&, DockTransitionOutcome) { throw std::logic_error("finish"); },
+                [] { return Described(DockTransitionKind::Apply); },
+                [] {},
+                [] { throw std::runtime_error("apply"); });
+        }
+        catch (std::runtime_error const&)
+        {
+            workError = true;
+        }
+        catch (std::logic_error const&)
+        {
+        }
+
+        VERIFY_IS_TRUE(workError);
+        VERIFY_ARE_EQUAL(1, reported);
+        VERIFY_IS_FALSE(gate.Running());
+    }
+
+    TEST_METHOD(AnUnrefusableTransitionIgnoresNo)
+    {
+        DockTransitionGate gate;
+        std::vector<std::wstring> steps;
+        std::optional<DockTransitionOutcome> outcome;
+        bool approved = gate.Run(
+            [&](DockTransition const& t) { VERIFY_IS_FALSE(t.canRefuse); steps.push_back(L"ask"); return false; },
+            [&](DockTransition const&, DockTransitionOutcome o) { outcome = o; steps.push_back(L"finish"); },
+            [] { return Described(DockTransitionKind::MainClose); },
+            [&] { steps.push_back(L"prepare"); },
+            [&] { steps.push_back(L"apply"); },
+            false);
+
+        VERIFY_IS_TRUE(approved);
+        VERIFY_IS_TRUE((steps == std::vector<std::wstring>{ L"ask", L"prepare", L"apply", L"finish" }));
+        VERIFY_IS_TRUE(outcome == DockTransitionOutcome::Completed);
+    }
+
+    TEST_METHOD(ATransitionInsideAHookIsRefusedUnlessItCantBe)
+    {
+        DockTransitionGate gate;
+        int asked = 0;
+        std::vector<std::wstring> steps;
+        DockTransitionAsk yes = [&](DockTransition const&) { asked++; return true; };
+
+        bool approved = gate.Run(yes, {},
+            [] { return Described(DockTransitionKind::Change); },
+            [&]
+            {
+                VERIFY_IS_FALSE(gate.Run(yes, {}, [] { return Described(DockTransitionKind::Change); }, [&] { steps.push_back(L"refusable"); }, {}));
+                VERIFY_IS_TRUE(gate.Run(yes, {}, [] { return Described(DockTransitionKind::MainClose); }, [&] { steps.push_back(L"unrefusable"); }, {}, false));
+            },
+            {});
+
+        VERIFY_IS_TRUE(approved);
+        VERIFY_ARE_EQUAL(1, asked);
+        VERIFY_IS_TRUE((steps == std::vector<std::wstring>{ L"unrefusable" }));
+    }
+
+    TEST_METHOD(ARebuildKeepsEveryHost)
+    {
+        auto layout = Sample();
+        auto t = Describe(DockTransitionKind::Rebuild, layout, layout);
+
+        // Each group's shown tab comes out and goes back into the same host.
+        VERIFY_IS_TRUE(t.rebuild);
+        VERIFY_ARE_EQUAL(size_t{ 3 }, t.panes.size());
+
+        for (auto const& p : t.panes)
+        {
+            VERIFY_IS_TRUE(p.shownBefore && p.shownAfter);
+            VERIFY_IS_FALSE(p.HostChanges());
+            VERIFY_IS_FALSE(p.Leaves());
+        }
+
+        VERIFY_IS_NOT_NULL(t.Find(L"editor"));
+        VERIFY_IS_NULL(t.Find(L"assets"));
+        VERIFY_IS_TRUE(t.hostsAdded.empty());
+        VERIFY_IS_TRUE(t.hostsRemoved.empty());
+        VERIFY_IS_TRUE(t.hostsPlaced.empty());
+    }
+
+    TEST_METHOD(FloatingAPaneAddsAHost)
+    {
+        auto before = Sample();
+        auto after = before;
+        WindowId window = after.Float(L"tracks", At(100, 100));
+        VERIFY_ARE_NOT_EQUAL(NoWindow, window);
+        auto t = Describe(DockTransitionKind::Change, before, after);
+
+        auto tracks = t.Find(L"tracks");
+        VERIFY_IS_NOT_NULL(tracks);
+        VERIFY_ARE_EQUAL(MainId(before), tracks->from);
+        VERIFY_ARE_EQUAL(window, tracks->to);
+        VERIFY_IS_TRUE(tracks->HostChanges());
+        VERIFY_IS_TRUE(tracks->Leaves());
+
+        auto editor = t.Find(L"editor");
+        VERIFY_IS_NOT_NULL(editor);
+        VERIFY_IS_FALSE(editor->HostChanges());
+        VERIFY_IS_TRUE((t.hostsAdded == std::vector<WindowId>{ window }));
+        VERIFY_IS_TRUE(t.hostsRemoved.empty());
+    }
+
+    TEST_METHOD(ClosingAFloatingWindowsLastPaneRemovesItsHost)
+    {
+        auto before = Sample();
+        WindowId window = before.Float(L"tracks", At(100, 100));
+        auto after = before;
+        VERIFY_IS_TRUE(after.Close(L"tracks"));
+        VERIFY_IS_NULL(after.Window(window));
+        auto t = Describe(DockTransitionKind::Change, before, after);
+
+        auto tracks = t.Find(L"tracks");
+        VERIFY_IS_NOT_NULL(tracks);
+        VERIFY_ARE_EQUAL(window, tracks->from);
+        VERIFY_ARE_EQUAL(NoWindow, tracks->to);
+        VERIFY_IS_FALSE(tracks->shownAfter);
+        VERIFY_IS_TRUE(tracks->Leaves());
+        VERIFY_IS_TRUE((t.hostsRemoved == std::vector<WindowId>{ window }));
+        VERIFY_IS_TRUE(t.hostsAdded.empty());
+    }
+
+    TEST_METHOD(AFilledWindowShowsOnlyTheFilledGroup)
+    {
+        auto before = Sample();
+        auto after = before;
+        VERIFY_IS_TRUE(after.Fill(L"editor"));
+        VERIFY_IS_TRUE(IsPaneShown(after, {}, L"editor"));
+        VERIFY_IS_FALSE(IsPaneShown(after, {}, L"assets"));
+        VERIFY_IS_FALSE(IsPaneShown(after, {}, L"tracks"));
+        VERIFY_IS_FALSE(IsPaneShown(after, {}, L"browser"));
+
+        // Tracks leaves the window's tree but keeps its host.
+        auto t = Describe(DockTransitionKind::Change, before, after);
+        auto tracks = t.Find(L"tracks");
+        VERIFY_IS_NOT_NULL(tracks);
+        VERIFY_IS_FALSE(tracks->HostChanges());
+        VERIFY_IS_TRUE(tracks->Leaves());
+    }
+
+    TEST_METHOD(ACollapsedPaneShowsOnlyWhileSlidOut)
+    {
+        auto layout = Sample();
+        VERIFY_IS_TRUE(layout.Collapse(GroupOf(layout, L"tracks"), Side::Bottom));
+        VERIFY_IS_FALSE(IsPaneShown(layout, {}, L"tracks"));
+        VERIFY_IS_TRUE(IsPaneShown(layout, L"tracks", L"tracks"));
+        VERIFY_IS_TRUE(SlidOutAfter(layout, L"tracks") == L"tracks");
+
+        auto t = Describe(DockTransitionKind::SlideOut, layout, layout, {}, L"tracks");
+        auto tracks = t.Find(L"tracks");
+        VERIFY_IS_NOT_NULL(tracks);
+        VERIFY_IS_FALSE(tracks->shownBefore);
+        VERIFY_IS_TRUE(tracks->shownAfter);
+        VERIFY_IS_FALSE(tracks->Leaves());
+
+        auto expanded = layout;
+        VERIFY_IS_TRUE(expanded.Expand(GroupOf(expanded, L"tracks")));
+        VERIFY_IS_TRUE(SlidOutAfter(expanded, L"tracks").empty());
+    }
+
+    TEST_METHOD(ATabChangeListsOnlyTheSwappedPanes)
+    {
+        auto before = Sample();
+        auto after = before;
+        VERIFY_IS_TRUE(after.Activate(L"assets"));
+        auto t = Describe(DockTransitionKind::Activate, before, after);
+
+        VERIFY_IS_FALSE(t.rebuild);
+        VERIFY_ARE_EQUAL(size_t{ 2 }, t.panes.size());
+        auto editor = t.Find(L"editor");
+        auto assets = t.Find(L"assets");
+        VERIFY_IS_NOT_NULL(editor);
+        VERIFY_IS_NOT_NULL(assets);
+        VERIFY_IS_TRUE(editor->Leaves());
+        VERIFY_IS_FALSE(assets->Leaves());
+        VERIFY_IS_TRUE(assets->shownAfter);
+    }
+
+    TEST_METHOD(TheMainWindowClosingTakesEveryHostAndPane)
+    {
+        auto before = Sample();
+        WindowId window = before.Float(L"tracks", At(100, 100));
+        auto t = Describe(DockTransitionKind::MainClose, before, before);
+
+        VERIFY_ARE_EQUAL(size_t{ 2 }, t.hostsRemoved.size());
+        VERIFY_IS_TRUE(t.hostsAdded.empty());
+        VERIFY_ARE_EQUAL(size_t{ 6 }, t.panes.size());
+
+        for (auto const& p : t.panes)
+        {
+            VERIFY_ARE_EQUAL(NoWindow, p.to);
+            VERIFY_IS_FALSE(p.shownAfter);
+            VERIFY_ARE_EQUAL(p.shownBefore, p.Leaves());
+        }
+
+        auto tracks = t.Find(L"tracks");
+        VERIFY_IS_NOT_NULL(tracks);
+        VERIFY_ARE_EQUAL(window, tracks->from);
+        VERIFY_IS_TRUE(tracks->Leaves());
+    }
+
+    TEST_METHOD(OnlyPlacingExistingHostsListsThemAsPlaced)
+    {
+        auto before = Sample();
+        WindowId window = before.Float(L"tracks", At(100, 100));
+        auto after = before;
+        VERIFY_IS_TRUE(after.SetPlacement(window, At(300, 200)));
+
+        auto placed = Describe(DockTransitionKind::Apply, before, after, {}, {}, true);
+        VERIFY_IS_TRUE(std::find(placed.hostsPlaced.begin(), placed.hostsPlaced.end(), window) != placed.hostsPlaced.end());
+
+        auto kept = Describe(DockTransitionKind::Redo, before, after);
+        VERIFY_IS_TRUE(kept.hostsPlaced.empty());
     }
 };

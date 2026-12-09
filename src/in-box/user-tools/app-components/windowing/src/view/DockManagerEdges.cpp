@@ -48,9 +48,18 @@ namespace docking::ui
             }
         }
 
+        // The slid-out pane slides away when its group moves. With transition hooks it does so only
+        // once the change is approved.
+        bool hideSlide = false;
+
         if (auto slid = m_layout.Find(m_slidOut); slid && slid->group == group)
         {
-            m_slidOut.clear();
+            hideSlide = true;
+
+            if (!Hooked())
+            {
+                m_slidOut.clear();
+            }
         }
 
         std::wstring name = GroupName(group);
@@ -70,7 +79,7 @@ namespace docking::ui
 
                 l = std::move(copy);
                 return true;
-            }, said, focusAfter);
+            }, said, focusAfter, hideSlide);
     }
 
     _Use_decl_annotations_
@@ -83,14 +92,21 @@ namespace docking::ui
             return false;
         }
 
+        bool hideSlide = false;
+
         if (auto slid = m_layout.Find(m_slidOut); slid && slid->group == group)
         {
-            m_slidOut.clear();
+            hideSlide = true;
+
+            if (!Hooked())
+            {
+                m_slidOut.clear();
+            }
         }
 
         PaneId active = node->ActivePane() ? *node->ActivePane() : PaneId{};
         std::wstring name = GroupName(group);
-        return Change([&](Layout& l) { return l.Expand(group); }, text::Format(L"GroupDockedBack", { name }), active);
+        return Change([&](Layout& l) { return l.Expand(group); }, text::Format(L"GroupDockedBack", { name }), active, hideSlide);
     }
 
     _Use_decl_annotations_
@@ -103,16 +119,31 @@ namespace docking::ui
             return false;
         }
 
-        if (m_slidOut.empty())
+        bool shown = SyncChange(DockTransitionKind::SlideOut,
+            [&]
+            {
+                Layout after = m_layout;
+                after.Activate(pane);
+                return std::pair{ std::move(after), pane };
+            },
+            [&]
+            {
+                if (m_slidOut.empty())
+                {
+                    auto from = m_layout.Find(m_focusedPane);
+                    m_slideReturn = from && !from->collapsed ? m_focusedPane : PaneId{};
+                }
+
+                m_layout.Activate(pane);
+                m_slidOut = pane;
+                Trace(L"slide out " + pane);
+            });
+
+        if (!shown)
         {
-            auto from = m_layout.Find(m_focusedPane);
-            m_slideReturn = from && !from->collapsed ? m_focusedPane : PaneId{};
+            return false;
         }
 
-        m_layout.Activate(pane);
-        m_slidOut = pane;
-        Trace(L"slide out " + pane);
-        Sync();
         FocusPane(pane);
         Announce(text::Format(L"PaneSlidOut", { PaneTitle(pane) }));
         return true;
@@ -127,9 +158,22 @@ namespace docking::ui
         }
 
         PaneId was = m_slidOut;
-        m_slidOut.clear();
-        Trace(L"slide away " + was);
-        Sync();
+        bool hidden = SyncChange(DockTransitionKind::SlideOut,
+            [&]
+            {
+                return std::pair{ m_layout, PaneId{} };
+            },
+            [&]
+            {
+                m_slidOut.clear();
+                Trace(L"slide away " + was);
+            });
+
+        // Refused: the pane stays slid out.
+        if (!hidden)
+        {
+            return;
+        }
 
         if (restoreFocus)
         {

@@ -7,6 +7,7 @@
 
 // Layouts as JSON. One file holds every window, its dock tree, the showing tab in each group,
 // splitter proportions, pins, each window's monitor and place, and the outside windows.
+// Optional "closed" entries retain a closed pane's neighbor, side, and former floating host.
 //
 // {
 //   "format": 1, "name": "Editing", "order": 3,
@@ -25,6 +26,11 @@
 //
 // "collapsed" is optional: groups collapsed to the window's edges. "beside" and "side" say where
 // each docks back, "share" how much of that split it takes, and "size" how far it slides out.
+// "closed": [{"pane":"meter","window":2,"nextTo":"","side":"center",
+//             "floating":{"name":"Meters","pinned":true,"placement":{ ... }}}]
+// A closed pane's "window" is a one-based index in "windows", or a shared reference greater than
+// that array's size when the host was removed. Zero means no host. "floating" is optional.
+// Old readers ignore these entries; files without them keep the usual Open fallback.
 
 #pragma once
 

@@ -334,9 +334,10 @@ namespace docking::ui
             host->ApplyAppearance(m_shown, m_sizes);
         }
 
+        // A refused rebuild keeps the hosts as they are; the next rebuild uses the new appearance.
         if (m_started)
         {
-            Sync();
+            SyncChange(DockTransitionKind::Rebuild, {}, {});
         }
 
         RefreshThemeResources();
@@ -388,9 +389,10 @@ namespace docking::ui
         }
 
         // The tab's title size and color are built with the tab.
+        // A refused rebuild keeps the hosts as they are; the next rebuild uses the new appearance.
         if (m_started)
         {
-            Sync();
+            SyncChange(DockTransitionKind::Rebuild, {}, {});
         }
 
         RefreshThemeResources();
