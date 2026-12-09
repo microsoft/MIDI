@@ -173,7 +173,7 @@ namespace docking::ui
         // After any change the user makes to the arrangement (not after ApplyLayout).
         std::function<void()> layoutChanged;
 
-        // The main window is closing; the app should save and exit.
+        // The main window is closing; the app should save and exit. Must not destroy the manager.
         std::function<void()> mainWindowClosing;
 
         // Asked before the main window closes (its close button, Alt+F4, the taskbar). Return false to keep it open: the
@@ -507,7 +507,8 @@ namespace docking::ui
         bool Change(_In_ std::function<bool(Layout&)> const& op, _In_ std::wstring const& announce, _In_ PaneId const& focusAfter = {});
         // OpenPaneBeside's change itself, which window.dock makes.
         bool OpenBesideNow(_In_ PaneId const& pane, _In_ PaneId const& target, _In_ Side side, _In_ double share);
-        void Sync();
+        void CommitLayout(_In_ Layout layout, _In_ LayoutHistory history, _In_ bool placeExisting = false);
+        void Sync(_In_ bool placeExisting = false);
         void SyncWindows();
         void Build(_Inout_ HostWindow& host);
 

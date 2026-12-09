@@ -8,6 +8,8 @@ Create, use and destroy the manager on the window's UI thread. The app keeps the
 
 The command registry must outlive the manager. Don't invoke its docking commands after the manager is gone; their handlers belong to that manager. Start a new manager with a fresh registry, and finish any pending commands before teardown.
 
+Destroying the manager closes its own windows, including floats whose WinUI Window objects are still held by the app. It never closes the borrowed main window. Each host disconnects its hooks and releases its appearance before closing an owned window.
+
 Keep one close decision. Use `mainWindowMayClose` to return false while the app asks about unsaved work. When the answer allows closing, call `CloseMain()`. Save layout and finish shutdown in `mainWindowClosing`. Don't also ask or finalize shutdown from a separate AppWindow.Closing handler. Callbacks must not destroy the manager while it is handling an event. Destroy it after that event returns.
 
 # Application-owned appearance
@@ -17,6 +19,8 @@ Keep one close decision. Use `mainWindowMayClose` to return false while the app 
 The backdrop layer covers both rows behind the title bar and pane content. It is not the overlay layer. In this mode the root, title bar and pane bodies start clear. The app must provide the appropriate fills, including high contrast, and update them when its settings or the system theme change. The library still handles fonts, density, pane headers, caption geometry and hit testing. Later appearance passes do not clear or restyle the app's layers, install a native backdrop or restore a previous SystemBackdrop.
 
 Return a cleanup function for the attachment. The host takes it without a throwing copy, then calls it once before an accepted main close, a floating close or disconnect, including construction rollback. Ownership is cleared before the call, so reentrant cleanup does not run twice. A cleanup exception is logged and teardown continues. An attachment that throws before returning must unwind its own partial work. Attachment failure aborts host construction; it does not switch to the library's appearance. A newly created window is closed on that failure, and a borrowed window is restored without closing it.
+
+New hosts are prepared before any old pane content is detached or any old host is removed. If an attachment fails, staged windows close, the previous layout and undo/redo history stay in place, and the next layout change can try again. This applies to startup, layout loading, commands, undo/redo and pointer tear-off. Layout changes cannot reenter an active rebuild.
 
 The generic `appearance.backdrop` command is not registered in this mode. `appearance.useDefaults` does not offer or accept Backdrop, including its translated aliases. All resets only the library-owned appearance values. `SetAppearance` and appearance undo retain the existing library backdrop value without applying it to the window. Apps should use their own settings path for the delegated appearance, not an independent `AppearanceFile` or backdrop menu.
 
@@ -48,4 +52,7 @@ The routing unit tests cover unset and custom policy, key direction and modifier
 - With no appearance attachment, compare native backdrops, pane fills and reset commands with the previous behavior.
 - Attach app appearance to main and floating hosts. Check the first visible frame, theme and high-contrast changes, density changes and pane rebuilding; none may cover or replace the app's fills or native backdrop.
 - Cancel closing and confirm the attachment remains live. Then close or detach and confirm cleanup runs once before native teardown. Also throw during attachment and after it returns, and confirm partial work is undone, a new window does not remain open, and a borrowed window remains usable.
+- Fail the second floating attachment in a multi-window layout. Check that the first staged window closes, old pane bodies and focus remain usable, history is unchanged, and retry succeeds. Repeat for a Float command, pointer tear-off, Undo and Redo.
+- Exercise `CloseApprovedMain()` directly, as the failed `PostMessageW` fallback does. Check one shutdown callback, one cleanup per host, no second approval question and no live floating windows afterward.
+- Retain a floating WinUI Window object, destroy the manager and check that its native window is closed. Keep the borrowed main alive and create a fresh manager there.
 - Invoke appearance commands by ID and line-name alias. Backdrop changes must be unavailable; All must still reset library-only controls without changing the app's background.

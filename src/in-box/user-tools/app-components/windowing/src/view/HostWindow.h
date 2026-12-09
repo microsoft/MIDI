@@ -63,6 +63,7 @@ namespace docking::ui
         void Show(_In_ bool activate);
         void Hide();
         void Close();
+        void CloseApprovedMain();
 
         // Screen rectangle (physical pixels) of an element in this window.
         Rect ScreenRect(_In_ xaml::FrameworkElement const& element) const;
@@ -89,6 +90,8 @@ namespace docking::ui
         static BOOL CALLBACK HookChild(_In_ HWND child, _In_ LPARAM data);
         void Disconnect() noexcept;
         void ReleaseAppearance() noexcept;
+        void CloseOwnedWindow() noexcept;
+        void BeginMainClose();
 
     public:
         // WinUI sends keys to child windows of its own. After an Alt shortcut the manager handled,
@@ -101,6 +104,7 @@ namespace docking::ui
         WindowId m_id;
         bool m_isMain;
         bool m_borrowed = false;
+        bool m_closed = false;
         bool m_applicationAppearance = false;
         HostAppearanceCleanup m_releaseAppearance;
         bool m_contentAttached = false;

@@ -37,6 +37,11 @@ namespace docking::ui
 
     DockManager::~DockManager()
     {
+        try
+        {
+            if (m_dragTimer) m_dragTimer.Stop();
+        }
+        CATCH_LOG();
         m_drag.reset();
         m_keyMove.reset();
         m_switcher.reset();
@@ -249,9 +254,10 @@ namespace docking::ui
             return;
         }
 
-        if (auto window = MainWindow())
+        auto main = m_layout.MainWindow();
+        if (auto host = main ? Host(main->id) : nullptr)
         {
-            window.Close();
+            host->CloseApprovedMain();
         }
     }
 
@@ -285,23 +291,13 @@ namespace docking::ui
     void DockManager::SyncWindows()
     {
         std::vector<WindowId> gone;
+        std::map<WindowId, std::unique_ptr<HostWindow>> added;
 
         for (auto const& [id, host] : m_hosts)
         {
             if (!m_layout.Window(id))
             {
                 gone.push_back(id);
-            }
-        }
-
-        for (auto id : gone)
-        {
-            auto host = std::move(m_hosts[id]);
-            m_hosts.erase(id);
-            DetachAllContent();
-            if (!host->IsBorrowed())
-            {
-                host->Close();
             }
         }
 
@@ -332,6 +328,13 @@ namespace docking::ui
             {
                 auto monitors = EnumerateMonitors();
                 HWND main = MainHwnd();
+                if (!main)
+                {
+                    if (auto staged = added.find(m_layout.MainWindow()->id); staged != added.end())
+                    {
+                        main = staged->second->Hwnd();
+                    }
+                }
                 MonitorInfo monitor = main ? MonitorForWindow(main) : (monitors.empty() ? MonitorInfo{} : monitors.front());
 
                 for (auto const& m : monitors)
@@ -353,11 +356,46 @@ namespace docking::ui
             }
 
             host->Place(placement);
-            m_hosts[w->id] = std::move(host);
+            added.emplace(w->id, std::move(host));
+        }
+
+        // Every attachment must succeed before removing an old host or detaching its panes.
+        // Until then, local ownership closes any newly made windows on failure.
+        m_hosts.merge(added);
+        DetachAllContent();
+
+        for (auto id : gone)
+        {
+            auto host = std::move(m_hosts.at(id));
+            m_hosts.erase(id);
+            if (!host->IsBorrowed())
+            {
+                host->Close();
+            }
         }
     }
 
-    void DockManager::Sync()
+    _Use_decl_annotations_
+    void DockManager::CommitLayout(Layout layout, LayoutHistory history, bool placeExisting)
+    {
+        if (m_syncing)
+        {
+            throw winrt::hresult_error(E_ILLEGAL_METHOD_CALL);
+        }
+
+        Layout before = std::move(m_layout);
+        m_layout = std::move(layout);
+        auto rollback = wil::scope_exit([this, &before]
+            {
+                m_layout = std::move(before);
+            });
+        Sync(placeExisting);
+        m_history = std::move(history);
+        rollback.release();
+    }
+
+    _Use_decl_annotations_
+    void DockManager::Sync(bool placeExisting)
     {
         if (m_syncing)
         {
@@ -365,18 +403,21 @@ namespace docking::ui
         }
 
         m_syncing = true;
+        auto finished = wil::scope_exit([this] { m_syncing = false; });
+        SyncWindows();
 
         if (auto slid = m_layout.Find(m_slidOut); !slid || !slid->collapsed)
         {
             m_slidOut.clear();
         }
 
-        DetachAllContent();
-        SyncWindows();
-
         for (auto const& w : m_layout.Windows())
         {
             auto host = Host(w->id);
+            if (placeExisting && !w->placement.bounds.Empty())
+            {
+                host->Place(w->placement);
+            }
             Build(*host);
             host->SetPinned(w->pinned);
             host->SetLocked(m_locked);
@@ -391,7 +432,6 @@ namespace docking::ui
         }
 
         RefreshFocusLook();
-        m_syncing = false;
     }
 
     _Use_decl_annotations_
@@ -408,9 +448,7 @@ namespace docking::ui
             }
         }
 
-        m_layout = std::move(layout);
-        m_history.Clear();
-        Sync();
+        CommitLayout(std::move(layout), LayoutHistory{});
         m_started = true;
 
         if (auto main = Host(m_layout.MainWindow()->id))
@@ -484,20 +522,10 @@ namespace docking::ui
             }
         }
 
-        m_history.Push(Snapshot());
+        auto history = m_history;
+        history.Push(Snapshot());
         std::wstring layoutName = layout.name;
-        m_layout = std::move(layout);
-
-        // Windows that stay open are placed again; new ones are placed as they're made.
-        for (auto const& w : m_layout.Windows())
-        {
-            if (auto host = Host(w->id); host && !w->placement.bounds.Empty())
-            {
-                host->Place(w->placement);
-            }
-        }
-
-        Sync();
+        CommitLayout(std::move(layout), std::move(history), true);
 
         if (m_options.outside)
         {
@@ -531,14 +559,16 @@ namespace docking::ui
     bool DockManager::Change(std::function<bool(Layout&)> const& op, std::wstring const& announce, PaneId const& focusAfter)
     {
         Layout before = Snapshot();
+        Layout layout = before;
 
-        if (!op(m_layout))
+        if (!op(layout))
         {
             return false;
         }
 
-        m_history.Push(before);
-        Sync();
+        auto history = m_history;
+        history.Push(before);
+        CommitLayout(std::move(layout), std::move(history));
 
         if (!focusAfter.empty() && m_layout.Contains(focusAfter))
         {
@@ -923,39 +953,30 @@ namespace docking::ui
 
     bool DockManager::Undo()
     {
-        auto previous = m_history.Undo(Snapshot());
+        auto history = m_history;
+        auto previous = history.Undo(Snapshot());
 
         if (!previous)
         {
             return false;
         }
 
-        m_layout = std::move(*previous);
-
-        for (auto const& w : m_layout.Windows())
-        {
-            if (auto host = Host(w->id))
-            {
-                host->Place(w->placement);
-            }
-        }
-
-        Sync();
+        CommitLayout(std::move(*previous), std::move(history), true);
         Announce(text::Get(L"LayoutChangeUndone"));
         return true;
     }
 
     bool DockManager::Redo()
     {
-        auto next = m_history.Redo(Snapshot());
+        auto history = m_history;
+        auto next = history.Redo(Snapshot());
 
         if (!next)
         {
             return false;
         }
 
-        m_layout = std::move(*next);
-        Sync();
+        CommitLayout(std::move(*next), std::move(history));
         Announce(text::Get(L"LayoutChangeRedone"));
         return true;
     }

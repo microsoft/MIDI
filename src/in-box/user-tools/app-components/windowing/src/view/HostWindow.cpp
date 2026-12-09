@@ -72,14 +72,7 @@ namespace docking::ui
         auto failed = wil::scope_exit([this]
             {
                 Disconnect();
-                if (m_applicationAppearance && !m_borrowed && m_window)
-                {
-                    try
-                    {
-                        m_window.Close();
-                    }
-                    CATCH_LOG();
-                }
+                CloseOwnedWindow();
             });
         if ((existingWindow && !isMain) || (contentHost && !existingWindow))
         {
@@ -306,29 +299,36 @@ namespace docking::ui
                     return;
                 }
 
-                // The app may keep the main window open to ask first (unsaved changes); it closes it itself after.
-                if (m_isMain && !m_manager->MainMayClose())
+                try
+                {
+                    // The app may keep the main window open to ask first (unsaved changes); it closes it itself after.
+                    if (m_isMain && !m_manager->MainMayClose())
+                    {
+                        args.Cancel(true);
+                        return;
+                    }
+
+                    if (!m_isMain)
+                    {
+                        // The manager closes it once the layout says so.
+                        args.Cancel(true);
+                        m_manager->OnWindowClosing(m_id);
+                    }
+                    else
+                    {
+                        BeginMainClose();
+                    }
+                }
+                catch (...)
                 {
                     args.Cancel(true);
-                    return;
+                    LOG_CAUGHT_EXCEPTION();
                 }
-
-                if (!m_isMain)
-                {
-                    // The manager closes it once the layout says so.
-                    args.Cancel(true);
-                }
-                else
-                {
-                    ReleaseAppearance();
-                }
-
-                m_manager->OnWindowClosing(m_id);
             });
 
         m_changedEvent = m_appWindow.Changed(winrt::auto_revoke, [this, alive = m_alive](auto&&, uiwin::AppWindowChangedEventArgs const& args)
             {
-                if (!*alive) return;
+                if (!*alive || closing) return;
                 if (args.DidPresenterChange() || args.DidSizeChange() || args.DidVisibilityChange())
                 {
                     UpdateMaximizeGlyph();
@@ -365,6 +365,39 @@ namespace docking::ui
     HostWindow::~HostWindow()
     {
         Disconnect();
+        CloseOwnedWindow();
+    }
+
+    void HostWindow::CloseOwnedWindow() noexcept
+    {
+        if (!m_borrowed && !m_closed && m_window && (!m_hwnd || IsWindow(m_hwnd)))
+        {
+            try
+            {
+                Close();
+            }
+            CATCH_LOG();
+        }
+    }
+
+    void HostWindow::BeginMainClose()
+    {
+        if (closing)
+        {
+            return;
+        }
+
+        closing = true;
+        auto failed = wil::scope_exit([this] { closing = false; });
+        m_manager->OnWindowClosing(m_id);
+        ReleaseAppearance();
+        failed.release();
+    }
+
+    void HostWindow::CloseApprovedMain()
+    {
+        BeginMainClose();
+        Close();
     }
 
     void HostWindow::ReleaseAppearance() noexcept
@@ -703,9 +736,14 @@ namespace docking::ui
 
     void HostWindow::Close()
     {
+        if (m_closed)
+        {
+            return;
+        }
         closing = true;
         ReleaseAppearance();
         m_window.Close();
+        m_closed = true;
     }
 
     _Use_decl_annotations_
