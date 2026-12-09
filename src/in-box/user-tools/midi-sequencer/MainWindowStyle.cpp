@@ -200,7 +200,7 @@ namespace winrt::midisequencer::implementation
                 {
                     auto strong = weak.get();
 
-                    if (!strong)
+                    if (!strong || strong->m_closing || strong->m_dockManager)
                     {
                         return;
                     }

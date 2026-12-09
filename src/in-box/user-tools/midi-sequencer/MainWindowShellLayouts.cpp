@@ -128,13 +128,46 @@ namespace winrt::midisequencer::implementation
             if (!manager || !store) { return seq::CommandNotAvailable(L"ShellHostUnavailable"); }
             // Freeze ordinary writes before Snapshot can call back into the app.
             if (final) { m_shellLayoutFinalized = true; }
-            if (!m_saveLastShellLayout) { return seq::CommandDone(); }
+            // Startup callbacks, including failure cleanup, must not persist a partial shell.
+            if (!m_shellStarted) { return seq::CommandDone(); }
 
-            auto const snapshot = manager->Snapshot();
+            auto snapshot = manager->Snapshot();
             if (!final && (m_closing || m_shellLayoutFinalized)) { return seq::CommandCanceled(seq::CanceledReason::Closing); }
             if (manager != m_dockManager.get() || store != m_shellLayoutStore)
             {
                 return seq::CommandCanceled(seq::CanceledReason::Superseded);
+            }
+            auto const main = snapshot.MainWindow();
+            THROW_HR_IF(E_UNEXPECTED, !main);
+            auto& settings = seq::AppSettings::Current();
+            auto const pinChanged = settings.AlwaysOnTop() != main->pinned;
+            if (pinChanged)
+            {
+                auto const wasSyncing = std::exchange(m_syncingAlwaysOnTop, true);
+                auto restore = wil::scope_exit([this, wasSyncing]() noexcept { m_syncingAlwaysOnTop = wasSyncing; });
+                // A layout pin change stays in layout history; Settings reflects the same value.
+                settings.AlwaysOnTop(main->pinned);
+                if (!m_shellShutdownRequested)
+                {
+                    AlwaysOnTopToggle().IsChecked(main->pinned);
+                    m_settingsStore.NotifyChanged(L"settings.alwaysOnTop");
+                }
+            }
+            if (!final && (m_closing || m_shellLayoutFinalized)) { return seq::CommandCanceled(seq::CanceledReason::Closing); }
+            if (manager != m_dockManager.get() || store != m_shellLayoutStore)
+            {
+                return seq::CommandCanceled(seq::CanceledReason::Superseded);
+            }
+            if (!m_saveLastShellLayout) { return seq::CommandDone(); }
+            if (pinChanged)
+            {
+                // Settings refresh can call back into the shell; do not save its older snapshot.
+                snapshot = manager->Snapshot();
+                if (!final && (m_closing || m_shellLayoutFinalized)) { return seq::CommandCanceled(seq::CanceledReason::Closing); }
+                if (manager != m_dockManager.get() || store != m_shellLayoutStore)
+                {
+                    return seq::CommandCanceled(seq::CanceledReason::Superseded);
+                }
             }
             auto const stored = seq::MakeStoredSequencerLayout(snapshot);
             if (!store->SaveLast(stored))

@@ -30,6 +30,24 @@ namespace midisequencer
     }
 
     _Use_decl_annotations_
+    SongCloseCheck CheckSongClose(std::optional<SongCloseApproval> const& approval,
+        std::function<CommandResult()> const& finishDrafts, std::function<SongCloseState()> const& readState)
+    {
+        auto result = finishDrafts();
+        if (!result.IsDone()) { return { std::move(result), false }; }
+        auto const state = readState();
+        if (approval && approval->Document != state.Document)
+        {
+            return { CommandStale(StaleReason::DocumentChanged), false };
+        }
+        if (approval && approval->Discard && approval->Version != state.Version && state.Dirty)
+        {
+            return { CommandStale(StaleReason::VersionChanged), false };
+        }
+        return { CommandDone(), state.Dirty && !(approval && approval->Discard) };
+    }
+
+    _Use_decl_annotations_
     SongSwitchTicket SongSwitchRequests::Start(DocumentId openDocument) noexcept
     {
         return SongSwitchTicket{ ++m_latest, openDocument };

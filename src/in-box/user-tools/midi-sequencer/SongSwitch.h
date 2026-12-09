@@ -19,6 +19,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <functional>
+#include <optional>
 #include <utility>
 #include <vector>
 
@@ -53,6 +54,32 @@ namespace midisequencer
     CommandResult PrepareSongTransition(
         _In_ std::function<bool()> const& finishEventList,
         _In_ std::function<bool()> const& finishMixer);
+
+    struct SongCloseApproval
+    {
+        DocumentId Document{ NoDocument };
+        uint64_t Version{};
+        bool Discard{};
+    };
+
+    struct SongCloseState
+    {
+        DocumentId Document{ NoDocument };
+        uint64_t Version{};
+        bool Dirty{};
+    };
+
+    struct SongCloseCheck
+    {
+        CommandResult Result{};
+        bool NeedsSave{};
+    };
+
+    // Read dirty/version only after every draft has finished, even for an approved close.
+    SongCloseCheck CheckSongClose(
+        _In_ std::optional<SongCloseApproval> const& approval,
+        _In_ std::function<CommandResult()> const& finishDrafts,
+        _In_ std::function<SongCloseState()> const& readState);
 
     // What an open knew when it started reading its file.
     struct SongSwitchTicket

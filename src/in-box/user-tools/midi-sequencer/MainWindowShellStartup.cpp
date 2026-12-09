@@ -16,6 +16,29 @@
 
 namespace winrt::midisequencer::implementation
 {
+    seq::CommandResult MainWindow::StartShellDocking() noexcept
+    {
+        try
+        {
+            auto const owner = get_strong();
+            THROW_HR_IF(E_ILLEGAL_METHOD_CALL, m_shellStarted);
+            auto initial = PrepareShellDocking(ShellContentHost());
+            AppTitleBar().Visibility(xaml::Visibility::Collapsed);
+            std::vector<std::wstring> warnings{};
+            auto result = RunShellLayoutTransition(initial, warnings, docking::DockTransitionKind::Start);
+            if (!result.IsDone()) { return result; }
+            RetireLegacyAccelerators();
+            m_shellStarted = true;
+            UpdateTitle();
+            return seq::CommandDone();
+        }
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+            return seq::CommandResult{ .Status = seq::CommandStatus::Failed };
+        }
+    }
+
     _Use_decl_annotations_
     docking::Layout MainWindow::PrepareShellDocking(controls::Panel const& contentHost)
     {
@@ -44,7 +67,8 @@ namespace winrt::midisequencer::implementation
         auto const stock = std::filesystem::path{ executable }.parent_path() / L"Assets" / L"Layouts";
         auto const user = seq::ShortcutsFileIn(std::filesystem::path{ local.get() }).parent_path() / L"Layouts";
         auto store = std::make_shared<docking::LayoutStore>(stock, user);
-        auto const fallback = seq::MakeDefaultSequencerLayout(seq::AppSettings::Current().ShowMixer());
+        auto fallback = seq::MakeDefaultSequencerLayout(seq::AppSettings::Current().ShowMixer());
+        fallback.SetPinned(fallback.MainWindow()->id, seq::AppSettings::Current().AlwaysOnTop());
 
         docking::ui::DockOptions options{};
         options.appName = ::midisequencer::resources::GetString(L"AppDisplayName");
@@ -85,6 +109,9 @@ namespace winrt::midisequencer::implementation
         ConfigureShellAppearanceHistory(options);
         ConfigureShellInput(options);
         auto initial = PrepareShellLayout(options, std::move(store), fallback);
+        auto const main = initial.MainWindow();
+        THROW_HR_IF(E_UNEXPECTED, !main);
+        initial.SetPinned(main->id, seq::AppSettings::Current().AlwaysOnTop());
         CreateShellDockManager(std::move(options));
         InitializeShellAppearance();
         RegisterShellFixedPanes();
@@ -93,7 +120,6 @@ namespace winrt::midisequencer::implementation
         InitializeShellEditorCallbacks();
         InitializeShellShortcuts();
         InitializeShellSettingsWindow();
-        RetireLegacyAccelerators();
         return initial;
     }
 

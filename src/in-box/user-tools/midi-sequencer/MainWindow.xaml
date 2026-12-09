@@ -445,6 +445,8 @@
                 IsHitTestVisible="False"
                 Background="{ThemeResource SeqWindowSurfaceBrush}" />
 
+        <Grid x:Name="ShellContentHost" Grid.Row="0" Grid.RowSpan="4" />
+
         <!-- ================================ Title bar ================================ -->
         <Grid x:Name="AppTitleBar" Grid.Row="0" Height="40" Background="{ThemeResource SeqStripBrush}">
             <Grid.ColumnDefinitions>
@@ -1411,6 +1413,8 @@
         </Grid>
 
         <!-- ================================ Clip editor ================================ -->
+        <!-- Legacy controller widgets stay alive, but only retained panes are shown. -->
+        <Grid Visibility="Collapsed">
         <Grid x:Name="EditorPanel"
               Grid.Row="3"
               Height="300"
@@ -1911,6 +1915,8 @@
                     <StackPanel x:Name="MixerStrips" Orientation="Horizontal" Padding="10,8,10,8" Spacing="6" />
                 </ScrollViewer>
             </Grid>
+        </Grid>
+
         </Grid>
 
         <!-- ================================ Status bar ================================ -->

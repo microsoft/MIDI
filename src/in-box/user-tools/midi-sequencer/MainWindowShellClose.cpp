@@ -18,7 +18,7 @@ namespace winrt::midisequencer::implementation
         {
             if (m_closing)
             {
-                complete(seq::CommandCanceled(seq::CanceledReason::Closing));
+                if (complete) { complete(seq::CommandCanceled(seq::CanceledReason::Closing)); }
                 return;
             }
 
@@ -52,6 +52,7 @@ namespace winrt::midisequencer::implementation
         {
             m_closeConfirmed = false;
             m_closeRequested = false;
+            m_shellCloseApproval.reset();
         }
 
         auto requests = std::exchange(m_pendingWindowCloseCompletions, {});

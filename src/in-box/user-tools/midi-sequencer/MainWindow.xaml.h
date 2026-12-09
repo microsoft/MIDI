@@ -252,7 +252,7 @@ namespace winrt::midisequencer::implementation
     private:
         // ---- window (MainWindow.xaml.cpp) ----
         void InitializeStaticText() noexcept;
-        void InitializeWindowChrome() noexcept;
+        HRESULT InitializeWindowChrome() noexcept;
         void InitializeKeyboard() noexcept;
         void ApplyPalette() noexcept;
         void UpdateTitle() noexcept;
@@ -299,7 +299,6 @@ namespace winrt::midisequencer::implementation
         void ShowMessage(_In_ winrt::hstring const& text) noexcept;
         void OnFrame() noexcept;
         void OnServiceTimer() noexcept;
-        void OnWindowClosing(_In_ winrt::Microsoft::UI::Windowing::AppWindowClosingEventArgs const& args);
 
         // Whether the window can close now, for the close button and File > Close alike. A take
         // being recorded goes into the sequence first. Unsaved changes are saved, or asked about;
@@ -316,6 +315,7 @@ namespace winrt::midisequencer::implementation
         void Shutdown() noexcept;
         void CreateShellDockManager(_In_ docking::ui::DockOptions options);
         docking::Layout PrepareShellDocking(_In_ controls::Panel const& contentHost);
+        seq::CommandResult StartShellDocking() noexcept;
         void RegisterShellFixedPanes();
         void InitializeShellAppearance();
         void ConfigureShellAppearanceHistory(_Inout_ docking::ui::DockOptions& options);
@@ -391,6 +391,8 @@ namespace winrt::midisequencer::implementation
         seq::CommandResult SaveShellLayout(_In_ ShellLayoutSaveReason reason = ShellLayoutSaveReason::Change) noexcept;
         void RegisterShellLayoutSlots(_In_ docking::Layout const& layout);
         seq::CommandResult ApplyShellLayout(_In_ docking::Layout const& layout, _Out_ std::vector<std::wstring>& warnings) noexcept;
+        seq::CommandResult RunShellLayoutTransition(_In_ docking::Layout const& layout,
+            _Out_ std::vector<std::wstring>& warnings, _In_ docking::DockTransitionKind kind) noexcept;
         seq::CommandResult RunShellLayoutCommand(_In_ seq::ApplicationCommandRequest const& request) noexcept;
         void BeginShellLayoutApplyTransition(_In_ docking::DockTransition const& transition);
         void FinishShellLayoutApplyTransition(_In_ docking::DockTransition const& transition,
@@ -1619,6 +1621,7 @@ namespace winrt::midisequencer::implementation
         bool m_shutdownStarted{ false };
         bool m_shutdownFinished{ false };
         bool m_closeConfirmed{ false };
+        std::optional<seq::SongCloseApproval> m_shellCloseApproval{};
 
         // A save closing the window couldn't write, so closing asks rather than trying again.
         bool m_closeSaveFailed{ false };
@@ -1639,6 +1642,7 @@ namespace winrt::midisequencer::implementation
         bool m_collectShellTransitionResults{ false };
         std::shared_ptr<docking::LayoutStore> m_shellLayoutStore{};
         std::shared_ptr<docking::Layout const> m_defaultShellLayout{};
+        bool m_shellStarted{ false };
         bool m_saveLastShellLayout{ false };
         bool m_shellLayoutFinalized{ false };
         std::set<std::wstring> m_shellLayoutSlots{};
@@ -2496,7 +2500,6 @@ namespace winrt::midisequencer::implementation
         void OnDisplayFrame() noexcept;
         xaml::DispatcherTimer m_serviceTimer{ nullptr };
         xaml::DispatcherTimer m_autosaveTimer{ nullptr };
-        winrt::event_token m_closingToken{};
 
         // Release hosts and their content before the views, command registry and document.
         // Sole strong owner. Consumer calls borrow; callbacks and receipts keep weak identities.
