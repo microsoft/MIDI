@@ -6,6 +6,7 @@
 #include "ClipEditorWidgets.h"
 #include "ChoiceList.h"
 #include "GeneratorControls.h"
+#include "SequencerResources.h"
 #include "StringResources.h"
 #include <winrt/Windows.Globalization.NumberFormatting.h>
 
@@ -14,7 +15,7 @@ namespace res = ::midisequencer::resources;
 namespace winrt::midisequencer::implementation
 {
     ClipEditorController::ClipEditorController() = default;
-    ClipEditorController::~ClipEditorController() = default;
+    ClipEditorController::~ClipEditorController() { DisconnectPaneAppearance(); }
 
     MainWindow& ClipEditorController::App() const noexcept
     {
@@ -86,13 +87,16 @@ namespace winrt::midisequencer::implementation
             templates.Source(foundation::Uri{ L"ms-appx:///ClipEditorTemplate.xaml" });
             stage = L"mergeTemplateResources";
             auto const resources = owner.RootGrid().Resources();
-            templates.MergedDictionaries().Append(resources);
+            view->m_templates = templates;
+            view->m_templateResources = seq::CopySequencerResources(resources);
+            templates.MergedDictionaries().Append(view->m_templateResources);
             stage = L"findTemplate";
             auto const editorTemplate = templates.Lookup(winrt::box_value(L"ClipEditorPaneTemplate")).as<xaml::DataTemplate>();
             stage = L"loadTemplateContent";
             auto const contents = editorTemplate.LoadContent().as<controls::Grid>();
             stage = L"mergeContentResources";
-            contents.Resources().MergedDictionaries().Append(resources);
+            view->m_contentResources = seq::CopySequencerResources(resources);
+            contents.Resources().MergedDictionaries().Append(view->m_contentResources);
             stage = L"bindWidgets";
             view->m_widgets = std::make_unique<ClipEditorWidgets>(contents, target.Context.ClipId);
             stage = L"initializePane";
@@ -201,7 +205,76 @@ namespace winrt::midisequencer::implementation
             try { if (auto view = weak.get()) { view->ApplyEditorPlates(); } }
             MIDIAPP_CATCH_AND_LOG(L"Unable to change a clip editor's style.")
         });
+        m_appearanceChanged = seq::AppSettings::Current().AppearanceApplied.add([weak](bool keysChanged)
+        {
+            try
+            {
+                if (auto view = weak.get(); view && keysChanged) { view->RefreshPaneResources(); }
+            }
+            catch (...)
+            {
+                LOG_CAUGHT_EXCEPTION();
+                if (auto view = weak.get()) { view->App().ReportShellEditorFailure(); }
+            }
+        });
         seq::TraceOperation(L"clip.editor.initialize", L"complete");
+    }
+
+    void ClipEditorController::RefreshPaneResources()
+    {
+        auto stage = L"copyResources";
+        seq::TraceOperation(L"clip.editor.resources", L"begin");
+        try
+        {
+            auto const root = Root();
+            auto const source = ResourceRoot().Resources();
+            auto nextTemplate = seq::CopySequencerResources(source);
+            auto nextContent = seq::CopySequencerResources(source);
+            auto const templates = m_templates.MergedDictionaries();
+            auto const contents = root.Resources().MergedDictionaries();
+            uint32_t templateIndex{};
+            uint32_t contentIndex{};
+            THROW_HR_IF(E_UNEXPECTED, !templates.IndexOf(m_templateResources, templateIndex) ||
+                !contents.IndexOf(m_contentResources, contentIndex));
+
+            stage = L"replaceTemplateResources";
+            templates.SetAt(templateIndex, nextTemplate);
+            m_templateResources = std::move(nextTemplate);
+            stage = L"replaceContentResources";
+            contents.SetAt(contentIndex, nextContent);
+            m_contentResources = std::move(nextContent);
+
+            stage = L"refreshThemeLookup";
+            auto const requested = root.RequestedTheme();
+            auto restoreTheme = wil::scope_exit([root, requested]() noexcept
+            {
+                try { root.RequestedTheme(requested); }
+                MIDIAPP_CATCH_AND_LOG(L"Unable to restore a clip editor's requested theme.")
+            });
+            root.RequestedTheme(root.ActualTheme() == xaml::ElementTheme::Dark ? xaml::ElementTheme::Light : xaml::ElementTheme::Dark);
+            root.RequestedTheme(requested);
+            restoreTheme.release();
+            seq::TraceOperation(L"clip.editor.resources", L"complete");
+        }
+        catch (winrt::hresult_error const& ex)
+        {
+            seq::TraceOperationFailure(L"clip.editor.resources", stage, static_cast<HRESULT>(ex.code()));
+            MIDIAPP_LOG_HRESULT_EXCEPTION(ex, L"Unable to refresh a clip editor's resources.");
+            throw;
+        }
+        catch (...)
+        {
+            seq::TraceOperationFailure(L"clip.editor.resources", stage, LOG_CAUGHT_EXCEPTION());
+            throw;
+        }
+    }
+
+    void ClipEditorController::DisconnectPaneAppearance() noexcept
+    {
+        auto const token = std::exchange(m_appearanceChanged, winrt::event_token{});
+        if (!token) { return; }
+        try { seq::AppSettings::Current().AppearanceApplied.remove(token); }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to disconnect a clip editor's appearance updates.")
     }
 
     seq::CommandResult ClipEditorController::Finish()
@@ -273,6 +346,7 @@ namespace winrt::midisequencer::implementation
     {
         if (m_retired) { return; }
         m_retired = true;
+        DisconnectPaneAppearance();
         m_pendingEdits.Retire();
         m_finishField = {};
         try
