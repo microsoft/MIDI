@@ -74,6 +74,9 @@ namespace winrt::midisequencer::implementation
         if (!IsShellCommandTargetCurrent(context, root)) { return { false, L"ShellHostUnavailable" }; }
         switch (operation)
         {
+        case seq::ApplicationCommand::ShowEventList:
+        case seq::ApplicationCommand::ShowStageView:
+            return ShellPanesReady() ? seq::CommandEnablement{} : seq::CommandEnablement{ false, L"ShellHostUnavailable" };
         case seq::ApplicationCommand::CloseWindow:
         case seq::ApplicationCommand::ShowRemoteControl:
         case seq::ApplicationCommand::ShowSequenceInfo:
@@ -121,6 +124,16 @@ namespace winrt::midisequencer::implementation
             {
                 // A successful close deliberately invalidates its originating root.
                 RequestWindowClose(complete);
+                return;
+            }
+            if (request.Operation == seq::ApplicationCommand::ShowEventList)
+            {
+                complete(OpenShellPane(L"pane.eventList"));
+                return;
+            }
+            if (request.Operation == seq::ApplicationCommand::ShowStageView)
+            {
+                complete(RunStageF11(request.Context.FocusedPane == L"pane.stage"));
                 return;
             }
             auto const dialog = request.Operation == seq::ApplicationCommand::ShowRemoteControl ||

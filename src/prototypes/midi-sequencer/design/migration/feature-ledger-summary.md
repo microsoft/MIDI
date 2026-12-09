@@ -32,24 +32,24 @@ This file is made by `New-FeatureLedger.ps1`. Do not edit it by hand.
 | F24 | Event list | 4 | 1 | 1 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 |
 | F25 | Clipboard | 35 | 1 | 0 | 3 | 8 | 3 | 8 | 0 | 0 | 0 | 12 |
 | F26 | Provenance | 3 | 1 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 |
-| F27 | Application behavior | 72 | 5 | 0 | 4 | 2 | 0 | 17 | 12 | 0 | 0 | 32 |
-| Total | | 794 | 147 | 6 | 65 | 183 | 21 | 181 | 61 | 26 | 13 | 91 |
+| F27 | Application behavior | 74 | 5 | 0 | 4 | 2 | 0 | 17 | 12 | 0 | 0 | 34 |
+| Total | | 796 | 147 | 6 | 65 | 183 | 21 | 181 | 61 | 26 | 13 | 93 |
 
 ## Rows by owner
 
 | Owner | Role | Rows |
 | --- | --- | ---: |
-| B | Shell and integration | 60 |
+| B | Shell and integration | 63 |
 | C | Application and commands | 330 |
 | D | Settings and shortcuts | 69 |
 | E | Clip editors | 252 |
-| F | Mixer, Event list and Stage view | 83 |
+| F | Mixer, Event list and Stage view | 82 |
 
 ## Evidence status
 
 | Status | Rows |
 | --- | ---: |
-| not yet checked | 794 |
+| not yet checked | 796 |
 | checked in old UI | 0 |
 | checked in new UI | 0 |
 | not applicable | 0 |
@@ -60,9 +60,9 @@ Where each row's command ID comes from. `auto` and `curated` IDs are candidates.
 
 | Source | Rows |
 | --- | ---: |
-| auto | 596 |
+| auto | 592 |
 | curated | 91 |
-| mapped | 107 |
+| mapped | 113 |
 
 | Mapped ID | Operation | Rows |
 | --- | --- | ---: |
@@ -125,6 +125,8 @@ Where each row's command ID comes from. `auto` and `curated` IDs are candidates.
 | `transport.positionDisplay` | MainWindow::ShowPositionEntry(root, context, complete) validates the captured host and song, parses the current meter and reports the actual dialog outcome | 2 |
 | `track.addTrack` | MainWindow::AddTrack(false, context) uses the captured primary arrangement track for destination and insertion through the existing EditTracks operation | 3 |
 | `arrange.deleteSelection` | MainWindow::RunEditCommand preserves captured tempo/automation, harmony, meter, notes and placement priority, with document/version checks before the existing deletion helpers | 1 |
+| `eventlist.eventList` | MainWindow::OpenShellPane(pane.eventList) opens or focuses the retained Event list through the guarded shell transition | 3 |
+| `stage.stageView` | MainWindow::RunStageF11 uses the captured originating focus to open or focus Stage, or toggle its full-screen presentation | 3 |
 
 ## Generators
 

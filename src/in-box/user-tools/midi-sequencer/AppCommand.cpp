@@ -378,6 +378,12 @@ namespace midisequencer
             CommandInfo{ .Id = L"arrange.deleteSelection", .Scope = CommandScope::Document, .EditsSong = true,
                 .Operation = ApplicationCommand::DeleteArrangementSelection, .NameKey = L"CommandNameDelete", .GroupKey = L"CommandGroupEdit",
                 .DefaultKey = { 0x2e, commandkit::None } },
+            CommandInfo{ .Id = L"eventlist.eventList", .Scope = CommandScope::Window,
+                .Operation = ApplicationCommand::ShowEventList, .NameKey = L"EventListTitle", .GroupKey = L"CommandGroupView",
+                .DefaultKey = { 'E', commandkit::Ctrl } },
+            CommandInfo{ .Id = L"stage.stageView", .Scope = CommandScope::Window,
+                .Operation = ApplicationCommand::ShowStageView, .NameKey = L"StageViewName", .GroupKey = L"CommandGroupView",
+                .DefaultKey = { 0x7a, commandkit::None } },
         };
     }
 
@@ -420,6 +426,8 @@ namespace midisequencer
         case ApplicationCommand::About:
         case ApplicationCommand::ShowSettings:
         case ApplicationCommand::ShowPositionEntry:
+        case ApplicationCommand::ShowEventList:
+        case ApplicationCommand::ShowStageView:
             return true;
         default:
             return context.Focus == FocusedPart::Text && IsNativeTextCommand(operation);

@@ -40,6 +40,7 @@ namespace midisequencer
         inline constexpr uint32_t PageDown{ 0x22 };
         inline constexpr uint32_t End{ 0x23 };
         inline constexpr uint32_t Home{ 0x24 };
+        inline constexpr uint32_t Down{ 0x28 };
         inline constexpr uint32_t Delete{ 0x2E };
         inline constexpr uint32_t L{ 0x4C };
         inline constexpr uint32_t R{ 0x52 };
@@ -49,16 +50,20 @@ namespace midisequencer
         inline constexpr uint32_t Add{ 0x6B };
         inline constexpr uint32_t Subtract{ 0x6D };
         inline constexpr uint32_t Divide{ 0x6F };
+        inline constexpr uint32_t F2{ 0x71 };
         inline constexpr uint32_t F7{ 0x76 };
         inline constexpr uint32_t F8{ 0x77 };
         inline constexpr uint32_t F11{ 0x7A };
     }
 
-    // A key press as the window's shortcuts see it. Today's shortcuts use no modifier or Ctrl only.
+    // Keep every modifier so a modified function key never acts as a plain footswitch key.
     struct KeyChord
     {
         uint32_t Key{ 0 };
         bool Control{ false };
+        bool Shift{ false };
+        bool Alt{ false };
+        bool Windows{ false };
     };
 
     // Which window or pane has the focus.
@@ -69,6 +74,9 @@ namespace midisequencer
 
         // The Stage view.
         StagePane,
+
+        // The Event list keeps its row editing, navigation and Find keys.
+        EventList,
     };
 
     // Everything the order needs to know about the focus, read when the key is pressed.
@@ -180,7 +188,8 @@ namespace midisequencer
     constexpr KeyRoute RouteKey(_In_ FocusState const& focus, _In_ KeyChord chord) noexcept
     {
         // A footswitch's keys. They type nothing, so they work in a box being typed in too.
-        if (!chord.Control && (chord.Key == RoutedKeys::F7 || chord.Key == RoutedKeys::F8))
+        if (!chord.Control && !chord.Shift && !chord.Alt && !chord.Windows &&
+            (chord.Key == RoutedKeys::F7 || chord.Key == RoutedKeys::F8))
         {
             return KeyRoute::SetlistStep;
         }
@@ -188,6 +197,17 @@ namespace midisequencer
         if (focus.Area == FocusArea::StagePane && !StageKeepsKey(chord))
         {
             return KeyRoute::StageLeavesOut;
+        }
+
+        if (focus.Area == FocusArea::EventList)
+        {
+            if ((chord.Control && (chord.Key == 'A' || chord.Key == 'F')) ||
+                chord.Key == RoutedKeys::Enter || chord.Key == RoutedKeys::Delete || chord.Key == RoutedKeys::F2 ||
+                (!chord.Control && (chord.Key == RoutedKeys::Space ||
+                    (chord.Key >= RoutedKeys::PageUp && chord.Key <= RoutedKeys::Down))))
+            {
+                return KeyRoute::FocusedPart;
+            }
         }
 
         if (FocusedPartTakesKey(focus.Part, ToWindowKey(chord.Key), chord.Control, focus.PatternStepPickedByKeys) ||

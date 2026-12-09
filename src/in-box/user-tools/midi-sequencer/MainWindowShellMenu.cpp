@@ -239,7 +239,7 @@ namespace winrt::midisequencer::implementation
         auto const studio = addMenu(L"CommandGroupStudio", L"menu.studio@menu.main", L"ShellStudioAccessKey");
         addItems(studio.Items(), { L"studio.setup", L"clock.clock" });
         auto const view = addMenu(L"CommandGroupView", L"menu.view@menu.main", L"ShellViewAccessKey");
-        addItems(view.Items(), { L"app.alwaysOnTop", L"harmony.romanNumerals" });
+        addItems(view.Items(), { L"eventlist.eventList", L"stage.stageView", L"", L"app.alwaysOnTop", L"harmony.romanNumerals" });
         auto const help = addMenu(L"CommandGroupHelp", L"menu.help@menu.main", L"ShellHelpAccessKey");
         addItems(help.Items(), { L"app.onlineHelp", L"app.about" });
 

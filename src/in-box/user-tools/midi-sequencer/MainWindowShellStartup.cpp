@@ -83,6 +83,7 @@ namespace winrt::midisequencer::implementation
 
         ConfigureShellTransitions(options);
         ConfigureShellAppearanceHistory(options);
+        ConfigureShellInput(options);
         auto initial = PrepareShellLayout(options, std::move(store), fallback);
         CreateShellDockManager(std::move(options));
         InitializeShellAppearance();
@@ -92,6 +93,7 @@ namespace winrt::midisequencer::implementation
         InitializeShellEditorCallbacks();
         InitializeShellShortcuts();
         InitializeShellSettingsWindow();
+        RetireLegacyAccelerators();
         return initial;
     }
 
@@ -108,6 +110,7 @@ namespace winrt::midisequencer::implementation
             pane.canClose = canClose;
             pane.bar = bar;
             pane.defaultPlace = seq::PlaceFixedSequencerPane;
+            ConfigureShellPaneEscape(pane);
             pane.create = [weak = get_weak(), id]() -> xaml::UIElement
             {
                 auto const window = weak.get();
@@ -131,7 +134,12 @@ namespace winrt::midisequencer::implementation
         auto const owner = get_strong();
         THROW_HR_IF(RO_E_CLOSED, m_closing || !m_dockManager);
         if (id == L"pane.mixer") { return CreateMixerPane(); }
-        if (id == L"pane.eventList") { return CreateEventListPane(); }
+        if (id == L"pane.eventList")
+        {
+            auto const content = CreateEventListPane();
+            m_shellEventListRoot = winrt::make_weak(content);
+            return content;
+        }
         if (id == L"pane.stage") { return CreateStagePane(); }
         THROW_HR_IF(E_INVALIDARG, id != L"bar.toolbar" && id != L"pane.arrangement");
         auto const panel = id == L"bar.toolbar" ? TransportBar() : ArrangeGrid();

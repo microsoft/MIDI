@@ -212,5 +212,15 @@ namespace winrt::midisequencer::implementation
             MIDIAPP_CATCH_AND_LOG(L"Unable to refresh a changed Settings row.")
         });
         m_settingsWindow->RegisterPanes();
+        auto const manager = m_dockManager.get();
+        THROW_HR_IF(RO_E_CLOSED, m_closing || !manager);
+        for (auto const registered : manager->Panes())
+        {
+            if (!registered->id.starts_with(L"settings:")) { continue; }
+            auto pane = *registered;
+            ConfigureShellPaneEscape(pane);
+            manager->RegisterPane(std::move(pane));
+            THROW_HR_IF(RO_E_CLOSED, m_closing || m_dockManager.get() != manager);
+        }
     }
 }

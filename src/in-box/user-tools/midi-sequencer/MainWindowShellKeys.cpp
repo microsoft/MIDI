@@ -7,9 +7,196 @@
 
 #include "pch.h"
 #include "MainWindow.xaml.h"
+#include "DockManager.h"
 
 namespace winrt::midisequencer::implementation
 {
+    _Use_decl_annotations_
+    void MainWindow::ConfigureShellInput(docking::ui::DockOptions& options)
+    {
+        THROW_HR_IF(E_ILLEGAL_METHOD_CALL, options.routeShortcut || m_shellInputReady);
+        options.routeShortcut = [weak = get_weak()](docking::ShortcutKeyEvent const& event) noexcept
+        {
+            try
+            {
+                auto const window = weak.get();
+                if (!window || window->m_closing || !window->m_shellInputReady)
+                {
+                    return docking::ShortcutRoute::FocusedControl;
+                }
+                if (!event.down) { return docking::ShortcutRoute::Registry; }
+                auto const root = window->ShellWindowRoot(event.window);
+                THROW_HR_IF(RO_E_CLOSED, !root);
+                auto const context = window->ReadApplicationCommandContext(root);
+                auto const editor = window->FocusedClipEditor(root);
+                seq::FocusState const focus{
+                    context.FocusedPane == L"pane.stage" ? seq::FocusArea::StagePane :
+                        context.FocusedPane == L"pane.eventList" ? seq::FocusArea::EventList : seq::FocusArea::Main,
+                    context.Focus,
+                    editor ? editor->m_patternStepByKeys && editor->m_pattern.HasSelection() :
+                        window->m_patternStepByKeys && window->m_pattern.HasSelection() };
+                seq::KeyChord const chord{ event.key, (event.modifiers & commandkit::Ctrl) != 0,
+                    (event.modifiers & commandkit::Shift) != 0, (event.modifiers & commandkit::Alt) != 0,
+                    (event.modifiers & commandkit::Win) != 0 };
+                switch (seq::RouteKey(focus, chord))
+                {
+                case seq::KeyRoute::SetlistStep:
+                    window->StepSetlistInRoot(event.key == seq::RoutedKeys::F8, root);
+                    return docking::ShortcutRoute::Handled;
+                case seq::KeyRoute::StageLeavesOut:
+                case seq::KeyRoute::FocusedPart:
+                    return docking::ShortcutRoute::FocusedControl;
+                case seq::KeyRoute::Shortcut:
+                    return docking::ShortcutRoute::Registry;
+                }
+            }
+            MIDIAPP_CATCH_AND_LOG(L"Unable to route a shell shortcut.")
+            return docking::ShortcutRoute::FocusedControl;
+        };
+    }
+
+    _Use_decl_annotations_
+    void MainWindow::ConfigureShellPaneEscape(docking::ui::PaneSpec& pane)
+    {
+        pane.usesEscape = [weak = get_weak(), prior = std::move(pane.usesEscape), stage = pane.id == L"pane.stage"]()
+        {
+            if (prior && prior()) { return true; }
+            auto const window = weak.get();
+            return window && !window->m_closing && (stage || !window->m_controlLearnTarget.empty());
+        };
+    }
+
+    void MainWindow::RetireLegacyAccelerators()
+    {
+        THROW_HR_IF(E_ILLEGAL_METHOD_CALL, m_shellInputReady || !m_dockManager || !m_shortcutStore);
+        THROW_HR_IF(RO_E_CLOSED, m_closing);
+        using Saved = std::pair<xaml::UIElement, std::vector<input::KeyboardAccelerator>>;
+        std::vector<Saved> saved{};
+        auto const keep = [&](xaml::UIElement const& element)
+        {
+            auto const keys = element.KeyboardAccelerators();
+            if (keys.Size()) { saved.emplace_back(element, std::vector<input::KeyboardAccelerator>{ keys.begin(), keys.end() }); }
+        };
+        auto const menu = [&](auto const& self, auto const& items) -> void
+        {
+            for (auto const& item : items)
+            {
+                keep(item);
+                if (auto const sub = item.template try_as<controls::MenuFlyoutSubItem>()) { self(self, sub.Items()); }
+            }
+        };
+        keep(RootGrid());
+        menu(menu, FileMenu().Items());
+        auto rollback = wil::scope_exit([&]() noexcept
+        {
+            for (auto const& [element, keys] : saved)
+            {
+                try
+                {
+                    auto const target = element.KeyboardAccelerators();
+                    target.Clear();
+                    for (auto const& key : keys) { target.Append(key); }
+                }
+                MIDIAPP_CATCH_AND_LOG(L"Unable to restore the pre-shell keyboard accelerators.")
+            }
+        });
+        for (auto const& entry : saved)
+        {
+            entry.first.KeyboardAccelerators().Clear();
+        }
+        // No message loop or app callback separates removal from enabling the provider router.
+        m_shellInputReady = true;
+        rollback.release();
+    }
+
+    _Use_decl_annotations_
+    docking::ui::HostAppearanceCleanup MainWindow::AttachShellHostInput(controls::Grid const& root)
+    {
+        auto const source = winrt::make_weak(root);
+        auto const observe = [weak = get_weak(), source]()
+        {
+            auto const window = weak.get();
+            auto const content = source.get();
+            if (!window || window->m_closing || !content || !content.XamlRoot()) { return; }
+            THROW_HR_IF(E_ILLEGAL_METHOD_CALL, !window->m_nativeTextCommands);
+            window->m_nativeTextCommands->ObserveRoot(content.XamlRoot());
+        };
+        winrt::event_token loaded{};
+        winrt::event_token keyDown{};
+        docking::ui::HostAppearanceCleanup cleanup{};
+        // Tokens are plain values: dropping the terminal cleanup must not make new XAML calls.
+        auto rollback = wil::scope_exit([&]() noexcept
+        {
+            try { if (loaded) { root.Loaded(loaded); } }
+            MIDIAPP_CATCH_AND_LOG(L"Unable to unwind a shell host's load handler.")
+            try { if (keyDown) { root.PreviewKeyDown(keyDown); } }
+            MIDIAPP_CATCH_AND_LOG(L"Unable to unwind a shell host's Escape handler.")
+        });
+        loaded = root.Loaded([observe](auto const&, auto const&) noexcept
+        {
+            try { observe(); }
+            MIDIAPP_CATCH_AND_LOG(L"Unable to observe a shell host's native text controls.")
+        });
+        // HostWindow's handler was attached first. Docking modes and native Escape owners win.
+        keyDown = root.PreviewKeyDown([weak = get_weak(), source](auto const&, input::KeyRoutedEventArgs const& args) noexcept
+        {
+            try
+            {
+                auto const window = weak.get();
+                auto const content = source.get();
+                if (window && content) { window->HandleShellEscape(content.XamlRoot(), args); }
+            }
+            MIDIAPP_CATCH_AND_LOG(L"Unable to handle a shell pane's Escape key.")
+        });
+        cleanup = [source, loaded, keyDown]() noexcept
+        {
+            try
+            {
+                auto const content = source.get();
+                if (!content) { return; }
+                try { content.Loaded(loaded); }
+                MIDIAPP_CATCH_AND_LOG(L"Unable to detach a shell host's load handler.")
+                try { content.PreviewKeyDown(keyDown); }
+                MIDIAPP_CATCH_AND_LOG(L"Unable to detach a shell host's Escape handler.")
+            }
+            MIDIAPP_CATCH_AND_LOG(L"Unable to find a shell host while detaching its input handlers.")
+        };
+        observe();
+        rollback.release();
+        return cleanup;
+    }
+
+    _Use_decl_annotations_
+    void MainWindow::HandleShellEscape(xaml::XamlRoot const& root, input::KeyRoutedEventArgs const& args)
+    {
+        if (m_closing || !m_shellInputReady || !root || args.Handled() ||
+            args.Key() != winrt::Windows::System::VirtualKey::Escape) { return; }
+        for (auto const key : { VK_CONTROL, VK_SHIFT, VK_MENU, VK_LWIN, VK_RWIN })
+        {
+            if (::GetKeyState(key) & 0x8000) { return; }
+        }
+        for (auto const& popup : media::VisualTreeHelper::GetOpenPopupsForXamlRoot(root))
+        {
+            if (!popup.Child().try_as<controls::ToolTip>()) { return; }
+        }
+        auto const focused = input::FocusManager::GetFocusedElement(root);
+        if (focused.try_as<controls::TextBox>() || focused.try_as<controls::RichEditBox>() ||
+            focused.try_as<controls::PasswordBox>()) { return; }
+        if (auto const combo = focused.try_as<controls::ComboBox>(); combo && (combo.IsEditable() || combo.IsDropDownOpen())) { return; }
+        if (!m_controlLearnTarget.empty())
+        {
+            StopControllerLearn(true);
+            args.Handled(true);
+            return;
+        }
+        if (ReadApplicationCommandContext(root).FocusedPane == L"pane.stage")
+        {
+            args.Handled(true);
+            auto result = RunStageEscape();
+            ReportShellDialogResult(result);
+        }
+    }
+
     _Use_decl_annotations_
     bool MainWindow::RunWindowShortcut(winrt::Windows::System::VirtualKey key, bool control)
     {

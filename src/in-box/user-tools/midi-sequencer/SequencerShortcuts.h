@@ -77,7 +77,7 @@ namespace midisequencer
         PatternEditor,
         KeyAndChords,
 
-        // Its own window, so the main window's shortcuts never see these keys.
+        // Its row editing and Find keys stay local when the pane is hosted.
         EventList,
         StrumLane,
     };
@@ -122,8 +122,8 @@ namespace midisequencer
 
     // The focus the key routing (FocusRouting.h) sees while a key in this place is pressed. A
     // Typing key is typed in a box, so it's FocusedPart::Text wherever it is. The pattern editor's
-    // is the one after the arrow keys picked a step, when it keeps the most keys. nullopt for the
-    // Event list, which has its own window.
+    // is the one after the arrow keys picked a step, when it keeps the most keys. Unknown places
+    // return nullopt.
     std::optional<FocusState> ShortcutPlaceFocus(_In_ ShortcutPlace place, _In_ ShortcutKind kind) noexcept;
 
     // ---------------------------------------------------------------- parity with the defaults
