@@ -179,6 +179,7 @@
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\KeyRouting.h" />
     <ClInclude Include="PlacementIdentityTests.h" />
     <ClInclude Include="EditJournalTests.h" />
+    <ClInclude Include="AppearanceSettingsTests.h" />
     <ClInclude Include="AppCommandTests.h" />
     <ClInclude Include="AppDocumentTests.h" />
     <ClInclude Include="AppSelectionTests.h" />
@@ -186,6 +187,7 @@
     <ClInclude Include="FocusRoutingTests.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\PlacementIdentity.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\EditJournal.h" />
+    <ClInclude Include="..\..\..\user-tools\midi-sequencer\AppearanceSettings.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\AppCommand.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\AppCommandBindings.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\AppDocument.h" />
@@ -338,6 +340,7 @@
     <ClCompile Include="KeyRoutingTests.cpp" />
     <ClCompile Include="PlacementIdentityTests.cpp" />
     <ClCompile Include="EditJournalTests.cpp" />
+    <ClCompile Include="AppearanceSettingsTests.cpp" />
     <ClCompile Include="AppCommandTests.cpp" />
     <ClCompile Include="AppDocumentTests.cpp" />
     <ClCompile Include="AppSelectionTests.cpp" />
@@ -368,6 +371,9 @@
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\SequenceUndo.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\PlacementIdentity.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\EditJournal.cpp" />
+    <ClCompile Include="..\..\..\user-tools\midi-sequencer\AppearanceSettings.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\AppCommand.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\AppCommandBindings.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\AppDocument.cpp" />

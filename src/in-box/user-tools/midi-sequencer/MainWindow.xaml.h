@@ -13,6 +13,7 @@
 #include "AppDocument.h"
 #include "AppSelection.h"
 #include "AppSettings.h"
+#include "AppearanceSettings.h"
 #include "ArrangeLayout.h"
 #include "ArrangeRenderer.h"
 #include "BeatDetect.h"
@@ -2037,6 +2038,7 @@ namespace winrt::midisequencer::implementation
         // long as the window, and a song switch replaces what's in it. The names below are the
         // ones the window's code has always used for those parts, so they're kept as references.
         seq::AppDocument m_document{};
+        std::unique_ptr<seq::AppearanceSettingsAdapter> m_appearanceSettings{};
         seq::Sequence& m_doc{ m_document.Song };
         std::wstring& m_path{ m_document.Path };
         bool& m_dirty{ m_document.Dirty };
