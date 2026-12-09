@@ -515,6 +515,56 @@ void AppCommandTests::RegistryArgumentsAreStrictlyTyped()
     }
 }
 
+void AppCommandTests::LayoutCommandsUseTypedNamesAndKeepFailures()
+{
+    CommandHost host{};
+    commandkit::CommandRegistry registry{};
+    AppCommandBindings bindings{ registry, host.Callbacks() };
+    VERIFY_IS_TRUE(bindings.Register().IsDone());
+    std::vector<ApplicationCommandRequest> requests{};
+    CommandCompletion finish{};
+    bindings.SetShellCallbacks({
+        .Enablement = [](ApplicationCommand, CommandContext const&) { return CommandEnablement{}; },
+        .Run = [&](ApplicationCommandRequest request, CommandCompletion complete)
+        {
+            requests.push_back(std::move(request));
+            finish = std::move(complete);
+        },
+    });
+    commandkit::RunOptions wrong{};
+    wrong.args.emplace_back(L"Name", commandkit::Value{ true });
+    VERIFY_IS_TRUE(registry.Start(L"layout.load", std::move(wrong))->State() == commandkit::RunState::Failed);
+    VERIFY_IS_TRUE(bindings.Invoke(L"layout.load", commandkit::Source::Menu)->Result->Status == CommandStatus::Failed);
+    for (auto const& name : { std::wstring{}, std::wstring{ L"bad\0name", 8 } })
+    {
+        VERIFY_IS_TRUE(bindings.Invoke(L"layout.load", commandkit::Source::Menu, { .LayoutName = name })->Result->Status == CommandStatus::Failed);
+    }
+    VERIFY_IS_TRUE(requests.empty());
+
+    CommandContext captured{};
+    captured.ShellTarget = std::make_shared<ShellCommandTarget>(ShellCommandTarget{ 41 });
+    auto loaded = bindings.InvokeInContext(L"layout.load", commandkit::Source::Menu, captured, { .LayoutName = L"Session \u00e9" });
+    VERIFY_IS_FALSE(loaded->Result.has_value());
+    VERIFY_ARE_EQUAL(std::wstring{ L"Session \u00e9" }, *requests.back().Arguments.LayoutName);
+    VERIFY_IS_TRUE(requests.back().Context.ShellTarget == captured.ShellTarget);
+    VERIFY_IS_TRUE(requests.back().Operation == ApplicationCommand::LoadLayout);
+    VERIFY_IS_TRUE(host.Requests.empty());
+    finish(CommandNotAvailable(GestureMessageKey));
+    VERIFY_IS_TRUE(loaded->Result->Status == CommandStatus::NotAvailable);
+
+    auto reset = bindings.InvokeInContext(L"layout.reset", commandkit::Source::Menu, captured);
+    VERIFY_IS_TRUE(requests.back().Operation == ApplicationCommand::ResetLayout);
+    VERIFY_IS_FALSE(requests.back().Arguments.LayoutName.has_value());
+    finish(CommandFailed(UnexpectedFailureMessageKey, L"The layout transition did not complete."));
+    VERIFY_IS_TRUE(reset->Result->Status == CommandStatus::Failed);
+    auto const count = requests.size();
+    VERIFY_IS_TRUE(bindings.Invoke(L"layout.reset", commandkit::Source::Menu,
+        { .LayoutName = L"unexpected" })->Result->Status == CommandStatus::Failed);
+    VERIFY_ARE_EQUAL(count, requests.size());
+    captured.GestureActive = true;
+    VERIFY_IS_FALSE(bindings.Enablement(L"layout.reset", captured).Enabled);
+}
+
 void AppCommandTests::MenuKeepsItsExplicitContext()
 {
     CommandHost host{};

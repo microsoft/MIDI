@@ -317,6 +317,8 @@ namespace midisequencer
         DeleteArrangementSelection,
         ShowEventList,
         ShowStageView,
+        LoadLayout,
+        ResetLayout,
     };
 
     bool IsNativeTextCommand(_In_ ApplicationCommand operation) noexcept;

@@ -74,6 +74,10 @@ namespace winrt::midisequencer::implementation
         if (!IsShellCommandTargetCurrent(context, root)) { return { false, L"ShellHostUnavailable" }; }
         switch (operation)
         {
+        case seq::ApplicationCommand::LoadLayout:
+        case seq::ApplicationCommand::ResetLayout:
+            return ShellPanesReady() && m_shellLayoutStore && m_defaultShellLayout && !m_shellLayoutFinalized ?
+                seq::CommandEnablement{} : seq::CommandEnablement{ false, L"ShellHostUnavailable" };
         case seq::ApplicationCommand::ShowEventList:
         case seq::ApplicationCommand::ShowStageView:
             return ShellPanesReady() ? seq::CommandEnablement{} : seq::CommandEnablement{ false, L"ShellHostUnavailable" };
@@ -134,6 +138,14 @@ namespace winrt::midisequencer::implementation
             if (request.Operation == seq::ApplicationCommand::ShowStageView)
             {
                 complete(RunStageF11(request.Context.FocusedPane == L"pane.stage"));
+                return;
+            }
+            if (request.Operation == seq::ApplicationCommand::LoadLayout || request.Operation == seq::ApplicationCommand::ResetLayout)
+            {
+                auto result = RunShellLayoutCommand(request);
+                ReportShellDialogResult(result);
+                // A completed Apply may intentionally remove the requesting host.
+                complete(std::move(result));
                 return;
             }
             auto const dialog = request.Operation == seq::ApplicationCommand::ShowRemoteControl ||

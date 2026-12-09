@@ -391,6 +391,7 @@ namespace winrt::midisequencer::implementation
         seq::CommandResult SaveShellLayout(_In_ ShellLayoutSaveReason reason = ShellLayoutSaveReason::Change) noexcept;
         void RegisterShellLayoutSlots(_In_ docking::Layout const& layout);
         seq::CommandResult ApplyShellLayout(_In_ docking::Layout const& layout, _Out_ std::vector<std::wstring>& warnings) noexcept;
+        seq::CommandResult RunShellLayoutCommand(_In_ seq::ApplicationCommandRequest const& request) noexcept;
         void BeginShellLayoutApplyTransition(_In_ docking::DockTransition const& transition);
         void FinishShellLayoutApplyTransition(_In_ docking::DockTransition const& transition,
             _In_ docking::DockTransitionOutcome outcome) noexcept;
@@ -1637,6 +1638,7 @@ namespace winrt::midisequencer::implementation
         seq::CommandResult m_shellTransitionResult{};
         bool m_collectShellTransitionResults{ false };
         std::shared_ptr<docking::LayoutStore> m_shellLayoutStore{};
+        std::shared_ptr<docking::Layout const> m_defaultShellLayout{};
         bool m_saveLastShellLayout{ false };
         bool m_shellLayoutFinalized{ false };
         std::set<std::wstring> m_shellLayoutSlots{};

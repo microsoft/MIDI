@@ -27,6 +27,7 @@ namespace midisequencer
         std::optional<bool> On{};
         std::optional<commandkit::Value> Value{};
         std::optional<std::wstring> Tab{};
+        std::optional<std::wstring> LayoutName{};
     };
 
     struct ApplicationCommandRequest

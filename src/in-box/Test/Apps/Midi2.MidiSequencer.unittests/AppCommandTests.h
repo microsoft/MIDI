@@ -39,6 +39,7 @@ public:
     TEST_METHOD(RegisteredCommandsUseTheCanonicalHandler);
     TEST_METHOD(RegistryEnablementRefusesWithoutInvoking);
     TEST_METHOD(RegistryArgumentsAreStrictlyTyped);
+    TEST_METHOD(LayoutCommandsUseTypedNamesAndKeepFailures);
     TEST_METHOD(DeferredCommandsKeepTheirContextAndResult);
     TEST_METHOD(ClosingAndDroppingCompletePendingRuns);
     TEST_METHOD(CommandBindingDoesNotDuplicateSongHistory);

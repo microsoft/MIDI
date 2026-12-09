@@ -384,6 +384,10 @@ namespace midisequencer
             CommandInfo{ .Id = L"stage.stageView", .Scope = CommandScope::Window,
                 .Operation = ApplicationCommand::ShowStageView, .NameKey = L"StageViewName", .GroupKey = L"CommandGroupView",
                 .DefaultKey = { 0x7a, commandkit::None } },
+            CommandInfo{ .Id = L"layout.load", .Scope = CommandScope::Window, .WaitsForGesture = true,
+                .Operation = ApplicationCommand::LoadLayout, .NameKey = L"ShellLoadLayout", .GroupKey = L"ShellLayouts" },
+            CommandInfo{ .Id = L"layout.reset", .Scope = CommandScope::Window, .WaitsForGesture = true,
+                .Operation = ApplicationCommand::ResetLayout, .NameKey = L"ShellResetLayout", .GroupKey = L"ShellLayouts" },
         };
     }
 
@@ -428,6 +432,8 @@ namespace midisequencer
         case ApplicationCommand::ShowPositionEntry:
         case ApplicationCommand::ShowEventList:
         case ApplicationCommand::ShowStageView:
+        case ApplicationCommand::LoadLayout:
+        case ApplicationCommand::ResetLayout:
             return true;
         default:
             return context.Focus == FocusedPart::Text && IsNativeTextCommand(operation);
