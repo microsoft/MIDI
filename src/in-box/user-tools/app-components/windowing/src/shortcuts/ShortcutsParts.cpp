@@ -429,6 +429,26 @@ namespace commandkit::ui::parts
     }
 
     _Use_decl_annotations_
+    std::wstring AutomationId(std::wstring_view head, std::initializer_list<std::wstring_view> items)
+    {
+        std::wstring id(head);
+
+        for (auto item : items)
+        {
+            id += L':';
+            id += item;
+        }
+
+        return id;
+    }
+
+    _Use_decl_annotations_
+    void SetAutomationId(xaml::DependencyObject const& element, std::wstring const& id)
+    {
+        automation::AutomationProperties::SetAutomationId(element, id);
+    }
+
+    _Use_decl_annotations_
     std::wstring XmlEscaped(std::wstring_view value)
     {
         std::wstring out;

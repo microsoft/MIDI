@@ -79,6 +79,7 @@ namespace settingskit::ui
         Build();
 
         controls::ScrollViewer scroll;
+        parts::SetAutomationId(scroll, parts::AutomationId(L"SettingsTabPane", { m_tab.id }));
         scroll.VerticalScrollBarVisibility(controls::ScrollBarVisibility::Auto);
         scroll.HorizontalScrollMode(controls::ScrollMode::Disabled);
         scroll.Content(m_body);
@@ -149,6 +150,7 @@ namespace settingskit::ui
         {
             auto resetTab = text::Get(L"ResetTab");
             m_resetTab = controls::Button();
+            parts::SetAutomationId(m_resetTab, parts::CommandAutomationId(m_window.Host().resetCommand, m_window.PaneFor(m_tab.id)));
             m_resetTab.Padding(xaml::ThicknessHelper::FromLengths(10, 2, 10, 3));
             m_resetTab.MinHeight(0);
             controls::StackPanel content;
@@ -240,6 +242,15 @@ namespace settingskit::ui
         row.setting = &setting;
         row.control = MakeControl(row);
 
+        // The editor runs the host's set command for this setting in this tab's pane.
+        auto const& resetCommand = m_window.Host().resetCommand;
+        auto pane = m_window.PaneFor(m_tab.id);
+
+        if (row.focusTarget)
+        {
+            parts::SetAutomationId(row.focusTarget, parts::CommandAutomationId(m_window.Host().setCommand, pane, { setting.id }));
+        }
+
         if (compact)
         {
             row.element = row.control;
@@ -291,6 +302,7 @@ namespace settingskit::ui
         }
 
         row.changedPill = parts::Pill(text::Get(L"Changed"));
+        parts::SetAutomationId(row.changedPill, parts::AutomationId(L"SettingsChangedPill", { setting.id }));
         extras.Children().Append(row.changedPill);
 
         std::wstring id = setting.id;
@@ -300,6 +312,7 @@ namespace settingskit::ui
                 auto const& host = window->Host();
                 window->Run(host.resetCommand, { { host.pathParameter, Value(id) } }, commandkit::Source::Button);
             });
+        parts::SetAutomationId(row.reset, parts::CommandAutomationId(resetCommand, pane, { setting.id }));
         row.reset.MinWidth(24);
         row.reset.MinHeight(24);
         row.reset.Padding(xaml::ThicknessHelper::FromUniformLength(4));
@@ -316,6 +329,7 @@ namespace settingskit::ui
         grid.Children().Append(description);
 
         row.error = Text(L"", StylePart::Subtle);
+        parts::SetAutomationId(row.error, parts::AutomationId(L"SettingsRowError", { setting.id }));
         row.error.Foreground(ThemeBrush(L"SystemFillColorCriticalBrush"));
         row.error.TextWrapping(xaml::TextWrapping::Wrap);
         row.error.Visibility(xaml::Visibility::Collapsed);
@@ -325,6 +339,7 @@ namespace settingskit::ui
         // Right-click: Reset to default, Copy setting path.
         controls::MenuFlyout menu;
         controls::MenuFlyoutItem resetItem;
+        parts::SetAutomationId(resetItem, parts::CommandAutomationId(resetCommand, pane, { setting.id, L"menu" }));
         resetItem.Text(text::Get(L"ResetToDefault"));
         resetItem.Click([window, id](auto&&, auto&&)
             {
@@ -333,6 +348,7 @@ namespace settingskit::ui
             });
         menu.Items().Append(resetItem);
         controls::MenuFlyoutItem copy;
+        parts::SetAutomationId(copy, parts::AutomationId(L"SettingsCopyPathItem", { setting.id }));
         copy.Text(text::Get(L"CopySettingPath"));
         copy.Click([id](auto&&, auto&&)
             {
@@ -737,6 +753,7 @@ namespace settingskit::ui
             {
                 bool folder = setting.kind == Kind::Folder;
                 controls::Button browse;
+                parts::SetAutomationId(browse, parts::CommandAutomationId(m_window.Host().setCommand, m_window.PaneFor(m_tab.id), { setting.id, L"browse" }));
                 browse.Content(winrt::box_value(text::Get(L"Browse")));
                 browse.Padding(xaml::ThicknessHelper::FromLengths(10, 2, 10, 3));
                 browse.MinHeight(0);

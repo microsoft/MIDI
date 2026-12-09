@@ -88,7 +88,9 @@ namespace commandkit::ui
         bool changeable = CanChangeShortcuts(m_host.policy, *registry, info->id);
         auto shortcutRow = [&](commandkit::Shortcut const& s, std::wstring const& note, bool removable, bool faint)
         {
+            auto keysId = commandkit::ToText(s);
             controls::Grid line;
+            SetAutomationId(line, AutomationId(L"ShortcutsShortcutLine", { keysId }));
             line.ColumnSpacing(10);
             line.Margin(xaml::ThicknessHelper::FromLengths(0, 2, 0, 2));
             controls::ColumnDefinition keysColumn;
@@ -107,6 +109,7 @@ namespace commandkit::ui
             if (removable)
             {
                 controls::Button remove;
+                SetAutomationId(remove, AutomationId(L"ShortcutsRemoveShortcutButton", { keysId }));
                 remove.Style(PartStyle(L"ShortcutsQuietButton"));
                 remove.Content(Icon(glyph::Close, 11));
                 automation::AutomationProperties::SetName(remove, text::Format(L"RemoveName", { keysText }));
@@ -163,6 +166,7 @@ namespace commandkit::ui
         captureRow.Spacing(8);
         captureRow.Children().Append(Icon(glyph::Keyboard, 14));
         m_captureText = Paragraph(L"");
+        SetAutomationId(m_captureText, L"ShortcutsCaptureText");
         captureRow.Children().Append(m_captureText);
         m_captureBox.Child(captureRow);
         children.Append(m_captureBox);
@@ -177,6 +181,7 @@ namespace commandkit::ui
         conflictRow.ColumnDefinitions().Append(controls::ColumnDefinition());
         conflictRow.Children().Append(Icon(glyph::Warning, 14));
         m_conflictText = Paragraph(L"");
+        SetAutomationId(m_conflictText, L"ShortcutsConflictText");
         controls::Grid::SetColumn(m_conflictText, 1);
         conflictRow.Children().Append(m_conflictText);
         m_conflictBox.Child(conflictRow);
@@ -187,10 +192,12 @@ namespace commandkit::ui
         buttons.Spacing(8);
         buttons.Margin(xaml::ThicknessHelper::FromLengths(0, 12, 0, 0));
         auto add = IconButton(text::Get(L"AddShortcut"), glyph::Add);
+        SetAutomationId(add, L"ShortcutsAddShortcutButton");
         controls::ToolTipService::SetToolTip(add, winrt::box_value(text::Get(L"AddShortcutToolTip")));
         add.Click([this](auto&&, auto&&) { StartCapture(); });
         add.IsEnabled(changeable);
         auto reset = IconButton(text::Get(L"Reset"), nullptr);
+        SetAutomationId(reset, L"ShortcutsResetShortcutsButton");
         reset.IsEnabled(overridden);
         controls::ToolTipService::SetToolTip(reset, winrt::box_value(text::Get(L"ResetToolTip")));
         std::wstring id = info->id;
@@ -205,6 +212,7 @@ namespace commandkit::ui
         if (m_host.run)
         {
             auto run = IconButton(text::Get(L"Run"), glyph::Run);
+            SetAutomationId(run, L"ShortcutsRunCommandButton");
             controls::ToolTipService::SetToolTip(run, winrt::box_value(m_host.runToolTip.empty() ? text::Get(L"RunToolTip") : m_host.runToolTip));
             run.Click([this, id](auto&&, auto&&)
                 {

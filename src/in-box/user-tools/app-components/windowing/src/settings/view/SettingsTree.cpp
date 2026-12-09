@@ -126,11 +126,46 @@ namespace settingskit::ui
 
             return made;
         }
+
+        // The tree makes and reuses its item containers, and a TreeViewItem's automation peer
+        // takes its AutomationId only from the container, so each container gets its area's id
+        // here whenever the tree prepares it for a row, and loses it when the row has none.
+        struct AreaItemStyle : controls::StyleSelectorT<AreaItemStyle>
+        {
+            explicit AreaItemStyle(_In_ xaml::Style const& style) :
+                m_style(style)
+            {
+            }
+
+            xaml::Style SelectStyleCore(_In_ foundation::IInspectable const& item, _In_ xaml::DependencyObject const& container)
+            {
+                auto node = item ? item.try_as<controls::TreeViewNode>() : nullptr;
+                auto row = RowOf(node ? node.Content() : item);
+
+                if (container)
+                {
+                    if (row)
+                    {
+                        parts::SetAutomationId(container, parts::AutomationId(L"SettingsAreaTreeItem", { row->id }));
+                    }
+                    else
+                    {
+                        container.ClearValue(automation::AutomationProperties::AutomationIdProperty());
+                    }
+                }
+
+                return m_style;
+            }
+
+        private:
+            xaml::Style m_style{ nullptr };
+        };
     }
 
     xaml::UIElement SettingsWindow::MakeTree()
     {
         m_treeRoot = controls::Grid();
+        parts::SetAutomationId(m_treeRoot, L"SettingsTreePane");
         m_treeRoot.Padding(xaml::ThicknessHelper::FromLengths(6, 8, 6, 6));
         m_treeRoot.RowSpacing(2);
         controls::RowDefinition headRow;
@@ -139,6 +174,7 @@ namespace settingskit::ui
         m_treeRoot.RowDefinitions().Append(controls::RowDefinition());
 
         m_treeHeading = controls::TextBlock();
+        parts::SetAutomationId(m_treeHeading, L"SettingsAreaTreeHeading");
         m_treeHeading.Style(StyleFor(StylePart::Subtle));
         m_treeHeading.Text(text::Get(L"AreasWithResults"));
         m_treeHeading.Margin(xaml::ThicknessHelper::FromLengths(10, 2, 0, 6));
@@ -146,9 +182,10 @@ namespace settingskit::ui
         m_treeRoot.Children().Append(m_treeHeading);
 
         m_tree = controls::TreeView();
+        parts::SetAutomationId(m_tree, L"SettingsAreaTree");
         m_tree.SelectionMode(controls::TreeViewSelectionMode::Single);
         m_tree.ItemTemplate(RowTemplate());
-        m_tree.ItemContainerStyle(xaml::Markup::XamlReader::Load(ItemStyleXaml).as<xaml::Style>());
+        m_tree.ItemContainerStyleSelector(winrt::make<AreaItemStyle>(xaml::Markup::XamlReader::Load(ItemStyleXaml).as<xaml::Style>()));
         automation::AutomationProperties::SetName(m_tree, text::Get(L"TreeName"));
         m_tree.ItemInvoked([this](auto&&, controls::TreeViewItemInvokedEventArgs const& args) { OnTreePicked(args.InvokedItem()); });
         controls::Grid::SetRow(m_tree, 1);

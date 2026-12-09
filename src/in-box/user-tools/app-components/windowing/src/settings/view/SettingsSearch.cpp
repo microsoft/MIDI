@@ -71,6 +71,7 @@ namespace settingskit::ui
     xaml::UIElement SettingsWindow::MakeTitleBar()
     {
         m_titleBar = controls::Grid();
+        parts::SetAutomationId(m_titleBar, L"SettingsTitleBar");
         m_titleBar.ColumnSpacing(2);
         m_titleBar.VerticalAlignment(xaml::VerticalAlignment::Center);
 
@@ -87,6 +88,7 @@ namespace settingskit::ui
 
         auto searchName = text::Get(L"SearchSettings");
         m_search = controls::TextBox();
+        parts::SetAutomationId(m_search, L"SettingsSearchBox");
         m_search.PlaceholderText(searchName);
         m_search.Width(380);
         m_search.MinHeight(0);
@@ -145,22 +147,26 @@ namespace settingskit::ui
         if (auto menu = MakeSearchMenu(); menu.Items().Size() > 0)
         {
             m_searchMenuButton = parts::IconButton(parts::glyph::More, text::Get(L"SearchBoxOptions"), barButton);
+            parts::SetAutomationId(m_searchMenuButton, L"SettingsSearchOptionsButton");
             m_searchMenuButton.Flyout(menu);
             controls::Grid::SetColumn(m_searchMenuButton, 2);
             m_titleBar.Children().Append(m_searchMenuButton);
         }
 
         m_searchButton = parts::IconButton(parts::glyph::Search, searchName, barButton, [this] { ShowSearchBox(true); });
+        parts::SetAutomationId(m_searchButton, L"SettingsSearchButton");
         controls::Grid::SetColumn(m_searchButton, 1);
         m_titleBar.Children().Append(m_searchButton);
 
         if (m_host.undoName || m_host.redoName)
         {
             m_undo = parts::IconButton(parts::glyph::Undo, text::Get(L"Undo"), barButton, [this] { Run(m_host.undoCommand, {}, commandkit::Source::Button); });
+            parts::SetAutomationId(m_undo, parts::CommandAutomationId(m_host.undoCommand, TreePane));
             m_undo.Margin(xaml::ThicknessHelper::FromLengths(16, 0, 0, 0));
             controls::Grid::SetColumn(m_undo, 3);
             m_titleBar.Children().Append(m_undo);
             m_redo = parts::IconButton(parts::glyph::Redo, text::Get(L"Redo"), barButton, [this] { Run(m_host.redoCommand, {}, commandkit::Source::Button); });
+            parts::SetAutomationId(m_redo, parts::CommandAutomationId(m_host.redoCommand, TreePane));
             controls::Grid::SetColumn(m_redo, 4);
             m_titleBar.Children().Append(m_redo);
         }
@@ -169,6 +175,7 @@ namespace settingskit::ui
         m_resultsPopup = primitives::Popup();
         m_resultsPopup.IsLightDismissEnabled(false);
         controls::Border panel;
+        parts::SetAutomationId(panel, L"SettingsSearchResults");
         panel.Width(600);
         panel.Padding(xaml::ThicknessHelper::FromUniformLength(6));
         panel.CornerRadius(xaml::CornerRadiusHelper::FromUniformRadius(8));
@@ -184,6 +191,7 @@ namespace settingskit::ui
         right.Width(xaml::GridLengthHelper::Auto());
         head.ColumnDefinitions().Append(right);
         m_resultCount = MakeText(*this, L"", StylePart::Subtle);
+        parts::SetAutomationId(m_resultCount, L"SettingsSearchResultCount");
         head.Children().Append(m_resultCount);
         auto scope = MakeText(*this, text::Get(L"SearchScope"), StylePart::Subtle);
         controls::Grid::SetColumn(scope, 1);
@@ -242,6 +250,7 @@ namespace settingskit::ui
         if (!m_host.searchBoxSetting.empty())
         {
             controls::MenuFlyoutItem hide;
+            parts::SetAutomationId(hide, parts::CommandAutomationId(m_host.setCommand, TreePane, { m_host.searchBoxSetting }));
             hide.Click([this](auto&&, auto&&)
                 {
                     Run(m_host.setCommand, { { m_host.pathParameter, Value(m_host.searchBoxSetting) }, { m_host.valueParameter, Value(!SearchBoxSetting()) } }, commandkit::Source::Mouse);
@@ -261,6 +270,7 @@ namespace settingskit::ui
             }
 
             controls::MenuFlyoutItem options;
+            parts::SetAutomationId(options, L"SettingsSearchWindowOptionsItem");
             options.Text(text::Get(L"WindowOptions"));
             options.Click([this](auto&&, auto&&) { GoTo(m_host.optionsTab, m_host.searchBoxSetting); });
             menu.Items().Append(options);
@@ -430,6 +440,7 @@ namespace settingskit::ui
             }
 
             automation::AutomationProperties::SetName(row, spoken);
+            parts::SetAutomationId(row, parts::AutomationId(L"SettingsSearchResult", { s.id }));
             row.PointerPressed([this, i](auto&&, input::PointerRoutedEventArgs const& args)
                 {
                     PickResult(i);
