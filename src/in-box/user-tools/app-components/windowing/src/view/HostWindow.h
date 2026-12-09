@@ -116,8 +116,10 @@ namespace docking::ui
         controls::Panel m_contentHost{ nullptr };
         std::shared_ptr<bool> m_alive = std::make_shared<bool>(true);
         std::set<HWND> m_childWindows;
-        uiwin::AppWindow::Closing_revoker m_closingEvent;
-        uiwin::AppWindow::Changed_revoker m_changedEvent;
+        // Plain tokens, removed through m_appWindow in Disconnect: an auto_revoke revoker keeps a
+        // weak reference to its source, and AppWindow doesn't give one.
+        winrt::event_token m_closingEvent{};
+        winrt::event_token m_changedEvent{};
         xaml::Window::Activated_revoker m_activatedEvent;
         xaml::XamlRoot::Changed_revoker m_rootChangedEvent;
         controls::MenuBar m_fittedMenu{ nullptr };

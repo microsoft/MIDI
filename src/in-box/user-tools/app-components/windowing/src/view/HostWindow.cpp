@@ -292,7 +292,7 @@ namespace docking::ui
 
         winrt::check_hresult(SetWindowSubclass(m_hwnd, SubclassProc, 1, reinterpret_cast<DWORD_PTR>(this)) ? S_OK : E_FAIL);
 
-        m_closingEvent = m_appWindow.Closing(winrt::auto_revoke, [this, alive = m_alive](auto&&, uiwin::AppWindowClosingEventArgs const& args)
+        m_closingEvent = m_appWindow.Closing([this, alive = m_alive](auto&&, uiwin::AppWindowClosingEventArgs const& args)
             {
                 if (!*alive || closing || args.Cancel())
                 {
@@ -326,7 +326,7 @@ namespace docking::ui
                 }
             });
 
-        m_changedEvent = m_appWindow.Changed(winrt::auto_revoke, [this, alive = m_alive](auto&&, uiwin::AppWindowChangedEventArgs const& args)
+        m_changedEvent = m_appWindow.Changed([this, alive = m_alive](auto&&, uiwin::AppWindowChangedEventArgs const& args)
             {
                 if (!*alive || closing) return;
                 if (args.DidPresenterChange() || args.DidSizeChange() || args.DidVisibilityChange())
@@ -417,8 +417,22 @@ namespace docking::ui
     {
         *m_alive = false;
         ReleaseAppearance();
-        m_closingEvent.revoke();
-        m_changedEvent.revoke();
+        // Each token is cleared before it's removed, so a second Disconnect removes nothing. If a
+        // removal fails, the handler stays registered but does nothing: alive is false. The
+        // projected remove overloads discard the returned HRESULT, so call the interface method
+        // directly to log a failure.
+        auto const appWindow = static_cast<winrt::impl::abi_t<uiwin::IAppWindow>*>(
+            winrt::get_abi(static_cast<uiwin::IAppWindow const&>(m_appWindow)));
+        if (auto token = std::exchange(m_closingEvent, {}); token && appWindow)
+        {
+            LOG_IF_FAILED(static_cast<HRESULT>(appWindow->remove_Closing(token)));
+        }
+
+        if (auto token = std::exchange(m_changedEvent, {}); token && appWindow)
+        {
+            LOG_IF_FAILED(static_cast<HRESULT>(appWindow->remove_Changed(token)));
+        }
+
         m_activatedEvent.revoke();
         m_rootChangedEvent.revoke();
         m_menuLayoutEvent.revoke();
