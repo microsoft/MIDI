@@ -428,11 +428,11 @@ These are what screen readers, UI tests and the measuring script use to find con
 
 ## 9. Who owns which MainWindow file
 
-There are 114 `MainWindow*.cpp` partial files. Each has one owning session, listed in full in [partial-ownership.md](partial-ownership.md) (made from `ledger-map.psd1`). The coordinator accepted this split. To change an owner, change the map and run the generator again.
+There are 122 `MainWindow*.cpp` partial files. Each has one owning session, listed in full in [partial-ownership.md](partial-ownership.md) (made from `ledger-map.psd1`). The coordinator accepted this split. To change an owner, change the map and run the generator again.
 
 | Owner | Role | Files | Examples |
 | --- | --- | ---: | --- |
-| B | Shell and integration | 14 | `MainWindow.xaml(.cpp)`, `Dialogs`, `Plates`, `KeyRouting`, `ShellKeys`, `ShellClose`, `ShellCommands`, `ShellMenu`, `ShellSettings`, `ShellSettingsWindow`, `ShellDialogs`, `ShellPanes`, `ShellEditorClose`, `ShellShortcuts` |
+| B | Shell and integration | 22 | `MainWindow.xaml(.cpp)`, `Dialogs`, `Plates`, `KeyRouting`, `ShellKeys`, `ShellClose`, `ShellCommands`, `ShellMenu`, `ShellSettings`, `ShellSettingsWindow`, `ShellDialogs`, `ShellPanes`, `ShellEditorClose`, `ShellShortcuts` |
 | C | Application and commands | 40 | `Commands`, `Document`, `Recent`, `AutoSave`, `Import`, `Playback`, `Arrange`, `Track`, `Automation`, `Harmony`, `Chord*`, `LiveChords`, `Remote`, `Performance` |
 | D | Settings and shortcuts | 6 | `Style`, `NoteNames`, `Studio`, `Clock`, `Ports`, `TransposeSource` |
 | E | Clip editors | 39 | `ClipEditorTabs`, `RollView`, `NoteEdits`, `Pattern*`, `Strum*`, `Block*`, `Arpeggiator*`, `Generator*`, `Life`, `Lyrics` |
