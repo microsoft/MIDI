@@ -934,6 +934,7 @@ namespace winrt::midisequencer::implementation
         }
 
         m_closing = true;
+        m_shellCommandTargets.Clear();
         CompleteWindowCloseRequest(seq::CommandDone());
 
         try

@@ -27,6 +27,10 @@ namespace winrt::midisequencer::implementation
     {
         auto context = CaptureApplicationCommandContext();
         context.GestureActive = context.GestureActive || (m_appearanceSettings && m_appearanceSettings->ColorEditActive());
+        if (!m_closing)
+        {
+            context.ShellTarget = m_shellCommandTargets.Capture(root);
+        }
         context.Focus = FocusedWindowPart(root);
 
         if (m_stageShown && root == RootGrid().XamlRoot())
@@ -63,6 +67,20 @@ namespace winrt::midisequencer::implementation
         }
         context.Editor.reset();
         return context;
+    }
+
+    _Use_decl_annotations_
+    bool MainWindow::IsShellCommandTargetCurrent(seq::CommandContext const& context, xaml::XamlRoot const& root) const noexcept
+    {
+        try
+        {
+            return !m_closing && root != nullptr && m_shellCommandTargets.Resolve(context.ShellTarget) == root;
+        }
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+            return false;
+        }
     }
 
     seq::FocusedPart MainWindow::FocusedWindowPart() noexcept

@@ -36,23 +36,21 @@ namespace midisequencer
     ShellCommandTargets::~ShellCommandTargets() = default;
 
     _Use_decl_annotations_
-    uint64_t ShellCommandTargets::Capture(xaml::XamlRoot const& root, std::shared_ptr<ShellCommandTarget const> const& lease)
+    std::shared_ptr<ShellCommandTarget const> ShellCommandTargets::Capture(xaml::XamlRoot const& root)
     {
-        if (!lease)
-        {
-            winrt::throw_hresult(E_INVALIDARG);
-        }
         std::erase_if(m_targets, [](auto const& entry) { return entry.second->Lease.expired(); });
         auto const content = root != nullptr ? root.Content().try_as<xaml::FrameworkElement>() : nullptr;
         if (content == nullptr || !content.IsLoaded() || content.XamlRoot() != root)
         {
-            return 0;
+            return {};
         }
         if (!m_nextId)
         {
             winrt::throw_hresult(E_BOUNDS);
         }
 
+        auto const id = m_nextId++;
+        auto const lease = std::make_shared<ShellCommandTarget const>(ShellCommandTarget{ id });
         auto target = std::make_shared<Target>();
         target->Root = winrt::make_weak(root);
         target->Content = winrt::make_weak(content);
@@ -64,19 +62,22 @@ namespace midisequencer
                 record->Valid = false;
             }
         });
-        auto const id = m_nextId++;
         if (!m_targets.emplace(id, std::move(target)).second)
         {
             winrt::throw_hresult(E_UNEXPECTED);
         }
-        return id;
+        return lease;
     }
 
     _Use_decl_annotations_
-    xaml::XamlRoot ShellCommandTargets::Resolve(uint64_t id, std::shared_ptr<ShellCommandTarget const> const& lease) const
+    xaml::XamlRoot ShellCommandTargets::Resolve(std::shared_ptr<ShellCommandTarget const> const& lease) const
     {
-        auto const entry = m_targets.find(id);
-        if (!id || !lease || entry == m_targets.end())
+        if (!lease || !lease->Id)
+        {
+            return nullptr;
+        }
+        auto const entry = m_targets.find(lease->Id);
+        if (entry == m_targets.end())
         {
             return nullptr;
         }

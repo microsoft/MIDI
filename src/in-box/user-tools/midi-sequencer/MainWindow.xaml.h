@@ -55,6 +55,7 @@
 #include "SequenceSerializer.h"
 #include "SequenceUndo.h"
 #include "SessionEngineOutput.h"
+#include "ShellCommandTargets.h"
 #include "SourceMonitor.h"
 #include "NoteField.h"
 #include "NoteFieldText.h"
@@ -370,6 +371,7 @@ namespace winrt::midisequencer::implementation
         seq::CommandContext CaptureApplicationCommandContext() const;
         seq::CommandContext ReadApplicationCommandContext();
         seq::CommandContext ReadApplicationCommandContext(_In_ xaml::XamlRoot const& root);
+        bool IsShellCommandTargetCurrent(_In_ seq::CommandContext const& context, _In_ xaml::XamlRoot const& root) const noexcept;
         std::shared_ptr<seq::EditCommandContext const> CaptureEditing() const;
         seq::CommandContext CaptureEditCommandContext(_In_ seq::CommandContext context) const;
         winrt::fire_and_forget PrepareClipboardCommandContextAsync(_In_ seq::CommandContext context, _In_ std::function<void(seq::CommandContext)> complete);
@@ -2050,6 +2052,7 @@ namespace winrt::midisequencer::implementation
         seq::DocumentId m_pendingSaveDocument{ seq::NoDocument };
 
         std::unique_ptr<seq::AppCommandBindings> m_applicationCommands{};
+        seq::ShellCommandTargets m_shellCommandTargets{};
         std::vector<seq::CommandCompletion> m_pendingWindowCloseCompletions{};
 
         // The open song, its file, its saved state and its undo history (AppDocument.h). It lives as

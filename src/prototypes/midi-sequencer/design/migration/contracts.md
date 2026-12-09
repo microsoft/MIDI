@@ -122,7 +122,7 @@ The context passed to every command is:
 - Which pane is focused, and its `FocusedPart` value.
 - The focused clip editor and its context (4.3), if there is one.
 - Whether the song was saved by a newer version (today's `m_readOnly`). This is about protecting the file when saving (section 6.8). It doesn't turn off commands that change the song.
-- `ShellTarget`: a shared immutable `ShellCommandTarget` lease for the host where the command was captured. The coordinator approved this section 4 amendment. It has only a nonzero ID; B keeps the weak root and content references separately. Each menu opening gets its own lease. Capture, clipboard preparation and pending invocations preserve that identity. A closed, unloaded or replaced host is unavailable, never replaced with the main window. The lease is separate from `NativeTextTarget` and adds no XAML object or HWND to the context.
+- The originating shell host lease, when the command needs one (4.4).
 
 ### 4.1 Selection
 
@@ -178,6 +178,14 @@ A clip can be placed many times, on one track or several (linked placements). So
 - The context is kept by the app (4.1), so the editor shows the same clip, track and placement after it's hidden, shown again or rebuilt.
 - Closing an editor never removes a clip or a placement.
 - Anything that shows what's playing in a clip (the editor's playhead, the notes as they are played) names the placement by its placement ID, not by its list position. Copies the playback engine makes of launched clips are not placements and don't get IDs.
+
+### 4.4 Captured shell host (approved amendment)
+
+`CommandContext::ShellTarget` is an optional `std::shared_ptr<ShellCommandTarget const>`. The app-only target holds an opaque, nonzero `uint64_t Id`; an empty pointer or ID 0 means there is no host target. No XAML object, window handle or root is part of the command context. This is separate from `NativeTextTarget`, which identifies a captured text control and selection.
+
+B creates a distinct host lease before each menu opening transfers focus. B keeps the weak-root record and validates it before showing UI. Context capture, clipboard preparation and pending invocations keep that same lease. `FocusedPane`, current focus and the most recent menu cannot replace it. About returns `NotAvailable` when no usable host was captured, or `Stale` if that host went away while the operation was pending; it never falls back to the main root. This adds no CommandKit or public API surface.
+
+`ReadApplicationCommandContext(root)` creates the immutable lease through `ShellCommandTargets::Capture`. `IsShellCommandTargetCurrent(context, root)` checks that lease, the root and its original content, prior unload, and window shutdown. Dialog commands use it before display and after awaits; a root loading again does not restore an invalidated capture. Shutdown clears all captures. Floating hosts must also call `ReleaseRoot` before teardown when the shell connects their close callbacks.
 
 ## 5. Object lifetimes and song switching
 

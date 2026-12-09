@@ -521,6 +521,7 @@ void AppCommandTests::MenuKeepsItsExplicitContext()
     editing->ClipTick = Bar;
     editing->Notes.push_back(Note{});
     captured.Editing = editing;
+    captured.ShellTarget = std::make_shared<ShellCommandTarget>(ShellCommandTarget{ 21 });
     CommandCompletion finish{};
     host.Handler = [&finish](ApplicationCommandRequest, CommandCompletion complete) { finish = std::move(complete); };
     size_t reads{ 0 };
@@ -543,6 +544,7 @@ void AppCommandTests::MenuKeepsItsExplicitContext()
     VERIFY_ARE_EQUAL(std::wstring{ L"a" }, host.Requests.back().Context.Selection.TrackIds.front());
     VERIFY_ARE_EQUAL(Bar, host.Requests.back().Context.Editing->ClipTick);
     VERIFY_ARE_EQUAL(size_t{ 1 }, host.Requests.back().Context.Editing->Notes.size());
+    VERIFY_IS_TRUE(host.Requests.back().Context.ShellTarget == captured.ShellTarget);
 
     finish(CommandStale(StaleReason::DocumentChanged));
     VERIFY_IS_TRUE(invocation->Result->Status == CommandStatus::Stale);
@@ -553,6 +555,7 @@ void AppCommandTests::MenuKeepsItsExplicitContext()
 void AppCommandTests::InvocationCapturesOnceButEnablementDoesNot()
 {
     CommandHost host{};
+    host.Current.ShellTarget = std::make_shared<ShellCommandTarget>(ShellCommandTarget{ 21 });
     auto callbacks = host.Callbacks();
     size_t captures{ 0 };
     bool failCapture{ false };
@@ -574,8 +577,10 @@ void AppCommandTests::InvocationCapturesOnceButEnablementDoesNot()
     VERIFY_IS_TRUE(bindings.Invoke(L"edit.copy", commandkit::Source::Key)->Result->IsDone());
     VERIFY_ARE_EQUAL(size_t{ 1 }, captures);
     VERIFY_ARE_EQUAL(std::wstring{ L"captured" }, host.Requests.back().Context.Selection.TrackIds.front());
+    VERIFY_IS_TRUE(host.Requests.back().Context.ShellTarget == host.Current.ShellTarget);
     VERIFY_IS_TRUE(registry.Start(L"edit.copy")->State() == commandkit::RunState::Done);
     VERIFY_ARE_EQUAL(size_t{ 2 }, captures);
+    VERIFY_IS_TRUE(host.Requests.back().Context.ShellTarget == host.Current.ShellTarget);
 
     failCapture = true;
     auto failed = bindings.Invoke(L"edit.copy", commandkit::Source::Menu);
@@ -657,6 +662,55 @@ void AppCommandTests::ShellCommandsWaitForTheirRealCompletion()
         finish(CommandDone());
         VERIFY_ARE_EQUAL(count, host.Results.size());
     }
+    VERIFY_IS_TRUE(host.Requests.empty());
+}
+
+void AppCommandTests::AboutKeepsItsCapturedHost()
+{
+    CommandHost host{};
+    size_t reads{ 0 };
+    auto callbacks = host.Callbacks();
+    callbacks.ReadContext = [&]() { ++reads; return host.Current; };
+    commandkit::CommandRegistry registry{};
+    AppCommandBindings bindings{ registry, std::move(callbacks) };
+    VERIFY_IS_TRUE(bindings.Register().IsDone());
+    std::vector<ApplicationCommandRequest> shell{};
+    CommandCompletion finish{};
+    bindings.SetShellCallbacks({
+        .Enablement = [](ApplicationCommand, CommandContext const& context)
+        {
+            return context.ShellTarget && context.ShellTarget->Id != 0 ? CommandEnablement{} :
+                CommandEnablement{ false, CommandShellMessageKey };
+        },
+        .Run = [&](ApplicationCommandRequest request, CommandCompletion complete)
+        {
+            shell.push_back(std::move(request));
+            finish = std::move(complete);
+        },
+    });
+
+    auto first = WithSong();
+    VERIFY_IS_TRUE(bindings.InvokeInContext(L"app.about", commandkit::Source::Menu, first)->Result->Status == CommandStatus::NotAvailable);
+    first.ShellTarget = std::make_shared<ShellCommandTarget>();
+    VERIFY_IS_TRUE(bindings.InvokeInContext(L"app.about", commandkit::Source::Menu, first)->Result->Status == CommandStatus::NotAvailable);
+    VERIFY_IS_TRUE(shell.empty());
+
+    first.ShellTarget = std::make_shared<ShellCommandTarget>(ShellCommandTarget{ 21 });
+    auto pending = bindings.InvokeInContext(L"app.about", commandkit::Source::Menu, first);
+    VERIFY_IS_FALSE(pending->Result.has_value());
+    auto second = first;
+    second.ShellTarget = std::make_shared<ShellCommandTarget>(ShellCommandTarget{ 22 });
+    host.Current = second;
+    VERIFY_IS_TRUE(shell.back().Context.ShellTarget == first.ShellTarget);
+
+    // The shell's weak host record went stale; the newer opening is not a substitute.
+    finish(CommandStale(StaleReason::ObjectGone));
+    VERIFY_IS_TRUE(pending->Result->Status == CommandStatus::Stale);
+    auto later = bindings.InvokeInContext(L"app.about", commandkit::Source::Menu, second);
+    VERIFY_IS_TRUE(shell.back().Context.ShellTarget == second.ShellTarget);
+    finish(CommandDone());
+    VERIFY_IS_TRUE(later->Result->IsDone());
+    VERIFY_ARE_EQUAL(size_t{ 0 }, reads);
     VERIFY_IS_TRUE(host.Requests.empty());
 }
 

@@ -192,6 +192,12 @@ namespace midisequencer
         uint64_t Id{ 0 };
     };
 
+    // The shell owns the weak host record. A pane name or current focus cannot replace it.
+    struct ShellCommandTarget
+    {
+        uint64_t Id{ 0 };
+    };
+
     struct EditCommandContext;
 
     // Everything a command is given (section 4). It's a copy: work that waits for something keeps
@@ -217,6 +223,7 @@ namespace midisequencer
         std::optional<EditorContext> Editor{};
         std::shared_ptr<NativeTextCommandTarget const> NativeTextTarget{};
         std::shared_ptr<EditCommandContext const> Editing{};
+        std::shared_ptr<ShellCommandTarget const> ShellTarget{};
     };
 
     // ---------------------------------------------------------------- the operations

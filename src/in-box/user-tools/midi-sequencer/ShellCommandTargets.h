@@ -14,8 +14,6 @@
 
 namespace midisequencer
 {
-    struct ShellCommandTarget;
-
     // UI-thread records for the host where a command was captured. A later menu never replaces
     // an earlier capture. Call ReleaseRoot before a host closes, and Clear at shell teardown.
     class ShellCommandTargets
@@ -26,13 +24,10 @@ namespace midisequencer
         ShellCommandTargets(ShellCommandTargets const&) = delete;
         ShellCommandTargets& operator=(ShellCommandTargets const&) = delete;
 
-        // Zero means the host is not loaded. A missing or expired capture resolves to null;
+        // Null means the host is not loaded. A missing or expired capture resolves to null;
         // callers report the unavailable host instead of substituting another window.
-        uint64_t Capture(
-            _In_ winrt::Microsoft::UI::Xaml::XamlRoot const& root,
-            _In_ std::shared_ptr<ShellCommandTarget const> const& lease);
+        std::shared_ptr<ShellCommandTarget const> Capture(_In_ winrt::Microsoft::UI::Xaml::XamlRoot const& root);
         winrt::Microsoft::UI::Xaml::XamlRoot Resolve(
-            _In_ uint64_t id,
             _In_ std::shared_ptr<ShellCommandTarget const> const& lease) const;
         void ReleaseRoot(_In_ winrt::Microsoft::UI::Xaml::XamlRoot const& root) noexcept;
         void Clear() noexcept;
