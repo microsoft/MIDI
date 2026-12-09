@@ -768,7 +768,7 @@ namespace winrt::midisequencer::implementation
         void RefreshEditor() noexcept;
         void UpdateEditorHeader() noexcept;
         void UpdateNoteInspector() noexcept;
-        void ApplyRollEdit(_In_ std::optional<seq::RollEdit> edit) noexcept;
+        seq::CommandResult ApplyRollEdit(_In_ std::optional<seq::RollEdit> edit, _In_ std::optional<seq::CommandContext> context = std::nullopt) noexcept;
         void OnEditorPressed(_In_ input::PointerRoutedEventArgs const& args);
         void OnEditorMoved(_In_ input::PointerRoutedEventArgs const& args);
 
@@ -966,8 +966,8 @@ namespace winrt::midisequencer::implementation
         void UpdatePatternToolbar() noexcept;
         void UpdatePatternInspector() noexcept;
         void UpdatePatternFooter() noexcept;
-        void ApplyPatternEdit(_In_ std::optional<seq::PatternEdit> edit) noexcept;
-        void EditPattern(_In_ std::wstring const& name, _In_ std::function<void(seq::PatternSettings&)> const& edit) noexcept;
+        seq::CommandResult ApplyPatternEdit(_In_ std::optional<seq::PatternEdit> edit, _In_ std::optional<seq::CommandContext> context = std::nullopt) noexcept;
+        seq::CommandResult EditPattern(_In_ std::wstring const& name, _In_ std::function<void(seq::PatternSettings&)> const& edit, _In_ std::optional<seq::CommandContext> context = std::nullopt) noexcept;
         void EditSelectedStep(_In_ std::wstring const& name, _In_ std::function<void(seq::PatternStep&)> const& edit) noexcept;
 
         // One step of the open pattern, if it's still the clip named.

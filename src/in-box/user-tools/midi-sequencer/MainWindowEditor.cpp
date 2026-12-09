@@ -454,14 +454,40 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    void MainWindow::ApplyRollEdit(std::optional<seq::RollEdit> edit) noexcept
+    seq::CommandResult MainWindow::ApplyRollEdit(std::optional<seq::RollEdit> edit, std::optional<seq::CommandContext> context) noexcept
     {
         try
         {
-            if (!edit.has_value() || (edit->Removed.empty() && edit->Added.empty()) || m_editorClipId.empty())
+            auto clipId = m_editorClipId;
+            if (context)
             {
-                InvalidateEditor();
-                return;
+                auto const stale = seq::CheckPreconditions(m_doc, m_document.Id(), m_version,
+                    { .Document = context->Document, .Version = context->DocumentVersion });
+                if (stale != seq::StaleReason::None) { return seq::CommandStale(stale); }
+                if (!context->Editor) { return seq::CommandStale(seq::StaleReason::ObjectGone); }
+                if (context->Editor->Document != context->Document) { return seq::CommandStale(seq::StaleReason::DocumentChanged); }
+
+                clipId = context->Editor->ClipId;
+                auto const clip = seq::FindClip(m_doc, clipId);
+                if (!clip || clip->Kind != seq::ClipKind::Notes ||
+                    (!context->Editor->TrackId.empty() && !seq::FindTrack(m_doc, context->Editor->TrackId)))
+                {
+                    return seq::CommandStale(seq::StaleReason::ObjectGone);
+                }
+                if (context->Editor->Placement != seq::NoPlacementId)
+                {
+                    auto const placed = seq::ResolvePlacement(m_doc, m_document.Id(),
+                        { context->Document, context->Editor->Placement }, context->Editor->TrackId);
+                    if (!placed.Resolved()) { return seq::CommandStale(placed.Problem); }
+                    auto const track = seq::FindTrack(m_doc, placed.Where.TrackId);
+                    if (track->Timeline[placed.Where.Index].ClipId != clipId) { return seq::CommandStale(seq::StaleReason::ObjectGone); }
+                }
+            }
+
+            if (!edit.has_value() || (edit->Removed.empty() && edit->Added.empty()) || clipId.empty())
+            {
+                if (clipId == m_editorClipId) { InvalidateEditor(); }
+                return seq::CommandDone();
             }
 
             if (m_readOnly)
@@ -470,18 +496,28 @@ namespace winrt::midisequencer::implementation
             }
 
             auto added = edit->Added;
+            auto const name = edit->Name.empty() ? std::wstring{ res::GetString(L"UndoEditNotes") } : edit->Name;
 
             seq::ChangeList changes{};
-            changes.push_back(seq::MakeNoteChange(m_editorClipId, std::move(edit->Removed), std::move(edit->Added)));
+            changes.push_back(seq::MakeNoteChange(clipId, std::move(edit->Removed), std::move(edit->Added)));
 
-            m_undo.ApplyAndCommit(m_doc, edit->Name.empty() ? std::wstring{ res::GetString(L"UndoEditNotes") } : edit->Name, std::move(changes));
+            m_undo.ApplyAndCommit(m_doc, name, std::move(changes));
+            if (ShowRefusedEdit())
+            {
+                return seq::CommandFailed(seq::PlacementIdsFailedMessageKey, L"The note edit was refused.");
+            }
             DocumentChanged();
 
-            m_roll.SetSelection(std::move(added));
-            UpdateNoteInspector();
-            InvalidateEditor();
+            if (clipId == m_editorClipId)
+            {
+                m_roll.SetSelection(std::move(added));
+                UpdateNoteInspector();
+                InvalidateEditor();
+            }
+            return seq::CommandDone(name);
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to change the notes.")
+        return seq::CommandFailed(seq::UnexpectedFailureMessageKey, L"Applying the note edit threw.");
     }
 
     void MainWindow::InvalidateEditor() noexcept
