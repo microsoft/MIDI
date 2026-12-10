@@ -203,7 +203,9 @@ namespace winrt::midisequencer::implementation
         auto const tools = std::max(DesiredHeight(ui.NoteToolbar, m_controlToolsWidth),
             DesiredHeight(ui.PatternToolbar, m_controlToolsWidth));
         auto const scrollbar = DesiredHeight(m_editorAcrossBar, m_controlToolsWidth);
-        // The existing 120-DIP roll floor plus the empty 26-DIP automation/add row.
+        // The smallest usable canvas: the 22-DIP ruler, the 55-DIP velocity lane, the empty 26-DIP
+        // automation/add row and what's left for the note roll. The default layout gives the
+        // editor more than this.
         auto const root = Root().XamlRoot();
         auto const scale = root ? root.RasterizationScale() : 1.0;
         auto const pixelStep = themeengine::WholePixelStep(scale);

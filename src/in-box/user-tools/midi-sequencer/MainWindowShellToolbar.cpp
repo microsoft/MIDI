@@ -16,6 +16,9 @@ namespace winrt::midisequencer::implementation
     {
         if (!m_transportRow) { SetUpShellToolbarRows(); }
         controls::Grid host;
+        // A floating window gives the toolbar its whole height. Keep the rows, and the grip that
+        // spans them, at the top instead of stretching the grip down the window.
+        host.VerticalAlignment(xaml::VerticalAlignment::Top);
         controls::ColumnDefinition handleColumn;
         handleColumn.Width(xaml::GridLengthHelper::Auto());
         host.ColumnDefinitions().Append(handleColumn);
