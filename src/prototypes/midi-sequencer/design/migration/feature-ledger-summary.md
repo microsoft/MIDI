@@ -8,9 +8,9 @@ This file is made by `New-FeatureLedger.ps1`. Do not edit it by hand.
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | F01 | Documents | 21 | 9 | 5 | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 3 |
 | F02 | Imports | 8 | 6 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 |
-| F03 | Exports | 5 | 4 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
+| F03 | Exports | 6 | 5 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
 | F04 | Track organization | 39 | 16 | 0 | 1 | 10 | 1 | 10 | 0 | 0 | 0 | 1 |
-| F05 | Arrangement | 88 | 8 | 0 | 15 | 26 | 2 | 28 | 0 | 0 | 0 | 9 |
+| F05 | Arrangement | 93 | 8 | 0 | 15 | 27 | 6 | 28 | 0 | 0 | 0 | 9 |
 | F06 | Timeline navigation and transport | 34 | 9 | 0 | 7 | 4 | 0 | 0 | 11 | 0 | 0 | 3 |
 | F07 | Piano roll | 42 | 12 | 0 | 13 | 0 | 0 | 0 | 11 | 0 | 0 | 6 |
 | F08 | Note tools | 86 | 9 | 0 | 0 | 51 | 0 | 26 | 0 | 0 | 0 | 0 |
@@ -32,15 +32,15 @@ This file is made by `New-FeatureLedger.ps1`. Do not edit it by hand.
 | F24 | Event list | 4 | 1 | 1 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 |
 | F25 | Clipboard | 35 | 1 | 0 | 3 | 8 | 3 | 8 | 0 | 0 | 0 | 12 |
 | F26 | Provenance | 3 | 1 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 |
-| F27 | Application behavior | 82 | 5 | 0 | 4 | 7 | 0 | 17 | 12 | 0 | 0 | 37 |
-| Total | | 809 | 147 | 6 | 65 | 189 | 21 | 181 | 61 | 26 | 13 | 100 |
+| F27 | Application behavior | 83 | 5 | 0 | 4 | 7 | 0 | 18 | 12 | 0 | 0 | 37 |
+| Total | | 816 | 148 | 6 | 65 | 190 | 25 | 182 | 61 | 26 | 13 | 100 |
 
 ## Rows by owner
 
 | Owner | Role | Rows |
 | --- | --- | ---: |
 | B | Shell and integration | 72 |
-| C | Application and commands | 334 |
+| C | Application and commands | 341 |
 | D | Settings and shortcuts | 69 |
 | E | Clip editors | 252 |
 | F | Mixer, Event list and Stage view | 82 |
@@ -49,7 +49,7 @@ This file is made by `New-FeatureLedger.ps1`. Do not edit it by hand.
 
 | Status | Rows |
 | --- | ---: |
-| not yet checked | 809 |
+| not yet checked | 816 |
 | checked in old UI | 0 |
 | checked in new UI | 0 |
 | not applicable | 0 |
@@ -60,9 +60,9 @@ Where each row's command ID comes from. `auto` and `curated` IDs are candidates.
 
 | Source | Rows |
 | --- | ---: |
-| auto | 590 |
+| auto | 596 |
 | curated | 90 |
-| mapped | 129 |
+| mapped | 130 |
 
 | Mapped ID | Operation | Rows |
 | --- | --- | ---: |
@@ -87,6 +87,7 @@ Where each row's command ID comes from. `auto` and `curated` IDs are candidates.
 | `file.exportStandardMidiFile` | MainWindow::ExportStandardMidiFile uses seq::ExportStandardMidiFile and reports the file write result | 1 |
 | `file.exportClipFiles` | MainWindow::ExportClipFiles uses seq::ExportTrackToClipFile for each playing track and reports any failed writes | 1 |
 | `file.exportDawProject` | MainWindow::ExportDawProject uses the existing project writer and reports its result | 1 |
+| `file.exportMusicXml` | MainWindow::ExportMusicXmlAsync refuses a stale song, writes a snapshot with seq::ExportMusicXml on a background thread, and lists anything the score left out | 1 |
 | `file.exportLyrics` | MainWindow::ExportLyrics uses seq::WriteLrc and reports the file write result | 1 |
 | `file.closeWindow` | RequestWindowClose uses the provider may-close policy; CheckSongClose rechecks drafts and any posted Save/Discard approval; completion comes from the actual outcome | 2 |
 | `edit.cut` | MainWindow::RunEditCommand selects CopySelectedNotesAsync, CopySelectedChordsAsync or CopySelectedClips with cut=true; FinishClipboardCommand requires publication and a current target before removal; native text uses the shell lease | 2 |
@@ -144,7 +145,7 @@ None.
 
 ## Resource keys not found by the scanner
 
-The scanner didn't find 271 of 3518 keys in Resources.resw in any source file or x:Uid. That doesn't mean they're unused: code can build a key name at run time and look it up. Don't remove them because of this list. They're listed so they aren't lost, and they aren't part of the ledger.
+The scanner didn't find 271 of 3544 keys in Resources.resw in any source file or x:Uid. That doesn't mean they're unused: code can build a key name at run time and look it up. Don't remove them because of this list. They're listed so they aren't lost, and they aren't part of the ledger.
 
 `BlockRhythmBarHelp`, `BlockRhythmBeatHelp`, `BlockRhythmChordChangeHelp`, `BlockRhythmPatternHelp`, `BlockRhythmStepHelp`, `BlockVoicingAsWrittenHelp`, `BlockVoicingCloseHelp`, `BlockVoicingDrop2Help`, `BlockVoicingOpenHelp`, `ControllerName1`, `ControllerName10`, `ControllerName11`, `ControllerName2`, `ControllerName4`, `ControllerName5`, `ControllerName64`, `ControllerName65`, `ControllerName66`, `ControllerName67`, `ControllerName7`, `ControllerName71`, `ControllerName72`, `ControllerName73`, `ControllerName74`, `ControllerName8`, `ControllerName91`, `ControllerName93`, `ControllerName94`, `DecodeLabelAttribute`, `DecodeLabelBank`, `DecodeLabelBend`, `DecodeLabelBytes`, `DecodeLabelController`, `DecodeLabelForm`, `DecodeLabelFrame`, `DecodeLabelFunctionBlock`, `DecodeLabelIndex`, `DecodeLabelKeySignature`, `DecodeLabelName`, `DecodeLabelNote`
 

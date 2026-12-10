@@ -57,11 +57,12 @@
         @{ Stem = '^ShellInformationCommands$';                            Family = 'F27'; Owner = 'B'; Pane = 'Main menu: Help' }
         @{ Stem = '^(ShellCommandTargets|ShellSettingsJournal)$';           Family = 'F27'; Owner = 'B'; Pane = 'Shell: captured command hosts' }
         @{ Stem = '^SequencerLayout$';                                     Family = 'F27'; Owner = 'B'; Pane = 'Main menu: View > Layouts' }
-        @{ Stem = '^(ThemePalette|PixelSnap|WrapPanel|DialogParts|StringResources|BackgroundWork|Telemetry|pch|resource|KeyRouting)$'; Family = 'F27'; Owner = 'B'; Pane = 'Shell: window' }
+        @{ Stem = '^(ThemePalette|PixelSnap|WrapPanel|DialogParts|StringResources|BackgroundWork|Telemetry|pch|resource|KeyRouting|PaneContentHost)$'; Family = 'F27'; Owner = 'B'; Pane = 'Shell: window' }
 
         # C: application and commands
         @{ Stem = '^(MainWindow(Document|Recent|AutoSave)|RecentSequences|DocumentFiles|SequenceSerializer|SampleSequence)$'; Family = 'F01'; Owner = 'C'; Pane = 'Main menu: File'; Names = $true }
         @{ Stem = '^(MainWindow(Import|MusicXml)|MusicXmlImport|DawProject|CaptureImport|StandardMidiFileBridge|MidiClipFile|Midi2ProtocolUpgrade|MessageTranslation)$'; Family = 'F02'; Owner = 'C'; Pane = 'Main menu: File' }
+        @{ Stem = '^MusicXmlExport$';                                       Family = 'F03'; Owner = 'C'; Pane = 'Main menu: File' }
         @{ Stem = '^(MainWindowTrack(Color)?|MainWindowPlaybackOffset|MainWindowCounts|SequenceCounts)$'; Family = 'F04'; Owner = 'C'; Pane = 'Arrangement: track headers' }
         @{ Stem = '^MainWindowArrange$';                                    Family = 'F05'; Owner = 'C'; Pane = 'Arrangement'; Names = $true }
         @{ Stem = '^(MainWindow(ArrangeDrag|ClipSelection|ClipEdits|ClipLength|LaunchState)|ArrangeLayout|ArrangeRenderer(Parts)?|ClipSelection|ClipIcons|TimelineView|SequenceMerge)$'; Family = 'F05'; Owner = 'C'; Pane = 'Arrangement' }
@@ -251,6 +252,7 @@
         'file.exportStandardMidiFile' = 'MainWindow::ExportStandardMidiFile uses seq::ExportStandardMidiFile and reports the file write result'
         'file.exportClipFiles' = 'MainWindow::ExportClipFiles uses seq::ExportTrackToClipFile for each playing track and reports any failed writes'
         'file.exportDawProject' = 'MainWindow::ExportDawProject uses the existing project writer and reports its result'
+        'file.exportMusicXml' = 'MainWindow::ExportMusicXmlAsync refuses a stale song, writes a snapshot with seq::ExportMusicXml on a background thread, and lists anything the score left out'
         'file.exportLyrics' = 'MainWindow::ExportLyrics uses seq::WriteLrc and reports the file write result'
         'file.closeWindow' = 'RequestWindowClose uses the provider may-close policy; CheckSongClose rechecks drafts and any posted Save/Discard approval; completion comes from the actual outcome'
         'edit.cut' = 'MainWindow::RunEditCommand selects CopySelectedNotesAsync, CopySelectedChordsAsync or CopySelectedClips with cut=true; FinishClipboardCommand requires publication and a current target before removal; native text uses the shell lease'
