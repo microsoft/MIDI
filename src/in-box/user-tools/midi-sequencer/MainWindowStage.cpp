@@ -320,7 +320,12 @@ namespace winrt::midisequencer::implementation
         SizeStageButton(m_stageLeave, L"StageLeaveName");
         m_stageLeave.Click([weak](auto&&, auto&&)
         {
-            if (auto strong = weak.get()) { strong->ShowStageView(false); }
+            // Esc's action: full screen goes back to its normal window, and only a normal pane hides.
+            if (auto strong = weak.get())
+            {
+                auto result = strong->RunStageEscape();
+                strong->ReportShellDialogResult(result);
+            }
         });
         buttons.Children().Append(m_stageLeave);
 
