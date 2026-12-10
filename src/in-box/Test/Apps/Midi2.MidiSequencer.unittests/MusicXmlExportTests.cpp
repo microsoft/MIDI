@@ -905,6 +905,8 @@ void MusicXmlExportTests::LowPartsAreWrittenAnOctaveUp()
 
         VERIFY_ARE_EQUAL(size_t{ 1 }, exported.LeftOut.PartsWrittenOctaveUp);
         VERIFY_ARE_EQUAL(size_t{ 0 }, exported.LeftOut.NotesOutOfRange);
+        VERIFY_ARE_EQUAL(size_t{ 1 }, Count(xml, "<diatonic>0</diatonic>"));
+        VERIFY_ARE_EQUAL(size_t{ 1 }, Count(xml, "<chromatic>0</chromatic>"));
         VERIFY_ARE_EQUAL(size_t{ 1 }, Count(xml, "<octave-change>-1</octave-change>"));
         VERIFY_ARE_EQUAL(size_t{ 1 }, Count(xml, "<step>B</step>"));
         VERIFY_ARE_EQUAL(size_t{ 1 }, Count(xml, "<octave>0</octave>"));
@@ -924,6 +926,7 @@ void MusicXmlExportTests::LowPartsAreWrittenAnOctaveUp()
 
         VERIFY_ARE_EQUAL(size_t{ 0 }, exported.LeftOut.PartsWrittenOctaveUp);
         VERIFY_ARE_EQUAL(size_t{ 0 }, Count(xml, "<octave-change>"));
+        VERIFY_ARE_EQUAL(size_t{ 0 }, Count(xml, "<transpose>"));
         VERIFY_ARE_EQUAL(size_t{ 1 }, Count(xml, "<step>C</step>"));
         VERIFY_ARE_EQUAL(size_t{ 1 }, Count(xml, "<alter>-1</alter>"));
         VERIFY_ARE_EQUAL(size_t{ 1 }, Count(xml, "<octave>0</octave>"));
@@ -967,6 +970,33 @@ void MusicXmlExportTests::LowPartsAreWrittenAnOctaveUp()
         VERIFY_ARE_EQUAL(size_t{ 0 }, Count(xml, "<octave-change>"));
 
         VerifySameNotes({ Sounding{ Bar, Bar, 120, 0 } }, ImportedNotes(ReadBack(exported), 0));
+
+        // The reader should find only the note that was kept.
+        SaveFixture(L"both-ends", exported, sequence, { FixturePart{ L"P1", false, false, { Sounding{ Bar, Bar, 120, 0 } } } });
+    }
+
+    // In a sharp key, C0 is still C0, never B♯ an octave down, so the part isn't moved, and the B
+    // and C on each side of every octave line keep their octaves.
+    {
+        Sequence sequence{};
+        sequence.Harmony = HarmonyTrack{};
+        sequence.Harmony->Keys = { KeyChange{ 0, 11, ScaleKind::Major } };
+
+        std::vector<Note> const notes{
+            Played(0, Quarter, 12), Played(Quarter, Quarter, 23), Played(2 * Quarter, Quarter, 24),
+            Played(3 * Quarter, Quarter, 35), Played(Bar, Quarter, 36), Played(Bar + Quarter, Quarter, 127) };
+        AddTrack(sequence, L"t1", L"Sharp key", notes, 2 * Bar);
+
+        auto const exported = Export(sequence);
+        auto const xml = Text(exported);
+
+        VERIFY_ARE_EQUAL(size_t{ 0 }, exported.LeftOut.PartsWrittenOctaveUp);
+        VERIFY_ARE_EQUAL(size_t{ 0 }, exported.LeftOut.NotesOutOfRange);
+        VERIFY_ARE_EQUAL(size_t{ 0 }, Count(xml, "<octave-change>"));
+
+        VerifySameNotes(SoundingNotes(notes), ImportedNotes(ReadBack(exported), 0));
+
+        SaveFixture(L"sharp-key-octave-lines", exported, sequence, { FixturePart{ L"P1", false, false, SoundingNotes(notes) } });
     }
 }
 

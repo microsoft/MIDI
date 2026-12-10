@@ -2018,8 +2018,10 @@ namespace midisequencer
 
                     if (m == 0 && part.OctaveUp)
                     {
-                        // Written an octave above where it sounds.
+                        // Written an octave above where it sounds. The optional diatonic step is
+                        // written too, because some readers can't take an octave change without it.
                         m_xml.Open(L"transpose");
+                        m_xml.Leaf(L"diatonic", L"0");
                         m_xml.Leaf(L"chromatic", L"0");
                         m_xml.Leaf(L"octave-change", L"-1");
                         m_xml.Close(L"transpose");
