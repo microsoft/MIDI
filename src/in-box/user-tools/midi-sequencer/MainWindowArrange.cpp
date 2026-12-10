@@ -644,30 +644,38 @@ namespace winrt::midisequencer::implementation
             {
                 auto const strong = weak.get();
 
-                if (!strong)
+                if (!strong || strong->m_closing)
                 {
-                    return;
+                    return themeengine::CanvasReplacement::NotNeeded;
                 }
 
                 auto& slot = strong->ArrangeCanvasSlot(kind);
 
                 if (stale != slot)
                 {
-                    return;
+                    return themeengine::CanvasReplacement::NotNeeded;
+                }
+
+                // A new canvas would lose a clip, launcher or selection drag that's under way.
+                if (strong->GestureActive())
+                {
+                    return themeengine::CanvasReplacement::Deferred;
                 }
 
                 auto const fresh = strong->MakeArrangeCanvas(kind);
 
                 if (!themeengine::ReplaceCanvas(stale, fresh))
                 {
-                    return;
+                    return themeengine::CanvasReplacement::Failed;
                 }
 
                 slot = fresh;
                 strong->InvalidateArrange();
                 strong->InvalidateLaunchers();
+                return themeengine::CanvasReplacement::Replaced;
             }
             MIDIAPP_CATCH_AND_LOG(L"Unable to replace a timeline canvas.")
+            return themeengine::CanvasReplacement::Failed;
         });
 
         return canvas;

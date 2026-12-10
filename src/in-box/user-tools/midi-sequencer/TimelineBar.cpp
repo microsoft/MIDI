@@ -243,12 +243,16 @@ namespace midisequencer
         {
             try
             {
-                if (!alive.lock() || stale != m_canvas) { return; }
+                auto const keep = alive.lock();
+                if (!keep || stale != m_canvas) { return themeengine::CanvasReplacement::NotNeeded; }
+                if (m_dragging) { return themeengine::CanvasReplacement::Deferred; }
                 auto const fresh = MakeCanvas();
-                if (!themeengine::ReplaceCanvas(stale, fresh)) { return; }
+                if (!themeengine::ReplaceCanvas(stale, fresh)) { return themeengine::CanvasReplacement::Failed; }
                 m_canvas = fresh;
+                return themeengine::CanvasReplacement::Replaced;
             }
             MIDIAPP_CATCH_AND_LOG(L"Unable to replace the timeline's scroll bar.")
+            return themeengine::CanvasReplacement::Failed;
         });
 
         return canvas;

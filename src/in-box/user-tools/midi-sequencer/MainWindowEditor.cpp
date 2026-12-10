@@ -224,6 +224,7 @@ namespace winrt::midisequencer::implementation
             {
                 Widgets().GeneratorBody.Children().Clear();
                 m_generatorCanvases.clear();
+                m_generatorFields.clear();
                 m_ringRows.clear();
                 m_ringCanvas = nullptr;
                 m_passCaption = nullptr;

@@ -834,23 +834,27 @@ namespace themeengine
 
             if (strong == nullptr || strong->Canvas != stale)
             {
-                return;
+                return CanvasReplacement::NotNeeded;
             }
 
             auto const fresh = MakeCanvas(weak);
 
             if (!ReplaceCanvas(stale, fresh))
             {
-                return;
+                return CanvasReplacement::Failed;
             }
 
             strong->Canvas = fresh;
             strong->Layout.clear();
 
+            // The surface holds fresh from here on, so a throw from this is reported as a failed
+            // try, and the next one finds nothing to do.
             if (strong->SurfaceReplaced)
             {
                 strong->SurfaceReplaced(fresh);
             }
+
+            return CanvasReplacement::Replaced;
         });
 
         return canvas;

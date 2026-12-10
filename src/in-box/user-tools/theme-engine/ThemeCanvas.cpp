@@ -11,7 +11,11 @@
 #include <winrt/Microsoft.UI.Dispatching.h>
 #include <winrt/Microsoft.UI.Xaml.Automation.h>
 #include <winrt/Microsoft.UI.Xaml.Controls.Primitives.h>
+#include <winrt/Microsoft.UI.Xaml.Input.h>
 #include <winrt/Microsoft.UI.Xaml.Media.h>
+
+#include <exception>
+#include <format>
 
 namespace themeengine
 {
@@ -24,9 +28,16 @@ namespace themeengine
         // Long enough for WinUI to raise the Loaded that follows an Unloaded when a panel moves.
         constexpr std::chrono::milliseconds StuckCanvasWait{ 250 };
 
-        std::function<void(std::wstring_view, bool)>& ReplacementObserver()
+        // How often a canvas is looked at again while its owner is in a drag or an edit.
+        constexpr std::chrono::milliseconds BusyOwnerWait{ 500 };
+
+        // How long after a failed try the next one is, and how many tries there are.
+        constexpr std::chrono::milliseconds FailedTryWait{ 1000 };
+        constexpr uint32_t MostTries{ 3 };
+
+        std::function<void(CanvasReplacementReport const&)>& ReplacementObserver()
         {
-            static std::function<void(std::wstring_view, bool)> observer{};
+            static std::function<void(CanvasReplacementReport const&)> observer{};
             return observer;
         }
 
@@ -34,13 +45,114 @@ namespace themeengine
         {
             winrt::weak_ref<wgcx::CanvasControl> Canvas{};
             std::wstring What{};
-            std::function<void(wgcx::CanvasControl const&)> Replace{};
+            std::function<CanvasReplacement(wgcx::CanvasControl const&)> Replace{};
             dispatching::DispatcherQueueTimer Timer{ nullptr };
+            winrt::event_token LoadedToken{};
+            winrt::event_token UnloadedToken{};
 
             // The same count the canvas keeps: Loaded adds one and Unloaded takes one away.
             int32_t Loads{};
-            bool Replaced{};
+            uint32_t Failures{};
+
+            // What went wrong in this try after the new canvas was in place (ReplaceCanvas).
+            std::wstring Problem{};
+
+            // A long drag or edit is reported once, not every time the canvas is looked at.
+            bool Deferring{};
+
+            // Replaced, no longer needed, or given up on.
+            bool Done{};
         };
+
+        // The watch whose replace is running, so ReplaceCanvas can say which canvas a problem is in.
+        // Everything here runs on the canvas's own thread.
+        CanvasWatch*& Replacing() noexcept
+        {
+            thread_local CanvasWatch* watch{};
+            return watch;
+        }
+
+        // What the exception being handled says. Only for use inside a catch.
+        std::wstring CaughtProblem() noexcept
+        {
+            try
+            {
+                try
+                {
+                    throw;
+                }
+                catch (winrt::hresult_error const& error)
+                {
+                    return std::format(L"0x{:08X} {}", static_cast<uint32_t>(error.code().value), std::wstring_view{ error.message() });
+                }
+                catch (std::exception const& error)
+                {
+                    return std::wstring{ winrt::to_hstring(error.what()) };
+                }
+                catch (...)
+                {
+                    return std::wstring{ L"an unknown exception" };
+                }
+            }
+            catch (...)
+            {
+                // Describing it failed too, which only running out of memory does.
+                return std::wstring{};
+            }
+        }
+
+        void Report(
+            _In_ std::wstring_view what,
+            _In_ std::optional<CanvasReplacement> outcome,
+            _In_ uint32_t failures,
+            _In_ bool gaveUp,
+            _In_ std::wstring_view problem) noexcept
+        {
+            bool told{};
+
+            try
+            {
+                if (auto const& observer = ReplacementObserver())
+                {
+                    observer(CanvasReplacementReport{ what, outcome, failures, gaveUp, problem });
+                    told = true;
+                }
+            }
+            catch (...)
+            {
+                ::OutputDebugStringW(L"A canvas replacement observer failed.\n");
+            }
+
+            if (!told && (!problem.empty() || gaveUp))
+            {
+                ::OutputDebugStringW(L"A canvas that stopped drawing: ");
+                ::OutputDebugStringW(std::wstring{ what }.c_str());
+                ::OutputDebugStringW(gaveUp ? L" was given up on. " : L" had a problem. ");
+                ::OutputDebugStringW(std::wstring{ problem }.c_str());
+                ::OutputDebugStringW(L"\n");
+            }
+        }
+
+        // For what goes wrong once a new canvas is in place, which doesn't undo the replacement.
+        void NoteProblem(_In_ std::wstring_view step) noexcept
+        {
+            auto const problem = CaughtProblem();
+
+            if (auto const watch = Replacing())
+            {
+                try
+                {
+                    watch->Problem += std::format(L"{}{}: {}", watch->Problem.empty() ? L"" : L"; ", step, problem);
+                    return;
+                }
+                catch (...)
+                {
+                    // Reported on its own below instead.
+                }
+            }
+
+            Report(Replacing() ? std::wstring_view{ Replacing()->What } : std::wstring_view{ L"canvas" }, std::nullopt, 0, false, problem);
+        }
 
         // Loaded and Unloaded are raised a while after the change that caused them, and the canvas
         // may have moved again by then. This looks at where it is now.
@@ -65,28 +177,122 @@ namespace themeengine
             return false;
         }
 
+        // A drag on the canvas itself: it still gets the pointer, and a new canvas would lose it.
+        bool HoldsPointer(_In_ wgcx::CanvasControl const& canvas)
+        {
+            auto const captures = canvas.PointerCaptures();
+            return captures != nullptr && captures.Size() > 0;
+        }
+
+        void Arm(_Inout_ CanvasWatch& watch, _In_ std::chrono::milliseconds wait)
+        {
+            watch.Timer.Stop();
+            watch.Timer.Interval(wait);
+            watch.Timer.Start();
+        }
+
+        // The watch is over: nothing about this canvas is looked at again.
+        void EndWatch(_Inout_ CanvasWatch& watch, _In_ wgcx::CanvasControl const& canvas) noexcept
+        {
+            watch.Done = true;
+
+            try
+            {
+                if (watch.Timer != nullptr)
+                {
+                    watch.Timer.Stop();
+                }
+
+                canvas.Loaded(watch.LoadedToken);
+                canvas.Unloaded(watch.UnloadedToken);
+            }
+            catch (...)
+            {
+                // Done keeps the handlers from acting, so this costs only the memory they hold.
+                Report(watch.What, std::nullopt, watch.Failures, false, CaughtProblem());
+            }
+        }
+
         void CheckCanvas(_In_ std::shared_ptr<CanvasWatch> const& watch)
         {
             auto const canvas = watch->Canvas.get();
 
-            if (canvas == nullptr || watch->Replaced || watch->Loads > 0 || !InWindow(canvas))
+            if (canvas == nullptr || watch->Done || watch->Loads > 0 || !InWindow(canvas))
             {
+                watch->Deferring = false;
                 return;
             }
 
-            // Once: a canvas that can't be replaced isn't tried again and again.
-            watch->Replaced = true;
-            watch->Replace(canvas);
+            auto outcome = CanvasReplacement::Deferred;
+            std::wstring problem{};
 
-            if (auto const& observer = ReplacementObserver())
+            if (!HoldsPointer(canvas))
             {
-                observer(watch->What, !InWindow(canvas));
+                watch->Problem.clear();
+                auto const outer = std::exchange(Replacing(), watch.get());
+
+                try
+                {
+                    outcome = watch->Replace(canvas);
+                }
+                catch (...)
+                {
+                    outcome = CanvasReplacement::Failed;
+                    problem = CaughtProblem();
+                }
+
+                Replacing() = outer;
+
+                if (!watch->Problem.empty())
+                {
+                    problem = problem.empty() ? std::move(watch->Problem) : problem + L"; " + watch->Problem;
+                    watch->Problem.clear();
+                }
+            }
+
+            switch (outcome)
+            {
+            case CanvasReplacement::Deferred:
+                if (!std::exchange(watch->Deferring, true))
+                {
+                    Report(watch->What, outcome, watch->Failures, false, problem);
+                }
+
+                Arm(*watch, BusyOwnerWait);
+                return;
+
+            case CanvasReplacement::Failed:
+            {
+                watch->Deferring = false;
+                ++watch->Failures;
+                bool const gaveUp = watch->Failures >= MostTries;
+
+                if (gaveUp)
+                {
+                    EndWatch(*watch, canvas);
+                }
+                else
+                {
+                    Arm(*watch, FailedTryWait);
+                }
+
+                Report(watch->What, outcome, watch->Failures, gaveUp, problem);
+                return;
+            }
+
+            case CanvasReplacement::Replaced:
+            case CanvasReplacement::NotNeeded:
+            default:
+                watch->Deferring = false;
+                EndWatch(*watch, canvas);
+                Report(watch->What, outcome, watch->Failures, false, problem);
+                return;
             }
         }
 
         void QueueCheck(_In_ std::shared_ptr<CanvasWatch> const& watch, _In_ wgcx::CanvasControl const& canvas)
         {
-            if (watch->Replaced || watch->Loads > 0 || !InWindow(canvas))
+            if (watch->Done || watch->Loads > 0 || !InWindow(canvas))
             {
                 return;
             }
@@ -95,24 +301,27 @@ namespace themeengine
             {
                 watch->Timer = canvas.DispatcherQueue().CreateTimer();
                 watch->Timer.IsRepeating(false);
-                watch->Timer.Interval(StuckCanvasWait);
                 watch->Timer.Tick([weak = std::weak_ptr<CanvasWatch>{ watch }](dispatching::DispatcherQueueTimer const&, winrt::Windows::Foundation::IInspectable const&) noexcept
                 {
+                    auto const current = weak.lock();
+
+                    if (current == nullptr)
+                    {
+                        return;
+                    }
+
                     try
                     {
-                        if (auto const current = weak.lock())
-                        {
-                            CheckCanvas(current);
-                        }
+                        CheckCanvas(current);
                     }
                     catch (...)
                     {
+                        Report(current->What, std::nullopt, current->Failures, false, CaughtProblem());
                     }
                 });
             }
 
-            watch->Timer.Stop();
-            watch->Timer.Start();
+            Arm(*watch, StuckCanvasWait);
         }
 
         bool Place(_In_ mux::DependencyObject const& parent, _In_ wgcx::CanvasControl const& stale, _In_ wgcx::CanvasControl const& fresh)
@@ -212,7 +421,7 @@ namespace themeengine
             return properties;
         }
 
-        void FocusWhenLoaded(_In_ wgcx::CanvasControl const& fresh)
+        void FocusWhenLoaded(_In_ wgcx::CanvasControl const& fresh, _In_ std::wstring what)
         {
             if (fresh.Focus(mux::FocusState::Programmatic))
             {
@@ -220,7 +429,7 @@ namespace themeengine
             }
 
             auto const token = std::make_shared<winrt::event_token>();
-            *token = fresh.Loaded([token](winrt::Windows::Foundation::IInspectable const& sender, mux::RoutedEventArgs const&) noexcept
+            *token = fresh.Loaded([token, what = std::move(what)](winrt::Windows::Foundation::IInspectable const& sender, mux::RoutedEventArgs const&) noexcept
             {
                 try
                 {
@@ -230,6 +439,7 @@ namespace themeengine
                 }
                 catch (...)
                 {
+                    Report(what, std::nullopt, 0, false, CaughtProblem());
                 }
             });
         }
@@ -332,7 +542,7 @@ namespace themeengine
     }
 
     _Use_decl_annotations_
-    void ObserveCanvasReplacements(std::function<void(std::wstring_view, bool)> observer)
+    void ObserveCanvasReplacements(std::function<void(CanvasReplacementReport const&)> observer)
     {
         ReplacementObserver() = std::move(observer);
     }
@@ -341,7 +551,7 @@ namespace themeengine
     void WatchCanvas(
         wgcx::CanvasControl const& canvas,
         std::wstring what,
-        std::function<void(wgcx::CanvasControl const&)> replace)
+        std::function<CanvasReplacement(wgcx::CanvasControl const&)> replace)
     {
         if (canvas == nullptr || !replace)
         {
@@ -353,9 +563,9 @@ namespace themeengine
         watch->What = std::move(what);
         watch->Replace = std::move(replace);
 
-        // The canvas keeps its handlers and they keep the watch, so the watch lasts as long as the
-        // canvas does. replace has to hold its owner weakly.
-        canvas.Loaded([watch](winrt::Windows::Foundation::IInspectable const& sender, mux::RoutedEventArgs const&) noexcept
+        // The canvas keeps its handlers and they keep the watch, until the watch ends and takes
+        // them off.
+        watch->LoadedToken = canvas.Loaded([watch](winrt::Windows::Foundation::IInspectable const& sender, mux::RoutedEventArgs const&) noexcept
         {
             try
             {
@@ -364,10 +574,11 @@ namespace themeengine
             }
             catch (...)
             {
+                Report(watch->What, std::nullopt, watch->Failures, false, CaughtProblem());
             }
         });
 
-        canvas.Unloaded([watch](winrt::Windows::Foundation::IInspectable const& sender, mux::RoutedEventArgs const&) noexcept
+        watch->UnloadedToken = canvas.Unloaded([watch](winrt::Windows::Foundation::IInspectable const& sender, mux::RoutedEventArgs const&) noexcept
         {
             try
             {
@@ -376,6 +587,7 @@ namespace themeengine
             }
             catch (...)
             {
+                Report(watch->What, std::nullopt, watch->Failures, false, CaughtProblem());
             }
         });
     }
@@ -400,24 +612,85 @@ namespace themeengine
             }
         }
 
-        // A tooltip can have only one owner.
-        if (auto const tip = mux::Controls::ToolTipService::GetToolTip(stale))
+        // A tooltip can have only one owner, so stale lets go of it first, and has it back if fresh
+        // can't take its place.
+        auto const tip = mux::Controls::ToolTipService::GetToolTip(stale);
+
+        if (tip != nullptr)
         {
             stale.ClearValue(mux::Controls::ToolTipService::ToolTipProperty());
-            mux::Controls::ToolTipService::SetToolTip(fresh, tip);
         }
 
-        if (!Place(stale.Parent(), stale, fresh) && !Place(mux::Media::VisualTreeHelper::GetParent(stale), stale, fresh))
+        bool placed{};
+
+        try
         {
+            placed = Place(stale.Parent(), stale, fresh) || Place(mux::Media::VisualTreeHelper::GetParent(stale), stale, fresh);
+        }
+        catch (...)
+        {
+            if (tip != nullptr)
+            {
+                mux::Controls::ToolTipService::SetToolTip(stale, tip);
+            }
+
+            throw;
+        }
+
+        if (!placed)
+        {
+            if (tip != nullptr)
+            {
+                mux::Controls::ToolTipService::SetToolTip(stale, tip);
+            }
+
             return false;
+        }
+
+        // fresh is in place, so nothing from here on undoes that or stops the caller holding it.
+        if (tip != nullptr)
+        {
+            try
+            {
+                mux::Controls::ToolTipService::SetToolTip(fresh, tip);
+            }
+            catch (...)
+            {
+                NoteProblem(L"tooltip");
+            }
+        }
+
+        try
+        {
+            stale.ReleasePointerCaptures();
+            stale.RemoveFromVisualTree();
+        }
+        catch (...)
+        {
+            NoteProblem(L"retire");
         }
 
         if (hadFocus)
         {
-            FocusWhenLoaded(fresh);
+            try
+            {
+                FocusWhenLoaded(fresh, Replacing() ? Replacing()->What : std::wstring{ L"canvas" });
+            }
+            catch (...)
+            {
+                NoteProblem(L"focus");
+            }
         }
 
-        fresh.Invalidate();
+        try
+        {
+            fresh.Invalidate();
+        }
+        catch (...)
+        {
+            NoteProblem(L"invalidate");
+        }
+
         return true;
     }
 }

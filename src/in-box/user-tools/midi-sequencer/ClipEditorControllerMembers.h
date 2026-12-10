@@ -443,9 +443,10 @@
         canvasXaml::CanvasControl MakeGeneratorCanvas(_In_ std::function<void(canvas::CanvasDrawingSession const&, float, float)> draw);
 
         // A generator panel's drawing that stops drawing while it's shown builds the panel again,
-        // where it was scrolled to.
+        // where it was scrolled to, with the words still being typed in its fields. False when the
+        // old drawings are still there.
         void WatchGeneratorCanvas(_In_ canvasXaml::CanvasControl const& canvas);
-        void RecoverGeneratorPanel() noexcept;
+        bool RecoverGeneratorPanel() noexcept;
 
         controls::Slider MakeGeneratorSlider(_In_ winrt::hstring const& name, _In_ double maximum, _In_ double value, _In_ controls::TextBlock const& readout, _In_ std::function<void(double)> commit);
 
@@ -841,6 +842,16 @@
         controls::TextBlock m_generatorFooter{ nullptr };
 
         std::vector<canvasXaml::CanvasControl> m_generatorCanvases{};
+
+        // The panel's text fields (BindGeneratorTextField), each with the text it last committed,
+        // so words that couldn't be committed yet survive the panel being built again.
+        struct GeneratorField
+        {
+            winrt::weak_ref<controls::TextBox> Box{};
+            std::shared_ptr<winrt::hstring> Kept{};
+        };
+
+        std::vector<GeneratorField> m_generatorFields{};
 
         std::vector<controls::Grid> m_ringRows{};
 

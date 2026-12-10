@@ -168,13 +168,18 @@ namespace winrt::midisequencer::implementation
             try
             {
                 auto const view = weak.get();
-                if (!view || stale != view->m_editorCanvas) { return; }
+                if (!view || view->m_retired || stale != view->m_editorCanvas) { return themeengine::CanvasReplacement::NotNeeded; }
+
+                // A new canvas would lose a drag on the notes, or a value being dragged.
+                if (view->InGesture()) { return themeengine::CanvasReplacement::Deferred; }
                 auto const fresh = view->MakeEditorCanvas();
-                if (!themeengine::ReplaceCanvas(stale, fresh)) { return; }
+                if (!themeengine::ReplaceCanvas(stale, fresh)) { return themeengine::CanvasReplacement::Failed; }
                 view->m_editorCanvas = fresh;
                 view->InvalidateEditor();
+                return themeengine::CanvasReplacement::Replaced;
             }
             MIDIAPP_CATCH_AND_LOG(L"Unable to replace a clip editor's canvas.")
+            return themeengine::CanvasReplacement::Failed;
         });
         return editorCanvas;
     }
@@ -421,6 +426,7 @@ namespace winrt::midisequencer::implementation
                 m_editorCanvas.RemoveFromVisualTree();
             }
             m_generatorCanvases.clear();
+            m_generatorFields.clear();
             m_fitGenerator = {};
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to release a clip editor pane.")
@@ -468,7 +474,9 @@ namespace winrt::midisequencer::implementation
     {
         auto const weak = WeakEditor();
         auto const field = winrt::make_weak(box);
-        auto const finish = [weak, field, commit = std::move(commit), kept = std::make_shared<winrt::hstring>(box.Text())]()
+        auto const kept = std::make_shared<winrt::hstring>(box.Text());
+        m_generatorFields.push_back(GeneratorField{ field, kept });
+        auto const finish = [weak, field, commit = std::move(commit), kept]()
         {
             try
             {
