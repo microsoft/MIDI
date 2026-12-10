@@ -564,6 +564,8 @@ Right-click a connection and select **Watch messages**, or select it and press *
 
 Under **Appearance and settings**, **High-resolution values** chooses how MIDI 2.0 velocity, pressure, controller, and pitch bend values appear. The default is **0-127 (two decimal places)**; you can choose **0-100% (two decimal places)** instead. Traffic windows, copied descriptions, traces, and live value readouts use this preference. MIDI 1.0 traffic rows keep their whole-number values. Controller numbers, note numbers, relative controller changes, and note attributes keep their own units. Raw hex, routed messages, saved patches, and the units you choose when editing a step do not change.
 
+**Default for these MIDI apps** sets the shared choice for Windows MIDI Glass, Windows MIDI Patchbay, and Windows MIDI Monitor. Under **In this app**, choose **Use default** or pick a format just for Patchbay. Changes apply here right away. Other open apps use a new shared default after you restart them.
+
 Right-click a step or an endpoint and select **Watch output** to watch all of its connections out at once. That window has a **Destination** column, so you can tell where each message went.
 
 - Open as many as you like. Each window has a number and a color, and its connection shows a dot with the same number. Click the dot to bring that window to the front.

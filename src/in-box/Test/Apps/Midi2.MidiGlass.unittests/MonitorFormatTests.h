@@ -38,6 +38,11 @@ public:
     TEST_METHOD(ARegisteredControllerNamesBothHalves);
     TEST_METHOD(APerNoteControllerNamesItsNote);
     TEST_METHOD(ANoteShowsItsAttribute);
+    TEST_METHOD(HighResolutionMessagesRespectBothDisplayScales);
+    TEST_METHOD(DisplayScalesLeaveOtherFieldsUnchanged);
+    TEST_METHOD(NormalizedReadoutsKeepTwoDecimalPlaces);
+    TEST_METHOD(AnAppOverrideWinsUntilItFollowsTheDefault);
+    TEST_METHOD(InvalidChoicesFallBackWithoutHidingTheirState);
 
     // ---- group and channel ----
 

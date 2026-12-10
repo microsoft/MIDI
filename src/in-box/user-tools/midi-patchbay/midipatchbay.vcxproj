@@ -145,6 +145,9 @@
     <ClInclude Include="..\midi-app-shared\MidiAppTelemetry.h" />
     <ClInclude Include="..\midi-app-shared\MiddleC.h" />
     <ClInclude Include="..\midi-app-shared\MiddleCPanel.h" />
+    <ClInclude Include="..\midi-app-shared\HighResolutionValue.h" />
+    <ClInclude Include="..\midi-app-shared\HighResolutionValuePanel.h" />
+    <ClInclude Include="..\midi-app-shared\HighResolutionValueSettings.h" />
     <ClInclude Include="..\midi-app-shared\MessageFilter.h" />
     <ClInclude Include="MessageText.h" />
     <ClInclude Include="MessageTransform.h" />
@@ -252,6 +255,10 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="..\midi-app-shared\MiddleCPanel.cpp" />
+    <ClCompile Include="..\midi-app-shared\HighResolutionValuePanel.cpp" />
+    <ClCompile Include="..\midi-app-shared\HighResolutionValueSettings.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="..\midi-app-shared\MessageFilter.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>

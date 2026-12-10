@@ -12,6 +12,7 @@
 #include "MonitorFormatTests.h"
 
 #include "MonitorFormat.h"
+#include "HighResolutionValueSettings.h"
 
 #include <vector>
 
@@ -21,11 +22,23 @@ using namespace WEX::TestExecution;
 
 namespace
 {
-    glass::FormattedMessage Describe(_In_ std::initializer_list<uint32_t> words)
+    glass::FormattedMessage Describe(
+        _In_ std::initializer_list<uint32_t> words,
+        _In_opt_ midiapp::HighResolutionValueFormatter formatter = nullptr)
     {
         std::vector<uint32_t> buffer{ words };
 
-        return glass::DescribeMessage(buffer.data(), static_cast<uint32_t>(buffer.size()));
+        return glass::DescribeMessage(buffer.data(), static_cast<uint32_t>(buffer.size()), formatter);
+    }
+
+    std::wstring SevenBit(_In_ uint32_t raw, _In_ uint32_t maximum)
+    {
+        return midiapp::FormatHighResolutionValue(raw, maximum, midiapp::ValueDisplayScale::SevenBit);
+    }
+
+    std::wstring Percent(_In_ uint32_t raw, _In_ uint32_t maximum)
+    {
+        return midiapp::FormatHighResolutionValue(raw, maximum, midiapp::ValueDisplayScale::Percent) + L"%";
     }
 }
 
@@ -132,6 +145,95 @@ void MonitorFormatTests::ANoteShowsItsAttribute()
     VERIFY_ARE_EQUAL(
         std::wstring{ L"Note off 60 = 0, attribute 03 ABCD" },
         Describe({ 0x40803C03, 0x0000ABCD }).Meaning);
+}
+
+void MonitorFormatTests::HighResolutionMessagesRespectBothDisplayScales()
+{
+    for (auto const first : { 0x40003C4Au, 0x40103CC8u, 0x40200509u, 0x40300509u,
+        0x40603C00u, 0x40A03C00u, 0x40B00800u, 0x40D00000u, 0x40E00000u })
+    {
+        VERIFY_IS_TRUE(Describe({ first, 0 }, SevenBit).Meaning.ends_with(L" = 0.00"));
+        VERIFY_IS_TRUE(Describe({ first, UINT32_MAX }, SevenBit).Meaning.ends_with(L" = 127.00"));
+        VERIFY_IS_TRUE(Describe({ first, 0x80040000 }, SevenBit).Meaning.ends_with(L" = 63.51"));
+        VERIFY_IS_TRUE(Describe({ first, 0 }, Percent).Meaning.ends_with(L" = 0.00%"));
+        VERIFY_IS_TRUE(Describe({ first, UINT32_MAX }, Percent).Meaning.ends_with(L" = 100.00%"));
+        VERIFY_IS_TRUE(Describe({ first, 0x80040000 }, Percent).Meaning.ends_with(L" = 50.01%"));
+    }
+
+    for (auto const first : { 0x40803C00u, 0x40903C00u })
+    {
+        VERIFY_IS_TRUE(Describe({ first, 0 }, SevenBit).Meaning.ends_with(L" = 0.00"));
+        VERIFY_IS_TRUE(Describe({ first, 0xFFFF0000 }, SevenBit).Meaning.ends_with(L" = 127.00"));
+        VERIFY_IS_TRUE(Describe({ first, 0x80000000 }, SevenBit).Meaning.ends_with(L" = 63.50"));
+        VERIFY_IS_TRUE(Describe({ first, 0 }, Percent).Meaning.ends_with(L" = 0.00%"));
+        VERIFY_IS_TRUE(Describe({ first, 0xFFFF0000 }, Percent).Meaning.ends_with(L" = 100.00%"));
+        VERIFY_IS_TRUE(Describe({ first, 0x80000000 }, Percent).Meaning.ends_with(L" = 50.00%"));
+    }
+}
+
+void MonitorFormatTests::DisplayScalesLeaveOtherFieldsUnchanged()
+{
+    for (auto const first : { 0x20803C00u, 0x20903C7Fu, 0x20A03C7Fu, 0x20B0077Fu,
+        0x20C00500u, 0x20D07F00u, 0x20E00040u, 0x40C00000u, 0x40400509u, 0x40500509u,
+        0x10FA0000u, 0x30060102u })
+    {
+        auto const original = Describe({ first, 0x05000000 });
+        for (auto const formatter : { SevenBit, Percent })
+        {
+            auto const formatted = Describe({ first, 0x05000000 }, formatter);
+            VERIFY_ARE_EQUAL(original.Meaning, formatted.Meaning);
+            VERIFY_ARE_EQUAL(original.Words, formatted.Words);
+            VERIFY_ARE_EQUAL(original.Channel, formatted.Channel);
+        }
+    }
+
+    VERIFY_ARE_EQUAL(std::wstring{ L"Note on 60 = 127.00, attribute 02 1234" },
+        Describe({ 0x40903C02, 0xFFFF1234 }, SevenBit).Meaning);
+    VERIFY_ARE_EQUAL(std::wstring{ L"Note on 60 = 100.00%, attribute 02 1234" },
+        Describe({ 0x40903C02, 0xFFFF1234 }, Percent).Meaning);
+}
+
+void MonitorFormatTests::NormalizedReadoutsKeepTwoDecimalPlaces()
+{
+    VERIFY_ARE_EQUAL(std::wstring{ L"0.00" }, midiapp::FormatValueFraction(0.0, midiapp::ValueDisplayScale::SevenBit));
+    VERIFY_ARE_EQUAL(std::wstring{ L"63.50" }, midiapp::FormatValueFraction(0.5, midiapp::ValueDisplayScale::SevenBit));
+    VERIFY_ARE_EQUAL(std::wstring{ L"127.00" }, midiapp::FormatValueFraction(1.0, midiapp::ValueDisplayScale::SevenBit));
+    VERIFY_ARE_EQUAL(std::wstring{ L"0.00" }, midiapp::FormatValueFraction(0.0, midiapp::ValueDisplayScale::Percent));
+    VERIFY_ARE_EQUAL(std::wstring{ L"50.00" }, midiapp::FormatValueFraction(0.5, midiapp::ValueDisplayScale::Percent));
+    VERIFY_ARE_EQUAL(std::wstring{ L"100.00" }, midiapp::FormatValueFraction(1.0, midiapp::ValueDisplayScale::Percent));
+}
+
+void MonitorFormatTests::AnAppOverrideWinsUntilItFollowsTheDefault()
+{
+    using namespace midiapp;
+    using namespace midiapp::valuedisplay;
+    Settings settings{};
+    settings.Default = { ValueState::Valid, ValueDisplayScale::Percent };
+    VERIFY_ARE_EQUAL(std::wstring{ L"50.00" }, FormatValueFraction(0.5, settings.EffectiveScale()));
+    settings.Override = { ValueState::Valid, ValueDisplayScale::SevenBit };
+    VERIFY_ARE_EQUAL(std::wstring{ L"63.50" }, FormatValueFraction(0.5, settings.EffectiveScale()));
+    settings.Default = { ValueState::Valid, ValueDisplayScale::SevenBit };
+    VERIFY_ARE_EQUAL(std::wstring{ L"63.50" }, FormatValueFraction(0.5, settings.EffectiveScale()));
+    settings.Default = { ValueState::Valid, ValueDisplayScale::Percent };
+    VERIFY_ARE_EQUAL(std::wstring{ L"63.50" }, FormatValueFraction(0.5, settings.EffectiveScale()));
+    settings.Override = {};
+    VERIFY_ARE_EQUAL(std::wstring{ L"50.00" }, FormatValueFraction(0.5, settings.EffectiveScale()));
+}
+
+void MonitorFormatTests::InvalidChoicesFallBackWithoutHidingTheirState()
+{
+    using namespace midiapp;
+    using namespace midiapp::valuedisplay;
+    Settings settings{};
+    settings.Default.State = ValueState::Invalid;
+    settings.Override.State = ValueState::Invalid;
+    VERIFY_ARE_EQUAL(std::wstring{ L"63.50" }, FormatValueFraction(0.5, settings.EffectiveScale()));
+    settings.Default = { ValueState::Valid, ValueDisplayScale::Percent };
+    VERIFY_ARE_EQUAL(std::wstring{ L"50.00" }, FormatValueFraction(0.5, settings.EffectiveScale()));
+    VERIFY_IS_TRUE(settings.Override.State == ValueState::Invalid);
+    settings.Default.State = ValueState::Invalid;
+    settings.Override = { ValueState::Valid, ValueDisplayScale::Percent };
+    VERIFY_ARE_EQUAL(std::wstring{ L"50.00" }, FormatValueFraction(0.5, settings.EffectiveScale()));
 }
 
 // ---- group and channel ----

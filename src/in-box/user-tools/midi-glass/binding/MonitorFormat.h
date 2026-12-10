@@ -12,6 +12,7 @@
 #include <sal.h>
 #include <cstdint>
 #include <string>
+#include "HighResolutionValue.h"
 
 namespace glass
 {
@@ -43,7 +44,8 @@ namespace glass
     // to FormatMessageW, and a function called that links against the wrong thing.
     FormattedMessage DescribeMessage(
         _In_reads_(wordCount) uint32_t const* words,
-        _In_ uint32_t wordCount) noexcept;
+        _In_ uint32_t wordCount,
+        _In_opt_ midiapp::HighResolutionValueFormatter valueFormatter = nullptr) noexcept;
 
     // The elapsed column: "+0.000", counted from the first row in the list.
     std::wstring FormatElapsed(_In_ uint64_t milliseconds) noexcept;

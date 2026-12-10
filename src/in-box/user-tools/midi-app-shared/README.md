@@ -83,6 +83,8 @@ To host the same list in a pane, keep a `shared_ptr<EventListWindow>` and call `
 
 **An `EndpointChoice` always carries the endpoint device id.** Code that acts on a picked endpoint uses the id, not the name, because two endpoints can have the same name and a name can change. An entry that isn't an endpoint, such as "None" or "Any device", is a `NamedChoice`. So is a saved device that isn't plugged in and was saved by name only, keyed by that name, because there's no id to give it. `AppendEndpointOrNamedChoice` picks the right one for you.
 
+`HighResolutionValue.h` formats unsigned high-resolution values as 0-127 or 0-100 with two decimal places. Apps add a localized percent suffix. `HighResolutionValueSettings` caches the shared `DefaultHighResolutionValueScale` under the per-user `Tools` key and an optional `OverrideHighResolutionValueScale` under the app's key. Both use 0 for 0-127 and 1 for percentage. A missing override follows the default; a missing default means 0-127. Invalid values remain marked for a warning in settings. `HighResolutionValuePanel` supplies the two pickers and save-error feedback used by Glass, Patchbay, and Monitor. Initialize the settings at startup and redraw readouts in the panel's change callback. Other running apps pick up a new shared default at their next start.
+
 ## What a consuming project has to do
 
 There is no `.props` file and no MSBuild import. Each app's `.vcxproj` lists these files with

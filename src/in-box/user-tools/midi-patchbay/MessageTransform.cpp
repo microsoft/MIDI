@@ -8,6 +8,7 @@
 // Pure: no precompiled header, so the unit tests compile this file exactly as it ships.
 
 #include "MessageTransform.h"
+#include "HighResolutionValue.h"
 
 #include <algorithm>
 #include <cmath>
@@ -533,13 +534,8 @@ namespace midipatchbay
     _Use_decl_annotations_
     std::wstring FormatHighResolutionValue(uint32_t raw, uint32_t maximum, ValueScale scale)
     {
-        if (maximum == 0 || raw > maximum)
-        {
-            throw std::invalid_argument("Invalid MIDI value range.");
-        }
-
-        auto const top = scale == ValueScale::Percent ? 100.0 : 127.0;
-        return std::format(L"{:.2f}", static_cast<double>(raw) / maximum * top);
+        return midiapp::FormatHighResolutionValue(raw, maximum, scale == ValueScale::Percent
+            ? midiapp::ValueDisplayScale::Percent : midiapp::ValueDisplayScale::SevenBit);
     }
 
     bool ValueShape::ChangesNothing() const noexcept
