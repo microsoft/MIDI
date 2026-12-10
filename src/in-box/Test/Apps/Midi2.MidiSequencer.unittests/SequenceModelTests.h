@@ -49,6 +49,7 @@ public:
     TEST_METHOD(CountsStopAtTheLimits);
     TEST_METHOD(AnotherResolutionIsScaled);
     TEST_METHOD(MessagesReadAndWriteAsText);
+    TEST_METHOD(TrackNotationRoundTrips);
 };
 
 class SequenceRenderTests : public WEX::TestClass<SequenceRenderTests>
