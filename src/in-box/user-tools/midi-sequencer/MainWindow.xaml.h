@@ -98,11 +98,14 @@ namespace commandkit::ui
 namespace settingskit::ui
 {
     class SettingsWindow;
+    class SettingsPage;
+    class CustomTab;
 }
 
 namespace midisequencer
 {
     class SequencerShortcutStore;
+    class SettingsStatePage;
 }
 
 namespace winrt::midisequencer::implementation
@@ -420,6 +423,14 @@ namespace winrt::midisequencer::implementation
         // settings.open: opens the Settings window, or brings it forward with its tree focused; while
         // the window already has the keys, closes it (SettingsWindow::Open with nothing given).
         seq::CommandResult ToggleShellSettings() noexcept;
+        // Opens the Settings window at one of its tabs, or brings it forward there with the tab's
+        // pane focused (MainWindowSettingsStatePages.cpp).
+        seq::CommandResult OpenShellSettingsTab(_In_z_ wchar_t const* tab) noexcept;
+        // Studio setup and Clock and sync: Settings pages drawn from the window's own state. Null
+        // for any other tab.
+        std::shared_ptr<settingskit::ui::CustomTab> MakeSettingsStatePage(_Inout_ settingskit::ui::SettingsPage& page);
+        // What those pages show may have changed: the devices, the sequence or the colors.
+        void CheckSettingsStatePages() noexcept;
         std::shared_ptr<seq::EditCommandContext const> CaptureEditing() const;
         seq::CommandContext CaptureEditCommandContext(_In_ seq::CommandContext context) const;
         winrt::fire_and_forget PrepareClipboardCommandContextAsync(_In_ seq::CommandContext context, _In_ std::function<void(seq::CommandContext)> complete);
@@ -1530,9 +1541,10 @@ namespace winrt::midisequencer::implementation
         void FreezeTrack(_In_ std::wstring const& trackId, _In_ bool frozen) noexcept;
         bool TrackFrozen(_In_ std::wstring const& trackId) const;
 
-        // ---- clock and sync (MainWindowClock.cpp) ----
-        void ShowClockDialog();
-        void ShowClockDialog(_In_ xaml::XamlRoot const& root, _In_ seq::CommandContext context, _In_ seq::CommandCompletion complete) noexcept;
+        // ---- clock and sync: a Settings page (MainWindowClock.cpp) ----
+        void ShowClockSettings();
+        std::shared_ptr<void> BuildClockSettingsPage(_In_ controls::StackPanel const& panel, _In_ std::function<void()> saved);
+        std::wstring ClockSettingsShows();
 
         // ---- what Windows MIDI Services says about each device (MainWindowDevices.cpp) ----
         void ShowDeviceDetails(_In_ seq::EndpointRef const& endpoint, _In_ xaml::FrameworkElement const& anchor) noexcept;
@@ -1553,9 +1565,12 @@ namespace winrt::midisequencer::implementation
         // The same for two saved endpoints that mean the same device here.
         std::wstring EndpointKeyOf(_In_ seq::EndpointRef const& endpoint) const;
 
-        // ---- what each device gets besides its notes (MainWindowStudio.cpp) ----
+        // ---- what each device gets besides its notes: a Settings page (MainWindowStudio.cpp) ----
         void ShowStudioSetup();
-        void ShowStudioSetup(_In_ xaml::XamlRoot const& root, _In_ seq::CommandContext context, _In_ seq::CommandCompletion complete) noexcept;
+        std::shared_ptr<void> BuildStudioSettingsPage(_In_ controls::StackPanel const& panel, _In_ std::function<void()> saved);
+        std::wstring StudioSettingsShows();
+        seq::StudioInputs StudioInputsNow();
+        std::vector<seq::StudioRow> StudioRowsNow();
 
         // ---- groups turned off in Studio setup (MainWindowPorts.cpp) ----
         std::vector<seq::PortSwitch> SavedPortSwitches() const;
@@ -1717,6 +1732,9 @@ namespace winrt::midisequencer::implementation
         std::shared_ptr<settingskit::ui::SettingsWindow> m_settingsWindow{};
         std::unique_ptr<seq::SequencerSettingsPages> m_sequencerSettingsPages{};
         int m_settingsWindowListener{};
+        // Studio setup and Clock and sync, once Settings has drawn them.
+        std::weak_ptr<seq::SettingsStatePage> m_studioSettingsPage{};
+        std::weak_ptr<seq::SettingsStatePage> m_clockSettingsPage{};
         bool m_syncingAlwaysOnTop{ false };
         seq::Sequence& m_doc{ m_document.Song };
         std::wstring& m_path{ m_document.Path };

@@ -1873,6 +1873,9 @@ namespace winrt::midisequencer::implementation
 
             // And its performance states (MainWindowPerformanceStates.cpp).
             UpdateStateViews();
+
+            // And Studio setup's and Clock and sync's pages, which list what it uses.
+            CheckSettingsStatePages();
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to hand the sequence to the engine.")
     }

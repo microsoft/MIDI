@@ -348,6 +348,9 @@ namespace midisequencer
         Dialog,
         Information,
         Settings,
+
+        // Opens Settings at one of the app's own pages (SettingsTabForCommand).
+        SettingsTab,
     };
 
     ShellCommandHandler ShellHandlerFor(_In_ ApplicationCommand operation) noexcept;
