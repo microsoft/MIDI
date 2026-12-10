@@ -369,6 +369,38 @@
     <value>{0} ({1})</value>
     <comment>A transport button's tip. {0} is what it does, such as Go to next bar; {1} is its keyboard shortcut, such as Num +.</comment>
   </data>
+  <data name="TransportTipPlayFormat" xml:space="preserve">
+    <value>Play ({0})</value>
+    <comment>The Play button's tip. {0} is its keyboard shortcut, such as Space.</comment>
+  </data>
+  <data name="TransportTipPlayNoKey" xml:space="preserve">
+    <value>Play</value>
+    <comment>The Play button's tip when no keyboard shortcut is assigned to it.</comment>
+  </data>
+  <data name="TransportTipStopFormat" xml:space="preserve">
+    <value>Stop ({0}). Select it again to go back to the start.</value>
+    <comment>The Stop button's tip. {0} is its keyboard shortcut, such as Num 0.</comment>
+  </data>
+  <data name="TransportTipStopNoKey" xml:space="preserve">
+    <value>Stop. Select it again to go back to the start.</value>
+    <comment>The Stop button's tip when no keyboard shortcut is assigned to it.</comment>
+  </data>
+  <data name="TransportTipRecordFormat" xml:space="preserve">
+    <value>Record on the armed tracks ({0})</value>
+    <comment>The Record button's tip. {0} is its keyboard shortcut, such as Num *.</comment>
+  </data>
+  <data name="TransportTipRecordNoKey" xml:space="preserve">
+    <value>Record on the armed tracks</value>
+    <comment>The Record button's tip when no keyboard shortcut is assigned to it.</comment>
+  </data>
+  <data name="TransportTipLoopFormat" xml:space="preserve">
+    <value>Loop ({0}). Drag along the ruler to set where.</value>
+    <comment>The Loop button's tip. {0} is its keyboard shortcut, such as Num /.</comment>
+  </data>
+  <data name="TransportTipLoopNoKey" xml:space="preserve">
+    <value>Loop. Drag along the ruler to set where.</value>
+    <comment>The Loop button's tip when no keyboard shortcut is assigned to it.</comment>
+  </data>
   <data name="RecordButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Record</value>
   </data>

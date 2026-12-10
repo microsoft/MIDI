@@ -286,7 +286,7 @@ void SequenceModelTests::GridStepsMoveThePlayhead()
     VERIFY_ARE_EQUAL(int64_t{ 3360 }, StepTick(meter, 3400, 0, false));
 }
 
-void SequenceModelTests::PlayStartsAtThePlayheadUnlessStopAtEndWouldStopIt()
+void SequenceModelTests::PlayStartsAtThePlayheadUnlessItWouldRunPastTheEnd()
 {
     // A 4-bar clip, as in #1390.
     PlayStartContext on{};
@@ -305,10 +305,19 @@ void SequenceModelTests::PlayStartsAtThePlayheadUnlessStopAtEndWouldStopIt()
     VERIFY_ARE_EQUAL(Bar * 3, PlayStartTick(Bar * 3, on));
     VERIFY_ARE_EQUAL(Bar * 4 - 1, PlayStartTick(Bar * 4 - 1, on));
 
-    // At the end or past it, playback would stop at once, so it starts over.
+    // At the end or past it, it starts over, so playback doesn't run on past the end.
     VERIFY_ARE_EQUAL(int64_t{ 0 }, PlayStartTick(Bar * 4, on));
     VERIFY_ARE_EQUAL(int64_t{ 0 }, PlayStartTick(Bar * 4 + 97, on));
     VERIFY_ARE_EQUAL(int64_t{ 0 }, PlayStartTick(Bar * 40, on));
+
+    // Following another clock, Play is refused, so the playhead stays wherever it is.
+    auto following = on;
+    following.Following = true;
+    VERIFY_ARE_EQUAL(Bar * 4, PlayStartTick(Bar * 4, following));
+    VERIFY_ARE_EQUAL(Bar * 4 + 97, PlayStartTick(Bar * 4 + 97, following));
+    VERIFY_ARE_EQUAL(Bar * 3, PlayStartTick(Bar * 3, following));
+    following.StopAtEnd = false;
+    VERIFY_ARE_EQUAL(Bar * 4 + 97, PlayStartTick(Bar * 4 + 97, following));
 
     // A song with no clips has no end to stop at, and a negative playhead is the start.
     auto empty = on;

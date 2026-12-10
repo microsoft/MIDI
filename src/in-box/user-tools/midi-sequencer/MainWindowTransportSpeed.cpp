@@ -81,12 +81,13 @@ namespace winrt::midisequencer::implementation
     {
         try
         {
-            if (m_closing || m_engine == nullptr)
+            if (m_closing)
             {
                 return;
             }
 
-            auto const scale = m_engine->IsFollowing() ? seq::TempoScale::Normal : m_engine->LiveTempoState().Scale;
+            // Before MIDI is ready the speed is normal.
+            auto const scale = m_engine == nullptr || m_engine->IsFollowing() ? seq::TempoScale::Normal : m_engine->LiveTempoState().Scale;
             auto const words = SpeedWords(scale);
 
             if (SpeedButtonText().Text() != words)

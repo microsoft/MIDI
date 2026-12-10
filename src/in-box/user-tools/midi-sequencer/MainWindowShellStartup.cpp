@@ -29,6 +29,7 @@ namespace winrt::midisequencer::implementation
             if (!result.IsDone()) { return result; }
             RetireLegacyAccelerators();
             RefreshTransportShortcutTips();
+            UpdateSpeedDisplay();
             m_shellStarted = true;
             UpdateTitle();
             return seq::CommandDone();

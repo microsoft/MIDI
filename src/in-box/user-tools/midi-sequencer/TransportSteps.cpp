@@ -164,6 +164,12 @@ namespace midisequencer
     _Use_decl_annotations_
     int64_t PlayStartTick(int64_t position, PlayStartContext const& context) noexcept
     {
+        // Play is refused: nothing starts, so nothing moves.
+        if (context.Following)
+        {
+            return position;
+        }
+
         position = std::max<int64_t>(0, position);
 
         if (!context.StopAtEnd || context.ClipsLaunched || context.SongEnd <= 0 || position < context.SongEnd)

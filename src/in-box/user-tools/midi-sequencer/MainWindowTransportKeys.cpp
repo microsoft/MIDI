@@ -78,8 +78,9 @@ namespace winrt::midisequencer::implementation
         InvokeApplicationCommand(L"transport.goToSongEnd", commandkit::Source::Button);
     }
 
-    // Each button's tip names what it does and the first key now assigned to its command, which
-    // changes when a person changes the keyboard shortcuts.
+    // Each transport button's tip names what it does and the first key now assigned to its command,
+    // which changes when a person changes the keyboard shortcuts. The four buttons that only have
+    // a name put it in a shared format; Play, Stop, Record and Loop have a sentence of their own.
     void MainWindow::RefreshTransportShortcutTips() noexcept
     {
         try
@@ -95,10 +96,23 @@ namespace winrt::midisequencer::implementation
                 controls::ToolTipService::SetToolTip(button, winrt::box_value(text));
             };
 
+            auto const sentence = [this](xaml::FrameworkElement const& button, wchar_t const* id, wchar_t const* withKey, wchar_t const* withoutKey)
+            {
+                auto const keys = m_commandRegistry.Effective(id);
+                auto const text = keys.empty() ? res::GetString(withoutKey) :
+                    res::FormatString(withKey, commandkit::DisplayText(keys.front()));
+                controls::ToolTipService::SetToolTip(button, winrt::box_value(text));
+            };
+
             tip(GoToStartButton(), L"transport.goToStart", L"CommandNameGoToStart");
             tip(PreviousBarButton(), L"transport.stepBarBack", L"CommandNameStepBarBack");
             tip(NextBarButton(), L"transport.stepBarForward", L"CommandNameStepBarForward");
             tip(GoToEndButton(), L"transport.goToSongEnd", L"CommandNameGoToSongEnd");
+
+            sentence(PlayButton(), L"transport.playStop", L"TransportTipPlayFormat", L"TransportTipPlayNoKey");
+            sentence(StopButton(), L"transport.stop", L"TransportTipStopFormat", L"TransportTipStopNoKey");
+            sentence(RecordButton(), L"record.record", L"TransportTipRecordFormat", L"TransportTipRecordNoKey");
+            sentence(LoopToggle(), L"tempo.loop", L"TransportTipLoopFormat", L"TransportTipLoopNoKey");
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to show the transport buttons' keys.")
     }

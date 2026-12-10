@@ -30,7 +30,7 @@ public:
     TEST_METHOD(BarStepsFollowTheMeter);
     TEST_METHOD(GridStepsMoveThePlayhead);
     TEST_METHOD(TypedPositionsFollowTheMeter);
-    TEST_METHOD(PlayStartsAtThePlayheadUnlessStopAtEndWouldStopIt);
+    TEST_METHOD(PlayStartsAtThePlayheadUnlessItWouldRunPastTheEnd);
     TEST_METHOD(EventCountsFollowLoopsAndCuts);
 };
 

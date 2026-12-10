@@ -895,7 +895,7 @@
                 <Button x:Name="SpeedButton" x:Uid="SpeedButton" Style="{StaticResource SmallButtonStyle}" Click="OnSpeedClick">
                     <StackPanel Orientation="Horizontal" Spacing="6">
                         <FontIcon Glyph="&#xEC4A;" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                        <TextBlock x:Name="SpeedButtonText" MinWidth="34" TextAlignment="Right" Text="100%" />
+                        <TextBlock x:Name="SpeedButtonText" MinWidth="34" TextAlignment="Right" />
                     </StackPanel>
                 </Button>
 

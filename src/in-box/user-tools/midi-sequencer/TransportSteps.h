@@ -57,12 +57,17 @@ namespace midisequencer
         bool LoopOn{ false };
         int64_t LoopStart{ 0 };
         int64_t LoopEnd{ 0 };
+
+        // Another device's clock is followed. That device starts playback, so Play is refused and
+        // the playhead stays where it is.
+        bool Following{ false };
     };
 
     // Where Play starts from a playhead at the tick. Always at the playhead, unless Stop at the
-    // end of the song is on and the playhead is at or past the end: then playback would stop the
-    // moment it began, so it starts again from the beginning instead. It starts at the playhead
-    // where the stop wouldn't happen: with a launched clip playing, or with the loop on and the
-    // playhead before its end, where playback goes round the loop.
+    // end of the song is on and the playhead is at or past the end: then it starts again from the
+    // beginning, so playback doesn't run on past the end. It starts at the playhead where the
+    // song's end doesn't stop it: with a launched clip playing, or with the loop on and the
+    // playhead before its end, where playback goes round the loop. Following another clock, Play
+    // is refused, so the playhead is left alone.
     int64_t PlayStartTick(_In_ int64_t position, _In_ PlayStartContext const& context) noexcept;
 }

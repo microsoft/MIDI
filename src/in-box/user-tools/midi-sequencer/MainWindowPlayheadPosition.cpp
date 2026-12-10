@@ -391,6 +391,9 @@ namespace winrt::midisequencer::implementation
             context.LoopStart = m_loopStart;
             context.LoopEnd = m_loopEnd;
 
+            // Following another clock, Play only says that clock starts playback (Play), so it
+            // must not move the playhead first. Before MIDI is ready the setting is the answer.
+            context.Following = seq::AppSettings::Current().FollowClock().IsOn() || (m_engine != nullptr && m_engine->IsFollowing());
             auto const start = seq::PlayStartTick(m_position, context);
 
             // Going back to the start brings it into view, the way Home does.
