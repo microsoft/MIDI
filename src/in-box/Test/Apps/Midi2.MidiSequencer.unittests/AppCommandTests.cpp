@@ -1498,9 +1498,9 @@ void AppCommandTests::DocumentedKeysUseOnlyEffectiveBindings()
     Binding const keys[]{
         { L"transport.goToStart", { 0x24, commandkit::None }, ApplicationCommand::GoToStart },
         { L"transport.goToSongEnd", { 0x23, commandkit::None }, ApplicationCommand::GoToSongEnd },
-        { L"transport.stepBarBack", { 0x21, commandkit::None }, ApplicationCommand::StepBarBack },
-        { L"transport.stepBarForward", { 0x22, commandkit::None }, ApplicationCommand::StepBarForward },
-        { L"tempo.loop", { 'L', commandkit::None }, ApplicationCommand::SetLoop },
+        { L"transport.stepBarBack", { 0x6d, commandkit::None }, ApplicationCommand::StepBarBack },
+        { L"transport.stepBarForward", { 0x6b, commandkit::None }, ApplicationCommand::StepBarForward },
+        { L"tempo.loop", { 0x6f, commandkit::None }, ApplicationCommand::SetLoop },
         { L"tempo.tapTempo", { 'T', commandkit::None }, ApplicationCommand::TapTempo },
         { L"transport.positionDisplay", { 'G', commandkit::Ctrl }, ApplicationCommand::ShowPositionEntry },
         { L"track.addTrack", { 'T', commandkit::Ctrl }, ApplicationCommand::AddTrack },
