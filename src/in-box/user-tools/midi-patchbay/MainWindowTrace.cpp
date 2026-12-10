@@ -99,7 +99,7 @@ namespace winrt::midipatchbay::implementation
             auto const name = patchbay::DescribeChannelVoiceStatus(status);
             auto const channel = static_cast<int32_t>((message.Words[0] >> 16) & 0x0F) + 1;
 
-            auto const seven = [&message](patchbay::MessagePart part)
+            auto const value = [&message](patchbay::MessagePart part)
                 {
                     return patchbay::DescribeLogicValue(PartOf(message, part), patchbay::LogicUnit::Value, patchbay::ValueScale::SevenBit);
                 };
@@ -115,19 +115,25 @@ namespace winrt::midipatchbay::implementation
             case 0x9:
                 return resources::FormatString(L"TraceNoteFormat", name,
                     patchbay::DescribeNote(static_cast<uint8_t>(whole(patchbay::MessagePart::Note) & 0x7F)),
-                    seven(patchbay::MessagePart::Velocity), channel);
+                    value(patchbay::MessagePart::Velocity), channel);
 
             case 0xB:
                 return resources::FormatString(L"TraceControlFormat", name,
-                    whole(patchbay::MessagePart::ControllerNumber), seven(patchbay::MessagePart::ControllerValue), channel);
+                    whole(patchbay::MessagePart::ControllerNumber), value(patchbay::MessagePart::ControllerValue), channel);
 
             case 0xC:
                 return resources::FormatString(L"TraceNumberFormat", name, whole(patchbay::MessagePart::Program), channel);
 
             case 0xD:
-                return resources::FormatString(L"TraceNumberFormat", name, seven(patchbay::MessagePart::Pressure), channel);
+                return resources::FormatString(L"TraceNumberFormat", name, value(patchbay::MessagePart::Pressure), channel);
 
             case 0xE:
+                if (type == 0x4 && message.WordCount >= 2)
+                {
+                    return resources::FormatString(L"TraceNumberFormat", name,
+                        patchbay::DescribeHighResolutionValue(message.Words[1], UINT32_MAX), channel);
+                }
+
                 return resources::FormatString(L"TraceNumberFormat", name,
                     patchbay::FieldValueOf(PartOf(message, patchbay::MessagePart::PitchBend), 14), channel);
 

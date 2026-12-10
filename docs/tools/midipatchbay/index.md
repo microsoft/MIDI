@@ -560,7 +560,9 @@ A trace doesn't run generators, and it doesn't wait for a message throttler. Wha
 
 ### Watching a connection
 
-Right-click a connection and select **Watch messages**, or select it and press **Ctrl+M**. A small window opens and lists every message that goes along that connection, as it goes. It shows the time, the message in hex with its name, and a description of it, the same way [MIDI Monitor]({{ site.baseurl }}/tools/midi2monitor/) does. Messages from **Trace messages…** show up there too, marked **Test**, so you can watch a test without a device plugged in.
+Right-click a connection and select **Watch messages**, or select it and press **Ctrl+M**. A small window opens and lists every message that goes along that connection, as it goes. It shows the time, the message in hex with its name, its channel (1–16) for channel voice messages, and a description. Messages from **Trace messages…** show up there too, marked **Test**, so you can watch a test without a device plugged in.
+
+Under **Appearance and settings**, **High-resolution values** chooses how MIDI 2.0 velocity, pressure, controller, and pitch bend values appear. The default is **0-127 (two decimal places)**; you can choose **0-100% (two decimal places)** instead. Traffic windows, copied descriptions, traces, and live value readouts use this preference. MIDI 1.0 traffic rows keep their whole-number values. Controller numbers, note numbers, relative controller changes, and note attributes keep their own units. Raw hex, routed messages, saved patches, and the units you choose when editing a step do not change.
 
 Right-click a step or an endpoint and select **Watch output** to watch all of its connections out at once. That window has a **Destination** column, so you can tell where each message went.
 

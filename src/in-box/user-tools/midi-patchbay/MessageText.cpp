@@ -7,6 +7,7 @@
 
 #include "pch.h"
 #include "MessageText.h"
+#include "AppSettings.h"
 #include "MiddleC.h"
 #include "StringResources.h"
 
@@ -212,6 +213,16 @@ namespace midipatchbay
         case 0xFF: return resources::GetString(L"SystemReset");
         default: return resources::FormatString(L"SystemReservedFormat", status);
         }
+    }
+
+    _Use_decl_annotations_
+    std::wstring DescribeHighResolutionValue(uint32_t raw, uint32_t maximum)
+    {
+        auto const scale = AppSettings::Current().HighResolutionValueScale();
+        auto const text = FormatHighResolutionValue(raw, maximum, scale);
+        return scale == ValueScale::Percent
+            ? std::wstring{ resources::FormatString(L"HighResolutionPercentFormat", text) }
+            : text;
     }
 
     namespace
@@ -1824,6 +1835,16 @@ namespace midipatchbay
         if (!value.HasValue)
         {
             return resources::GetString(L"LogicValueEmpty");
+        }
+
+        if (unit == LogicUnit::Value && value.Range > SevenBitRange)
+        {
+            try
+            {
+                return winrt::hstring{ DescribeHighResolutionValue(value.Raw, value.Range) };
+            }
+            MIDIAPP_CATCH_AND_LOG(L"Unable to format a high-resolution value.")
+            return {};
         }
 
         return DescribeUnitNumber(ValueInUnit(value, unit), unit, scale, true);

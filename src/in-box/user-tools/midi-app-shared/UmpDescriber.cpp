@@ -253,7 +253,11 @@ namespace midiapp
             }
         }
 
-        void DecodeMidi2ChannelVoiceMessage(_In_ std::array<uint32_t, 4> const& words, _In_ UmpDescriptionLabels const& labels, _Inout_ UmpDescription& result)
+        void DecodeMidi2ChannelVoiceMessage(
+            _In_ std::array<uint32_t, 4> const& words,
+            _In_ UmpDescriptionLabels const& labels,
+            _Inout_ UmpDescription& result,
+            _In_opt_ UmpValueFormatter formatValue)
         {
 
             auto const status = midi2msg::MidiMessageHelper::GetStatusFromMidi2ChannelVoiceMessageFirstWord(words[0]);
@@ -261,13 +265,24 @@ namespace midiapp
             auto const index2 = static_cast<uint8_t>(words[0] & 0xFF);
             auto const word1 = words[1];
 
+            auto const value = [formatValue](uint32_t raw, uint32_t maximum = UINT32_MAX)
+                {
+                    return formatValue == nullptr ? std::format(L"{}", raw) : formatValue(raw, maximum);
+                };
+            auto const bend = [formatValue, word1, &value]()
+                {
+                    return formatValue == nullptr
+                        ? std::format(L"{} ({:+})", word1, static_cast<int64_t>(word1) - 0x80000000LL)
+                        : value(word1);
+                };
+
             switch (status)
             {
             case midi2msg::Midi2ChannelVoiceMessageStatus::NoteOff:
             case midi2msg::Midi2ChannelVoiceMessageStatus::NoteOn:
             {
                 AppendField(result, labels.Note, FormatNote(index1 & 0x7F));
-                AppendField(result, labels.Velocity, std::format(L"{}", static_cast<uint16_t>(word1 >> 16)));
+                AppendField(result, labels.Velocity, value(word1 >> 16, UINT16_MAX));
 
                 if (index2 != 0)
                 {
@@ -279,16 +294,16 @@ namespace midiapp
 
             case midi2msg::Midi2ChannelVoiceMessageStatus::PolyPressure:
                 AppendField(result, labels.Note, FormatNote(index1 & 0x7F));
-                AppendField(result, labels.Pressure, std::format(L"{}", word1));
+                AppendField(result, labels.Pressure, value(word1));
                 break;
 
             case midi2msg::Midi2ChannelVoiceMessageStatus::ChannelPressure:
-                AppendField(result, labels.Pressure, std::format(L"{}", word1));
+                AppendField(result, labels.Pressure, value(word1));
                 break;
 
             case midi2msg::Midi2ChannelVoiceMessageStatus::ControlChange:
                 AppendField(result, labels.Controller, FormatController(index1 & 0x7F));
-                AppendField(result, labels.Value, std::format(L"{}", word1));
+                AppendField(result, labels.Value, value(word1));
                 break;
 
             case midi2msg::Midi2ChannelVoiceMessageStatus::ProgramChange:
@@ -306,21 +321,19 @@ namespace midiapp
             }
 
             case midi2msg::Midi2ChannelVoiceMessageStatus::PitchBend:
-                AppendField(result, labels.Bend,
-                    std::format(L"{} ({:+})", word1, static_cast<int64_t>(word1) - 0x80000000LL));
+                AppendField(result, labels.Bend, bend());
                 break;
 
             case midi2msg::Midi2ChannelVoiceMessageStatus::PerNotePitchBend:
                 AppendField(result, labels.Note, FormatNote(index1 & 0x7F));
-                AppendField(result, labels.Bend,
-                    std::format(L"{} ({:+})", word1, static_cast<int64_t>(word1) - 0x80000000LL));
+                AppendField(result, labels.Bend, bend());
                 break;
 
             case midi2msg::Midi2ChannelVoiceMessageStatus::RegisteredPerNoteController:
             case midi2msg::Midi2ChannelVoiceMessageStatus::AssignablePerNoteController:
                 AppendField(result, labels.Note, FormatNote(index1 & 0x7F));
                 AppendField(result, labels.Index, std::format(L"{}", index2));
-                AppendField(result, labels.Value, std::format(L"{}", word1));
+                AppendField(result, labels.Value, value(word1));
                 break;
 
             case midi2msg::Midi2ChannelVoiceMessageStatus::PerNoteManagement:
@@ -330,6 +343,11 @@ namespace midiapp
 
             case midi2msg::Midi2ChannelVoiceMessageStatus::RegisteredController:
             case midi2msg::Midi2ChannelVoiceMessageStatus::AssignableController:
+                AppendField(result, labels.Bank, std::format(L"{}", index1 & 0x7F));
+                AppendField(result, labels.Index, std::format(L"{}", index2 & 0x7F));
+                AppendField(result, labels.Value, value(word1));
+                break;
+
             case midi2msg::Midi2ChannelVoiceMessageStatus::RelativeRegisteredController:
             case midi2msg::Midi2ChannelVoiceMessageStatus::RelativeAssignableController:
                 AppendField(result, labels.Bank, std::format(L"{}", index1 & 0x7F));
@@ -512,7 +530,11 @@ namespace midiapp
     }
 
     _Use_decl_annotations_
-    UmpDescription DescribeUmp(std::array<uint32_t, 4> const& words, uint8_t wordCount, UmpDescriptionLabels const& labels) noexcept
+    UmpDescription DescribeUmp(
+        std::array<uint32_t, 4> const& words,
+        uint8_t wordCount,
+        UmpDescriptionLabels const& labels,
+        UmpValueFormatter formatValue) noexcept
     {
         UmpDescription fields{};
 
@@ -538,7 +560,7 @@ namespace midiapp
                 DecodeData64Message(words, labels, fields);
                 break;
             case 0x4:
-                DecodeMidi2ChannelVoiceMessage(words, labels, fields);
+                DecodeMidi2ChannelVoiceMessage(words, labels, fields, formatValue);
                 break;
             case 0x5:
                 DecodeData128Message(words, labels, fields);

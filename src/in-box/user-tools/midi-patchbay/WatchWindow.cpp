@@ -9,6 +9,7 @@
 #include "WatchWindow.h"
 
 #include "AppSettings.h"
+#include "MessageText.h"
 #include "PatchModel.h"
 #include "RouteEngine.h"
 #include "StringResources.h"
@@ -25,7 +26,7 @@ namespace midipatchbay
 {
     namespace
     {
-        constexpr double DefaultWidth = 560.0;
+        constexpr double DefaultWidth = 800.0;
         constexpr double DefaultHeight = 420.0;
 
         // Each new window sits a little further down and left, so they don't hide each other.
@@ -176,12 +177,14 @@ namespace midipatchbay
           <ColumnDefinition Width="96" />
           <ColumnDefinition Width="0" />
           <ColumnDefinition Width="200" />
+          <ColumnDefinition Width="64" />
           <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
         <TextBlock x:Name="HeaderTime" Grid.Column="0" FontSize="12" FontWeight="SemiBold" />
         <TextBlock x:Name="HeaderDestination" Grid.Column="1" FontSize="12" FontWeight="SemiBold" />
         <TextBlock x:Name="HeaderMessage" Grid.Column="2" FontSize="12" FontWeight="SemiBold" />
-        <TextBlock x:Name="HeaderDetails" Grid.Column="3" FontSize="12" FontWeight="SemiBold" />
+        <TextBlock x:Name="HeaderChannel" Grid.Column="3" FontSize="12" FontWeight="SemiBold" />
+        <TextBlock x:Name="HeaderDetails" Grid.Column="4" FontSize="12" FontWeight="SemiBold" />
       </Grid>
       <ListView x:Name="Messages" Grid.Row="1" SelectionMode="None" IsItemClickEnabled="False">
         <ListView.ItemContainerStyle>
@@ -198,6 +201,7 @@ namespace midipatchbay
                 <ColumnDefinition Width="96" />
                 <ColumnDefinition Width="0" />
                 <ColumnDefinition Width="200" />
+                <ColumnDefinition Width="64" />
                 <ColumnDefinition Width="*" />
               </Grid.ColumnDefinitions>
               <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
@@ -214,7 +218,8 @@ namespace midipatchbay
                   <TextBlock FontSize="10" FontWeight="SemiBold" Foreground="Black" />
                 </Border>
               </StackPanel>
-              <TextBlock Grid.Column="3" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+              <TextBlock Grid.Column="3" FontSize="12" VerticalAlignment="Center" />
+              <TextBlock Grid.Column="4" FontSize="12" VerticalAlignment="Center" TextWrapping="Wrap" />
             </Grid>
           </DataTemplate>
         </ListView.ItemTemplate>
@@ -525,6 +530,7 @@ namespace midipatchbay
             find(L"HeaderTime").as<controls::TextBlock>().Text(resources::GetString(L"WatchColumnTime"));
             find(L"HeaderDestination").as<controls::TextBlock>().Text(resources::GetString(L"WatchColumnDestination"));
             find(L"HeaderMessage").as<controls::TextBlock>().Text(resources::GetString(L"WatchColumnMessage"));
+            find(L"HeaderChannel").as<controls::TextBlock>().Text(resources::GetString(L"WatchColumnChannel"));
             find(L"HeaderDetails").as<controls::TextBlock>().Text(resources::GetString(L"WatchColumnDetails"));
 
             // Watching a single connection, the Source and Destination line already says where everything goes.
@@ -1017,6 +1023,20 @@ namespace midipatchbay
                 return;
             }
 
+            auto const scale = AppSettings::Current().HighResolutionValueScale();
+            if (m_valueScale != scale)
+            {
+                m_valueScale = scale;
+                auto const scroller = ListScroller();
+                auto const offset = scroller == nullptr ? 0.0 : scroller.VerticalOffset();
+                m_list.ItemsSource(nullptr);
+                m_list.ItemsSource(m_items);
+                if (scroller != nullptr)
+                {
+                    scroller.ChangeView(nullptr, foundation::IReference<double>{ offset }, nullptr, true);
+                }
+            }
+
             size_t taken{ 0 };
 
             while (taken < MostPerTick)
@@ -1346,7 +1366,7 @@ namespace midipatchbay
             auto const sequence = winrt::unbox_value_or<uint64_t>(args.Item(), 0);
             auto const* row = m_history.Find(sequence);
 
-            if (root == nullptr || row == nullptr || root.Children().Size() < 4)
+            if (root == nullptr || row == nullptr || root.Children().Size() < 5)
             {
                 return;
             }
@@ -1379,9 +1399,16 @@ namespace midipatchbay
             chiclet.Background(media::SolidColorBrush{ ChicletColors[colorIndex] });
             chiclet.Child().as<controls::TextBlock>().Text(midiapp::UmpDisplayName(message.Words[0]));
 
+            auto const channel = WatchedChannel(message);
+            auto const channelText = children.GetAt(3).as<controls::TextBlock>();
+            channelText.Text(channel.has_value()
+                ? winrt::to_hstring(*channel) : winrt::hstring{});
+            xaml::Automation::AutomationProperties::SetName(channelText, channel.has_value()
+                ? resources::FormatString(L"WatchChannelFormat", static_cast<int>(*channel)) : winrt::hstring{});
+
             // Details, with the values in the accent color
-            auto const details = children.GetAt(3).as<controls::TextBlock>();
-            auto const description = midiapp::DescribeUmp(message.Words, message.WordCount, Labels());
+            auto const details = children.GetAt(4).as<controls::TextBlock>();
+            auto const description = midiapp::DescribeUmp(message.Words, message.WordCount, Labels(), DescribeHighResolutionValue);
             auto const valueBrush = m_valueBrushSource == nullptr ? nullptr : m_valueBrushSource.Background();
 
             details.Inlines().Clear();
@@ -1430,7 +1457,13 @@ namespace midipatchbay
         text += L'\t';
         text += midiapp::UmpDisplayName(message.Words[0]);
 
-        auto const details = midiapp::DescribeUmp(message.Words, message.WordCount, Labels()).ToDisplayString();
+        if (auto const channel = WatchedChannel(message))
+        {
+            text += L'\t';
+            text += resources::FormatString(L"WatchChannelFormat", static_cast<int>(*channel));
+        }
+
+        auto const details = midiapp::DescribeUmp(message.Words, message.WordCount, Labels(), DescribeHighResolutionValue).ToDisplayString();
 
         if (!details.empty())
         {

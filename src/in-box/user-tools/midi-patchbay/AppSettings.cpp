@@ -24,6 +24,7 @@ namespace midipatchbay
         constexpr wchar_t ValueShowAssistant[] = L"ShowAssistant";
         constexpr wchar_t ValueShowAllFonts[] = L"ShowAllFonts";
         constexpr wchar_t ValueLibraryShowsList[] = L"LibraryShowsList";
+        constexpr wchar_t ValueHighResolutionScale[] = L"HighResolutionValueScale";
 
         constexpr wchar_t ValueEditorX[] = L"EditorWindowX";
         constexpr wchar_t ValueEditorY[] = L"EditorWindowY";
@@ -90,6 +91,8 @@ namespace midipatchbay
         m_showAssistant = ReadDword(ValueShowAssistant, 1) != 0;
         m_showAllFonts = ReadDword(ValueShowAllFonts, 0) != 0;
         m_libraryShowsList = ReadDword(ValueLibraryShowsList, 0) != 0;
+        m_highResolutionValueScale = ReadDword(ValueHighResolutionScale, 0) == 1
+            ? ValueScale::Percent : ValueScale::SevenBit;
 
         m_editorPlacement.X = static_cast<int32_t>(ReadDword(ValueEditorX, 0));
         m_editorPlacement.Y = static_cast<int32_t>(ReadDword(ValueEditorY, 0));
@@ -103,6 +106,13 @@ namespace midipatchbay
 
         m_editorPaletteWidth = static_cast<int32_t>(ReadDword(ValueEditorPaletteWidth, 0));
         m_editorInspectorWidth = static_cast<int32_t>(ReadDword(ValueEditorInspectorWidth, 0));
+    }
+
+    _Use_decl_annotations_
+    void AppSettings::HighResolutionValueScale(ValueScale value) noexcept
+    {
+        m_highResolutionValueScale = value;
+        WriteDword(ValueHighResolutionScale, value == ValueScale::Percent ? 1u : 0u);
     }
 
     _Use_decl_annotations_

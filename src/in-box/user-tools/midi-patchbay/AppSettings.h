@@ -8,6 +8,7 @@
 #pragma once
 
 #include "MidiAppSettings.h"
+#include "MessageTransform.h"
 
 namespace midipatchbay
 {
@@ -61,6 +62,9 @@ namespace midipatchbay
         bool ShowAllFonts() const noexcept { return m_showAllFonts; }
         void ShowAllFonts(_In_ bool value) noexcept;
 
+        ValueScale HighResolutionValueScale() const noexcept { return m_highResolutionValueScale; }
+        void HighResolutionValueScale(_In_ ValueScale value) noexcept;
+
         // Whether the library shows the patches as a list rather than as tiles.
         bool LibraryShowsList() const noexcept { return m_libraryShowsList; }
         void LibraryShowsList(_In_ bool value) noexcept;
@@ -92,6 +96,7 @@ namespace midipatchbay
         bool m_showAssistant{ true };
         bool m_showAllFonts{ false };
         bool m_libraryShowsList{ false };
+        ValueScale m_highResolutionValueScale{ ValueScale::SevenBit };
 
         WindowPlacementInfo m_editorPlacement{};
         int32_t m_editorPaletteWidth{ 0 };

@@ -11,6 +11,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <format>
+#include <stdexcept>
 
 namespace midipatchbay
 {
@@ -526,6 +528,18 @@ namespace midipatchbay
         }
 
         return std::clamp(static_cast<int32_t>(std::lround(value * 100.0)), 0, FullScaleHundredths);
+    }
+
+    _Use_decl_annotations_
+    std::wstring FormatHighResolutionValue(uint32_t raw, uint32_t maximum, ValueScale scale)
+    {
+        if (maximum == 0 || raw > maximum)
+        {
+            throw std::invalid_argument("Invalid MIDI value range.");
+        }
+
+        auto const top = scale == ValueScale::Percent ? 100.0 : 127.0;
+        return std::format(L"{:.2f}", static_cast<double>(raw) / maximum * top);
     }
 
     bool ValueShape::ChangesNothing() const noexcept

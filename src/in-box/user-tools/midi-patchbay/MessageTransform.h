@@ -64,6 +64,12 @@ namespace midipatchbay
     double DisplayFromHundredths(_In_ int32_t hundredths, _In_ ValueScale scale) noexcept;
     int32_t HundredthsFromDisplay(_In_ double value, _In_ ValueScale scale) noexcept;
 
+    // A readout, not a protocol conversion. Keeps fractional steps on either display scale.
+    std::wstring FormatHighResolutionValue(
+        _In_ uint32_t raw,
+        _In_ uint32_t maximum,
+        _In_ ValueScale scale);
+
     // How a controller or aftertouch value rises from the bottom of its range to the top.
     enum class ValueCurve : int32_t
     {

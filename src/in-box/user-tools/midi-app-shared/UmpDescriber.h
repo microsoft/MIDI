@@ -81,11 +81,16 @@ namespace midiapp
         winrt::hstring ToDisplayString() const;
     };
 
+    // Optional formatting for unsigned, high-resolution channel voice values. Indices,
+    // attributes and relative controller changes keep their original representation.
+    using UmpValueFormatter = std::wstring (*)(_In_ uint32_t value, _In_ uint32_t maximum);
+
     // Empty when there is nothing more to say than the message's name.
     UmpDescription DescribeUmp(
         _In_ std::array<uint32_t, 4> const& words,
         _In_ uint8_t wordCount,
-        _In_ UmpDescriptionLabels const& labels) noexcept;
+        _In_ UmpDescriptionLabels const& labels,
+        _In_opt_ UmpValueFormatter formatValue = nullptr) noexcept;
 
     // The message's name from the SDK, such as "MIDI 1.0 Note On".
     winrt::hstring UmpDisplayName(_In_ uint32_t word0) noexcept;

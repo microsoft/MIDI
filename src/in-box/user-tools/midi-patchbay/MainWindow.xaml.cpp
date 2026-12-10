@@ -189,6 +189,10 @@ namespace winrt::midipatchbay::implementation
             RebuildCanvas();
             RefreshInspector();
             RebuildPalette();
+            if (!m_trace.Steps.empty())
+            {
+                ShowTraceStep();
+            }
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to apply the appearance to an editor.")
     }

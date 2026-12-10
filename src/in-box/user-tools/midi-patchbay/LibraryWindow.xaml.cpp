@@ -608,6 +608,37 @@ namespace winrt::midipatchbay::implementation
                     }
                 });
 
+            controls::ComboBox valueScale{};
+            valueScale.Header(winrt::box_value(resources::GetString(L"SettingHighResolutionValues")));
+            valueScale.HorizontalAlignment(xaml::HorizontalAlignment::Stretch);
+            midiapp::AppendChoice(valueScale.Items(), resources::GetString(L"HighResolutionSevenBit"));
+            midiapp::AppendChoice(valueScale.Items(), resources::GetString(L"HighResolutionPercent"));
+            valueScale.SelectedIndex(patchbay::AppSettings::Current().HighResolutionValueScale() == patchbay::ValueScale::Percent ? 1 : 0);
+            valueScale.SelectionChanged([](auto const& sender, auto const&)
+                {
+                    try
+                    {
+                        auto const index = sender.template as<controls::ComboBox>().SelectedIndex();
+                        if (index < 0)
+                        {
+                            return;
+                        }
+
+                        patchbay::AppSettings::Current().HighResolutionValueScale(index == 1
+                            ? patchbay::ValueScale::Percent : patchbay::ValueScale::SevenBit);
+                        App::ApplyAppearanceToEditors();
+                    }
+                    MIDIAPP_CATCH_AND_LOG(L"Unable to change the value display scale.")
+                });
+            panel.Children().Append(valueScale);
+
+            controls::TextBlock valueHint{};
+            valueHint.Text(resources::GetString(L"SettingHighResolutionValuesHint"));
+            valueHint.FontSize(11);
+            valueHint.TextWrapping(xaml::TextWrapping::Wrap);
+            valueHint.Foreground(Brush(L"TextFillColorTertiaryBrush"));
+            panel.Children().Append(valueHint);
+
             // step summaries in the open editors name notes, so they're drawn again
             auto middleC = midiapp::MakeMiddleCPanel(
                 [](std::wstring_view key) { return resources::GetString(key); },

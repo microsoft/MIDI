@@ -149,6 +149,7 @@ namespace midipatchbay
         bool m_showActiveSensing{ false };
         bool m_alwaysOnTop{ true };
         bool m_closing{ false };
+        ValueScale m_valueScale{ ValueScale::SevenBit };
 
         // Named parts of the window, found once it is built.
         controls::Grid m_root{ nullptr };

@@ -130,6 +130,62 @@ void MessageWatchTests::MessagesComeOutInOrderAsTheyWentIn()
     VERIFY_ARE_EQUAL(uint32_t{ 4 }, out[1].Words[0]);
 }
 
+void MessageWatchTests::ChannelVoiceRowsShowHumanChannelNumbers()
+{
+    WatchedMessage message{};
+    for (uint8_t channel = 0; channel < 16; channel++)
+    {
+        message.WordCount = 1;
+        message.Words = Midi1(0, 0xB, channel, 8, 127).Words;
+        VERIFY_IS_TRUE(WatchedChannel(message).has_value());
+        VERIFY_ARE_EQUAL(static_cast<uint8_t>(channel + 1), *WatchedChannel(message));
+
+        message.WordCount = 2;
+        message.Words = Midi2(0, 0xB, channel, 8, 0, UINT32_MAX).Words;
+        VERIFY_IS_TRUE(WatchedChannel(message).has_value());
+        VERIFY_ARE_EQUAL(static_cast<uint8_t>(channel + 1), *WatchedChannel(message));
+    }
+
+    // The customer's two message formats both carry channel 4.
+    message.Words[0] = 0x20B3087Fu;
+    message.WordCount = 1;
+    VERIFY_ARE_EQUAL(uint8_t{ 4 }, *WatchedChannel(message));
+    message.Words[0] = 0x40B30000u;
+    message.WordCount = 2;
+    VERIFY_ARE_EQUAL(uint8_t{ 4 }, *WatchedChannel(message));
+
+    message.WordCount = 1;
+    VERIFY_IS_FALSE(WatchedChannel(message).has_value());
+    message.WordCount = 0;
+    message.Words[0] = 0x20B3087Fu;
+    VERIFY_IS_FALSE(WatchedChannel(message).has_value());
+
+    for (auto const word : { 0x00000000u, 0x10F80000u, 0x10FA0000u, 0x30060102u,
+        0x50000000u, 0xD0000000u, 0xF0000000u })
+    {
+        message.Words[0] = word;
+        message.WordCount = 4;
+        VERIFY_IS_FALSE(WatchedChannel(message).has_value());
+    }
+}
+
+void MessageWatchTests::HighResolutionValuesKeepDecimalStepsOnBothScales()
+{
+    for (auto const maximum : { uint32_t{ UINT16_MAX }, UINT32_MAX })
+    {
+        VERIFY_ARE_EQUAL(std::wstring{ L"0.00" }, FormatHighResolutionValue(0, maximum, ValueScale::SevenBit));
+        VERIFY_ARE_EQUAL(std::wstring{ L"127.00" }, FormatHighResolutionValue(maximum, maximum, ValueScale::SevenBit));
+        VERIFY_ARE_EQUAL(std::wstring{ L"63.50" }, FormatHighResolutionValue(maximum / 2 + 1, maximum, ValueScale::SevenBit));
+        VERIFY_ARE_EQUAL(std::wstring{ L"0.00" }, FormatHighResolutionValue(0, maximum, ValueScale::Percent));
+        VERIFY_ARE_EQUAL(std::wstring{ L"100.00" }, FormatHighResolutionValue(maximum, maximum, ValueScale::Percent));
+        VERIFY_ARE_EQUAL(std::wstring{ L"50.00" }, FormatHighResolutionValue(maximum / 2 + 1, maximum, ValueScale::Percent));
+    }
+
+    // Distinct high-resolution values must not be reduced to whole MIDI 1.0 steps.
+    VERIFY_ARE_EQUAL(std::wstring{ L"63.51" }, FormatHighResolutionValue(0x80040000u, UINT32_MAX, ValueScale::SevenBit));
+    VERIFY_ARE_EQUAL(std::wstring{ L"50.01" }, FormatHighResolutionValue(0x80040000u, UINT32_MAX, ValueScale::Percent));
+}
+
 void MessageWatchTests::AFullBufferDropsAndCounts()
 {
     WatchBuffer buffer{};

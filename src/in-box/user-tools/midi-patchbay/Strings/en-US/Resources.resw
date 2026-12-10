@@ -6065,6 +6065,28 @@
   <data name="WatchColumnDetails" xml:space="preserve">
     <value>Details</value>
   </data>
+  <data name="WatchColumnChannel" xml:space="preserve">
+    <value>Channel</value>
+  </data>
+  <data name="WatchChannelFormat" xml:space="preserve">
+    <value>Channel {0}</value>
+  </data>
+  <data name="SettingHighResolutionValues" xml:space="preserve">
+    <value>High-resolution values</value>
+  </data>
+  <data name="HighResolutionSevenBit" xml:space="preserve">
+    <value>0-127 (two decimal places)</value>
+  </data>
+  <data name="HighResolutionPercent" xml:space="preserve">
+    <value>0-100% (two decimal places)</value>
+  </data>
+  <data name="SettingHighResolutionValuesHint" xml:space="preserve">
+    <value>Choose how MIDI 2.0 values appear in traffic windows, traces, and live value readouts. Messages and saved patches stay unchanged.</value>
+  </data>
+  <data name="HighResolutionPercentFormat" xml:space="preserve">
+    <value>{0}%</value>
+    <comment>{0} is the value with two decimal places.</comment>
+  </data>
   <data name="WatchTestTag" xml:space="preserve">
     <value>Test</value>
     <comment>Marks a message that came from Test, not from a device.</comment>
