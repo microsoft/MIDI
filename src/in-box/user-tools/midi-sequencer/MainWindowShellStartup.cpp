@@ -74,6 +74,9 @@ namespace winrt::midisequencer::implementation
         options.appName = ::midisequencer::resources::GetString(L"AppDisplayName");
         options.mainWindow = *this;
         options.mainContentHost = contentHost;
+        // The library's 520x380 default leaves a floated clip editor no room for its note canvas.
+        options.floatWidth = 800;
+        options.floatHeight = 560;
         options.commands = &m_commandRegistry;
         options.defaultLayout = [fallback]() { return fallback; };
         options.attachHostAppearance = [weak = get_weak()](auto const& target)
@@ -142,7 +145,7 @@ namespace winrt::midisequencer::implementation
             {
                 auto const window = weak.get();
                 THROW_HR_IF(RO_E_CLOSED, !window || window->m_closing);
-                return window->CreateShellFixedPane(id);
+                return seq::HostPaneContent(window->CreateShellFixedPane(id), winrt::hstring{ id });
             };
             manager->RegisterPane(std::move(pane));
             THROW_HR_IF(RO_E_CLOSED, m_closing || manager != m_dockManager.get());

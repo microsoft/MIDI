@@ -370,7 +370,7 @@ namespace winrt::midisequencer::implementation
                     auto const window = weak.get();
                     auto const current = expected.lock();
                     THROW_HR_IF(RO_E_CLOSED, !window || !current);
-                    return window->CreateShellClipEditorContainer(current);
+                    return seq::HostPaneContent(window->CreateShellClipEditorContainer(current), winrt::hstring{ current->Id });
                 };
                 spec.mayClose = [weak = get_weak(), expected = std::weak_ptr{ slot }](auto const&, auto answer)
                 {

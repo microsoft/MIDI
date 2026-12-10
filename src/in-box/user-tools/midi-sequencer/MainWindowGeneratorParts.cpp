@@ -494,20 +494,15 @@ namespace winrt::midisequencer::implementation
             auto const from = track != nullptr && !track->Source.Endpoint.IsEmpty() ? winrt::hstring{ App().DescribeSource(*track) } : res::GetString(L"ArpNoSource");
             AddFormRow(form, res::GetString(L"SourceFrom"), label, Text(from, App().BrushFor(App().m_palette.Text), 12));
 
-            // A plain string here never wraps, so in a narrow card its end was cut off.
-            auto const latchText = []()
-            {
-                controls::TextBlock block{};
-                block.Text(res::GetString(L"SourceLatchHelp"));
-                block.TextWrapping(xaml::TextWrapping::Wrap);
-                return block;
-            };
-
+            // The switch's own content sits in an auto-width column, so text there never wraps and
+            // a narrow card cut it off. The description goes beside the switch in a column that
+            // wraps instead, and tapping it still turns the switch on or off.
             controls::ToggleSwitch latch{};
             latch.IsOn(generator.ArpLatch);
-            latch.OnContent(latchText());
-            latch.OffContent(latchText());
+            latch.OnContent(winrt::box_value(winrt::hstring{}));
+            latch.OffContent(winrt::box_value(winrt::hstring{}));
             latch.MinWidth(0);
+            latch.VerticalAlignment(xaml::VerticalAlignment::Center);
             automation::AutomationProperties::SetName(latch, res::GetString(L"ArpLatch"));
             automation::AutomationProperties::SetHelpText(latch, res::GetString(L"SourceLatchHelp"));
             latch.Toggled([edit](foundation::IInspectable const& sender, auto&&)
@@ -516,7 +511,20 @@ namespace winrt::midisequencer::implementation
                 edit([on](seq::GeneratorSettings& edited) { edited.ArpLatch = on; });
             });
 
-            AddFormRow(form, res::GetString(L"ArpLatch"), label, latch);
+            auto const latchText = Text(res::GetString(L"SourceLatchHelp"), App().BrushFor(App().m_palette.Text), 12);
+            latchText.Tapped([weakLatch = winrt::make_weak(latch)](auto&&, auto&&)
+            {
+                if (auto const target = weakLatch.get(); target && target.IsEnabled()) { target.IsOn(!target.IsOn()); }
+            });
+
+            controls::Grid latchRow{};
+            latchRow.ColumnSpacing(4);
+            AddColumns(latchRow, { xaml::GridLength{ 1, xaml::GridUnitType::Auto }, xaml::GridLength{ 1, xaml::GridUnitType::Star } });
+            controls::Grid::SetColumn(latchText, 1);
+            latchRow.Children().Append(latch);
+            latchRow.Children().Append(latchText);
+
+            AddFormRow(form, res::GetString(L"ArpLatch"), label, latchRow);
             content.Children().Append(form);
 
             if (text.HeldHelp != nullptr)

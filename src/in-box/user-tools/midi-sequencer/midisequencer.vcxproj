@@ -295,6 +295,7 @@
     <ClInclude Include="Telemetry.h" />
     <ClInclude Include="ThemePalette.h" />
     <ClInclude Include="WrapPanel.h" />
+    <ClInclude Include="PaneContentHost.h" />
     <ClInclude Include="TimelineBar.h" />
     <ClInclude Include="TimelineBarHost.h" />
     <ClInclude Include="TimelineView.h" />
@@ -373,6 +374,7 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="WrapPanel.cpp" />
+    <ClCompile Include="PaneContentHost.cpp" />
     <ClCompile Include="TimelineBar.cpp" />
     <ClCompile Include="TimelineBarHost.cpp" />
     <ClCompile Include="MainWindowTimelineBar.cpp" />

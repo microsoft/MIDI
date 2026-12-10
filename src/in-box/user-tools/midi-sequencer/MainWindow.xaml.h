@@ -76,6 +76,7 @@
 #include "HostAppearance.h"
 #include "DockTransition.h"
 #include "SequencerControlRow.h"
+#include "PaneContentHost.h"
 
 namespace docking
 {
