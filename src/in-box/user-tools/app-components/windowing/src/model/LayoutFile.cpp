@@ -261,6 +261,12 @@ namespace docking
         }
 
         JsonArray windows;
+        if (!layout.showSingleTab.empty())
+        {
+            JsonArray panes;
+            for (auto const& pane : layout.showSingleTab) { panes.Append(JsonValue::CreateStringValue(pane)); }
+            o.SetNamedValue(L"showSingleTab", panes);
+        }
 
         for (auto const& w : layout.Windows())
         {
@@ -380,6 +386,17 @@ namespace docking
 
         Layout layout;
         layout.name = o.GetNamedString(L"name", L"").c_str();
+        if (o.HasKey(L"showSingleTab"))
+        {
+            for (auto const& value : o.GetNamedArray(L"showSingleTab"))
+            {
+                if (value.ValueType() != JsonValueType::String || value.GetString().empty())
+                {
+                    return fail(L"a single tab preference has no pane name");
+                }
+                layout.showSingleTab.emplace(value.GetString());
+            }
+        }
 
         if (order)
         {

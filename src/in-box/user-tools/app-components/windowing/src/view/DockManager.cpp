@@ -1037,6 +1037,20 @@ namespace docking::ui
     }
 
     _Use_decl_annotations_
+    bool DockManager::AutoFillSingleTab(DockWindow const& window) const
+    {
+        if (!m_options.fillSingleFloatingTab || !window.HasSingleFloatingTab()) { return false; }
+        auto spec = Pane(window.root->panes.front());
+        return spec && !spec->headerless;
+    }
+
+    _Use_decl_annotations_
+    PaneId const& DockManager::FilledPane(DockWindow const& window) const
+    {
+        return m_layout.FilledPane(window, AutoFillSingleTab(window));
+    }
+
+    _Use_decl_annotations_
     bool DockManager::ToggleFill(PaneId const& pane)
     {
         auto place = m_layout.Find(pane);
@@ -1048,12 +1062,13 @@ namespace docking::ui
 
         auto window = m_layout.Window(place->window);
 
-        if (!window->filled.empty())
+        bool const autoFill = AutoFillSingleTab(*window);
+        if (!FilledPane(*window).empty())
         {
-            return Change([&](Layout& l) { return l.Unfill(place->window); }, text::Get(L"LayoutRestored"), pane);
+            return Change([&](Layout& l) { return l.Unfill(place->window, autoFill); }, text::Get(L"LayoutRestored"), pane);
         }
 
-        return Change([&](Layout& l) { return l.Fill(pane); }, text::Format(L"PaneFillsWindow", { PaneTitle(pane) }), pane);
+        return Change([&](Layout& l) { return l.Fill(pane, autoFill); }, text::Format(L"PaneFillsWindow", { PaneTitle(pane) }), pane);
     }
 
     _Use_decl_annotations_

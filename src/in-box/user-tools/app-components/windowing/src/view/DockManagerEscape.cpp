@@ -94,7 +94,7 @@ namespace docking::ui
         state.modifiers = Held(VK_CONTROL) || Held(VK_MENU) || Held(VK_SHIFT) || Held(VK_LWIN) || Held(VK_RWIN);
 
         auto w = m_layout.Window(window);
-        state.windowFilled = w && !w->filled.empty();
+        state.windowFilled = w && !FilledPane(*w).empty();
 
         if (auto host = Host(window); host && host->Root().XamlRoot())
         {
@@ -145,7 +145,7 @@ namespace docking::ui
             if (m_keyWindow == NoWindow)
             {
                 auto w = m_layout.Window(window);
-                return w && !w->filled.empty() ? std::wstring{} : WhyEscapeIsTaken(EscapeOwner::Nobody);
+                return w && !FilledPane(*w).empty() ? std::wstring{} : WhyEscapeIsTaken(EscapeOwner::Nobody);
             }
 
             return owner == EscapeOwner::LeaveFill ? std::wstring{} : WhyEscapeIsTaken(owner);
@@ -168,14 +168,14 @@ namespace docking::ui
         WindowId window = m_keyWindow != NoWindow ? m_keyWindow : FocusedWindow();
         auto w = m_layout.Window(window);
 
-        if (!w || w->filled.empty())
+        if (!w || FilledPane(*w).empty())
         {
             return;
         }
 
         // The same command the menu runs, from the key, so the history has it. Changing the layout
         // inside a key handler can fail silently, so it runs after the event.
-        PaneId pane = w->filled;
+        PaneId pane = FilledPane(*w);
         auto leave = [this, pane, opening = OpeningOf(pane)]
         {
             // Not after the manager went, or once the pane was retired, or closed and opened again.

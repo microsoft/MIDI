@@ -169,6 +169,7 @@ namespace midisequencer
             auto const group = layout.FindNode(place.group);
             group->panes.at(place.index) = pane;
             group->active = place.index;
+            if (layout.showSingleTab.erase(*slot)) { layout.showSingleTab.insert(pane); }
             for (auto const& window : layout.Windows())
             {
                 if (window->filled == *slot) { window->filled = pane; }
@@ -276,6 +277,12 @@ namespace midisequencer
                 entry->second.nextTo = StoredReference(entry->second.nextTo, slots);
                 ++entry;
             }
+        }
+        stored.showSingleTab.clear();
+        for (auto const& pane : layout.showSingleTab)
+        {
+            auto reference = StoredReference(pane, slots);
+            if (!reference.empty()) { stored.showSingleTab.insert(std::move(reference)); }
         }
         return stored;
     }

@@ -301,6 +301,43 @@ public:
         VERIFY_IS_TRUE(back->outside[0] == layout.outside[0]);
     }
 
+    TEST_METHOD(SingleFloatingTabFillFollowsTheWindowNotItsBounds)
+    {
+        Layout layout;
+        layout.SetMainRoot(Layout::MakeGroup({ L"tracks" }));
+        auto id = layout.AddFloatingWindow(Layout::MakeGroup({ L"stage" }), {});
+        auto host = layout.Window(id);
+        VERIFY_IS_TRUE(layout.FilledPane(*host, false).empty());
+        VERIFY_IS_TRUE(layout.FilledPane(*layout.MainWindow(), true).empty());
+        VERIFY_IS_TRUE(layout.FilledPane(*host, true) == L"stage");
+        VERIFY_IS_TRUE(layout.Dock(L"tracks", host->root->id, Side::Right));
+        VERIFY_IS_TRUE(layout.FilledPane(*host, true).empty());
+        VERIFY_IS_TRUE(layout.Close(L"tracks"));
+        VERIFY_IS_TRUE(layout.FilledPane(*host, true) == L"stage");
+        VERIFY_IS_TRUE(layout.Unfill(id, true));
+
+        auto loaded = FromJson(ToJson(layout));
+        VERIFY_IS_TRUE(loaded.has_value());
+        id = loaded->Find(L"stage")->window;
+        VERIFY_IS_TRUE(loaded->FilledPane(*loaded->Window(id), true).empty());
+        VERIFY_IS_TRUE(loaded->CloseWindow(id));
+        auto reopened = FromJson(ToJson(*loaded));
+        VERIFY_IS_TRUE(reopened.has_value());
+        VERIFY_IS_TRUE(reopened->Open(L"stage"));
+        host = reopened->Window(reopened->Find(L"stage")->window);
+        VERIFY_IS_TRUE(reopened->FilledPane(*host, true).empty());
+        VERIFY_IS_TRUE(reopened->Open(L"tracks"));
+        VERIFY_IS_TRUE(reopened->Dock(L"stage", reopened->Find(L"tracks")->group, Side::Center));
+        id = reopened->Float(L"stage", {});
+        host = reopened->Window(id);
+        VERIFY_IS_TRUE(host != nullptr && reopened->FilledPane(*host, true).empty());
+        VERIFY_IS_TRUE(reopened->Fill(L"stage", true));
+        VERIFY_IS_TRUE(reopened->FilledPane(*host, true) == L"stage");
+        VERIFY_IS_TRUE(reopened->AddTab(L"mixer", host->root->id));
+        VERIFY_IS_TRUE(reopened->FilledPane(*host, true).empty());
+        VERIFY_IS_FALSE(host->placement.maximized);
+    }
+
     TEST_METHOD(RoundTripKeepsCollapsedGroups)
     {
         auto layout = Sample();

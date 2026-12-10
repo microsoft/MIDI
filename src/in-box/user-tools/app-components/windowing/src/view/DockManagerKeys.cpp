@@ -247,7 +247,7 @@ namespace docking::ui
             scopes.push_back(L"pane:" + m_focusedPane);
         }
 
-        if (auto w = m_layout.Window(window); w && !w->filled.empty())
+        if (auto w = m_layout.Window(window); w && !FilledPane(*w).empty())
         {
             scopes.push_back(FillScope);
         }
@@ -529,7 +529,7 @@ namespace docking::ui
             });
         menu.Items().Append(pin);
 
-        bool filled = !m_layout.Window(window)->filled.empty();
+        bool filled = !FilledPane(*m_layout.Window(window)).empty();
 
         if (!collapsed || filled)
         {
@@ -576,7 +576,7 @@ namespace docking::ui
 
         // While a single-tab group fills its window, its tab row is hidden and its menu button is in
         // the title bar.
-        if (!m_layout.Window(window)->filled.empty() && node->panes.size() == 1)
+        if (filled && node->panes.size() == 1)
         {
             anchor = host->PaneMenuButton();
         }

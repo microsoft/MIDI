@@ -98,6 +98,7 @@ Once a track has a sound, the second line of its header shows it after the devic
 The toolbar starts above **Arrangement**, with the clip editors below it. Each clip you open gets its own tab. Open the same clip again to return to its tab. Select **MIDI Mixer** on the toolbar to add the mixer to the bottom group. To see the mixer and an editor at the same time, move one beside the other or into its own window.
 
 - **Float a pane.** Right-click its tab and select **Float**. You can move its window to another screen.
+- **Show or hide a single tab.** A pane on its own, including Stage view, fills its floating window without changing the window size. To show its tab, open the pane menu in the title bar and select **Restore layout**. Select **Fill window** to hide the tab again. The layout remembers your choice for that pane. Adding another tab shows the tab row.
 - **Dock a pane.** Drag its tab to a docking guide, or open its tab menu and select **Dock**. Choose the window and group, then **As a tab** to share the same space or **Left**, **Right**, **Above** or **Below** to see both panes.
 - **Move it with the keyboard.** With the pane in focus, press Alt+Minus to open its menu. Select **Move with the keyboard**. Tab picks the next place, the arrow keys pick a side, and Space picks **As a tab**. Press Enter to move it or Esc to cancel.
 - **Start over.** Select **View**, then **Layouts**, then **Reset to default layout**. To use a saved layout instead, select its name under **Load layout**.

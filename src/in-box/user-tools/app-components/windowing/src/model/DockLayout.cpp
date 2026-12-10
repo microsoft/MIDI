@@ -267,6 +267,22 @@ namespace docking
         return &panes[std::min(active, panes.size() - 1)];
     }
 
+    bool DockWindow::HasSingleFloatingTab() const noexcept
+    {
+        return !isMain && collapsed.empty() && root && root->isGroup && root->panes.size() == 1;
+    }
+
+    _Use_decl_annotations_
+    PaneId const& Layout::FilledPane(DockWindow const& window, bool fillSingleTab) const noexcept
+    {
+        if (window.filled.empty() && fillSingleTab && window.HasSingleFloatingTab())
+        {
+            auto const& pane = window.root->panes.front();
+            if (!showSingleTab.contains(pane)) { return pane; }
+        }
+        return window.filled;
+    }
+
     std::unique_ptr<DockWindow> DockWindow::Clone() const
     {
         auto copy = std::make_unique<DockWindow>();
@@ -324,6 +340,7 @@ namespace docking
         name = other.name;
         outside = other.outside;
         closedHints = other.closedHints;
+        showSingleTab = other.showSingleTab;
         m_nextNode = other.m_nextNode;
         m_nextWindow = other.m_nextWindow;
         m_windows.clear();
@@ -1145,7 +1162,7 @@ namespace docking
     _Use_decl_annotations_
     bool Layout::Forget(PaneId const& pane)
     {
-        bool changed = false;
+        bool changed = showSingleTab.erase(pane) != 0;
 
         if (Contains(pane))
         {
@@ -1443,7 +1460,7 @@ namespace docking
     }
 
     _Use_decl_annotations_
-    bool Layout::Fill(PaneId const& pane)
+    bool Layout::Fill(PaneId const& pane, bool fillSingleTab)
     {
         auto place = Find(pane);
 
@@ -1453,20 +1470,30 @@ namespace docking
         }
 
         Activate(pane);
-        Window(place->window)->filled = pane;
+        auto window = Window(place->window);
+        if (fillSingleTab && window->HasSingleFloatingTab())
+        {
+            showSingleTab.erase(pane);
+            window->filled.clear();
+        }
+        else
+        {
+            window->filled = pane;
+        }
         return true;
     }
 
     _Use_decl_annotations_
-    bool Layout::Unfill(WindowId windowId)
+    bool Layout::Unfill(WindowId windowId, bool fillSingleTab)
     {
         auto window = Window(windowId);
 
-        if (!window || window->filled.empty())
+        if (!window || FilledPane(*window, fillSingleTab).empty())
         {
             return false;
         }
 
+        if (fillSingleTab && window->HasSingleFloatingTab()) { showSingleTab.insert(window->root->panes.front()); }
         window->filled.clear();
         return true;
     }
@@ -1708,6 +1735,7 @@ namespace docking
         std::set<PaneId> knownSet(known.begin(), known.end());
         std::set<PaneId> seen;
         std::erase_if(closedHints, [&](auto const& entry) { return !knownSet.contains(entry.first); });
+        std::erase_if(showSingleTab, [&](PaneId const& pane) { return !knownSet.contains(pane); });
 
         std::function<void(Node&)> prune = [&](Node& node)
         {

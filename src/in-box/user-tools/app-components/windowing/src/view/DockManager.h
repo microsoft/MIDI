@@ -263,6 +263,7 @@ namespace docking::ui
         // Size of a new floating window, in device-independent pixels.
         int floatWidth = 520;
         int floatHeight = 380;
+        bool fillSingleFloatingTab = false;
     };
 
     class DockManager
@@ -774,6 +775,8 @@ namespace docking::ui
         // Esc leaves Fill window (DockManagerEscape.cpp). m_keyWindow is the window whose key press
         // the registry is handling now, or NoWindow.
         static constexpr wchar_t FillScope[] = L"window:filled";
+        bool AutoFillSingleTab(_In_ DockWindow const& window) const;
+        PaneId const& FilledPane(_In_ DockWindow const& window) const;
         WindowId m_keyWindow = NoWindow;
         EscapeState EscapeStateFor(_In_ WindowId window);
         void RegisterEscapeCommand();
