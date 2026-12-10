@@ -448,7 +448,7 @@
         // where it was scrolled to, with the words still being typed in its fields. False when the
         // panel couldn't be built, or what it had couldn't be put back. Then what it had is kept in
         // m_generatorRecovery for the next try.
-        void WatchGeneratorCanvas(_In_ canvasXaml::CanvasControl const& canvas);
+        void WatchGeneratorCanvas(_In_ canvasXaml::CanvasControl const& canvas, _In_z_ wchar_t const* what);
         bool RecoverGeneratorPanel() noexcept;
 
         // A drawing or picture tile in the panel, or one the panel had before a try at building it

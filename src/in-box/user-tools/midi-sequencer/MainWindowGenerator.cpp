@@ -455,18 +455,18 @@ namespace winrt::midisequencer::implementation
             }
             MIDIAPP_CATCH_AND_LOG(L"Unable to draw a generator.")
         });
-        WatchGeneratorCanvas(canvas);
+        WatchGeneratorCanvas(canvas, L"generator");
 
         m_generatorCanvases.push_back(canvas);
         return canvas;
     }
 
     _Use_decl_annotations_
-    void ClipEditorController::WatchGeneratorCanvas(canvasXaml::CanvasControl const& canvas)
+    void ClipEditorController::WatchGeneratorCanvas(canvasXaml::CanvasControl const& canvas, wchar_t const* what)
     {
         // The callers wire their own handlers onto these, so a stuck one is replaced by building
         // the panel again rather than one canvas at a time (ThemeCanvas.h).
-        themeengine::WatchCanvas(canvas, L"generator", [weak = WeakEditor()](canvasXaml::CanvasControl const& stale)
+        themeengine::WatchCanvas(canvas, what, [weak = WeakEditor()](canvasXaml::CanvasControl const& stale)
         {
             try
             {
