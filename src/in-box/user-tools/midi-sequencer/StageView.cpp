@@ -7,6 +7,8 @@
 
 #include "StageView.h"
 
+#include "PerformanceStates.h"
+
 #include <algorithm>
 #include <cmath>
 
@@ -165,5 +167,87 @@ namespace midisequencer
         default:
             return current;
         }
+    }
+
+    _Use_decl_annotations_
+    size_t StagePadAfterMove(size_t current, size_t count, size_t columns, StageMove move, std::vector<bool> const& usable) noexcept
+    {
+        auto const on = [&usable](size_t pad) { return pad < usable.size() && usable[pad]; };
+
+        if (count == 0)
+        {
+            return 0;
+        }
+
+        current = std::min(current, count - 1);
+
+        if (move == StageMove::First || move == StageMove::Last)
+        {
+            for (size_t i = 0; i < count; ++i)
+            {
+                auto const pad = move == StageMove::First ? i : count - 1 - i;
+
+                if (on(pad))
+                {
+                    return pad;
+                }
+            }
+
+            return current;
+        }
+
+        auto to = current;
+
+        for (size_t step = 0; step < count; ++step)
+        {
+            auto const next = StagePadAfterMove(to, count, columns, move);
+
+            if (next == to)
+            {
+                break;
+            }
+
+            to = next;
+
+            if (on(to))
+            {
+                return to;
+            }
+        }
+
+        return current;
+    }
+
+    _Use_decl_annotations_
+    std::vector<bool> ScenesWithSomethingToLaunch(Sequence const& sequence)
+    {
+        auto const count = sequence.Scenes.size();
+        std::vector<bool> launches(count, false);
+
+        for (size_t scene = 0; scene < count; ++scene)
+        {
+            launches[scene] = sequence.Scenes[scene].Then.Action != SceneThenAction::Nothing ||
+                SceneRecallsState(sequence, static_cast<int32_t>(scene)) != nullptr;
+        }
+
+        ForEachTrack(sequence, [&](Track const& track, size_t)
+        {
+            if (!track.IsFolder)
+            {
+                auto const slots = std::min(track.Slots.size(), count);
+
+                for (size_t scene = 0; scene < slots; ++scene)
+                {
+                    if (!launches[scene] && !track.Slots[scene].empty() && FindClip(sequence, track.Slots[scene]) != nullptr)
+                    {
+                        launches[scene] = true;
+                    }
+                }
+            }
+
+            return true;
+        });
+
+        return launches;
     }
 }

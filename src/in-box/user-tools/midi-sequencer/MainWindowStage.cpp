@@ -23,6 +23,10 @@
 // - A pad launches its scene the way the launcher's scene header does, with the Launch quantize
 //   in effect. Its state is said in words on it ("Playing", "Starting", "Next"), not only by
 //   color, and high contrast uses the system's colors.
+// - A scene with nothing to launch (no clip in any slot, no Then and no performance state:
+//   ScenesWithSomethingToLaunch) has its pad off until it gets one. It's drawn like the
+//   launcher's empty slots with "Empty" on it, the arrow keys go past it, and a screen reader
+//   hears it as unavailable. The launcher's scene header can still launch it.
 
 #include "pch.h"
 #include "MainWindow.xaml.h"
@@ -53,6 +57,10 @@ namespace winrt::midisequencer::implementation
             Playing,
             Starting,
             Next,
+
+            // Nothing to launch (ScenesWithSomethingToLaunch): drawn like the launcher's empty
+            // slots, and the pad is off.
+            Empty,
         };
 
         void SetText(_In_ controls::TextBlock const& block, _In_ winrt::hstring const& text)
@@ -814,6 +822,14 @@ namespace winrt::midisequencer::implementation
             text = kind == PadState::Playing ? highlightText : faceText;
             edge = kind == PadState::Idle ? faceText : highlight;
             thickness = kind == PadState::Idle ? 1 : kind == PadState::Next ? 2 : 4;
+
+            // An empty pad uses the system's color for something that's unavailable.
+            if (kind == PadState::Empty)
+            {
+                text = settings.UIElementColor(UIElementType::GrayText);
+                edge = text;
+                thickness = 1;
+            }
         }
         else
         {
@@ -821,6 +837,13 @@ namespace winrt::midisequencer::implementation
 
             switch (kind)
             {
+            case PadState::Empty:
+                fill = m_palette.EmptySlotFill;
+                edge = m_palette.EmptySlotStroke;
+                text = m_palette.EmptySlotGlyph;
+                thickness = 1;
+                break;
+
             case PadState::Playing:
                 fill = seq::WithAlpha(m_palette.Play, 0.30);
                 edge = m_palette.Play;
@@ -855,7 +878,7 @@ namespace winrt::midisequencer::implementation
         media::SolidColorBrush const foreground{ text };
         pad.Name.Foreground(foreground);
         pad.State.Foreground(foreground);
-        pad.Number.Foreground(m_stageHighContrast ? foreground : media::SolidColorBrush{ m_palette.Text2 });
+        pad.Number.Foreground(m_stageHighContrast || kind == PadState::Empty ? foreground : media::SolidColorBrush{ m_palette.Text2 });
 
         wchar_t const* stateKey{ nullptr };
 
@@ -865,12 +888,14 @@ namespace winrt::midisequencer::implementation
         case PadState::Playing: stateKey = L"StagePadPlaying"; break;
         case PadState::Starting: stateKey = L"StagePadStarting"; break;
         case PadState::Next: stateKey = L"StagePadNext"; break;
+        case PadState::Empty: stateKey = L"StagePadEmpty"; break;
         default: break;
         }
 
         auto const words = stateKey != nullptr ? res::GetString(stateKey) : winrt::hstring{};
         pad.State.Text(words);
         automation::AutomationProperties::SetItemStatus(pad.Button, words);
+        automation::AutomationProperties::SetHelpText(pad.Button, kind == PadState::Empty ? res::GetString(L"StagePadEmptyHelp") : winrt::hstring{});
     }
 
     _Use_decl_annotations_
@@ -966,10 +991,13 @@ namespace winrt::midisequencer::implementation
                 m_stageThenProgress.Value(scenes.Progress);
             }
 
-            // ---- the pads
+            // ---- the pads. One whose scene has nothing to launch is off, and looks it, until it has.
+            auto const usable = seq::ScenesWithSomethingToLaunch(m_doc);
+
             for (size_t scene = 0; scene < m_stagePads.size(); ++scene)
             {
                 auto const index = static_cast<int32_t>(scene);
+                auto const on = scene < usable.size() && usable[scene];
                 auto state = PadState::Idle;
 
                 if (index == scenes.Now)
@@ -983,6 +1011,15 @@ namespace winrt::midisequencer::implementation
                 else if (index == scenes.Next)
                 {
                     state = PadState::Next;
+                }
+                else if (!on)
+                {
+                    state = PadState::Empty;
+                }
+
+                if (m_stagePads[scene].Button.IsEnabled() != on)
+                {
+                    m_stagePads[scene].Button.IsEnabled(on);
                 }
 
                 if (m_stagePads[scene].Shown != static_cast<int32_t>(state))
@@ -1079,11 +1116,20 @@ namespace winrt::midisequencer::implementation
 
             auto const focused = input::FocusManager::GetFocusedElement(m_stage.XamlRoot());
 
+            // Pads that are off can't take the focus, so the keys go past them.
+            std::vector<bool> usable{};
+            usable.reserve(m_stagePads.size());
+
+            for (auto const& pad : m_stagePads)
+            {
+                usable.push_back(pad.Button.IsEnabled());
+            }
+
             for (size_t scene = 0; scene < m_stagePads.size(); ++scene)
             {
                 if (focused == m_stagePads[scene].Button)
                 {
-                    auto const to = seq::StagePadAfterMove(scene, m_stagePads.size(), m_stageColumns, move);
+                    auto const to = seq::StagePadAfterMove(scene, m_stagePads.size(), m_stageColumns, move, usable);
                     m_stagePads[to].Button.Focus(xaml::FocusState::Keyboard);
                     m_stagePads[to].Button.StartBringIntoView();
                     args.Handled(true);
