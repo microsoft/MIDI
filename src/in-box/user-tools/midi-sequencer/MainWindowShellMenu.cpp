@@ -63,8 +63,12 @@ namespace winrt::midisequencer::implementation
                     auto const enabled = ready ? window->m_applicationCommands->Enablement(id, *state->Context) :
                         seq::CommandEnablement{ false, L"ShellHostUnavailable" };
                     item.IsEnabled(enabled.Enabled);
-                    controls::ToolTipService::SetToolTip(item, enabled.Enabled ? nullptr :
-                        winrt::box_value(::midisequencer::resources::GetString(enabled.ReasonKey)));
+                    // WinUI doesn't open a tooltip over a disabled item, so the reason also goes to
+                    // UI Automation, where a screen reader can read it.
+                    auto const reason = enabled.Enabled ? winrt::hstring{} :
+                        winrt::hstring{ ::midisequencer::resources::GetString(enabled.ReasonKey) };
+                    controls::ToolTipService::SetToolTip(item, enabled.Enabled ? nullptr : winrt::box_value(reason));
+                    xaml::Automation::AutomationProperties::SetHelpText(item, reason);
                     if (!ready) { continue; }
 
                     auto const name = window->m_applicationCommands->Name(id, *state->Context);
@@ -280,8 +284,10 @@ namespace winrt::midisequencer::implementation
                         window->m_applicationCommands->Enablement(L"layout.load", *state->Context) :
                         seq::CommandEnablement{ false, L"ShellHostUnavailable" };
                     item.IsEnabled(enabled.Enabled);
-                    controls::ToolTipService::SetToolTip(item, enabled.Enabled ? nullptr :
-                        winrt::box_value(::midisequencer::resources::GetString(enabled.ReasonKey)));
+                    auto const reason = enabled.Enabled ? winrt::hstring{} :
+                        winrt::hstring{ ::midisequencer::resources::GetString(enabled.ReasonKey) };
+                    controls::ToolTipService::SetToolTip(item, enabled.Enabled ? nullptr : winrt::box_value(reason));
+                    xaml::Automation::AutomationProperties::SetHelpText(item, reason);
                     xaml::Automation::AutomationProperties::SetAutomationId(item, L"layout.load@menu.main:" + entry.name);
                     item.Click([weak, state, name = entry.name](auto const&, auto const&) noexcept
                     {

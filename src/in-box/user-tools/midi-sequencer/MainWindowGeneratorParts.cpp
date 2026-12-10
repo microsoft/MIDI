@@ -494,10 +494,19 @@ namespace winrt::midisequencer::implementation
             auto const from = track != nullptr && !track->Source.Endpoint.IsEmpty() ? winrt::hstring{ App().DescribeSource(*track) } : res::GetString(L"ArpNoSource");
             AddFormRow(form, res::GetString(L"SourceFrom"), label, Text(from, App().BrushFor(App().m_palette.Text), 12));
 
+            // A plain string here never wraps, so in a narrow card its end was cut off.
+            auto const latchText = []()
+            {
+                controls::TextBlock block{};
+                block.Text(res::GetString(L"SourceLatchHelp"));
+                block.TextWrapping(xaml::TextWrapping::Wrap);
+                return block;
+            };
+
             controls::ToggleSwitch latch{};
             latch.IsOn(generator.ArpLatch);
-            latch.OnContent(winrt::box_value(res::GetString(L"SourceLatchHelp")));
-            latch.OffContent(winrt::box_value(res::GetString(L"SourceLatchHelp")));
+            latch.OnContent(latchText());
+            latch.OffContent(latchText());
             latch.MinWidth(0);
             automation::AutomationProperties::SetName(latch, res::GetString(L"ArpLatch"));
             automation::AutomationProperties::SetHelpText(latch, res::GetString(L"SourceLatchHelp"));
