@@ -149,6 +149,8 @@ Type in **Search controls** to narrow the list. To add a control without the mou
 
 The **Sends** tab has an **Action list**. Each row in it says when to send, what to send, and where to send it.
 
+Select a row to edit it. It stays selected while you change its settings. Drag the divider below the list to make it taller or shorter. You can also Tab to the divider and use the Up and Down arrow keys.
+
 - **Trigger** is one of these: **Value change**, **On**, **Off**, **Touch** or **Release**. A fader usually sends on **Value change**. A button usually sends one message on **On** and another on **Off**.
 - **Type** can be a note, a control change, a program change, pitch bend, channel pressure, a per-note controller, an RPN or NRPN, or system exclusive.
 - **To** is one of the layout's devices, with its group and channel.

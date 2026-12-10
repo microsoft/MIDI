@@ -257,7 +257,8 @@ namespace midiapp
             if (auto const appWindow = GetAppWindow())
             {
                 m_insetsAlive = std::make_shared<bool>(true);
-                m_appWindowChanged = appWindow.Changed(winrt::auto_revoke,
+                // AppWindow does not support the weak reference that auto_revoke requires.
+                m_appWindowChanged = appWindow.Changed(
                     [this, alive = m_insetsAlive](wuw::AppWindow const&, wuw::AppWindowChangedEventArgs const& args)
                     {
                         // A restore from minimized is a size change, raised before the insets
@@ -267,6 +268,7 @@ namespace midiapp
                             QueueTitleBarInsetsUpdate();
                         }
                     });
+                m_appWindowChangedSource = appWindow;
             }
         }
         catch (...)
@@ -515,7 +517,12 @@ namespace midiapp
             m_insetsAlive.reset();
         }
         m_titleBarInsetsUpdateQueued = false;
-        m_appWindowChanged.revoke();
+        if (m_appWindowChangedSource)
+        {
+            m_appWindowChangedSource.Changed(m_appWindowChanged);
+            m_appWindowChangedSource = nullptr;
+            m_appWindowChanged = {};
+        }
         m_activated.revoke();
         LOG_IF_FAILED(ReleaseBackdropControllers());
         m_backdropConfiguration = nullptr;

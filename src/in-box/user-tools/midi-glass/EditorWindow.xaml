@@ -2644,6 +2644,39 @@
                                               MaxHeight="150"
                                               SelectionChanged="OnMessageSelectionChanged" />
 
+                                    <Thumb x:Name="MessageListSplitter"
+                                           x:Uid="MessageListSplitter"
+                                           Height="12"
+                                           HorizontalAlignment="Stretch"
+                                           IsTabStop="True"
+                                           UseSystemFocusVisuals="True"
+                                           DragDelta="OnMessageListResizeDelta"
+                                           KeyDown="OnMessageListResizeKeyDown">
+                                        <Thumb.Template>
+                                            <ControlTemplate TargetType="Thumb">
+                                                <Grid Background="Transparent">
+                                                    <VisualStateManager.VisualStateGroups>
+                                                        <VisualStateGroup x:Name="CommonStates">
+                                                            <VisualState x:Name="Normal" />
+                                                            <VisualState x:Name="PointerOver">
+                                                                <VisualState.Setters>
+                                                                    <Setter Target="Divider.Fill" Value="{ThemeResource AccentFillColorDefaultBrush}" />
+                                                                </VisualState.Setters>
+                                                            </VisualState>
+                                                            <VisualState x:Name="Pressed">
+                                                                <VisualState.Setters>
+                                                                    <Setter Target="Divider.Fill" Value="{ThemeResource AccentFillColorDefaultBrush}" />
+                                                                </VisualState.Setters>
+                                                            </VisualState>
+                                                        </VisualStateGroup>
+                                                    </VisualStateManager.VisualStateGroups>
+                                                    <Rectangle x:Name="Divider" Height="2" VerticalAlignment="Center"
+                                                               Fill="{ThemeResource DividerStrokeColorDefaultBrush}" />
+                                                </Grid>
+                                            </ControlTemplate>
+                                        </Thumb.Template>
+                                    </Thumb>
+
                                     <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,4,0,0">
                                         <Button x:Name="AddMessageButton" x:Uid="AddMessageButton" Height="30" Click="OnAddMessageClick">
                                             <FontIcon Glyph="&#xE710;" FontSize="12" />

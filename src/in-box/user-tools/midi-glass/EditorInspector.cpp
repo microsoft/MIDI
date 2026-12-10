@@ -1209,6 +1209,11 @@ namespace winrt::midiglass::implementation
     {
         try
         {
+            auto const previous = m_updatingInspector;
+            m_updatingInspector = true;
+            auto restore = wil::scope_exit([this, previous]() { m_updatingInspector = previous; });
+
+            // Clearing the rows raises SelectionChanged. It must not replace the row being edited.
             MessageList().Items().Clear();
 
             auto const* const control = SingleSelectedControl();
@@ -1325,6 +1330,7 @@ namespace winrt::midiglass::implementation
                 }
 
                 MessageList().SelectedIndex(m_messageIndex);
+                MessageList().ScrollIntoView(MessageList().SelectedItem());
             }
 
             RemoveMessageButton().IsEnabled(m_messageIndex >= 0);

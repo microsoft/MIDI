@@ -121,7 +121,8 @@ namespace midiapp
         MidiAppSettings* m_settings{ nullptr };
 
         bool m_appearanceOnly{ false };
-        winrt::Microsoft::UI::Windowing::AppWindow::Changed_revoker m_appWindowChanged;
+        winrt::Microsoft::UI::Windowing::AppWindow m_appWindowChangedSource{ nullptr };
+        winrt::event_token m_appWindowChanged{};
         std::shared_ptr<bool> m_insetsAlive;
         bool m_titleBarInsetsUpdateQueued{ false };
 

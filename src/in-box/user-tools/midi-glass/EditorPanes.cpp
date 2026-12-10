@@ -29,6 +29,10 @@ namespace winrt::midiglass::implementation
         constexpr double MinimumMonitorHeight = 28.0;
         constexpr double MaximumMonitorHeight = 420.0;
 
+        constexpr double MinimumMessageListHeight = 48.0;
+        constexpr double DefaultMessageListHeight = 150.0;
+        constexpr double MessageListKeyboardStep = 32.0;
+
         // The same bounds the canvas enforces, so a remembered zoom cannot come back as one the
         // zoom buttons would refuse.
         constexpr double MinimumRememberedScale = glass::MinimumEditorZoom;
@@ -52,6 +56,53 @@ namespace winrt::midiglass::implementation
 
             return std::wstring{ winrt::unbox_value_or<winrt::hstring>(element.Tag(), L"") };
         }
+    }
+
+    _Use_decl_annotations_
+    void EditorWindow::ResizeMessageList(double height)
+    {
+        auto const maximum = (std::max)(DefaultMessageListHeight, MidiPane().ActualHeight());
+        height = std::clamp(height, MinimumMessageListHeight, maximum);
+
+        MessageList().MaxHeight(height);
+        MessageList().Height(height);
+    }
+
+    _Use_decl_annotations_
+    void EditorWindow::OnMessageListResizeDelta(
+        foundation::IInspectable const& sender,
+        controls::Primitives::DragDeltaEventArgs const& args)
+    {
+        UNREFERENCED_PARAMETER(sender);
+
+        try
+        {
+            ResizeMessageList(MessageList().ActualHeight() + args.VerticalChange());
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to resize the action list.")
+    }
+
+    _Use_decl_annotations_
+    void EditorWindow::OnMessageListResizeKeyDown(
+        foundation::IInspectable const& sender,
+        xaml::Input::KeyRoutedEventArgs const& args)
+    {
+        UNREFERENCED_PARAMETER(sender);
+
+        try
+        {
+            auto const key = args.Key();
+
+            if (key == winrt::Windows::System::VirtualKey::Up ||
+                key == winrt::Windows::System::VirtualKey::Down)
+            {
+                ResizeMessageList(MessageList().ActualHeight() +
+                    (key == winrt::Windows::System::VirtualKey::Down
+                        ? MessageListKeyboardStep : -MessageListKeyboardStep));
+                args.Handled(true);
+            }
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to resize the action list with the keyboard.")
     }
 
     _Use_decl_annotations_
@@ -197,6 +248,7 @@ namespace winrt::midiglass::implementation
             apply(LeftSplitter(), true);
             apply(InspectorSplitter(), true);
             apply(MonitorSplitter(), false);
+            apply(MessageListSplitter(), false);
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to give the dividers a resize cursor.")
     }

@@ -1302,6 +1302,15 @@
   <data name="MonitorSplitter.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Resize the message monitor</value>
   </data>
+  <data name="MessageListSplitter.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Resize the action list</value>
+  </data>
+  <data name="MessageListSplitter.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.HelpText" xml:space="preserve">
+    <value>Drag up or down, or use the Up and Down arrow keys.</value>
+  </data>
+  <data name="MessageListSplitter.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Resize the action list. Drag up or down, or use the Up and Down arrow keys.</value>
+  </data>
   <data name="CollapseLeftButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Fold the tool pane away</value>
   </data>
