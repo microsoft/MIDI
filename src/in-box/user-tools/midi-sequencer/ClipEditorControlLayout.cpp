@@ -10,12 +10,30 @@ namespace winrt::midisequencer::implementation
 {
     namespace
     {
+        // A control the template doesn't put where this layout expects stays ungrouped, so the
+        // editor still opens. The mismatch is logged and traced.
+        void GroupRange(_Inout_ std::vector<xaml::FrameworkElement>& elements,
+            _In_ xaml::FrameworkElement const& first, _In_ xaml::FrameworkElement const& last, _In_ double spacing)
+        {
+            auto const begin = std::find(elements.begin(), elements.end(), first);
+            auto const end = std::find(elements.begin(), elements.end(), last);
+            if (!first || !last || begin == elements.end() || end == elements.end() || end < begin)
+            {
+                seq::TraceOperationFailure(L"clip.editor.layout", L"group", LOG_HR(E_UNEXPECTED));
+                return;
+            }
+            seq::GroupControls(elements, first, last, spacing);
+        }
+
         void GroupLabel(_Inout_ std::vector<xaml::FrameworkElement>& elements,
             _In_ xaml::FrameworkElement const& control)
         {
             auto const found = std::find(elements.begin(), elements.end(), control);
-            THROW_HR_IF(E_UNEXPECTED, found == elements.begin() || found == elements.end() ||
-                !(found - 1)->try_as<controls::TextBlock>());
+            if (found == elements.begin() || found == elements.end() || !(found - 1)->try_as<controls::TextBlock>())
+            {
+                seq::TraceOperationFailure(L"clip.editor.layout", L"groupLabel", LOG_HR(E_UNEXPECTED));
+                return;
+            }
             seq::GroupControls(elements, *(found - 1), control, 8);
         }
 
@@ -36,7 +54,7 @@ namespace winrt::midisequencer::implementation
         };
         auto header = seq::TakeControlChildren(ui.EditorHeaderLeft);
         auto right = seq::TakeControlChildren(ui.EditorHeaderRight);
-        seq::GroupControls(header, header.front(), ui.EditorClipName, 8);
+        if (!header.empty()) { GroupRange(header, header.front(), ui.EditorClipName, 8); }
         GroupLabel(right, ui.ValuesAsCombo);
         header.insert(header.end(), right.begin(), right.end());
         ui.EditorHeader.Children().Clear();
@@ -59,8 +77,8 @@ namespace winrt::midisequencer::implementation
             }
             else if (panel == ui.GeneratorSeedTools)
             {
-                seq::GroupControls(groups, ui.GeneratorEachPassText,
-                    ui.GeneratorSameToggle.Parent().as<xaml::FrameworkElement>(), 8);
+                // By name: Parent() can be null before the pane's content is in a window.
+                GroupRange(groups, ui.GeneratorEachPassText, ui.GeneratorPassToggles, 8);
             }
             panel.Orientation(controls::Orientation::Vertical);
             panel.Spacing(0);
@@ -85,7 +103,7 @@ namespace winrt::midisequencer::implementation
             }
             else { noteGroups.push_back(child); }
         }
-        seq::GroupControls(noteGroups, ui.NoteToolsSeparator, ui.NoteEditButton, 6);
+        GroupRange(noteGroups, ui.NoteToolsSeparator, ui.NoteEditButton, 6);
         ui.NoteToolbar.ColumnDefinitions().Clear();
         m_controlRows.push_back({ ui.NoteToolbar,
             std::make_unique<seq::SequencerControlRow>(ui.NoteToolbar, std::move(noteGroups), 6, changed), true });

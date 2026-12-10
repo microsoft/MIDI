@@ -55,6 +55,7 @@ namespace winrt::midisequencer::implementation
         GeneratorSeedBox = window.GeneratorSeedBox();
         GeneratorNewSeedButton = window.GeneratorNewSeedButton();
         GeneratorEachPassText = window.GeneratorEachPassText();
+        GeneratorPassToggles = window.GeneratorPassToggles();
         GeneratorSameToggle = window.GeneratorSameToggle();
         GeneratorChangesToggle = window.GeneratorChangesToggle();
         GeneratorFreezeToggle = window.GeneratorFreezeToggle();
@@ -169,6 +170,7 @@ namespace winrt::midisequencer::implementation
         GeneratorSeedBox = find(L"GeneratorSeedBox").as<controls::TextBox>();
         GeneratorNewSeedButton = find(L"GeneratorNewSeedButton").as<controls::Button>();
         GeneratorEachPassText = find(L"GeneratorEachPassText").as<controls::TextBlock>();
+        GeneratorPassToggles = find(L"GeneratorPassToggles").as<controls::StackPanel>();
         GeneratorSameToggle = find(L"GeneratorSameToggle").as<primitives::ToggleButton>();
         GeneratorChangesToggle = find(L"GeneratorChangesToggle").as<primitives::ToggleButton>();
         GeneratorFreezeToggle = find(L"GeneratorFreezeToggle").as<primitives::ToggleButton>();

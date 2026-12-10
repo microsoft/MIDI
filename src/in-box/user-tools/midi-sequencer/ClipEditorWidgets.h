@@ -59,6 +59,7 @@ namespace winrt::midisequencer::implementation
         controls::TextBox GeneratorSeedBox{ nullptr };
         controls::Button GeneratorNewSeedButton{ nullptr };
         controls::TextBlock GeneratorEachPassText{ nullptr };
+        controls::StackPanel GeneratorPassToggles{ nullptr };
         primitives::ToggleButton GeneratorSameToggle{ nullptr };
         primitives::ToggleButton GeneratorChangesToggle{ nullptr };
         primitives::ToggleButton GeneratorFreezeToggle{ nullptr };

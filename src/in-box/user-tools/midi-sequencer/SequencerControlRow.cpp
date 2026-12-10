@@ -18,20 +18,6 @@ namespace midisequencer
             }
             return false;
         }
-
-        void Detach(_In_ xaml::FrameworkElement const& element)
-        {
-            if (auto const parent = element.Parent().try_as<controls::Panel>())
-            {
-                uint32_t index{};
-                THROW_HR_IF(E_UNEXPECTED, !parent.Children().IndexOf(element, index));
-                parent.Children().RemoveAt(index);
-            }
-            else
-            {
-                THROW_HR_IF(E_UNEXPECTED, element.Parent() != nullptr);
-            }
-        }
     }
 
     _Use_decl_annotations_
@@ -130,8 +116,16 @@ namespace midisequencer
     {
         if (m_row)
         {
-            for (auto const& group : m_groups) { Detach(group); }
-            Detach(m_row->Root());
+            // Empty the old rows through their own collections. Parent() can be null while the
+            // pane's content is out of a window, so it can't be used to find them.
+            auto const old = m_row->Root();
+            for (auto const& line : old.Children())
+            {
+                if (auto const panel = line.try_as<controls::Panel>()) { panel.Children().Clear(); }
+            }
+            old.Children().Clear();
+            uint32_t index{};
+            if (m_host.Children().IndexOf(old, index)) { m_host.Children().RemoveAt(index); }
         }
         m_row = std::make_unique<commandkit::ui::WrapRow>(m_spacing, 6);
         for (size_t i = 0; i < m_groups.size(); ++i)

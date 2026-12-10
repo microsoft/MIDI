@@ -222,7 +222,7 @@
                             </StackPanel>
                         </StackPanel>
                         <TextBlock x:Name="GeneratorEachPassText" x:Uid="GeneratorEachPassLabel" Style="{StaticResource TransportLabelStyle}" />
-                        <StackPanel Orientation="Horizontal">
+                        <StackPanel x:Name="GeneratorPassToggles" Orientation="Horizontal">
                             <ToggleButton x:Name="GeneratorSameToggle" x:Uid="GeneratorSameToggle" Style="{StaticResource SmallToggleStyle}" CornerRadius="4,0,0,4" />
                             <ToggleButton x:Name="GeneratorChangesToggle" x:Uid="GeneratorChangesToggle" Style="{StaticResource SmallToggleStyle}" CornerRadius="0,4,4,0" Margin="-1,0,0,0" />
                         </StackPanel>
