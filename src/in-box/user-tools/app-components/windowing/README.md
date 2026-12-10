@@ -40,6 +40,7 @@ dock.Start(MakeDefaultLayout());
 ```
 
 - `OpenPaneBeside(pane, target, side, share)` opens a pane beside another one instead of as a tab with it. It runs the same command a drag does, so it can be undone and is recorded in the command history.
+- Set `DockOptions::fillSingleFloatingTab` to `true` to hide the tab when a pane is alone in a floating window. The window stays the same size, and the pane's menu moves to its title bar. Adding another pane shows the tabs again. **Restore layout** keeps that pane's tab visible the next time it floats alone. **Fill window** turns the automatic behavior back on. The choice is saved with the layout by pane ID, including when the pane is closed. The option defaults to `false` and doesn't change main windows or panes marked `headerless`.
 - `PaneSpec::mayClose` is asked before the user closes a pane in any way (its tab, the keyboard, a menu, its group or window). Call `answer(true)` to let it close, or `answer(false)` to keep it open, now or later, on the UI thread. `DockOptions::mainWindowMayClose`, `AskPanesMayClose`, and `CloseMain` do the same for the main window.
 - `SetPaneTitle` and `SetPaneTooltip` change a pane's title and tooltip everywhere they're shown, including what screen readers say.
 - `RetirePane` takes a pane the app made while it ran out for good once the app has finished with its content: its registration, its content, and every layout and undo or redo reference to it. It takes the handle from `Registration(pane)`, so a later pane with the same id is never touched, and returns `Retired`, `Stale`, `Busy` (with a `ready` callback for the retry), `Refused`, `Failed` or `Incomplete`. See "Retiring a dynamic pane" in `hosting.md`.
@@ -61,6 +62,8 @@ All user-facing text is in `.resw` files, one per library: `src\view\Strings\en-
 The appearance commands show their choices, labels, and results in the app's language ("Density is now Compact."), but the values they save and take from scripts stay English: the English value (`Compact`) works in every language, as does the translated name. The font places and appearance areas also take their English names ("Window title bars", "Pane spacing") in every language. The model's English words (`DensityWord`, `FontPlaceWord`, and the rest) are the stored values; the names shown for them come from `view\AppearanceNames.h`.
 
 ## Settings controls
+
+Color rows include an eyedropper next to the swatch. Picking a pixel sets an opaque `#AARRGGBB` value through the same command as typing it. Esc leaves the setting unchanged. The eyedropper's automation ID ends with `:pick`.
 
 A settings page's lists (a setting's choices, a number's sizes, and the fonts) hold an object for each entry, never a boxed string, and are read and set by the entry's value, never by its text or position. Two entries that read the same stay two entries, and a value that matches no entry shows nothing picked (a font that isn't installed shows Default). With no item template, WinUI gets an entry's text from `ICustomPropertyProvider`, so the list shows the label, typing finds it, and a screen reader reads it. `FindChoice` and `FindFont` (`model\SettingsCatalog.h`) give the entry for a value: a choice matches the way `Describe` reads the value, and a font's exact name wins over one that differs only in case.
 
