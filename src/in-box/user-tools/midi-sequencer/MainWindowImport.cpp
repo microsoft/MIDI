@@ -995,7 +995,7 @@ namespace winrt::midisequencer::implementation
                 message = res::FormatString(L"ExportedFormat", FileStem(path));
             }
 
-            // DAWproject has nowhere to put words.
+            // This export does not include lyrics.
             if (m_doc.Lyrics && !m_doc.Lyrics->Syllables.empty())
             {
                 message = message + L" " + res::GetString(L"DawProjectNoLyrics");

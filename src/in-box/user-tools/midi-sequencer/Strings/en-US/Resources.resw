@@ -937,10 +937,10 @@
     <comment>Written into an exported file as a track's comment. {0} is the MIDI device the track plays.</comment>
   </data>
   <data name="ExportedDawProjectSkippedFormat" xml:space="preserve">
-    <value>Exported {0}. This export left out {1} MIDI messages.</value>
+    <value>Exported {0}. MIDI messages left out: {1}.</value>
   </data>
   <data name="ExportedDawProjectSkippedLanesFormat" xml:space="preserve">
-    <value>Exported {0}. This export left out {1} MIDI messages and {2} RPN or NRPN lanes.</value>
+    <value>Exported {0}. MIDI messages left out: {1}. RPN or NRPN lanes left out: {2}.</value>
   </data>
   <data name="CaptureNotACaptureFormat" xml:space="preserve">
     <value>{0} isn't a capture from MIDI Monitor or the console. In MIDI Monitor, save the capture as CSV and import that.</value>
@@ -3633,8 +3633,8 @@
     <comment>LRC is the name of a file format for lyrics with times. Don't translate it.</comment>
   </data>
   <data name="DawProjectNoLyrics" xml:space="preserve">
-    <value>DAWproject has no place for lyrics, so they were left out.</value>
-    <comment>DAWproject is the name of a file format that DAWs share. Don't translate it.</comment>
+    <value>This export left out the lyrics.</value>
+    <comment>Added to the status line after a DAWproject export when the sequence contains lyrics.</comment>
   </data>
   <data name="ImportLyricsLeftOut" xml:space="preserve">
     <value>This sequence already has lyrics, so the file's lyrics were left out.</value>
