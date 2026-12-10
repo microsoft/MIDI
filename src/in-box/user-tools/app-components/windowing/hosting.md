@@ -26,6 +26,15 @@ After preparation succeeds, the new layout and history are committed before host
 
 The generic `appearance.backdrop` command is not registered in this mode. `appearance.useDefaults` does not offer or accept Backdrop, including its translated aliases. All resets only the library-owned appearance values. `SetAppearance` and appearance undo retain the existing library backdrop value without applying it to the window. Apps should use their own settings path for the delegated appearance, not an independent `AppearanceFile` or backdrop menu.
 
+# Main title bar name plate
+
+`DockOptions::mainTitleNamePlate`, off by default, puts the main window's icon and name on a plate filled like a selected tab, with a divider on its right where the title content (`mainTitleContent`, such as the app's menus) starts. The rest of the title bar keeps its own background, including one the app supplies through `attachHostAppearance`. Floating windows don't get a plate.
+
+- The plate uses the selected tab's resources, `SolidBackgroundFillColorBaseBrush` and `DividerStrokeColorDefaultBrush`, so it follows the app's resource overrides and high contrast.
+- It's inside the title bar, so it takes the title bar's `RequestedTheme`. A title bar the app makes dark in light mode gets a dark plate, and the name stays readable.
+- It stays opaque with Mica or Acrylic, like the tabs.
+- It can't be clicked and screen readers skip it, so dragging the window, double-clicking to maximize it, the menus and the caption buttons work as before. A long name is still cut off with an ellipsis, inside the plate.
+
 # Routing application keys
 
 `DockOptions::routeShortcut` receives a `ShortcutKeyEvent`: the originating `WindowId`, virtual key, all CommandKit modifier flags, down/up direction and, for Escape, its current owner. It runs on the UI thread in both main and floating hosts. It returns one of three values:

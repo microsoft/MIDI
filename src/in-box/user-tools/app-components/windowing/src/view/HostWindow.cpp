@@ -65,7 +65,7 @@ namespace docking::ui
 
     _Use_decl_annotations_
     HostWindow::HostWindow(DockManager* manager, WindowId id, bool isMain, xaml::UIElement titleContent,
-        xaml::Window existingWindow, controls::Panel contentHost, HostAppearanceAttacher const& attachAppearance) :
+        xaml::Window existingWindow, controls::Panel contentHost, HostAppearanceAttacher const& attachAppearance, bool namePlate) :
         m_manager(manager), m_id(id), m_isMain(isMain), m_borrowed(existingWindow != nullptr),
         m_applicationAppearance(static_cast<bool>(attachAppearance)), m_contentHost(contentHost)
     {
@@ -129,6 +129,19 @@ namespace docking::ui
             cols.Append(c);
         }
 
+        if (namePlate && isMain)
+        {
+            // DockOptions::mainTitleNamePlate: the icon and the name sit on a plate the color of a
+            // selected tab, with a divider where the title content starts. It only draws: dragging,
+            // double-clicking and the caption buttons work through it, and screen readers skip it.
+            m_namePlate = controls::Border();
+            m_namePlate.Style(DockStyle(L"DockTitleNamePlate"));
+            m_namePlate.IsHitTestVisible(false);
+            automation::AutomationProperties::SetAccessibilityView(m_namePlate, peers::AccessibilityView::Raw);
+            controls::Grid::SetColumnSpan(m_namePlate, 2);
+            m_titleBar.Children().Append(m_namePlate);
+        }
+
         m_icon = MakeIcon(isMain ? L"\uE80F" : L"\uE737", 13);
         m_icon.Margin(xaml::ThicknessHelper::FromLengths(12, 0, 8, 0));
         m_icon.VerticalAlignment(xaml::VerticalAlignment::Center);
@@ -147,7 +160,7 @@ namespace docking::ui
         {
             if (auto fe = titleContent.try_as<xaml::FrameworkElement>())
             {
-                fe.Margin(xaml::ThicknessHelper::FromLengths(12, 0, 0, 0));
+                fe.Margin(xaml::ThicknessHelper::FromLengths(m_namePlate ? 4 : 12, 0, 0, 0));
                 fe.VerticalAlignment(xaml::VerticalAlignment::Center);
             }
 

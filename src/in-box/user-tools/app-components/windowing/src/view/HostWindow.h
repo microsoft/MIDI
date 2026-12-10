@@ -30,7 +30,7 @@ namespace docking::ui
     public:
         HostWindow(_In_ DockManager* manager, _In_ WindowId id, _In_ bool isMain, _In_ xaml::UIElement titleContent,
             _In_ xaml::Window existingWindow = nullptr, _In_ controls::Panel contentHost = nullptr,
-            _In_ HostAppearanceAttacher const& attachAppearance = {});
+            _In_ HostAppearanceAttacher const& attachAppearance = {}, _In_ bool namePlate = false);
         ~HostWindow();
 
         HostWindow(HostWindow const&) = delete;
@@ -131,6 +131,8 @@ namespace docking::ui
         controls::Grid m_root{ nullptr };
         controls::Grid m_titleBar{ nullptr };
         controls::TextBlock m_title{ nullptr };
+        // DockOptions::mainTitleNamePlate: drawn behind the icon and the title. Null when it's off.
+        controls::Border m_namePlate{ nullptr };
         primitives::ToggleButton m_pin{ nullptr };
         primitives::ToggleButton m_lock{ nullptr };
         controls::Button m_paneMenu{ nullptr };

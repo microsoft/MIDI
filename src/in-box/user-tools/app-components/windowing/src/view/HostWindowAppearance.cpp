@@ -862,7 +862,8 @@ namespace docking::ui
                 });
         }
         m_title.VerticalAlignment(xaml::VerticalAlignment::Center);
-        m_title.Margin(xaml::ThicknessHelper::FromLengths(0, 0, 0, 1));
+        // With a name plate, room between the name and the plate's divider.
+        m_title.Margin(xaml::ThicknessHelper::FromLengths(0, 0, m_namePlate ? 12 : 0, 1));
         media::TranslateTransform move;
         move.Y(fit.capitals);
         m_title.RenderTransform(move);
@@ -895,7 +896,7 @@ namespace docking::ui
         bar.UseLayoutRounding(true);
         bar.Height(fit.itemHeight);
         bar.VerticalAlignment(xaml::VerticalAlignment::Center);
-        bar.Margin(xaml::ThicknessHelper::FromLengths(direct ? 12 : 0, 0, 0, 1));
+        bar.Margin(xaml::ThicknessHelper::FromLengths(direct ? (m_namePlate ? 4 : 12) : 0, 0, 0, 1));
 
         for (auto const& item : bar.Items())
         {

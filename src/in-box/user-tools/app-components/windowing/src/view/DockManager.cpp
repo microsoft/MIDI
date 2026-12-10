@@ -367,7 +367,7 @@ namespace docking::ui
 
             auto host = std::make_unique<HostWindow>(this, w->id, w->isMain, titleContent,
                 w->isMain ? m_options.mainWindow : nullptr, w->isMain ? m_options.mainContentHost : nullptr,
-                m_options.attachHostAppearance);
+                m_options.attachHostAppearance, w->isMain && m_options.mainTitleNamePlate);
             Placement placement = w->placement;
 
             if (placement.bounds.Empty())

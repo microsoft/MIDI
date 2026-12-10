@@ -106,6 +106,8 @@ namespace winrt::midisequencer::implementation
             THROW_HR_IF(RO_E_CLOSED, !window || window->m_closing);
             return window->CreateShellMenu();
         };
+        // The file and app name stand apart from the menus, on a plate the color of a selected tab.
+        options.mainTitleNamePlate = true;
         options.floatingTitleContent = [weak = get_weak()](docking::DockWindow const& host) -> xaml::UIElement
         {
             auto const window = weak.get();
