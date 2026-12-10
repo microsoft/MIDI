@@ -927,7 +927,7 @@
     <value>Automation of mixer and plug-in settings: {0}</value>
   </data>
   <data name="DawProjectLeftOutExpressionsFormat" xml:space="preserve">
-    <value>Expression on single notes that MIDI has no message for, such as one note's gain: {0}</value>
+    <value>Expression on single notes that this import left out: {0}</value>
   </data>
   <data name="DawProjectImport" xml:space="preserve">
     <value>Import</value>
@@ -940,7 +940,7 @@
     <value>Exported {0}. DAWproject has no place for some messages, such as system exclusive and start-up messages, so they were left out: {1}.</value>
   </data>
   <data name="ExportedDawProjectSkippedLanesFormat" xml:space="preserve">
-    <value>Exported {0}. DAWproject has no place for some MIDI, so it was left out: {1} messages, such as system exclusive and start-up messages, and {2} RPN or NRPN lanes.</value>
+    <value>Exported {0}. This export left out {1} MIDI messages and {2} RPN or NRPN lanes.</value>
   </data>
   <data name="CaptureNotACaptureFormat" xml:space="preserve">
     <value>{0} isn't a capture from MIDI Monitor or the console. In MIDI Monitor, save the capture as CSV and import that.</value>
