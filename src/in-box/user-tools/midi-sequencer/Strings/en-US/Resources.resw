@@ -9586,7 +9586,7 @@ Other events it plays: {2}</value>
     <value>Stage view</value>
   </data>
   <data name="StageLeaveName" xml:space="preserve">
-    <value>Leave the stage view (Esc)</value>
+    <value>Leave full screen or hide the stage view (Esc)</value>
   </data>
   <data name="StagePlayName" xml:space="preserve">
     <value>Play (Space)</value>
