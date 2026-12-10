@@ -66,7 +66,7 @@
         @{ Stem = '^(MainWindowTrack(Color)?|MainWindowPlaybackOffset|MainWindowCounts|SequenceCounts)$'; Family = 'F04'; Owner = 'C'; Pane = 'Arrangement: track headers' }
         @{ Stem = '^MainWindowArrange$';                                    Family = 'F05'; Owner = 'C'; Pane = 'Arrangement'; Names = $true }
         @{ Stem = '^(MainWindow(ArrangeDrag|ClipSelection|ClipEdits|ClipLength|LaunchState)|ArrangeLayout|ArrangeRenderer(Parts)?|ClipSelection|ClipIcons|TimelineView|SequenceMerge)$'; Family = 'F05'; Owner = 'C'; Pane = 'Arrangement' }
-        @{ Stem = '^(MainWindow(TimelineBar|PlayheadPosition|Keyboard|TransportKeys)|TimelineBar(Host)?|TransportSteps)$'; Family = 'F06'; Owner = 'C'; Pane = 'Arrangement: timeline' }
+        @{ Stem = '^(MainWindow(TimelineBar|PlayheadPosition|Keyboard|TransportKeys|TransportSpeed)|TimelineBar(Host)?|TransportSteps)$'; Family = 'F06'; Owner = 'C'; Pane = 'Arrangement: timeline' }
         @{ Stem = '^PlaybackEngine(Effects|Freeze|LiveChords|LiveTempo|SceneThen)$'; Family = 'F20'; Owner = 'F'; Pane = 'Engine' }
         @{ Stem = '^PlaybackEngineKeepNotes$';                              Family = 'F14'; Owner = 'C'; Pane = 'Engine' }
         @{ Stem = '^(MainWindowPlayback|PlaybackEngine)$';                  Family = 'F06'; Owner = 'C'; Pane = 'Toolbar: transport'; Names = $true }
@@ -286,6 +286,9 @@
         'transport.goToSongEnd' = 'MainWindow::GoToSongEnd uses the existing song-end calculation and GoToTick visibility rule'
         'transport.stepBarBack' = 'MainWindow::StepBar(false) uses the current meter and previous bar calculation'
         'transport.stepBarForward' = 'MainWindow::StepBar(true) uses the current meter and next bar calculation'
+        'transport.speedSlower' = 'MainWindow::StepPlaybackSpeed(-1) sets the live tempo scale one 5% step lower from the next beat; not saved, no undo step, unavailable while following another clock'
+        'transport.speedFaster' = 'MainWindow::StepPlaybackSpeed(1) sets the live tempo scale one 5% step higher from the next beat; not saved, no undo step, unavailable while following another clock'
+        'transport.speedNormal' = 'MainWindow::SetPlaybackSpeed(TempoScale::Normal) returns the live tempo scale to normal from the next beat; not saved, no undo step, unavailable while following another clock'
         'tempo.loop' = 'MainWindow::SetLoop applies the requested or toggled state through ApplyEngineSettings and refreshes the arrangement without song history'
         'tempo.tapTempo' = 'MainWindow::TapTempoNow reports timer acceptance; the existing FinishTapTempo commits the completed tempo change'
         'transport.positionDisplay' = 'MainWindow::ShowPositionEntry(root, context, complete) validates the captured host and song, parses the current meter and reports the actual dialog outcome'

@@ -7,7 +7,7 @@ The owner is the session that moves the behavior in that file to the new design.
 | Owner | Role | Files | Handler rows |
 | --- | --- | ---: | ---: |
 | B | Shell and integration | 23 | 4 |
-| C | Application and commands | 40 | 48 |
+| C | Application and commands | 41 | 52 |
 | D | Settings and shortcuts | 6 | 2 |
 | E | Clip editors | 39 | 48 |
 | F | Mixer, Event list and Stage view | 15 | 17 |
@@ -84,6 +84,7 @@ The owner is the session that moves the behavior in that file to the new design.
 | MainWindowTrack.cpp | F04 Track organization | Arrangement: track headers |
 | MainWindowTrackColor.cpp | F04 Track organization | Arrangement: track headers |
 | MainWindowTransportKeys.cpp | F06 Timeline navigation and transport | Arrangement: timeline |
+| MainWindowTransportSpeed.cpp | F06 Timeline navigation and transport | Arrangement: timeline |
 
 ## Owner D: Settings and shortcuts
 
