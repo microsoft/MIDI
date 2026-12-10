@@ -2160,6 +2160,9 @@ namespace winrt::midisequencer::implementation
                 strong->FillGroupCombo(group, false, chosen, 0, false);
                 strong->ApplyEngineSettings();
                 strong->PrepareConnectionsAsync();
+
+                // Studio setup shows which device the metronome plays on.
+                strong->CheckSettingsStatePages();
             }
             MIDIAPP_CATCH_AND_LOG(L"Unable to change the metronome's device.")
         });
@@ -2173,6 +2176,7 @@ namespace winrt::midisequencer::implementation
             {
                 seq::AppSettings::Current().MetronomeGroup(static_cast<uint8_t>(std::clamp(choice.Value(), 0, 15)));
                 strong->ApplyEngineSettings();
+                strong->CheckSettingsStatePages();
             }
         });
 
@@ -2261,6 +2265,9 @@ namespace winrt::midisequencer::implementation
         ApplyEngineSettings();
         PrepareConnectionsAsync();
         UpdateTransport();
+
+        // Studio setup shows the metronome's device while it's on.
+        CheckSettingsStatePages();
     }
 
     _Use_decl_annotations_

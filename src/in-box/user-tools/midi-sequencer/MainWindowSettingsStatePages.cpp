@@ -103,11 +103,12 @@ namespace winrt::midisequencer::implementation
         auto const weak = get_weak();
         seq::SettingsStatePageHost host{};
 
-        host.Build = [weak, studio](controls::StackPanel const& panel, std::function<void()> saved) -> std::shared_ptr<void>
+        host.Build = [weak, studio](controls::StackPanel const& panel, std::shared_ptr<void> const& draft, std::function<void()> saved)
+            -> std::shared_ptr<seq::SettingsStateContent>
         {
             auto const window = weak.get();
             THROW_HR_IF(RO_E_CLOSED, !window || window->m_closing);
-            return studio ? window->BuildStudioSettingsPage(panel, std::move(saved)) : window->BuildClockSettingsPage(panel, std::move(saved));
+            return studio ? window->BuildStudioSettingsPage(panel, std::move(saved)) : window->BuildClockSettingsPage(panel, draft, std::move(saved));
         };
 
         host.Shows = [weak, studio]() -> std::wstring

@@ -16,6 +16,7 @@
 #include "MainWindow.xaml.h"
 
 #include "DialogParts.h"
+#include "SettingsStatePage.h"
 #include "StringResources.h"
 #include "StudioSetup.h"
 
@@ -201,14 +202,82 @@ namespace winrt::midisequencer::implementation
             }
         }
 
+        // The text box inside a NumberBox, where typing waits until Enter or a focus change
+        // commits it.
+        controls::TextBox TypingBoxOf(_In_ xaml::DependencyObject const& parent)
+        {
+            auto const count = media::VisualTreeHelper::GetChildrenCount(parent);
+
+            for (int32_t index = 0; index < count; ++index)
+            {
+                auto const child = media::VisualTreeHelper::GetChild(parent, index);
+
+                if (auto const box = child.try_as<controls::TextBox>(); box != nullptr)
+                {
+                    return box;
+                }
+
+                if (auto const found = TypingBoxOf(child); found != nullptr)
+                {
+                    return found;
+                }
+            }
+
+            return nullptr;
+        }
+
+        // Commits what's typed in an offset, as Enter does: setting the box's text makes it read
+        // the number with its own format. Its ValueChanged is raised when the number changed.
+        bool CommitTypedOffset(_In_ controls::NumberBox const& box)
+        {
+            auto const typing = TypingBoxOf(box);
+
+            if (typing == nullptr || typing.Text() == box.Text())
+            {
+                return false;
+            }
+
+            auto const before = box.Value();
+            box.Text(typing.Text());
+            auto const after = box.Value();
+
+            return !(before == after || (std::isnan(before) && std::isnan(after)));
+        }
+
         // What the page's rows are, while it's built. Only the Settings page holds it: the
         // controls' handlers hold weak references.
-        struct StudioPage
+        struct StudioPage final : ::midisequencer::SettingsStateContent
         {
             std::shared_ptr<StudioRowViews> Views{};
             controls::StackPanel Panel{ nullptr };
             bool SaveQueued{ false };
             std::function<void()> Save{};
+
+            // Keeps offsets that have been typed and not committed, and any choice still waiting
+            // to be kept, so the page drawn next shows them. Rows added and not chosen yet, and
+            // boxes ticked past the limit, aren't carried.
+            std::shared_ptr<void> Settle() override
+            {
+                auto committed = false;
+
+                if (Views)
+                {
+                    for (auto const& view : *Views)
+                    {
+                        if (view && view->Offset != nullptr && CommitTypedOffset(view->Offset))
+                        {
+                            committed = true;
+                        }
+                    }
+                }
+
+                if ((committed || SaveQueued) && Save)
+                {
+                    Save();
+                }
+
+                return nullptr;
+            }
         };
 
         // Keeps the page's choices after the event being handled, once for a burst of changes. It
@@ -329,7 +398,7 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    std::shared_ptr<void> MainWindow::BuildStudioSettingsPage(controls::StackPanel const& body, std::function<void()> saved)
+    std::shared_ptr<seq::SettingsStateContent> MainWindow::BuildStudioSettingsPage(controls::StackPanel const& body, std::function<void()> saved)
     {
         THROW_HR_IF(RO_E_CLOSED, m_closing);
 
@@ -1044,6 +1113,7 @@ namespace winrt::midisequencer::implementation
 
         auto const error = Note(L"", warning);
         error.Visibility(xaml::Visibility::Collapsed);
+        midiapp::MakeLiveStatusRegion(error, true);
         panel.Children().Append(error);
 
         panel.Children().Append(Note(res::GetString(L"StudioTempoHelp"), secondary));
@@ -1177,7 +1247,8 @@ namespace winrt::midisequencer::implementation
             }
 
             // The PC keeps a limited number. The page says so, and keeps what was saved until
-            // some are turned off.
+            // some are turned off. The note is announced as it's shown, because on a page that
+            // keeps each choice as it's made, it's the only sign the choice wasn't kept.
             auto const choices = seq::StudioChoices(rows, key);
             auto const tooMany = choices.size() > seq::AppSettings::MaximumClockOutputs;
 
@@ -1185,10 +1256,16 @@ namespace winrt::midisequencer::implementation
             {
                 if (tooMany)
                 {
+                    // Shown before its text is set: the new text is what's announced.
+                    text.Visibility(xaml::Visibility::Visible);
                     text.Text(res::FormatString(L"StudioTooManyFormat", seq::AppSettings::MaximumClockOutputs));
                 }
-
-                text.Visibility(tooMany ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
+                else
+                {
+                    // Cleared, so it's announced again the next time it's shown.
+                    text.Visibility(xaml::Visibility::Collapsed);
+                    text.Text(L"");
+                }
             }
 
             if (tooMany)

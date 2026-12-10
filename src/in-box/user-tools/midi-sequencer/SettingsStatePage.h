@@ -18,12 +18,29 @@
 
 namespace midisequencer
 {
+    // What a page's controls are, while it's built.
+    class SettingsStateContent
+    {
+    public:
+        virtual ~SettingsStateContent() = default;
+
+        // The page is about to be drawn again for a change made somewhere else. Keeps what's been
+        // chosen or typed and not kept yet, and returns what can't be kept, such as a choice with
+        // a problem, for the new controls to show. Called after the event that made the change,
+        // while the controls are still on screen.
+        virtual std::shared_ptr<void> Settle() = 0;
+    };
+
     struct SettingsStatePageHost
     {
-        // Adds the page's controls to panel. The page calls saved after it keeps a change, so it
-        // isn't drawn again for its own change. What Build returns lives until the page is drawn
-        // again: the page's controls hold only weak references to it.
-        std::function<std::shared_ptr<void>(winrt::Microsoft::UI::Xaml::Controls::StackPanel const& panel, std::function<void()> saved)> Build;
+        // Adds the page's controls to panel, showing draft if there is one: what the last
+        // build's Settle returned. The page calls saved after it keeps a change, so it isn't
+        // drawn again for its own change. What Build returns lives until the page is drawn again:
+        // the page's controls hold only weak references to it.
+        std::function<std::shared_ptr<SettingsStateContent>(
+            winrt::Microsoft::UI::Xaml::Controls::StackPanel const& panel,
+            std::shared_ptr<void> const& draft,
+            std::function<void()> saved)> Build;
 
         // Everything the page shows that can change while it's open, as one string: the devices
         // that are here, what the sequence uses, the PC's choices and the colors it draws with.
@@ -53,7 +70,10 @@ namespace midisequencer
         std::weak_ptr<settingskit::ui::SettingsPage> m_page;
         SettingsStatePageHost m_host;
         winrt::Microsoft::UI::Xaml::Controls::StackPanel m_panel{ nullptr };
-        std::shared_ptr<void> m_built{};
+        std::shared_ptr<SettingsStateContent> m_built{};
+
+        // What the last build's Settle returned, for the next build.
+        std::shared_ptr<void> m_draft{};
         std::wstring m_shown{};
         uint64_t m_generation{ 0 };
         bool m_checkQueued{ false };
