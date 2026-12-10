@@ -158,14 +158,19 @@ namespace winrt::midisequencer::implementation
             return seq::EditCommandEnablement(operation, context);
         }
 
-        auto const pending = m_mixerEdit.What != MixerEdit::Kind::None || ClipEditorHasPendingWords() ||
-            (m_generatorTextPending && m_generatorTextTimer != nullptr && m_generatorTextTimer.IsEnabled());
+        // Only Undo and Redo ask, because a Settings page's check looks through its controls.
+        auto const pending = [this]()
+        {
+            return m_mixerEdit.What != MixerEdit::Kind::None || ClipEditorHasPendingWords() ||
+                (m_generatorTextPending && m_generatorTextTimer != nullptr && m_generatorTextTimer.IsEnabled()) ||
+                SettingsStatePagesHaveUnkept();
+        };
         switch (operation)
         {
         case seq::ApplicationCommand::Undo:
-            return m_document.Journal.CanUndo() || pending ? seq::CommandEnablement{} : seq::CommandEnablement{ false, L"UndoNothing" };
+            return m_document.Journal.HistoryEnablement(true, pending());
         case seq::ApplicationCommand::Redo:
-            return m_document.Journal.CanRedo() && !pending ? seq::CommandEnablement{} : seq::CommandEnablement{ false, L"RedoNothing" };
+            return m_document.Journal.HistoryEnablement(false, pending());
         case seq::ApplicationCommand::Record:
             if (!m_recording && m_engine == nullptr) { return { false, L"MidiNotReady" }; }
             if (!m_recording && m_armed.empty()) { return { false, L"RecordNothingArmed" }; }

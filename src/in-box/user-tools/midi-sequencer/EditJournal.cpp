@@ -131,6 +131,17 @@ namespace midisequencer
     }
 
     _Use_decl_annotations_
+    CommandEnablement EditJournal::HistoryEnablement(bool undo, bool pending) const
+    {
+        if (undo)
+        {
+            return CanUndo() || pending ? CommandEnablement{} : CommandEnablement{ false, UndoNothingMessageKey };
+        }
+
+        return CanRedo() && !pending ? CommandEnablement{} : CommandEnablement{ false, RedoNothingMessageKey };
+    }
+
+    _Use_decl_annotations_
     JournalStepResult EditJournal::Undo(Sequence& sequence, SettingsJournalTarget* settings)
     {
         return Move(sequence, settings, true);

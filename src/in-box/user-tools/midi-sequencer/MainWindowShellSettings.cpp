@@ -37,6 +37,8 @@ namespace winrt::midisequencer::implementation
                     if (!window->m_shellChromeDetached) { window->RefreshShellSetting(setting); }
                 }, localize));
 
+        InitializePageSettings();
+
         seq::BindSequencerSettings(m_settingsStore, [weak]() -> std::shared_ptr<seq::AppearanceSettingsAdapter>
         {
             auto const window = weak.get();

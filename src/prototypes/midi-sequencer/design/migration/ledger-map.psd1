@@ -23,7 +23,7 @@
         F15 = @{ Title = 'MIDI Mixer';                         Domain = 'mixer';      Persistence = 'Sends MIDI right away and may edit the song; see the row' }
         F16 = @{ Title = 'Devices and sounds';                 Domain = 'device';     Persistence = 'Edits the song or app settings; see the row' }
         F17 = @{ Title = 'Studio setup';                       Domain = 'studio';     Persistence = 'Edits the song or app settings; see the row' }
-        F18 = @{ Title = 'Clock and sync';                     Domain = 'clock';      Persistence = 'App settings; not undoable' }
+        F18 = @{ Title = 'Clock and sync';                     Domain = 'clock';      Persistence = 'App settings; each change on the Clock and sync page is one undo step' }
         F19 = @{ Title = 'Remote control';                     Domain = 'remote';     Persistence = 'Same result as the matching on-screen command; the wire map does not change' }
         F20 = @{ Title = 'Live performance';                   Domain = 'perform';    Persistence = 'Live state, not saved with the song unless the row says so; not undoable' }
         F21 = @{ Title = 'Stage view and setlists';            Domain = 'stage';      Persistence = 'View state and setlist files; not undoable' }
@@ -89,7 +89,7 @@
         @{ Stem = '^(MainWindowTransposeSource|TransposeSource)$';          Family = 'F17'; Owner = 'D'; Pane = 'Settings: MIDI and studio' }
         @{ Stem = '^MainWindowNoteNames$';                                  Family = 'F07'; Owner = 'D'; Pane = 'Settings: Editing and display' }
         @{ Stem = '^(MainWindowStyle|SequencerHostAppearance|AppearanceSettings|AppAppearanceSettings)$'; Family = 'F27'; Owner = 'D'; Pane = 'Settings: Appearance' }
-        @{ Stem = '^(SequencerSettings(Catalog|Pages)|MainWindowSettingsStatePages|SettingsStatePage)$'; Family = 'F27'; Owner = 'D'; Pane = 'Settings' }
+        @{ Stem = '^(SequencerSettings(Catalog|Pages)|MainWindow(SettingsStatePages|PageSettings)|SettingsStatePage|PageSettingsJournal)$'; Family = 'F27'; Owner = 'D'; Pane = 'Settings' }
         @{ Stem = '^SequencerShortcuts$';                                   Family = 'F27'; Owner = 'D'; Pane = 'Settings: Keyboard shortcuts' }
         @{ Stem = '^AppSettings$';                                          Family = 'F27'; Owner = 'D'; Pane = 'Settings' }
 

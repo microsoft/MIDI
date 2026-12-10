@@ -34,7 +34,7 @@ namespace winrt::midisequencer::implementation
         auto const owner = get_strong();
         auto const manager = m_dockManager.get();
         THROW_HR_IF(RO_E_CLOSED, m_closing || !manager);
-        THROW_HR_IF(E_ILLEGAL_METHOD_CALL, !m_appearanceSettings || m_shellSettingsJournal);
+        THROW_HR_IF(E_ILLEGAL_METHOD_CALL, !m_appearanceSettings || !m_pageSettings || m_shellSettingsJournal);
         try
         {
             auto const text = seq::AppSettings::Current().WindowingAppearance();
@@ -94,7 +94,7 @@ namespace winrt::midisequencer::implementation
             }
         };
         m_shellSettingsJournal = std::make_unique<seq::ShellSettingsJournal>(
-            m_document.Journal, *m_appearanceSettings, std::move(access));
+            m_document.Journal, *m_pageSettings, std::move(access));
         // Only MainWindow owns the manager. These callbacks borrow it without locking a weak_ptr.
         manager->SetAppearanceApplier([current](docking::Appearance const& appearance)
         {

@@ -226,6 +226,13 @@ namespace winrt::midisequencer::implementation
             return nullptr;
         }
 
+        // Text typed in an offset and not committed yet. Only looks.
+        bool HasTypedOffset(_In_ controls::NumberBox const& box)
+        {
+            auto const typing = TypingBoxOf(box);
+            return typing != nullptr && typing.Text() != box.Text();
+        }
+
         // Commits what's typed in an offset, as Enter does: setting the box's text makes it read
         // the number with its own format. Its ValueChanged is raised when the number changed.
         bool CommitTypedOffset(_In_ controls::NumberBox const& box)
@@ -273,10 +280,31 @@ namespace winrt::midisequencer::implementation
 
                 if ((committed || SaveQueued) && Save)
                 {
+                    // Kept now, so the save that's waiting doesn't keep these rows again after
+                    // an Undo that comes next.
+                    SaveQueued = false;
                     Save();
                 }
 
                 return nullptr;
+            }
+
+            bool HasUnkept() const override
+            {
+                if (SaveQueued)
+                {
+                    return true;
+                }
+
+                if (!Views)
+                {
+                    return false;
+                }
+
+                return std::any_of(Views->begin(), Views->end(), [](auto const& view)
+                {
+                    return view && view->Offset != nullptr && HasTypedOffset(view->Offset);
+                });
             }
         };
 
@@ -297,14 +325,10 @@ namespace winrt::midisequencer::implementation
                 {
                     try
                     {
-                        if (auto const current = weak.lock())
+                        // Settle may have kept them already.
+                        if (auto const current = weak.lock(); current && std::exchange(current->SaveQueued, false) && current->Save)
                         {
-                            current->SaveQueued = false;
-
-                            if (current->Save)
-                            {
-                                current->Save();
-                            }
+                            current->Save();
                         }
                     }
                     MIDIAPP_CATCH_AND_LOG(L"Unable to keep a Studio setup choice.")
@@ -1273,8 +1297,6 @@ namespace winrt::midisequencer::implementation
                 return;
             }
 
-            auto& pc = seq::AppSettings::Current();
-
             // Kept by name too, so a device is found again after it moves to another port.
             auto const nameOf = [&window](seq::EndpointRef const& endpoint)
             {
@@ -1287,64 +1309,21 @@ namespace winrt::midisequencer::implementation
                 return summary.has_value() ? summary->Live.Name : std::wstring{};
             };
 
-            std::vector<seq::ClockOutputSetting> outputs{};
+            seq::StudioDevicesSetting setting{};
 
             for (auto const& choice : choices)
             {
-                seq::ClockOutputSetting output{};
-                output.EndpointId = choice.Endpoint.Id;
-                output.EndpointName = nameOf(choice.Endpoint);
-                output.Group = choice.Group;
-                output.Clock = choice.Sync.Clock;
-                output.StartStop = choice.Sync.StartStop;
-                output.SongPosition = choice.Sync.SongPosition;
-                output.Tempo = choice.Sync.Tempo;
-                output.OffsetMilliseconds = choice.Sync.OffsetMilliseconds;
-                outputs.push_back(std::move(output));
+                setting.Sync.push_back(seq::DeviceSyncSetting{ seq::EndpointRef{ nameOf(choice.Endpoint), choice.Endpoint.Id }, choice.Group, choice.Sync });
             }
-
-            pc.ClockOutputs(outputs);
-
-            std::vector<seq::PortSetting> ports{};
 
             for (auto const& port : seq::StudioPorts(rows, key))
             {
-                seq::PortSetting setting{};
-                setting.EndpointId = port.Endpoint.Id;
-                setting.EndpointName = nameOf(port.Endpoint);
-                setting.Group = port.Group;
-                setting.PlayTo = port.PlayTo;
-                setting.RecordFrom = port.RecordFrom;
-                ports.push_back(std::move(setting));
+                setting.Ports.push_back(seq::PortSwitch{ seq::EndpointRef{ nameOf(port.Endpoint), port.Endpoint.Id }, port.Group, port.PlayTo, port.RecordFrom });
             }
 
-            // A group turned off while the music plays would keep the notes it's holding.
-            // Stopping first ends them while the group can still hear it.
-            auto const before = window->SavedPortSwitches();
-            auto const turningOff = std::any_of(ports.begin(), ports.end(), [&before, &key](seq::PortSetting const& port)
-            {
-                seq::EndpointRef const endpoint{ port.EndpointName, port.EndpointId };
-                return !port.PlayTo && (seq::GroupsOff(before, endpoint, true, key) & (1u << (port.Group & 0x0F))) == 0;
-            });
-
-            if (turningOff && window->m_engine != nullptr && window->m_engine->IsPlaying())
-            {
-                window->Stop();
-            }
-
-            pc.PortsOff(ports);
-
-            auto applied = window->ApplyEngineSettings();
-
-            if (!applied.IsDone())
-            {
-                window->ReportShellDialogResult(applied);
-            }
-
-            // Reads the new devices in full, opens them, and updates the status bar.
-            window->RefreshEndpoints();
-
-            if (saved)
+            // One step Edit > Undo can take back. Turning off a group that's playing stops
+            // playback first, and the devices are opened again (MainWindowPageSettings.cpp).
+            if (window->ChangePageSetting(seq::StudioDevicesSettingKey, seq::EncodeStudioDevicesSetting(setting)) && saved)
             {
                 saved();
             }
