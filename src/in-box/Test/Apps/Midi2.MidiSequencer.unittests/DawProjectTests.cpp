@@ -915,44 +915,49 @@ void DawProjectTests::APointThatDoesntSayHowItMovesOnHolds()
 </Project>
 )xml";
 
-    // Keep these XML import cases independent of the compression codec.
-    auto const file = Zip(project, {}, midiapp::ZipCompression::Store);
-    VERIFY_IS_TRUE(Extract(file, L"project.xml") == std::string{ project });
-    auto const imported = ImportDawProject(file);
-    VERIFY_ARE_EQUAL(static_cast<int>(DawProjectStatus::Read), static_cast<int>(imported.Status));
-    VERIFY_ARE_EQUAL(size_t{ 0 }, imported.LeftOut.NoteExpressions);
-    VERIFY_ARE_EQUAL(size_t{ 0 }, imported.LeftOut.OtherAutomation);
-    VERIFY_ARE_EQUAL(size_t{ 1 }, imported.Tracks.size());
+    // Stored first, so a fault in the XML shows apart from one in the deflate code.
+    for (auto const compression : { midiapp::ZipCompression::Store, midiapp::ZipCompression::Deflate })
+    {
+        Log::Comment(compression == midiapp::ZipCompression::Store ? L"Stored" : L"Deflated");
 
-    auto const& lanes = imported.Tracks[0].Lanes;
-    VERIFY_ARE_EQUAL(size_t{ 2 }, lanes.size());
+        auto const file = Zip(project, {}, compression);
+        VERIFY_IS_TRUE(Extract(file, L"project.xml") == std::string{ project });
+        auto const imported = ImportDawProject(file);
+        VERIFY_ARE_EQUAL(static_cast<int>(DawProjectStatus::Read), static_cast<int>(imported.Status));
+        VERIFY_ARE_EQUAL(size_t{ 0 }, imported.LeftOut.NoteExpressions);
+        VERIFY_ARE_EQUAL(size_t{ 0 }, imported.LeftOut.OtherAutomation);
+        VERIFY_ARE_EQUAL(size_t{ 1 }, imported.Tracks.size());
 
-    VERIFY_ARE_EQUAL(static_cast<int>(LaneTarget::Controller), static_cast<int>(lanes[0].Target));
-    VERIFY_ARE_EQUAL(size_t{ 3 }, lanes[0].Points.size());
-    VERIFY_ARE_EQUAL(int64_t{ 0 }, lanes[0].Points[0].Tick);
-    VERIFY_IS_TRUE(lanes[0].Points[0].Hold);
-    VERIFY_ARE_EQUAL(Beat * 4, lanes[0].Points[1].Tick);
-    VERIFY_IS_FALSE(lanes[0].Points[1].Hold);
-    VERIFY_ARE_EQUAL(Beat * 8, lanes[0].Points[2].Tick);
-    VERIFY_IS_TRUE(lanes[0].Points[2].Hold);
+        auto const& lanes = imported.Tracks[0].Lanes;
+        VERIFY_ARE_EQUAL(size_t{ 2 }, lanes.size());
 
-    VERIFY_ARE_EQUAL(static_cast<int>(LaneTarget::Program), static_cast<int>(lanes[1].Target));
-    VERIFY_ARE_EQUAL(size_t{ 2 }, lanes[1].Points.size());
-    VERIFY_IS_TRUE(lanes[1].Points[0].Hold);
-    VERIFY_IS_TRUE(lanes[1].Points[1].Hold);
+        VERIFY_ARE_EQUAL(static_cast<int>(LaneTarget::Controller), static_cast<int>(lanes[0].Target));
+        VERIFY_ARE_EQUAL(size_t{ 3 }, lanes[0].Points.size());
+        VERIFY_ARE_EQUAL(int64_t{ 0 }, lanes[0].Points[0].Tick);
+        VERIFY_IS_TRUE(lanes[0].Points[0].Hold);
+        VERIFY_ARE_EQUAL(Beat * 4, lanes[0].Points[1].Tick);
+        VERIFY_IS_FALSE(lanes[0].Points[1].Hold);
+        VERIFY_ARE_EQUAL(Beat * 8, lanes[0].Points[2].Tick);
+        VERIFY_IS_TRUE(lanes[0].Points[2].Hold);
 
-    // Timbre at nothing from the note's start, and at full a beat later, with no steps between.
-    VERIFY_ARE_EQUAL(size_t{ 1 }, imported.Clips.size());
+        VERIFY_ARE_EQUAL(static_cast<int>(LaneTarget::Program), static_cast<int>(lanes[1].Target));
+        VERIFY_ARE_EQUAL(size_t{ 2 }, lanes[1].Points.size());
+        VERIFY_IS_TRUE(lanes[1].Points[0].Hold);
+        VERIFY_IS_TRUE(lanes[1].Points[1].Hold);
 
-    auto const expected = std::vector<ClipEvent>{ Wide(Beat, 0x40033C4A, 0), Wide(Beat * 2, 0x40033C4A, 0xFFFFFFFF) };
-    VERIFY_IS_TRUE(expected == InOrder(imported.Clips[0].Events));
+        // Timbre at nothing from the note's start, and at full a beat later, with no steps between.
+        VERIFY_ARE_EQUAL(size_t{ 1 }, imported.Clips.size());
+
+        auto const expected = std::vector<ClipEvent>{ Wide(Beat, 0x40033C4A, 0), Wide(Beat * 2, 0x40033C4A, 0xFFFFFFFF) };
+        VERIFY_IS_TRUE(expected == InOrder(imported.Clips[0].Events));
+    }
 }
 
 namespace
 {
     // A project with one note whose expressions are in lanes nested this deep. The outermost lanes
     // count time in seconds. The second has the note's timbre, and the deepest has its pressure.
-    std::vector<uint8_t> NoteInLanes(_In_ int depth)
+    std::vector<uint8_t> NoteInLanes(_In_ int depth, _In_ midiapp::ZipCompression compression)
     {
         std::string lanes{};
 
@@ -995,7 +1000,7 @@ namespace
   </Arrangement>
 </Project>
 )xml";
-        auto file = Zip(project, {}, midiapp::ZipCompression::Store);
+        auto file = Zip(project, {}, compression);
         VERIFY_IS_TRUE(Extract(file, L"project.xml") == project);
         return file;
     }
@@ -1007,24 +1012,30 @@ void DawProjectTests::LanesInsideANotesLanesAreRead()
     auto const timbre = Wide(Beat, 0x4001404A, 0xFFFFFFFF);
     auto const pressure = Wide(0, 0x40A14000, 0xBFFFFFFF);
 
-    // Three deep: both come in.
-    auto const shallow = ImportDawProject(NoteInLanes(3));
-    VERIFY_ARE_EQUAL(static_cast<int>(DawProjectStatus::Read), static_cast<int>(shallow.Status));
-    VERIFY_ARE_EQUAL(size_t{ 0 }, shallow.LeftOut.NoteExpressions);
-    VERIFY_ARE_EQUAL(size_t{ 1 }, shallow.Clips.size());
-    VERIFY_IS_TRUE(InOrder({ pressure, timbre }) == InOrder(shallow.Clips[0].Events));
+    // Stored first, so a fault in the XML shows apart from one in the deflate code.
+    for (auto const compression : { midiapp::ZipCompression::Store, midiapp::ZipCompression::Deflate })
+    {
+        Log::Comment(compression == midiapp::ZipCompression::Store ? L"Stored" : L"Deflated");
 
-    // Deeper than content nests anywhere else: the note and its timbre come in, and the lanes
-    // past that depth are counted once as left out.
-    auto const deep = ImportDawProject(NoteInLanes(60));
-    VERIFY_ARE_EQUAL(static_cast<int>(DawProjectStatus::Read), static_cast<int>(deep.Status));
-    VERIFY_ARE_EQUAL(size_t{ 1 }, deep.LeftOut.NoteExpressions);
-    VERIFY_ARE_EQUAL(size_t{ 1 }, deep.Clips.size());
-    VERIFY_ARE_EQUAL(size_t{ 1 }, deep.Clips[0].Notes.size());
-    VERIFY_IS_TRUE(std::vector<ClipEvent>{ timbre } == deep.Clips[0].Events);
+        // Three deep: both come in.
+        auto const shallow = ImportDawProject(NoteInLanes(3, compression));
+        VERIFY_ARE_EQUAL(static_cast<int>(DawProjectStatus::Read), static_cast<int>(shallow.Status));
+        VERIFY_ARE_EQUAL(size_t{ 0 }, shallow.LeftOut.NoteExpressions);
+        VERIFY_ARE_EQUAL(size_t{ 1 }, shallow.Clips.size());
+        VERIFY_IS_TRUE(InOrder({ pressure, timbre }) == InOrder(shallow.Clips[0].Events));
 
-    // Deeper than any real project: the file isn't read.
-    VERIFY_ARE_EQUAL(static_cast<int>(DawProjectStatus::Damaged), static_cast<int>(ImportDawProject(NoteInLanes(100)).Status));
+        // Deeper than content nests anywhere else: the note and its timbre come in, and the lanes
+        // past that depth are counted once as left out.
+        auto const deep = ImportDawProject(NoteInLanes(60, compression));
+        VERIFY_ARE_EQUAL(static_cast<int>(DawProjectStatus::Read), static_cast<int>(deep.Status));
+        VERIFY_ARE_EQUAL(size_t{ 1 }, deep.LeftOut.NoteExpressions);
+        VERIFY_ARE_EQUAL(size_t{ 1 }, deep.Clips.size());
+        VERIFY_ARE_EQUAL(size_t{ 1 }, deep.Clips[0].Notes.size());
+        VERIFY_IS_TRUE(std::vector<ClipEvent>{ timbre } == deep.Clips[0].Events);
+
+        // Deeper than any real project: the file isn't read.
+        VERIFY_ARE_EQUAL(static_cast<int>(DawProjectStatus::Damaged), static_cast<int>(ImportDawProject(NoteInLanes(100, compression)).Status));
+    }
 }
 
 void DawProjectTests::JunkIsRefused()
