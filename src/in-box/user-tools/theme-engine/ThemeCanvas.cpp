@@ -14,8 +14,12 @@
 #include <winrt/Microsoft.UI.Xaml.Input.h>
 #include <winrt/Microsoft.UI.Xaml.Media.h>
 
+#include <algorithm>
+#include <cwchar>
 #include <exception>
 #include <format>
+#include <initializer_list>
+#include <iterator>
 
 namespace themeengine
 {
@@ -39,6 +43,12 @@ namespace themeengine
         {
             static std::function<void(CanvasReplacementReport const&)> observer{};
             return observer;
+        }
+
+        CanvasProblemLog& ProblemLog() noexcept
+        {
+            static CanvasProblemLog log{};
+            return log;
         }
 
         struct CanvasWatch
@@ -101,6 +111,37 @@ namespace themeengine
             }
         }
 
+        // Puts the pieces together, cut short if they're long, without taking any memory, since
+        // this can run when there's none left. They go to the log the app gave, or the debugger.
+        void Tell(_In_ std::initializer_list<std::wstring_view> pieces) noexcept
+        {
+            wchar_t text[512]{};
+            size_t used{};
+
+            for (auto const piece : pieces)
+            {
+                auto const count = (std::min)(std::size(text) - 1 - used, piece.size());
+
+                if (count > 0)
+                {
+                    std::wmemcpy(text + used, piece.data(), count);
+                    used += count;
+                }
+            }
+
+            text[used] = L'\0';
+
+            if (auto const log = ProblemLog())
+            {
+                log(text);
+            }
+            else
+            {
+                ::OutputDebugStringW(text);
+                ::OutputDebugStringW(L"\n");
+            }
+        }
+
         void Report(
             _In_ std::wstring_view what,
             _In_ std::optional<CanvasReplacement> outcome,
@@ -120,16 +161,13 @@ namespace themeengine
             }
             catch (...)
             {
-                ::OutputDebugStringW(L"A canvas replacement observer failed.\n");
+                auto const why = CaughtProblem();
+                Tell({ L"A canvas replacement observer failed while reporting on ", what, L": ", why });
             }
 
-            if (!told && (!problem.empty() || gaveUp))
+            if (!told && (!problem.empty() || gaveUp || outcome == CanvasReplacement::Failed))
             {
-                ::OutputDebugStringW(L"A canvas that stopped drawing: ");
-                ::OutputDebugStringW(std::wstring{ what }.c_str());
-                ::OutputDebugStringW(gaveUp ? L" was given up on. " : L" had a problem. ");
-                ::OutputDebugStringW(std::wstring{ problem }.c_str());
-                ::OutputDebugStringW(L"\n");
+                Tell({ L"A canvas that stopped drawing, ", what, gaveUp ? L", was given up on: " : L", had a problem: ", problem });
             }
         }
 
@@ -217,7 +255,9 @@ namespace themeengine
         {
             auto const canvas = watch->Canvas.get();
 
-            if (canvas == nullptr || watch->Done || watch->Loads > 0 || !InWindow(canvas))
+            // A failed try can take the canvas out of the window, as when the owner's panel was
+            // cleared to be built again, so after one the owner is asked again wherever it is.
+            if (canvas == nullptr || watch->Done || watch->Loads > 0 || (watch->Failures == 0 && !InWindow(canvas)))
             {
                 watch->Deferring = false;
                 return;
@@ -545,6 +585,12 @@ namespace themeengine
     void ObserveCanvasReplacements(std::function<void(CanvasReplacementReport const&)> observer)
     {
         ReplacementObserver() = std::move(observer);
+    }
+
+    _Use_decl_annotations_
+    void LogCanvasProblems(CanvasProblemLog log) noexcept
+    {
+        ProblemLog() = log;
     }
 
     _Use_decl_annotations_

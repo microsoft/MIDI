@@ -53,7 +53,13 @@ namespace winrt::midisequencer::implementation
 
         try
         {
-            // Before any canvas is made, so a replaced one is in the trace.
+            // Before any canvas is made, so a replaced one is in the trace. Anything the observer
+            // can't be told, such as its own failure, goes to the app log.
+            themeengine::LogCanvasProblems([](wchar_t const* message) noexcept
+            {
+                MIDIAPP_LOG_WARNING(message);
+            });
+
             themeengine::ObserveCanvasReplacements([](themeengine::CanvasReplacementReport const& report)
             {
                 using themeengine::CanvasReplacement;

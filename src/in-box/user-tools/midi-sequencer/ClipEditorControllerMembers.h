@@ -420,7 +420,9 @@
 
         void UpdateGeneratorToolbar() noexcept;
 
-        void UpdateGeneratorPanel() noexcept;
+        // False when the panel couldn't be built, which can leave it empty or partly built. True
+        // when it's built, or there's no generator to show.
+        bool UpdateGeneratorPanel() noexcept;
 
         void UpdateGeneratorFooter() noexcept;
 
@@ -444,9 +446,21 @@
 
         // A generator panel's drawing that stops drawing while it's shown builds the panel again,
         // where it was scrolled to, with the words still being typed in its fields. False when the
-        // old drawings are still there.
+        // panel couldn't be built, or what it had couldn't be put back. Then what it had is kept in
+        // m_generatorRecovery for the next try.
         void WatchGeneratorCanvas(_In_ canvasXaml::CanvasControl const& canvas);
         bool RecoverGeneratorPanel() noexcept;
+
+        // A drawing or picture tile in the panel, or one the panel had before a try at building it
+        // again failed.
+        bool HoldsGeneratorCanvas(_In_ canvasXaml::CanvasControl const& canvas) const;
+
+        // Drawings out of the panel let go of the pointer and their Win2D resources, as a closed
+        // editor's do (Retire).
+        void ReleaseGeneratorCanvases(_In_ std::vector<canvasXaml::CanvasControl> const& canvases) noexcept;
+
+        // The panel is built for another reason, so a failed try's words and drawings aren't kept.
+        void DropGeneratorRecovery() noexcept;
 
         controls::Slider MakeGeneratorSlider(_In_ winrt::hstring const& name, _In_ double maximum, _In_ double value, _In_ controls::TextBlock const& readout, _In_ std::function<void(double)> commit);
 
@@ -843,6 +857,10 @@
 
         std::vector<canvasXaml::CanvasControl> m_generatorCanvases{};
 
+        // The picture tiles (MakePictureTiles). They're watched like the drawings above, but kept
+        // apart, since they don't change as the clip plays.
+        std::vector<canvasXaml::CanvasControl> m_generatorTiles{};
+
         // The panel's text fields (BindGeneratorTextField), each with the text it last committed,
         // so words that couldn't be committed yet survive the panel being built again.
         struct GeneratorField
@@ -852,6 +870,29 @@
         };
 
         std::vector<GeneratorField> m_generatorFields{};
+
+        // What a panel being built again had (RecoverGeneratorPanel): where it was scrolled to, the
+        // words not yet committed, which sections were open, and its old drawings. Kept while tries
+        // fail, so the next one puts back the same things.
+        struct GeneratorDraft
+        {
+            size_t Index{};
+            winrt::hstring Text{};
+            int32_t Start{};
+            int32_t Length{};
+        };
+
+        struct GeneratorRecovery
+        {
+            double Across{};
+            double Down{};
+            size_t FieldCount{};
+            std::vector<GeneratorDraft> Drafts{};
+            std::vector<bool> Opened{};
+            std::vector<canvasXaml::CanvasControl> Old{};
+        };
+
+        std::optional<GeneratorRecovery> m_generatorRecovery{};
 
         std::vector<controls::Grid> m_ringRows{};
 

@@ -65,7 +65,8 @@ namespace themeengine
         // later, and this doesn't count as a try.
         Deferred,
 
-        // It couldn't. It's tried again, a few times at most.
+        // It couldn't. It's tried again, a few times at most. A later try asks the owner again even
+        // if the canvas has left the window by then, since a failed try can take it out.
         Failed,
     };
 
@@ -105,8 +106,14 @@ namespace themeengine
         _In_ winrt::Microsoft::Graphics::Canvas::UI::Xaml::CanvasControl const& fresh);
 
     // Told about every outcome but repeated deferrals, and every problem. Set once, before any
-    // canvas is watched. Without one, problems go to the debugger.
+    // canvas is watched. Without one, problems go to the problem log below.
     void ObserveCanvasReplacements(_In_ std::function<void(CanvasReplacementReport const&)> observer);
+
+    // For a problem the observer can't be told about, such as the observer itself failing, or
+    // there being no observer. log mustn't throw, and message is only good during the call. Without
+    // one, these go to the debugger.
+    using CanvasProblemLog = void (*)(_In_z_ wchar_t const* message) noexcept;
+    void LogCanvasProblems(_In_opt_ CanvasProblemLog log) noexcept;
 
     class SteadyCanvas
     {

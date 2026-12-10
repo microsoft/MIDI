@@ -415,17 +415,16 @@ namespace winrt::midisequencer::implementation
             if (m_auditionVoice) { AuditionNote(m_auditionVoice->Number, false); }
             m_generatorTextPending.reset();
             StopEditorPreview();
-            for (auto const& canvas : m_generatorCanvases)
-            {
-                canvas.ReleasePointerCaptures();
-                canvas.RemoveFromVisualTree();
-            }
+            ReleaseGeneratorCanvases(m_generatorCanvases);
+            ReleaseGeneratorCanvases(m_generatorTiles);
+            DropGeneratorRecovery();
             if (m_editorCanvas)
             {
                 m_editorCanvas.ReleasePointerCaptures();
                 m_editorCanvas.RemoveFromVisualTree();
             }
             m_generatorCanvases.clear();
+            m_generatorTiles.clear();
             m_generatorFields.clear();
             m_fitGenerator = {};
         }
