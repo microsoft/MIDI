@@ -526,7 +526,7 @@ namespace winrt::midisequencer::implementation
 
         if (!m_generatorRecovery->Drafts.empty())
         {
-            MIDIAPP_LOG_WARNING(L"A generator's panel that couldn't be built again was built for another reason, so words not yet committed in it were not put back.");
+            MIDIAPP_LOG_WARNING(L"A generator's panel that couldn't be built again was closed or now shows something else, so words not yet committed in it were not put back.");
         }
 
         ReleaseGeneratorCanvases(m_generatorRecovery->Old);
@@ -535,8 +535,8 @@ namespace winrt::midisequencer::implementation
 
     bool ClipEditorController::RecoverGeneratorPanel() noexcept
     {
-        // Out of the member while the panel is built, since building it drops one left from before
-        // (DropGeneratorRecovery). It goes back when this try fails, for the next one.
+        // Out of the member while the panel is built, so a refresh during the build can't use it or
+        // drop it. It goes back when this try fails, for the next one.
         auto kept = std::exchange(m_generatorRecovery, std::nullopt);
 
         try
@@ -548,6 +548,13 @@ namespace winrt::midisequencer::implementation
             if (!kept.has_value())
             {
                 GeneratorRecovery fresh{};
+
+                if (auto const clip = seq::FindClip(App().m_doc, ClipId()); clip != nullptr && clip->Generator.has_value())
+                {
+                    fresh.Clip = clip->Id;
+                    fresh.Type = clip->Generator->Type;
+                }
+
                 fresh.Across = panel.HorizontalOffset();
                 fresh.Down = panel.VerticalOffset();
 
@@ -582,10 +589,10 @@ namespace winrt::midisequencer::implementation
                 kept = std::move(fresh);
             }
 
-            m_keepGeneratorPanel = false;
-
-            // A panel that wasn't built is never taken for a new one. UpdateGeneratorPanel says why.
-            if (UpdateGeneratorPanel())
+            // Built in full, even during an edit the panel already shows, since the panel is what's
+            // being replaced. A panel that wasn't built is never taken for a new one.
+            // BuildGeneratorPanel says why.
+            if (BuildGeneratorPanel())
             {
                 std::vector<controls::Expander> expanders{};
                 FindExpanders(Widgets().GeneratorBody, expanders);
@@ -632,7 +639,8 @@ namespace winrt::midisequencer::implementation
         MIDIAPP_CATCH_AND_LOG(L"Unable to build a generator's panel again.")
 
         // The old drawings may be out of the panel by now. The watch asks again through one of
-        // them all the same (ThemeCanvas.cpp), and the next try puts back what this one kept.
+        // them all the same (ThemeCanvas.cpp), and the next try puts back what this one kept, as
+        // does a refresh of the panel before then (UpdateGeneratorPanel).
         m_generatorRecovery = std::move(kept);
         return false;
     }
@@ -656,8 +664,31 @@ namespace winrt::midisequencer::implementation
                 return true;
             }
 
-            DropGeneratorRecovery();
+            // A try at building the panel again failed, and kept the words not yet committed. This
+            // builds the panel as the next try would, so they go back in. What was kept for another
+            // clip, or another kind of generator, doesn't fit.
+            if (m_generatorRecovery.has_value())
+            {
+                auto const clip = seq::FindClip(App().m_doc, ClipId());
 
+                if (clip != nullptr && clip->Generator.has_value() && !m_generatorRecovery->Clip.empty() &&
+                    clip->Id == m_generatorRecovery->Clip && clip->Generator->Type == m_generatorRecovery->Type)
+                {
+                    return RecoverGeneratorPanel();
+                }
+            }
+
+            DropGeneratorRecovery();
+            return BuildGeneratorPanel();
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the generator.")
+        return false;
+    }
+
+    bool ClipEditorController::BuildGeneratorPanel() noexcept
+    {
+        try
+        {
             auto const body = Widgets().GeneratorBody;
             body.Children().Clear();
             m_ringCanvas = nullptr;

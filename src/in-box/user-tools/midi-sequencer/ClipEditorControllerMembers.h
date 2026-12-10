@@ -421,8 +421,13 @@
         void UpdateGeneratorToolbar() noexcept;
 
         // False when the panel couldn't be built, which can leave it empty or partly built. True
-        // when it's built, or there's no generator to show.
+        // when it's built, or there's no generator to show. After a try at building it again
+        // failed (RecoverGeneratorPanel), it's built as the next try would, so the words that try
+        // kept go back in.
         bool UpdateGeneratorPanel() noexcept;
+
+        // Builds the panel from the clip as it is now. The same results as UpdateGeneratorPanel.
+        bool BuildGeneratorPanel() noexcept;
 
         void UpdateGeneratorFooter() noexcept;
 
@@ -459,7 +464,8 @@
         // editor's do (Retire).
         void ReleaseGeneratorCanvases(_In_ std::vector<canvasXaml::CanvasControl> const& canvases) noexcept;
 
-        // The panel is built for another reason, so a failed try's words and drawings aren't kept.
+        // The editor closes, or shows another clip, another kind of generator or no generator, so a
+        // failed try's words and drawings aren't kept.
         void DropGeneratorRecovery() noexcept;
 
         controls::Slider MakeGeneratorSlider(_In_ winrt::hstring const& name, _In_ double maximum, _In_ double value, _In_ controls::TextBlock const& readout, _In_ std::function<void(double)> commit);
@@ -872,8 +878,9 @@
         std::vector<GeneratorField> m_generatorFields{};
 
         // What a panel being built again had (RecoverGeneratorPanel): where it was scrolled to, the
-        // words not yet committed, which sections were open, and its old drawings. Kept while tries
-        // fail, so the next one puts back the same things.
+        // words not yet committed, which sections were open, its old drawings, and the clip and kind
+        // of generator they belong to. Kept while tries fail, so the next one puts back the same
+        // things.
         struct GeneratorDraft
         {
             size_t Index{};
@@ -884,6 +891,8 @@
 
         struct GeneratorRecovery
         {
+            std::wstring Clip{};
+            seq::GeneratorType Type{};
             double Across{};
             double Down{};
             size_t FieldCount{};
