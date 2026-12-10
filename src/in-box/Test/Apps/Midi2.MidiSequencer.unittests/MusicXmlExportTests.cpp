@@ -1240,6 +1240,10 @@ void MusicXmlExportTests::ChordKindsMatchTheSpecification()
     VERIFY_ARE_EQUAL(midiapp::ChordTypeCount, Count(xml, "<harmony>"));
     VERIFY_ARE_EQUAL(size_t{ 0 }, Count(xml, "<kind text=\"N.C.\">"));
 
+    // Keep the minor seventh in the base kind while retaining the visible suspension suffix.
+    VERIFY_ARE_EQUAL(size_t{ 1 }, Count(xml, "<kind text=\"7sus4\">dominant</kind>"));
+    VERIFY_ARE_EQUAL(size_t{ 1 }, Count(xml, "<kind text=\"7sus2\">dominant</kind>"));
+
     auto const imported = ReadBack(exported);
     Log::Comment(String().Format(L"Read back %zu approximated, %zu skipped", imported.Changes.ApproximatedChords, imported.Changes.SkippedChords));
 

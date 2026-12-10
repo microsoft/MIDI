@@ -594,10 +594,11 @@ namespace midisequencer
         case ChordType::Augmented: return { L"augmented", {} };
         case ChordType::Diminished7: return { L"diminished-seventh", {} };
         case ChordType::HalfDiminished: return { L"half-diminished", {} };
-        case ChordType::SeventhSus4: return { L"suspended-fourth", { { 7, 0, Add } } };
+        // Keep the seventh in the base kind; music21 10.5.2 reads an added unaltered seventh as major.
+        case ChordType::SeventhSus4: return { L"dominant", { { 3, 0, Subtract }, { 4, 0, Add } } };
         case ChordType::Eleventh: return { L"dominant-11th", { { 3, 0, Subtract } } };
         case ChordType::Thirteenth: return { L"dominant-13th", { { 11, 0, Subtract } } };
-        case ChordType::SeventhSus2: return { L"suspended-second", { { 7, 0, Add } } };
+        case ChordType::SeventhSus2: return { L"dominant", { { 3, 0, Subtract }, { 2, 0, Add } } };
         case ChordType::MinorAdd9: return { L"minor", { { 9, 0, Add } } };
         case ChordType::SeventhFlat5: return { L"dominant", { { 5, -1, Alter } } };
         case ChordType::MinorMajor7: return { L"major-minor", {} };
