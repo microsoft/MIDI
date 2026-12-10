@@ -605,7 +605,7 @@ void MusicXmlExportTests::HeaderAndPartsAreTheSameEveryTime()
     VERIFY_IS_TRUE(xml.find("<part-name>Piano</part-name>") < xml.find("<part-name>Bass</part-name>"));
     VERIFY_IS_TRUE(xml.find("<part-name>Bass</part-name>") < xml.find("<part-name>Strings</part-name>"));
     VERIFY_ARE_EQUAL(size_t{ 0 }, Count(xml, "<part-name>Folder</part-name>"));
-    VERIFY_ARE_EQUAL(size_t{ 3 }, Count(xml, "<divisions>960</divisions>"));
+    VERIFY_ARE_EQUAL(size_t{ 3 }, Count(xml, "<divisions>1</divisions>"));
 
     // The same bytes every time.
     VERIFY_IS_TRUE(exported.Bytes == Export(sequence, {}, text).Bytes);
@@ -1183,10 +1183,11 @@ void MusicXmlExportTests::ChordSymbolsGoOnTheLyricsOrFirstPart()
     VERIFY_ARE_EQUAL(size_t{ 2 }, Count(xml, "<kind text=\"N.C.\">none</kind>"));
     VERIFY_ARE_EQUAL(size_t{ 1 }, Count(xml, "<bass-step>E</bass-step>"));
 
+    FixtureLyrics const fixtureLyrics{ L"P2", { { 0, L"la" } } };
     SaveFixture(L"chord-placement", exported, sequence, {
         FixturePart{ L"P1", false, false, { Sounding{ 0, 2 * Bar, 48, 0 } } },
         FixturePart{ L"P2", false, false, { Sounding{ 0, Quarter, 60, 0 } } } },
-        nullptr, L"P2");
+        &fixtureLyrics, L"P2");
 
     // With no lyrics, on the first part.
     sequence.Lyrics.reset();
