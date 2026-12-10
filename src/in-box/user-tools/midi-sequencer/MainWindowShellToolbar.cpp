@@ -1,0 +1,168 @@
+// Copyright (c) Microsoft Corporation and Contributors.
+// Licensed under the MIT License
+// ============================================================================
+// This is part of Windows MIDI Services
+// Further information: https://aka.ms/midi
+// ============================================================================
+
+#include "pch.h"
+#include "MainWindow.xaml.h"
+#include "DockManager.h"
+#include "StringResources.h"
+
+namespace winrt::midisequencer::implementation
+{
+    xaml::UIElement MainWindow::CreateShellToolbarHost()
+    {
+        if (!m_transportRow) { SetUpShellToolbarRows(); }
+        controls::Grid host;
+        controls::ColumnDefinition handleColumn;
+        handleColumn.Width(xaml::GridLengthHelper::Auto());
+        host.ColumnDefinitions().Append(handleColumn);
+        host.ColumnDefinitions().Append(controls::ColumnDefinition{});
+
+        controls::Grid handle;
+        handle.Width(18);
+        handle.Background(media::SolidColorBrush{ winrt::Microsoft::UI::Colors::Transparent() });
+        handle.IsTabStop(true);
+        handle.UseSystemFocusVisuals(true);
+        automation::AutomationProperties::SetAutomationId(handle, L"ToolbarDragHandle");
+        automation::AutomationProperties::SetName(handle, ::midisequencer::resources::GetString(L"ShellToolbarGripName"));
+        controls::ToolTipService::SetToolTip(handle, winrt::box_value(::midisequencer::resources::GetString(L"ShellToolbarGripTip")));
+        controls::FontIcon glyph;
+        glyph.Glyph(L"\uE784");
+        glyph.FontSize(12);
+        glyph.IsHitTestVisible(false);
+        handle.Children().Append(glyph);
+
+        auto const current = [weak = get_weak(), expected = std::weak_ptr{ m_dockManager }]()
+        {
+            auto window = weak.get();
+            if (!window || window->m_closing || !window->IsShellManager(expected)) { return winrt::com_ptr<MainWindow>{}; }
+            return window;
+        };
+        handle.PointerPressed([current](foundation::IInspectable const& sender, input::PointerRoutedEventArgs const& args) noexcept
+        {
+            try
+            {
+                if (auto window = current())
+                {
+                    window->m_dockManager->OnTabPointerPressed(L"bar.toolbar", sender.as<xaml::UIElement>(), args);
+                }
+            }
+            MIDIAPP_CATCH_AND_LOG(L"Unable to start moving the toolbar.")
+        });
+        handle.PointerMoved([current](auto const&, input::PointerRoutedEventArgs const& args) noexcept
+        {
+            try
+            {
+                if (auto window = current()) { window->m_dockManager->OnTabPointerMoved(args); }
+            }
+            MIDIAPP_CATCH_AND_LOG(L"Unable to move the toolbar.")
+        });
+        handle.PointerReleased([current](auto const&, input::PointerRoutedEventArgs const& args) noexcept
+        {
+            try
+            {
+                if (auto window = current()) { window->m_dockManager->OnTabPointerReleased(args); }
+            }
+            MIDIAPP_CATCH_AND_LOG(L"Unable to finish moving the toolbar.")
+        });
+        handle.ContextRequested([current](auto const&, input::ContextRequestedEventArgs const& args) noexcept
+        {
+            try
+            {
+                if (auto window = current())
+                {
+                    window->m_dockManager->ShowPaneMenu(L"bar.toolbar", false);
+                    args.Handled(true);
+                }
+            }
+            MIDIAPP_CATCH_AND_LOG(L"Unable to open the toolbar menu.")
+        });
+        host.Children().Append(handle);
+        controls::Grid::SetColumn(TransportBar(), 1);
+        host.Children().Append(TransportBar());
+        return host;
+    }
+
+    void MainWindow::SetUpShellToolbarRows()
+    {
+        auto elements = seq::TakeControlChildren(TransportLeft());
+        auto const right = seq::TakeControlChildren(TransportRight());
+        elements.insert(elements.end(), right.begin(), right.end());
+        auto const spacing = TransportLeft().Spacing();
+        auto const group = [&](xaml::FrameworkElement const& first, xaml::FrameworkElement const& last)
+        {
+            m_transportGroups.push_back(seq::GroupControls(elements, first, last, spacing));
+        };
+        group(GoToStartButton(), PerformanceToggle());
+        group(LoopToggle(), MetronomeMenuButton());
+        group(LiveTransposeToggle(), LiveTransposeMenuButton());
+        group(TransportSeparator1(), PositionDisplay());
+        group(TempoDisplay(), ClockButton());
+        group(TransportSeparator2(), LaunchCombo());
+        group(SnapLabel(), SnapCombo());
+        group(TransportSeparator3(), RedoButton());
+
+        auto const bar = TransportBar();
+        uint32_t index{};
+        THROW_HR_IF(E_UNEXPECTED, !bar.Children().IndexOf(TransportLeft(), index));
+        bar.Children().RemoveAt(index);
+        THROW_HR_IF(E_UNEXPECTED, !bar.Children().IndexOf(TransportRight(), index));
+        bar.Children().RemoveAt(index);
+        bar.ColumnDefinitions().Clear();
+        auto const weak = get_weak();
+        m_transportRow = std::make_unique<seq::SequencerControlRow>(bar, std::move(elements), spacing, [weak]()
+        {
+            if (auto window = weak.get()) { window->QueueShellToolbarRows(); }
+        }, true);
+        bar.Loaded([weak](auto const&, auto const&) noexcept
+        {
+            if (auto window = weak.get()) { window->QueueShellToolbarRows(true); }
+        });
+    }
+
+    _Use_decl_annotations_
+    void MainWindow::QueueShellToolbarRows(bool force) noexcept
+    {
+        try
+        {
+            if (m_closing || !m_transportRow || m_transportFitting) { return; }
+            m_transportFitForce = m_transportFitForce || force;
+            if (std::exchange(m_transportFitQueued, true)) { return; }
+            auto reset = wil::scope_exit([&]() noexcept { m_transportFitQueued = false; });
+            THROW_HR_IF(RO_E_CLOSED, !DispatcherQueue().TryEnqueue(
+                winrt::Microsoft::UI::Dispatching::DispatcherQueuePriority::Low,
+                [weak = get_weak(), expected = std::weak_ptr{ m_dockManager }]() noexcept
+            {
+                try
+                {
+                    auto window = weak.get();
+                    if (!window) { return; }
+                    window->m_transportFitQueued = false;
+                    if (window->m_closing || !window->IsShellManager(expected)) { return; }
+                    auto const bar = window->TransportBar();
+                    auto const padding = bar.Padding();
+                    auto const width = bar.ActualWidth() - padding.Left - padding.Right;
+                    if (!bar.IsLoaded() || width <= 0) { return; }
+                    window->m_transportFitting = true;
+                    auto finish = wil::scope_exit([&]() noexcept { window->m_transportFitting = false; });
+                    auto const forceLayout = std::exchange(window->m_transportFitForce, false);
+                    seq::PreserveControlFocus(bar, window->ShellPaneWindow(L"bar.toolbar"), [&]()
+                    {
+                        auto const spacing = window->TransportLeft().Spacing();
+                        for (auto const& group : window->m_transportGroups) { group.Spacing(spacing); }
+                        window->m_transportRow->SetSpacing(spacing);
+                        window->m_transportRow->Arrange(width, forceLayout);
+                    });
+                    window->m_traceToolbarPlateFrame = true;
+                    window->m_transportPlates.Refresh();
+                }
+                MIDIAPP_CATCH_AND_LOG(L"Unable to arrange the toolbar's control groups.")
+            }));
+            reset.release();
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to queue the toolbar's control groups.")
+    }
+}

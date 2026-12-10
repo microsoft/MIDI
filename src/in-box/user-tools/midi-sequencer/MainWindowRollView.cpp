@@ -245,7 +245,17 @@ namespace winrt::midisequencer::implementation
         strip.VerticalAlignment(xaml::VerticalAlignment::Center);
         strip.Margin(xaml::Thickness{ 8, 0, 0, 0 });
 
-        strip.Children().Append(button(L"\uE71F", L"RollZoomOutName", L"RollZoomOutTip", [](ClipEditorController& window) { window.ZoomRoll(1.0 / ZoomStep); }));
+        auto const group = []()
+        {
+            controls::StackPanel panel;
+            panel.Orientation(controls::Orientation::Horizontal);
+            panel.Spacing(4);
+            panel.VerticalAlignment(xaml::VerticalAlignment::Center);
+            return panel;
+        };
+        auto const zoom = group();
+        strip.Children().Append(zoom);
+        zoom.Children().Append(button(L"\uE71F", L"RollZoomOutName", L"RollZoomOutTip", [](ClipEditorController& window) { window.ZoomRoll(1.0 / ZoomStep); }));
 
         m_rollZoomSlider = controls::Slider{};
         m_rollZoomSlider.Width(96);
@@ -269,21 +279,25 @@ namespace winrt::midisequencer::implementation
             auto const current = strong->m_roll.Span().PixelsPerTick;
             strong->ZoomRoll(seq::RollSliderToZoom(args.NewValue()) / current);
         });
-        strip.Children().Append(m_rollZoomSlider);
+        zoom.Children().Append(m_rollZoomSlider);
 
-        strip.Children().Append(button(L"\uE8A3", L"RollZoomInName", L"RollZoomInTip", [](ClipEditorController& window) { window.ZoomRoll(ZoomStep); }));
-        strip.Children().Append(button(L"\uE9A6", L"RollFitName", L"RollFitTip", [](ClipEditorController& window) { window.FitRoll(); }));
-        strip.Children().Append(separator());
+        zoom.Children().Append(button(L"\uE8A3", L"RollZoomInName", L"RollZoomInTip", [](ClipEditorController& window) { window.ZoomRoll(ZoomStep); }));
+        zoom.Children().Append(button(L"\uE9A6", L"RollFitName", L"RollFitTip", [](ClipEditorController& window) { window.FitRoll(); }));
+        auto const rows = group();
+        strip.Children().Append(rows);
+        rows.Children().Append(separator());
 
         controls::TextBlock rowsLabel{};
         rowsLabel.Style(labelStyle);
         rowsLabel.Text(res::GetString(L"RollRowsLabel"));
         automation::AutomationProperties::SetAccessibilityView(rowsLabel, automation::Peers::AccessibilityView::Raw);
-        strip.Children().Append(rowsLabel);
+        rows.Children().Append(rowsLabel);
 
-        strip.Children().Append(button(L"\uE738", L"RollRowsShorterName", L"RollRowsShorterTip", [](ClipEditorController& window) { window.ZoomRollRows(1.0 / RowStep); }));
-        strip.Children().Append(button(L"\uE710", L"RollRowsTallerName", L"RollRowsTallerTip", [](ClipEditorController& window) { window.ZoomRollRows(RowStep); }));
-        strip.Children().Append(separator());
+        rows.Children().Append(button(L"\uE738", L"RollRowsShorterName", L"RollRowsShorterTip", [](ClipEditorController& window) { window.ZoomRollRows(1.0 / RowStep); }));
+        rows.Children().Append(button(L"\uE710", L"RollRowsTallerName", L"RollRowsTallerTip", [](ClipEditorController& window) { window.ZoomRollRows(RowStep); }));
+        auto const preview = group();
+        strip.Children().Append(preview);
+        preview.Children().Append(separator());
 
         primitives::ToggleButton follow{};
         follow.Style(toggleStyle);
@@ -301,10 +315,10 @@ namespace winrt::midisequencer::implementation
             }
             MIDIAPP_CATCH_AND_LOG(L"Unable to change whether the piano roll follows the playhead.")
         });
-        strip.Children().Append(follow);
+        preview.Children().Append(follow);
 
         // Play notes when selecting or moving them (MainWindowPreview.cpp).
-        AddHearNotesToggle(strip, toggleStyle);
+        AddHearNotesToggle(preview, toggleStyle);
 
         auto const toolbar = Widgets().NoteToolbar;
         controls::ColumnDefinition stripColumn{};

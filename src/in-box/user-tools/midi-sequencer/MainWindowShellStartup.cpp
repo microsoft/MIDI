@@ -135,6 +135,7 @@ namespace winrt::midisequencer::implementation
             pane.title = title;
             pane.canClose = canClose;
             pane.bar = bar;
+            pane.headerless = bar;
             pane.defaultPlace = seq::PlaceFixedSequencerPane;
             ConfigureShellPaneEscape(pane);
             pane.create = [weak = get_weak(), id]() -> xaml::UIElement
@@ -178,6 +179,7 @@ namespace winrt::midisequencer::implementation
         controls::Grid::SetColumnSpan(panel, 1);
         panel.Visibility(xaml::Visibility::Visible);
         automation::AutomationProperties::SetAutomationId(panel, id);
+        if (id == L"bar.toolbar") { return CreateShellToolbarHost(); }
         return panel;
     }
 }

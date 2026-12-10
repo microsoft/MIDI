@@ -75,6 +75,7 @@
 #include "ThemeCanvas.h"
 #include "HostAppearance.h"
 #include "DockTransition.h"
+#include "SequencerControlRow.h"
 
 namespace docking
 {
@@ -323,6 +324,9 @@ namespace winrt::midisequencer::implementation
         void InitializeShellAppearance();
         void ConfigureShellAppearanceHistory(_Inout_ docking::ui::DockOptions& options);
         xaml::UIElement CreateShellFixedPane(_In_ std::wstring const& id);
+        xaml::UIElement CreateShellToolbarHost();
+        void SetUpShellToolbarRows();
+        void QueueShellToolbarRows(_In_ bool force = false) noexcept;
         void BeginShellShutdown() noexcept;
         void ContinueShellShutdown() noexcept;
         bool IsShellManager(_In_ std::weak_ptr<docking::ui::DockManager> const& expected) const noexcept;
@@ -2317,6 +2321,8 @@ namespace winrt::midisequencer::implementation
         themeengine::SteadyCanvas m_steadyLaunchers[2]{};
         seq::TimelineBar m_timelineBar{};
         themeengine::PlateLayer m_transportPlates{};
+        canvasXaml::CanvasControl::Draw_revoker m_transportPlateDraw;
+        bool m_traceToolbarPlateFrame{ true };
         themeengine::PlateLayer m_toolbarPlates{};
 
         // Behind the track headers ("rows") and the scene headers ("scenes").
@@ -2326,6 +2332,11 @@ namespace winrt::midisequencer::implementation
         // The transport's colors: the window's, or the dark look's on a style's dark strip.
         seq::Palette m_stripPalette{};
         double m_defaultTransportSpacing{ 6 };
+        std::unique_ptr<seq::SequencerControlRow> m_transportRow;
+        std::vector<controls::StackPanel> m_transportGroups;
+        bool m_transportFitQueued{};
+        bool m_transportFitForce{};
+        bool m_transportFitting{};
 
         seq::PreviewVoices m_songPreview{};
         bool m_songPreviewing{ false };

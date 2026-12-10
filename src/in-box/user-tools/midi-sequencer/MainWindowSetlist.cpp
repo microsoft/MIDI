@@ -2525,46 +2525,6 @@ namespace winrt::midisequencer::implementation
 
     void MainWindow::FitTransport() noexcept
     {
-        try
-        {
-            auto const bar = TransportBar();
-            auto const padding = bar.Padding();
-            auto const available = bar.ActualWidth() - padding.Left - padding.Right;
-
-            if (available <= 0)
-            {
-                return;
-            }
-
-            // Words go first on Capture, then Stage, then MIDI Mixer. The buttons keep their
-            // icons, names and tooltips.
-            xaml::UIElement const labels[]{ CaptureButtonLabel(), StageViewButtonLabel(), MixerToggleLabel() };
-
-            for (auto const& label : labels)
-            {
-                label.Visibility(xaml::Visibility::Visible);
-            }
-
-            auto const unlimited = std::numeric_limits<float>::infinity();
-            foundation::Size const room{ unlimited, unlimited };
-
-            auto const needed = [&room, this]()
-            {
-                TransportLeft().Measure(room);
-                TransportRight().Measure(room);
-                return static_cast<double>(TransportLeft().DesiredSize().Width) + TransportRight().DesiredSize().Width;
-            };
-
-            for (auto const& label : labels)
-            {
-                if (needed() <= available)
-                {
-                    break;
-                }
-
-                label.Visibility(xaml::Visibility::Collapsed);
-            }
-        }
-        MIDIAPP_CATCH_AND_LOG(L"Unable to fit the transport bar.")
+        QueueShellToolbarRows();
     }
 }

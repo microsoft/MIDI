@@ -159,6 +159,7 @@ namespace winrt::midisequencer::implementation
             {
                 if (args.NewSize().Height > 1 && std::exchange(view->m_waitingForEditorSize, false)) { view->RestoreClipEditorView(); }
                 else { view->InvalidateEditor(); }
+                view->QueueControlRows();
             }
         });
         seq::TraceOperation(L"clip.editor.initialize", L"configureRoll");
@@ -192,6 +193,8 @@ namespace winrt::midisequencer::implementation
         RestoreClipEditorView();
         seq::TraceOperation(L"clip.editor.initialize", L"bindEvents");
         Widgets().Bind(*this);
+        seq::TraceOperation(L"clip.editor.initialize", L"initializeControlRows");
+        InitializeControlRows();
         Root().LostFocus([weak](auto&&, auto&&)
         {
             try { if (auto view = weak.get()) { view->ResumePaneRefresh(); } }
@@ -209,7 +212,11 @@ namespace winrt::midisequencer::implementation
         {
             try
             {
-                if (auto view = weak.get(); view && keysChanged) { view->RefreshPaneResources(); }
+                if (auto view = weak.get())
+                {
+                    if (keysChanged) { view->RefreshPaneResources(); }
+                    view->QueueControlRows(true);
+                }
             }
             catch (...)
             {
@@ -347,6 +354,23 @@ namespace winrt::midisequencer::implementation
         if (m_retired) { return; }
         m_retired = true;
         DisconnectPaneAppearance();
+        m_scrollbarSizeChanged.revoke();
+        m_controlRows.clear();
+        try
+        {
+            if (m_controlRowsPointerReleased)
+            {
+                Root().RemoveHandler(xaml::UIElement::PointerReleasedEvent(), m_controlRowsPointerReleased);
+                Root().RemoveHandler(xaml::UIElement::PointerCaptureLostEvent(), m_controlRowsPointerReleased);
+                m_controlRowsPointerReleased = nullptr;
+            }
+            if (m_controlRowsKeyReleased)
+            {
+                Root().RemoveHandler(xaml::UIElement::KeyUpEvent(), m_controlRowsKeyReleased);
+                m_controlRowsKeyReleased = nullptr;
+            }
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to disconnect clip editor control layout events.")
         m_pendingEdits.Retire();
         m_finishField = {};
         try
@@ -459,6 +483,7 @@ namespace winrt::midisequencer::implementation
 
     void ClipEditorController::ResumePaneRefresh()
     {
+        if (m_controlRowsDeferred) { QueueControlRows(); }
         if (!m_refreshAfterField) { return; }
         if (!EditorQueue().TryEnqueue([weak = WeakEditor()]
         {

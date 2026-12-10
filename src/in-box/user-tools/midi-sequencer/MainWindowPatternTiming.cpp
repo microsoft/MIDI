@@ -335,7 +335,7 @@ namespace winrt::midisequencer::implementation
 
             button.Flyout(flyout);
             m_patternTimingButton = button;
-            Widgets().PatternToolbarItems.Children().Append(button);
+            AppendControlGroup(Widgets().PatternToolbarItems, button);
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to add the timing button.")
     }

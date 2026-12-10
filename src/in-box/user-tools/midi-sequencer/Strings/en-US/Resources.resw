@@ -10908,6 +10908,12 @@ Other events it plays: {2}</value>
   <data name="ShellToolbarTitle" xml:space="preserve">
     <value>Toolbar</value>
   </data>
+  <data name="ShellToolbarGripName" xml:space="preserve">
+    <value>Move toolbar or open its menu</value>
+  </data>
+  <data name="ShellToolbarGripTip" xml:space="preserve">
+    <value>Drag to move the toolbar. Press Alt+Minus to open its menu.</value>
+  </data>
   <data name="ShellArrangementTitle" xml:space="preserve">
     <value>Arrangement</value>
   </data>

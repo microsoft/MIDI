@@ -353,6 +353,17 @@ namespace winrt::midisequencer::implementation
                 THROW_HR_IF(RO_E_CLOSED, !clip);
                 spec.title = clip->Name;
                 spec.defaultPlace = seq::PlaceNewClipEditor;
+                spec.contentMinHeight = [weak = get_weak(), expected = std::weak_ptr{ slot }]()
+                {
+                    auto const window = weak.get();
+                    auto const current = expected.lock();
+                    if (!window || !current || !window->ShellClipEditorCurrent(current)) { return 0.0; }
+                    for (auto const& pane : window->m_editorPanes)
+                    {
+                        if (pane->Root() == current->Child) { return pane->m_contentMinHeight; }
+                    }
+                    return 0.0;
+                };
                 ConfigureShellPaneEscape(spec);
                 spec.create = [weak = get_weak(), expected = std::weak_ptr{ slot }]() -> xaml::UIElement
                 {
