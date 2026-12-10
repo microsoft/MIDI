@@ -100,6 +100,23 @@ namespace winrt::midisequencer::implementation
                 MIDIAPP_CATCH_AND_LOG(L"Unable to restore the pre-shell keyboard accelerators.")
             }
         });
+        // The status bar is outside ShellContentHost, so the main host's key router never sees a key
+        // pressed there, and the accelerators that covered it are about to go. Forward its keys to
+        // the router as the host does; they follow the same RouteKey rules as the rest of the window.
+        auto const forward = [weak = get_weak()](input::KeyRoutedEventArgs const& args, bool down) noexcept
+        {
+            try
+            {
+                auto const window = weak.get();
+                if (!window || window->m_closing || !window->m_shellInputReady || args.Handled()) { return; }
+                auto const manager = window->m_dockManager;
+                auto const main = manager ? manager->Current().MainWindow() : nullptr;
+                if (main && manager->OnPreviewKey(main->id, args.Key(), down)) { args.Handled(true); }
+            }
+            MIDIAPP_CATCH_AND_LOG(L"Unable to route a key pressed in the status bar.")
+        };
+        StatusBar().PreviewKeyDown([forward](auto const&, input::KeyRoutedEventArgs const& args) { forward(args, true); });
+        StatusBar().PreviewKeyUp([forward](auto const&, input::KeyRoutedEventArgs const& args) { forward(args, false); });
         for (auto const& entry : saved)
         {
             entry.first.KeyboardAccelerators().Clear();
