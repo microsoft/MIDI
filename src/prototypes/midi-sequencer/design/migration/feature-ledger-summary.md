@@ -23,7 +23,7 @@ This file is made by `New-FeatureLedger.ps1`. Do not edit it by hand.
 | F15 | MIDI Mixer | 4 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 |
 | F16 | Devices and sounds | 4 | 3 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 |
 | F17 | Studio setup | 10 | 1 | 0 | 0 | 0 | 0 | 5 | 0 | 0 | 4 |
-| F18 | Clock and sync | 5 | 1 | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 0 |
+| F18 | Clock and sync | 6 | 1 | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 1 |
 | F19 | Remote control | 30 | 0 | 0 | 0 | 0 | 0 | 1 | 26 | 0 | 3 |
 | F20 | Live performance | 61 | 10 | 0 | 17 | 7 | 21 | 2 | 0 | 0 | 4 |
 | F21 | Stage view and setlists | 20 | 4 | 7 | 5 | 0 | 0 | 0 | 0 | 0 | 4 |
@@ -33,7 +33,7 @@ This file is made by `New-FeatureLedger.ps1`. Do not edit it by hand.
 | F25 | Clipboard | 35 | 1 | 3 | 8 | 3 | 8 | 0 | 0 | 0 | 12 |
 | F26 | Provenance | 3 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 2 |
 | F27 | Application behavior | 84 | 5 | 4 | 7 | 0 | 18 | 12 | 0 | 0 | 38 |
-| Total | | 826 | 123 | 65 | 190 | 25 | 182 | 61 | 26 | 13 | 141 |
+| Total | | 827 | 123 | 65 | 190 | 25 | 182 | 61 | 26 | 13 | 142 |
 
 ## Rows by owner
 
@@ -41,7 +41,7 @@ This file is made by `New-FeatureLedger.ps1`. Do not edit it by hand.
 | --- | --- | ---: |
 | B | Shell and integration | 75 |
 | C | Application and commands | 348 |
-| D | Settings and shortcuts | 69 |
+| D | Settings and shortcuts | 70 |
 | E | Clip editors | 252 |
 | F | Mixer, Event list and Stage view | 82 |
 
@@ -49,7 +49,7 @@ This file is made by `New-FeatureLedger.ps1`. Do not edit it by hand.
 
 | Status | Rows |
 | --- | ---: |
-| not yet checked | 826 |
+| not yet checked | 827 |
 | checked in old UI | 0 |
 | checked in new UI | 0 |
 | not applicable | 0 |
@@ -60,7 +60,7 @@ Where each row's command ID comes from. `auto` and `curated` IDs are candidates.
 
 | Source | Rows |
 | --- | ---: |
-| auto | 603 |
+| auto | 604 |
 | curated | 90 |
 | mapped | 133 |
 
@@ -107,8 +107,8 @@ Where each row's command ID comes from. `auto` and `curated` IDs are candidates.
 | `remote.remoteControl` | MainWindow::ShowRemoteControlDialog(root, context, complete) checks the captured song before display, then only closing and the captured host; completion follows dismissal, teardown or failure; the wire map stays unchanged | 2 |
 | `record.recordPerformance` | MainWindow::SetRecordPerformance applies the requested state using the existing performance recorder | 2 |
 | `provenance.sequenceInfo` | MainWindow::ShowSequenceInfo(root, context, complete) checks the captured version before display, then the host and same song; Save keeps background edits as its undo before-state and reports Commit failure without a second UI message | 3 |
-| `clock.clock` | ApplicationCommandShell::Run(ShowClock) opens the existing ShowClockDialog operation | 1 |
-| `studio.setup` | ApplicationCommandShell::Run(ShowStudioSetup) opens the captured-root Studio setup operation without requiring a song | 2 |
+| `clock.clock` | ApplicationCommandShell::Run(ShowClock) maps to ShellCommandHandler::SettingsTab, and OpenShellSettingsTab opens the midi.clock Settings tab (SettingsTabForCommand) | 1 |
+| `studio.setup` | ApplicationCommandShell::Run(ShowStudioSetup) maps to ShellCommandHandler::SettingsTab, and OpenShellSettingsTab opens the midi.studioSetup Settings tab (SettingsTabForCommand) without requiring a song | 2 |
 | `app.onlineHelp` | ApplicationCommandShell::Run(OnlineHelp) opens the existing public Sequencer tool guide | 3 |
 | `app.about` | ApplicationCommandShell::Run(About) opens application information, separate from sequence information | 2 |
 | `settings.set` | RunSettingsCommand coerces the catalog value, calls ApplySequencerSetting and notifies the Settings store only on Done | 1 |
@@ -157,6 +157,8 @@ And 234 more.
 ## Notes
 
 - No family or owner for the file ClipEditorControlLayout.cpp.
+- No family or owner for the file ClockSync.cpp.
+- No family or owner for the file ClockSync.h.
 - No family or owner for the file ResourceCopyPath.h.
 - No family or owner for the file SequencerControlRow.cpp.
 - No family or owner for the file SequencerControlRow.h.

@@ -89,7 +89,7 @@
         @{ Stem = '^(MainWindowTransposeSource|TransposeSource)$';          Family = 'F17'; Owner = 'D'; Pane = 'Settings: MIDI and studio' }
         @{ Stem = '^MainWindowNoteNames$';                                  Family = 'F07'; Owner = 'D'; Pane = 'Settings: Editing and display' }
         @{ Stem = '^(MainWindowStyle|SequencerHostAppearance|AppearanceSettings|AppAppearanceSettings)$'; Family = 'F27'; Owner = 'D'; Pane = 'Settings: Appearance' }
-        @{ Stem = '^SequencerSettings(Catalog|Pages)$';                      Family = 'F27'; Owner = 'D'; Pane = 'Settings' }
+        @{ Stem = '^(SequencerSettings(Catalog|Pages)|MainWindowSettingsStatePages|SettingsStatePage)$'; Family = 'F27'; Owner = 'D'; Pane = 'Settings' }
         @{ Stem = '^SequencerShortcuts$';                                   Family = 'F27'; Owner = 'D'; Pane = 'Settings: Keyboard shortcuts' }
         @{ Stem = '^AppSettings$';                                          Family = 'F27'; Owner = 'D'; Pane = 'Settings' }
 
@@ -272,8 +272,8 @@
         'remote.remoteControl' = 'MainWindow::ShowRemoteControlDialog(root, context, complete) checks the captured song before display, then only closing and the captured host; completion follows dismissal, teardown or failure; the wire map stays unchanged'
         'record.recordPerformance' = 'MainWindow::SetRecordPerformance applies the requested state using the existing performance recorder'
         'provenance.sequenceInfo' = 'MainWindow::ShowSequenceInfo(root, context, complete) checks the captured version before display, then the host and same song; Save keeps background edits as its undo before-state and reports Commit failure without a second UI message'
-        'clock.clock' = 'ApplicationCommandShell::Run(ShowClock) opens the existing ShowClockDialog operation'
-        'studio.setup' = 'ApplicationCommandShell::Run(ShowStudioSetup) opens the captured-root Studio setup operation without requiring a song'
+        'clock.clock' = 'ApplicationCommandShell::Run(ShowClock) maps to ShellCommandHandler::SettingsTab, and OpenShellSettingsTab opens the midi.clock Settings tab (SettingsTabForCommand)'
+        'studio.setup' = 'ApplicationCommandShell::Run(ShowStudioSetup) maps to ShellCommandHandler::SettingsTab, and OpenShellSettingsTab opens the midi.studioSetup Settings tab (SettingsTabForCommand) without requiring a song'
         'app.onlineHelp' = 'ApplicationCommandShell::Run(OnlineHelp) opens the existing public Sequencer tool guide'
         'app.about' = 'ApplicationCommandShell::Run(About) opens application information, separate from sequence information'
         'settings.set' = 'RunSettingsCommand coerces the catalog value, calls ApplySequencerSetting and notifies the Settings store only on Done'
