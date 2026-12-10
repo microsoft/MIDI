@@ -21,9 +21,10 @@ It doesn't record or play audio. To play sounds, it uses a synth or a device: th
 ## Quick start
 
 ![The Windows MIDI Sequencer main window with the sample sequence open, and numbered callouts on the File menu button, the transport buttons, the position and tempo display, the Launch, Snap, Capture and Panic controls, Undo and Redo, the track list, the clip launcher, the timeline, the editor, and the status bar]({{ site.baseurl }}/assets/images/midisequencer-quick-start.png)
-<!-- screenshot needed: the quick start picture again, now with the Tap button beside the tempo display -->
 
-1. **The File menu** has New sequence, Open, Open recent, Save, Save as, Import and Export, and a sample sequence to look around in. It also has **Lyrics…**, **Event list**, **Sequence details…**, **Studio setup…**, and **Remote control…**.
+The picture shows an earlier layout. The **File** button marked on the transport is separate from the menus at the top of the main window.
+
+1. **The menus at the top.** Use **File** to open, save, import or export a sequence. **Edit** has Undo, Redo, Paste special and Settings. **Sequence** has Key and chords, Remote control and the transport commands. **Studio** has device and clock settings. **View** opens the event list and stage view. **Help** opens this guide.
 2. **The transport buttons** go to the start, play, stop, record, loop and play the metronome. Space plays and stops. To set where the loop goes, drag along the ruler above the timeline.
 3. **The position and tempo display** shows where the playhead is, in bars and in time, and the tempo and meter. Select the position to type where the playhead goes, or press Ctrl+G. Select the tempo to change it. **Tap** beside it sets the tempo by tapping: select it, or press T, on each beat, at least four times. It shows the tempo as you tap, and two seconds after your last tap it sets the tempo at the playhead. **Internal clock** opens **Clock and sync**, where the sequence can follow another device's clock or send MIDI Time Code.
 4. **Launch** sets when a clip you launch starts playing, such as at the next bar. **Snap** sets the grid that clips, notes, chords and keys snap to. It goes from 1/64 to 4 bars, with triplets too. To place a clip, a chord or a key off the grid, hold Alt while you drag it. **Capture** makes a clip from what you just played on the armed tracks, even if you weren't recording. **Panic**, in red, stops playback and every note on every device. It's a one-time action, not a mute switch.
@@ -31,7 +32,7 @@ It doesn't record or play audio. To play sounds, it uses a synth or a device: th
 6. **The tracks.** Each track plays to one device. Select a track to set it up. **M**, **S** and **R** mute it, solo it, and arm it to record. **T** turns on [live transpose](#live-transpose) for it. Folders hold tracks, and the **Tempo and meter** track at the top holds tempo changes and tags that mark parts of the song.
 7. **The clip launcher** plays clips live. Each column is a scene. Select the triangle at a clip's top left to start it on its track, or a scene at the top to start every clip in its column at once. When there are more scenes than fit, scroll over the scene names, or hold Shift and scroll over the clips, to see the rest.
 8. **The timeline** is the song from start to end. Each block is a clip. A clip can loop, and one clip can be placed in many spots, so a change to it changes every copy.
-9. **The editor** shows the selected clip: a piano roll for notes, a grid of steps for a pattern, or the settings for a generator.
+9. **Clip editors** open in tabs. A notes clip has a piano roll, a pattern has a grid of steps, and a generator has its own settings. Opening another clip doesn't close the one you're editing.
 10. **The status bar** shows whether the MIDI service is running, which clock the sequence follows, and how many devices it plays to. Select the number of devices to open **Studio setup**.
 
 ### Make your first sequence
@@ -94,9 +95,18 @@ Once a track has a sound, the second line of its header shows it after the devic
 
 ### Make room for what you're working on
 
+The toolbar starts above **Arrangement**, with the clip editors below it. Each clip you open gets its own tab. Open the same clip again to return to its tab. Select **MIDI Mixer** on the toolbar to add the mixer to the bottom group. To see the mixer and an editor at the same time, move one beside the other or into its own window.
+
+- **Float a pane.** Right-click its tab and select **Float**. You can move its window to another screen.
+- **Dock a pane.** Drag its tab to a docking guide, or open its tab menu and select **Dock**. Choose the window and group, then **As a tab** to share the same space or **Left**, **Right**, **Above** or **Below** to see both panes.
+- **Move it with the keyboard.** With the pane in focus, press Alt+Minus to open its menu. Select **Move with the keyboard**. Tab picks the next place, the arrow keys pick a side, and Space picks **As a tab**. Press Enter to move it or Esc to cancel.
+- **Start over.** Select **View**, then **Layouts**, then **Reset to default layout**. To use a saved layout instead, select its name under **Load layout**.
+
+The sequencer remembers where you put your panes. It saves places for clip editors, not the clips themselves. To change how much room each part of the arrangement gets:
+
 - **The track names.** Drag the edge between the track names and the timeline to make the names wider or narrower.
 - **The launcher.** Drag the edge between the timeline and the launcher to give either one more room.
-- **The editor.** Drag the top edge of the editor to make it taller or shorter.
+- **Docked panes.** Drag the divider between two groups to give one more room.
 - **One track.** Drag the bottom edge of a track to make it taller or shorter. **Tempo and meter** works the same way.
 - **Compact tracks.** Right-click a track and select **Compact** to make it one line tall, so more tracks fit. If you selected several tracks, they all change. Select it again to put them back.
 
@@ -116,11 +126,11 @@ The bar under the timeline shows the whole sequence: a line for each track where
 - **Go to a position.** Select the position display, or press Ctrl+G, and type where to go as bar.beat.tick, such as 9.3.240. You can also type just the bar, like 9, or the bar and beat, like 9.3. Beats follow the meter at that bar. Press Enter to go there. If the position isn't in the song, such as beat 4 in a 3/4 bar, the box says so and the playhead stays where it was.
 <!-- screenshot needed: the Go to position box under the position display, with a bad position and its message -->
 
-The switch at the bar's left end changes it to a plain scroll bar. Right-click the bar to choose that, or to put it above the ruler instead. Both choices are also under **Appearance**.
+The switch at the bar's left end changes it to a plain scroll bar. Right-click the bar to choose that, or to put it above the ruler instead. Both choices are also in **Settings**, under **Editing and display** &rsaquo; **Timeline scroll bar**.
 
 ### Choose a style
 
-Select **Appearance** (the gear at the top right) and pick a style. Each one comes in light and dark, following the theme you choose there.
+Select **Edit**, then **Settings** (Ctrl+Comma by default). Settings opens in a floating window, so you can keep your sequence in view. Under **Appearance**, select **Style and color** and pick a style. Each one comes in light and dark, following the theme you choose there.
 
 - **Night drive** is the Sequencer's own look. It sits on the window's backdrop: solid, Mica or acrylic.
 - **Tactile** is one warm gray material, with keys and clips pressed out of it and soft shadows.
@@ -492,7 +502,7 @@ Not sure which notes fit the song? **Keep played notes in**, in a track's **Trac
 
 <!-- screenshot needed: the transport with the Record performance button lit next to Record, and the status bar saying "Recording performance 03:12" -->
 
-- **Turn it on** with **Record performance** in the File menu, or the button after **Record**. Its picture is a record dot inside a frame, so you won't mix it up with **Record**. It's off each time a window opens.
+- **Turn it on** with **Sequence** &rsaquo; **Record live performance**, or the button after **Record**. Its picture is a record dot inside a frame, so you won't mix it up with **Record**. It's off each time a window opens.
 - **When it records.** Turned on while stopped, it starts at the next Play. Turned on while playing, it starts right then. The status bar says **Recording performance** and how long it's been going, in red.
 - **One file for each Play to Stop.** Stop between songs and each song gets its own file. Moving the playhead, the loop going round and launching clips don't split it up. The file just keeps going, the way you heard it.
 - **Saved by itself.** There's no dialog when you stop, so nothing gets in the way of a set. The file goes to **Documents\Windows MIDI Sequencer\Performances**, named after the sequence and the time, such as **Midnight drive 2026-12-07 21.14.05.mid**. Then the status bar says **Performance saved**, with **Open folder** and **Open as a new sequence**. Open as a new sequence opens it in a new window, the way any MIDI file opens.
@@ -501,7 +511,7 @@ Not sure which notes fit the song? **Keep played notes in**, in a track's **Trac
 - **Notes land on the beat.** The sequencer sends notes early to a device with an offset in MIDI Settings, or to a track with a **Playback Offset**. The file keeps each note where it belongs in the music, not when it was sent.
 - **Nothing lost to a crash.** While it records, the sequencer writes what it has to a working file about once a second. If the app or the PC stops, the next time the sequencer starts it asks whether to **Finish** the recording, which saves it as a MIDI file, or **Discard** it. **Later** asks again next time.
 
-**Performance recording settings…** in the File menu changes where the files go and what kind of file they are:
+To choose where the files go and what kind of file they are, select the **File** button on the transport, then **Performance recording settings…**:
 
 - **Standard MIDI File** (the usual choice) opens in almost any music app. Each track gets its own track in the file, named after it, with the device it played to. MIDI 2.0 messages are turned into MIDI 1.0, the same way the sequencer does for a MIDI 1.0 device. Per-note controllers and per-note pitch bend have no MIDI 1.0 version, so they're left out.
 - **MIDI 2.0 clip file** keeps groups, MIDI 2.0 velocity and controllers, and per-note expression. Every track goes into one clip, so track names and devices aren't kept, and neither is the key.
@@ -533,7 +543,9 @@ Tags mark parts of the song, like the verse and the chorus. They sit along the t
 
 ![The MIDI Mixer, with a strip for each track. Each strip has small knobs for expression, reverb and chorus, a larger pan knob, a tall volume fader with a scale and a meter beside it, M, S and W buttons, and the track's name on its color at the bottom]({{ site.baseurl }}/assets/images/midisequencer-mixer.png)
 
-Select **MIDI Mixer** to show a strip for each track where the editor goes. It doesn't mix sound. It sends MIDI to each track's device, and the device changes its own volume and the rest. Each strip has the controls almost every synth responds to: volume, pan, expression, reverb and chorus. In MIDI, these are controllers 7, 10, 11, 91 and 93. You don't need to know those numbers to use them. Each strip also has a **Delay** knob, which sends controller 94. Many GS and XG synths use it for delay, but other synths may use it for something else, or not at all.
+Select **MIDI Mixer** on the toolbar to show a strip for each track. The mixer starts as a tab beside the clip editors. You can [move it](#make-room-for-what-youre-working-on) without closing an editor.
+
+The mixer doesn't mix sound. It sends MIDI to each track's device, and the device changes its own volume and the rest. Each strip has the controls almost every synth responds to: volume, pan, expression, reverb and chorus. In MIDI, these are controllers 7, 10, 11, 91 and 93. You don't need to know those numbers to use them. Each strip also has a **Delay** knob, which sends controller 94. Many GS and XG synths use it for delay, but other synths may use it for something else, or not at all.
 
 - **Moving a control** sends the change to the track's device right away, so you hear it. A device with an automation interval in MIDI Settings gets moves no more often than that, and always gets the last one.
 - **The change is kept, too.** If the track has an automation lane for that control, the change sets the lane's point at the playhead. If it doesn't, it becomes the value the track sends when it starts playing.
@@ -556,7 +568,7 @@ To move a knob or the fader, drag it up or down, or use the mouse wheel. Hold Sh
 
 ![The Lyrics row under Tempo and meter, with numbered callouts on the Lyrics header, the lines of lyrics on the timeline, and the box near the bottom that shows the line being sung]({{ site.baseurl }}/assets/images/midisequencer-lyrics.png)
 
-A sequence can have a lyrics track. Select **File**, then **Lyrics…**, and type the words.
+A sequence can have a lyrics track. Select the **File** button on the transport, then **Lyrics…**, and type the words.
 
 1. **The Lyrics row** sits under **Tempo and meter**. It shows how many syllables there are, and which track sings them. Select the pencil to change the words.
 2. **On the timeline**, each line starts where it's sung. Zoom in to see each syllable.
@@ -566,20 +578,20 @@ When you type the words, put a hyphen between the syllables of a word, like `hap
 
 To show how to read a word in small type above it, like the kana over a kanji, put the reading in brackets right after it: `空[そら]`. This small reading text is called ruby. It shows above its syllable on the Lyrics row and in the box near the bottom, and it goes out with the lyrics.
 
-Lyrics in a Standard MIDI File come in when you import it, including karaoke files (`.kar`). Exporting a Standard MIDI File writes them out again. While the sequence plays, the track that sings sends the words to its device as MIDI 2.0 lyric messages, if the device speaks MIDI 2.0. To use the lyrics in a music player or for subtitles, select **File**, then **Export**, then **LRC lyrics…**.
+Lyrics in a Standard MIDI File come in when you import it, including karaoke files (`.kar`). Exporting a Standard MIDI File writes them out again. While the sequence plays, the track that sings sends the words to its device as MIDI 2.0 lyric messages, if the device speaks MIDI 2.0. To use the lyrics in a music player or for subtitles, select **File**, then **Export**, then **Lyrics as LRC…**.
 
 Lyrics in a MIDI 2.0 clip file come in too, with their language and ruby, and the track the file makes is the one that sings them. The words show on the Lyrics row, where you can change them, and they're sent once, from there. A sequence has one set of lyrics, so if it already has lyrics, a file's lyrics are left out, and the status line says so.
 
 ## Key and chords
 
-A sequence can have a **Key and chords** row, for writing down the song's key and its chords. Select **File**, then **Key and chords**, or right-click **Tempo and meter** and select **Show Key and chords**. The row starts in C major.
+A sequence can have a **Key and chords** row, for writing down the song's key and its chords. Select **Sequence**, then **Key and chords**, or right-click **Tempo and meter** and select **Show Key and chords**. The row starts in C major.
 
 - **Keys** run along the top of the row, each one until the next. Double-click a key to change its root and scale. To change key part way through the song, right-click the row and select **Add key change**. When you change a key's root, turn on **Transpose chords** to move the chords in that key along with it.
 - **Chords** sit under the keys. Double-click an empty spot to add a chord there, a bar long, on the key's root. Double-click a chord to change its root, its type and its bass note. More types are under **More**. For a chord like C/E, pick the bass note under **Bass**.
 - **Chords work like clips.** Drag one to move it, and drag its right end to make it longer or shorter. The pointer turns into a two-way arrow over a chord's right end. Chords and keys snap to the **Snap** grid. Hold Alt as you drag to place one off the grid. A chord dropped over others shortens them, or splits one it lands inside. Press Delete to remove the selected chord or key. Everything can be undone.
 - **To pick several chords**, Shift+click to pick every chord from the first one to the one you click, or Ctrl+click to add or remove one. You can also drag along empty space on the row to pick every chord you drag across. Left and Right move the pick, Shift+Left and Shift+Right add to it, and Escape lets go. Drag any picked chord to move them all, or press Delete to remove them all.
-- **Under each chord's name** is its place in the key, as a Roman numeral, like ii7 or V7, when there's room. A chord with notes from outside the key has a star and a warm outline. That isn't a mistake, just something worth seeing. To hide the numerals, right-click the row and turn off **Roman numerals**, or turn it off in Settings.
-- **Note names**, in Settings, picks how note, chord and key names are written everywhere in the sequencer. **Follow the key**, the starting choice, writes them the way the key does, so it's F♯ in D major and G♭ in D♭ major. **Sharps (C♯)** and **Flats (D♭)** always use that one.
+- **Under each chord's name** is its place in the key, as a Roman numeral, like ii7 or V7, when there's room. A chord with notes from outside the key has a star and a warm outline. That isn't a mistake, just something worth seeing. To hide the numerals, turn off **Roman numerals** in the **View** menu or the row's right-click menu.
+- **Note names**, under **Editing and display** in Settings, picks how note, chord and key names are written everywhere in the sequencer. **Follow the key**, the starting choice, writes them the way the key does, so it's F♯ in D major and G♭ in D♭ major. **Sharps (C♯)** and **Flats (D♭)** always use that one.
 - **Custom**, the fourth choice under **Note names**, lets you pick sharp or flat for each of the five black keys. A row of five boxes shows up under it, one for C♯ or D♭, D♯ or E♭, F♯ or G♭, G♯ or A♭, and A♯ or B♭. The first time you pick Custom, it uses the most common names: C♯, E♭, F♯, A♭ and B♭. **Common** puts those back at any time. Custom changes how notes and chords are named. Key names still follow the key, so D♭ major is still called D♭ major and matches its key signature.
 - **To hide the row**, right-click it and select **Hide**. The keys and chords stay in the sequence, and come back when you show the row again.
 
@@ -608,7 +620,7 @@ Each of these is one step to undo.
 
 ### Hearing the chords
 
-To hear the chords, right-click the row and turn on **Play chords**. They play as the sequence plays, a little softer than your tracks, on **Default output** in Settings. Until you pick a device there, that's the General MIDI Synth, so there's nothing to set up. Play chords is a setting for the app, not for one sequence.
+To hear the chords, right-click the row and turn on **Play chords**. They play as the sequence plays, a little softer than your tracks. To choose the device, open **MIDI and studio** &rsaquo; **Default output** in Settings. Until you pick one, that's the General MIDI Synth, so there's nothing to set up. Play chords is a setting for the app, not for one sequence.
 
 The keys and chords are saved in the sequence file.
 
@@ -637,7 +649,7 @@ An AI assistant can write the chords and the sections for a whole song with you.
 2. When it gives you the song, copy its whole answer and paste it into **Answer**. Select **Check**. You see what's in it ("8 sections, 64 bars, 31 chords, 1 key change"), or exactly what's wrong, so you can ask the assistant to fix it.
 3. Pick where it goes: in place of the keys, chords and tags there now, or from the bar at the playhead. Then select **Apply**. It's one step to undo.
 
-The assistant writes the key, the chords and the sections, nothing else. Each section becomes a tag on **Tempo and meter**, colored by its kind, such as Verse or Chorus. To hear the chords, turn on **Play chords**, or set generators to **Song key**. Windows MIDI Sequencer never sends anything to an assistant itself. If you'd rather not see it, turn off **AI assistant** in Settings. Assistants follow the [guide for AI assistants]({{ site.baseurl }}/kb/midi-sequencer-key-and-chords-for-agents/).
+The assistant writes the key, the chords and the sections, nothing else. Each section becomes a tag on **Tempo and meter**, colored by its kind, such as Verse or Chorus. To hear the chords, turn on **Play chords**, or set generators to **Song key**. Windows MIDI Sequencer never sends anything to an assistant itself. To hide the menu item, open **Assistance** in Settings and turn off **AI assistant**. Assistants follow the [guide for AI assistants]({{ site.baseurl }}/kb/midi-sequencer-key-and-chords-for-agents/).
 
 ### Help while writing notes
 
@@ -686,7 +698,9 @@ The **Then** choice is saved with the sequence. Changing it is a step you can un
 
 ### Stage view
 
-The stage view fills the window with what you need on stage, in type big enough to read from a few feet away. Open it with **Stage** at the right of the transport, **Stage view** in the File menu, or F11. Press Esc or F11, or select the arrow at its top left, to go back.
+The stage view shows the controls you need on stage, in type big enough to read from a few feet away. Select **View** &rsaquo; **Stage view**, select **Stage** on the transport, or press F11 to open it or bring it forward. It starts in its own window. You can dock it like the mixer or move it to the screen you use on stage.
+
+With the stage view in focus, F11 switches its window to full screen. If it's docked, it floats first. Press F11 again to leave full screen. Esc leaves full screen first; press Esc when it's not full screen to hide the pane. The arrow at the top left also hides it.
 
 <!-- screenshot needed: the stage view playing a song, with a scene pad lit as Playing, another marked Next, "Verse" in large type with "then Chorus in 3 bars" under it, the transpose button showing +5, and a chord from the keyboard at the right -->
 
@@ -699,7 +713,7 @@ The stage view fills the window with what you need on stage, in type big enough 
 - **Along the top**: Play, Stop, **Record performance** (it shows how long it's been recording), the **Transpose** button with the amount, the tempo, and the bar and beat. **Transpose** turns live transpose on or off for the sequence, like the button by the metronome.
 - **Keys.** The arrow keys move between pads. Enter or Space launches the pad you're on. When no pad has the focus, Space plays and stops. Home, End and T work as usual. On the numeric keypad, 0 stops, minus and plus step back or forward a bar, / switches looping, and * switches recording. F7 and F8 step through the setlist. Keys that edit the sequence, such as Delete, Ctrl+Z and Ctrl+V, do nothing in the stage view, so you can't change something you can't see.
 
-The stage view uses the window's style and theme. In high contrast, the pads use your high contrast colors, and the playing pad is highlighted. Messages that normally show in the status bar wait there until you leave the stage view.
+The stage view uses the window's style and theme. In high contrast, the pads use your high contrast colors, and the playing pad is highlighted.
 
 ### Performance effects
 
@@ -767,11 +781,11 @@ A setlist is your songs for a gig, in the order you play them. Each song is a se
 
 <!-- screenshot needed: the setlist bar at the right of the transport showing "2/7 · Midnight drive", and the stage view's Setlist card at the top of the side panel -->
 
-- **Make one.** Select **File**, then **Setlist…**. Select **Add sequences…** to pick one or more `.midisequence` files, or **Add this sequence** for the one that's open. Use the arrows to change the order, and **×** to take a song off. Give the setlist a name and select **Save**.
+- **Make one.** Select the **File** button on the transport, then **Setlist…**. Select **Add sequences…** to pick one or more `.midisequence` files, or **Add this sequence** for the one that's open. Use the arrows to change the order, and **×** to take a song off. Give the setlist a name and select **Save**.
 - **Open one.** In the same window, select **Open…**, or pick one from **Recent**. Opening a setlist doesn't open a song. If the sequence that's open is in the setlist, that's where you are. Otherwise, **Next** opens the first song.
 - **Transpose** is how far the song starts moved, in semitones, as if you pressed that key on the [transpose keyboard](#live-transpose). It moves the tracks that have **T** on, while live transpose is on for the song. After each Stop, the song goes back to this amount instead of no transpose. You can still press a key to change it.
 - **Tempo** is the tempo the song starts at. Leave it empty for the song's own tempo. If the song speeds up or slows down later, those changes keep their shape. It's a live tempo, not an edit: the sequence file doesn't change, and Undo doesn't see it.
-- **Go to a song.** Select the play button at the end of its row.
+- **Edit an open setlist.** Select its name on the setlist bar, then **Edit setlist…**. To go to a song, select the play button at the end of its row.
 - **Next and Previous** are in the setlist bar at the right of the transport, and in a **Setlist** card at the top of the stage view's side panel. F8 and F7 do the same, wherever you are in the window, so a footswitch or page turner that can send F7 and F8 works too. On a [remote control](#clock-sync-and-remote-control), notes 108 and 109 on channel 16 of group 1 are Next and Previous.
 - **While a song plays,** Next and Previous wait. The setlist bar says **Next: Slow one, at Stop**, and the song opens when you press Stop. Press Next again to go further, or Previous to stay where you are. To have the music stop by itself at the end of the song and the next one open, select the setlist bar and then **Open it at the end of the song**, or check **When I press Next while a song plays, open the next song at the end of the song** in the setlist. The end of the song is where its last clip ends, the same as **Stop at the end of the song**.
 - **The next song never starts by itself.** You press Play.
@@ -866,7 +880,7 @@ The choices of when a key takes effect and what to move the music by belong to t
 
 ### Set transpose source
 
-Open **Set transpose source…** from the arrow beside the live transpose button, from the File menu under **Studio setup…**, or from the **Transpose source** column in Studio setup. Choose the keyboard once, and every sequence on this PC uses it.
+Open **Set transpose source…** from the arrow beside the live transpose button, or use the **Transpose source** column in **Studio** &rsaquo; **Studio setup…**. Choose the keyboard once, and every sequence on this PC uses it.
 
 <!-- screenshot needed: the Set transpose source dialog with a keyboard chosen, Only these keys on from C1 to B1, and the Try it line showing "F1: down 19" -->
 
@@ -917,7 +931,7 @@ The row itself doesn't change, and neither does **Play chords**, which still pla
 
 ## Studio setup
 
-Some devices need more than notes. A drum machine or an arpeggiator can follow the sequence's MIDI clock, and some devices start and stop with it. **Studio setup** lists every device and group the sequence plays to or records from, so you can choose that after you've made your tracks, instead of before. Open it from the File menu, by selecting the number of devices in the status bar, or from **Clock and sync**.
+Some devices need more than notes. A drum machine or an arpeggiator can follow the sequence's MIDI clock, and some devices start and stop with it. **Studio setup** lists every device and group the sequence plays to or records from, so you can choose that after you've made your tracks, instead of before. Open it from the **Studio** menu, by selecting the number of devices in the status bar, or from **Clock and sync**.
 
 For each device and group, choose whether the sequencer uses it. A group that only sends, such as a keyboard's, has only **Record from**. One that only receives, such as a synth's, has only **Play to**.
 
@@ -949,11 +963,11 @@ Windows MIDI Keyboard is different. When it opens on a device, it asks the devic
 
 ## Clock, sync and remote control
 
-**Clock and sync** opens from the clock button next to the tempo. It can follow another device's MIDI clock instead of the sequence's own tempo, and send MIDI Time Code for video and lighting gear. What each device gets of the sequence's own clock is chosen in **Studio setup**.
+**Clock and sync…** opens from the **Studio** menu or the clock button next to the tempo. It can follow another device's MIDI clock instead of the sequence's own tempo, and send MIDI Time Code for video and lighting gear. What each device gets of the sequence's own clock is chosen in **Studio setup**.
 
 **Stop at the end of the song** is in **Clock and sync** too. It's off at first, so playback keeps going past the last clip, as it always has. Turn it on and playback stops where the last clip ends, and the playhead waits there. When the loop is on, playback goes round the loop instead. A clip you started from the launcher, recording, or following another device's clock keeps playing.
 
-**Remote control…** on the File menu makes a MIDI endpoint for the sequencer, called **MIDI Sequencer**. A controller, another app, or a MIDI Glass layout can send to it to play, stop, launch clips and scenes, mute, solo or arm tracks, mute or solo a track only while a button is held, turn live transpose on or off for a track or the whole sequence, freeze a track's generators, hold the [performance effects](#performance-effects), set [Intensity and Variation](#intensity-and-variation), and step through a [setlist](#play-a-setlist). The sequencer sends back what's playing, so a surface can light up. That dialog can also make a [Windows MIDI Glass]({{ site.baseurl }}/tools/midiglass/) layout for the sequence.
+**Remote control…** on the **Sequence** menu makes a MIDI endpoint for the sequencer, called **MIDI Sequencer**. A controller, another app, or a MIDI Glass layout can send to it to play, stop, launch clips and scenes, mute, solo or arm tracks, mute or solo a track only while a button is held, turn live transpose on or off for a track or the whole sequence, freeze a track's generators, hold the [performance effects](#performance-effects), set [Intensity and Variation](#intensity-and-variation), and step through a [setlist](#play-a-setlist). The sequencer sends back what's playing, so a surface can light up. That dialog can also make a [Windows MIDI Glass]({{ site.baseurl }}/tools/midiglass/) layout for the sequence.
 
 ## Importing and exporting
 
@@ -1004,7 +1018,7 @@ It's one step to undo. A score's look, such as its layout, slurs and articulatio
 
 <!-- screenshot needed: the Event list window beside the sequence, with Show events of, the filters, Follow, and the edit boxes under the list -->
 
-The event list shows every event in the sequence, one row each, like a tracker. Select **File**, then **Event list**, or press Ctrl+E. It opens in its own window, which stays in front of the sequencer and remembers its size and place.
+The event list shows the events in the sequence, one row each, like a tracker. Select **View**, then **Event list**, or press Ctrl+E. It starts in a floating window. To keep it beside the timeline, [dock it](#make-room-for-what-youre-working-on) next to **Arrangement**.
 
 - **Show events of** picks **Whole song** or **Selected tracks**.
 - Each row has the time, track, group, channel, type, details and length. The button beside **Find** shows times as **Bar:beat** or **Min:sec**.
@@ -1027,11 +1041,11 @@ To change a value, type it right in its row. Double-click the value, or pick the
 
 You can also change an event in the boxes under the list. They show all of its values at once, and you can change several of them in one step. Change them and press Enter or select **Apply**. Esc puts them back.
 
-You can change a note's time, channel, note, velocity and length, a controller's, program change's, pressure's or pitch bend's time, channel and values, and a tempo. To remove events, pick their rows and press Delete. Each change is one step to undo. Undo and Redo work from the main window, not from the event list.
+You can change a note's time, channel, note, velocity and length, a controller's, program change's, pressure's or pitch bend's time, channel and values, and a tempo. To remove events, pick their rows and press Delete. Each change is one step to undo. Use **Edit** &rsaquo; **Undo** to put it back.
 
 ## About this sequence
 
-**File**, then **Sequence details…**, says who made the sequence and how. It's the same information Windows MIDI Glass and Windows MIDI Patchbay save with what you make: your name, your company or group, your website, and a license. It's what you say about your work. Windows doesn't check it.
+**Sequence**, then **About this sequence…**, says who made the sequence and how. It's the same information Windows MIDI Glass and Windows MIDI Patchbay save with what you make: your name, your company or group, your website, and a license. It's what you say about your work. Windows doesn't check it.
 
 **Copyright** is the notice that Standard MIDI Files, clip files and DAWproject files carry.
 
@@ -1041,9 +1055,9 @@ You can change a note's time, channel, note, velocity and length, a controller's
 
 ## Your sequence files
 
-Sequences are saved as `.midisequence` files in **Documents &rsaquo; MIDI Sequences**. A sequence that has been saved once saves itself again as you work, and when you close it. To save only when you choose **Save**, turn off **Save automatically** in the settings (the gear at the top right); then closing asks about unsaved changes. A file from a newer version of the app opens, but it can't be saved over, because it might hold settings this version doesn't know about. Use **Save as…** to keep a copy.
+Sequences are saved as `.midisequence` files in **Documents &rsaquo; MIDI Sequences**. A sequence that has been saved once saves itself again as you work, and when you close it. To save only when you choose **Save**, open **Edit** &rsaquo; **Settings**, select **Files and saving** &rsaquo; **Saving**, and turn off **Save automatically**. Closing then asks about unsaved changes. A file from a newer version of the app opens, but it can't be saved over, because it might hold settings this version doesn't know about. Use **Save as** to keep a copy.
 
-To open a sequence you've used before, select **File**, then **Open recent…**, or press Ctrl+Shift+O. It lists the last 100 sequences you opened or saved, newest first. Type in the box at the top to find one by its name or folder.
+To open a sequence you've used before, select **File**, then **Open recent**, or press Ctrl+Shift+O. It lists the last 100 sequences you opened or saved, newest first. Type in the box at the top to find one by its name or folder.
 
 - Select the pin beside a sequence to keep it at the top of the list, so it never drops off. You can pin up to 100.
 - **×** takes a sequence off the list. It doesn't delete the file.
@@ -1053,7 +1067,11 @@ The list and your pins are kept for your Windows account on this PC, not in the 
 
 ## Key commands
 
-Here's every key command in one place, with the mouse moves that use a key too. Many keys work only in one part of the window. **Track view** means the timeline has the focus, so click it first. The same goes for the clip editor, the pattern editor and the Key and chords row: click the one you want to use.
+The table lists the default shortcuts and mouse moves that use a key. **Everywhere** means the sequence panes, except where a control keeps a key for itself. The [stage view](#stage-view) has a shorter list so you don't edit the song by accident. **Track view** means the timeline has the focus, so click it first. The same goes for the clip editor, the pattern editor and the Key and chords row: click the one you want to use.
+
+To change a shortcut, open **Edit** &rsaquo; **Settings**, then **Keyboard** &rsaquo; **Keyboard shortcuts**. Search for a command or a key, or use **Changed**, **Conflicts** or **Unassigned** to narrow the list. Pick the command, select **Add shortcut**, then press the keys you want. If another command uses them, the window tells you before you keep them. Press Enter to keep the shortcut or Esc to cancel. You can also remove a shortcut or select **Reset** to put just that command's defaults back.
+
+F7 and F8 are fixed so a setlist footswitch keeps working. Keys that belong to a control, such as F2 to edit an event list cell, aren't changed here.
 
 Keys without Ctrl, such as Space, Num * or Delete, don't work while you're typing in a box. They also don't work while a Strum or Block chords lane, the strum curve or the guitar neck has the focus, because those use the keys for themselves. Ctrl keys, such as Ctrl+Z, still work there. A few other parts of the window keep a key for themselves while they have the focus. Delete works on what's picked in the clip editor, the pattern editor or the clip launcher, and never deletes a clip on the timeline from there. A list, a slider and the bar under the timeline keep Home, End, Page Up and Page Down.
 
@@ -1070,14 +1088,14 @@ Keys without Ctrl, such as Space, Num * or Delete, don't work while you're typin
 | Num * | Turn recording on or off | Everywhere |
 | T | Tap the tempo. Press it on each beat, at least four times | Everywhere |
 | Ctrl+G | Type where the playhead goes, such as 9.3.240 | Everywhere |
-| F11 | Open the stage view | Everywhere |
+| F11 | Open the stage view or bring it forward | Outside the stage view |
 | F8 | Go to the next song in the setlist. While the music plays, it opens when you stop | Everywhere, even in a box you're typing in, and in the stage view |
 | F7 | Go to the previous song in the setlist | Everywhere, even in a box you're typing in, and in the stage view |
 | Enter, in the Go to position box | Move the playhead there | Everywhere |
 | Ctrl+Z | Undo | Everywhere |
 | Ctrl+Y or Ctrl+Shift+Z | Redo | Everywhere |
 | Ctrl+A | Select all in the part you're editing | Text boxes, arrangement, clip editor and Key and chords row |
-| Ctrl+Comma | Open Settings | Outside the Stage view |
+| Ctrl+Comma | Open Settings or bring it forward. Press it in the floating Settings window to close it | Outside the Stage view |
 | F1 | Open this guide | Outside the Stage view |
 | Alt+F4 | Close the active window. Closing the main window exits the app | Native Windows shortcut |
 | Ctrl+T | Add a track | Everywhere |
@@ -1134,7 +1152,8 @@ Keys without Ctrl, such as Space, Num * or Delete, don't work while you're typin
 | Arrow keys | Move between the scene pads | Stage view |
 | Enter or Space, on a pad | Launch its scene | Stage view |
 | Space, with no pad picked | Play, or stop if it's playing | Stage view |
-| Esc or F11 | Leave the stage view | Stage view |
+| F11 | Switch the stage window in or out of full screen | Stage view |
+| Esc | Leave full screen, or hide the pane if it's not full screen | Stage view |
 | Space or Enter, held on an effect button | Hold that performance effect | Stage view and the Effects pop-up |
 | Enter, on a track's M or S | Press quickly to mute or solo it. Hold it down to mute or solo it only while it's held. Space plays and stops there, as everywhere | Track list and the MIDI Mixer |
 | Arrow keys, Page Up, Page Down, Home or End, on Intensity or Variation | Move it a little, a lot, or to the bottom or top | Stage view and the MIDI Mixer |

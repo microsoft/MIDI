@@ -45,7 +45,9 @@ On this page:
 
 ## Writing a song plan for someone
 
-The person starts in Windows MIDI Sequencer. They right-click the **Key and chords** row, or its header, and select **Ask an AI assistant…**. A dialog opens with a starting prompt and a **Copy** button. They paste that prompt into a chat with you. Windows MIDI Sequencer doesn't send anything anywhere by itself.
+The person starts in Windows MIDI Sequencer. If the **Key and chords** row isn't visible, they select **Sequence**, then **Key and chords** to show it. They right-click the row or its header and select **Ask an AI assistant…**. A dialog opens with a starting prompt and a **Copy** button. They paste that prompt into a chat with you. Windows MIDI Sequencer doesn't send anything anywhere by itself.
+
+If the menu doesn't show **Ask an AI assistant…**, they can turn it on in **Edit** &rsaquo; **Settings**, under **Assistance** &rsaquo; **AI assistant**.
 
 The prompt tells you the sequence's meter and tempo, any meter changes, such as "From bar 33 it's in 3/4", its current key if it has one, and the tags it already has, such as an existing Verse at bar 9. Use what it says, and don't ask for it again.
 
