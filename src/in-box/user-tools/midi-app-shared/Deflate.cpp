@@ -870,16 +870,19 @@ namespace midiapp
 
         while (!last)
         {
-            uint32_t header{ 0 };
+            // BFINAL and BTYPE are read separately. When both came from one three-bit read, ARM64
+            // cl 19.52 /O2 tested for a stored block on the already shifted buffer instead of BTYPE.
+            uint32_t finalBit{ 0 };
+            uint32_t blockType{ 0 };
 
-            if (!reader.Bits(3, header))
+            if (!reader.Bits(1, finalBit) || !reader.Bits(2, blockType))
             {
                 return Fail(output);
             }
 
-            last = (header & 1u) != 0;
+            last = finalBit != 0;
 
-            switch (header >> 1)
+            switch (blockType)
             {
             case 0:
                 if (!InflateStored(reader, output, written))
