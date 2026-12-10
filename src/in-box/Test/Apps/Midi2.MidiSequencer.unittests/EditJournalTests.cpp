@@ -12,6 +12,7 @@
 #include <map>
 #include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 
 using namespace WEX::Common;
@@ -87,6 +88,49 @@ namespace
     {
         return SettingsEdit{ L"theme", L"Theme", before, after };
     }
+
+    // Settings whose apply can commit a song step, as turning off a group that's playing stops
+    // playback and keeps a recording's take.
+    class CommittingSettings final : public SettingsJournalTarget
+    {
+    public:
+        CommittingSettings(UndoStack& undo, Sequence& song) : m_undo(undo), m_song(song)
+        {
+        }
+
+        std::map<std::wstring, std::wstring, std::less<>> Values{};
+
+        // The next apply commits a tempo change with this name, then forgets it.
+        wchar_t const* CommitName{ nullptr };
+        double CommitTempo{ 0.0 };
+
+        SettingApplyResult ApplyIfUnchanged(std::wstring_view key, std::wstring_view expected, std::wstring_view value) override
+        {
+            auto found = Values.find(key);
+
+            if (found == Values.end())
+            {
+                return SettingApplyResult::Gone;
+            }
+
+            if (found->second != expected)
+            {
+                return SettingApplyResult::Changed;
+            }
+
+            if (auto const name = std::exchange(CommitName, nullptr); name != nullptr)
+            {
+                SetTempo(m_undo, m_song, CommitTempo, name);
+            }
+
+            found->second = value;
+            return SettingApplyResult::Done;
+        }
+
+    private:
+        UndoStack& m_undo;
+        Sequence& m_song;
+    };
 }
 
 void EditJournalTests::StepHandlesGoUpAndAreNeverUsedAgain()
@@ -383,4 +427,120 @@ void EditJournalTests::NothingToUndoIsNotAvailable()
 
     VERIFY_ARE_EQUAL(static_cast<int>(CommandStatus::NotAvailable), static_cast<int>(journal.Redo(song, nullptr).Result.Status));
     VERIFY_IS_TRUE(journal.UndoName().empty());
+}
+
+void EditJournalTests::PendingEditsEnableUndoAndDisableRedo()
+{
+    auto song = Song();
+    UndoStack undo{};
+    EditJournal journal{ undo };
+    FakeSettings settings{};
+    settings.Values[L"theme"] = L"dark";
+
+    // Nothing kept and nothing waiting.
+    auto enablement = journal.HistoryEnablement(true, false);
+    VERIFY_IS_FALSE(enablement.Enabled);
+    VERIFY_ARE_EQUAL(std::wstring{ L"UndoNothing" }, enablement.ReasonKey);
+    enablement = journal.HistoryEnablement(false, false);
+    VERIFY_IS_FALSE(enablement.Enabled);
+    VERIFY_ARE_EQUAL(std::wstring{ L"RedoNothing" }, enablement.ReasonKey);
+
+    // A page change still waiting becomes a step of its own, so Undo has something to take back.
+    VERIFY_IS_TRUE(journal.HistoryEnablement(true, true).Enabled);
+    VERIFY_IS_FALSE(journal.HistoryEnablement(false, true).Enabled);
+
+    // With a step to redo, Redo waits until nothing is pending, because keeping it starts a new
+    // future.
+    journal.RecordSetting(Theme(L"light", L"dark"));
+    VERIFY_IS_TRUE(journal.Undo(song, &settings).Result.IsDone());
+    VERIFY_IS_TRUE(journal.CanRedo());
+    VERIFY_IS_FALSE(journal.CanUndo());
+
+    VERIFY_IS_TRUE(journal.HistoryEnablement(false, false).Enabled);
+    enablement = journal.HistoryEnablement(false, true);
+    VERIFY_IS_FALSE(enablement.Enabled);
+    VERIFY_ARE_EQUAL(std::wstring{ L"RedoNothing" }, enablement.ReasonKey);
+    VERIFY_IS_FALSE(journal.HistoryEnablement(true, false).Enabled);
+    VERIFY_IS_TRUE(journal.HistoryEnablement(true, true).Enabled);
+
+    // Asking changes nothing.
+    VERIFY_IS_TRUE(journal.CanRedo());
+    VERIFY_ARE_EQUAL(size_t{ 1 }, journal.RedoEntryCount());
+    VERIFY_ARE_EQUAL(std::wstring{ L"light" }, settings.Values[L"theme"]);
+}
+
+void EditJournalTests::UndoingASettingThatCommitsASongStepKeepsTheirOrder()
+{
+    auto song = Song();
+    UndoStack undo{};
+    EditJournal journal{ undo };
+    CommittingSettings settings{ undo, song };
+    settings.Values[L"studio"] = L"b";
+
+    SetTempo(undo, song, 100.0, L"base");
+    journal.RecordSetting(SettingsEdit{ L"studio", L"Studio setup", L"a", L"b" });
+    SetTempo(undo, song, 110.0, L"later");
+    VERIFY_IS_TRUE(journal.Undo(song, &settings).Result.IsDone());
+    VERIFY_ARE_EQUAL(std::wstring{ L"later" }, journal.RedoName());
+
+    // Undoing the setting stops playback, which keeps a take, while the setting goes back.
+    settings.CommitName = L"take";
+    settings.CommitTempo = 90.0;
+    auto const undone = journal.Undo(song, &settings);
+    VERIFY_IS_TRUE(undone.Result.IsDone());
+    VERIFY_ARE_EQUAL(static_cast<int>(JournalEntryKind::Settings), static_cast<int>(undone.Kind));
+    VERIFY_ARE_EQUAL(std::wstring{ L"a" }, settings.Values[L"studio"]);
+    VERIFY_ARE_EQUAL(90.0, Bpm(song));
+
+    // In the order it happened: done is [base, take] and redo is [Studio setup]. The take
+    // started a new future, so "later" can't be redone any more.
+    VERIFY_ARE_EQUAL(std::wstring{ L"take" }, journal.UndoName());
+    VERIFY_ARE_EQUAL(size_t{ 2 }, journal.UndoEntryCount());
+    VERIFY_ARE_EQUAL(std::wstring{ L"Studio setup" }, journal.RedoName());
+    VERIFY_ARE_EQUAL(size_t{ 1 }, journal.RedoEntryCount());
+    VERIFY_IS_FALSE(undo.CanRedo());
+
+    // The setting can still be redone, and the take is undone after it.
+    VERIFY_ARE_EQUAL(std::wstring{ L"Studio setup" }, journal.Redo(song, &settings).Result.StepName);
+    VERIFY_ARE_EQUAL(std::wstring{ L"b" }, settings.Values[L"studio"]);
+    VERIFY_ARE_EQUAL(std::wstring{ L"Studio setup" }, journal.Undo(song, &settings).Result.StepName);
+    VERIFY_ARE_EQUAL(std::wstring{ L"take" }, journal.Undo(song, &settings).Result.StepName);
+    VERIFY_ARE_EQUAL(100.0, Bpm(song));
+}
+
+void EditJournalTests::RedoingASettingThatCommitsASongStepKeepsTheirOrder()
+{
+    auto song = Song();
+    UndoStack undo{};
+    EditJournal journal{ undo };
+    CommittingSettings settings{ undo, song };
+    settings.Values[L"theme"] = L"dark";
+    settings.Values[L"studio"] = L"b";
+
+    journal.RecordSetting(Theme(L"light", L"dark"));
+    journal.RecordSetting(SettingsEdit{ L"studio", L"Studio setup", L"a", L"b" });
+    VERIFY_IS_TRUE(journal.Undo(song, &settings).Result.IsDone());
+    VERIFY_IS_TRUE(journal.Undo(song, &settings).Result.IsDone());
+    VERIFY_ARE_EQUAL(size_t{ 2 }, journal.RedoEntryCount());
+    VERIFY_ARE_EQUAL(std::wstring{ L"Theme" }, journal.RedoName());
+
+    // Redoing the setting commits a take first, then the setting is applied.
+    settings.CommitName = L"take";
+    settings.CommitTempo = 90.0;
+    auto const redone = journal.Redo(song, &settings);
+    VERIFY_IS_TRUE(redone.Result.IsDone());
+    VERIFY_ARE_EQUAL(std::wstring{ L"dark" }, settings.Values[L"theme"]);
+    VERIFY_ARE_EQUAL(90.0, Bpm(song));
+
+    // Done is [take, Theme]. The take cleared the rest of redo, so Studio setup stays undone.
+    VERIFY_ARE_EQUAL(std::wstring{ L"Theme" }, journal.UndoName());
+    VERIFY_ARE_EQUAL(size_t{ 2 }, journal.UndoEntryCount());
+    VERIFY_IS_FALSE(journal.CanRedo());
+    VERIFY_ARE_EQUAL(std::wstring{ L"a" }, settings.Values[L"studio"]);
+
+    // Undo goes back the same way: the setting, then the take.
+    VERIFY_ARE_EQUAL(std::wstring{ L"Theme" }, journal.Undo(song, &settings).Result.StepName);
+    VERIFY_ARE_EQUAL(std::wstring{ L"light" }, settings.Values[L"theme"]);
+    VERIFY_ARE_EQUAL(std::wstring{ L"take" }, journal.Undo(song, &settings).Result.StepName);
+    VERIFY_ARE_EQUAL(120.0, Bpm(song));
 }
