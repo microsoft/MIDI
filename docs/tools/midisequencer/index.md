@@ -993,7 +993,7 @@ A DAWproject file can keep each note's own expression, so the MIDI 2.0 detail in
 - **Polyphonic pressure**, the aftertouch on one key, goes out as a pressure lane for that key. MIDI 1.0 and MIDI 2.0 pressure both go.
 - Each value holds until the next one, the same way the messages play.
 
-When you import a DAWproject file, these come back as MIDI 2.0 messages in the clip. A note's pitch becomes per-note pitch bend, its timbre and pan become registered per-note controllers 74 and 10, and its pressure becomes polyphonic pressure. A smooth curve comes in as small steps, 32 to a beat. If a note bends further than 12 semitones, the clip gets a bend range wide enough for it, at its start. Only a MIDI 2.0 instrument hears per-note messages.
+When you import a DAWproject file, these come back as MIDI 2.0 messages in the clip. A note's pitch becomes per-note pitch bend, its timbre and pan become registered per-note controllers 74 and 10, and its pressure becomes polyphonic pressure. Where the file says a value slides to the next point, it comes in as small steps, 32 to a beat. Where the file doesn't say, the value holds until the next point. If a note bends further than 12 semitones, the clip gets a bend range wide enough for it, at its start. Only a MIDI 2.0 instrument hears per-note messages.
 
 Some things don't make the trip:
 
