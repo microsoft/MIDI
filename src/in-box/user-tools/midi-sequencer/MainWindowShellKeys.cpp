@@ -7,29 +7,73 @@
 
 #include "pch.h"
 #include "MainWindow.xaml.h"
+#include "SequencerShortcuts.h"
 #include "DockManager.h"
+#include "DockText.h"
+
+// The edge strips' tabs (HostWindow::edgeStrips) have no public way in, so this file reads them
+// from the library's own headers, which expect these names from the library's precompiled header.
+namespace peers = ::winrt::Microsoft::UI::Xaml::Automation::Peers;
+namespace uiwin = ::winrt::Microsoft::UI::Windowing;
+namespace xshapes = ::winrt::Microsoft::UI::Xaml::Shapes;
+#include "HostWindow.h"
 
 namespace winrt::midisequencer::implementation
 {
     namespace
     {
-        // True when the key could start, or finish, a shortcut of a command the app didn't register
-        // itself: a docking command, which acts on the last pane that had focus.
-        bool CouldRunDockingCommand(_In_ commandkit::CommandRegistry const& registry, _In_ commandkit::KeyChord chord)
+        // Focus the main window's first or last stop in the library's F6 order
+        // (DockManager::FocusNextGroup): the group that fills the window, or else each docked group,
+        // then each edge strip with tabs. It tells Narrator what it focused, as F6 does. False when
+        // the window has no stop.
+        bool FocusMainWindowStop(_In_ docking::ui::DockManager& manager, _In_ bool last)
         {
-            // While a two-key shortcut waits, the key can only finish one, so only second keys count.
-            bool const waiting = !registry.PendingText().empty();
-            for (auto const info : registry.Commands())
+            auto const& layout = manager.Current();
+            auto const main = layout.MainWindow();
+            if (!main) { return false; }
+            std::vector<docking::NodeId> groups{};
+            if (!main->filled.empty())
             {
-                auto const mapped = seq::FindCommand(info->id);
-                if (mapped && mapped->Operation != seq::ApplicationCommand::None) { continue; }
-                for (auto const& shortcut : registry.Effective(info->id))
+                if (auto const place = layout.Find(main->filled)) { groups.push_back(place->group); }
+            }
+            else
+            {
+                for (auto const group : layout.Groups(main->id)) { groups.push_back(group->id); }
+            }
+            auto const host = manager.Host(main->id);
+            std::vector<docking::Side> edges{};
+            if (host)
+            {
+                for (auto const& [edge, strip] : host->edgeStrips)
                 {
-                    auto const& keys = shortcut.chords;
-                    if (waiting ? keys.size() == 2 && keys[1] == chord : !keys.empty() && keys[0] == chord) { return true; }
+                    if (strip && !strip->tabs.empty()) { edges.push_back(edge); }
                 }
             }
-            return false;
+            if (last ? edges.empty() : !groups.empty())
+            {
+                if (groups.empty()) { return false; }
+                auto const group = last ? groups.back() : groups.front();
+                auto const node = layout.FindNode(group);
+                auto const active = node ? node->ActivePane() : nullptr;
+                if (!active) { return false; }
+                docking::PaneId const pane{ *active };
+                auto const name = manager.GroupName(group);
+                manager.FocusPane(pane);
+                manager.Announce(docking::ui::text::Format(L"GroupFocused", { name }));
+                return true;
+            }
+            if (edges.empty()) { return false; }
+            auto const edge = last ? edges.back() : edges.front();
+            auto const& tabs = host->edgeStrips.at(edge)->tabs;
+            auto pick = tabs.front();
+            for (auto const& tab : tabs)
+            {
+                if (tab && tab->pane == manager.SlidOutPane()) { pick = tab; }
+            }
+            if (!pick) { return false; }
+            pick->Focus(xaml::FocusState::Keyboard);
+            manager.Announce(docking::ui::text::Format(L"EdgeStripFocused", { docking::ui::EdgeLabel(edge) }));
+            return true;
         }
     }
 
@@ -37,7 +81,14 @@ namespace winrt::midisequencer::implementation
     void MainWindow::ConfigureShellInput(docking::ui::DockOptions& options)
     {
         THROW_HR_IF(E_ILLEGAL_METHOD_CALL, options.routeShortcut || m_shellInputReady);
-        options.routeShortcut = [weak = get_weak()](docking::ShortcutKeyEvent const& event) noexcept
+        // The registry waits for a second key without saying which key came first, and a key
+        // pressed in the status bar needs it (StatusBarKey). Every key the registry gets comes here
+        // first, so the first key is the last one sent on while the registry wasn't waiting. Plain
+        // Esc goes to the registry without coming here while the library owns it (filling a window,
+        // for one). If a custom shortcut starts with Esc and another key is held down across it, the
+        // first key here is wrong until the wait ends.
+        options.routeShortcut = [weak = get_weak(), first = std::make_shared<std::optional<commandkit::KeyChord>>()](
+            docking::ShortcutKeyEvent const& event) noexcept
         {
             try
             {
@@ -48,6 +99,9 @@ namespace winrt::midisequencer::implementation
                 }
                 // Taken here, so a key a command routes while it runs isn't treated as the status bar's.
                 bool const statusBar = std::exchange(window->m_routingStatusBarKey, false);
+                auto& registry = window->m_commandRegistry;
+                bool const waiting = !registry.PendingText().empty();
+                if (!waiting) { first->reset(); }
                 if (!event.down) { return docking::ShortcutRoute::Registry; }
                 auto const root = window->ShellWindowRoot(event.window);
                 THROW_HR_IF(RO_E_CLOSED, !root);
@@ -67,20 +121,45 @@ namespace winrt::midisequencer::implementation
                 case seq::KeyRoute::SetlistStep:
                     window->StepSetlistInRoot(event.key == seq::RoutedKeys::F8, root);
                     return docking::ShortcutRoute::Handled;
-                case seq::KeyRoute::StageLeavesOut:
-                case seq::KeyRoute::FocusedPart:
-                    return docking::ShortcutRoute::FocusedControl;
                 case seq::KeyRoute::Shortcut:
-                    // The status bar isn't in a pane, but a docking command run from there would act on
-                    // the last pane that had focus. Only the app's own commands run from the status
-                    // bar, and they read where focus really is.
-                    if (statusBar && CouldRunDockingCommand(window->m_commandRegistry, commandkit::KeyChord{ event.key, event.modifiers }))
-                    {
-                        window->m_commandRegistry.CancelPending();
-                        return docking::ShortcutRoute::FocusedControl;
-                    }
-                    return docking::ShortcutRoute::Registry;
+                    break;
+                default:
+                    return docking::ShortcutRoute::FocusedControl;
                 }
+                commandkit::KeyChord const key{ event.key, event.modifiers };
+                if (statusBar)
+                {
+                    // The status bar isn't in a pane, so docking commands are decided here, by the
+                    // commands' own keys (StatusBarKey). The app's own commands read where focus
+                    // really is, so they run from the registry as usual.
+                    auto const use = seq::StatusBarKey(registry, *first, key);
+                    if (use != seq::StatusBarKeyUse::Registry)
+                    {
+                        registry.CancelPending();
+                        first->reset();
+                        auto const manager = window->m_dockManager;
+                        auto const main = manager ? manager->Current().MainWindow() : nullptr;
+                        if (!main) { return docking::ShortcutRoute::FocusedControl; }
+                        switch (use)
+                        {
+                        case seq::StatusBarKeyUse::FirstStop:
+                        case seq::StatusBarKeyUse::LastStop:
+                            return FocusMainWindowStop(*manager, use == seq::StatusBarKeyUse::LastStop) ?
+                                docking::ShortcutRoute::Handled : docking::ShortcutRoute::FocusedControl;
+                        case seq::StatusBarKeyUse::Switcher:
+                        case seq::StatusBarKeyUse::SwitcherBack:
+                            // The switcher opens in the window of the last pane that had focus. When
+                            // that's a floating window, the key does nothing rather than open it there.
+                            if (manager->FocusedWindow() != main->id) { return docking::ShortcutRoute::FocusedControl; }
+                            manager->ShowSwitcher(use == seq::StatusBarKeyUse::SwitcherBack);
+                            return docking::ShortcutRoute::Handled;
+                        default:
+                            return docking::ShortcutRoute::FocusedControl;
+                        }
+                    }
+                }
+                if (!waiting && !commandkit::IsModifierKey(event.key)) { *first = key; }
+                return docking::ShortcutRoute::Registry;
             }
             MIDIAPP_CATCH_AND_LOG(L"Unable to route a shell shortcut.")
             return docking::ShortcutRoute::FocusedControl;
@@ -137,7 +216,7 @@ namespace winrt::midisequencer::implementation
         // the router as the host does; they follow the same RouteKey rules as the rest of the window.
         // Space on a status-bar button is left to the button, as it was before the shell, so it
         // clicks the button instead of running Play/Stop. Down and up are both left, so the router
-        // never sees half a key. Docking shortcuts aren't run from here: see ConfigureShellInput.
+        // never sees half a key. Docking shortcuts are decided in ConfigureShellInput.
         auto const forward = [weak = get_weak()](input::KeyRoutedEventArgs const& args, bool down) noexcept
         {
             try
