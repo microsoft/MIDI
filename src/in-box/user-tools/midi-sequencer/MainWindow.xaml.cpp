@@ -53,6 +53,8 @@ namespace winrt::midisequencer::implementation
 
         try
         {
+            TakeShellFixedPanesOutOfRootGrid();
+
             midiapp::SetEndpointErrorHandler([](std::wstring_view message)
             {
                 MIDIAPP_LOG_INFO(std::wstring{ message }.c_str());

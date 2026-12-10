@@ -39,6 +39,21 @@ namespace winrt::midisequencer::implementation
         }
     }
 
+    // The toolbar and arrangement panels start in RootGrid, and the shell moves them into panes in
+    // the same Loaded handler that fills them. A Win2D canvas added to a panel in the window and moved
+    // out again before its own Loaded is raised gets an Unloaded with no Loaded to match. From then on
+    // it ignores Invalidate, so the toolbar plates and the arrangement stop redrawing. Taking the panels
+    // out first means their canvases enter a window once, in their pane.
+    void MainWindow::TakeShellFixedPanesOutOfRootGrid()
+    {
+        auto const children = RootGrid().Children();
+        for (xaml::UIElement const panel : { TransportBar().as<xaml::UIElement>(), ArrangeGrid().as<xaml::UIElement>() })
+        {
+            uint32_t index{};
+            if (children.IndexOf(panel, index)) { children.RemoveAt(index); }
+        }
+    }
+
     _Use_decl_annotations_
     docking::Layout MainWindow::PrepareShellDocking(controls::Panel const& contentHost)
     {
