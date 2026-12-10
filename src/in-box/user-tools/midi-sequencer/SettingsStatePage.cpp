@@ -27,8 +27,10 @@ namespace midisequencer
         ++m_generation;
         m_checkQueued = false;
 
-        // The last build's controls go first, so nothing of theirs is kept with the new ones.
+        // The last build's controls go first, so nothing of theirs is kept with the new ones. What
+        // they hadn't kept yet was settled before the page was cleared (Check).
         m_built.reset();
+        auto const draft = std::exchange(m_draft, nullptr);
 
         m_panel = controls::StackPanel{};
         m_panel.HorizontalAlignment(xaml::HorizontalAlignment::Stretch);
@@ -38,7 +40,7 @@ namespace midisequencer
 
         // What it shows is read before it's built, so a change made while it builds is seen.
         m_shown = m_host.Shows();
-        m_built = m_host.Build(m_panel, [weak, generation]() noexcept
+        m_built = m_host.Build(m_panel, draft, [weak, generation]() noexcept
         {
             if (auto const self = weak.lock(); self && self->m_generation == generation)
             {
@@ -109,6 +111,19 @@ namespace midisequencer
         if (m_host.Shows() == m_shown)
         {
             return;
+        }
+
+        // What's been chosen or typed is kept first, or carried to the new controls, so a change
+        // made somewhere else doesn't undo it.
+        m_draft = nullptr;
+
+        if (m_built)
+        {
+            try
+            {
+                m_draft = m_built->Settle();
+            }
+            MIDIAPP_CATCH_AND_LOG(L"Unable to keep what a Settings page was showing before it's drawn again.")
         }
 
         // Builds this page again, through Build.

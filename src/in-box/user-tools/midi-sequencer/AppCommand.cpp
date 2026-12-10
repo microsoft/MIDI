@@ -331,10 +331,11 @@ namespace midisequencer
                 .Operation = ApplicationCommand::RecordPerformance, .NameKey = L"CommandNameRecordPerformance", .GroupKey = L"CommandGroupSequence", .AcceptsOn = true },
             CommandInfo{ .Id = L"provenance.sequenceInfo", .Scope = CommandScope::Document,
                 .Operation = ApplicationCommand::ShowSequenceInfo, .NameKey = L"CommandNameSequenceInfo", .GroupKey = L"CommandGroupSequence", .HasDialog = true },
+            // Settings pages, not dialog boxes.
             CommandInfo{ .Id = L"clock.clock", .Scope = CommandScope::Window,
-                .Operation = ApplicationCommand::ShowClock, .NameKey = L"CommandNameClock", .GroupKey = L"CommandGroupStudio", .HasDialog = true },
+                .Operation = ApplicationCommand::ShowClock, .NameKey = L"CommandNameClock", .GroupKey = L"CommandGroupStudio" },
             CommandInfo{ .Id = L"studio.setup", .Scope = CommandScope::Window,
-                .Operation = ApplicationCommand::ShowStudioSetup, .NameKey = L"CommandNameStudioSetup", .GroupKey = L"CommandGroupStudio", .HasDialog = true },
+                .Operation = ApplicationCommand::ShowStudioSetup, .NameKey = L"CommandNameStudioSetup", .GroupKey = L"CommandGroupStudio" },
             CommandInfo{ .Id = L"app.onlineHelp", .Scope = CommandScope::Window,
                 .Operation = ApplicationCommand::OnlineHelp, .NameKey = L"CommandNameOnlineHelp", .GroupKey = L"CommandGroupHelp",
                 .Standard = true, .DefaultKey = { 0x70, commandkit::None } },

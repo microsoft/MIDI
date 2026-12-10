@@ -15,6 +15,7 @@
 #include "ClockSync.h"
 #include "DialogParts.h"
 #include "MidiTimeCode.h"
+#include "SettingsStatePage.h"
 #include "StringResources.h"
 
 namespace res = ::midisequencer::resources;
@@ -44,9 +45,26 @@ namespace winrt::midisequencer::implementation
             SongEndPart = 8,
         };
 
+        // What the page shows and couldn't keep, because of a problem, carried to the page drawn
+        // next. The rest of the page is drawn from what's saved.
+        struct ClockDraft
+        {
+            bool Follow{ false };
+            bool FromDevice{ false };
+            ::midisequencer::EndpointRef FollowDevice{};
+            uint8_t FollowGroup{ 0 };
+
+            bool TimeCode{ false };
+            bool TimeCodeOn{ false };
+            ::midisequencer::EndpointRef TimeCodeDevice{};
+            uint8_t TimeCodeGroup{ 0 };
+            int32_t Rate{ 0 };
+            std::wstring Start{};
+        };
+
         // What the page's controls are, while it's built. Only the page holds it: the controls'
         // handlers hold weak references.
-        struct ClockPage
+        struct ClockPage final : ::midisequencer::SettingsStateContent
         {
             controls::StackPanel Panel{ nullptr };
 
@@ -69,9 +87,59 @@ namespace winrt::midisequencer::implementation
             controls::CheckBox Offsets{ nullptr };
             controls::CheckBox StopAtEnd{ nullptr };
 
-            // ClockPart values waiting to be kept.
+            // ClockPart values waiting to be kept, and those the last keep refused for a problem.
             uint32_t Pending{ 0 };
+            uint32_t Unkept{ 0 };
             std::function<void(uint32_t)> Keep{};
+
+            // A start that's been typed and not kept.
+            bool StartEdited() const
+            {
+                return Start != nullptr && std::wstring_view{ Start.Text() } != ::midisequencer::AppSettings::Current().TimeCode().Start;
+            }
+
+            std::shared_ptr<void> Settle() override
+            {
+                auto parts = std::exchange(Pending, 0u);
+
+                if (StartEdited())
+                {
+                    parts |= TimeCodePart;
+                }
+
+                if (parts != 0 && Keep)
+                {
+                    Keep(parts);
+                }
+
+                if ((Unkept & (FollowPart | TimeCodePart)) == 0)
+                {
+                    return nullptr;
+                }
+
+                auto const& pc = ::midisequencer::AppSettings::Current();
+                auto draft = std::make_shared<ClockDraft>();
+
+                if ((Unkept & FollowPart) != 0)
+                {
+                    draft->Follow = true;
+                    draft->FromDevice = IsChecked(FromDevice);
+                    draft->FollowDevice = ChosenEndpoint(FollowDevice, FollowShown, FollowChanged);
+                    draft->FollowGroup = ChosenGroup(FollowGroup, pc.FollowClock().Group);
+                }
+
+                if ((Unkept & TimeCodePart) != 0)
+                {
+                    draft->TimeCode = true;
+                    draft->TimeCodeOn = TimeCodeOn.IsOn();
+                    draft->TimeCodeDevice = ChosenEndpoint(TimeCodeDevice, TimeCodeShown, TimeCodeChanged);
+                    draft->TimeCodeGroup = ChosenGroup(TimeCodeGroup, pc.TimeCode().Group);
+                    draft->Rate = Rate.SelectedIndex();
+                    draft->Start = std::wstring{ Start.Text() };
+                }
+
+                return draft;
+            }
         };
 
         // Keeps parts of the page after the event being handled. A choice restyles nothing, but
@@ -113,16 +181,22 @@ namespace winrt::midisequencer::implementation
             page->Pending = parts;
         }
 
+        // The problem is announced as it's shown, because on a page that keeps each choice as it's
+        // made, it's the only sign the choice wasn't kept.
         void ShowProblem(_In_ controls::TextBlock const& error, _In_opt_z_ wchar_t const* problem)
         {
             if (problem != nullptr)
             {
-                error.Text(res::GetString(problem));
+                // Shown before its text is set: the new text is what's announced, and a hidden
+                // note isn't read.
                 error.Visibility(xaml::Visibility::Visible);
+                error.Text(res::GetString(problem));
             }
             else
             {
+                // Cleared, so the same problem is announced again the next time it's shown.
                 error.Visibility(xaml::Visibility::Collapsed);
+                error.Text(L"");
             }
         }
     }
@@ -138,12 +212,15 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    std::shared_ptr<void> MainWindow::BuildClockSettingsPage(controls::StackPanel const& body, std::function<void()> saved)
+    std::shared_ptr<seq::SettingsStateContent> MainWindow::BuildClockSettingsPage(controls::StackPanel const& body, std::shared_ptr<void> const& draft, std::function<void()> saved)
     {
         THROW_HR_IF(RO_E_CLOSED, m_closing);
 
         auto const weak = get_weak();
         auto& settings = seq::AppSettings::Current();
+
+        // Only this page's Settle makes a draft for it.
+        auto const unkept = std::static_pointer_cast<ClockDraft>(draft);
 
         auto const secondary = BrushFor(m_palette.Text2);
         auto const warning = ThemeBrush(L"SeqWarnTextBrush");
@@ -185,15 +262,17 @@ namespace winrt::midisequencer::implementation
         };
 
         auto const follow = settings.FollowClock();
-        page->FollowShown = seq::EndpointRef{ follow.EndpointName, follow.EndpointId };
+        auto const followDraft = unkept != nullptr && unkept->Follow;
+        auto const followOn = followDraft ? unkept->FromDevice : follow.Enabled;
+        page->FollowShown = followDraft ? unkept->FollowDevice : seq::EndpointRef{ follow.EndpointName, follow.EndpointId };
 
         auto const fromSequence = makeRadio(res::GetString(L"ClockTempoThisSequence"),
             res::FormatString(L"ClockTempoThisSequenceFormat", std::format(L"{:g}", std::round(firstTempo * 100.0) / 100.0)));
-        fromSequence.IsChecked(!follow.Enabled);
+        fromSequence.IsChecked(!followOn);
         panel.Children().Append(fromSequence);
 
         page->FromDevice = makeRadio(res::GetString(L"ClockTempoAnotherDevice"), res::GetString(L"ClockTempoAnotherDeviceHelp"));
-        page->FromDevice.IsChecked(follow.Enabled);
+        page->FromDevice.IsChecked(followOn);
         panel.Children().Append(page->FromDevice);
 
         // The device to follow, under its choice.
@@ -212,7 +291,7 @@ namespace winrt::midisequencer::implementation
         page->FollowGroup = controls::ComboBox{};
         page->FollowGroup.Width(GroupListWidth);
         page->FollowGroup.ItemTemplate(namedTemplate);
-        FillGroupCombo(page->FollowGroup, true, page->FollowShown, follow.Group, false);
+        FillGroupCombo(page->FollowGroup, true, page->FollowShown, followDraft ? unkept->FollowGroup : follow.Group, false);
         automation::AutomationProperties::SetName(page->FollowGroup, res::GetString(L"FollowGroupName"));
         followRow.Children().Append(page->FollowGroup);
 
@@ -221,6 +300,7 @@ namespace winrt::midisequencer::implementation
         page->FollowError = Note(L"", warning);
         page->FollowError.Visibility(xaml::Visibility::Collapsed);
         page->FollowError.Margin(xaml::Thickness{ 28, 0, 0, 0 });
+        midiapp::MakeLiveStatusRegion(page->FollowError, true);
         panel.Children().Append(page->FollowError);
 
         // The lists only matter while following is chosen.
@@ -298,7 +378,8 @@ namespace winrt::midisequencer::implementation
         panel.Children().Append(Heading(res::GetString(L"TimeCodeHeading")));
 
         auto const timeCode = settings.TimeCode();
-        page->TimeCodeShown = seq::EndpointRef{ timeCode.EndpointName, timeCode.EndpointId };
+        auto const timeCodeDraft = unkept != nullptr && unkept->TimeCode;
+        page->TimeCodeShown = timeCodeDraft ? unkept->TimeCodeDevice : seq::EndpointRef{ timeCode.EndpointName, timeCode.EndpointId };
 
         controls::StackPanel timeCodeRow{};
         timeCodeRow.Orientation(controls::Orientation::Horizontal);
@@ -309,7 +390,7 @@ namespace winrt::midisequencer::implementation
         page->TimeCodeOn.OffContent(winrt::box_value(L""));
         page->TimeCodeOn.MinWidth(0);
         page->TimeCodeOn.Width(44);
-        page->TimeCodeOn.IsOn(timeCode.Enabled);
+        page->TimeCodeOn.IsOn(timeCodeDraft ? unkept->TimeCodeOn : timeCode.Enabled);
         page->TimeCodeOn.VerticalAlignment(xaml::VerticalAlignment::Center);
         automation::AutomationProperties::SetName(page->TimeCodeOn, res::GetString(L"TimeCodeSwitchName"));
         timeCodeRow.Children().Append(page->TimeCodeOn);
@@ -329,7 +410,7 @@ namespace winrt::midisequencer::implementation
         page->TimeCodeGroup = controls::ComboBox{};
         page->TimeCodeGroup.Width(GroupListWidth);
         page->TimeCodeGroup.ItemTemplate(namedTemplate);
-        FillGroupCombo(page->TimeCodeGroup, false, page->TimeCodeShown, timeCode.Group, false);
+        FillGroupCombo(page->TimeCodeGroup, false, page->TimeCodeShown, timeCodeDraft ? unkept->TimeCodeGroup : timeCode.Group, false);
         automation::AutomationProperties::SetName(page->TimeCodeGroup, res::GetString(L"TimeCodeGroupName"));
         timeCodeRow.Children().Append(page->TimeCodeGroup);
 
@@ -348,7 +429,7 @@ namespace winrt::midisequencer::implementation
             midiapp::AppendChoice(page->Rate.Items(), res::GetString(key));
         }
 
-        page->Rate.SelectedIndex(std::clamp(timeCode.Rate, 0, 3));
+        page->Rate.SelectedIndex(std::clamp(timeCodeDraft ? unkept->Rate : timeCode.Rate, 0, 3));
         automation::AutomationProperties::SetName(page->Rate, res::GetString(L"TimeCodeRateName"));
         rateRow.Children().Append(page->Rate);
 
@@ -359,7 +440,7 @@ namespace winrt::midisequencer::implementation
 
         page->Start = controls::TextBox{};
         page->Start.Width(120);
-        page->Start.Text(winrt::hstring{ timeCode.Start });
+        page->Start.Text(winrt::hstring{ timeCodeDraft ? unkept->Start : timeCode.Start });
         page->Start.FontFamily(media::FontFamily{ L"Cascadia Mono, Consolas" });
         automation::AutomationProperties::SetName(page->Start, res::GetString(L"TimeCodeStartName"));
         rateRow.Children().Append(page->Start);
@@ -393,6 +474,7 @@ namespace winrt::midisequencer::implementation
         page->TimeCodeError = Note(L"", warning);
         page->TimeCodeError.Visibility(xaml::Visibility::Collapsed);
         page->TimeCodeError.Margin(xaml::Thickness{ 52, 0, 0, 0 });
+        midiapp::MakeLiveStatusRegion(page->TimeCodeError, true);
         panel.Children().Append(page->TimeCodeError);
 
         auto const timeCodeHelp = Note(res::GetString(L"TimeCodeHelp"), secondary);
@@ -451,7 +533,12 @@ namespace winrt::midisequencer::implementation
                 if (result.Problem == nullptr)
                 {
                     pc.FollowClock(result.Kept);
+                    current->Unkept &= ~static_cast<uint32_t>(FollowPart);
                     kept = true;
+                }
+                else
+                {
+                    current->Unkept |= FollowPart;
                 }
             }
 
@@ -471,16 +558,19 @@ namespace winrt::midisequencer::implementation
                 if (result.Problem == nullptr)
                 {
                     pc.TimeCode(result.Kept);
+                    current->Unkept &= ~static_cast<uint32_t>(TimeCodePart);
                     kept = true;
 
-                    // The start as it's kept, once it can be read.
-                    midiapp::MidiTimeCodePosition position{};
-
-                    if (choice.Start != result.Kept.Start &&
-                        midiapp::TryParsePosition(choice.Start, midiapp::FrameRateFromValue(result.Kept.Rate), position))
+                    // The start as it's kept. With time code off, a start it can't read goes back
+                    // to the one that was saved, so the box doesn't hold text that's never kept.
+                    if (choice.Start != result.Kept.Start)
                     {
                         current->Start.Text(winrt::hstring{ result.Kept.Start });
                     }
+                }
+                else
+                {
+                    current->Unkept |= TimeCodePart;
                 }
             }
 
@@ -517,6 +607,10 @@ namespace winrt::midisequencer::implementation
             {
                 saved();
             }
+
+            // Studio setup shows which device gets time code. This page doesn't draw itself
+            // again: saved has noted what it shows now.
+            window->CheckSettingsStatePages();
         };
 
         // ---- the controls' events: each keeps its part once the event is over ----
@@ -629,8 +723,23 @@ namespace winrt::midisequencer::implementation
         page->TimeCodeGroup.SelectionChanged(timeCodeChanged);
         page->Rate.SelectionChanged(timeCodeChanged);
 
-        // The start is kept when typing is done: when focus leaves it, or with Enter.
-        page->Start.LostFocus(timeCodeChanged);
+        // A typed start is kept when typing is done: with Enter, when focus leaves it, and when
+        // the page goes, such as when Settings closes without moving focus. Before the page is
+        // drawn again for another change, Settle keeps it.
+        auto const keepTypedStart = [weakPage](auto&&, auto&&)
+        {
+            try
+            {
+                if (auto const current = weakPage.lock(); current && current->StartEdited())
+                {
+                    KeepLater(weakPage, TimeCodePart);
+                }
+            }
+            MIDIAPP_CATCH_AND_LOG(L"Unable to change the time code start.")
+        };
+
+        page->Start.LostFocus(keepTypedStart);
+        page->Start.Unloaded(keepTypedStart);
         page->Start.KeyDown([weakPage](auto&&, input::KeyRoutedEventArgs const& args)
         {
             try
@@ -678,6 +787,18 @@ namespace winrt::midisequencer::implementation
         scroller.Padding(xaml::Thickness{ 0, 0, 0, 12 });
         automation::AutomationProperties::SetName(scroller, res::GetString(L"ClockDialogTitle"));
         body.Children().Append(scroller);
+
+        // A choice that couldn't be kept before the page was drawn again says why again, against
+        // the devices that are here now.
+        if (unkept != nullptr)
+        {
+            auto const parts = (unkept->Follow ? static_cast<uint32_t>(FollowPart) : 0u) | (unkept->TimeCode ? static_cast<uint32_t>(TimeCodePart) : 0u);
+
+            if (parts != 0)
+            {
+                KeepLater(weakPage, parts);
+            }
+        }
 
         return page;
     }
