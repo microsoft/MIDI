@@ -50,7 +50,7 @@
         # B: shell and integration
         @{ Stem = '^MainWindow(\.xaml)?$';                                  Family = 'F27'; Owner = 'B'; Pane = 'Shell: toolbar and window'; Names = $true }
         @{ Stem = '^MainWindow(Dialogs|Plates|KeyRouting|ShellKeys|ShellClose|ShellCommands|ShellMenu|ShellSettings(Window)?|ShellDialogs|ShellPanes|ShellEditorClose|ShellShortcuts)$'; Family = 'F27'; Owner = 'B'; Pane = 'Shell: window' }
-        @{ Stem = '^MainWindowShell(Appearance|Editors|LayoutApply|LayoutSlots|Layouts|Shutdown|Startup|Transitions)$'; Family = 'F27'; Owner = 'B'; Pane = 'Shell: window' }
+        @{ Stem = '^MainWindowShell(Appearance|Editors|LayoutApply|LayoutSlots|Layouts|Shutdown|Startup|Toolbar|Transitions)$'; Family = 'F27'; Owner = 'B'; Pane = 'Shell: window' }
         @{ Stem = '^(App(\.xaml)?|main)$';                                  Family = 'F27'; Owner = 'B'; Pane = 'Shell: startup' }
         @{ Stem = '^CommandLineOptions$';                                   Family = 'F01'; Owner = 'B'; Pane = 'Shell: startup' }
         @{ Stem = '^NativeTextCommands$';                                  Family = 'F27'; Owner = 'B'; Pane = 'Shell: text command targets' }
@@ -293,5 +293,9 @@
         'stage.stageView' = 'MainWindow::RunStageF11 uses the captured originating focus to open or focus Stage, or toggle its full-screen presentation'
         'layout.load' = 'MainWindow::RunShellLayoutCommand resolves Name through LayoutStore and calls ApplyShellLayout; the command keeps the captured host and exact transition result'
         'layout.reset' = 'MainWindow::RunShellLayoutCommand applies the startup default through ApplyShellLayout without replacing a failed last-layout read'
+        'stage.editSetlist' = 'MainWindow::ShowSetlist(root, context, complete) captures the shell target and document, runs the existing ShowSetlistDialog and reports its actual outcome'
+        'lyrics.editLyrics' = 'MainWindow::ShowLyricsEditor(root, context, complete) checks the captured document before and after the dialog, then applies through the existing ApplyLyrics'
+        'perform.performanceSettings' = 'MainWindow::ShowPerformanceSettings(root, context, complete) shows the existing dialog in the captured root and saves only when the person chooses Save'
+        'studio.setTransposeSource' = 'MainWindow::ShowSetTransposeSource(root, context, false, complete), the existing dialog that the MIDI Mixer transpose menu also calls'
     }
 }

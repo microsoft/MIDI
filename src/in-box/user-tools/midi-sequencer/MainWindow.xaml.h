@@ -1121,7 +1121,8 @@ namespace winrt::midisequencer::implementation
         void ApplySongPlan(_In_ seq::SongPlan const& plan, _In_ int64_t start, _In_ bool replace) noexcept;
         xaml::UIElement MakeAssistantSetting();
         void ShowLyricsEditor();
-        void ApplyLyrics(_In_ std::optional<seq::LyricsTrack> lyrics, _In_ std::wstring const& undoName);
+        void ShowLyricsEditor(_In_ xaml::XamlRoot const& root, _In_ seq::CommandContext context, _In_ seq::CommandCompletion complete) noexcept;
+        seq::CommandResult ApplyLyrics(_In_ std::optional<seq::LyricsTrack> lyrics, _In_ std::wstring const& undoName);
         void UpdateLyricsBar() noexcept;
 
         // About this sequence (MainWindowProvenance.cpp).
@@ -1276,6 +1277,7 @@ namespace winrt::midisequencer::implementation
         // Where recordings go: the folder in Settings, or Documents\Windows MIDI Sequencer\Performances.
         std::wstring PerformanceFolderPath() noexcept;
         void ShowPerformanceSettings();
+        void ShowPerformanceSettings(_In_ xaml::XamlRoot const& root, _In_ seq::CommandContext context, _In_ seq::CommandCompletion complete) noexcept;
 
         // A recording the app didn't finish, such as when the PC stopped: finish it or discard it.
         winrt::fire_and_forget OfferUnfinishedPerformancesAsync();
@@ -1396,6 +1398,7 @@ namespace winrt::midisequencer::implementation
         struct SetlistDialogState;
         SetlistWindowState& SetlistState();
         winrt::fire_and_forget ShowSetlistDialog(_In_ std::shared_ptr<SetlistDialogState> origin);
+        void ShowSetlist(_In_ xaml::XamlRoot const& root, _In_ seq::CommandContext context, _In_ seq::CommandCompletion complete) noexcept;
         void StepSetlist(_In_ bool forward) noexcept;
         void StepSetlistInRoot(_In_ bool forward, _In_ xaml::XamlRoot const& root) noexcept;
         void GoToSetlistEntry(_In_ std::shared_ptr<SetlistSwitchTarget const> const& target) noexcept;

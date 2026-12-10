@@ -22,25 +22,25 @@ This file is made by `New-FeatureLedger.ps1`. Do not edit it by hand.
 | F14 | Keep played notes in key or chord | 2 | 1 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 |
 | F15 | MIDI Mixer | 3 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 |
 | F16 | Devices and sounds | 4 | 3 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 |
-| F17 | Studio setup | 9 | 3 | 0 | 0 | 0 | 0 | 0 | 5 | 0 | 0 | 1 |
+| F17 | Studio setup | 10 | 3 | 0 | 0 | 0 | 0 | 0 | 5 | 0 | 0 | 2 |
 | F18 | Clock and sync | 5 | 1 | 0 | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 0 |
 | F19 | Remote control | 30 | 1 | 0 | 0 | 0 | 0 | 0 | 1 | 26 | 0 | 2 |
 | F20 | Live performance | 61 | 10 | 0 | 0 | 17 | 7 | 21 | 2 | 0 | 0 | 4 |
-| F21 | Stage view and setlists | 19 | 6 | 0 | 7 | 5 | 0 | 0 | 0 | 0 | 0 | 1 |
-| F22 | Performance recording | 8 | 6 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 |
-| F23 | Lyrics | 8 | 1 | 0 | 0 | 4 | 0 | 2 | 0 | 0 | 0 | 1 |
+| F21 | Stage view and setlists | 20 | 6 | 0 | 7 | 5 | 0 | 0 | 0 | 0 | 0 | 2 |
+| F22 | Performance recording | 9 | 6 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 1 |
+| F23 | Lyrics | 9 | 1 | 0 | 0 | 4 | 0 | 2 | 0 | 0 | 0 | 2 |
 | F24 | Event list | 4 | 1 | 1 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 |
 | F25 | Clipboard | 35 | 1 | 0 | 3 | 8 | 3 | 8 | 0 | 0 | 0 | 12 |
 | F26 | Provenance | 3 | 1 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 |
-| F27 | Application behavior | 80 | 5 | 0 | 4 | 6 | 0 | 17 | 12 | 0 | 0 | 36 |
-| Total | | 802 | 147 | 6 | 65 | 187 | 21 | 181 | 61 | 26 | 13 | 95 |
+| F27 | Application behavior | 81 | 5 | 0 | 4 | 6 | 0 | 17 | 12 | 0 | 0 | 37 |
+| Total | | 807 | 147 | 6 | 65 | 187 | 21 | 181 | 61 | 26 | 13 | 100 |
 
 ## Rows by owner
 
 | Owner | Role | Rows |
 | --- | --- | ---: |
-| B | Shell and integration | 69 |
-| C | Application and commands | 330 |
+| B | Shell and integration | 70 |
+| C | Application and commands | 334 |
 | D | Settings and shortcuts | 69 |
 | E | Clip editors | 252 |
 | F | Mixer, Event list and Stage view | 82 |
@@ -49,7 +49,7 @@ This file is made by `New-FeatureLedger.ps1`. Do not edit it by hand.
 
 | Status | Rows |
 | --- | ---: |
-| not yet checked | 802 |
+| not yet checked | 807 |
 | checked in old UI | 0 |
 | checked in new UI | 0 |
 | not applicable | 0 |
@@ -60,9 +60,9 @@ Where each row's command ID comes from. `auto` and `curated` IDs are candidates.
 
 | Source | Rows |
 | --- | ---: |
-| auto | 596 |
-| curated | 91 |
-| mapped | 115 |
+| auto | 588 |
+| curated | 90 |
+| mapped | 129 |
 
 | Mapped ID | Operation | Rows |
 | --- | --- | ---: |
@@ -129,6 +129,10 @@ Where each row's command ID comes from. `auto` and `curated` IDs are candidates.
 | `stage.stageView` | MainWindow::RunStageF11 uses the captured originating focus to open or focus Stage, or toggle its full-screen presentation | 3 |
 | `layout.load` | MainWindow::RunShellLayoutCommand resolves Name through LayoutStore and calls ApplyShellLayout; the command keeps the captured host and exact transition result | 1 |
 | `layout.reset` | MainWindow::RunShellLayoutCommand applies the startup default through ApplyShellLayout without replacing a failed last-layout read | 1 |
+| `stage.editSetlist` | MainWindow::ShowSetlist(root, context, complete) captures the shell target and document, runs the existing ShowSetlistDialog and reports its actual outcome | 3 |
+| `lyrics.editLyrics` | MainWindow::ShowLyricsEditor(root, context, complete) checks the captured document before and after the dialog, then applies through the existing ApplyLyrics | 5 |
+| `perform.performanceSettings` | MainWindow::ShowPerformanceSettings(root, context, complete) shows the existing dialog in the captured root and saves only when the person chooses Save | 2 |
+| `studio.setTransposeSource` | MainWindow::ShowSetTransposeSource(root, context, false, complete), the existing dialog that the MIDI Mixer transpose menu also calls | 4 |
 
 ## Generators
 
@@ -140,7 +144,7 @@ None.
 
 ## Resource keys not found by the scanner
 
-The scanner didn't find 271 of 3510 keys in Resources.resw in any source file or x:Uid. That doesn't mean they're unused: code can build a key name at run time and look it up. Don't remove them because of this list. They're listed so they aren't lost, and they aren't part of the ledger.
+The scanner didn't find 271 of 3512 keys in Resources.resw in any source file or x:Uid. That doesn't mean they're unused: code can build a key name at run time and look it up. Don't remove them because of this list. They're listed so they aren't lost, and they aren't part of the ledger.
 
 `BlockRhythmBarHelp`, `BlockRhythmBeatHelp`, `BlockRhythmChordChangeHelp`, `BlockRhythmPatternHelp`, `BlockRhythmStepHelp`, `BlockVoicingAsWrittenHelp`, `BlockVoicingCloseHelp`, `BlockVoicingDrop2Help`, `BlockVoicingOpenHelp`, `ControllerName1`, `ControllerName10`, `ControllerName11`, `ControllerName2`, `ControllerName4`, `ControllerName5`, `ControllerName64`, `ControllerName65`, `ControllerName66`, `ControllerName67`, `ControllerName7`, `ControllerName71`, `ControllerName72`, `ControllerName73`, `ControllerName74`, `ControllerName8`, `ControllerName91`, `ControllerName93`, `ControllerName94`, `DecodeLabelAttribute`, `DecodeLabelBank`, `DecodeLabelBend`, `DecodeLabelBytes`, `DecodeLabelController`, `DecodeLabelForm`, `DecodeLabelFrame`, `DecodeLabelFunctionBlock`, `DecodeLabelIndex`, `DecodeLabelKeySignature`, `DecodeLabelName`, `DecodeLabelNote`
 
@@ -148,5 +152,10 @@ And 231 more.
 
 ## Notes
 
+- No family or owner for the file ClipEditorControlLayout.cpp.
+- No family or owner for the file ResourceCopyPath.h.
+- No family or owner for the file SequencerControlRow.cpp.
+- No family or owner for the file SequencerControlRow.h.
+- No family or owner for the file SequencerResources.h.
 - No family or owner for the file SequencerTypes.idl.
 
