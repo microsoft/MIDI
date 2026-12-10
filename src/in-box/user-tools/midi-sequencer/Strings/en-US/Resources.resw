@@ -937,7 +937,7 @@
     <comment>Written into an exported file as a track's comment. {0} is the MIDI device the track plays.</comment>
   </data>
   <data name="ExportedDawProjectSkippedFormat" xml:space="preserve">
-    <value>Exported {0}. DAWproject has no place for some messages, such as system exclusive and start-up messages, so they were left out: {1}.</value>
+    <value>Exported {0}. This export left out {1} MIDI messages.</value>
   </data>
   <data name="ExportedDawProjectSkippedLanesFormat" xml:space="preserve">
     <value>Exported {0}. This export left out {1} MIDI messages and {2} RPN or NRPN lanes.</value>
