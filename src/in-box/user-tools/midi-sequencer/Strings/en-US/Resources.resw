@@ -10752,6 +10752,30 @@ Other events it plays: {2}</value>
   <data name="ShellPasteSpecial" xml:space="preserve">
     <value>Paste special</value>
   </data>
+  <data name="ShellImport" xml:space="preserve">
+    <value>Import</value>
+    <comment>Submenu in the File menu.</comment>
+  </data>
+  <data name="ShellExport" xml:space="preserve">
+    <value>Export</value>
+    <comment>Submenu in the File menu.</comment>
+  </data>
+  <data name="CommandNameSetlist" xml:space="preserve">
+    <value>Setlist…</value>
+    <comment>Command name. Shown in the File menu and in keyboard shortcut settings.</comment>
+  </data>
+  <data name="CommandNameLyrics" xml:space="preserve">
+    <value>Lyrics…</value>
+    <comment>Command name. Shown in the Sequence menu and in keyboard shortcut settings.</comment>
+  </data>
+  <data name="CommandNamePerformanceSettings" xml:space="preserve">
+    <value>Performance recording settings…</value>
+    <comment>Command name. Shown in the Sequence menu and in keyboard shortcut settings.</comment>
+  </data>
+  <data name="CommandNameTransposeSource" xml:space="preserve">
+    <value>Set transpose source…</value>
+    <comment>Command name. Shown in the Studio menu and in keyboard shortcut settings.</comment>
+  </data>
   <data name="CommandNotAvailableSettings" xml:space="preserve">
     <value>Settings aren't ready yet.</value>
   </data>

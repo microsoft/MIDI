@@ -806,6 +806,11 @@ void AppCommandTests::SettingsReachesTheShellFromMenuAndKey()
     for (auto const& info : MappedCommands())
     {
         VERIFY_ARE_EQUAL(UsesShellCommand(info.Operation, CommandContext{}), ShellHandlerFor(info.Operation) != ShellCommandHandler::None);
+
+        // Menus and shortcut settings read these with GetString, which can't find an x:Uid property
+        // key such as "MenuSetlist.Text" and shows the key itself instead.
+        VERIFY_IS_TRUE(info.NameKey.find(L'.') == std::wstring_view::npos);
+        VERIFY_IS_TRUE(info.GroupKey.find(L'.') == std::wstring_view::npos);
     }
     VERIFY_IS_TRUE(ShellHandlerFor(ApplicationCommand::ShowSettings) == ShellCommandHandler::Settings);
 

@@ -211,12 +211,12 @@ namespace winrt::midisequencer::implementation
         addItems(file.Items(), { L"file.new", L"file.open", L"file.openRecent", L"file.openSample", L"stage.editSetlist", L"",
             L"file.save", L"file.saveAs", L"" });
         controls::MenuFlyoutSubItem import{};
-        import.Text(::midisequencer::resources::GetString(L"MenuImport.Text"));
+        import.Text(::midisequencer::resources::GetString(L"ShellImport"));
         addItems(import.Items(), { L"file.importStandardMidiFile", L"file.importClipFile", L"file.importDawProject",
             L"file.importMusicXml", L"file.importCapture", L"file.importPaste" });
         file.Items().Append(import);
         controls::MenuFlyoutSubItem exportMenu{};
-        exportMenu.Text(::midisequencer::resources::GetString(L"MenuExport.Text"));
+        exportMenu.Text(::midisequencer::resources::GetString(L"ShellExport"));
         addItems(exportMenu.Items(), { L"file.exportStandardMidiFile", L"file.exportClipFiles",
             L"file.exportDawProject", L"file.exportLyrics" });
         file.Items().Append(exportMenu);

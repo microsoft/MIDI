@@ -389,13 +389,13 @@ namespace midisequencer
             CommandInfo{ .Id = L"layout.reset", .Scope = CommandScope::Window, .WaitsForGesture = true,
                 .Operation = ApplicationCommand::ResetLayout, .NameKey = L"ShellResetLayout", .GroupKey = L"ShellLayouts" },
             CommandInfo{ .Id = L"stage.editSetlist", .Scope = CommandScope::Window,
-                .Operation = ApplicationCommand::ShowSetlist, .NameKey = L"MenuSetlist.Text", .GroupKey = L"CommandGroupFile", .HasDialog = true },
+                .Operation = ApplicationCommand::ShowSetlist, .NameKey = L"CommandNameSetlist", .GroupKey = L"CommandGroupFile", .HasDialog = true },
             CommandInfo{ .Id = L"lyrics.editLyrics", .Scope = CommandScope::Document, .EditsSong = true, .WaitsForGesture = true,
-                .Operation = ApplicationCommand::ShowLyrics, .NameKey = L"MenuLyrics.Text", .GroupKey = L"CommandGroupSequence", .HasDialog = true },
+                .Operation = ApplicationCommand::ShowLyrics, .NameKey = L"CommandNameLyrics", .GroupKey = L"CommandGroupSequence", .HasDialog = true },
             CommandInfo{ .Id = L"perform.performanceSettings", .Scope = CommandScope::Window,
-                .Operation = ApplicationCommand::ShowPerformanceSettings, .NameKey = L"MenuPerformanceSettings.Text", .GroupKey = L"CommandGroupSequence", .HasDialog = true },
+                .Operation = ApplicationCommand::ShowPerformanceSettings, .NameKey = L"CommandNamePerformanceSettings", .GroupKey = L"CommandGroupSequence", .HasDialog = true },
             CommandInfo{ .Id = L"studio.setTransposeSource", .Scope = CommandScope::Window,
-                .Operation = ApplicationCommand::ShowTransposeSource, .NameKey = L"MenuSetTransposeSourceItem.Text", .GroupKey = L"CommandGroupStudio", .HasDialog = true },
+                .Operation = ApplicationCommand::ShowTransposeSource, .NameKey = L"CommandNameTransposeSource", .GroupKey = L"CommandGroupStudio", .HasDialog = true },
         };
     }
 
