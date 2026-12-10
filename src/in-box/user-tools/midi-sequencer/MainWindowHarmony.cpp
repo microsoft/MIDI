@@ -69,12 +69,6 @@ namespace winrt::midisequencer::implementation
 
     // ---------------------------------------------------------------- showing the row
 
-    _Use_decl_annotations_
-    void MainWindow::OnKeyAndChordsClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
-    {
-        InvokeApplicationCommand(L"harmony.keyAndChords", commandkit::Source::Menu);
-    }
-
     std::vector<winrt::hstring> const& MainWindow::KeyScaleNames()
     {
         if (m_keyScaleNames.empty())

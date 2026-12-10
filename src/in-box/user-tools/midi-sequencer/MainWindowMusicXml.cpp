@@ -374,18 +374,6 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    void MainWindow::OnImportMusicXmlClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
-    {
-        InvokeApplicationCommand(L"file.importMusicXml", commandkit::Source::Menu);
-    }
-
-    _Use_decl_annotations_
-    void MainWindow::OnExportMusicXmlClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
-    {
-        InvokeApplicationCommand(L"file.exportMusicXml", commandkit::Source::Menu);
-    }
-
-    _Use_decl_annotations_
     winrt::fire_and_forget MainWindow::ExportMusicXmlAsync(std::wstring path, seq::CommandContext context, seq::CommandCompletion complete)
     {
         auto strong = get_strong();

@@ -188,16 +188,7 @@ namespace winrt::midisequencer::implementation
             auto const keys = element.KeyboardAccelerators();
             if (keys.Size()) { saved.emplace_back(element, std::vector<input::KeyboardAccelerator>{ keys.begin(), keys.end() }); }
         };
-        auto const menu = [&](auto const& self, auto const& items) -> void
-        {
-            for (auto const& item : items)
-            {
-                keep(item);
-                if (auto const sub = item.template try_as<controls::MenuFlyoutSubItem>()) { self(self, sub.Items()); }
-            }
-        };
         keep(RootGrid());
-        menu(menu, FileMenu().Items());
         auto rollback = wil::scope_exit([&]() noexcept
         {
             for (auto const& [element, keys] : saved)

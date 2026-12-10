@@ -123,69 +123,6 @@
   </data>
 
   <!-- ==================================== File menu ==================================== -->
-  <data name="FileMenuButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
-    <value>File</value>
-  </data>
-  <data name="FileMenuButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
-    <value>File</value>
-  </data>
-  <data name="MenuNew.Text" xml:space="preserve">
-    <value>New sequence</value>
-  </data>
-  <data name="MenuOpen.Text" xml:space="preserve">
-    <value>Open…</value>
-  </data>
-  <data name="MenuOpenRecent.Text" xml:space="preserve">
-    <value>Open recent…</value>
-  </data>
-  <data name="MenuSave.Text" xml:space="preserve">
-    <value>Save</value>
-  </data>
-  <data name="MenuSaveAs.Text" xml:space="preserve">
-    <value>Save as…</value>
-  </data>
-  <data name="MenuImport.Text" xml:space="preserve">
-    <value>Import</value>
-  </data>
-  <data name="MenuImportStandardMidiFile.Text" xml:space="preserve">
-    <value>Standard MIDI File…</value>
-  </data>
-  <data name="MenuImportClipFile.Text" xml:space="preserve">
-    <value>MIDI 2.0 clip file…</value>
-  </data>
-  <data name="MenuImportDawProject.Text" xml:space="preserve">
-    <value>DAWproject file…</value>
-    <comment>DAWproject is the name of a file format that DAWs share. Don't translate it.</comment>
-  </data>
-  <data name="MenuImportCapture.Text" xml:space="preserve">
-    <value>MIDI Monitor capture (CSV)…</value>
-  </data>
-  <data name="MenuImportMusicXml.Text" xml:space="preserve">
-    <value>MusicXML score…</value>
-    <comment>MusicXML is the name of a file format for sheet music. Don't translate it.</comment>
-  </data>
-  <data name="MenuImportPaste.Text" xml:space="preserve">
-    <value>Paste from MIDI Monitor…</value>
-  </data>
-  <data name="MenuExport.Text" xml:space="preserve">
-    <value>Export</value>
-  </data>
-  <data name="MenuExportClipFiles.Text" xml:space="preserve">
-    <value>MIDI 2.0 clip files (per track)…</value>
-  </data>
-  <data name="MenuExportStandardMidiFile.Text" xml:space="preserve">
-    <value>Standard MIDI File…</value>
-  </data>
-  <data name="MenuExportDawProject.Text" xml:space="preserve">
-    <value>DAWproject file…</value>
-    <comment>DAWproject is the name of a file format that DAWs share. Don't translate it.</comment>
-  </data>
-  <data name="MenuExportMusicXml.Text" xml:space="preserve">
-    <value>MusicXML score…</value>
-  </data>
-  <data name="MenuRemoteControl.Text" xml:space="preserve">
-    <value>Remote control…</value>
-  </data>
   <data name="RemoteEndpointName" xml:space="preserve">
     <value>MIDI Sequencer</value>
     <comment>The name other apps see for the sequencer's own MIDI endpoint. Keep it short: older apps show it as a MIDI 1.0 port name.</comment>
@@ -301,9 +238,6 @@
   </data>
   <data name="GlassPageTabFormat" xml:space="preserve">
     <value>Page {0}</value>
-  </data>
-  <data name="MenuClose.Text" xml:space="preserve">
-    <value>Close window</value>
   </data>
   <data name="FileTypeSequence" xml:space="preserve">
     <value>Windows MIDI Sequencer sequence</value>
@@ -2667,9 +2601,6 @@
   </data>
 
   <!-- ==================================== Sample sequence ==================================== -->
-  <data name="MenuOpenSample.Text" xml:space="preserve">
-    <value>Open sample</value>
-  </data>
   <data name="SampleSequenceName" xml:space="preserve">
     <value>Night Drive Sketch</value>
     <comment>The name of the sample sequence. Every Sample string is part of it.</comment>
@@ -3618,13 +3549,6 @@
   <data name="UndoGeneratorSettings" xml:space="preserve">
     <value>Change generator</value>
   </data>
-  <data name="MenuLyrics.Text" xml:space="preserve">
-    <value>Lyrics…</value>
-  </data>
-  <data name="MenuExportLyrics.Text" xml:space="preserve">
-    <value>LRC lyrics…</value>
-    <comment>LRC is the name of a file format for lyrics with times. Don't translate it.</comment>
-  </data>
   <data name="MenuEditLyrics" xml:space="preserve">
     <value>Edit lyrics…</value>
   </data>
@@ -3714,9 +3638,6 @@
   <data name="ImportLyricsLeftOut" xml:space="preserve">
     <value>This sequence already has lyrics, so the file's lyrics were left out.</value>
     <comment>Added to the status line after an import. A sequence has one set of lyrics.</comment>
-  </data>
-  <data name="MenuSequenceInfo.Text" xml:space="preserve">
-    <value>Sequence details…</value>
   </data>
   <data name="SequenceInfoTitle" xml:space="preserve">
     <value>About this sequence</value>
@@ -4080,9 +4001,6 @@
   </data>
   <data name="StudioSetupButton" xml:space="preserve">
     <value>Studio setup</value>
-  </data>
-  <data name="MenuStudioSetup.Text" xml:space="preserve">
-    <value>Studio setup…</value>
   </data>
   <data name="DevicesStatusButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
     <value>Studio setup: the devices this sequence uses, and what each one gets</value>
@@ -5257,9 +5175,6 @@
   </data>
   <data name="MenuClipLinear" xml:space="preserve">
     <value>Linear</value>
-  </data>
-  <data name="MenuKeyAndChords.Text" xml:space="preserve">
-    <value>Key and chords</value>
   </data>
   <data name="MenuShowKeyAndChords" xml:space="preserve">
     <value>Show Key and chords</value>
@@ -8012,9 +7927,6 @@ Other events it plays: {2}</value>
   <data name="DecodeLabelNoteOffValue" xml:space="preserve">
     <value>Note off value</value>
   </data>
-  <data name="MenuEventList.Text" xml:space="preserve">
-    <value>Event list</value>
-  </data>
   <data name="EventListScopeSong" xml:space="preserve">
     <value>Whole song</value>
   </data>
@@ -9207,9 +9119,6 @@ Other events it plays: {2}</value>
   <data name="MiddleCSaveFailed" xml:space="preserve">
     <value>The middle C setting couldn't be saved.</value>
   </data>
-  <data name="MenuSetTransposeSourceItem.Text" xml:space="preserve">
-    <value>Set transpose source…</value>
-  </data>
   <data name="TransposeSourceDialogTitle" xml:space="preserve">
     <value>Set transpose source</value>
   </data>
@@ -9347,12 +9256,6 @@ Other events it plays: {2}</value>
   </data>
   <data name="PerformanceToggle.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
     <value>Record performance: save everything that plays as a MIDI file, one for each Play to Stop</value>
-  </data>
-  <data name="MenuRecordPerformance.Text" xml:space="preserve">
-    <value>Record performance</value>
-  </data>
-  <data name="MenuPerformanceSettings.Text" xml:space="preserve">
-    <value>Performance recording settings…</value>
   </data>
   <data name="PerformanceOpenFolderLink.Content" xml:space="preserve">
     <value>Open folder</value>
@@ -9644,9 +9547,6 @@ Other events it plays: {2}</value>
   </data>
   <data name="UndoNewSeed" xml:space="preserve">
     <value>New seed</value>
-  </data>
-  <data name="MenuStageView.Text" xml:space="preserve">
-    <value>Stage view</value>
   </data>
   <data name="StageViewButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Stage view</value>
@@ -10007,9 +9907,6 @@ Other events it plays: {2}</value>
   </data>
   <data name="StageLiveTempoName" xml:space="preserve">
     <value>Live tempo</value>
-  </data>
-  <data name="MenuSetlist.Text" xml:space="preserve">
-    <value>Setlist…</value>
   </data>
   <data name="SetlistPreviousButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Previous song in the setlist</value>

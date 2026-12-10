@@ -111,12 +111,6 @@ namespace winrt::midisequencer::implementation
         }
     }
 
-    _Use_decl_annotations_
-    void MainWindow::OnEventListClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
-    {
-        ShowEventList();
-    }
-
     void MainWindow::ShowEventList() noexcept
     {
         try

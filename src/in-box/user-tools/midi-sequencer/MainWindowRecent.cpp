@@ -526,10 +526,4 @@ namespace winrt::midisequencer::implementation
             complete(seq::CommandFailed(L"CommandFailedOpen", L"Choosing a recent sequence threw."));
         }(get_strong(), std::move(complete));
     }
-
-    _Use_decl_annotations_
-    void MainWindow::OnOpenRecentClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
-    {
-        InvokeApplicationCommand(L"file.openRecent", commandkit::Source::Menu);
-    }
 }

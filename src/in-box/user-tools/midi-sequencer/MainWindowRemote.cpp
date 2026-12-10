@@ -498,16 +498,6 @@ namespace winrt::midisequencer::implementation
 
     // ---------------------------------------------------------------- the dialog
 
-    _Use_decl_annotations_
-    void MainWindow::OnRemoteControlClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
-    {
-        try
-        {
-            ShowRemoteControlDialog();
-        }
-        MIDIAPP_CATCH_AND_LOG(L"Unable to show the remote control settings.")
-    }
-
     void MainWindow::ShowRemoteControlDialog()
     {
         try

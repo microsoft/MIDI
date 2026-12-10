@@ -4,36 +4,36 @@ This file is made by `New-FeatureLedger.ps1`. Do not edit it by hand.
 
 ## Rows by family and kind
 
-| Family | Title | Total | xaml-handler | xaml-accelerator | key | code-menu | resw-menu | resw-undo | setting | remote | generator | hand |
-| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| F01 | Documents | 21 | 9 | 5 | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 3 |
-| F02 | Imports | 8 | 6 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 |
-| F03 | Exports | 6 | 5 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
-| F04 | Track organization | 39 | 16 | 0 | 1 | 10 | 1 | 10 | 0 | 0 | 0 | 1 |
-| F05 | Arrangement | 93 | 8 | 0 | 15 | 27 | 6 | 28 | 0 | 0 | 0 | 9 |
-| F06 | Timeline navigation and transport | 34 | 9 | 0 | 7 | 4 | 0 | 0 | 11 | 0 | 0 | 3 |
-| F07 | Piano roll | 42 | 12 | 0 | 13 | 0 | 0 | 0 | 11 | 0 | 0 | 6 |
-| F08 | Note tools | 86 | 9 | 0 | 0 | 51 | 0 | 26 | 0 | 0 | 0 | 0 |
-| F09 | Pattern editor | 71 | 12 | 0 | 12 | 18 | 2 | 26 | 0 | 0 | 0 | 1 |
-| F10 | Generators | 43 | 8 | 0 | 0 | 5 | 2 | 3 | 0 | 0 | 13 | 12 |
-| F11 | Harmony | 38 | 4 | 0 | 0 | 13 | 1 | 18 | 2 | 0 | 0 | 0 |
-| F12 | Tempo, meter and automation | 49 | 6 | 0 | 2 | 18 | 3 | 12 | 7 | 0 | 0 | 1 |
-| F13 | Recording and capture | 8 | 2 | 0 | 1 | 2 | 0 | 3 | 0 | 0 | 0 | 0 |
-| F14 | Keep played notes in key or chord | 2 | 1 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 |
-| F15 | MIDI Mixer | 3 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 |
-| F16 | Devices and sounds | 4 | 3 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 |
-| F17 | Studio setup | 10 | 3 | 0 | 0 | 0 | 0 | 0 | 5 | 0 | 0 | 2 |
-| F18 | Clock and sync | 5 | 1 | 0 | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 0 |
-| F19 | Remote control | 30 | 1 | 0 | 0 | 0 | 0 | 0 | 1 | 26 | 0 | 2 |
-| F20 | Live performance | 61 | 10 | 0 | 0 | 17 | 7 | 21 | 2 | 0 | 0 | 4 |
-| F21 | Stage view and setlists | 20 | 6 | 0 | 7 | 5 | 0 | 0 | 0 | 0 | 0 | 2 |
-| F22 | Performance recording | 9 | 6 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 1 |
-| F23 | Lyrics | 9 | 1 | 0 | 0 | 4 | 0 | 2 | 0 | 0 | 0 | 2 |
-| F24 | Event list | 4 | 1 | 1 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 |
-| F25 | Clipboard | 35 | 1 | 0 | 3 | 8 | 3 | 8 | 0 | 0 | 0 | 12 |
-| F26 | Provenance | 3 | 1 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 |
-| F27 | Application behavior | 83 | 5 | 0 | 4 | 7 | 0 | 18 | 12 | 0 | 0 | 37 |
-| Total | | 816 | 148 | 6 | 65 | 190 | 25 | 182 | 61 | 26 | 13 | 100 |
+| Family | Title | Total | xaml-handler | key | code-menu | resw-menu | resw-undo | setting | remote | generator | hand |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| F01 | Documents | 21 | 2 | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 15 |
+| F02 | Imports | 8 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 6 |
+| F03 | Exports | 6 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 5 |
+| F04 | Track organization | 39 | 16 | 1 | 10 | 1 | 10 | 0 | 0 | 0 | 1 |
+| F05 | Arrangement | 93 | 8 | 15 | 27 | 6 | 28 | 0 | 0 | 0 | 9 |
+| F06 | Timeline navigation and transport | 34 | 9 | 7 | 4 | 0 | 0 | 11 | 0 | 0 | 3 |
+| F07 | Piano roll | 42 | 12 | 13 | 0 | 0 | 0 | 11 | 0 | 0 | 6 |
+| F08 | Note tools | 86 | 9 | 0 | 51 | 0 | 26 | 0 | 0 | 0 | 0 |
+| F09 | Pattern editor | 71 | 12 | 12 | 18 | 2 | 26 | 0 | 0 | 0 | 1 |
+| F10 | Generators | 43 | 8 | 0 | 5 | 2 | 3 | 0 | 0 | 13 | 12 |
+| F11 | Harmony | 38 | 3 | 0 | 13 | 1 | 18 | 2 | 0 | 0 | 1 |
+| F12 | Tempo, meter and automation | 49 | 6 | 2 | 18 | 3 | 12 | 7 | 0 | 0 | 1 |
+| F13 | Recording and capture | 8 | 2 | 1 | 2 | 0 | 3 | 0 | 0 | 0 | 0 |
+| F14 | Keep played notes in key or chord | 2 | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 |
+| F15 | MIDI Mixer | 3 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 |
+| F16 | Devices and sounds | 4 | 3 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 |
+| F17 | Studio setup | 10 | 1 | 0 | 0 | 0 | 0 | 5 | 0 | 0 | 4 |
+| F18 | Clock and sync | 5 | 1 | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 0 |
+| F19 | Remote control | 30 | 0 | 0 | 0 | 0 | 0 | 1 | 26 | 0 | 3 |
+| F20 | Live performance | 61 | 10 | 0 | 17 | 7 | 21 | 2 | 0 | 0 | 4 |
+| F21 | Stage view and setlists | 20 | 4 | 7 | 5 | 0 | 0 | 0 | 0 | 0 | 4 |
+| F22 | Performance recording | 9 | 4 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 3 |
+| F23 | Lyrics | 9 | 0 | 0 | 4 | 0 | 2 | 0 | 0 | 0 | 3 |
+| F24 | Event list | 4 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 2 |
+| F25 | Clipboard | 35 | 1 | 3 | 8 | 3 | 8 | 0 | 0 | 0 | 12 |
+| F26 | Provenance | 3 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 2 |
+| F27 | Application behavior | 83 | 5 | 4 | 7 | 0 | 18 | 12 | 0 | 0 | 37 |
+| Total | | 816 | 119 | 65 | 190 | 25 | 182 | 61 | 26 | 13 | 135 |
 
 ## Rows by owner
 
@@ -145,7 +145,7 @@ None.
 
 ## Resource keys not found by the scanner
 
-The scanner didn't find 271 of 3544 keys in Resources.resw in any source file or x:Uid. That doesn't mean they're unused: code can build a key name at run time and look it up. Don't remove them because of this list. They're listed so they aren't lost, and they aren't part of the ledger.
+The scanner didn't find 271 of 3511 keys in Resources.resw in any source file or x:Uid. That doesn't mean they're unused: code can build a key name at run time and look it up. Don't remove them because of this list. They're listed so they aren't lost, and they aren't part of the ledger.
 
 `BlockRhythmBarHelp`, `BlockRhythmBeatHelp`, `BlockRhythmChordChangeHelp`, `BlockRhythmPatternHelp`, `BlockRhythmStepHelp`, `BlockVoicingAsWrittenHelp`, `BlockVoicingCloseHelp`, `BlockVoicingDrop2Help`, `BlockVoicingOpenHelp`, `ControllerName1`, `ControllerName10`, `ControllerName11`, `ControllerName2`, `ControllerName4`, `ControllerName5`, `ControllerName64`, `ControllerName65`, `ControllerName66`, `ControllerName67`, `ControllerName7`, `ControllerName71`, `ControllerName72`, `ControllerName73`, `ControllerName74`, `ControllerName8`, `ControllerName91`, `ControllerName93`, `ControllerName94`, `DecodeLabelAttribute`, `DecodeLabelBank`, `DecodeLabelBend`, `DecodeLabelBytes`, `DecodeLabelController`, `DecodeLabelForm`, `DecodeLabelFrame`, `DecodeLabelFunctionBlock`, `DecodeLabelIndex`, `DecodeLabelKeySignature`, `DecodeLabelName`, `DecodeLabelNote`
 

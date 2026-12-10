@@ -424,13 +424,6 @@ namespace winrt::midisequencer::implementation
     // ---------------------------------------------------------------- Next and Previous
 
     _Use_decl_annotations_
-    void MainWindow::OnSetlistMenuClick(foundation::IInspectable const& sender, xaml::RoutedEventArgs const&)
-    {
-        try { ShowSetlistDialog(SetlistDialogState::Capture(*this, sender.as<xaml::FrameworkElement>().XamlRoot())); }
-        MIDIAPP_CATCH_AND_LOG(L"Unable to capture the setlist menu's host.")
-    }
-
-    _Use_decl_annotations_
     void MainWindow::ShowSetlist(xaml::XamlRoot const&, seq::CommandContext context, seq::CommandCompletion complete) noexcept
     {
         try

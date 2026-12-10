@@ -22,7 +22,7 @@ It doesn't record or play audio. To play sounds, it uses a synth or a device: th
 
 ![The Windows MIDI Sequencer main window with the sample sequence open, and numbered callouts on the File menu button, the transport buttons, the position and tempo display, the Launch, Snap, Capture and Panic controls, Undo and Redo, the track list, the clip launcher, the timeline, the editor, and the status bar]({{ site.baseurl }}/assets/images/midisequencer-quick-start.png)
 
-The picture shows an earlier layout. The **File** button marked on the transport is separate from the menus at the top of the main window.
+The picture shows an earlier layout, with a **File** button on the transport. That button is gone. Everything it held is in the menus at the top of the main window.
 
 1. **The menus at the top.** Use **File** to open, save, import or export a sequence. **Edit** has Undo, Redo, Paste special and Settings. **Sequence** has Key and chords, Remote control and the transport commands. **Studio** has device and clock settings. **View** opens the event list and stage view. **Help** opens this guide.
 2. **The transport buttons** go to the start, play, stop, record, loop and play the metronome. Space plays and stops. To set where the loop goes, drag along the ruler above the timeline.
@@ -511,7 +511,7 @@ Not sure which notes fit the song? **Keep played notes in**, in a track's **Trac
 - **Notes land on the beat.** The sequencer sends notes early to a device with an offset in MIDI Settings, or to a track with a **Playback Offset**. The file keeps each note where it belongs in the music, not when it was sent.
 - **Nothing lost to a crash.** While it records, the sequencer writes what it has to a working file about once a second. If the app or the PC stops, the next time the sequencer starts it asks whether to **Finish** the recording, which saves it as a MIDI file, or **Discard** it. **Later** asks again next time.
 
-To choose where the files go and what kind of file they are, select the **File** button on the transport, then **Performance recording settings…**:
+To choose where the files go and what kind of file they are, select **Sequence**, then **Performance recording settings…**:
 
 - **Standard MIDI File** (the usual choice) opens in almost any music app. Each track gets its own track in the file, named after it, with the device it played to. MIDI 2.0 messages are turned into MIDI 1.0, the same way the sequencer does for a MIDI 1.0 device. Per-note controllers and per-note pitch bend have no MIDI 1.0 version, so they're left out.
 - **MIDI 2.0 clip file** keeps groups, MIDI 2.0 velocity and controllers, and per-note expression. Every track goes into one clip, so track names and devices aren't kept, and neither is the key.
@@ -568,7 +568,7 @@ To move a knob or the fader, drag it up or down, or use the mouse wheel. Hold Sh
 
 ![The Lyrics row under Tempo and meter, with numbered callouts on the Lyrics header, the lines of lyrics on the timeline, and the box near the bottom that shows the line being sung]({{ site.baseurl }}/assets/images/midisequencer-lyrics.png)
 
-A sequence can have a lyrics track. Select the **File** button on the transport, then **Lyrics…**, and type the words.
+A sequence can have a lyrics track. Select **Sequence**, then **Lyrics…**, and type the words.
 
 1. **The Lyrics row** sits under **Tempo and meter**. It shows how many syllables there are, and which track sings them. Select the pencil to change the words.
 2. **On the timeline**, each line starts where it's sung. Zoom in to see each syllable.
@@ -781,7 +781,7 @@ A setlist is your songs for a gig, in the order you play them. Each song is a se
 
 <!-- screenshot needed: the setlist bar at the right of the transport showing "2/7 · Midnight drive", and the stage view's Setlist card at the top of the side panel -->
 
-- **Make one.** Select the **File** button on the transport, then **Setlist…**. Select **Add sequences…** to pick one or more `.midisequence` files, or **Add this sequence** for the one that's open. Use the arrows to change the order, and **×** to take a song off. Give the setlist a name and select **Save**.
+- **Make one.** Select **File**, then **Setlist…**. Select **Add sequences…** to pick one or more `.midisequence` files, or **Add this sequence** for the one that's open. Use the arrows to change the order, and **×** to take a song off. Give the setlist a name and select **Save**.
 - **Open one.** In the same window, select **Open…**, or pick one from **Recent**. Opening a setlist doesn't open a song. If the sequence that's open is in the setlist, that's where you are. Otherwise, **Next** opens the first song.
 - **Transpose** is how far the song starts moved, in semitones, as if you pressed that key on the [transpose keyboard](#live-transpose). It moves the tracks that have **T** on, while live transpose is on for the song. After each Stop, the song goes back to this amount instead of no transpose. You can still press a key to change it.
 - **Tempo** is the tempo the song starts at. Leave it empty for the song's own tempo. If the song speeds up or slows down later, those changes keep their shape. It's a live tempo, not an edit: the sequence file doesn't change, and Undo doesn't see it.

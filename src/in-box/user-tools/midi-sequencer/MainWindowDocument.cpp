@@ -574,36 +574,6 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    void MainWindow::OnNewClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
-    {
-        try
-        {
-            InvokeApplicationCommand(L"file.new", commandkit::Source::Menu);
-        }
-        MIDIAPP_CATCH_AND_LOG(L"Unable to start a new sequence.")
-    }
-
-    _Use_decl_annotations_
-    void MainWindow::OnOpenSampleClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
-    {
-        try
-        {
-            InvokeApplicationCommand(L"file.openSample", commandkit::Source::Menu);
-        }
-        MIDIAPP_CATCH_AND_LOG(L"Unable to open the sample sequence.")
-    }
-
-    _Use_decl_annotations_
-    void MainWindow::OnOpenClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
-    {
-        try
-        {
-            InvokeApplicationCommand(L"file.open", commandkit::Source::Menu);
-        }
-        MIDIAPP_CATCH_AND_LOG(L"Unable to open a sequence.")
-    }
-
-    _Use_decl_annotations_
     winrt::fire_and_forget MainWindow::OpenFileAsync(std::wstring path, seq::CommandCompletion complete)
     {
         auto strong = get_strong();
@@ -1032,18 +1002,6 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    void MainWindow::OnImportStandardMidiFileClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
-    {
-        InvokeApplicationCommand(L"file.importStandardMidiFile", commandkit::Source::Menu);
-    }
-
-    _Use_decl_annotations_
-    void MainWindow::OnImportClipFileClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
-    {
-        InvokeApplicationCommand(L"file.importClipFile", commandkit::Source::Menu);
-    }
-
-    _Use_decl_annotations_
     void MainWindow::RunFileCommand(seq::ApplicationCommandRequest request, seq::CommandCompletion complete) noexcept
     {
         try
@@ -1126,12 +1084,6 @@ namespace winrt::midisequencer::implementation
     // ---------------------------------------------------------------- export
 
     _Use_decl_annotations_
-    void MainWindow::OnExportStandardMidiFileClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
-    {
-        InvokeApplicationCommand(L"file.exportStandardMidiFile", commandkit::Source::Menu);
-    }
-
-    _Use_decl_annotations_
     seq::CommandResult MainWindow::ExportStandardMidiFile(std::wstring const& path, seq::CommandContext const& context) noexcept
     {
         try
@@ -1172,12 +1124,6 @@ namespace winrt::midisequencer::implementation
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to export a Standard MIDI File.")
         return seq::CommandFailed(L"CommandFailedExport", L"Exporting the Standard MIDI file threw.");
-    }
-
-    _Use_decl_annotations_
-    void MainWindow::OnExportClipFilesClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
-    {
-        InvokeApplicationCommand(L"file.exportClipFiles", commandkit::Source::Menu);
     }
 
     _Use_decl_annotations_
@@ -1244,18 +1190,6 @@ namespace winrt::midisequencer::implementation
     }
 
     // ---------------------------------------------------------------- save
-
-    _Use_decl_annotations_
-    void MainWindow::OnSaveClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
-    {
-        InvokeApplicationCommand(L"file.save", commandkit::Source::Menu);
-    }
-
-    _Use_decl_annotations_
-    void MainWindow::OnSaveAsClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
-    {
-        InvokeApplicationCommand(L"file.saveAs", commandkit::Source::Menu);
-    }
 
     _Use_decl_annotations_
     winrt::fire_and_forget MainWindow::SaveAsync(bool chooseName, seq::CommandCompletion complete, seq::DocumentId document)

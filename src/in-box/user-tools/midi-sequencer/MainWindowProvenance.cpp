@@ -249,21 +249,6 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    void MainWindow::OnSequenceInfoClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
-    {
-        ShowSequenceInfo();
-    }
-
-    void MainWindow::ShowSequenceInfo()
-    {
-        try
-        {
-            ShowSequenceInfoImpl(Content().XamlRoot(), std::nullopt, {});
-        }
-        MIDIAPP_CATCH_AND_LOG(L"Unable to start the sequence information dialog.")
-    }
-
-    _Use_decl_annotations_
     void MainWindow::ShowSequenceInfo(
         xaml::XamlRoot const& root, seq::CommandContext context, seq::CommandCompletion complete) noexcept
     {

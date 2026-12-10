@@ -227,7 +227,6 @@ namespace winrt::midisequencer::implementation
                 m_transportPlates.Add(element, L"transport.key", LitKey(OnStates(std::move(extra), true)));
             };
 
-            key(FileMenuButton(), {});
             key(GoToStartButton(), {});
             key(PlayButton(), { L"play" });
             key(StopButton(), {});

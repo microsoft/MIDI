@@ -231,16 +231,6 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    void MainWindow::OnSetTransposeSourceClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
-    {
-        try
-        {
-            ShowSetTransposeSource(false);
-        }
-        MIDIAPP_CATCH_AND_LOG(L"Unable to show Set transpose source.")
-    }
-
-    _Use_decl_annotations_
     void MainWindow::ShowSetTransposeSource(bool backToStudio)
     {
         try

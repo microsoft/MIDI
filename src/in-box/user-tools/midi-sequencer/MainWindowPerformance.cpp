@@ -258,16 +258,6 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    void MainWindow::OnRecordPerformanceMenuClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
-    {
-        try
-        {
-            InvokeApplicationCommand(L"record.recordPerformance", commandkit::Source::Menu, { .On = MenuRecordPerformanceItem().IsChecked() });
-        }
-        MIDIAPP_CATCH_AND_LOG(L"Unable to turn performance recording on or off.")
-    }
-
-    _Use_decl_annotations_
     seq::CommandResult MainWindow::SetRecordPerformance(bool on) noexcept
     {
         try
@@ -330,11 +320,6 @@ namespace winrt::midisequencer::implementation
             if (IsChecked(PerformanceToggle()) != on)
             {
                 PerformanceToggle().IsChecked(on);
-            }
-
-            if (MenuRecordPerformanceItem().IsChecked() != on)
-            {
-                MenuRecordPerformanceItem().IsChecked(on);
             }
 
             UpdatePerformanceStatus();
@@ -730,16 +715,6 @@ namespace winrt::midisequencer::implementation
     }
 
     // ---------------------------------------------------------------- settings
-
-    _Use_decl_annotations_
-    void MainWindow::OnPerformanceSettingsClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
-    {
-        try
-        {
-            ShowPerformanceSettings();
-        }
-        MIDIAPP_CATCH_AND_LOG(L"Unable to show the performance recording settings.")
-    }
 
     void MainWindow::ShowPerformanceSettings()
     {
