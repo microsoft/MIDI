@@ -18,6 +18,7 @@ public:
 
     TEST_METHOD(AddsEveryGearAndWindowRow);
     TEST_METHOD(MissingTextOrDuplicatesAddNothing);
+    TEST_METHOD(StudioSetupAndClockOpenAsSettingsPages);
     TEST_METHOD(ModelValuesRoundTripAndRejectMisfits);
     TEST_METHOD(ApplyRunsTheAdapterChange);
     TEST_METHOD(StoreReadsAndWritesThroughTheAdapter);

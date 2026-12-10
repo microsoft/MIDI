@@ -100,7 +100,11 @@ void FocusRoutingTests::ABoxKeepsCtrlKeysAndNothingElseDoes()
 
     VerifyRoute(KeyRoute::Shortcut, Route(FocusArea::Main, FocusedPart::OwnKeys, KeyZ, true));
     VerifyRoute(KeyRoute::Shortcut, Route(FocusArea::Main, FocusedPart::ClipEditor, KeyZ, true));
-    VerifyRoute(KeyRoute::Shortcut, Route(FocusArea::Main, FocusedPart::PageKeys, RoutedKeys::Home, true));
+    VerifyRoute(KeyRoute::Shortcut, Route(FocusArea::Main, FocusedPart::PageKeys, KeyZ, true));
+
+    // A list, a slider and the bar under the timeline keep Ctrl+Home and Ctrl+End; everywhere else they go to the song.
+    VerifyRoute(KeyRoute::FocusedPart, Route(FocusArea::Main, FocusedPart::PageKeys, RoutedKeys::Home, true));
+    VerifyRoute(KeyRoute::Shortcut, Route(FocusArea::Main, FocusedPart::Other, RoutedKeys::Home, true));
 }
 
 void FocusRoutingTests::TheStageViewLeavesOutEditingKeysOnlyWhileFocused()

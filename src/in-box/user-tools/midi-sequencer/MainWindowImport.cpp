@@ -341,18 +341,6 @@ namespace winrt::midisequencer::implementation
         complete(seq::CommandFailed(L"CommandFailedOpen", L"Importing the capture threw."));
     }
 
-    _Use_decl_annotations_
-    void MainWindow::OnImportCaptureClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
-    {
-        InvokeApplicationCommand(L"file.importCapture", commandkit::Source::Menu);
-    }
-
-    _Use_decl_annotations_
-    void MainWindow::OnImportPasteClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
-    {
-        InvokeApplicationCommand(L"file.importPaste", commandkit::Source::Menu);
-    }
-
     // Comp 7: the clipboard has the messages but not their times, so the person picks how they're
     // laid out.
     _Use_decl_annotations_
@@ -932,18 +920,6 @@ namespace winrt::midisequencer::implementation
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to add a DAWproject file.")
         return seq::CommandFailed(L"CommandFailedOpen", L"Adding the imported project threw.");
-    }
-
-    _Use_decl_annotations_
-    void MainWindow::OnImportDawProjectClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
-    {
-        InvokeApplicationCommand(L"file.importDawProject", commandkit::Source::Menu);
-    }
-
-    _Use_decl_annotations_
-    void MainWindow::OnExportDawProjectClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
-    {
-        InvokeApplicationCommand(L"file.exportDawProject", commandkit::Source::Menu);
     }
 
     _Use_decl_annotations_

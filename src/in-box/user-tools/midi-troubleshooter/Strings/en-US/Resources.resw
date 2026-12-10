@@ -3703,4 +3703,7 @@ Every application using MIDI loses its connections when the service restarts, so
   <data name="LatencyNoDriverAsked" xml:space="preserve">
     <value>The call stacks show no driver asked for this work. Windows did it on its own, so updating drivers won&apos;t fix it. Make sure Windows Update is up to date, and if it keeps happening, report it to Microsoft with the saved trace file.</value>
   </data>
+  <data name="AppearanceScreenColor" xml:space="preserve"><value>Pick a screen color</value></data>
+  <data name="AppearanceScreenColorHelp" xml:space="preserve"><value>Click a color anywhere on the screen. Press Esc to cancel.</value></data>
+  <data name="AppearanceScreenColorFailed" xml:space="preserve"><value>Windows could not pick the screen color. Try again or enter the color by hand.</value></data>
 </root>

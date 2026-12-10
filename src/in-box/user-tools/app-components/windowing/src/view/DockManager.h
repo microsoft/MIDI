@@ -185,6 +185,12 @@ namespace docking::ui
         // alone or as a child of a panel given here, is fitted to the title bar's height and font.
         std::function<winrt::Microsoft::UI::Xaml::UIElement()> mainTitleContent;
 
+        // Puts the main window's icon and name on a plate the color of a selected tab, with a
+        // divider between it and the title content, so the name stands apart from the menus. The rest
+        // of the title bar keeps its own background. The plate only draws: dragging, double-clicking
+        // and the caption buttons work as before. It follows the title bar's theme. Off by default.
+        bool mainTitleNamePlate = false;
+
         // Content for a floating window's title bar, asked once when the window is made (a settings
         // window can put its search box and Undo and Redo there). Return null for none.
         std::function<winrt::Microsoft::UI::Xaml::UIElement(DockWindow const&)> floatingTitleContent;
@@ -263,6 +269,7 @@ namespace docking::ui
         // Size of a new floating window, in device-independent pixels.
         int floatWidth = 520;
         int floatHeight = 380;
+        bool fillSingleFloatingTab = false;
     };
 
     class DockManager
@@ -774,6 +781,8 @@ namespace docking::ui
         // Esc leaves Fill window (DockManagerEscape.cpp). m_keyWindow is the window whose key press
         // the registry is handling now, or NoWindow.
         static constexpr wchar_t FillScope[] = L"window:filled";
+        bool AutoFillSingleTab(_In_ DockWindow const& window) const;
+        PaneId const& FilledPane(_In_ DockWindow const& window) const;
         WindowId m_keyWindow = NoWindow;
         EscapeState EscapeStateFor(_In_ WindowId window);
         void RegisterEscapeCommand();

@@ -231,16 +231,6 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    void MainWindow::OnSetTransposeSourceClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
-    {
-        try
-        {
-            ShowSetTransposeSource(false);
-        }
-        MIDIAPP_CATCH_AND_LOG(L"Unable to show Set transpose source.")
-    }
-
-    _Use_decl_annotations_
     void MainWindow::ShowSetTransposeSource(bool backToStudio)
     {
         try
@@ -867,26 +857,9 @@ namespace winrt::midisequencer::implementation
 
                 if (backToStudio)
                 {
-                    // The answer above is for the transpose source. Studio setup answers for itself
-                    // in the same host, so a failure to show it isn't lost.
-                    strong->ShowStudioSetup(root, context, seq::CommandCompletion{ [weak](seq::CommandResult result) noexcept
-                    {
-                        try
-                        {
-                            if (result.IsDone() || result.Status == seq::CommandStatus::Canceled)
-                            {
-                                return;
-                            }
-
-                            MIDIAPP_LOG_WARNING(seq::DescribeForLog(L"studio.studioSetup", result).c_str());
-
-                            if (auto const window = weak.get(); window != nullptr && !window->m_closing)
-                            {
-                                window->ShowMessage(res::GetString(result.MessageKey));
-                            }
-                        }
-                        CATCH_LOG()
-                    } });
+                    // Studio setup is a page in Settings, still open under this dialog. It shows
+                    // the new source.
+                    strong->CheckSettingsStatePages();
                 }
             }
             MIDIAPP_CATCH_AND_LOG(L"Unable to show Set transpose source.")

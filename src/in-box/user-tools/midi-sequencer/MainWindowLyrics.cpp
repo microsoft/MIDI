@@ -570,12 +570,6 @@ namespace winrt::midisequencer::implementation
         }
     }
 
-    _Use_decl_annotations_
-    void MainWindow::OnLyricsClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
-    {
-        ShowLyricsEditor();
-    }
-
     // ---------------------------------------------------------------- the words as they're sung
 
     void MainWindow::UpdateLyricsBar() noexcept

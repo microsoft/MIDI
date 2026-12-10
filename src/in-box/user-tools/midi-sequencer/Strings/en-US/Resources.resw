@@ -123,69 +123,6 @@
   </data>
 
   <!-- ==================================== File menu ==================================== -->
-  <data name="FileMenuButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
-    <value>File</value>
-  </data>
-  <data name="FileMenuButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
-    <value>File</value>
-  </data>
-  <data name="MenuNew.Text" xml:space="preserve">
-    <value>New sequence</value>
-  </data>
-  <data name="MenuOpen.Text" xml:space="preserve">
-    <value>Open…</value>
-  </data>
-  <data name="MenuOpenRecent.Text" xml:space="preserve">
-    <value>Open recent…</value>
-  </data>
-  <data name="MenuSave.Text" xml:space="preserve">
-    <value>Save</value>
-  </data>
-  <data name="MenuSaveAs.Text" xml:space="preserve">
-    <value>Save as…</value>
-  </data>
-  <data name="MenuImport.Text" xml:space="preserve">
-    <value>Import</value>
-  </data>
-  <data name="MenuImportStandardMidiFile.Text" xml:space="preserve">
-    <value>Standard MIDI File…</value>
-  </data>
-  <data name="MenuImportClipFile.Text" xml:space="preserve">
-    <value>MIDI 2.0 clip file…</value>
-  </data>
-  <data name="MenuImportDawProject.Text" xml:space="preserve">
-    <value>DAWproject file…</value>
-    <comment>DAWproject is the name of a file format that DAWs share. Don't translate it.</comment>
-  </data>
-  <data name="MenuImportCapture.Text" xml:space="preserve">
-    <value>MIDI Monitor capture (CSV)…</value>
-  </data>
-  <data name="MenuImportMusicXml.Text" xml:space="preserve">
-    <value>MusicXML score…</value>
-    <comment>MusicXML is the name of a file format for sheet music. Don't translate it.</comment>
-  </data>
-  <data name="MenuImportPaste.Text" xml:space="preserve">
-    <value>Paste from MIDI Monitor…</value>
-  </data>
-  <data name="MenuExport.Text" xml:space="preserve">
-    <value>Export</value>
-  </data>
-  <data name="MenuExportClipFiles.Text" xml:space="preserve">
-    <value>MIDI 2.0 clip files (per track)…</value>
-  </data>
-  <data name="MenuExportStandardMidiFile.Text" xml:space="preserve">
-    <value>Standard MIDI File…</value>
-  </data>
-  <data name="MenuExportDawProject.Text" xml:space="preserve">
-    <value>DAWproject file…</value>
-    <comment>DAWproject is the name of a file format that DAWs share. Don't translate it.</comment>
-  </data>
-  <data name="MenuExportMusicXml.Text" xml:space="preserve">
-    <value>MusicXML score…</value>
-  </data>
-  <data name="MenuRemoteControl.Text" xml:space="preserve">
-    <value>Remote control…</value>
-  </data>
   <data name="RemoteEndpointName" xml:space="preserve">
     <value>MIDI Sequencer</value>
     <comment>The name other apps see for the sequencer's own MIDI endpoint. Keep it short: older apps show it as a MIDI 1.0 port name.</comment>
@@ -302,9 +239,6 @@
   <data name="GlassPageTabFormat" xml:space="preserve">
     <value>Page {0}</value>
   </data>
-  <data name="MenuClose.Text" xml:space="preserve">
-    <value>Close window</value>
-  </data>
   <data name="FileTypeSequence" xml:space="preserve">
     <value>Windows MIDI Sequencer sequence</value>
   </data>
@@ -346,6 +280,60 @@
   </data>
   <data name="StopButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
     <value>Stop (Num 0). Select it again to go back to the start.</value>
+  </data>
+  <data name="PreviousBarButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Go to previous bar</value>
+  </data>
+  <data name="PreviousBarButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Go to previous bar</value>
+  </data>
+  <data name="NextBarButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Go to next bar</value>
+  </data>
+  <data name="NextBarButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Go to next bar</value>
+  </data>
+  <data name="GoToEndButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Go to the end of the song</value>
+  </data>
+  <data name="GoToEndButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Go to the end of the song</value>
+  </data>
+  <data name="TransportTipWithKeyFormat" xml:space="preserve">
+    <value>{0} ({1})</value>
+    <comment>A transport button's tip. {0} is what it does, such as Go to next bar; {1} is its keyboard shortcut, such as Num +.</comment>
+  </data>
+  <data name="TransportTipPlayFormat" xml:space="preserve">
+    <value>Play ({0})</value>
+    <comment>The Play button's tip. {0} is its keyboard shortcut, such as Space.</comment>
+  </data>
+  <data name="TransportTipPlayNoKey" xml:space="preserve">
+    <value>Play</value>
+    <comment>The Play button's tip when no keyboard shortcut is assigned to it.</comment>
+  </data>
+  <data name="TransportTipStopFormat" xml:space="preserve">
+    <value>Stop ({0}). Select it again to go back to the start.</value>
+    <comment>The Stop button's tip. {0} is its keyboard shortcut, such as Num 0.</comment>
+  </data>
+  <data name="TransportTipStopNoKey" xml:space="preserve">
+    <value>Stop. Select it again to go back to the start.</value>
+    <comment>The Stop button's tip when no keyboard shortcut is assigned to it.</comment>
+  </data>
+  <data name="TransportTipRecordFormat" xml:space="preserve">
+    <value>Record on the armed tracks ({0})</value>
+    <comment>The Record button's tip. {0} is its keyboard shortcut, such as Num *.</comment>
+  </data>
+  <data name="TransportTipRecordNoKey" xml:space="preserve">
+    <value>Record on the armed tracks</value>
+    <comment>The Record button's tip when no keyboard shortcut is assigned to it.</comment>
+  </data>
+  <data name="TransportTipLoopFormat" xml:space="preserve">
+    <value>Loop ({0}). Drag along the ruler to set where.</value>
+    <comment>The Loop button's tip. {0} is its keyboard shortcut, such as Num /.</comment>
+  </data>
+  <data name="TransportTipLoopNoKey" xml:space="preserve">
+    <value>Loop. Drag along the ruler to set where.</value>
+    <comment>The Loop button's tip when no keyboard shortcut is assigned to it.</comment>
   </data>
   <data name="RecordButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Record</value>
@@ -2667,9 +2655,6 @@
   </data>
 
   <!-- ==================================== Sample sequence ==================================== -->
-  <data name="MenuOpenSample.Text" xml:space="preserve">
-    <value>Open sample</value>
-  </data>
   <data name="SampleSequenceName" xml:space="preserve">
     <value>Night Drive Sketch</value>
     <comment>The name of the sample sequence. Every Sample string is part of it.</comment>
@@ -3618,13 +3603,6 @@
   <data name="UndoGeneratorSettings" xml:space="preserve">
     <value>Change generator</value>
   </data>
-  <data name="MenuLyrics.Text" xml:space="preserve">
-    <value>Lyrics…</value>
-  </data>
-  <data name="MenuExportLyrics.Text" xml:space="preserve">
-    <value>LRC lyrics…</value>
-    <comment>LRC is the name of a file format for lyrics with times. Don't translate it.</comment>
-  </data>
   <data name="MenuEditLyrics" xml:space="preserve">
     <value>Edit lyrics…</value>
   </data>
@@ -3714,9 +3692,6 @@
   <data name="ImportLyricsLeftOut" xml:space="preserve">
     <value>This sequence already has lyrics, so the file's lyrics were left out.</value>
     <comment>Added to the status line after an import. A sequence has one set of lyrics.</comment>
-  </data>
-  <data name="MenuSequenceInfo.Text" xml:space="preserve">
-    <value>Sequence details…</value>
   </data>
   <data name="SequenceInfoTitle" xml:space="preserve">
     <value>About this sequence</value>
@@ -4080,9 +4055,6 @@
   </data>
   <data name="StudioSetupButton" xml:space="preserve">
     <value>Studio setup</value>
-  </data>
-  <data name="MenuStudioSetup.Text" xml:space="preserve">
-    <value>Studio setup…</value>
   </data>
   <data name="DevicesStatusButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
     <value>Studio setup: the devices this sequence uses, and what each one gets</value>
@@ -5257,9 +5229,6 @@
   </data>
   <data name="MenuClipLinear" xml:space="preserve">
     <value>Linear</value>
-  </data>
-  <data name="MenuKeyAndChords.Text" xml:space="preserve">
-    <value>Key and chords</value>
   </data>
   <data name="MenuShowKeyAndChords" xml:space="preserve">
     <value>Show Key and chords</value>
@@ -8012,9 +7981,6 @@ Other events it plays: {2}</value>
   <data name="DecodeLabelNoteOffValue" xml:space="preserve">
     <value>Note off value</value>
   </data>
-  <data name="MenuEventList.Text" xml:space="preserve">
-    <value>Event list</value>
-  </data>
   <data name="EventListScopeSong" xml:space="preserve">
     <value>Whole song</value>
   </data>
@@ -8931,7 +8897,7 @@ Other events it plays: {2}</value>
     <value>Stop at the end of the song</value>
   </data>
   <data name="StopAtSongEndHelp" xml:space="preserve">
-    <value>Playback stops where the last clip ends. When the loop is on, it still goes round instead.</value>
+    <value>Playback stops where the last clip ends. Press Play at the end, or past it, and it starts again from the beginning. When the loop is on, it still goes round instead.</value>
   </data>
   <data name="UndoNoteStart" xml:space="preserve">
     <value>Change note start</value>
@@ -9207,9 +9173,6 @@ Other events it plays: {2}</value>
   <data name="MiddleCSaveFailed" xml:space="preserve">
     <value>The middle C setting couldn't be saved.</value>
   </data>
-  <data name="MenuSetTransposeSourceItem.Text" xml:space="preserve">
-    <value>Set transpose source…</value>
-  </data>
   <data name="TransposeSourceDialogTitle" xml:space="preserve">
     <value>Set transpose source</value>
   </data>
@@ -9347,12 +9310,6 @@ Other events it plays: {2}</value>
   </data>
   <data name="PerformanceToggle.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
     <value>Record performance: save everything that plays as a MIDI file, one for each Play to Stop</value>
-  </data>
-  <data name="MenuRecordPerformance.Text" xml:space="preserve">
-    <value>Record performance</value>
-  </data>
-  <data name="MenuPerformanceSettings.Text" xml:space="preserve">
-    <value>Performance recording settings…</value>
   </data>
   <data name="PerformanceOpenFolderLink.Content" xml:space="preserve">
     <value>Open folder</value>
@@ -9645,9 +9602,6 @@ Other events it plays: {2}</value>
   <data name="UndoNewSeed" xml:space="preserve">
     <value>New seed</value>
   </data>
-  <data name="MenuStageView.Text" xml:space="preserve">
-    <value>Stage view</value>
-  </data>
   <data name="StageViewButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Stage view</value>
   </data>
@@ -9738,6 +9692,13 @@ Other events it plays: {2}</value>
   <data name="StagePadNext" xml:space="preserve">
     <value>Next</value>
   </data>
+  <data name="StagePadEmpty" xml:space="preserve">
+    <value>Empty</value>
+    <comment>Shown on a Stage view scene pad that's turned off because its scene has nothing to launch.</comment>
+  </data>
+  <data name="StagePadEmptyHelp" xml:space="preserve">
+    <value>This scene has nothing to launch yet. Put a clip in one of its slots, or give it a Then or a performance state, and the pad turns on.</value>
+  </data>
   <data name="StageChordCaption" xml:space="preserve">
     <value>Chord from the keyboard</value>
   </data>
@@ -9805,16 +9766,36 @@ Other events it plays: {2}</value>
     <value>Variation</value>
   </data>
   <data name="IntensityTip" xml:space="preserve">
-    <value>How hard the tracks that follow Intensity play, from 0% to 150%. Double-click for 100%. Right-click to learn a controller.</value>
+    <value>Makes the tracks that follow Intensity play harder or softer, from 0% to 150%. A track follows it while its I switch in the mixer is on (Follow Intensity in Track setup). Double-click for 100%. Right-click to learn a controller.</value>
   </data>
   <data name="VariationTip" xml:space="preserve">
-    <value>How busy the generators that follow Variation are, from 0% to 200%. Double-click for 100%. Right-click to learn a controller.</value>
+    <value>Makes the generators that follow Variation busier or quieter, from 0% to 200%. A generator follows it while the Variation switch in its header is on. Double-click for 100%. Right-click to learn a controller.</value>
+  </data>
+  <data name="IntensityScopeName" xml:space="preserve">
+    <value>Intensity, for the tracks with I on</value>
+    <comment>Screen reader name of the sequence's Intensity slider. I is the track's Follow Intensity switch in the mixer.</comment>
+  </data>
+  <data name="VariationScopeName" xml:space="preserve">
+    <value>Variation, for the generators with Variation on</value>
+    <comment>Screen reader name of the sequence's Variation slider.</comment>
+  </data>
+  <data name="MixerIntensityScope" xml:space="preserve">
+    <value>Tracks with I on</value>
+    <comment>Under the mixer's Intensity fader: what it acts on. I is the switch on each track's strip.</comment>
+  </data>
+  <data name="MixerVariationScope" xml:space="preserve">
+    <value>Generators with Variation on</value>
+    <comment>Under the mixer's Variation fader: what it acts on. Variation is the switch in each generator's header.</comment>
+  </data>
+  <data name="MixerSequencePlate" xml:space="preserve">
+    <value>Whole sequence</value>
+    <comment>Name plate of the mixer strip that holds Intensity and Variation, which act on the whole sequence rather than one track.</comment>
   </data>
   <data name="IntensityPercentFormat" xml:space="preserve">
     <value>{0}%</value>
   </data>
   <data name="IntensityStripName" xml:space="preserve">
-    <value>Intensity and Variation</value>
+    <value>Whole sequence: Intensity and Variation</value>
   </data>
   <data name="MixerFollowsIntensityFormat" xml:space="preserve">
     <value>{0} follows Intensity</value>
@@ -9945,6 +9926,49 @@ Other events it plays: {2}</value>
   <data name="SongTempoTip" xml:space="preserve">
     <value>Go back to the song's own tempo at the next bar line.</value>
   </data>
+  <data name="SpeedButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Playback speed</value>
+  </data>
+  <data name="SpeedButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Playback speed. Play the song faster or slower without changing it.</value>
+  </data>
+  <data name="SpeedFlyoutHeader" xml:space="preserve">
+    <value>Playback speed</value>
+  </data>
+  <data name="SpeedButtonNameFormat" xml:space="preserve">
+    <value>Playback speed, {0}%</value>
+    <comment>The Speed button's name for a screen reader. {0} is a percent of the song's tempo, such as 75.</comment>
+  </data>
+  <data name="SpeedSliderName" xml:space="preserve">
+    <value>Playback speed</value>
+  </data>
+  <data name="SpeedPercentFormat" xml:space="preserve">
+    <value>{0}%</value>
+    <comment>A playback speed. {0} is a percent of the song's tempo, such as 75.</comment>
+  </data>
+  <data name="SpeedSlowerButton" xml:space="preserve">
+    <value>Slower</value>
+  </data>
+  <data name="SpeedFasterButton" xml:space="preserve">
+    <value>Faster</value>
+  </data>
+  <data name="SpeedNormalButton" xml:space="preserve">
+    <value>Normal speed</value>
+  </data>
+  <data name="SpeedHelp" xml:space="preserve">
+    <value>The whole song plays faster or slower from the next beat, and the clock outputs follow. The song's saved tempo doesn't change. Time code keeps counting real time. The speed stays on through Stop until you set it back to normal.</value>
+  </data>
+  <data name="SpeedLimitsHelp" xml:space="preserve">
+    <value>A tempo can't go below 10 or above 999 BPM, so a very fast or slow song plays at that limit.</value>
+  </data>
+  <data name="LiveTempoTagSpeedFormat" xml:space="preserve">
+    <value>{0}%</value>
+    <comment>Short, on the tempo display: the playback speed is a percent of the song's tempo, such as 75.</comment>
+  </data>
+  <data name="LiveTempoStatusSpeedFormat" xml:space="preserve">
+    <value>Speed {0}%</value>
+    <comment>{0} is a percent of the song's tempo, such as 75.</comment>
+  </data>
   <data name="TempoToTitle" xml:space="preserve">
     <value>Tempo to</value>
   </data>
@@ -10007,9 +10031,6 @@ Other events it plays: {2}</value>
   </data>
   <data name="StageLiveTempoName" xml:space="preserve">
     <value>Live tempo</value>
-  </data>
-  <data name="MenuSetlist.Text" xml:space="preserve">
-    <value>Setlist…</value>
   </data>
   <data name="SetlistPreviousButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Previous song in the setlist</value>
@@ -10985,6 +11006,15 @@ Other events it plays: {2}</value>
   <data name="CommandNameStepBarForward" xml:space="preserve">
     <value>Go to next bar</value>
   </data>
+  <data name="CommandNameSpeedSlower" xml:space="preserve">
+    <value>Play slower</value>
+  </data>
+  <data name="CommandNameSpeedFaster" xml:space="preserve">
+    <value>Play faster</value>
+  </data>
+  <data name="CommandNameSpeedNormal" xml:space="preserve">
+    <value>Play at normal speed</value>
+  </data>
   <data name="CommandNameLoop" xml:space="preserve">
     <value>Loop playback</value>
   </data>
@@ -11037,4 +11067,7 @@ Other events it plays: {2}</value>
   <data name="ShellLayoutLoadFailed" xml:space="preserve">
     <value>The layout couldn't be loaded. Check that its file is available and readable.</value>
   </data>
+  <data name="AppearanceScreenColor" xml:space="preserve"><value>Pick a screen color</value></data>
+  <data name="AppearanceScreenColorHelp" xml:space="preserve"><value>Click a color anywhere on the screen. Press Esc to cancel.</value></data>
+  <data name="AppearanceScreenColorFailed" xml:space="preserve"><value>Windows could not pick the screen color. Try again or enter the color by hand.</value></data>
 </root>

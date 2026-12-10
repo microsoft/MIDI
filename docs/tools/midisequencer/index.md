@@ -22,10 +22,10 @@ It doesn't record or play audio. To play sounds, it uses a synth or a device: th
 
 ![The Windows MIDI Sequencer main window with the sample sequence open, and numbered callouts on the File menu button, the transport buttons, the position and tempo display, the Launch, Snap, Capture and Panic controls, Undo and Redo, the track list, the clip launcher, the timeline, the editor, and the status bar]({{ site.baseurl }}/assets/images/midisequencer-quick-start.png)
 
-The picture shows an earlier layout. The **File** button marked on the transport is separate from the menus at the top of the main window.
+The picture shows an earlier layout, with a **File** button on the transport. That button is gone. Everything it held is in the menus at the top of the main window.
 
-1. **The menus at the top.** Use **File** to open, save, import or export a sequence. **Edit** has Undo, Redo, Paste special and Settings. **Sequence** has Key and chords, Remote control and the transport commands. **Studio** has device and clock settings. **View** opens the event list and stage view. **Help** opens this guide.
-2. **The transport buttons** go to the start, play, stop, record, loop and play the metronome. Space plays and stops. To set where the loop goes, drag along the ruler above the timeline.
+1. **The menus at the top.** Use **File** to open, save, import or export a sequence. **Edit** has Undo, Redo, Paste special and Settings. **Sequence** has Key and chords, Remote control and the transport commands. **Studio** has device and clock settings. **View** shows or hides the arrangement, MIDI Mixer, event list and stage view. **Help** opens this guide.
+2. **The transport buttons** go to the start, go back a bar, play, stop, go forward a bar, go to the end, record, record a performance, loop and play the metronome. The tip of each button that has a key shows it, and follows any change you make in the keyboard shortcuts. The Record performance, Metronome and Speed buttons don't show one. Space plays and stops. The **Speed** button next to **Tap** plays the whole song faster or slower. To set where the loop goes, drag along the ruler above the timeline.
 3. **The position and tempo display** shows where the playhead is, in bars and in time, and the tempo and meter. Select the position to type where the playhead goes, or press Ctrl+G. Select the tempo to change it. **Tap** beside it sets the tempo by tapping: select it, or press T, on each beat, at least four times. It shows the tempo as you tap, and two seconds after your last tap it sets the tempo at the playhead. **Internal clock** opens **Clock and sync**, where the sequence can follow another device's clock or send MIDI Time Code.
 4. **Launch** sets when a clip you launch starts playing, such as at the next bar. **Snap** sets the grid that clips, notes, chords and keys snap to. It goes from 1/64 to 4 bars, with triplets too. To place a clip, a chord or a key off the grid, hold Alt while you drag it. **Capture** makes a clip from what you just played on the armed tracks, even if you weren't recording. **Panic**, in red, stops playback and every note on every device. It's a one-time action, not a mute switch.
 5. **Undo** and **Redo** go back and forward through your changes. The chip at the end says whether the sequence is saved.
@@ -98,8 +98,10 @@ Once a track has a sound, the second line of its header shows it after the devic
 The toolbar starts above **Arrangement**, with the clip editors below it. Each clip you open gets its own tab. Open the same clip again to return to its tab. Select **MIDI Mixer** on the toolbar to add the mixer to the bottom group. To see the mixer and an editor at the same time, move one beside the other or into its own window.
 
 - **Float a pane.** Right-click its tab and select **Float**. You can move its window to another screen.
+- **Show or hide a single tab.** A pane on its own, including Stage view, fills its floating window without changing the window size. To show its tab, open the pane menu in the title bar and select **Restore layout**. Select **Fill window** to hide the tab again. The layout remembers your choice for that pane. Adding another tab shows the tab row.
 - **Dock a pane.** Drag its tab to a docking guide, or open its tab menu and select **Dock**. Choose the window and group, then **As a tab** to share the same space or **Left**, **Right**, **Above** or **Below** to see both panes.
 - **Move it with the keyboard.** With the pane in focus, press Alt+Minus to open its menu. Select **Move with the keyboard**. Tab picks the next place, the arrow keys pick a side, and Space picks **As a tab**. Press Enter to move it or Esc to cancel.
+- **Show or hide a pane.** The **View** menu lists **Arrangement**, **MIDI Mixer**, **Event list** and **Stage view**, with a check beside each one that's open. Select one to open it or close it. The toolbar and **Arrangement** can't be closed, so selecting **Arrangement** brings it forward instead. If you close a floating window that holds either of them, they come back in the main window.
 - **Start over.** Select **View**, then **Layouts**, then **Reset to default layout**. To use a saved layout instead, select its name under **Load layout**.
 
 The sequencer remembers where you put your panes. It saves places for clip editors, not the clips themselves. To change how much room each part of the arrangement gets:
@@ -131,6 +133,8 @@ The switch at the bar's left end changes it to a plain scroll bar. Right-click t
 ### Choose a style
 
 Select **Edit**, then **Settings** (Ctrl+Comma by default). Settings opens in a floating window, so you can keep your sequence in view. Under **Appearance**, select **Style and color** and pick a style. Each one comes in light and dark, following the theme you choose there.
+
+To match a color on your screen, turn on the custom window color and select the eyedropper. Click the color on any monitor, or press Esc to keep your current color.
 
 - **Night drive** is the Sequencer's own look. It sits on the window's backdrop: solid, Mica or acrylic.
 - **Tactile** is one warm gray material, with keys and clips pressed out of it and soft shadows.
@@ -511,7 +515,7 @@ Not sure which notes fit the song? **Keep played notes in**, in a track's **Trac
 - **Notes land on the beat.** The sequencer sends notes early to a device with an offset in MIDI Settings, or to a track with a **Playback Offset**. The file keeps each note where it belongs in the music, not when it was sent.
 - **Nothing lost to a crash.** While it records, the sequencer writes what it has to a working file about once a second. If the app or the PC stops, the next time the sequencer starts it asks whether to **Finish** the recording, which saves it as a MIDI file, or **Discard** it. **Later** asks again next time.
 
-To choose where the files go and what kind of file they are, select the **File** button on the transport, then **Performance recording settings…**:
+To choose where the files go and what kind of file they are, select **Sequence**, then **Performance recording settings…**:
 
 - **Standard MIDI File** (the usual choice) opens in almost any music app. Each track gets its own track in the file, named after it, with the device it played to. MIDI 2.0 messages are turned into MIDI 1.0, the same way the sequencer does for a MIDI 1.0 device. Per-note controllers and per-note pitch bend have no MIDI 1.0 version, so they're left out.
 - **MIDI 2.0 clip file** keeps groups, MIDI 2.0 velocity and controllers, and per-note expression. Every track goes into one clip, so track names and devices aren't kept, and neither is the key.
@@ -552,7 +556,7 @@ The mixer doesn't mix sound. It sends MIDI to each track's device, and the devic
 - **While the sequence plays**, a lane keeps playing what it has. So a change to a control that has a lane is only heard, not kept, unless **W** is on.
 - **To record your moves**, select **W** on a strip, then play the sequence and move the controls. Your moves are written into the track's automation lane for that control. If the track doesn't have one, it gets one.
 
-A control shows where a lane has it at the playhead, so you can watch it move as the sequence plays. A faded control means the track hasn't set that value yet, so it shows where most synths start. **M** and **S** mute and solo the track (hold one down to switch it only while you hold it), **T** turns on its [live transpose](#live-transpose), the same as in the track list, **I** says whether the track follows [Intensity](#intensity-and-variation), and **E** says whether the [performance effects](#performance-effects) change it. After the last track's strip, the **Intensity** and **Variation** sliders change the whole sequence.
+A control shows where a lane has it at the playhead, so you can watch it move as the sequence plays. A faded control means the track hasn't set that value yet, so it shows where most synths start. **M** and **S** mute and solo the track (hold one down to switch it only while you hold it), **T** turns on its [live transpose](#live-transpose), the same as in the track list, **I** says whether the track follows [Intensity](#intensity-and-variation), and **E** says whether the [performance effects](#performance-effects) change it. After the last track's strip, the **Whole sequence** strip has the **Intensity** and **Variation** faders, which change the whole sequence.
 
 To move a knob or the fader, drag it up or down, or use the mouse wheel. Hold Shift to move it in smaller steps. Double-click a control to put it back where most synths start. With the keyboard, press Tab to get to a control, then use the arrow keys.
 
@@ -568,7 +572,7 @@ To move a knob or the fader, drag it up or down, or use the mouse wheel. Hold Sh
 
 ![The Lyrics row under Tempo and meter, with numbered callouts on the Lyrics header, the lines of lyrics on the timeline, and the box near the bottom that shows the line being sung]({{ site.baseurl }}/assets/images/midisequencer-lyrics.png)
 
-A sequence can have a lyrics track. Select the **File** button on the transport, then **Lyrics…**, and type the words.
+A sequence can have a lyrics track. Select **Sequence**, then **Lyrics…**, and type the words.
 
 1. **The Lyrics row** sits under **Tempo and meter**. It shows how many syllables there are, and which track sings them. Select the pencil to change the words.
 2. **On the timeline**, each line starts where it's sung. Zoom in to see each syllable.
@@ -698,7 +702,7 @@ The **Then** choice is saved with the sequence. Changing it is a step you can un
 
 ### Stage view
 
-The stage view shows the controls you need on stage, in type big enough to read from a few feet away. Select **View** &rsaquo; **Stage view**, select **Stage** on the transport, or press F11 to open it or bring it forward. It starts in its own window. You can dock it like the mixer or move it to the screen you use on stage.
+The stage view shows the controls you need on stage, in type big enough to read from a few feet away. Select **Stage** on the transport, or press F11, to open it or bring it forward. **View** &rsaquo; **Stage view** opens it too, and closes it when it's open. It starts in its own window. You can dock it like the mixer or move it to the screen you use on stage.
 
 With the stage view in focus, F11 switches its window to full screen. If it's docked, it floats first. Press F11 again to leave full screen. Esc leaves full screen first; press Esc when it's not full screen to hide the pane. The arrow at the top left works the same way as Esc.
 
@@ -706,6 +710,7 @@ With the stage view in focus, F11 switches its window to full screen. If it's do
 
 - **Scene pads.** Each scene is a big pad. Tap or click one to launch the scene, just like its name at the top of the launcher. It starts when **Launch** says, such as at the next bar. The pads grow and shrink to fit the window. When there are too many to fit, they scroll.
 - **What each pad says.** **Playing** is the scene you hear. **Starting** is a scene you launched that's waiting for its start. **Next** is where the playing scene's **Then** goes. While stopped, **Ready** is the scene Play carries on with. The words are on the pad, so you don't have to tell colors apart.
+- **Empty scenes.** A pad whose scene has nothing to launch is dimmed, says **Empty**, and can't be selected. The arrow keys skip it. It turns on as soon as the scene has a clip in one of its slots, a **Then**, or a performance state to recall.
 - **The scene playing** is in large type at the top, such as **Verse**, with what comes next under it, such as **then Chorus in 3 bars**, and a bar that fills up as it gets closer. See [Let a scene start the next one](#let-a-scene-start-the-next-one).
 - **The chord from the keyboard** shows at the right while you hold one. See [Chords from the keyboard](#chords-from-the-keyboard).
 - **The setlist**, when one is open, is at the top right: the song's place, its name, what comes next, and big **Previous** and **Next** buttons. See [Play a setlist](#play-a-setlist).
@@ -736,7 +741,7 @@ The sequencer hands notes to Windows a moment ahead, so an effect starts at the 
 
 ### Intensity and Variation
 
-Two sliders change the whole song at once, so you can build it up and bring it down with one hand. They're at the right of the stage view, and at the end of the [MIDI Mixer](#the-midi-mixer)'s strips.
+Two sliders change the whole song at once, so you can build it up and bring it down with one hand. They're at the right of the stage view, and in the **Whole sequence** strip at the end of the [MIDI Mixer](#the-midi-mixer)'s strips.
 
 <!-- screenshot needed: the stage view's side panel with Intensity at 120% and Variation at 60% -->
 
@@ -745,6 +750,7 @@ Two sliders change the whole song at once, so you can build it up and bring it d
 - **Intensity** makes notes louder or softer, from 0% to 150%. At 100%, notes play as written. At 50%, they play half as hard. A note never gets so soft that it doesn't play, and never louder than the loudest a note can be.
 - **Variation** makes generators busier or quieter, from 0% to 200%. It changes **How busy** for the chance melody, Evolve and the infinity series, **Density** for Life, and the chance of each Euclidean ring. At 0%, they go almost silent. At 200%, they play about twice as many notes, up to as many as they can.
 - **Which tracks and generators.** Every track follows Intensity until you turn its **I** off in the mixer, or turn off **Follow Intensity** in **Track setup**. Every generator follows Variation until you turn off **Variation** in the generator's header. Turn Intensity off for a drum track that should stay steady, for example.
+- **In the mixer.** Intensity and Variation are faders like a track's volume, with the amount under each and, under that, what it changes: **Tracks with I on** and **Generators with Variation on**. Drag one up or down, or use the mouse wheel.
 - **When you hear it.** Intensity changes notes as they're sent, so you hear it right away. Variation changes the next notes a generator works out. The editor still shows the generator's own settings.
 - **Back to 100%.** Double-click or double-tap a slider. With the keyboard, use the arrow keys, Page Up and Page Down, or Home and End.
 - **Kept with the sequence.** Both are saved with the sequence. Moving them isn't an edit, so Undo doesn't change them.
@@ -765,9 +771,10 @@ Speed up or slow down the whole song while it plays, the way a DJ moves from one
 - **Tempo to…** asks for a new tempo and how many bars to take getting there, from 1 to 64. The change starts at the next bar line, then stays at the new tempo. It keeps going when the loop goes round or you move the playhead. It lasts until you stop, or until you select **Back to song tempo**, which goes back to the song's own tempo at the next bar line.
 - **Write it into the song.** Check this in **Tempo to…** to put the ramp in the **Tempo and meter** track, where it plays every time. That's an edit, so Undo takes it back. While the music is stopped, Tempo to… always writes the ramp, from the next bar line at or after the playhead.
 - **Half tempo** and **Double tempo** play the whole song at half or twice its tempo, from the next beat. The song's own ramps and tempo changes are halved or doubled too. They stay on when you stop, until you turn them off, and they aren't saved with the sequence.
+- **Speed** plays the whole song at any percent of its tempo, from 10% to 400%, in steps of 5%. Select the **Speed** button beside **Tap** to open a slider, with **Slower**, **Faster** and **Normal speed** under it. Half tempo and Double tempo are the 50% and 200% speeds, so they and the slider move together. A new speed starts at the next beat. The song's saved tempo doesn't change, and the speed isn't saved or undone. It stays on when you stop or open the next song in a setlist, until you set it back to normal. **Play slower**, **Play faster** and **Play at normal speed** are in **Keyboard shortcuts**, with no key yet, and each step is 5%. A tempo can't go below 10 or above 999 BPM, so a very fast song at 400%, or a very slow song at 10%, plays at that limit instead.
 - **Not the same as Half time.** The **Half time** performance effect slows only the tracks with **T** on, only while you hold it, and the tempo stays the same. **Half tempo** slows the whole song, and the clock with it.
-- **What the display shows.** The tempo display shows the tempo you hear. Beside the meter, **×½** or **×2** means Half tempo or Double tempo is on, **→ 140** means the tempo is on its way to 140, and **Live** means your own tempo is playing instead of the song's.
-- **Devices follow.** Devices that follow the sequencer's clock speed up and slow down with it, and get the MIDI 2.0 tempo message if you turned that on. Time code keeps counting the time on the wall, so it doesn't jump.
+- **What the display shows.** The tempo display shows the tempo you hear. Beside the meter, **×½** or **×2** means Half tempo or Double tempo is on, **75%** or another percent means a speed is on, **→ 140** means the tempo is on its way to 140, and **Live** means your own tempo is playing instead of the song's.
+- **Devices follow.** Devices that follow the sequencer's clock speed up and slow down with it, and get the MIDI 2.0 tempo message if you turned that on. Time code keeps counting the time on the wall, so it doesn't jump. While the sequence follows another device's clock, that clock sets the tempo, so the speed and these buttons do nothing.
 - **Scenes and effects keep up.** A scene's **Then** still counts bars, and performance effects still start on the beat, at the new tempo.
 - **Record performance** records the tempo as you heard it.
 - **Notes never hang.** A note that's already playing when the tempo changes still ends.
@@ -781,7 +788,7 @@ A setlist is your songs for a gig, in the order you play them. Each song is a se
 
 <!-- screenshot needed: the setlist bar at the right of the transport showing "2/7 · Midnight drive", and the stage view's Setlist card at the top of the side panel -->
 
-- **Make one.** Select the **File** button on the transport, then **Setlist…**. Select **Add sequences…** to pick one or more `.midisequence` files, or **Add this sequence** for the one that's open. Use the arrows to change the order, and **×** to take a song off. Give the setlist a name and select **Save**.
+- **Make one.** Select **File**, then **Setlist…**. Select **Add sequences…** to pick one or more `.midisequence` files, or **Add this sequence** for the one that's open. Use the arrows to change the order, and **×** to take a song off. Give the setlist a name and select **Save**.
 - **Open one.** In the same window, select **Open…**, or pick one from **Recent**. Opening a setlist doesn't open a song. If the sequence that's open is in the setlist, that's where you are. Otherwise, **Next** opens the first song.
 - **Transpose** is how far the song starts moved, in semitones, as if you pressed that key on the [transpose keyboard](#live-transpose). It moves the tracks that have **T** on, while live transpose is on for the song. After each Stop, the song goes back to this amount instead of no transpose. You can still press a key to change it.
 - **Tempo** is the tempo the song starts at. Leave it empty for the song's own tempo. If the song speeds up or slows down later, those changes keep their shape. It's a live tempo, not an edit: the sequence file doesn't change, and Undo doesn't see it.
@@ -931,13 +938,15 @@ The row itself doesn't change, and neither does **Play chords**, which still pla
 
 ## Studio setup
 
-Some devices need more than notes. A drum machine or an arpeggiator can follow the sequence's MIDI clock, and some devices start and stop with it. **Studio setup** lists every device and group the sequence plays to or records from, so you can choose that after you've made your tracks, instead of before. Open it from the **Studio** menu, by selecting the number of devices in the status bar, or from **Clock and sync**.
+Some devices need more than notes. A drum machine or an arpeggiator can follow the sequence's MIDI clock, and some devices start and stop with it. **Studio setup** lists every device and group the sequence plays to or records from, so you can choose that after you've made your tracks, instead of before. It's a page in Settings, under **MIDI and studio** &rsaquo; **Studio setup**. The **Studio** menu, the number of devices in the status bar, and the button in **Clock and sync** all open Settings at that page, or bring it forward if it's already open.
+
+Each choice takes effect as soon as you make it. There's no OK or Cancel. The page keeps itself up to date while it's open: when a device is plugged in or removed, or a track starts or stops using one, the table changes to match.
 
 For each device and group, choose whether the sequencer uses it. A group that only sends, such as a keyboard's, has only **Record from**. One that only receives, such as a synth's, has only **Play to**.
 
 - **Play to** sends the group its notes and anything else it gets. Turn it off, and the sequencer sends nothing to that group, not even the clock. A device the sequencer uses for nothing else isn't even opened.
 - **Record from** listens to what the group sends. Turn it off, and the sequencer ignores that group, including its clock.
-- **Transpose source** shows on the row of the keyboard that sets [live transpose](#live-transpose): its channel, and the key that means no transpose (**Root C3**), or **Chords** when its keys [play chords](#chords-from-the-keyboard). Select the button beside it to open **Set transpose source…**. Studio setup keeps what you chose and opens again when you're done. The keyboard gets a row of its own when no track uses it. A keyboard set to any group gets a row for each group it sends on. Studio setup is wider for this column. In a narrow window, the table scrolls sideways.
+- **Transpose source** shows on the row of the keyboard that sets [live transpose](#live-transpose): its channel, and the key that means no transpose (**Root C3**), or **Chords** when its keys [play chords](#chords-from-the-keyboard). Select the button beside it to open **Set transpose source…** over Settings. When you're done, the row shows what you chose. The keyboard gets a row of its own when no track uses it. A keyboard set to any group gets a row for each group it sends on. Studio setup is wider for this column. In a narrow window, the table scrolls sideways.
 
 <!-- screenshot needed: Studio setup with the Transpose source column, showing "Ch 1" and "Root C3" on a keyboard's row -->
 
@@ -963,9 +972,11 @@ Windows MIDI Keyboard is different. When it opens on a device, it asks the devic
 
 ## Clock, sync and remote control
 
-**Clock and sync…** opens from the **Studio** menu or the clock button next to the tempo. It can follow another device's MIDI clock instead of the sequence's own tempo, and send MIDI Time Code for video and lighting gear. What each device gets of the sequence's own clock is chosen in **Studio setup**.
+**Clock and sync** is a page in Settings, under **MIDI and studio** &rsaquo; **Clock and sync**. **Clock and sync…** on the **Studio** menu and the clock button next to the tempo open Settings at that page. It can follow another device's MIDI clock instead of the sequence's own tempo, and send MIDI Time Code for video and lighting gear. What each device gets of the sequence's own clock is chosen in **Studio setup**.
 
-**Stop at the end of the song** is in **Clock and sync** too. It's off at first, so playback keeps going past the last clip, as it always has. Turn it on and playback stops where the last clip ends, and the playhead waits there. When the loop is on, playback goes round the loop instead. A clip you started from the launcher, recording, or following another device's clock keeps playing.
+Each choice takes effect as soon as you make it. A time code start you type is kept when you press Enter or move to another control. If a choice can't work yet, such as following another device without picking one, the page says so under it and keeps what was there before until you fix it.
+
+**Stop at the end of the song** is in **Clock and sync** too. It's off at first, so playback keeps going past the last clip, as it always has. Turn it on and playback stops where the last clip ends, and the playhead waits there. When the playhead is at the end, or past it, and you press Play, playback starts again from the beginning, so it doesn't run on past the end. With the setting off, Play always starts from the playhead, even past the end. When the loop is on, playback goes round the loop instead. A clip you started from the launcher, recording, or following another device's clock keeps playing. While you follow another device's clock, Play leaves the playhead where it is, because that device starts playback.
 
 **Remote control…** on the **Sequence** menu makes a MIDI endpoint for the sequencer, called **MIDI Sequencer**. A controller, another app, or a MIDI Glass layout can send to it to play, stop, launch clips and scenes, mute, solo or arm tracks, mute or solo a track only while a button is held, turn live transpose on or off for a track or the whole sequence, freeze a track's generators, hold the [performance effects](#performance-effects), set [Intensity and Variation](#intensity-and-variation), and step through a [setlist](#play-a-setlist). The sequencer sends back what's playing, so a surface can light up. That dialog can also make a [Windows MIDI Glass]({{ site.baseurl }}/tools/midiglass/) layout for the sequence.
 
@@ -1107,8 +1118,8 @@ Keys without Ctrl, such as Space, Num * or Delete, don't work while you're typin
 | --- | --- | --- |
 | Space | Play, or stop if it's playing | Everywhere but a step you picked with the arrow keys in the pattern editor |
 | Num 0 | Stop. Press it again to go back to the start | Everywhere |
-| Home | Move the playhead to the start of the song | Everywhere but a list, a slider or the bar under the timeline |
-| End | Move the playhead to the end of the song, where the last clip stops | Everywhere but a list, a slider or the bar under the timeline |
+| Home or Ctrl+Home | Move the playhead to the start of the song | Everywhere but a list, a slider or the bar under the timeline |
+| End or Ctrl+End | Move the playhead to the end of the song, where the last clip stops | Everywhere but a list, a slider or the bar under the timeline |
 | Num - or Num + | Move the playhead to the bar line before or after it | Everywhere |
 | Num / | Turn the loop on or off | Everywhere |
 | Num * | Turn recording on or off | Everywhere |

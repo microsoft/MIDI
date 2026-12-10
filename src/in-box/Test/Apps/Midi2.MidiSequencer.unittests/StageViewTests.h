@@ -23,4 +23,6 @@ public:
     TEST_METHOD(TooManyPadsScrollAtTheSmallestSize);
     TEST_METHOD(ASceneWaitingToStartLeavesTheOneBeforeItPlaying);
     TEST_METHOD(ArrowKeysStopAtTheEdgesAndReachAShortLastRow);
+    TEST_METHOD(ArrowKeysGoPastPadsThatAreOff);
+    TEST_METHOD(OnlyScenesWithSomethingToLaunchHavePadsOn);
 };

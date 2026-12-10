@@ -394,3 +394,46 @@ void SequencerLayoutTests::FloatingFromMainKeepsOtherPanesAndRejectsMissingOnes(
     VERIFY_ARE_EQUAL(size_t{ 2 }, layout.Windows().size());
     VERIFY_IS_TRUE(layout.IsTidy());
 }
+
+void SequencerLayoutTests::AClosedFloatingArrangementComesBackInTheMainWindow()
+{
+    auto layout = MakeDefaultSequencerLayout(false);
+    auto const main = layout.MainWindow()->id;
+    docking::Placement placement{ { 100, 50, 900, 600 }, L"Main monitor", { 0, 0, 1920, 1080 }, 96, false };
+    auto const floating = layout.Float(L"pane.arrangement", placement);
+    VERIFY_ARE_NOT_EQUAL(docking::NoWindow, floating);
+    VERIFY_IS_TRUE(layout.CloseWindow(floating));
+    VERIFY_IS_FALSE(layout.Contains(L"pane.arrangement"));
+    VERIFY_IS_TRUE(layout.closedHints.at(L"pane.arrangement").floating.has_value());
+
+    VERIFY_IS_TRUE(RestoreRequiredSequencerPanes(layout) == std::vector<docking::PaneId>{ L"pane.arrangement" });
+    VERIFY_ARE_EQUAL(size_t{ 1 }, layout.Windows().size());
+    VERIFY_ARE_EQUAL(main, layout.Find(L"pane.arrangement")->window);
+    VERIFY_IS_FALSE(layout.closedHints.contains(L"pane.arrangement"));
+    auto const& root = *layout.MainWindow()->root;
+    VERIFY_ARE_EQUAL(size_t{ 3 }, root.children.size());
+    VERIFY_IS_TRUE(root.children[0]->panes == std::vector<docking::PaneId>{ L"bar.toolbar" });
+    VERIFY_IS_TRUE(root.children[1]->panes == std::vector<docking::PaneId>{ L"pane.arrangement" });
+    // About the space the default layout gives it, not half of the toolbar's.
+    VERIFY_IS_TRUE(root.weights[1] > root.weights[2] * 0.8);
+    VERIFY_IS_TRUE(layout.IsTidy());
+
+    auto const panes = layout.AllPanes();
+    VERIFY_IS_TRUE(RestoreRequiredSequencerPanes(layout).empty());
+    VERIFY_IS_TRUE(layout.AllPanes() == panes);
+}
+
+void SequencerLayoutTests::AMissingToolbarAndArrangementComeBackInOrder()
+{
+    docking::Layout layout{};
+    layout.SetMainRoot(docking::Layout::MakeGroup({ L"pane.clipEditorSlot:default", L"pane.mixer" }));
+    VERIFY_IS_TRUE((RestoreRequiredSequencerPanes(layout) == std::vector<docking::PaneId>{ L"bar.toolbar", L"pane.arrangement" }));
+    auto const& root = *layout.MainWindow()->root;
+    VERIFY_IS_FALSE(root.isGroup);
+    VERIFY_ARE_EQUAL(size_t{ 3 }, root.children.size());
+    VERIFY_IS_TRUE(root.children[0]->panes == std::vector<docking::PaneId>{ L"bar.toolbar" });
+    VERIFY_IS_TRUE(root.children[1]->panes == std::vector<docking::PaneId>{ L"pane.arrangement" });
+    VERIFY_IS_TRUE(root.children[2]->panes == (std::vector<docking::PaneId>{ L"pane.clipEditorSlot:default", L"pane.mixer" }));
+    VERIFY_IS_TRUE(root.weights[1] > root.weights[2] * 0.8);
+    VERIFY_IS_TRUE(layout.IsTidy());
+}

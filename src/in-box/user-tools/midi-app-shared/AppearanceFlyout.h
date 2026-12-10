@@ -11,6 +11,8 @@
 
 namespace midiapp
 {
+    winrt::Microsoft::UI::Xaml::Controls::Button MakeWindowColorEyedropper(_In_ std::function<void(uint32_t)> picked);
+
     // Captions come from the calling app's own resources, so each tool stays localizable
     // through the normal pipeline rather than the shared code carrying strings of its own.
     struct AppearanceStrings

@@ -206,4 +206,60 @@ namespace winrt::midisequencer::implementation
         MIDIAPP_CATCH_AND_LOG(L"Unable to float a shell pane.")
         return PaneOperationFailed();
     }
+
+    // The toolbar and the arrangement can't be closed, but closing a floating window takes every pane
+    // in it. The layout can't change while a transition finishes, so they come back just after, in
+    // the main window. Each transition checks again, so one that was refused is tried after the next.
+    void MainWindow::QueueRequiredShellPanes() noexcept
+    {
+        try
+        {
+            auto const manager = m_dockManager.get();
+            if (m_closing || !manager || m_requiredShellPanesQueued) { return; }
+            auto const& layout = manager->Current();
+            if (layout.Contains(L"bar.toolbar") && layout.Contains(L"pane.arrangement")) { return; }
+            m_requiredShellPanesQueued = true;
+            auto const queued = DispatcherQueue().TryEnqueue(winrt::Microsoft::UI::Dispatching::DispatcherQueuePriority::Low,
+                [weak = get_weak(), expected = std::weak_ptr{ m_dockManager }]() noexcept
+                {
+                    auto const window = weak.get();
+                    if (!window) { return; }
+                    window->m_requiredShellPanesQueued = false;
+                    if (!window->m_closing && window->IsShellManager(expected)) { window->RestoreRequiredShellPanes(); }
+                });
+            if (!queued)
+            {
+                m_requiredShellPanesQueued = false;
+                MIDIAPP_LOG_WARNING(L"The dispatcher refused to queue the return of the toolbar or the arrangement.");
+            }
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to queue the return of the toolbar or the arrangement.")
+    }
+
+    void MainWindow::RestoreRequiredShellPanes() noexcept
+    {
+        try
+        {
+            auto const owner = get_strong();
+            auto const manager = m_dockManager.get();
+            if (m_closing || !manager) { return; }
+            std::wstring missing{};
+            for (std::wstring const pane : { L"bar.toolbar", L"pane.arrangement" })
+            {
+                if (!manager->Current().Contains(pane)) { missing = pane; }
+            }
+            if (missing.empty()) { return; }
+            ShellTransitionOperation operation{ *this };
+            auto const restored = manager->ChangeLayout([](docking::Layout& layout)
+            {
+                return !seq::RestoreRequiredSequencerPanes(layout).empty();
+            }, docking::ui::text::Format(L"PaneOpened", { manager->PaneTitle(missing) }));
+            if (m_closing || manager != m_dockManager.get()) { return; }
+            if (!restored || !m_shellTransitionResult.IsDone())
+            {
+                MIDIAPP_LOG_WARNING(L"The toolbar or the arrangement could not come back yet. The next pane change tries again.");
+            }
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to put the toolbar or the arrangement back in the main window.")
+    }
 }

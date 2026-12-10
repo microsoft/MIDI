@@ -44,19 +44,38 @@ namespace midisequencer
     }
 
     _Use_decl_annotations_
+    TempoScale MakeTempoScale(int32_t percent) noexcept
+    {
+        return TempoScale{ std::clamp(percent, MinimumTempoScalePercent, MaximumTempoScalePercent) };
+    }
+
+    _Use_decl_annotations_
+    TempoScale SteppedTempoScale(TempoScale from, int32_t steps) noexcept
+    {
+        auto const step = TempoScaleStepPercent;
+        auto const percent = MakeTempoScale(from.Percent).Percent;
+
+        if (steps == 0)
+        {
+            return TempoScale{ percent };
+        }
+
+        // Off the steps, the first step lands on the next one in that direction.
+        auto const below = percent / step * step;
+        auto const on = below == percent;
+        auto const first = steps > 0 ? below + step : (on ? below - step : below);
+
+        // Far past the ends is the end, and the arithmetic can't overflow.
+        auto const taken = static_cast<int64_t>(steps > 0 ? steps : -static_cast<int64_t>(steps)) - 1;
+        auto const moved = static_cast<int32_t>(std::min<int64_t>(taken, MaximumTempoScalePercent)) * step;
+
+        return MakeTempoScale(steps > 0 ? first + moved : first - moved);
+    }
+
+    _Use_decl_annotations_
     double TempoScaleFactor(TempoScale scale) noexcept
     {
-        switch (scale)
-        {
-        case TempoScale::Half:
-            return 0.5;
-
-        case TempoScale::Double:
-            return 2.0;
-
-        default:
-            return 1.0;
-        }
+        return static_cast<double>(MakeTempoScale(scale.Percent).Percent) / static_cast<double>(NormalTempoScalePercent);
     }
 
     _Use_decl_annotations_

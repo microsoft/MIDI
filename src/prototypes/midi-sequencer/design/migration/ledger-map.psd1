@@ -66,7 +66,7 @@
         @{ Stem = '^(MainWindowTrack(Color)?|MainWindowPlaybackOffset|MainWindowCounts|SequenceCounts)$'; Family = 'F04'; Owner = 'C'; Pane = 'Arrangement: track headers' }
         @{ Stem = '^MainWindowArrange$';                                    Family = 'F05'; Owner = 'C'; Pane = 'Arrangement'; Names = $true }
         @{ Stem = '^(MainWindow(ArrangeDrag|ClipSelection|ClipEdits|ClipLength|LaunchState)|ArrangeLayout|ArrangeRenderer(Parts)?|ClipSelection|ClipIcons|TimelineView|SequenceMerge)$'; Family = 'F05'; Owner = 'C'; Pane = 'Arrangement' }
-        @{ Stem = '^(MainWindow(TimelineBar|PlayheadPosition|Keyboard|TransportKeys)|TimelineBar(Host)?|TransportSteps)$'; Family = 'F06'; Owner = 'C'; Pane = 'Arrangement: timeline' }
+        @{ Stem = '^(MainWindow(TimelineBar|PlayheadPosition|Keyboard|TransportKeys|TransportSpeed)|TimelineBar(Host)?|TransportSteps)$'; Family = 'F06'; Owner = 'C'; Pane = 'Arrangement: timeline' }
         @{ Stem = '^PlaybackEngine(Effects|Freeze|LiveChords|LiveTempo|SceneThen)$'; Family = 'F20'; Owner = 'F'; Pane = 'Engine' }
         @{ Stem = '^PlaybackEngineKeepNotes$';                              Family = 'F14'; Owner = 'C'; Pane = 'Engine' }
         @{ Stem = '^(MainWindowPlayback|PlaybackEngine)$';                  Family = 'F06'; Owner = 'C'; Pane = 'Toolbar: transport'; Names = $true }
@@ -89,7 +89,7 @@
         @{ Stem = '^(MainWindowTransposeSource|TransposeSource)$';          Family = 'F17'; Owner = 'D'; Pane = 'Settings: MIDI and studio' }
         @{ Stem = '^MainWindowNoteNames$';                                  Family = 'F07'; Owner = 'D'; Pane = 'Settings: Editing and display' }
         @{ Stem = '^(MainWindowStyle|SequencerHostAppearance|AppearanceSettings|AppAppearanceSettings)$'; Family = 'F27'; Owner = 'D'; Pane = 'Settings: Appearance' }
-        @{ Stem = '^SequencerSettings(Catalog|Pages)$';                      Family = 'F27'; Owner = 'D'; Pane = 'Settings' }
+        @{ Stem = '^(SequencerSettings(Catalog|Pages)|MainWindowSettingsStatePages|SettingsStatePage)$'; Family = 'F27'; Owner = 'D'; Pane = 'Settings' }
         @{ Stem = '^SequencerShortcuts$';                                   Family = 'F27'; Owner = 'D'; Pane = 'Settings: Keyboard shortcuts' }
         @{ Stem = '^AppSettings$';                                          Family = 'F27'; Owner = 'D'; Pane = 'Settings' }
 
@@ -272,8 +272,8 @@
         'remote.remoteControl' = 'MainWindow::ShowRemoteControlDialog(root, context, complete) checks the captured song before display, then only closing and the captured host; completion follows dismissal, teardown or failure; the wire map stays unchanged'
         'record.recordPerformance' = 'MainWindow::SetRecordPerformance applies the requested state using the existing performance recorder'
         'provenance.sequenceInfo' = 'MainWindow::ShowSequenceInfo(root, context, complete) checks the captured version before display, then the host and same song; Save keeps background edits as its undo before-state and reports Commit failure without a second UI message'
-        'clock.clock' = 'ApplicationCommandShell::Run(ShowClock) opens the existing ShowClockDialog operation'
-        'studio.setup' = 'ApplicationCommandShell::Run(ShowStudioSetup) opens the captured-root Studio setup operation without requiring a song'
+        'clock.clock' = 'ApplicationCommandShell::Run(ShowClock) maps to ShellCommandHandler::SettingsTab, and OpenShellSettingsTab opens the midi.clock Settings tab (SettingsTabForCommand)'
+        'studio.setup' = 'ApplicationCommandShell::Run(ShowStudioSetup) maps to ShellCommandHandler::SettingsTab, and OpenShellSettingsTab opens the midi.studioSetup Settings tab (SettingsTabForCommand) without requiring a song'
         'app.onlineHelp' = 'ApplicationCommandShell::Run(OnlineHelp) opens the existing public Sequencer tool guide'
         'app.about' = 'ApplicationCommandShell::Run(About) opens application information, separate from sequence information'
         'settings.set' = 'RunSettingsCommand coerces the catalog value, calls ApplySequencerSetting and notifies the Settings store only on Done'
@@ -286,6 +286,9 @@
         'transport.goToSongEnd' = 'MainWindow::GoToSongEnd uses the existing song-end calculation and GoToTick visibility rule'
         'transport.stepBarBack' = 'MainWindow::StepBar(false) uses the current meter and previous bar calculation'
         'transport.stepBarForward' = 'MainWindow::StepBar(true) uses the current meter and next bar calculation'
+        'transport.speedSlower' = 'MainWindow::StepPlaybackSpeed(-1) sets the live tempo scale one 5% step lower from the next beat; not saved, no undo step, unavailable while following another clock'
+        'transport.speedFaster' = 'MainWindow::StepPlaybackSpeed(1) sets the live tempo scale one 5% step higher from the next beat; not saved, no undo step, unavailable while following another clock'
+        'transport.speedNormal' = 'MainWindow::SetPlaybackSpeed(TempoScale::Normal) returns the live tempo scale to normal from the next beat; not saved, no undo step, unavailable while following another clock'
         'tempo.loop' = 'MainWindow::SetLoop applies the requested or toggled state through ApplyEngineSettings and refreshes the arrangement without song history'
         'tempo.tapTempo' = 'MainWindow::TapTempoNow reports timer acceptance; the existing FinishTapTempo commits the completed tempo change'
         'transport.positionDisplay' = 'MainWindow::ShowPositionEntry(root, context, complete) validates the captured host and song, parses the current meter and reports the actual dialog outcome'

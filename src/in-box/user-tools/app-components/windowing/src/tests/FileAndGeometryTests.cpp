@@ -8,6 +8,7 @@
 // Tests for drag geometry, fitting windows onto monitors, layout files, and the layout store.
 
 #include "pch.h"
+#include "../../../screen-color/ScreenPick.h"
 
 #include "DockLayout.h"
 #include "Geometry.h"
@@ -299,6 +300,76 @@ public:
         VERIFY_IS_TRUE(*back->FindNode(back->Find(L"assets")->group)->ActivePane() == L"assets");
         VERIFY_ARE_EQUAL(size_t{ 1 }, back->outside.size());
         VERIFY_IS_TRUE(back->outside[0] == layout.outside[0]);
+    }
+
+    TEST_METHOD(ScreenColorUsesTheClickedPixelLeftAndAboveThePrimaryMonitor)
+    {
+        wil::unique_hdc dc{ CreateCompatibleDC(nullptr) };
+        VERIFY_IS_TRUE(static_cast<bool>(dc));
+        BITMAPINFO info{};
+        info.bmiHeader = { sizeof(BITMAPINFOHEADER), 2, -1, 1, 32, BI_RGB };
+        void* bits{};
+        wil::unique_hbitmap bitmap{ CreateDIBSection(dc.get(), &info, DIB_RGB_COLORS, &bits, nullptr, 0) };
+        VERIFY_IS_TRUE(static_cast<bool>(bitmap));
+        auto previous = SelectObject(dc.get(), bitmap.get());
+        auto deselect = wil::scope_exit([&] { SelectObject(dc.get(), previous); });
+        auto pixels = static_cast<uint32_t*>(bits);
+        pixels[0] = 0x00123456;
+        pixels[1] = 0x00F3C280;
+        VERIFY_IS_TRUE(SetViewportOrgEx(dc.get(), 1600, 900, nullptr) != FALSE);
+        VERIFY_IS_TRUE(screencolor::detail::ReadPixel(dc.get(), static_cast<DWORD>(MAKELONG(-1599, -900))) == 0xFFF3C280u);
+        VERIFY_IS_FALSE(screencolor::detail::ReadPixel(dc.get(), static_cast<DWORD>(MAKELONG(-1601, -900))).has_value());
+    }
+
+    TEST_METHOD(ScreenColorSelectionRequiresAnUncanceledClick)
+    {
+        screencolor::detail::ScreenPickGesture pick;
+        pick.Start();
+        VERIFY_IS_FALSE(pick.Release());
+        pick.Press();
+        pick.Cancel();
+        VERIFY_IS_FALSE(pick.Release());
+        pick.Start();
+        pick.Press();
+        VERIFY_IS_TRUE(pick.Release());
+        VERIFY_IS_FALSE(pick.Release());
+    }
+
+    TEST_METHOD(SingleFloatingTabFillFollowsTheWindowNotItsBounds)
+    {
+        Layout layout;
+        layout.SetMainRoot(Layout::MakeGroup({ L"tracks" }));
+        auto id = layout.AddFloatingWindow(Layout::MakeGroup({ L"stage" }), {});
+        auto host = layout.Window(id);
+        VERIFY_IS_TRUE(layout.FilledPane(*host, false).empty());
+        VERIFY_IS_TRUE(layout.FilledPane(*layout.MainWindow(), true).empty());
+        VERIFY_IS_TRUE(layout.FilledPane(*host, true) == L"stage");
+        VERIFY_IS_TRUE(layout.Dock(L"tracks", host->root->id, Side::Right));
+        VERIFY_IS_TRUE(layout.FilledPane(*host, true).empty());
+        VERIFY_IS_TRUE(layout.Close(L"tracks"));
+        VERIFY_IS_TRUE(layout.FilledPane(*host, true) == L"stage");
+        VERIFY_IS_TRUE(layout.Unfill(id, true));
+
+        auto loaded = FromJson(ToJson(layout));
+        VERIFY_IS_TRUE(loaded.has_value());
+        id = loaded->Find(L"stage")->window;
+        VERIFY_IS_TRUE(loaded->FilledPane(*loaded->Window(id), true).empty());
+        VERIFY_IS_TRUE(loaded->CloseWindow(id));
+        auto reopened = FromJson(ToJson(*loaded));
+        VERIFY_IS_TRUE(reopened.has_value());
+        VERIFY_IS_TRUE(reopened->Open(L"stage"));
+        host = reopened->Window(reopened->Find(L"stage")->window);
+        VERIFY_IS_TRUE(reopened->FilledPane(*host, true).empty());
+        VERIFY_IS_TRUE(reopened->Open(L"tracks"));
+        VERIFY_IS_TRUE(reopened->Dock(L"stage", reopened->Find(L"tracks")->group, Side::Center));
+        id = reopened->Float(L"stage", {});
+        host = reopened->Window(id);
+        VERIFY_IS_TRUE(host != nullptr && reopened->FilledPane(*host, true).empty());
+        VERIFY_IS_TRUE(reopened->Fill(L"stage", true));
+        VERIFY_IS_TRUE(reopened->FilledPane(*host, true) == L"stage");
+        VERIFY_IS_TRUE(reopened->AddTab(L"mixer", host->root->id));
+        VERIFY_IS_TRUE(reopened->FilledPane(*host, true).empty());
+        VERIFY_IS_FALSE(host->placement.maximized);
     }
 
     TEST_METHOD(RoundTripKeepsCollapsedGroups)

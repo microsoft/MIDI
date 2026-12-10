@@ -144,6 +144,7 @@
     <ClInclude Include="HostileFileTests.h" />
     <ClInclude Include="ArpeggiatorTests.h" />
     <ClInclude Include="StudioSetupTests.h" />
+    <ClInclude Include="ClockSyncTests.h" />
     <ClInclude Include="RecentSequencesTests.h" />
     <ClInclude Include="TrackSoundTests.h" />
     <ClInclude Include="PatternTemplatesTests.h" />
@@ -247,6 +248,7 @@
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\GlassLayoutWriter.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\ArrangeLayout.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\StudioSetup.h" />
+    <ClInclude Include="..\..\..\user-tools\midi-sequencer\ClockSync.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\RecentSequences.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\Setlist.h" />
     <ClInclude Include="..\..\..\user-tools\midi-sequencer\TrackSound.h" />
@@ -320,6 +322,7 @@
     <ClCompile Include="HostileFileTests.cpp" />
     <ClCompile Include="ArpeggiatorTests.cpp" />
     <ClCompile Include="StudioSetupTests.cpp" />
+    <ClCompile Include="ClockSyncTests.cpp" />
     <ClCompile Include="RecentSequencesTests.cpp" />
     <ClCompile Include="TrackSoundTests.cpp" />
     <ClCompile Include="PatternTemplatesTests.cpp" />
@@ -468,6 +471,7 @@
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\ArrangeLayout.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\SampleSequence.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\StudioSetup.cpp" />
+    <ClCompile Include="..\..\..\user-tools\midi-sequencer\ClockSync.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\RecentSequences.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\TimelineView.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\RollView.cpp" />

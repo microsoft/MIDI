@@ -286,6 +286,66 @@ void SequenceModelTests::GridStepsMoveThePlayhead()
     VERIFY_ARE_EQUAL(int64_t{ 3360 }, StepTick(meter, 3400, 0, false));
 }
 
+void SequenceModelTests::PlayStartsAtThePlayheadUnlessItWouldRunPastTheEnd()
+{
+    // A 4-bar clip, as in #1390.
+    PlayStartContext on{};
+    on.SongEnd = Bar * 4;
+    on.StopAtEnd = true;
+    auto off = on;
+    off.StopAtEnd = false;
+
+    // Before the end, exactly at it and past it, with the setting off: from the playhead, always.
+    VERIFY_ARE_EQUAL(Bar * 3, PlayStartTick(Bar * 3, off));
+    VERIFY_ARE_EQUAL(Bar * 4, PlayStartTick(Bar * 4, off));
+    VERIFY_ARE_EQUAL(Bar * 4 + 97, PlayStartTick(Bar * 4 + 97, off));
+
+    // With it on, before the end still starts at the playhead, one tick before included.
+    VERIFY_ARE_EQUAL(int64_t{ 0 }, PlayStartTick(0, on));
+    VERIFY_ARE_EQUAL(Bar * 3, PlayStartTick(Bar * 3, on));
+    VERIFY_ARE_EQUAL(Bar * 4 - 1, PlayStartTick(Bar * 4 - 1, on));
+
+    // At the end or past it, it starts over, so playback doesn't run on past the end.
+    VERIFY_ARE_EQUAL(int64_t{ 0 }, PlayStartTick(Bar * 4, on));
+    VERIFY_ARE_EQUAL(int64_t{ 0 }, PlayStartTick(Bar * 4 + 97, on));
+    VERIFY_ARE_EQUAL(int64_t{ 0 }, PlayStartTick(Bar * 40, on));
+
+    // Following another clock, Play is refused, so the playhead stays wherever it is.
+    auto following = on;
+    following.Following = true;
+    VERIFY_ARE_EQUAL(Bar * 4, PlayStartTick(Bar * 4, following));
+    VERIFY_ARE_EQUAL(Bar * 4 + 97, PlayStartTick(Bar * 4 + 97, following));
+    VERIFY_ARE_EQUAL(Bar * 3, PlayStartTick(Bar * 3, following));
+    following.StopAtEnd = false;
+    VERIFY_ARE_EQUAL(Bar * 4 + 97, PlayStartTick(Bar * 4 + 97, following));
+
+    // A song with no clips has no end to stop at, and a negative playhead is the start.
+    auto empty = on;
+    empty.SongEnd = 0;
+    VERIFY_ARE_EQUAL(int64_t{ 500 }, PlayStartTick(500, empty));
+    VERIFY_ARE_EQUAL(int64_t{ 0 }, PlayStartTick(-10, on));
+
+    // A launched clip plays on whatever the end is, so nothing restarts.
+    auto launched = on;
+    launched.ClipsLaunched = true;
+    VERIFY_ARE_EQUAL(Bar * 4 + 97, PlayStartTick(Bar * 4 + 97, launched));
+
+    // A loop going round keeps the playhead; past the loop's end, the end of the song rules again.
+    auto looping = on;
+    looping.LoopOn = true;
+    looping.LoopStart = Bar * 3;
+    looping.LoopEnd = Bar * 5;
+    VERIFY_ARE_EQUAL(Bar * 4 + 97, PlayStartTick(Bar * 4 + 97, looping));
+    VERIFY_ARE_EQUAL(int64_t{ 0 }, PlayStartTick(Bar * 5, looping));
+    looping.LoopOn = false;
+    VERIFY_ARE_EQUAL(int64_t{ 0 }, PlayStartTick(Bar * 4 + 97, looping));
+
+    // An empty loop isn't one.
+    looping.LoopOn = true;
+    looping.LoopEnd = looping.LoopStart;
+    VERIFY_ARE_EQUAL(int64_t{ 0 }, PlayStartTick(Bar * 4 + 97, looping));
+}
+
 void SequenceModelTests::TypedPositionsFollowTheMeter()
 {
     // Two bars of 4/4, then 3/8.

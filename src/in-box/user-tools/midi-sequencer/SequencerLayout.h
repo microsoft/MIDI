@@ -11,6 +11,7 @@
 #include "..\app-components\windowing\src\model\DockLayout.h"
 
 #include <string_view>
+#include <vector>
 
 namespace midisequencer
 {
@@ -18,6 +19,12 @@ namespace midisequencer
 
     docking::Layout MakeDefaultSequencerLayout(_In_ bool showMixer);
     bool PlaceFixedSequencerPane(_Inout_ docking::Layout& layout, _In_ docking::PaneId const& pane);
+
+    // The toolbar and the arrangement can't be closed, but closing a floating window takes every
+    // pane in it, and a layout saved after that doesn't have them. This puts each one that's
+    // missing back where it starts, in the main window. Their closed hints go first, so a closed
+    // floating window doesn't come back just to hold one. Returns the panes it put back, in order.
+    std::vector<docking::PaneId> RestoreRequiredSequencerPanes(_Inout_ docking::Layout& layout);
 
     // Named and last-used layouts keep one empty editor slot per group, not song-specific tabs.
     // Use this before saving and before registering panes from a loaded layout.

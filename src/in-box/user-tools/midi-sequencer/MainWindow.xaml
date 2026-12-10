@@ -554,96 +554,17 @@
 
             <StackPanel x:Name="TransportLeft" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
 
-                <!-- Not in the comps: the comps have no place for file commands, so they're here. -->
-                <Button x:Name="FileMenuButton"
-                        x:Uid="FileMenuButton"
-                        Style="{StaticResource TransportButtonStyle}"
-                        Content="&#xE700;">
-                    <Button.Flyout>
-                        <MenuFlyout x:Name="FileMenu">
-                            <MenuFlyoutItem x:Uid="MenuNew" Click="OnNewClick">
-                                <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE710;" /></MenuFlyoutItem.Icon>
-                                <MenuFlyoutItem.KeyboardAccelerators><KeyboardAccelerator Modifiers="Control" Key="N" /></MenuFlyoutItem.KeyboardAccelerators>
-                            </MenuFlyoutItem>
-                            <MenuFlyoutItem x:Uid="MenuOpen" Click="OnOpenClick">
-                                <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE8E5;" /></MenuFlyoutItem.Icon>
-                                <MenuFlyoutItem.KeyboardAccelerators><KeyboardAccelerator Modifiers="Control" Key="O" /></MenuFlyoutItem.KeyboardAccelerators>
-                            </MenuFlyoutItem>
-                            <MenuFlyoutItem x:Uid="MenuOpenRecent" Click="OnOpenRecentClick">
-                                <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE81C;" /></MenuFlyoutItem.Icon>
-                                <MenuFlyoutItem.KeyboardAccelerators><KeyboardAccelerator Modifiers="Control,Shift" Key="O" /></MenuFlyoutItem.KeyboardAccelerators>
-                            </MenuFlyoutItem>
-                            <MenuFlyoutItem x:Uid="MenuSetlist" Click="OnSetlistMenuClick">
-                                <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE90B;" /></MenuFlyoutItem.Icon>
-                            </MenuFlyoutItem>
-                            <MenuFlyoutItem x:Uid="MenuSave" Click="OnSaveClick">
-                                <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE74E;" /></MenuFlyoutItem.Icon>
-                                <MenuFlyoutItem.KeyboardAccelerators><KeyboardAccelerator Modifiers="Control" Key="S" /></MenuFlyoutItem.KeyboardAccelerators>
-                            </MenuFlyoutItem>
-                            <MenuFlyoutItem x:Uid="MenuSaveAs" Click="OnSaveAsClick">
-                                <MenuFlyoutItem.KeyboardAccelerators><KeyboardAccelerator Modifiers="Control,Shift" Key="S" /></MenuFlyoutItem.KeyboardAccelerators>
-                            </MenuFlyoutItem>
-                            <MenuFlyoutSeparator />
-                            <MenuFlyoutItem x:Uid="MenuOpenSample" Click="OnOpenSampleClick">
-                                <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE8D6;" /></MenuFlyoutItem.Icon>
-                            </MenuFlyoutItem>
-                            <MenuFlyoutSeparator />
-                            <MenuFlyoutSubItem x:Uid="MenuImport">
-                                <MenuFlyoutItem x:Uid="MenuImportStandardMidiFile" Click="OnImportStandardMidiFileClick" />
-                                <MenuFlyoutItem x:Uid="MenuImportClipFile" Click="OnImportClipFileClick" />
-                                <MenuFlyoutItem x:Uid="MenuImportDawProject" Click="OnImportDawProjectClick" />
-                                <MenuFlyoutItem x:Uid="MenuImportMusicXml" Click="OnImportMusicXmlClick" />
-                                <MenuFlyoutItem x:Uid="MenuImportCapture" Click="OnImportCaptureClick" />
-                                <MenuFlyoutItem x:Uid="MenuImportPaste" Click="OnImportPasteClick" />
-                            </MenuFlyoutSubItem>
-                            <MenuFlyoutSubItem x:Uid="MenuExport">
-                                <MenuFlyoutItem x:Uid="MenuExportClipFiles" Click="OnExportClipFilesClick" />
-                                <MenuFlyoutItem x:Uid="MenuExportStandardMidiFile" Click="OnExportStandardMidiFileClick" />
-                                <MenuFlyoutItem x:Uid="MenuExportDawProject" Click="OnExportDawProjectClick" />
-                                <MenuFlyoutItem x:Uid="MenuExportMusicXml" Click="OnExportMusicXmlClick" />
-                                <MenuFlyoutItem x:Uid="MenuExportLyrics" Click="OnExportLyricsClick" />
-                            </MenuFlyoutSubItem>
-                            <ToggleMenuFlyoutItem x:Name="MenuRecordPerformanceItem" x:Uid="MenuRecordPerformance" Click="OnRecordPerformanceMenuClick" />
-                            <MenuFlyoutItem x:Uid="MenuPerformanceSettings" Click="OnPerformanceSettingsClick" />
-                            <MenuFlyoutItem x:Uid="MenuLyrics" Click="OnLyricsClick">
-                                <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE8BD;" /></MenuFlyoutItem.Icon>
-                            </MenuFlyoutItem>
-                            <MenuFlyoutItem x:Uid="MenuKeyAndChords" Click="OnKeyAndChordsClick">
-                                <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE8D6;" /></MenuFlyoutItem.Icon>
-                            </MenuFlyoutItem>
-                            <MenuFlyoutItem x:Uid="MenuSequenceInfo" Click="OnSequenceInfoClick">
-                                <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE946;" /></MenuFlyoutItem.Icon>
-                            </MenuFlyoutItem>
-                            <MenuFlyoutItem x:Uid="MenuEventList" Click="OnEventListClick">
-                                <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE8FD;" /></MenuFlyoutItem.Icon>
-                                <MenuFlyoutItem.KeyboardAccelerators><KeyboardAccelerator Modifiers="Control" Key="E" /></MenuFlyoutItem.KeyboardAccelerators>
-                            </MenuFlyoutItem>
-                            <MenuFlyoutSeparator />
-                            <MenuFlyoutItem x:Uid="MenuStudioSetup" Click="OnStudioSetupClick">
-                                <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE772;" /></MenuFlyoutItem.Icon>
-                            </MenuFlyoutItem>
-                            <MenuFlyoutItem x:Uid="MenuSetTransposeSourceItem" Click="OnSetTransposeSourceClick">
-                                <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE8CB;" /></MenuFlyoutItem.Icon>
-                            </MenuFlyoutItem>
-                            <MenuFlyoutItem x:Uid="MenuRemoteControl" Click="OnRemoteControlClick">
-                                <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE8AF;" /></MenuFlyoutItem.Icon>
-                            </MenuFlyoutItem>
-                            <MenuFlyoutSeparator />
-                            <!-- The stage view (design section 73). F11 is the window's own shortcut, so it works while the menu is hidden. -->
-                            <MenuFlyoutItem x:Uid="MenuStageView" Click="OnStageViewClick" KeyboardAcceleratorTextOverride="F11">
-                                <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE740;" /></MenuFlyoutItem.Icon>
-                            </MenuFlyoutItem>
-                            <MenuFlyoutSeparator />
-                            <MenuFlyoutItem x:Uid="MenuClose" Click="OnCloseWindowClick" />
-                        </MenuFlyout>
-                    </Button.Flyout>
-                </Button>
-
                 <Button x:Name="GoToStartButton"
                         x:Uid="GoToStartButton"
                         Style="{StaticResource TransportButtonStyle}"
                         Content="&#xE892;"
                         Click="OnGoToStartClick" />
+
+                <Button x:Name="PreviousBarButton"
+                        x:Uid="PreviousBarButton"
+                        Style="{StaticResource TransportButtonStyle}"
+                        Content="&#xEB9E;"
+                        Click="OnPreviousBarClick" />
 
                 <ToggleButton x:Name="PlayButton"
                               x:Uid="PlayButton"
@@ -685,6 +606,18 @@
                         Style="{StaticResource TransportButtonStyle}"
                         Content="&#xE71A;"
                         Click="OnStopClick" />
+
+                <Button x:Name="NextBarButton"
+                        x:Uid="NextBarButton"
+                        Style="{StaticResource TransportButtonStyle}"
+                        Content="&#xEB9D;"
+                        Click="OnNextBarClick" />
+
+                <Button x:Name="GoToEndButton"
+                        x:Uid="GoToEndButton"
+                        Style="{StaticResource TransportButtonStyle}"
+                        Content="&#xE893;"
+                        Click="OnGoToEndClick" />
 
                 <ToggleButton x:Name="RecordButton"
                               x:Uid="RecordButton"
@@ -871,6 +804,14 @@
                         ClickMode="Press"
                         Click="OnTapTempoClick">
                     <TextBlock x:Name="TapTempoText" x:Uid="TapTempoText" MinWidth="36" TextAlignment="Center" />
+                </Button>
+
+                <!-- The playback speed, a percent of the song's tempo. It opens a slider. -->
+                <Button x:Name="SpeedButton" x:Uid="SpeedButton" Style="{StaticResource SmallButtonStyle}" Click="OnSpeedClick">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <FontIcon Glyph="&#xEC4A;" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        <TextBlock x:Name="SpeedButtonText" MinWidth="34" TextAlignment="Right" />
+                    </StackPanel>
                 </Button>
 
                 <Button x:Name="ClockButton" x:Uid="ClockButton" Style="{StaticResource SmallButtonStyle}" Click="OnClockClick">

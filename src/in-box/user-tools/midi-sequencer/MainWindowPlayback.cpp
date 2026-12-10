@@ -334,6 +334,7 @@ namespace winrt::midisequencer::implementation
                     {
                         settingsWindow->RebuildPages(seq::settingsids::DefaultOutputTab);
                     }
+                    strong->CheckSettingsStatePages();
                     strong->UpdateEditorHeader();
                     strong->ForEachClipEditorPane([](auto& pane)
                     {
@@ -2277,7 +2278,7 @@ namespace winrt::midisequencer::implementation
     {
         try
         {
-            ShowClockDialog();
+            ShowClockSettings();
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to show the clock settings.")
     }

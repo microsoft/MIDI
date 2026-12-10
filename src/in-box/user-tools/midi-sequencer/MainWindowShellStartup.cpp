@@ -28,6 +28,8 @@ namespace winrt::midisequencer::implementation
             auto result = RunShellLayoutTransition(initial, warnings, docking::DockTransitionKind::Start);
             if (!result.IsDone()) { return result; }
             RetireLegacyAccelerators();
+            RefreshTransportShortcutTips();
+            UpdateSpeedDisplay();
             m_shellStarted = true;
             UpdateTitle();
             return seq::CommandDone();
@@ -92,6 +94,7 @@ namespace winrt::midisequencer::implementation
         // The library's 520x380 default leaves a floated clip editor no room for its note canvas.
         options.floatWidth = 800;
         options.floatHeight = 560;
+        options.fillSingleFloatingTab = true;
         options.commands = &m_commandRegistry;
         options.defaultLayout = [fallback]() { return fallback; };
         options.attachHostAppearance = [weak = get_weak()](auto const& target)
@@ -106,6 +109,8 @@ namespace winrt::midisequencer::implementation
             THROW_HR_IF(RO_E_CLOSED, !window || window->m_closing);
             return window->CreateShellMenu();
         };
+        // The file and app name stand apart from the menus, on a plate the color of a selected tab.
+        options.mainTitleNamePlate = true;
         options.floatingTitleContent = [weak = get_weak()](docking::DockWindow const& host) -> xaml::UIElement
         {
             auto const window = weak.get();

@@ -112,4 +112,7 @@
   <data name="DefaultFolder" xml:space="preserve"><value>(Default)</value><comment>Placeholder in an empty folder box: the default folder is used.</comment></data>
   <data name="NoFile" xml:space="preserve"><value>(None)</value><comment>Placeholder in an empty file box.</comment></data>
   <data name="Browse" xml:space="preserve"><value>Browse</value><comment>Button next to a file or folder box that opens a dialog to pick one.</comment></data>
+  <data name="AppearanceScreenColor" xml:space="preserve"><value>Pick a screen color</value></data>
+  <data name="AppearanceScreenColorHelp" xml:space="preserve"><value>Click a color anywhere on the screen. Press Esc to cancel.</value></data>
+  <data name="AppearanceScreenColorFailed" xml:space="preserve"><value>Windows could not pick the screen color. Try again or enter the color by hand.</value></data>
 </root>

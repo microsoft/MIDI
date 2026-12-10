@@ -13,6 +13,7 @@
 #pragma once
 
 #include "AppearanceSettings.h"
+#include "AppCommand.h"
 
 #include "SettingsCatalog.h"
 #include "SettingsStore.h"
@@ -42,6 +43,8 @@ namespace midisequencer
         inline constexpr wchar_t KeyAndChordsTab[]{ L"editing.keyAndChords" };
         inline constexpr wchar_t SavingTab[]{ L"files.saving" };
         inline constexpr wchar_t DefaultOutputTab[]{ L"midi.defaultOutput" };
+        inline constexpr wchar_t StudioSetupTab[]{ L"midi.studioSetup" };
+        inline constexpr wchar_t ClockTab[]{ L"midi.clock" };
         inline constexpr wchar_t AssistantTab[]{ L"assistance.assistant" };
 
         // Tab::custom values. The app draws these tabs itself; with no drawing, the window lists
@@ -49,7 +52,16 @@ namespace midisequencer
         inline constexpr wchar_t StylePage[]{ L"sequencer.appearance" };
         inline constexpr wchar_t NoteNamesPage[]{ L"sequencer.noteNames" };
         inline constexpr wchar_t DefaultOutputPage[]{ L"sequencer.defaultOutput" };
+
+        // The main window draws these from its own state: the devices, the sequence, and the PC's
+        // studio and clock choices. They have no rows in the catalog.
+        inline constexpr wchar_t StudioSetupPage[]{ L"sequencer.studioSetup" };
+        inline constexpr wchar_t ClockPage[]{ L"sequencer.clock" };
     }
+
+    // The tab a command opens Settings at: Studio setup and Clock and sync are Settings pages.
+    // nullptr for every other command.
+    wchar_t const* SettingsTabForCommand(_In_ ApplicationCommand operation) noexcept;
 
     // Whether the setting has a row in this catalog.
     bool HasSequencerSettingRow(_In_ AppearanceSetting setting) noexcept;

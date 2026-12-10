@@ -76,11 +76,14 @@ namespace docking::ui
             spoken = text::Format(L"SpokenPinnedOnTop", { spoken });
         }
 
-        if (!w.filled.empty())
+        if (auto const& filled = FilledPane(w); !filled.empty())
         {
-            auto place = m_layout.Find(w.filled);
-            std::wstring what = place ? GroupName(place->group) : PaneTitle(w.filled);
-            title = w.isMain ? text::Format(L"MainTitleFilled", { appTitle, what }) : what;
+            auto place = m_layout.Find(filled);
+            std::wstring what = place ? GroupName(place->group) : PaneTitle(filled);
+            if (!w.filled.empty() || w.name.empty())
+            {
+                title = w.isMain ? text::Format(L"MainTitleFilled", { appTitle, what }) : what;
+            }
             spoken = text::Format(L"SpokenFillsWindow", { spoken, what });
         }
 
@@ -206,7 +209,7 @@ namespace docking::ui
             refreshTabs(*strip);
         }
 
-        if (window->filled == pane)
+        if (FilledPane(*window) == pane)
         {
             if (auto node = m_layout.FindNode(place->group); node && node->panes.size() == 1)
             {

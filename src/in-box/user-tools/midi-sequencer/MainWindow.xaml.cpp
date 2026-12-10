@@ -1227,10 +1227,4 @@ namespace winrt::midisequencer::implementation
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to open a dropped file.")
     }
-
-    _Use_decl_annotations_
-    void MainWindow::OnCloseWindowClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
-    {
-        RequestWindowClose({});
-    }
 }

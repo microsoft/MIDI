@@ -9,15 +9,25 @@
 #include "MainWindow.xaml.h"
 #include "StringResources.h"
 #include "LayoutStore.h"
+#include "DockManager.h"
 
 namespace winrt::midisequencer::implementation
 {
     namespace
     {
+        struct ShellMenuPaneToggle
+        {
+            std::wstring Pane{};
+            // No command of its own: the menu decides whether it's enabled.
+            bool Own{};
+            winrt::weak_ref<controls::ToggleMenuFlyoutItem> Item{};
+        };
+
         struct ShellMenuState
         {
             std::optional<seq::CommandContext> Context{};
             std::vector<std::pair<std::wstring, winrt::weak_ref<controls::MenuFlyoutItemBase>>> Items{};
+            std::vector<ShellMenuPaneToggle> PaneToggles{};
             size_t VisibleMenus{};
             uint64_t VisibilityEpoch{};
         };
@@ -99,6 +109,21 @@ namespace winrt::midisequencer::implementation
                         command.KeyboardAcceleratorTextOverride(hint);
                     }
                 }
+                for (auto const& entry : state->PaneToggles)
+                {
+                    auto const toggle = entry.Item.get();
+                    if (!toggle) { continue; }
+                    auto const ready = window && !window->m_closing && state->Context && window->ShellPanesReady();
+                    if (entry.Own)
+                    {
+                        toggle.IsEnabled(ready);
+                        auto const reason = ready ? winrt::hstring{} :
+                            winrt::hstring{ ::midisequencer::resources::GetString(L"ShellHostUnavailable") };
+                        controls::ToolTipService::SetToolTip(toggle, ready ? nullptr : winrt::box_value(reason));
+                        xaml::Automation::AutomationProperties::SetHelpText(toggle, reason);
+                    }
+                    toggle.IsChecked(ready && window->IsShellPaneOpen(entry.Pane));
+                }
             }
             catch (...)
             {
@@ -108,6 +133,11 @@ namespace winrt::midisequencer::implementation
                 {
                     try { if (auto const item = entry.second.get()) { item.IsEnabled(false); } }
                     MIDIAPP_CATCH_AND_LOG(L"Unable to disable a menu item after a refresh failure.")
+                }
+                for (auto const& entry : state->PaneToggles)
+                {
+                    try { if (auto const item = entry.Item.get()) { item.IsEnabled(false); } }
+                    MIDIAPP_CATCH_AND_LOG(L"Unable to disable a pane menu item after a refresh failure.")
                 }
             }
         };
@@ -198,6 +228,33 @@ namespace winrt::midisequencer::implementation
                 else { items.Append(controls::MenuFlyoutSeparator{}); }
             }
         };
+        // A pane in the View menu is checked while it's open. Choosing it opens it, closes it, or,
+        // for one that can't be closed, brings it forward. One with a command of its own keeps that
+        // command's name, shortcut, enablement and ID; the others are named for the pane.
+        auto const makePaneItem = [weak, state, refresh](std::wstring const& pane, std::wstring const& command,
+            wchar_t const* nameKey) -> controls::MenuFlyoutItemBase
+        {
+            controls::ToggleMenuFlyoutItem toggle{};
+            toggle.Text(::midisequencer::resources::GetString(nameKey));
+            toggle.IsEnabled(false);
+            toggle.Click([weak, state, refresh, pane, command](auto const&, auto const&) noexcept
+            {
+                try
+                {
+                    if (auto const window = weak.get(); window && !window->m_closing && state->Context)
+                    {
+                        window->ToggleShellPaneFromMenu(pane, command, *state->Context);
+                    }
+                    refresh();
+                }
+                MIDIAPP_CATCH_AND_LOG(L"Unable to show or hide a pane from the View menu.")
+            });
+            xaml::Automation::AutomationProperties::SetAutomationId(toggle, (command.empty() ? pane : command) + L"@menu.main");
+            controls::MenuFlyoutItemBase item{ toggle };
+            if (!command.empty()) { state->Items.emplace_back(command, winrt::make_weak(item)); }
+            state->PaneToggles.push_back({ pane, command.empty(), winrt::make_weak(toggle) });
+            return item;
+        };
         auto const addMenu = [capture, &bar](wchar_t const* name, wchar_t const* id, wchar_t const* accessKey)
         {
             controls::MenuBarItem menu{};
@@ -243,12 +300,19 @@ namespace winrt::midisequencer::implementation
         controls::MenuFlyoutSubItem transport{};
         transport.Text(::midisequencer::resources::GetString(L"CommandGroupTransport"));
         xaml::Automation::AutomationProperties::SetAutomationId(transport, L"menu.transport@menu.main");
-        addItems(transport.Items(), { L"transport.playStop", L"transport.stop", L"record.record", L"record.capture" });
+        addItems(transport.Items(), { L"transport.playStop", L"transport.stop", L"", L"transport.goToStart",
+            L"transport.stepBarBack", L"transport.stepBarForward", L"transport.goToSongEnd", L"",
+            L"transport.speedSlower", L"transport.speedFaster", L"transport.speedNormal", L"",
+            L"record.record", L"record.capture" });
         sequence.Items().Append(transport);
         auto const studio = addMenu(L"CommandGroupStudio", L"menu.studio@menu.main", L"ShellStudioAccessKey");
         addItems(studio.Items(), { L"studio.setup", L"studio.setTransposeSource", L"clock.clock" });
         auto const view = addMenu(L"CommandGroupView", L"menu.view@menu.main", L"ShellViewAccessKey");
-        addItems(view.Items(), { L"eventlist.eventList", L"stage.stageView", L"", L"app.alwaysOnTop", L"harmony.romanNumerals" });
+        view.Items().Append(makePaneItem(L"pane.arrangement", {}, L"ShellArrangementTitle"));
+        view.Items().Append(makePaneItem(L"pane.mixer", {}, L"ShellMixerTitle"));
+        view.Items().Append(makePaneItem(L"pane.eventList", L"eventlist.eventList", L"EventListTitle"));
+        view.Items().Append(makePaneItem(L"pane.stage", L"stage.stageView", L"StageViewName"));
+        addItems(view.Items(), { L"", L"app.alwaysOnTop", L"harmony.romanNumerals" });
         controls::MenuFlyoutSubItem layouts{};
         layouts.Text(::midisequencer::resources::GetString(L"ShellLayouts"));
         xaml::Automation::AutomationProperties::SetAutomationId(layouts, L"menu.layouts@menu.main");
@@ -382,5 +446,45 @@ namespace winrt::midisequencer::implementation
         });
         m_refreshShellMenu = refresh;
         return bar;
+    }
+
+    _Use_decl_annotations_
+    void MainWindow::ToggleShellPaneFromMenu(std::wstring const& pane, std::wstring const& command,
+        seq::CommandContext const& context) noexcept
+    {
+        try
+        {
+            auto const owner = get_strong();
+            if (m_closing) { return; }
+            auto const manager = m_dockManager.get();
+            auto const spec = manager ? manager->Pane(pane) : nullptr;
+            if (!spec || !ShellPanesReady())
+            {
+                auto result = seq::CommandNotAvailable(L"ShellHostUnavailable");
+                ReportShellDialogResult(result);
+                return;
+            }
+            if (IsShellPaneOpen(pane) && spec->canClose)
+            {
+                // The mixer and the stage view keep their toolbar buttons and their own state in step.
+                if (pane == L"pane.mixer") { ShowMixer(false); }
+                else if (pane == L"pane.stage") { ShowStageView(false); }
+                else
+                {
+                    auto result = HideShellPane(pane);
+                    ReportShellDialogResult(result);
+                }
+                return;
+            }
+            // Closed, or open and unable to close (the arrangement): opening it brings it forward.
+            if (!command.empty()) { InvokeApplicationCommandInContext(command, commandkit::Source::Menu, context); }
+            else if (pane == L"pane.mixer") { ShowMixer(true); }
+            else
+            {
+                auto result = OpenShellPane(pane);
+                ReportShellDialogResult(result);
+            }
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show or hide a pane from the View menu.")
     }
 }

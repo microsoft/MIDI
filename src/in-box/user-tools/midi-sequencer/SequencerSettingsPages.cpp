@@ -11,6 +11,7 @@
 #include "SettingsView.h"
 #include "StringResources.h"
 #include "ChoiceList.h"
+#include "AppearanceFlyout.h"
 #include "MiddleC.h"
 #include "NoteSpelling.h"
 #include "ThemeDefinition.h"
@@ -275,6 +276,7 @@ namespace midisequencer::settingspages
             THROW_HR_IF(RO_E_CLOSED, !page || !state || state->Closed);
             (void)state->FinishFor(m_id, false);
             ++m_generation;
+            m_refreshQueued = false;
             m_targets.clear();
             m_panel = controls::StackPanel{};
             m_panel.Spacing(16);
@@ -312,7 +314,9 @@ namespace midisequencer::settingspages
             });
             m_panel.ActualThemeChanged([weak, generation](auto&&, auto&&)
             {
-                Event(weak, generation, [](Tab& tab, State&) { tab.Refresh(); });
+                // XAML is still passing the new theme down the tree. Replacing the style
+                // previews now would change the tree it's walking, so they're redrawn after.
+                Event(weak, generation, [](Tab& tab, State&) { tab.RefreshLater(); });
             });
             Refresh();
         }
@@ -372,6 +376,50 @@ namespace midisequencer::settingspages
             m_targets.emplace(std::wstring{ Definition(setting).Key }, control);
         }
 
+        // Style, theme, backdrop and the custom color restyle every window, this one and the
+        // control being used included. Applied from inside that control's own event, the restyle
+        // re-enters it while XAML is still delivering the event, so it's applied just after.
+        static bool RestylesWindows(_In_ AppearanceSetting setting) noexcept
+        {
+            return setting == AppearanceSetting::Style || setting == AppearanceSetting::Theme ||
+                setting == AppearanceSetting::Backdrop || setting == AppearanceSetting::UseCustomBackgroundColor;
+        }
+
+        void ChangeAfterEvent(_In_ AppearanceSetting setting, _In_ std::wstring value)
+        {
+            auto weak = weak_from_this();
+            auto generation = m_generation;
+            THROW_HR_IF(E_UNEXPECTED, !m_panel.DispatcherQueue().TryEnqueue(
+                winrt::Microsoft::UI::Dispatching::DispatcherQueuePriority::Normal,
+                [weak, generation, setting, value = std::move(value)]() noexcept
+                {
+                    Event(weak, generation, [&](Tab& tab, State& owner)
+                    {
+                        (void)owner.Change(setting, value);
+                        tab.Refresh();
+                    });
+                }));
+        }
+
+        // Once per burst: a theme change reaches the page once for each window it restyles.
+        void RefreshLater()
+        {
+            if (m_refreshQueued) { return; }
+            auto weak = weak_from_this();
+            auto generation = m_generation;
+            THROW_HR_IF(E_UNEXPECTED, !m_panel.DispatcherQueue().TryEnqueue(
+                winrt::Microsoft::UI::Dispatching::DispatcherQueuePriority::Low,
+                [weak, generation]() noexcept
+                {
+                    Event(weak, generation, [](Tab& tab, State&)
+                    {
+                        tab.m_refreshQueued = false;
+                        tab.Refresh();
+                    });
+                }));
+            m_refreshQueued = true;
+        }
+
         std::wstring SettingAutomationId(_In_ AppearanceSetting setting, _In_ std::wstring_view item = {}) const
         {
             auto id = L"settings.set@settings:" + m_tabId + L":" + std::wstring{ Definition(setting).Key };
@@ -401,6 +449,11 @@ namespace midisequencer::settingspages
                     if (tab.m_updating) { return; }
                     auto picker = sender.template as<controls::ComboBox>();
                     if (!picker.SelectedItem()) { return; }
+                    if (RestylesWindows(setting))
+                    {
+                        tab.ChangeAfterEvent(setting, std::wstring{ midiapp::ChoiceKey(picker.SelectedItem()) });
+                        return;
+                    }
                     auto result = owner.Change(setting, midiapp::ChoiceKey(picker.SelectedItem()));
                     if (setting == AppearanceSetting::MiddleCDefault || setting == AppearanceSetting::MiddleCOverride)
                     {
@@ -477,14 +530,12 @@ namespace midisequencer::settingspages
             }
             m_stylePicker.SelectionChanged([weak, generation](auto&&, auto&&)
             {
-                Event(weak, generation, [](Tab& tab, State& owner)
+                Event(weak, generation, [](Tab& tab, State&)
                 {
                     auto index = tab.m_stylePicker.SelectedIndex();
                     if (!tab.m_updating && index >= 0 && static_cast<size_t>(index) < tab.m_styles.size())
                     {
-                        auto style = tab.m_styles[static_cast<size_t>(index)];
-                        (void)owner.Change(AppearanceSetting::Style, style->Id);
-                        tab.Refresh();
+                        tab.ChangeAfterEvent(AppearanceSetting::Style, tab.m_styles[static_cast<size_t>(index)]->Id);
                     }
                 });
             });
@@ -502,18 +553,26 @@ namespace midisequencer::settingspages
                 res::GetString(L"AppearanceCustomColor"));
             auto toggle = [weak, generation](auto&& sender, auto&&)
             {
-                Event(weak, generation, [&](Tab& tab, State& owner)
+                Event(weak, generation, [&](Tab& tab, State&)
                 {
                     if (tab.m_updating) { return; }
                     auto checked = sender.template as<controls::CheckBox>().IsChecked().Value();
-                    (void)owner.Change(AppearanceSetting::UseCustomBackgroundColor, checked ? L"1" : L"0");
-                    tab.Refresh();
+                    tab.ChangeAfterEvent(AppearanceSetting::UseCustomBackgroundColor, checked ? L"1" : L"0");
                 });
             };
             m_customColor.Checked(toggle);
             m_customColor.Unchecked(toggle);
             Track(AppearanceSetting::UseCustomBackgroundColor, m_customColor);
             m_panel.Children().Append(m_customColor);
+            m_screenColor = midiapp::MakeWindowColorEyedropper([weak, generation](uint32_t argb)
+            {
+                Event(weak, generation, [&](Tab& tab, State& owner)
+                {
+                    (void)owner.Change(AppearanceSetting::BackgroundColorArgb, std::to_wstring(argb));
+                    tab.Refresh();
+                });
+            });
+            m_panel.Children().Append(m_screenColor);
             m_color = controls::ColorPicker{};
             m_color.IsAlphaEnabled(false);
             m_color.IsColorSliderVisible(true);
@@ -766,6 +825,7 @@ namespace midisequencer::settingspages
             auto argb = Number(adapter, AppearanceSetting::BackgroundColorArgb) | 0xFF000000u;
             m_customColor.IsChecked(custom);
             m_color.Visibility(custom ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
+            m_screenColor.Visibility(m_color.Visibility());
             m_targets.at(std::wstring{ Definition(AppearanceSetting::BackgroundColorArgb).Key }) =
                 custom ? m_color.as<controls::Control>() : m_customColor.as<controls::Control>();
             winrt::Windows::UI::Color color{ 255, static_cast<uint8_t>(argb >> 16), static_cast<uint8_t>(argb >> 8), static_cast<uint8_t>(argb) };
@@ -875,6 +935,7 @@ namespace midisequencer::settingspages
         uint64_t m_id;
         uint64_t m_generation{ 0 };
         bool m_updating{ false };
+        bool m_refreshQueued{ false };
         bool m_forceCustom{ false };
         controls::StackPanel m_panel{ nullptr };
         std::map<std::wstring, controls::Control, std::less<>> m_targets;
@@ -885,6 +946,7 @@ namespace midisequencer::settingspages
         controls::ComboBox m_theme{ nullptr }, m_backdrop{ nullptr };
         controls::CheckBox m_customColor{ nullptr };
         controls::ColorPicker m_color{ nullptr };
+        controls::Button m_screenColor{ nullptr };
         bool m_previewsReady{ false }, m_previewDark{ false };
         std::optional<uint32_t> m_previewTint;
         controls::ComboBox m_names{ nullptr }, m_defaultC{ nullptr }, m_overrideC{ nullptr };

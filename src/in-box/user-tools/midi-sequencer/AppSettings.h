@@ -8,6 +8,7 @@
 #pragma once
 
 #include "MidiAppSettings.h"
+#include "ClockSync.h"
 #include "NoteSpelling.h"
 #include "TransposeSource.h"
 
@@ -55,37 +56,8 @@ namespace midisequencer
         bool RecordFrom{ true };
     };
 
-    // Where MIDI Time Code goes, if anywhere.
-    struct TimeCodeSetting
-    {
-        // Off keeps the device, so turning it on again needs no new choice.
-        bool Enabled{ false };
-
-        std::wstring EndpointId{};
-        std::wstring EndpointName{};
-        uint8_t Group{ 0 };
-
-        // midiapp::MidiTimeCodeFrameRate: 0 is 24, 1 is 25, 2 is 29.97 drop and 3 is 30.
-        int32_t Rate{ 3 };
-
-        // The time code at the top of the sequence.
-        std::wstring Start{ L"01:00:00:00" };
-
-        bool IsOn() const noexcept { return Enabled && (!EndpointId.empty() || !EndpointName.empty()); }
-    };
-
-    // The device whose MIDI clock the sequencer follows, when it doesn't keep its own tempo.
-    struct FollowClockSetting
-    {
-        // Off keeps the device, so following it again needs no new choice.
-        bool Enabled{ false };
-
-        std::wstring EndpointId{};
-        std::wstring EndpointName{};
-        uint8_t Group{ 0 };
-
-        bool IsOn() const noexcept { return Enabled && (!EndpointId.empty() || !EndpointName.empty()); }
-    };
+    // Where MIDI Time Code goes, and the device whose clock the sequencer follows: TimeCodeSetting
+    // and FollowClockSetting, in ClockSync.h.
 
     // How values are shown in the editors. The file always holds MIDI 2.0 resolution.
     enum class ValueDisplay : uint32_t

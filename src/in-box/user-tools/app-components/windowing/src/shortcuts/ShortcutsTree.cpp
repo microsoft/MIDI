@@ -120,11 +120,13 @@ namespace commandkit::ui
             return treeWidth >= 760 ? 2 : treeWidth >= 560 ? 1 : 0;
         }
 
+        // The row's right margin matches the headings' right padding (MakeLeft), so the last
+        // column lines up with its heading and the tree's scroll bar doesn't cover it.
         constexpr wchar_t RowTemplateXaml[] = LR"xaml(
 <DataTemplate
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <Grid ColumnSpacing="8" MinHeight="{ThemeResource AppRowHeight}"
+    <Grid ColumnSpacing="8" Margin="0,0,20,0" MinHeight="{ThemeResource AppRowHeight}"
           AutomationProperties.Name="{Binding Content, Converter={StaticResource ShortcutsTreeField}, ConverterParameter=spoken}">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*" />

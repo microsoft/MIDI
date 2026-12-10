@@ -91,10 +91,11 @@ namespace winrt::midisequencer::implementation
         host.commands = &m_commandRegistry;
         host.configureNumberBox = [](controls::NumberBox const& box) { midiapp::UseTouchSpinButtons(box); };
         host.firstArea = seq::settingsids::AppearanceArea;
-        host.makeCustomTab = [weak](settingskit::ui::SettingsPage& page)
+        host.makeCustomTab = [weak](settingskit::ui::SettingsPage& page) -> std::shared_ptr<settingskit::ui::CustomTab>
         {
             auto const window = weak.get();
             THROW_HR_IF(RO_E_CLOSED, !window || window->m_closing || !window->m_sequencerSettingsPages);
+            if (auto state = window->MakeSettingsStatePage(page)) { return state; }
             return window->m_sequencerSettingsPages->MakeCustomTab(page);
         };
         host.makePane = [weak](settingskit::Tab const& tab) -> xaml::UIElement

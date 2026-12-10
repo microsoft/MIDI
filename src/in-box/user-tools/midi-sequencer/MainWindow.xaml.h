@@ -98,11 +98,14 @@ namespace commandkit::ui
 namespace settingskit::ui
 {
     class SettingsWindow;
+    class SettingsPage;
+    class CustomTab;
 }
 
 namespace midisequencer
 {
     class SequencerShortcutStore;
+    class SettingsStatePage;
 }
 
 namespace winrt::midisequencer::implementation
@@ -141,45 +144,20 @@ namespace winrt::midisequencer::implementation
         void OnSettingsClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnAlwaysOnTopToggled(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
 
-        void OnNewClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
-        void OnOpenSampleClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
-        void OnOpenClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
-        void OnOpenRecentClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
-
         // The setlist (MainWindowSetlist.cpp, design section 79).
-        void OnSetlistMenuClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnSetlistPreviousClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnSetlistNextClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnTransportSizeChanged(_In_ foundation::IInspectable const& sender, _In_ xaml::SizeChangedEventArgs const& args);
         void OnSetlistBarClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
 
-        void OnSaveClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
-        void OnSaveAsClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
-        void OnImportStandardMidiFileClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
-        void OnImportClipFileClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
-        void OnImportDawProjectClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
-        void OnImportMusicXmlClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
-        void OnImportCaptureClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
-        void OnImportPasteClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
-        void OnExportClipFilesClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
-        void OnExportStandardMidiFileClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
-        void OnExportDawProjectClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
-        void OnExportMusicXmlClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnExportLyricsClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
-        void OnLyricsClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
-        void OnKeyAndChordsClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
-        void OnSequenceInfoClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
 
         // The event list window (MainWindowEventList.cpp).
-        void OnEventListClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void ShowEventList() noexcept;
         void RefreshEventList() noexcept;
         void CloseEventList() noexcept;
         std::shared_ptr<EventListState> m_eventList{};
-        void OnRemoteControlClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnStudioSetupClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
-        void OnSetTransposeSourceClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
-        void OnCloseWindowClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
 
         void OnGoToStartClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnPlayClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
@@ -195,8 +173,6 @@ namespace winrt::midisequencer::implementation
         // (design section 70).
         static std::wstring LiveTransposeAmountLabel(_In_ int32_t amount, _In_ bool steps);
         void OnPerformanceClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
-        void OnRecordPerformanceMenuClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
-        void OnPerformanceSettingsClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnOpenPerformanceFolderClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnOpenPerformanceClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnDismissPerformanceSavedClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
@@ -209,6 +185,10 @@ namespace winrt::midisequencer::implementation
         void OnClockClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnTempoDisplayClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnTapTempoClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
+        void OnSpeedClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
+        void OnPreviousBarClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
+        void OnNextBarClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
+        void OnGoToEndClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnPositionDisplayClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnLaunchQuantizeChanged(_In_ foundation::IInspectable const& sender, _In_ controls::SelectionChangedEventArgs const& args);
         void OnSnapChanged(_In_ foundation::IInspectable const& sender, _In_ controls::SelectionChangedEventArgs const& args);
@@ -357,6 +337,8 @@ namespace winrt::midisequencer::implementation
         seq::CommandResult OpenShellPane(_In_ std::wstring const& id) noexcept;
         seq::CommandResult HideShellPane(_In_ std::wstring const& id) noexcept;
         bool IsShellPaneOpen(_In_ std::wstring const& id) const noexcept;
+        void QueueRequiredShellPanes() noexcept;
+        void RestoreRequiredShellPanes() noexcept;
         seq::CommandResult FloatShellPane(_In_ std::wstring const& id) noexcept;
         xaml::Window ShellPaneWindow(_In_ std::wstring const& id) const noexcept;
         docking::ui::HostAppearanceCleanup AttachShellHostAppearance(_In_ docking::ui::HostAppearanceTarget const& target);
@@ -424,6 +406,10 @@ namespace winrt::midisequencer::implementation
         seq::CommandResult PrepareSongTransition() noexcept;
         void InitializeShellCommands();
         controls::MenuBar CreateShellMenu();
+        // View menu: opens a pane that's closed, closes one that's open, and focuses one that can't
+        // be closed (MainWindowShellMenu.cpp). `command`, when given, is the command that opens it.
+        void ToggleShellPaneFromMenu(_In_ std::wstring const& pane, _In_ std::wstring const& command,
+            _In_ seq::CommandContext const& context) noexcept;
         void InitializeShellSettings();
         std::shared_ptr<seq::AppearanceSettingsAdapter> AcquireShellSettingsAdapter();
         void InitializeShellSettingsWindow();
@@ -437,6 +423,14 @@ namespace winrt::midisequencer::implementation
         // settings.open: opens the Settings window, or brings it forward with its tree focused; while
         // the window already has the keys, closes it (SettingsWindow::Open with nothing given).
         seq::CommandResult ToggleShellSettings() noexcept;
+        // Opens the Settings window at one of its tabs, or brings it forward there with the tab's
+        // pane focused (MainWindowSettingsStatePages.cpp).
+        seq::CommandResult OpenShellSettingsTab(_In_z_ wchar_t const* tab) noexcept;
+        // Studio setup and Clock and sync: Settings pages drawn from the window's own state. Null
+        // for any other tab.
+        std::shared_ptr<settingskit::ui::CustomTab> MakeSettingsStatePage(_Inout_ settingskit::ui::SettingsPage& page);
+        // What those pages show may have changed: the devices, the sequence or the colors.
+        void CheckSettingsStatePages() noexcept;
         std::shared_ptr<seq::EditCommandContext const> CaptureEditing() const;
         seq::CommandContext CaptureEditCommandContext(_In_ seq::CommandContext context) const;
         winrt::fire_and_forget PrepareClipboardCommandContextAsync(_In_ seq::CommandContext context, _In_ std::function<void(seq::CommandContext)> complete);
@@ -1163,7 +1157,6 @@ namespace winrt::midisequencer::implementation
         seq::CommandResult DeleteSelectedMeter(_In_ std::optional<seq::CommandContext> context = std::nullopt) noexcept;
         void AddMeterMenuItems(_In_ controls::MenuFlyout const& menu, _In_ foundation::Point point, _In_ int64_t tick);
 
-        void ShowSequenceInfo();
         void ShowSequenceInfo(_In_ xaml::XamlRoot const& root, _In_ seq::CommandContext context, _In_ seq::CommandCompletion complete) noexcept;
         void ShowSequenceInfoImpl(_In_ xaml::XamlRoot const& root, _In_ std::optional<seq::CommandContext> context, _In_ seq::CommandCompletion complete);
         void StampProvenance() noexcept;
@@ -1188,6 +1181,10 @@ namespace winrt::midisequencer::implementation
         seq::CommandResult ApplyEngineSettings() noexcept;
         seq::CommandResult SetLoop(_In_ bool on) noexcept;
         void Play(_In_ int64_t fromTick, _In_ seq::CommandCompletion complete = {}) noexcept;
+
+        // Play, Space and the Stage view's Play: from the playhead, or from the start when Stop at
+        // the end of the song is on and the playhead is at or past the end (#1390).
+        void PlayFromPlayhead(_In_ seq::CommandCompletion complete = {}) noexcept;
         seq::CommandResult Stop() noexcept;
         void Silence() noexcept;
         seq::CommandResult SetPosition(_In_ int64_t tick) noexcept;
@@ -1404,6 +1401,21 @@ namespace winrt::midisequencer::implementation
         double TempoNow(_In_ int64_t tick) noexcept;
         void UpdateLiveTempoDisplay() noexcept;
 
+        // ---- playback speed and the transport buttons (MainWindowTransportSpeed.cpp, MainWindowTransportKeys.cpp) ----
+        // The speed is the live tempo's scale, a percent of the song's tempo. The Speed button's
+        // flyout, and the Slower, Faster and Normal speed commands, change it from the next beat.
+        // None of it is saved. Previous bar, Next bar and Go to end go through the same commands as
+        // their keys and menu items, and their tips show the keys in use. Their click handlers,
+        // and the Speed button's, are with the other transport handlers above.
+        seq::CommandResult StepPlaybackSpeed(_In_ int32_t steps) noexcept;
+        seq::CommandResult SetPlaybackSpeed(_In_ seq::TempoScale scale) noexcept;
+        void UpdateSpeedDisplay() noexcept;
+        void ShowSpeedFlyout(_In_ xaml::FrameworkElement const& anchor);
+        void RefreshTransportShortcutTips() noexcept;
+        winrt::weak_ref<controls::Slider> m_speedSlider{};
+        winrt::weak_ref<controls::TextBlock> m_speedFlyoutText{};
+        bool m_speedSliderSyncing{ false };
+
         // ---- setlists (MainWindowSetlist.cpp, design section 79) ----
         // File > Setlist…, the transport's setlist bar and the stage view's card. Next and
         // Previous load a song only once the music stops; the next one is read ahead of time.
@@ -1529,9 +1541,10 @@ namespace winrt::midisequencer::implementation
         void FreezeTrack(_In_ std::wstring const& trackId, _In_ bool frozen) noexcept;
         bool TrackFrozen(_In_ std::wstring const& trackId) const;
 
-        // ---- clock and sync (MainWindowClock.cpp) ----
-        void ShowClockDialog();
-        void ShowClockDialog(_In_ xaml::XamlRoot const& root, _In_ seq::CommandContext context, _In_ seq::CommandCompletion complete) noexcept;
+        // ---- clock and sync: a Settings page (MainWindowClock.cpp) ----
+        void ShowClockSettings();
+        std::shared_ptr<void> BuildClockSettingsPage(_In_ controls::StackPanel const& panel, _In_ std::function<void()> saved);
+        std::wstring ClockSettingsShows();
 
         // ---- what Windows MIDI Services says about each device (MainWindowDevices.cpp) ----
         void ShowDeviceDetails(_In_ seq::EndpointRef const& endpoint, _In_ xaml::FrameworkElement const& anchor) noexcept;
@@ -1552,9 +1565,12 @@ namespace winrt::midisequencer::implementation
         // The same for two saved endpoints that mean the same device here.
         std::wstring EndpointKeyOf(_In_ seq::EndpointRef const& endpoint) const;
 
-        // ---- what each device gets besides its notes (MainWindowStudio.cpp) ----
+        // ---- what each device gets besides its notes: a Settings page (MainWindowStudio.cpp) ----
         void ShowStudioSetup();
-        void ShowStudioSetup(_In_ xaml::XamlRoot const& root, _In_ seq::CommandContext context, _In_ seq::CommandCompletion complete) noexcept;
+        std::shared_ptr<void> BuildStudioSettingsPage(_In_ controls::StackPanel const& panel, _In_ std::function<void()> saved);
+        std::wstring StudioSettingsShows();
+        seq::StudioInputs StudioInputsNow();
+        std::vector<seq::StudioRow> StudioRowsNow();
 
         // ---- groups turned off in Studio setup (MainWindowPorts.cpp) ----
         std::vector<seq::PortSwitch> SavedPortSwitches() const;
@@ -1673,6 +1689,8 @@ namespace winrt::midisequencer::implementation
         std::shared_ptr<docking::LayoutStore> m_shellLayoutStore{};
         std::shared_ptr<docking::Layout const> m_defaultShellLayout{};
         bool m_shellStarted{ false };
+        // A return of the toolbar or the arrangement is queued (MainWindowShellPanes.cpp).
+        bool m_requiredShellPanesQueued{ false };
         bool m_saveLastShellLayout{ false };
         bool m_shellLayoutFinalized{ false };
         std::set<std::wstring> m_shellLayoutSlots{};
@@ -1714,6 +1732,9 @@ namespace winrt::midisequencer::implementation
         std::shared_ptr<settingskit::ui::SettingsWindow> m_settingsWindow{};
         std::unique_ptr<seq::SequencerSettingsPages> m_sequencerSettingsPages{};
         int m_settingsWindowListener{};
+        // Studio setup and Clock and sync, once Settings has drawn them.
+        std::weak_ptr<seq::SettingsStatePage> m_studioSettingsPage{};
+        std::weak_ptr<seq::SettingsStatePage> m_clockSettingsPage{};
         bool m_syncingAlwaysOnTop{ false };
         seq::Sequence& m_doc{ m_document.Song };
         std::wstring& m_path{ m_document.Path };

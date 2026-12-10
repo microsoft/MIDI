@@ -93,7 +93,7 @@ namespace winrt::midisequencer::implementation
                 }
                 else
                 {
-                    strong->Play(strong->m_position);
+                    strong->PlayFromPlayhead();
                 }
             }
             MIDIAPP_CATCH_AND_LOG(L"Unable to play or stop from a track switch.")
