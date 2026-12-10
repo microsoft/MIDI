@@ -989,16 +989,18 @@ Notes and chords you copy go on the clipboard in forms other apps can read, incl
 A DAWproject file can keep each note's own expression, so the MIDI 2.0 detail in a clip makes the trip to another DAW and back:
 
 - **Per-note pitch bend**, such as Glide and Vibrato make, goes out as the note's own pitch, in semitones. To work out the semitones, the sequencer needs the bend range. It uses the range the clip sends, so if your instrument's range isn't 12 semitones, check **Send the bend range to the instrument** in Glide or Vibrato. A pattern's slides use the pattern's own bend range. Otherwise it uses 12 semitones, the same as Glide.
-- **Per-note timbre and pan** (MIDI 2.0 per-note controllers 74 and 10) go out as the note's own timbre and pan.
+- **Per-note timbre and pan** (MIDI 2.0 registered per-note controllers 74 and 10) go out as the note's own timbre and pan.
 - **Polyphonic pressure**, the aftertouch on one key, goes out as a pressure lane for that key. MIDI 1.0 and MIDI 2.0 pressure both go.
 - Each value holds until the next one, the same way the messages play.
 
-When you import a DAWproject file, these come back as MIDI 2.0 messages in the clip. A note's pitch becomes per-note pitch bend, its timbre and pan become per-note controllers 74 and 10, and its pressure becomes polyphonic pressure. A smooth curve comes in as small steps, 32 to a beat. If a note bends further than 12 semitones, the clip gets a bend range wide enough for it, at its start. Only a MIDI 2.0 instrument hears per-note messages.
+When you import a DAWproject file, these come back as MIDI 2.0 messages in the clip. A note's pitch becomes per-note pitch bend, its timbre and pan become registered per-note controllers 74 and 10, and its pressure becomes polyphonic pressure. A smooth curve comes in as small steps, 32 to a beat. If a note bends further than 12 semitones, the clip gets a bend range wide enough for it, at its start. Only a MIDI 2.0 instrument hears per-note messages.
 
-Some things have no place in a DAWproject file:
+Some things don't make the trip:
 
-- Export leaves out note attributes, per-note management, and per-note controllers other than timbre and pan. It also leaves out system exclusive and start-up messages, and tells you how many messages it left out.
-- Import leaves out a note's gain and formant, because MIDI has no per-note message for them. It also leaves out polyphonic pressure that sits on a track instead of in a clip. The import tells you what it left out.
+- **The file has no direct fields for them.** A DAWproject file has no direct fields for note attributes, per-note management, system exclusive, the bank and index of RPN and NRPN controllers, or most per-note controllers. The sequencer leaves these out. Export keeps only registered per-note controllers 74 and 10, as timbre and pan.
+- **The sequencer doesn't carry them yet.** Export leaves out start-up messages, and a MIDI 2.0 program change keeps only its program number, not its bank. Import leaves out a note's gain and formant, and polyphonic pressure that sits on a track instead of in a clip, even though the file has room for them.
+
+Export tells you how many messages and RPN or NRPN lanes it left out. That count doesn't cover everything. It doesn't count note attributes, or the bank of a program change. So a count of zero doesn't promise that everything made the trip. Import tells you what it left out.
 
 ### MusicXML scores
 
@@ -1314,7 +1316,7 @@ This preview doesn't have everything. These are known gaps:
 
 - Pattern steps can't change a controller or other settings yet, only notes.
 - Lyrics can't be in two languages at once.
-- DAWproject has no place for note attributes, per-note management, or per-note controllers other than timbre and pan, so DAWproject export leaves them out.
+- DAWproject export leaves out start-up messages and the bank of a MIDI 2.0 program change. Its count of what it left out doesn't include note attributes or that bank. DAWproject import leaves out a note's gain and formant, and polyphonic pressure on a track, even though the file has room for them.
 - Importing a MusicXML score doesn't bring in its rehearsal marks or other words over the staff, so song and track tags you exported to a score don't come back.
 - The pattern editor shows a melodic pattern's notes as written, even when it follows the song's key and plays them moved to fit. The piano roll shows where a notes clip's notes really play, but the pattern editor doesn't yet.
 - A generator's drawings show its notes in the key it took from the song when you made it or picked **Song key**. Where the song's key is different, such as after a key change or after you change the key on the row, or where **Chord tones** moves a note onto a chord, it plays notes the drawings don't show.
