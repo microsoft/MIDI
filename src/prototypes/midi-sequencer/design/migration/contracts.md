@@ -740,6 +740,10 @@ RootGrid currently declares direct resources and theme dictionaries, without mer
 
 Each editor retains separate template and content copies. Existing shared brushes update in place. `AppearanceApplied(keysChanged)` replaces both copies and refreshes theme lookup when keys are added, removed or replaced. The event captures a weak editor, checks that its target is still current, and is disconnected on retirement and destruction. Copy and refresh failures keep their operation/stage/HRESULT diagnostics and report a command failure; they are not treated as successful attachment.
 
+The copier compares canonical COM identities only along the active recursion path. A back-edge fails with `resource.copy / cycle / E_INVALIDARG`; entering a 65th dictionary fails with `resource.copy / depthLimit / E_INVALIDARG`. Ordinary dictionary values, themes and merges use the same guard. Each call holds its identity and immutable path node until it returns or throws, so no mutable visited set survives unwinding. A shared dictionary reached from separate branches still gets separate copies.
+
+Theme refresh changes the requested theme twice. Source inspection does not prove that the intermediate theme is invisible: theme callbacks can run during these assignments. Flicker-free rendering remains unverified.
+
 ## 10. Decisions still open
 
 - **Which Settings are journaled.** Section 6.4 sets the rule. D marks each Settings row in the ledger at step 2.

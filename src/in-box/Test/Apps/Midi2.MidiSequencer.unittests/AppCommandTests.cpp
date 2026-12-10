@@ -12,9 +12,12 @@
 #include "AppDocument.h"
 #include "AppEditCommand.h"
 #include "PlacementIdentity.h"
+#include "ResourceCopyPath.h"
 #include "SequenceEdits.h"
 
 #include <algorithm>
+#include <array>
+#include <optional>
 #include <set>
 #include <stdexcept>
 #include <string>
@@ -26,6 +29,61 @@ using namespace midisequencer;
 
 namespace
 {
+    constexpr bool ResourceCopyRejectsSelfReference()
+    {
+        int dictionary{};
+        ResourceCopyPath const root{ &dictionary };
+        ResourceCopyPath const self{ &dictionary, &root };
+        return root.Check() == ResourceCopyPath::Status::Ready &&
+            self.Check() == ResourceCopyPath::Status::Cycle;
+    }
+
+    constexpr bool ResourceCopyRejectsAncestorReference()
+    {
+        int dictionaries[3]{};
+        ResourceCopyPath const root{ &dictionaries[0] };
+        ResourceCopyPath const child{ &dictionaries[1], &root };
+        ResourceCopyPath const grandchild{ &dictionaries[2], &child };
+        ResourceCopyPath const backEdge{ &dictionaries[0], &grandchild };
+        return grandchild.Check() == ResourceCopyPath::Status::Ready &&
+            backEdge.Check() == ResourceCopyPath::Status::Cycle;
+    }
+
+    constexpr bool ResourceCopyAllowsSharedChildOnSeparatePaths()
+    {
+        int dictionaries[4]{};
+        ResourceCopyPath const root{ &dictionaries[0] };
+        {
+            ResourceCopyPath const left{ &dictionaries[1], &root };
+            ResourceCopyPath const shared{ &dictionaries[3], &left };
+            ResourceCopyPath const cycle{ &dictionaries[1], &shared };
+            if (shared.Check() != ResourceCopyPath::Status::Ready ||
+                cycle.Check() != ResourceCopyPath::Status::Cycle) { return false; }
+        }
+        ResourceCopyPath const right{ &dictionaries[2], &root };
+        ResourceCopyPath const shared{ &dictionaries[3], &right };
+        return shared.Check() == ResourceCopyPath::Status::Ready;
+    }
+
+    constexpr bool ResourceCopyBoundsDepth()
+    {
+        std::array<int, ResourceCopyPath::MaximumDepth + 1> dictionaries{};
+        std::array<std::optional<ResourceCopyPath>, dictionaries.size()> path{};
+        for (size_t i = 0; i < path.size(); ++i)
+        {
+            path[i].emplace(&dictionaries[i], i ? &*path[i - 1] : nullptr);
+            auto const expected = i < ResourceCopyPath::MaximumDepth ?
+                ResourceCopyPath::Status::Ready : ResourceCopyPath::Status::DepthLimit;
+            if (path[i]->Check() != expected) { return false; }
+        }
+        return true;
+    }
+
+    static_assert(ResourceCopyRejectsSelfReference());
+    static_assert(ResourceCopyRejectsAncestorReference());
+    static_assert(ResourceCopyAllowsSharedChildOnSeparatePaths());
+    static_assert(ResourceCopyBoundsDepth());
+
     constexpr int64_t Bar = TicksPerQuarterNote * 4;
     constexpr DocumentId Open{ 7 };
 
