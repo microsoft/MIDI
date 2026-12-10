@@ -38,10 +38,7 @@
 
 namespace commandkit::ui
 {
-    namespace parts
-    {
-        class WrapRow;
-    }
+    class WrapRow;
 
     // What the view needs from the app.
     struct ShortcutsHost
@@ -183,7 +180,7 @@ namespace commandkit::ui
         winrt::Microsoft::UI::Xaml::FrameworkElement m_left{ nullptr };
         winrt::Microsoft::UI::Xaml::Controls::Border m_divider{ nullptr };
         winrt::Microsoft::UI::Xaml::Controls::Grid m_heads{ nullptr };
-        std::unique_ptr<parts::WrapRow> m_chipWrap;
+        std::unique_ptr<WrapRow> m_chipWrap;
         int m_narrow = -1;  // details under the tree (1) or beside it (0); -1 before the first arrange
         double m_detailWidth = 0;
         int m_tier = -1;    // which set of column widths the tree's rows use

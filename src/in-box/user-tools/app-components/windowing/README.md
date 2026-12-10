@@ -66,6 +66,15 @@ A settings page's lists (a setting's choices, a number's sizes, and the fonts) h
 
 `SettingsHost::configureNumberBox` lets an app apply its own control conventions, such as where spin buttons show, to the number box a row makes for a number with a wide range. It's called once for each box the page makes, after the page sets the range, steps, spin buttons (`Compact`) and validation, and before the row gives the box a value, a name or its change handler. It mustn't change the box's value or range, or replace the box. Without it, the page's own setup stands.
 
+## WrapRow
+
+`commandkit::ui::WrapRow` (`src\shortcuts\WrapRow.h`, in `ShortcutsView.lib`) is a row of controls that wraps onto more rows when it's too narrow, such as a pane's toolbar or a search box with its filter chips. Add `$(ShortcutsViewIncludeDir)` and link `ShortcutsView.lib` to use it. WinUI has no wrapping panel, so the row moves its controls between plain Grids, one for each row, inside `Root()`.
+
+- Put `Root()` in the pane, then `Add` each control once: `minWidth` is the least width it gets; `stretch` makes it take the rest of its row; `end` puts it at the right end of its row.
+- The row owns where its controls sit. Don't put them in another parent. When a control moves to another row, every control is taken out and put into new rows, so focus inside the row can be lost.
+- Use it on the UI thread only. Call `Arrange(width)` from the pane's `SizeChanged`, deferred to the dispatcher and skipped if the pane is gone by then, with the width the row has. Call `Arrange(width, true)` once the pane is `Loaded`. Call `Rearrange()` when a control's width may have changed (its text, a chip shown or hidden), and arrange again after a theme, density or text size change. `Arrange` changes the rows only when a control moves to another row, or with `force`.
+- The row is as tall as its rows. In a docked bar (`PaneSpec::bar`) the manager follows that height by itself. A pane that needs room for its content below the row reports it through `PaneSpec::contentMinHeight` (see "Content minimum heights" in `hosting.md`).
+
 ## AutomationIds
 
 The Settings and Shortcuts views give the controls they make stable UI Automation ids, for UI tests and tools. Their names are the same `.resw` text people see. An id never contains translated text, a list position, or the window the view is in, so it stays the same when the view is rebuilt, filtered, or moved to another window.

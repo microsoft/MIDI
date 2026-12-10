@@ -88,46 +88,6 @@ namespace docking::ui
 
         std::function<xaml::UIElement(Node const&)> buildNode;
 
-        // A group can't be made shorter than its tab row plus room for its content at the content's
-        // density (a pane's own density counts), so Touch content isn't cut in half.
-        // The least room a node needs along a split's direction: a group, its tab row plus room for
-        // its content at the content's density (a pane's own density counts) or 60 epx across; a
-        // split, its children side by side along that direction, or its largest child across it.
-        std::function<double(Node const&, bool)> minAlong = [&](Node const& n, bool vertical) -> double
-        {
-            if (n.isGroup)
-            {
-                if (!vertical)
-                {
-                    return 60.0;
-                }
-
-                auto content = m_sizes;
-
-                for (auto const& p : n.panes)
-                {
-                    auto s = SizesFor(m_shown.ResolvePane(p).density);
-
-                    if (s.toolbarHeight > content.toolbarHeight)
-                    {
-                        content = s;
-                    }
-                }
-
-                return GroupMinHeight(m_sizes, content);
-            }
-
-            bool along = (n.orientation == Orientation::Vertical) == vertical;
-            double total = 0;
-
-            for (auto const& child : n.children)
-            {
-                double m = minAlong(*child, vertical);
-                total = along ? total + m : std::max(total, m);
-            }
-
-            return along ? total + std::max(gap, 1.0) * static_cast<double>(n.children.size() - 1) : total;
-        };
         auto buildGroup = [&](Node const& node) -> xaml::UIElement
         {
             auto view = std::make_unique<GroupView>();
@@ -446,7 +406,7 @@ namespace docking::ui
                     grid.RowDefinitions().Append(r);
                 }
 
-                mins.push_back(minAlong(*node.children[i], !horizontal));
+                mins.push_back(MinAlong(*node.children[i], !horizontal));
                 auto outer = parentOrientation;
                 parentOrientation = node.orientation;
                 auto child = buildNode(*node.children[i]);

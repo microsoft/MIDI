@@ -31,6 +31,7 @@
 #include "LayoutHistory.h"
 #include "PaneRegistrations.h"
 #include "ShortcutRouting.h"
+#include "Splitters.h"
 
 #include <functional>
 #include <map>
@@ -114,6 +115,25 @@ namespace docking::ui
         // way; along its own length (bars side by side in a row) they share it by weight. Use it
         // with a headerless pane whose content has a natural size.
         bool bar = false;
+
+        // The least height the pane's content needs, in effective pixels, below its tab row: its
+        // own rows and controls, never the docking library's tab row, which the manager adds once
+        // for the group. Unset: the group needs what it does today (GroupMinHeight). Set: a docked
+        // group in a split needs its tab row plus the largest of its tabs' heights, and never less
+        // than it would unset. Height only; bars keep following their content.
+        //
+        // Called on the UI thread, for every tab of every docked group in a split, when the manager
+        // builds a window and after ContentMinimumChanged; never from a resize. The pane may have no
+        // content yet or not be shown, so return a value the pane keeps (a measured desired height,
+        // not a current ActualHeight). Make it cheap, and don't create content, change the layout,
+        // or call the manager: ContentMinimumChanged from here is ignored (the value being read is
+        // current) and reported once for the pane. A value outside 0 to MaxContentMinimumHeight
+        // (Splitters.h) or that isn't a number, or an exception, goes to DockOptions::reportError
+        // (once, until the pane gives a usable value again) and the pane counts as unset.
+        //
+        // It's a minimum the splits keep while there's room, not a floor: in a window too small
+        // for every pane's minimum, they all shrink together, and the content is cut off.
+        std::function<double()> contentMinHeight;
     };
 
     // A window the manager doesn't draw, such as a window in another process. The app
@@ -294,6 +314,23 @@ namespace docking::ui
         // destroyed first or when the dispatcher stops first. Call it on the manager's UI thread.
         // Never throws: errors go to the log and to DockOptions::reportError, and done is dropped.
         void ReleaseWhenIdle(_In_ std::function<void()> done) noexcept;
+
+        // ---- content minimums (PaneSpec::contentMinHeight)
+        //
+        // Call when a pane's contentMinHeight would give another value (its rows wrapped, its
+        // density or text size changed). Queued: one reading waits however many calls come, and the
+        // manager's idle check takes it once no rebuild or transition is running (the end of one
+        // checks again; nothing is posted over and over while it runs). The reading reads every
+        // docked group's content minimums and refits the splits whose minimums changed. Content,
+        // layout, weights, undo history, and layoutChanged stay as they are; RetirePane's answers,
+        // and ready and done callbacks' order, don't change. Safe from a SizeChanged handler; an
+        // unchanged value lays nothing out again. Not from contentMinHeight (see there). A pane
+        // that isn't registered (or was retired) is ignored, and one that isn't shown now is read
+        // when it's shown. Dropped when the manager is destroyed first. Never throws. On the UI
+        // thread, errors go to the log and to DockOptions::reportError, including a dispatcher that
+        // won't take the reading (the splits keep their minimums until the next rebuild). Off the
+        // UI thread the call is ignored and only logged: reportError isn't called there.
+        void ContentMinimumChanged(_In_ PaneId const& pane) noexcept;
 
         // Makes the windows for `layout` and shows them. When the windows are there already and the
         // app refuses the transition, nothing changes.
@@ -599,8 +636,10 @@ namespace docking::ui
         size_t m_appCalls = 0;
         std::vector<std::function<void()>> m_releaseWaiters;
 
-        // Posts one check: the first ready callback whose retirement isn't Busy now, or when none is
-        // waiting, the first done callback once the manager is idle.
+        // Posts one check: content-minimum problems for reportError once nothing is busy, else a
+        // waiting content-minimum reading once nothing is rebuilding, else the first ready callback
+        // whose retirement isn't Busy now, or when none is waiting, the first done callback once the
+        // manager is idle.
         void NoteMaybeIdle() noexcept;
         void CallWaiter();
         void CallReadyWaiter();
@@ -677,6 +716,30 @@ namespace docking::ui
         // FitSplit again for one split, or every split, without a rebuild (DockManagerBars.cpp).
         void RefitSplit(_In_ NodeId split);
         void RefitAllSplits();
+
+        // The least room a node needs along a direction (NodeMinimum), with each docked group's
+        // from its density and its panes' content minimums. Build and the content-minimum
+        // refit both use it, so a split's minimums are the same whichever set them.
+        double MinAlong(_In_ Node const& node, _In_ bool vertical);
+        double GroupMinAlong(_In_ Node const& group, _In_ bool vertical);
+        std::vector<double> SplitMinimums(_In_ Node const& split);
+        std::optional<double> ContentMinimum(_In_ PaneId const& pane);
+        std::set<PaneId> m_badContentMinimums;
+
+        // The reading ContentMinimumChanged asks for, taken by the idle check (CallWaiter) once
+        // nothing is rebuilding. Panes that called ContentMinimumChanged from their own
+        // contentMinHeight: reported after that reading, once each.
+        ContentRefitRequest m_contentRefit;
+        std::set<PaneId> m_contentReentriesReported;
+
+        // What reading content minimums found wrong, kept for DockOptions::reportError until the
+        // idle check finds nothing busy: while the minimums are read, the manager holds its
+        // layout's nodes, and reportError may change the layout or run a nested message loop.
+        // Traced when found; dropped with the manager.
+        std::vector<std::wstring> m_contentProblems;
+        void KeepContentProblem(_In_ std::wstring text) noexcept;
+        void ReportContentProblems();
+        void RefitContentMinimums();
         winrt::Microsoft::UI::Xaml::UIElement ContentFor(_In_ PaneId const& pane);
         void DetachAllContent() noexcept;
         Placement NewFloatPlacement(_In_ POINT cursor, _In_ int width, _In_ int height, _In_ POINT grabOffset) const;
