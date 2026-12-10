@@ -493,6 +493,7 @@ void AppCommandTests::RegisteredCommandsUseTheCanonicalHandler()
             arguments.Path = L"settings.showRomanNumerals";
         }
         if (mapped.Operation == ApplicationCommand::SetSetting) { arguments.Value = commandkit::Value{ true }; }
+        if (mapped.Operation == ApplicationCommand::LoadLayout) { arguments.LayoutName = L"Saved layout"; }
         auto invocation = bindings.Invoke(mapped.Id, commandkit::Source::Menu, std::move(arguments));
         VERIFY_IS_TRUE(invocation->Result.has_value());
         VERIFY_IS_TRUE(invocation->Result->IsDone());
