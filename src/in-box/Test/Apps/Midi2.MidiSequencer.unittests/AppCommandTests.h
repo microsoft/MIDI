@@ -54,6 +54,7 @@ public:
     TEST_METHOD(NativeTextTargetsNeverFallBackToTheSong);
     TEST_METHOD(ShellCommandsWaitForTheirRealCompletion);
     TEST_METHOD(SettingsReachesTheShellFromMenuAndKey);
+    TEST_METHOD(MenuDialogsKeepTheirScopeAndShellRoute);
     TEST_METHOD(AboutKeepsItsCapturedHost);
     TEST_METHOD(RemoteDialogAllowsSongChangesAfterOpening);
     TEST_METHOD(SequenceInfoKeepsTypedEditsAcrossVersionChanges);

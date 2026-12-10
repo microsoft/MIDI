@@ -388,6 +388,14 @@ namespace midisequencer
                 .Operation = ApplicationCommand::LoadLayout, .NameKey = L"ShellLoadLayout", .GroupKey = L"ShellLayouts" },
             CommandInfo{ .Id = L"layout.reset", .Scope = CommandScope::Window, .WaitsForGesture = true,
                 .Operation = ApplicationCommand::ResetLayout, .NameKey = L"ShellResetLayout", .GroupKey = L"ShellLayouts" },
+            CommandInfo{ .Id = L"stage.editSetlist", .Scope = CommandScope::Window,
+                .Operation = ApplicationCommand::ShowSetlist, .NameKey = L"MenuSetlist.Text", .GroupKey = L"CommandGroupFile", .HasDialog = true },
+            CommandInfo{ .Id = L"lyrics.editLyrics", .Scope = CommandScope::Document, .EditsSong = true, .WaitsForGesture = true,
+                .Operation = ApplicationCommand::ShowLyrics, .NameKey = L"MenuLyrics.Text", .GroupKey = L"CommandGroupSequence", .HasDialog = true },
+            CommandInfo{ .Id = L"perform.performanceSettings", .Scope = CommandScope::Window,
+                .Operation = ApplicationCommand::ShowPerformanceSettings, .NameKey = L"MenuPerformanceSettings.Text", .GroupKey = L"CommandGroupSequence", .HasDialog = true },
+            CommandInfo{ .Id = L"studio.setTransposeSource", .Scope = CommandScope::Window,
+                .Operation = ApplicationCommand::ShowTransposeSource, .NameKey = L"MenuSetTransposeSourceItem.Text", .GroupKey = L"CommandGroupStudio", .HasDialog = true },
         };
     }
 
@@ -434,6 +442,10 @@ namespace midisequencer
         case ApplicationCommand::ShowStageView:
         case ApplicationCommand::LoadLayout:
         case ApplicationCommand::ResetLayout:
+        case ApplicationCommand::ShowSetlist:
+        case ApplicationCommand::ShowLyrics:
+        case ApplicationCommand::ShowPerformanceSettings:
+        case ApplicationCommand::ShowTransposeSource:
             return true;
         default:
             return context.Focus == FocusedPart::Text && IsNativeTextCommand(operation);
@@ -459,6 +471,10 @@ namespace midisequencer
         case ApplicationCommand::ShowClock:
         case ApplicationCommand::ShowStudioSetup:
         case ApplicationCommand::ShowPositionEntry:
+        case ApplicationCommand::ShowSetlist:
+        case ApplicationCommand::ShowLyrics:
+        case ApplicationCommand::ShowPerformanceSettings:
+        case ApplicationCommand::ShowTransposeSource:
             return ShellCommandHandler::Dialog;
         case ApplicationCommand::OnlineHelp:
         case ApplicationCommand::About:

@@ -766,14 +766,17 @@ void AppCommandTests::ShellCommandsWaitForTheirRealCompletion()
     host.Current.Focus = FocusedPart::Text;
     auto reportedFailure = CommandFailed(L"CommandFailedSequenceInfo", L"The commit refusal was already shown.");
     reportedFailure.MessageShown = true;
-    for (auto const id : { L"file.closeWindow", L"remote.remoteControl", L"provenance.sequenceInfo", L"settings.open", L"studio.setup", L"transport.positionDisplay" })
+    for (auto const id : { L"file.closeWindow", L"remote.remoteControl", L"provenance.sequenceInfo", L"settings.open", L"studio.setup", L"transport.positionDisplay",
+        L"stage.editSetlist", L"lyrics.editLyrics", L"perform.performanceSettings", L"studio.setTransposeSource" })
     {
         for (auto const& result : { CommandCanceled(CanceledReason::Person), CommandCanceled(CanceledReason::Closing),
             CommandStale(StaleReason::ObjectGone), CommandStale(StaleReason::DocumentChanged), CommandStale(StaleReason::VersionChanged),
             CommandNotAvailable(CommandShellMessageKey), CommandFailed(UnexpectedFailureMessageKey, L"dialog failed"), reportedFailure, CommandDone() })
         {
             auto captured = host.Current;
-            if (std::wstring_view{ id } == L"settings.open" || std::wstring_view{ id } == L"studio.setup")
+            if (std::wstring_view{ id } == L"settings.open" || std::wstring_view{ id } == L"studio.setup" ||
+                std::wstring_view{ id } == L"stage.editSetlist" || std::wstring_view{ id } == L"perform.performanceSettings" ||
+                std::wstring_view{ id } == L"studio.setTransposeSource")
             {
                 captured.Document = NoDocument;
                 captured.DocumentVersion = 0;
@@ -839,6 +842,84 @@ void AppCommandTests::SettingsReachesTheShellFromMenuAndKey()
     VERIFY_IS_TRUE(refused->Result.has_value() && refused->Result->Status == CommandStatus::NotAvailable);
     VERIFY_IS_TRUE(registry.HandleKey({ 0xbc, commandkit::Ctrl }, {}) == commandkit::KeyResult::NotHandled);
     VERIFY_ARE_EQUAL(size_t{ 2 }, shell.size());
+    VERIFY_IS_TRUE(host.Requests.empty());
+}
+
+void AppCommandTests::MenuDialogsKeepTheirScopeAndShellRoute()
+{
+    struct Expected
+    {
+        wchar_t const* Id;
+        ApplicationCommand Operation;
+        CommandScope Scope;
+        bool EditsSong;
+        wchar_t const* Group;
+    };
+
+    for (auto const& expected : {
+        Expected{ L"stage.editSetlist", ApplicationCommand::ShowSetlist, CommandScope::Window, false, L"CommandGroupFile" },
+        Expected{ L"lyrics.editLyrics", ApplicationCommand::ShowLyrics, CommandScope::Document, true, L"CommandGroupSequence" },
+        Expected{ L"perform.performanceSettings", ApplicationCommand::ShowPerformanceSettings, CommandScope::Window, false, L"CommandGroupSequence" },
+        Expected{ L"studio.setTransposeSource", ApplicationCommand::ShowTransposeSource, CommandScope::Window, false, L"CommandGroupStudio" } })
+    {
+        auto const& info = Command(expected.Id);
+        VERIFY_IS_TRUE(info.Operation == expected.Operation);
+        VERIFY_IS_TRUE(info.Scope == expected.Scope);
+        VERIFY_ARE_EQUAL(expected.EditsSong, info.EditsSong);
+        VERIFY_ARE_EQUAL(expected.EditsSong, info.WaitsForGesture);
+        VERIFY_IS_FALSE(info.ReplacesSong);
+        VERIFY_IS_TRUE(info.HasDialog);
+        VERIFY_IS_TRUE(info.GroupKey == expected.Group);
+        VERIFY_IS_FALSE(info.NameKey.empty());
+
+        // None of these had a shortcut before, and none gets one.
+        VERIFY_IS_TRUE(info.DefaultKey == commandkit::KeyChord{});
+        VERIFY_IS_TRUE(info.AlternateDefaultKey == commandkit::KeyChord{});
+        VERIFY_IS_TRUE(ShellHandlerFor(info.Operation) == ShellCommandHandler::Dialog);
+        VERIFY_IS_TRUE(UsesShellCommand(info.Operation, WithSong()));
+    }
+
+    CommandHost host{};
+    host.Current.Document = NoDocument;
+    host.Current.DocumentVersion = 0;
+    commandkit::CommandRegistry registry{};
+    AppCommandBindings bindings{ registry, host.Callbacks() };
+    VERIFY_IS_TRUE(bindings.Register().IsDone());
+    std::vector<ApplicationCommandRequest> shell{};
+    bindings.SetShellCallbacks({
+        .Enablement = [](ApplicationCommand, CommandContext const&) { return CommandEnablement{}; },
+        .Run = [&shell](ApplicationCommandRequest request, CommandCompletion complete)
+        {
+            shell.push_back(std::move(request));
+            complete(CommandDone());
+        },
+    });
+
+    // The setlist and the PC's settings don't need a song.
+    for (auto const id : { L"stage.editSetlist", L"perform.performanceSettings", L"studio.setTransposeSource" })
+    {
+        VERIFY_IS_TRUE(bindings.InvokeInContext(id, commandkit::Source::Menu, host.Current)->Result->IsDone());
+    }
+    VERIFY_ARE_EQUAL(size_t{ 3 }, shell.size());
+
+    // The words belong to a song, and wait for a drag to end, so neither refusal reaches the shell.
+    auto const noSong = bindings.InvokeInContext(L"lyrics.editLyrics", commandkit::Source::Menu, host.Current);
+    VERIFY_IS_TRUE(noSong->Result->Status == CommandStatus::NotAvailable);
+    VERIFY_ARE_EQUAL(std::wstring{ NoSongMessageKey }, noSong->Result->MessageKey);
+
+    auto dragging = WithSong();
+    dragging.GestureActive = true;
+    auto const waiting = bindings.InvokeInContext(L"lyrics.editLyrics", commandkit::Source::Menu, dragging);
+    VERIFY_IS_TRUE(waiting->Result->Status == CommandStatus::NotAvailable);
+    VERIFY_ARE_EQUAL(std::wstring{ GestureMessageKey }, waiting->Result->MessageKey);
+    VERIFY_ARE_EQUAL(size_t{ 3 }, shell.size());
+
+    // With a song and no drag, the editor opens for the song the menu captured.
+    auto const song = WithSong();
+    VERIFY_IS_TRUE(bindings.InvokeInContext(L"lyrics.editLyrics", commandkit::Source::Menu, song)->Result->IsDone());
+    VERIFY_ARE_EQUAL(size_t{ 4 }, shell.size());
+    VERIFY_IS_TRUE(shell.back().Operation == ApplicationCommand::ShowLyrics);
+    VERIFY_ARE_EQUAL(song.Document, shell.back().Context.Document);
     VERIFY_IS_TRUE(host.Requests.empty());
 }
 

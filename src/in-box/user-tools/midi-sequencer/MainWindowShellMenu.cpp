@@ -204,7 +204,7 @@ namespace winrt::midisequencer::implementation
         };
 
         auto const file = addMenu(L"CommandGroupFile", L"menu.file@menu.main", L"ShellFileAccessKey");
-        addItems(file.Items(), { L"file.new", L"file.open", L"file.openRecent", L"file.openSample", L"",
+        addItems(file.Items(), { L"file.new", L"file.open", L"file.openRecent", L"file.openSample", L"stage.editSetlist", L"",
             L"file.save", L"file.saveAs", L"" });
         controls::MenuFlyoutSubItem import{};
         import.Text(::midisequencer::resources::GetString(L"MenuImport.Text"));
@@ -230,15 +230,15 @@ namespace winrt::midisequencer::implementation
         addItems(edit.Items(), { L"", L"settings.open" });
 
         auto const sequence = addMenu(L"CommandGroupSequence", L"menu.sequence@menu.main", L"ShellSequenceAccessKey");
-        addItems(sequence.Items(), { L"harmony.keyAndChords", L"remote.remoteControl",
-            L"record.recordPerformance", L"provenance.sequenceInfo", L"" });
+        addItems(sequence.Items(), { L"harmony.keyAndChords", L"lyrics.editLyrics", L"remote.remoteControl",
+            L"record.recordPerformance", L"perform.performanceSettings", L"provenance.sequenceInfo", L"" });
         controls::MenuFlyoutSubItem transport{};
         transport.Text(::midisequencer::resources::GetString(L"CommandGroupTransport"));
         xaml::Automation::AutomationProperties::SetAutomationId(transport, L"menu.transport@menu.main");
         addItems(transport.Items(), { L"transport.playStop", L"transport.stop", L"record.record", L"record.capture" });
         sequence.Items().Append(transport);
         auto const studio = addMenu(L"CommandGroupStudio", L"menu.studio@menu.main", L"ShellStudioAccessKey");
-        addItems(studio.Items(), { L"studio.setup", L"clock.clock" });
+        addItems(studio.Items(), { L"studio.setup", L"studio.setTransposeSource", L"clock.clock" });
         auto const view = addMenu(L"CommandGroupView", L"menu.view@menu.main", L"ShellViewAccessKey");
         addItems(view.Items(), { L"eventlist.eventList", L"stage.stageView", L"", L"app.alwaysOnTop", L"harmony.romanNumerals" });
         controls::MenuFlyoutSubItem layouts{};

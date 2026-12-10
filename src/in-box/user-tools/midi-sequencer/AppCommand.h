@@ -319,6 +319,10 @@ namespace midisequencer
         ShowStageView,
         LoadLayout,
         ResetLayout,
+        ShowSetlist,
+        ShowLyrics,
+        ShowPerformanceSettings,
+        ShowTransposeSource,
     };
 
     bool IsNativeTextCommand(_In_ ApplicationCommand operation) noexcept;
