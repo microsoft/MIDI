@@ -55,7 +55,7 @@ namespace midisequencer
         std::wstring Composer{};
         std::wstring Copyright{};
 
-        // The app that wrote the file, with its version.
+        // The name of the app that wrote the file.
         std::wstring Software{};
 
         // The name of each drum a percussion part plays, from the app's strings. A drum without
