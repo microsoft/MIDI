@@ -280,6 +280,7 @@ namespace midisequencer
         ExportStandardMidiFile,
         ExportClipFiles,
         ExportDawProject,
+        ExportMusicXml,
         ExportLyrics,
         CloseWindow,
         Cut,

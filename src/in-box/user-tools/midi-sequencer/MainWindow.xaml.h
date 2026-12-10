@@ -164,6 +164,7 @@ namespace winrt::midisequencer::implementation
         void OnExportClipFilesClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnExportStandardMidiFileClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnExportDawProjectClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
+        void OnExportMusicXmlClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnExportLyricsClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnLyricsClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnKeyAndChordsClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
@@ -475,6 +476,7 @@ namespace winrt::midisequencer::implementation
         // lines that say what it changed or left out.
         winrt::fire_and_forget ImportMusicXmlAsync(_In_ std::wstring path, _In_ seq::CommandCompletion complete = {});
         std::vector<winrt::hstring> AddMusicXml(_In_ seq::ImportedMusicXml imported, _In_ std::wstring const& path, _Out_ seq::CommandResult& commandResult) noexcept;
+        winrt::fire_and_forget ExportMusicXmlAsync(_In_ std::wstring path, _In_ seq::CommandContext context, _In_ seq::CommandCompletion complete);
         winrt::fire_and_forget ImportCaptureAsync(_In_ std::wstring path, _In_ seq::CommandCompletion complete = {});
 
         // Messages copied in MIDI Monitor, as a new clip on the selected track at the playhead.

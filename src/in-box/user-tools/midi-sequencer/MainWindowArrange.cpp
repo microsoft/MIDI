@@ -2232,6 +2232,72 @@ namespace winrt::midisequencer::implementation
             menu.Items().Append(colors);
         }
 
+        // Score notation: whether a MusicXML export writes the track as drums or as pitched notes.
+        // Auto writes channel 10 as drums. Only the score changes: the track's channel, routing
+        // and playback stay the same.
+        if (!track->IsFolder)
+        {
+            controls::MenuFlyoutSubItem notation{};
+            notation.Text(res::GetString(L"MenuScoreNotation"));
+            controls::ToolTipService::SetToolTip(notation, winrt::box_value(res::GetString(L"MenuScoreNotationToolTip")));
+
+            struct NotationChoice
+            {
+                seq::TrackNotation Value;
+                wchar_t const* Key;
+            };
+
+            static constexpr NotationChoice choices[]{
+                { seq::TrackNotation::Auto, L"MenuScoreNotationAuto" },
+                { seq::TrackNotation::Pitched, L"MenuScoreNotationPitched" },
+                { seq::TrackNotation::Percussion, L"MenuScoreNotationPercussion" },
+            };
+
+            auto const document = m_document.Id();
+
+            for (auto const& choice : choices)
+            {
+                controls::RadioMenuFlyoutItem item{};
+                item.Text(res::GetString(choice.Key));
+                item.GroupName(L"TrackNotation");
+                item.IsChecked(track->Notation == choice.Value);
+                item.Click([weak, trackId, document, value = choice.Value](auto&&, auto&&)
+                {
+                    try
+                    {
+                        if (auto s = weak.get())
+                        {
+                            if (s->m_document.Id() != document)
+                            {
+                                auto const stale = seq::CommandStale(seq::StaleReason::DocumentChanged);
+                                MIDIAPP_LOG_INFO(seq::DescribeForLog(L"track.scoreNotation", stale).c_str());
+                                s->ShowMessage(res::GetString(stale.MessageKey));
+                                return;
+                            }
+
+                            // Picking the one already chosen changes nothing, so it isn't an undo step.
+                            if (auto const current = seq::FindTrack(s->m_doc, trackId); current == nullptr || current->IsFolder || current->Notation == value)
+                            {
+                                return;
+                            }
+
+                            s->EditTracks(std::wstring{ res::GetString(L"UndoScoreNotation") }, [&](seq::Sequence& doc)
+                            {
+                                if (auto t = seq::FindTrack(doc, trackId); t != nullptr && !t->IsFolder)
+                                {
+                                    t->Notation = value;
+                                }
+                            });
+                        }
+                    }
+                    MIDIAPP_CATCH_AND_LOG(L"Unable to change the track's score notation.")
+                });
+                notation.Items().Append(item);
+            }
+
+            menu.Items().Append(notation);
+        }
+
         menu.Items().Append(controls::MenuFlyoutSeparator{});
 
         add(res::GetString(L"MenuMoveUp"), L"\uE74A", [weak, trackId]()

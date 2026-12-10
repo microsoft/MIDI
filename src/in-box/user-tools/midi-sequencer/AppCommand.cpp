@@ -285,6 +285,8 @@ namespace midisequencer
                 .Operation = ApplicationCommand::ExportClipFiles, .NameKey = L"CommandNameExportClipFiles", .GroupKey = L"CommandGroupFile", .AcceptsPath = true, .HasDialog = true },
             CommandInfo{ .Id = L"file.exportDawProject", .Scope = CommandScope::Document,
                 .Operation = ApplicationCommand::ExportDawProject, .NameKey = L"CommandNameExportDawProject", .GroupKey = L"CommandGroupFile", .AcceptsPath = true, .HasDialog = true },
+            CommandInfo{ .Id = L"file.exportMusicXml", .Scope = CommandScope::Document,
+                .Operation = ApplicationCommand::ExportMusicXml, .NameKey = L"CommandNameExportMusicXml", .GroupKey = L"CommandGroupFile", .AcceptsPath = true, .HasDialog = true },
             CommandInfo{ .Id = L"file.exportLyrics", .Scope = CommandScope::Document,
                 .Operation = ApplicationCommand::ExportLyrics, .NameKey = L"CommandNameExportLyrics", .GroupKey = L"CommandGroupFile", .AcceptsPath = true, .HasDialog = true },
             CommandInfo{ .Id = L"file.closeWindow", .Scope = CommandScope::Window,

@@ -957,6 +957,17 @@ namespace midisequencer
         }
     };
 
+    // How a score writes a track's notes (MusicXmlExport.h). Notation only: what the track plays,
+    // its channel and its playback don't change.
+    enum class TrackNotation : uint8_t
+    {
+        // Drums when the track's notes all go to channel 10, the General MIDI drum channel.
+        // Pitched notes otherwise.
+        Auto = 0,
+        Pitched = 1,
+        Percussion = 2,
+    };
+
     struct Track
     {
         std::wstring Id{};
@@ -1022,6 +1033,9 @@ namespace midisequencer
         // Mute group (design section 76): 1 to 8 for A to H, 0 for none. Unmuting a track in a
         // group mutes the other tracks in it (MuteGroups.h).
         uint8_t MuteGroup{ 0 };
+
+        // Whether a score writes the notes as pitches or as drums. Never on a folder.
+        TrackNotation Notation{ TrackNotation::Auto };
     };
 
     // What a scene does by itself once it has played a while (design section 71): launch

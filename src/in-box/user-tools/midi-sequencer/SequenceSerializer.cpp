@@ -58,6 +58,12 @@ namespace midisequencer
 
         // A track's mute group, A to H (design section 76).
         constexpr wchar_t KeyMuteGroup[] = L"muteGroup";
+
+        // How a score writes a track (MusicXmlExport.h). Written only when it isn't automatic.
+        constexpr wchar_t KeyNotation[] = L"notation";
+        constexpr wchar_t ValueAutomatic[] = L"auto";
+        constexpr wchar_t ValuePitched[] = L"pitched";
+        constexpr wchar_t ValuePercussion[] = L"percussion";
         constexpr wchar_t KeyMeter[] = L"meter";
         constexpr wchar_t KeyTags[] = L"tags";
         constexpr wchar_t KeyScenes[] = L"scenes";
@@ -850,9 +856,34 @@ namespace midisequencer
             track.Effects = ReadBool(object, KeyEffects, true);
             track.MuteGroup = MuteGroupFromLetter(ReadRawString(object, KeyMuteGroup).value_or(L""));
 
+            // A value this version doesn't know is counted as skipped, and the track is automatic.
+            // A folder has no notes to write, so one on a folder is skipped too.
+            if (auto const notation = Find(object, KeyNotation); notation != nullptr)
+            {
+                auto const name = IsType(notation, mjson::JsonValueType::String) ? std::wstring{ notation.GetString() } : std::wstring{};
+
+                if (track.IsFolder)
+                {
+                    ++context.Skipped;
+                }
+                else if (name == ValuePitched)
+                {
+                    track.Notation = TrackNotation::Pitched;
+                }
+                else if (name == ValuePercussion)
+                {
+                    track.Notation = TrackNotation::Percussion;
+                }
+                else if (name != ValueAutomatic)
+                {
+                    ++context.Skipped;
+                }
+            }
+
             track.Unknown = UnknownKeys(object, {
                 KeyId, KeyKind, KeyName, KeyColor, KeyPinned, KeyMute, KeySolo, KeyTranspose, KeyOpen, KeyHeight, KeyTags, KeyPlaybackOffset,
-                KeySource, KeyDestination, KeyStartup, KeySoundName, KeyTimeline, KeySlots, KeyTracks, KeyLanes, KeyLanesOpen, KeyFollowsIntensity, KeyEffects, KeyMuteGroup });
+                KeySource, KeyDestination, KeyStartup, KeySoundName, KeyTimeline, KeySlots, KeyTracks, KeyLanes, KeyLanesOpen, KeyFollowsIntensity, KeyEffects, KeyMuteGroup,
+                KeyNotation });
 
             if (track.IsFolder)
             {
@@ -2122,6 +2153,8 @@ namespace midisequencer
             if (!track.IsFolder && !track.FollowsIntensity) members.Bool(KeyFollowsIntensity, false);
             if (!track.IsFolder && !track.Effects) members.Bool(KeyEffects, false);
             if (track.MuteGroup != 0) members.Text(KeyMuteGroup, MuteGroupLetter(track.MuteGroup));
+            if (!track.IsFolder && track.Notation == TrackNotation::Pitched) members.Text(KeyNotation, ValuePitched);
+            if (!track.IsFolder && track.Notation == TrackNotation::Percussion) members.Text(KeyNotation, ValuePercussion);
 
             if (track.IsFolder)
             {

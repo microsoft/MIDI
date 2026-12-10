@@ -1079,6 +1079,9 @@ namespace winrt::midisequencer::implementation
                 case Operation::ExportDawProject:
                     path = ShowFileDialog(true, name + L".dawproject", { { std::wstring{ res::GetString(L"FileTypeDawProject") }, L"*.dawproject" } });
                     break;
+                case Operation::ExportMusicXml:
+                    path = ShowFileDialog(true, name + L".musicxml", { { std::wstring{ res::GetString(L"FileTypeMusicXml") }, L"*.musicxml" } });
+                    break;
                 case Operation::ExportLyrics:
                     path = ShowFileDialog(true, name + L".lrc", { { std::wstring{ res::GetString(L"FileTypeLyrics") }, L"*.lrc" } });
                     break;
@@ -1111,6 +1114,7 @@ namespace winrt::midisequencer::implementation
             case Operation::ExportStandardMidiFile: complete(ExportStandardMidiFile(path, request.Context)); return;
             case Operation::ExportClipFiles: complete(ExportClipFiles(path, request.Context)); return;
             case Operation::ExportDawProject: complete(ExportDawProject(path, request.Context)); return;
+            case Operation::ExportMusicXml: ExportMusicXmlAsync(std::move(path), request.Context, complete); return;
             case Operation::ExportLyrics: complete(ExportLyrics(path, request.Context)); return;
             default: complete(seq::CommandNotAvailable(seq::CommandUnknownMessageKey)); return;
             }
