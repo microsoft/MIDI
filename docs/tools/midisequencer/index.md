@@ -552,7 +552,7 @@ The mixer doesn't mix sound. It sends MIDI to each track's device, and the devic
 - **While the sequence plays**, a lane keeps playing what it has. So a change to a control that has a lane is only heard, not kept, unless **W** is on.
 - **To record your moves**, select **W** on a strip, then play the sequence and move the controls. Your moves are written into the track's automation lane for that control. If the track doesn't have one, it gets one.
 
-A control shows where a lane has it at the playhead, so you can watch it move as the sequence plays. A faded control means the track hasn't set that value yet, so it shows where most synths start. **M** and **S** mute and solo the track (hold one down to switch it only while you hold it), **T** turns on its [live transpose](#live-transpose), the same as in the track list, **I** says whether the track follows [Intensity](#intensity-and-variation), and **E** says whether the [performance effects](#performance-effects) change it. After the last track's strip, the **Intensity** and **Variation** sliders change the whole sequence.
+A control shows where a lane has it at the playhead, so you can watch it move as the sequence plays. A faded control means the track hasn't set that value yet, so it shows where most synths start. **M** and **S** mute and solo the track (hold one down to switch it only while you hold it), **T** turns on its [live transpose](#live-transpose), the same as in the track list, **I** says whether the track follows [Intensity](#intensity-and-variation), and **E** says whether the [performance effects](#performance-effects) change it. After the last track's strip, the **Whole sequence** strip has the **Intensity** and **Variation** faders, which change the whole sequence.
 
 To move a knob or the fader, drag it up or down, or use the mouse wheel. Hold Shift to move it in smaller steps. Double-click a control to put it back where most synths start. With the keyboard, press Tab to get to a control, then use the arrow keys.
 
@@ -737,7 +737,7 @@ The sequencer hands notes to Windows a moment ahead, so an effect starts at the 
 
 ### Intensity and Variation
 
-Two sliders change the whole song at once, so you can build it up and bring it down with one hand. They're at the right of the stage view, and at the end of the [MIDI Mixer](#the-midi-mixer)'s strips.
+Two sliders change the whole song at once, so you can build it up and bring it down with one hand. They're at the right of the stage view, and in the **Whole sequence** strip at the end of the [MIDI Mixer](#the-midi-mixer)'s strips.
 
 <!-- screenshot needed: the stage view's side panel with Intensity at 120% and Variation at 60% -->
 
@@ -746,6 +746,7 @@ Two sliders change the whole song at once, so you can build it up and bring it d
 - **Intensity** makes notes louder or softer, from 0% to 150%. At 100%, notes play as written. At 50%, they play half as hard. A note never gets so soft that it doesn't play, and never louder than the loudest a note can be.
 - **Variation** makes generators busier or quieter, from 0% to 200%. It changes **How busy** for the chance melody, Evolve and the infinity series, **Density** for Life, and the chance of each Euclidean ring. At 0%, they go almost silent. At 200%, they play about twice as many notes, up to as many as they can.
 - **Which tracks and generators.** Every track follows Intensity until you turn its **I** off in the mixer, or turn off **Follow Intensity** in **Track setup**. Every generator follows Variation until you turn off **Variation** in the generator's header. Turn Intensity off for a drum track that should stay steady, for example.
+- **In the mixer.** Intensity and Variation are faders like a track's volume, with the amount under each and, under that, what it changes: **Tracks with I on** and **Generators with Variation on**. Drag one up or down, or use the mouse wheel.
 - **When you hear it.** Intensity changes notes as they're sent, so you hear it right away. Variation changes the next notes a generator works out. The editor still shows the generator's own settings.
 - **Back to 100%.** Double-click or double-tap a slider. With the keyboard, use the arrow keys, Page Up and Page Down, or Home and End.
 - **Kept with the sequence.** Both are saved with the sequence. Moving them isn't an edit, so Undo doesn't change them.

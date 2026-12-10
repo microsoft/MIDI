@@ -9812,16 +9812,36 @@ Other events it plays: {2}</value>
     <value>Variation</value>
   </data>
   <data name="IntensityTip" xml:space="preserve">
-    <value>How hard the tracks that follow Intensity play, from 0% to 150%. Double-click for 100%. Right-click to learn a controller.</value>
+    <value>Makes the tracks that follow Intensity play harder or softer, from 0% to 150%. A track follows it while its I switch in the mixer is on (Follow Intensity in Track setup). Double-click for 100%. Right-click to learn a controller.</value>
   </data>
   <data name="VariationTip" xml:space="preserve">
-    <value>How busy the generators that follow Variation are, from 0% to 200%. Double-click for 100%. Right-click to learn a controller.</value>
+    <value>Makes the generators that follow Variation busier or quieter, from 0% to 200%. A generator follows it while the Variation switch in its header is on. Double-click for 100%. Right-click to learn a controller.</value>
+  </data>
+  <data name="IntensityScopeName" xml:space="preserve">
+    <value>Intensity, for the tracks with I on</value>
+    <comment>Screen reader name of the sequence's Intensity slider. I is the track's Follow Intensity switch in the mixer.</comment>
+  </data>
+  <data name="VariationScopeName" xml:space="preserve">
+    <value>Variation, for the generators with Variation on</value>
+    <comment>Screen reader name of the sequence's Variation slider.</comment>
+  </data>
+  <data name="MixerIntensityScope" xml:space="preserve">
+    <value>Tracks with I on</value>
+    <comment>Under the mixer's Intensity fader: what it acts on. I is the switch on each track's strip.</comment>
+  </data>
+  <data name="MixerVariationScope" xml:space="preserve">
+    <value>Generators with Variation on</value>
+    <comment>Under the mixer's Variation fader: what it acts on. Variation is the switch in each generator's header.</comment>
+  </data>
+  <data name="MixerSequencePlate" xml:space="preserve">
+    <value>Whole sequence</value>
+    <comment>Name plate of the mixer strip that holds Intensity and Variation, which act on the whole sequence rather than one track.</comment>
   </data>
   <data name="IntensityPercentFormat" xml:space="preserve">
     <value>{0}%</value>
   </data>
   <data name="IntensityStripName" xml:space="preserve">
-    <value>Intensity and Variation</value>
+    <value>Whole sequence: Intensity and Variation</value>
   </data>
   <data name="MixerFollowsIntensityFormat" xml:space="preserve">
     <value>{0} follows Intensity</value>

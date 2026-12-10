@@ -15,9 +15,12 @@
 // - Variation, 0 to 200%, scales How busy, density and the rings' chance of each generator that
 //   follows it, in the copy of the sequence the engine plays (PlayableSequence). The engine takes
 //   a new copy a few times a second at most while it moves. The generator's header has the switch.
-// - Both are in the mixer, at the end of the strips, and in the stage view's side panel. Both are
-//   kept in the sequence, left out at 100%, and aren't edits to undo, like the live transpose
-//   button. Double-click or double-tap one to put it back to 100%.
+// - Both are in the mixer, in a strip of their own after the tracks' strips, drawn like a track's
+//   fader, with what each acts on written under it (MakeMixerIntensityStrip in
+//   MainWindowMixerStrip.cpp), and in the stage view's side panel. Their names for a screen
+//   reader say what they act on too. Both are kept in the sequence, left out at 100%, and aren't
+//   edits to undo, like the live transpose button. Double-click or double-tap one to put it back
+//   to 100%.
 // - Right-click either for Learn controller and Forget controller (MainWindowLiveControls.cpp),
 //   and the remote control's controllers 24 and 25 on the sequence's channel set them.
 
@@ -61,7 +64,10 @@ namespace winrt::midisequencer::implementation
         slider.LargeChange(10);
         slider.Value(value);
         slider.IsThumbToolTipEnabled(false);
-        automation::AutomationProperties::SetName(slider, name);
+
+        // Its name says what it acts on, not only what it is: the tracks with I on, or the
+        // generators with Variation on.
+        automation::AutomationProperties::SetName(slider, res::GetString(variation ? L"VariationScopeName" : L"IntensityScopeName"));
         automation::AutomationProperties::SetHelpText(slider, tip);
         controls::ToolTipService::SetToolTip(slider, winrt::box_value(tip));
 
@@ -69,12 +75,7 @@ namespace winrt::midisequencer::implementation
         shown.Text(PercentText(value));
         shown.FontFamily(media::FontFamily{ L"Cascadia Mono, Consolas" });
 
-        controls::TextBlock caption{};
-        caption.Text(name);
-        caption.TextTrimming(xaml::TextTrimming::CharacterEllipsis);
-
         // The slider's value says it to a screen reader; the text beside it is for the eye.
-        automation::AutomationProperties::SetAccessibilityView(caption, automation::Peers::AccessibilityView::Raw);
         automation::AutomationProperties::SetAccessibilityView(shown, automation::Peers::AccessibilityView::Raw);
 
         auto weak = get_weak();
@@ -123,92 +124,39 @@ namespace winrt::midisequencer::implementation
         view.Value = shown;
         view.Variation = variation;
         view.Stage = forStage;
-
-        if (forStage)
-        {
-            // Big enough to read from a few feet away and to move with a finger.
-            caption.FontSize(18);
-            shown.FontSize(36);
-            shown.FontWeight(winrt::Microsoft::UI::Text::FontWeights::SemiBold());
-            slider.MinHeight(56);
-
-            controls::StackPanel panel{};
-            panel.Spacing(2);
-            panel.Children().Append(caption);
-            panel.Children().Append(shown);
-            panel.Children().Append(slider);
-
-            controls::Border card{};
-            card.Padding(xaml::Thickness{ 16, 12, 16, 8 });
-            card.CornerRadius(xaml::CornerRadius{ 8, 8, 8, 8 });
-            card.BorderThickness(xaml::Thickness{ 1, 1, 1, 1 });
-            card.BorderBrush(BrushFor(m_palette.Divider));
-            card.Child(panel);
-
-            m_intensityViews.push_back(std::move(view));
-            return card;
-        }
-
-        // In the mixer, upright like a fader, with its name above and the amount under it.
-        caption.FontSize(11);
-        caption.HorizontalAlignment(xaml::HorizontalAlignment::Center);
-        shown.FontSize(11);
-        shown.HorizontalAlignment(xaml::HorizontalAlignment::Center);
-        slider.Orientation(controls::Orientation::Vertical);
-        slider.HorizontalAlignment(xaml::HorizontalAlignment::Center);
-        slider.VerticalAlignment(xaml::VerticalAlignment::Stretch);
-
-        controls::Grid column{};
-        column.RowSpacing(6);
-
-        for (auto const height : { xaml::GridLengthHelper::Auto(), xaml::GridLength{ 1, xaml::GridUnitType::Star }, xaml::GridLengthHelper::Auto() })
-        {
-            controls::RowDefinition row{};
-            row.Height(height);
-            column.RowDefinitions().Append(row);
-        }
-
-        column.Children().Append(caption);
-        controls::Grid::SetRow(slider, 1);
-        column.Children().Append(slider);
-        controls::Grid::SetRow(shown, 2);
-        column.Children().Append(shown);
-
         m_intensityViews.push_back(std::move(view));
-        return column;
-    }
 
-    xaml::UIElement MainWindow::MakeMixerIntensityStrip()
-    {
-        // The mixer's own are made again with its strips.
-        std::erase_if(m_intensityViews, [](IntensityControlView const& view) { return !view.Stage; });
-
-        controls::Grid grid{};
-        grid.Padding(xaml::Thickness{ 6, 9, 6, 9 });
-        grid.ColumnSpacing(4);
-
-        for (int32_t i = 0; i < 2; ++i)
+        // The mixer draws the slider as one of its faders, with the amount in a readout under it
+        // (MakeMixerIntensityStrip, MainWindowMixerStrip.cpp).
+        if (!forStage)
         {
-            controls::ColumnDefinition column{};
-            column.Width(xaml::GridLength{ 1, xaml::GridUnitType::Star });
-            grid.ColumnDefinitions().Append(column);
+            return slider;
         }
 
-        grid.Children().Append(MakeIntensityControl(false, false));
+        controls::TextBlock caption{};
+        caption.Text(name);
+        caption.TextTrimming(xaml::TextTrimming::CharacterEllipsis);
+        automation::AutomationProperties::SetAccessibilityView(caption, automation::Peers::AccessibilityView::Raw);
 
-        auto variation = MakeIntensityControl(true, false);
-        controls::Grid::SetColumn(variation, 1);
-        grid.Children().Append(variation);
+        // Big enough to read from a few feet away and to move with a finger.
+        caption.FontSize(18);
+        shown.FontSize(36);
+        shown.FontWeight(winrt::Microsoft::UI::Text::FontWeights::SemiBold());
+        slider.MinHeight(56);
 
-        controls::Border strip{};
-        strip.Width(118);
-        strip.Margin(xaml::Thickness{ 6, 0, 0, 0 });
-        strip.CornerRadius(xaml::CornerRadius{ 7, 7, 7, 7 });
-        strip.BorderThickness(xaml::Thickness{ 1, 1, 1, 1 });
-        strip.BorderBrush(BrushFor(m_palette.Divider));
-        strip.Child(grid);
-        automation::AutomationProperties::SetName(strip, res::GetString(L"IntensityStripName"));
-        return strip;
+        controls::StackPanel panel{};
+        panel.Spacing(2);
+        panel.Children().Append(caption);
+        panel.Children().Append(shown);
+        panel.Children().Append(slider);
+
+        controls::Border card{};
+        card.Padding(xaml::Thickness{ 16, 12, 16, 8 });
+        card.CornerRadius(xaml::CornerRadius{ 8, 8, 8, 8 });
+        card.BorderThickness(xaml::Thickness{ 1, 1, 1, 1 });
+        card.BorderBrush(BrushFor(m_palette.Divider));
+        card.Child(panel);
+        return card;
     }
 
     void MainWindow::FillStageIntensity()
