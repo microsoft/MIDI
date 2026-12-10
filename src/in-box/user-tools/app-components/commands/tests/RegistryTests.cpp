@@ -12,6 +12,8 @@
 
 #include "CommandRegistry.h"
 
+#include <memory>
+
 using namespace commandkit;
 
 namespace
@@ -255,16 +257,29 @@ public:
 
     TEST_METHOD(AnOverridesFileThatCantBeCheckedChangesNothing)
     {
-        // Longer than any Windows path can be, so whether a file is there can't be found out.
-        // That isn't the same as no file: it might hold changes.
-        auto path = TestFolder();
-
-        while (path.native().size() <= 32767)
+        auto const path = TestFolder().parent_path() / (L"uncheckable-overrides-" +
+            std::to_wstring(GetCurrentProcessId()) + L"-" + std::to_wstring(GetTickCount64()) + L".json");
+        auto const raw = CreateFileW(path.c_str(), GENERIC_READ | GENERIC_WRITE | DELETE,
+            FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, CREATE_NEW,
+            FILE_ATTRIBUTE_TEMPORARY | FILE_FLAG_DELETE_ON_CLOSE, nullptr);
+        DWORD closeError{ ERROR_SUCCESS };
+        auto close = [&closeError](void* handle) noexcept
         {
-            path /= std::wstring(200, L'a');
-        }
+            if (!CloseHandle(handle))
+            {
+                closeError = GetLastError();
+            }
+        };
+        std::unique_ptr<void, decltype(close)> file{ raw == INVALID_HANDLE_VALUE ? nullptr : raw, close };
+        VERIFY_IS_NOT_NULL(file.get());
+        constexpr char bytes[]{ R"({"format":1,"overrides":{"keep":["F3"]}})" };
+        DWORD written{};
+        VERIFY_WIN32_BOOL_SUCCEEDED(WriteFile(file.get(), bytes, static_cast<DWORD>(sizeof(bytes) - 1), &written, nullptr));
+        VERIFY_ARE_EQUAL(static_cast<DWORD>(sizeof(bytes) - 1), written);
 
-        path /= L"overrides.json";
+        // A held delete-pending file makes metadata access fail without changing permissions.
+        FILE_DISPOSITION_INFO disposition{ TRUE };
+        VERIFY_WIN32_BOOL_SUCCEEDED(SetFileInformationByHandle(file.get(), FileDispositionInfo, &disposition, sizeof(disposition)));
 
         std::error_code check;
         VERIFY_IS_FALSE(std::filesystem::exists(path, check));
@@ -277,6 +292,11 @@ public:
         VERIFY_IS_FALSE(registry.LoadOverridesFile(path, &error));
         VERIFY_IS_FALSE(error.empty());
         VERIFY_IS_TRUE(registry.Effective(L"keep") == std::vector<Shortcut>{ Keys(L"F2") });
+
+        file.reset();
+        VERIFY_ARE_EQUAL(DWORD{ ERROR_SUCCESS }, closeError);
+        VERIFY_IS_FALSE(std::filesystem::exists(path, check));
+        VERIFY_IS_FALSE(static_cast<bool>(check));
     }
 
     TEST_METHOD(SameKeysInTheAppConflict)
