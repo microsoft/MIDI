@@ -39,6 +39,21 @@ namespace winrt::midisequencer::implementation
         }
     }
 
+    // The toolbar and arrangement panels start in RootGrid, and the shell moves them into panes in
+    // the same Loaded handler that fills them. A Win2D canvas added to a panel in the window and moved
+    // out again before its own Loaded is raised gets an Unloaded with no Loaded to match. From then on
+    // it ignores Invalidate, so the toolbar plates and the arrangement stop redrawing. Taking the panels
+    // out first means their canvases enter a window once, in their pane.
+    void MainWindow::TakeShellFixedPanesOutOfRootGrid()
+    {
+        auto const children = RootGrid().Children();
+        for (xaml::UIElement const panel : { TransportBar().as<xaml::UIElement>(), ArrangeGrid().as<xaml::UIElement>() })
+        {
+            uint32_t index{};
+            if (children.IndexOf(panel, index)) { children.RemoveAt(index); }
+        }
+    }
+
     _Use_decl_annotations_
     docking::Layout MainWindow::PrepareShellDocking(controls::Panel const& contentHost)
     {
@@ -74,6 +89,9 @@ namespace winrt::midisequencer::implementation
         options.appName = ::midisequencer::resources::GetString(L"AppDisplayName");
         options.mainWindow = *this;
         options.mainContentHost = contentHost;
+        // The library's 520x380 default leaves a floated clip editor no room for its note canvas.
+        options.floatWidth = 800;
+        options.floatHeight = 560;
         options.commands = &m_commandRegistry;
         options.defaultLayout = [fallback]() { return fallback; };
         options.attachHostAppearance = [weak = get_weak()](auto const& target)
@@ -135,13 +153,14 @@ namespace winrt::midisequencer::implementation
             pane.title = title;
             pane.canClose = canClose;
             pane.bar = bar;
+            pane.headerless = bar;
             pane.defaultPlace = seq::PlaceFixedSequencerPane;
             ConfigureShellPaneEscape(pane);
             pane.create = [weak = get_weak(), id]() -> xaml::UIElement
             {
                 auto const window = weak.get();
                 THROW_HR_IF(RO_E_CLOSED, !window || window->m_closing);
-                return window->CreateShellFixedPane(id);
+                return seq::HostPaneContent(window->CreateShellFixedPane(id), winrt::hstring{ id });
             };
             manager->RegisterPane(std::move(pane));
             THROW_HR_IF(RO_E_CLOSED, m_closing || manager != m_dockManager.get());
@@ -178,6 +197,7 @@ namespace winrt::midisequencer::implementation
         controls::Grid::SetColumnSpan(panel, 1);
         panel.Visibility(xaml::Visibility::Visible);
         automation::AutomationProperties::SetAutomationId(panel, id);
+        if (id == L"bar.toolbar") { return CreateShellToolbarHost(); }
         return panel;
     }
 }

@@ -117,18 +117,16 @@ namespace winrt::midisequencer::implementation
         }
     }
 
-    void ClipEditorController::InitializePane()
+    canvasXaml::CanvasControl ClipEditorController::MakeEditorCanvas()
     {
-        seq::TraceOperation(L"clip.editor.initialize", L"createCanvas");
         auto const weak = WeakEditor();
-        m_editorCanvas = canvasXaml::CanvasControl{};
-        m_editorCanvas.ClearColor(winrt::Microsoft::UI::Colors::Transparent());
-        themeengine::KeepWholePixels(m_editorCanvas);
-        m_editorCanvas.IsTabStop(true);
-        automation::AutomationProperties::SetName(m_editorCanvas, res::GetString(L"EditorCanvasName"));
-        automation::AutomationProperties::SetAutomationId(m_editorCanvas, winrt::hstring{ L"EditorCanvas@pane.clipEditor:" + ClipId() });
-        Widgets().EditorCanvasHost.Children().Append(m_editorCanvas);
-        m_editorCanvas.Draw([weak](auto const& sender, auto const& args)
+        canvasXaml::CanvasControl editorCanvas{};
+        editorCanvas.ClearColor(winrt::Microsoft::UI::Colors::Transparent());
+        themeengine::KeepWholePixels(editorCanvas);
+        editorCanvas.IsTabStop(true);
+        automation::AutomationProperties::SetName(editorCanvas, res::GetString(L"EditorCanvasName"));
+        automation::AutomationProperties::SetAutomationId(editorCanvas, winrt::hstring{ L"EditorCanvas@pane.clipEditor:" + ClipId() });
+        editorCanvas.Draw([weak](auto const& sender, auto const& args)
         {
             if (auto view = weak.get())
             {
@@ -145,22 +143,48 @@ namespace winrt::midisequencer::implementation
                 MIDIAPP_CATCH_AND_LOG(L"Unable to draw a clip editor pane.")
             }
         });
-        m_editorCanvas.PointerPressed([weak](auto&&, auto const& args) { if (auto v = weak.get()) { v->OnEditorPressed(args); } });
-        m_editorCanvas.PointerMoved([weak](auto&&, auto const& args) { if (auto v = weak.get()) { v->OnEditorMoved(args); } });
-        m_editorCanvas.PointerReleased([weak](auto&&, auto const& args) { if (auto v = weak.get()) { v->OnEditorReleased(args); } });
-        m_editorCanvas.PointerCaptureLost([weak](auto&&, auto const& args) { if (auto v = weak.get()) { v->OnEditorReleased(args); } });
-        m_editorCanvas.PointerExited([weak](auto&&, auto&&) { if (auto v = weak.get()) { v->UpdatePlayedHover({ -1, -1 }); } });
-        m_editorCanvas.PointerWheelChanged([weak](auto&&, auto const& args) { if (auto v = weak.get()) { v->OnEditorWheel(args); } });
-        m_editorCanvas.ContextRequested([weak](auto&&, auto const& args) { if (auto v = weak.get()) { v->OnEditorContextRequested(args); } });
-        m_editorCanvas.KeyDown([weak](auto&&, auto const& args) { if (auto v = weak.get()) { v->OnEditorKeyDown(args); } });
-        m_editorCanvas.SizeChanged([weak](auto&&, auto const& args)
+        editorCanvas.PointerPressed([weak](auto&&, auto const& args) { if (auto v = weak.get()) { v->OnEditorPressed(args); } });
+        editorCanvas.PointerMoved([weak](auto&&, auto const& args) { if (auto v = weak.get()) { v->OnEditorMoved(args); } });
+        editorCanvas.PointerReleased([weak](auto&&, auto const& args) { if (auto v = weak.get()) { v->OnEditorReleased(args); } });
+        editorCanvas.PointerCaptureLost([weak](auto&&, auto const& args) { if (auto v = weak.get()) { v->OnEditorReleased(args); } });
+        editorCanvas.PointerExited([weak](auto&&, auto&&) { if (auto v = weak.get()) { v->UpdatePlayedHover({ -1, -1 }); } });
+        editorCanvas.PointerWheelChanged([weak](auto&&, auto const& args) { if (auto v = weak.get()) { v->OnEditorWheel(args); } });
+        editorCanvas.ContextRequested([weak](auto&&, auto const& args) { if (auto v = weak.get()) { v->OnEditorContextRequested(args); } });
+        editorCanvas.KeyDown([weak](auto&&, auto const& args) { if (auto v = weak.get()) { v->OnEditorKeyDown(args); } });
+        editorCanvas.SizeChanged([weak](auto&&, auto const& args)
         {
             if (auto view = weak.get())
             {
                 if (args.NewSize().Height > 1 && std::exchange(view->m_waitingForEditorSize, false)) { view->RestoreClipEditorView(); }
                 else { view->InvalidateEditor(); }
+                view->QueueControlRows();
             }
         });
+        WireRollViewCanvas(editorCanvas);
+
+        // Replaced when it stops drawing while it's shown (ThemeCanvas.h).
+        themeengine::WatchCanvas(editorCanvas, L"clipEditor", [weak](canvasXaml::CanvasControl const& stale)
+        {
+            try
+            {
+                auto const view = weak.get();
+                if (!view || stale != view->m_editorCanvas) { return; }
+                auto const fresh = view->MakeEditorCanvas();
+                if (!themeengine::ReplaceCanvas(stale, fresh)) { return; }
+                view->m_editorCanvas = fresh;
+                view->InvalidateEditor();
+            }
+            MIDIAPP_CATCH_AND_LOG(L"Unable to replace a clip editor's canvas.")
+        });
+        return editorCanvas;
+    }
+
+    void ClipEditorController::InitializePane()
+    {
+        seq::TraceOperation(L"clip.editor.initialize", L"createCanvas");
+        auto const weak = WeakEditor();
+        m_editorCanvas = MakeEditorCanvas();
+        Widgets().EditorCanvasHost.Children().Append(m_editorCanvas);
         seq::TraceOperation(L"clip.editor.initialize", L"configureRoll");
         m_roll.SetPalette(&App().m_palette);
         m_roll.SetSnap(seq::AppSettings::Current().SnapTicks());
@@ -192,6 +216,8 @@ namespace winrt::midisequencer::implementation
         RestoreClipEditorView();
         seq::TraceOperation(L"clip.editor.initialize", L"bindEvents");
         Widgets().Bind(*this);
+        seq::TraceOperation(L"clip.editor.initialize", L"initializeControlRows");
+        InitializeControlRows();
         Root().LostFocus([weak](auto&&, auto&&)
         {
             try { if (auto view = weak.get()) { view->ResumePaneRefresh(); } }
@@ -209,7 +235,11 @@ namespace winrt::midisequencer::implementation
         {
             try
             {
-                if (auto view = weak.get(); view && keysChanged) { view->RefreshPaneResources(); }
+                if (auto view = weak.get())
+                {
+                    if (keysChanged) { view->RefreshPaneResources(); }
+                    view->QueueControlRows(true);
+                }
             }
             catch (...)
             {
@@ -347,6 +377,23 @@ namespace winrt::midisequencer::implementation
         if (m_retired) { return; }
         m_retired = true;
         DisconnectPaneAppearance();
+        m_scrollbarSizeChanged.revoke();
+        m_controlRows.clear();
+        try
+        {
+            if (m_controlRowsPointerReleased)
+            {
+                Root().RemoveHandler(xaml::UIElement::PointerReleasedEvent(), m_controlRowsPointerReleased);
+                Root().RemoveHandler(xaml::UIElement::PointerCaptureLostEvent(), m_controlRowsPointerReleased);
+                m_controlRowsPointerReleased = nullptr;
+            }
+            if (m_controlRowsKeyReleased)
+            {
+                Root().RemoveHandler(xaml::UIElement::KeyUpEvent(), m_controlRowsKeyReleased);
+                m_controlRowsKeyReleased = nullptr;
+            }
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to disconnect clip editor control layout events.")
         m_pendingEdits.Retire();
         m_finishField = {};
         try
@@ -459,6 +506,7 @@ namespace winrt::midisequencer::implementation
 
     void ClipEditorController::ResumePaneRefresh()
     {
+        if (m_controlRowsDeferred) { QueueControlRows(); }
         if (!m_refreshAfterField) { return; }
         if (!EditorQueue().TryEnqueue([weak = WeakEditor()]
         {

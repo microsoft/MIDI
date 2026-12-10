@@ -744,6 +744,20 @@ The copier compares canonical COM identities only along the active recursion pat
 
 Theme refresh changes the requested theme twice. Source inspection does not prove that the intermediate theme is invisible: theme callbacks can run during these assignments. Flicker-free rendering remains unverified.
 
+### 9.22 Responsive controls and content sizing
+
+The shared-library intake starts at MIDI commit `f9177756be5c2781fd00a9ef0c67267b3baf4335`, with app-components tree `fc8561dd457ec3b36a5e14bbcca9e454b97ff0db`. The accepted replacement tree is `9919ccad4f645eeff875d2241b7f2994f141bdc2`. Its four source changes publish the existing WrapRow as a supported API, add pane content minimum heights, bound those readings and sizes, and report content-minimum problems only when the manager is idle. No Windows MIDI Services API changes are included.
+
+Hosts include `WrapRow.h` through `ShortcutsViewIncludeDir` and link ShortcutsView. `commandkit::ui::WrapRow` keeps the existing algorithm; `parts::WrapRow` remains an alias. The row owns its controls' placement. Arranging changed rows can reparent those controls, so the consumer must preserve their state and protect unfinished edits and gestures. Focus must not be taken from another host or a dialog.
+
+A toolbar uses both `PaneSpec::headerless` and `bar`, with a compact grip in an Auto column and its existing content in a star column. The grip uses the public tab-pointer methods. The provider keeps the accessible pane title, Alt+Minus menu and natural-height refit. Related transport and editor controls wrap in their existing order instead of hiding features.
+
+`PaneSpec::contentMinHeight` returns a cheap, cached desired height below the tab row. It excludes docking chrome and may return zero before content exists. It must not measure, create content, call the manager or run a nested message loop. `ContentMinimumChanged` is a UI-thread notification outside that callback. The manager coalesces notifications until idle, includes inactive tabs when reading a group's minimum, and refits only changed minimums. Values outside 0 through 100000 epx, nonfinite values and exceptions use the generic minimum. Diagnostics are traced immediately and sent to `reportError` only after busy work ends.
+
+The editor's content requirement includes its measured wrapped header and tool rows, the horizontal scrollbar, and a canvas of at least 146 DIP: the existing 120-DIP roll floor plus the empty 26-DIP automation/add row. Whole-pixel sizing rounds the canvas allocation up, not the requirement down. At 125%, the existing four-DIP snap step therefore requires 148 DIP of allocation. This is a soft provider minimum: an actually undersized host can still shrink it proportionally.
+
+Paint surfaces in Auto-height rows must not contribute their previous explicit size to row measurement. A non-measuring Canvas with a constrained inner Grid gives the existing whole-pixel helper the available slot. This does not establish the cause of the historical startup bitmap mismatch. The next acceptance check must use the recorded logical window size, check actual canvas and control bounds, and visually review painted alignment and complete text. Source and compile checks alone do not close that acceptance gap.
+
 ## 10. Decisions still open
 
 - **Which Settings are journaled.** Section 6.4 sets the rule. D marks each Settings row in the ledger at step 2.

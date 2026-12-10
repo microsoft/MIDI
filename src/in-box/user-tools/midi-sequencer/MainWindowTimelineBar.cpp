@@ -102,26 +102,27 @@ namespace winrt::midisequencer::implementation
 
             m_timelineBar.Palette(&m_palette);
 
-            // A pinch on a touch screen zooms the timeline about the pinch. A touchpad's comes as
-            // Ctrl and the wheel, which OnLaneWheel takes.
-            for (auto const& canvas : { m_rulerCanvas, m_pinnedLaneCanvas, m_scrollLaneCanvas })
-            {
-                canvas.ManipulationMode(input::ManipulationModes::Scale);
-                canvas.ManipulationDelta([weak, element = winrt::make_weak(canvas)](auto&&, input::ManipulationDeltaRoutedEventArgs const& args)
-                {
-                    auto strong = weak.get();
-                    auto target = element.get();
-
-                    if (strong && target)
-                    {
-                        strong->OnTimelinePinch(args, target);
-                    }
-                });
-            }
-
             PlaceTimelineBar();
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to set up the timeline's scroll bar.")
+    }
+
+    _Use_decl_annotations_
+    void MainWindow::HookTimelinePinch(canvasXaml::CanvasControl const& canvas)
+    {
+        // A pinch on a touch screen zooms the timeline about the pinch. A touchpad's comes as
+        // Ctrl and the wheel, which OnLaneWheel takes.
+        canvas.ManipulationMode(input::ManipulationModes::Scale);
+        canvas.ManipulationDelta([weak = get_weak(), element = winrt::make_weak(canvas)](auto&&, input::ManipulationDeltaRoutedEventArgs const& args)
+        {
+            auto strong = weak.get();
+            auto target = element.get();
+
+            if (strong && target)
+            {
+                strong->OnTimelinePinch(args, target);
+            }
+        });
     }
 
     void MainWindow::PlaceTimelineBar() noexcept

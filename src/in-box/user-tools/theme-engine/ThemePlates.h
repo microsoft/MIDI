@@ -73,6 +73,10 @@ namespace themeengine
 
         winrt::Microsoft::UI::Xaml::FrameworkElement Surface() const noexcept;
 
+        // Told the new surface when the canvas is replaced because it stopped drawing (WatchCanvas
+        // in ThemeCanvas.h). It's in the old one's place, with its layout.
+        void OnSurfaceReplaced(_In_ std::function<void(winrt::Microsoft::UI::Xaml::FrameworkElement const&)> replaced);
+
         // The look to draw in, or null for none. True when an element's own resources changed,
         // which XAML only picks up when the theme changes (see XamlThemeResources::Apply).
         bool Theme(_In_ std::shared_ptr<ResolvedTheme const> theme);
@@ -101,6 +105,9 @@ namespace themeengine
 
     private:
         struct State;
+
+        static winrt::Microsoft::Graphics::Canvas::UI::Xaml::CanvasControl MakeCanvas(_In_ std::weak_ptr<State> const& weak);
+
         std::shared_ptr<State> m_state{};
     };
 }

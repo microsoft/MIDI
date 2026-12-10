@@ -19,6 +19,7 @@
 #include "SequenceUndo.h"
 #include "ThemeCanvas.h"
 #include "ThemePlates.h"
+#include "SequencerControlRow.h"
 
 namespace winrt::midisequencer::implementation
 {
@@ -84,6 +85,27 @@ namespace winrt::midisequencer::implementation
         xaml::FrameworkElement EditorContent() const;
         winrt::Microsoft::UI::Dispatching::DispatcherQueue EditorQueue() const;
         void InitializePane();
+        void InitializeControlRows();
+        void QueueControlRows(_In_ bool force = false) noexcept;
+        void ArrangeControlRows(_In_ bool force);
+        void AppendControlGroup(_In_ controls::StackPanel const& host, _In_ xaml::FrameworkElement const& control);
+        struct ControlRow
+        {
+            controls::Panel Host{ nullptr };
+            std::unique_ptr<seq::SequencerControlRow> Row;
+            bool Tools{};
+        };
+        std::vector<ControlRow> m_controlRows;
+        bool m_controlRowsQueued{};
+        bool m_controlRowsForce{};
+        bool m_controlRowsArranging{};
+        bool m_controlRowsDeferred{};
+        foundation::IInspectable m_controlRowsPointerReleased{ nullptr };
+        foundation::IInspectable m_controlRowsKeyReleased{ nullptr };
+        double m_controlHeaderWidth{};
+        double m_controlToolsWidth{};
+        double m_contentMinHeight{ 146 };
+        xaml::FrameworkElement::SizeChanged_revoker m_scrollbarSizeChanged;
         void RefreshPaneResources();
         void DisconnectPaneAppearance() noexcept;
         xaml::ResourceDictionary m_templates{ nullptr };

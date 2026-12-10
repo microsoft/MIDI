@@ -208,10 +208,10 @@ namespace winrt::midisequencer::implementation
             };
 
             m_patternHumanizeButton = make();
-            Widgets().PatternToolbarItems.Children().Append(m_patternHumanizeButton);
+            AppendControlGroup(Widgets().PatternToolbarItems, m_patternHumanizeButton);
 
             m_generatorHumanizeButton = make();
-            Widgets().GeneratorTools.Children().Append(m_generatorHumanizeButton);
+            AppendControlGroup(Widgets().GeneratorTools, m_generatorHumanizeButton);
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to add the humanize buttons.")
     }

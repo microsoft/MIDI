@@ -466,6 +466,14 @@ namespace midisequencer
             return UnitFrom(node.Attribute(L"timeUnit"), inherited);
         }
 
+        // A point holds its value up to the next one unless it says it moves on in a straight line.
+        // The format makes hold the default, and only a real number can say linear.
+        bool Holds(_In_ XmlNode const& point) noexcept
+        {
+            auto const interpolation = point.Attribute(L"interpolation");
+            return interpolation == nullptr || *interpolation != L"linear";
+        }
+
         uint32_t ToFullScale(_In_ double normalized) noexcept
         {
             return static_cast<uint32_t>(std::llround(std::clamp(normalized, 0.0, 1.0) * FullScale));
@@ -1376,7 +1384,7 @@ namespace midisequencer
                 note.ReleaseVelocity = release.has_value() ? ToVelocity(*release) : DefaultReleaseVelocity;
 
                 // A note's own expressions, such as its pitch or pressure over time: one timeline, or
-                // lanes of them.
+                // lanes of them, which can hold lanes of their own.
                 for (auto const& child : node.Children)
                 {
                     if (child.Name == L"Points")
@@ -1385,29 +1393,41 @@ namespace midisequencer
                     }
                     else if (child.Name == L"Lanes")
                     {
-                        auto const lanesUnit = UnitOf(child, unit);
-
-                        for (auto const& inner : child.Children)
-                        {
-                            if (inner.Name == L"Points")
-                            {
-                                ReadNoteExpression(inner, note, lanesUnit, base, out);
-                            }
-                            else if (inner.Name == L"Lanes" && m_expressions.insert(&inner).second)
-                            {
-                                ++m_result.LeftOut.NoteExpressions;
-                            }
-                        }
+                        ReadNoteLanes(child, note, unit, base, out, 0);
                     }
                 }
 
                 out.Notes.push_back(note);
             }
 
-            // Counted once, however many clips play the content it's in.
-            void LeaveOutExpression(_In_ XmlNode const& points)
+            // Lanes inside lanes are read as deep as other content nests. Anything deeper is left out.
+            void ReadNoteLanes(_In_ XmlNode const& lanes, _In_ Note const& note, _In_ TimeUnit unit, _In_ int64_t base, _Inout_ Gathered& out, _In_ int depth)
             {
-                if (m_expressions.insert(&points).second)
+                if (depth > MaximumNesting)
+                {
+                    LeaveOutExpression(lanes);
+                    return;
+                }
+
+                auto const lanesUnit = UnitOf(lanes, unit);
+
+                for (auto const& inner : lanes.Children)
+                {
+                    if (inner.Name == L"Points")
+                    {
+                        ReadNoteExpression(inner, note, lanesUnit, base, out);
+                    }
+                    else if (inner.Name == L"Lanes")
+                    {
+                        ReadNoteLanes(inner, note, lanesUnit, base, out, depth + 1);
+                    }
+                }
+            }
+
+            // Counted once, however many clips play the content it's in.
+            void LeaveOutExpression(_In_ XmlNode const& timeline)
+            {
+                if (m_expressions.insert(&timeline).second)
                 {
                     ++m_result.LeftOut.NoteExpressions;
                 }
@@ -1513,8 +1533,7 @@ namespace midisequencer
                         continue;
                     }
 
-                    auto const interpolation = point.Attribute(L"interpolation");
-                    read.push_back(Read{ origin + Relative(*time, unit, base), *value, interpolation != nullptr && *interpolation == L"hold" });
+                    read.push_back(Read{ origin + Relative(*time, unit, base), *value, Holds(point) });
                 }
 
                 std::stable_sort(read.begin(), read.end(), [](Read const& a, Read const& b) { return a.Tick < b.Tick; });
@@ -1767,12 +1786,10 @@ namespace midisequencer
                         normalized = *value / 127.0;
                     }
 
-                    auto const interpolation = point.Attribute(L"interpolation");
-
                     LanePoint read{};
                     read.Tick = std::max<int64_t>(0, offset + Relative(*time, unitHere, base));
                     read.Value = ToFullScale(normalized);
-                    read.Hold = interpolation != nullptr && *interpolation == L"hold";
+                    read.Hold = Holds(point);
                     lane.Points.push_back(read);
                 }
 

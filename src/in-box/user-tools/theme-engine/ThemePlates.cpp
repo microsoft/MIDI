@@ -134,6 +134,7 @@ namespace themeengine
 
         muxc::Panel Host{ nullptr };
         wgcx::CanvasControl Canvas{ nullptr };
+        std::function<void(mux::FrameworkElement const&)> SurfaceReplaced{};
         std::shared_ptr<ResolvedTheme const> Look{};
         std::vector<std::unique_ptr<Plate>> Plates{};
         ThemePainter Painter{};
@@ -782,18 +783,22 @@ namespace themeengine
         }
 
         state.Host = host;
-        state.Canvas = wgcx::CanvasControl{};
-        state.Canvas.ClearColor(winrt::Microsoft::UI::Colors::Transparent());
-        state.Canvas.IsHitTestVisible(false);
-        KeepWholePixels(state.Canvas);
-        winrt::Microsoft::UI::Xaml::Automation::AutomationProperties::SetAccessibilityView(state.Canvas, winrt::Microsoft::UI::Xaml::Automation::Peers::AccessibilityView::Raw);
+        state.Canvas = MakeCanvas(m_state);
 
         auto const children = host.Children();
         children.InsertAt(std::min(index, children.Size()), state.Canvas);
+    }
 
-        auto const weak = std::weak_ptr<State>{ m_state };
+    _Use_decl_annotations_
+    winrt::Microsoft::Graphics::Canvas::UI::Xaml::CanvasControl PlateLayer::MakeCanvas(std::weak_ptr<State> const& weak)
+    {
+        wgcx::CanvasControl canvas{};
+        canvas.ClearColor(winrt::Microsoft::UI::Colors::Transparent());
+        canvas.IsHitTestVisible(false);
+        KeepWholePixels(canvas);
+        winrt::Microsoft::UI::Xaml::Automation::AutomationProperties::SetAccessibilityView(canvas, winrt::Microsoft::UI::Xaml::Automation::Peers::AccessibilityView::Raw);
 
-        state.Canvas.Draw([weak](wgcx::CanvasControl const& sender, wgcx::CanvasDrawEventArgs const& args)
+        canvas.Draw([weak](wgcx::CanvasControl const& sender, wgcx::CanvasDrawEventArgs const& args)
         {
             if (auto const strong = weak.lock())
             {
@@ -807,7 +812,7 @@ namespace themeengine
             }
         });
 
-        state.Canvas.CreateResources([weak](wgcx::CanvasControl const&, winrt::Microsoft::Graphics::Canvas::UI::CanvasCreateResourcesEventArgs const&)
+        canvas.CreateResources([weak](wgcx::CanvasControl const&, winrt::Microsoft::Graphics::Canvas::UI::CanvasCreateResourcesEventArgs const&)
         {
             if (auto const strong = weak.lock())
             {
@@ -815,13 +820,46 @@ namespace themeengine
             }
         });
 
-        state.Canvas.LayoutUpdated([weak](wf::IInspectable const&, wf::IInspectable const&)
+        canvas.LayoutUpdated([weak](wf::IInspectable const&, wf::IInspectable const&)
         {
             if (auto const strong = weak.lock())
             {
                 strong->OnLayout();
             }
         });
+
+        WatchCanvas(canvas, L"plates", [weak](wgcx::CanvasControl const& stale)
+        {
+            auto const strong = weak.lock();
+
+            if (strong == nullptr || strong->Canvas != stale)
+            {
+                return;
+            }
+
+            auto const fresh = MakeCanvas(weak);
+
+            if (!ReplaceCanvas(stale, fresh))
+            {
+                return;
+            }
+
+            strong->Canvas = fresh;
+            strong->Layout.clear();
+
+            if (strong->SurfaceReplaced)
+            {
+                strong->SurfaceReplaced(fresh);
+            }
+        });
+
+        return canvas;
+    }
+
+    _Use_decl_annotations_
+    void PlateLayer::OnSurfaceReplaced(std::function<void(winrt::Microsoft::UI::Xaml::FrameworkElement const&)> replaced)
+    {
+        m_state->SurfaceReplaced = std::move(replaced);
     }
 
     winrt::Microsoft::UI::Xaml::FrameworkElement PlateLayer::Surface() const noexcept

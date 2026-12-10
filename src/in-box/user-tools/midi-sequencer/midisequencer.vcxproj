@@ -227,6 +227,7 @@
     <ClInclude Include="SequencerHostAppearance.h" />
     <ClInclude Include="ResourceCopyPath.h" />
     <ClInclude Include="SequencerResources.h" />
+    <ClInclude Include="SequencerControlRow.h" />
     <ClInclude Include="SessionEngineOutput.h" />
     <ClInclude Include="SourceMonitor.h" />
     <ClInclude Include="StandardMidiFileBridge.h" />
@@ -242,6 +243,7 @@
     <ClInclude Include="NoteClipboard.h" />
     <ClInclude Include="ChordClipboard.h" />
     <ClInclude Include="HooktheoryPaste.h" />
+    <ClInclude Include="MusicXmlExport.h" />
     <ClInclude Include="MusicXmlImport.h" />
     <ClInclude Include="SequenceBlockChords.h" />
     <ClInclude Include="SequenceEventList.h" />
@@ -294,6 +296,7 @@
     <ClInclude Include="Telemetry.h" />
     <ClInclude Include="ThemePalette.h" />
     <ClInclude Include="WrapPanel.h" />
+    <ClInclude Include="PaneContentHost.h" />
     <ClInclude Include="TimelineBar.h" />
     <ClInclude Include="TimelineBarHost.h" />
     <ClInclude Include="TimelineView.h" />
@@ -372,6 +375,7 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="WrapPanel.cpp" />
+    <ClCompile Include="PaneContentHost.cpp" />
     <ClCompile Include="TimelineBar.cpp" />
     <ClCompile Include="TimelineBarHost.cpp" />
     <ClCompile Include="MainWindowTimelineBar.cpp" />
@@ -449,6 +453,7 @@
     <ClCompile Include="MainWindowEditor.cpp" />
     <ClCompile Include="MainWindowClipEditorTabs.cpp" />
     <ClCompile Include="ClipEditorController.cpp" />
+    <ClCompile Include="ClipEditorControlLayout.cpp" />
     <ClCompile Include="ClipEditorWidgets.cpp" />
     <ClCompile Include="MainWindowPlayback.cpp" />
     <ClCompile Include="MainWindowRemote.cpp" />
@@ -516,6 +521,9 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="MainWindowHooktheory.cpp" />
+    <ClCompile Include="MusicXmlExport.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="MusicXmlImport.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
@@ -599,6 +607,8 @@
     <ClCompile Include="MainWindowShellLayoutApply.cpp" />
     <ClCompile Include="MainWindowShellShutdown.cpp" />
     <ClCompile Include="MainWindowShellStartup.cpp" />
+    <ClCompile Include="MainWindowShellToolbar.cpp" />
+    <ClCompile Include="SequencerControlRow.cpp" />
     <ClCompile Include="MainWindowShellAppearance.cpp" />
     <ClCompile Include="MainWindowShellShortcuts.cpp" />
     <ClCompile Include="MainWindowShellSettings.cpp" />

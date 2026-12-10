@@ -122,7 +122,7 @@ namespace docking::ui
     {
         try
         {
-            if ((m_readyWaiters.empty() && m_releaseWaiters.empty()) || m_idleCheckPosted || !m_queue)
+            if ((m_readyWaiters.empty() && m_releaseWaiters.empty() && !m_contentRefit.Waiting() && m_contentProblems.empty()) || m_idleCheckPosted || !m_queue)
             {
                 return;
             }
@@ -155,6 +155,52 @@ namespace docking::ui
     void DockManager::CallWaiter()
     {
         m_idleCheckPosted = false;
+
+        // What reading content minimums found wrong goes to reportError first, in a check of its
+        // own, once nothing is busy: no rebuild, transition, held work or reading has the layout's
+        // nodes in hand, so reportError can change the layout or run a nested message loop. While
+        // something is busy it waits, and the end of that work checks again.
+        if (!m_contentProblems.empty() && !RetirementBusy() && !m_contentRefit.InReading())
+        {
+            std::weak_ptr<bool> alive = m_alive;
+            ReportContentProblems();
+
+            if (alive.lock())
+            {
+                NoteMaybeIdle();
+            }
+
+            return;
+        }
+
+        // A waiting content-minimum reading goes first, in a check of its own, once nothing is
+        // rebuilding (the end of the rebuild notes it). It calls only contentMinHeight, so ready
+        // and done callbacks keep their order and their one-per-check rule after it.
+        if (m_contentRefit.Take(m_syncing || m_transitions.Running()))
+        {
+            std::weak_ptr<bool> alive = m_alive;
+
+            try
+            {
+                RefitContentMinimums();
+            }
+            catch (...)
+            {
+                LOG_CAUGHT_EXCEPTION();
+
+                if (alive.lock())
+                {
+                    ReportError(Message(L"Refitting the splits to new content minimums failed (0x{:08X}); they keep the minimums they had.", CaughtCode()));
+                }
+            }
+
+            if (alive.lock())
+            {
+                NoteMaybeIdle();
+            }
+
+            return;
+        }
 
         // Ready callbacks keep their order and their one-per-check rule; done waits for them.
         if (!m_readyWaiters.empty())
@@ -369,6 +415,8 @@ namespace docking::ui
         m_panes.erase(pane);
         std::erase(m_paneOrder, pane);
         m_content.erase(pane);
+        m_badContentMinimums.erase(pane);
+        m_contentReentriesReported.erase(pane);
         std::erase(m_recentPanes, pane);
 
         if (m_focusedPane == pane)

@@ -11,12 +11,15 @@
 #include "AppCommandBindings.h"
 #include "..\..\..\user-tools\app-components\windowing\src\shortcuts\ShortcutsPolicy.h"
 
+#include <windows.h>
+
 #include <algorithm>
 #include <chrono>
 #include <filesystem>
 #include <fstream>
 #include <initializer_list>
 #include <iterator>
+#include <memory>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -754,14 +757,28 @@ void SequencerShortcutsTests::StoreKeepsAnUnreadableFile()
 void SequencerShortcutsTests::StoreKeepsAFileItCantCheck()
 {
     TempFolder folder{};
-    auto file = folder.Path();
-    while (file.native().size() <= 32767)
+    auto const file = folder.Path() / ShortcutsFileName;
+    auto const raw = CreateFileW(file.c_str(), GENERIC_READ | GENERIC_WRITE | DELETE,
+        FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, CREATE_NEW,
+        FILE_ATTRIBUTE_TEMPORARY | FILE_FLAG_DELETE_ON_CLOSE, nullptr);
+    DWORD closeError{ ERROR_SUCCESS };
+    auto close = [&closeError](void* handle) noexcept
     {
-        file /= std::wstring(200, L'a');
-    }
-    file /= ShortcutsFileName;
+        if (!CloseHandle(handle))
+        {
+            closeError = GetLastError();
+        }
+    };
+    std::unique_ptr<void, decltype(close)> handle{ raw == INVALID_HANDLE_VALUE ? nullptr : raw, close };
+    VERIFY_IS_NOT_NULL(handle.get());
+    constexpr char bytes[]{ R"({"format":1,"overrides":{"test.command":["Ctrl+E"]}})" };
+    DWORD written{};
+    VERIFY_WIN32_BOOL_SUCCEEDED(WriteFile(handle.get(), bytes, static_cast<DWORD>(sizeof(bytes) - 1), &written, nullptr));
+    VERIFY_ARE_EQUAL(static_cast<DWORD>(sizeof(bytes) - 1), written);
 
-    // A path beyond the Windows limit makes the shared loader's status query fail.
+    // A held delete-pending file makes metadata access fail without changing permissions.
+    FILE_DISPOSITION_INFO disposition{ TRUE };
+    VERIFY_WIN32_BOOL_SUCCEEDED(SetFileInformationByHandle(handle.get(), FileDispositionInfo, &disposition, sizeof(disposition)));
     std::error_code statusError{};
     VERIFY_IS_FALSE(std::filesystem::exists(file, statusError));
     VERIFY_IS_TRUE(static_cast<bool>(statusError));
@@ -783,6 +800,11 @@ void SequencerShortcutsTests::StoreKeepsAFileItCantCheck()
     VERIFY_IS_TRUE(static_cast<bool>(store.Error()));
     VERIFY_IS_TRUE(store.Unreadable());
     VERIFY_IS_TRUE(registry.Effective(L"test.command") == (std::vector<commandkit::Shortcut>{ Keys(L"Ctrl+W") }));
+
+    handle.reset();
+    VERIFY_ARE_EQUAL(DWORD{ ERROR_SUCCESS }, closeError);
+    VERIFY_IS_FALSE(std::filesystem::exists(file, statusError));
+    VERIFY_IS_FALSE(static_cast<bool>(statusError));
 }
 
 void SequencerShortcutsTests::ShortcutsTabIsAllOrNothing()

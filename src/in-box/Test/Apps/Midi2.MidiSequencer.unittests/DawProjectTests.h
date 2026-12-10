@@ -27,5 +27,7 @@ public:
     TEST_METHOD(ThingsTheFormatCantHoldAreCounted);
     TEST_METHOD(NoteExpressionsAndPolyPressureComeBackFromARoundTrip);
     TEST_METHOD(AnotherAppsNoteExpressionsBecomePerNoteMessages);
+    TEST_METHOD(APointThatDoesntSayHowItMovesOnHolds);
+    TEST_METHOD(LanesInsideANotesLanesAreRead);
     TEST_METHOD(JunkIsRefused);
 };

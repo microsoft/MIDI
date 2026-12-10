@@ -194,7 +194,7 @@ namespace winrt::midisequencer::implementation
 
             button.Flyout(flyout);
             m_patternDynamicsButton = button;
-            Widgets().PatternToolbarItems.Children().Append(button);
+            AppendControlGroup(Widgets().PatternToolbarItems, button);
 
             // The velocity strip under the steps.
             primitives::ToggleButton bars{};
@@ -216,7 +216,7 @@ namespace winrt::midisequencer::implementation
             });
 
             m_patternVelocityToggle = bars;
-            Widgets().PatternToolbarItems.Children().Append(bars);
+            AppendControlGroup(Widgets().PatternToolbarItems, bars);
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to add the dynamics buttons.")
     }

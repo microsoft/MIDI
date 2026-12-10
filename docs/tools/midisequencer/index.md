@@ -578,7 +578,7 @@ When you type the words, put a hyphen between the syllables of a word, like `hap
 
 To show how to read a word in small type above it, like the kana over a kanji, put the reading in brackets right after it: `空[そら]`. This small reading text is called ruby. It shows above its syllable on the Lyrics row and in the box near the bottom, and it goes out with the lyrics.
 
-Lyrics in a Standard MIDI File come in when you import it, including karaoke files (`.kar`). Exporting a Standard MIDI File writes them out again. While the sequence plays, the track that sings sends the words to its device as MIDI 2.0 lyric messages, if the device speaks MIDI 2.0. To use the lyrics in a music player or for subtitles, select **File**, then **Export**, then **Lyrics as LRC…**.
+Lyrics in a Standard MIDI File come in when you import it, including karaoke files (`.kar`). Exporting a Standard MIDI File writes them out again. While the sequence plays, the track that sings sends the words to its device as MIDI 2.0 lyric messages, if the device speaks MIDI 2.0. To use the lyrics in a music player or for subtitles, select **File**, then **Export**, then **Lyrics as LRC…**. A [MusicXML score](#musicxml-scores) writes them under the notes of the track that sings them.
 
 Lyrics in a MIDI 2.0 clip file come in too, with their language and ruby, and the track the file makes is the one that sings them. The words show on the Lyrics row, where you can change them, and they're sent once, from there. A sequence has one set of lyrics, so if it already has lyrics, a file's lyrics are left out, and the status line says so.
 
@@ -670,7 +670,7 @@ To turn the chords into notes you can edit, right-click the row and select **Cop
 
 ### Keys in Standard MIDI Files
 
-Exporting a Standard MIDI File writes each key on the row as a key signature. That kind of file only knows major and minor keys, so a mode such as D Dorian is written as the key signature it shares (no sharps or flats, so it reads back as A minor). Chords aren't written, because a Standard MIDI File has no standard way to hold them. Importing a file brings its key signatures in as keys.
+Exporting a Standard MIDI File writes each key on the row as a key signature. That kind of file only knows major and minor keys, so a mode such as D Dorian is written as the key signature it shares (no sharps or flats, so it reads back as A minor). Chords aren't written, because a Standard MIDI File has no standard way to hold them. Importing a file brings its key signatures in as keys. A [MusicXML score](#musicxml-scores) keeps the chords as chord symbols.
 
 ## The clip launcher
 
@@ -700,7 +700,7 @@ The **Then** choice is saved with the sequence. Changing it is a step you can un
 
 The stage view shows the controls you need on stage, in type big enough to read from a few feet away. Select **View** &rsaquo; **Stage view**, select **Stage** on the transport, or press F11 to open it or bring it forward. It starts in its own window. You can dock it like the mixer or move it to the screen you use on stage.
 
-With the stage view in focus, F11 switches its window to full screen. If it's docked, it floats first. Press F11 again to leave full screen. Esc leaves full screen first; press Esc when it's not full screen to hide the pane. The arrow at the top left also hides it.
+With the stage view in focus, F11 switches its window to full screen. If it's docked, it floats first. Press F11 again to leave full screen. Esc leaves full screen first; press Esc when it's not full screen to hide the pane. The arrow at the top left works the same way as Esc.
 
 <!-- screenshot needed: the stage view playing a song, with a scene pad lit as Playing, another marked Next, "Verse" in large type with "then Chorus in 3 bars" under it, the transpose button showing +5, and a chord from the keyboard at the right -->
 
@@ -980,7 +980,7 @@ Windows MIDI Keyboard is different. When it opens on a device, it asks the devic
 - A **MusicXML score** (`.musicxml`, `.xml`, or compressed `.mxl`), which most notation apps can save. See [MusicXML scores](#musicxml-scores) below.
 - **Messages copied in Windows MIDI Monitor.** Ctrl+V pastes them as a clip on the selected track.
 
-**File**, then **Export**, writes a Standard MIDI File, a MIDI 2.0 clip file for each track, a DAWproject file, or the lyrics as an LRC file. Each format has room for some things and not others. For example, DAWproject has no place for lyrics, and a Standard MIDI File carries MIDI 1.0. The sequence file always keeps everything.
+**File**, then **Export**, writes a Standard MIDI File, a MIDI 2.0 clip file for each track, a DAWproject file, a MusicXML score, or the lyrics as an LRC file. Each format has room for some things and not others. For example, DAWproject has no place for lyrics, and a Standard MIDI File carries MIDI 1.0. The sequence file always keeps everything.
 
 Notes and chords you copy go on the clipboard in forms other apps can read, including MIDI 2.0 notes. If you make MIDI software, see [MIDI clipboard formats for copy and paste]({{ site.baseurl }}/kb/midi-clipboard-formats/).
 
@@ -989,16 +989,18 @@ Notes and chords you copy go on the clipboard in forms other apps can read, incl
 A DAWproject file can keep each note's own expression, so the MIDI 2.0 detail in a clip makes the trip to another DAW and back:
 
 - **Per-note pitch bend**, such as Glide and Vibrato make, goes out as the note's own pitch, in semitones. To work out the semitones, the sequencer needs the bend range. It uses the range the clip sends, so if your instrument's range isn't 12 semitones, check **Send the bend range to the instrument** in Glide or Vibrato. A pattern's slides use the pattern's own bend range. Otherwise it uses 12 semitones, the same as Glide.
-- **Per-note timbre and pan** (MIDI 2.0 per-note controllers 74 and 10) go out as the note's own timbre and pan.
+- **Per-note timbre and pan** (MIDI 2.0 registered per-note controllers 74 and 10) go out as the note's own timbre and pan.
 - **Polyphonic pressure**, the aftertouch on one key, goes out as a pressure lane for that key. MIDI 1.0 and MIDI 2.0 pressure both go.
 - Each value holds until the next one, the same way the messages play.
 
-When you import a DAWproject file, these come back as MIDI 2.0 messages in the clip. A note's pitch becomes per-note pitch bend, its timbre and pan become per-note controllers 74 and 10, and its pressure becomes polyphonic pressure. A smooth curve comes in as small steps, 32 to a beat. If a note bends further than 12 semitones, the clip gets a bend range wide enough for it, at its start. Only a MIDI 2.0 instrument hears per-note messages.
+When you import a DAWproject file, these come back as MIDI 2.0 messages in the clip. A note's pitch becomes per-note pitch bend, its timbre and pan become registered per-note controllers 74 and 10, and its pressure becomes polyphonic pressure. Where the file says a value slides to the next point, it comes in as small steps, 32 to a beat. Where the file doesn't say, the value holds until the next point. If a note bends further than 12 semitones, the clip gets a bend range wide enough for it, at its start. Only a MIDI 2.0 instrument hears per-note messages.
 
-Some things have no place in a DAWproject file:
+Some things don't make the trip:
 
-- Export leaves out note attributes, per-note management, and per-note controllers other than timbre and pan. It also leaves out system exclusive and start-up messages, and tells you how many messages it left out.
-- Import leaves out a note's gain and formant, because MIDI has no per-note message for them. It also leaves out polyphonic pressure that sits on a track instead of in a clip. The import tells you what it left out.
+- **The file has no direct fields for them.** A DAWproject file has no direct fields for note attributes, per-note management, system exclusive, the bank and index of RPN and NRPN controllers, or most per-note controllers. The sequencer leaves these out. Export keeps only registered per-note controllers 74 and 10, as timbre and pan.
+- **The sequencer doesn't carry them yet.** Export leaves out start-up messages, and a MIDI 2.0 program change keeps only its program number, not its bank. Import leaves out a note's gain and formant, and polyphonic pressure that sits on a track instead of in a clip, even though the file has room for them.
+
+Export tells you how many messages and RPN or NRPN lanes it left out. That count doesn't cover everything. It doesn't count note attributes, or the bank of a program change. So a count of zero doesn't promise that everything made the trip. Import tells you what it left out.
 
 ### MusicXML scores
 
@@ -1013,6 +1015,30 @@ Select **File**, then **Import**, then **MusicXML score…**. You can also open 
 - When something was changed or left out, such as a quarter tone or a chord the sequencer doesn't have, a list says what.
 
 It's one step to undo. A score's look, such as its layout, slurs and articulations, isn't brought in.
+
+<!-- screenshot needed: the list of what was written another way or left out after a MusicXML export -->
+
+To make a score of the sequence for a notation app, select **File**, then **Export**, then **MusicXML score…**. It writes a `.musicxml` file. The sequence doesn't change.
+
+- Each track becomes a part, with the notes the track plays. Folders go out as the tracks in them. Patterns and generators go out as the notes they play.
+- Muted and soloed tracks go out like the rest. Live transpose, playback offsets and performance states only change playback, so the score doesn't use them.
+- Every note keeps its exact start and length. Nothing is moved onto the grid. A note that crosses a bar line is split and tied. Notes that overlap get voices of their own, so none are cut. How hard each note plays is kept too, with MIDI 1.0's detail.
+- Pitched notes are spelled in the song's key, such as C♭ in G♭ major. A part with notes too low for a score is written an octave up and marked to sound an octave lower, the way a bass guitar part is. Every note still sounds where it played. If one part plays notes at both ends of MIDI's range, its very lowest notes are left out.
+- The tempo, meter and keys go out. A tempo ramp becomes small hidden tempo changes, so the score still speeds up or slows down smoothly. A long ramp uses bigger steps. If a song has so many ramps that a score can't hold all the steps, some are written as a jump at each end. The list after the export says when that happens. The chords on the Key and chords row become chord symbols, above the part that sings the lyrics or above the first part.
+- Lyrics go under the notes of the track that sings them. A syllable with no note starting where it's sung is written as words under the staff. The small reading text over a word (ruby) is left out. Song tags become rehearsal marks over the first part, and a track's tags become words over its part.
+- This export leaves out controllers, pitch bend, program changes and other messages in clips that aren't notes, and automation lanes. Each part still starts with its channel's sound, volume and pan.
+
+When the score had to write something another way or leave it out, a list says what. For example, a part with more than four voices is hard to read on one staff, and some score apps can't show it.
+
+<!-- screenshot needed: a track's menu with Score notation open, showing Automatic (channel 10 is drums), Pitched notes and Drums -->
+
+A score writes drums on a drum staff, with each drum as its own instrument, and other notes as pitches. A track whose notes all play on channel 10 is written as drums. To choose for yourself, right-click the track, select **Score notation**, then pick one:
+
+- **Automatic (channel 10 is drums)** is what every track starts with.
+- **Pitched notes** is for a track on channel 10 that plays notes, not drums.
+- **Drums** is for a drum track on another channel.
+
+It only changes how a score writes the track. The track's channel and how it plays stay the same. Folders don't have it. Changing it is a step you can undo, and it's saved with the sequence.
 
 ## The event list
 
@@ -1290,8 +1316,8 @@ This preview doesn't have everything. These are known gaps:
 
 - Pattern steps can't change a controller or other settings yet, only notes.
 - Lyrics can't be in two languages at once.
-- DAWproject has no place for note attributes, per-note management, or per-note controllers other than timbre and pan, so DAWproject export leaves them out.
-- MusicXML export. Scores can come in, but not go out.
+- DAWproject export leaves out start-up messages and the bank of a MIDI 2.0 program change. Its count of what it left out doesn't include note attributes or that bank. DAWproject import leaves out a note's gain and formant, and polyphonic pressure on a track, even though the file has room for them.
+- Importing a MusicXML score doesn't bring in its rehearsal marks or other words over the staff, so song and track tags you exported to a score don't come back.
 - The pattern editor shows a melodic pattern's notes as written, even when it follows the song's key and plays them moved to fit. The piano roll shows where a notes clip's notes really play, but the pattern editor doesn't yet.
 - A generator's drawings show its notes in the key it took from the song when you made it or picked **Song key**. Where the song's key is different, such as after a key change or after you change the key on the row, or where **Chord tones** moves a note onto a chord, it plays notes the drawings don't show.
 

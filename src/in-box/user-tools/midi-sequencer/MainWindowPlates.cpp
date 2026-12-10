@@ -119,19 +119,92 @@ namespace winrt::midisequencer::implementation
             controls::Grid::SetColumnSpan(surface, columns);
             surface.Margin(margin);
         }
+
+        void UseAutoHeightPlateSurface(_In_ controls::Grid const& host,
+            _In_ themeengine::PlateLayer const& layer, _In_ int32_t columns, _In_ xaml::Thickness const& margin)
+        {
+            auto const surface = layer.Surface().as<canvasXaml::CanvasControl>();
+            uint32_t index{};
+            THROW_HR_IF(E_UNEXPECTED, !host.Children().IndexOf(surface, index));
+            host.Children().RemoveAt(index);
+            controls::Canvas overlay;
+            overlay.IsHitTestVisible(false);
+            automation::AutomationProperties::SetAccessibilityView(overlay, automation::Peers::AccessibilityView::Raw);
+            SpanAll(overlay, columns, margin);
+            surface.Margin({});
+            controls::Grid bounds;
+            bounds.Children().Append(surface);
+            overlay.Children().Append(bounds);
+            host.Children().InsertAt(index, overlay);
+
+            // Canvas measures to zero. A plate's previous explicit size must not hold an Auto row open.
+            // The inner Grid gives KeepWholePixels a slot independent of the plate's explicit size.
+            auto const fit = [weak = winrt::make_weak(overlay), box = winrt::make_weak(bounds)]() noexcept
+            {
+                try
+                {
+                    auto const parent = weak.get();
+                    auto const target = box.get();
+                    if (!parent || !target || !parent.IsLoaded() || !parent.XamlRoot()) { return; }
+                    auto const width = parent.ActualWidth();
+                    auto const height = parent.ActualHeight();
+                    if (width <= 0 || height <= 0) { return; }
+                    target.Width(width);
+                    target.Height(height);
+                }
+                MIDIAPP_CATCH_AND_LOG(L"Unable to size a control row's plate surface.")
+            };
+            overlay.Loaded([fit](auto const&, auto const&) noexcept { fit(); });
+            overlay.SizeChanged([fit](auto const&, auto const&) noexcept { fit(); });
+        }
     }
 
     void MainWindow::SetUpPlates() noexcept
     {
         try
         {
-            m_defaultTransportHeight = TransportBar().Height();
+            m_defaultTransportHeight = TransportBar().MinHeight();
             m_defaultTransportSpacing = TransportLeft().Spacing();
 
             // Each layer is the first thing in its panel, over the panel's own background; it
             // reaches into the panel's padding so shadows aren't cut off at the edges.
             m_transportPlates.Attach(TransportBar(), 0);
-            SpanAll(m_transportPlates.Surface(), 3, xaml::Thickness{ -12, -6, -12, -6 });
+            UseAutoHeightPlateSurface(TransportBar(), m_transportPlates, 3, xaml::Thickness{ -12, -6, -12, -6 });
+            auto const traceTransportPlates = [weak = get_weak()](xaml::FrameworkElement const& surface)
+            {
+                auto const self = weak.get();
+                if (!self) { return; }
+                self->m_transportPlateDraw = surface.as<canvasXaml::CanvasControl>().Draw(
+                    winrt::auto_revoke, [weak](canvasXaml::CanvasControl const& sender,
+                        canvasXaml::CanvasDrawEventArgs const& args) noexcept
+                {
+                    try
+                    {
+                        auto const window = weak.get();
+                        if (!window || window->m_closing || !window->m_traceToolbarPlateFrame || !sender.XamlRoot()) { return; }
+                        auto const play = window->PlayButton();
+                        if (!play.IsLoaded() || play.XamlRoot() != sender.XamlRoot() ||
+                            play.ActualWidth() <= 0 || play.ActualHeight() <= 0) { return; }
+                        auto const box = play.TransformToVisual(sender).TransformBounds(
+                            foundation::Rect{ 0, 0, static_cast<float>(play.ActualWidth()), static_cast<float>(play.ActualHeight()) });
+                        auto const transform = args.DrawingSession().Transform();
+                        auto const size = sender.Size();
+                        auto const details = std::format(
+                            L"draw canvas={}x{} dpi={} scale={} play={},{},{}x{} transform={},{},{},{},{},{}",
+                            size.Width, size.Height, sender.Dpi(), sender.XamlRoot().RasterizationScale(),
+                            box.X, box.Y, box.Width, box.Height,
+                            transform.m11, transform.m12, transform.m21, transform.m22, transform.m31, transform.m32);
+                        seq::TraceOperation(L"toolbar.plates", details.c_str());
+                        window->m_traceToolbarPlateFrame = false;
+                    }
+                    catch (...)
+                    {
+                        seq::TraceOperationFailure(L"toolbar.plates", L"drawGeometry", LOG_CAUGHT_EXCEPTION());
+                    }
+                });
+            };
+            traceTransportPlates(m_transportPlates.Surface());
+            m_transportPlates.OnSurfaceReplaced(traceTransportPlates);
 
             m_toolbarPlates.Attach(ArrangeToolbar(), 0);
             SpanAll(m_toolbarPlates.Surface(), 4, xaml::Thickness{ -10, 0, -8, 0 });
@@ -221,7 +294,8 @@ namespace winrt::midisequencer::implementation
     {
         auto const& ui = Widgets();
         m_editorPlates.Attach(ui.EditorHeader, 0);
-        SpanAll(m_editorPlates.Surface(), 3, xaml::Thickness{ -12, 0, -12, 0 });
+        if (m_owner) { UseAutoHeightPlateSurface(ui.EditorHeader, m_editorPlates, 3, xaml::Thickness{ -12, 0, -12, 0 }); }
+        else { SpanAll(m_editorPlates.Surface(), 3, xaml::Thickness{ -12, 0, -12, 0 }); }
         m_editorPlates.Add(ui.EditorClipName, L"editor.name");
         m_editorPlates.Add(ui.EditorKindChipFrame, L"chip");
         m_editorPlates.Add(ui.EditorLengthChipFrame, L"chip");
@@ -241,7 +315,8 @@ namespace winrt::midisequencer::implementation
         }
         m_editorPlates.Add(ui.ValuesAsCombo, L"field");
         m_noteToolPlates.Attach(ui.NoteToolbar, 0);
-        SpanAll(m_noteToolPlates.Surface(), 2, xaml::Thickness{ -12, 0, -12, 0 });
+        if (m_owner) { UseAutoHeightPlateSurface(ui.NoteToolbar, m_noteToolPlates, 2, xaml::Thickness{ -12, 0, -12, 0 }); }
+        else { SpanAll(m_noteToolPlates.Surface(), 2, xaml::Thickness{ -12, 0, -12, 0 }); }
         m_noteToolPlates.Add(ui.NoteToolsSeparator, L"transport.separator");
         for (auto const& button : { ui.EditorQuantizeButton, ui.NoteEditButton, ui.NoteSelectButton, ui.NoteTimingButton, ui.NoteLengthButton,
             ui.NotePitchButton, ui.NoteVelocityButton, ui.NoteCleanUpButton, ui.NoteOverlapButton })
@@ -262,6 +337,7 @@ namespace winrt::midisequencer::implementation
             header.RequestedTheme(header.ActualTheme() == xaml::ElementTheme::Dark ? xaml::ElementTheme::Light : xaml::ElementTheme::Dark);
             header.RequestedTheme(requested);
         }
+        QueueControlRows(true);
     }
 
     void MainWindow::ApplyPlates() noexcept
@@ -286,9 +362,10 @@ namespace winrt::midisequencer::implementation
 
             // The transport's height and the keys' spacing, as the style lays them out.
             auto const plated = style != nullptr && style->HasPart(L"transport.key");
-            TransportBar().Height(plated ? style->Metric(L"transportHeight", m_defaultTransportHeight) : m_defaultTransportHeight);
+            TransportBar().MinHeight(plated ? style->Metric(L"transportHeight", m_defaultTransportHeight) : m_defaultTransportHeight);
             TransportLeft().Spacing(plated ? style->Metric(L"transportSpacing", m_defaultTransportSpacing) : m_defaultTransportSpacing);
             TransportRight().Spacing(plated ? style->Metric(L"transportSpacing", m_defaultTransportSpacing) : m_defaultTransportSpacing);
+            QueueShellToolbarRows(true);
 
             // A combo box's own fills went or came back: only a change of theme makes its
             // template take that, so each panel changes to the other theme and back.

@@ -75,6 +75,8 @@
 #include "ThemeCanvas.h"
 #include "HostAppearance.h"
 #include "DockTransition.h"
+#include "SequencerControlRow.h"
+#include "PaneContentHost.h"
 
 namespace docking
 {
@@ -162,6 +164,7 @@ namespace winrt::midisequencer::implementation
         void OnExportClipFilesClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnExportStandardMidiFileClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnExportDawProjectClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
+        void OnExportMusicXmlClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnExportLyricsClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnLyricsClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnKeyAndChordsClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
@@ -319,10 +322,14 @@ namespace winrt::midisequencer::implementation
         void CreateShellDockManager(_In_ docking::ui::DockOptions options);
         docking::Layout PrepareShellDocking(_In_ controls::Panel const& contentHost);
         seq::CommandResult StartShellDocking() noexcept;
+        void TakeShellFixedPanesOutOfRootGrid();
         void RegisterShellFixedPanes();
         void InitializeShellAppearance();
         void ConfigureShellAppearanceHistory(_Inout_ docking::ui::DockOptions& options);
         xaml::UIElement CreateShellFixedPane(_In_ std::wstring const& id);
+        xaml::UIElement CreateShellToolbarHost();
+        void SetUpShellToolbarRows();
+        void QueueShellToolbarRows(_In_ bool force = false) noexcept;
         void BeginShellShutdown() noexcept;
         void ContinueShellShutdown() noexcept;
         bool IsShellManager(_In_ std::weak_ptr<docking::ui::DockManager> const& expected) const noexcept;
@@ -469,6 +476,7 @@ namespace winrt::midisequencer::implementation
         // lines that say what it changed or left out.
         winrt::fire_and_forget ImportMusicXmlAsync(_In_ std::wstring path, _In_ seq::CommandCompletion complete = {});
         std::vector<winrt::hstring> AddMusicXml(_In_ seq::ImportedMusicXml imported, _In_ std::wstring const& path, _Out_ seq::CommandResult& commandResult) noexcept;
+        winrt::fire_and_forget ExportMusicXmlAsync(_In_ std::wstring path, _In_ seq::CommandContext context, _In_ seq::CommandCompletion complete);
         winrt::fire_and_forget ImportCaptureAsync(_In_ std::wstring path, _In_ seq::CommandCompletion complete = {});
 
         // Messages copied in MIDI Monitor, as a new clip on the selected track at the playhead.
@@ -534,6 +542,16 @@ namespace winrt::midisequencer::implementation
 
         // ---- the arrangement (MainWindowArrange.cpp) ----
         void CreateCanvases();
+
+        // The arrangement's Win2D canvases. Each is made with all its handlers, so it can be made
+        // again when it stops drawing (ThemeCanvas.h).
+        enum class ArrangeCanvas { Ruler, PinnedLanes, ScrollLanes, PinnedLauncher, ScrollLauncher };
+        canvasXaml::CanvasControl MakeArrangeCanvas(_In_ ArrangeCanvas kind);
+        canvasXaml::CanvasControl& ArrangeCanvasSlot(_In_ ArrangeCanvas kind) noexcept;
+        void HookArrangeCanvasKeyboard(_In_ canvasXaml::CanvasControl const& canvas, _In_ bool launcher);
+        void HookLauncherDrag(_In_ canvasXaml::CanvasControl const& launcher, _In_ bool pinned);
+        void HookTimelinePinch(_In_ canvasXaml::CanvasControl const& canvas);
+
         void RebuildLayout() noexcept;
         void RebuildHeaders() noexcept;
         void RebuildSceneHeaders() noexcept;
@@ -1117,7 +1135,8 @@ namespace winrt::midisequencer::implementation
         void ApplySongPlan(_In_ seq::SongPlan const& plan, _In_ int64_t start, _In_ bool replace) noexcept;
         xaml::UIElement MakeAssistantSetting();
         void ShowLyricsEditor();
-        void ApplyLyrics(_In_ std::optional<seq::LyricsTrack> lyrics, _In_ std::wstring const& undoName);
+        void ShowLyricsEditor(_In_ xaml::XamlRoot const& root, _In_ seq::CommandContext context, _In_ seq::CommandCompletion complete) noexcept;
+        seq::CommandResult ApplyLyrics(_In_ std::optional<seq::LyricsTrack> lyrics, _In_ std::wstring const& undoName);
         void UpdateLyricsBar() noexcept;
 
         // About this sequence (MainWindowProvenance.cpp).
@@ -1272,6 +1291,7 @@ namespace winrt::midisequencer::implementation
         // Where recordings go: the folder in Settings, or Documents\Windows MIDI Sequencer\Performances.
         std::wstring PerformanceFolderPath() noexcept;
         void ShowPerformanceSettings();
+        void ShowPerformanceSettings(_In_ xaml::XamlRoot const& root, _In_ seq::CommandContext context, _In_ seq::CommandCompletion complete) noexcept;
 
         // A recording the app didn't finish, such as when the PC stopped: finish it or discard it.
         winrt::fire_and_forget OfferUnfinishedPerformancesAsync();
@@ -1392,6 +1412,7 @@ namespace winrt::midisequencer::implementation
         struct SetlistDialogState;
         SetlistWindowState& SetlistState();
         winrt::fire_and_forget ShowSetlistDialog(_In_ std::shared_ptr<SetlistDialogState> origin);
+        void ShowSetlist(_In_ xaml::XamlRoot const& root, _In_ seq::CommandContext context, _In_ seq::CommandCompletion complete) noexcept;
         void StepSetlist(_In_ bool forward) noexcept;
         void StepSetlistInRoot(_In_ bool forward, _In_ xaml::XamlRoot const& root) noexcept;
         void GoToSetlistEntry(_In_ std::shared_ptr<SetlistSwitchTarget const> const& target) noexcept;
@@ -1399,7 +1420,7 @@ namespace winrt::midisequencer::implementation
         winrt::Windows::Foundation::IAsyncOperation<bool> KeepWorkBeforeSwitchAsync(_In_ std::shared_ptr<SetlistSwitchTarget const> target);
         winrt::Windows::Foundation::IAsyncOperation<bool> WriteSequenceForSwitchAsync(_In_ std::wstring path);
         winrt::Windows::Foundation::IAsyncOperation<bool> OpenSetlistFileAsync(_In_ std::wstring path, _In_ std::shared_ptr<SetlistDialogState> origin);
-        winrt::Windows::Foundation::IAsyncOperation<bool> SaveSetlistAsync(_In_ std::wstring path);
+        winrt::Windows::Foundation::IAsyncOperation<bool> SaveSetlistAsync(_In_ std::wstring path, _In_opt_ std::shared_ptr<seq::CommandResult> failure = {});
         winrt::fire_and_forget PreloadSetlistEntryAsync();
         std::optional<size_t> SetlistPlace() const noexcept;
         bool PlaysSetlistSong() const noexcept;
@@ -2317,6 +2338,8 @@ namespace winrt::midisequencer::implementation
         themeengine::SteadyCanvas m_steadyLaunchers[2]{};
         seq::TimelineBar m_timelineBar{};
         themeengine::PlateLayer m_transportPlates{};
+        canvasXaml::CanvasControl::Draw_revoker m_transportPlateDraw;
+        bool m_traceToolbarPlateFrame{ true };
         themeengine::PlateLayer m_toolbarPlates{};
 
         // Behind the track headers ("rows") and the scene headers ("scenes").
@@ -2326,6 +2349,11 @@ namespace winrt::midisequencer::implementation
         // The transport's colors: the window's, or the dark look's on a style's dark strip.
         seq::Palette m_stripPalette{};
         double m_defaultTransportSpacing{ 6 };
+        std::unique_ptr<seq::SequencerControlRow> m_transportRow;
+        std::vector<controls::StackPanel> m_transportGroups;
+        bool m_transportFitQueued{};
+        bool m_transportFitForce{};
+        bool m_transportFitting{};
 
         seq::PreviewVoices m_songPreview{};
         bool m_songPreviewing{ false };

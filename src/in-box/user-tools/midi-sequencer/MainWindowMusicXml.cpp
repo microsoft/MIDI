@@ -14,6 +14,10 @@
 //   meter come in when the sequence still has the default ones; lyrics when it has none; keys
 //   and chord symbols when it has no keys or chords. One undo step.
 // - When anything was changed or left out, a dialog lists it after the import.
+//
+// Exporting them: File > Export > MusicXML score writes the whole sequence as a score
+// (MusicXmlExport.h). It's written away from the window from a copy, and the sequence isn't
+// changed. When the score had to write anything another way or leave it out, a dialog lists it.
 
 #include "pch.h"
 #include "MainWindow.xaml.h"
@@ -22,6 +26,7 @@
 #include "DocumentFiles.h"
 #include "Harmony.h"
 #include "Lyrics.h"
+#include "MusicXmlExport.h"
 #include "MusicXmlImport.h"
 #include "StringResources.h"
 
@@ -34,6 +39,48 @@ namespace winrt::midisequencer::implementation
     namespace
     {
         constexpr double SummaryDialogWidth = 520;
+
+        // One line for each thing a score wrote another way or left out.
+        std::vector<winrt::hstring> ExportSummaryLines(_In_ seq::MusicXmlLeftOut const& leftOut)
+        {
+            std::vector<winrt::hstring> lines{};
+
+            auto add = [&lines](size_t count, std::wstring_view key)
+            {
+                if (count > 0)
+                {
+                    lines.push_back(res::FormatString(key, count));
+                }
+            };
+
+            add(leftOut.PartsWrittenOctaveUp, L"MusicXmlExportOctaveUpFormat");
+            add(leftOut.NotesOutOfRange, L"MusicXmlExportOutOfRangeFormat");
+            add(leftOut.UnwrittenLengths, L"MusicXmlExportLengthsFormat");
+
+            if (leftOut.CrowdedParts > 0)
+            {
+                lines.push_back(res::FormatString(L"MusicXmlExportCrowdedFormat", leftOut.CrowdedParts, seq::MusicXmlReadableVoices));
+            }
+
+            add(leftOut.NoteDetails, L"MusicXmlExportNoteDetailsFormat");
+            add(leftOut.SkippedMessages, L"MusicXmlExportMessagesFormat");
+            add(leftOut.SkippedStartupMessages, L"MusicXmlExportStartupFormat");
+            add(leftOut.SkippedLanes, L"MusicXmlExportLanesFormat");
+            add(leftOut.TempoRamps, L"MusicXmlExportTempoRampsFormat");
+            add(leftOut.TempoRampsAsJumps, L"MusicXmlExportTempoJumpsFormat");
+            add(leftOut.KeyScalesNotNamed, L"MusicXmlExportKeyScalesFormat");
+            add(leftOut.LooseSyllables, L"MusicXmlExportSyllablesFormat");
+            add(leftOut.RubyLeftOut, L"MusicXmlExportRubyFormat");
+            add(leftOut.LyricsNotExported, L"MusicXmlExportLyricsFormat");
+            add(leftOut.UnwritableCharacters, L"MusicXmlExportCharactersFormat");
+
+            if (leftOut.CutShort)
+            {
+                lines.push_back(res::GetString(L"MusicXmlExportCutShort"));
+            }
+
+            return lines;
+        }
     }
 
     _Use_decl_annotations_
@@ -330,5 +377,119 @@ namespace winrt::midisequencer::implementation
     void MainWindow::OnImportMusicXmlClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
     {
         InvokeApplicationCommand(L"file.importMusicXml", commandkit::Source::Menu);
+    }
+
+    _Use_decl_annotations_
+    void MainWindow::OnExportMusicXmlClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
+    {
+        InvokeApplicationCommand(L"file.exportMusicXml", commandkit::Source::Menu);
+    }
+
+    _Use_decl_annotations_
+    winrt::fire_and_forget MainWindow::ExportMusicXmlAsync(std::wstring path, seq::CommandContext context, seq::CommandCompletion complete)
+    {
+        auto strong = get_strong();
+
+        try
+        {
+            auto const stale = seq::CheckPreconditions(m_doc, m_document.Id(), m_version,
+                { .Document = context.Document, .Version = context.DocumentVersion });
+            if (stale != seq::StaleReason::None)
+            {
+                complete(seq::CommandStale(stale));
+                co_return;
+            }
+
+            seq::MusicXmlText text{};
+            text.Title = m_doc.Name;
+            text.Copyright = m_doc.Copyright;
+            text.Software = std::wstring{ res::GetString(L"AppDisplayName") };
+            text.DrumNames = DrumNames();
+
+            if (m_doc.Provenance.has_value())
+            {
+                text.Composer = m_doc.Provenance->Author;
+            }
+
+            // The sequence as it is now. Edits made while the score is written don't change it.
+            seq::Sequence const snapshot{ m_doc };
+            seq::MusicXmlExport exported{};
+            bool written{ false };
+
+            co_await ::midisequencer::RunOnBackgroundAsync([&]()
+            {
+                exported = seq::ExportMusicXml(snapshot, {}, text);
+                written = exported.Succeeded && midiapp::WriteFileBytes(path, exported.Bytes.data(), exported.Bytes.size()).Succeeded();
+            });
+
+            if (!written)
+            {
+                if (!m_closing)
+                {
+                    ShowMessage(res::FormatString(L"ExportFailedFormat", FileStem(path)));
+                }
+
+                complete(seq::CommandFailed(L"CommandFailedExport", L"The MusicXML score could not be exported."));
+                co_return;
+            }
+
+            auto const lines = ExportSummaryLines(exported.LeftOut);
+
+            if (m_closing || lines.empty())
+            {
+                if (!m_closing)
+                {
+                    ShowMessage(res::FormatString(L"ExportedFormat", FileStem(path)));
+                }
+
+                complete(seq::CommandDone());
+                co_return;
+            }
+
+            ShowMessage(res::FormatString(L"ExportedFormat", FileStem(path)));
+
+            controls::StackPanel panel{};
+            panel.Spacing(8);
+            panel.MaxWidth(SummaryDialogWidth);
+
+            controls::TextBlock intro{};
+            intro.Text(res::FormatString(L"MusicXmlExportSummaryIntroFormat", FileStem(path)));
+            intro.TextWrapping(xaml::TextWrapping::Wrap);
+            panel.Children().Append(intro);
+
+            std::wstring list{};
+
+            for (auto const& line : lines)
+            {
+                list += list.empty() ? L"" : L"\n";
+                list += line;
+            }
+
+            controls::TextBlock details{};
+            details.Text(list);
+            details.TextWrapping(xaml::TextWrapping::Wrap);
+            details.IsTextSelectionEnabled(true);
+            automation::AutomationProperties::SetName(details, res::GetString(L"MusicXmlExportSummaryTitle"));
+            panel.Children().Append(details);
+
+            controls::ScrollViewer scroller{};
+            scroller.Content(panel);
+            scroller.VerticalScrollBarVisibility(controls::ScrollBarVisibility::Auto);
+
+            controls::ContentDialog dialog{};
+            dialog.XamlRoot(Content().XamlRoot());
+            dialog.Resources().Insert(winrt::box_value(L"ContentDialogMaxWidth"), winrt::box_value(SummaryDialogWidth + 80));
+            dialog.Title(winrt::box_value(res::GetString(L"MusicXmlExportSummaryTitle")));
+            dialog.Content(scroller);
+            dialog.CloseButtonText(res::GetString(L"DialogOk"));
+            dialog.DefaultButton(controls::ContentDialogButton::Close);
+            dialog.RequestedTheme(RootGrid().ActualTheme());
+
+            co_await dialog.ShowAsync();
+            complete(seq::CommandDone());
+            co_return;
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to export a MusicXML score.")
+        complete(seq::CommandFailed(L"CommandFailedExport", L"Exporting the score threw."));
     }
 }

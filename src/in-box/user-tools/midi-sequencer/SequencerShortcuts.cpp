@@ -66,7 +66,7 @@ namespace midisequencer
             { L"Ctrl+C", P::TrackView, K::Command, L"edit.copy" },
             { L"Ctrl+X", P::TrackView, K::Command, L"edit.cut" },
             { L"Ctrl+V", P::TrackView, K::Command, L"edit.paste" },
-            { L"Ctrl+D", P::TrackView, K::Command, L"arrange.duplicate" },
+            { L"Ctrl+D", P::TrackView, K::Command, L"edit.duplicate" },
             { L"Alt+Left", P::TrackView, K::PaneKey, L"arrange.nudgeClips" },
             { L"Alt+Right", P::TrackView, K::PaneKey, L"arrange.nudgeClips" },
             { L"Ctrl+Left", P::TrackView, K::PaneKey, L"" },

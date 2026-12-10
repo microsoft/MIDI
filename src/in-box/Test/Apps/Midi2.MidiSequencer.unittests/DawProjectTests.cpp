@@ -35,7 +35,10 @@ namespace
         return std::vector<uint8_t>{ text.begin(), text.end() };
     }
 
-    std::vector<uint8_t> Zip(std::string_view project, std::string_view metadata = {})
+    std::vector<uint8_t> Zip(
+        _In_ std::string_view project,
+        _In_ std::string_view metadata = {},
+        _In_ midiapp::ZipCompression compression = midiapp::ZipCompression::Deflate)
     {
         std::vector<midiapp::ZipEntry> entries{};
         entries.push_back(midiapp::ZipEntry{ L"project.xml", Bytes(project) });
@@ -45,7 +48,7 @@ namespace
             entries.push_back(midiapp::ZipEntry{ L"metadata.xml", Bytes(metadata) });
         }
 
-        return midiapp::BuildZip(entries, midiapp::ZipCompression::Deflate);
+        return midiapp::BuildZip(entries, compression);
     }
 
     std::string Extract(std::vector<uint8_t> const& file, std::wstring const& name)
@@ -865,6 +868,174 @@ void DawProjectTests::AnotherAppsNoteExpressionsBecomePerNoteMessages()
     VERIFY_IS_TRUE(std::find(events.begin(), events.end(), Wide(Beat * 2, 0x40633C00, 0xFFFFFFFF)) != events.end());
     VERIFY_IS_TRUE(std::find(events.begin(), events.end(), Wide(Beat + Beat / 2, 0x40A33C00, 0xBFFFFFFF)) != events.end());
     VERIFY_IS_TRUE(std::find(events.begin(), events.end(), Wide(Beat * 2, 0x40A33E00, 0x80000000)) != events.end());
+}
+
+void DawProjectTests::APointThatDoesntSayHowItMovesOnHolds()
+{
+    // Only a real number's point can say it moves on in a straight line, and the format says one
+    // that doesn't holds. The controller holds, then falls in a line from the point that says so.
+    // The programs and the note's timbre step.
+    constexpr std::string_view project = R"xml(<?xml version="1.0" encoding="UTF-8"?>
+<Project version="1.0">
+  <Application name="Example DAW" version="1.0"/>
+  <Transport><Tempo unit="bpm" value="120" id="t"/></Transport>
+  <Structure>
+    <Track contentType="notes" id="k" name="Keys"><Channel role="regular" id="kc"/></Track>
+  </Structure>
+  <Arrangement id="a">
+    <Lanes timeUnit="beats" id="l">
+      <Lanes track="k" id="kl">
+        <Points id="cc" unit="normalized">
+          <Target expression="channelController" channel="0" controller="1"/>
+          <RealPoint time="0" value="0"/>
+          <RealPoint time="4" value="1" interpolation="linear"/>
+          <RealPoint time="8" value="0.5"/>
+        </Points>
+        <Points id="pc">
+          <Target expression="programChange" channel="0"/>
+          <IntegerPoint time="0" value="5"/>
+          <IntegerPoint time="4" value="9"/>
+        </Points>
+        <Clips id="cs">
+          <Clip time="0" duration="4" playStart="0">
+            <Notes id="n">
+              <Note time="1" duration="2" channel="3" key="60" vel="0.5">
+                <Points id="p" unit="normalized">
+                  <Target expression="timbre"/>
+                  <RealPoint time="0" value="0"/>
+                  <RealPoint time="1" value="1"/>
+                </Points>
+              </Note>
+            </Notes>
+          </Clip>
+        </Clips>
+      </Lanes>
+    </Lanes>
+  </Arrangement>
+</Project>
+)xml";
+
+    // Stored first, so a fault in the XML shows apart from one in the deflate code.
+    for (auto const compression : { midiapp::ZipCompression::Store, midiapp::ZipCompression::Deflate })
+    {
+        Log::Comment(compression == midiapp::ZipCompression::Store ? L"Stored" : L"Deflated");
+
+        auto const file = Zip(project, {}, compression);
+        VERIFY_IS_TRUE(Extract(file, L"project.xml") == std::string{ project });
+        auto const imported = ImportDawProject(file);
+        VERIFY_ARE_EQUAL(static_cast<int>(DawProjectStatus::Read), static_cast<int>(imported.Status));
+        VERIFY_ARE_EQUAL(size_t{ 0 }, imported.LeftOut.NoteExpressions);
+        VERIFY_ARE_EQUAL(size_t{ 0 }, imported.LeftOut.OtherAutomation);
+        VERIFY_ARE_EQUAL(size_t{ 1 }, imported.Tracks.size());
+
+        auto const& lanes = imported.Tracks[0].Lanes;
+        VERIFY_ARE_EQUAL(size_t{ 2 }, lanes.size());
+
+        VERIFY_ARE_EQUAL(static_cast<int>(LaneTarget::Controller), static_cast<int>(lanes[0].Target));
+        VERIFY_ARE_EQUAL(size_t{ 3 }, lanes[0].Points.size());
+        VERIFY_ARE_EQUAL(int64_t{ 0 }, lanes[0].Points[0].Tick);
+        VERIFY_IS_TRUE(lanes[0].Points[0].Hold);
+        VERIFY_ARE_EQUAL(Beat * 4, lanes[0].Points[1].Tick);
+        VERIFY_IS_FALSE(lanes[0].Points[1].Hold);
+        VERIFY_ARE_EQUAL(Beat * 8, lanes[0].Points[2].Tick);
+        VERIFY_IS_TRUE(lanes[0].Points[2].Hold);
+
+        VERIFY_ARE_EQUAL(static_cast<int>(LaneTarget::Program), static_cast<int>(lanes[1].Target));
+        VERIFY_ARE_EQUAL(size_t{ 2 }, lanes[1].Points.size());
+        VERIFY_IS_TRUE(lanes[1].Points[0].Hold);
+        VERIFY_IS_TRUE(lanes[1].Points[1].Hold);
+
+        // Timbre at nothing from the note's start, and at full a beat later, with no steps between.
+        VERIFY_ARE_EQUAL(size_t{ 1 }, imported.Clips.size());
+
+        auto const expected = std::vector<ClipEvent>{ Wide(Beat, 0x40033C4A, 0), Wide(Beat * 2, 0x40033C4A, 0xFFFFFFFF) };
+        VERIFY_IS_TRUE(expected == InOrder(imported.Clips[0].Events));
+    }
+}
+
+namespace
+{
+    // A project with one note whose expressions are in lanes nested this deep. The outermost lanes
+    // count time in seconds. The second has the note's timbre, and the deepest has its pressure.
+    std::vector<uint8_t> NoteInLanes(_In_ int depth, _In_ midiapp::ZipCompression compression)
+    {
+        std::string lanes{};
+
+        for (int i = 0; i < depth; ++i)
+        {
+            lanes += i == 0 ? "<Lanes timeUnit=\"seconds\">" : "<Lanes>";
+
+            if (i == 1)
+            {
+                lanes += "<Points unit=\"normalized\"><Target expression=\"timbre\"/><RealPoint time=\"0.5\" value=\"1\"/></Points>";
+            }
+        }
+
+        lanes += "<Points unit=\"normalized\"><Target expression=\"pressure\"/><RealPoint time=\"0\" value=\"0.75\"/></Points>";
+
+        for (int i = 0; i < depth; ++i)
+        {
+            lanes += "</Lanes>";
+        }
+
+        auto const project = std::string{ R"xml(<?xml version="1.0" encoding="UTF-8"?>
+<Project version="1.0">
+  <Application name="Example DAW" version="1.0"/>
+  <Transport><Tempo unit="bpm" value="120" id="t"/></Transport>
+  <Structure>
+    <Track contentType="notes" id="k" name="Keys"><Channel role="regular" id="kc"/></Track>
+  </Structure>
+  <Arrangement id="a">
+    <Lanes timeUnit="beats" id="l">
+      <Lanes track="k" id="kl">
+        <Clips id="cs">
+          <Clip time="0" duration="4" playStart="0">
+            <Notes id="n">
+              <Note time="0" duration="2" channel="1" key="64" vel="0.5">)xml" } + lanes + R"xml(</Note>
+            </Notes>
+          </Clip>
+        </Clips>
+      </Lanes>
+    </Lanes>
+  </Arrangement>
+</Project>
+)xml";
+        auto file = Zip(project, {}, compression);
+        VERIFY_IS_TRUE(Extract(file, L"project.xml") == project);
+        return file;
+    }
+}
+
+void DawProjectTests::LanesInsideANotesLanesAreRead()
+{
+    // Half a second at 120 is a beat into the note.
+    auto const timbre = Wide(Beat, 0x4001404A, 0xFFFFFFFF);
+    auto const pressure = Wide(0, 0x40A14000, 0xBFFFFFFF);
+
+    // Stored first, so a fault in the XML shows apart from one in the deflate code.
+    for (auto const compression : { midiapp::ZipCompression::Store, midiapp::ZipCompression::Deflate })
+    {
+        Log::Comment(compression == midiapp::ZipCompression::Store ? L"Stored" : L"Deflated");
+
+        // Three deep: both come in.
+        auto const shallow = ImportDawProject(NoteInLanes(3, compression));
+        VERIFY_ARE_EQUAL(static_cast<int>(DawProjectStatus::Read), static_cast<int>(shallow.Status));
+        VERIFY_ARE_EQUAL(size_t{ 0 }, shallow.LeftOut.NoteExpressions);
+        VERIFY_ARE_EQUAL(size_t{ 1 }, shallow.Clips.size());
+        VERIFY_IS_TRUE(InOrder({ pressure, timbre }) == InOrder(shallow.Clips[0].Events));
+
+        // Deeper than content nests anywhere else: the note and its timbre come in, and the lanes
+        // past that depth are counted once as left out.
+        auto const deep = ImportDawProject(NoteInLanes(60, compression));
+        VERIFY_ARE_EQUAL(static_cast<int>(DawProjectStatus::Read), static_cast<int>(deep.Status));
+        VERIFY_ARE_EQUAL(size_t{ 1 }, deep.LeftOut.NoteExpressions);
+        VERIFY_ARE_EQUAL(size_t{ 1 }, deep.Clips.size());
+        VERIFY_ARE_EQUAL(size_t{ 1 }, deep.Clips[0].Notes.size());
+        VERIFY_IS_TRUE(std::vector<ClipEvent>{ timbre } == deep.Clips[0].Events);
+
+        // Deeper than any real project: the file isn't read.
+        VERIFY_ARE_EQUAL(static_cast<int>(DawProjectStatus::Damaged), static_cast<int>(ImportDawProject(NoteInLanes(100, compression)).Status));
+    }
 }
 
 void DawProjectTests::JunkIsRefused()

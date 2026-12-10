@@ -50,18 +50,19 @@
         # B: shell and integration
         @{ Stem = '^MainWindow(\.xaml)?$';                                  Family = 'F27'; Owner = 'B'; Pane = 'Shell: toolbar and window'; Names = $true }
         @{ Stem = '^MainWindow(Dialogs|Plates|KeyRouting|ShellKeys|ShellClose|ShellCommands|ShellMenu|ShellSettings(Window)?|ShellDialogs|ShellPanes|ShellEditorClose|ShellShortcuts)$'; Family = 'F27'; Owner = 'B'; Pane = 'Shell: window' }
-        @{ Stem = '^MainWindowShell(Appearance|Editors|LayoutApply|LayoutSlots|Layouts|Shutdown|Startup|Transitions)$'; Family = 'F27'; Owner = 'B'; Pane = 'Shell: window' }
+        @{ Stem = '^MainWindowShell(Appearance|Editors|LayoutApply|LayoutSlots|Layouts|Shutdown|Startup|Toolbar|Transitions)$'; Family = 'F27'; Owner = 'B'; Pane = 'Shell: window' }
         @{ Stem = '^(App(\.xaml)?|main)$';                                  Family = 'F27'; Owner = 'B'; Pane = 'Shell: startup' }
         @{ Stem = '^CommandLineOptions$';                                   Family = 'F01'; Owner = 'B'; Pane = 'Shell: startup' }
         @{ Stem = '^NativeTextCommands$';                                  Family = 'F27'; Owner = 'B'; Pane = 'Shell: text command targets' }
         @{ Stem = '^ShellInformationCommands$';                            Family = 'F27'; Owner = 'B'; Pane = 'Main menu: Help' }
         @{ Stem = '^(ShellCommandTargets|ShellSettingsJournal)$';           Family = 'F27'; Owner = 'B'; Pane = 'Shell: captured command hosts' }
         @{ Stem = '^SequencerLayout$';                                     Family = 'F27'; Owner = 'B'; Pane = 'Main menu: View > Layouts' }
-        @{ Stem = '^(ThemePalette|PixelSnap|WrapPanel|DialogParts|StringResources|BackgroundWork|Telemetry|pch|resource|KeyRouting)$'; Family = 'F27'; Owner = 'B'; Pane = 'Shell: window' }
+        @{ Stem = '^(ThemePalette|PixelSnap|WrapPanel|DialogParts|StringResources|BackgroundWork|Telemetry|pch|resource|KeyRouting|PaneContentHost)$'; Family = 'F27'; Owner = 'B'; Pane = 'Shell: window' }
 
         # C: application and commands
         @{ Stem = '^(MainWindow(Document|Recent|AutoSave)|RecentSequences|DocumentFiles|SequenceSerializer|SampleSequence)$'; Family = 'F01'; Owner = 'C'; Pane = 'Main menu: File'; Names = $true }
         @{ Stem = '^(MainWindow(Import|MusicXml)|MusicXmlImport|DawProject|CaptureImport|StandardMidiFileBridge|MidiClipFile|Midi2ProtocolUpgrade|MessageTranslation)$'; Family = 'F02'; Owner = 'C'; Pane = 'Main menu: File' }
+        @{ Stem = '^MusicXmlExport$';                                       Family = 'F03'; Owner = 'C'; Pane = 'Main menu: File' }
         @{ Stem = '^(MainWindowTrack(Color)?|MainWindowPlaybackOffset|MainWindowCounts|SequenceCounts)$'; Family = 'F04'; Owner = 'C'; Pane = 'Arrangement: track headers' }
         @{ Stem = '^MainWindowArrange$';                                    Family = 'F05'; Owner = 'C'; Pane = 'Arrangement'; Names = $true }
         @{ Stem = '^(MainWindow(ArrangeDrag|ClipSelection|ClipEdits|ClipLength|LaunchState)|ArrangeLayout|ArrangeRenderer(Parts)?|ClipSelection|ClipIcons|TimelineView|SequenceMerge)$'; Family = 'F05'; Owner = 'C'; Pane = 'Arrangement' }
@@ -251,6 +252,7 @@
         'file.exportStandardMidiFile' = 'MainWindow::ExportStandardMidiFile uses seq::ExportStandardMidiFile and reports the file write result'
         'file.exportClipFiles' = 'MainWindow::ExportClipFiles uses seq::ExportTrackToClipFile for each playing track and reports any failed writes'
         'file.exportDawProject' = 'MainWindow::ExportDawProject uses the existing project writer and reports its result'
+        'file.exportMusicXml' = 'MainWindow::ExportMusicXmlAsync refuses a stale song, writes a snapshot with seq::ExportMusicXml on a background thread, and lists anything the score left out'
         'file.exportLyrics' = 'MainWindow::ExportLyrics uses seq::WriteLrc and reports the file write result'
         'file.closeWindow' = 'RequestWindowClose uses the provider may-close policy; CheckSongClose rechecks drafts and any posted Save/Discard approval; completion comes from the actual outcome'
         'edit.cut' = 'MainWindow::RunEditCommand selects CopySelectedNotesAsync, CopySelectedChordsAsync or CopySelectedClips with cut=true; FinishClipboardCommand requires publication and a current target before removal; native text uses the shell lease'
@@ -293,5 +295,9 @@
         'stage.stageView' = 'MainWindow::RunStageF11 uses the captured originating focus to open or focus Stage, or toggle its full-screen presentation'
         'layout.load' = 'MainWindow::RunShellLayoutCommand resolves Name through LayoutStore and calls ApplyShellLayout; the command keeps the captured host and exact transition result'
         'layout.reset' = 'MainWindow::RunShellLayoutCommand applies the startup default through ApplyShellLayout without replacing a failed last-layout read'
+        'stage.editSetlist' = 'MainWindow::ShowSetlist(root, context, complete) captures the shell target and document, runs the existing ShowSetlistDialog and reports its actual outcome'
+        'lyrics.editLyrics' = 'MainWindow::ShowLyricsEditor(root, context, complete) checks the captured document before and after the dialog, then applies through the existing ApplyLyrics'
+        'perform.performanceSettings' = 'MainWindow::ShowPerformanceSettings(root, context, complete) shows the existing dialog in the captured root and saves only when the person chooses Save'
+        'studio.setTransposeSource' = 'MainWindow::ShowSetTransposeSource(root, context, false, complete), the existing dialog that the MIDI Mixer transpose menu also calls'
     }
 }

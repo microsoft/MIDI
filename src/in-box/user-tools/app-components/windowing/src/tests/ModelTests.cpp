@@ -290,10 +290,36 @@ public:
         VERIFY_IS_TRUE(layout.CloseWindow(floating));
         VERIFY_IS_NULL(layout.Window(floating));
         VERIFY_IS_FALSE(layout.Contains(L"markers"));
-        // Its window is gone, so it opens with the fallback: a tab in the main window's first group.
+        VERIFY_ARE_EQUAL(size_t{ 1 }, layout.Windows().size());
+        // Its window is gone, but its hint keeps the window's placement, so it opens in a new
+        // floating window there, not with the fallback, and the main window doesn't change.
+        auto const mainGroups = GroupPanes(layout, MainId(layout));
+        bool usedFallback = false;
+        VERIFY_IS_TRUE(layout.Open(L"markers", [&](Layout&, PaneId const&) { usedFallback = true; return false; }));
+        VerifyTidy(layout);
+        VERIFY_IS_FALSE(usedFallback);
+        auto const place = layout.Find(L"markers");
+        VERIFY_IS_TRUE(place.has_value());
+        auto const reopened = layout.Window(place->window);
+        VERIFY_IS_NOT_NULL(reopened);
+        VERIFY_IS_FALSE(reopened->isMain);
+        VERIFY_IS_TRUE(reopened->id != floating);
+        VERIFY_IS_TRUE(reopened->placement == At(0, 0));
+        VERIFY_IS_TRUE(layout.Panes(reopened->id) == std::vector<PaneId>{ L"markers" });
+        VERIFY_IS_TRUE(GroupPanes(layout, MainId(layout)) == mainGroups);
+    }
+
+    TEST_METHOD(ClosedPaneWithNothingSavedOpensWithTheFallback)
+    {
+        auto layout = Sample();
+        WindowId floating = layout.Float(L"markers", At(0, 0));
+        VERIFY_IS_TRUE(layout.CloseWindow(floating));
+        // With its hint forgotten there's nowhere saved: a tab in the main window's first group.
+        VERIFY_IS_TRUE(layout.Forget(L"markers"));
         VERIFY_IS_TRUE(layout.Open(L"markers"));
         VerifyTidy(layout);
         VERIFY_ARE_EQUAL(GroupOf(layout, L"browser"), GroupOf(layout, L"markers"));
+        VERIFY_ARE_EQUAL(size_t{ 1 }, layout.Windows().size());
     }
 
     TEST_METHOD(OpenUsesTheAppsFallback)

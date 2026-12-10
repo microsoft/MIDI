@@ -63,8 +63,12 @@ namespace winrt::midisequencer::implementation
                     auto const enabled = ready ? window->m_applicationCommands->Enablement(id, *state->Context) :
                         seq::CommandEnablement{ false, L"ShellHostUnavailable" };
                     item.IsEnabled(enabled.Enabled);
-                    controls::ToolTipService::SetToolTip(item, enabled.Enabled ? nullptr :
-                        winrt::box_value(::midisequencer::resources::GetString(enabled.ReasonKey)));
+                    // WinUI doesn't open a tooltip over a disabled item, so the reason also goes to
+                    // UI Automation, where a screen reader can read it.
+                    auto const reason = enabled.Enabled ? winrt::hstring{} :
+                        winrt::hstring{ ::midisequencer::resources::GetString(enabled.ReasonKey) };
+                    controls::ToolTipService::SetToolTip(item, enabled.Enabled ? nullptr : winrt::box_value(reason));
+                    xaml::Automation::AutomationProperties::SetHelpText(item, reason);
                     if (!ready) { continue; }
 
                     auto const name = window->m_applicationCommands->Name(id, *state->Context);
@@ -118,11 +122,15 @@ namespace winrt::midisequencer::implementation
                 {
                     state->Context.reset();
                 }
-                else if (!IsMenuFocus(input::FocusManager::GetFocusedElement(root)))
+                else if (!state->Context || !IsMenuFocus(input::FocusManager::GetFocusedElement(root)) ||
+                    state->Context->Document != window->m_document.Id() ||
+                    state->Context->DocumentVersion != window->m_version ||
+                    state->Context->Selection != window->m_selection.Snapshot(window->m_document.Id(), window->m_doc))
                 {
                     state->Context = window->ReadApplicationCommandContext(root);
                 }
-                // Moving between menus must keep the original pane and text selection.
+                // Moving between menus, or closing one with Esc and opening another, keeps the
+                // original pane and text selection while the song and its selection are unchanged.
                 refresh();
             }
             catch (...)
@@ -204,17 +212,17 @@ namespace winrt::midisequencer::implementation
         };
 
         auto const file = addMenu(L"CommandGroupFile", L"menu.file@menu.main", L"ShellFileAccessKey");
-        addItems(file.Items(), { L"file.new", L"file.open", L"file.openRecent", L"file.openSample", L"",
+        addItems(file.Items(), { L"file.new", L"file.open", L"file.openRecent", L"file.openSample", L"stage.editSetlist", L"",
             L"file.save", L"file.saveAs", L"" });
         controls::MenuFlyoutSubItem import{};
-        import.Text(::midisequencer::resources::GetString(L"MenuImport.Text"));
+        import.Text(::midisequencer::resources::GetString(L"ShellImport"));
         addItems(import.Items(), { L"file.importStandardMidiFile", L"file.importClipFile", L"file.importDawProject",
             L"file.importMusicXml", L"file.importCapture", L"file.importPaste" });
         file.Items().Append(import);
         controls::MenuFlyoutSubItem exportMenu{};
-        exportMenu.Text(::midisequencer::resources::GetString(L"MenuExport.Text"));
+        exportMenu.Text(::midisequencer::resources::GetString(L"ShellExport"));
         addItems(exportMenu.Items(), { L"file.exportStandardMidiFile", L"file.exportClipFiles",
-            L"file.exportDawProject", L"file.exportLyrics" });
+            L"file.exportDawProject", L"file.exportMusicXml", L"file.exportLyrics" });
         file.Items().Append(exportMenu);
         addItems(file.Items(), { L"", L"file.closeWindow" });
 
@@ -230,15 +238,15 @@ namespace winrt::midisequencer::implementation
         addItems(edit.Items(), { L"", L"settings.open" });
 
         auto const sequence = addMenu(L"CommandGroupSequence", L"menu.sequence@menu.main", L"ShellSequenceAccessKey");
-        addItems(sequence.Items(), { L"harmony.keyAndChords", L"remote.remoteControl",
-            L"record.recordPerformance", L"provenance.sequenceInfo", L"" });
+        addItems(sequence.Items(), { L"harmony.keyAndChords", L"lyrics.editLyrics", L"remote.remoteControl",
+            L"record.recordPerformance", L"perform.performanceSettings", L"provenance.sequenceInfo", L"" });
         controls::MenuFlyoutSubItem transport{};
         transport.Text(::midisequencer::resources::GetString(L"CommandGroupTransport"));
         xaml::Automation::AutomationProperties::SetAutomationId(transport, L"menu.transport@menu.main");
         addItems(transport.Items(), { L"transport.playStop", L"transport.stop", L"record.record", L"record.capture" });
         sequence.Items().Append(transport);
         auto const studio = addMenu(L"CommandGroupStudio", L"menu.studio@menu.main", L"ShellStudioAccessKey");
-        addItems(studio.Items(), { L"studio.setup", L"clock.clock" });
+        addItems(studio.Items(), { L"studio.setup", L"studio.setTransposeSource", L"clock.clock" });
         auto const view = addMenu(L"CommandGroupView", L"menu.view@menu.main", L"ShellViewAccessKey");
         addItems(view.Items(), { L"eventlist.eventList", L"stage.stageView", L"", L"app.alwaysOnTop", L"harmony.romanNumerals" });
         controls::MenuFlyoutSubItem layouts{};
@@ -276,8 +284,10 @@ namespace winrt::midisequencer::implementation
                         window->m_applicationCommands->Enablement(L"layout.load", *state->Context) :
                         seq::CommandEnablement{ false, L"ShellHostUnavailable" };
                     item.IsEnabled(enabled.Enabled);
-                    controls::ToolTipService::SetToolTip(item, enabled.Enabled ? nullptr :
-                        winrt::box_value(::midisequencer::resources::GetString(enabled.ReasonKey)));
+                    auto const reason = enabled.Enabled ? winrt::hstring{} :
+                        winrt::hstring{ ::midisequencer::resources::GetString(enabled.ReasonKey) };
+                    controls::ToolTipService::SetToolTip(item, enabled.Enabled ? nullptr : winrt::box_value(reason));
+                    xaml::Automation::AutomationProperties::SetHelpText(item, reason);
                     xaml::Automation::AutomationProperties::SetAutomationId(item, L"layout.load@menu.main:" + entry.name);
                     item.Click([weak, state, name = entry.name](auto const&, auto const&) noexcept
                     {
@@ -324,7 +334,7 @@ namespace winrt::midisequencer::implementation
                 capture();
                 if (isView) { refreshLayouts(); }
             });
-            first.Unloaded([weak, state](auto const&, auto const&) noexcept
+            first.Unloaded([weak, state, menuRef](auto const&, auto const&) noexcept
             {
                 try
                 {
@@ -335,10 +345,22 @@ namespace winrt::midisequencer::implementation
                         state->Context.reset();
                         return;
                     }
-                    // Closing one menu can immediately open its neighbor. Clear only after that switch.
-                    auto const queued = window->DispatcherQueue().TryEnqueue([state, epoch = state->VisibilityEpoch]()
+                    // Closing one menu can immediately open its neighbor, and Esc leaves focus on the
+                    // menu bar. Clear only after the switch, and only once focus has left the menus.
+                    auto const queued = window->DispatcherQueue().TryEnqueue([state, menuRef, epoch = state->VisibilityEpoch]()
                     {
-                        if (!state->VisibleMenus && state->VisibilityEpoch == epoch) { state->Context.reset(); }
+                        try
+                        {
+                            if (state->VisibleMenus || state->VisibilityEpoch != epoch) { return; }
+                            auto const menu = menuRef.get();
+                            auto const root = menu ? menu.XamlRoot() : nullptr;
+                            if (!root || !IsMenuFocus(input::FocusManager::GetFocusedElement(root))) { state->Context.reset(); }
+                        }
+                        catch (...)
+                        {
+                            LOG_CAUGHT_EXCEPTION();
+                            state->Context.reset();
+                        }
                     });
                     if (!queued)
                     {
@@ -349,6 +371,15 @@ namespace winrt::midisequencer::implementation
                 MIDIAPP_CATCH_AND_LOG(L"Unable to release a closed menu's context.")
             });
         }
+        bar.LosingFocus([state](auto const&, input::LosingFocusEventArgs const& args) noexcept
+        {
+            try
+            {
+                auto const next = args.NewFocusedElement();
+                if (!state->VisibleMenus && next && !IsMenuFocus(next)) { state->Context.reset(); }
+            }
+            MIDIAPP_CATCH_AND_LOG(L"Unable to release the menu context after focus left the menus.")
+        });
         m_refreshShellMenu = refresh;
         return bar;
     }

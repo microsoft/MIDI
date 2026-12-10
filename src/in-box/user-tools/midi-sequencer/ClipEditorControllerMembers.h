@@ -172,6 +172,10 @@
         // Scrolling and zooming the piano roll, and the pattern editor's scroll bars
         // (MainWindowRollView.cpp).
         void SetUpRollView();
+        // The roll view's own handlers on the editor's canvas: its scroll bars and pinch zoom.
+        void WireRollViewCanvas(_In_ canvasXaml::CanvasControl const& editorCanvas);
+        // The editor's canvas, with all its handlers; made again when it stops drawing.
+        canvasXaml::CanvasControl MakeEditorCanvas();
 
         void OpenRollView() noexcept;
 
@@ -437,6 +441,11 @@
         void AddMelodySettings(_In_ controls::StackPanel const& body, _In_ seq::Clip const& clip, _In_ std::function<void(std::function<void(seq::GeneratorSettings&)>)> const& edit);
 
         canvasXaml::CanvasControl MakeGeneratorCanvas(_In_ std::function<void(canvas::CanvasDrawingSession const&, float, float)> draw);
+
+        // A generator panel's drawing that stops drawing while it's shown builds the panel again,
+        // where it was scrolled to.
+        void WatchGeneratorCanvas(_In_ canvasXaml::CanvasControl const& canvas);
+        void RecoverGeneratorPanel() noexcept;
 
         controls::Slider MakeGeneratorSlider(_In_ winrt::hstring const& name, _In_ double maximum, _In_ double value, _In_ controls::TextBlock const& readout, _In_ std::function<void(double)> commit);
 

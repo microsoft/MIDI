@@ -6,8 +6,8 @@
 // ============================================================================
 
 // Small pieces the shortcuts view is built from: its styles, icons, text, key caps, buttons,
-// chips, a row of controls that wraps, screen reader notices, and the app's appearance settings.
-// Internal to the library.
+// chips, screen reader notices, and the app's appearance settings. Internal to the library.
+// WrapRow, the row of controls that wraps, is supported API in WrapRow.h; parts::WrapRow is the same class.
 
 #pragma once
 
@@ -24,6 +24,8 @@
 #include <winrt/Microsoft.UI.Xaml.Controls.h>
 #include <winrt/Microsoft.UI.Xaml.Controls.Primitives.h>
 #include <winrt/Microsoft.UI.Xaml.Media.h>
+
+#include "WrapRow.h"
 
 namespace commandkit::ui::parts
 {
@@ -49,40 +51,8 @@ namespace commandkit::ui::parts
     // Key caps: the code font, `smaller` effective pixels under its size (never under 8).
     void FollowCodeFont(_In_ winrt::Microsoft::UI::Xaml::Controls::TextBlock const& block, _In_ double smaller = 2);
 
-    // Controls in a row that wraps onto more rows when the pane is too narrow. WinUI has no
-    // wrapping panel, so the controls are moved between plain Grids when the width changes.
-    class WrapRow
-    {
-    public:
-        explicit WrapRow(_In_ double columnSpacing = 6, _In_ double rowSpacing = 6);
-
-        winrt::Microsoft::UI::Xaml::Controls::StackPanel Root() const { return m_root; }
-
-        // stretch: the control takes the rest of its row, at least minWidth wide. end: the control
-        // sits at the right end of its row.
-        void Add(_In_ winrt::Microsoft::UI::Xaml::FrameworkElement const& element, _In_ double minWidth = 0, _In_ bool stretch = false, _In_ bool end = false);
-
-        // Call when the width the row has changes, or a control's width does (force).
-        void Arrange(_In_ double width, _In_ bool force = false);
-
-        // Call when a control's width may have changed: the same width, measured again.
-        void Rearrange() { Arrange(m_width); }
-
-    private:
-        struct Item
-        {
-            winrt::Microsoft::UI::Xaml::FrameworkElement element{ nullptr };
-            double minWidth = 0;
-            bool stretch = false;
-            bool end = false;
-        };
-
-        winrt::Microsoft::UI::Xaml::Controls::StackPanel m_root{ nullptr };
-        std::vector<Item> m_items;
-        std::vector<size_t> m_rowOf;
-        double m_spacing = 6;
-        double m_width = 0;
-    };
+    // The row that wraps is supported API now (WrapRow.h); the old name still works here.
+    using WrapRow = commandkit::ui::WrapRow;
 
     // Segoe Fluent Icons glyphs used here.
     namespace glyph

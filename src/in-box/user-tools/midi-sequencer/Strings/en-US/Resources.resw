@@ -180,6 +180,9 @@
     <value>DAWproject file…</value>
     <comment>DAWproject is the name of a file format that DAWs share. Don't translate it.</comment>
   </data>
+  <data name="MenuExportMusicXml.Text" xml:space="preserve">
+    <value>MusicXML score…</value>
+  </data>
   <data name="MenuRemoteControl.Text" xml:space="preserve">
     <value>Remote control…</value>
   </data>
@@ -880,6 +883,60 @@
   <data name="MusicXmlHarmonyKept" xml:space="preserve">
     <value>The sequence already has keys or chords, so the score's weren't added.</value>
   </data>
+  <data name="MusicXmlExportSummaryTitle" xml:space="preserve">
+    <value>MusicXML export</value>
+  </data>
+  <data name="MusicXmlExportSummaryIntroFormat" xml:space="preserve">
+    <value>{0} was exported. A score shows notes, not everything a sequence plays, so some of it was written another way or left out. The sequence hasn't changed:</value>
+  </data>
+  <data name="MusicXmlExportOctaveUpFormat" xml:space="preserve">
+    <value>Parts with notes too low for a score, written an octave up and marked to sound an octave lower: {0}</value>
+  </data>
+  <data name="MusicXmlExportOutOfRangeFormat" xml:space="preserve">
+    <value>Very low notes left out of parts that also play very high notes: {0}</value>
+  </data>
+  <data name="MusicXmlExportLengthsFormat" xml:space="preserve">
+    <value>Notes and rests whose length no note value shows, written with their exact length only: {0}</value>
+  </data>
+  <data name="MusicXmlExportCrowdedFormat" xml:space="preserve">
+    <value>Parts with more than {1} voices, which some score apps can't show: {0}</value>
+  </data>
+  <data name="MusicXmlExportNoteDetailsFormat" xml:space="preserve">
+    <value>Notes with velocity detail or note attributes a score can't keep: {0}</value>
+  </data>
+  <data name="MusicXmlExportMessagesFormat" xml:space="preserve">
+    <value>Controllers, pitch bend, program changes and other messages that aren't notes, left out: {0}</value>
+  </data>
+  <data name="MusicXmlExportStartupFormat" xml:space="preserve">
+    <value>Start-up messages left out (each channel's sound, volume and pan are kept): {0}</value>
+  </data>
+  <data name="MusicXmlExportLanesFormat" xml:space="preserve">
+    <value>Automation lanes left out: {0}</value>
+  </data>
+  <data name="MusicXmlExportTempoRampsFormat" xml:space="preserve">
+    <value>Tempo ramps, written as small hidden tempo changes: {0}</value>
+  </data>
+  <data name="MusicXmlExportTempoJumpsFormat" xml:space="preserve">
+    <value>Tempo ramps too long to write in steps, written as a jump at each end: {0}</value>
+  </data>
+  <data name="MusicXmlExportKeyScalesFormat" xml:space="preserve">
+    <value>Keys whose scale a score can't name, written as major or minor with the same key signature: {0}</value>
+  </data>
+  <data name="MusicXmlExportSyllablesFormat" xml:space="preserve">
+    <value>Syllables with no note starting where they're sung, written as words under the staff or left out: {0}</value>
+  </data>
+  <data name="MusicXmlExportRubyFormat" xml:space="preserve">
+    <value>Small reading text over words, like kana over kanji, left out. The words are kept: {0}</value>
+  </data>
+  <data name="MusicXmlExportLyricsFormat" xml:space="preserve">
+    <value>Syllables sung by a track that wasn't exported, left out: {0}</value>
+  </data>
+  <data name="MusicXmlExportCharactersFormat" xml:space="preserve">
+    <value>Characters a score file can't hold, left out of names and lyrics: {0}</value>
+  </data>
+  <data name="MusicXmlExportCutShort" xml:space="preserve">
+    <value>The sequence is longer or has more notes than one score takes, so the score ends early.</value>
+  </data>
   <data name="DawProjectDialogTitle" xml:space="preserve">
     <value>Import a DAWproject file</value>
   </data>
@@ -927,7 +984,7 @@
     <value>Automation of mixer and plug-in settings: {0}</value>
   </data>
   <data name="DawProjectLeftOutExpressionsFormat" xml:space="preserve">
-    <value>Expression on single notes that MIDI has no message for, such as one note's gain: {0}</value>
+    <value>Expression on single notes that this import left out: {0}</value>
   </data>
   <data name="DawProjectImport" xml:space="preserve">
     <value>Import</value>
@@ -937,10 +994,10 @@
     <comment>Written into an exported file as a track's comment. {0} is the MIDI device the track plays.</comment>
   </data>
   <data name="ExportedDawProjectSkippedFormat" xml:space="preserve">
-    <value>Exported {0}. DAWproject has no place for some messages, such as system exclusive and start-up messages, so they were left out: {1}.</value>
+    <value>Exported {0}. MIDI messages left out: {1}.</value>
   </data>
   <data name="ExportedDawProjectSkippedLanesFormat" xml:space="preserve">
-    <value>Exported {0}. DAWproject has no place for some MIDI, so it was left out: {1} messages, such as system exclusive and start-up messages, and {2} RPN or NRPN lanes.</value>
+    <value>Exported {0}. MIDI messages left out: {1}. RPN or NRPN lanes left out: {2}.</value>
   </data>
   <data name="CaptureNotACaptureFormat" xml:space="preserve">
     <value>{0} isn't a capture from MIDI Monitor or the console. In MIDI Monitor, save the capture as CSV and import that.</value>
@@ -1308,6 +1365,21 @@
   </data>
   <data name="MenuCustomColor" xml:space="preserve">
     <value>Custom color…</value>
+  </data>
+  <data name="MenuScoreNotation" xml:space="preserve">
+    <value>Score notation</value>
+  </data>
+  <data name="MenuScoreNotationAuto" xml:space="preserve">
+    <value>Automatic (channel 10 is drums)</value>
+  </data>
+  <data name="MenuScoreNotationPitched" xml:space="preserve">
+    <value>Pitched notes</value>
+  </data>
+  <data name="MenuScoreNotationPercussion" xml:space="preserve">
+    <value>Drums</value>
+  </data>
+  <data name="MenuScoreNotationToolTip" xml:space="preserve">
+    <value>How a MusicXML score writes this track: as drums or as pitched notes. It doesn't change the track's channel or how it plays.</value>
   </data>
   <data name="TrackColorPickerTitleFormat" xml:space="preserve">
     <value>Color for {0}</value>
@@ -1956,6 +2028,9 @@
   </data>
   <data name="UndoColor" xml:space="preserve">
     <value>Change color</value>
+  </data>
+  <data name="UndoScoreNotation" xml:space="preserve">
+    <value>Change score notation</value>
   </data>
   <data name="UndoMute" xml:space="preserve">
     <value>Mute</value>
@@ -3633,8 +3708,8 @@
     <comment>LRC is the name of a file format for lyrics with times. Don't translate it.</comment>
   </data>
   <data name="DawProjectNoLyrics" xml:space="preserve">
-    <value>DAWproject has no place for lyrics, so they were left out.</value>
-    <comment>DAWproject is the name of a file format that DAWs share. Don't translate it.</comment>
+    <value>This export left out the lyrics.</value>
+    <comment>Added to the status line after a DAWproject export when the sequence contains lyrics.</comment>
   </data>
   <data name="ImportLyricsLeftOut" xml:space="preserve">
     <value>This sequence already has lyrics, so the file's lyrics were left out.</value>
@@ -9586,7 +9661,7 @@ Other events it plays: {2}</value>
     <value>Stage view</value>
   </data>
   <data name="StageLeaveName" xml:space="preserve">
-    <value>Leave the stage view (Esc)</value>
+    <value>Leave full screen or hide the stage view (Esc)</value>
   </data>
   <data name="StagePlayName" xml:space="preserve">
     <value>Play (Space)</value>
@@ -10511,6 +10586,9 @@ Other events it plays: {2}</value>
   <data name="CommandNameExportDawProject" xml:space="preserve">
     <value>DAWproject...</value>
   </data>
+  <data name="CommandNameExportMusicXml" xml:space="preserve">
+    <value>MusicXML score...</value>
+  </data>
   <data name="CommandNameExportLyrics" xml:space="preserve">
     <value>Lyrics as LRC...</value>
   </data>
@@ -10752,6 +10830,30 @@ Other events it plays: {2}</value>
   <data name="ShellPasteSpecial" xml:space="preserve">
     <value>Paste special</value>
   </data>
+  <data name="ShellImport" xml:space="preserve">
+    <value>Import</value>
+    <comment>Submenu in the File menu.</comment>
+  </data>
+  <data name="ShellExport" xml:space="preserve">
+    <value>Export</value>
+    <comment>Submenu in the File menu.</comment>
+  </data>
+  <data name="CommandNameSetlist" xml:space="preserve">
+    <value>Setlist…</value>
+    <comment>Command name. Shown in the File menu and in keyboard shortcut settings.</comment>
+  </data>
+  <data name="CommandNameLyrics" xml:space="preserve">
+    <value>Lyrics…</value>
+    <comment>Command name. Shown in the Sequence menu and in keyboard shortcut settings.</comment>
+  </data>
+  <data name="CommandNamePerformanceSettings" xml:space="preserve">
+    <value>Performance recording settings…</value>
+    <comment>Command name. Shown in the Sequence menu and in keyboard shortcut settings.</comment>
+  </data>
+  <data name="CommandNameTransposeSource" xml:space="preserve">
+    <value>Set transpose source…</value>
+    <comment>Command name. Shown in the Studio menu and in keyboard shortcut settings.</comment>
+  </data>
   <data name="CommandNotAvailableSettings" xml:space="preserve">
     <value>Settings aren't ready yet.</value>
   </data>
@@ -10907,6 +11009,12 @@ Other events it plays: {2}</value>
   </data>
   <data name="ShellToolbarTitle" xml:space="preserve">
     <value>Toolbar</value>
+  </data>
+  <data name="ShellToolbarGripName" xml:space="preserve">
+    <value>Move toolbar or open its menu</value>
+  </data>
+  <data name="ShellToolbarGripTip" xml:space="preserve">
+    <value>Drag to move the toolbar. Press Alt+Minus to open its menu.</value>
   </data>
   <data name="ShellArrangementTitle" xml:space="preserve">
     <value>Arrangement</value>

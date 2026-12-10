@@ -186,6 +186,8 @@ namespace midisequencer
 
         // The selected placements, the main one first.
         std::vector<PlacementRef> Placements{};
+
+        bool operator==(SelectionSnapshot const&) const = default;
     };
 
     // The shell keeps the control and its captured text selection while this lease is alive.
@@ -278,6 +280,7 @@ namespace midisequencer
         ExportStandardMidiFile,
         ExportClipFiles,
         ExportDawProject,
+        ExportMusicXml,
         ExportLyrics,
         CloseWindow,
         Cut,
@@ -319,6 +322,10 @@ namespace midisequencer
         ShowStageView,
         LoadLayout,
         ResetLayout,
+        ShowSetlist,
+        ShowLyrics,
+        ShowPerformanceSettings,
+        ShowTransposeSource,
     };
 
     bool IsNativeTextCommand(_In_ ApplicationCommand operation) noexcept;

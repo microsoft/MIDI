@@ -53,6 +53,14 @@ namespace winrt::midisequencer::implementation
 
         try
         {
+            // Before any canvas is made, so a replaced one is in the trace.
+            themeengine::ObserveCanvasReplacements([](std::wstring_view what, bool replaced)
+            {
+                seq::TraceOperation(L"pane.canvas.replace", std::format(L"{} replaced={}", what, replaced).c_str());
+            });
+
+            TakeShellFixedPanesOutOfRootGrid();
+
             midiapp::SetEndpointErrorHandler([](std::wstring_view message)
             {
                 MIDIAPP_LOG_INFO(std::wstring{ message }.c_str());

@@ -1289,6 +1289,11 @@ namespace winrt::midisequencer::implementation
 
     void ClipEditorController::FitEditorHeader() noexcept
     {
+        if (m_owner)
+        {
+            QueueControlRows();
+            return;
+        }
         try
         {
             auto const header = Widgets().EditorHeader;

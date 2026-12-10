@@ -108,7 +108,10 @@ namespace midisequencer
             docking::Layout::MakeGroup({ L"pane.clipEditorSlot:default", L"pane.mixer" }, 1) :
             docking::Layout::MakeGroup({ L"pane.clipEditorSlot:default" }));
         docking::Layout layout{};
-        layout.SetMainRoot(docking::Layout::MakeSplit(docking::Orientation::Vertical, std::move(rows), { 1, 3, 1 }));
+        // The toolbar row takes its content height, so only the last two weights count. Giving
+        // the editor slightly more than half leaves room under its tab row and header for more
+        // than an octave of note roll at the default window size, and still shows four tracks.
+        layout.SetMainRoot(docking::Layout::MakeSplit(docking::Orientation::Vertical, std::move(rows), { 1, 9, 10 }));
         return MakeStoredSequencerLayout(layout);
     }
 

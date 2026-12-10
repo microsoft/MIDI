@@ -542,8 +542,8 @@
               SizeChanged="OnTransportSizeChanged"
               Grid.Row="1"
               Background="{ThemeResource SeqStripBrush}"
-              Height="52"
-              Padding="12,0,12,0"
+              MinHeight="52"
+              Padding="12,6,12,6"
               BorderThickness="0,0,0,1"
               BorderBrush="{ThemeResource SeqDividerBrush}">
             <Grid.ColumnDefinitions>
@@ -600,6 +600,7 @@
                                 <MenuFlyoutItem x:Uid="MenuExportClipFiles" Click="OnExportClipFilesClick" />
                                 <MenuFlyoutItem x:Uid="MenuExportStandardMidiFile" Click="OnExportStandardMidiFileClick" />
                                 <MenuFlyoutItem x:Uid="MenuExportDawProject" Click="OnExportDawProjectClick" />
+                                <MenuFlyoutItem x:Uid="MenuExportMusicXml" Click="OnExportMusicXmlClick" />
                                 <MenuFlyoutItem x:Uid="MenuExportLyrics" Click="OnExportLyricsClick" />
                             </MenuFlyoutSubItem>
                             <ToggleMenuFlyoutItem x:Name="MenuRecordPerformanceItem" x:Uid="MenuRecordPerformance" Click="OnRecordPerformanceMenuClick" />
@@ -840,7 +841,7 @@
                     <StackPanel Margin="12,3,12,0" VerticalAlignment="Center">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock x:Name="TempoText" FontFamily="Cascadia Mono, Consolas" FontSize="19" LineHeight="21" Text="120.00" />
-                            <TextBlock x:Uid="BpmUnit" Text="BPM" FontSize="11" Margin="4,0,0,2" VerticalAlignment="Bottom"
+                            <TextBlock x:Name="BpmUnitLabel" x:Uid="BpmUnit" Text="BPM" FontSize="11" Margin="4,0,0,2" VerticalAlignment="Bottom"
                                        Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
                         </StackPanel>
                         <StackPanel Orientation="Horizontal" Spacing="6">
@@ -882,14 +883,14 @@
 
                 <Rectangle x:Name="TransportSeparator2" Width="1" Height="24" Margin="6,0,6,0" Fill="{ThemeResource SeqDividerBrush}" />
 
-                <TextBlock x:Uid="LaunchLabel" Style="{StaticResource TransportLabelStyle}" />
+                <TextBlock x:Name="LaunchLabel" x:Uid="LaunchLabel" Style="{StaticResource TransportLabelStyle}" />
                 <ComboBox x:Name="LaunchCombo"
                           x:Uid="LaunchCombo"
                           Style="{StaticResource SmallComboStyle}"
                           Width="96"
                           SelectionChanged="OnLaunchQuantizeChanged" />
 
-                <TextBlock x:Uid="SnapLabel" Style="{StaticResource TransportLabelStyle}" />
+                <TextBlock x:Name="SnapLabel" x:Uid="SnapLabel" Style="{StaticResource TransportLabelStyle}" />
                 <ComboBox x:Name="SnapCombo"
                           x:Uid="SnapCombo"
                           Style="{StaticResource SmallComboStyle}"
@@ -1634,7 +1635,7 @@
                             </StackPanel>
                         </StackPanel>
                         <TextBlock x:Name="GeneratorEachPassText" x:Uid="GeneratorEachPassLabel" Style="{StaticResource TransportLabelStyle}" />
-                        <StackPanel Orientation="Horizontal">
+                        <StackPanel x:Name="GeneratorPassToggles" Orientation="Horizontal">
                             <ToggleButton x:Name="GeneratorSameToggle" x:Uid="GeneratorSameToggle" Style="{StaticResource SmallToggleStyle}" CornerRadius="4,0,0,4" Click="OnGeneratorSameClick" />
                             <ToggleButton x:Name="GeneratorChangesToggle" x:Uid="GeneratorChangesToggle" Style="{StaticResource SmallToggleStyle}" CornerRadius="0,4,4,0" Margin="-1,0,0,0" Click="OnGeneratorChangesClick" />
                         </StackPanel>

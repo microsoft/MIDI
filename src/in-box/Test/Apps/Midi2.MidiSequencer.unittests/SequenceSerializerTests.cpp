@@ -8,6 +8,7 @@
 #include "SequenceModelTests.h"
 #include "SequenceTestData.h"
 
+#include "SequenceEdits.h"
 #include "SequenceSerializer.h"
 
 #include <format>
@@ -264,4 +265,52 @@ void SequenceSerializerTests::MessagesReadAndWriteAsText()
     VERIFY_IS_FALSE(UmpFromText(L"2OB00764", event));
     VERIFY_IS_FALSE(UmpFromText(L"120B00764", event));
     VERIFY_IS_FALSE(UmpFromText(L"F0000000 0 0 0 0", event));
+}
+
+void SequenceSerializerTests::TrackNotationRoundTrips()
+{
+    SequenceReadResult result{};
+
+    auto const read = ReadOrFail(LR"({ "fileVersion": 1, "tracks": [
+  { "id": "t-old", "name": "Old" },
+  { "id": "t-pitched", "name": "Pitched", "notation": "pitched" },
+  { "id": "t-drums", "name": "Drums", "notation": "percussion" },
+  { "id": "t-auto", "name": "Auto", "notation": "auto" },
+  { "id": "t-newer", "name": "Newer", "notation": "tablature" },
+  { "id": "t-wrong", "name": "Wrong", "notation": 2 },
+  { "id": "f-1", "kind": "folder", "name": "Folder", "notation": "percussion", "tracks": [] } ] })", &result);
+
+    // A file from before the setting, and "auto", are automatic.
+    VERIFY_ARE_EQUAL(static_cast<int>(TrackNotation::Auto), static_cast<int>(FindTrack(read, L"t-old")->Notation));
+    VERIFY_ARE_EQUAL(static_cast<int>(TrackNotation::Auto), static_cast<int>(FindTrack(read, L"t-auto")->Notation));
+    VERIFY_ARE_EQUAL(static_cast<int>(TrackNotation::Pitched), static_cast<int>(FindTrack(read, L"t-pitched")->Notation));
+    VERIFY_ARE_EQUAL(static_cast<int>(TrackNotation::Percussion), static_cast<int>(FindTrack(read, L"t-drums")->Notation));
+
+    // A value this version doesn't know is counted, not guessed at. Folders hold no notes, so
+    // one on a folder is counted too, and the folder stays automatic.
+    VERIFY_ARE_EQUAL(static_cast<int>(TrackNotation::Auto), static_cast<int>(FindTrack(read, L"t-newer")->Notation));
+    VERIFY_ARE_EQUAL(static_cast<int>(TrackNotation::Auto), static_cast<int>(FindTrack(read, L"t-wrong")->Notation));
+    VERIFY_ARE_EQUAL(static_cast<int>(TrackNotation::Auto), static_cast<int>(FindTrack(read, L"f-1")->Notation));
+    VERIFY_ARE_EQUAL(size_t{ 3 }, result.SkippedItems);
+
+    // Only the two choices are written; automatic is left out, as a file from before has it.
+    auto const text = WriteSequenceJson(read);
+    VERIFY_IS_TRUE(Contains(text, L"\"notation\": \"pitched\""));
+    VERIFY_IS_TRUE(Contains(text, L"\"notation\": \"percussion\""));
+    VERIFY_IS_FALSE(Contains(text, L"\"auto\""));
+    VERIFY_IS_FALSE(Contains(text, L"tablature"));
+
+    auto const again = ReadOrFail(text, &result);
+    VERIFY_ARE_EQUAL(size_t{ 0 }, result.SkippedItems);
+    VERIFY_ARE_EQUAL(text, WriteSequenceJson(again));
+
+    // A track edit keeps it for undo, the way every other track setting is kept.
+    auto song = again;
+    auto before = song.Tracks;
+    FindTrack(song, L"t-old")->Notation = TrackNotation::Percussion;
+    auto change = MakeTracksChange(std::move(before), song.Tracks);
+    change->Revert(song);
+    VERIFY_ARE_EQUAL(static_cast<int>(TrackNotation::Auto), static_cast<int>(FindTrack(song, L"t-old")->Notation));
+    change->Apply(song);
+    VERIFY_ARE_EQUAL(static_cast<int>(TrackNotation::Percussion), static_cast<int>(FindTrack(song, L"t-old")->Notation));
 }

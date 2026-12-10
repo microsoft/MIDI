@@ -10,7 +10,7 @@
         <Grid x:Name="EditorPanel"
               Background="{ThemeResource SeqEditorBackgroundBrush}">
             <Grid.RowDefinitions>
-                <RowDefinition Height="42" />
+                <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
             </Grid.RowDefinitions>
 
@@ -18,7 +18,8 @@
 
             <Grid x:Name="EditorHeader"
                   Grid.Row="0"
-                  Padding="12,0,12,0"
+                  MinHeight="42"
+                  Padding="12,4,12,4"
                   BorderThickness="0,0,0,1"
                   BorderBrush="{ThemeResource SeqDividerBrush}">
                 <!-- The number boxes as short as the combo boxes beside them (SmallNumberBoxStyle), with their text
@@ -221,7 +222,7 @@
                             </StackPanel>
                         </StackPanel>
                         <TextBlock x:Name="GeneratorEachPassText" x:Uid="GeneratorEachPassLabel" Style="{StaticResource TransportLabelStyle}" />
-                        <StackPanel Orientation="Horizontal">
+                        <StackPanel x:Name="GeneratorPassToggles" Orientation="Horizontal">
                             <ToggleButton x:Name="GeneratorSameToggle" x:Uid="GeneratorSameToggle" Style="{StaticResource SmallToggleStyle}" CornerRadius="4,0,0,4" />
                             <ToggleButton x:Name="GeneratorChangesToggle" x:Uid="GeneratorChangesToggle" Style="{StaticResource SmallToggleStyle}" CornerRadius="0,4,4,0" Margin="-1,0,0,0" />
                         </StackPanel>
@@ -286,8 +287,8 @@
                      clip (MainWindowNoteTools.cpp, design section 34). Notes clips only. The menus are
                      built as they open; a right click in the roll opens the same ones. -->
                 <Grid x:Name="NoteToolbar"
-                      Height="36"
-                      Padding="12,0,12,0"
+                      MinHeight="36"
+                      Padding="12,4,12,4"
                       BorderThickness="0,0,0,1"
                       BorderBrush="{ThemeResource SeqDividerBrush}">
                     <Grid.ColumnDefinitions>
@@ -385,8 +386,8 @@
                      fits at 1920 wide: what a click on a step does (MainWindowPatternTools.cpp), then the
                      pop-ups built in code (Humanize, Timing, Dynamics, Velocity bars and Slide). -->
                 <Grid x:Name="PatternToolbar"
-                      Height="36"
-                      Padding="12,0,12,0"
+                      MinHeight="36"
+                      Padding="12,4,12,4"
                       Visibility="Collapsed"
                       BorderThickness="0,0,0,1"
                       BorderBrush="{ThemeResource SeqDividerBrush}">

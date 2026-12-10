@@ -223,13 +223,13 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    void MainWindow::ApplyLyrics(std::optional<seq::LyricsTrack> lyrics, std::wstring const& undoName)
+    seq::CommandResult MainWindow::ApplyLyrics(std::optional<seq::LyricsTrack> lyrics, std::wstring const& undoName)
     {
         try
         {
             if (!lyrics && !m_doc.Lyrics)
             {
-                return;
+                return seq::CommandDone();
             }
 
             if (lyrics)
@@ -240,20 +240,73 @@ namespace winrt::midisequencer::implementation
             seq::ChangeList changes{};
             changes.push_back(seq::MakeLyricsChange(m_doc.Lyrics, lyrics));
             m_doc.Lyrics = std::move(lyrics);
-            Commit(undoName, std::move(changes));
+            auto const committed = Commit(undoName, std::move(changes));
             UpdateLyricsBar();
+
+            if (!committed)
+            {
+                // Commit has already put the song back and said why.
+                auto refused = seq::CommandFailed(seq::PlacementIdsFailedMessageKey, L"The lyrics edit was refused.");
+                refused.MessageShown = true;
+                return refused;
+            }
+
+            return seq::CommandDone(undoName);
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to change the lyrics.")
+
+        return seq::CommandFailed(seq::UnexpectedFailureMessageKey, L"Changing the lyrics threw.");
     }
 
     // ---------------------------------------------------------------- the editor
 
     void MainWindow::ShowLyricsEditor()
     {
-        [](winrt::com_ptr<MainWindow> strong) -> winrt::fire_and_forget
+        try
+        {
+            // The menu item, the row's menu and a double-tap on the row predate command results.
+            auto const root = Content() != nullptr ? Content().XamlRoot() : nullptr;
+            ShowLyricsEditor(root, ReadApplicationCommandContext(root), seq::CommandCompletion{});
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to edit the lyrics.")
+    }
+
+    _Use_decl_annotations_
+    void MainWindow::ShowLyricsEditor(xaml::XamlRoot const& root, seq::CommandContext context, seq::CommandCompletion complete) noexcept
+    {
+        auto const show = [](winrt::weak_ref<MainWindow> weak, xaml::XamlRoot root, seq::CommandContext context, seq::CommandCompletion complete) -> winrt::fire_and_forget
         {
             try
             {
+                auto strong = weak.get();
+
+                if (strong == nullptr || strong->m_closing)
+                {
+                    complete(seq::CommandCanceled(seq::CanceledReason::Closing));
+                    co_return;
+                }
+
+                if (root == nullptr || root.Content() == nullptr)
+                {
+                    complete(seq::CommandNotAvailable(L"ShellHostUnavailable"));
+                    co_return;
+                }
+
+                // The window or floating host the command came from has closed since.
+                if (!strong->IsShellCommandTargetCurrent(context, root))
+                {
+                    complete(seq::CommandCanceled(seq::CanceledReason::Closing));
+                    co_return;
+                }
+
+                // The words belong to the song the command was for. An edit since then doesn't
+                // matter yet, because the dialog reads them now.
+                if (context.Document != strong->m_document.Id())
+                {
+                    complete(seq::CommandStale(seq::StaleReason::DocumentChanged));
+                    co_return;
+                }
+
                 auto const& doc = strong->m_doc;
                 auto const existing = doc.Lyrics;
                 auto const text2 = strong->BrushFor(strong->m_palette.Text2);
@@ -349,7 +402,7 @@ namespace winrt::midisequencer::implementation
                 scroller.VerticalScrollBarVisibility(controls::ScrollBarVisibility::Auto);
 
                 controls::ContentDialog dialog{};
-                dialog.XamlRoot(strong->Content().XamlRoot());
+                dialog.XamlRoot(root);
                 dialog.Title(winrt::box_value(res::GetString(L"LyricsEditorTitle")));
                 dialog.Content(scroller);
                 dialog.PrimaryButtonText(res::GetString(L"DialogOk"));
@@ -363,22 +416,64 @@ namespace winrt::midisequencer::implementation
                     dialog.SecondaryButtonText(res::GetString(L"MenuRemoveLyrics"));
                 }
 
-                auto const target = seq::EditPreconditions{ .Document = strong->m_document.Id(), .Version = strong->m_version };
-                auto const result = co_await dialog.ShowAsync();
-                if (result == controls::ContentDialogResult::None || strong->m_closing ||
-                    !strong->StillApplies(L"lyrics.edit", target))
+                // A host that closes under the dialog takes the dialog with it, so the command still
+                // gets its answer.
+                xaml::FrameworkElement::Unloaded_revoker hostUnloaded{};
+
+                if (auto const host = root.Content().try_as<xaml::FrameworkElement>())
                 {
+                    hostUnloaded = host.Unloaded(winrt::auto_revoke, [weakDialog = winrt::make_weak(dialog)](auto&&, auto&&) noexcept
+                    {
+                        try
+                        {
+                            if (auto const shown = weakDialog.get())
+                            {
+                                shown.Hide();
+                            }
+                        }
+                        CATCH_LOG()
+                    });
+                }
+
+                auto const target = seq::EditPreconditions{ .Document = strong->m_document.Id(), .Version = strong->m_version };
+
+                // The window can close while the dialog is up. The dialog doesn't keep it open.
+                strong = nullptr;
+
+                auto const result = co_await dialog.ShowAsync();
+                hostUnloaded.revoke();
+
+                strong = weak.get();
+
+                if (strong == nullptr || !strong->IsShellCommandTargetCurrent(context, root))
+                {
+                    complete(seq::CommandCanceled(seq::CanceledReason::Closing));
+                    co_return;
+                }
+
+                if (result == controls::ContentDialogResult::None)
+                {
+                    complete(seq::CommandCanceled(seq::CanceledReason::Person));
+                    co_return;
+                }
+
+                // The words were read for this song at this version. StillApplies says why not.
+                if (seq::CommandResult stale{}; !strong->StillApplies(L"lyrics.edit", target, &stale))
+                {
+                    if (stale.Status == seq::CommandStatus::Stale) { stale.MessageShown = true; }
+                    complete(std::move(stale));
                     co_return;
                 }
 
                 if (result == controls::ContentDialogResult::Secondary)
                 {
-                    strong->ApplyLyrics(std::nullopt, std::wstring{ res::GetString(L"UndoRemoveLyrics") });
+                    complete(strong->ApplyLyrics(std::nullopt, std::wstring{ res::GetString(L"UndoRemoveLyrics") }));
                     co_return;
                 }
 
                 if (result != controls::ContentDialogResult::Primary)
                 {
+                    complete(seq::CommandCanceled(seq::CanceledReason::Person));
                     co_return;
                 }
 
@@ -388,7 +483,7 @@ namespace winrt::midisequencer::implementation
 
                 if (syllables.empty())
                 {
-                    strong->ApplyLyrics(std::nullopt, std::wstring{ res::GetString(L"UndoRemoveLyrics") });
+                    complete(strong->ApplyLyrics(std::nullopt, std::wstring{ res::GetString(L"UndoRemoveLyrics") }));
                     co_return;
                 }
 
@@ -440,10 +535,39 @@ namespace winrt::midisequencer::implementation
                     lyrics.Unknown = now.Lyrics->Unknown;
                 }
 
-                strong->ApplyLyrics(std::move(lyrics), std::wstring{ res::GetString(L"UndoEditLyrics") });
+                complete(strong->ApplyLyrics(std::move(lyrics), std::wstring{ res::GetString(L"UndoEditLyrics") }));
             }
             MIDIAPP_CATCH_AND_LOG(L"Unable to edit the lyrics.")
-        }(get_strong());
+
+            // Every other way out has answered already, so a completion still waiting here means
+            // something threw.
+            if (complete)
+            {
+                try
+                {
+                    auto const window = weak.get();
+                    complete(window == nullptr || window->m_closing ? seq::CommandCanceled(seq::CanceledReason::Closing) :
+                        seq::CommandFailed(seq::UnexpectedFailureMessageKey, L"Editing the lyrics failed."));
+                }
+                CATCH_LOG()
+            }
+        };
+
+        try
+        {
+            show(get_weak(), root, std::move(context), complete);
+        }
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+
+            try
+            {
+                complete(m_closing ? seq::CommandCanceled(seq::CanceledReason::Closing) :
+                    seq::CommandFailed(seq::UnexpectedFailureMessageKey, L"Starting the lyrics editor failed."));
+            }
+            CATCH_LOG()
+        }
     }
 
     _Use_decl_annotations_

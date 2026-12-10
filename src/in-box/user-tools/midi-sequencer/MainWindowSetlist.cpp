@@ -227,6 +227,16 @@ namespace winrt::midisequencer::implementation
         std::shared_ptr<SetlistSwitchTarget const> Chosen{};
         winrt::weak_ref<controls::ContentDialog> Dialog{};
 
+        // A command's answer, given once when the editor is done. The first reason it was refused
+        // is kept, already reported, so the command doesn't say it twice.
+        seq::CommandCompletion Complete{};
+        std::optional<seq::CommandResult> Outcome{};
+
+        void Settle(_In_ seq::CommandResult result)
+        {
+            if (!Outcome) { Outcome = std::move(result); }
+        }
+
         static std::shared_ptr<SetlistDialogState> Capture(_In_ MainWindow& window, _In_ xaml::XamlRoot const& root)
         {
             auto state = std::make_shared<SetlistDialogState>();
@@ -264,6 +274,7 @@ namespace winrt::midisequencer::implementation
             {
                 Invalid = true;
                 window.ReportShellDialogResult(result);
+                Settle(std::move(result));
                 if (auto dialog = Dialog.get(); dialog && !Closed) { dialog.Hide(); }
             }
             return root;
@@ -417,6 +428,35 @@ namespace winrt::midisequencer::implementation
     {
         try { ShowSetlistDialog(SetlistDialogState::Capture(*this, sender.as<xaml::FrameworkElement>().XamlRoot())); }
         MIDIAPP_CATCH_AND_LOG(L"Unable to capture the setlist menu's host.")
+    }
+
+    _Use_decl_annotations_
+    void MainWindow::ShowSetlist(xaml::XamlRoot const&, seq::CommandContext context, seq::CommandCompletion complete) noexcept
+    {
+        try
+        {
+            // The host and song the command captured, not whatever is current now.
+            auto state = std::make_shared<SetlistDialogState>();
+            state->Identity = SetlistState().Identity;
+            state->List = m_setlist;
+            state->Origin.Document = context.Document != seq::NoDocument ? context.Document : m_document.Id();
+            state->Origin.ShellTarget = std::move(context.ShellTarget);
+            state->Complete = complete;
+            ShowSetlistDialog(std::move(state));
+            return;
+        }
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+        }
+
+        // The editor didn't start. A completion it already answered ignores this.
+        try
+        {
+            complete(m_closing ? seq::CommandCanceled(seq::CanceledReason::Closing) :
+                seq::CommandFailed(seq::UnexpectedFailureMessageKey, L"Starting the setlist editor failed."));
+        }
+        CATCH_LOG()
     }
 
     _Use_decl_annotations_
@@ -1567,7 +1607,7 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    winrt::Windows::Foundation::IAsyncOperation<bool> MainWindow::SaveSetlistAsync(std::wstring path)
+    winrt::Windows::Foundation::IAsyncOperation<bool> MainWindow::SaveSetlistAsync(std::wstring path, std::shared_ptr<seq::CommandResult> failure)
     {
         auto strong = get_strong();
         auto const keep = m_setlist;
@@ -1594,7 +1634,11 @@ namespace winrt::midisequencer::implementation
 
             if (!saved)
             {
-                ShowMessage(res::FormatString(L"SetlistSaveFailedFormat", FileStem(path)));
+                if (!m_closing)
+                {
+                    ShowMessage(res::FormatString(L"SetlistSaveFailedFormat", FileStem(path)));
+                    if (failure) { failure->MessageShown = true; }
+                }
                 co_return false;
             }
 
@@ -1617,6 +1661,14 @@ namespace winrt::midisequencer::implementation
             UpdateSetlistViews();
             co_return true;
         }
+        catch (winrt::hresult_canceled const&)
+        {
+            MIDIAPP_LOG_INFO(L"Saving the setlist was canceled.");
+            if (failure)
+            {
+                *failure = seq::CommandCanceled(m_closing ? seq::CanceledReason::Closing : seq::CanceledReason::Person);
+            }
+        }
         catch (...)
         {
             LOG_CAUGHT_EXCEPTION();
@@ -1632,6 +1684,21 @@ namespace winrt::midisequencer::implementation
     {
         auto strong = get_strong();
 
+        // A command gets one answer on every way out: the reason kept below or by Resolve, or a
+        // failure if something threw first.
+        auto const answer = wil::scope_exit([this, dialogState]() noexcept
+        {
+            try
+            {
+                if (dialogState && dialogState->Complete)
+                {
+                    dialogState->Complete(dialogState->Outcome.value_or(m_closing ? seq::CommandCanceled(seq::CanceledReason::Closing) :
+                        seq::CommandFailed(seq::UnexpectedFailureMessageKey, L"The setlist editor stopped without an answer.")));
+                }
+            }
+            CATCH_LOG()
+        });
+
         try
         {
             if (!dialogState->Resolve(*this)) { co_return; }
@@ -1639,6 +1706,9 @@ namespace winrt::midisequencer::implementation
             if (auto other = keep->Editor.lock(); other && !other->Closed && other->Resolve(*this))
             {
                 ShowMessage(res::GetString(L"SetlistCloseDialogFirst"));
+                auto busy = seq::CommandNotAvailable(L"SetlistCloseDialogFirst");
+                busy.MessageShown = true;
+                dialogState->Settle(std::move(busy));
                 co_return;
             }
             keep->Editor = dialogState;
@@ -2460,25 +2530,61 @@ namespace winrt::midisequencer::implementation
                 LOG_CAUGHT_EXCEPTION();
                 if (!dialogState->WasShown)
                 {
-                    if (dialogState->Resolve(*this)) { ShowMessage(res::GetString(L"SetlistCloseDialogFirst")); }
+                    if (dialogState->Resolve(*this))
+                    {
+                        ShowMessage(res::GetString(L"SetlistCloseDialogFirst"));
+                        auto busy = seq::CommandNotAvailable(L"SetlistCloseDialogFirst");
+                        busy.MessageShown = true;
+                        dialogState->Settle(std::move(busy));
+                    }
                     co_return;
                 }
             }
             unloaded.revoke();
             dialogState->Closed = true;
 
-            if (m_closing || !dialogState->OwnsList(*this))
+            if (m_closing)
             {
+                dialogState->Settle(seq::CommandCanceled(seq::CanceledReason::Closing));
+                co_return;
+            }
+
+            if (!dialogState->OwnsList(*this))
+            {
+                dialogState->Settle(seq::CommandStale(seq::StaleReason::ObjectGone));
                 co_return;
             }
 
             // Edits to this named list still need writing if its host went away. Never open a picker here.
             if (keep->Dirty && !keep->Path.empty())
             {
-                if (!co_await SaveSetlistAsync(keep->Path)) { co_return; }
+                auto const failure = std::make_shared<seq::CommandResult>(
+                    seq::CommandFailed(seq::UnexpectedFailureMessageKey, L"The setlist couldn't be saved after its editor closed."));
+                try
+                {
+                    if (!co_await SaveSetlistAsync(keep->Path, failure))
+                    {
+                        auto result = m_closing ? seq::CommandCanceled(seq::CanceledReason::Closing) : std::move(*failure);
+                        // Settle can retain an earlier result from a host that went away.
+                        ReportShellDialogResult(result);
+                        dialogState->Settle(std::move(result));
+                        co_return;
+                    }
+                }
+                catch (winrt::hresult_canceled const&)
+                {
+                    dialogState->Settle(seq::CommandCanceled(m_closing ? seq::CanceledReason::Closing : seq::CanceledReason::Person));
+                    co_return;
+                }
             }
 
-            if (!dialogState->Resolve(*this) || !completed) { co_return; }
+            if (!dialogState->Resolve(*this)) { co_return; }
+
+            if (!completed)
+            {
+                dialogState->Settle(seq::CommandFailed(seq::UnexpectedFailureMessageKey, L"The setlist editor failed after it was shown."));
+                co_return;
+            }
 
             // The song open now from the setlist takes a changed tempo or transpose.
             if (auto const place = SetlistPlace(); place.has_value() && PlaysSetlistSong())
@@ -2507,6 +2613,9 @@ namespace winrt::midisequencer::implementation
             UpdateStageSlots();
             PreloadSetlistEntryAsync();
 
+            // The editor's work is done. A song chosen in it opens on its own and says if it can't.
+            dialogState->Settle(seq::CommandDone());
+
             if (dialogState->Chosen)
             {
                 GoToSetlistEntry(dialogState->Chosen);
@@ -2525,46 +2634,6 @@ namespace winrt::midisequencer::implementation
 
     void MainWindow::FitTransport() noexcept
     {
-        try
-        {
-            auto const bar = TransportBar();
-            auto const padding = bar.Padding();
-            auto const available = bar.ActualWidth() - padding.Left - padding.Right;
-
-            if (available <= 0)
-            {
-                return;
-            }
-
-            // Words go first on Capture, then Stage, then MIDI Mixer. The buttons keep their
-            // icons, names and tooltips.
-            xaml::UIElement const labels[]{ CaptureButtonLabel(), StageViewButtonLabel(), MixerToggleLabel() };
-
-            for (auto const& label : labels)
-            {
-                label.Visibility(xaml::Visibility::Visible);
-            }
-
-            auto const unlimited = std::numeric_limits<float>::infinity();
-            foundation::Size const room{ unlimited, unlimited };
-
-            auto const needed = [&room, this]()
-            {
-                TransportLeft().Measure(room);
-                TransportRight().Measure(room);
-                return static_cast<double>(TransportLeft().DesiredSize().Width) + TransportRight().DesiredSize().Width;
-            };
-
-            for (auto const& label : labels)
-            {
-                if (needed() <= available)
-                {
-                    break;
-                }
-
-                label.Visibility(xaml::Visibility::Collapsed);
-            }
-        }
-        MIDIAPP_CATCH_AND_LOG(L"Unable to fit the transport bar.")
+        QueueShellToolbarRows();
     }
 }
