@@ -73,6 +73,8 @@ void SequencerSettingsCatalogTests::AddsEveryGearAndWindowRow()
         { settingsids::KeyAndChordsTab, settingsids::EditingArea, L"" },
         { settingsids::SavingTab, settingsids::FilesArea, L"" },
         { settingsids::DefaultOutputTab, settingsids::MidiArea, settingsids::DefaultOutputPage },
+        { settingsids::StudioSetupTab, settingsids::MidiArea, settingsids::StudioSetupPage },
+        { settingsids::ClockTab, settingsids::MidiArea, settingsids::ClockPage },
         { settingsids::AssistantTab, settingsids::AssistanceArea, L"" } })
     {
         auto const tab = catalog.FindTab(id);
@@ -141,7 +143,8 @@ void SequencerSettingsCatalogTests::AddsEveryGearAndWindowRow()
 
 void SequencerSettingsCatalogTests::MissingTextOrDuplicatesAddNothing()
 {
-    for (auto const missing : { L"SettingsAreaMidi", L"SettingsTabSaving", L"SettingsTabWindow", L"AlwaysOnTopName", L"AutoSaveHeader", L"MiddleCHeader", L"NoteNamesCustom" })
+    for (auto const missing : { L"SettingsAreaMidi", L"SettingsTabSaving", L"SettingsTabWindow", L"AlwaysOnTopName", L"AutoSaveHeader", L"MiddleCHeader", L"NoteNamesCustom",
+        L"StudioDialogTitle", L"ClockDialogTitle" })
     {
         settingskit::Catalog catalog{};
         auto const localize = [missing](std::wstring_view key)
@@ -178,6 +181,38 @@ void SequencerSettingsCatalogTests::MissingTextOrDuplicatesAddNothing()
     settingskit::Catalog empty{};
     VERIFY_IS_FALSE(AddSequencerSettings(empty, {}));
     VERIFY_ARE_EQUAL(size_t{ 0 }, empty.Areas().size());
+}
+
+void SequencerSettingsCatalogTests::StudioSetupAndClockOpenAsSettingsPages()
+{
+    settingskit::Catalog catalog{};
+    VERIFY_IS_TRUE(AddSequencerSettings(catalog, EchoKey));
+
+    // Their menu items and keys open Settings at their pages. The pages are the app's own, with
+    // no rows, so nothing else can claim them.
+    for (auto const& [operation, id, custom, title] : std::initializer_list<std::tuple<ApplicationCommand, wchar_t const*, wchar_t const*, wchar_t const*>>{
+        { ApplicationCommand::ShowStudioSetup, settingsids::StudioSetupTab, settingsids::StudioSetupPage, L"StudioDialogTitle" },
+        { ApplicationCommand::ShowClock, settingsids::ClockTab, settingsids::ClockPage, L"ClockDialogTitle" } })
+    {
+        VERIFY_IS_TRUE(ShellHandlerFor(operation) == ShellCommandHandler::SettingsTab);
+        VERIFY_IS_NOT_NULL(SettingsTabForCommand(operation));
+        VERIFY_ARE_EQUAL(std::wstring{ id }, std::wstring{ SettingsTabForCommand(operation) });
+
+        auto const tab = catalog.FindTab(id);
+        VERIFY_IS_NOT_NULL(tab);
+        VERIFY_ARE_EQUAL(std::wstring{ settingsids::MidiArea }, tab->area);
+        VERIFY_ARE_EQUAL(std::wstring{ custom }, tab->custom);
+        VERIFY_ARE_EQUAL(std::wstring{ title }, tab->title);
+        VERIFY_IS_TRUE(catalog.SettingsOf(id).empty());
+    }
+
+    // Every other command has no page, and only these two go to one.
+    for (auto const& info : MappedCommands())
+    {
+        auto const page = SettingsTabForCommand(info.Operation) != nullptr;
+        VERIFY_ARE_EQUAL(page, ShellHandlerFor(info.Operation) == ShellCommandHandler::SettingsTab);
+        VERIFY_ARE_EQUAL(page, info.Operation == ApplicationCommand::ShowStudioSetup || info.Operation == ApplicationCommand::ShowClock);
+    }
 }
 
 void SequencerSettingsCatalogTests::ModelValuesRoundTripAndRejectMisfits()

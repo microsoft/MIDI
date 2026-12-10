@@ -68,6 +68,8 @@ namespace midisequencer
             { settingsids::KeyAndChordsTab, settingsids::EditingArea, L"KeyAndChordsRowName", L"" },
             { settingsids::SavingTab, settingsids::FilesArea, L"SettingsTabSaving", L"" },
             { settingsids::DefaultOutputTab, settingsids::MidiArea, L"DefaultOutputHeader", settingsids::DefaultOutputPage },
+            { settingsids::StudioSetupTab, settingsids::MidiArea, L"StudioDialogTitle", settingsids::StudioSetupPage },
+            { settingsids::ClockTab, settingsids::MidiArea, L"ClockDialogTitle", settingsids::ClockPage },
             { settingsids::AssistantTab, settingsids::AssistanceArea, L"AssistantSettingHeader", L"" },
         };
 
@@ -182,6 +184,20 @@ namespace midisequencer
                 throw std::logic_error("The Sequencer settings were used after their adapter closed.");
             }
             return target;
+        }
+    }
+
+    _Use_decl_annotations_
+    wchar_t const* SettingsTabForCommand(ApplicationCommand operation) noexcept
+    {
+        switch (operation)
+        {
+        case ApplicationCommand::ShowStudioSetup:
+            return settingsids::StudioSetupTab;
+        case ApplicationCommand::ShowClock:
+            return settingsids::ClockTab;
+        default:
+            return nullptr;
         }
     }
 

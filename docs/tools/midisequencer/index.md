@@ -931,13 +931,15 @@ The row itself doesn't change, and neither does **Play chords**, which still pla
 
 ## Studio setup
 
-Some devices need more than notes. A drum machine or an arpeggiator can follow the sequence's MIDI clock, and some devices start and stop with it. **Studio setup** lists every device and group the sequence plays to or records from, so you can choose that after you've made your tracks, instead of before. Open it from the **Studio** menu, by selecting the number of devices in the status bar, or from **Clock and sync**.
+Some devices need more than notes. A drum machine or an arpeggiator can follow the sequence's MIDI clock, and some devices start and stop with it. **Studio setup** lists every device and group the sequence plays to or records from, so you can choose that after you've made your tracks, instead of before. It's a page in Settings, under **MIDI and studio** &rsaquo; **Studio setup**. The **Studio** menu, the number of devices in the status bar, and the button in **Clock and sync** all open Settings at that page, or bring it forward if it's already open.
+
+Each choice takes effect as soon as you make it. There's no OK or Cancel. The page keeps itself up to date while it's open: when a device is plugged in or removed, or a track starts or stops using one, the table changes to match.
 
 For each device and group, choose whether the sequencer uses it. A group that only sends, such as a keyboard's, has only **Record from**. One that only receives, such as a synth's, has only **Play to**.
 
 - **Play to** sends the group its notes and anything else it gets. Turn it off, and the sequencer sends nothing to that group, not even the clock. A device the sequencer uses for nothing else isn't even opened.
 - **Record from** listens to what the group sends. Turn it off, and the sequencer ignores that group, including its clock.
-- **Transpose source** shows on the row of the keyboard that sets [live transpose](#live-transpose): its channel, and the key that means no transpose (**Root C3**), or **Chords** when its keys [play chords](#chords-from-the-keyboard). Select the button beside it to open **Set transpose source…**. Studio setup keeps what you chose and opens again when you're done. The keyboard gets a row of its own when no track uses it. A keyboard set to any group gets a row for each group it sends on. Studio setup is wider for this column. In a narrow window, the table scrolls sideways.
+- **Transpose source** shows on the row of the keyboard that sets [live transpose](#live-transpose): its channel, and the key that means no transpose (**Root C3**), or **Chords** when its keys [play chords](#chords-from-the-keyboard). Select the button beside it to open **Set transpose source…** over Settings. When you're done, the row shows what you chose. The keyboard gets a row of its own when no track uses it. A keyboard set to any group gets a row for each group it sends on. Studio setup is wider for this column. In a narrow window, the table scrolls sideways.
 
 <!-- screenshot needed: Studio setup with the Transpose source column, showing "Ch 1" and "Root C3" on a keyboard's row -->
 
@@ -963,7 +965,9 @@ Windows MIDI Keyboard is different. When it opens on a device, it asks the devic
 
 ## Clock, sync and remote control
 
-**Clock and sync…** opens from the **Studio** menu or the clock button next to the tempo. It can follow another device's MIDI clock instead of the sequence's own tempo, and send MIDI Time Code for video and lighting gear. What each device gets of the sequence's own clock is chosen in **Studio setup**.
+**Clock and sync** is a page in Settings, under **MIDI and studio** &rsaquo; **Clock and sync**. **Clock and sync…** on the **Studio** menu and the clock button next to the tempo open Settings at that page. It can follow another device's MIDI clock instead of the sequence's own tempo, and send MIDI Time Code for video and lighting gear. What each device gets of the sequence's own clock is chosen in **Studio setup**.
+
+Each choice takes effect as soon as you make it. A time code start you type is kept when you press Enter or move to another control. If a choice can't work yet, such as following another device without picking one, the page says so under it and keeps what was there before until you fix it.
 
 **Stop at the end of the song** is in **Clock and sync** too. It's off at first, so playback keeps going past the last clip, as it always has. Turn it on and playback stops where the last clip ends, and the playhead waits there. When the loop is on, playback goes round the loop instead. A clip you started from the launcher, recording, or following another device's clock keeps playing.
 

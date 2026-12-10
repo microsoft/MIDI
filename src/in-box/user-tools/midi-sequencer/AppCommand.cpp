@@ -470,14 +470,15 @@ namespace midisequencer
             return ShellCommandHandler::Layout;
         case ApplicationCommand::ShowRemoteControl:
         case ApplicationCommand::ShowSequenceInfo:
-        case ApplicationCommand::ShowClock:
-        case ApplicationCommand::ShowStudioSetup:
         case ApplicationCommand::ShowPositionEntry:
         case ApplicationCommand::ShowSetlist:
         case ApplicationCommand::ShowLyrics:
         case ApplicationCommand::ShowPerformanceSettings:
         case ApplicationCommand::ShowTransposeSource:
             return ShellCommandHandler::Dialog;
+        case ApplicationCommand::ShowClock:
+        case ApplicationCommand::ShowStudioSetup:
+            return ShellCommandHandler::SettingsTab;
         case ApplicationCommand::OnlineHelp:
         case ApplicationCommand::About:
             return ShellCommandHandler::Information;

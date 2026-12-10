@@ -232,6 +232,8 @@
     <ClInclude Include="SourceMonitor.h" />
     <ClInclude Include="StandardMidiFileBridge.h" />
     <ClInclude Include="StudioSetup.h" />
+    <ClInclude Include="ClockSync.h" />
+    <ClInclude Include="SettingsStatePage.h" />
     <ClInclude Include="RecentSequences.h" />
     <ClInclude Include="Setlist.h" />
     <ClInclude Include="TrackSound.h" />
@@ -445,6 +447,7 @@
     <ClCompile Include="MainWindowArrange.cpp" />
     <ClCompile Include="MainWindowAutomation.cpp" />
     <ClCompile Include="MainWindowClock.cpp" />
+    <ClCompile Include="MainWindowSettingsStatePages.cpp" />
     <ClCompile Include="MainWindowDocument.cpp" />
     <ClCompile Include="MainWindowImport.cpp" />
     <ClCompile Include="MainWindowLyrics.cpp" />
@@ -650,6 +653,9 @@
     <ClCompile Include="StudioSetup.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
+    <ClCompile Include="ClockSync.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="ArrangeLayout.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
@@ -826,6 +832,7 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="SequencerSettingsPages.cpp" />
+    <ClCompile Include="SettingsStatePage.cpp" />
     <ClCompile Include="SequencerShortcuts.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>

@@ -82,6 +82,8 @@ namespace winrt::midisequencer::implementation
         case seq::AppearanceSetting::UseCustomBackgroundColor:
         case seq::AppearanceSetting::BackgroundColorArgb:
             RefreshStyleChecked();
+            // Studio setup and Clock and sync draw with the window's colors.
+            CheckSettingsStatePages();
             break;
         case seq::AppearanceSetting::TimelineScrollBar:
         case seq::AppearanceSetting::TimelineScrollBarPlace:
@@ -105,6 +107,7 @@ namespace winrt::midisequencer::implementation
         case seq::AppearanceSetting::MiddleCOverride:
         case seq::AppearanceSetting::MiddleCDefault:
             RefreshNoteNames();
+            CheckSettingsStatePages();
             break;
         case seq::AppearanceSetting::DefaultOutput:
             Publish();
