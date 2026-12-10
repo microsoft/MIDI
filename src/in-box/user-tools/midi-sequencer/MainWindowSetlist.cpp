@@ -1607,7 +1607,7 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    winrt::Windows::Foundation::IAsyncOperation<bool> MainWindow::SaveSetlistAsync(std::wstring path)
+    winrt::Windows::Foundation::IAsyncOperation<bool> MainWindow::SaveSetlistAsync(std::wstring path, std::shared_ptr<seq::CommandResult> failure)
     {
         auto strong = get_strong();
         auto const keep = m_setlist;
@@ -1634,7 +1634,11 @@ namespace winrt::midisequencer::implementation
 
             if (!saved)
             {
-                ShowMessage(res::FormatString(L"SetlistSaveFailedFormat", FileStem(path)));
+                if (!m_closing)
+                {
+                    ShowMessage(res::FormatString(L"SetlistSaveFailedFormat", FileStem(path)));
+                    if (failure) { failure->MessageShown = true; }
+                }
                 co_return false;
             }
 
@@ -1656,6 +1660,14 @@ namespace winrt::midisequencer::implementation
 
             UpdateSetlistViews();
             co_return true;
+        }
+        catch (winrt::hresult_canceled const&)
+        {
+            MIDIAPP_LOG_INFO(L"Saving the setlist was canceled.");
+            if (failure)
+            {
+                *failure = seq::CommandCanceled(m_closing ? seq::CanceledReason::Closing : seq::CanceledReason::Person);
+            }
         }
         catch (...)
         {
@@ -2546,12 +2558,22 @@ namespace winrt::midisequencer::implementation
             // Edits to this named list still need writing if its host went away. Never open a picker here.
             if (keep->Dirty && !keep->Path.empty())
             {
-                if (!co_await SaveSetlistAsync(keep->Path))
+                auto const failure = std::make_shared<seq::CommandResult>(
+                    seq::CommandFailed(seq::UnexpectedFailureMessageKey, L"The setlist couldn't be saved after its editor closed."));
+                try
                 {
-                    // A file that couldn't be written has said so.
-                    auto unsaved = seq::CommandFailed(seq::UnexpectedFailureMessageKey, L"The setlist couldn't be saved after its editor closed.");
-                    unsaved.MessageShown = true;
-                    dialogState->Settle(std::move(unsaved));
+                    if (!co_await SaveSetlistAsync(keep->Path, failure))
+                    {
+                        auto result = m_closing ? seq::CommandCanceled(seq::CanceledReason::Closing) : std::move(*failure);
+                        // Settle can retain an earlier result from a host that went away.
+                        ReportShellDialogResult(result);
+                        dialogState->Settle(std::move(result));
+                        co_return;
+                    }
+                }
+                catch (winrt::hresult_canceled const&)
+                {
+                    dialogState->Settle(seq::CommandCanceled(m_closing ? seq::CanceledReason::Closing : seq::CanceledReason::Person));
                     co_return;
                 }
             }

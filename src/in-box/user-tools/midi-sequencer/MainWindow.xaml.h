@@ -1406,7 +1406,7 @@ namespace winrt::midisequencer::implementation
         winrt::Windows::Foundation::IAsyncOperation<bool> KeepWorkBeforeSwitchAsync(_In_ std::shared_ptr<SetlistSwitchTarget const> target);
         winrt::Windows::Foundation::IAsyncOperation<bool> WriteSequenceForSwitchAsync(_In_ std::wstring path);
         winrt::Windows::Foundation::IAsyncOperation<bool> OpenSetlistFileAsync(_In_ std::wstring path, _In_ std::shared_ptr<SetlistDialogState> origin);
-        winrt::Windows::Foundation::IAsyncOperation<bool> SaveSetlistAsync(_In_ std::wstring path);
+        winrt::Windows::Foundation::IAsyncOperation<bool> SaveSetlistAsync(_In_ std::wstring path, _In_opt_ std::shared_ptr<seq::CommandResult> failure = {});
         winrt::fire_and_forget PreloadSetlistEntryAsync();
         std::optional<size_t> SetlistPlace() const noexcept;
         bool PlaysSetlistSong() const noexcept;

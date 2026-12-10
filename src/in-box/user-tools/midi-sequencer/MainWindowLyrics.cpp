@@ -460,7 +460,7 @@ namespace winrt::midisequencer::implementation
                 // The words were read for this song at this version. StillApplies says why not.
                 if (seq::CommandResult stale{}; !strong->StillApplies(L"lyrics.edit", target, &stale))
                 {
-                    stale.MessageShown = true;
+                    if (stale.Status == seq::CommandStatus::Stale) { stale.MessageShown = true; }
                     complete(std::move(stale));
                     co_return;
                 }
