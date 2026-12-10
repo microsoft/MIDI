@@ -92,6 +92,37 @@ namespace winrt::midisequencer::implementation
             return seq::SameGeneratorSettings(a, b);
         }
 
+        // The panel's expanders, in the order it shows them. A closed expander's content is still
+        // its child here, even though it isn't in the visual tree.
+        void FindExpanders(_In_opt_ xaml::DependencyObject const& node, _Inout_ std::vector<controls::Expander>& found)
+        {
+            if (!node)
+            {
+                return;
+            }
+
+            if (auto const expander = node.try_as<controls::Expander>())
+            {
+                found.push_back(expander);
+                FindExpanders(expander.Content().try_as<xaml::DependencyObject>(), found);
+            }
+            else if (auto const panel = node.try_as<controls::Panel>())
+            {
+                for (auto const& child : panel.Children())
+                {
+                    FindExpanders(child, found);
+                }
+            }
+            else if (auto const border = node.try_as<controls::Border>())
+            {
+                FindExpanders(border.Child(), found);
+            }
+            else if (auto const content = node.try_as<controls::ContentControl>())
+            {
+                FindExpanders(content.Content().try_as<xaml::DependencyObject>(), found);
+            }
+        }
+
         controls::TextBlock Text(winrt::hstring const& text, media::Brush const& brush, double size = 12)
         {
             controls::TextBlock block{};
@@ -495,8 +526,35 @@ namespace winrt::midisequencer::implementation
 
             auto const old = m_generatorCanvases;
 
+            // A rebuilt panel opens each expander as a new panel would, which can hide a rule
+            // that's still being written, so each goes back the way it was.
+            std::vector<controls::Expander> expanders{};
+            FindExpanders(Widgets().GeneratorBody, expanders);
+            std::vector<bool> opened{};
+            opened.reserve(expanders.size());
+
+            for (auto const& expander : expanders)
+            {
+                opened.push_back(expander.IsExpanded());
+            }
+
             m_keepGeneratorPanel = false;
             UpdateGeneratorPanel();
+
+            expanders.clear();
+            FindExpanders(Widgets().GeneratorBody, expanders);
+
+            if (expanders.size() == opened.size())
+            {
+                for (size_t i = 0; i < expanders.size(); ++i)
+                {
+                    expanders[i].IsExpanded(opened[i]);
+                }
+            }
+            else
+            {
+                MIDIAPP_LOG_WARNING(L"A generator's panel was built again with different sections, so the open ones were not opened again.");
+            }
 
             if (!drafts.empty())
             {
