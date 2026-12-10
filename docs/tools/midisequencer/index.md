@@ -578,7 +578,7 @@ When you type the words, put a hyphen between the syllables of a word, like `hap
 
 To show how to read a word in small type above it, like the kana over a kanji, put the reading in brackets right after it: `空[そら]`. This small reading text is called ruby. It shows above its syllable on the Lyrics row and in the box near the bottom, and it goes out with the lyrics.
 
-Lyrics in a Standard MIDI File come in when you import it, including karaoke files (`.kar`). Exporting a Standard MIDI File writes them out again. While the sequence plays, the track that sings sends the words to its device as MIDI 2.0 lyric messages, if the device speaks MIDI 2.0. To use the lyrics in a music player or for subtitles, select **File**, then **Export**, then **Lyrics as LRC…**.
+Lyrics in a Standard MIDI File come in when you import it, including karaoke files (`.kar`). Exporting a Standard MIDI File writes them out again. While the sequence plays, the track that sings sends the words to its device as MIDI 2.0 lyric messages, if the device speaks MIDI 2.0. To use the lyrics in a music player or for subtitles, select **File**, then **Export**, then **Lyrics as LRC…**. A [MusicXML score](#musicxml-scores) writes them under the notes of the track that sings them.
 
 Lyrics in a MIDI 2.0 clip file come in too, with their language and ruby, and the track the file makes is the one that sings them. The words show on the Lyrics row, where you can change them, and they're sent once, from there. A sequence has one set of lyrics, so if it already has lyrics, a file's lyrics are left out, and the status line says so.
 
@@ -670,7 +670,7 @@ To turn the chords into notes you can edit, right-click the row and select **Cop
 
 ### Keys in Standard MIDI Files
 
-Exporting a Standard MIDI File writes each key on the row as a key signature. That kind of file only knows major and minor keys, so a mode such as D Dorian is written as the key signature it shares (no sharps or flats, so it reads back as A minor). Chords aren't written, because a Standard MIDI File has no standard way to hold them. Importing a file brings its key signatures in as keys.
+Exporting a Standard MIDI File writes each key on the row as a key signature. That kind of file only knows major and minor keys, so a mode such as D Dorian is written as the key signature it shares (no sharps or flats, so it reads back as A minor). Chords aren't written, because a Standard MIDI File has no standard way to hold them. Importing a file brings its key signatures in as keys. A [MusicXML score](#musicxml-scores) keeps the chords as chord symbols.
 
 ## The clip launcher
 
@@ -980,7 +980,7 @@ Windows MIDI Keyboard is different. When it opens on a device, it asks the devic
 - A **MusicXML score** (`.musicxml`, `.xml`, or compressed `.mxl`), which most notation apps can save. See [MusicXML scores](#musicxml-scores) below.
 - **Messages copied in Windows MIDI Monitor.** Ctrl+V pastes them as a clip on the selected track.
 
-**File**, then **Export**, writes a Standard MIDI File, a MIDI 2.0 clip file for each track, a DAWproject file, or the lyrics as an LRC file. Each format has room for some things and not others. For example, DAWproject has no place for lyrics, and a Standard MIDI File carries MIDI 1.0. The sequence file always keeps everything.
+**File**, then **Export**, writes a Standard MIDI File, a MIDI 2.0 clip file for each track, a DAWproject file, a MusicXML score, or the lyrics as an LRC file. Each format has room for some things and not others. For example, DAWproject has no place for lyrics, and a Standard MIDI File carries MIDI 1.0. The sequence file always keeps everything.
 
 Notes and chords you copy go on the clipboard in forms other apps can read, including MIDI 2.0 notes. If you make MIDI software, see [MIDI clipboard formats for copy and paste]({{ site.baseurl }}/kb/midi-clipboard-formats/).
 
@@ -1013,6 +1013,30 @@ Select **File**, then **Import**, then **MusicXML score…**. You can also open 
 - When something was changed or left out, such as a quarter tone or a chord the sequencer doesn't have, a list says what.
 
 It's one step to undo. A score's look, such as its layout, slurs and articulations, isn't brought in.
+
+<!-- screenshot needed: the list of what was written another way or left out after a MusicXML export -->
+
+To make a score of the sequence for a notation app, select **File**, then **Export**, then **MusicXML score…**. It writes a `.musicxml` file. The sequence doesn't change.
+
+- Each track becomes a part, with the notes the track plays. Folders go out as the tracks in them. Patterns and generators go out as the notes they play.
+- Muted and soloed tracks go out like the rest. Live transpose, playback offsets and performance states only change playback, so the score doesn't use them.
+- Every note keeps its exact start and length. Nothing is moved onto the grid. A note that crosses a bar line is split and tied. Notes that overlap get voices of their own, so none are cut. How hard each note plays is kept too, with MIDI 1.0's detail.
+- Pitched notes are spelled in the song's key, such as C♭ in G♭ major. A part with notes too low for a score is written an octave up and marked to sound an octave lower, the way a bass guitar part is. Every note still sounds where it played. If one part plays notes at both ends of MIDI's range, its very lowest notes are left out.
+- The tempo, meter and keys go out. A tempo ramp becomes small hidden tempo changes, so the score still speeds up or slows down smoothly. A long ramp uses bigger steps. If a song has so many ramps that a score can't hold all the steps, some are written as a jump at each end. The list after the export says when that happens. The chords on the Key and chords row become chord symbols, above the part that sings the lyrics or above the first part.
+- Lyrics go under the notes of the track that sings them. A syllable with no note starting where it's sung is written as words under the staff. The small reading text over a word (ruby) is left out. Song tags become rehearsal marks over the first part, and a track's tags become words over its part.
+- This export leaves out controllers, pitch bend, program changes and other messages in clips that aren't notes, and automation lanes. Each part still starts with its channel's sound, volume and pan.
+
+When the score had to write something another way or leave it out, a list says what. For example, a part with more than four voices is hard to read on one staff, and some score apps can't show it.
+
+<!-- screenshot needed: a track's menu with Score notation open, showing Automatic (channel 10 is drums), Pitched notes and Drums -->
+
+A score writes drums on a drum staff, with each drum as its own instrument, and other notes as pitches. A track whose notes all play on channel 10 is written as drums. To choose for yourself, right-click the track, select **Score notation**, then pick one:
+
+- **Automatic (channel 10 is drums)** is what every track starts with.
+- **Pitched notes** is for a track on channel 10 that plays notes, not drums.
+- **Drums** is for a drum track on another channel.
+
+It only changes how a score writes the track. The track's channel and how it plays stay the same. Folders don't have it. Changing it is a step you can undo, and it's saved with the sequence.
 
 ## The event list
 
@@ -1291,7 +1315,7 @@ This preview doesn't have everything. These are known gaps:
 - Pattern steps can't change a controller or other settings yet, only notes.
 - Lyrics can't be in two languages at once.
 - DAWproject has no place for note attributes, per-note management, or per-note controllers other than timbre and pan, so DAWproject export leaves them out.
-- MusicXML export. Scores can come in, but not go out.
+- Importing a MusicXML score doesn't bring in its rehearsal marks or other words over the staff, so song and track tags you exported to a score don't come back.
 - The pattern editor shows a melodic pattern's notes as written, even when it follows the song's key and plays them moved to fit. The piano roll shows where a notes clip's notes really play, but the pattern editor doesn't yet.
 - A generator's drawings show its notes in the key it took from the song when you made it or picked **Song key**. Where the song's key is different, such as after a key change or after you change the key on the row, or where **Chord tones** moves a note onto a chord, it plays notes the drawings don't show.
 
