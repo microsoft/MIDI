@@ -281,6 +281,60 @@
   <data name="StopButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
     <value>Stop (Num 0). Select it again to go back to the start.</value>
   </data>
+  <data name="PreviousBarButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Go to previous bar</value>
+  </data>
+  <data name="PreviousBarButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Go to previous bar</value>
+  </data>
+  <data name="NextBarButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Go to next bar</value>
+  </data>
+  <data name="NextBarButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Go to next bar</value>
+  </data>
+  <data name="GoToEndButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Go to the end of the song</value>
+  </data>
+  <data name="GoToEndButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Go to the end of the song</value>
+  </data>
+  <data name="TransportTipWithKeyFormat" xml:space="preserve">
+    <value>{0} ({1})</value>
+    <comment>A transport button's tip. {0} is what it does, such as Go to next bar; {1} is its keyboard shortcut, such as Num +.</comment>
+  </data>
+  <data name="TransportTipPlayFormat" xml:space="preserve">
+    <value>Play ({0})</value>
+    <comment>The Play button's tip. {0} is its keyboard shortcut, such as Space.</comment>
+  </data>
+  <data name="TransportTipPlayNoKey" xml:space="preserve">
+    <value>Play</value>
+    <comment>The Play button's tip when no keyboard shortcut is assigned to it.</comment>
+  </data>
+  <data name="TransportTipStopFormat" xml:space="preserve">
+    <value>Stop ({0}). Select it again to go back to the start.</value>
+    <comment>The Stop button's tip. {0} is its keyboard shortcut, such as Num 0.</comment>
+  </data>
+  <data name="TransportTipStopNoKey" xml:space="preserve">
+    <value>Stop. Select it again to go back to the start.</value>
+    <comment>The Stop button's tip when no keyboard shortcut is assigned to it.</comment>
+  </data>
+  <data name="TransportTipRecordFormat" xml:space="preserve">
+    <value>Record on the armed tracks ({0})</value>
+    <comment>The Record button's tip. {0} is its keyboard shortcut, such as Num *.</comment>
+  </data>
+  <data name="TransportTipRecordNoKey" xml:space="preserve">
+    <value>Record on the armed tracks</value>
+    <comment>The Record button's tip when no keyboard shortcut is assigned to it.</comment>
+  </data>
+  <data name="TransportTipLoopFormat" xml:space="preserve">
+    <value>Loop ({0}). Drag along the ruler to set where.</value>
+    <comment>The Loop button's tip. {0} is its keyboard shortcut, such as Num /.</comment>
+  </data>
+  <data name="TransportTipLoopNoKey" xml:space="preserve">
+    <value>Loop. Drag along the ruler to set where.</value>
+    <comment>The Loop button's tip when no keyboard shortcut is assigned to it.</comment>
+  </data>
   <data name="RecordButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Record</value>
   </data>
@@ -8843,7 +8897,7 @@ Other events it plays: {2}</value>
     <value>Stop at the end of the song</value>
   </data>
   <data name="StopAtSongEndHelp" xml:space="preserve">
-    <value>Playback stops where the last clip ends. When the loop is on, it still goes round instead.</value>
+    <value>Playback stops where the last clip ends. Press Play at the end, or past it, and it starts again from the beginning. When the loop is on, it still goes round instead.</value>
   </data>
   <data name="UndoNoteStart" xml:space="preserve">
     <value>Change note start</value>
@@ -9871,6 +9925,49 @@ Other events it plays: {2}</value>
   </data>
   <data name="SongTempoTip" xml:space="preserve">
     <value>Go back to the song's own tempo at the next bar line.</value>
+  </data>
+  <data name="SpeedButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Playback speed</value>
+  </data>
+  <data name="SpeedButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Playback speed. Play the song faster or slower without changing it.</value>
+  </data>
+  <data name="SpeedFlyoutHeader" xml:space="preserve">
+    <value>Playback speed</value>
+  </data>
+  <data name="SpeedButtonNameFormat" xml:space="preserve">
+    <value>Playback speed, {0}%</value>
+    <comment>The Speed button's name for a screen reader. {0} is a percent of the song's tempo, such as 75.</comment>
+  </data>
+  <data name="SpeedSliderName" xml:space="preserve">
+    <value>Playback speed</value>
+  </data>
+  <data name="SpeedPercentFormat" xml:space="preserve">
+    <value>{0}%</value>
+    <comment>A playback speed. {0} is a percent of the song's tempo, such as 75.</comment>
+  </data>
+  <data name="SpeedSlowerButton" xml:space="preserve">
+    <value>Slower</value>
+  </data>
+  <data name="SpeedFasterButton" xml:space="preserve">
+    <value>Faster</value>
+  </data>
+  <data name="SpeedNormalButton" xml:space="preserve">
+    <value>Normal speed</value>
+  </data>
+  <data name="SpeedHelp" xml:space="preserve">
+    <value>The whole song plays faster or slower from the next beat, and the clock outputs follow. The song's saved tempo doesn't change. Time code keeps counting real time. The speed stays on through Stop until you set it back to normal.</value>
+  </data>
+  <data name="SpeedLimitsHelp" xml:space="preserve">
+    <value>A tempo can't go below 10 or above 999 BPM, so a very fast or slow song plays at that limit.</value>
+  </data>
+  <data name="LiveTempoTagSpeedFormat" xml:space="preserve">
+    <value>{0}%</value>
+    <comment>Short, on the tempo display: the playback speed is a percent of the song's tempo, such as 75.</comment>
+  </data>
+  <data name="LiveTempoStatusSpeedFormat" xml:space="preserve">
+    <value>Speed {0}%</value>
+    <comment>{0} is a percent of the song's tempo, such as 75.</comment>
   </data>
   <data name="TempoToTitle" xml:space="preserve">
     <value>Tempo to</value>
@@ -10908,6 +11005,15 @@ Other events it plays: {2}</value>
   </data>
   <data name="CommandNameStepBarForward" xml:space="preserve">
     <value>Go to next bar</value>
+  </data>
+  <data name="CommandNameSpeedSlower" xml:space="preserve">
+    <value>Play slower</value>
+  </data>
+  <data name="CommandNameSpeedFaster" xml:space="preserve">
+    <value>Play faster</value>
+  </data>
+  <data name="CommandNameSpeedNormal" xml:space="preserve">
+    <value>Play at normal speed</value>
   </data>
   <data name="CommandNameLoop" xml:space="preserve">
     <value>Loop playback</value>

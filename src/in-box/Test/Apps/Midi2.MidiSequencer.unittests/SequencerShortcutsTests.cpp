@@ -633,7 +633,6 @@ void SequencerShortcutsTests::StockSequencerAndDockingDefaultsDoNotConflict()
         { L"eventlist.eventList", L"Ctrl+E" }, { L"stage.stageView", L"F11" },
         { L"settings.open", L"Ctrl+Comma" }, { L"app.onlineHelp", L"F1" },
         { L"transport.playStop", L"Space" }, { L"transport.stop", L"Num 0" },
-        { L"transport.goToStart", L"Home" }, { L"transport.goToSongEnd", L"End" },
         { L"transport.stepBarBack", L"Num -" }, { L"transport.stepBarForward", L"Num +" },
         { L"record.record", L"Num *" }, { L"tempo.loop", L"Num /" } })
     {
@@ -645,6 +644,16 @@ void SequencerShortcutsTests::StockSequencerAndDockingDefaultsDoNotConflict()
     }
     std::vector<commandkit::Shortcut> const redo{ Keys(L"Ctrl+Y"), Keys(L"Ctrl+Shift+Z") };
     VERIFY_IS_TRUE(registry.Effective(L"edit.redo") == redo);
+    // Home and End also have a Ctrl form, so the buttons' keys and a laptop keyboard's both work.
+    std::vector<commandkit::Shortcut> const start{ Keys(L"Home"), Keys(L"Ctrl+Home") };
+    std::vector<commandkit::Shortcut> const end{ Keys(L"End"), Keys(L"Ctrl+End") };
+    VERIFY_IS_TRUE(registry.Effective(L"transport.goToStart") == start);
+    VERIFY_IS_TRUE(registry.Effective(L"transport.goToSongEnd") == end);
+    // The speed commands have no stock key.
+    for (auto const id : { L"transport.speedSlower", L"transport.speedFaster", L"transport.speedNormal" })
+    {
+        VERIFY_IS_TRUE(registry.Effective(id).empty(), id);
+    }
     // Alt+F4 remains native active-window close, not an app-wide exit from a floating pane.
     VERIFY_IS_TRUE(registry.Effective(L"file.closeWindow").empty());
 

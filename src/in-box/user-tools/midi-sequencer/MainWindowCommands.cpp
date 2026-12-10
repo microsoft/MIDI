@@ -182,6 +182,12 @@ namespace winrt::midisequencer::implementation
         case seq::ApplicationCommand::ExportLyrics:
             if (!m_doc.Lyrics || m_doc.Lyrics->Syllables.empty()) { return { false, L"LyricsNothingToExport" }; }
             break;
+        case seq::ApplicationCommand::SpeedSlower:
+        case seq::ApplicationCommand::SpeedFaster:
+        case seq::ApplicationCommand::SpeedNormal:
+            if (m_engine == nullptr) { return { false, L"MidiNotReady" }; }
+            if (m_engine->IsFollowing()) { return { false, L"LiveTempoFollowing" }; }
+            break;
         case seq::ApplicationCommand::AddTrack:
             if (context.DocumentVersion != m_version)
             {
@@ -314,7 +320,7 @@ namespace winrt::midisequencer::implementation
             case seq::ApplicationCommand::PlayStop:
                 if (request.Arguments.On.value_or(m_engine == nullptr || !m_engine->IsPlaying()))
                 {
-                    Play(m_position, complete);
+                    PlayFromPlayhead(complete);
                 }
                 else
                 {
@@ -331,7 +337,7 @@ namespace winrt::midisequencer::implementation
                 complete(CapturePlayed());
                 return;
             case seq::ApplicationCommand::GoToStart:
-                complete(SetPosition(0));
+                complete(GoToTick(0));
                 return;
             case seq::ApplicationCommand::GoToSongEnd:
                 complete(GoToSongEnd());
@@ -339,6 +345,13 @@ namespace winrt::midisequencer::implementation
             case seq::ApplicationCommand::StepBarBack:
             case seq::ApplicationCommand::StepBarForward:
                 complete(StepBar(request.Operation == seq::ApplicationCommand::StepBarForward));
+                return;
+            case seq::ApplicationCommand::SpeedSlower:
+            case seq::ApplicationCommand::SpeedFaster:
+                complete(StepPlaybackSpeed(request.Operation == seq::ApplicationCommand::SpeedFaster ? 1 : -1));
+                return;
+            case seq::ApplicationCommand::SpeedNormal:
+                complete(SetPlaybackSpeed(seq::TempoScale::Normal));
                 return;
             case seq::ApplicationCommand::SetLoop:
                 complete(SetLoop(request.Arguments.On.value_or(!LoopToggle().IsChecked().Value())));

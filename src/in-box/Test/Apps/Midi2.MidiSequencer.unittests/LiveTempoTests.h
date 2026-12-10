@@ -9,7 +9,8 @@
 
 #include <WexTestClass.h>
 
-// Tempo to…, Back to song tempo, Half tempo and Double tempo (design section 77).
+// Tempo to…, Back to song tempo, Half tempo and Double tempo (design section 77), and the playback
+// speed, which is the same scale at any percent.
 class LiveTempoTests : public WEX::TestClass<LiveTempoTests>
 {
 public:
@@ -29,4 +30,10 @@ public:
     TEST_METHOD(ARecordedPerformanceKeepsTheTempoAsPlayed);
     TEST_METHOD(ARampGoesRoundTheLoopAndNoNoteIsLeftOn);
     TEST_METHOD(ASceneThenCountsBarsAtDoubleTempo);
+    TEST_METHOD(SpeedStepsSnapAndStayInRange);
+    TEST_METHOD(AnySpeedStartsAtTheNextBeatAndWhatWasSentStays);
+    TEST_METHOD(SpeedKeepsTheClockAndThePositionInStepWithTheSong);
+    TEST_METHOD(SpeedStaysThroughStopAndFollowingSwitchesItOff);
+    TEST_METHOD(SpeedGoesRoundALoopAndAPerformanceRecordsIt);
+    TEST_METHOD(TimeCodeKeepsCountingWallTimeAtAnySpeed);
 };

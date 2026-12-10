@@ -300,7 +300,10 @@ namespace winrt::midisequencer::implementation
         controls::MenuFlyoutSubItem transport{};
         transport.Text(::midisequencer::resources::GetString(L"CommandGroupTransport"));
         xaml::Automation::AutomationProperties::SetAutomationId(transport, L"menu.transport@menu.main");
-        addItems(transport.Items(), { L"transport.playStop", L"transport.stop", L"record.record", L"record.capture" });
+        addItems(transport.Items(), { L"transport.playStop", L"transport.stop", L"", L"transport.goToStart",
+            L"transport.stepBarBack", L"transport.stepBarForward", L"transport.goToSongEnd", L"",
+            L"transport.speedSlower", L"transport.speedFaster", L"transport.speedNormal", L"",
+            L"record.record", L"record.capture" });
         sequence.Items().Append(transport);
         auto const studio = addMenu(L"CommandGroupStudio", L"menu.studio@menu.main", L"ShellStudioAccessKey");
         addItems(studio.Items(), { L"studio.setup", L"studio.setTransposeSource", L"clock.clock" });

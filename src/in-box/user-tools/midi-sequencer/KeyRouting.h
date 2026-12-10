@@ -77,10 +77,12 @@ namespace midisequencer
             return true;
         }
 
-        // Ctrl shortcuts such as Undo work everywhere else.
+        // Ctrl shortcuts such as Undo work everywhere else. A list, a slider and the bar under the
+        // timeline keep Ctrl+Home and Ctrl+End too, which go to the start and end of the song
+        // anywhere else.
         if (control)
         {
-            return false;
+            return part == FocusedPart::PageKeys && (key == WindowKey::Home || key == WindowKey::End);
         }
 
         switch (part)

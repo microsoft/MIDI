@@ -592,6 +592,7 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="MainWindowTransportKeys.cpp" />
+    <ClCompile Include="MainWindowTransportSpeed.cpp" />
     <ClCompile Include="MainWindowKeyRouting.cpp" />
     <ClCompile Include="MainWindowShellKeys.cpp" />
     <ClCompile Include="MainWindowShellClose.cpp" />

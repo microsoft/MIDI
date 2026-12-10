@@ -349,7 +349,7 @@ namespace winrt::midisequencer::implementation
                     // Play while playing starts again from where it is, as the transport's does.
                     if (strong->m_engine == nullptr || !strong->m_engine->IsPlaying())
                     {
-                        strong->Play(strong->m_position);
+                        strong->PlayFromPlayhead();
                     }
 
                     strong->UpdateStageView();

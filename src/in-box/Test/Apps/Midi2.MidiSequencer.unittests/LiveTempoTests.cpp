@@ -13,8 +13,10 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 #include <map>
 #include <mutex>
+#include <tuple>
 
 using namespace WEX::Common;
 using namespace WEX::Logging;
@@ -585,4 +587,313 @@ void LiveTempoTests::ASceneThenCountsBarsAtDoubleTempo()
     f.Engine.Stop();
     RunUntil(f, f.Now + 200000);
     VerifyEveryNoteEnded(f.Output.All());
+}
+
+// ---------------------------------------------------------------- the speed
+
+void LiveTempoTests::SpeedStepsSnapAndStayInRange()
+{
+    VERIFY_ARE_EQUAL(10, MakeTempoScale(0).Percent);
+    VERIFY_ARE_EQUAL(10, MakeTempoScale(-50).Percent);
+    VERIFY_ARE_EQUAL(75, MakeTempoScale(75).Percent);
+    VERIFY_ARE_EQUAL(400, MakeTempoScale(9999).Percent);
+
+    // Half tempo and Double tempo are the 50% and 200% speeds, and Normal is 100%.
+    VERIFY_ARE_EQUAL(100, TempoScale::Normal.Percent);
+    VERIFY_ARE_EQUAL(50, TempoScale::Half.Percent);
+    VERIFY_ARE_EQUAL(200, TempoScale::Double.Percent);
+    VERIFY_IS_TRUE(MakeTempoScale(50) == TempoScale::Half);
+    VERIFY_IS_TRUE(Near(0.75, TempoScaleFactor(MakeTempoScale(75))));
+    VERIFY_IS_TRUE(Near(2.0, TempoScaleFactor(TempoScale::Double)));
+    VERIFY_IS_TRUE(Near(0.1, TempoScaleFactor(MakeTempoScale(1))));
+
+    VERIFY_ARE_EQUAL(100, SteppedTempoScale(TempoScale::Normal, 0).Percent);
+    VERIFY_ARE_EQUAL(105, SteppedTempoScale(TempoScale::Normal, 1).Percent);
+    VERIFY_ARE_EQUAL(95, SteppedTempoScale(TempoScale::Normal, -1).Percent);
+    VERIFY_ARE_EQUAL(110, SteppedTempoScale(TempoScale::Normal, 2).Percent);
+
+    // Off the 5% steps, the first step goes to the next one that way.
+    VERIFY_ARE_EQUAL(75, SteppedTempoScale(MakeTempoScale(72), 1).Percent);
+    VERIFY_ARE_EQUAL(70, SteppedTempoScale(MakeTempoScale(72), -1).Percent);
+    VERIFY_ARE_EQUAL(65, SteppedTempoScale(MakeTempoScale(72), -2).Percent);
+
+    // The ends hold, however many steps are asked for.
+    VERIFY_ARE_EQUAL(400, SteppedTempoScale(MakeTempoScale(395), 5).Percent);
+    VERIFY_ARE_EQUAL(400, SteppedTempoScale(TempoScale::Normal, std::numeric_limits<int32_t>::max()).Percent);
+    VERIFY_ARE_EQUAL(10, SteppedTempoScale(MakeTempoScale(15), -9).Percent);
+    VERIFY_ARE_EQUAL(10, SteppedTempoScale(TempoScale::Normal, std::numeric_limits<int32_t>::min()).Percent);
+    VERIFY_ARE_EQUAL(395, SteppedTempoScale(MakeTempoScale(400), -1).Percent);
+    VERIFY_ARE_EQUAL(15, SteppedTempoScale(MakeTempoScale(10), 1).Percent);
+
+    // The engine keeps the speed in range too.
+    Fixture f{};
+    f.Engine.SetSequence(std::make_shared<Sequence const>(Beats(1)));
+    f.Engine.SetTempoScale(TempoScale{ 5000 });
+    VERIFY_ARE_EQUAL(400, f.Engine.LiveTempoState().Scale.Percent);
+    f.Engine.SetTempoScale(TempoScale{ 0 });
+    VERIFY_ARE_EQUAL(10, f.Engine.LiveTempoState().Scale.Percent);
+}
+
+void LiveTempoTests::AnySpeedStartsAtTheNextBeatAndWhatWasSentStays()
+{
+    for (int32_t const percent : { 10, 75, 150, 400 })
+    {
+        auto const bpm = 120.0 * percent / 100.0;
+        std::vector<TempoPoint> const heard{ TempoPoint{ 0, 120.0, false }, TempoPoint{ Beat, bpm, false } };
+
+        // The same song with no change, to hold what was already sent against.
+        Fixture plain{};
+        Fixture f{};
+
+        for (auto* fixture : { &plain, &f })
+        {
+            fixture->Engine.SetSettings(WithClock());
+            fixture->Engine.SetSequence(std::make_shared<Sequence const>(Beats(4)));
+            fixture->Engine.Play(0);
+            RunUntil(*fixture, MusicStartsAt + 100000);
+        }
+
+        f.Engine.SetTempoScale(MakeTempoScale(percent));
+        VERIFY_ARE_EQUAL(percent, f.Engine.LiveTempoState().Scale.Percent);
+
+        auto const until = AtWith(heard, Beat * 2) + 100000;
+        RunUntil(plain, until);
+        RunUntil(f, until);
+        VERIFY_IS_TRUE(Near(bpm, f.Engine.LiveTempoState().BeatsPerMinute));
+
+        // Everything due before the next beat, which was already sent, is just as it was. The MIDI
+        // 2.0 tempo message for the new speed goes a microsecond ahead of that beat.
+        auto const early = [](std::vector<Sent> sent)
+        {
+            std::erase_if(sent, [](Sent const& message) { return message.Timestamp >= At(Beat) - 1; });
+            std::sort(sent.begin(), sent.end(), [](Sent const& a, Sent const& b)
+            {
+                return std::tie(a.Timestamp, a.Word0, a.Endpoint) < std::tie(b.Timestamp, b.Word0, b.Endpoint);
+            });
+            return sent;
+        };
+
+        auto const before = early(plain.Output.All());
+        auto const kept = early(f.Output.All());
+        VERIFY_IS_TRUE(before.size() > 24);
+        VERIFY_ARE_EQUAL(before.size(), kept.size());
+
+        for (size_t i = 0; i < before.size(); ++i)
+        {
+            VERIFY_IS_TRUE(before[i].Timestamp == kept[i].Timestamp && before[i].Word0 == kept[i].Word0 && before[i].Endpoint == kept[i].Endpoint);
+        }
+
+        // From the second beat the clock and the notes run at the new speed.
+        auto const sent = f.Output.All();
+        auto const pulses = Pulses(sent);
+        VERIFY_IS_TRUE(pulses.size() > 40);
+
+        for (size_t pulse = 0; pulse < pulses.size(); ++pulse)
+        {
+            VERIFY_IS_TRUE(Near(AtWith(heard, static_cast<int64_t>(pulse) * Beat / 24), pulses[pulse], 2));
+        }
+
+        VERIFY_IS_TRUE(std::any_of(sent.begin(), sent.end(), [&heard](Sent const& message)
+        {
+            return IsNote(message, 0x9) && NoteNumber(message) == 62 && Near(AtWith(heard, Beat * 2), message.Timestamp, 2);
+        }));
+
+        f.Engine.Stop();
+        RunUntil(f, f.Now + 200000);
+        VerifyEveryNoteEnded(f.Output.All());
+    }
+}
+
+void LiveTempoTests::SpeedKeepsTheClockAndThePositionInStepWithTheSong()
+{
+    Fixture f{};
+    f.Engine.SetSettings(WithClock());
+    f.Engine.SetSequence(std::make_shared<Sequence const>(Beats(4)));
+
+    // Stopped, the speed is the start's: bar 2 plays at 150% from its first beat.
+    f.Engine.SetTempoScale(MakeTempoScale(150));
+    f.Engine.Play(Bar);
+    RunUntil(f, MusicStartsAt + 1000000);
+
+    auto const sent = f.Output.All();
+
+    // Song position counts the song's own ticks, not the speed: bar 2 is 16 sixteenths.
+    auto const songPosition = [](uint32_t sixteenths)
+    {
+        return 0x10F20000u | ((sixteenths & 0x7Fu) << 8) | (sixteenths >> 7);
+    };
+    VERIFY_IS_TRUE(std::any_of(sent.begin(), sent.end(), [&](Sent const& message)
+    {
+        return message.Endpoint == L"Clock" && message.Word0 == songPosition(16);
+    }));
+
+    // 24 pulses a beat at 180 BPM: 72 a second.
+    auto const pulses = Pulses(sent);
+    VERIFY_IS_TRUE(pulses.size() > 60);
+
+    for (size_t pulse = 0; pulse < pulses.size(); ++pulse)
+    {
+        VERIFY_IS_TRUE(Near(MusicStartsAt + static_cast<uint64_t>(std::llround(static_cast<double>(pulse) * 1000000.0 / 72.0)), pulses[pulse], 2));
+    }
+
+    // The place the music has reached is in the song's ticks too: a second is three beats on from bar 2.
+    VERIFY_IS_TRUE(std::abs(f.Engine.PositionTick() - (Bar + Beat * 3)) <= 3);
+    VERIFY_IS_TRUE(std::abs(f.Engine.TickAtTime(MusicStartsAt + 500000) - (Bar + Beat * 3 / 2)) <= 3);
+
+    // A jump keeps the speed, and the song position it sends is the song's.
+    f.Engine.Play(Bar * 2);
+    RunUntil(f, f.Now + 500000);
+    VERIFY_ARE_EQUAL(150, f.Engine.LiveTempoState().Scale.Percent);
+    VERIFY_IS_TRUE(Near(180.0, f.Engine.LiveTempoState().BeatsPerMinute));
+
+    auto const after = f.Output.All();
+    VERIFY_IS_TRUE(std::any_of(after.begin(), after.end(), [&](Sent const& message)
+    {
+        return message.Endpoint == L"Clock" && message.Word0 == songPosition(32);
+    }));
+
+    f.Engine.Stop();
+    RunUntil(f, f.Now + 200000);
+    VerifyEveryNoteEnded(f.Output.All());
+}
+
+void LiveTempoTests::SpeedStaysThroughStopAndFollowingSwitchesItOff()
+{
+    Fixture f{};
+    f.Engine.SetSettings(WithClock());
+    f.Engine.SetSequence(std::make_shared<Sequence const>(Beats(4)));
+
+    f.Engine.SetTempoScale(MakeTempoScale(75));
+    auto const stopped = f.Engine.LiveTempoState();
+    VERIFY_ARE_EQUAL(75, stopped.Scale.Percent);
+    VERIFY_IS_TRUE(Near(90.0, stopped.BeatsPerMinute));
+
+    // Playing from the start at that speed.
+    f.Engine.Play(0);
+    std::vector<TempoPoint> const heard{ TempoPoint{ 0, 90.0, false } };
+    RunUntil(f, AtWith(heard, Beat * 2) + 50000);
+
+    auto const sent = f.Output.All();
+    VERIFY_IS_TRUE(std::any_of(sent.begin(), sent.end(), [&heard](Sent const& message)
+    {
+        return IsNote(message, 0x9) && NoteNumber(message) == 61 && Near(AtWith(heard, Beat), message.Timestamp, 2);
+    }));
+
+    // Stop doesn't change it, and the song's saved tempo isn't touched: the sequence still says 120.
+    f.Engine.Stop();
+    RunUntil(f, f.Now + 200000);
+    VerifyEveryNoteEnded(f.Output.All());
+    VERIFY_ARE_EQUAL(75, f.Engine.LiveTempoState().Scale.Percent);
+
+    // Following another device's clock, that clock sets the tempo: the speed goes off and can't be set.
+    f.Engine.SetFollowing(true);
+    VERIFY_ARE_EQUAL(100, f.Engine.LiveTempoState().Scale.Percent);
+    f.Engine.SetTempoScale(MakeTempoScale(150));
+    VERIFY_ARE_EQUAL(100, f.Engine.LiveTempoState().Scale.Percent);
+}
+
+void LiveTempoTests::SpeedGoesRoundALoopAndAPerformanceRecordsIt()
+{
+    auto settings = WithClock();
+    settings.LoopEnabled = true;
+    settings.LoopStart = 0;
+    settings.LoopEnd = Bar * 2;
+
+    Fixture f{};
+    f.Engine.SetSettings(settings);
+    f.Engine.SetSequence(std::make_shared<Sequence const>(Beats(2)));
+    f.Engine.Play(0);
+
+    // 150% from the second beat: eight beats a loop is under three seconds, so it goes round a few times.
+    RunUntil(f, MusicStartsAt + 100000);
+    f.Engine.SetTempoScale(MakeTempoScale(150));
+    RunUntil(f, MusicStartsAt + 8000000);
+    VERIFY_IS_TRUE(f.Engine.Counters().LoopPasses >= 2);
+    VERIFY_ARE_EQUAL(150, f.Engine.LiveTempoState().Scale.Percent);
+
+    // The pulses carry on at 72 a second through every turn of the loop.
+    auto const pulses = Pulses(f.Output.All());
+    VERIFY_IS_TRUE(pulses.size() > 100);
+
+    for (size_t i = pulses.size() - 6; i + 1 < pulses.size(); ++i)
+    {
+        VERIFY_IS_TRUE(Near(uint64_t{ 13889 }, pulses[i + 1] - pulses[i], 2));
+    }
+
+    f.Engine.Stop();
+    RunUntil(f, f.Now + 200000);
+    VerifyEveryNoteEnded(f.Output.All());
+
+    // A performance recording has the tempo as heard: 120, then 180 from the second beat.
+    Fixture recorded{};
+    auto const tap = std::make_shared<PerformanceTap>();
+    recorded.Engine.SetSequence(std::make_shared<Sequence const>(Beats(4)));
+    recorded.Engine.SetPerformanceTap(tap);
+    recorded.Engine.Play(0);
+
+    RunUntil(recorded, MusicStartsAt + 100000);
+    recorded.Engine.SetTempoScale(MakeTempoScale(150));
+
+    std::vector<TempoPoint> const heard{ TempoPoint{ 0, 120.0, false }, TempoPoint{ Beat, 180.0, false } };
+    RunUntil(recorded, AtWith(heard, Bar * 2));
+    recorded.Engine.Stop();
+
+    std::vector<PerformanceEvent> tempos{};
+
+    for (auto& event : tap->Take())
+    {
+        if (event.Kind == PerformanceEventKind::Tempo)
+        {
+            tempos.push_back(std::move(event));
+        }
+    }
+
+    VERIFY_IS_TRUE(tempos.size() >= 2);
+    VERIFY_IS_TRUE(Near(120.0, tempos.front().BeatsPerMinute));
+
+    auto const faster = std::find_if(tempos.begin(), tempos.end(), [](PerformanceEvent const& event) { return Near(180.0, event.BeatsPerMinute); });
+    VERIFY_IS_TRUE(faster != tempos.end());
+    VERIFY_IS_TRUE(Near(At(Beat), faster->Timestamp));
+}
+
+void LiveTempoTests::TimeCodeKeepsCountingWallTimeAtAnySpeed()
+{
+    for (int32_t const percent : { 75, 150 })
+    {
+        EngineSettings settings{};
+        settings.TimeCodeOutputs = { TimeCodeOutput{ EndpointRef{ L"Lights", L"" }, 0, midiapp::MidiTimeCodeFrameRate::Frames25, midiapp::MidiTimeCodePosition{}, 0 } };
+
+        Fixture f{};
+        f.Engine.SetSettings(settings);
+        f.Engine.SetSequence(std::make_shared<Sequence const>(Beats(4)));
+        f.Engine.Play(0);
+
+        RunUntil(f, MusicStartsAt + 100000);
+        f.Engine.SetTempoScale(MakeTempoScale(percent));
+        RunUntil(f, MusicStartsAt + 1500000);
+
+        // 25 frames a second is a quarter frame every 10 ms: the speed doesn't change that, so time
+        // code keeps showing the time on the wall, not the song's own time.
+        std::vector<uint64_t> quarters{};
+
+        for (auto const& message : f.Output.All())
+        {
+            if (message.Endpoint == L"Lights" && (message.Word0 & 0xFFFF0000u) == 0x10F10000u)
+            {
+                quarters.push_back(message.Timestamp);
+            }
+        }
+
+        std::sort(quarters.begin(), quarters.end());
+        VERIFY_IS_TRUE(quarters.size() > 100);
+
+        for (size_t i = 0; i < quarters.size(); ++i)
+        {
+            VERIFY_IS_TRUE(Near(MusicStartsAt + static_cast<uint64_t>(i) * 10000, quarters[i]));
+        }
+
+        f.Engine.Stop();
+        RunUntil(f, f.Now + 200000);
+        VerifyEveryNoteEnded(f.Output.All());
+    }
 }

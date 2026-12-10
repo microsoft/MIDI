@@ -101,6 +101,7 @@ namespace winrt::midisequencer::implementation
                     auto const store = window->m_shortcutStore;
                     THROW_HR_IF(E_ILLEGAL_METHOD_CALL, !store);
                     if (!store->Save()) { window->ReportShellShortcutProblem(); }
+                    window->RefreshTransportShortcutTips();
                 }
             }
             MIDIAPP_CATCH_AND_LOG(L"Unable to save the keyboard shortcuts.")
