@@ -231,11 +231,13 @@ namespace winrt::midisequencer::implementation
             key(PlayButton(), { L"play" });
             key(StopButton(), {});
             key(RecordButton(), { L"record" });
+            key(PerformanceToggle(), {});
             key(LoopToggle(), {});
             key(MetronomeToggle(), {});
             key(MetronomeMenuButton(), { L"split" });
             key(LiveTransposeToggle(), {});
             key(LiveTransposeMenuButton(), { L"split" });
+            key(EffectsButton(), {});
 
             for (auto const& separator : { TransportSeparator1(), TransportSeparator2(), TransportSeparator3() })
             {
@@ -254,7 +256,9 @@ namespace winrt::midisequencer::implementation
             // the editor shows.
             m_transportPlates.Add(AppTitleTextBlock(), L"title.text");
 
-            for (auto const& button : { ClockButton(), TapTempoButton(), CaptureButton(), BackToTimelineButton() })
+            // Every plain toolbar button gets the same plate, so none keeps the native button look.
+            for (auto const& button : { ClockButton(), TapTempoButton(), CaptureButton(), SetlistPreviousButton(),
+                                        SetlistBarButton(), SetlistNextButton(), StageViewButton(), BackToTimelineButton() })
             {
                 m_transportPlates.Add(button, L"button", OnStates());
             }
