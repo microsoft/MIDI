@@ -600,6 +600,7 @@
                                 <MenuFlyoutItem x:Uid="MenuExportClipFiles" Click="OnExportClipFilesClick" />
                                 <MenuFlyoutItem x:Uid="MenuExportStandardMidiFile" Click="OnExportStandardMidiFileClick" />
                                 <MenuFlyoutItem x:Uid="MenuExportDawProject" Click="OnExportDawProjectClick" />
+                                <MenuFlyoutItem x:Uid="MenuExportMusicXml" Click="OnExportMusicXmlClick" />
                                 <MenuFlyoutItem x:Uid="MenuExportLyrics" Click="OnExportLyricsClick" />
                             </MenuFlyoutSubItem>
                             <ToggleMenuFlyoutItem x:Name="MenuRecordPerformanceItem" x:Uid="MenuRecordPerformance" Click="OnRecordPerformanceMenuClick" />

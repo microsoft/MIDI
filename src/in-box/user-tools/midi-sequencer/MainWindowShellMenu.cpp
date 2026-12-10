@@ -214,7 +214,7 @@ namespace winrt::midisequencer::implementation
         controls::MenuFlyoutSubItem exportMenu{};
         exportMenu.Text(::midisequencer::resources::GetString(L"MenuExport.Text"));
         addItems(exportMenu.Items(), { L"file.exportStandardMidiFile", L"file.exportClipFiles",
-            L"file.exportDawProject", L"file.exportLyrics" });
+            L"file.exportDawProject", L"file.exportMusicXml", L"file.exportLyrics" });
         file.Items().Append(exportMenu);
         addItems(file.Items(), { L"", L"file.closeWindow" });
 

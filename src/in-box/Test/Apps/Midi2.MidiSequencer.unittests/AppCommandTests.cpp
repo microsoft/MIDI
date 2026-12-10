@@ -559,7 +559,7 @@ void AppCommandTests::RegistryArgumentsAreStrictlyTyped()
 
     for (auto const id : { L"file.importStandardMidiFile", L"file.importClipFile", L"file.importDawProject",
         L"file.importMusicXml", L"file.importCapture", L"file.exportStandardMidiFile", L"file.exportClipFiles",
-        L"file.exportDawProject", L"file.exportLyrics" })
+        L"file.exportDawProject", L"file.exportMusicXml", L"file.exportLyrics" })
     {
         auto selected = bindings.Invoke(id, commandkit::Source::Menu, { .Path = L"C:\\Songs\\Selected file" });
         VERIFY_IS_TRUE(selected->Result->IsDone());

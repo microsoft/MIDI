@@ -357,6 +357,7 @@ namespace winrt::midisequencer::implementation
             case seq::ApplicationCommand::ExportStandardMidiFile:
             case seq::ApplicationCommand::ExportClipFiles:
             case seq::ApplicationCommand::ExportDawProject:
+            case seq::ApplicationCommand::ExportMusicXml:
             case seq::ApplicationCommand::ExportLyrics:
                 RunFileCommand(std::move(request), complete);
                 return;
