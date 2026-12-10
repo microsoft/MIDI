@@ -700,7 +700,7 @@ The **Then** choice is saved with the sequence. Changing it is a step you can un
 
 The stage view shows the controls you need on stage, in type big enough to read from a few feet away. Select **View** &rsaquo; **Stage view**, select **Stage** on the transport, or press F11 to open it or bring it forward. It starts in its own window. You can dock it like the mixer or move it to the screen you use on stage.
 
-With the stage view in focus, F11 switches its window to full screen. If it's docked, it floats first. Press F11 again to leave full screen. Esc leaves full screen first; press Esc when it's not full screen to hide the pane. The arrow at the top left also hides it.
+With the stage view in focus, F11 switches its window to full screen. If it's docked, it floats first. Press F11 again to leave full screen. Esc leaves full screen first; press Esc when it's not full screen to hide the pane. The arrow at the top left works the same way as Esc.
 
 <!-- screenshot needed: the stage view playing a song, with a scene pad lit as Playing, another marked Next, "Verse" in large type with "then Chorus in 3 bars" under it, the transpose button showing +5, and a chord from the keyboard at the right -->
 
