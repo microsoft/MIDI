@@ -39,4 +39,30 @@ namespace midisequencer
     // parts. Nothing when it isn't a place in the song: a beat past the bar's last beat in the
     // meter there, a tick past the beat's last tick, or a part that isn't a whole number.
     std::optional<int64_t> ParsePosition(_In_ std::vector<MeterChange> const& meter, _In_ std::wstring_view text) noexcept;
+
+    // What decides where Play starts (#1390).
+    struct PlayStartContext
+    {
+        // Where the last clip ends (SequenceEndTick). Nothing, or 0, for a song with no clips.
+        int64_t SongEnd{ 0 };
+
+        // Stop at the end of the song is on.
+        bool StopAtEnd{ false };
+
+        // A clip started from the launcher is playing. It plays on, on its own clock, so the end
+        // of the song doesn't stop it.
+        bool ClipsLaunched{ false };
+
+        // The loop is on and has a length, from LoopStart to LoopEnd.
+        bool LoopOn{ false };
+        int64_t LoopStart{ 0 };
+        int64_t LoopEnd{ 0 };
+    };
+
+    // Where Play starts from a playhead at the tick. Always at the playhead, unless Stop at the
+    // end of the song is on and the playhead is at or past the end: then playback would stop the
+    // moment it began, so it starts again from the beginning instead. It starts at the playhead
+    // where the stop wouldn't happen: with a launched clip playing, or with the loop on and the
+    // playhead before its end, where playback goes round the loop.
+    int64_t PlayStartTick(_In_ int64_t position, _In_ PlayStartContext const& context) noexcept;
 }

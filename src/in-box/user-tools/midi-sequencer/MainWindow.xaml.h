@@ -209,6 +209,10 @@ namespace winrt::midisequencer::implementation
         void OnClockClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnTempoDisplayClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnTapTempoClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
+        void OnSpeedClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
+        void OnPreviousBarClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
+        void OnNextBarClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
+        void OnGoToEndClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnPositionDisplayClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnLaunchQuantizeChanged(_In_ foundation::IInspectable const& sender, _In_ controls::SelectionChangedEventArgs const& args);
         void OnSnapChanged(_In_ foundation::IInspectable const& sender, _In_ controls::SelectionChangedEventArgs const& args);
@@ -1188,6 +1192,10 @@ namespace winrt::midisequencer::implementation
         seq::CommandResult ApplyEngineSettings() noexcept;
         seq::CommandResult SetLoop(_In_ bool on) noexcept;
         void Play(_In_ int64_t fromTick, _In_ seq::CommandCompletion complete = {}) noexcept;
+
+        // Play, Space and the Stage view's Play: from the playhead, or from the start when Stop at
+        // the end of the song is on and the playhead is at or past the end (#1390).
+        void PlayFromPlayhead(_In_ seq::CommandCompletion complete = {}) noexcept;
         seq::CommandResult Stop() noexcept;
         void Silence() noexcept;
         seq::CommandResult SetPosition(_In_ int64_t tick) noexcept;
@@ -1403,6 +1411,21 @@ namespace winrt::midisequencer::implementation
         // Double tempo while stopped.
         double TempoNow(_In_ int64_t tick) noexcept;
         void UpdateLiveTempoDisplay() noexcept;
+
+        // ---- playback speed and the transport buttons (MainWindowTransportSpeed.cpp, MainWindowTransportKeys.cpp) ----
+        // The speed is the live tempo's scale, a percent of the song's tempo. The Speed button's
+        // flyout, and the Slower, Faster and Normal speed commands, change it from the next beat.
+        // None of it is saved. Previous bar, Next bar and Go to end go through the same commands as
+        // their keys and menu items, and their tips show the keys in use. Their click handlers,
+        // and the Speed button's, are with the other transport handlers above.
+        seq::CommandResult StepPlaybackSpeed(_In_ int32_t steps) noexcept;
+        seq::CommandResult SetPlaybackSpeed(_In_ seq::TempoScale scale) noexcept;
+        void UpdateSpeedDisplay() noexcept;
+        void ShowSpeedFlyout(_In_ xaml::FrameworkElement const& anchor);
+        void RefreshTransportShortcutTips() noexcept;
+        winrt::weak_ref<controls::Slider> m_speedSlider{};
+        winrt::weak_ref<controls::TextBlock> m_speedFlyoutText{};
+        bool m_speedSliderSyncing{ false };
 
         // ---- setlists (MainWindowSetlist.cpp, design section 79) ----
         // File > Setlist…, the transport's setlist bar and the stage view's card. Next and

@@ -184,6 +184,8 @@ namespace midisequencer
             return;
         }
 
+        scale = MakeTempoScale(scale.Percent);
+
         if (!m_playing || !m_clock.Now)
         {
             m_liveTempo.BaseScale = scale;

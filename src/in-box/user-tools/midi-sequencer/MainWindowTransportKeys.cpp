@@ -5,16 +5,20 @@
 // Further information: https://aka.ms/midi
 // ============================================================================
 
-// The transport keys: End goes to the end of the song, where its last clip stops, and Num - and
-// Num + go to the previous and next bar line, following the meter.
-// The timeline's scroll bar keeps its own Home, End and Page keys while it has focus, and a list
-// or a slider keeps them too (MainWindowKeyRouting.cpp).
+// The transport keys: End and Ctrl+End go to the end of the song, where its last clip stops, and
+// Num - and Num + go to the previous and next bar line, following the meter. The Previous bar,
+// Next bar and Go to end buttons run the same commands.
+// The timeline's scroll bar keeps its own Home, End and Page keys, with Ctrl too, while it has
+// focus, and a list or a slider keeps them too (MainWindowKeyRouting.cpp).
 
 #include "pch.h"
 #include "MainWindow.xaml.h"
 
 #include "SequenceRender.h"
+#include "StringResources.h"
 #include "TransportSteps.h"
+
+namespace res = ::midisequencer::resources;
 
 namespace winrt::midisequencer::implementation
 {
@@ -53,5 +57,49 @@ namespace winrt::midisequencer::implementation
     seq::CommandResult MainWindow::StepBar(bool forward) noexcept
     {
         return GoToTick(forward ? seq::NextBarTick(m_doc.Meter, m_position) : seq::PreviousBarTick(m_doc.Meter, m_position));
+    }
+
+    // The transport buttons run the same commands as the keys and the Transport menu.
+    _Use_decl_annotations_
+    void MainWindow::OnPreviousBarClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
+    {
+        InvokeApplicationCommand(L"transport.stepBarBack", commandkit::Source::Button);
+    }
+
+    _Use_decl_annotations_
+    void MainWindow::OnNextBarClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
+    {
+        InvokeApplicationCommand(L"transport.stepBarForward", commandkit::Source::Button);
+    }
+
+    _Use_decl_annotations_
+    void MainWindow::OnGoToEndClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
+    {
+        InvokeApplicationCommand(L"transport.goToSongEnd", commandkit::Source::Button);
+    }
+
+    // Each button's tip names what it does and the first key now assigned to its command, which
+    // changes when a person changes the keyboard shortcuts.
+    void MainWindow::RefreshTransportShortcutTips() noexcept
+    {
+        try
+        {
+            if (m_closing) { return; }
+
+            auto const tip = [this](xaml::FrameworkElement const& button, wchar_t const* id, wchar_t const* nameKey)
+            {
+                auto const name = res::GetString(nameKey);
+                auto const keys = m_commandRegistry.Effective(id);
+                auto const text = keys.empty() ? name :
+                    res::FormatString(L"TransportTipWithKeyFormat", name, commandkit::DisplayText(keys.front()));
+                controls::ToolTipService::SetToolTip(button, winrt::box_value(text));
+            };
+
+            tip(GoToStartButton(), L"transport.goToStart", L"CommandNameGoToStart");
+            tip(PreviousBarButton(), L"transport.stepBarBack", L"CommandNameStepBarBack");
+            tip(NextBarButton(), L"transport.stepBarForward", L"CommandNameStepBarForward");
+            tip(GoToEndButton(), L"transport.goToSongEnd", L"CommandNameGoToSongEnd");
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the transport buttons' keys.")
     }
 }

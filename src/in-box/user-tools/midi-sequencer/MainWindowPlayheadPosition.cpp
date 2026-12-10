@@ -376,6 +376,39 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
+    void MainWindow::PlayFromPlayhead(seq::CommandCompletion complete) noexcept
+    {
+        try
+        {
+            seq::PlayStartContext context{};
+            context.SongEnd = seq::SequenceEndTick(m_doc);
+            context.StopAtEnd = seq::AppSettings::Current().StopAtSongEnd();
+            context.ClipsLaunched = std::any_of(m_launchViews.begin(), m_launchViews.end(), [](auto const& entry)
+            {
+                return entry.second.Mode != seq::TrackPlayMode::Timeline;
+            });
+            context.LoopOn = LoopToggle().IsChecked().GetBoolean();
+            context.LoopStart = m_loopStart;
+            context.LoopEnd = m_loopEnd;
+
+            auto const start = seq::PlayStartTick(m_position, context);
+
+            // Going back to the start brings it into view, the way Home does.
+            if (start != m_position)
+            {
+                GoToTick(start);
+            }
+
+            Play(start, std::move(complete));
+        }
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+            if (complete) { complete(seq::CommandFailed(seq::UnexpectedFailureMessageKey, L"Starting playback from the playhead threw.")); }
+        }
+    }
+
+    _Use_decl_annotations_
     void MainWindow::StopAtSongEndIfDue(int64_t previous) noexcept
     {
         try

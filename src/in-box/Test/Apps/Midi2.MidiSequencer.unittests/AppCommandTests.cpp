@@ -1585,6 +1585,63 @@ void AppCommandTests::DocumentedKeysUseOnlyEffectiveBindings()
     }
 }
 
+void AppCommandTests::TransportKeysAddCtrlHomeAndEndAndSpeedStartsUnbound()
+{
+    CommandHost host{};
+    commandkit::CommandRegistry registry{};
+    AppCommandBindings bindings{ registry, host.Callbacks() };
+    VERIFY_IS_TRUE(bindings.Register().IsDone());
+
+    // Ctrl+Home and Ctrl+End run the same commands as Home and End, so there is one action behind each button, menu item and key.
+    auto const goToStart = std::vector{ commandkit::Shortcut{ { { 0x24, commandkit::None } } }, commandkit::Shortcut{ { { 0x24, commandkit::Ctrl } } } };
+    auto const goToEnd = std::vector{ commandkit::Shortcut{ { { 0x23, commandkit::None } } }, commandkit::Shortcut{ { { 0x23, commandkit::Ctrl } } } };
+    VERIFY_IS_TRUE(registry.Effective(L"transport.goToStart") == goToStart);
+    VERIFY_IS_TRUE(registry.Effective(L"transport.goToSongEnd") == goToEnd);
+
+    for (auto const& [key, operation] : {
+        std::pair{ commandkit::KeyChord{ 0x24, commandkit::None }, ApplicationCommand::GoToStart },
+        { commandkit::KeyChord{ 0x24, commandkit::Ctrl }, ApplicationCommand::GoToStart },
+        { commandkit::KeyChord{ 0x23, commandkit::None }, ApplicationCommand::GoToSongEnd },
+        { commandkit::KeyChord{ 0x23, commandkit::Ctrl }, ApplicationCommand::GoToSongEnd } })
+    {
+        host.Requests.clear();
+        VERIFY_IS_TRUE(registry.HandleKey(key, {}) == commandkit::KeyResult::Handled);
+        VERIFY_ARE_EQUAL(size_t{ 1 }, host.Requests.size());
+        VERIFY_IS_TRUE(host.Requests.back().Operation == operation);
+    }
+
+    // The previous and next bar keys keep their one default each.
+    auto const barBack = std::vector{ commandkit::Shortcut{ { { 0x6d, commandkit::None } } } };
+    auto const barForward = std::vector{ commandkit::Shortcut{ { { 0x6b, commandkit::None } } } };
+    VERIFY_IS_TRUE(registry.Effective(L"transport.stepBarBack") == barBack);
+    VERIFY_IS_TRUE(registry.Effective(L"transport.stepBarForward") == barForward);
+
+    // The speed commands are registered for the transport and have no default key: the keys that suit them are taken.
+    for (auto const& [id, operation] : {
+        std::pair{ L"transport.speedSlower", ApplicationCommand::SpeedSlower },
+        { L"transport.speedFaster", ApplicationCommand::SpeedFaster },
+        { L"transport.speedNormal", ApplicationCommand::SpeedNormal } })
+    {
+        auto const& command = Command(id);
+        VERIFY_IS_TRUE(command.Operation == operation);
+        VERIFY_ARE_EQUAL(std::wstring{ L"CommandGroupTransport" }, std::wstring{ command.GroupKey });
+        VERIFY_IS_TRUE(command.Scope == CommandScope::Document);
+        VERIFY_IS_FALSE(command.EditsSong);
+        VERIFY_ARE_EQUAL(uint32_t{ 0 }, static_cast<uint32_t>(command.DefaultKey.key));
+        VERIFY_ARE_EQUAL(uint32_t{ 0 }, static_cast<uint32_t>(command.AlternateDefaultKey.key));
+        VERIFY_IS_TRUE(registry.Effective(id).empty());
+
+        host.Requests.clear();
+        VERIFY_IS_TRUE(registry.Start(id)->State() == commandkit::RunState::Done);
+        VERIFY_ARE_EQUAL(size_t{ 1 }, host.Requests.size());
+        VERIFY_IS_TRUE(host.Requests.back().Operation == operation);
+    }
+
+    // Ctrl+Shift+S stays Save As.
+    auto const saveAs = std::vector{ commandkit::Shortcut{ { { 'S', commandkit::Ctrl | commandkit::Shift } } } };
+    VERIFY_IS_TRUE(registry.Effective(L"file.saveAs") == saveAs);
+}
+
 void AppCommandTests::ArrangementDeleteKeepsItsCapturedPriority()
 {
     auto context = WithSong();

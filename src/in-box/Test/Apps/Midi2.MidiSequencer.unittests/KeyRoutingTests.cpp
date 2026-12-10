@@ -57,6 +57,21 @@ void KeyRoutingTests::ListsSlidersAndTheTimelineBarKeepHomeEndAndThePageKeys()
 
     VERIFY_IS_FALSE(FocusedPartTakesKey(FocusedPart::PageKeys, WindowKey::Space, false, false));
     VERIFY_IS_FALSE(FocusedPartTakesKey(FocusedPart::PageKeys, WindowKey::Delete, false, false));
+
+    // Ctrl+Home and Ctrl+End go with them, so the bar under the timeline scrolls rather than moving the playhead.
+    VERIFY_IS_TRUE(FocusedPartTakesKey(FocusedPart::PageKeys, WindowKey::Home, true, false));
+    VERIFY_IS_TRUE(FocusedPartTakesKey(FocusedPart::PageKeys, WindowKey::End, true, false));
+    VERIFY_IS_FALSE(FocusedPartTakesKey(FocusedPart::PageKeys, WindowKey::PageUp, true, false));
+    VERIFY_IS_FALSE(FocusedPartTakesKey(FocusedPart::PageKeys, WindowKey::Other, true, false));
+
+    // Anywhere else Ctrl+Home and Ctrl+End go to the window, so they move the playhead; a box keeps them for its text.
+    for (auto const part : { FocusedPart::Other, FocusedPart::Timeline, FocusedPart::OwnKeys, FocusedPart::PatternEditor, FocusedPart::ClipEditor })
+    {
+        VERIFY_IS_FALSE(FocusedPartTakesKey(part, WindowKey::Home, true, false));
+        VERIFY_IS_FALSE(FocusedPartTakesKey(part, WindowKey::End, true, false));
+    }
+    VERIFY_IS_TRUE(FocusedPartTakesKey(FocusedPart::Text, WindowKey::Home, true, false));
+    VERIFY_IS_TRUE(FocusedPartTakesKey(FocusedPart::Text, WindowKey::End, true, false));
 }
 
 void KeyRoutingTests::BoxesTakeEveryKeyAndDrawingsLeaveTheCtrlKeys()

@@ -46,6 +46,7 @@ public:
     TEST_METHOD(RegistrationCollisionKeepsExistingCommands);
     TEST_METHOD(RegisteredKeysUseEnablementAndOverrides);
     TEST_METHOD(DocumentedKeysUseOnlyEffectiveBindings);
+    TEST_METHOD(TransportKeysAddCtrlHomeAndEndAndSpeedStartsUnbound);
     TEST_METHOD(ArrangementDeleteKeepsItsCapturedPriority);
     TEST_METHOD(HostFailuresBecomeFailedResults);
     TEST_METHOD(CreatedResultsExcludeExistingAndMovedObjects);

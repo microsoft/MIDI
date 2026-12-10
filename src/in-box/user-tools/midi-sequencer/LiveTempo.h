@@ -8,9 +8,10 @@
 #pragma once
 
 // Live tempo (design section 77, idea 10 of section 66.3): Tempo to… ramps the tempo to a target
-// over a number of bars, and Half tempo and Double tempo play the whole song at half or twice its
-// tempo. Both are changes made while playing, not edits to the sequence. The playback engine plays
-// them; this is the arithmetic, with no XAML, so the tests use it unchanged.
+// over a number of bars, and the speed plays the whole song at a share of its tempo: Half tempo and
+// Double tempo are 50 and 200 percent, and Slower, Faster and the speed slider pick any percent in
+// between or beyond. Both are changes made while playing, not edits to the sequence. The playback
+// engine plays them; this is the arithmetic, with no XAML, so the tests use it unchanged.
 //
 // Places here are unwrapped ticks (PlaybackEngine), which keep counting when the timeline loop goes
 // round, so a ramp under way carries on across the loop. Tempos in LiveTempoPoint are the song's
@@ -32,15 +33,39 @@ namespace midisequencer
     // Kept short: past this many, what has played is folded into one point.
     inline constexpr size_t MaximumLiveTempoChanges = 64;
 
-    // Half tempo and Double tempo. Not the performance effect Half time (section 74), which
-    // plays T tracks at half speed while the tempo stays as it is.
-    enum class TempoScale : uint8_t
+    // The speed range, the same as the MIDI Player's: 10 to 400 percent in whole percents. Slower
+    // and Faster move by 5 percent.
+    inline constexpr int32_t MinimumTempoScalePercent = 10;
+    inline constexpr int32_t NormalTempoScalePercent = 100;
+    inline constexpr int32_t MaximumTempoScalePercent = 400;
+    inline constexpr int32_t TempoScaleStepPercent = 5;
+
+    // How much of the song's tempo plays, as a whole percent. Half tempo and Double tempo are two
+    // values of it, not a kind of their own. Not the performance effect Half time (section 74),
+    // which plays T tracks at half speed while the tempo stays as it is.
+    struct TempoScale
     {
-        Normal = 0,
-        Half = 1,
-        Double = 2,
+        int32_t Percent{ NormalTempoScalePercent };
+
+        static const TempoScale Normal;
+        static const TempoScale Half;
+        static const TempoScale Double;
+
+        constexpr bool operator==(TempoScale const&) const noexcept = default;
     };
 
+    inline constexpr TempoScale TempoScale::Normal{ NormalTempoScalePercent };
+    inline constexpr TempoScale TempoScale::Half{ 50 };
+    inline constexpr TempoScale TempoScale::Double{ 200 };
+
+    // A scale of a percent, kept in range.
+    TempoScale MakeTempoScale(_In_ int32_t percent) noexcept;
+
+    // The next scale a number of steps of TempoScaleStepPercent away, on the steps: from 47, one
+    // step faster is 50 and one step slower is 45. Kept in range.
+    TempoScale SteppedTempoScale(_In_ TempoScale from, _In_ int32_t steps) noexcept;
+
+    // The share of the song's tempo that plays, 1.0 for Normal. A scale out of range is kept in it.
     double TempoScaleFactor(_In_ TempoScale scale) noexcept;
 
     struct TempoScaleChange

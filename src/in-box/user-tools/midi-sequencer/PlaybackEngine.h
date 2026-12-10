@@ -212,7 +212,7 @@ namespace midisequencer
     };
 
     // The live tempo now (design section 77), for the tempo display and the stage view. Tempos are
-    // as heard, with Half tempo or Double tempo in them.
+    // as heard, with the tempo scale (Half tempo, Double tempo, the speed) in them.
     struct LiveTempoView
     {
         // The latest one asked for, which may wait for the next beat.
@@ -446,13 +446,14 @@ namespace midisequencer
 
         // Live tempo (design section 77, PlaybackEngineLiveTempo.cpp). Tempo to… ramps to a tempo
         // as heard over a number of bars, from the next bar line that hasn't been handed over, and
-        // holds it there; Back to song tempo goes back to the song's own at the next bar line. Half
-        // tempo and Double tempo play the whole song at half or twice its tempo from the next beat
-        // (or right away while stopped). None of it changes the sequence. The clock outputs and a
-        // performance being recorded follow it; time code keeps counting the time on the wall. A
-        // jump carries the tempo and a ramp under way along, Stop goes back to the song's tempo,
-        // and Half tempo or Double tempo stays until it's turned off. Each does nothing while
-        // following another device's clock; Tempo to… and Back to song tempo do nothing while
+        // holds it there; Back to song tempo goes back to the song's own at the next bar line. The
+        // tempo scale (Half tempo and Double tempo are 50 and 200 percent of it, and the speed
+        // control picks 10 to 400 percent) plays the whole song at that share of its tempo from the
+        // next beat (or right away while stopped). None of it changes the sequence. The clock
+        // outputs and a performance being recorded follow it; time code keeps counting the time on
+        // the wall. A jump carries the tempo and a ramp under way along, Stop goes back to the
+        // song's tempo, and the scale stays until it's put back to 100 percent. Each does nothing
+        // while following another device's clock; Tempo to… and Back to song tempo do nothing while
         // stopped, and return false then. Any thread.
         bool RampTempo(_In_ double beatsPerMinute, _In_ int32_t bars);
         bool ReturnToSongTempo();

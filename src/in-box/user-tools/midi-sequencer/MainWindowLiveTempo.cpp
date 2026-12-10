@@ -14,10 +14,13 @@
 //   next bar line and stays, until Stop or Back to song tempo; it isn't saved. With Write it into
 //   the song ticked, or while stopped, it's a ramp in the Tempo and meter row instead, one undo step.
 // - Half tempo and Double tempo play the whole song at half or twice its tempo from the next beat.
-//   They aren't saved and aren't undone, and they stay on through Stop until they're turned off.
-//   They're named so they can't be taken for the Half time effect (section 74).
-// - The tempo display shows the tempo as heard, with ×½, ×2 or the tempo a ramp is going to beside
-//   the meter. While following another device's clock, its tempo rules and these do nothing.
+//   They are the 50% and 200% speeds; any other speed comes from the Speed button
+//   (MainWindowTransportSpeed.cpp). They aren't saved and aren't undone, and they stay on through
+//   Stop until they're turned off. They're named so they can't be taken for the Half time effect
+//   (section 74).
+// - The tempo display shows the tempo as heard, with ×½, ×2, a speed such as 75% or the tempo a
+//   ramp is going to beside the meter. While following another device's clock, its tempo rules
+//   and these do nothing.
 
 #include "pch.h"
 #include "MainWindow.xaml.h"
@@ -550,6 +553,8 @@ namespace winrt::midisequencer::implementation
             auto const playing = m_engine->IsPlaying();
             auto const state = following ? seq::LiveTempoView{} : m_engine->LiveTempoState();
 
+            UpdateSpeedDisplay();
+
             std::wstring tag{};
             std::wstring status{};
             auto const separator = std::wstring{ res::GetString(L"LiveTempoStatusSeparator") };
@@ -568,6 +573,11 @@ namespace winrt::midisequencer::implementation
             {
                 add(tag, std::wstring{ res::GetString(L"LiveTempoTagDouble") }, L" ");
                 add(status, std::wstring{ res::GetString(L"DoubleTempoButton") }, separator);
+            }
+            else if (state.Scale != seq::TempoScale::Normal)
+            {
+                add(tag, std::wstring{ res::FormatString(L"LiveTempoTagSpeedFormat", state.Scale.Percent) }, L" ");
+                add(status, std::wstring{ res::FormatString(L"LiveTempoStatusSpeedFormat", state.Scale.Percent) }, separator);
             }
 
             if (playing && state.Ramping)

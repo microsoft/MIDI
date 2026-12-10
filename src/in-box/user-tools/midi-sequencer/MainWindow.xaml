@@ -645,6 +645,12 @@
                         Content="&#xE892;"
                         Click="OnGoToStartClick" />
 
+                <Button x:Name="PreviousBarButton"
+                        x:Uid="PreviousBarButton"
+                        Style="{StaticResource TransportButtonStyle}"
+                        Content="&#xEB9E;"
+                        Click="OnPreviousBarClick" />
+
                 <ToggleButton x:Name="PlayButton"
                               x:Uid="PlayButton"
                               Style="{StaticResource TransportToggleStyle}"
@@ -685,6 +691,18 @@
                         Style="{StaticResource TransportButtonStyle}"
                         Content="&#xE71A;"
                         Click="OnStopClick" />
+
+                <Button x:Name="NextBarButton"
+                        x:Uid="NextBarButton"
+                        Style="{StaticResource TransportButtonStyle}"
+                        Content="&#xEB9D;"
+                        Click="OnNextBarClick" />
+
+                <Button x:Name="GoToEndButton"
+                        x:Uid="GoToEndButton"
+                        Style="{StaticResource TransportButtonStyle}"
+                        Content="&#xE893;"
+                        Click="OnGoToEndClick" />
 
                 <ToggleButton x:Name="RecordButton"
                               x:Uid="RecordButton"
@@ -871,6 +889,14 @@
                         ClickMode="Press"
                         Click="OnTapTempoClick">
                     <TextBlock x:Name="TapTempoText" x:Uid="TapTempoText" MinWidth="36" TextAlignment="Center" />
+                </Button>
+
+                <!-- The playback speed, a percent of the song's tempo. It opens a slider. -->
+                <Button x:Name="SpeedButton" x:Uid="SpeedButton" Style="{StaticResource SmallButtonStyle}" Click="OnSpeedClick">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <FontIcon Glyph="&#xEC4A;" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        <TextBlock x:Name="SpeedButtonText" MinWidth="34" TextAlignment="Right" Text="100%" />
+                    </StackPanel>
                 </Button>
 
                 <Button x:Name="ClockButton" x:Uid="ClockButton" Style="{StaticResource SmallButtonStyle}" Click="OnClockClick">

@@ -28,6 +28,7 @@ namespace winrt::midisequencer::implementation
             auto result = RunShellLayoutTransition(initial, warnings, docking::DockTransitionKind::Start);
             if (!result.IsDone()) { return result; }
             RetireLegacyAccelerators();
+            RefreshTransportShortcutTips();
             m_shellStarted = true;
             UpdateTitle();
             return seq::CommandDone();

@@ -160,4 +160,23 @@ namespace midisequencer
             return std::nullopt;
         }
     }
+
+    _Use_decl_annotations_
+    int64_t PlayStartTick(int64_t position, PlayStartContext const& context) noexcept
+    {
+        position = std::max<int64_t>(0, position);
+
+        if (!context.StopAtEnd || context.ClipsLaunched || context.SongEnd <= 0 || position < context.SongEnd)
+        {
+            return position;
+        }
+
+        // The same loop test as stopping at the end: a loop the playhead is before the end of goes round.
+        if (context.LoopOn && context.LoopEnd > context.LoopStart && position < context.LoopEnd)
+        {
+            return position;
+        }
+
+        return 0;
+    }
 }

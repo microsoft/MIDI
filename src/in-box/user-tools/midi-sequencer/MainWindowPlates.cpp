@@ -231,6 +231,9 @@ namespace winrt::midisequencer::implementation
             key(GoToStartButton(), {});
             key(PlayButton(), { L"play" });
             key(StopButton(), {});
+            key(PreviousBarButton(), {});
+            key(NextBarButton(), {});
+            key(GoToEndButton(), {});
             key(RecordButton(), { L"record" });
             key(LoopToggle(), {});
             key(MetronomeToggle(), {});
@@ -255,7 +258,7 @@ namespace winrt::midisequencer::implementation
             // the editor shows.
             m_transportPlates.Add(AppTitleTextBlock(), L"title.text");
 
-            for (auto const& button : { ClockButton(), TapTempoButton(), CaptureButton(), BackToTimelineButton() })
+            for (auto const& button : { ClockButton(), TapTempoButton(), SpeedButton(), CaptureButton(), BackToTimelineButton() })
             {
                 m_transportPlates.Add(button, L"button", OnStates());
             }
