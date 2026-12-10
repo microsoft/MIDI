@@ -386,6 +386,7 @@ namespace winrt::midisequencer::implementation
                 ApplyEngineSettings();
                 PrepareConnectionsAsync();
                 UpdateTransport();
+                CheckSettingsStatePages();
                 break;
             }
 

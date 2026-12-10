@@ -106,6 +106,7 @@ namespace midisequencer
 {
     class SequencerShortcutStore;
     class SettingsStatePage;
+    class SettingsStateContent;
 }
 
 namespace winrt::midisequencer::implementation
@@ -1542,7 +1543,9 @@ namespace winrt::midisequencer::implementation
 
         // ---- clock and sync: a Settings page (MainWindowClock.cpp) ----
         void ShowClockSettings();
-        std::shared_ptr<void> BuildClockSettingsPage(_In_ controls::StackPanel const& panel, _In_ std::function<void()> saved);
+
+        // draft is what the page's last build couldn't keep before it was drawn again, or null.
+        std::shared_ptr<seq::SettingsStateContent> BuildClockSettingsPage(_In_ controls::StackPanel const& panel, _In_ std::shared_ptr<void> const& draft, _In_ std::function<void()> saved);
         std::wstring ClockSettingsShows();
 
         // ---- what Windows MIDI Services says about each device (MainWindowDevices.cpp) ----
@@ -1566,7 +1569,7 @@ namespace winrt::midisequencer::implementation
 
         // ---- what each device gets besides its notes: a Settings page (MainWindowStudio.cpp) ----
         void ShowStudioSetup();
-        std::shared_ptr<void> BuildStudioSettingsPage(_In_ controls::StackPanel const& panel, _In_ std::function<void()> saved);
+        std::shared_ptr<seq::SettingsStateContent> BuildStudioSettingsPage(_In_ controls::StackPanel const& panel, _In_ std::function<void()> saved);
         std::wstring StudioSettingsShows();
         seq::StudioInputs StudioInputsNow();
         std::vector<seq::StudioRow> StudioRowsNow();
