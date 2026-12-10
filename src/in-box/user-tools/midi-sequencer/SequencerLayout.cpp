@@ -39,6 +39,34 @@ namespace midisequencer
             return true;
         }
 
+        // A pane docked beside another gets half of that one's space. Beside the toolbar, which is
+        // only as tall as its content, that's almost nothing, so the arrangement gets what the default
+        // layout gives it instead: 9 for every 10 the rest of its split has.
+        void GiveArrangementItsShare(_Inout_ docking::Layout& layout)
+        {
+            auto const place = layout.Find(L"pane.arrangement");
+            if (!place || place->collapsed) { return; }
+            size_t index{};
+            auto const parent = layout.Parent(place->group, &index);
+            if (!parent || parent->weights.size() != parent->children.size()) { return; }
+            double rest{};
+            for (size_t child = 0; child < parent->children.size(); ++child)
+            {
+                auto const& node = *parent->children[child];
+                if (child != index && !(node.isGroup && node.panes == std::vector<docking::PaneId>{ L"bar.toolbar" }))
+                {
+                    rest += parent->weights[child];
+                }
+            }
+            if (rest <= 0) { return; }
+            auto weights = parent->weights;
+            weights[index] = rest * 0.9;
+            if (!layout.SetWeights(parent->id, std::move(weights)))
+            {
+                throw std::logic_error("The arrangement's share of the main window could not be set.");
+            }
+        }
+
         docking::PaneId StoredReference(_In_ docking::PaneId const& pane, _In_ EditorSlots const& slots)
         {
             if (!IsEditorReference(pane))
@@ -132,10 +160,11 @@ namespace midisequencer
         if (pane == L"pane.arrangement")
         {
             auto const toolbar = layout.Find(L"bar.toolbar");
-            if (toolbar && toolbar->window == main && !toolbar->collapsed)
-            {
-                return layout.OpenBeside(pane, L"bar.toolbar", docking::Side::Bottom);
-            }
+            auto const placed = toolbar && toolbar->window == main && !toolbar->collapsed ?
+                layout.OpenBeside(pane, L"bar.toolbar", docking::Side::Bottom) :
+                OpenAtMainEdge(layout, pane, docking::Side::Top);
+            if (placed) { GiveArrangementItsShare(layout); }
+            return placed;
         }
         if (pane == L"pane.mixer")
         {
@@ -150,6 +179,24 @@ namespace midisequencer
             }
         }
         return OpenAtMainEdge(layout, pane, pane == L"pane.mixer" ? docking::Side::Bottom : docking::Side::Top);
+    }
+
+    _Use_decl_annotations_
+    std::vector<docking::PaneId> RestoreRequiredSequencerPanes(docking::Layout& layout)
+    {
+        std::vector<docking::PaneId> restored{};
+        // The toolbar first: the arrangement goes below it.
+        for (docking::PaneId const pane : { L"bar.toolbar", L"pane.arrangement" })
+        {
+            if (layout.Contains(pane)) { continue; }
+            layout.closedHints.erase(pane);
+            if (!PlaceFixedSequencerPane(layout, pane) || !layout.Contains(pane))
+            {
+                throw std::logic_error("A pane the Sequencer needs could not be put back in the main window.");
+            }
+            restored.push_back(pane);
+        }
+        return restored;
     }
 
     _Use_decl_annotations_

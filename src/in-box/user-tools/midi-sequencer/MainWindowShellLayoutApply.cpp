@@ -48,6 +48,20 @@ namespace winrt::midisequencer::implementation
             }
 
             auto initial = seq::MakeStoredSequencerLayout(layout);
+            try
+            {
+                // A layout saved after a floating window holding the toolbar or the arrangement was
+                // closed doesn't have them. They come back before the layout is used, with no undo step.
+                auto repaired = initial;
+                seq::RestoreRequiredSequencerPanes(repaired);
+                initial = std::move(repaired);
+            }
+            catch (...)
+            {
+                // Starting with the layout as it was is better than not starting.
+                LOG_CAUGHT_EXCEPTION();
+                MIDIAPP_LOG_WARNING(L"The toolbar or the arrangement could not be put back in the pane layout.");
+            }
             auto receipt = std::make_shared<ShellLayoutApplyReceipt>();
             receipt->Manager = m_dockManager;
             receipt->Kind = kind;

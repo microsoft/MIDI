@@ -10,7 +10,7 @@ This file is made by `New-FeatureLedger.ps1`. Do not edit it by hand.
 | F02 | Imports | 8 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 6 |
 | F03 | Exports | 6 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 5 |
 | F04 | Track organization | 39 | 16 | 1 | 10 | 1 | 10 | 0 | 0 | 0 | 1 |
-| F05 | Arrangement | 93 | 8 | 15 | 27 | 6 | 28 | 0 | 0 | 0 | 9 |
+| F05 | Arrangement | 94 | 8 | 15 | 27 | 6 | 28 | 0 | 0 | 0 | 10 |
 | F06 | Timeline navigation and transport | 34 | 9 | 7 | 4 | 0 | 0 | 11 | 0 | 0 | 3 |
 | F07 | Piano roll | 42 | 12 | 13 | 0 | 0 | 0 | 11 | 0 | 0 | 6 |
 | F08 | Note tools | 86 | 9 | 0 | 51 | 0 | 26 | 0 | 0 | 0 | 0 |
@@ -20,7 +20,7 @@ This file is made by `New-FeatureLedger.ps1`. Do not edit it by hand.
 | F12 | Tempo, meter and automation | 49 | 6 | 2 | 18 | 3 | 12 | 7 | 0 | 0 | 1 |
 | F13 | Recording and capture | 8 | 2 | 1 | 2 | 0 | 3 | 0 | 0 | 0 | 0 |
 | F14 | Keep played notes in key or chord | 2 | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 |
-| F15 | MIDI Mixer | 3 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 |
+| F15 | MIDI Mixer | 4 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 |
 | F16 | Devices and sounds | 4 | 3 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 |
 | F17 | Studio setup | 10 | 1 | 0 | 0 | 0 | 0 | 5 | 0 | 0 | 4 |
 | F18 | Clock and sync | 5 | 1 | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 0 |
@@ -32,14 +32,14 @@ This file is made by `New-FeatureLedger.ps1`. Do not edit it by hand.
 | F24 | Event list | 4 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 2 |
 | F25 | Clipboard | 35 | 1 | 3 | 8 | 3 | 8 | 0 | 0 | 0 | 12 |
 | F26 | Provenance | 3 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 2 |
-| F27 | Application behavior | 83 | 5 | 4 | 7 | 0 | 18 | 12 | 0 | 0 | 37 |
-| Total | | 816 | 119 | 65 | 190 | 25 | 182 | 61 | 26 | 13 | 135 |
+| F27 | Application behavior | 84 | 5 | 4 | 7 | 0 | 18 | 12 | 0 | 0 | 38 |
+| Total | | 819 | 119 | 65 | 190 | 25 | 182 | 61 | 26 | 13 | 138 |
 
 ## Rows by owner
 
 | Owner | Role | Rows |
 | --- | --- | ---: |
-| B | Shell and integration | 72 |
+| B | Shell and integration | 75 |
 | C | Application and commands | 341 |
 | D | Settings and shortcuts | 69 |
 | E | Clip editors | 252 |
@@ -49,7 +49,7 @@ This file is made by `New-FeatureLedger.ps1`. Do not edit it by hand.
 
 | Status | Rows |
 | --- | ---: |
-| not yet checked | 816 |
+| not yet checked | 819 |
 | checked in old UI | 0 |
 | checked in new UI | 0 |
 | not applicable | 0 |
@@ -60,7 +60,7 @@ Where each row's command ID comes from. `auto` and `curated` IDs are candidates.
 
 | Source | Rows |
 | --- | ---: |
-| auto | 596 |
+| auto | 599 |
 | curated | 90 |
 | mapped | 130 |
 

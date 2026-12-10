@@ -330,6 +330,8 @@ namespace winrt::midisequencer::implementation
         seq::CommandResult OpenShellPane(_In_ std::wstring const& id) noexcept;
         seq::CommandResult HideShellPane(_In_ std::wstring const& id) noexcept;
         bool IsShellPaneOpen(_In_ std::wstring const& id) const noexcept;
+        void QueueRequiredShellPanes() noexcept;
+        void RestoreRequiredShellPanes() noexcept;
         seq::CommandResult FloatShellPane(_In_ std::wstring const& id) noexcept;
         xaml::Window ShellPaneWindow(_In_ std::wstring const& id) const noexcept;
         docking::ui::HostAppearanceCleanup AttachShellHostAppearance(_In_ docking::ui::HostAppearanceTarget const& target);
@@ -397,6 +399,10 @@ namespace winrt::midisequencer::implementation
         seq::CommandResult PrepareSongTransition() noexcept;
         void InitializeShellCommands();
         controls::MenuBar CreateShellMenu();
+        // View menu: opens a pane that's closed, closes one that's open, and focuses one that can't
+        // be closed (MainWindowShellMenu.cpp). `command`, when given, is the command that opens it.
+        void ToggleShellPaneFromMenu(_In_ std::wstring const& pane, _In_ std::wstring const& command,
+            _In_ seq::CommandContext const& context) noexcept;
         void InitializeShellSettings();
         std::shared_ptr<seq::AppearanceSettingsAdapter> AcquireShellSettingsAdapter();
         void InitializeShellSettingsWindow();
@@ -1645,6 +1651,8 @@ namespace winrt::midisequencer::implementation
         std::shared_ptr<docking::LayoutStore> m_shellLayoutStore{};
         std::shared_ptr<docking::Layout const> m_defaultShellLayout{};
         bool m_shellStarted{ false };
+        // A return of the toolbar or the arrangement is queued (MainWindowShellPanes.cpp).
+        bool m_requiredShellPanesQueued{ false };
         bool m_saveLastShellLayout{ false };
         bool m_shellLayoutFinalized{ false };
         std::set<std::wstring> m_shellLayoutSlots{};

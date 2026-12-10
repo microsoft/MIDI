@@ -153,6 +153,7 @@ namespace winrt::midisequencer::implementation
                 RecordShellTransitionResult(std::move(result));
             }
             if (outcome == docking::DockTransitionOutcome::RolledBack) { return; }
+            QueueRequiredShellPanes();
             FinishShellClipEditorTransition(transition, outcome);
             if (m_closing || manager != m_dockManager.get()) { return; }
             SetMixerPaneShown(docking::IsPaneShown(manager->Current(), manager->SlidOutPane(), L"pane.mixer"));

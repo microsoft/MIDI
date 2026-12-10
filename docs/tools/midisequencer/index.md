@@ -24,7 +24,7 @@ It doesn't record or play audio. To play sounds, it uses a synth or a device: th
 
 The picture shows an earlier layout, with a **File** button on the transport. That button is gone. Everything it held is in the menus at the top of the main window.
 
-1. **The menus at the top.** Use **File** to open, save, import or export a sequence. **Edit** has Undo, Redo, Paste special and Settings. **Sequence** has Key and chords, Remote control and the transport commands. **Studio** has device and clock settings. **View** opens the event list and stage view. **Help** opens this guide.
+1. **The menus at the top.** Use **File** to open, save, import or export a sequence. **Edit** has Undo, Redo, Paste special and Settings. **Sequence** has Key and chords, Remote control and the transport commands. **Studio** has device and clock settings. **View** shows or hides the arrangement, MIDI Mixer, event list and stage view. **Help** opens this guide.
 2. **The transport buttons** go to the start, play, stop, record, loop and play the metronome. Space plays and stops. To set where the loop goes, drag along the ruler above the timeline.
 3. **The position and tempo display** shows where the playhead is, in bars and in time, and the tempo and meter. Select the position to type where the playhead goes, or press Ctrl+G. Select the tempo to change it. **Tap** beside it sets the tempo by tapping: select it, or press T, on each beat, at least four times. It shows the tempo as you tap, and two seconds after your last tap it sets the tempo at the playhead. **Internal clock** opens **Clock and sync**, where the sequence can follow another device's clock or send MIDI Time Code.
 4. **Launch** sets when a clip you launch starts playing, such as at the next bar. **Snap** sets the grid that clips, notes, chords and keys snap to. It goes from 1/64 to 4 bars, with triplets too. To place a clip, a chord or a key off the grid, hold Alt while you drag it. **Capture** makes a clip from what you just played on the armed tracks, even if you weren't recording. **Panic**, in red, stops playback and every note on every device. It's a one-time action, not a mute switch.
@@ -100,6 +100,7 @@ The toolbar starts above **Arrangement**, with the clip editors below it. Each c
 - **Float a pane.** Right-click its tab and select **Float**. You can move its window to another screen.
 - **Dock a pane.** Drag its tab to a docking guide, or open its tab menu and select **Dock**. Choose the window and group, then **As a tab** to share the same space or **Left**, **Right**, **Above** or **Below** to see both panes.
 - **Move it with the keyboard.** With the pane in focus, press Alt+Minus to open its menu. Select **Move with the keyboard**. Tab picks the next place, the arrow keys pick a side, and Space picks **As a tab**. Press Enter to move it or Esc to cancel.
+- **Show or hide a pane.** The **View** menu lists **Arrangement**, **MIDI Mixer**, **Event list** and **Stage view**, with a check beside each one that's open. Select one to open it or close it. The toolbar and **Arrangement** can't be closed, so selecting **Arrangement** brings it forward instead. If you close a floating window that holds either of them, they come back in the main window.
 - **Start over.** Select **View**, then **Layouts**, then **Reset to default layout**. To use a saved layout instead, select its name under **Load layout**.
 
 The sequencer remembers where you put your panes. It saves places for clip editors, not the clips themselves. To change how much room each part of the arrangement gets:
@@ -698,7 +699,7 @@ The **Then** choice is saved with the sequence. Changing it is a step you can un
 
 ### Stage view
 
-The stage view shows the controls you need on stage, in type big enough to read from a few feet away. Select **View** &rsaquo; **Stage view**, select **Stage** on the transport, or press F11 to open it or bring it forward. It starts in its own window. You can dock it like the mixer or move it to the screen you use on stage.
+The stage view shows the controls you need on stage, in type big enough to read from a few feet away. Select **Stage** on the transport, or press F11, to open it or bring it forward. **View** &rsaquo; **Stage view** opens it too, and closes it when it's open. It starts in its own window. You can dock it like the mixer or move it to the screen you use on stage.
 
 With the stage view in focus, F11 switches its window to full screen. If it's docked, it floats first. Press F11 again to leave full screen. Esc leaves full screen first; press Esc when it's not full screen to hide the pane. The arrow at the top left works the same way as Esc.
 

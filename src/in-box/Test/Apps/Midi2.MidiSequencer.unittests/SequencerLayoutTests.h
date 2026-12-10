@@ -32,4 +32,6 @@ public:
     TEST_METHOD(FullScreenStageGetsAHostWithoutCollapsedPeers);
     TEST_METHOD(AnAlreadySeparateStageKeepsItsHost);
     TEST_METHOD(FloatingFromMainKeepsOtherPanesAndRejectsMissingOnes);
+    TEST_METHOD(AClosedFloatingArrangementComesBackInTheMainWindow);
+    TEST_METHOD(AMissingToolbarAndArrangementComeBackInOrder);
 };
