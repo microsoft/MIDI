@@ -253,6 +253,38 @@ namespace midisequencer
         _In_ std::wstring_view commandId,
         _In_ commandkit::Shortcut const& shortcut);
 
+    // ---------------------------------------------------------------- keys in the status bar
+
+    // What a key pressed in the main window's status bar does. The status bar isn't in a pane, so
+    // a docking command run from there would act on the last pane that had focus. The app's own
+    // commands read where focus really is, so they run as usual (Registry). Four docking commands
+    // do what they do from a pane, but for the main window: FirstStop and LastStop for
+    // window.nextGroup and window.previousGroup (F6 and Shift+F6), and Switcher and SwitcherBack
+    // for window.switcher and window.switcherBack (Ctrl+Tab and Ctrl+Shift+Tab). Any other docking
+    // command is Blocked: the key does nothing, and the window cancels the wait for a second key.
+    enum class StatusBarKeyUse : uint8_t
+    {
+        Registry,
+        Blocked,
+        FirstStop,
+        LastStop,
+        Switcher,
+        SwitcherBack,
+    };
+
+    // A docking command is one the app doesn't map to an ApplicationCommand (FindCommand). The
+    // key counts for a docking command only when it finishes one of the command's shortcuts
+    // (Effective): on its own while the registry isn't waiting for a second key (PendingText is
+    // empty), or right after first while it is. A key that only starts a docking shortcut runs
+    // nothing yet, so it isn't Blocked. While the registry waits, first is the key it waits after;
+    // when the window doesn't know it, first is nothing, and the key is Blocked if it ends any
+    // docking shortcut. Two docking commands on the key are Blocked too. While the registry
+    // captures keys (Capturing), it takes every key, and nothing runs, so the key is Registry.
+    StatusBarKeyUse StatusBarKey(
+        _In_ commandkit::CommandRegistry const& registry,
+        _In_ std::optional<commandkit::KeyChord> const& first,
+        _In_ commandkit::KeyChord chord);
+
     // ---------------------------------------------------------------- the saved changes
 
     enum class ShortcutOverrideFindingKind : uint8_t

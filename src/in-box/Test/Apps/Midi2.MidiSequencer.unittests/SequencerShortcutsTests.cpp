@@ -124,6 +124,55 @@ namespace
         return parts;
     }
 
+    // The app's commands, with stand-ins for the docking commands at their default keys
+    // (app-components\windowing\src\view\DockCommands.cpp), in one registry as in the window. Ran
+    // and Docking list what key presses ran.
+    class StatusBarCommands
+    {
+    public:
+        StatusBarCommands()
+        {
+            auto const run = [this](ApplicationCommandRequest request, CommandCompletion complete)
+            {
+                Ran.push_back(request.Operation);
+                complete(CommandDone());
+            };
+            ApplicationCommandHost host{};
+            host.ReadContext = [] { return CommandContext{}; };
+            host.Enablement = [](ApplicationCommand, CommandContext const&) { return CommandEnablement{}; };
+            host.Run = run;
+            host.Text = EchoKey;
+            host.Report = [](std::wstring_view, CommandResult const&) {};
+            m_bindings = std::make_unique<AppCommandBindings>(Registry, std::move(host));
+            VERIFY_IS_TRUE(m_bindings->Register().IsDone());
+            m_bindings->SetShellCallbacks({
+                .Enablement = [](ApplicationCommand, CommandContext const&) { return CommandEnablement{}; },
+                .Run = run,
+            });
+            for (auto const& [id, keys] : {
+                std::pair{ L"window.nextGroup", L"F6" }, { L"window.previousGroup", L"Shift+F6" },
+                { L"window.switcher", L"Ctrl+Tab" }, { L"window.switcherBack", L"Ctrl+Shift+Tab" },
+                { L"window.nextTab", L"Ctrl+Page Down" }, { L"window.closePane", L"Ctrl+F4" } })
+            {
+                commandkit::CommandInfo info{};
+                info.id = id;
+                info.name = id;
+                info.defaults.push_back(Keys(keys));
+                VERIFY_IS_TRUE(Registry.Register(std::move(info), std::function<void()>{ [this, id = std::wstring{ id }] { Docking.push_back(id); } }));
+            }
+        }
+
+        StatusBarCommands(StatusBarCommands const&) = delete;
+        StatusBarCommands& operator=(StatusBarCommands const&) = delete;
+
+        commandkit::CommandRegistry Registry{};
+        std::vector<ApplicationCommand> Ran{};
+        std::vector<std::wstring> Docking{};
+
+    private:
+        std::unique_ptr<AppCommandBindings> m_bindings{};
+    };
+
     // A folder of its own under the temp folder, removed afterward.
     class TempFolder
     {
@@ -632,6 +681,87 @@ void SequencerShortcutsTests::StockSequencerAndDockingDefaultsDoNotConflict()
     registry.ClearAllOverrides();
     VERIFY_IS_TRUE(registry.LoadOverrides(saved));
     VERIFY_IS_TRUE(registry.Effective(L"edit.redo") == std::vector{ Keys(L"Ctrl+Shift+Q") });
+}
+
+void SequencerShortcutsTests::StatusBarKeysMatchTheWholePendingShortcut()
+{
+    StatusBarCommands commands{};
+    auto& registry = commands.Registry;
+    // Two shortcuts with the same second key, one for the app and one for docking.
+    registry.SetOverride(L"eventlist.eventList", { Keys(L"Ctrl+K, Ctrl+E") });
+    registry.SetOverride(L"window.closePane", { Keys(L"Ctrl+J, Ctrl+E") });
+    auto const ctrlK = Chord(L"Ctrl+K");
+    auto const ctrlJ = Chord(L"Ctrl+J");
+    auto const ctrlE = Chord(L"Ctrl+E");
+
+    // A first key only starts a shortcut, so neither one is blocked.
+    VERIFY_IS_TRUE(StatusBarKey(registry, std::nullopt, ctrlK) == StatusBarKeyUse::Registry);
+    VERIFY_IS_TRUE(StatusBarKey(registry, std::nullopt, ctrlJ) == StatusBarKeyUse::Registry);
+
+    // Ctrl+K, Ctrl+E in the status bar opens the Event List.
+    VERIFY_IS_TRUE(registry.HandleKey(ctrlK, {}) == commandkit::KeyResult::Waiting);
+    VERIFY_IS_TRUE(StatusBarKey(registry, ctrlK, ctrlE) == StatusBarKeyUse::Registry);
+    VERIFY_IS_TRUE(registry.HandleKey(ctrlE, {}) == commandkit::KeyResult::Handled);
+    VERIFY_IS_TRUE(commands.Ran == std::vector{ ApplicationCommand::ShowEventList });
+
+    // Ctrl+J in a pane, then Ctrl+E in the status bar: Close Pane is blocked, and the window
+    // cancels the wait, so the pane that had focus stays open.
+    VERIFY_IS_TRUE(registry.HandleKey(ctrlJ, { L"pane:pane.arrangement" }) == commandkit::KeyResult::Waiting);
+    VERIFY_IS_TRUE(StatusBarKey(registry, ctrlJ, ctrlE) == StatusBarKeyUse::Blocked);
+    registry.CancelPending();
+    VERIFY_IS_TRUE(registry.PendingText().empty());
+    VERIFY_IS_TRUE(registry.HandleKey(ctrlE, {}) == commandkit::KeyResult::NotHandled);
+    VERIFY_IS_TRUE(commands.Docking.empty());
+    VERIFY_ARE_EQUAL(size_t{ 1 }, commands.Ran.size());
+
+    // From a pane, the same two keys close it.
+    VERIFY_IS_TRUE(registry.HandleKey(ctrlJ, { L"pane:pane.arrangement" }) == commandkit::KeyResult::Waiting);
+    VERIFY_IS_TRUE(registry.HandleKey(ctrlE, { L"pane:pane.arrangement" }) == commandkit::KeyResult::Handled);
+    VERIFY_IS_TRUE(commands.Docking == std::vector<std::wstring>{ L"window.closePane" });
+
+    // When the window doesn't know the first key, any docking shortcut the key ends is blocked.
+    VERIFY_IS_TRUE(registry.HandleKey(ctrlK, {}) == commandkit::KeyResult::Waiting);
+    VERIFY_IS_TRUE(StatusBarKey(registry, std::nullopt, ctrlE) == StatusBarKeyUse::Blocked);
+    VERIFY_IS_TRUE(StatusBarKey(registry, std::nullopt, Chord(L"Ctrl+Q")) == StatusBarKeyUse::Registry);
+    registry.CancelPending();
+    VERIFY_ARE_EQUAL(size_t{ 1 }, commands.Ran.size());
+    VERIFY_ARE_EQUAL(size_t{ 1 }, commands.Docking.size());
+}
+
+void SequencerShortcutsTests::StatusBarFocusKeysFollowTheirCommands()
+{
+    StatusBarCommands commands{};
+    auto& registry = commands.Registry;
+    VERIFY_IS_TRUE(StatusBarKey(registry, std::nullopt, Chord(L"F6")) == StatusBarKeyUse::FirstStop);
+    VERIFY_IS_TRUE(StatusBarKey(registry, std::nullopt, Chord(L"Shift+F6")) == StatusBarKeyUse::LastStop);
+    VERIFY_IS_TRUE(StatusBarKey(registry, std::nullopt, Chord(L"Ctrl+Tab")) == StatusBarKeyUse::Switcher);
+    VERIFY_IS_TRUE(StatusBarKey(registry, std::nullopt, Chord(L"Ctrl+Shift+Tab")) == StatusBarKeyUse::SwitcherBack);
+    VERIFY_IS_TRUE(StatusBarKey(registry, std::nullopt, Chord(L"Ctrl+F4")) == StatusBarKeyUse::Blocked);
+    VERIFY_IS_TRUE(StatusBarKey(registry, std::nullopt, Chord(L"Ctrl+Page Down")) == StatusBarKeyUse::Blocked);
+    VERIFY_IS_TRUE(StatusBarKey(registry, std::nullopt, Chord(L"Ctrl+Comma")) == StatusBarKeyUse::Registry);
+    VERIFY_IS_TRUE(StatusBarKey(registry, std::nullopt, Chord(L"Space")) == StatusBarKeyUse::Registry);
+
+    // The commands' own keys count, not F6: here Ctrl+K, N moves focus and F6 is free.
+    registry.SetOverride(L"window.nextGroup", { Keys(L"Ctrl+K, N") });
+    VERIFY_IS_TRUE(StatusBarKey(registry, std::nullopt, Chord(L"F6")) == StatusBarKeyUse::Registry);
+    VERIFY_IS_TRUE(StatusBarKey(registry, std::nullopt, Chord(L"Ctrl+K")) == StatusBarKeyUse::Registry);
+    VERIFY_IS_TRUE(registry.HandleKey(Chord(L"Ctrl+K"), {}) == commandkit::KeyResult::Waiting);
+    VERIFY_IS_TRUE(StatusBarKey(registry, Chord(L"Ctrl+K"), Chord(L"N")) == StatusBarKeyUse::FirstStop);
+    VERIFY_IS_TRUE(StatusBarKey(registry, Chord(L"Ctrl+J"), Chord(L"N")) == StatusBarKeyUse::Registry);
+    VERIFY_IS_TRUE(StatusBarKey(registry, std::nullopt, Chord(L"N")) == StatusBarKeyUse::Blocked);
+    registry.CancelPending();
+
+    // Two docking commands on one key don't move focus.
+    registry.SetOverride(L"window.closePane", { Keys(L"Shift+F6") });
+    VERIFY_IS_TRUE(StatusBarKey(registry, std::nullopt, Chord(L"Shift+F6")) == StatusBarKeyUse::Blocked);
+
+    // While the registry captures keys, nothing runs, so the key goes to it.
+    registry.SetKeyCapture([](commandkit::KeyChord) {});
+    VERIFY_IS_TRUE(StatusBarKey(registry, std::nullopt, Chord(L"Ctrl+Tab")) == StatusBarKeyUse::Registry);
+    registry.SetKeyCapture({});
+    VERIFY_IS_TRUE(StatusBarKey(registry, std::nullopt, Chord(L"Ctrl+Tab")) == StatusBarKeyUse::Switcher);
+    VERIFY_IS_TRUE(commands.Ran.empty());
+    VERIFY_IS_TRUE(commands.Docking.empty());
 }
 
 void SequencerShortcutsTests::StoreRoundTripsAndResets()

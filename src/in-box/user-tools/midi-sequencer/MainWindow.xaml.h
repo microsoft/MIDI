@@ -1665,6 +1665,8 @@ namespace winrt::midisequencer::implementation
         std::function<void()> m_refreshShellMenu{};
         std::map<docking::WindowId, winrt::weak_ref<xaml::Window>> m_shellHostWindows{};
         bool m_shellInputReady{};
+        // Set only while a key pressed in the status bar is being routed (MainWindowShellKeys.cpp).
+        bool m_routingStatusBarKey{};
         winrt::weak_ref<xaml::FrameworkElement> m_shellEventListRoot{};
         seq::CommandResult m_shellTransitionResult{};
         bool m_collectShellTransitionResults{ false };

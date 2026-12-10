@@ -26,6 +26,8 @@ public:
     TEST_METHOD(LoadedOverridesTakeExactDefaults);
     TEST_METHOD(LoadedOverridesKeepUserAndPrefixConflicts);
     TEST_METHOD(StockSequencerAndDockingDefaultsDoNotConflict);
+    TEST_METHOD(StatusBarKeysMatchTheWholePendingShortcut);
+    TEST_METHOD(StatusBarFocusKeysFollowTheirCommands);
     TEST_METHOD(StoreRoundTripsAndResets);
     TEST_METHOD(StoreKeepsAnUnreadableFile);
     TEST_METHOD(StoreKeepsAFileItCantCheck);

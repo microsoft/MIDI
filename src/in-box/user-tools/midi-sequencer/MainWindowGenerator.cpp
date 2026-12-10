@@ -92,6 +92,37 @@ namespace winrt::midisequencer::implementation
             return seq::SameGeneratorSettings(a, b);
         }
 
+        // The panel's expanders, in the order it shows them. A closed expander's content is still
+        // its child here, even though it isn't in the visual tree.
+        void FindExpanders(_In_opt_ xaml::DependencyObject const& node, _Inout_ std::vector<controls::Expander>& found)
+        {
+            if (!node)
+            {
+                return;
+            }
+
+            if (auto const expander = node.try_as<controls::Expander>())
+            {
+                found.push_back(expander);
+                FindExpanders(expander.Content().try_as<xaml::DependencyObject>(), found);
+            }
+            else if (auto const panel = node.try_as<controls::Panel>())
+            {
+                for (auto const& child : panel.Children())
+                {
+                    FindExpanders(child, found);
+                }
+            }
+            else if (auto const border = node.try_as<controls::Border>())
+            {
+                FindExpanders(border.Child(), found);
+            }
+            else if (auto const content = node.try_as<controls::ContentControl>())
+            {
+                FindExpanders(content.Content().try_as<xaml::DependencyObject>(), found);
+            }
+        }
+
         controls::TextBlock Text(winrt::hstring const& text, media::Brush const& brush, double size = 12)
         {
             controls::TextBlock block{};
@@ -424,44 +455,197 @@ namespace winrt::midisequencer::implementation
             }
             MIDIAPP_CATCH_AND_LOG(L"Unable to draw a generator.")
         });
-        WatchGeneratorCanvas(canvas);
+        WatchGeneratorCanvas(canvas, L"generator");
 
         m_generatorCanvases.push_back(canvas);
         return canvas;
     }
 
     _Use_decl_annotations_
-    void ClipEditorController::WatchGeneratorCanvas(canvasXaml::CanvasControl const& canvas)
+    void ClipEditorController::WatchGeneratorCanvas(canvasXaml::CanvasControl const& canvas, wchar_t const* what)
     {
         // The callers wire their own handlers onto these, so a stuck one is replaced by building
         // the panel again rather than one canvas at a time (ThemeCanvas.h).
-        themeengine::WatchCanvas(canvas, L"generator", [weak = WeakEditor()](canvasXaml::CanvasControl const&)
+        themeengine::WatchCanvas(canvas, what, [weak = WeakEditor()](canvasXaml::CanvasControl const& stale)
         {
-            if (auto view = weak.get())
+            try
             {
-                view->RecoverGeneratorPanel();
+                auto const view = weak.get();
+                if (!view || view->m_retired || !view->HoldsGeneratorCanvas(stale))
+                {
+                    return themeengine::CanvasReplacement::NotNeeded;
+                }
+
+                // Building the panel again would end a drag, and take a field from under the
+                // keyboard or words still waiting to be committed.
+                if (view->InGesture() || view->HasFocusedField() ||
+                    (view->m_generatorTextTimer != nullptr && view->m_generatorTextTimer.IsEnabled()))
+                {
+                    return themeengine::CanvasReplacement::Deferred;
+                }
+
+                return view->RecoverGeneratorPanel() ? themeengine::CanvasReplacement::Replaced : themeengine::CanvasReplacement::Failed;
             }
+            MIDIAPP_CATCH_AND_LOG(L"Unable to replace a generator's drawings.")
+            return themeengine::CanvasReplacement::Failed;
         });
     }
 
-    void ClipEditorController::RecoverGeneratorPanel() noexcept
+    _Use_decl_annotations_
+    bool ClipEditorController::HoldsGeneratorCanvas(canvasXaml::CanvasControl const& canvas) const
     {
+        auto const holds = [&canvas](std::vector<canvasXaml::CanvasControl> const& canvases)
+        {
+            return std::find(canvases.begin(), canvases.end(), canvas) != canvases.end();
+        };
+
+        return holds(m_generatorCanvases) || holds(m_generatorTiles) ||
+            (m_generatorRecovery.has_value() && holds(m_generatorRecovery->Old));
+    }
+
+    _Use_decl_annotations_
+    void ClipEditorController::ReleaseGeneratorCanvases(std::vector<canvasXaml::CanvasControl> const& canvases) noexcept
+    {
+        for (auto const& canvas : canvases)
+        {
+            try
+            {
+                canvas.ReleasePointerCaptures();
+                canvas.RemoveFromVisualTree();
+            }
+            MIDIAPP_CATCH_AND_LOG(L"Unable to release a generator's old drawing.")
+        }
+    }
+
+    void ClipEditorController::DropGeneratorRecovery() noexcept
+    {
+        if (!m_generatorRecovery.has_value())
+        {
+            return;
+        }
+
+        if (!m_generatorRecovery->Drafts.empty())
+        {
+            MIDIAPP_LOG_WARNING(L"A generator's panel that couldn't be built again was closed or now shows something else, so words not yet committed in it were not put back.");
+        }
+
+        ReleaseGeneratorCanvases(m_generatorRecovery->Old);
+        m_generatorRecovery.reset();
+    }
+
+    bool ClipEditorController::RecoverGeneratorPanel() noexcept
+    {
+        // Out of the member while the panel is built, so a refresh during the build can't use it or
+        // drop it. It goes back when this try fails, for the next one.
+        auto kept = std::exchange(m_generatorRecovery, std::nullopt);
+
         try
         {
             auto const panel = Widgets().GeneratorPanel;
-            auto const across = panel.HorizontalOffset();
-            auto const down = panel.VerticalOffset();
 
-            m_keepGeneratorPanel = false;
-            UpdateGeneratorPanel();
+            // After a failed try the panel is empty or partly built, so the next try uses what the
+            // first one kept.
+            if (!kept.has_value())
+            {
+                GeneratorRecovery fresh{};
 
-            panel.UpdateLayout();
-            panel.ChangeView(foundation::IReference<double>{ across }, foundation::IReference<double>{ down }, nullptr, true);
+                if (auto const clip = seq::FindClip(App().m_doc, ClipId()); clip != nullptr && clip->Generator.has_value())
+                {
+                    fresh.Clip = clip->Id;
+                    fresh.Type = clip->Generator->Type;
+                }
+
+                fresh.Across = panel.HorizontalOffset();
+                fresh.Down = panel.VerticalOffset();
+
+                // Words typed but not committed, such as a rule that isn't finished. The new fields
+                // show what's committed, so these go back in, in the same order.
+                fresh.FieldCount = m_generatorFields.size();
+
+                for (size_t i = 0; i < fresh.FieldCount; ++i)
+                {
+                    auto const& field = m_generatorFields[i];
+                    auto const box = field.Box.get();
+
+                    if (box && field.Kept && box.Text() != *field.Kept)
+                    {
+                        fresh.Drafts.push_back(GeneratorDraft{ i, box.Text(), box.SelectionStart(), box.SelectionLength() });
+                    }
+                }
+
+                // A rebuilt panel opens each expander as a new panel would, which can hide a rule
+                // that's still being written, so each goes back the way it was.
+                std::vector<controls::Expander> expanders{};
+                FindExpanders(Widgets().GeneratorBody, expanders);
+                fresh.Opened.reserve(expanders.size());
+
+                for (auto const& expander : expanders)
+                {
+                    fresh.Opened.push_back(expander.IsExpanded());
+                }
+
+                fresh.Old = m_generatorCanvases;
+                fresh.Old.insert(fresh.Old.end(), m_generatorTiles.begin(), m_generatorTiles.end());
+                kept = std::move(fresh);
+            }
+
+            // Built in full, even during an edit the panel already shows, since the panel is what's
+            // being replaced. A panel that wasn't built is never taken for a new one.
+            // BuildGeneratorPanel says why.
+            if (BuildGeneratorPanel())
+            {
+                std::vector<controls::Expander> expanders{};
+                FindExpanders(Widgets().GeneratorBody, expanders);
+
+                if (expanders.size() == kept->Opened.size())
+                {
+                    for (size_t i = 0; i < expanders.size(); ++i)
+                    {
+                        expanders[i].IsExpanded(kept->Opened[i]);
+                    }
+                }
+                else
+                {
+                    MIDIAPP_LOG_WARNING(L"A generator's panel was built again with different sections, so the open ones were not opened again.");
+                }
+
+                if (!kept->Drafts.empty())
+                {
+                    if (m_generatorFields.size() == kept->FieldCount)
+                    {
+                        for (auto const& draft : kept->Drafts)
+                        {
+                            if (auto const box = m_generatorFields[draft.Index].Box.get())
+                            {
+                                box.Text(draft.Text);
+                                box.Select(draft.Start, draft.Length);
+                            }
+                        }
+                    }
+                    else
+                    {
+                        MIDIAPP_LOG_WARNING(L"A generator's panel was built again with different fields, so words not yet committed were not put back.");
+                    }
+                }
+
+                ReleaseGeneratorCanvases(kept->Old);
+
+                panel.UpdateLayout();
+                panel.ChangeView(foundation::IReference<double>{ kept->Across }, foundation::IReference<double>{ kept->Down }, nullptr, true);
+
+                return true;
+            }
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to build a generator's panel again.")
+
+        // The old drawings may be out of the panel by now. The watch asks again through one of
+        // them all the same (ThemeCanvas.cpp), and the next try puts back what this one kept, as
+        // does a refresh of the panel before then (UpdateGeneratorPanel).
+        m_generatorRecovery = std::move(kept);
+        return false;
     }
 
-    void ClipEditorController::UpdateGeneratorPanel() noexcept
+    bool ClipEditorController::UpdateGeneratorPanel() noexcept
     {
         try
         {
@@ -477,9 +661,34 @@ namespace winrt::midisequencer::implementation
 
                 UpdateGeneratorFooter();
                 UpdatePassCaption();
-                return;
+                return true;
             }
 
+            // A try at building the panel again failed, and kept the words not yet committed. This
+            // builds the panel as the next try would, so they go back in. What was kept for another
+            // clip, or another kind of generator, doesn't fit.
+            if (m_generatorRecovery.has_value())
+            {
+                auto const clip = seq::FindClip(App().m_doc, ClipId());
+
+                if (clip != nullptr && clip->Generator.has_value() && !m_generatorRecovery->Clip.empty() &&
+                    clip->Id == m_generatorRecovery->Clip && clip->Generator->Type == m_generatorRecovery->Type)
+                {
+                    return RecoverGeneratorPanel();
+                }
+            }
+
+            DropGeneratorRecovery();
+            return BuildGeneratorPanel();
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the generator.")
+        return false;
+    }
+
+    bool ClipEditorController::BuildGeneratorPanel() noexcept
+    {
+        try
+        {
             auto const body = Widgets().GeneratorBody;
             body.Children().Clear();
             m_ringCanvas = nullptr;
@@ -488,6 +697,8 @@ namespace winrt::midisequencer::implementation
             m_ringsRoll = nullptr;
             m_ringsRollTitle = nullptr;
             m_generatorCanvases.clear();
+            m_generatorTiles.clear();
+            m_generatorFields.clear();
             m_ringRows.clear();
             m_ringDrag = RingDrag{};
             m_lifePaint = LifePaint{};
@@ -502,7 +713,7 @@ namespace winrt::midisequencer::implementation
 
             if (clip == nullptr || !clip->Generator.has_value())
             {
-                return;
+                return true;
             }
 
             // A pass picked in another clip's drawing doesn't carry over.
@@ -586,8 +797,10 @@ namespace winrt::midisequencer::implementation
 
             FitGeneratorPanel();
             UpdatePassCaption();
+            return true;
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to show the generator.")
+        return false;
     }
 
     // Shown again when devices come and go, so a track that gets its device after the sequence

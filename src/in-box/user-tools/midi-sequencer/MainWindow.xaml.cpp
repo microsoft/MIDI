@@ -53,10 +53,34 @@ namespace winrt::midisequencer::implementation
 
         try
         {
-            // Before any canvas is made, so a replaced one is in the trace.
-            themeengine::ObserveCanvasReplacements([](std::wstring_view what, bool replaced)
+            // Before any canvas is made, so a replaced one is in the trace. Anything the observer
+            // can't be told, such as its own failure, goes to the app log.
+            themeengine::LogCanvasProblems([](wchar_t const* message) noexcept
             {
-                seq::TraceOperation(L"pane.canvas.replace", std::format(L"{} replaced={}", what, replaced).c_str());
+                MIDIAPP_LOG_WARNING(message);
+            });
+
+            themeengine::ObserveCanvasReplacements([](themeengine::CanvasReplacementReport const& report)
+            {
+                using themeengine::CanvasReplacement;
+
+                std::wstring_view outcome{ L"watch" };
+                if (report.Outcome == CanvasReplacement::Replaced) { outcome = L"replaced"; }
+                else if (report.Outcome == CanvasReplacement::NotNeeded) { outcome = L"notNeeded"; }
+                else if (report.Outcome == CanvasReplacement::Deferred) { outcome = L"deferred"; }
+                else if (report.Outcome == CanvasReplacement::Failed) { outcome = L"failed"; }
+
+                auto detail = std::format(L"{} replaced={} outcome={} failures={}", report.What,
+                    report.Outcome == CanvasReplacement::Replaced, outcome, report.Failures);
+                if (report.GaveUp) { detail += L" gaveUp=true"; }
+                if (!report.Problem.empty()) { detail += std::format(L" problem={}", report.Problem); }
+
+                seq::TraceOperation(L"pane.canvas.replace", detail.c_str());
+
+                if (report.Outcome == CanvasReplacement::Failed || report.GaveUp || !report.Problem.empty())
+                {
+                    MIDIAPP_LOG_WARNING(detail.c_str());
+                }
             });
 
             TakeShellFixedPanesOutOfRootGrid();

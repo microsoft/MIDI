@@ -220,10 +220,13 @@ namespace winrt::midisequencer::implementation
             UpdateEditorHeader();
 
             // A generator's drawings go with it.
-            if (!EditorShowsGenerator() && !m_generatorCanvases.empty())
+            if (!EditorShowsGenerator() && (!m_generatorCanvases.empty() || !m_generatorTiles.empty() || m_generatorRecovery.has_value()))
             {
+                DropGeneratorRecovery();
                 Widgets().GeneratorBody.Children().Clear();
                 m_generatorCanvases.clear();
+                m_generatorTiles.clear();
+                m_generatorFields.clear();
                 m_ringRows.clear();
                 m_ringCanvas = nullptr;
                 m_passCaption = nullptr;

@@ -33,10 +33,18 @@
 // When the count stays at zero or below for a moment while the canvas is in a window, it calls
 // replace with the canvas. replace makes a new canvas, wired up as the old one was, and puts it in
 // the old one's place with ReplaceCanvas.
+//
+// replace says what it did. While its owner is in the middle of a drag or an edit, or the canvas
+// holds the pointer, the canvas is left alone and looked at again a moment later, since a new
+// canvas or panel would lose the drag or the edit. A failed try is tried again a few times and then
+// given up on. Each of these is reported, and once the canvas is replaced, or no longer needs to
+// be, its watch is over.
 
 #include "ThemePixels.h"
 
+#include <cstdint>
 #include <functional>
+#include <optional>
 #include <string>
 #include <string_view>
 
@@ -44,22 +52,68 @@ namespace themeengine
 {
     void KeepWholePixels(_In_ winrt::Microsoft::UI::Xaml::FrameworkElement const& element);
 
-    // Call right after the canvas is made, before it's put in a panel. what names it in traces.
+    // What replace did with a canvas that stopped drawing.
+    enum class CanvasReplacement
+    {
+        // A new canvas is where the old one was, and the owner holds the new one.
+        Replaced,
+
+        // The owner has gone, or holds another canvas now. There's nothing to do.
+        NotNeeded,
+
+        // The owner is in the middle of a drag or an edit. The canvas is looked at again a moment
+        // later, and this doesn't count as a try.
+        Deferred,
+
+        // It couldn't. It's tried again, a few times at most. A later try asks the owner again even
+        // if the canvas has left the window by then, since a failed try can take it out.
+        Failed,
+    };
+
+    struct CanvasReplacementReport
+    {
+        // The name WatchCanvas was given.
+        std::wstring_view What{};
+
+        // Empty when this reports a problem in watching the canvas, rather than a try at replacing it.
+        std::optional<CanvasReplacement> Outcome{};
+
+        // Failed tries so far, this one included.
+        uint32_t Failures{};
+
+        // The last try failed, and the canvas isn't watched any more.
+        bool GaveUp{};
+
+        // What went wrong, if anything did. Something can go wrong after the new canvas is in place,
+        // such as giving it the keyboard focus, and then the outcome is still Replaced.
+        std::wstring_view Problem{};
+    };
+
+    // Call right after the canvas is made, before it's put in a panel. what names it in reports.
+    // replace has to hold its owner weakly.
     void WatchCanvas(
         _In_ winrt::Microsoft::Graphics::Canvas::UI::Xaml::CanvasControl const& canvas,
         _In_ std::wstring what,
-        _In_ std::function<void(winrt::Microsoft::Graphics::Canvas::UI::Xaml::CanvasControl const&)> replace);
+        _In_ std::function<CanvasReplacement(winrt::Microsoft::Graphics::Canvas::UI::Xaml::CanvasControl const&)> replace);
 
     // Puts fresh where stale is, in the same panel, border or content, with stale's layout,
-    // automation and tooltip, and the keyboard focus if stale had it. False when stale has no parent
-    // this knows how to change.
+    // automation and tooltip, and the keyboard focus if stale had it, then lets stale go: it gives up
+    // the pointer and its Win2D resources. False, with nothing changed, when stale has no parent this
+    // knows how to change. Once fresh is in place this doesn't throw, so the caller can always hold
+    // fresh after true. Anything that goes wrong after that is reported.
     bool ReplaceCanvas(
         _In_ winrt::Microsoft::Graphics::Canvas::UI::Xaml::CanvasControl const& stale,
         _In_ winrt::Microsoft::Graphics::Canvas::UI::Xaml::CanvasControl const& fresh);
 
-    // Told each time a watched canvas is found not drawing, with its name and whether it's now out
-    // of its window, which means replace worked. Set once, before any canvas is watched.
-    void ObserveCanvasReplacements(_In_ std::function<void(std::wstring_view, bool)> observer);
+    // Told about every outcome but repeated deferrals, and every problem. Set once, before any
+    // canvas is watched. Without one, problems go to the problem log below.
+    void ObserveCanvasReplacements(_In_ std::function<void(CanvasReplacementReport const&)> observer);
+
+    // For a problem the observer can't be told about, such as the observer itself failing, or
+    // there being no observer. log mustn't throw, and message is only good during the call. Without
+    // one, these go to the debugger.
+    using CanvasProblemLog = void (*)(_In_z_ wchar_t const* message) noexcept;
+    void LogCanvasProblems(_In_opt_ CanvasProblemLog log) noexcept;
 
     class SteadyCanvas
     {

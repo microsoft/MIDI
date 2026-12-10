@@ -420,7 +420,14 @@
 
         void UpdateGeneratorToolbar() noexcept;
 
-        void UpdateGeneratorPanel() noexcept;
+        // False when the panel couldn't be built, which can leave it empty or partly built. True
+        // when it's built, or there's no generator to show. After a try at building it again
+        // failed (RecoverGeneratorPanel), it's built as the next try would, so the words that try
+        // kept go back in.
+        bool UpdateGeneratorPanel() noexcept;
+
+        // Builds the panel from the clip as it is now. The same results as UpdateGeneratorPanel.
+        bool BuildGeneratorPanel() noexcept;
 
         void UpdateGeneratorFooter() noexcept;
 
@@ -443,9 +450,23 @@
         canvasXaml::CanvasControl MakeGeneratorCanvas(_In_ std::function<void(canvas::CanvasDrawingSession const&, float, float)> draw);
 
         // A generator panel's drawing that stops drawing while it's shown builds the panel again,
-        // where it was scrolled to.
-        void WatchGeneratorCanvas(_In_ canvasXaml::CanvasControl const& canvas);
-        void RecoverGeneratorPanel() noexcept;
+        // where it was scrolled to, with the words still being typed in its fields. False when the
+        // panel couldn't be built, or what it had couldn't be put back. Then what it had is kept in
+        // m_generatorRecovery for the next try.
+        void WatchGeneratorCanvas(_In_ canvasXaml::CanvasControl const& canvas, _In_z_ wchar_t const* what);
+        bool RecoverGeneratorPanel() noexcept;
+
+        // A drawing or picture tile in the panel, or one the panel had before a try at building it
+        // again failed.
+        bool HoldsGeneratorCanvas(_In_ canvasXaml::CanvasControl const& canvas) const;
+
+        // Drawings out of the panel let go of the pointer and their Win2D resources, as a closed
+        // editor's do (Retire).
+        void ReleaseGeneratorCanvases(_In_ std::vector<canvasXaml::CanvasControl> const& canvases) noexcept;
+
+        // The editor closes, or shows another clip, another kind of generator or no generator, so a
+        // failed try's words and drawings aren't kept.
+        void DropGeneratorRecovery() noexcept;
 
         controls::Slider MakeGeneratorSlider(_In_ winrt::hstring const& name, _In_ double maximum, _In_ double value, _In_ controls::TextBlock const& readout, _In_ std::function<void(double)> commit);
 
@@ -841,6 +862,46 @@
         controls::TextBlock m_generatorFooter{ nullptr };
 
         std::vector<canvasXaml::CanvasControl> m_generatorCanvases{};
+
+        // The picture tiles (MakePictureTiles). They're watched like the drawings above, but kept
+        // apart, since they don't change as the clip plays.
+        std::vector<canvasXaml::CanvasControl> m_generatorTiles{};
+
+        // The panel's text fields (BindGeneratorTextField), each with the text it last committed,
+        // so words that couldn't be committed yet survive the panel being built again.
+        struct GeneratorField
+        {
+            winrt::weak_ref<controls::TextBox> Box{};
+            std::shared_ptr<winrt::hstring> Kept{};
+        };
+
+        std::vector<GeneratorField> m_generatorFields{};
+
+        // What a panel being built again had (RecoverGeneratorPanel): where it was scrolled to, the
+        // words not yet committed, which sections were open, its old drawings, and the clip and kind
+        // of generator they belong to. Kept while tries fail, so the next one puts back the same
+        // things.
+        struct GeneratorDraft
+        {
+            size_t Index{};
+            winrt::hstring Text{};
+            int32_t Start{};
+            int32_t Length{};
+        };
+
+        struct GeneratorRecovery
+        {
+            std::wstring Clip{};
+            seq::GeneratorType Type{};
+            double Across{};
+            double Down{};
+            size_t FieldCount{};
+            std::vector<GeneratorDraft> Drafts{};
+            std::vector<bool> Opened{};
+            std::vector<canvasXaml::CanvasControl> Old{};
+        };
+
+        std::optional<GeneratorRecovery> m_generatorRecovery{};
 
         std::vector<controls::Grid> m_ringRows{};
 

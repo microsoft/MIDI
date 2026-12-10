@@ -585,6 +585,44 @@ namespace midisequencer
     }
 
     _Use_decl_annotations_
+    StatusBarKeyUse StatusBarKey(commandkit::CommandRegistry const& registry, std::optional<commandkit::KeyChord> const& first, commandkit::KeyChord chord)
+    {
+        if (registry.Capturing()) { return StatusBarKeyUse::Registry; }
+        bool const waiting = !registry.PendingText().empty();
+        std::wstring const* docking{ nullptr };
+        bool several{ false };
+        for (auto const command : registry.Commands())
+        {
+            if (!command) { continue; }
+            auto const mapped = FindCommand(command->id);
+            if (mapped && mapped->Operation != ApplicationCommand::None) { continue; }
+            auto const shortcuts = registry.Effective(command->id);
+            bool const finishes = std::any_of(shortcuts.begin(), shortcuts.end(), [&](commandkit::Shortcut const& shortcut)
+            {
+                auto const& keys = shortcut.chords;
+                return waiting ? keys.size() == 2 && keys[1] == chord && (!first || keys[0] == *first) :
+                    keys.size() == 1 && keys[0] == chord;
+            });
+            if (!finishes) { continue; }
+            several = several || docking;
+            docking = &command->id;
+        }
+        if (!docking) { return StatusBarKeyUse::Registry; }
+        if (several || (waiting && !first)) { return StatusBarKeyUse::Blocked; }
+        constexpr std::pair<std::wstring_view, StatusBarKeyUse> focusCommands[]{
+            { L"window.nextGroup", StatusBarKeyUse::FirstStop },
+            { L"window.previousGroup", StatusBarKeyUse::LastStop },
+            { L"window.switcher", StatusBarKeyUse::Switcher },
+            { L"window.switcherBack", StatusBarKeyUse::SwitcherBack },
+        };
+        for (auto const& [id, use] : focusCommands)
+        {
+            if (*docking == id) { return use; }
+        }
+        return StatusBarKeyUse::Blocked;
+    }
+
+    _Use_decl_annotations_
     std::vector<ShortcutOverrideFinding> NormalizeShortcutOverrides(commandkit::CommandRegistry& registry)
     {
         std::set<std::wstring> userOverrides{};
