@@ -1570,8 +1570,12 @@ void AppCommandTests::DocumentedKeysUseOnlyEffectiveBindings()
         registry.SetOverride(binding.Id, {});
         VERIFY_IS_TRUE(registry.HandleKey(binding.Key, {}) == commandkit::KeyResult::NotHandled);
         VERIFY_IS_TRUE(registry.HandleKey(replacement, {}) == commandkit::KeyResult::NotHandled);
-        VERIFY_IS_TRUE(registry.HandleKey({ 'A', commandkit::Ctrl }, {}) == commandkit::KeyResult::NotHandled);
         VERIFY_ARE_EQUAL(size_t{ 2 }, host.Requests.size());
+
+        // Removing one command's keys leaves another command's default working.
+        VERIFY_IS_TRUE(registry.HandleKey({ 'A', commandkit::Ctrl }, {}) == commandkit::KeyResult::Handled);
+        VERIFY_ARE_EQUAL(size_t{ 3 }, host.Requests.size());
+        VERIFY_IS_TRUE(host.Requests.back().Operation == ApplicationCommand::SelectAll);
     }
 }
 
