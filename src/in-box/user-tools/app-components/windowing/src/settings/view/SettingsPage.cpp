@@ -18,6 +18,9 @@
 #include "SettingsView.h"
 #include "SettingsParts.h"
 #include "SettingsViewText.h"
+#include "../../../../screen-color/ScreenColorButton.h"
+
+#include <format>
 
 using commandkit::Value;
 using settingskit::ui::parts::Clear;
@@ -844,6 +847,21 @@ namespace settingskit::ui
                 swatch.BorderBrush(ThemeBrush(L"ControlStrokeColorDefaultBrush"));
                 controls::Grid::SetColumn(swatch, 1);
                 panel.Children().Append(swatch);
+                controls::ColumnDefinition pickColumn;
+                pickColumn.Width(xaml::GridLengthHelper::Auto());
+                panel.ColumnDefinitions().Append(pickColumn);
+                auto pick = screencolor::MakeButton(winrt::hstring{ text::Get(L"AppearanceScreenColor") },
+                    winrt::hstring{ text::Get(L"AppearanceScreenColorHelp") }, winrt::hstring{ text::Get(L"AppearanceScreenColorFailed") },
+                    [weak, id](uint32_t argb)
+                    {
+                        if (auto page = weak.lock())
+                        {
+                            if (auto target = page->GetCatalog().Find(id)) { page->Set(*target, Value(std::format(L"#{:08X}", argb))); }
+                        }
+                    });
+                parts::SetAutomationId(pick, parts::CommandAutomationId(m_window.Host().setCommand, m_window.PaneFor(m_tab.id), { setting.id, L"pick" }));
+                controls::Grid::SetColumn(pick, 2);
+                panel.Children().Append(pick);
             }
 
             row.refresh = [&store, &setting, box, swatch]

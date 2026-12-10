@@ -8,6 +8,7 @@
 // Tests for drag geometry, fitting windows onto monitors, layout files, and the layout store.
 
 #include "pch.h"
+#include "../../../screen-color/ScreenPickGesture.h"
 
 #include "DockLayout.h"
 #include "Geometry.h"
@@ -299,6 +300,20 @@ public:
         VERIFY_IS_TRUE(*back->FindNode(back->Find(L"assets")->group)->ActivePane() == L"assets");
         VERIFY_ARE_EQUAL(size_t{ 1 }, back->outside.size());
         VERIFY_IS_TRUE(back->outside[0] == layout.outside[0]);
+    }
+
+    TEST_METHOD(ScreenColorSelectionRequiresAnUncanceledClick)
+    {
+        screencolor::detail::ScreenPickGesture pick;
+        pick.Start();
+        VERIFY_IS_FALSE(pick.Release());
+        pick.Press();
+        pick.Cancel();
+        VERIFY_IS_FALSE(pick.Release());
+        pick.Start();
+        pick.Press();
+        VERIFY_IS_TRUE(pick.Release());
+        VERIFY_IS_FALSE(pick.Release());
     }
 
     TEST_METHOD(SingleFloatingTabFillFollowsTheWindowNotItsBounds)

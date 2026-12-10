@@ -11,6 +11,7 @@
 #include "SettingsView.h"
 #include "StringResources.h"
 #include "ChoiceList.h"
+#include "AppearanceFlyout.h"
 #include "MiddleC.h"
 #include "NoteSpelling.h"
 #include "ThemeDefinition.h"
@@ -514,6 +515,15 @@ namespace midisequencer::settingspages
             m_customColor.Unchecked(toggle);
             Track(AppearanceSetting::UseCustomBackgroundColor, m_customColor);
             m_panel.Children().Append(m_customColor);
+            m_screenColor = midiapp::MakeWindowColorEyedropper([weak, generation](uint32_t argb)
+            {
+                Event(weak, generation, [&](Tab& tab, State& owner)
+                {
+                    (void)owner.Change(AppearanceSetting::BackgroundColorArgb, std::to_wstring(argb));
+                    tab.Refresh();
+                });
+            });
+            m_panel.Children().Append(m_screenColor);
             m_color = controls::ColorPicker{};
             m_color.IsAlphaEnabled(false);
             m_color.IsColorSliderVisible(true);
@@ -766,6 +776,7 @@ namespace midisequencer::settingspages
             auto argb = Number(adapter, AppearanceSetting::BackgroundColorArgb) | 0xFF000000u;
             m_customColor.IsChecked(custom);
             m_color.Visibility(custom ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
+            m_screenColor.Visibility(m_color.Visibility());
             m_targets.at(std::wstring{ Definition(AppearanceSetting::BackgroundColorArgb).Key }) =
                 custom ? m_color.as<controls::Control>() : m_customColor.as<controls::Control>();
             winrt::Windows::UI::Color color{ 255, static_cast<uint8_t>(argb >> 16), static_cast<uint8_t>(argb >> 8), static_cast<uint8_t>(argb) };
@@ -885,6 +896,7 @@ namespace midisequencer::settingspages
         controls::ComboBox m_theme{ nullptr }, m_backdrop{ nullptr };
         controls::CheckBox m_customColor{ nullptr };
         controls::ColorPicker m_color{ nullptr };
+        controls::Button m_screenColor{ nullptr };
         bool m_previewsReady{ false }, m_previewDark{ false };
         std::optional<uint32_t> m_previewTint;
         controls::ComboBox m_names{ nullptr }, m_defaultC{ nullptr }, m_overrideC{ nullptr };

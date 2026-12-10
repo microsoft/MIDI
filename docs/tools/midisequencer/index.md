@@ -133,6 +133,8 @@ The switch at the bar's left end changes it to a plain scroll bar. Right-click t
 
 Select **Edit**, then **Settings** (Ctrl+Comma by default). Settings opens in a floating window, so you can keep your sequence in view. Under **Appearance**, select **Style and color** and pick a style. Each one comes in light and dark, following the theme you choose there.
 
+To match a color on your screen, turn on the custom window color and select the eyedropper. Click the color on any monitor, or press Esc to keep your current color.
+
 - **Night drive** is the Sequencer's own look. It sits on the window's backdrop: solid, Mica or acrylic.
 - **Tactile** is one warm gray material, with keys and clips pressed out of it and soft shadows.
 - **Aluminum** is machined metal plates under a dark strip, with graphite pads and backlit readouts.
