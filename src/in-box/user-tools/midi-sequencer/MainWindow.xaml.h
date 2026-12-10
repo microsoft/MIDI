@@ -452,6 +452,9 @@ namespace winrt::midisequencer::implementation
         void CheckSettingsStatePages() noexcept;
         // Keeps what those pages hold and haven't kept yet, before Undo or Redo.
         void SettleSettingsStatePages() noexcept;
+        // Whether they hold something Settle would keep. Changes nothing, for Undo and Redo's
+        // enablement.
+        bool SettingsStatePagesHaveUnkept() const noexcept;
         // Their choices, as steps Edit > Undo can take back (MainWindowPageSettings.cpp).
         void InitializePageSettings();
         // Keeps one of their choices, and says so when it can't.

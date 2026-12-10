@@ -426,7 +426,11 @@ namespace midisequencer
         size_t next{ 0 };
         StudioDevicesSetting setting{};
 
-        auto const syncCount = Unsigned(list[next++], (list.size() - next) / SyncFields);
+        // Each count is taken before the room left after it is worked out, so a count can never
+        // admit a record that runs past the last field.
+        auto const& syncCountField = list[next];
+        ++next;
+        auto const syncCount = Unsigned(syncCountField, (list.size() - next) / SyncFields);
 
         if (!syncCount)
         {
@@ -464,7 +468,9 @@ namespace midisequencer
             return std::nullopt;
         }
 
-        auto const portCount = Unsigned(list[next++], (list.size() - next) / PortFields);
+        auto const& portCountField = list[next];
+        ++next;
+        auto const portCount = Unsigned(portCountField, (list.size() - next) / PortFields);
 
         if (!portCount || next + *portCount * PortFields != list.size())
         {

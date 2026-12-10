@@ -444,4 +444,52 @@ void PageSettingsJournalTests::StudioChoicesReadBackAsWritten()
 
     VERIFY_IS_FALSE(DecodeStudioDevicesSetting(L"").has_value());
     VERIFY_IS_FALSE(DecodeStudioDevicesSetting(EncodePageSettingFields({ L"0" })).has_value());
+
+    // A device record one field short, with nothing after it: the count admits no record, so
+    // nothing past the last field is read.
+    std::vector<std::wstring> const shortRecord{ L"1", L"Synth", L"id-1", L"0", L"1", L"1", L"1", L"1" };
+    VERIFY_IS_FALSE(DecodeStudioDevicesSetting(EncodePageSettingFields(shortRecord)).has_value());
+
+    // A whole device record with no port count after it, then with one.
+    auto wholeRecord = shortRecord;
+    wholeRecord.push_back(L"0");
+    VERIFY_IS_FALSE(DecodeStudioDevicesSetting(EncodePageSettingFields(wholeRecord)).has_value());
+    wholeRecord.push_back(L"0");
+    auto const oneDevice = DecodeStudioDevicesSetting(EncodePageSettingFields(wholeRecord));
+    VERIFY_IS_TRUE(oneDevice.has_value());
+    VERIFY_ARE_EQUAL(size_t{ 1 }, oneDevice->Sync.size());
+    VERIFY_IS_TRUE(oneDevice->Ports.empty());
+
+    // The same for a port: one field short, then whole.
+    std::vector<std::wstring> shortPort{ L"0", L"1", L"Drums", L"id-2", L"9", L"0" };
+    VERIFY_IS_FALSE(DecodeStudioDevicesSetting(EncodePageSettingFields(shortPort)).has_value());
+    shortPort.push_back(L"1");
+    VERIFY_IS_TRUE(DecodeStudioDevicesSetting(EncodePageSettingFields(shortPort)).has_value());
+
+    // Undo with text like that changes nothing: the choice, its writes and its refreshes stay.
+    UndoStack undo{};
+    EditJournal journal{ undo };
+    FakeChoice choice{};
+    choice.Value = EncodeStudioDevicesSetting(setting);
+    PageSettingsJournal pages{ journal, nullptr };
+    auto access = choice.Access(L"Studio setup");
+    access.Write = [&choice](std::wstring_view text)
+    {
+        if (!DecodeStudioDevicesSetting(text))
+        {
+            return false;
+        }
+
+        ++choice.Writes;
+        choice.Value = std::wstring{ text };
+        return true;
+    };
+    pages.Add(StudioDevicesSettingKey, std::move(access));
+
+    auto const before = choice.Value;
+    VERIFY_ARE_EQUAL(static_cast<int>(SettingApplyResult::Failed),
+        static_cast<int>(pages.ApplyIfUnchanged(StudioDevicesSettingKey, before, EncodePageSettingFields(shortRecord))));
+    VERIFY_ARE_EQUAL(before, choice.Value);
+    VERIFY_ARE_EQUAL(size_t{ 0 }, choice.Writes);
+    VERIFY_ARE_EQUAL(size_t{ 0 }, choice.Refreshes);
 }

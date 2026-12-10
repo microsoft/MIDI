@@ -102,6 +102,11 @@ namespace winrt::midisequencer::implementation
                 return Start != nullptr && std::wstring_view{ Start.Text() } != StartKept;
             }
 
+            bool HasUnkept() const override
+            {
+                return Pending != 0 || StartEdited();
+            }
+
             std::shared_ptr<void> Settle() override
             {
                 auto parts = std::exchange(Pending, 0u);

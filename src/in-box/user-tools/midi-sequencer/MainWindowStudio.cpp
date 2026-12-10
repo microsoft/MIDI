@@ -226,6 +226,13 @@ namespace winrt::midisequencer::implementation
             return nullptr;
         }
 
+        // Text typed in an offset and not committed yet. Only looks.
+        bool HasTypedOffset(_In_ controls::NumberBox const& box)
+        {
+            auto const typing = TypingBoxOf(box);
+            return typing != nullptr && typing.Text() != box.Text();
+        }
+
         // Commits what's typed in an offset, as Enter does: setting the box's text makes it read
         // the number with its own format. Its ValueChanged is raised when the number changed.
         bool CommitTypedOffset(_In_ controls::NumberBox const& box)
@@ -280,6 +287,24 @@ namespace winrt::midisequencer::implementation
                 }
 
                 return nullptr;
+            }
+
+            bool HasUnkept() const override
+            {
+                if (SaveQueued)
+                {
+                    return true;
+                }
+
+                if (!Views)
+                {
+                    return false;
+                }
+
+                return std::any_of(Views->begin(), Views->end(), [](auto const& view)
+                {
+                    return view && view->Offset != nullptr && HasTypedOffset(view->Offset);
+                });
             }
         };
 

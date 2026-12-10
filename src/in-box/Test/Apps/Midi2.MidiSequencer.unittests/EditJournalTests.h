@@ -27,8 +27,11 @@ public:
     TEST_METHOD(ANewSongStepClearsSettingsRedo);
     TEST_METHOD(ASettingChangedElsewhereIsStaleAndRemoved);
     TEST_METHOD(AFailedSettingKeepsItsEntry);
+    TEST_METHOD(UndoingASettingThatCommitsASongStepKeepsTheirOrder);
+    TEST_METHOD(RedoingASettingThatCommitsASongStepKeepsTheirOrder);
     TEST_METHOD(StepsTheStackForgetsLeaveTheJournal);
     TEST_METHOD(WaitingEditsAreUndoneFirst);
     TEST_METHOD(ASongSwitchKeepsSettingsEntries);
     TEST_METHOD(NothingToUndoIsNotAvailable);
+    TEST_METHOD(PendingEditsEnableUndoAndDisableRedo);
 };

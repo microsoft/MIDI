@@ -305,4 +305,26 @@ namespace winrt::midisequencer::implementation
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to keep what the Studio setup and Clock and sync pages were showing.")
     }
+
+    bool MainWindow::SettingsStatePagesHaveUnkept() const noexcept
+    {
+        try
+        {
+            if (m_closing)
+            {
+                return false;
+            }
+
+            for (auto const& weak : { m_studioSettingsPage, m_clockSettingsPage })
+            {
+                if (auto const page = weak.lock(); page && page->HasUnkept())
+                {
+                    return true;
+                }
+            }
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to check the Studio setup and Clock and sync pages for changes waiting.")
+
+        return false;
+    }
 }

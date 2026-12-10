@@ -61,7 +61,12 @@ namespace midisequencer
 
         // Sets the value only when the setting holds expected now. Anything that depends on the
         // setting, such as a MIDI connection, is prepared or closed as it is in Settings. It
-        // mustn't record a journal entry of its own.
+        // mustn't record a settings entry of its own, and a nested settings change is refused
+        // while it runs. Applying a setting may still commit song steps indirectly, such as
+        // when turning off a group that's playing stops playback and keeps a recording's take.
+        // The entry being moved is off both lists by then, so Move keeps everything in the
+        // order it happened: the song step, then this entry. A song step clears what could be
+        // redone, as any new step does.
         virtual SettingApplyResult ApplyIfUnchanged(
             _In_ std::wstring_view key,
             _In_ std::wstring_view expected,
@@ -114,6 +119,12 @@ namespace midisequencer
         // What the Edit menu shows, or empty.
         std::wstring UndoName() const;
         std::wstring RedoName() const;
+
+        // Whether Edit > Undo or Redo can run. Pending is something that becomes a step of its
+        // own first, such as words still being typed or a Settings page choice waiting to be
+        // kept. Undo then has that step to take back, and Redo has nothing left, because a new
+        // step starts a new future.
+        CommandEnablement HistoryEnablement(_In_ bool undo, _In_ bool pending) const;
 
         // A song switch: the old song's entries go, and its undo history with them. Settings
         // entries stay, because Settings belong to the app.

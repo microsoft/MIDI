@@ -29,6 +29,10 @@ namespace midisequencer
         // a problem, for the new controls to show. Called after the event that made the change,
         // while the controls are still on screen.
         virtual std::shared_ptr<void> Settle() = 0;
+
+        // Whether Settle would keep something: a choice waiting to be kept, or text typed and
+        // not entered. Only looks, so Edit > Undo and Redo can ask whenever they're shown.
+        virtual bool HasUnkept() const = 0;
     };
 
     struct SettingsStatePageHost
@@ -66,6 +70,9 @@ namespace midisequencer
         // Keeps what's been chosen or typed and not kept yet, without drawing the page again:
         // before Undo or Redo, so what they take back is the newest change.
         void Settle() noexcept;
+
+        // Whether Settle would keep something. Changes nothing.
+        bool HasUnkept() const noexcept;
 
     private:
         void Check();
