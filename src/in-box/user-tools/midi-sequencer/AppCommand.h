@@ -186,6 +186,8 @@ namespace midisequencer
 
         // The selected placements, the main one first.
         std::vector<PlacementRef> Placements{};
+
+        bool operator==(SelectionSnapshot const&) const = default;
     };
 
     // The shell keeps the control and its captured text selection while this lease is alive.

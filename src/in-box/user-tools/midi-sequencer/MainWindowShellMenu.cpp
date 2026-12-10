@@ -118,11 +118,15 @@ namespace winrt::midisequencer::implementation
                 {
                     state->Context.reset();
                 }
-                else if (!IsMenuFocus(input::FocusManager::GetFocusedElement(root)))
+                else if (!state->Context || !IsMenuFocus(input::FocusManager::GetFocusedElement(root)) ||
+                    state->Context->Document != window->m_document.Id() ||
+                    state->Context->DocumentVersion != window->m_version ||
+                    state->Context->Selection != window->m_selection.Snapshot(window->m_document.Id(), window->m_doc))
                 {
                     state->Context = window->ReadApplicationCommandContext(root);
                 }
-                // Moving between menus must keep the original pane and text selection.
+                // Moving between menus, or closing one with Esc and opening another, keeps the
+                // original pane and text selection while the song and its selection are unchanged.
                 refresh();
             }
             catch (...)
@@ -324,7 +328,7 @@ namespace winrt::midisequencer::implementation
                 capture();
                 if (isView) { refreshLayouts(); }
             });
-            first.Unloaded([weak, state](auto const&, auto const&) noexcept
+            first.Unloaded([weak, state, menuRef](auto const&, auto const&) noexcept
             {
                 try
                 {
@@ -335,10 +339,22 @@ namespace winrt::midisequencer::implementation
                         state->Context.reset();
                         return;
                     }
-                    // Closing one menu can immediately open its neighbor. Clear only after that switch.
-                    auto const queued = window->DispatcherQueue().TryEnqueue([state, epoch = state->VisibilityEpoch]()
+                    // Closing one menu can immediately open its neighbor, and Esc leaves focus on the
+                    // menu bar. Clear only after the switch, and only once focus has left the menus.
+                    auto const queued = window->DispatcherQueue().TryEnqueue([state, menuRef, epoch = state->VisibilityEpoch]()
                     {
-                        if (!state->VisibleMenus && state->VisibilityEpoch == epoch) { state->Context.reset(); }
+                        try
+                        {
+                            if (state->VisibleMenus || state->VisibilityEpoch != epoch) { return; }
+                            auto const menu = menuRef.get();
+                            auto const root = menu ? menu.XamlRoot() : nullptr;
+                            if (!root || !IsMenuFocus(input::FocusManager::GetFocusedElement(root))) { state->Context.reset(); }
+                        }
+                        catch (...)
+                        {
+                            LOG_CAUGHT_EXCEPTION();
+                            state->Context.reset();
+                        }
                     });
                     if (!queued)
                     {
@@ -349,6 +365,15 @@ namespace winrt::midisequencer::implementation
                 MIDIAPP_CATCH_AND_LOG(L"Unable to release a closed menu's context.")
             });
         }
+        bar.LosingFocus([state](auto const&, input::LosingFocusEventArgs const& args) noexcept
+        {
+            try
+            {
+                auto const next = args.NewFocusedElement();
+                if (!state->VisibleMenus && next && !IsMenuFocus(next)) { state->Context.reset(); }
+            }
+            MIDIAPP_CATCH_AND_LOG(L"Unable to release the menu context after focus left the menus.")
+        });
         m_refreshShellMenu = refresh;
         return bar;
     }
