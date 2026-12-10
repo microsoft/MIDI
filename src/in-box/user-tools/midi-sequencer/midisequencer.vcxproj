@@ -213,6 +213,7 @@
     <ClInclude Include="ClipboardAccess.h" />
     <ClInclude Include="AppearanceSettings.h" />
     <ClInclude Include="ShellSettingsJournal.h" />
+    <ClInclude Include="PageSettingsJournal.h" />
     <ClInclude Include="SequencerSettingsCatalog.h" />
     <ClInclude Include="SequencerSettingsPages.h" />
     <ClInclude Include="SequencerShortcuts.h" />
@@ -448,6 +449,7 @@
     <ClCompile Include="MainWindowAutomation.cpp" />
     <ClCompile Include="MainWindowClock.cpp" />
     <ClCompile Include="MainWindowSettingsStatePages.cpp" />
+    <ClCompile Include="MainWindowPageSettings.cpp" />
     <ClCompile Include="MainWindowDocument.cpp" />
     <ClCompile Include="MainWindowImport.cpp" />
     <ClCompile Include="MainWindowLyrics.cpp" />
@@ -826,6 +828,9 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="ShellSettingsJournal.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="PageSettingsJournal.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="SequencerSettingsCatalog.cpp">

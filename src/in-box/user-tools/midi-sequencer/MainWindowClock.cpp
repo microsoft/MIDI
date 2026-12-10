@@ -92,10 +92,14 @@ namespace winrt::midisequencer::implementation
             uint32_t Unkept{ 0 };
             std::function<void(uint32_t)> Keep{};
 
-            // A start that's been typed and not kept.
+            // A start that's been typed and not kept. It's compared with the start the page last
+            // showed as kept, not with what's saved, so an Undo that changes the saved start
+            // isn't taken for typing and kept again.
+            std::wstring StartKept{};
+
             bool StartEdited() const
             {
-                return Start != nullptr && std::wstring_view{ Start.Text() } != ::midisequencer::AppSettings::Current().TimeCode().Start;
+                return Start != nullptr && std::wstring_view{ Start.Text() } != StartKept;
             }
 
             std::shared_ptr<void> Settle() override
@@ -441,6 +445,7 @@ namespace winrt::midisequencer::implementation
         page->Start = controls::TextBox{};
         page->Start.Width(120);
         page->Start.Text(winrt::hstring{ timeCodeDraft ? unkept->Start : timeCode.Start });
+        page->StartKept = timeCode.Start;
         page->Start.FontFamily(media::FontFamily{ L"Cascadia Mono, Consolas" });
         automation::AutomationProperties::SetName(page->Start, res::GetString(L"TimeCodeStartName"));
         rateRow.Children().Append(page->Start);
@@ -505,7 +510,9 @@ namespace winrt::midisequencer::implementation
         // ---- keeping what's chosen ----
 
         // The settings belong to the PC, so they apply whatever sequence is open. A part with a
-        // problem says so and keeps what was saved, until the problem is put right.
+        // problem says so and keeps what was saved, until the problem is put right. Each part
+        // kept is one step Edit > Undo can take back, and reaches the engine, the status bar and
+        // every device connection (MainWindowPageSettings.cpp).
         page->Keep = [weak, weakPage, saved](uint32_t parts)
         {
             auto const window = weak.get();
@@ -516,7 +523,7 @@ namespace winrt::midisequencer::implementation
                 return;
             }
 
-            auto& pc = seq::AppSettings::Current();
+            auto const& pc = seq::AppSettings::Current();
             auto kept = false;
 
             if ((parts & FollowPart) != 0)
@@ -532,9 +539,8 @@ namespace winrt::midisequencer::implementation
 
                 if (result.Problem == nullptr)
                 {
-                    pc.FollowClock(result.Kept);
                     current->Unkept &= ~static_cast<uint32_t>(FollowPart);
-                    kept = true;
+                    kept = window->ChangePageSetting(seq::FollowClockSettingKey, seq::EncodeFollowClockSetting(result.Kept)) || kept;
                 }
                 else
                 {
@@ -557,15 +563,21 @@ namespace winrt::midisequencer::implementation
 
                 if (result.Problem == nullptr)
                 {
-                    pc.TimeCode(result.Kept);
                     current->Unkept &= ~static_cast<uint32_t>(TimeCodePart);
-                    kept = true;
 
-                    // The start as it's kept. With time code off, a start it can't read goes back
-                    // to the one that was saved, so the box doesn't hold text that's never kept.
-                    if (choice.Start != result.Kept.Start)
+                    if (window->ChangePageSetting(seq::TimeCodeSettingKey, seq::EncodeTimeCodeSetting(result.Kept)))
                     {
-                        current->Start.Text(winrt::hstring{ result.Kept.Start });
+                        kept = true;
+
+                        // The start as it's kept. With time code off, a start it can't read goes
+                        // back to the one that was saved, so the box doesn't hold text that's
+                        // never kept.
+                        if (choice.Start != result.Kept.Start)
+                        {
+                            current->Start.Text(winrt::hstring{ result.Kept.Start });
+                        }
+
+                        current->StartKept = result.Kept.Start;
                     }
                 }
                 else
@@ -576,41 +588,20 @@ namespace winrt::midisequencer::implementation
 
             if ((parts & OffsetsPart) != 0)
             {
-                auto const applyOffsets = IsChecked(current->Offsets);
-                pc.ApplyDeviceOffsets(applyOffsets);
-                window->m_directory->ApplyOffsets(applyOffsets);
-                kept = true;
+                kept = window->ChangePageSetting(seq::ApplyDeviceOffsetsSettingKey, seq::EncodePageSettingFlag(IsChecked(current->Offsets))) || kept;
             }
 
             if ((parts & SongEndPart) != 0)
             {
-                pc.StopAtSongEnd(IsChecked(current->StopAtEnd));
-                kept = true;
+                kept = window->ChangePageSetting(seq::StopAtSongEndSettingKey, seq::EncodePageSettingFlag(IsChecked(current->StopAtEnd))) || kept;
             }
 
-            if (!kept)
-            {
-                return;
-            }
-
-            auto applied = window->ApplyEngineSettings();
-            if (!applied.IsDone())
-            {
-                window->ReportShellDialogResult(applied);
-            }
-
-            window->PrepareConnectionsAsync();
-            window->UpdateProtocolNote();
-            window->UpdateStatusBar();
-
-            if (saved)
+            // This page doesn't draw itself again for its own change: saved notes what it shows
+            // now, before the pages are looked at.
+            if (kept && saved)
             {
                 saved();
             }
-
-            // Studio setup shows which device gets time code. This page doesn't draw itself
-            // again: saved has noted what it shows now.
-            window->CheckSettingsStatePages();
         };
 
         // ---- the controls' events: each keeps its part once the event is over ----

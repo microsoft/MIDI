@@ -1969,6 +1969,9 @@ namespace winrt::midisequencer::implementation
             auto finished = TryFinishClipEditorEdits();
             if (!finished.IsDone()) { return finished; }
             FlushGeneratorText();
+            // A Studio setup or Clock and sync choice still waiting, or a start or offset still
+            // being typed, is kept first, so it's what Undo takes back.
+            SettleSettingsStatePages();
             auto const recorded = RecordMixerEdit();
 
             // Selection follows its placement ids; the editor tabs reconcile in DocumentChanged.
@@ -1976,6 +1979,7 @@ namespace winrt::midisequencer::implementation
 
             // The journal takes back the last edit, in the order edits were made (EditJournal.h).
             seq::SettingsJournalTarget* settings = m_appearanceSettings.get();
+            if (m_pageSettings) { settings = m_pageSettings.get(); }
             if (m_shellSettingsJournal) { settings = m_shellSettingsJournal.get(); }
             auto const step = m_document.Journal.Undo(m_doc, settings);
 
@@ -2020,11 +2024,13 @@ namespace winrt::midisequencer::implementation
             auto finished = TryFinishClipEditorEdits();
             if (!finished.IsDone()) { return finished; }
             FlushGeneratorText();
+            SettleSettingsStatePages();
             auto const recorded = RecordMixerEdit();
 
             auto const remembered = m_selection.Remember(m_document.Id(), m_doc);
 
             seq::SettingsJournalTarget* settings = m_appearanceSettings.get();
+            if (m_pageSettings) { settings = m_pageSettings.get(); }
             if (m_shellSettingsJournal) { settings = m_shellSettingsJournal.get(); }
             auto const step = m_document.Journal.Redo(m_doc, settings);
 

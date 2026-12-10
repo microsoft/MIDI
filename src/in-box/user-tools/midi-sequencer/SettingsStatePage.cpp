@@ -130,6 +130,19 @@ namespace midisequencer
         page->Rebuild();
     }
 
+    void SettingsStatePage::Settle() noexcept
+    {
+        try
+        {
+            // What can't be kept stays on the controls, which are still on the page.
+            if (auto const built = m_built)
+            {
+                built->Settle();
+            }
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to keep what a Settings page was showing.")
+    }
+
     void SettingsStatePage::Saved() noexcept
     {
         try

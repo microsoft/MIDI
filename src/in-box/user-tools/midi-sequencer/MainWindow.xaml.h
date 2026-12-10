@@ -19,6 +19,7 @@
 #include "AppSettings.h"
 #include "AppearanceSettings.h"
 #include "ShellSettingsJournal.h"
+#include "PageSettingsJournal.h"
 #include "SequencerSettingsCatalog.h"
 #include "SequencerSettingsPages.h"
 #include "ArrangeLayout.h"
@@ -449,6 +450,12 @@ namespace winrt::midisequencer::implementation
         std::shared_ptr<settingskit::ui::CustomTab> MakeSettingsStatePage(_Inout_ settingskit::ui::SettingsPage& page);
         // What those pages show may have changed: the devices, the sequence or the colors.
         void CheckSettingsStatePages() noexcept;
+        // Keeps what those pages hold and haven't kept yet, before Undo or Redo.
+        void SettleSettingsStatePages() noexcept;
+        // Their choices, as steps Edit > Undo can take back (MainWindowPageSettings.cpp).
+        void InitializePageSettings();
+        // Keeps one of their choices, and says so when it can't.
+        bool ChangePageSetting(_In_ std::wstring_view key, _In_ std::wstring_view value) noexcept;
         std::shared_ptr<seq::EditCommandContext const> CaptureEditing() const;
         seq::CommandContext CaptureEditCommandContext(_In_ seq::CommandContext context) const;
         winrt::fire_and_forget PrepareClipboardCommandContextAsync(_In_ seq::CommandContext context, _In_ std::function<void(seq::CommandContext)> complete);
@@ -1726,6 +1733,9 @@ namespace winrt::midisequencer::implementation
         // ones the window's code has always used for those parts, so they're kept as references.
         seq::AppDocument m_document{};
         std::shared_ptr<seq::AppearanceSettingsAdapter> m_appearanceSettings{};
+        // Studio setup and Clock and sync's choices. Passes other settings to the adapter above,
+        // and the shell's appearance journal below passes it everything else.
+        std::unique_ptr<seq::PageSettingsJournal> m_pageSettings{};
         std::unique_ptr<seq::ShellSettingsJournal> m_shellSettingsJournal{};
         settingskit::Catalog m_settingsCatalog{};
         settingskit::Store m_settingsStore{ m_settingsCatalog };

@@ -63,6 +63,10 @@ namespace midisequencer
         // when it's shown again.
         void CheckLater() noexcept;
 
+        // Keeps what's been chosen or typed and not kept yet, without drawing the page again:
+        // before Undo or Redo, so what they take back is the newest change.
+        void Settle() noexcept;
+
     private:
         void Check();
         void Saved() noexcept;
