@@ -8,7 +8,7 @@
 // Tests for drag geometry, fitting windows onto monitors, layout files, and the layout store.
 
 #include "pch.h"
-#include "../../../screen-color/ScreenPickGesture.h"
+#include "../../../screen-color/ScreenPick.h"
 
 #include "DockLayout.h"
 #include "Geometry.h"
@@ -300,6 +300,25 @@ public:
         VERIFY_IS_TRUE(*back->FindNode(back->Find(L"assets")->group)->ActivePane() == L"assets");
         VERIFY_ARE_EQUAL(size_t{ 1 }, back->outside.size());
         VERIFY_IS_TRUE(back->outside[0] == layout.outside[0]);
+    }
+
+    TEST_METHOD(ScreenColorUsesTheClickedPixelLeftAndAboveThePrimaryMonitor)
+    {
+        wil::unique_hdc dc{ CreateCompatibleDC(nullptr) };
+        VERIFY_IS_TRUE(static_cast<bool>(dc));
+        BITMAPINFO info{};
+        info.bmiHeader = { sizeof(BITMAPINFOHEADER), 2, -1, 1, 32, BI_RGB };
+        void* bits{};
+        wil::unique_hbitmap bitmap{ CreateDIBSection(dc.get(), &info, DIB_RGB_COLORS, &bits, nullptr, 0) };
+        VERIFY_IS_TRUE(static_cast<bool>(bitmap));
+        auto previous = SelectObject(dc.get(), bitmap.get());
+        auto deselect = wil::scope_exit([&] { SelectObject(dc.get(), previous); });
+        auto pixels = static_cast<uint32_t*>(bits);
+        pixels[0] = 0x00123456;
+        pixels[1] = 0x00F3C280;
+        VERIFY_IS_TRUE(SetViewportOrgEx(dc.get(), 1600, 900, nullptr) != FALSE);
+        VERIFY_IS_TRUE(screencolor::detail::ReadPixel(dc.get(), static_cast<DWORD>(MAKELONG(-1599, -900))) == 0xFFF3C280u);
+        VERIFY_IS_FALSE(screencolor::detail::ReadPixel(dc.get(), static_cast<DWORD>(MAKELONG(-1601, -900))).has_value());
     }
 
     TEST_METHOD(ScreenColorSelectionRequiresAnUncanceledClick)

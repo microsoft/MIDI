@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "ScreenPickGesture.h"
+#include "ScreenPick.h"
 #include <commctrl.h>
 #include <dwmapi.h>
 #include <functional>
@@ -18,7 +18,6 @@
 
 #pragma comment(lib, "comctl32.lib")
 #pragma comment(lib, "dwmapi.lib")
-#pragma comment(lib, "gdi32.lib")
 
 namespace screencolor
 {
@@ -80,10 +79,8 @@ namespace screencolor
             winrt::hstring m_error;
             std::function<void(uint32_t)> m_picked;
 
-            void Select()
+            void Select(_In_ DWORD messagePosition)
             {
-                POINT point{};
-                THROW_IF_WIN32_BOOL_FALSE(GetPhysicalCursorPos(&point));
                 // Remove the input surface before reading. Wait for the desktop compositor so
                 // neither its tint nor the crosshair becomes part of the selected color.
                 Cancel();
@@ -91,10 +88,10 @@ namespace screencolor
                 auto dc = GetDC(nullptr);
                 THROW_HR_IF(E_FAIL, !dc);
                 auto release = wil::scope_exit([dc] { ReleaseDC(nullptr, dc); });
-                auto pixel = GetPixel(dc, point.x, point.y);
-                THROW_HR_IF(E_FAIL, pixel == CLR_INVALID);
-                m_picked(0xFF000000u | (uint32_t{ GetRValue(pixel) } << 16) |
-                    (uint32_t{ GetGValue(pixel) } << 8) | GetBValue(pixel));
+                auto argb = ReadPixel(dc, messagePosition);
+                THROW_HR_IF(E_FAIL, !argb);
+                release.reset();
+                m_picked(*argb);
             }
 
             static LRESULT CALLBACK Proc(_In_ HWND window, _In_ UINT msg, _In_ WPARAM wp, _In_ LPARAM lp,
@@ -123,7 +120,7 @@ namespace screencolor
                         return 0;
                     case WM_LBUTTONUP:
                         if (!self->m_gesture.Release()) { return 0; }
-                        try { self->Select(); }
+                        try { self->Select(GetMessagePos()); }
                         catch (...) { LOG_CAUGHT_EXCEPTION(); self->Cancel(); self->ReportFailure(); }
                         return 0;
                     case WM_ACTIVATEAPP:
