@@ -11,6 +11,28 @@
 
 namespace winrt::midisequencer::implementation
 {
+    namespace
+    {
+        // True when the key could start, or finish, a shortcut of a command the app didn't register
+        // itself: a docking command, which acts on the last pane that had focus.
+        bool CouldRunDockingCommand(_In_ commandkit::CommandRegistry const& registry, _In_ commandkit::KeyChord chord)
+        {
+            // While a two-key shortcut waits, the key can only finish one, so only second keys count.
+            bool const waiting = !registry.PendingText().empty();
+            for (auto const info : registry.Commands())
+            {
+                auto const mapped = seq::FindCommand(info->id);
+                if (mapped && mapped->Operation != seq::ApplicationCommand::None) { continue; }
+                for (auto const& shortcut : registry.Effective(info->id))
+                {
+                    auto const& keys = shortcut.chords;
+                    if (waiting ? keys.size() == 2 && keys[1] == chord : !keys.empty() && keys[0] == chord) { return true; }
+                }
+            }
+            return false;
+        }
+    }
+
     _Use_decl_annotations_
     void MainWindow::ConfigureShellInput(docking::ui::DockOptions& options)
     {
@@ -24,6 +46,8 @@ namespace winrt::midisequencer::implementation
                 {
                     return docking::ShortcutRoute::FocusedControl;
                 }
+                // Taken here, so a key a command routes while it runs isn't treated as the status bar's.
+                bool const statusBar = std::exchange(window->m_routingStatusBarKey, false);
                 if (!event.down) { return docking::ShortcutRoute::Registry; }
                 auto const root = window->ShellWindowRoot(event.window);
                 THROW_HR_IF(RO_E_CLOSED, !root);
@@ -47,6 +71,14 @@ namespace winrt::midisequencer::implementation
                 case seq::KeyRoute::FocusedPart:
                     return docking::ShortcutRoute::FocusedControl;
                 case seq::KeyRoute::Shortcut:
+                    // The status bar isn't in a pane, but a docking command run from there would act on
+                    // the last pane that had focus. Only the app's own commands run from the status
+                    // bar, and they read where focus really is.
+                    if (statusBar && CouldRunDockingCommand(window->m_commandRegistry, commandkit::KeyChord{ event.key, event.modifiers }))
+                    {
+                        window->m_commandRegistry.CancelPending();
+                        return docking::ShortcutRoute::FocusedControl;
+                    }
                     return docking::ShortcutRoute::Registry;
                 }
             }
@@ -105,7 +137,7 @@ namespace winrt::midisequencer::implementation
         // the router as the host does; they follow the same RouteKey rules as the rest of the window.
         // Space on a status-bar button is left to the button, as it was before the shell, so it
         // clicks the button instead of running Play/Stop. Down and up are both left, so the router
-        // never sees half a key.
+        // never sees half a key. Docking shortcuts aren't run from here: see ConfigureShellInput.
         auto const forward = [weak = get_weak()](input::KeyRoutedEventArgs const& args, bool down) noexcept
         {
             try
@@ -116,7 +148,10 @@ namespace winrt::midisequencer::implementation
                     args.OriginalSource().try_as<primitives::ButtonBase>()) { return; }
                 auto const manager = window->m_dockManager;
                 auto const main = manager ? manager->Current().MainWindow() : nullptr;
-                if (main && manager->OnPreviewKey(main->id, args.Key(), down)) { args.Handled(true); }
+                if (!main) { return; }
+                window->m_routingStatusBarKey = true;
+                auto const routed = wil::scope_exit([&window]() noexcept { window->m_routingStatusBarKey = false; });
+                if (manager->OnPreviewKey(main->id, args.Key(), down)) { args.Handled(true); }
             }
             MIDIAPP_CATCH_AND_LOG(L"Unable to route a key pressed in the status bar.")
         };
