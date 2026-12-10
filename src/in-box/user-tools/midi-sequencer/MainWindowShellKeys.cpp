@@ -103,12 +103,17 @@ namespace winrt::midisequencer::implementation
         // The status bar is outside ShellContentHost, so the main host's key router never sees a key
         // pressed there, and the accelerators that covered it are about to go. Forward its keys to
         // the router as the host does; they follow the same RouteKey rules as the rest of the window.
+        // Space on a status-bar button is left to the button, as it was before the shell, so it
+        // clicks the button instead of running Play/Stop. Down and up are both left, so the router
+        // never sees half a key.
         auto const forward = [weak = get_weak()](input::KeyRoutedEventArgs const& args, bool down) noexcept
         {
             try
             {
                 auto const window = weak.get();
                 if (!window || window->m_closing || !window->m_shellInputReady || args.Handled()) { return; }
+                if (args.Key() == winrt::Windows::System::VirtualKey::Space &&
+                    args.OriginalSource().try_as<primitives::ButtonBase>()) { return; }
                 auto const manager = window->m_dockManager;
                 auto const main = manager ? manager->Current().MainWindow() : nullptr;
                 if (main && manager->OnPreviewKey(main->id, args.Key(), down)) { args.Handled(true); }
