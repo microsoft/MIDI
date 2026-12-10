@@ -433,7 +433,7 @@ namespace docking::ui
             return false;
         }
 
-        bool filled = !m_layout.Window(place->window)->filled.empty();
+        bool filled = !FilledPane(*m_layout.Window(place->window)).empty();
         return filled == on ? true : ToggleFill(pane);
     }
 

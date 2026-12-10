@@ -22,6 +22,7 @@
 #include <map>
 #include <memory>
 #include <optional>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -125,6 +126,7 @@ namespace docking
         // Groups collapsed to the window's edges, in the order they were collapsed.
         std::vector<CollapsedGroup> collapsed;
 
+        bool HasSingleFloatingTab() const noexcept;
         std::unique_ptr<DockWindow> Clone() const;
     };
 
@@ -175,6 +177,8 @@ namespace docking
         std::wstring name;
         std::vector<OutsideWindow> outside;
         std::map<PaneId, ClosedHint> closedHints;
+        // Panes for which Restore layout was chosen while alone in a floating window.
+        std::set<PaneId> showSingleTab;
 
         // ---- building
 
@@ -192,6 +196,7 @@ namespace docking
         DockWindow const* Window(_In_ WindowId id) const;
         DockWindow* MainWindow();
         DockWindow const* MainWindow() const;
+        PaneId const& FilledPane(_In_ DockWindow const& window, _In_ bool fillSingleTab) const noexcept;
 
         std::optional<PanePlace> Find(_In_ PaneId const& pane) const;
         bool Contains(_In_ PaneId const& pane) const { return Find(pane).has_value(); }
@@ -262,8 +267,8 @@ namespace docking
         bool MoveSplitter(_In_ NodeId split, _In_ size_t index, _In_ double delta, _In_ double minFraction = 0.05);
 
         // Fill doesn't apply to a collapsed pane.
-        bool Fill(_In_ PaneId const& pane);
-        bool Unfill(_In_ WindowId window);
+        bool Fill(_In_ PaneId const& pane, _In_ bool fillSingleTab = false);
+        bool Unfill(_In_ WindowId window, _In_ bool fillSingleTab = false);
 
         // Collapses a docked group to an edge of its window (not Center). A floating window's
         // last docked group can't collapse, since the window would have nothing to show.

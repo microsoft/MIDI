@@ -8,6 +8,7 @@
 // Layouts as JSON. One file holds every window, its dock tree, the showing tab in each group,
 // splitter proportions, pins, each window's monitor and place, and the outside windows.
 // Optional "closed" entries retain a closed pane's neighbor, side, and former floating host.
+// Optional "showSingleTab" lists panes that keep their tab when alone in a floating window.
 //
 // {
 //   "format": 1, "name": "Editing", "order": 3,

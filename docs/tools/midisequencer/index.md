@@ -98,6 +98,7 @@ Once a track has a sound, the second line of its header shows it after the devic
 The toolbar starts above **Arrangement**, with the clip editors below it. Each clip you open gets its own tab. Open the same clip again to return to its tab. Select **MIDI Mixer** on the toolbar to add the mixer to the bottom group. To see the mixer and an editor at the same time, move one beside the other or into its own window.
 
 - **Float a pane.** Right-click its tab and select **Float**. You can move its window to another screen.
+- **Show or hide a single tab.** A pane on its own, including Stage view, fills its floating window without changing the window size. To show its tab, open the pane menu in the title bar and select **Restore layout**. Select **Fill window** to hide the tab again. The layout remembers your choice for that pane. Adding another tab shows the tab row.
 - **Dock a pane.** Drag its tab to a docking guide, or open its tab menu and select **Dock**. Choose the window and group, then **As a tab** to share the same space or **Left**, **Right**, **Above** or **Below** to see both panes.
 - **Move it with the keyboard.** With the pane in focus, press Alt+Minus to open its menu. Select **Move with the keyboard**. Tab picks the next place, the arrow keys pick a side, and Space picks **As a tab**. Press Enter to move it or Esc to cancel.
 - **Show or hide a pane.** The **View** menu lists **Arrangement**, **MIDI Mixer**, **Event list** and **Stage view**, with a check beside each one that's open. Select one to open it or close it. The toolbar and **Arrangement** can't be closed, so selecting **Arrangement** brings it forward instead. If you close a floating window that holds either of them, they come back in the main window.
@@ -132,6 +133,8 @@ The switch at the bar's left end changes it to a plain scroll bar. Right-click t
 ### Choose a style
 
 Select **Edit**, then **Settings** (Ctrl+Comma by default). Settings opens in a floating window, so you can keep your sequence in view. Under **Appearance**, select **Style and color** and pick a style. Each one comes in light and dark, following the theme you choose there.
+
+To match a color on your screen, turn on the custom window color and select the eyedropper. Click the color on any monitor, or press Esc to keep your current color.
 
 - **Night drive** is the Sequencer's own look. It sits on the window's backdrop: solid, Mica or acrylic.
 - **Tactile** is one warm gray material, with keys and clips pressed out of it and soft shadows.

@@ -92,6 +92,7 @@ namespace winrt::midisequencer::implementation
         // The library's 520x380 default leaves a floated clip editor no room for its note canvas.
         options.floatWidth = 800;
         options.floatHeight = 560;
+        options.fillSingleFloatingTab = true;
         options.commands = &m_commandRegistry;
         options.defaultLayout = [fallback]() { return fallback; };
         options.attachHostAppearance = [weak = get_weak()](auto const& target)

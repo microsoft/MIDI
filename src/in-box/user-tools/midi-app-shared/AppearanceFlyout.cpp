@@ -7,6 +7,8 @@
 
 #include "pch.h"
 #include "AppearanceFlyout.h"
+#include "MidiAppStrings.h"
+#include "../app-components/screen-color/ScreenColorButton.h"
 #include "ChoiceList.h"
 #include "PopupBackdrop.h"
 
@@ -15,6 +17,13 @@ namespace wuxc = ::winrt::Microsoft::UI::Xaml::Controls;
 
 namespace midiapp
 {
+    _Use_decl_annotations_
+    wuxc::Button MakeWindowColorEyedropper(std::function<void(uint32_t)> picked)
+    {
+        return screencolor::MakeButton(resources::GetString(L"AppearanceScreenColor"),
+            resources::GetString(L"AppearanceScreenColorHelp"), resources::GetString(L"AppearanceScreenColorFailed"), std::move(picked));
+    }
+
     namespace
     {
         wuxc::ComboBox MakePicker(winrt::hstring const& header, std::vector<winrt::hstring> const& items, int32_t selected)
@@ -64,6 +73,7 @@ namespace midiapp
         {
             wuxc::CheckBox CheckBox{ nullptr };
             wuxc::ColorPicker Picker{ nullptr };
+            wuxc::Button Dropper{ nullptr };
         };
 
         ColorSection MakeColorSection(
@@ -119,6 +129,7 @@ namespace midiapp
                     wuxc::StackPanel page{};
                     page.Spacing(16.0);
                     page.Children().Append(section.CheckBox);
+                    if (section.Dropper) { page.Children().Append(section.Dropper); }
                     page.Children().Append(section.Picker);
                     page.Visibility(pages.empty() ? wux::Visibility::Visible : wux::Visibility::Collapsed);
 
@@ -236,7 +247,7 @@ namespace midiapp
                 { strings.BackdropSolid, strings.BackdropMica, strings.BackdropAcrylic },
                 static_cast<int32_t>(settings.Backdrop()));
 
-            auto const windowColor = MakeColorSection(
+            auto windowColor = MakeColorSection(
                 strings.CustomColorCheckBox,
                 strings.ColorPickerName,
                 settings.UseCustomBackgroundColor(),
@@ -244,6 +255,12 @@ namespace midiapp
 
             auto const customColor = windowColor.CheckBox;
             auto const picker = windowColor.Picker;
+            auto const dropper = MakeWindowColorEyedropper([weak = winrt::make_weak(picker)](uint32_t argb)
+            {
+                if (auto target = weak.get(); target && target.IsLoaded() && target.IsEnabled()) { target.Color(ColorFromArgb(argb)); }
+            });
+            dropper.IsEnabled(picker.IsEnabled());
+            windowColor.Dropper = dropper;
 
             themeBox.SelectionChanged([settingsPtr, onChanged](auto const& sender, auto&&)
                 {
@@ -267,13 +284,14 @@ namespace midiapp
                     }
                 });
 
-            auto const onCustomColorChanged = [settingsPtr, picker, customColor, onChanged](auto&&, auto&&)
+            auto const onCustomColorChanged = [settingsPtr, picker, dropper, onChanged](auto const& sender, auto&&)
                 {
-                    auto const checked = customColor.IsChecked();
+                    auto const checked = sender.template as<wuxc::CheckBox>().IsChecked();
                     auto const isOn = checked != nullptr && checked.Value();
 
                     settingsPtr->UseCustomBackgroundColor(isOn);
                     picker.IsEnabled(isOn);
+                    dropper.IsEnabled(isOn);
                     onChanged();
                 };
 
@@ -292,6 +310,7 @@ namespace midiapp
             if (colorTabs.Colors.empty())
             {
                 panel.Children().Append(customColor);
+                panel.Children().Append(dropper);
                 panel.Children().Append(picker);
             }
             else

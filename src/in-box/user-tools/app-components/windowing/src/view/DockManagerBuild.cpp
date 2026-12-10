@@ -468,13 +468,13 @@ namespace docking::ui
                 center.Children().Append(empty);
             }
         }
-        else if (!window->filled.empty() && m_layout.Find(window->filled))
+        else if (auto const& filled = FilledPane(*window); !filled.empty() && m_layout.Find(filled))
         {
-            if (auto place = m_layout.Find(window->filled))
+            if (auto place = m_layout.Find(filled))
             {
                 // One group fills the window. When it has a single tab, the tab row is redundant, so
                 // it's hidden and the pane's menu moves to the title bar; with more tabs the row stays,
-                // so every tab can still be reached. Nothing can be dropped in until the others are back.
+                // so every tab can still be reached.
                 auto group = m_layout.FindNode(place->group);
                 center.Children().Append(buildGroup(*group));
 
@@ -483,7 +483,7 @@ namespace docking::ui
                     auto& view = *host.groups[place->group];
                     view.header.Visibility(xaml::Visibility::Collapsed);
                     view.root.RowDefinitions().GetAt(0).Height(xaml::GridLengthHelper::FromPixels(0));
-                    host.SetFilledPane(window->filled, PaneTitle(window->filled));
+                    host.SetFilledPane(filled, PaneTitle(filled));
                 }
             }
         }
