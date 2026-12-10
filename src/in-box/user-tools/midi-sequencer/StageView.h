@@ -88,4 +88,20 @@ namespace midisequencer
     // one before; Up and Down go a row, and stop at the edge rather than wrap. Down from a row
     // above a short last row goes to the last pad.
     size_t StagePadAfterMove(_In_ size_t current, _In_ size_t count, _In_ size_t columns, _In_ StageMove move) noexcept;
+
+    // The same, past the pads that are off (usable is false, or missing): Left, Right, Up and Down
+    // carry on the same way to the next pad that's on, First and Last find the first or last pad
+    // that's on, and with none that way the focus stays where it is.
+    size_t StagePadAfterMove(
+        _In_ size_t current,
+        _In_ size_t count,
+        _In_ size_t columns,
+        _In_ StageMove move,
+        _In_ std::vector<bool> const& usable) noexcept;
+
+    // Which scenes have something to launch, one per scene: a clip in any track's slot, a Then, or
+    // a performance state to recall. Launching any other scene would only stop every track, so the
+    // stage view turns its pad off until one of those is added. A slot naming a clip that's gone,
+    // and a state that's gone, don't count.
+    std::vector<bool> ScenesWithSomethingToLaunch(_In_ Sequence const& sequence);
 }

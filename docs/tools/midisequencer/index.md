@@ -706,6 +706,7 @@ With the stage view in focus, F11 switches its window to full screen. If it's do
 
 - **Scene pads.** Each scene is a big pad. Tap or click one to launch the scene, just like its name at the top of the launcher. It starts when **Launch** says, such as at the next bar. The pads grow and shrink to fit the window. When there are too many to fit, they scroll.
 - **What each pad says.** **Playing** is the scene you hear. **Starting** is a scene you launched that's waiting for its start. **Next** is where the playing scene's **Then** goes. While stopped, **Ready** is the scene Play carries on with. The words are on the pad, so you don't have to tell colors apart.
+- **Empty scenes.** A pad whose scene has nothing to launch is dimmed, says **Empty**, and can't be selected. The arrow keys skip it. It turns on as soon as the scene has a clip in one of its slots, a **Then**, or a performance state to recall.
 - **The scene playing** is in large type at the top, such as **Verse**, with what comes next under it, such as **then Chorus in 3 bars**, and a bar that fills up as it gets closer. See [Let a scene start the next one](#let-a-scene-start-the-next-one).
 - **The chord from the keyboard** shows at the right while you hold one. See [Chords from the keyboard](#chords-from-the-keyboard).
 - **The setlist**, when one is open, is at the top right: the song's place, its name, what comes next, and big **Previous** and **Next** buttons. See [Play a setlist](#play-a-setlist).

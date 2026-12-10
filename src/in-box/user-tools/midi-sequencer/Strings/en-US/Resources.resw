@@ -9738,6 +9738,13 @@ Other events it plays: {2}</value>
   <data name="StagePadNext" xml:space="preserve">
     <value>Next</value>
   </data>
+  <data name="StagePadEmpty" xml:space="preserve">
+    <value>Empty</value>
+    <comment>Shown on a Stage view scene pad that's turned off because its scene has nothing to launch.</comment>
+  </data>
+  <data name="StagePadEmptyHelp" xml:space="preserve">
+    <value>This scene has nothing to launch yet. Put a clip in one of its slots, or give it a Then or a performance state, and the pad turns on.</value>
+  </data>
   <data name="StageChordCaption" xml:space="preserve">
     <value>Chord from the keyboard</value>
   </data>
