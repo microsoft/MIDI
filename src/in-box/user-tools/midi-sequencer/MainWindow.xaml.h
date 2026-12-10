@@ -542,6 +542,16 @@ namespace winrt::midisequencer::implementation
 
         // ---- the arrangement (MainWindowArrange.cpp) ----
         void CreateCanvases();
+
+        // The arrangement's Win2D canvases. Each is made with all its handlers, so it can be made
+        // again when it stops drawing (ThemeCanvas.h).
+        enum class ArrangeCanvas { Ruler, PinnedLanes, ScrollLanes, PinnedLauncher, ScrollLauncher };
+        canvasXaml::CanvasControl MakeArrangeCanvas(_In_ ArrangeCanvas kind);
+        canvasXaml::CanvasControl& ArrangeCanvasSlot(_In_ ArrangeCanvas kind) noexcept;
+        void HookArrangeCanvasKeyboard(_In_ canvasXaml::CanvasControl const& canvas, _In_ bool launcher);
+        void HookLauncherDrag(_In_ canvasXaml::CanvasControl const& launcher, _In_ bool pinned);
+        void HookTimelinePinch(_In_ canvasXaml::CanvasControl const& canvas);
+
         void RebuildLayout() noexcept;
         void RebuildHeaders() noexcept;
         void RebuildSceneHeaders() noexcept;

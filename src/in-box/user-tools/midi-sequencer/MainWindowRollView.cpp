@@ -44,6 +44,76 @@ namespace winrt::midisequencer::implementation
         }
     }
 
+    _Use_decl_annotations_
+    void ClipEditorController::WireRollViewCanvas(canvasXaml::CanvasControl const& editorCanvas)
+    {
+        auto weak = WeakEditor();
+
+        // The bars follow what was drawn, once the drawing has its size.
+        editorCanvas.Draw([weak](auto&&, auto&&)
+        {
+            auto strong = weak.get();
+
+            if (!strong || strong->m_rollBarsQueued)
+            {
+                return;
+            }
+
+            try
+            {
+                strong->m_rollBarsQueued = strong->EditorQueue().TryEnqueue([weak]()
+                {
+                    if (auto again = weak.get())
+                    {
+                        again->m_rollBarsQueued = false;
+                        again->UpdateRollViewBars();
+                    }
+                });
+            }
+            catch (...)
+            {
+                strong->m_rollBarsQueued = false;
+            }
+        });
+
+        // A pinch on a touch screen zooms about the pinch. A touchpad's comes as Ctrl and the
+        // wheel, which OnRollViewWheel takes.
+        editorCanvas.ManipulationMode(input::ManipulationModes::Scale);
+        editorCanvas.ManipulationDelta([weak](auto&&, input::ManipulationDeltaRoutedEventArgs const& args)
+        {
+            auto strong = weak.get();
+
+            if (!strong)
+            {
+                return;
+            }
+
+            try
+            {
+                auto const scale = static_cast<double>(args.Delta().Scale);
+
+                if (!strong->EditorShowsPattern() && strong->m_roll.HasClip() && scale > 0.0 && std::abs(scale - 1.0) > 1.0e-4)
+                {
+                    auto position = args.Position();
+                    xaml::UIElement const canvas = strong->m_editorCanvas;
+
+                    if (auto const container = args.Container(); container != nullptr && container != canvas)
+                    {
+                        position = container.TransformToVisual(canvas).TransformPoint(position);
+                    }
+
+                    auto const span = seq::ZoomRollAbout(strong->m_roll.Span(), scale, static_cast<double>(position.X) - seq::PianoRoll::KeysWidth,
+                        strong->m_roll.ClipLength(), strong->m_roll.NotesWidth());
+                    strong->m_roll.SetSpan(span, static_cast<float>(strong->m_editorCanvas.ActualWidth()), strong->NotesEditorRollHeight());
+                    strong->InvalidateEditor();
+                }
+
+                args.Handled(true);
+            }
+            MIDIAPP_CATCH_AND_LOG(L"Unable to zoom the clip editor.")
+        });
+    }
+
     void ClipEditorController::SetUpRollView()
     {
         auto weak = WeakEditor();
@@ -128,70 +198,6 @@ namespace winrt::midisequencer::implementation
                 strong->m_editorCanvas.Invalidate();
             }
             MIDIAPP_CATCH_AND_LOG(L"Unable to scroll the clip editor down.")
-        });
-
-        // The bars follow what was drawn, once the drawing has its size.
-        m_editorCanvas.Draw([weak](auto&&, auto&&)
-        {
-            auto strong = weak.get();
-
-            if (!strong || strong->m_rollBarsQueued)
-            {
-                return;
-            }
-
-            try
-            {
-                strong->m_rollBarsQueued = strong->EditorQueue().TryEnqueue([weak]()
-                {
-                    if (auto again = weak.get())
-                    {
-                        again->m_rollBarsQueued = false;
-                        again->UpdateRollViewBars();
-                    }
-                });
-            }
-            catch (...)
-            {
-                strong->m_rollBarsQueued = false;
-            }
-        });
-
-        // A pinch on a touch screen zooms about the pinch. A touchpad's comes as Ctrl and the
-        // wheel, which OnRollViewWheel takes.
-        m_editorCanvas.ManipulationMode(input::ManipulationModes::Scale);
-        m_editorCanvas.ManipulationDelta([weak](auto&&, input::ManipulationDeltaRoutedEventArgs const& args)
-        {
-            auto strong = weak.get();
-
-            if (!strong)
-            {
-                return;
-            }
-
-            try
-            {
-                auto const scale = static_cast<double>(args.Delta().Scale);
-
-                if (!strong->EditorShowsPattern() && strong->m_roll.HasClip() && scale > 0.0 && std::abs(scale - 1.0) > 1.0e-4)
-                {
-                    auto position = args.Position();
-                    xaml::UIElement const canvas = strong->m_editorCanvas;
-
-                    if (auto const container = args.Container(); container != nullptr && container != canvas)
-                    {
-                        position = container.TransformToVisual(canvas).TransformPoint(position);
-                    }
-
-                    auto const span = seq::ZoomRollAbout(strong->m_roll.Span(), scale, static_cast<double>(position.X) - seq::PianoRoll::KeysWidth,
-                        strong->m_roll.ClipLength(), strong->m_roll.NotesWidth());
-                    strong->m_roll.SetSpan(span, static_cast<float>(strong->m_editorCanvas.ActualWidth()), strong->NotesEditorRollHeight());
-                    strong->InvalidateEditor();
-                }
-
-                args.Handled(true);
-            }
-            MIDIAPP_CATCH_AND_LOG(L"Unable to zoom the clip editor.")
         });
 
         // The zoom and row controls, at the right end of the notes toolbar.

@@ -170,34 +170,41 @@ namespace winrt::midisequencer::implementation
             // reaches into the panel's padding so shadows aren't cut off at the edges.
             m_transportPlates.Attach(TransportBar(), 0);
             UseAutoHeightPlateSurface(TransportBar(), m_transportPlates, 3, xaml::Thickness{ -12, -6, -12, -6 });
-            m_transportPlateDraw = m_transportPlates.Surface().as<canvasXaml::CanvasControl>().Draw(
-                winrt::auto_revoke, [weak = get_weak()](canvasXaml::CanvasControl const& sender,
-                    canvasXaml::CanvasDrawEventArgs const& args) noexcept
+            auto const traceTransportPlates = [weak = get_weak()](xaml::FrameworkElement const& surface)
             {
-                try
+                auto const self = weak.get();
+                if (!self) { return; }
+                self->m_transportPlateDraw = surface.as<canvasXaml::CanvasControl>().Draw(
+                    winrt::auto_revoke, [weak](canvasXaml::CanvasControl const& sender,
+                        canvasXaml::CanvasDrawEventArgs const& args) noexcept
                 {
-                    auto const window = weak.get();
-                    if (!window || window->m_closing || !window->m_traceToolbarPlateFrame || !sender.XamlRoot()) { return; }
-                    auto const play = window->PlayButton();
-                    if (!play.IsLoaded() || play.XamlRoot() != sender.XamlRoot() ||
-                        play.ActualWidth() <= 0 || play.ActualHeight() <= 0) { return; }
-                    auto const box = play.TransformToVisual(sender).TransformBounds(
-                        foundation::Rect{ 0, 0, static_cast<float>(play.ActualWidth()), static_cast<float>(play.ActualHeight()) });
-                    auto const transform = args.DrawingSession().Transform();
-                    auto const size = sender.Size();
-                    auto const details = std::format(
-                        L"draw canvas={}x{} dpi={} scale={} play={},{},{}x{} transform={},{},{},{},{},{}",
-                        size.Width, size.Height, sender.Dpi(), sender.XamlRoot().RasterizationScale(),
-                        box.X, box.Y, box.Width, box.Height,
-                        transform.m11, transform.m12, transform.m21, transform.m22, transform.m31, transform.m32);
-                    seq::TraceOperation(L"toolbar.plates", details.c_str());
-                    window->m_traceToolbarPlateFrame = false;
-                }
-                catch (...)
-                {
-                    seq::TraceOperationFailure(L"toolbar.plates", L"drawGeometry", LOG_CAUGHT_EXCEPTION());
-                }
-            });
+                    try
+                    {
+                        auto const window = weak.get();
+                        if (!window || window->m_closing || !window->m_traceToolbarPlateFrame || !sender.XamlRoot()) { return; }
+                        auto const play = window->PlayButton();
+                        if (!play.IsLoaded() || play.XamlRoot() != sender.XamlRoot() ||
+                            play.ActualWidth() <= 0 || play.ActualHeight() <= 0) { return; }
+                        auto const box = play.TransformToVisual(sender).TransformBounds(
+                            foundation::Rect{ 0, 0, static_cast<float>(play.ActualWidth()), static_cast<float>(play.ActualHeight()) });
+                        auto const transform = args.DrawingSession().Transform();
+                        auto const size = sender.Size();
+                        auto const details = std::format(
+                            L"draw canvas={}x{} dpi={} scale={} play={},{},{}x{} transform={},{},{},{},{},{}",
+                            size.Width, size.Height, sender.Dpi(), sender.XamlRoot().RasterizationScale(),
+                            box.X, box.Y, box.Width, box.Height,
+                            transform.m11, transform.m12, transform.m21, transform.m22, transform.m31, transform.m32);
+                        seq::TraceOperation(L"toolbar.plates", details.c_str());
+                        window->m_traceToolbarPlateFrame = false;
+                    }
+                    catch (...)
+                    {
+                        seq::TraceOperationFailure(L"toolbar.plates", L"drawGeometry", LOG_CAUGHT_EXCEPTION());
+                    }
+                });
+            };
+            traceTransportPlates(m_transportPlates.Surface());
+            m_transportPlates.OnSurfaceReplaced(traceTransportPlates);
 
             m_toolbarPlates.Attach(ArrangeToolbar(), 0);
             SpanAll(m_toolbarPlates.Surface(), 4, xaml::Thickness{ -10, 0, -8, 0 });

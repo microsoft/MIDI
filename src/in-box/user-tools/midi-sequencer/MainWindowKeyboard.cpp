@@ -63,86 +63,85 @@ namespace winrt::midisequencer::implementation
 
     void MainWindow::HookArrangeKeyboard()
     {
+        m_editorCanvas.UseSystemFocusVisuals(true);
+    }
+
+    _Use_decl_annotations_
+    void MainWindow::HookArrangeCanvasKeyboard(canvasXaml::CanvasControl const& canvas, bool launcher)
+    {
         auto weak = get_weak();
 
-        for (auto const launcher : { false, true })
+        canvas.IsTabStop(true);
+
+        // The system's focus outline is hidden under the timeline's overlays, so both draw
+        // their own (DrawKeyboardFocus).
+        canvas.UseSystemFocusVisuals(false);
+        automation::AutomationProperties::SetHelpText(canvas, res::GetString(launcher ? L"LauncherCanvasHelp" : L"TimelineCanvasHelp"));
+
+        canvas.KeyDown([weak, launcher](auto&&, input::KeyRoutedEventArgs const& args)
         {
-            auto const canvas = launcher ? m_scrollLauncherCanvas : m_scrollLaneCanvas;
-
-            canvas.IsTabStop(true);
-
-            // The system's focus outline is hidden under the timeline's overlays, so both draw
-            // their own (DrawKeyboardFocus).
-            canvas.UseSystemFocusVisuals(false);
-            automation::AutomationProperties::SetHelpText(canvas, res::GetString(launcher ? L"LauncherCanvasHelp" : L"TimelineCanvasHelp"));
-
-            canvas.KeyDown([weak, launcher](auto&&, input::KeyRoutedEventArgs const& args)
+            if (auto strong = weak.get())
             {
-                if (auto strong = weak.get())
+                if (launcher)
                 {
-                    if (launcher)
-                    {
-                        strong->OnLauncherKeyDown(args);
-                    }
-                    else
-                    {
-                        strong->OnTimelineKeyDown(args);
-                    }
+                    strong->OnLauncherKeyDown(args);
                 }
-            });
+                else
+                {
+                    strong->OnTimelineKeyDown(args);
+                }
+            }
+        });
 
-            canvas.ContextRequested([weak, launcher](auto&&, input::ContextRequestedEventArgs const& args)
+        canvas.ContextRequested([weak, launcher](auto&&, input::ContextRequestedEventArgs const& args)
+        {
+            if (auto strong = weak.get())
             {
-                if (auto strong = weak.get())
+                // A right click opened its own menu already.
+                foundation::Point pointer{};
+
+                if (!args.TryGetPosition(nullptr, pointer))
                 {
-                    // A right click opened its own menu already.
-                    foundation::Point pointer{};
-
-                    if (!args.TryGetPosition(nullptr, pointer))
-                    {
-                        args.Handled(true);
-                        strong->ShowKeyboardMenu(launcher);
-                    }
+                    args.Handled(true);
+                    strong->ShowKeyboardMenu(launcher);
                 }
-            });
+            }
+        });
 
-            canvas.GotFocus([weak, launcher](foundation::IInspectable const& sender, auto&&)
+        canvas.GotFocus([weak, launcher](foundation::IInspectable const& sender, auto&&)
+        {
+            // Read out where the keyboard is when it arrives by Tab, not on every click.
+            auto const strong = weak.get();
+            auto const control = sender.try_as<canvasXaml::CanvasControl>();
+
+            if (control != nullptr)
             {
-                // Read out where the keyboard is when it arrives by Tab, not on every click.
-                auto const strong = weak.get();
-                auto const control = sender.try_as<canvasXaml::CanvasControl>();
+                control.Invalidate();
+            }
 
-                if (control != nullptr)
-                {
-                    control.Invalidate();
-                }
-
-                if (strong && control != nullptr && control.FocusState() == xaml::FocusState::Keyboard)
-                {
-                    strong->AnnounceKeyboardCursor(launcher);
-                }
-            });
-
-            canvas.LostFocus([](foundation::IInspectable const& sender, auto&&)
+            if (strong && control != nullptr && control.FocusState() == xaml::FocusState::Keyboard)
             {
-                if (auto const control = sender.try_as<canvasXaml::CanvasControl>())
+                strong->AnnounceKeyboardCursor(launcher);
+            }
+        });
+
+        canvas.LostFocus([](foundation::IInspectable const& sender, auto&&)
+        {
+            if (auto const control = sender.try_as<canvasXaml::CanvasControl>())
+            {
+                control.Invalidate();
+            }
+        });
+
+        // A click puts the keyboard where the mouse is, so the arrow keys go on from there.
+        canvas.AddHandler(xaml::UIElement::PointerPressedEvent(), winrt::box_value(input::PointerEventHandler(
+            [](foundation::IInspectable const& sender, input::PointerRoutedEventArgs const&)
+            {
+                if (auto const element = sender.try_as<xaml::UIElement>())
                 {
-                    control.Invalidate();
+                    element.Focus(xaml::FocusState::Pointer);
                 }
-            });
-
-            // A click puts the keyboard where the mouse is, so the arrow keys go on from there.
-            canvas.AddHandler(xaml::UIElement::PointerPressedEvent(), winrt::box_value(input::PointerEventHandler(
-                [](foundation::IInspectable const& sender, input::PointerRoutedEventArgs const&)
-                {
-                    if (auto const element = sender.try_as<xaml::UIElement>())
-                    {
-                        element.Focus(xaml::FocusState::Pointer);
-                    }
-                })), true);
-        }
-
-        m_editorCanvas.UseSystemFocusVisuals(true);
+            })), true);
     }
 
     _Use_decl_annotations_

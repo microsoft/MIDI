@@ -232,6 +232,7 @@ namespace winrt::midisequencer::implementation
                 }
                 MIDIAPP_CATCH_AND_LOG(L"Unable to draw a picture tile.")
             });
+            WatchGeneratorCanvas(drawing);
 
             controls::StackPanel face{};
             face.Spacing(3);

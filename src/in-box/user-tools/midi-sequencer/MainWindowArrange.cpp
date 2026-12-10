@@ -251,88 +251,21 @@ namespace winrt::midisequencer::implementation
             return canvas;
         };
 
-        m_rulerCanvas = make(RulerHost(), false);
-        m_pinnedLaneCanvas = make(PinnedLaneHost(), false);
-        m_scrollLaneCanvas = make(ScrollLaneHost(), true);
-        m_pinnedLauncherCanvas = make(PinnedLauncherHost(), false);
-        m_scrollLauncherCanvas = make(ScrollLauncherHost(), false);
+        m_rulerCanvas = MakeArrangeCanvas(ArrangeCanvas::Ruler);
+        RulerHost().Children().Append(m_rulerCanvas);
+        m_pinnedLaneCanvas = MakeArrangeCanvas(ArrangeCanvas::PinnedLanes);
+        PinnedLaneHost().Children().Append(m_pinnedLaneCanvas);
+        m_scrollLaneCanvas = MakeArrangeCanvas(ArrangeCanvas::ScrollLanes);
+        ScrollLaneHost().Children().InsertAt(0, m_scrollLaneCanvas);
+        m_pinnedLauncherCanvas = MakeArrangeCanvas(ArrangeCanvas::PinnedLauncher);
+        PinnedLauncherHost().Children().Append(m_pinnedLauncherCanvas);
+        m_scrollLauncherCanvas = MakeArrangeCanvas(ArrangeCanvas::ScrollLauncher);
+        ScrollLauncherHost().Children().Append(m_scrollLauncherCanvas);
         m_editorCanvas = make(EditorCanvasHost(), false);
         m_editorCanvas.IsTabStop(true);
         automation::AutomationProperties::SetName(m_editorCanvas, res::GetString(L"EditorCanvasName"));
-        automation::AutomationProperties::SetName(m_scrollLaneCanvas, res::GetString(L"TimelineCanvasName"));
-        automation::AutomationProperties::SetName(m_scrollLauncherCanvas, res::GetString(L"LauncherCanvasName"));
 
         auto weak = get_weak();
-
-        m_rulerCanvas.Draw([weak](canvasXaml::CanvasControl const& sender, canvasXaml::CanvasDrawEventArgs const& args)
-        {
-            if (auto strong = weak.get())
-            {
-                try
-                {
-                    auto context = strong->DrawContext();
-                    context.Creator = sender;
-                    strong->m_steadyRuler.Draw(sender, args, [&](canvas::CanvasDrawingSession const& ds)
-                    {
-                        strong->m_renderer.DrawRuler(ds, static_cast<float>(sender.ActualWidth()), static_cast<float>(sender.ActualHeight()), context);
-                    });
-                }
-                MIDIAPP_CATCH_AND_LOG(L"Unable to draw the ruler.")
-            }
-        });
-
-        auto const drawLanes = [weak](bool pinned)
-        {
-            return [weak, pinned](canvasXaml::CanvasControl const& sender, canvasXaml::CanvasDrawEventArgs const& args)
-            {
-                if (auto strong = weak.get())
-                {
-                    try
-                    {
-                        auto const& rows = pinned ? strong->m_layout.Pinned : strong->m_layout.Scrolling;
-                        auto context = strong->DrawContext();
-                        context.Creator = sender;
-                        strong->m_steadyLanes[pinned ? 0 : 1].Draw(sender, args, [&](canvas::CanvasDrawingSession const& ds)
-                        {
-                            strong->m_renderer.DrawLanes(ds, static_cast<float>(sender.ActualWidth()), static_cast<float>(sender.ActualHeight()),
-                                rows, pinned ? 0.0 : strong->m_scrollY, !pinned, context);
-                            strong->DrawClipBox(ds, pinned);
-                            strong->DrawKeyboardFocus(ds, sender);
-                        });
-                    }
-                    MIDIAPP_CATCH_AND_LOG(L"Unable to draw the timeline.")
-                }
-            };
-        };
-
-        m_pinnedLaneCanvas.Draw(drawLanes(true));
-        m_scrollLaneCanvas.Draw(drawLanes(false));
-
-        auto const drawLauncher = [weak](bool pinned)
-        {
-            return [weak, pinned](canvasXaml::CanvasControl const& sender, canvasXaml::CanvasDrawEventArgs const& args)
-            {
-                if (auto strong = weak.get())
-                {
-                    try
-                    {
-                        auto const& rows = pinned ? strong->m_layout.Pinned : strong->m_layout.Scrolling;
-                        auto context = strong->DrawContext();
-                        context.Creator = sender;
-                        strong->m_steadyLaunchers[pinned ? 0 : 1].Draw(sender, args, [&](canvas::CanvasDrawingSession const& ds)
-                        {
-                            strong->m_renderer.DrawLauncher(ds, static_cast<float>(sender.ActualWidth()), static_cast<float>(sender.ActualHeight()),
-                                rows, pinned ? 0.0 : strong->m_scrollY, !pinned, context);
-                            strong->DrawKeyboardFocus(ds, sender);
-                        });
-                    }
-                    MIDIAPP_CATCH_AND_LOG(L"Unable to draw the clip launcher.")
-                }
-            };
-        };
-
-        m_pinnedLauncherCanvas.Draw(drawLauncher(true));
-        m_scrollLauncherCanvas.Draw(drawLauncher(false));
 
         m_editorCanvas.Draw([weak](canvasXaml::CanvasControl const& sender, canvasXaml::CanvasDrawEventArgs const& args)
         {
@@ -354,129 +287,6 @@ namespace winrt::midisequencer::implementation
                 }
                 MIDIAPP_CATCH_AND_LOG(L"Unable to draw the clip editor.")
             }
-        });
-
-        // Lanes
-        for (auto const pinned : { true, false })
-        {
-            auto const canvas = pinned ? m_pinnedLaneCanvas : m_scrollLaneCanvas;
-
-            canvas.PointerPressed([weak, pinned](auto&&, input::PointerRoutedEventArgs const& args)
-            {
-                if (auto strong = weak.get()) { strong->OnLanePressed(pinned, args); }
-            });
-
-            canvas.PointerMoved([weak, pinned](auto&&, input::PointerRoutedEventArgs const& args)
-            {
-                if (auto strong = weak.get()) { strong->OnLaneMoved(pinned, args); }
-            });
-
-            // The razor's line goes when the mouse leaves the lanes.
-            canvas.PointerExited([weak](auto&&, auto&&)
-            {
-                if (auto strong = weak.get(); strong && strong->m_razor && !strong->m_razorTrackId.empty())
-                {
-                    strong->m_razorTrackId.clear();
-                    strong->InvalidateArrange();
-                }
-            });
-
-            canvas.PointerReleased([weak, pinned](auto&&, input::PointerRoutedEventArgs const& args)
-            {
-                if (auto strong = weak.get()) { strong->OnLaneReleased(pinned, args); }
-            });
-
-            canvas.PointerCaptureLost([weak, pinned](auto&&, input::PointerRoutedEventArgs const& args)
-            {
-                if (auto strong = weak.get()) { strong->OnLaneReleased(pinned, args); }
-            });
-
-            canvas.PointerWheelChanged([weak](auto&&, input::PointerRoutedEventArgs const& args)
-            {
-                if (auto strong = weak.get()) { strong->OnLaneWheel(args); }
-            });
-
-            canvas.DoubleTapped([weak, pinned](auto&&, input::DoubleTappedRoutedEventArgs const& args)
-            {
-                if (auto strong = weak.get()) { strong->OnLaneDoubleTapped(pinned, args); }
-            });
-
-            canvas.RightTapped([weak, pinned](auto&&, input::RightTappedRoutedEventArgs const& args)
-            {
-                if (auto strong = weak.get()) { strong->OnLaneRightTapped(pinned, args); }
-            });
-
-            auto const launcher = pinned ? m_pinnedLauncherCanvas : m_scrollLauncherCanvas;
-
-            launcher.PointerPressed([weak, pinned](auto&&, input::PointerRoutedEventArgs const& args)
-            {
-                if (auto strong = weak.get()) { strong->OnLauncherPressed(pinned, args); }
-            });
-
-            launcher.DoubleTapped([weak, pinned](auto&&, input::DoubleTappedRoutedEventArgs const& args)
-            {
-                if (auto strong = weak.get()) { strong->OnLauncherDoubleTapped(pinned, args); }
-            });
-
-            launcher.RightTapped([weak, pinned](auto&&, input::RightTappedRoutedEventArgs const& args)
-            {
-                if (auto strong = weak.get()) { strong->OnLauncherRightTapped(pinned, args); }
-            });
-
-            launcher.PointerWheelChanged([weak](auto&&, input::PointerRoutedEventArgs const& args)
-            {
-                if (auto strong = weak.get()) { strong->OnLauncherWheel(args, false); }
-            });
-        }
-
-        m_rulerCanvas.PointerPressed([weak](auto&&, input::PointerRoutedEventArgs const& args)
-        {
-            if (auto strong = weak.get()) { strong->OnRulerPressed(args); }
-        });
-
-        m_rulerCanvas.PointerMoved([weak](auto&&, input::PointerRoutedEventArgs const& args)
-        {
-            if (auto strong = weak.get()) { strong->OnRulerMoved(args); }
-        });
-
-        m_rulerCanvas.PointerReleased([weak](auto&&, input::PointerRoutedEventArgs const& args)
-        {
-            if (auto strong = weak.get()) { strong->OnRulerReleased(args); }
-        });
-
-        // Lost part way through a drag, say to Alt+Tab: what was dragged so far stays, and the drag
-        // ends, so the pointer passing over later changes nothing.
-        m_rulerCanvas.PointerCaptureLost([weak](auto&&, auto&&)
-        {
-            // A preview stops too: no note is left sounding.
-            if (auto strong = weak.get())
-            {
-                strong->StopSongPreview();
-            }
-
-            try
-            {
-                if (auto strong = weak.get(); strong && strong->m_rulerDragging)
-                {
-                    strong->m_rulerDragging = false;
-                    strong->m_loopGrab = LoopGrab::None;
-
-                    if (strong->m_playheadDragging)
-                    {
-                        strong->FinishPlayheadDrag();
-                    }
-                    else if (strong->m_rulerMoved)
-                    {
-                        strong->ApplyEngineSettings();
-                    }
-                }
-            }
-            MIDIAPP_CATCH_AND_LOG(L"Unable to end a drag on the ruler.")
-        });
-
-        m_rulerCanvas.PointerWheelChanged([weak](auto&&, input::PointerRoutedEventArgs const& args)
-        {
-            if (auto strong = weak.get()) { strong->OnLaneWheel(args); }
         });
 
         m_editorCanvas.PointerPressed([weak](auto&&, input::PointerRoutedEventArgs const& args)
@@ -575,11 +385,292 @@ namespace winrt::midisequencer::implementation
             if (auto strong = weak.get()) { strong->OnLauncherWheel(args, true); }
         });
 
-        // A wider launcher may show every scene, and a narrower one fewer.
-        m_scrollLauncherCanvas.SizeChanged([weak](auto&&, xaml::SizeChangedEventArgs const&)
+    }
+
+    _Use_decl_annotations_
+    canvasXaml::CanvasControl& MainWindow::ArrangeCanvasSlot(ArrangeCanvas kind) noexcept
+    {
+        switch (kind)
         {
-            if (auto strong = weak.get()) { strong->ScrollScenes(strong->m_sceneScrollX); }
+        case ArrangeCanvas::Ruler: return m_rulerCanvas;
+        case ArrangeCanvas::PinnedLanes: return m_pinnedLaneCanvas;
+        case ArrangeCanvas::ScrollLanes: return m_scrollLaneCanvas;
+        case ArrangeCanvas::PinnedLauncher: return m_pinnedLauncherCanvas;
+        default: return m_scrollLauncherCanvas;
+        }
+    }
+
+    // One of the arrangement's canvases, with every handler it needs. It's made again when it
+    // stops drawing while it's shown (ThemeCanvas.h), so nothing else may add handlers to it.
+    _Use_decl_annotations_
+    canvasXaml::CanvasControl MainWindow::MakeArrangeCanvas(ArrangeCanvas kind)
+    {
+        auto const weak = get_weak();
+        auto const pinned = kind == ArrangeCanvas::PinnedLanes || kind == ArrangeCanvas::PinnedLauncher;
+        auto const lanes = kind == ArrangeCanvas::PinnedLanes || kind == ArrangeCanvas::ScrollLanes;
+        auto const launcher = kind == ArrangeCanvas::PinnedLauncher || kind == ArrangeCanvas::ScrollLauncher;
+
+        canvasXaml::CanvasControl canvas{};
+        canvas.ClearColor(winrt::Microsoft::UI::Colors::Transparent());
+
+        // These are drawn again many times a second while a sequence plays; a size that isn't a
+        // whole number of DIPs and pixels makes Win2D shake them by a pixel (ThemeCanvas.h).
+        themeengine::KeepWholePixels(canvas);
+
+        if (kind == ArrangeCanvas::ScrollLanes)
+        {
+            automation::AutomationProperties::SetName(canvas, res::GetString(L"TimelineCanvasName"));
+        }
+        else if (kind == ArrangeCanvas::ScrollLauncher)
+        {
+            automation::AutomationProperties::SetName(canvas, res::GetString(L"LauncherCanvasName"));
+        }
+
+        if (lanes)
+        {
+            canvas.Draw([weak, pinned](canvasXaml::CanvasControl const& sender, canvasXaml::CanvasDrawEventArgs const& args)
+            {
+                if (auto strong = weak.get())
+                {
+                    try
+                    {
+                        auto const& rows = pinned ? strong->m_layout.Pinned : strong->m_layout.Scrolling;
+                        auto context = strong->DrawContext();
+                        context.Creator = sender;
+                        strong->m_steadyLanes[pinned ? 0 : 1].Draw(sender, args, [&](canvas::CanvasDrawingSession const& ds)
+                        {
+                            strong->m_renderer.DrawLanes(ds, static_cast<float>(sender.ActualWidth()), static_cast<float>(sender.ActualHeight()),
+                                rows, pinned ? 0.0 : strong->m_scrollY, !pinned, context);
+                            strong->DrawClipBox(ds, pinned);
+                            strong->DrawKeyboardFocus(ds, sender);
+                        });
+                    }
+                    MIDIAPP_CATCH_AND_LOG(L"Unable to draw the timeline.")
+                }
+            });
+
+            canvas.PointerPressed([weak, pinned](auto&&, input::PointerRoutedEventArgs const& args)
+            {
+                if (auto strong = weak.get()) { strong->OnLanePressed(pinned, args); }
+            });
+
+            canvas.PointerMoved([weak, pinned](auto&&, input::PointerRoutedEventArgs const& args)
+            {
+                if (auto strong = weak.get()) { strong->OnLaneMoved(pinned, args); }
+            });
+
+            // The razor's line goes when the mouse leaves the lanes.
+            canvas.PointerExited([weak](auto&&, auto&&)
+            {
+                if (auto strong = weak.get(); strong && strong->m_razor && !strong->m_razorTrackId.empty())
+                {
+                    strong->m_razorTrackId.clear();
+                    strong->InvalidateArrange();
+                }
+            });
+
+            canvas.PointerReleased([weak, pinned](auto&&, input::PointerRoutedEventArgs const& args)
+            {
+                if (auto strong = weak.get()) { strong->OnLaneReleased(pinned, args); }
+            });
+
+            canvas.PointerCaptureLost([weak, pinned](auto&&, input::PointerRoutedEventArgs const& args)
+            {
+                if (auto strong = weak.get()) { strong->OnLaneReleased(pinned, args); }
+            });
+
+            canvas.PointerWheelChanged([weak](auto&&, input::PointerRoutedEventArgs const& args)
+            {
+                if (auto strong = weak.get()) { strong->OnLaneWheel(args); }
+            });
+
+            canvas.DoubleTapped([weak, pinned](auto&&, input::DoubleTappedRoutedEventArgs const& args)
+            {
+                if (auto strong = weak.get()) { strong->OnLaneDoubleTapped(pinned, args); }
+            });
+
+            canvas.RightTapped([weak, pinned](auto&&, input::RightTappedRoutedEventArgs const& args)
+            {
+                if (auto strong = weak.get()) { strong->OnLaneRightTapped(pinned, args); }
+            });
+        }
+        else if (launcher)
+        {
+            canvas.Draw([weak, pinned](canvasXaml::CanvasControl const& sender, canvasXaml::CanvasDrawEventArgs const& args)
+            {
+                if (auto strong = weak.get())
+                {
+                    try
+                    {
+                        auto const& rows = pinned ? strong->m_layout.Pinned : strong->m_layout.Scrolling;
+                        auto context = strong->DrawContext();
+                        context.Creator = sender;
+                        strong->m_steadyLaunchers[pinned ? 0 : 1].Draw(sender, args, [&](canvas::CanvasDrawingSession const& ds)
+                        {
+                            strong->m_renderer.DrawLauncher(ds, static_cast<float>(sender.ActualWidth()), static_cast<float>(sender.ActualHeight()),
+                                rows, pinned ? 0.0 : strong->m_scrollY, !pinned, context);
+                            strong->DrawKeyboardFocus(ds, sender);
+                        });
+                    }
+                    MIDIAPP_CATCH_AND_LOG(L"Unable to draw the clip launcher.")
+                }
+            });
+
+            canvas.PointerPressed([weak, pinned](auto&&, input::PointerRoutedEventArgs const& args)
+            {
+                if (auto strong = weak.get()) { strong->OnLauncherPressed(pinned, args); }
+            });
+
+            canvas.DoubleTapped([weak, pinned](auto&&, input::DoubleTappedRoutedEventArgs const& args)
+            {
+                if (auto strong = weak.get()) { strong->OnLauncherDoubleTapped(pinned, args); }
+            });
+
+            canvas.RightTapped([weak, pinned](auto&&, input::RightTappedRoutedEventArgs const& args)
+            {
+                if (auto strong = weak.get()) { strong->OnLauncherRightTapped(pinned, args); }
+            });
+
+            canvas.PointerWheelChanged([weak](auto&&, input::PointerRoutedEventArgs const& args)
+            {
+                if (auto strong = weak.get()) { strong->OnLauncherWheel(args, false); }
+            });
+
+            HookLauncherDrag(canvas, pinned);
+        }
+        else
+        {
+            canvas.Draw([weak](canvasXaml::CanvasControl const& sender, canvasXaml::CanvasDrawEventArgs const& args)
+            {
+                if (auto strong = weak.get())
+                {
+                    try
+                    {
+                        auto context = strong->DrawContext();
+                        context.Creator = sender;
+                        strong->m_steadyRuler.Draw(sender, args, [&](canvas::CanvasDrawingSession const& ds)
+                        {
+                            strong->m_renderer.DrawRuler(ds, static_cast<float>(sender.ActualWidth()), static_cast<float>(sender.ActualHeight()), context);
+                        });
+                    }
+                    MIDIAPP_CATCH_AND_LOG(L"Unable to draw the ruler.")
+                }
+            });
+
+            canvas.PointerPressed([weak](auto&&, input::PointerRoutedEventArgs const& args)
+            {
+                if (auto strong = weak.get()) { strong->OnRulerPressed(args); }
+            });
+
+            canvas.PointerMoved([weak](auto&&, input::PointerRoutedEventArgs const& args)
+            {
+                if (auto strong = weak.get()) { strong->OnRulerMoved(args); }
+            });
+
+            canvas.PointerReleased([weak](auto&&, input::PointerRoutedEventArgs const& args)
+            {
+                if (auto strong = weak.get()) { strong->OnRulerReleased(args); }
+            });
+
+            // Lost part way through a drag, say to Alt+Tab: what was dragged so far stays, and the drag
+            // ends, so the pointer passing over later changes nothing.
+            canvas.PointerCaptureLost([weak](auto&&, auto&&)
+            {
+                // A preview stops too: no note is left sounding.
+                if (auto strong = weak.get())
+                {
+                    strong->StopSongPreview();
+                }
+
+                try
+                {
+                    if (auto strong = weak.get(); strong && strong->m_rulerDragging)
+                    {
+                        strong->m_rulerDragging = false;
+                        strong->m_loopGrab = LoopGrab::None;
+
+                        if (strong->m_playheadDragging)
+                        {
+                            strong->FinishPlayheadDrag();
+                        }
+                        else if (strong->m_rulerMoved)
+                        {
+                            strong->ApplyEngineSettings();
+                        }
+                    }
+                }
+                MIDIAPP_CATCH_AND_LOG(L"Unable to end a drag on the ruler.")
+            });
+
+            canvas.PointerWheelChanged([weak](auto&&, input::PointerRoutedEventArgs const& args)
+            {
+                if (auto strong = weak.get()) { strong->OnLaneWheel(args); }
+            });
+        }
+
+        if (kind == ArrangeCanvas::ScrollLanes || kind == ArrangeCanvas::ScrollLauncher)
+        {
+            HookArrangeCanvasKeyboard(canvas, launcher);
+        }
+
+        if (!launcher)
+        {
+            HookTimelinePinch(canvas);
+        }
+
+        // A wider launcher may show every scene, and a narrower one fewer.
+        if (kind == ArrangeCanvas::ScrollLauncher)
+        {
+            canvas.SizeChanged([weak](auto&&, xaml::SizeChangedEventArgs const&)
+            {
+                if (auto strong = weak.get()) { strong->ScrollScenes(strong->m_sceneScrollX); }
+            });
+        }
+
+        std::wstring what{ L"launcher" };
+
+        switch (kind)
+        {
+        case ArrangeCanvas::Ruler: what = L"ruler"; break;
+        case ArrangeCanvas::PinnedLanes: what = L"pinnedLanes"; break;
+        case ArrangeCanvas::ScrollLanes: what = L"lanes"; break;
+        case ArrangeCanvas::PinnedLauncher: what = L"pinnedLauncher"; break;
+        default: break;
+        }
+
+        themeengine::WatchCanvas(canvas, std::move(what), [weak, kind](canvasXaml::CanvasControl const& stale)
+        {
+            try
+            {
+                auto const strong = weak.get();
+
+                if (!strong)
+                {
+                    return;
+                }
+
+                auto& slot = strong->ArrangeCanvasSlot(kind);
+
+                if (stale != slot)
+                {
+                    return;
+                }
+
+                auto const fresh = strong->MakeArrangeCanvas(kind);
+
+                if (!themeengine::ReplaceCanvas(stale, fresh))
+                {
+                    return;
+                }
+
+                slot = fresh;
+                strong->InvalidateArrange();
+                strong->InvalidateLaunchers();
+            }
+            MIDIAPP_CATCH_AND_LOG(L"Unable to replace a timeline canvas.")
         });
+
+        return canvas;
     }
 
     void MainWindow::OnArrangeSizeChanged() noexcept

@@ -219,23 +219,6 @@ namespace winrt::midisequencer::implementation
             {
                 if (auto strong = weak.get()) { strong->OnHeaderCanvasReleased(pinned, true); }
             });
-
-            auto const launcher = pinned ? m_pinnedLauncherCanvas : m_scrollLauncherCanvas;
-
-            launcher.PointerMoved([weak, pinned](auto&&, input::PointerRoutedEventArgs const& args)
-            {
-                if (auto strong = weak.get()) { strong->OnLauncherMoved(pinned, args); }
-            });
-
-            launcher.PointerReleased([weak, pinned](auto&&, auto&&)
-            {
-                if (auto strong = weak.get()) { strong->OnLauncherReleased(pinned, false); }
-            });
-
-            launcher.PointerCaptureLost([weak, pinned](auto&&, auto&&)
-            {
-                if (auto strong = weak.get()) { strong->OnLauncherReleased(pinned, true); }
-            });
         }
 
         m_dragScrollTimer = xaml::DispatcherTimer{};
@@ -246,6 +229,28 @@ namespace winrt::midisequencer::implementation
         });
 
         SetCursor(EditorSplitter(), InputSystemCursorShape::SizeNorthSouth);
+    }
+
+    // A clip dragged from a launcher slot. The launcher canvases are made in MakeArrangeCanvas.
+    _Use_decl_annotations_
+    void MainWindow::HookLauncherDrag(canvasXaml::CanvasControl const& launcher, bool pinned)
+    {
+        auto weak = get_weak();
+
+        launcher.PointerMoved([weak, pinned](auto&&, input::PointerRoutedEventArgs const& args)
+        {
+            if (auto strong = weak.get()) { strong->OnLauncherMoved(pinned, args); }
+        });
+
+        launcher.PointerReleased([weak, pinned](auto&&, auto&&)
+        {
+            if (auto strong = weak.get()) { strong->OnLauncherReleased(pinned, false); }
+        });
+
+        launcher.PointerCaptureLost([weak, pinned](auto&&, auto&&)
+        {
+            if (auto strong = weak.get()) { strong->OnLauncherReleased(pinned, true); }
+        });
     }
 
     void MainWindow::ApplyArrangeColumns() noexcept
