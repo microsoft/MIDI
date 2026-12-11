@@ -16,6 +16,7 @@
 
 #include <coroutine>
 #include <memory>
+#include <winrt/Windows.Foundation.Collections.h>
 
 using namespace commandkit;
 using winrt::Windows::Data::Json::JsonObject;
