@@ -25,8 +25,9 @@ namespace docking::ui
         uint64_t generation{};
         ActionHintContext point{};
         foundation::IInspectable entered{ nullptr }, exited{ nullptr }, canceled{ nullptr }, changed{ nullptr };
-        foundation::IInspectable keyChanged{ nullptr }, focusChanged{ nullptr };
-        winrt::event_token unloaded{};
+        foundation::IInspectable keyChanged{ nullptr };
+        xaml::RoutedEventHandler focusChanged{ nullptr };
+        winrt::event_token unloaded{}, rootGotFocus{}, rootLostFocus{};
         int64_t visibility{};
 
         static void DropHandler(_In_ xaml::UIElement const& view, _In_ xaml::RoutedEvent const& event, _In_ foundation::IInspectable const& handler) noexcept
@@ -104,12 +105,16 @@ namespace docking::ui
                 {
                     DropHandler(root, xaml::UIElement::KeyDownEvent(), keyChanged);
                     DropHandler(root, xaml::UIElement::KeyUpEvent(), keyChanged);
-                    DropHandler(root, xaml::UIElement::GotFocusEvent(), focusChanged);
-                    DropHandler(root, xaml::UIElement::LostFocusEvent(), focusChanged);
+                    try { if (rootGotFocus) { root.GotFocus(rootGotFocus); } }
+                    catch (...) { LOG_CAUGHT_EXCEPTION(); }
+                    try { if (rootLostFocus) { root.LostFocus(rootLostFocus); } }
+                    catch (...) { LOG_CAUGHT_EXCEPTION(); }
                 }
             }
             catch (...) { LOG_CAUGHT_EXCEPTION(); }
             inputRoot = nullptr;
+            rootGotFocus = {};
+            rootLostFocus = {};
         }
 
         void ObserveRoot(_In_ xaml::UIElement const& view)
@@ -121,8 +126,8 @@ namespace docking::ui
             inputRoot = winrt::make_weak(root);
             root.AddHandler(xaml::UIElement::KeyDownEvent(), keyChanged, true);
             root.AddHandler(xaml::UIElement::KeyUpEvent(), keyChanged, true);
-            root.AddHandler(xaml::UIElement::GotFocusEvent(), focusChanged, true);
-            root.AddHandler(xaml::UIElement::LostFocusEvent(), focusChanged, true);
+            rootGotFocus = root.GotFocus(focusChanged);
+            rootLostFocus = root.LostFocus(focusChanged);
         }
 
         void Leave() noexcept
@@ -189,10 +194,10 @@ namespace docking::ui
             {
                 if (auto state = weak.lock()) { state->QueueRefresh(); }
             }));
-            focusChanged = winrt::box_value(xaml::RoutedEventHandler([weak](auto&&, auto&&)
+            focusChanged = xaml::RoutedEventHandler([weak](auto&&, auto&&)
             {
                 if (auto state = weak.lock()) { state->QueueRefresh(); }
-            }));
+            });
             view.AddHandler(xaml::UIElement::PointerEnteredEvent(), entered, true);
             view.AddHandler(xaml::UIElement::PointerMovedEvent(), entered, true);
             view.AddHandler(xaml::UIElement::PointerExitedEvent(), exited, true);
