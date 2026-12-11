@@ -8,6 +8,7 @@
 #include "pch.h"
 #include "ThemeXaml.h"
 
+#include <algorithm>
 #include <cmath>
 #include <set>
 
@@ -108,35 +109,11 @@ namespace themeengine
             return ThemeDictionary(resources, L"Default");
         }
 
-        // True when a dictionary's lookup found the value in the dictionary's own entries. Lookup
-        // also searches its merged and theme dictionaries, and WinUI's own theme resources, so a
-        // value one of those holds isn't its own.
-        bool IsOwnValue(wux::ResourceDictionary const& resources, wf::IInspectable const& key, wf::IInspectable const& value, wux::ResourceDictionary const& empty)
-        {
-            for (auto const& merged : resources.MergedDictionaries())
-            {
-                if (Same(Find(merged, key), value))
-                {
-                    return false;
-                }
-            }
-
-            for (auto const& theme : resources.ThemeDictionaries())
-            {
-                if (Same(Find(theme.Value().try_as<wux::ResourceDictionary>(), key), value))
-                {
-                    return false;
-                }
-            }
-
-            return !Same(Find(empty, key), value);
-        }
-
         // The value a key has in the app's resources for a look, in the order WinUI looks: a
         // dictionary's own entries, then its merged dictionaries from the last, then the theme
         // dictionary it uses for that look. The caller leaves out keys WinUI's own theme resources
         // have (see IsWinUIKey), because which of those values a look gets can't be read here.
-        wf::IInspectable FindAppValue(wux::ResourceDictionary const& resources, wf::IInspectable const& key, Look look, wux::ResourceDictionary const& empty, uint32_t depth)
+        wf::IInspectable FindAppValue(OwnResourceKeys& own, wux::ResourceDictionary const& resources, std::wstring const& key, Look look, uint32_t depth)
         {
             constexpr uint32_t MaxDepth{ 32 };
 
@@ -145,7 +122,7 @@ namespace themeengine
                 return nullptr;
             }
 
-            if (auto const value = Find(resources, key); value != nullptr && IsOwnValue(resources, key, value, empty))
+            if (auto const value = own.Find(resources, key))
             {
                 return value;
             }
@@ -154,17 +131,19 @@ namespace themeengine
 
             for (auto index = merged.Size(); index-- > 0;)
             {
-                if (auto found = FindAppValue(merged.GetAt(index), key, look, empty, depth + 1))
+                if (auto found = FindAppValue(own, merged.GetAt(index), key, look, depth + 1))
                 {
                     return found;
                 }
             }
 
-            return Find(ActiveThemeDictionary(resources, look), key);
+            return FindAppValue(own, ActiveThemeDictionary(resources, look), key, look, depth + 1);
         }
 
         // True when WinUI's own theme resources have the key: a lookup in an empty dictionary goes
-        // straight to them (and to the app's value for a key they have).
+        // straight to them (and to the app's value for a key they have). They're the resources
+        // built into WinUI, such as its system colors and SystemControl* brushes, not the ones
+        // XamlControlsResources brings into the app's resources, such as TextFillColor*Brush.
         bool IsWinUIKey(wf::IInspectable const& key, wux::ResourceDictionary const& empty)
         {
             return Find(empty, key) != nullptr;
@@ -271,6 +250,69 @@ namespace themeengine
     }
 
     _Use_decl_annotations_
+    wf::IInspectable OwnResourceKeys::Find(wux::ResourceDictionary const& dictionary, std::wstring const& key)
+    {
+        if (dictionary == nullptr)
+        {
+            return nullptr;
+        }
+
+        if (m_empty == nullptr)
+        {
+            m_empty = wux::ResourceDictionary{};
+        }
+
+        auto const boxedKey = winrt::box_value(winrt::hstring{ key });
+
+        // Lookup searches a dictionary's own entries first, then its merged dictionaries, then its
+        // theme dictionary for the current theme, then WinUI's own theme resources. With no merged
+        // or theme dictionaries, and a key WinUI's own resources don't have, all it can find is the
+        // dictionary's own entry.
+        if (dictionary.MergedDictionaries().Size() == 0 && dictionary.ThemeDictionaries().Size() == 0 && !IsWinUIKey(boxedKey, m_empty))
+        {
+            return themeengine::Find(dictionary, boxedKey);
+        }
+
+        // Otherwise its own keys are listed. That loads any entries it deferred.
+        auto list = std::find_if(m_lists.begin(), m_lists.end(), [&dictionary](auto const& listed) { return listed.first == dictionary; });
+
+        if (list == m_lists.end())
+        {
+            std::set<std::wstring> keys{};
+
+            for (auto const& entry : dictionary)
+            {
+                if (auto const name = entry.Key().try_as<wf::IReference<winrt::hstring>>())
+                {
+                    keys.insert(std::wstring{ name.Value() });
+                }
+            }
+
+            list = m_lists.emplace(m_lists.end(), dictionary, std::move(keys));
+        }
+
+        // Lookup finds an own entry before looking anywhere else.
+        return list->second.contains(key) ? dictionary.Lookup(boxedKey) : nullptr;
+    }
+
+    _Use_decl_annotations_
+    void OwnResourceKeys::Added(wux::ResourceDictionary const& dictionary, std::wstring const& key)
+    {
+        for (auto& [listed, keys] : m_lists)
+        {
+            if (listed == dictionary)
+            {
+                keys.insert(key);
+            }
+        }
+    }
+
+    void OwnResourceKeys::Clear() noexcept
+    {
+        m_lists.clear();
+    }
+
+    _Use_decl_annotations_
     bool XamlThemeResources::Apply(wux::ResourceDictionary const& host, wux::ResourceDictionary const& fallback, ResolvedTheme const& light, ResolvedTheme const& dark) noexcept
     {
         auto changedKeys = false;
@@ -286,6 +328,9 @@ namespace themeengine
             {
                 m_empty = wux::ResourceDictionary{};
             }
+
+            // Lists from an earlier Apply may be out of date.
+            m_own.Clear();
 
             auto const lightValues = light.Resources();
             auto const darkValues = dark.Resources();
@@ -325,7 +370,7 @@ namespace themeengine
 
             // A key can go in the kept dictionary, which comes before the host's theme dictionaries,
             // only when no theme dictionary of the host has a value of its own for it.
-            auto const canKeep = [&](std::wstring const& key, wf::IInspectable const& boxedKey)
+            auto const canKeep = [&](std::wstring const& key)
             {
                 for (auto const& target : targets)
                 {
@@ -333,7 +378,7 @@ namespace themeengine
                     auto const original = m_originals.find(id);
                     auto const added = original != m_originals.end() && !original->second.WasThere;
 
-                    if (!added && !m_borrowed.contains(id) && Find(target.Dictionary, boxedKey) != nullptr)
+                    if (!added && !m_borrowed.contains(id) && m_own.Find(target.Dictionary, key) != nullptr)
                     {
                         return false;
                     }
@@ -349,9 +394,7 @@ namespace themeengine
                     return true;
                 }
 
-                auto const boxedKey = winrt::box_value(winrt::hstring{ key });
-
-                if (!canKeep(key, boxedKey) || !Keep(host, fallback, key))
+                if (!canKeep(key) || !Keep(host, fallback, key))
                 {
                     return false;
                 }
@@ -360,11 +403,11 @@ namespace themeengine
                 // kept dictionary again without going missing.
                 for (auto const& target : targets)
                 {
-                    if (Find(target.Dictionary, boxedKey) == nullptr)
+                    if (m_own.Find(target.Dictionary, key) == nullptr)
                     {
-                        if (auto const own = FindAppValue(fallback, boxedKey, target.Name == L"Light" ? Look::Light : Look::Dark, m_empty, 0))
+                        if (auto const own = FindAppValue(m_own, fallback, key, target.Name == L"Light" ? Look::Light : Look::Dark, 0))
                         {
-                            Put(target.Dictionary, key, own);
+                            PutOwn(target.Dictionary, key, own);
                             m_borrowed.insert_or_assign(target.Name + Separator + key, own);
                         }
                     }
@@ -436,6 +479,8 @@ namespace themeengine
         {
         }
 
+        // The lists hold the app's dictionaries, and may be out of date by the next Apply.
+        m_own.Clear();
         return changedKeys;
     }
 
@@ -443,15 +488,11 @@ namespace themeengine
     bool XamlThemeResources::ApplyOne(wux::ResourceDictionary const& dictionary, std::wstring const& dictionaryName, std::wstring const& key, ResolvedBackground const& value)
     {
         auto const boxedKey = winrt::box_value(winrt::hstring{ key });
-        auto existing = Find(dictionary, boxedKey);
-        auto const id = dictionaryName + Separator + key;
 
-        // Lookup also finds WinUI's own theme resources, and the app's value for a key they have.
-        // Those are shared, so they're never recolored here: the theme's value goes in front of them.
-        if (existing != nullptr && Same(existing, Find(m_empty, boxedKey)))
-        {
-            existing = nullptr;
-        }
+        // Only the dictionary's own entry. Lookup would also find the app's and WinUI's values,
+        // which are shared, so the theme's value goes in front of them instead.
+        auto const existing = m_own.Find(dictionary, key);
+        auto const id = dictionaryName + Separator + key;
 
         // The app's own value, back where an earlier theme's was: shared with the app's
         // resources, so it's replaced, never recolored.
@@ -464,7 +505,7 @@ namespace themeengine
             {
                 m_originals.insert_or_assign(id, Original{});
                 auto const isColor = existing.try_as<wf::IReference<winrt::Windows::UI::Color>>() != nullptr;
-                Put(dictionary, key, isColor ? winrt::box_value(FirstColor(value)) : MakeBrush(value));
+                PutOwn(dictionary, key, isColor ? winrt::box_value(FirstColor(value)) : MakeBrush(value));
                 return true;
             }
         }
@@ -473,13 +514,22 @@ namespace themeengine
         auto const gradient = existing != nullptr ? existing.try_as<wuxm::LinearGradientBrush>() : nullptr;
         auto const boxedColor = existing != nullptr ? existing.try_as<wf::IReference<winrt::Windows::UI::Color>>() : nullptr;
 
+        // A brush of its own that's also WinUI's value for the key, the same object, is shared
+        // with everything else that uses the key. It's replaced, never recolored, and put back
+        // as it was.
+        auto const shared = (solid != nullptr || gradient != nullptr) && Same(existing, Find(m_empty, boxedKey));
+
         if (!m_originals.contains(id))
         {
             Original original{};
             original.WasThere = existing != nullptr;
             original.Value = existing;
 
-            if (solid != nullptr)
+            if (shared)
+            {
+                // Restore puts Value back.
+            }
+            else if (solid != nullptr)
             {
                 original.SolidColor = solid.Color();
             }
@@ -497,6 +547,12 @@ namespace themeengine
             m_originals.emplace(id, std::move(original));
         }
 
+        if (shared)
+        {
+            PutOwn(dictionary, key, MakeBrush(value));
+            return true;
+        }
+
         if (solid != nullptr)
         {
             solid.Color(FirstColor(value));
@@ -511,11 +567,11 @@ namespace themeengine
 
         if (boxedColor != nullptr)
         {
-            Put(dictionary, key, winrt::box_value(FirstColor(value)));
+            PutOwn(dictionary, key, winrt::box_value(FirstColor(value)));
             return true;
         }
 
-        Put(dictionary, key, MakeBrush(value));
+        PutOwn(dictionary, key, MakeBrush(value));
         return true;
     }
 
@@ -538,19 +594,19 @@ namespace themeengine
                 return { false, true };
             }
 
-            auto const own = FindAppValue(fallback, boxedKey, dictionaryName == L"Light" ? Look::Light : Look::Dark, m_empty, 0);
+            auto const own = FindAppValue(m_own, fallback, key, dictionaryName == L"Light" ? Look::Light : Look::Dark, 0);
 
             if (own == nullptr)
             {
                 return { false, true };
             }
 
-            Put(dictionary, key, own);
+            PutOwn(dictionary, key, own);
             m_borrowed.insert_or_assign(dictionaryName + Separator + key, own);
             return { true, false };
         }
 
-        auto const current = dictionary.HasKey(boxedKey) ? dictionary.Lookup(boxedKey) : nullptr;
+        auto const current = m_own.Find(dictionary, key);
 
         if (original.SolidColor.has_value())
         {
@@ -581,7 +637,7 @@ namespace themeengine
             }
         }
 
-        Put(dictionary, key, original.Value);
+        PutOwn(dictionary, key, original.Value);
         return { true, false };
     }
 
@@ -599,7 +655,7 @@ namespace themeengine
 
         for (auto const& slot : KeptSlots)
         {
-            auto own = FindAppValue(fallback, boxedKey, slot.For, m_empty, 0);
+            auto own = FindAppValue(m_own, fallback, key, slot.For, 0);
 
             if (own == nullptr)
             {
@@ -636,6 +692,13 @@ namespace themeengine
 
         m_keptKeys.insert(key);
         return true;
+    }
+
+    _Use_decl_annotations_
+    void XamlThemeResources::PutOwn(wux::ResourceDictionary const& dictionary, std::wstring const& key, wf::IInspectable const& value)
+    {
+        Put(dictionary, key, value);
+        m_own.Added(dictionary, key);
     }
 
     _Use_decl_annotations_

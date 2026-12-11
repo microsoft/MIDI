@@ -23,6 +23,32 @@ namespace themeengine
     // Where a CSS linear-gradient() angle starts and ends in a box, as XAML's relative points.
     std::pair<winrt::Windows::Foundation::Point, winrt::Windows::Foundation::Point> GradientPoints(_In_ double cssAngle) noexcept;
 
+    // The entries resource dictionaries hold themselves. HasKey and Lookup can't tell: they also
+    // search a dictionary's merged and theme dictionaries and WinUI's own theme resources. Listing a
+    // dictionary (iterating it) gives only its own keys, so a dictionary that has merged or theme
+    // dictionaries is listed, once, and the list kept until Clear.
+    class OwnResourceKeys
+    {
+    public:
+        // The dictionary's own value for the key, or null.
+        winrt::Windows::Foundation::IInspectable Find(
+            _In_ winrt::Microsoft::UI::Xaml::ResourceDictionary const& dictionary,
+            _In_ std::wstring const& key);
+
+        // After the key was put in the dictionary.
+        void Added(
+            _In_ winrt::Microsoft::UI::Xaml::ResourceDictionary const& dictionary,
+            _In_ std::wstring const& key);
+
+        void Clear() noexcept;
+
+    private:
+        std::vector<std::pair<winrt::Microsoft::UI::Xaml::ResourceDictionary, std::set<std::wstring>>> m_lists{};
+
+        // Always empty: a lookup in it finds only WinUI's own theme resources.
+        winrt::Microsoft::UI::Xaml::ResourceDictionary m_empty{ nullptr };
+    };
+
     // Sets the brushes a theme names in a resource dictionary's theme dictionaries: the light look's
     // in "Light", the dark look's in "Default" and "Dark". A brush that's already there is recolored
     // where it is, so everything that took it with {ThemeResource} changes with it. A key a later
@@ -87,6 +113,15 @@ namespace themeengine
 
         // Only once every theme dictionary of the host has the key.
         void Unkeep(_In_ std::wstring const& key);
+
+        // Puts a value in one of the host's theme dictionaries, replacing the one there.
+        void PutOwn(
+            _In_ winrt::Microsoft::UI::Xaml::ResourceDictionary const& dictionary,
+            _In_ std::wstring const& key,
+            _In_ winrt::Windows::Foundation::IInspectable const& value);
+
+        // Lists of own keys, for one Apply.
+        OwnResourceKeys m_own{};
 
         // dictionary name + '\x1F' + key
         std::map<std::wstring, Original> m_originals{};
