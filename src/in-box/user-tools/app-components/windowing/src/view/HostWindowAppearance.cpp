@@ -22,6 +22,7 @@
 #include <winrt/Microsoft.UI.Composition.SystemBackdrops.h>
 #include <wincodec.h>
 #include <winrt/Microsoft.UI.Xaml.Media.Imaging.h>
+#include <winrt/Windows.Foundation.Metadata.h>
 #include <winrt/Windows.Storage.Streams.h>
 
 #pragma comment(lib, "windowscodecs.lib")
@@ -436,6 +437,7 @@ namespace docking::ui
 
     void HostWindow::UpdateMaximizeGlyph()
     {
+        UpdateNamePlateCorner();
         if (!m_maxButton)
         {
             return;
@@ -447,6 +449,23 @@ namespace docking::ui
         std::wstring maxName = maximized ? text::Get(L"CaptionRestore") : text::Get(L"CaptionMaximize");
         automation::AutomationProperties::SetName(m_maxButton, maxName);
         controls::ToolTipService::SetToolTip(m_maxButton, winrt::box_value(maxName));
+    }
+
+    // DockOptions::mainTitleNamePlate: the plate is shaped like a tab. Its top-right corner, where the
+    // menus start, curves like the window's own top-left corner, and is square whenever the window's
+    // corners are: maximized, full screen (not an overlapped presenter), and before Windows 11.
+    void HostWindow::UpdateNamePlateCorner()
+    {
+        if (!m_namePlate)
+        {
+            return;
+        }
+
+        static bool const roundedWindows = winrt::Windows::Foundation::Metadata::ApiInformation::IsApiContractPresent(
+            L"Windows.Foundation.UniversalApiContract", 14);
+        auto presenter = Presenter(m_appWindow);
+        bool rounded = roundedWindows && presenter && presenter.State() != uiwin::OverlappedPresenterState::Maximized;
+        m_namePlate.CornerRadius(xaml::CornerRadiusHelper::FromRadii(0, rounded ? NamePlateCurve : 0, 0, 0));
     }
 
     _Use_decl_annotations_
@@ -862,8 +881,8 @@ namespace docking::ui
                 });
         }
         m_title.VerticalAlignment(xaml::VerticalAlignment::Center);
-        // With a name plate, room between the name and the plate's divider.
-        m_title.Margin(xaml::ThicknessHelper::FromLengths(0, 0, m_namePlate ? 12 : 0, 1));
+        // With a name plate, room between the name and the plate's curved edge.
+        m_title.Margin(xaml::ThicknessHelper::FromLengths(0, 0, m_namePlate ? 12 + NamePlateCurve : 0, 1));
         media::TranslateTransform move;
         move.Y(fit.capitals);
         m_title.RenderTransform(move);

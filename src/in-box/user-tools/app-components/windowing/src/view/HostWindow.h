@@ -133,6 +133,11 @@ namespace docking::ui
         controls::TextBlock m_title{ nullptr };
         // DockOptions::mainTitleNamePlate: drawn behind the icon and the title. Null when it's off.
         controls::Border m_namePlate{ nullptr };
+
+        // The radius Windows 11 gives a window's corners, in epx. The name plate's top-right corner,
+        // where the menus start, curves with it, and the title keeps that much more room before it.
+        static constexpr double NamePlateCurve = 8;
+
         primitives::ToggleButton m_pin{ nullptr };
         primitives::ToggleButton m_lock{ nullptr };
         controls::Button m_paneMenu{ nullptr };
@@ -167,6 +172,7 @@ namespace docking::ui
         void MakeCaptionButtons();
         void UpdateCaptionRegions();
         void UpdateMaximizeGlyph();
+        void UpdateNamePlateCorner();
         void ApplyBackdrop(_In_ Backdrop const& backdrop);
 
         // The app's title content (the main window's menus), fitted to the title bar's height.

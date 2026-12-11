@@ -132,7 +132,8 @@ namespace docking::ui
         if (namePlate && isMain)
         {
             // DockOptions::mainTitleNamePlate: the icon and the name sit on a plate the color of a
-            // selected tab, with a divider where the title content starts. It only draws: dragging,
+            // selected tab, with a divider where the title content starts. Its top-right corner
+            // curves like the window's own corners (UpdateNamePlateCorner). It only draws: dragging,
             // double-clicking and the caption buttons work through it, and screen readers skip it.
             m_namePlate = controls::Border();
             m_namePlate.Style(DockStyle(L"DockTitleNamePlate"));
