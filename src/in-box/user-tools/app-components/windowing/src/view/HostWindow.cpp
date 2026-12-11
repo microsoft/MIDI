@@ -14,6 +14,7 @@
 #include "DockTrace.h"
 
 #include <utility>
+#include <winrt/Microsoft.UI.Xaml.Data.h>
 
 namespace docking::ui
 {
@@ -132,8 +133,8 @@ namespace docking::ui
         if (namePlate && isMain)
         {
             // DockOptions::mainTitleNamePlate: the icon and the name sit on a plate the color of a
-            // selected tab, with a divider where the title content starts. Its top-right corner
-            // curves like the window's own corners (UpdateNamePlateCorner). It only draws: dragging,
+            // selected tab, with a divider where the title content starts. The menu side curves
+            // like the window's top-left corner (UpdateNamePlateCorner). It only draws: dragging,
             // double-clicking and the caption buttons work through it, and screen readers skip it.
             m_namePlate = controls::Border();
             m_namePlate.Style(DockStyle(L"DockTitleNamePlate"));
@@ -146,6 +147,47 @@ namespace docking::ui
                 });
             controls::Grid::SetColumnSpan(m_namePlate, 2);
             m_titleBar.Children().Append(m_namePlate);
+
+            auto const radius = static_cast<float>(NamePlateCurve);
+            auto const divider = static_cast<float>(m_namePlate.BorderThickness().Right);
+            media::PathFigure corner;
+            corner.StartPoint({ 0, 0 });
+            corner.IsClosed(true);
+            media::LineSegment top;
+            top.Point({ divider + radius, 0 });
+            corner.Segments().Append(top);
+            media::ArcSegment arc;
+            arc.Point({ divider, radius });
+            arc.Size({ radius, radius });
+            arc.SweepDirection(media::SweepDirection::Counterclockwise);
+            corner.Segments().Append(arc);
+            media::LineSegment bottom;
+            bottom.Point({ 0, radius });
+            corner.Segments().Append(bottom);
+            media::PathGeometry geometry;
+            geometry.Figures().Append(corner);
+
+            m_namePlateCorner = xshapes::Path();
+            m_namePlateCorner.Data(geometry);
+            m_namePlateCorner.Width(divider + radius);
+            m_namePlateCorner.Height(radius);
+            m_namePlateCorner.UseLayoutRounding(false);
+            m_namePlateCorner.HorizontalAlignment(xaml::HorizontalAlignment::Right);
+            m_namePlateCorner.VerticalAlignment(xaml::VerticalAlignment::Top);
+            m_namePlateCorner.IsHitTestVisible(false);
+            m_namePlateCorner.Visibility(xaml::Visibility::Collapsed);
+            automation::AutomationProperties::SetAccessibilityView(m_namePlateCorner, peers::AccessibilityView::Raw);
+            xaml::Data::Binding fill;
+            fill.Source(m_namePlate);
+            fill.Path(xaml::PropertyPath{ L"Background" });
+            m_namePlateCorner.SetBinding(xshapes::Shape::FillProperty(), fill);
+            media::TranslateTransform offset;
+            offset.X(radius);
+            m_namePlateCorner.RenderTransform(offset);
+            controls::Grid::SetColumnSpan(m_namePlateCorner, 2);
+            // Cover only the divider's top, then extend into the menu's corner. Later title
+            // children draw their hover, pressed and focus visuals above this noninteractive fill.
+            m_titleBar.Children().Append(m_namePlateCorner);
         }
 
         m_icon = MakeIcon(isMain ? L"\uE80F" : L"\uE737", 13);
