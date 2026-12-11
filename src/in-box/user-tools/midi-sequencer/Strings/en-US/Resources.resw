@@ -10569,6 +10569,13 @@ Other events it plays: {2}</value>
   <data name="ShellAboutBody" xml:space="preserve">
     <value>Part of Windows MIDI Services.&#xA;&#xA;Record and play MIDI with clips, patterns, and a timeline.&#xA;&#xA;Copyright (c) Microsoft Corporation and Contributors.&#xA;Licensed under the MIT license.</value>
   </data>
+  <data name="ShellAboutNoticesHeading" xml:space="preserve">
+    <value>Third-party notices</value>
+  </data>
+  <data name="ShellAboutNoticesUnavailable" xml:space="preserve">
+    <value>The third-party notices couldn't be read from the app. Error code: {0}</value>
+    <comment>{0} is a hexadecimal error code, such as 0x80070716.</comment>
+  </data>
   <data name="CommandNotAvailableNothingToImport" xml:space="preserve">
     <value>This file contains nothing to import.</value>
   </data>
