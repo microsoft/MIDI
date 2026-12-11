@@ -84,6 +84,7 @@
     <ClInclude Include="CommandPalette.h" />
     <ClInclude Include="CommandRequests.h" />
     <ClInclude Include="McpConsent.h" />
+    <ClInclude Include="McpControl.h" />
     <ClInclude Include="McpProtocol.h" />
     <ClInclude Include="McpProtocolNames.h" />
     <ClInclude Include="McpMessages.h" />
@@ -106,6 +107,7 @@
     <ClCompile Include="CommandPalette.cpp" />
     <ClCompile Include="CommandRequests.cpp" />
     <ClCompile Include="McpConsent.cpp" />
+    <ClCompile Include="McpControl.cpp" />
     <ClCompile Include="McpProtocol.cpp" />
     <ClCompile Include="McpMessages.cpp" />
     <ClCompile Include="McpPipe.cpp" />

@@ -5,6 +5,7 @@
 #include "CommandRegistry.h"
 #include "McpProtocol.h"
 #include "McpPipe.h"
+#include "McpControl.h"
 #include "McpDispatch.h"
 #include <array>
 #include <coroutine>
@@ -21,6 +22,13 @@ namespace mcpdetail = commandkit::mcp::detail;
 namespace
 {
     ClientIdentity Client() { return { L"Test client", L"1", L"test-bridge.exe|test-host.exe" }; }
+
+    struct FakeControlLease final : ControlLease
+    {
+        explicit FakeControlLease(_In_ std::shared_ptr<bool> state) : occupied(std::move(state)) { *occupied = true; }
+        ~FakeControlLease() override { *occupied = false; }
+        std::shared_ptr<bool> occupied;
+    };
 
     struct ConsentFixture
     {
@@ -182,6 +190,56 @@ class McpTests : public WEX::TestClass<McpTests>
 public:
     TEST_CLASS(McpTests);
 
+    TEST_METHOD(ControlOwnershipRefusesSecondInstanceAndReloadsOnlyAfterAcquiring)
+    {
+        auto occupied = std::make_shared<bool>(false);
+        auto acquire = [occupied]() -> std::shared_ptr<ControlLease>
+        {
+            return *occupied ? nullptr : std::make_shared<FakeControlLease>(occupied);
+        };
+        std::wstring saved{ L"first approval" }, firstCache, secondCache, reopenedCache;
+        ControlOwner first, second;
+        VERIFY_IS_TRUE(first.Start(acquire, [&] { firstCache = saved; }));
+        VERIFY_IS_FALSE(second.Start(acquire, [&] { secondCache = saved; }));
+        VERIFY_IS_TRUE(secondCache.empty());
+        VERIFY_THROWS(second.Run([&] { saved.clear(); }), std::logic_error);
+        first.Run([&] { saved = L"changed approval"; });
+        first.Close();
+        VERIFY_THROWS(second.Start(acquire, [&] { secondCache = saved; }), std::logic_error);
+        VERIFY_THROWS(second.Run([&] { saved.clear(); }), std::logic_error);
+        ControlOwner reopened;
+        VERIFY_IS_TRUE(reopened.Start(acquire, [&] { reopenedCache = saved; }));
+        VERIFY_ARE_EQUAL(std::wstring{ L"first approval" }, firstCache);
+        VERIFY_ARE_EQUAL(std::wstring{ L"changed approval" }, reopenedCache);
+    }
+
+    TEST_METHOD(ControlCloseRefusesLateWritesAndFailedLoadKeepsTheLease)
+    {
+        auto occupied = std::make_shared<bool>(false);
+        auto acquire = [occupied]() -> std::shared_ptr<ControlLease>
+        {
+            return *occupied ? nullptr : std::make_shared<FakeControlLease>(occupied);
+        };
+        ControlOwner owner;
+        VERIFY_THROWS(owner.Start(acquire, [] { throw std::runtime_error("Invalid saved approval."); }), std::runtime_error);
+        VERIFY_IS_TRUE(owner.Owns());
+        int writes{};
+        auto lateSave = [&] { owner.Run([&] { ++writes; }); };
+        owner.Run([&]
+        {
+            owner.Close();
+            VERIFY_IS_FALSE(owner.Owns());
+            ControlOwner other;
+            VERIFY_IS_FALSE(other.Start(acquire, [] {}));
+            VERIFY_THROWS(lateSave(), std::logic_error);
+        });
+        VERIFY_IS_FALSE(*occupied);
+        VERIFY_THROWS(lateSave(), std::logic_error);
+        VERIFY_ARE_EQUAL(0, writes);
+        ControlOwner next;
+        VERIFY_IS_TRUE(next.Start(acquire, [] {}));
+    }
+
     TEST_METHOD(ConsentStartsOffAndSharesOnePromptPerIdentity)
     {
         ConsentFixture f;
@@ -341,6 +399,10 @@ public:
             PipeName(L"midi-sequencer", L"S-1-5-21-1"));
         VERIFY_THROWS(PipeName(L"..\\other", L"S-1-5-21-1"), std::invalid_argument);
         VERIFY_THROWS(PipeName(L"app", L"S-1-5\\other"), std::invalid_argument);
+        VERIFY_ARE_EQUAL(std::wstring{ L"Global\\Microsoft.WindowsMidi.midi-sequencer.Mcp.S-1-5-21-1.Control" },
+            ControlName(L"midi-sequencer", L"S-1-5-21-1"));
+        VERIFY_THROWS(ControlName(L"..\\other", L"S-1-5-21-1"), std::invalid_argument);
+        VERIFY_THROWS(ControlName(L"app", L"S-1-5\\other"), std::invalid_argument);
         std::wstring identity;
         VERIFY_IS_TRUE(ReadBridgeGreeting(BridgeGreeting(LR"(C:\Test\host.exe)"), LR"(C:\Test\bridge.exe)", identity));
         VERIFY_ARE_EQUAL(std::wstring{ LR"(C:\Test\bridge.exe)" }, std::wstring{ JsonObject::Parse(identity).GetNamedString(L"executable") });

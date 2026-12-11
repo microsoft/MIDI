@@ -149,6 +149,7 @@
     <ClInclude Include="pch.h" />
     <ClInclude Include="resource.h" />
     <ClInclude Include="AppSettings.h" />
+    <ClInclude Include="SequencerAutomation.h" />
     <ClInclude Include="ArrangeLayout.h" />
     <ClInclude Include="ArrangeRenderer.h" />
     <ClInclude Include="GeneratorView.h" />
@@ -357,6 +358,11 @@
     </ClCompile>
     <ClCompile Include="main.cpp" />
     <ClCompile Include="AppSettings.cpp" />
+    <ClCompile Include="AppMcpSettings.cpp" />
+    <ClCompile Include="MainWindowMcp.cpp" />
+    <ClCompile Include="SequencerAutomation.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="ArrangeRenderer.cpp" />
     <ClCompile Include="GeneratorView.cpp" />
     <ClCompile Include="..\midi-app-shared\MidiAppBackgroundWork.cpp" />
@@ -987,7 +993,16 @@
     <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.5.1" />
   </ItemGroup>
   <ItemGroup>
+    <CopyFileToFolders Include="$(CommandKitOutRoot)$(Platform)\$(Configuration)\MidiAppMcpBridge\MidiAppMcpBridge.exe">
+      <DestinationFolders>$(OutDir)</DestinationFolders>
+      <DeploymentContent>true</DeploymentContent>
+    </CopyFileToFolders>
     <ProjectReference Include="$(CommandKitProject)" />
+    <ProjectReference Include="$(CommandKitRoot)bridge\MidiAppMcpBridge.vcxproj">
+      <Project>{86E29F4B-E440-469C-8B1A-5A2651F82B74}</Project>
+      <ReferenceOutputAssembly>false</ReferenceOutputAssembly>
+      <LinkLibraryDependencies>false</LinkLibraryDependencies>
+    </ProjectReference>
     <ProjectReference Include="$(DockingModelProject)" />
     <ProjectReference Include="$(DockingViewProject)" />
     <ProjectReference Include="$(SettingsModelProject)" />

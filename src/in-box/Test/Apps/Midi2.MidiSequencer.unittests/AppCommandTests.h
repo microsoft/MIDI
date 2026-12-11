@@ -62,6 +62,8 @@ public:
     TEST_METHOD(LauncherIsOneStateForMenuButtonAndKey);
     TEST_METHOD(CommandPaletteRunsWhereItWasOpened);
     TEST_METHOD(RequestsStayInsideTheWindow);
+    TEST_METHOD(McpRequiresVerifiedUndoAndLeavesTypingAlone);
+    TEST_METHOD(SequenceInspectionUsesSharedRequestResults);
     TEST_METHOD(AboutKeepsItsCapturedHost);
     TEST_METHOD(RemoteDialogAllowsSongChangesAfterOpening);
     TEST_METHOD(SequenceInfoKeepsTypedEditsAcrossVersionChanges);

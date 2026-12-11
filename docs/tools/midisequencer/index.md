@@ -106,7 +106,7 @@ The toolbar starts above **Arrangement**, with the clip editors below it. Each c
 
 ### Command palette
 
-The command palette finds any command by name, so you don't have to know which menu it's in. Select **View**, then **Command palette**. Type part of a name, such as *score* or *save*, then press Enter or select the command. Up and Down move through the list, and Esc closes it. Each command shows its full name, where it lives, and its keys. A dimmed command can't run right now: select it to find out why. The command runs in the pane you opened the palette from, so Copy copies what you had selected there, not the palette's text. The palette has no key of its own yet. You can give it one in **Settings > Keyboard shortcuts**.
+The command palette finds any command by name, so you don't have to know which menu it's in. Select **View**, then **Command palette**, or press Ctrl+Shift+P in a sequence pane. Type part of a name, such as *score* or *save*, then press Enter or select the command. Up and Down move through the list, and Esc closes it. Each command shows its full name, where it lives, and its keys. A dimmed command can't run right now: select it to find out why. The command runs in the pane you opened the palette from, so Copy copies what you had selected there, not the palette's text. The shortcut leaves typing boxes and the Stage view alone. You can change it in **Settings > Keyboard shortcuts**.
 
 The sequencer remembers where you put your panes. It saves places for clip editors, not the clips themselves. To change how much room each part of the arrangement gets:
 
@@ -1107,6 +1107,52 @@ To open a sequence you've used before, select **File**, then **Open recent**, or
 
 The list and your pins are kept for your Windows account on this PC, not in the sequence files. Sharing a sequence doesn't share them.
 
+## Connect an MCP client
+
+Model Context Protocol (MCP) lets another app, such as an AI assistant, ask Sequencer to read the open song or make supported edits. **Access starts off.** Sequencer doesn't connect to an AI service itself. The client you choose controls where any data it reads goes.
+
+Open **Edit** &rsaquo; **Settings**, then **Assistance** &rsaquo; **MCP clients**. Turn on **Allow MCP connections for this Windows user**. Only programs running as your Windows user can connect. This isn't a network listener.
+
+Configure your MCP client to launch `MidiAppMcpBridge.exe`, from the folder that contains `midisequencer.exe`, with the two arguments `--app` and `midi-sequencer`. The Settings page shows the full command for your copy. Keep Sequencer open first. The bridge doesn't start the app or turn access on.
+
+Only one copy of Sequencer for your Windows user controls MCP access and saved approvals, even when access is off. Use Settings in that copy to change them. Other copies show a read-only reason and can't load or change approvals. To use MCP in a different copy, close the others, then close and reopen that copy. It reloads the saved settings before accepting connections.
+
+For a client that uses an `mcpServers` configuration, the entry looks like this. Replace the example path with the path shown in Settings:
+
+```json
+{
+  "mcpServers": {
+    "midi-sequencer": {
+      "command": "C:\\path\\to\\MidiAppMcpBridge.exe",
+      "args": ["--app", "midi-sequencer"]
+    }
+  }
+}
+```
+
+The first request from a new client asks for approval in Sequencer. **Allow this client** saves approval for its reported name, version and bridge/host details. **Deny**, closing the prompt, or leaving it unanswered for 60 seconds refuses access. A changed client version or host asks again. Client names and host details can be imitated by another program running as you; approval isn't proof of identity.
+
+Use **Revoke access** beside a client, or **Clear all saved approvals**, to remove permission. Revoking disconnects current clients; other saved approvals remain unless you clear them all. Turning the switch off closes connections but keeps saved approvals. Permissions aren't saved in a song and can't be changed with Undo. If saving fails, the page says what wasn't saved and how to recover.
+
+### What a client can do
+
+The tool list comes from Sequencer's command registry. This first version exposes only these commands:
+
+| Tool | What it does |
+| --- | --- |
+| `sequence.inspect` | Read the song's name, identity and version, track/clip/scene counts, current selection, read-only state, and Undo/Redo availability. |
+| `edit.undo`, `edit.redo` | Use the app's edit history. |
+| `track.addTrack` | Add a track. |
+| `edit.duplicate`, `edit.delete` | Duplicate or delete in the current editing context. |
+| `arrange.deleteSelection` | Delete the arrangement's current selection. |
+| `harmony.keyAndChords` | Show or hide the Key and chords row. |
+
+Edits use the same Undo history as your own edits. Commands for opening dialogs, starting playback, managing devices, or replacing the song are unavailable, as are commands without checked Undo support. Edits and Undo can still affect playback if the song is playing. Other registry commands aren't promised by this first release. Editing requests are refused while you're typing in a text control or making a drag edit.
+
+Selection-based edits use the app's current selection when the command starts, after approval. They don't lock the selection you had when the client connected. The target is a decimal document ID, not a document version or a selection ID. Clients should echo `com.microsoft.commandkit/target` from the tool list in each call's metadata. A song switch while approval is pending then rejects the old request instead of editing the new song. Without that metadata, the request uses the song open when it arrives.
+
+The bridge uses newline-delimited UTF-8 on standard input and output. It supports the [MCP 2026-07-28 specification](https://modelcontextprotocol.io/specification/2026-07-28) and the [2025-11-25 initialization flow](https://modelcontextprotocol.io/specification/2025-11-25/basic/lifecycle). A tool call returns the shared command result in both `structuredContent` and text. Canceling a request doesn't roll back an edit that already happened. A command already running can finish, but no late reply is sent.
+
 ## Key commands
 
 The table lists the default shortcuts and mouse moves that use a key. **Everywhere** means the sequence panes, except where a control keeps a key for itself. The [stage view](#stage-view) has a shorter list so you don't edit the song by accident. **Track view** means the timeline has the focus, so click it first. The same goes for the clip editor, the pattern editor and the Key and chords row: click the one you want to use.
@@ -1138,6 +1184,7 @@ Keys without Ctrl, such as Space, Num * or Delete, don't work while you're typin
 | Ctrl+Y or Ctrl+Shift+Z | Redo | Everywhere |
 | Ctrl+A | Select all in the part you're editing | Text boxes, arrangement, clip editor and Key and chords row |
 | Ctrl+Comma | Open Settings or bring it forward. Press it in the floating Settings window to close it | Outside the Stage view |
+| Ctrl+Shift+P | Open the command palette | Sequence panes, except typing boxes and the Stage view |
 | F1 | Open this guide | Outside the Stage view |
 | Alt+F4 | Close the active window. Closing the main window exits the app | Native Windows shortcut |
 | Ctrl+T | Add a track | Everywhere |

@@ -109,6 +109,7 @@ namespace midisequencer
     class SequencerShortcutStore;
     class SettingsStatePage;
     class SettingsStateContent;
+    struct McpState;
 }
 
 namespace winrt::midisequencer::implementation
@@ -430,6 +431,14 @@ namespace winrt::midisequencer::implementation
         void InitializeShellSettings();
         std::shared_ptr<seq::AppearanceSettingsAdapter> AcquireShellSettingsAdapter();
         void InitializeShellSettingsWindow();
+        void InitializeMcp();
+        void StartMcp() noexcept;
+        void SetMcpEnabled(_In_ bool enabled, _In_ bool persist = true);
+        void TickMcp() noexcept;
+        void ShowNextMcpPrompt() noexcept;
+        void CloseMcp() noexcept;
+        void ReportMcpProblem(_In_ std::wstring_view key) noexcept;
+        std::shared_ptr<settingskit::ui::CustomTab> MakeMcpSettingsPage(_Inout_ settingskit::ui::SettingsPage& page);
         void InitializeShellShortcuts();
         xaml::UIElement CreateShellShortcutsPane();
         void ReportShellShortcutProblem() noexcept;
@@ -1719,6 +1728,7 @@ namespace winrt::midisequencer::implementation
 
         // The registry outlives its bindings and any queued completion.
         commandkit::CommandRegistry m_commandRegistry{};
+        std::shared_ptr<seq::McpState> m_mcp{};
         // After the registry, so they go first: the attachments, then the hints, then the registry.
         std::shared_ptr<commandkit::ActionHints> m_actionHints{};
         std::vector<docking::ui::ActionHintAttachment> m_actionHintAttachments{};

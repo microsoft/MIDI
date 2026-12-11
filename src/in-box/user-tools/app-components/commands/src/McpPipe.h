@@ -12,7 +12,10 @@
 
 namespace commandkit::mcp
 {
+    class ControlLease;
     std::wstring PipeName(_In_ std::wstring_view appId, _In_ std::wstring_view userSid);
+    std::wstring ControlName(_In_ std::wstring_view appId, _In_ std::wstring_view userSid);
+    std::shared_ptr<ControlLease> TryAcquireControlLease(_In_ std::wstring_view appId);
     std::wstring CurrentUserSid();
     bool IsCurrentUserProcess(_In_ uint32_t processId);
     std::wstring ProcessPath(_In_ uint32_t processId);

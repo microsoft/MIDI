@@ -115,4 +115,25 @@
   <data name="AppearanceScreenColor" xml:space="preserve"><value>Pick a screen color</value></data>
   <data name="AppearanceScreenColorHelp" xml:space="preserve"><value>Click a color anywhere on the screen. Press Esc to cancel.</value></data>
   <data name="AppearanceScreenColorFailed" xml:space="preserve"><value>Windows could not pick the screen color. Try again or enter the color by hand.</value></data>
+  <data name="McpSettingsName" xml:space="preserve"><value>MCP clients</value></data>
+  <data name="McpSettingsIntro" xml:space="preserve"><value>Let an MCP client read the open document and run the app's available undoable edits. Access starts off. Turning it off disconnects clients and dismisses pending requests. Saved approvals stay until you revoke them.</value></data>
+  <data name="McpEnable" xml:space="preserve"><value>Allow MCP connections for this Windows user</value></data>
+  <data name="McpIdentityWarning" xml:space="preserve"><value>Client names and host details are not proof of identity. Another program running as you can imitate them. Only approve clients you chose to connect.</value></data>
+  <data name="McpBridgeSetup" xml:space="preserve"><value>Configure your MCP client to launch this command. The app must already be running with access on.</value></data>
+  <data name="McpApprovals" xml:space="preserve"><value>Saved client approvals</value></data>
+  <data name="McpNoApprovals" xml:space="preserve"><value>No clients have saved approval. Each new client must ask here before it can read or edit.</value></data>
+  <data name="McpApprovalsUnavailable" xml:space="preserve"><value>This copy of the app doesn't control MCP access. Saved approvals can't be read or changed here.</value></data>
+  <data name="McpRevoke" xml:space="preserve"><value>Revoke access</value></data>
+  <data name="McpRevokeAll" xml:space="preserve"><value>Clear all saved approvals</value></data>
+  <data name="McpRevokeClient" xml:space="preserve"><value>Revoke access for {0}</value></data>
+  <data name="McpClientName" xml:space="preserve"><value>Reported client: {0}</value></data>
+  <data name="McpClientVersion" xml:space="preserve"><value>Reported version: {0}</value></data>
+  <data name="McpClientBridge" xml:space="preserve"><value>Bridge and reported host: {0}</value></data>
+  <data name="McpErrorTitle" xml:space="preserve"><value>MCP access problem</value></data>
+  <data name="McpReadFailed" xml:space="preserve"><value>Couldn't read MCP access settings. Close this page and try again.</value></data>
+  <data name="McpChangeFailed" xml:space="preserve"><value>Couldn't save the MCP access change. Check the switch and saved approvals before trying again.</value></data>
+  <data name="McpConsentTitle" xml:space="preserve"><value>Allow MCP access?</value></data>
+  <data name="McpConsentIntro" xml:space="preserve"><value>This client wants to read the open document in {0} and run its available undoable edits. Approval is saved for this reported identity. You can revoke it in Settings. Commands that open dialogs or don't have verified Undo support are not allowed.</value></data>
+  <data name="McpAllow" xml:space="preserve"><value>Allow this client</value></data>
+  <data name="McpDeny" xml:space="preserve"><value>Deny</value></data>
 </root>

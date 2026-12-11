@@ -417,6 +417,7 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\AppCommand.cpp" />
+    <ClCompile Include="..\..\..\user-tools\midi-sequencer\SequencerAutomation.cpp" />
     <ClCompile Include="..\..\..\user-tools\midi-sequencer\AppSettingsCommand.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>

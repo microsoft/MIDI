@@ -11359,4 +11359,26 @@ Other events it plays: {2}</value>
   <data name="ActionHintCopyNotesNoScale" xml:space="preserve"><value>Copy notes without scale snap</value></data>
   <data name="ActionHintMoveNotesNoScale" xml:space="preserve"><value>Move notes without scale snap</value></data>
   <data name="ActionHintDrawNoteNoScale" xml:space="preserve"><value>Draw a note without scale snap</value></data>
+  <data name="CommandNameInspectSequence" xml:space="preserve">
+    <value>Inspect the open song</value>
+  </data>
+  <data name="CommandDescriptionInspectSequence" xml:space="preserve">
+    <value>Read the song's name, document version, track, clip and scene counts, selection summary, and undo availability. Does not read files, open devices or change the song.</value>
+  </data>
+  <data name="McpCommandNotSupported" xml:space="preserve">
+    <value>This command isn't available through MCP. Only song inspection and commands verified to support undo are available.</value>
+  </data>
+  <data name="McpTypingHasFocus" xml:space="preserve">
+    <value>A typing box has focus. Finish typing and move focus to a sequence pane before running an MCP edit.</value>
+  </data>
+  <data name="SettingsTabMcp" xml:space="preserve"><value>MCP clients</value></data>
+  <data name="McpSettingsInvalid" xml:space="preserve"><value>MCP access is off because its saved settings couldn't be read. In Settings &gt; Assistance &gt; MCP clients, clear all saved approvals before turning access on again.</value></data>
+  <data name="McpControlUnavailable" xml:space="preserve"><value>Another copy of MIDI Sequencer controls MCP access and saved approvals, even when access is off. This page is read-only. To use it here, close the other copies, then close and reopen this one.</value></data>
+  <data name="McpControlFailed" xml:space="preserve"><value>Windows couldn't reserve the MCP controls for this copy of MIDI Sequencer. Access is off here and no saved settings were changed. Close the other copies, then close and reopen this one.</value></data>
+  <data name="McpApprovalSaveFailed" xml:space="preserve"><value>Couldn't save the client approval. Access wasn't granted. Try again in Settings &gt; Assistance &gt; MCP clients.</value></data>
+  <data name="McpRevokeSaveFailed" xml:space="preserve"><value>MCP access is off in this app session, but changed approvals couldn't be saved. Saved approvals may return next time you open the app. Select Clear all saved approvals to try again.</value></data>
+  <data name="McpEnableFailed" xml:space="preserve"><value>MCP access couldn't be turned on. Another copy of MIDI Sequencer may already be accepting connections. Close that copy or try again.</value></data>
+  <data name="McpDisableSaveFailed" xml:space="preserve"><value>MCP access is off now, but that change couldn't be saved. It may turn on the next time you open the app. Select Clear all saved approvals to save access as off before closing.</value></data>
+  <data name="McpConnectionFailed" xml:space="preserve"><value>An MCP connection couldn't be handled. Turn MCP access off and on, then reconnect your client.</value></data>
+  <data name="McpPromptFailed" xml:space="preserve"><value>The MCP permission prompt couldn't open. Access wasn't granted. Close any open dialog and reconnect your client.</value></data>
 </root>

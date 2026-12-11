@@ -632,6 +632,7 @@ void SequencerShortcutsTests::StockSequencerAndDockingDefaultsDoNotConflict()
         { L"edit.selectAll", L"Ctrl+A" }, { L"arrange.deleteSelection", L"Delete" },
         { L"eventlist.eventList", L"Ctrl+E" }, { L"stage.stageView", L"F11" },
         { L"settings.open", L"Ctrl+Comma" }, { L"app.onlineHelp", L"F1" },
+        { L"app.commandPalette", L"Ctrl+Shift+P" },
         { L"transport.playStop", L"Space" }, { L"transport.stop", L"Num 0" },
         { L"transport.stepBarBack", L"Num -" }, { L"transport.stepBarForward", L"Num +" },
         { L"record.record", L"Num *" }, { L"tempo.loop", L"Num /" } })
@@ -680,10 +681,24 @@ void SequencerShortcutsTests::StockSequencerAndDockingDefaultsDoNotConflict()
     VERIFY_ARE_EQUAL(std::wstring{ dockingDefaults[0].first }, registered.at(sequencerCount)->id);
     for (auto const& conflict : registry.FindConflicts())
     {
+        VERIFY_IS_TRUE(conflict.commandId != L"app.commandPalette" &&
+            conflict.otherCommandId != L"app.commandPalette", conflict.reason.c_str());
         if (conflict.kind != commandkit::Conflict::Kind::App) { continue; }
         bool const firstDocking = conflict.commandId.starts_with(L"window.");
         bool const secondDocking = conflict.otherCommandId.starts_with(L"window.");
         VERIFY_IS_TRUE(firstDocking == secondDocking, conflict.reason.c_str());
+    }
+    KeyChord const paletteKey{ 'P', true, true, false, false };
+    for (auto const area : { FocusArea::Main, FocusArea::EventList, FocusArea::StagePane })
+    {
+        for (auto const part : { FocusedPart::Other, FocusedPart::Text, FocusedPart::OwnKeys,
+            FocusedPart::PageKeys, FocusedPart::Timeline, FocusedPart::Launcher,
+            FocusedPart::ClipEditor, FocusedPart::PatternEditor, FocusedPart::TrackFlag })
+        {
+            auto const expected = area == FocusArea::StagePane ? KeyRoute::StageLeavesOut :
+                part == FocusedPart::Text ? KeyRoute::FocusedPart : KeyRoute::Shortcut;
+            VERIFY_IS_TRUE(RouteKey({ area, part, true }, paletteKey) == expected);
+        }
     }
     registry.SetOverride(L"edit.redo", { Keys(L"Ctrl+Shift+Q") });
     auto const saved = registry.OverridesToJson();

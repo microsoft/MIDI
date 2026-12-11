@@ -3,6 +3,7 @@
 
 #include "pch.h"
 #include "McpPipe.h"
+#include "McpControl.h"
 #include "McpDispatch.h"
 #include "McpMessages.h"
 #include <sddl.h>
@@ -25,6 +26,11 @@ namespace commandkit::mcp
             void operator()(_In_opt_ void* pointer) const noexcept { LocalFree(pointer); }
         };
         using LocalMemory = std::unique_ptr<void, LocalDelete>;
+
+        struct NativeControlLease final : ControlLease
+        {
+            wil::unique_handle handle;
+        };
 
         wil::unique_handle Event()
         {
@@ -79,6 +85,36 @@ namespace commandkit::mcp
     }
 
     std::wstring CurrentUserSid() { return UserSid(GetCurrentProcess()); }
+
+    _Use_decl_annotations_
+    std::wstring ControlName(std::wstring_view appId, std::wstring_view userSid)
+    {
+        auto const pipe = PipeName(appId, userSid);
+        constexpr std::wstring_view prefix{ LR"(\\.\pipe\)" };
+        return L"Global\\" + pipe.substr(prefix.size()) + L".Control";
+    }
+
+    _Use_decl_annotations_
+    std::shared_ptr<ControlLease> TryAcquireControlLease(std::wstring_view appId)
+    {
+        auto const sid = CurrentUserSid();
+        auto const name = ControlName(appId, sid);
+        auto const acl = L"O:" + sid + L"D:P(A;;GA;;;" + sid + L")";
+        PSECURITY_DESCRIPTOR descriptor{};
+        THROW_IF_WIN32_BOOL_FALSE(ConvertStringSecurityDescriptorToSecurityDescriptorW(
+            acl.c_str(), SDDL_REVISION_1, &descriptor, nullptr));
+        LocalMemory security{ descriptor };
+        SECURITY_ATTRIBUTES attributes{ sizeof(SECURITY_ATTRIBUTES), descriptor, FALSE };
+        // The handle reserves the global name. No thread owns or waits on this mutex.
+        SetLastError(ERROR_SUCCESS);
+        wil::unique_handle handle{ CreateMutexExW(&attributes, name.c_str(), 0, READ_CONTROL | SYNCHRONIZE) };
+        auto const error = GetLastError();
+        THROW_LAST_ERROR_IF(!handle);
+        if (error == ERROR_ALREADY_EXISTS) { return {}; }
+        auto lease = std::make_shared<NativeControlLease>();
+        lease->handle = std::move(handle);
+        return lease;
+    }
 
     _Use_decl_annotations_
     bool IsCurrentUserProcess(uint32_t processId)

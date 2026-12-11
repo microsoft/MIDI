@@ -45,6 +45,7 @@ namespace midisequencer
             { L"Ctrl+Shift+Z", P::Window, K::Command, L"edit.redo" },
             { L"Ctrl+A", P::Window, K::Command, L"edit.selectAll" },
             { L"Ctrl+Comma", P::Window, K::Command, L"settings.open" },
+            { L"Ctrl+Shift+P", P::Window, K::Command, L"app.commandPalette" },
             { L"F1", P::Window, K::Command, L"app.onlineHelp" },
             { L"Ctrl+T", P::Window, K::Command, L"track.addTrack" },
             { L"Ctrl+N", P::Window, K::Command, L"file.new" },

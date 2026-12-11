@@ -58,6 +58,7 @@
         @{ Stem = '^ShellInformationCommands$';                            Family = 'F27'; Owner = 'B'; Pane = 'Main menu: Help' }
         @{ Stem = '^(ShellCommandTargets|ShellSettingsJournal)$';           Family = 'F27'; Owner = 'B'; Pane = 'Shell: captured command hosts' }
         @{ Stem = '^SequencerLayout$';                                     Family = 'F27'; Owner = 'B'; Pane = 'Main menu: View > Layouts' }
+        @{ Stem = '^(MainWindowMcp|AppMcpSettings|SequencerAutomation)$';     Family = 'F27'; Owner = 'B'; Pane = 'Settings: Assistance > MCP clients' }
         @{ Stem = '^(ThemePalette|PixelSnap|WrapPanel|DialogParts|StringResources|BackgroundWork|Telemetry|pch|resource|KeyRouting|PaneContentHost)$'; Family = 'F27'; Owner = 'B'; Pane = 'Shell: window' }
 
         # C: application and commands

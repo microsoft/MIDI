@@ -111,6 +111,7 @@ namespace winrt::midisequencer::implementation
             auto const window = weak.get();
             THROW_HR_IF(RO_E_CLOSED, !window || window->m_closing || !window->m_sequencerSettingsPages);
             if (auto state = window->MakeSettingsStatePage(page)) { return state; }
+            if (auto mcp = window->MakeMcpSettingsPage(page)) { return mcp; }
             return window->m_sequencerSettingsPages->MakeCustomTab(page);
         };
         host.makePane = [weak](settingskit::Tab const& tab) -> xaml::UIElement
