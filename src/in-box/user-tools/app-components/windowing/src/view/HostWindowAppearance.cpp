@@ -21,6 +21,7 @@
 #include <shlobj.h>
 #include <winrt/Microsoft.UI.Composition.SystemBackdrops.h>
 #include <wincodec.h>
+#include <winrt/Microsoft.UI.Xaml.Hosting.h>
 #include <winrt/Microsoft.UI.Xaml.Media.Imaging.h>
 #include <winrt/Windows.Foundation.Metadata.h>
 #include <winrt/Windows.Storage.Streams.h>
@@ -454,18 +455,37 @@ namespace docking::ui
     // DockOptions::mainTitleNamePlate: the plate is shaped like a tab. Its top-right corner, where the
     // menus start, curves like the window's own top-left corner, and is square whenever the window's
     // corners are: maximized, full screen (not an overlapped presenter), and before Windows 11.
-    void HostWindow::UpdateNamePlateCorner()
+    void HostWindow::UpdateNamePlateCorner() noexcept
     {
-        if (!m_namePlate)
+        try
         {
-            return;
-        }
+            if (!m_namePlate)
+            {
+                return;
+            }
 
-        static bool const roundedWindows = winrt::Windows::Foundation::Metadata::ApiInformation::IsApiContractPresent(
-            L"Windows.Foundation.UniversalApiContract", 14);
-        auto presenter = Presenter(m_appWindow);
-        bool rounded = roundedWindows && presenter && presenter.State() != uiwin::OverlappedPresenterState::Maximized;
-        m_namePlate.CornerRadius(xaml::CornerRadiusHelper::FromRadii(0, rounded ? NamePlateCurve : 0, 0, 0));
+            auto const visual = xaml::Hosting::ElementCompositionPreview::GetElementVisual(m_namePlate);
+            static bool const roundedWindows = winrt::Windows::Foundation::Metadata::ApiInformation::IsApiContractPresent(
+                L"Windows.Foundation.UniversalApiContract", 14);
+            auto const presenter = Presenter(m_appWindow);
+            if (!roundedWindows || !presenter || presenter.State() == uiwin::OverlappedPresenterState::Maximized)
+            {
+                visual.Clip(nullptr);
+                return;
+            }
+
+            // Like RoundCorners, use an antialiased composition clip rather than Border's
+            // pixel-snapped corners. Extend its other three corners outside the plate.
+            auto const compositor = visual.Compositor();
+            auto const geometry = compositor.CreateRoundedRectangleGeometry();
+            auto const radius = static_cast<float>(NamePlateCurve);
+            geometry.CornerRadius({ radius, radius });
+            geometry.Offset({ -radius, 0 });
+            geometry.Size({ static_cast<float>(m_namePlate.ActualWidth()) + radius,
+                static_cast<float>(m_namePlate.ActualHeight()) + radius });
+            visual.Clip(compositor.CreateGeometricClip(geometry));
+        }
+        CATCH_LOG();
     }
 
     _Use_decl_annotations_

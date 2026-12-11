@@ -137,8 +137,13 @@ namespace docking::ui
             // double-clicking and the caption buttons work through it, and screen readers skip it.
             m_namePlate = controls::Border();
             m_namePlate.Style(DockStyle(L"DockTitleNamePlate"));
+            m_namePlate.UseLayoutRounding(false);
             m_namePlate.IsHitTestVisible(false);
             automation::AutomationProperties::SetAccessibilityView(m_namePlate, peers::AccessibilityView::Raw);
+            m_namePlate.SizeChanged([this, alive = m_alive](auto&&, auto&&) noexcept
+                {
+                    if (*alive) UpdateNamePlateCorner();
+                });
             controls::Grid::SetColumnSpan(m_namePlate, 2);
             m_titleBar.Children().Append(m_namePlate);
         }

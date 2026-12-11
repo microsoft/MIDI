@@ -172,7 +172,7 @@ namespace docking::ui
         void MakeCaptionButtons();
         void UpdateCaptionRegions();
         void UpdateMaximizeGlyph();
-        void UpdateNamePlateCorner();
+        void UpdateNamePlateCorner() noexcept;
         void ApplyBackdrop(_In_ Backdrop const& backdrop);
 
         // The app's title content (the main window's menus), fitted to the title bar's height.
