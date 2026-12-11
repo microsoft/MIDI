@@ -6,6 +6,7 @@
 // ============================================================================
 
 #include "AppCommand.h"
+#include "CommandRegistry.h"
 
 #include <algorithm>
 #include <array>
