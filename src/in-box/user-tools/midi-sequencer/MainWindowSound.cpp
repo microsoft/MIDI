@@ -273,9 +273,9 @@ namespace winrt::midisequencer::implementation
                     if (controller == 10)
                     {
                         StartupLine line{};
-                        line.Name = res::GetString(L"MixerPan");
+                        line.Name = std::wstring{ res::GetString(L"MixerPan") };
                         line.Value = PanText(value);
-                        line.Text = res::FormatString(L"StartupControllerFormat", line.Name, line.Value);
+                        line.Text = std::wstring{ res::FormatString(L"StartupControllerFormat", line.Name, line.Value) };
                         line.Level = value < 64 ? value / 128.0 : 0.5 + (value - 64) / 126.0;
                         line.FromCenter = true;
                         return line;
@@ -284,9 +284,9 @@ namespace winrt::midisequencer::implementation
                     if (key != nullptr)
                     {
                         StartupLine line{};
-                        line.Name = res::GetString(key);
+                        line.Name = std::wstring{ res::GetString(key) };
                         line.Value = std::to_wstring(value);
-                        line.Text = res::FormatString(L"StartupControllerFormat", line.Name, value);
+                        line.Text = std::wstring{ res::FormatString(L"StartupControllerFormat", line.Name, value) };
                         line.Level = value / 127.0;
                         return line;
                     }
