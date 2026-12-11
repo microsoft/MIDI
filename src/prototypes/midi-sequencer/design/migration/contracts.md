@@ -759,6 +759,16 @@ The editor's content requirement includes its measured wrapped header and tool r
 
 Paint surfaces in Auto-height rows must not contribute their previous explicit size to row measurement. A non-measuring Canvas with a constrained inner Grid gives the existing whole-pixel helper the available slot. This does not establish the cause of the historical startup bitmap mismatch. The next acceptance check must use the recorded logical window size, check actual canvas and control bounds, and visually review painted alignment and complete text. Source and compile checks alone do not close that acceptance gap.
 
+### 9.23 Command palette and requests
+
+The command palette (`app.commandPalette`, View menu, no default key) lists registered commands through CommandKit's `FindCommands` and shows them with ShortcutsView's `ShowCommandPalette`. It keeps the context it was opened in. Each command is checked with `AppCommandBindings::Enablement` in that context and run with `InvokeApplicationCommandInContext`, so a command acts on the pane the palette came from, not its search box. It leaves out `settings.set`, `settings.reset` and `layout.load`, which need a value it can't ask for, and `harmony.askAssistant` while the AI assistant setting is off.
+
+Requests are CommandKit's typed, noninteractive way to run commands for a script or another program (`CommandRequests.h`). A request is format 1 JSON with a target and up to 32 steps, each naming a command by id or English line name, with arguments by name. `ParseRequest` refuses anything past `RequestLimits` before reading further. `RequestRun` checks every step first (command known, policy allows it, no dialog box, arguments the command takes, in kind and range), then runs the steps in order on the UI thread with `canAsk = false` and `noDialog = true`, and stops at the first one that doesn't finish. Cancel starts no more steps; a busy step finishes first. Results and errors are JSON with untranslated codes. `CatalogToJson` lists what the policy allows, with each command's arguments as a JSON schema.
+
+The Sequencer's policy is `MakeRequestPolicy(RequestLevel, target, text)`. `List` runs nothing, `Play` runs commands that don't edit the song, and `Edit` also runs song edits. No level runs a command with a dialog box, one that replaces the song, one that takes a path (files and settings), or one that reaches the clipboard, the web browser or a performance file. Commands outside the Sequencer's catalog are refused. A request must name the exact non-empty target the app gives it.
+
+Nothing listens for requests. There's no pipe, socket, server, script engine or MCP endpoint, and requests never run on a MIDI or playback thread. Adding one is a separate decision (section 10).
+
 ## 10. Decisions still open
 
 - **Which Settings are journaled.** Section 6.4 sets the rule. D marks each Settings row in the ledger at step 2.
@@ -767,3 +777,5 @@ Paint surfaces in Auto-height rows must not contribute their previous explicit s
 - Transport has no family of its own in the F01 to F27 list, so its rows are filed under F06 and F27.
 - Docking default keys that collide with documented shortcuts are recorded at step 2.
 - Per-feature command IDs stay candidates until their owners map them (section 3.1).
+- **The command palette's key.** It has none by default; people can set one in Keyboard shortcuts. Ctrl+Shift+P is the common choice, but it isn't assigned until it's decided.
+- **A way in for requests (section 9.23).** Which script language and engine, if any; whether another program can connect, and how (named pipe, MCP or something else); who may connect and at which `RequestLevel`; what the person sees and approves; and what the target names (a window, a song or both). None of this is built until it's decided.

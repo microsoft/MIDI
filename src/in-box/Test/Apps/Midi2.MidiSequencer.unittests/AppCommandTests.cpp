@@ -1144,6 +1144,74 @@ void AppCommandTests::CommandPaletteRunsWhereItWasOpened()
     VERIFY_IS_TRUE(host.Requests.back().Context.Focus == FocusedPart::Other);
 }
 
+void AppCommandTests::RequestsStayInsideTheWindow()
+{
+    // Nothing listens for requests yet. This is the policy whatever adds a way in will use.
+    auto const refusal = [](wchar_t const* id, RequestLevel level) { return std::wstring{ RequestRefusalKey(Command(id), level) }; };
+    VERIFY_ARE_EQUAL(std::wstring(L"CommandRequestListOnly"), refusal(L"transport.playStop", RequestLevel::List));
+    VERIFY_ARE_EQUAL(std::wstring{}, refusal(L"transport.playStop", RequestLevel::Play));
+    VERIFY_ARE_EQUAL(std::wstring(L"CommandRequestEdits"), refusal(L"edit.undo", RequestLevel::Play));
+    VERIFY_ARE_EQUAL(std::wstring{}, refusal(L"edit.undo", RequestLevel::Edit));
+
+    // Files, the clipboard, the web browser and settings are out of reach at every level.
+    for (auto const id : { L"file.new", L"file.save", L"edit.copy", L"edit.paste", L"settings.set", L"record.recordPerformance", L"app.onlineHelp" })
+    {
+        VERIFY_ARE_EQUAL(std::wstring(L"CommandRequestNever"), refusal(id, RequestLevel::Edit));
+    }
+    for (auto const& info : MappedCommands())
+    {
+        if (info.HasDialog || info.ReplacesSong)
+        {
+            VERIFY_ARE_EQUAL(std::wstring(L"CommandRequestNever"), std::wstring{ RequestRefusalKey(info, RequestLevel::Edit) });
+        }
+    }
+
+    CommandHost host{};
+    commandkit::CommandRegistry registry{};
+    AppCommandBindings bindings{ registry, host.Callbacks() };
+    VERIFY_IS_TRUE(bindings.Register().IsDone());
+    auto const policy = MakeRequestPolicy(RequestLevel::Play, L"song:1", [](std::wstring_view key) { return std::wstring{ key }; });
+
+    // A pane command from outside this catalog is refused too.
+    commandkit::CommandInfo pane{};
+    pane.id = L"window.nextPane";
+    VERIFY_ARE_EQUAL(std::wstring(L"CommandRequestNever"), policy.allow(pane));
+    VERIFY_ARE_EQUAL(std::wstring(L"CommandRequestTarget"), policy.checkTarget(L""));
+
+    auto const catalog = commandkit::CatalogToJson(registry, policy, L"song:1");
+    VERIFY_IS_TRUE(catalog.find(L"\"transport.playStop\"") != std::wstring::npos);
+    VERIFY_IS_TRUE(catalog.find(L"\"arrange.launcher\"") != std::wstring::npos);
+    VERIFY_IS_TRUE(catalog.find(L"\"edit.undo\"") == std::wstring::npos);
+    VERIFY_IS_TRUE(catalog.find(L"\"file.open\"") == std::wstring::npos);
+    VERIFY_IS_TRUE(catalog.find(L"\"edit.copy\"") == std::wstring::npos);
+
+    auto const start = [&](std::wstring_view json)
+    {
+        commandkit::Request request{};
+        commandkit::RequestError error{};
+        VERIFY_IS_TRUE(commandkit::ParseRequest(json, {}, request, error));
+        return commandkit::RequestRun::Start(registry, std::move(request), policy, commandkit::Source::Api);
+    };
+
+    auto const before = host.Requests.size();
+    auto run = start(LR"({"format": 1, "target": "song:1", "steps": [
+        {"command": "transport.playStop", "args": {"on": true}}, {"command": "arrange.launcher", "args": {"on": false}}]})");
+    VERIFY_IS_TRUE(run->State() == commandkit::RequestState::Done);
+    VERIFY_ARE_EQUAL(before + 2, host.Requests.size());
+    VERIFY_IS_TRUE(host.Requests[before].Operation == ApplicationCommand::PlayStop);
+    VERIFY_IS_TRUE(host.Requests[before].Arguments.On == std::optional<bool>{ true });
+    VERIFY_IS_TRUE(host.Requests[before + 1].Operation == ApplicationCommand::SetLauncherShown);
+    VERIFY_IS_TRUE(host.Requests[before + 1].Arguments.On == std::optional<bool>{ false });
+
+    // An edit at this level, or a request for another song, runs nothing, not even its first step.
+    run = start(LR"({"format": 1, "target": "song:1", "steps": [{"command": "transport.stop"}, {"command": "edit.undo"}]})");
+    VERIFY_IS_TRUE(run->Error().code == commandkit::RequestErrorCode::NotAllowed);
+    VERIFY_ARE_EQUAL(std::wstring(L"CommandRequestEdits"), run->Error().message);
+    run = start(LR"({"format": 1, "target": "song:2", "steps": [{"command": "transport.stop"}]})");
+    VERIFY_IS_TRUE(run->Error().code == commandkit::RequestErrorCode::WrongTarget);
+    VERIFY_ARE_EQUAL(before + 2, host.Requests.size());
+}
+
 void AppCommandTests::AboutKeepsItsCapturedHost()
 {
     CommandHost host{};

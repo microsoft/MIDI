@@ -11146,6 +11146,22 @@ Other events it plays: {2}</value>
     <value>The command palette can't open right now.</value>
     <comment>Shown when the command palette couldn't open, such as while the window is closing.</comment>
   </data>
+  <data name="CommandRequestListOnly" xml:space="preserve">
+    <value>This request can list commands but not run them.</value>
+    <comment>A script or another program sent a request to run a command, and it's only allowed to see which commands there are.</comment>
+  </data>
+  <data name="CommandRequestNever" xml:space="preserve">
+    <value>A script or another program can't run this command. It opens a dialog box, replaces the song, or reaches outside this window, such as to files, the clipboard or your settings.</value>
+    <comment>Why a request from a script or another program was refused.</comment>
+  </data>
+  <data name="CommandRequestEdits" xml:space="preserve">
+    <value>This command changes the song, and this request isn't allowed to change it.</value>
+    <comment>A script or another program that may only play and change the view asked to edit the song.</comment>
+  </data>
+  <data name="CommandRequestTarget" xml:space="preserve">
+    <value>This request is for a different window or song.</value>
+    <comment>A script or another program sent a request that named something other than this window's song.</comment>
+  </data>
   <data name="CommandNotAvailableFirstMapPoint" xml:space="preserve">
     <value>The first tempo or meter change can't be deleted.</value>
   </data>

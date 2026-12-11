@@ -82,6 +82,7 @@
     <ClInclude Include="pch.h" />
     <ClInclude Include="ActionHints.h" />
     <ClInclude Include="CommandPalette.h" />
+    <ClInclude Include="CommandRequests.h" />
     <ClInclude Include="AppResources.h" />
     <ClInclude Include="Shortcuts.h" />
     <ClInclude Include="CommandKitText.h" />
@@ -97,6 +98,7 @@
     </ClCompile>
     <ClCompile Include="ActionHints.cpp" />
     <ClCompile Include="CommandPalette.cpp" />
+    <ClCompile Include="CommandRequests.cpp" />
     <ClCompile Include="Shortcuts.cpp" />
     <ClCompile Include="CommandRegistry.cpp" />
     <ClCompile Include="Conflicts.cpp" />

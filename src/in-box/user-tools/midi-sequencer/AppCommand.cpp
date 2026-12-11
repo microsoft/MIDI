@@ -9,6 +9,7 @@
 
 #include <algorithm>
 #include <array>
+#include <stdexcept>
 #include <utility>
 
 namespace midisequencer
@@ -527,6 +528,79 @@ namespace midisequencer
     std::wstring_view FullNameKeyOf(CommandInfo const& command) noexcept
     {
         return command.FullNameKey.empty() ? command.NameKey : command.FullNameKey;
+    }
+
+    namespace
+    {
+        // Reaches outside the window without a path or a dialog box: the clipboard, the web
+        // browser, or a MIDI file written when the performance stops.
+        bool ReachesOutside(_In_ ApplicationCommand operation) noexcept
+        {
+            switch (operation)
+            {
+            case ApplicationCommand::Cut:
+            case ApplicationCommand::Copy:
+            case ApplicationCommand::Paste:
+            case ApplicationCommand::PasteClipFile:
+            case ApplicationCommand::PasteStandardMidiFile:
+            case ApplicationCommand::PasteMessages:
+            case ApplicationCommand::PasteHooktheory:
+            case ApplicationCommand::PasteChords:
+            case ApplicationCommand::PastePatternSteps:
+            case ApplicationCommand::PasteAsNewPatternLane:
+            case ApplicationCommand::ImportPaste:
+            case ApplicationCommand::OnlineHelp:
+            case ApplicationCommand::RecordPerformance:
+                return true;
+            default:
+                return false;
+            }
+        }
+    }
+
+    _Use_decl_annotations_
+    std::wstring_view RequestRefusalKey(CommandInfo const& command, RequestLevel level) noexcept
+    {
+        if (level == RequestLevel::List)
+        {
+            return L"CommandRequestListOnly";
+        }
+
+        // AcceptsPath covers files and settings.set and settings.reset, which take a setting's path.
+        if (command.Operation == ApplicationCommand::None || command.HasDialog || command.ReplacesSong ||
+            command.AcceptsPath || ReachesOutside(command.Operation))
+        {
+            return L"CommandRequestNever";
+        }
+
+        if (command.EditsSong && level != RequestLevel::Edit)
+        {
+            return L"CommandRequestEdits";
+        }
+
+        return {};
+    }
+
+    _Use_decl_annotations_
+    commandkit::RequestPolicy MakeRequestPolicy(RequestLevel level, std::wstring target, std::function<std::wstring(std::wstring_view)> text)
+    {
+        if (!text)
+        {
+            throw std::invalid_argument("A request policy needs a way to read its text.");
+        }
+
+        commandkit::RequestPolicy policy;
+        policy.checkTarget = [target, text](std::wstring const& named)
+        {
+            return !target.empty() && named == target ? std::wstring{} : text(L"CommandRequestTarget");
+        };
+        policy.allow = [level, text](commandkit::CommandInfo const& info)
+        {
+            auto const command = FindCommand(info.id);
+            auto const key = command ? RequestRefusalKey(*command, level) : std::wstring_view{ L"CommandRequestNever" };
+            return key.empty() ? std::wstring{} : text(key);
+        };
+        return policy;
     }
 
     _Use_decl_annotations_
