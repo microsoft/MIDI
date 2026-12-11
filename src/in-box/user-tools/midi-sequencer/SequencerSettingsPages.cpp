@@ -589,29 +589,34 @@ namespace midisequencer::settingspages
             m_customColor.Unchecked(toggle);
             Track(AppearanceSetting::UseCustomBackgroundColor, m_customColor);
             m_panel.Children().Append(m_customColor);
-            m_screenColor = midiapp::MakeWindowColorEyedropper([weak, generation](uint32_t argb)
-            {
-                Event(weak, generation, [&](Tab& tab, State& owner)
+            // The picker every tool shows, with the eyedropper in its text column. A screen pick is
+            // one Change, like any other setting, so it's one step on Undo. Refresh sets the color.
+            auto editor = midiapp::MakeColorEditor(0xFF000000u, res::GetString(L"AppearanceColorPickerName"),
+                [weak, generation](uint32_t argb)
                 {
-                    (void)owner.Change(AppearanceSetting::BackgroundColorArgb, std::to_wstring(argb));
-                    tab.Refresh();
+                    Event(weak, generation, [&](Tab& tab, State& owner)
+                    {
+                        (void)owner.Change(AppearanceSetting::BackgroundColorArgb, std::to_wstring(argb));
+                        tab.Refresh();
+                    });
                 });
-            });
-            m_panel.Children().Append(m_screenColor);
-            m_color = controls::ColorPicker{};
-            m_color.IsAlphaEnabled(false);
-            m_color.IsColorSliderVisible(true);
-            m_color.IsColorChannelTextInputVisible(true);
-            m_color.IsHexInputVisible(true);
-            m_color.ColorSpectrumShape(controls::ColorSpectrumShape::Box);
-            m_color.Orientation(controls::Orientation::Horizontal);
-            m_color.HorizontalAlignment(xaml::HorizontalAlignment::Left);
-            m_color.Margin({ 0, 0, 0, -56 });
+            m_colorEditor = editor.Root;
+            m_color = editor.Picker;
+            m_eyedropper = editor.Eyedropper;
             SetAutomation(m_color, SettingAutomationId(AppearanceSetting::BackgroundColorArgb),
                 res::GetString(L"AppearanceColorPickerName"));
             Track(AppearanceSetting::BackgroundColorArgb, m_color);
-            m_panel.Children().Append(m_color);
+            m_panel.Children().Append(m_colorEditor);
             WireColor();
+        }
+
+        // The eyedropper is inside the picker, so its pointer events reach the picker's handlers too.
+        // Its click isn't a drag of the picker: the pick is a Change of its own. A press there must
+        // not begin a gesture the screen pick may never finish, and a canceled press there must not
+        // cancel a value being typed.
+        bool FromEyedropper(_In_ input::PointerRoutedEventArgs const& args) const
+        {
+            return m_eyedropper && IsInside(args.OriginalSource().try_as<xaml::DependencyObject>(), m_eyedropper);
         }
 
         void WireColor()
@@ -630,18 +635,20 @@ namespace midisequencer::settingspages
                 });
             });
             m_color.AddHandler(xaml::UIElement::PointerPressedEvent(), winrt::box_value(input::PointerEventHandler{
-                [weak, generation](auto&&, auto&&)
+                [weak, generation](auto&&, input::PointerRoutedEventArgs const& args)
                 {
-                    Event(weak, generation, [](Tab& tab, State& owner)
+                    Event(weak, generation, [&](Tab& tab, State& owner)
                     {
+                        if (tab.FromEyedropper(args)) { return; }
                         auto result = owner.Begin(tab.m_id);
                         if (!result.IsDone()) { owner.Publish(result); }
                     });
                 } }), true);
-            auto finish = input::PointerEventHandler{ [weak, generation](auto&&, auto&&)
+            auto finish = input::PointerEventHandler{ [weak, generation](auto&&, input::PointerRoutedEventArgs const& args)
             {
-                Event(weak, generation, [](Tab& tab, State& owner)
+                Event(weak, generation, [&](Tab& tab, State& owner)
                 {
+                    if (tab.FromEyedropper(args)) { return; }
                     (void)owner.FinishFor(tab.m_id, true);
                     tab.Refresh();
                 });
@@ -649,10 +656,11 @@ namespace midisequencer::settingspages
             m_color.AddHandler(xaml::UIElement::PointerReleasedEvent(), winrt::box_value(finish), true);
             m_color.AddHandler(xaml::UIElement::PointerCaptureLostEvent(), winrt::box_value(finish), true);
             m_color.AddHandler(xaml::UIElement::PointerCanceledEvent(), winrt::box_value(input::PointerEventHandler{
-                [weak, generation](auto&&, auto&&)
+                [weak, generation](auto&&, input::PointerRoutedEventArgs const& args)
                 {
-                    Event(weak, generation, [](Tab& tab, State& owner)
+                    Event(weak, generation, [&](Tab& tab, State& owner)
                     {
+                        if (tab.FromEyedropper(args)) { return; }
                         (void)owner.FinishFor(tab.m_id, false);
                         tab.Refresh();
                     });
@@ -850,8 +858,7 @@ namespace midisequencer::settingspages
             auto custom = Number(adapter, AppearanceSetting::UseCustomBackgroundColor) != 0;
             auto argb = Number(adapter, AppearanceSetting::BackgroundColorArgb) | 0xFF000000u;
             m_customColor.IsChecked(custom);
-            m_color.Visibility(custom ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
-            m_screenColor.Visibility(m_color.Visibility());
+            m_colorEditor.Visibility(custom ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
             m_targets.at(std::wstring{ Definition(AppearanceSetting::BackgroundColorArgb).Key }) =
                 custom ? m_color.as<controls::Control>() : m_customColor.as<controls::Control>();
             winrt::Windows::UI::Color color{ 255, static_cast<uint8_t>(argb >> 16), static_cast<uint8_t>(argb >> 8), static_cast<uint8_t>(argb) };
@@ -1091,8 +1098,9 @@ namespace midisequencer::settingspages
         controls::ComboBox m_theme{ nullptr }, m_backdrop{ nullptr };
         controls::StackPanel m_themeRow{ nullptr };
         controls::CheckBox m_customColor{ nullptr };
+        xaml::FrameworkElement m_colorEditor{ nullptr };
         controls::ColorPicker m_color{ nullptr };
-        controls::Button m_screenColor{ nullptr };
+        controls::Button m_eyedropper{ nullptr };
         bool m_previewsReady{ false }, m_previewDark{ false };
         std::optional<uint32_t> m_previewTint;
         controls::ComboBox m_names{ nullptr }, m_defaultC{ nullptr }, m_overrideC{ nullptr };

@@ -178,11 +178,49 @@ namespace midisequencer
         return DefaultOutputSettingParts{ rest.substr(0, *length), rest.substr(*length) };
     }
 
+    namespace
+    {
+        // An extended-length path ("\\?\") is passed to the file system as it is, so only "\"
+        // separates its folders. Anywhere else, Windows takes "/" as "\".
+        bool IsFolderSeparator(_In_ wchar_t c, _In_ bool extended) noexcept
+        {
+            return c == L'\\' || (!extended && c == L'/');
+        }
+
+        bool StartsWithIgnoringCase(_In_ std::wstring_view value, _In_ std::wstring_view prefix) noexcept
+        {
+            if (value.size() < prefix.size())
+            {
+                return false;
+            }
+            for (size_t index = 0; index < prefix.size(); ++index)
+            {
+                auto const upper = [](wchar_t c) noexcept { return c >= L'a' && c <= L'z' ? static_cast<wchar_t>(c - L'a' + L'A') : c; };
+                if (upper(value[index]) != upper(prefix[index]))
+                {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        size_t NameEnd(_In_ std::wstring_view value, _In_ size_t start, _In_ bool extended) noexcept
+        {
+            while (start < value.size() && !IsFolderSeparator(value[start], extended))
+            {
+                ++start;
+            }
+            return start;
+        }
+    }
+
     _Use_decl_annotations_
     bool IsValidPerformanceFolder(std::wstring_view value) noexcept
     {
         // Windows' own longest path.
         constexpr size_t LongestPath{ 32767 };
+        constexpr std::wstring_view ExtendedPrefix{ L"\\\\?\\" };
+        constexpr std::wstring_view ExtendedSharePrefix{ L"UNC\\" };
         if (value.empty())
         {
             return true;
@@ -192,19 +230,48 @@ namespace midisequencer
             return false;
         }
 
-        auto const letter = (value[0] >= L'A' && value[0] <= L'Z') || (value[0] >= L'a' && value[0] <= L'z');
-        auto const drive = value.size() >= 3 && letter && value[1] == L':' && value[2] == L'\\';
-        auto const share = value.size() >= 3 && value[0] == L'\\' && value[1] == L'\\' && value[2] != L'\\';
-        if (!drive && !share)
+        auto const extended = value.starts_with(ExtendedPrefix);
+        auto const path = extended ? value.substr(ExtendedPrefix.size()) : value;
+        auto const letter = !path.empty() && ((path[0] >= L'A' && path[0] <= L'Z') || (path[0] >= L'a' && path[0] <= L'z'));
+        auto const drive = path.size() >= 3 && letter && path[1] == L':' && IsFolderSeparator(path[2], extended);
+        if (!drive)
         {
-            return false;
+            // A share needs both its server and its share name: "\\server" alone isn't a folder.
+            size_t start{};
+            if (extended)
+            {
+                if (!StartsWithIgnoringCase(path, ExtendedSharePrefix))
+                {
+                    return false;
+                }
+                start = ExtendedSharePrefix.size();
+            }
+            else
+            {
+                if (path.size() < 2 || !IsFolderSeparator(path[0], false) || !IsFolderSeparator(path[1], false))
+                {
+                    return false;
+                }
+                start = 2;
+            }
+            auto const serverEnd = NameEnd(path, start, extended);
+            auto const server = path.substr(start, serverEnd - start);
+            // "\\.\" and "\\?\" name devices, not servers.
+            if (server.empty() || server == L"." || server == L"?" || serverEnd >= path.size())
+            {
+                return false;
+            }
+            if (NameEnd(path, serverEnd + 1, extended) == serverEnd + 1)
+            {
+                return false;
+            }
         }
 
-        for (size_t index = 0; index < value.size(); ++index)
+        for (size_t index = 0; index < path.size(); ++index)
         {
-            auto const c = value[index];
-            if (c < L' ' || c == L'<' || c == L'>' || c == L'"' || c == L'|' || c == L'?' || c == L'*' || c == L'/' ||
-                (c == L':' && !(drive && index == 1)))
+            auto const c = path[index];
+            if (c < L' ' || c == L'<' || c == L'>' || c == L'"' || c == L'|' || c == L'?' || c == L'*' ||
+                (c == L'/' && extended) || (c == L':' && !(drive && index == 1)))
             {
                 return false;
             }

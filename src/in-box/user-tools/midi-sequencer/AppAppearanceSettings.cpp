@@ -35,6 +35,24 @@ namespace midisequencer
             THROW_HR_IF(E_INVALIDARG, !number || !midiapp::middlec::IsValidChoice(*number));
             return static_cast<uint8_t>(*number);
         }
+
+        // A stored folder that isn't a full path is never used, so it reads as the usual one. It's
+        // left as it is: only a change the person makes writes it. Reported once for each value,
+        // so drawing the page again doesn't repeat it, and without the path, which can hold a user name.
+        std::wstring PerformanceFolderValue(_In_ std::wstring const& stored) noexcept
+        {
+            if (IsValidPerformanceFolder(stored))
+            {
+                return stored;
+            }
+            static std::atomic<size_t> reported{ 0 };
+            auto const value = std::hash<std::wstring>{}(stored) | 1;
+            if (reported.exchange(value) != value)
+            {
+                MIDIAPP_LOG_WARNING(L"The stored performance folder isn't a full path, so Settings shows the usual folder. The stored value is unchanged.");
+            }
+            return {};
+        }
     }
 
     _Use_decl_annotations_
@@ -63,9 +81,7 @@ namespace midisequencer
             case AppearanceSetting::DefaultOutput: return EncodeDefaultOutputSetting(settings.DefaultOutputId(), settings.DefaultOutputName());
             case AppearanceSetting::ShowAssistant: return settings.ShowAssistant() ? L"1" : L"0";
             case AppearanceSetting::AlwaysOnTop: return settings.AlwaysOnTop() ? L"1" : L"0";
-            // A stored folder that isn't a full path is never used, so it reads as the usual one.
-            case AppearanceSetting::PerformanceFolder:
-                return IsValidPerformanceFolder(settings.PerformanceFolder()) ? settings.PerformanceFolder() : std::wstring{};
+            case AppearanceSetting::PerformanceFolder: return PerformanceFolderValue(settings.PerformanceFolder());
             case AppearanceSetting::PerformanceFormat: return settings.PerformanceAsClipFile() ? L"1" : L"0";
             default: winrt::throw_hresult(E_INVALIDARG);
             }

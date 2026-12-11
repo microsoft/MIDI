@@ -647,7 +647,11 @@ namespace winrt::midisequencer::implementation
             auto const& chosen = seq::AppSettings::Current().PerformanceFolder();
             std::error_code error{};
 
-            if (!chosen.empty() && seq::IsValidPerformanceFolder(chosen) && std::filesystem::is_directory(chosen, error))
+            if (!seq::IsValidPerformanceFolder(chosen))
+            {
+                MIDIAPP_LOG_WARNING(L"The stored performance folder isn't a full path, so recordings go to the usual folder.");
+            }
+            else if (!chosen.empty() && std::filesystem::is_directory(chosen, error))
             {
                 return chosen;
             }
