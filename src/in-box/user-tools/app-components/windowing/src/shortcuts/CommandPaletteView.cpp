@@ -150,7 +150,8 @@ namespace commandkit::ui
                 return static_cast<int>(index);
             }
 
-            // Some item kinds report their content as the clicked item.
+            // A ListViewItem put straight into Items is its own container, and ItemClick reports its
+            // Content rather than the item, so this is the match the palette's items get.
             for (uint32_t i = 0; i < items.Size(); ++i)
             {
                 if (auto const item = items.GetAt(i).try_as<controls::ListViewItem>(); item && item.Content() == clicked)
