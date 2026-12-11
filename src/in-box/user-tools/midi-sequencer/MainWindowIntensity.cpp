@@ -16,11 +16,12 @@
 //   follows it, in the copy of the sequence the engine plays (PlayableSequence). The engine takes
 //   a new copy a few times a second at most while it moves. The generator's header has the switch.
 // - Both are in the mixer, in a strip of their own after the tracks' strips, drawn like a track's
-//   fader, with what each acts on written under it (MakeMixerIntensityStrip in
-//   MainWindowMixerStrip.cpp), and in the stage view's side panel. Their names for a screen
-//   reader say what they act on too. Both are kept in the sequence, left out at 100%, and aren't
-//   edits to undo, like the live transpose button. Double-click or double-tap one to put it back
-//   to 100%.
+//   fader, and in the stage view's side panel in the same strip, larger (MakeIntensityStrip in
+//   MainWindowMixerStrip.cpp). Under each is what it acts on: "Tracks" over a picture of the I
+//   switch, or "Generators" over a picture of the generator's Variation switch. Their names for a
+//   screen reader say what they act on too. Both are kept in the sequence, left out at 100%, and
+//   aren't edits to undo, like the live transpose button. Double-click or double-tap one to put it
+//   back to 100%.
 // - Right-click either for Learn controller and Forget controller (MainWindowLiveControls.cpp),
 //   and the remote control's controllers 24 and 25 on the sequence's channel set them.
 
@@ -52,7 +53,6 @@ namespace winrt::midisequencer::implementation
     xaml::FrameworkElement MainWindow::MakeIntensityControl(bool variation, bool forStage)
     {
         auto const target = std::wstring{ variation ? seq::SequenceControlVariation : seq::SequenceControlIntensity };
-        auto const name = res::GetString(variation ? L"VariationName" : L"IntensityName");
         auto const tip = res::GetString(variation ? L"VariationTip" : L"IntensityTip");
         auto const value = variation ? m_doc.Variation : m_doc.Intensity;
 
@@ -126,46 +126,53 @@ namespace winrt::midisequencer::implementation
         view.Stage = forStage;
         m_intensityViews.push_back(std::move(view));
 
-        // The mixer draws the slider as one of its faders, with the amount in a readout under it
-        // (MakeMixerIntensityStrip, MainWindowMixerStrip.cpp).
-        if (!forStage)
-        {
-            return slider;
-        }
-
-        controls::TextBlock caption{};
-        caption.Text(name);
-        caption.TextTrimming(xaml::TextTrimming::CharacterEllipsis);
-        automation::AutomationProperties::SetAccessibilityView(caption, automation::Peers::AccessibilityView::Raw);
-
-        // Big enough to read from a few feet away and to move with a finger.
-        caption.FontSize(18);
-        shown.FontSize(36);
-        shown.FontWeight(winrt::Microsoft::UI::Text::FontWeights::SemiBold());
-        slider.MinHeight(56);
-
-        controls::StackPanel panel{};
-        panel.Spacing(2);
-        panel.Children().Append(caption);
-        panel.Children().Append(shown);
-        panel.Children().Append(slider);
-
-        controls::Border card{};
-        card.Padding(xaml::Thickness{ 16, 12, 16, 8 });
-        card.CornerRadius(xaml::CornerRadius{ 8, 8, 8, 8 });
-        card.BorderThickness(xaml::Thickness{ 1, 1, 1, 1 });
-        card.BorderBrush(BrushFor(m_palette.Divider));
-        card.Child(panel);
-        return card;
+        // The mixer and the stage view both draw the slider as a fader, with the amount in a
+        // readout under it (MakeIntensityStrip, MainWindowMixerStrip.cpp).
+        return slider;
     }
 
     void MainWindow::FillStageIntensity()
     {
         auto const side = StageSidePanel();
 
-        // Before anything a later part adds.
-        side.Children().InsertAt(0, MakeIntensityControl(false, true));
-        side.Children().InsertAt(1, MakeIntensityControl(true, true));
+        // Before anything a later part adds. Made again in the same place when the colors change
+        // (UpdateStageView), since it takes the mixer's look when it's made.
+        xaml::UIElement old{ nullptr };
+
+        for (auto const& view : m_intensityViews)
+        {
+            if (!view.Stage || view.Slider == nullptr)
+            {
+                continue;
+            }
+
+            view.Slider.ReleasePointerCaptures();
+
+            for (auto element = view.Slider.as<xaml::FrameworkElement>(); element != nullptr && old == nullptr;)
+            {
+                auto const parent = element.Parent();
+
+                if (parent == side)
+                {
+                    old = element;
+                }
+
+                element = parent.try_as<xaml::FrameworkElement>();
+            }
+        }
+
+        uint32_t at{ 0 };
+
+        if (old == nullptr || !side.Children().IndexOf(old, at))
+        {
+            at = 0;
+        }
+        else
+        {
+            side.Children().RemoveAt(at);
+        }
+
+        side.Children().InsertAt(at, MakeIntensityStrip(true));
         UpdateStageSlots();
     }
 

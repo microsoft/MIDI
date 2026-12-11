@@ -33,6 +33,7 @@ The generic `appearance.backdrop` command is not registered in this mode. `appea
 - The plate uses the selected tab's resources, `SolidBackgroundFillColorBaseBrush` and `DividerStrokeColorDefaultBrush`, so it follows the app's resource overrides and high contrast.
 - It's inside the title bar, so it takes the title bar's `RequestedTheme`. A title bar the app makes dark in light mode gets a dark plate, and the name stays readable.
 - It stays opaque with Mica or Acrylic, like the tabs.
+- Its top-right corner, where the title content starts, curves with the same 8 epx radius Windows 11 gives a window's corners, so the plate reads like a tab. The name gets that much more room before the curve. When the window's own corners are square (maximized, full screen, or before Windows 11), so is the plate's.
 - It can't be clicked and screen readers skip it, so dragging the window, double-clicking to maximize it, the menus and the caption buttons work as before. A long name is still cut off with an ellipsis, inside the plate.
 
 # Routing application keys

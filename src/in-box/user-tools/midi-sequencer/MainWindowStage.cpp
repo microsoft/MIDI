@@ -914,11 +914,14 @@ namespace winrt::midisequencer::implementation
                 EditorPanel().Visibility(xaml::Visibility::Collapsed);
             }
 
-            // New, renamed or removed scenes, a new sequence, or new colors.
+            // New, renamed or removed scenes, a new sequence, or new colors. New colors make the
+            // Intensity and Variation strip again too, as it takes the mixer's look when it's made.
+            auto const colors = std::array<winrt::Windows::UI::Color, 4>{ m_palette.Text, m_palette.Play, m_palette.Accent, m_palette.Divider };
+            auto const recolor = m_stageColors != std::array<winrt::Windows::UI::Color, 4>{} && m_stageColors != colors;
+
             if (!rebuild)
             {
-                rebuild = m_stagePadLabels.size() != m_doc.Scenes.size() ||
-                    m_stageColors != std::array<winrt::Windows::UI::Color, 4>{ m_palette.Text, m_palette.Play, m_palette.Accent, m_palette.Divider };
+                rebuild = m_stagePadLabels.size() != m_doc.Scenes.size() || m_stageColors != colors;
 
                 for (size_t scene = 0; !rebuild && scene < m_doc.Scenes.size(); ++scene)
                 {
@@ -929,6 +932,11 @@ namespace winrt::midisequencer::implementation
             if (rebuild)
             {
                 RebuildStagePads();
+            }
+
+            if (recolor)
+            {
+                FillStageIntensity();
             }
 
             auto const playing = m_engine != nullptr && m_engine->IsPlaying();
