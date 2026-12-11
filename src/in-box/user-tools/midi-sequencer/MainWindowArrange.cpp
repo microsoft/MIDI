@@ -3706,7 +3706,15 @@ namespace winrt::midisequencer::implementation
         }
         else if (row.Kind == seq::ArrangeRowKind::Tempo && (!m_doc.Harmony || m_doc.Harmony->Hidden))
         {
-            add(res::GetString(L"MenuShowKeyAndChords"), L"\uE8D6", [weak]() { if (auto s = weak.get()) { s->ShowHarmonyRow(); } });
+            add(res::GetString(L"MenuShowKeyAndChords"), L"\uE8D6", [weak]()
+            {
+                try
+                {
+                    // The same command as Sequence > Key and chords.
+                    if (auto s = weak.get()) { s->InvokeApplicationCommand(L"harmony.keyAndChords", commandkit::Source::Menu, { .On = true }); }
+                }
+                MIDIAPP_CATCH_AND_LOG(L"Unable to show the Key and chords row from the lane menu.")
+            });
         }
 
         if (row.Kind == seq::ArrangeRowKind::Meter)

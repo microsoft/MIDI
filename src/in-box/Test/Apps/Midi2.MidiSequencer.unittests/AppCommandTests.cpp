@@ -1038,6 +1038,38 @@ void AppCommandTests::FullNamesStandOnTheirOwnAndCaptionsStayShort()
     }
 }
 
+void AppCommandTests::KeyAndChordsShowsAndHidesTheRow()
+{
+    // Sequence > Key and chords, the lane menu's Show Key and chords and the row's own Hide are one
+    // command. On picks a side; with no On it turns the row the other way. Hiding only sets the
+    // row's Hidden flag, in one undo step, so its keys and chords come back with it.
+    auto const& info = Command(L"harmony.keyAndChords");
+    VERIFY_IS_TRUE(info.Operation == ApplicationCommand::SetKeyAndChordsShown);
+    VERIFY_IS_TRUE(info.Scope == CommandScope::Document);
+    VERIFY_IS_TRUE(info.EditsSong);
+    VERIFY_IS_TRUE(info.AcceptsOn);
+    VERIFY_IS_FALSE(info.HasDialog);
+    VERIFY_IS_FALSE(UsesShellCommand(info.Operation, WithSong()));
+
+    CommandHost host{};
+    commandkit::CommandRegistry registry{};
+    AppCommandBindings bindings{ registry, host.Callbacks() };
+    VERIFY_IS_TRUE(bindings.Register().IsDone());
+
+    for (auto const on : { std::optional<bool>{}, std::optional<bool>{ true }, std::optional<bool>{ false } })
+    {
+        commandkit::RunOptions options{};
+        options.source = commandkit::Source::Menu;
+        if (on) { options.args.emplace_back(L"on", commandkit::Value{ *on }); }
+        auto const run = registry.Start(L"harmony.keyAndChords", std::move(options));
+        VERIFY_IS_NOT_NULL(run.get());
+        VERIFY_ARE_EQUAL(static_cast<int>(commandkit::RunState::Done), static_cast<int>(run->State()));
+        VERIFY_IS_TRUE(host.Requests.back().Operation == ApplicationCommand::SetKeyAndChordsShown);
+        VERIFY_IS_TRUE(host.Requests.back().Arguments.On == on);
+    }
+    VERIFY_ARE_EQUAL(size_t{ 3 }, host.Requests.size());
+}
+
 void AppCommandTests::AboutKeepsItsCapturedHost()
 {
     CommandHost host{};

@@ -108,6 +108,7 @@ namespace winrt::midisequencer::implementation
                         if (id == L"record.recordPerformance") { toggle.IsChecked(window->m_performanceOn); }
                         else if (id == L"app.alwaysOnTop") { toggle.IsChecked(seq::AppSettings::Current().AlwaysOnTop()); }
                         else if (id == L"harmony.romanNumerals") { toggle.IsChecked(seq::AppSettings::Current().ShowRomanNumerals()); }
+                        else if (id == L"harmony.keyAndChords") { toggle.IsChecked(window->KeyAndChordsShown()); }
                     }
                     else
                     {
@@ -185,7 +186,8 @@ namespace winrt::midisequencer::implementation
             auto const text = ::midisequencer::resources::GetString(info->NameKey);
             if (info->Operation == seq::ApplicationCommand::RecordPerformance ||
                 info->Operation == seq::ApplicationCommand::SetAlwaysOnTop ||
-                info->Operation == seq::ApplicationCommand::SetRomanNumerals)
+                info->Operation == seq::ApplicationCommand::SetRomanNumerals ||
+                info->Operation == seq::ApplicationCommand::SetKeyAndChordsShown)
             {
                 controls::ToggleMenuFlyoutItem toggle{};
                 toggle.Text(text);

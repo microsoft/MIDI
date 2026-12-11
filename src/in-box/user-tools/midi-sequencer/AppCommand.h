@@ -297,7 +297,8 @@ namespace midisequencer
         Duplicate,
         Delete,
         SelectAll,
-        ShowKeyAndChords,
+        // Shows or hides the Key and chords row. Hiding keeps its keys and chords.
+        SetKeyAndChordsShown,
         ShowRemoteControl,
         RecordPerformance,
         ShowSequenceInfo,

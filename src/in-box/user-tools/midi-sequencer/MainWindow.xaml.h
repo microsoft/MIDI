@@ -1075,7 +1075,8 @@ namespace winrt::midisequencer::implementation
         bool IsOverChordEnd(_In_ bool pinned, _In_ seq::ArrangeRow const& row, _In_ foundation::Point point, _In_ winrt::Windows::System::VirtualKeyModifiers modifiers) const;
         xaml::UIElement MakeHarmonyHeader(_In_ seq::ArrangeRow const& row);
         seq::CommandResult ShowHarmonyRow() noexcept;
-        void HideHarmonyRow() noexcept;
+        seq::CommandResult HideHarmonyRow() noexcept;
+        bool KeyAndChordsShown() const noexcept { return m_doc.Harmony && !m_doc.Harmony->Hidden; }
         seq::CommandResult EditHarmony(_In_ winrt::hstring const& undoName, _In_ std::function<void(seq::HarmonyTrack&)> const& edit, _In_ std::optional<seq::CommandContext> context = std::nullopt) noexcept;
         void OnHarmonyPressed(_In_ bool pinned, _In_ seq::ArrangeRow const& row, _In_ input::PointerRoutedEventArgs const& args);
         void OnHarmonyDragMoved(_In_ input::PointerRoutedEventArgs const& args);

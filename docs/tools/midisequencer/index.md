@@ -597,7 +597,7 @@ A sequence can have a **Key and chords** row, for writing down the song's key an
 - **Under each chord's name** is its place in the key, as a Roman numeral, like ii7 or V7, when there's room. A chord with notes from outside the key has a star and a warm outline. That isn't a mistake, just something worth seeing. To hide the numerals, turn off **Roman numerals** in the **View** menu or the row's right-click menu.
 - **Note names**, under **Editing and display** in Settings, picks how note, chord and key names are written everywhere in the sequencer. **Follow the key**, the starting choice, writes them the way the key does, so it's F♯ in D major and G♭ in D♭ major. **Sharps (C♯)** and **Flats (D♭)** always use that one.
 - **Custom**, the fourth choice under **Note names**, lets you pick sharp or flat for each of the five black keys. A row of five boxes shows up under it, one for C♯ or D♭, D♯ or E♭, F♯ or G♭, G♯ or A♭, and A♯ or B♭. The first time you pick Custom, it uses the most common names: C♯, E♭, F♯, A♭ and B♭. **Common** puts those back at any time. Custom changes how notes and chords are named. Key names still follow the key, so D♭ major is still called D♭ major and matches its key signature.
-- **To hide the row**, right-click it and select **Hide**. The keys and chords stay in the sequence, and come back when you show the row again.
+- **To hide the row**, select **Sequence**, then **Key and chords** again, so it's no longer checked, or right-click the row and select **Hide**. The keys and chords stay in the sequence, and come back when you show the row again.
 
 <!-- screenshot needed: the Note names setting with Custom chosen, showing the five black key boxes and the Common button -->
 

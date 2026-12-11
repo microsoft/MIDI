@@ -60,9 +60,9 @@ Where each row's command ID comes from. `auto` and `curated` IDs are candidates.
 
 | Source | Rows |
 | --- | ---: |
-| auto | 603 |
+| auto | 601 |
 | curated | 90 |
-| mapped | 135 |
+| mapped | 137 |
 
 | Mapped ID | Operation | Rows |
 | --- | --- | ---: |
@@ -103,7 +103,7 @@ Where each row's command ID comes from. `auto` and `curated` IDs are candidates.
 | `edit.duplicate` | MainWindow::DuplicateSelectedClips resolves the captured placement IDs and uses seq::DuplicateClips | 2 |
 | `edit.delete` | MainWindow::RunEditCommand uses ApplyRollEdit, EditPattern, DeleteSelectedChords or DeleteSelectedClips for the captured supported target; native text uses the shell lease | 1 |
 | `edit.selectAll` | MainWindow::RunEditCommand uses the open roll, SelectAllChords or SelectAllClips for the captured target; native text uses the shell lease | 2 |
-| `harmony.keyAndChords` | MainWindow::ShowHarmonyRow shows or creates the existing Key and chords row in one undo step | 1 |
+| `harmony.keyAndChords` | MainWindow::ShowHarmonyRow shows or creates the Key and chords row, and MainWindow::HideHarmonyRow hides it without removing its keys and chords, in one undo step; On picks a side, otherwise it toggles | 3 |
 | `remote.remoteControl` | MainWindow::ShowRemoteControlDialog(root, context, complete) checks the captured song before display, then only closing and the captured host; completion follows dismissal, teardown or failure; the wire map stays unchanged | 2 |
 | `record.recordPerformance` | MainWindow::SetRecordPerformance applies the requested state using the existing performance recorder | 2 |
 | `provenance.sequenceInfo` | MainWindow::ShowSequenceInfo(root, context, complete) checks the captured version before display, then the host and same song; Save keeps background edits as its undo before-state and reports Commit failure without a second UI message | 3 |
