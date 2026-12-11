@@ -386,6 +386,9 @@ namespace winrt::midisequencer::implementation
             case seq::ApplicationCommand::SetLauncherShown:
                 complete(SetLauncherVisible(request.Arguments.On.value_or(!LauncherShown())));
                 return;
+            case seq::ApplicationCommand::ShowCommandPalette:
+                complete(ShowCommandPalette(request.Context));
+                return;
             case seq::ApplicationCommand::RecordPerformance:
                 complete(SetRecordPerformance(request.Arguments.On.value_or(!m_performanceOn)));
                 return;

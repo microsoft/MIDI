@@ -50,7 +50,7 @@
         # B: shell and integration
         @{ Stem = '^MainWindow(\.xaml)?$';                                  Family = 'F27'; Owner = 'B'; Pane = 'Shell: toolbar and window'; Names = $true }
         @{ Stem = '^MainWindow(Dialogs|Plates|KeyRouting|ShellKeys|ShellClose|ShellCommands|ShellMenu|ShellSettings(Window)?|ShellDialogs|ShellPanes|ShellEditorClose|ShellShortcuts)$'; Family = 'F27'; Owner = 'B'; Pane = 'Shell: window' }
-        @{ Stem = '^MainWindowShell(Appearance|Editors|LayoutApply|LayoutSlots|Layouts|Shutdown|StatusHints|Startup|Toolbar|Transitions)$'; Family = 'F27'; Owner = 'B'; Pane = 'Shell: window' }
+        @{ Stem = '^MainWindowShell(Appearance|Editors|LayoutApply|LayoutSlots|Layouts|Palette|Shutdown|StatusHints|Startup|Toolbar|Transitions)$'; Family = 'F27'; Owner = 'B'; Pane = 'Shell: window' }
         @{ Stem = '^(App(\.xaml)?|main)$';                                  Family = 'F27'; Owner = 'B'; Pane = 'Shell: startup' }
         @{ Stem = '^CommandLineOptions$';                                   Family = 'F01'; Owner = 'B'; Pane = 'Shell: startup' }
         @{ Stem = '^NativeTextCommands$';                                  Family = 'F27'; Owner = 'B'; Pane = 'Shell: text command targets' }
@@ -304,5 +304,6 @@
         'studio.setTransposeSource' = 'MainWindow::ShowSetTransposeSource(root, context, false, complete), the existing dialog that the MIDI Mixer transpose menu also calls'
         'harmony.askAssistant' = 'MainWindow::ShowSongAssistant(root, context, complete) checks the captured host and song before and after the dialog, then applies through ApplySongPlan; refused with AssistantOffMessageKey while the AI assistant setting is off'
         'arrange.launcher' = 'MainWindow::SetLauncherVisible sets this window''s Launcher toolbar button, scene header and columns and the ShowLauncher app setting; On picks a side, otherwise it toggles; refused during a drag'
+        'app.commandPalette' = 'MainWindow::ShowCommandPalette keeps the context it was opened in, lists mapped commands through FindCommands with AppCommandBindings::Enablement in that context, and runs the choice with InvokeApplicationCommandInContext after the flyout closes; no default key'
     }
 }

@@ -11134,6 +11134,18 @@ Other events it plays: {2}</value>
     <value>Click</value>
     <comment>In the status bar, what to do with the mouse on a toolbar button, as in "Click or Space: Play or stop".</comment>
   </data>
+  <data name="CommandNameCommandPalette" xml:space="preserve">
+    <value>Command palette…</value>
+    <comment>Command name. Shown in the View menu. It opens a search box that finds and runs any command by name.</comment>
+  </data>
+  <data name="CommandFullNameCommandPalette" xml:space="preserve">
+    <value>Command palette</value>
+    <comment>The command's full name, in keyboard shortcut settings and messages. The search box that finds and runs any command by name.</comment>
+  </data>
+  <data name="CommandPaletteUnavailable" xml:space="preserve">
+    <value>The command palette can't open right now.</value>
+    <comment>Shown when the command palette couldn't open, such as while the window is closing.</comment>
+  </data>
   <data name="CommandNotAvailableFirstMapPoint" xml:space="preserve">
     <value>The first tempo or meter change can't be deleted.</value>
   </data>

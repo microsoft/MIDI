@@ -85,6 +85,7 @@
     <ClInclude Include="ShortcutsParts.h" />
     <ClInclude Include="ShortcutsText.h" />
     <ClInclude Include="WrapRow.h" />
+    <ClInclude Include="CommandPaletteView.h" />
   </ItemGroup>
   <ItemGroup>
     <None Include="Strings\en-US\ShortcutsView.resw" />
@@ -99,6 +100,7 @@
     <ClCompile Include="ShortcutsParts.cpp" />
     <ClCompile Include="ShortcutsResources.cpp" />
     <ClCompile Include="WrapRow.cpp" />
+    <ClCompile Include="CommandPaletteView.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="$(CommandKitProject)">

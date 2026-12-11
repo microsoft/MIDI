@@ -321,6 +321,9 @@ namespace winrt::midisequencer::implementation
         // What the control under the pointer does, in the status bar (MainWindowShellStatusHints.cpp).
         void InitializeStatusHints() noexcept;
         void CloseStatusHints() noexcept;
+        // The command palette (MainWindowShellPalette.cpp). It lists and runs commands in the
+        // context they were opened from, not the palette's own search box.
+        seq::CommandResult ShowCommandPalette(_In_ seq::CommandContext const& context);
         void CloseShellCommandFacilities() noexcept;
         HWND WindowHandle() noexcept;
         void OnKeyboardAccelerator(_In_ input::KeyboardAccelerator const& sender, _In_ input::KeyboardAcceleratorInvokedEventArgs const& args);

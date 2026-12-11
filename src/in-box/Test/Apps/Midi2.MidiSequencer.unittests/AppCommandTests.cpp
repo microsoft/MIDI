@@ -1109,6 +1109,41 @@ void AppCommandTests::LauncherIsOneStateForMenuButtonAndKey()
     VERIFY_ARE_EQUAL(size_t{ 3 }, host.Requests.size());
 }
 
+void AppCommandTests::CommandPaletteRunsWhereItWasOpened()
+{
+    // View > Command palette… has no key until one is chosen. It asks the person, so a script
+    // can't open it.
+    auto const& info = Command(L"app.commandPalette");
+    VERIFY_IS_TRUE(info.Operation == ApplicationCommand::ShowCommandPalette);
+    VERIFY_IS_TRUE(info.Scope == CommandScope::Window);
+    VERIFY_IS_FALSE(info.EditsSong);
+    VERIFY_IS_FALSE(info.ReplacesSong);
+    VERIFY_IS_TRUE(info.HasDialog);
+    VERIFY_IS_TRUE(info.GroupKey == std::wstring_view{ L"CommandGroupView" });
+    VERIFY_IS_TRUE(info.DefaultKey == commandkit::KeyChord{});
+    VERIFY_IS_TRUE(info.AlternateDefaultKey == commandkit::KeyChord{});
+    VERIFY_IS_FALSE(UsesShellCommand(info.Operation, WithSong()));
+
+    CommandHost host{};
+    commandkit::CommandRegistry registry{};
+    AppCommandBindings bindings{ registry, host.Callbacks() };
+    VERIFY_IS_TRUE(bindings.Register().IsDone());
+    auto const registered = registry.Find(L"app.commandPalette");
+    VERIFY_IS_NOT_NULL(registered);
+    VERIFY_IS_TRUE(registered->hasDialog);
+    VERIFY_IS_TRUE(registered->defaults.empty());
+
+    // While it's open, focus is in its search box. The palette was opened from somewhere else,
+    // and that's the context it gets, as a menu item does.
+    host.Current.Focus = FocusedPart::Text;
+    auto opened = WithSong();
+    opened.Focus = FocusedPart::Other;
+    auto const invocation = bindings.InvokeInContext(L"app.commandPalette", commandkit::Source::Menu, opened);
+    VERIFY_IS_TRUE(invocation->Result.has_value() && invocation->Result->IsDone());
+    VERIFY_IS_TRUE(host.Requests.back().Operation == ApplicationCommand::ShowCommandPalette);
+    VERIFY_IS_TRUE(host.Requests.back().Context.Focus == FocusedPart::Other);
+}
+
 void AppCommandTests::AboutKeepsItsCapturedHost()
 {
     CommandHost host{};

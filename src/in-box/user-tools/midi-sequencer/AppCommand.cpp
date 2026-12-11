@@ -412,6 +412,10 @@ namespace midisequencer
             CommandInfo{ .Id = L"arrange.launcher", .Scope = CommandScope::Window, .WaitsForGesture = true,
                 .Operation = ApplicationCommand::SetLauncherShown, .NameKey = L"CommandNameLauncher", .FullNameKey = L"CommandFullNameLauncher", .GroupKey = L"CommandGroupView",
                 .AcceptsOn = true },
+            // No default key: which key opens it is still to be chosen.
+            CommandInfo{ .Id = L"app.commandPalette", .Scope = CommandScope::Window,
+                .Operation = ApplicationCommand::ShowCommandPalette, .NameKey = L"CommandNameCommandPalette", .FullNameKey = L"CommandFullNameCommandPalette", .GroupKey = L"CommandGroupView",
+                .HasDialog = true },
         };
     }
 

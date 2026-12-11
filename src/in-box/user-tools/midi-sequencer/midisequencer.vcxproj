@@ -615,6 +615,7 @@
     <ClCompile Include="MainWindowShellStartup.cpp" />
     <ClCompile Include="MainWindowShellToolbar.cpp" />
     <ClCompile Include="MainWindowShellStatusHints.cpp" />
+    <ClCompile Include="MainWindowShellPalette.cpp" />
     <ClCompile Include="SequencerControlRow.cpp" />
     <ClCompile Include="MainWindowShellAppearance.cpp" />
     <ClCompile Include="MainWindowShellShortcuts.cpp" />

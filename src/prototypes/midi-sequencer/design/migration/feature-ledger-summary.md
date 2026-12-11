@@ -32,14 +32,14 @@ This file is made by `New-FeatureLedger.ps1`. Do not edit it by hand.
 | F24 | Event list | 4 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 2 |
 | F25 | Clipboard | 35 | 1 | 3 | 8 | 3 | 8 | 0 | 0 | 0 | 12 |
 | F26 | Provenance | 3 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 2 |
-| F27 | Application behavior | 85 | 5 | 4 | 7 | 0 | 18 | 12 | 0 | 0 | 39 |
-| Total | | 830 | 123 | 65 | 190 | 25 | 182 | 61 | 26 | 13 | 145 |
+| F27 | Application behavior | 86 | 5 | 4 | 7 | 0 | 18 | 12 | 0 | 0 | 40 |
+| Total | | 831 | 123 | 65 | 190 | 25 | 182 | 61 | 26 | 13 | 146 |
 
 ## Rows by owner
 
 | Owner | Role | Rows |
 | --- | --- | ---: |
-| B | Shell and integration | 78 |
+| B | Shell and integration | 79 |
 | C | Application and commands | 348 |
 | D | Settings and shortcuts | 70 |
 | E | Clip editors | 252 |
@@ -49,7 +49,7 @@ This file is made by `New-FeatureLedger.ps1`. Do not edit it by hand.
 
 | Status | Rows |
 | --- | ---: |
-| not yet checked | 830 |
+| not yet checked | 831 |
 | checked in old UI | 0 |
 | checked in new UI | 0 |
 | not applicable | 0 |
@@ -62,7 +62,7 @@ Where each row's command ID comes from. `auto` and `curated` IDs are candidates.
 | --- | ---: |
 | auto | 601 |
 | curated | 90 |
-| mapped | 139 |
+| mapped | 140 |
 
 | Mapped ID | Operation | Rows |
 | --- | --- | ---: |
@@ -139,6 +139,7 @@ Where each row's command ID comes from. `auto` and `curated` IDs are candidates.
 | `studio.setTransposeSource` | MainWindow::ShowSetTransposeSource(root, context, false, complete), the existing dialog that the MIDI Mixer transpose menu also calls | 4 |
 | `harmony.askAssistant` | MainWindow::ShowSongAssistant(root, context, complete) checks the captured host and song before and after the dialog, then applies through ApplySongPlan; refused with AssistantOffMessageKey while the AI assistant setting is off | 2 |
 | `arrange.launcher` | MainWindow::SetLauncherVisible sets this window's Launcher toolbar button, scene header and columns and the ShowLauncher app setting; On picks a side, otherwise it toggles; refused during a drag | 2 |
+| `app.commandPalette` | MainWindow::ShowCommandPalette keeps the context it was opened in, lists mapped commands through FindCommands with AppCommandBindings::Enablement in that context, and runs the choice with InvokeApplicationCommandInContext after the flyout closes; no default key | 1 |
 
 ## Generators
 
@@ -150,7 +151,7 @@ None.
 
 ## Resource keys not found by the scanner
 
-The scanner didn't find 274 of 3579 keys in Resources.resw in any source file or x:Uid. That doesn't mean they're unused: code can build a key name at run time and look it up. Don't remove them because of this list. They're listed so they aren't lost, and they aren't part of the ledger.
+The scanner didn't find 274 of 3582 keys in Resources.resw in any source file or x:Uid. That doesn't mean they're unused: code can build a key name at run time and look it up. Don't remove them because of this list. They're listed so they aren't lost, and they aren't part of the ledger.
 
 `AppearanceScreenColor`, `AppearanceScreenColorFailed`, `AppearanceScreenColorHelp`, `BlockRhythmBarHelp`, `BlockRhythmBeatHelp`, `BlockRhythmChordChangeHelp`, `BlockRhythmPatternHelp`, `BlockRhythmStepHelp`, `BlockVoicingAsWrittenHelp`, `BlockVoicingCloseHelp`, `BlockVoicingDrop2Help`, `BlockVoicingOpenHelp`, `ControllerName1`, `ControllerName10`, `ControllerName11`, `ControllerName2`, `ControllerName4`, `ControllerName5`, `ControllerName64`, `ControllerName65`, `ControllerName66`, `ControllerName67`, `ControllerName7`, `ControllerName71`, `ControllerName72`, `ControllerName73`, `ControllerName74`, `ControllerName8`, `ControllerName91`, `ControllerName93`, `ControllerName94`, `DecodeLabelAttribute`, `DecodeLabelBank`, `DecodeLabelBend`, `DecodeLabelBytes`, `DecodeLabelController`, `DecodeLabelForm`, `DecodeLabelFrame`, `DecodeLabelFunctionBlock`, `DecodeLabelIndex`
 

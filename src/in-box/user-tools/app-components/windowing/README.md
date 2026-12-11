@@ -88,6 +88,16 @@ A settings page's lists (a setting's choices, a number's sizes, and the fonts) h
 - Call `ActionHints::Refresh` after something changes which commands can run, such as an edit that makes Undo available. Shortcut changes need nothing.
 - Close the `ActionHints` when the window closes. Don't put the line in a live region: it changes with every pointer movement. Tooltips and accessible names still describe each control for screen readers.
 
+## Command palette
+
+`commandkit::ui::ShowCommandPalette` (`src\shortcuts\CommandPaletteView.h`, in `ShortcutsView.lib`) shows a search box over a list of commands in a flyout near the top of a window. The app passes `find`, normally CommandKit's `FindCommands` with its own `include` and `whyNot`, and `run`, which runs the chosen command after the flyout closes.
+
+- Check and run each command in the context the palette was opened from. While it's open, the focus is in its search box, so the registry's own `WhyNot` and a fresh context would both see a text box.
+- A command that can't run now is dimmed but stays in the list, with why in its accessible help text. Choosing it shows and announces why instead of running it.
+- Leave out commands that need a value the palette can't ask for, and the palette's own command.
+- The view keeps no registry pointer. Its handlers hold only the app's callbacks, and it lets go of those when it closes.
+- AutomationIds: `CommandPalette`, `CommandPaletteSearch`, `CommandPaletteList`, `CommandPaletteStatus`, and `CommandPaletteItem:<command id>` on each item.
+
 ## AutomationIds
 
 The Settings and Shortcuts views give the controls they make stable UI Automation ids, for UI tests and tools. Their names are the same `.resw` text people see. An id never contains translated text, a list position, or the window the view is in, so it stays the same when the view is rebuilt, filtered, or moved to another window.
