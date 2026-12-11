@@ -144,12 +144,41 @@ namespace winrt::midisequencer::implementation
         return winrt::hstring{ prompt };
     }
 
-    void MainWindow::ShowSongAssistant() noexcept
+    _Use_decl_annotations_
+    void MainWindow::ShowSongAssistant(xaml::XamlRoot const& root, seq::CommandContext context, seq::CommandCompletion complete) noexcept
     {
-        [](winrt::com_ptr<MainWindow> strong) -> winrt::fire_and_forget
+        auto const show = [](winrt::weak_ref<MainWindow> weak, xaml::XamlRoot root, seq::CommandContext context, seq::CommandCompletion complete) -> winrt::fire_and_forget
         {
             try
             {
+                auto strong = weak.get();
+
+                if (strong == nullptr || strong->m_closing)
+                {
+                    complete(seq::CommandCanceled(seq::CanceledReason::Closing));
+                    co_return;
+                }
+
+                if (root == nullptr || root.Content() == nullptr)
+                {
+                    complete(seq::CommandNotAvailable(L"ShellHostUnavailable"));
+                    co_return;
+                }
+
+                // The window or floating host the command came from has closed since.
+                if (!strong->IsShellCommandTargetCurrent(context, root))
+                {
+                    complete(seq::CommandCanceled(seq::CanceledReason::Closing));
+                    co_return;
+                }
+
+                // The prompt describes the song the command was for.
+                if (context.Document != strong->m_document.Id())
+                {
+                    complete(seq::CommandStale(seq::StaleReason::DocumentChanged));
+                    co_return;
+                }
+
                 auto const prompt = strong->BuildSongPrompt();
                 auto const song = strong->m_document.Id();
 
@@ -249,7 +278,7 @@ namespace winrt::midisequencer::implementation
                 panel.Children().Append(where);
 
                 controls::ContentDialog dialog{};
-                dialog.XamlRoot(strong->Content().XamlRoot());
+                dialog.XamlRoot(root);
                 dialog.Title(winrt::box_value(res::GetString(L"SongAssistantTitle")));
 
                 // Wider than a dialog usually is, so the prompt and the answer are easy to read.
@@ -275,7 +304,7 @@ namespace winrt::midisequencer::implementation
                 auto const weakAnswer = winrt::make_weak(answerBox);
                 auto const weakVerdict = winrt::make_weak(verdict);
 
-                auto const startTick = [weak = strong->get_weak(), weakWhere]() -> int64_t
+                auto const startTick = [weak, weakWhere]() -> int64_t
                 {
                     auto s = weak.get();
                     auto w = weakWhere.get();
@@ -288,7 +317,7 @@ namespace winrt::midisequencer::implementation
                     return seq::TickAtBar(s->m_doc.Meter, seq::BarPositionAtTick(s->m_doc.Meter, std::max<int64_t>(0, s->m_position)).Bar);
                 };
 
-                auto const runCheck = [weak = strong->get_weak(), weakAnswer, weakVerdict, weakDialog, checkedPlan, checkedStart, startTick]()
+                auto const runCheck = [weak, weakAnswer, weakVerdict, weakDialog, checkedPlan, checkedStart, startTick]()
                 {
                     auto s = weak.get();
                     auto a = weakAnswer.get();
@@ -351,16 +380,86 @@ namespace winrt::midisequencer::implementation
                 answerBox.TextChanged([uncheck](auto&&, auto&&) { uncheck(); });
                 where.SelectionChanged([uncheck](auto&&, auto&&) { uncheck(); });
 
-                auto const result = co_await dialog.ShowAsync();
+                // A host that closes under the dialog takes the dialog with it, so the command still
+                // gets its answer.
+                xaml::FrameworkElement::Unloaded_revoker hostUnloaded{};
 
-                if (result == controls::ContentDialogResult::Primary && checkedPlan->has_value() &&
-                    strong->StillApplies(L"harmony.askAssistant", seq::EditPreconditions{ .Document = song }))
+                if (auto const host = root.Content().try_as<xaml::FrameworkElement>())
                 {
-                    strong->ApplySongPlan(**checkedPlan, *checkedStart, where.SelectedIndex() == 0);
+                    hostUnloaded = host.Unloaded(winrt::auto_revoke, [weakDialog](auto&&, auto&&) noexcept
+                    {
+                        try
+                        {
+                            if (auto const shown = weakDialog.get())
+                            {
+                                shown.Hide();
+                            }
+                        }
+                        CATCH_LOG()
+                    });
                 }
+
+                // The window can close while the dialog is up. The dialog doesn't keep it open.
+                strong = nullptr;
+
+                auto const result = co_await dialog.ShowAsync();
+                hostUnloaded.revoke();
+
+                strong = weak.get();
+
+                if (strong == nullptr || !strong->IsShellCommandTargetCurrent(context, root))
+                {
+                    complete(seq::CommandCanceled(seq::CanceledReason::Closing));
+                    co_return;
+                }
+
+                if (result != controls::ContentDialogResult::Primary || !checkedPlan->has_value())
+                {
+                    complete(seq::CommandCanceled(seq::CanceledReason::Person));
+                    co_return;
+                }
+
+                // The answer was checked for this song. StillApplies says why not.
+                if (seq::CommandResult stale{}; !strong->StillApplies(L"harmony.askAssistant", seq::EditPreconditions{ .Document = song }, &stale))
+                {
+                    if (stale.Status == seq::CommandStatus::Stale) { stale.MessageShown = true; }
+                    complete(std::move(stale));
+                    co_return;
+                }
+
+                complete(strong->ApplySongPlan(**checkedPlan, *checkedStart, where.SelectedIndex() == 0));
             }
             MIDIAPP_CATCH_AND_LOG(L"Unable to show Ask an AI assistant.")
-        }(get_strong());
+
+            // Every other way out has answered already, so a completion still waiting here means
+            // something threw.
+            if (complete)
+            {
+                try
+                {
+                    auto const window = weak.get();
+                    complete(window == nullptr || window->m_closing ? seq::CommandCanceled(seq::CanceledReason::Closing) :
+                        seq::CommandFailed(seq::UnexpectedFailureMessageKey, L"Ask an AI assistant failed."));
+                }
+                CATCH_LOG()
+            }
+        };
+
+        try
+        {
+            show(get_weak(), root, std::move(context), complete);
+        }
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+
+            try
+            {
+                complete(m_closing ? seq::CommandCanceled(seq::CanceledReason::Closing) :
+                    seq::CommandFailed(seq::UnexpectedFailureMessageKey, L"Starting Ask an AI assistant failed."));
+            }
+            CATCH_LOG()
+        }
     }
 
     xaml::UIElement MainWindow::MakeAssistantSetting()
@@ -383,7 +482,7 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    void MainWindow::ApplySongPlan(seq::SongPlan const& plan, int64_t start, bool replace) noexcept
+    seq::CommandResult MainWindow::ApplySongPlan(seq::SongPlan const& plan, int64_t start, bool replace) noexcept
     {
         try
         {
@@ -446,11 +545,22 @@ namespace winrt::midisequencer::implementation
             m_selectedChord = SIZE_MAX;
             m_selectedKey = SIZE_MAX;
 
-            Commit(std::wstring{ res::GetString(L"UndoSongFromAssistant") }, std::move(changes));
+            auto const undoName = std::wstring{ res::GetString(L"UndoSongFromAssistant") };
+
+            if (!Commit(undoName, std::move(changes)))
+            {
+                // Commit has already put the song back and said why.
+                auto refused = seq::CommandFailed(seq::PlacementIdsFailedMessageKey, L"The song from the AI assistant was refused.");
+                refused.MessageShown = true;
+                return refused;
+            }
 
             auto const summary = seq::SummarizeSong(plan);
             ShowMessage(res::FormatString(L"SongAppliedFormat", summary.Sections, summary.Bars, summary.Chords));
+            return seq::CommandDone(undoName);
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to put the assistant's song on the Key and chords row.")
+
+        return seq::CommandFailed(seq::UnexpectedFailureMessageKey, L"Putting the assistant's song on the Key and chords row threw.");
     }
 }

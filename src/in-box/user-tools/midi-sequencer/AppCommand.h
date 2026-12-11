@@ -147,6 +147,7 @@ namespace midisequencer
     inline constexpr wchar_t OtherPaneMessageKey[]{ L"CommandNotAvailableOtherPane" };
     inline constexpr wchar_t NoClipEditorMessageKey[]{ L"CommandNotAvailableNoClipEditor" };
     inline constexpr wchar_t GestureMessageKey[]{ L"CommandNotAvailableGesture" };
+    inline constexpr wchar_t AssistantOffMessageKey[]{ L"CommandNotAvailableAssistantOff" };
     inline constexpr wchar_t PlacementIdsFailedMessageKey[]{ L"CommandFailedPlacementIds" };
     inline constexpr wchar_t UnexpectedFailureMessageKey[]{ L"CommandFailedUnexpected" };
 
@@ -329,6 +330,7 @@ namespace midisequencer
         ShowLyrics,
         ShowPerformanceSettings,
         ShowTransposeSource,
+        AskAssistant,
     };
 
     bool IsNativeTextCommand(_In_ ApplicationCommand operation) noexcept;
@@ -394,6 +396,10 @@ namespace midisequencer
 
     // Whether the command can run in this context, and if not, why.
     CommandEnablement CanRun(_In_ CommandInfo const& command, _In_ CommandContext const& context);
+
+    // Ask an AI assistant runs only while the AI assistant setting is on. Menus hide it while the
+    // setting is off, and a shortcut or the command palette gets this refusal instead.
+    CommandEnablement AskAssistantEnablement(_In_ bool assistantShown);
 
     // ---------------------------------------------------------------- checks before an edit
 

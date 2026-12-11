@@ -85,8 +85,10 @@ namespace winrt::midisequencer::implementation
             return ShellPanesReady() && m_settingsWindow ? seq::CommandEnablement{} :
                 seq::CommandEnablement{ false, L"ShellHostUnavailable" };
         case seq::ShellCommandHandler::CloseWindow:
-        case seq::ShellCommandHandler::Dialog:
             return {};
+        case seq::ShellCommandHandler::Dialog:
+            return operation == seq::ApplicationCommand::AskAssistant ?
+                seq::AskAssistantEnablement(seq::AppSettings::Current().ShowAssistant()) : seq::CommandEnablement{};
         case seq::ShellCommandHandler::Information:
             return m_shellInformationCommands ? seq::CommandEnablement{} :
                 seq::CommandEnablement{ false, seq::CommandShellMessageKey };
@@ -200,6 +202,7 @@ namespace winrt::midisequencer::implementation
             else if (request.Operation == seq::ApplicationCommand::ShowLyrics) { ShowLyricsEditor(root, request.Context, finished); }
             else if (request.Operation == seq::ApplicationCommand::ShowPerformanceSettings) { ShowPerformanceSettings(root, request.Context, finished); }
             else if (request.Operation == seq::ApplicationCommand::ShowTransposeSource) { ShowSetTransposeSource(root, request.Context, false, finished); }
+            else if (request.Operation == seq::ApplicationCommand::AskAssistant) { ShowSongAssistant(root, request.Context, finished); }
             else if (request.Operation == seq::ApplicationCommand::OnlineHelp) { m_shellInformationCommands->OpenHelp(finished); }
             else { m_shellInformationCommands->ShowAbout(root, finished); }
         }

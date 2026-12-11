@@ -406,6 +406,8 @@ namespace midisequencer
                 .Operation = ApplicationCommand::ShowPerformanceSettings, .NameKey = L"CommandNamePerformanceSettings", .GroupKey = L"CommandGroupSequence", .HasDialog = true },
             CommandInfo{ .Id = L"studio.setTransposeSource", .Scope = CommandScope::Window,
                 .Operation = ApplicationCommand::ShowTransposeSource, .NameKey = L"CommandNameTransposeSource", .GroupKey = L"CommandGroupStudio", .HasDialog = true },
+            CommandInfo{ .Id = L"harmony.askAssistant", .Scope = CommandScope::Document, .EditsSong = true, .WaitsForGesture = true,
+                .Operation = ApplicationCommand::AskAssistant, .NameKey = L"CommandNameAskAssistant", .GroupKey = L"CommandGroupSequence", .HasDialog = true },
         };
     }
 
@@ -456,6 +458,7 @@ namespace midisequencer
         case ApplicationCommand::ShowLyrics:
         case ApplicationCommand::ShowPerformanceSettings:
         case ApplicationCommand::ShowTransposeSource:
+        case ApplicationCommand::AskAssistant:
             return true;
         default:
             return context.Focus == FocusedPart::Text && IsNativeTextCommand(operation);
@@ -483,6 +486,7 @@ namespace midisequencer
         case ApplicationCommand::ShowLyrics:
         case ApplicationCommand::ShowPerformanceSettings:
         case ApplicationCommand::ShowTransposeSource:
+        case ApplicationCommand::AskAssistant:
             return ShellCommandHandler::Dialog;
         case ApplicationCommand::ShowClock:
         case ApplicationCommand::ShowStudioSetup:
@@ -537,6 +541,12 @@ namespace midisequencer
         }
 
         return {};
+    }
+
+    _Use_decl_annotations_
+    CommandEnablement AskAssistantEnablement(bool assistantShown)
+    {
+        return assistantShown ? CommandEnablement{} : CommandEnablement{ false, AssistantOffMessageKey };
     }
 
     _Use_decl_annotations_

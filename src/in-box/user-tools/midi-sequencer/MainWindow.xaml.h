@@ -1136,8 +1136,10 @@ namespace winrt::midisequencer::implementation
         // tags, in place of what's there or from the playhead. One undo step.
         winrt::hstring BuildSongPrompt();
         winrt::hstring DescribeSongProblem(_In_ seq::SongReadResult const& result);
-        void ShowSongAssistant() noexcept;
-        void ApplySongPlan(_In_ seq::SongPlan const& plan, _In_ int64_t start, _In_ bool replace) noexcept;
+        // Ask an AI assistant (harmony.askAssistant), in the window or floating host the command
+        // came from.
+        void ShowSongAssistant(_In_ xaml::XamlRoot const& root, _In_ seq::CommandContext context, _In_ seq::CommandCompletion complete) noexcept;
+        seq::CommandResult ApplySongPlan(_In_ seq::SongPlan const& plan, _In_ int64_t start, _In_ bool replace) noexcept;
         xaml::UIElement MakeAssistantSetting();
         void ShowLyricsEditor();
         void ShowLyricsEditor(_In_ xaml::XamlRoot const& root, _In_ seq::CommandContext context, _In_ seq::CommandCompletion complete) noexcept;

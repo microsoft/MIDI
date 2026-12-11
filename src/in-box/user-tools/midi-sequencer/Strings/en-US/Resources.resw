@@ -5563,7 +5563,7 @@
     <value>AI assistant</value>
   </data>
   <data name="AssistantSettingHelp" xml:space="preserve">
-    <value>Shows Ask an AI assistant on the Key and chords row. It copies a starting prompt for the AI assistant you use. Windows MIDI Sequencer doesn't send anything itself.</value>
+    <value>Shows Ask an AI assistant… in the Sequence menu and when you right-click the Key and chords row. It copies a starting prompt for the AI assistant you use. Windows MIDI Sequencer doesn't send anything itself.</value>
   </data>
   <data name="SongAssistantTitle" xml:space="preserve">
     <value>Ask an AI assistant</value>
@@ -10458,6 +10458,9 @@ Other events it plays: {2}</value>
   <data name="CommandNotAvailableGesture" xml:space="preserve">
     <value>Finish what you're dragging first.</value>
   </data>
+  <data name="CommandNotAvailableAssistantOff" xml:space="preserve">
+    <value>AI assistant is off. You can turn it on in Settings, under Assistance.</value>
+  </data>
   <data name="CommandFailedPlacementIds" xml:space="preserve">
     <value>That change couldn't be made, so the song wasn't changed. The details are in the log.</value>
   </data>
@@ -10874,6 +10877,10 @@ Other events it plays: {2}</value>
   <data name="CommandNameTransposeSource" xml:space="preserve">
     <value>Set transpose source…</value>
     <comment>Command name. Shown in the Studio menu and in keyboard shortcut settings.</comment>
+  </data>
+  <data name="CommandNameAskAssistant" xml:space="preserve">
+    <value>Ask an AI assistant…</value>
+    <comment>Command name. Shown in the Sequence menu and in keyboard shortcut settings. Use the same words as MenuAskAssistant and as Windows MIDI Glass and Windows MIDI Patchbay.</comment>
   </data>
   <data name="CommandNotAvailableSettings" xml:space="preserve">
     <value>Settings aren't ready yet.</value>
