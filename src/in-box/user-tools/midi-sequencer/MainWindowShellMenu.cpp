@@ -303,7 +303,7 @@ namespace winrt::midisequencer::implementation
             L"clipboard.pasteMessages", L"clipboard.pasteHooktheory", L"clipboard.pasteChords",
             L"clipboard.pastePatternSteps", L"clipboard.pasteAsNewPatternLane" });
         edit.Items().Append(paste);
-        addItems(edit.Items(), { L"", L"settings.open" });
+        addItems(edit.Items(), { L"", L"script.run", L"script.stop", L"", L"settings.open" });
 
         auto const sequence = addMenu(L"CommandGroupSequence", L"menu.sequence@menu.main", L"ShellSequenceAccessKey");
         addItems(sequence.Items(), { L"harmony.keyAndChords", L"harmony.askAssistant", L"lyrics.editLyrics", L"remote.remoteControl",

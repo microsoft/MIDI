@@ -97,6 +97,7 @@ namespace winrt::midisequencer::implementation
     void MainWindow::CloseShellCommandUi() noexcept
     {
         CloseStatusHints();
+        CloseScriptUi();
         if (m_shellInformationCommands) { m_shellInformationCommands->Close(); }
         if (m_nativeTextCommands) { m_nativeTextCommands->Clear(); }
     }

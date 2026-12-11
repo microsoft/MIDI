@@ -1,5 +1,6 @@
 {
   "dependencies": [
-    "libmidi2"
+    "libmidi2",
+    { "name": "quickjs-ng", "default-features": false }
   ]
 }

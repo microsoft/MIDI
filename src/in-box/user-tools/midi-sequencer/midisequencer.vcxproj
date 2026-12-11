@@ -85,6 +85,7 @@
   </PropertyGroup>
   <Import Project="$(CommandKitProps)" />
   <Import Project="$(WindowingProps)" />
+  <Import Project="..\app-components\scripting\CommandScript.props" />
   <PropertyGroup Label="UserMacros" />
   <!-- libmidi2 translates MIDI 1.0 messages to MIDI 2.0 for clip file export -->
   <PropertyGroup Label="Vcpkg">
@@ -625,6 +626,7 @@
     <ClCompile Include="ClipEditorStatusHints.cpp" />
     <ClInclude Include="StatusHints.h" />
     <ClCompile Include="MainWindowShellPalette.cpp" />
+    <ClCompile Include="MainWindowScript.cpp" />
     <ClCompile Include="SequencerControlRow.cpp" />
     <ClCompile Include="MainWindowShellAppearance.cpp" />
     <ClCompile Include="MainWindowShellShortcuts.cpp" />
