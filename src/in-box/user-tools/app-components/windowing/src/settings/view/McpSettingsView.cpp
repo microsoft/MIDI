@@ -146,8 +146,7 @@ namespace settingskit::ui
             m_enabled.IsEnabled(!state.readOnly && (state.canEnable || state.enabled));
             ShowError(state.error);
             m_revokeAll.IsEnabled(!state.readOnly && (!state.approvals.empty() || state.needsReset));
-            m_clients.IsEnabled(!state.readOnly);
-            if (m_clientsInitialized && m_approvals == state.approvals) { return; }
+            if (m_clientsInitialized && m_approvals == state.approvals && m_readOnly == state.readOnly) { return; }
             auto const clientsRevision = ++m_clientsRevision;
             bool restoreFocus{};
             if (auto const root = m_clients.XamlRoot())
@@ -174,6 +173,7 @@ namespace settingskit::ui
                 ClientDetails(row, client);
                 controls::Button revoke;
                 revoke.Content(winrt::box_value(text::Get(L"McpRevoke")));
+                revoke.IsEnabled(!state.readOnly);
                 Identify(revoke, L"McpRevokeClient" + std::to_wstring(i),
                     text::Format(L"McpRevokeClient", { client.name }));
                 revoke.Click([weak, generation, clientsRevision, client](auto const&, auto const&) noexcept
@@ -188,6 +188,7 @@ namespace settingskit::ui
                 m_clients.Children().Append(row);
             }
             m_approvals = state.approvals;
+            m_readOnly = state.readOnly;
             m_clientsInitialized = true;
             if (restoreFocus)
             {

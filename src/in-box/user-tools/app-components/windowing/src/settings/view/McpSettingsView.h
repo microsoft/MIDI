@@ -39,7 +39,7 @@ namespace settingskit::ui
         void ShowError(_In_ std::wstring_view message);
         SettingsPage& m_page;
         McpSettingsHost m_host;
-        bool m_closed{}, m_refreshing{}, m_clientsInitialized{};
+        bool m_closed{}, m_refreshing{}, m_clientsInitialized{}, m_readOnly{};
         uint64_t m_generation{}, m_clientsRevision{};
         std::vector<commandkit::mcp::ClientIdentity> m_approvals;
         winrt::Microsoft::UI::Xaml::Controls::ToggleSwitch m_enabled{ nullptr };
