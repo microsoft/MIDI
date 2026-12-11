@@ -71,7 +71,7 @@ To mute or solo a track for just a moment, hold its **M** or **S** down. It swit
 
 To move a track, drag it by its name. Drop it on a folder to put it inside, or between two rows to put it there. To work on several tracks at once, hold Ctrl and select each one, or hold Shift and select the last one to get every track in between. Drag any of them and they all move, in the same order.
 
-To give a track a color that isn't in the list, select **+** after the colors in **Track setup**, or right-click the track and select **Color**, then **Custom color…**. It's the same color picker as the one for the window's color.
+To give a track a color that isn't in the list, select **+** after the colors in **Track setup**, or right-click the track and select **Color**, then **Custom color…**. It's the same color picker as the one for the window's color. To match a color on your screen, select the eyedropper under the color boxes, then click the color on any monitor, or press Esc to keep the color you had.
 
 To copy a track, right-click it and select **Duplicate track**. The copy goes right under it, with the same device, group, channel, sound, MIDI Mixer settings, automation and Playback Offset. Every clip on its timeline and in its launcher slots is copied too, so changing the copy doesn't change the original. One step undoes it.
 
