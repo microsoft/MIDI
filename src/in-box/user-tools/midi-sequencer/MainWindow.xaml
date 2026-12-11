@@ -537,6 +537,38 @@
             </StackPanel>
         </Grid>
 
+        <!-- Undo and Redo. The shell moves them into the title bar, after the menus (CreateShellTitleContent).
+             When there's nothing to undo or redo, the button and its icon dim. -->
+        <StackPanel x:Name="TitleHistoryButtons" Orientation="Horizontal" Spacing="2" Visibility="Collapsed">
+            <StackPanel.Resources>
+                <SolidColorBrush x:Key="ButtonBackground" Color="Transparent" />
+                <SolidColorBrush x:Key="ButtonBackgroundDisabled" Color="Transparent" />
+                <SolidColorBrush x:Key="ButtonBorderBrush" Color="Transparent" />
+                <SolidColorBrush x:Key="ButtonBorderBrushPointerOver" Color="Transparent" />
+                <SolidColorBrush x:Key="ButtonBorderBrushPressed" Color="Transparent" />
+                <SolidColorBrush x:Key="ButtonBorderBrushDisabled" Color="Transparent" />
+                <StaticResource x:Key="ButtonBackgroundPointerOver" ResourceKey="SubtleFillColorSecondaryBrush" />
+                <StaticResource x:Key="ButtonBackgroundPressed" ResourceKey="SubtleFillColorTertiaryBrush" />
+                <StaticResource x:Key="ButtonForegroundDisabled" ResourceKey="TextFillColorDisabledBrush" />
+            </StackPanel.Resources>
+
+            <Button x:Name="UndoButton"
+                    x:Uid="UndoButton"
+                    Width="32" MinHeight="0" Padding="0" IsEnabled="False"
+                    VerticalAlignment="Stretch"
+                    Click="OnUndoClick">
+                <FontIcon Glyph="&#xE7A7;" FontSize="14" />
+            </Button>
+
+            <Button x:Name="RedoButton"
+                    x:Uid="RedoButton"
+                    Width="32" MinHeight="0" Padding="0" IsEnabled="False"
+                    VerticalAlignment="Stretch"
+                    Click="OnRedoClick">
+                <FontIcon Glyph="&#xE7A6;" FontSize="14" />
+            </Button>
+        </StackPanel>
+
         <!-- ================================ Transport ================================ -->
         <Grid x:Name="TransportBar"
               SizeChanged="OnTransportSizeChanged"
@@ -814,14 +846,6 @@
                     </StackPanel>
                 </Button>
 
-                <Button x:Name="ClockButton" x:Uid="ClockButton" Style="{StaticResource SmallButtonStyle}" Click="OnClockClick">
-                    <StackPanel Orientation="Horizontal" Spacing="6">
-                        <FontIcon Glyph="&#xE823;" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                        <TextBlock x:Name="ClockButtonText" x:Uid="ClockInternal" />
-                        <FontIcon Glyph="&#xE70D;" FontSize="9" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                    </StackPanel>
-                </Button>
-
                 <Rectangle x:Name="TransportSeparator2" Width="1" Height="24" Margin="6,0,6,0" Fill="{ThemeResource SeqDividerBrush}" />
 
                 <TextBlock x:Name="LaunchLabel" x:Uid="LaunchLabel" Style="{StaticResource TransportLabelStyle}" />
@@ -915,24 +939,6 @@
                         <FontIcon Glyph="&#xE74F;" FontSize="12" />
                         <TextBlock x:Uid="SilenceButtonText" />
                     </StackPanel>
-                </Button>
-
-                <Rectangle x:Name="TransportSeparator3" Width="1" Height="24" Margin="6,0,6,0" Fill="{ThemeResource SeqDividerBrush}" />
-
-                <Button x:Name="UndoButton"
-                        x:Uid="UndoButton"
-                        Width="32" Height="32" Padding="0"
-                        Background="Transparent" BorderBrush="Transparent"
-                        Click="OnUndoClick">
-                    <FontIcon Glyph="&#xE7A7;" FontSize="14" />
-                </Button>
-
-                <Button x:Name="RedoButton"
-                        x:Uid="RedoButton"
-                        Width="32" Height="32" Padding="0"
-                        Background="Transparent" BorderBrush="Transparent"
-                        Click="OnRedoClick">
-                    <FontIcon Glyph="&#xE7A6;" FontSize="14" />
                 </Button>
 
                 <!-- seq.css .chip.on -->

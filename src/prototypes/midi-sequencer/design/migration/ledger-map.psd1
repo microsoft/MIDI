@@ -166,7 +166,7 @@
     # The pane a control in MainWindow.xaml lives in: the name of its nearest named ancestor.
     XamlPanes = @(
         @{ Match = '^FileMenu$|^FileMenuButton$';                                 Pane = 'Main menu: File' }
-        @{ Match = '^AppTitleBar$';                                               Pane = 'Title bar' }
+        @{ Match = '^AppTitleBar$|^TitleHistoryButtons$';                         Pane = 'Title bar' }
         @{ Match = '^TransportBar$|^TransportLeft$|^TransportRight$|^SetlistBar$'; Pane = 'Toolbar' }
         @{ Match = '^TrackInspector$';                                            Pane = 'Arrangement: track setup' }
         @{ Match = '^ArrangeToolbar$|^ArrangeGrid$';                              Pane = 'Arrangement' }

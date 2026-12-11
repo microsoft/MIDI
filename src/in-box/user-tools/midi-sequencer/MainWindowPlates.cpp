@@ -242,7 +242,7 @@ namespace winrt::midisequencer::implementation
             key(LiveTransposeMenuButton(), { L"split" });
             key(EffectsButton(), {});
 
-            for (auto const& separator : { TransportSeparator1(), TransportSeparator2(), TransportSeparator3() })
+            for (auto const& separator : { TransportSeparator1(), TransportSeparator2() })
             {
                 m_transportPlates.Add(separator, L"transport.separator");
             }
@@ -260,7 +260,7 @@ namespace winrt::midisequencer::implementation
             m_transportPlates.Add(AppTitleTextBlock(), L"title.text");
 
             // Every plain toolbar button gets the same plate, so none keeps the native button look.
-            for (auto const& button : { ClockButton(), TapTempoButton(), SpeedButton(), CaptureButton(), SetlistPreviousButton(),
+            for (auto const& button : { TapTempoButton(), SpeedButton(), CaptureButton(), SetlistPreviousButton(),
                                         SetlistBarButton(), SetlistNextButton(), StageViewButton(), BackToTimelineButton() })
             {
                 m_transportPlates.Add(button, L"button", OnStates());
@@ -269,9 +269,8 @@ namespace winrt::midisequencer::implementation
             // Panic, tinted red in each style's own way (its part's "panic" state).
             m_transportPlates.Add(SilenceButton(), L"button", OnStates({ L"panic" }));
 
+            // Undo and Redo are in the title bar now (CreateShellTitleContent), with the menus.
             m_transportPlates.Add(MixerToggle(), L"button", OnStates());
-            m_transportPlates.Add(UndoButton(), L"button.subtle", OnStates());
-            m_transportPlates.Add(RedoButton(), L"button.subtle", OnStates());
             m_transportPlates.Add(LaunchCombo(), L"field");
             m_transportPlates.Add(SnapCombo(), L"field");
 
