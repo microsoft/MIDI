@@ -73,10 +73,9 @@ them. The last three include the consuming app's `pch.h`, as the files in `midi-
 
 ## ThemeResources and XAML
 
-`XamlThemeResources::Apply` recolors brushes in place, so every `{ThemeResource}` that took one
-follows. A key it adds or takes away is only seen after a theme change, so the caller changes the
-host's `RequestedTheme` to the other theme and back when `Apply` returns true. Dialogs and pop-ups
-aren't under the host, so they keep the app's own resources.
+`XamlThemeResources::Apply` recolors brushes in place, so every `{ThemeResource}` that took one follows. A key it adds, or whose value it replaces, is only seen after a theme change, so the caller changes the host's `RequestedTheme` to the other theme and back when `Apply` returns true. Dialogs and pop-ups aren't under the host, so they keep the app's own resources.
+
+A key a theme adds is never taken away again. A `{ThemeResource}` keeps the dictionary it found its key in, and WinUI ends the app when it looks there again and the key is gone. That dictionary may be the host, or one holding a copy of it, such as a template's. So when a later theme leaves the key out, `Apply` puts back the value the app's own resources (the `fallback` it's given, normally `Application.Resources`) have for that theme, which looks the same as taking it away. It's shared with those resources, so a later theme replaces it rather than recoloring it. If the app has no value of its own for the key, the last theme's value stays. One difference remains: the host's "Light" and "Default" dictionaries are also used in high contrast, so after a theme's text brushes go back this way, high contrast shows WinUI's light or dark value for them rather than its high-contrast one until the app starts again. A theme that sets them already does the same.
 
 ## Plates
 

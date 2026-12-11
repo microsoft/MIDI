@@ -48,6 +48,46 @@ namespace themeengine
             dictionary.Insert(boxed, value);
         }
 
+        // The value the app's resources give a key in one theme: from a theme dictionary of that
+        // name (WinUI keeps its dark one as "Default"), looking in the last merged dictionary first,
+        // as XAML does.
+        wf::IInspectable FindThemeValue(wux::ResourceDictionary const& resources, std::wstring_view dictionaryName, wf::IInspectable const& key, uint32_t depth)
+        {
+            constexpr uint32_t MaxDepth{ 32 };
+
+            if (resources == nullptr || depth > MaxDepth)
+            {
+                return nullptr;
+            }
+
+            std::wstring_view const dark{ dictionaryName == L"Dark" ? L"Default" : L"Dark" };
+
+            for (auto const name : { dictionaryName, dictionaryName == L"Light" ? std::wstring_view{} : dark })
+            {
+                if (name.empty())
+                {
+                    continue;
+                }
+
+                if (auto const theme = ThemeDictionary(resources, name); theme != nullptr && theme.HasKey(key))
+                {
+                    return theme.Lookup(key);
+                }
+            }
+
+            auto const merged = resources.MergedDictionaries();
+
+            for (auto index = merged.Size(); index-- > 0;)
+            {
+                if (auto found = FindThemeValue(merged.GetAt(index), dictionaryName, key, depth + 1))
+                {
+                    return found;
+                }
+            }
+
+            return nullptr;
+        }
+
         winrt::Windows::UI::Color FirstColor(ResolvedBackground const& value) noexcept
         {
             if (value.Kind == BackgroundKind::Solid || value.Stops.empty())
@@ -131,7 +171,7 @@ namespace themeengine
     }
 
     _Use_decl_annotations_
-    bool XamlThemeResources::Apply(wux::ResourceDictionary const& host, ResolvedTheme const& light, ResolvedTheme const& dark) noexcept
+    bool XamlThemeResources::Apply(wux::ResourceDictionary const& host, wux::ResourceDictionary const& fallback, ResolvedTheme const& light, ResolvedTheme const& dark) noexcept
     {
         auto changedKeys = false;
 
@@ -196,8 +236,9 @@ namespace themeengine
                         continue;
                     }
 
-                    changedKeys = Restore(target.Dictionary, key, it->second) || changedKeys;
-                    it = m_originals.erase(it);
+                    auto const restored = Restore(target.Dictionary, fallback, target.Name, key, it->second);
+                    changedKeys = restored.Replaced || changedKeys;
+                    it = restored.Kept ? std::next(it) : m_originals.erase(it);
                 }
             }
         }
@@ -214,6 +255,22 @@ namespace themeengine
         auto const boxedKey = winrt::box_value(winrt::hstring{ key });
         auto const existing = dictionary.HasKey(boxedKey) ? dictionary.Lookup(boxedKey) : nullptr;
         auto const id = dictionaryName + Separator + key;
+
+        // The app's own value, back where an earlier theme's was: shared with the app's
+        // resources, so it's replaced, never recolored.
+        if (auto const borrowed = m_borrowed.find(id); borrowed != m_borrowed.end())
+        {
+            auto const stillThere = existing != nullptr && existing == borrowed->second;
+            m_borrowed.erase(borrowed);
+
+            if (stillThere)
+            {
+                m_originals.insert_or_assign(id, Original{});
+                auto const isColor = existing.try_as<wf::IReference<winrt::Windows::UI::Color>>() != nullptr;
+                Put(dictionary, key, isColor ? winrt::box_value(FirstColor(value)) : MakeBrush(value));
+                return true;
+            }
+        }
 
         auto const solid = existing != nullptr ? existing.try_as<wuxm::SolidColorBrush>() : nullptr;
         auto const gradient = existing != nullptr ? existing.try_as<wuxm::LinearGradientBrush>() : nullptr;
@@ -266,18 +323,26 @@ namespace themeengine
     }
 
     _Use_decl_annotations_
-    bool XamlThemeResources::Restore(wux::ResourceDictionary const& dictionary, std::wstring const& key, Original const& original)
+    XamlThemeResources::Restored XamlThemeResources::Restore(wux::ResourceDictionary const& dictionary, wux::ResourceDictionary const& fallback,
+        std::wstring const& dictionaryName, std::wstring const& key, Original const& original)
     {
         auto const boxedKey = winrt::box_value(winrt::hstring{ key });
 
         if (!original.WasThere)
         {
-            if (dictionary.HasKey(boxedKey))
+            // Taking the key away isn't safe: a {ThemeResource} that found it here keeps this
+            // dictionary, or one with a copy of it, to look in again, and WinUI ends the app when it
+            // can't find the key there. The app's own value looks the same as taking it away.
+            auto const own = FindThemeValue(fallback, dictionaryName, boxedKey, 0);
+
+            if (own == nullptr)
             {
-                dictionary.Remove(boxedKey);
+                return { false, true };
             }
 
-            return true;
+            Put(dictionary, key, own);
+            m_borrowed.insert_or_assign(dictionaryName + Separator + key, own);
+            return { true, false };
         }
 
         auto const current = dictionary.HasKey(boxedKey) ? dictionary.Lookup(boxedKey) : nullptr;
@@ -287,7 +352,7 @@ namespace themeengine
             if (auto const solid = current != nullptr ? current.try_as<wuxm::SolidColorBrush>() : nullptr)
             {
                 solid.Color(*original.SolidColor);
-                return false;
+                return {};
             }
         }
         else if (!original.Stops.empty())
@@ -307,11 +372,11 @@ namespace themeengine
 
                 gradient.StartPoint(original.StartPoint);
                 gradient.EndPoint(original.EndPoint);
-                return false;
+                return {};
             }
         }
 
         Put(dictionary, key, original.Value);
-        return true;
+        return { true, false };
     }
 }
