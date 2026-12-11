@@ -8,7 +8,8 @@
 // The Settings window: a floating, nonmodal window from the docking library, with a tree of the
 // catalog's areas on the left and the picked area's tabs in one pane group on the right. Every tab
 // is a pane (settings:<tab id>), so it can be torn off and docked anywhere. The window's title bar
-// holds the search box (or a search button when the app's setting hides the box), Undo, and Redo.
+// holds the search box (or a search button when space or the app's setting hides the box), and
+// optional Undo and Redo buttons.
 //
 // A tab's page shows its path with the tab's name in bold, Reset tab, and a row for each setting:
 // the label, the control, Changed in words with a button that resets it, and the description under
@@ -38,6 +39,7 @@
 
 #include <winrt/Windows.Foundation.h>
 #include <winrt/Microsoft.UI.Dispatching.h>
+#include <winrt/Microsoft.UI.Windowing.h>
 #include <winrt/Microsoft.UI.Xaml.h>
 #include <winrt/Microsoft.UI.Xaml.Controls.h>
 #include <winrt/Microsoft.UI.Xaml.Controls.Primitives.h>
@@ -230,6 +232,18 @@ namespace settingskit::ui
         bool m_searchForOnce = false; // shown by the search button while the setting hides it
         bool m_selecting = false;
         bool m_resultsQueued = false;
+        std::shared_ptr<bool> m_titleAlive = std::make_shared<bool>(true);
+        bool m_fittingTitle = false;
+        double m_searchMenuWidth{};
+        double m_searchButtonWidth{};
+        docking::WindowId m_titleWindow{ docking::NoWindow };
+        winrt::Microsoft::UI::Windowing::OverlappedPresenter m_titlePresenter{ nullptr };
+        winrt::Windows::Foundation::IReference<int32_t> m_titleMinimumBefore{ nullptr };
+        int32_t m_titleMinimumWidth{};
+        winrt::Microsoft::UI::Xaml::FrameworkElement::Loaded_revoker m_titleLoaded;
+        winrt::Microsoft::UI::Xaml::FrameworkElement::Unloaded_revoker m_titleUnloaded;
+        winrt::Microsoft::UI::Xaml::FrameworkElement::LayoutUpdated_revoker m_titleLayoutChanged;
+        winrt::Microsoft::UI::Xaml::XamlRoot::Changed_revoker m_titleRootChanged;
 
         bool IsTabPane(_In_ docking::PaneId const& pane) const;
         docking::NodeId FindTabGroup(_In_ docking::Layout const& layout) const;
@@ -250,6 +264,8 @@ namespace settingskit::ui
         void OnSearchChanged(_In_ bool announce = true);
         void ShowSearchBox(_In_ bool forOnce);
         void UpdateSearchVisibility();
+        void AttachTitleLayout();
+        void DetachTitleLayout() noexcept;
         winrt::Microsoft::UI::Xaml::Controls::MenuFlyout MakeSearchMenu();
         void PickResult(_In_ size_t index);
         void ShowResults(_In_ bool show);

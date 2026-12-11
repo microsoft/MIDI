@@ -30,7 +30,13 @@ namespace settingskit::ui
     {
     }
 
-    SettingsWindow::~SettingsWindow() = default;
+    SettingsWindow::~SettingsWindow()
+    {
+        *m_titleAlive = false;
+        m_titleLoaded.revoke();
+        m_titleUnloaded.revoke();
+        DetachTitleLayout();
+    }
 
     _Use_decl_annotations_
     docking::PaneId SettingsWindow::PaneFor(std::wstring const& tab) const

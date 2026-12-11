@@ -100,6 +100,12 @@ A settings page's lists (a setting's choices, a number's sizes, and the fonts) h
 - The view keeps no registry pointer. Its handlers hold only the app's callbacks, and it lets go of those when it closes.
 - AutomationIds: `CommandPalette`, `CommandPaletteSearch`, `CommandPaletteList`, `CommandPaletteStatus`, and `CommandPaletteItem:<command id>` on each item.
 
+## Settings title bar
+
+The Settings title bar fits the current host window. It reduces its leading space before narrowing the search box, then uses the existing search button when space is tight. This does not change the app's saved search-box preference. Entered text and active editing keep the field visible. The Settings host's minimum width leaves room for its measured title, lock, pin and caption controls and a small editable search field; the previous limit is restored when the title content detaches. Search results stay within the host's width.
+
+The layout observer writes search-popup bounds only when they change. Repeating those writes during `LayoutUpdated` can keep requesting another layout pass. Popup offsets are compared at float precision to match how XAML stores them.
+
 ## AutomationIds
 
 The Settings and Shortcuts views give the controls they make stable UI Automation ids, for UI tests and tools. Their names are the same `.resw` text people see. An id never contains translated text, a list position, or the window the view is in, so it stays the same when the view is rebuilt, filtered, or moved to another window.

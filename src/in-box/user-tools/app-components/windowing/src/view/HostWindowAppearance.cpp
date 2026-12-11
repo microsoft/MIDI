@@ -452,38 +452,23 @@ namespace docking::ui
         controls::ToolTipService::SetToolTip(m_maxButton, winrt::box_value(maxName));
     }
 
-    // DockOptions::mainTitleNamePlate: the plate is shaped like a tab. Its top-right corner, where the
-    // menus start, curves like the window's own top-left corner, and is square whenever the window's
-    // corners are: maximized, full screen (not an overlapped presenter), and before Windows 11.
+    // DockOptions::mainTitleNamePlate: the menu side curves like the window's top-left corner.
+    // An antialiased Path fills the concave plate edge without moving the divider or the menus.
+    // Hide it when the window is square: maximized, full screen, or before Windows 11.
     void HostWindow::UpdateNamePlateCorner() noexcept
     {
         try
         {
-            if (!m_namePlate)
+            if (!m_namePlateCorner)
             {
                 return;
             }
 
-            auto const visual = xaml::Hosting::ElementCompositionPreview::GetElementVisual(m_namePlate);
             static bool const roundedWindows = winrt::Windows::Foundation::Metadata::ApiInformation::IsApiContractPresent(
                 L"Windows.Foundation.UniversalApiContract", 14);
             auto const presenter = Presenter(m_appWindow);
-            if (!roundedWindows || !presenter || presenter.State() == uiwin::OverlappedPresenterState::Maximized)
-            {
-                visual.Clip(nullptr);
-                return;
-            }
-
-            // Like RoundCorners, use an antialiased composition clip rather than Border's
-            // pixel-snapped corners. Extend its other three corners outside the plate.
-            auto const compositor = visual.Compositor();
-            auto const geometry = compositor.CreateRoundedRectangleGeometry();
-            auto const radius = static_cast<float>(NamePlateCurve);
-            geometry.CornerRadius({ radius, radius });
-            geometry.Offset({ -radius, 0 });
-            geometry.Size({ static_cast<float>(m_namePlate.ActualWidth()) + radius,
-                static_cast<float>(m_namePlate.ActualHeight()) + radius });
-            visual.Clip(compositor.CreateGeometricClip(geometry));
+            m_namePlateCorner.Visibility(roundedWindows && presenter && presenter.State() != uiwin::OverlappedPresenterState::Maximized
+                ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
         }
         CATCH_LOG();
     }

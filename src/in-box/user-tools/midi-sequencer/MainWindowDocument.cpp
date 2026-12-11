@@ -1938,6 +1938,7 @@ namespace winrt::midisequencer::implementation
                     DocumentChanged();
                 }
             }
+            UpdateUndoButtons();
             return step.Result;
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to undo.")
@@ -1989,6 +1990,7 @@ namespace winrt::midisequencer::implementation
                     DocumentChanged();
                 }
             }
+            UpdateUndoButtons();
             return step.Result;
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to redo.")
@@ -2018,8 +2020,6 @@ namespace winrt::midisequencer::implementation
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to update the undo buttons.")
 
-        try { if (auto const settings = m_settingsWindow) { settings->RefreshUndoButtons(); } }
-        MIDIAPP_CATCH_AND_LOG(L"Unable to update Settings history buttons.")
         try { if (auto refresh = m_refreshShellMenu) { refresh(); } }
         MIDIAPP_CATCH_AND_LOG(L"Unable to update shell menu command state.")
         if (auto const hints = m_actionHints) { hints->Refresh(); }

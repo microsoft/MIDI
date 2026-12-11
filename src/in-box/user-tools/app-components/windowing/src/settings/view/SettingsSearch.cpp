@@ -14,7 +14,11 @@
 #include "pch.h"
 #include "SettingsView.h"
 #include "SettingsParts.h"
+#include "SettingsTitleLayout.h"
 #include "SettingsViewText.h"
+
+namespace uiwin = ::winrt::Microsoft::UI::Windowing;
+#include "HostWindow.h"
 
 using commandkit::Value;
 using settingskit::ui::parts::ThemeBrush;
@@ -55,6 +59,14 @@ namespace settingskit::ui
             at = text::Get(key).find(L"{0}");
             return text::Format(key, { value });
         }
+
+        double ButtonWidth(_In_opt_ controls::Button const& button)
+        {
+            if (!button) { return 0; }
+            auto const margin = button.Margin();
+            return std::max(static_cast<double>(button.DesiredSize().Width),
+                button.MinWidth() + margin.Left + margin.Right);
+        }
     }
 
     _Use_decl_annotations_
@@ -65,11 +77,21 @@ namespace settingskit::ui
             return nullptr;
         }
 
+        m_titleWindow = window.id;
         return MakeTitleBar();
     }
 
     xaml::UIElement SettingsWindow::MakeTitleBar()
     {
+        auto const searched = m_search ? m_search.Text() : winrt::hstring{};
+        auto const focused = m_search && m_search.FocusState() != xaml::FocusState::Unfocused;
+        auto const selectionStart = m_search ? m_search.SelectionStart() : 0;
+        auto const selectionLength = m_search ? m_search.SelectionLength() : 0;
+        DetachTitleLayout();
+        m_titleLoaded.revoke();
+        m_titleUnloaded.revoke();
+        m_searchMenuWidth = 0;
+        m_searchButtonWidth = 0;
         m_titleBar = controls::Grid();
         parts::SetAutomationId(m_titleBar, L"SettingsTitleBar");
         m_titleBar.ColumnSpacing(2);
@@ -82,15 +104,14 @@ namespace settingskit::ui
             m_titleBar.ColumnDefinitions().Append(column);
         }
 
-        // The window's name takes about 100 epx; the box starts where the tabs do.
-        double treeWidth = std::round(0.236 * m_host.width);
-        m_titleBar.ColumnDefinitions().GetAt(0).Width(xaml::GridLengthHelper::FromPixels(treeWidth - 112));
+        m_titleBar.ColumnDefinitions().GetAt(0).Width(xaml::GridLengthHelper::FromPixels(0));
 
         auto searchName = text::Get(L"SearchSettings");
         m_search = controls::TextBox();
         parts::SetAutomationId(m_search, L"SettingsSearchBox");
         m_search.PlaceholderText(searchName);
         m_search.Width(380);
+        m_search.MinWidth(0);
         m_search.MinHeight(0);
         m_search.Height(24);
         m_search.FontSize(12);
@@ -100,11 +121,13 @@ namespace settingskit::ui
         automation::AutomationProperties::SetHelpText(m_search, text::Get(L"SearchHelp"));
         m_search.TextChanged([this](auto&&, auto&&) { OnSearchChanged(); });
         m_search.GotFocus([this](auto&&, auto&&) { ShowResults(!std::wstring(m_search.Text()).empty()); });
-        m_search.LostFocus([this](auto&&, auto&&)
+        m_search.LostFocus([this, alive = m_titleAlive](auto&& sender, auto&&)
             {
+                if (!*alive || sender != m_search) { return; }
                 // After a click on a result has been handled.
-                Later([this]
+                Later([this, alive, search = winrt::make_weak(m_search)]
                     {
+                        if (!*alive || search.get() != m_search) { return; }
                         if (m_search && m_search.FocusState() == xaml::FocusState::Unfocused)
                         {
                             ShowResults(false);
@@ -112,8 +135,8 @@ namespace settingskit::ui
                             if (m_searchForOnce && std::wstring(m_search.Text()).empty())
                             {
                                 m_searchForOnce = false;
-                                UpdateSearchVisibility();
                             }
+                            UpdateSearchVisibility();
                         }
                     });
             });
@@ -217,6 +240,28 @@ namespace settingskit::ui
         m_resultsPopup.Child(panel);
         automation::AutomationProperties::SetName(panel, text::Get(L"SearchResults"));
 
+        m_titleLoaded = m_titleBar.Loaded(winrt::auto_revoke,
+            [this, alive = m_titleAlive, restoreFocus = focused, selectionStart, selectionLength](auto const& sender, auto const&) mutable noexcept
+            {
+                if (!*alive) { return; }
+                try
+                {
+                    if (sender != m_titleBar) { return; }
+                    AttachTitleLayout();
+                    if (restoreFocus)
+                    {
+                        m_search.Select(selectionStart, selectionLength);
+                        m_search.Focus(xaml::FocusState::Keyboard);
+                        restoreFocus = false;
+                    }
+                }
+                CATCH_LOG();
+            });
+        m_titleUnloaded = m_titleBar.Unloaded(winrt::auto_revoke, [this, alive = m_titleAlive](auto const& sender, auto const&) noexcept
+            {
+                if (*alive && sender == m_titleBar) { DetachTitleLayout(); }
+            });
+        if (!searched.empty()) { m_search.Text(searched); }
         UpdateSearchVisibility();
         RefreshUndoButtons();
         return m_titleBar;
@@ -279,23 +324,153 @@ namespace settingskit::ui
         return menu;
     }
 
+    void SettingsWindow::AttachTitleLayout()
+    {
+        DetachTitleLayout();
+        auto const parent = media::VisualTreeHelper::GetParent(m_titleBar).try_as<controls::Grid>();
+        auto const root = m_titleBar.XamlRoot();
+        THROW_HR_IF(E_UNEXPECTED, !parent || !root);
+        auto const title = winrt::make_weak(m_titleBar);
+        m_titleLayoutChanged = parent.LayoutUpdated(winrt::auto_revoke, [this, alive = m_titleAlive, title, source = winrt::make_weak(parent)](auto const&, auto const&) noexcept
+            {
+                if (!*alive) { return; }
+                try
+                {
+                    if (title.get() != m_titleBar || !m_titleBar.IsLoaded() ||
+                        media::VisualTreeHelper::GetParent(m_titleBar) != source.get()) { return; }
+                    UpdateSearchVisibility();
+                }
+                CATCH_LOG();
+            });
+        m_titleRootChanged = root.Changed(winrt::auto_revoke, [this, alive = m_titleAlive, title](auto const& sender, auto const&) noexcept
+            {
+                if (!*alive) { return; }
+                try
+                {
+                    if (title.get() != m_titleBar || !m_titleBar.IsLoaded() || sender != m_titleBar.XamlRoot()) { return; }
+                    UpdateSearchVisibility();
+                }
+                CATCH_LOG();
+            });
+        UpdateSearchVisibility();
+    }
+
+    void SettingsWindow::DetachTitleLayout() noexcept
+    {
+        m_titleLayoutChanged.revoke();
+        m_titleRootChanged.revoke();
+        try { if (m_resultsPopup) { m_resultsPopup.IsOpen(false); } }
+        CATCH_LOG();
+        try
+        {
+            if (m_titlePresenter)
+            {
+                auto const current = m_titlePresenter.PreferredMinimumWidth();
+                if (current && current.Value() == m_titleMinimumWidth)
+                {
+                    m_titlePresenter.PreferredMinimumWidth(m_titleMinimumBefore);
+                }
+            }
+        }
+        CATCH_LOG();
+        m_titlePresenter = nullptr;
+        m_titleMinimumBefore = nullptr;
+        m_titleMinimumWidth = 0;
+    }
+
     void SettingsWindow::UpdateSearchVisibility()
     {
-        if (!m_search)
+        if (!m_search || m_fittingTitle)
         {
             return;
         }
 
-        bool shown = SearchBoxSetting() || m_searchForOnce || !std::wstring(m_search.Text()).empty();
+        m_fittingTitle = true;
+        auto reset = wil::scope_exit([&] { m_fittingTitle = false; });
+        auto const menuWidth = ButtonWidth(m_searchMenuButton);
+        m_searchMenuWidth = m_searchMenuButton && m_searchMenuButton.Visibility() == xaml::Visibility::Visible ?
+            menuWidth : std::max(m_searchMenuWidth, menuWidth);
+        auto const buttonWidth = ButtonWidth(m_searchButton);
+        m_searchButtonWidth = m_searchButton.Visibility() == xaml::Visibility::Visible ?
+            buttonWidth : std::max(m_searchButtonWidth, buttonWidth);
+        auto const historyWidth = ButtonWidth(m_undo) + ButtonWidth(m_redo);
+        auto const gaps = m_titleBar.ColumnSpacing() * (m_titleBar.ColumnDefinitions().Size() - 1);
+        double available = 380 + m_searchMenuWidth;
+        double spacer = 0;
+        if (auto const root = m_titleBar.XamlRoot(); root && m_titleBar.IsLoaded())
+        {
+            auto const parent = media::VisualTreeHelper::GetParent(m_titleBar).as<controls::Grid>();
+            auto const columns = parent.ColumnDefinitions();
+            auto const ownColumn = static_cast<uint32_t>(controls::Grid::GetColumn(m_titleBar));
+            auto const padding = parent.Padding();
+            auto const border = parent.BorderThickness();
+            auto const margin = m_titleBar.Margin();
+            auto const width = std::min(parent.ActualWidth(), static_cast<double>(root.Size().Width));
+            double leading = padding.Left + border.Left + margin.Left;
+            double reserved = leading + padding.Right + border.Right + margin.Right +
+                parent.ColumnSpacing() * (columns.Size() - 1);
+            for (uint32_t i = 0; i < columns.Size(); ++i)
+            {
+                auto const column = columns.GetAt(i);
+                if (i != ownColumn && column.Width().GridUnitType != xaml::GridUnitType::Star)
+                {
+                    reserved += column.ActualWidth();
+                    if (i < ownColumn) { leading += column.ActualWidth() + parent.ColumnSpacing(); }
+                }
+            }
+            available = std::max(0.0, width - reserved - historyWidth - gaps);
+            spacer = std::max(0.0, std::round(0.236 * width) - leading);
+
+            if (auto const host = m_host.dock->Host(m_titleWindow); host && !host->IsMain())
+            {
+                auto const appWindow = host->AppWindow();
+                if (!m_titlePresenter)
+                {
+                    m_titlePresenter = appWindow.Presenter().try_as<winrt::Microsoft::UI::Windowing::OverlappedPresenter>();
+                    THROW_HR_IF(E_UNEXPECTED, !m_titlePresenter);
+                    m_titleMinimumBefore = m_titlePresenter.PreferredMinimumWidth();
+                }
+                auto const currentMinimum = m_titlePresenter.PreferredMinimumWidth();
+                if (m_titleMinimumWidth != 0 && (!currentMinimum || currentMinimum.Value() != m_titleMinimumWidth))
+                {
+                    m_titleMinimumBefore = currentMinimum;
+                }
+                auto const minimum = static_cast<int32_t>(std::ceil(
+                    (reserved + historyWidth + gaps + m_searchMenuWidth + MinimumTitleSearchWidth) * root.RasterizationScale())) +
+                    std::max(0, appWindow.Size().Width - appWindow.ClientSize().Width);
+                auto const wanted = std::max(minimum, m_titleMinimumBefore ? m_titleMinimumBefore.Value() : 0);
+                if (!currentMinimum || currentMinimum.Value() != wanted)
+                {
+                    m_titlePresenter.PreferredMinimumWidth(wanted);
+                }
+                m_titleMinimumWidth = wanted;
+                auto const size = appWindow.Size();
+                if (size.Width < wanted && m_titlePresenter.State() == winrt::Microsoft::UI::Windowing::OverlappedPresenterState::Restored)
+                {
+                    auto const work = docking::ui::MonitorForWindow(host->Hwnd()).work;
+                    auto const at = appWindow.Position();
+                    appWindow.MoveAndResize({
+                        std::clamp(at.X, work.x, std::max(work.x, work.Right() - wanted)),
+                        at.Y, wanted, size.Height });
+                }
+            }
+        }
+        auto const active = m_searchForOnce || !m_search.Text().empty() || m_search.FocusState() != xaml::FocusState::Unfocused;
+        auto const layout = FitTitleSearch(available, spacer, m_searchMenuWidth, m_searchButtonWidth,
+            SearchBoxSetting() || active, active);
+        auto const first = m_titleBar.ColumnDefinitions().GetAt(0);
+        if (first.Width().Value != layout.spacer) { first.Width(xaml::GridLengthHelper::FromPixels(layout.spacer)); }
+        if (m_search.Width() != layout.searchWidth) { m_search.Width(layout.searchWidth); }
         auto visible = [](bool on) { return on ? xaml::Visibility::Visible : xaml::Visibility::Collapsed; };
-        m_search.Visibility(visible(shown));
+        if (m_search.Visibility() != visible(layout.showSearch)) { m_search.Visibility(visible(layout.showSearch)); }
 
         if (m_searchMenuButton)
         {
-            m_searchMenuButton.Visibility(visible(shown));
+            if (m_searchMenuButton.Visibility() != visible(layout.showSearch)) { m_searchMenuButton.Visibility(visible(layout.showSearch)); }
         }
 
-        m_searchButton.Visibility(visible(!shown));
+        if (m_searchButton.Visibility() != visible(!layout.showSearch)) { m_searchButton.Visibility(visible(!layout.showSearch)); }
+        if (m_resultsPopup && m_resultsPopup.IsOpen()) { ShowResults(layout.showSearch); }
     }
 
     _Use_decl_annotations_
@@ -321,13 +496,19 @@ namespace settingskit::ui
 
         if (show && m_search.XamlRoot())
         {
-            m_resultsPopup.XamlRoot(m_search.XamlRoot());
+            auto const root = m_search.XamlRoot();
+            if (m_resultsPopup.XamlRoot() != root)
+            {
+                m_resultsPopup.IsOpen(false);
+                m_resultsPopup.XamlRoot(root);
+            }
             auto at = m_search.TransformToVisual(nullptr).TransformPoint({ 0, static_cast<float>(m_search.ActualHeight()) });
-            m_resultsPopup.HorizontalOffset(at.X);
-            m_resultsPopup.VerticalOffset(at.Y + 4);
+            auto const panel = m_resultsPopup.Child().as<controls::Border>();
+            PlaceSearchResults(m_resultsPopup, panel, root.Size().Width, at.X, at.Y);
         }
 
-        m_resultsPopup.IsOpen(show && m_search.XamlRoot() != nullptr);
+        auto const open = show && m_search.XamlRoot() != nullptr;
+        if (m_resultsPopup.IsOpen() != open) { m_resultsPopup.IsOpen(open); }
     }
 
     _Use_decl_annotations_
