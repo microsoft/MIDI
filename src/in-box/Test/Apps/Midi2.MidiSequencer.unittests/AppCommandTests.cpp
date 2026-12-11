@@ -929,6 +929,73 @@ void AppCommandTests::MenuDialogsKeepTheirScopeAndShellRoute()
     VERIFY_IS_TRUE(host.Requests.empty());
 }
 
+void AppCommandTests::AskAnAiAssistantIsRefusedWhileItsSettingIsOff()
+{
+    // A dialog for the open song on the Sequence menu, like Lyrics…, with no shortcut of its own.
+    auto const& info = Command(L"harmony.askAssistant");
+    VERIFY_IS_TRUE(info.Operation == ApplicationCommand::AskAssistant);
+    VERIFY_IS_TRUE(info.Scope == CommandScope::Document);
+    VERIFY_IS_TRUE(info.EditsSong);
+    VERIFY_IS_TRUE(info.WaitsForGesture);
+    VERIFY_IS_TRUE(info.HasDialog);
+    VERIFY_IS_TRUE(info.GroupKey == std::wstring_view{ L"CommandGroupSequence" });
+    VERIFY_IS_TRUE(info.DefaultKey == commandkit::KeyChord{});
+    VERIFY_IS_TRUE(ShellHandlerFor(info.Operation) == ShellCommandHandler::Dialog);
+    VERIFY_IS_TRUE(UsesShellCommand(info.Operation, WithSong()));
+
+    VERIFY_IS_TRUE(AskAssistantEnablement(true).Enabled);
+    auto const off = AskAssistantEnablement(false);
+    VERIFY_IS_FALSE(off.Enabled);
+    VERIFY_ARE_EQUAL(std::wstring{ AssistantOffMessageKey }, off.ReasonKey);
+
+    // The shell asks the setting the way the app does, so a shortcut or the command palette can't
+    // open what Settings hides.
+    CommandHost host{};
+    commandkit::CommandRegistry registry{};
+    AppCommandBindings bindings{ registry, host.Callbacks() };
+    VERIFY_IS_TRUE(bindings.Register().IsDone());
+    auto shown = false;
+    std::vector<ApplicationCommandRequest> shell{};
+    bindings.SetShellCallbacks({
+        .Enablement = [&shown](ApplicationCommand operation, CommandContext const&)
+        {
+            return operation == ApplicationCommand::AskAssistant ? AskAssistantEnablement(shown) : CommandEnablement{};
+        },
+        .Run = [&shell](ApplicationCommandRequest request, CommandCompletion complete)
+        {
+            shell.push_back(std::move(request));
+            complete(CommandDone());
+        },
+    });
+
+    auto const song = WithSong();
+    VERIFY_IS_FALSE(bindings.Enablement(L"harmony.askAssistant", song).Enabled);
+    VERIFY_ARE_EQUAL(std::wstring{ AssistantOffMessageKey }, registry.WhyNot(L"harmony.askAssistant"));
+    auto const refused = bindings.InvokeInContext(L"harmony.askAssistant", commandkit::Source::Menu, song);
+    VERIFY_IS_TRUE(refused->Result->Status == CommandStatus::NotAvailable);
+    VERIFY_ARE_EQUAL(std::wstring{ AssistantOffMessageKey }, refused->Result->MessageKey);
+    VERIFY_IS_TRUE(shell.empty());
+
+    // Turned on, it still needs a song and waits for a drag to end, before the setting is asked.
+    shown = true;
+    auto noSong = song;
+    noSong.Document = NoDocument;
+    noSong.DocumentVersion = 0;
+    VERIFY_ARE_EQUAL(std::wstring{ NoSongMessageKey }, bindings.InvokeInContext(L"harmony.askAssistant", commandkit::Source::Menu, noSong)->Result->MessageKey);
+    auto dragging = song;
+    dragging.GestureActive = true;
+    VERIFY_ARE_EQUAL(std::wstring{ GestureMessageKey }, bindings.InvokeInContext(L"harmony.askAssistant", commandkit::Source::Menu, dragging)->Result->MessageKey);
+    VERIFY_IS_TRUE(shell.empty());
+
+    // With a song and no drag, the dialog opens for the song the menu captured.
+    VERIFY_IS_TRUE(registry.WhyNot(L"harmony.askAssistant").empty());
+    VERIFY_IS_TRUE(bindings.InvokeInContext(L"harmony.askAssistant", commandkit::Source::Menu, song)->Result->IsDone());
+    VERIFY_ARE_EQUAL(size_t{ 1 }, shell.size());
+    VERIFY_IS_TRUE(shell.back().Operation == ApplicationCommand::AskAssistant);
+    VERIFY_ARE_EQUAL(song.Document, shell.back().Context.Document);
+    VERIFY_IS_TRUE(host.Requests.empty());
+}
+
 void AppCommandTests::AboutKeepsItsCapturedHost()
 {
     CommandHost host{};

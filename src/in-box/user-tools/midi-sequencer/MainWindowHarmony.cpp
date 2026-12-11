@@ -825,10 +825,25 @@ namespace winrt::midisequencer::implementation
             add(res::GetString(L"MenuCopyChordsToTrack"), L"\uE8C8", [weak]() { if (auto s = weak.get()) { s->CopyChordsToNewTrack(); } });
         }
 
-        // Hidden for people who don't want AI help, in Settings.
+        // Hidden for people who don't want AI help, in Settings. The same command as the Sequence
+        // menu, shown in the window the row is in.
         if (seq::AppSettings::Current().ShowAssistant())
         {
-            add(res::GetString(L"MenuAskAssistant"), L"\uE99A", [weak]() { if (auto s = weak.get()) { s->ShowSongAssistant(); } });
+            add(res::GetString(L"MenuAskAssistant"), L"\uE99A", [weak, target = winrt::make_weak(canvas)]()
+            {
+                try
+                {
+                    auto const s = weak.get();
+                    auto const host = target.get();
+
+                    if (s && host && !s->m_closing)
+                    {
+                        s->InvokeApplicationCommandInContext(L"harmony.askAssistant", commandkit::Source::Menu,
+                            s->ReadApplicationCommandContext(host.XamlRoot()));
+                    }
+                }
+                MIDIAPP_CATCH_AND_LOG(L"Unable to ask an AI assistant from the Key and chords row.")
+            });
         }
 
         menu.Items().Append(controls::MenuFlyoutSeparator{});

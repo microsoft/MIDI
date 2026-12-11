@@ -69,6 +69,13 @@ namespace winrt::midisequencer::implementation
                 {
                     auto const item = reference.get();
                     if (!item) { continue; }
+                    if (id == L"harmony.askAssistant")
+                    {
+                        // Hidden, not just turned off, while the AI assistant setting is off, as on
+                        // the Key and chords row's menu.
+                        item.Visibility(seq::AppSettings::Current().ShowAssistant() ?
+                            xaml::Visibility::Visible : xaml::Visibility::Collapsed);
+                    }
                     auto const ready = window && !window->m_closing && window->m_applicationCommands && state->Context;
                     auto const enabled = ready ? window->m_applicationCommands->Enablement(id, *state->Context) :
                         seq::CommandEnablement{ false, L"ShellHostUnavailable" };
@@ -295,7 +302,7 @@ namespace winrt::midisequencer::implementation
         addItems(edit.Items(), { L"", L"settings.open" });
 
         auto const sequence = addMenu(L"CommandGroupSequence", L"menu.sequence@menu.main", L"ShellSequenceAccessKey");
-        addItems(sequence.Items(), { L"harmony.keyAndChords", L"lyrics.editLyrics", L"remote.remoteControl",
+        addItems(sequence.Items(), { L"harmony.keyAndChords", L"harmony.askAssistant", L"lyrics.editLyrics", L"remote.remoteControl",
             L"record.recordPerformance", L"perform.performanceSettings", L"provenance.sequenceInfo", L"" });
         controls::MenuFlyoutSubItem transport{};
         transport.Text(::midisequencer::resources::GetString(L"CommandGroupTransport"));
