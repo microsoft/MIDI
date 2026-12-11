@@ -187,6 +187,19 @@ namespace winrt::midisequencer::implementation
                         auto const actions = query(context.Source);
                         using seq::status::Gesture;
                         seq::status::Hints hints;
+                        if (actions.CellEditor)
+                        {
+                            hints.push_back(Gesture(L"ActionHintDrag", L"ActionHintSelectText"));
+                            if (actions.CellEditorFocused)
+                            {
+                                hints.push_back(Gesture(L"ActionHintEnter", L"ActionHintSaveCell"));
+                                hints.push_back(Gesture(L"ActionHintEscape", L"ActionHintCancelCell"));
+                                hints.push_back(Gesture(context.Shift ? L"ActionHintShiftTab" : L"ActionHintTab",
+                                    context.Shift ? L"ActionHintPreviousCell" : L"ActionHintNextCell"));
+                                hints.push_back(Gesture(L"ActionHintUpDown", L"ActionHintAnotherRow"));
+                            }
+                            return hints;
+                        }
                         if (actions.Row)
                         {
                             hints.push_back(Gesture(L"ActionHintClick", L"ActionHintSelectEvent"));

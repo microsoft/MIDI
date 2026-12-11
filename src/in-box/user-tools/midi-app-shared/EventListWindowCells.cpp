@@ -1057,7 +1057,17 @@ namespace midiapp
     {
         try
         {
-            if (!IsOpen() || m_queuedCellCommits > 0 || m_cell) { return {}; }
+            if (!IsOpen() || m_queuedCellCommits > 0) { return {}; }
+            if (m_cell)
+            {
+                if (!IsInsideCellEditor(source) || m_cell->CommitQueued || m_committingCell) { return {}; }
+                EventListInputActions result{};
+                result.CellEditor = true;
+                auto const root = m_cell->Box.XamlRoot();
+                result.CellEditorFocused = root &&
+                    IsInside(uii::FocusManager::GetFocusedElement(root).try_as<ui::DependencyObject>(), m_cell->Box);
+                return result;
+            }
             auto const at = CellAt(source);
             if (!at) { return {}; }
             auto const snapshot = m_snapshot;

@@ -321,6 +321,7 @@ namespace winrt::midisequencer::implementation
         void InitializeStatusHints() noexcept;
         void AttachStatusHints(_In_ xaml::UIElement const& element, _In_ docking::ui::ActionHintAttachment::ContextProvider provider);
         void BindNativeStatusHints(_In_ xaml::UIElement const& element);
+        void ObserveStatusHintPopups(_In_ xaml::XamlRoot const& root);
         void BindMixerStatusHints(_In_ controls::Slider const& slider, _In_ bool reset);
         std::vector<commandkit::ActionHint> LaneStatusHints(_In_ bool pinned, _In_ docking::ui::ActionHintContext const& context);
         std::vector<commandkit::ActionHint> LauncherStatusHints(_In_ bool pinned, _In_ docking::ui::ActionHintContext const& context);
@@ -1721,6 +1722,8 @@ namespace winrt::midisequencer::implementation
         // After the registry, so they go first: the attachments, then the hints, then the registry.
         std::shared_ptr<commandkit::ActionHints> m_actionHints{};
         std::vector<docking::ui::ActionHintAttachment> m_actionHintAttachments{};
+        std::vector<winrt::weak_ref<xaml::UIElement>> m_nativeHintRoots{};
+        winrt::event_token m_actionHintFocus{};
         std::shared_ptr<seq::SequencerShortcutStore> m_shortcutStore{};
         std::vector<std::shared_ptr<commandkit::ui::ShortcutsView>> m_shortcutViews{};
         std::function<void()> m_refreshShellMenu{};

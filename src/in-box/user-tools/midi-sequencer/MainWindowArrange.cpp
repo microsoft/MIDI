@@ -2876,10 +2876,11 @@ namespace winrt::midisequencer::implementation
             seq::ClipRef const hitRef{ hit.Row->TrackId, hit.Placement };
             auto const selection = onClip ? SelectedClips() : std::vector<seq::ClipRef>{};
             auto const inSelection = std::find(selection.begin(), selection.end(), hitRef) != selection.end();
-            auto const picking = control && onClip && m_selectedPlacement != SIZE_MAX;
-            auto const ranging = shift && !control && onClip && m_selectedPlacement != SIZE_MAX;
-            auto const boxAdding = control && hit.Placement == SIZE_MAX;
-            auto const keep = picking || ranging || boxAdding;
+            auto const press = seq::SelectionForClipPress(control, shift, hit.Row->Kind == seq::ArrangeRowKind::Track, hit.Placement, m_selectedPlacement);
+            auto const picking = press.Pick;
+            auto const ranging = press.Range;
+            auto const boxAdding = press.AddBox;
+            auto const keep = press.Keep();
             auto const grouped = inSelection && selection.size() > 1 && !hit.OnRightEdge;
 
             if ((hit.Row->Kind == seq::ArrangeRowKind::Track || hit.Row->Kind == seq::ArrangeRowKind::Folder) && !keep && !grouped)

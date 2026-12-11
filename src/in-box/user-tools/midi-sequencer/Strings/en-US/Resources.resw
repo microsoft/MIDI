@@ -11325,4 +11325,38 @@ Other events it plays: {2}</value>
   <data name="ActionHintUpDown" xml:space="preserve"><value>Up or Down</value></data>
   <data name="ActionHintHoldEffect" xml:space="preserve"><value>Hold {0}</value></data>
   <data name="ActionHintHoldEnterSpace" xml:space="preserve"><value>Hold Enter or Space</value></data>
+  <data name="ActionHintEditLyrics" xml:space="preserve"><value>Edit lyrics</value></data>
+  <data name="ActionHintSelectText" xml:space="preserve"><value>Select text</value></data>
+  <data name="ActionHintSaveCell" xml:space="preserve"><value>Save this value</value></data>
+  <data name="ActionHintCancelCell" xml:space="preserve"><value>Discard this edit</value></data>
+  <data name="ActionHintPreviousCell" xml:space="preserve"><value>Save and move to the previous value</value></data>
+  <data name="ActionHintNextCell" xml:space="preserve"><value>Save and move to the next value</value></data>
+  <data name="ActionHintAnotherRow" xml:space="preserve"><value>Save and move to another row</value></data>
+  <data name="ActionHintEscape" xml:space="preserve"><value>Esc</value></data>
+  <data name="ActionHintTab" xml:space="preserve"><value>Tab</value></data>
+  <data name="ActionHintShiftTab" xml:space="preserve"><value>Shift+Tab</value></data>
+  <data name="ActionHintEditText" xml:space="preserve"><value>Edit text</value></data>
+  <data name="ActionHintSelectAllText" xml:space="preserve"><value>Select all text</value></data>
+  <data name="ActionHintCopyText" xml:space="preserve"><value>Copy selected text</value></data>
+  <data name="ActionHintPasteText" xml:space="preserve"><value>Paste text</value></data>
+  <data name="ActionHintToggleSetting" xml:space="preserve"><value>Turn this setting on or off</value></data>
+  <data name="ActionHintChooseColor" xml:space="preserve"><value>Choose a color</value></data>
+  <data name="ActionHintSelectItem" xml:space="preserve"><value>Select this item</value></data>
+  <data name="ActionHintNavigateItems" xml:space="preserve"><value>Move between items</value></data>
+  <data name="ActionHintPoint" xml:space="preserve"><value>Point</value></data>
+  <data name="ActionHintSpace" xml:space="preserve"><value>Space</value></data>
+  <data name="ActionHintCtrlA" xml:space="preserve"><value>Ctrl+A</value></data>
+  <data name="ActionHintCtrlC" xml:space="preserve"><value>Ctrl+C</value></data>
+  <data name="ActionHintCtrlV" xml:space="preserve"><value>Ctrl+V</value></data>
+  <data name="ActionHintPatternTools" xml:space="preserve"><value>V / B / E</value></data>
+  <data name="ActionHintNoteToolsKeys" xml:space="preserve"><value>V / B / E / P</value></data>
+  <data name="ActionHintChooseTool" xml:space="preserve"><value>Select / draw / erase / preview</value></data>
+  <data name="ActionHintChoosePatternTool" xml:space="preserve"><value>Select / draw / erase</value></data>
+  <data name="ActionHintShiftUpDown" xml:space="preserve"><value>Shift+Up/Down</value></data>
+  <data name="ActionHintMoveNotesOctave" xml:space="preserve"><value>Move selected notes by an octave</value></data>
+  <data name="ActionHintMoveNotesByKeys" xml:space="preserve"><value>Move selected notes in time or pitch</value></data>
+  <data name="ActionHintCtrlAltDrag" xml:space="preserve"><value>Ctrl+Alt+drag</value></data>
+  <data name="ActionHintCopyNotesNoScale" xml:space="preserve"><value>Copy notes without scale snap</value></data>
+  <data name="ActionHintMoveNotesNoScale" xml:space="preserve"><value>Move notes without scale snap</value></data>
+  <data name="ActionHintDrawNoteNoScale" xml:space="preserve"><value>Draw a note without scale snap</value></data>
 </root>

@@ -10,6 +10,16 @@ namespace winrt::midisequencer::implementation
     using seq::status::Gesture;
     using seq::status::Hints;
 
+    namespace
+    {
+        bool HasArrangementKeys(_In_ seq::status::Context const& context, _In_ xaml::UIElement const& target)
+        {
+            if (!target || !context.Element) { return false; }
+            auto const root = context.Element.XamlRoot();
+            return root && target.XamlRoot() == root && input::FocusManager::GetFocusedElement(root) == target;
+        }
+    }
+
     void MainWindow::BindArrangementStatusHints()
     {
         for (auto const kind : { ArrangeCanvas::Ruler, ArrangeCanvas::PinnedLanes, ArrangeCanvas::ScrollLanes, ArrangeCanvas::PinnedLauncher, ArrangeCanvas::ScrollLauncher })
@@ -92,6 +102,10 @@ namespace winrt::midisequencer::implementation
         {
             if (m_engine) { hints.push_back(Gesture(L"ActionHintClick", L"ActionHintReturnToTimeline")); }
         }
+        else if (row.Kind == seq::ArrangeRowKind::Lyrics)
+        {
+            hints.push_back(Gesture(L"ActionHintDoubleClick", L"ActionHintEditLyrics"));
+        }
         else if (m_razor)
         {
             auto const track = seq::FindTrack(m_doc, row.TrackId);
@@ -107,23 +121,25 @@ namespace winrt::midisequencer::implementation
         }
         else if (hit.Placement != SIZE_MAX)
         {
-            if (context.Control || (context.Shift && m_selectedPlacement != SIZE_MAX))
+            auto const press = seq::SelectionForClipPress(context.Control, context.Shift,
+                row.Kind == seq::ArrangeRowKind::Track, hit.Placement, m_selectedPlacement);
+            if (press.Pick || press.Range)
             {
                 hints.push_back(Gesture(context.Control ? L"ActionHintCtrlClick" : L"ActionHintShiftClick", L"ActionHintSelectClips"));
             }
             else { hints.push_back(Gesture(L"ActionHintClick", L"ActionHintOpenClip")); }
-            auto const resizing = hit.OnRightEdge && !context.Control && !context.Shift;
+            auto const resizing = hit.OnRightEdge && !press.Keep();
             hints.push_back(Gesture(context.Control ? L"ActionHintCtrlDrag" : context.Shift ? L"ActionHintShiftDrag" : drag,
                 resizing ? L"ActionHintResizeClip" : context.Control ? L"ActionHintCopyClip" : context.Shift ? L"ActionHintMoveClipInTrack" : L"ActionHintMoveClip"));
         }
-        else
+        else if (row.Kind == seq::ArrangeRowKind::Track || row.Kind == seq::ArrangeRowKind::Folder)
         {
             hints.push_back(Gesture(L"ActionHintDrag", L"ActionHintBoxClips"));
             auto const track = seq::FindTrack(m_doc, row.TrackId);
             if (track && !track->IsFolder) { hints.push_back(Gesture(L"ActionHintDoubleClick", L"ActionHintCreateClip")); }
         }
         hints.push_back(Gesture(L"ActionHintRightClick", L"ActionHintOpenMenu"));
-        if (context.Focused && hit.Placement != SIZE_MAX && m_selectedTrackId == row.TrackId && m_selectedPlacement == hit.Placement)
+        if (HasArrangementKeys(context, m_scrollLaneCanvas) && hit.Placement != SIZE_MAX && m_selectedTrackId == row.TrackId && m_selectedPlacement == hit.Placement)
         {
             hints.push_back({ L"edit.copy" });
             hints.push_back({ L"edit.delete" });
@@ -162,7 +178,7 @@ namespace winrt::midisequencer::implementation
             hints.push_back(Gesture(context.Control ? L"ActionHintCtrlDrag" : L"ActionHintDrag", context.Control ? L"ActionHintCopyClip" : L"ActionHintMoveClip"));
         }
         hints.push_back(Gesture(L"ActionHintRightClick", L"ActionHintOpenMenu"));
-        if (context.Focused && m_selectedSlotTrackId == trackId && m_selectedSlot == scene)
+        if (HasArrangementKeys(context, m_scrollLauncherCanvas) && m_selectedSlotTrackId == trackId && m_selectedSlot == scene)
         {
             hints.push_back({ L"edit.copy" });
             hints.push_back({ L"edit.delete" });

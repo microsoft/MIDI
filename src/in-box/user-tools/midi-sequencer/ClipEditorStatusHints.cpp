@@ -31,7 +31,23 @@ namespace winrt::midisequencer::implementation
         AttachEditorStatusHints(element, [weak = WeakEditor()](auto const& context)
         {
             auto view = weak.get();
-            return view ? view->EditorStatusHints(context) : Hints{};
+            if (!view || !seq::FindClip(view->App().m_doc, view->ClipId())) { return Hints{}; }
+            auto hints = view->EditorStatusHints(context);
+            if (context.Focused)
+            {
+                if (!context.Control && !context.Alt)
+                {
+                    hints.insert(hints.begin(), Gesture(view->EditorShowsPattern() ? L"ActionHintPatternTools" : L"ActionHintNoteToolsKeys",
+                        view->EditorShowsPattern() ? L"ActionHintChoosePatternTool" : L"ActionHintChooseTool"));
+                }
+                if (!view->EditorShowsPattern() && !context.Control && !context.Alt &&
+                    !view->m_clipLanes.HasSelection() && !view->m_roll.Selection().empty())
+                {
+                    hints.insert(hints.begin(), Gesture(context.Shift ? L"ActionHintShiftUpDown" : L"ActionHintArrows",
+                        context.Shift ? L"ActionHintMoveNotesOctave" : L"ActionHintMoveNotesByKeys"));
+                }
+            }
+            return hints;
         }, false);
     }
 
@@ -134,10 +150,17 @@ namespace winrt::midisequencer::implementation
         {
             hints.push_back(Gesture(context.Control ? L"ActionHintCtrlClick" : context.Shift ? L"ActionHintShiftClick" : L"ActionHintClick", L"ActionHintSelectNotes"));
             auto const edge = !context.Control && m_roll.IsOverNoteEdge(at);
-            hints.push_back(Gesture(context.Control ? L"ActionHintCtrlDrag" : context.Shift ? L"ActionHintShiftDrag" : L"ActionHintDrag",
-                context.Control ? L"ActionHintCopyNotes" : edge ? L"ActionHintResizeNote" : context.Shift ? L"ActionHintMoveNotesInTime" : L"ActionHintMoveNotes"));
+            hints.push_back(Gesture(context.Control ? context.Alt ? L"ActionHintCtrlAltDrag" : L"ActionHintCtrlDrag" :
+                context.Shift ? L"ActionHintShiftDrag" : context.Alt ? L"ActionHintAltDrag" : L"ActionHintDrag",
+                context.Control ? context.Alt ? L"ActionHintCopyNotesNoScale" : L"ActionHintCopyNotes" :
+                edge ? L"ActionHintResizeNote" : context.Shift ? L"ActionHintMoveNotesInTime" :
+                context.Alt ? L"ActionHintMoveNotesNoScale" : L"ActionHintMoveNotes"));
         }
-        else if (m_roll.Tool() == seq::RollTool::Draw) { hints.push_back(Gesture(L"ActionHintDrag", L"ActionHintDrawNote")); }
+        else if (m_roll.Tool() == seq::RollTool::Draw)
+        {
+            hints.push_back(Gesture(context.Alt ? L"ActionHintAltDrag" : L"ActionHintDrag",
+                context.Alt ? L"ActionHintDrawNoteNoScale" : L"ActionHintDrawNote"));
+        }
         else
         {
             hints.push_back(Gesture(L"ActionHintDrag", L"ActionHintBoxNotes"));

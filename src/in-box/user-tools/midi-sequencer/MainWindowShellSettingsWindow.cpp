@@ -234,6 +234,16 @@ namespace winrt::midisequencer::implementation
         {
             if (!registered->id.starts_with(L"settings:")) { continue; }
             auto pane = *registered;
+            auto create = std::move(pane.create);
+            pane.create = [weak, expected, create = std::move(create)]() -> xaml::UIElement
+            {
+                auto const window = weak.get();
+                auto const settings = expected->lock();
+                THROW_HR_IF(RO_E_CLOSED, !window || window->m_closing || !settings || settings != window->m_settingsWindow);
+                auto const content = create();
+                if (!window->m_closing && settings == window->m_settingsWindow) { window->BindNativeStatusHints(content); }
+                return content;
+            };
             ConfigureShellPaneEscape(pane);
             manager->RegisterPane(std::move(pane));
             THROW_HR_IF(RO_E_CLOSED, m_closing || m_dockManager.get() != manager);

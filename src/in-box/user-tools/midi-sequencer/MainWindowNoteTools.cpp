@@ -22,6 +22,7 @@
 #include "pch.h"
 #include "MainWindow.xaml.h"
 #include "ClipEditorWidgets.h"
+#include "StatusHints.h"
 
 #include "StringResources.h"
 
@@ -1628,6 +1629,7 @@ namespace winrt::midisequencer::implementation
             panel.Children().Append(buttons);
 
             flyout.Content(panel);
+            AttachEditorStatusHints(panel, [](auto const& context) { return seq::status::Native(context).value_or(seq::status::Hints{}); });
             flyout.Closed([weak](auto&&, auto&&)
             {
                 if (auto strong = weak.get())

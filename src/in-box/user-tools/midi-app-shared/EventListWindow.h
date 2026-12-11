@@ -127,6 +127,8 @@ namespace midiapp
         bool EditRow{};
         bool Jump{};
         bool Delete{};
+        bool CellEditor{};
+        bool CellEditorFocused{};
     };
 
     using EventListActionQuery = std::function<EventListInputActions(winrt::Windows::Foundation::IInspectable const&)>;
