@@ -33,6 +33,7 @@ namespace commandkit
         int overridesListener{};
         int commandsListener{};
         std::wstring shown{};
+        uint64_t shows{};
         bool closed{ false };
 
         Provider const* Find(_In_ int token) const noexcept
@@ -96,6 +97,10 @@ namespace commandkit
         {
             try
             {
+                // A provider, or a command's canRun, can unregister an element, enter or leave one,
+                // or close the service while it runs. That change calls Show itself, and that later
+                // Show has already written what's true now, so this one's line is out of date.
+                auto const call = ++shows;
                 std::wstring line{};
                 try
                 {
@@ -109,7 +114,9 @@ namespace commandkit
                         {
                             // A copy: the provider may unregister itself while it runs.
                             auto const ask = *provider;
-                            line = MakeText(registry, ask());
+                            auto const asked = ask();
+                            if (call != shows) { return; }
+                            line = MakeText(registry, asked);
                         }
                     }
                 }
@@ -120,6 +127,7 @@ namespace commandkit
                     line.clear();
                 }
 
+                if (call != shows) { return; }
                 if (line == shown) { return; }
                 shown = line;
                 if (sink)

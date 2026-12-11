@@ -6,7 +6,8 @@
 // ============================================================================
 
 // Tests for the status bar's action hints: which element's hints show, keys that follow overrides,
-// commands that can't run left out, and nothing left on the line after Unregister or Close.
+// commands that can't run left out, and nothing left on the line after Unregister or Close, even
+// when a provider calls them while it's being asked.
 
 #include "pch.h"
 
@@ -280,6 +281,65 @@ public:
         hints.SetSink([](std::wstring const&) { throw std::runtime_error("sink failed"); });
         hints.Leave(good);
         VERIFY_ARE_EQUAL(std::wstring{}, hints.Shown());
+    }
+
+    TEST_METHOD(AProviderThatUnregistersOrClosesLeavesNoStaleLine)
+    {
+        CommandRegistry registry;
+        ActionHints hints(registry);
+        Line line;
+        hints.SetSink(line.Sink());
+        auto const wrote = [&line](std::wstring const& text)
+        {
+            return std::find(line.written->begin(), line.written->end(), text) != line.written->end();
+        };
+
+        // An element that unregisters itself while it's asked, then answers anyway.
+        auto const self = std::make_shared<int>(0);
+        *self = hints.Register([&hints, self]()
+        {
+            hints.Unregister(*self);
+            return std::vector<ActionHint>{ { {}, L"Click", L"Gone" } };
+        });
+        hints.Enter(*self);
+        VERIFY_ARE_EQUAL(std::wstring{}, hints.Shown());
+        VERIFY_IS_TRUE(line.written->empty());
+
+        // Inside a pane, the pane's hints show instead, whether the element answers or fails.
+        auto const pane = hints.Register(Says(L"Drag", L"Move the pane"));
+        hints.Enter(pane, 1);
+        VERIFY_ARE_EQUAL(std::wstring(L"Drag: Move the pane"), line.Last());
+        auto const child = std::make_shared<int>(0);
+        *child = hints.Register([&hints, child]()
+        {
+            hints.Unregister(*child);
+            return std::vector<ActionHint>{ { {}, L"Click", L"Gone" } };
+        });
+        hints.Enter(*child, 2);
+        VERIFY_ARE_EQUAL(std::wstring(L"Drag: Move the pane"), hints.Shown());
+        VERIFY_ARE_EQUAL(std::wstring(L"Drag: Move the pane"), line.Last());
+
+        auto const failing = std::make_shared<int>(0);
+        *failing = hints.Register([&hints, failing]() -> std::vector<ActionHint>
+        {
+            hints.Unregister(*failing);
+            throw std::runtime_error("provider failed after unregistering");
+        });
+        hints.Enter(*failing, 2);
+        VERIFY_ARE_EQUAL(std::wstring(L"Drag: Move the pane"), hints.Shown());
+        VERIFY_ARE_EQUAL(size_t{ 1 }, line.written->size());
+
+        // An element that closes the service while it's asked leaves the line empty.
+        auto const closing = hints.Register([&hints]()
+        {
+            hints.Close();
+            return std::vector<ActionHint>{ { {}, L"Click", L"Gone" } };
+        });
+        hints.Enter(closing, 2);
+        VERIFY_ARE_EQUAL(std::wstring{}, hints.Shown());
+        VERIFY_ARE_EQUAL(std::wstring{}, line.Last());
+        VERIFY_IS_FALSE(wrote(L"Click: Gone"));
+        VERIFY_ARE_EQUAL(0, hints.Register(Says(L"Click", L"Late")));
     }
 
     TEST_METHOD(TheLineIsKeptShort)

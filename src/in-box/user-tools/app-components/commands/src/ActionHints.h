@@ -16,7 +16,8 @@
 //   override, and a command that can't run right now is left out.
 // - Elements nest. The deepest element the pointer is over wins. Leaving it shows the hints of
 //   the one around it again.
-// - Unregister and Close take effect at once, even while the pointer is over the element.
+// - Unregister and Close take effect at once, even while the pointer is over the element, and even
+//   when a provider calls them while it's being asked: what that provider returns isn't shown.
 // - Use it on the UI thread only, like the registry. Nothing here is thread safe.
 // - The text isn't for screen readers: it changes every time the pointer moves. Don't write it to
 //   a live region. Tooltips and AutomationProperties keep doing that job.
