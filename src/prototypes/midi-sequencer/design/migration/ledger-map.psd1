@@ -59,6 +59,8 @@
         @{ Stem = '^(ShellCommandTargets|ShellSettingsJournal)$';           Family = 'F27'; Owner = 'B'; Pane = 'Shell: captured command hosts' }
         @{ Stem = '^SequencerLayout$';                                     Family = 'F27'; Owner = 'B'; Pane = 'Main menu: View > Layouts' }
         @{ Stem = '^(MainWindowMcp|AppMcpSettings|SequencerAutomation)$';     Family = 'F27'; Owner = 'B'; Pane = 'Settings: Assistance > MCP clients' }
+        @{ Stem = '^MainWindowScript$';                                   Family = 'F27'; Owner = 'B'; Pane = 'Main menu: Edit > Run script' }
+        @{ Stem = '^ThirdPartyNotices$';                                   Family = 'F27'; Owner = 'B'; Pane = 'Main menu: Help > About' }
         @{ Stem = '^(ThemePalette|PixelSnap|WrapPanel|DialogParts|StringResources|BackgroundWork|Telemetry|pch|resource|KeyRouting|PaneContentHost)$'; Family = 'F27'; Owner = 'B'; Pane = 'Shell: window' }
 
         # C: application and commands
@@ -306,6 +308,8 @@
         'studio.setTransposeSource' = 'MainWindow::ShowSetTransposeSource(root, context, false, complete), the existing dialog that the MIDI Mixer transpose menu also calls'
         'harmony.askAssistant' = 'MainWindow::ShowSongAssistant(root, context, complete) checks the captured host and song before and after the dialog, then applies through ApplySongPlan; refused with AssistantOffMessageKey while the AI assistant setting is off'
         'arrange.launcher' = 'MainWindow::SetLauncherVisible sets this window''s Launcher toolbar button, scene header and columns and the ShowLauncher app setting; On picks a side, otherwise it toggles; refused during a drag'
-        'app.commandPalette' = 'MainWindow::ShowCommandPalette keeps the context it was opened in, lists mapped commands through FindCommands with AppCommandBindings::Enablement in that context, and runs the choice with InvokeApplicationCommandInContext after the flyout closes; no default key'
+        'app.commandPalette' = 'MainWindow::ShowCommandPalette keeps the context it was opened in, lists mapped commands through FindCommands with AppCommandBindings::Enablement in that context, and runs the choice with InvokeApplicationCommandInContext after the flyout closes; Ctrl+Shift+P by default'
+        'script.run' = 'MainWindow::ShowScriptEditor runs a bounded CommandScript through the existing typed request policy in the captured document'
+        'script.stop' = 'MainWindow::RunApplicationCommand calls CommandScript::Cancel; completed edits remain, and a busy command may finish'
     }
 }

@@ -32,14 +32,14 @@ This file is made by `New-FeatureLedger.ps1`. Do not edit it by hand.
 | F24 | Event list | 5 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 3 |
 | F25 | Clipboard | 35 | 1 | 3 | 8 | 3 | 8 | 0 | 0 | 0 | 12 |
 | F26 | Provenance | 3 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 2 |
-| F27 | Application behavior | 90 | 5 | 4 | 7 | 0 | 18 | 12 | 0 | 0 | 44 |
-| Total | | 843 | 122 | 65 | 190 | 25 | 182 | 61 | 26 | 13 | 159 |
+| F27 | Application behavior | 93 | 5 | 4 | 7 | 0 | 18 | 12 | 0 | 0 | 47 |
+| Total | | 846 | 122 | 65 | 190 | 25 | 182 | 61 | 26 | 13 | 162 |
 
 ## Rows by owner
 
 | Owner | Role | Rows |
 | --- | --- | ---: |
-| B | Shell and integration | 90 |
+| B | Shell and integration | 93 |
 | C | Application and commands | 348 |
 | D | Settings and shortcuts | 71 |
 | E | Clip editors | 252 |
@@ -49,7 +49,7 @@ This file is made by `New-FeatureLedger.ps1`. Do not edit it by hand.
 
 | Status | Rows |
 | --- | ---: |
-| not yet checked | 843 |
+| not yet checked | 846 |
 | checked in old UI | 0 |
 | checked in new UI | 0 |
 | not applicable | 0 |
@@ -62,7 +62,7 @@ Where each row's command ID comes from. `auto` and `curated` IDs are candidates.
 | --- | ---: |
 | auto | 611 |
 | curated | 92 |
-| mapped | 140 |
+| mapped | 143 |
 
 | Mapped ID | Operation | Rows |
 | --- | --- | ---: |
@@ -110,7 +110,7 @@ Where each row's command ID comes from. `auto` and `curated` IDs are candidates.
 | `clock.clock` | ApplicationCommandShell::Run(ShowClock) maps to ShellCommandHandler::SettingsTab, and OpenShellSettingsTab opens the midi.clock Settings tab (SettingsTabForCommand) | 1 |
 | `studio.setup` | ApplicationCommandShell::Run(ShowStudioSetup) maps to ShellCommandHandler::SettingsTab, and OpenShellSettingsTab opens the midi.studioSetup Settings tab (SettingsTabForCommand) without requiring a song | 2 |
 | `app.onlineHelp` | ApplicationCommandShell::Run(OnlineHelp) opens the existing public Sequencer tool guide | 3 |
-| `app.about` | ApplicationCommandShell::Run(About) opens application information, separate from sequence information | 2 |
+| `app.about` | ApplicationCommandShell::Run(About) opens application information, separate from sequence information | 3 |
 | `settings.set` | RunSettingsCommand coerces the catalog value, calls ApplySequencerSetting and notifies the Settings store only on Done | 1 |
 | `settings.reset` | RunSettingsCommand applies catalog defaults through ApplySequencerSetting; tab reset skips the shared middle C default and stops on a refused step | 1 |
 | `settings.alwaysOnTop` | RunSettingsCommand(SetAlwaysOnTop) calls AppearanceSettingsAdapter::Change without a journal entry; the active shell applies the main pin through DockManager::SetPinned | 1 |
@@ -139,7 +139,9 @@ Where each row's command ID comes from. `auto` and `curated` IDs are candidates.
 | `studio.setTransposeSource` | MainWindow::ShowSetTransposeSource(root, context, false, complete), the existing dialog that the MIDI Mixer transpose menu also calls | 4 |
 | `harmony.askAssistant` | MainWindow::ShowSongAssistant(root, context, complete) checks the captured host and song before and after the dialog, then applies through ApplySongPlan; refused with AssistantOffMessageKey while the AI assistant setting is off | 2 |
 | `arrange.launcher` | MainWindow::SetLauncherVisible sets this window's Launcher toolbar button, scene header and columns and the ShowLauncher app setting; On picks a side, otherwise it toggles; refused during a drag | 2 |
-| `app.commandPalette` | MainWindow::ShowCommandPalette keeps the context it was opened in, lists mapped commands through FindCommands with AppCommandBindings::Enablement in that context, and runs the choice with InvokeApplicationCommandInContext after the flyout closes; no default key | 1 |
+| `app.commandPalette` | MainWindow::ShowCommandPalette keeps the context it was opened in, lists mapped commands through FindCommands with AppCommandBindings::Enablement in that context, and runs the choice with InvokeApplicationCommandInContext after the flyout closes; Ctrl+Shift+P by default | 1 |
+| `script.run` | MainWindow::ShowScriptEditor runs a bounded CommandScript through the existing typed request policy in the captured document | 1 |
+| `script.stop` | MainWindow::RunApplicationCommand calls CommandScript::Cancel; completed edits remain, and a busy command may finish | 1 |
 
 ## Generators
 
@@ -151,7 +153,7 @@ None.
 
 ## Resource keys not found by the scanner
 
-The scanner didn't find 274 of 3756 keys in Resources.resw in any source file or x:Uid. That doesn't mean they're unused: code can build a key name at run time and look it up. Don't remove them because of this list. They're listed so they aren't lost, and they aren't part of the ledger.
+The scanner didn't find 274 of 3772 keys in Resources.resw in any source file or x:Uid. That doesn't mean they're unused: code can build a key name at run time and look it up. Don't remove them because of this list. They're listed so they aren't lost, and they aren't part of the ledger.
 
 `AppearanceScreenColor`, `AppearanceScreenColorFailed`, `AppearanceScreenColorHelp`, `BlockRhythmBarHelp`, `BlockRhythmBeatHelp`, `BlockRhythmChordChangeHelp`, `BlockRhythmPatternHelp`, `BlockRhythmStepHelp`, `BlockVoicingAsWrittenHelp`, `BlockVoicingCloseHelp`, `BlockVoicingDrop2Help`, `BlockVoicingOpenHelp`, `ControllerName1`, `ControllerName10`, `ControllerName11`, `ControllerName2`, `ControllerName4`, `ControllerName5`, `ControllerName64`, `ControllerName65`, `ControllerName66`, `ControllerName67`, `ControllerName7`, `ControllerName71`, `ControllerName72`, `ControllerName73`, `ControllerName74`, `ControllerName8`, `ControllerName91`, `ControllerName93`, `ControllerName94`, `DecodeLabelAttribute`, `DecodeLabelBank`, `DecodeLabelBend`, `DecodeLabelBytes`, `DecodeLabelController`, `DecodeLabelForm`, `DecodeLabelFrame`, `DecodeLabelFunctionBlock`, `DecodeLabelIndex`
 
