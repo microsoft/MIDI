@@ -182,6 +182,7 @@
     <ClInclude Include="TransposeSteps.h" />
     <ClInclude Include="SceneThen.h" />
     <ClInclude Include="StageView.h" />
+    <ClInclude Include="ThirdPartyNotices.h" />
     <ClInclude Include="LiveControls.h" />
     <ClInclude Include="GeneratorControls.h" />
     <ClInclude Include="PerformanceRecorder.h" />
@@ -724,6 +725,9 @@
     <ClCompile Include="StageView.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
+    <ClCompile Include="ThirdPartyNotices.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="PlaybackEngineSceneThen.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
@@ -972,6 +976,10 @@
     <None Include="Themes\tactile.json" />
     <None Include="Themes\aluminum.json" />
     <None Include="Themes\vellum.json" />
+    <!-- Notices\ThirdPartyNotices.txt is generated from the rest by New-ThirdPartyNotices.ps1. -->
+    <None Include="Notices\ThirdPartyNotices.txt" />
+    <None Include="Notices\notices.json" />
+    <None Include="Notices\New-ThirdPartyNotices.ps1" />
   </ItemGroup>
   <ItemGroup>
     <None Include="vcpkg.json" />

@@ -18,6 +18,10 @@
 #define IDR_THEME_ALUMINUM              203
 #define IDR_THEME_VELLUM                204
 
+// The third-party notices Help > About shows (Notices\ThirdPartyNotices.txt, UTF-8). It's built in
+// rather than installed beside the exe, so it can't go missing or collide with another tool's file.
+#define IDR_THIRD_PARTY_NOTICES         301
+
 // Next default values for new objects
 // 
 #ifdef APSTUDIO_INVOKED

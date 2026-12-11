@@ -1095,6 +1095,8 @@ You can change a note's time, channel, note, velocity and length, a controller's
 
 **Clip sources** lists every clip and how it began: recorded, drawn, generated, or imported. An imported clip keeps the name of its file and the file's copyright notice, which matters before you share or sell music that uses someone else's work.
 
+**Help** &rsaquo; **About Windows MIDI Sequencer** is about the app, not your sequence. It lists the open-source software built into the Sequencer, with each one's full license, under **Third-party notices**.
+
 ## Your sequence files
 
 Sequences are saved as `.midisequence` files in **Documents &rsaquo; MIDI Sequences**. A sequence that has been saved once saves itself again as you work, and when you close it. To save only when you choose **Save**, open **Edit** &rsaquo; **Settings**, select **Files and saving** &rsaquo; **Saving**, and turn off **Save automatically**. Closing then asks about unsaved changes. A file from a newer version of the app opens, but it can't be saved over, because it might hold settings this version doesn't know about. Use **Save as** to keep a copy.
