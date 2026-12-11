@@ -303,5 +303,6 @@
         'perform.performanceSettings' = 'MainWindow::ShowPerformanceSettings(root, context, complete) shows the existing dialog in the captured root and saves only when the person chooses Save'
         'studio.setTransposeSource' = 'MainWindow::ShowSetTransposeSource(root, context, false, complete), the existing dialog that the MIDI Mixer transpose menu also calls'
         'harmony.askAssistant' = 'MainWindow::ShowSongAssistant(root, context, complete) checks the captured host and song before and after the dialog, then applies through ApplySongPlan; refused with AssistantOffMessageKey while the AI assistant setting is off'
+        'arrange.launcher' = 'MainWindow::SetLauncherVisible sets this window''s Launcher toolbar button, scene header and columns and the ShowLauncher app setting; On picks a side, otherwise it toggles; refused during a drag'
     }
 }

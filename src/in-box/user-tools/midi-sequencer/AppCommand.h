@@ -332,6 +332,9 @@ namespace midisequencer
         ShowPerformanceSettings,
         ShowTransposeSource,
         AskAssistant,
+
+        // Shows or hides the arrangement's clip launcher in this window.
+        SetLauncherShown,
     };
 
     bool IsNativeTextCommand(_In_ ApplicationCommand operation) noexcept;

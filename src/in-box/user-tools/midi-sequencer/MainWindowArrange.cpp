@@ -2634,22 +2634,52 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    void MainWindow::SetLauncherVisible(bool visible) noexcept
+    seq::CommandResult MainWindow::SetLauncherVisible(bool visible) noexcept
     {
         try
         {
+            // View > Launcher and a shortcut change the button too, so all three agree.
+            if (LauncherShown() != visible) { LauncherToggle().IsChecked(visible); }
             SceneHeaderHost().Visibility(visible ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
             seq::AppSettings::Current().ShowLauncher(visible);
             ApplyArrangeColumns();
             InvalidateLaunchers();
+            return seq::CommandDone();
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to show or hide the clip launcher.")
+        return seq::CommandFailed(seq::UnexpectedFailureMessageKey, L"Showing or hiding the clip launcher threw.");
+    }
+
+    bool MainWindow::LauncherShown() noexcept
+    {
+        try
+        {
+            auto const checked = LauncherToggle().IsChecked();
+            return checked != nullptr && checked.Value();
+        }
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+            return false;
+        }
     }
 
     _Use_decl_annotations_
     void MainWindow::OnLauncherToggleClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
     {
-        SetLauncherVisible(LauncherToggle().IsChecked().GetBoolean());
+        try
+        {
+            // The same command as View > Launcher. The button has already turned, so it gives that state.
+            auto const requested = LauncherShown();
+            auto const invocation = InvokeApplicationCommand(L"arrange.launcher", commandkit::Source::Button,
+                seq::ApplicationCommandArguments{ .On = requested });
+            if (!invocation->Result || !invocation->Result->IsDone())
+            {
+                // Refused, as during a drag: the launcher didn't change, so the button goes back.
+                LauncherToggle().IsChecked(!requested);
+            }
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to run the clip launcher button.")
     }
 
     // ---------------------------------------------------------------- the timeline

@@ -11122,6 +11122,14 @@ Other events it plays: {2}</value>
     <value>Key and chords row</value>
     <comment>Command full name, shown in keyboard shortcut settings, the command palette and messages, away from its menu. Its menu caption: Sequence menu: CommandNameKeyAndChords. Shows or hides the row.</comment>
   </data>
+  <data name="CommandNameLauncher" xml:space="preserve">
+    <value>Launcher</value>
+    <comment>Command name. Shown in the View menu, checked while the arrangement shows its clip launcher. Use the same word as LauncherToggle.Content.</comment>
+  </data>
+  <data name="CommandFullNameLauncher" xml:space="preserve">
+    <value>Clip launcher</value>
+    <comment>Command full name, shown in keyboard shortcut settings, the command palette and messages, away from its menu. Its menu caption: View menu: CommandNameLauncher.</comment>
+  </data>
   <data name="CommandNotAvailableFirstMapPoint" xml:space="preserve">
     <value>The first tempo or meter change can't be deleted.</value>
   </data>

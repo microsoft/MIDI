@@ -6,8 +6,8 @@ The owner is the session that moves the behavior in that file to the new design.
 
 | Owner | Role | Files | Handler rows |
 | --- | --- | ---: | ---: |
-| B | Shell and integration | 23 | 4 |
-| C | Application and commands | 41 | 52 |
+| B | Shell and integration | 23 | 5 |
+| C | Application and commands | 41 | 51 |
 | D | Settings and shortcuts | 8 | 2 |
 | E | Clip editors | 39 | 48 |
 | F | Mixer, Event list and Stage view | 15 | 17 |

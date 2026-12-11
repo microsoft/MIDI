@@ -758,7 +758,9 @@ namespace winrt::midisequencer::implementation
         void ShowTextPrompt(_In_ winrt::hstring const& title, _In_ winrt::hstring const& initial, _In_ std::function<void(std::wstring const&)> done);
         void ShowTextPromptInRoot(_In_ xaml::XamlRoot root, _In_ winrt::hstring const& title, _In_ winrt::hstring const& initial, _In_ std::function<void(std::wstring const&)> done);
         void OnArrangeSizeChanged() noexcept;
-        void SetLauncherVisible(_In_ bool visible) noexcept;
+        // The toolbar button's check is the launcher's state; View > Launcher and arrange.launcher read it.
+        seq::CommandResult SetLauncherVisible(_In_ bool visible) noexcept;
+        bool LauncherShown() noexcept;
 
         // ---- sizing, selecting and dragging in the arrangement (MainWindowArrangeDrag.cpp) ----
         void InitializeArrangeSplitters();

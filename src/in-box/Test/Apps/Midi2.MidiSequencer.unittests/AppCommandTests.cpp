@@ -1070,6 +1070,45 @@ void AppCommandTests::KeyAndChordsShowsAndHidesTheRow()
     VERIFY_ARE_EQUAL(size_t{ 3 }, host.Requests.size());
 }
 
+void AppCommandTests::LauncherIsOneStateForMenuButtonAndKey()
+{
+    // View > Launcher, the arrangement's Launcher button and a shortcut run one command on this
+    // window's launcher. It isn't a song edit, and it waits while a drag is going.
+    auto const& info = Command(L"arrange.launcher");
+    VERIFY_IS_TRUE(info.Operation == ApplicationCommand::SetLauncherShown);
+    VERIFY_IS_TRUE(info.Scope == CommandScope::Window);
+    VERIFY_IS_FALSE(info.EditsSong);
+    VERIFY_IS_TRUE(info.WaitsForGesture);
+    VERIFY_IS_TRUE(info.AcceptsOn);
+    VERIFY_IS_FALSE(info.HasDialog);
+    VERIFY_IS_TRUE(info.GroupKey == std::wstring_view{ L"CommandGroupView" });
+    VERIFY_IS_TRUE(info.DefaultKey == commandkit::KeyChord{});
+    VERIFY_IS_FALSE(UsesShellCommand(info.Operation, WithSong()));
+    VERIFY_IS_FALSE(IsSettingsCommand(info.Operation));
+
+    auto dragging = WithSong();
+    dragging.GestureActive = true;
+    VERIFY_ARE_EQUAL(std::wstring{ GestureMessageKey }, CanRun(info, dragging).ReasonKey);
+
+    CommandHost host{};
+    commandkit::CommandRegistry registry{};
+    AppCommandBindings bindings{ registry, host.Callbacks() };
+    VERIFY_IS_TRUE(bindings.Register().IsDone());
+    for (auto const on : { std::optional<bool>{ false }, std::optional<bool>{ true }, std::optional<bool>{} })
+    {
+        auto const invocation = bindings.Invoke(L"arrange.launcher", commandkit::Source::Button, ApplicationCommandArguments{ .On = on });
+        VERIFY_IS_TRUE(invocation->Result.has_value() && invocation->Result->IsDone());
+        VERIFY_IS_TRUE(host.Requests.back().Operation == ApplicationCommand::SetLauncherShown);
+        VERIFY_IS_TRUE(host.Requests.back().Arguments.On == on);
+    }
+
+    // Refused during a drag, so the button can go back to the state the launcher still has.
+    host.Current.GestureActive = true;
+    auto const refused = bindings.Invoke(L"arrange.launcher", commandkit::Source::Button, ApplicationCommandArguments{ .On = true });
+    VERIFY_IS_TRUE(refused->Result.has_value() && refused->Result->Status == CommandStatus::NotAvailable);
+    VERIFY_ARE_EQUAL(size_t{ 3 }, host.Requests.size());
+}
+
 void AppCommandTests::AboutKeepsItsCapturedHost()
 {
     CommandHost host{};

@@ -409,6 +409,9 @@ namespace midisequencer
                 .Operation = ApplicationCommand::ShowTransposeSource, .NameKey = L"CommandNameTransposeSource", .GroupKey = L"CommandGroupStudio", .HasDialog = true },
             CommandInfo{ .Id = L"harmony.askAssistant", .Scope = CommandScope::Document, .EditsSong = true, .WaitsForGesture = true,
                 .Operation = ApplicationCommand::AskAssistant, .NameKey = L"CommandNameAskAssistant", .GroupKey = L"CommandGroupSequence", .HasDialog = true },
+            CommandInfo{ .Id = L"arrange.launcher", .Scope = CommandScope::Window, .WaitsForGesture = true,
+                .Operation = ApplicationCommand::SetLauncherShown, .NameKey = L"CommandNameLauncher", .FullNameKey = L"CommandFullNameLauncher", .GroupKey = L"CommandGroupView",
+                .AcceptsOn = true },
         };
     }
 
