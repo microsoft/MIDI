@@ -185,6 +185,12 @@ namespace midisequencer
     // Where the last placement of any track ends.
     int64_t SequenceEndTick(_In_ Sequence const& sequence) noexcept;
 
+    // How far the arrangement reaches: the last placement, or the end of the Key and chords row
+    // when it's shown and goes further. The timeline scrolls and fits to this, so the last chord
+    // can be seen and looped. The song's end (End, Stop at the end of the song, where Play starts
+    // again) is still SequenceEndTick. A hidden row neither shows nor plays its chords.
+    int64_t ArrangementEndTick(_In_ Sequence const& sequence) noexcept;
+
     // Rewrites a message for the track's destination: its group, and its channel when the
     // destination sets one. Messages without a group or channel pass through unchanged.
     void ApplyDestination(
