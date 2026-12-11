@@ -860,12 +860,16 @@ void AppCommandTests::MenuDialogsKeepTheirScopeAndShellRoute()
         CommandScope Scope;
         bool EditsSong;
         wchar_t const* Group;
+        ShellCommandHandler Handler{ ShellCommandHandler::Dialog };
     };
 
+    // Performance recording settings is a Settings page now, not a dialog box, but its menu item
+    // keeps the same place and needs no song.
     for (auto const& expected : {
         Expected{ L"stage.editSetlist", ApplicationCommand::ShowSetlist, CommandScope::Window, false, L"CommandGroupFile" },
         Expected{ L"lyrics.editLyrics", ApplicationCommand::ShowLyrics, CommandScope::Document, true, L"CommandGroupSequence" },
-        Expected{ L"perform.performanceSettings", ApplicationCommand::ShowPerformanceSettings, CommandScope::Window, false, L"CommandGroupSequence" },
+        Expected{ L"perform.performanceSettings", ApplicationCommand::ShowPerformanceSettings, CommandScope::Window, false, L"CommandGroupSequence",
+            ShellCommandHandler::SettingsTab },
         Expected{ L"studio.setTransposeSource", ApplicationCommand::ShowTransposeSource, CommandScope::Window, false, L"CommandGroupStudio" } })
     {
         auto const& info = Command(expected.Id);
@@ -874,14 +878,14 @@ void AppCommandTests::MenuDialogsKeepTheirScopeAndShellRoute()
         VERIFY_ARE_EQUAL(expected.EditsSong, info.EditsSong);
         VERIFY_ARE_EQUAL(expected.EditsSong, info.WaitsForGesture);
         VERIFY_IS_FALSE(info.ReplacesSong);
-        VERIFY_IS_TRUE(info.HasDialog);
+        VERIFY_ARE_EQUAL(expected.Handler == ShellCommandHandler::Dialog, info.HasDialog);
         VERIFY_IS_TRUE(info.GroupKey == expected.Group);
         VERIFY_IS_FALSE(info.NameKey.empty());
 
         // None of these had a shortcut before, and none gets one.
         VERIFY_IS_TRUE(info.DefaultKey == commandkit::KeyChord{});
         VERIFY_IS_TRUE(info.AlternateDefaultKey == commandkit::KeyChord{});
-        VERIFY_IS_TRUE(ShellHandlerFor(info.Operation) == ShellCommandHandler::Dialog);
+        VERIFY_IS_TRUE(ShellHandlerFor(info.Operation) == expected.Handler);
         VERIFY_IS_TRUE(UsesShellCommand(info.Operation, WithSong()));
     }
 

@@ -60,6 +60,10 @@ namespace midisequencer
             { L"4", L"MiddleCChoiceC4", L"c4" },
             { L"5", L"MiddleCChoiceC5", L"c5" },
         };
+        constexpr AppearanceSettingChoice PerformanceFormats[]{
+            { L"0", L"PerformanceFormatStandard", L"standardMidiFile" },
+            { L"1", L"PerformanceFormatClip", L"clipFile" },
+        };
         constexpr AppearanceSettingDefinition ColorDefinition{
             AppearanceSetting::BackgroundColorArgb, L"settings.backgroundColorArgb", L"AppearanceColorPickerName", true, {},
         };
@@ -86,6 +90,10 @@ namespace midisequencer
             { AppearanceSetting::ShowAssistant, L"settings.showAssistant", L"AssistantSettingHeader", true, {} },
             // Window state, an app record like the window's placement, even on a Settings page.
             { AppearanceSetting::AlwaysOnTop, L"settings.alwaysOnTop", L"AlwaysOnTopName", false, {} },
+            // Only where the next performance is saved, and in what kind of file, so putting the
+            // old choice back is the whole undo.
+            { AppearanceSetting::PerformanceFolder, L"settings.performanceFolder", L"PerformanceFolderTitle", true, {} },
+            { AppearanceSetting::PerformanceFormat, L"settings.performanceFormat", L"PerformanceFormatTitle", true, PerformanceFormats },
         };
 
         class ApplyingScope
@@ -171,6 +179,40 @@ namespace midisequencer
     }
 
     _Use_decl_annotations_
+    bool IsValidPerformanceFolder(std::wstring_view value) noexcept
+    {
+        // Windows' own longest path.
+        constexpr size_t LongestPath{ 32767 };
+        if (value.empty())
+        {
+            return true;
+        }
+        if (value.size() > LongestPath)
+        {
+            return false;
+        }
+
+        auto const letter = (value[0] >= L'A' && value[0] <= L'Z') || (value[0] >= L'a' && value[0] <= L'z');
+        auto const drive = value.size() >= 3 && letter && value[1] == L':' && value[2] == L'\\';
+        auto const share = value.size() >= 3 && value[0] == L'\\' && value[1] == L'\\' && value[2] != L'\\';
+        if (!drive && !share)
+        {
+            return false;
+        }
+
+        for (size_t index = 0; index < value.size(); ++index)
+        {
+            auto const c = value[index];
+            if (c < L' ' || c == L'<' || c == L'>' || c == L'"' || c == L'|' || c == L'?' || c == L'*' || c == L'/' ||
+                (c == L':' && !(drive && index == 1)))
+            {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    _Use_decl_annotations_
     bool IsValidAppearanceSettingValue(AppearanceSetting setting, std::wstring_view value) noexcept
     {
         switch (setting)
@@ -179,6 +221,8 @@ namespace midisequencer
             return IsValidAppearanceStyleId(value);
         case AppearanceSetting::DefaultOutput:
             return DecodeDefaultOutputSetting(value).has_value();
+        case AppearanceSetting::PerformanceFolder:
+            return IsValidPerformanceFolder(value);
         case AppearanceSetting::MiddleCOverride:
         case AppearanceSetting::MiddleCDefault:
             if (value.empty())
@@ -206,6 +250,7 @@ namespace midisequencer
         case AppearanceSetting::ShowRomanNumerals:
         case AppearanceSetting::ShowAssistant:
         case AppearanceSetting::AlwaysOnTop:
+        case AppearanceSetting::PerformanceFormat:
             return *number <= 1;
         case AppearanceSetting::NoteNames:
             return *number <= 3;

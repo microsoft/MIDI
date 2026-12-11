@@ -300,7 +300,7 @@
         'layout.reset' = 'MainWindow::RunShellLayoutCommand applies the startup default through ApplyShellLayout without replacing a failed last-layout read'
         'stage.editSetlist' = 'MainWindow::ShowSetlist(root, context, complete) captures the shell target and document, runs the existing ShowSetlistDialog and reports its actual outcome'
         'lyrics.editLyrics' = 'MainWindow::ShowLyricsEditor(root, context, complete) checks the captured document before and after the dialog, then applies through the existing ApplyLyrics'
-        'perform.performanceSettings' = 'MainWindow::ShowPerformanceSettings(root, context, complete) shows the existing dialog in the captured root and saves only when the person chooses Save'
+        'perform.performanceSettings' = 'ApplicationCommandShell::Run(ShowPerformanceSettings) maps to ShellCommandHandler::SettingsTab, and OpenShellSettingsTab opens the files.performanceRecording Settings tab (SettingsTabForCommand) without requiring a song'
         'studio.setTransposeSource' = 'MainWindow::ShowSetTransposeSource(root, context, false, complete), the existing dialog that the MIDI Mixer transpose menu also calls'
         'harmony.askAssistant' = 'MainWindow::ShowSongAssistant(root, context, complete) checks the captured host and song before and after the dialog, then applies through ApplySongPlan; refused with AssistantOffMessageKey while the AI assistant setting is off'
     }

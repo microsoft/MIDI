@@ -63,6 +63,10 @@ namespace midisequencer
             case AppearanceSetting::DefaultOutput: return EncodeDefaultOutputSetting(settings.DefaultOutputId(), settings.DefaultOutputName());
             case AppearanceSetting::ShowAssistant: return settings.ShowAssistant() ? L"1" : L"0";
             case AppearanceSetting::AlwaysOnTop: return settings.AlwaysOnTop() ? L"1" : L"0";
+            // A stored folder that isn't a full path is never used, so it reads as the usual one.
+            case AppearanceSetting::PerformanceFolder:
+                return IsValidPerformanceFolder(settings.PerformanceFolder()) ? settings.PerformanceFolder() : std::wstring{};
+            case AppearanceSetting::PerformanceFormat: return settings.PerformanceAsClipFile() ? L"1" : L"0";
             default: winrt::throw_hresult(E_INVALIDARG);
             }
         };
@@ -89,6 +93,9 @@ namespace midisequencer
             case AppearanceSetting::MiddleCDefault:
                 static_cast<void>(midiapp::middlec::SetDefault(MiddleCOctave(value)));
                 return;
+            case AppearanceSetting::PerformanceFolder:
+                settings.PerformanceFolder(value);
+                return;
             default:
                 break;
             }
@@ -108,6 +115,7 @@ namespace midisequencer
             case AppearanceSetting::NoteNamesCustomFlats: settings.CustomBlackKeys(static_cast<uint8_t>(*number)); break;
             case AppearanceSetting::ShowAssistant: settings.ShowAssistant(*number != 0); break;
             case AppearanceSetting::AlwaysOnTop: settings.AlwaysOnTop(*number != 0); break;
+            case AppearanceSetting::PerformanceFormat: settings.PerformanceAsClipFile(*number != 0); break;
             default: winrt::throw_hresult(E_INVALIDARG);
             }
         };

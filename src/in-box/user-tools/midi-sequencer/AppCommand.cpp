@@ -402,8 +402,9 @@ namespace midisequencer
                 .Operation = ApplicationCommand::ShowSetlist, .NameKey = L"CommandNameSetlist", .GroupKey = L"CommandGroupFile", .HasDialog = true },
             CommandInfo{ .Id = L"lyrics.editLyrics", .Scope = CommandScope::Document, .EditsSong = true, .WaitsForGesture = true,
                 .Operation = ApplicationCommand::ShowLyrics, .NameKey = L"CommandNameLyrics", .GroupKey = L"CommandGroupSequence", .HasDialog = true },
+            // A Settings page, not a dialog box.
             CommandInfo{ .Id = L"perform.performanceSettings", .Scope = CommandScope::Window,
-                .Operation = ApplicationCommand::ShowPerformanceSettings, .NameKey = L"CommandNamePerformanceSettings", .GroupKey = L"CommandGroupSequence", .HasDialog = true },
+                .Operation = ApplicationCommand::ShowPerformanceSettings, .NameKey = L"CommandNamePerformanceSettings", .GroupKey = L"CommandGroupSequence" },
             CommandInfo{ .Id = L"studio.setTransposeSource", .Scope = CommandScope::Window,
                 .Operation = ApplicationCommand::ShowTransposeSource, .NameKey = L"CommandNameTransposeSource", .GroupKey = L"CommandGroupStudio", .HasDialog = true },
             CommandInfo{ .Id = L"harmony.askAssistant", .Scope = CommandScope::Document, .EditsSong = true, .WaitsForGesture = true,
@@ -484,12 +485,12 @@ namespace midisequencer
         case ApplicationCommand::ShowPositionEntry:
         case ApplicationCommand::ShowSetlist:
         case ApplicationCommand::ShowLyrics:
-        case ApplicationCommand::ShowPerformanceSettings:
         case ApplicationCommand::ShowTransposeSource:
         case ApplicationCommand::AskAssistant:
             return ShellCommandHandler::Dialog;
         case ApplicationCommand::ShowClock:
         case ApplicationCommand::ShowStudioSetup:
+        case ApplicationCommand::ShowPerformanceSettings:
             return ShellCommandHandler::SettingsTab;
         case ApplicationCommand::OnlineHelp:
         case ApplicationCommand::About:

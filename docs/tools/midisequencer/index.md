@@ -515,8 +515,9 @@ Not sure which notes fit the song? **Keep played notes in**, in a track's **Trac
 - **Notes land on the beat.** The sequencer sends notes early to a device with an offset in MIDI Settings, or to a track with a **Playback Offset**. The file keeps each note where it belongs in the music, not when it was sent.
 - **Nothing lost to a crash.** While it records, the sequencer writes what it has to a working file about once a second. If the app or the PC stops, the next time the sequencer starts it asks whether to **Finish** the recording, which saves it as a MIDI file, or **Discard** it. **Later** asks again next time.
 
-To choose where the files go and what kind of file they are, select **Sequence**, then **Performance recording settings…**:
+To choose where the files go and what kind of file they are, use the **Performance recording** page in Settings, under **Files and saving** &rsaquo; **Performance recording**. **Performance recording settings…** on the **Sequence** menu opens Settings at that page, or brings it forward if it's already open. Each change is saved right away, and **Undo** takes it back. A recording that's already going keeps the kind of file it started with, and saves to the folder chosen when it stops.
 
+- **Where recordings go** shows the folder. **Change…** picks another one. **Use the usual folder** goes back to **Documents\Windows MIDI Sequencer\Performances**. If the folder you chose isn't there when a recording is saved, such as a drive that's been unplugged, the recording goes to the usual folder instead.
 - **Standard MIDI File** (the usual choice) opens in almost any music app. Each track gets its own track in the file, named after it, with the device it played to. MIDI 2.0 messages are turned into MIDI 1.0, the same way the sequencer does for a MIDI 1.0 device. Per-note controllers and per-note pitch bend have no MIDI 1.0 version, so they're left out.
 - **MIDI 2.0 clip file** keeps groups, MIDI 2.0 velocity and controllers, and per-note expression. Every track goes into one clip, so track names and devices aren't kept, and neither is the key.
 

@@ -710,7 +710,7 @@ void AppearanceSettingsTests::TokensDoNotSurviveAdapterRecreation()
 void AppearanceSettingsTests::CatalogCoversEveryGearSettingOnce()
 {
     auto const catalog = AppearanceSettingsCatalog();
-    VERIFY_ARE_EQUAL(static_cast<size_t>(AppearanceSetting::AlwaysOnTop) + 1, catalog.size());
+    VERIFY_ARE_EQUAL(static_cast<size_t>(AppearanceSetting::PerformanceFormat) + 1, catalog.size());
     for (size_t index = 0; index < catalog.size(); ++index)
     {
         auto const& definition = catalog[index];
@@ -751,6 +751,9 @@ void AppearanceSettingsTests::GearSettingsValidateTheirStoredForms()
         { AppearanceSetting::DefaultOutput, { L"0:", L"0:Synth ", L"3:a:bName", L"2:12" }, { L"", L"x", L":a", L"2:a", L"01:a", L"-1:" } },
         { AppearanceSetting::ShowAssistant, { L"0", L"1" }, { L"2" } },
         { AppearanceSetting::AlwaysOnTop, { L"0", L"1" }, { L"2", L"" } },
+        { AppearanceSetting::PerformanceFolder, { L"", L"C:\\", L"d:\\Music\\Takes", L"\\\\studio\\share\\Takes" },
+            { L"Takes", L"C:", L"C:Takes", L"\\\\", L"C:\\a:b", L"C:\\a|b", L"C:\\a/b", L"C:\\a\tb", L"1:\\a", L"\\server" } },
+        { AppearanceSetting::PerformanceFormat, { L"0", L"1" }, { L"2", L"" } },
     };
     for (auto const& test : cases)
     {
@@ -805,6 +808,8 @@ void AppearanceSettingsTests::GearSettingsReplayThroughOneApplyPath()
         { AppearanceSetting::MiddleCOverride, L"settings.middleCOverride", L"4" },
         { AppearanceSetting::DefaultOutput, L"settings.defaultOutput", EncodeDefaultOutputSetting(L"out:1", L"Synth  ") },
         { AppearanceSetting::ShowAssistant, L"settings.showAssistant", L"0" },
+        { AppearanceSetting::PerformanceFolder, L"settings.performanceFolder", L"D:\\Takes" },
+        { AppearanceSetting::PerformanceFormat, L"settings.performanceFormat", L"1" },
     };
     for (auto const& test : cases)
     {
@@ -854,6 +859,8 @@ void AppearanceSettingsTests::GearSettingsReplayThroughOneApplyPath()
         { L"settings.defaultOutput", L"2:a" },
         { L"settings.timelineScrollBarPlace", L"2" },
         { L"settings.alwaysOnTop", L"2" },
+        { L"settings.performanceFolder", L"Takes" },
+        { L"settings.performanceFormat", L"2" },
         { L"settings.autoSave", L"" } })
     {
         VERIFY_IS_TRUE(adapter.Change(key, value).Status == CommandStatus::Failed);
@@ -943,6 +950,7 @@ void AppearanceSettingsTests::ColorGestureBlocksEveryGearSetting()
         case AppearanceSetting::MiddleCOverride:
         case AppearanceSetting::MiddleCDefault: return L"5";
         case AppearanceSetting::DefaultOutput: return L"0:Other";
+        case AppearanceSetting::PerformanceFolder: return L"D:\\Takes";
         default: return settings.Values.at(setting) == L"1" ? L"0" : L"1";
         }
     };

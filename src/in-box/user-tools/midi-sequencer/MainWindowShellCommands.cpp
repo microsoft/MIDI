@@ -200,7 +200,6 @@ namespace winrt::midisequencer::implementation
             else if (request.Operation == seq::ApplicationCommand::ShowPositionEntry) { ShowPositionEntry(root, request.Context, finished); }
             else if (request.Operation == seq::ApplicationCommand::ShowSetlist) { ShowSetlist(root, request.Context, finished); }
             else if (request.Operation == seq::ApplicationCommand::ShowLyrics) { ShowLyricsEditor(root, request.Context, finished); }
-            else if (request.Operation == seq::ApplicationCommand::ShowPerformanceSettings) { ShowPerformanceSettings(root, request.Context, finished); }
             else if (request.Operation == seq::ApplicationCommand::ShowTransposeSource) { ShowSetTransposeSource(root, request.Context, false, finished); }
             else if (request.Operation == seq::ApplicationCommand::AskAssistant) { ShowSongAssistant(root, request.Context, finished); }
             else if (request.Operation == seq::ApplicationCommand::OnlineHelp) { m_shellInformationCommands->OpenHelp(finished); }

@@ -42,6 +42,9 @@ namespace midisequencer
         DefaultOutput,
         ShowAssistant,
         AlwaysOnTop,
+        // Record performance: where its files go, and whether they're clip files.
+        PerformanceFolder,
+        PerformanceFormat,
     };
 
     struct AppearanceSettingChoice
@@ -82,6 +85,11 @@ namespace midisequencer
     std::wstring EncodeDefaultOutputSetting(_In_ std::wstring_view id, _In_ std::wstring_view name);
     // The parts view into value, so value must outlive them.
     std::optional<DefaultOutputSettingParts> DecodeDefaultOutputSetting(_In_ std::wstring_view value) noexcept;
+
+    // The performance folder is empty for the usual folder, or a full path: a drive ("C:\...") or
+    // a network share ("\\server\share..."), with none of the characters Windows doesn't allow in
+    // a path. Whether the folder is there is checked when a performance is saved, not here.
+    bool IsValidPerformanceFolder(_In_ std::wstring_view value) noexcept;
 
     // Window placement, recent lists, the last folder and pane layouts are not part of this catalog.
     std::span<AppearanceSettingDefinition const> AppearanceSettingsCatalog() noexcept;
