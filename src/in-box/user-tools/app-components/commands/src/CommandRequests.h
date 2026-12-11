@@ -14,9 +14,14 @@
 //
 // Each step names a command by its id or its English line name, and gives arguments by name.
 // Every step is checked before any of them runs: the command is known, the app allows it, it
-// doesn't open a dialog box, and it takes the arguments given. Then the steps run in order, one
-// at a time, and the request stops at the first step that doesn't finish. Nothing asks: a
-// command uses the arguments it was given and the defaults of the rest.
+// doesn't open a dialog box, it takes the arguments given, each has the JSON type the catalog
+// lists, and every argument without a default is given. Then the steps run in order, one at a
+// time, and the request stops at the first step that doesn't finish. Nothing asks: a command
+// uses the arguments it was given and the defaults of the rest.
+//
+// A step can wait, for a file to be written say, while the app moves on. So the target and each
+// later step are checked again just before that step runs, and the request stops there if the
+// app closed the target or no longer allows the step.
 //
 // The catalog (CatalogToJson) lists the commands a request may run, with each command's
 // arguments as a JSON schema, so a script editor or another program can check a request first.
@@ -66,10 +71,10 @@ namespace commandkit
         WrongFormat,    // "format" is missing, or isn't RequestFormat
         BadRequest,     // a field is missing or the wrong type
         TooLarge,       // past a RequestLimits limit
-        WrongTarget,    // RequestPolicy::checkTarget said no
+        WrongTarget,    // RequestPolicy::checkTarget said no, at the start or before a later step
         UnknownCommand,
         NotAllowed,     // RequestPolicy::allow said no, or the command opens a dialog box
-        BadArgument,
+        BadArgument,    // not an argument the command takes, the wrong type or out of range, or a required one left out
         Failed,         // a step ran and didn't finish
         Canceled,
     };
@@ -113,11 +118,12 @@ namespace commandkit
     //
     //     {"format": 1, "target": "song", "commands": [{"id": "arrange.launcher",
     //         "lineName": "arrange.launcher", "name": "Clip launcher", "group": "View",
-    //         "changesProject": false, "arguments": {"type": "object", "properties": {"on": {}},
-    //         "required": [], "additionalProperties": false}}]}
+    //         "changesProject": false, "arguments": {"type": "object", "properties": {"on":
+    //         {"type": "boolean"}}, "required": [], "additionalProperties": false}}]}
     //
-    // "description", "scope" and "result" are there when the command has them. The target is
-    // what the app expects requests to name; empty leaves it out.
+    // "description", "scope" and "result" are there when the command has them. A parameter's
+    // type comes from its kind, or for Any from its exactKind. The target is what the app
+    // expects requests to name; empty leaves it out.
     std::wstring CatalogToJson(_In_ CommandRegistry const& registry, _In_ RequestPolicy const& policy, _In_ std::wstring const& target = {});
 
     // A value as JSON: Nothing is null, a reference is {"$ref": {"kind": "track", "id": "7"}},
@@ -147,7 +153,9 @@ namespace commandkit
         // Checks every step, then runs them in order with source (Script or Api, normally). No
         // step can ask or show a dialog box. finished is called once when the request ends,
         // which can be before Start returns. A request refused by the checks ends Failed without
-        // running anything. The registry must outlive the request.
+        // running anything. The request keeps a copy of policy, and checks the target and each
+        // later step with it again just before that step runs. The registry must outlive the
+        // request, and so must anything policy's functions use.
         static std::shared_ptr<RequestRun> Start(
             _Inout_ CommandRegistry& registry,
             _In_ Request request,
@@ -188,6 +196,8 @@ namespace commandkit
         std::function<void(RequestRun&)> m_finished;
         std::thread::id m_thread;
 
+        RequestPolicy m_policy;
+        std::wstring m_target;
         std::vector<std::wstring> m_ids; // each step's command id, as checked
         std::vector<Record> m_args;
         size_t m_next = 0;

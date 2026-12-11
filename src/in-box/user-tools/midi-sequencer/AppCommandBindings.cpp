@@ -422,18 +422,29 @@ namespace midisequencer
                 // not wrap it in a second history step.
                 registered.changesProject = false;
 
-                for (auto const& [name, accepted] : {
-                    std::pair{ PathParameter(info.Operation), info.AcceptsPath },
-                    std::pair{ L"on", info.AcceptsOn },
-                    std::pair{ L"Value", info.Operation == ApplicationCommand::SetSetting },
-                    std::pair{ L"Tab", info.Operation == ApplicationCommand::ResetSetting },
-                    std::pair{ L"Name", info.Operation == ApplicationCommand::LoadLayout } })
+                // Run checks each argument itself, so CommandKit passes it on as given (Any) and
+                // converts nothing: "true" isn't taken for on. exactKind tells the request catalog
+                // and request checks the one kind Run takes: text for the path, Tab and Name, and
+                // yes or no for on. A setting's Value can be anything; the setting checks it.
+                struct Parameter
+                {
+                    wchar_t const* Name;
+                    commandkit::ParamKind Kind;
+                    bool Accepted;
+                };
+                for (auto const& [name, kind, accepted] : {
+                    Parameter{ PathParameter(info.Operation), commandkit::ParamKind::Text, info.AcceptsPath },
+                    Parameter{ L"on", commandkit::ParamKind::Bool, info.AcceptsOn },
+                    Parameter{ L"Value", commandkit::ParamKind::Any, info.Operation == ApplicationCommand::SetSetting },
+                    Parameter{ L"Tab", commandkit::ParamKind::Text, info.Operation == ApplicationCommand::ResetSetting },
+                    Parameter{ L"Name", commandkit::ParamKind::Text, info.Operation == ApplicationCommand::LoadLayout } })
                 {
                     if (accepted)
                     {
                         commandkit::ParamInfo parameter{};
                         parameter.name = name;
                         parameter.kind = commandkit::ParamKind::Any;
+                        parameter.exactKind = kind;
                         parameter.optional = true;
                         registered.params.push_back(std::move(parameter));
                     }

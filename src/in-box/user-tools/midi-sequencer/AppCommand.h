@@ -426,12 +426,14 @@ namespace midisequencer
     // window: files, the clipboard, the web browser or saved settings.
     std::wstring_view RequestRefusalKey(_In_ CommandInfo const& command, _In_ RequestLevel level) noexcept;
 
-    // The policy for a sender at this level. A request must name target, which can't be empty,
-    // and may run only what RequestRefusalKey allows. A command that isn't in this catalog, such
-    // as a pane command, is refused. text turns a resource key into words.
+    // The policy for a sender at this level. A request must name the target currentTarget gives
+    // when it's checked, which can't be empty, and may run only what RequestRefusalKey allows. A
+    // command that isn't in this catalog, such as a pane command, is refused. currentTarget is
+    // called before the first step and again before each later one, so a request stops if the
+    // song changes while one of its steps waits. text turns a resource key into words.
     commandkit::RequestPolicy MakeRequestPolicy(
         _In_ RequestLevel level,
-        _In_ std::wstring target,
+        _In_ std::function<std::wstring()> currentTarget,
         _In_ std::function<std::wstring(std::wstring_view)> text);
 
     // Whether the command can run in this context, and if not, why.

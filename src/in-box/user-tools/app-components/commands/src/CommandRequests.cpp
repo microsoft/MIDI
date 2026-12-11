@@ -244,11 +244,143 @@ namespace commandkit
             }
         }
 
+        // Why the request's target isn't one the app has open, or nothing when it is.
+        std::wstring TargetRefusal(_In_ RequestPolicy const& policy, _In_ std::wstring const& target)
+        {
+            if (!policy.checkTarget)
+            {
+                return {};
+            }
+
+            try
+            {
+                return policy.checkTarget(target);
+            }
+            catch (...)
+            {
+                LOG_CAUGHT_EXCEPTION();
+                return text::Get(L"RequestWrongTarget");
+            }
+        }
+
+        // Nothing asks, so a parameter with no default has to be given. The catalog lists these as required.
+        bool MustBeGiven(_In_ ParamInfo const& param) noexcept
+        {
+            return !param.optional && !param.asOption && param.defaultValue.IsNothing();
+        }
+
+        // The kind a request gives for a parameter: its own, or for Any the exact kind the command checks.
+        ParamKind SchemaKind(_In_ ParamInfo const& param) noexcept
+        {
+            return param.kind == ParamKind::Any ? param.exactKind : param.kind;
+        }
+
+        // Whether a value has the JSON type the catalog gives the parameter (ParamSchema). A
+        // request is held to that, so it can't pass "1" or "Yes" where the catalog says boolean.
+        bool HasSchemaType(_In_ ParamInfo const& param, _In_ Value const& value, _In_ bool item = false)
+        {
+            auto const kind = value.GetKind();
+
+            if (param.list && !item)
+            {
+                if (kind != Value::Kind::List)
+                {
+                    return false;
+                }
+
+                return std::all_of(value.AsList().begin(), value.AsList().end(),
+                    [&param](Value const& one) { return HasSchemaType(param, one, true); });
+            }
+
+            switch (SchemaKind(param))
+            {
+            case ParamKind::Bool:
+                return kind == Value::Kind::Bool;
+
+            case ParamKind::Int:
+                return kind == Value::Kind::Int;
+
+            case ParamKind::Number:
+                return kind == Value::Kind::Int || kind == Value::Kind::Number;
+
+            case ParamKind::Text:
+            case ParamKind::Choice:
+            case ParamKind::Ref:
+            case ParamKind::Time:
+            case ParamKind::File:
+            case ParamKind::Folder:
+                return kind == Value::Kind::Text;
+
+            case ParamKind::Any:
+                return true;
+            }
+
+            return false;
+        }
+
+        struct StepProblem
+        {
+            RequestErrorCode code = RequestErrorCode::None;
+            std::wstring message;
+        };
+
+        // Why a request can't run this step, or code None when it can: the app doesn't allow the
+        // command, or the arguments aren't ones it takes. Only the type and range of each argument
+        // are checked here; what an argument names in the app is checked when the step runs.
+        StepProblem CheckStep(_In_ CommandInfo const& info, _In_ Record const& args, _In_ RequestPolicy const& policy)
+        {
+            if (auto why = Refusal(info, policy); !why.empty())
+            {
+                return { RequestErrorCode::NotAllowed, std::move(why) };
+            }
+
+            for (auto const& arg : args)
+            {
+                auto const& name = arg.first;
+                auto const found = std::find_if(info.params.begin(), info.params.end(),
+                    [&name](ParamInfo const& param) { return SameName(param.name, name); });
+
+                if (found == info.params.end())
+                {
+                    return { RequestErrorCode::BadArgument, text::Format(L"DoesntTake", { info.name, name }) };
+                }
+
+                if (!HasSchemaType(*found, arg.second))
+                {
+                    ParamInfo shown = *found;
+                    shown.kind = SchemaKind(*found);
+                    return { RequestErrorCode::BadArgument, text::Format(L"IsKind", { found->name, KindText(shown) }) };
+                }
+
+                ParamInfo plain = *found;
+                plain.resolve = nullptr;
+                std::wstring why;
+
+                if (Coerce(plain, arg.second, why).IsNothing())
+                {
+                    return { RequestErrorCode::BadArgument, std::move(why) };
+                }
+            }
+
+            for (auto const& param : info.params)
+            {
+                auto const& name = param.name;
+
+                if (MustBeGiven(param) && std::none_of(args.begin(), args.end(),
+                    [&name](auto const& arg) { return SameName(arg.first, name); }))
+                {
+                    return { RequestErrorCode::BadArgument, text::Format(L"RequestNeedsArgument", { info.name, name }) };
+                }
+            }
+
+            return {};
+        }
+
         std::wstring ParamSchema(_In_ ParamInfo const& param)
         {
             std::wstring one;
 
-            switch (param.kind)
+            switch (SchemaKind(param))
             {
             case ParamKind::Bool:
                 AddField(one, L"type", Quote(L"boolean"));
@@ -256,7 +388,7 @@ namespace commandkit
 
             case ParamKind::Int:
             case ParamKind::Number:
-                AddField(one, L"type", Quote(param.kind == ParamKind::Int ? L"integer" : L"number"));
+                AddField(one, L"type", Quote(SchemaKind(param) == ParamKind::Int ? L"integer" : L"number"));
 
                 if (param.min)
                 {
@@ -329,8 +461,7 @@ namespace commandkit
             {
                 AddField(properties, param.name, ParamSchema(param));
 
-                // Nothing asks, so a parameter with no default has to be given.
-                if (!param.optional && !param.asOption && param.defaultValue.IsNothing())
+                if (MustBeGiven(param))
                 {
                     required += (required.empty() ? L"" : L", ") + Quote(param.name);
                 }
@@ -661,24 +792,9 @@ namespace commandkit
                 return refuse(RequestErrorCode::BadRequest, text::Get(L"RequestBadShape"));
             }
 
-            if (policy.checkTarget)
+            if (auto why = TargetRefusal(policy, request.target); !why.empty())
             {
-                std::wstring why;
-
-                try
-                {
-                    why = policy.checkTarget(request.target);
-                }
-                catch (...)
-                {
-                    LOG_CAUGHT_EXCEPTION();
-                    why = text::Get(L"RequestWrongTarget");
-                }
-
-                if (!why.empty())
-                {
-                    return refuse(RequestErrorCode::WrongTarget, std::move(why));
-                }
+                return refuse(RequestErrorCode::WrongTarget, std::move(why));
             }
 
             // Check every step before any of them runs, so a mistake in the last one changes nothing.
@@ -692,36 +808,18 @@ namespace commandkit
                     return refuse(RequestErrorCode::UnknownCommand, text::Format(L"NoSuchCommand", { step.command }), i);
                 }
 
-                if (auto why = Refusal(*info, policy); !why.empty())
+                if (auto problem = CheckStep(*info, step.args, policy); problem.code != RequestErrorCode::None)
                 {
-                    return refuse(RequestErrorCode::NotAllowed, std::move(why), i);
-                }
-
-                for (auto const& arg : step.args)
-                {
-                    auto const& name = arg.first;
-                    auto const found = std::find_if(info->params.begin(), info->params.end(),
-                        [&name](ParamInfo const& param) { return SameName(param.name, name); });
-
-                    if (found == info->params.end())
-                    {
-                        return refuse(RequestErrorCode::BadArgument, text::Format(L"DoesntTake", { info->name, name }), i);
-                    }
-
-                    // The kind and range only: what an answer names in the app is checked when the step runs.
-                    ParamInfo plain = *found;
-                    plain.resolve = nullptr;
-                    std::wstring why;
-
-                    if (Coerce(plain, arg.second, why).IsNothing())
-                    {
-                        return refuse(RequestErrorCode::BadArgument, std::move(why), i);
-                    }
+                    return refuse(problem.code, std::move(problem.message), i);
                 }
 
                 run->m_ids.push_back(info->id);
                 run->m_args.push_back(std::move(step.args));
             }
+
+            // Kept to check each later step again just before it runs.
+            run->m_policy = policy;
+            run->m_target = std::move(request.target);
         }
         catch (...)
         {
@@ -759,6 +857,27 @@ namespace commandkit
                 {
                     End(RequestState::Canceled, MakeError(RequestErrorCode::Canceled, text::Get(L"Canceled"), m_next));
                     break;
+                }
+
+                if (m_next > 0)
+                {
+                    // An earlier step can wait, for a file to be written say, while the app moves on:
+                    // the target may be closed, or what requests may run may have changed. So each
+                    // later step is checked again, just before it runs.
+                    if (auto why = TargetRefusal(m_policy, m_target); !why.empty())
+                    {
+                        End(RequestState::Failed, MakeError(RequestErrorCode::WrongTarget, std::move(why), m_next));
+                        break;
+                    }
+
+                    if (auto const* info = m_registry->Find(m_ids[m_next]))
+                    {
+                        if (auto problem = CheckStep(*info, m_args[m_next], m_policy); problem.code != RequestErrorCode::None)
+                        {
+                            End(RequestState::Failed, MakeError(problem.code, std::move(problem.message), m_next));
+                            break;
+                        }
+                    }
                 }
 
                 RunOptions options;

@@ -1170,7 +1170,8 @@ void AppCommandTests::RequestsStayInsideTheWindow()
     commandkit::CommandRegistry registry{};
     AppCommandBindings bindings{ registry, host.Callbacks() };
     VERIFY_IS_TRUE(bindings.Register().IsDone());
-    auto const policy = MakeRequestPolicy(RequestLevel::Play, L"song:1", [](std::wstring_view key) { return std::wstring{ key }; });
+    std::wstring open{ L"song:1" };
+    auto const policy = MakeRequestPolicy(RequestLevel::Play, [&open]() { return open; }, [](std::wstring_view key) { return std::wstring{ key }; });
 
     // A pane command from outside this catalog is refused too.
     commandkit::CommandInfo pane{};
@@ -1184,6 +1185,18 @@ void AppCommandTests::RequestsStayInsideTheWindow()
     VERIFY_IS_TRUE(catalog.find(L"\"edit.undo\"") == std::wstring::npos);
     VERIFY_IS_TRUE(catalog.find(L"\"file.open\"") == std::wstring::npos);
     VERIFY_IS_TRUE(catalog.find(L"\"edit.copy\"") == std::wstring::npos);
+
+    // Each argument is published as the kind Run reads: on is yes or no, and a layout's Name is text.
+    auto const catalogLine = [&catalog](std::wstring const& id)
+    {
+        auto const at = catalog.find(L"{\"id\": \"" + id + L"\"");
+        VERIFY_ARE_NOT_EQUAL(std::wstring::npos, at);
+        return catalog.substr(at, catalog.find(L'\n', at) - at);
+    };
+    VERIFY_IS_TRUE(catalogLine(L"arrange.launcher").find(L"\"on\": {\"type\": \"boolean\"}") != std::wstring::npos);
+    VERIFY_IS_TRUE(catalogLine(L"transport.playStop").find(L"\"on\": {\"type\": \"boolean\"}") != std::wstring::npos);
+    VERIFY_IS_TRUE(catalogLine(L"layout.load").find(L"\"Name\": {\"type\": \"string\"}") != std::wstring::npos);
+    VERIFY_IS_TRUE(catalog.find(L"\"on\": {}") == std::wstring::npos);
 
     auto const start = [&](std::wstring_view json)
     {
@@ -1210,6 +1223,35 @@ void AppCommandTests::RequestsStayInsideTheWindow()
     run = start(LR"({"format": 1, "target": "song:2", "steps": [{"command": "transport.stop"}]})");
     VERIFY_IS_TRUE(run->Error().code == commandkit::RequestErrorCode::WrongTarget);
     VERIFY_ARE_EQUAL(before + 2, host.Requests.size());
+
+    // on takes true or false, as a menu gives it. 1 and "yes" are refused before anything runs.
+    run = start(LR"({"format": 1, "target": "song:1", "steps": [{"command": "transport.stop"}, {"command": "arrange.launcher", "args": {"on": 1}}]})");
+    VERIFY_IS_TRUE(run->Error().code == commandkit::RequestErrorCode::BadArgument);
+    run = start(LR"({"format": 1, "target": "song:1", "steps": [{"command": "transport.stop"}, {"command": "arrange.launcher", "args": {"on": "yes"}}]})");
+    VERIFY_IS_TRUE(run->Error().code == commandkit::RequestErrorCode::BadArgument);
+    VERIFY_ARE_EQUAL(before + 2, host.Requests.size());
+
+    // Another song is opened while the first step waits, so the second step doesn't run.
+    CommandCompletion finish{};
+    host.Handler = [&finish](ApplicationCommandRequest, CommandCompletion complete) { finish = std::move(complete); };
+    run = start(LR"({"format": 1, "target": "song:1", "steps": [
+        {"command": "transport.playStop", "args": {"on": true}}, {"command": "arrange.launcher", "args": {"on": true}}]})");
+    VERIFY_IS_TRUE(run->State() == commandkit::RequestState::Running);
+    VERIFY_ARE_EQUAL(before + 3, host.Requests.size());
+    open = L"song:2";
+    finish(CommandDone());
+    host.Handler = {};
+    VERIFY_IS_TRUE(run->State() == commandkit::RequestState::Failed);
+    VERIFY_IS_TRUE(run->Error().code == commandkit::RequestErrorCode::WrongTarget);
+    VERIFY_ARE_EQUAL(size_t{ 1 }, run->Error().step.value_or(99));
+    VERIFY_ARE_EQUAL(size_t{ 1 }, run->Steps().size());
+    VERIFY_IS_TRUE(run->Steps()[0].state == commandkit::RunState::Done);
+    VERIFY_ARE_EQUAL(before + 3, host.Requests.size());
+
+    // A request for the song that's open now runs.
+    run = start(LR"({"format": 1, "target": "song:2", "steps": [{"command": "transport.stop"}]})");
+    VERIFY_IS_TRUE(run->State() == commandkit::RequestState::Done);
+    VERIFY_ARE_EQUAL(before + 4, host.Requests.size());
 }
 
 void AppCommandTests::AboutKeepsItsCapturedHost()

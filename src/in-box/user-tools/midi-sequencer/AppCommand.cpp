@@ -582,16 +582,19 @@ namespace midisequencer
     }
 
     _Use_decl_annotations_
-    commandkit::RequestPolicy MakeRequestPolicy(RequestLevel level, std::wstring target, std::function<std::wstring(std::wstring_view)> text)
+    commandkit::RequestPolicy MakeRequestPolicy(RequestLevel level, std::function<std::wstring()> currentTarget, std::function<std::wstring(std::wstring_view)> text)
     {
-        if (!text)
+        if (!currentTarget || !text)
         {
-            throw std::invalid_argument("A request policy needs a way to read its text.");
+            throw std::invalid_argument("A request policy needs the current target and a way to read its text.");
         }
 
         commandkit::RequestPolicy policy;
-        policy.checkTarget = [target, text](std::wstring const& named)
+        // Read each time: a request checks its target again before each later step, and the song
+        // may have changed while an earlier step waited.
+        policy.checkTarget = [currentTarget, text](std::wstring const& named)
         {
+            auto const target = currentTarget();
             return !target.empty() && named == target ? std::wstring{} : text(L"CommandRequestTarget");
         };
         policy.allow = [level, text](commandkit::CommandInfo const& info)

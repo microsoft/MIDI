@@ -241,6 +241,7 @@
   <data name="RequestArgumentTwice" xml:space="preserve"><value>{0} is given twice.</value><comment>{0} is an argument name.</comment></data>
   <data name="RequestHasDialog" xml:space="preserve"><value>{0} opens a dialog box, so a script or another program can't run it.</value><comment>{0} is a command name.</comment></data>
   <data name="RequestNotAllowed" xml:space="preserve"><value>A script or another program can't run {0}.</value><comment>{0} is a command name.</comment></data>
+  <data name="RequestNeedsArgument" xml:space="preserve"><value>{0} needs {1}. Give it in the step's "args".</value><comment>{0} is a command name, {1} is an argument name. Leave "args" untranslated: it's what the request must contain.</comment></data>
   <data name="RequestWrongTarget" xml:space="preserve"><value>The request is for something else.</value><comment>The request named a target this app doesn't have open, such as another song.</comment></data>
   <data name="RequestCouldntRun" xml:space="preserve"><value>The request couldn't run.</value><comment>Something went wrong inside the app while it was running a request.</comment></data>
 </root>

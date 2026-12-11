@@ -6,7 +6,8 @@
 // ============================================================================
 
 // Tests for requests: reading them inside the limits, the catalog, checking every step before
-// any runs, stopping at the first failure, nothing asking, and canceling while a step is busy.
+// any runs, checking each later step again before it runs, stopping at the first failure,
+// nothing asking, and canceling while a step is busy.
 
 #include "pch.h"
 
@@ -210,6 +211,19 @@ public:
         VERIFY_IS_TRUE(registry.Register(dialog, []() {}));
         VERIFY_IS_TRUE(registry.Register(Command(L"test.secret", L"Secret"), []() {}));
 
+        // A command that checks its argument itself takes it as given (Any), and names the one kind it takes.
+        auto toggle = Command(L"test.toggle", L"Show the clip launcher");
+        auto on = Param(L"on", ParamKind::Any);
+        on.exactKind = ParamKind::Bool;
+        on.optional = true;
+        toggle.params = { on };
+        auto seen = std::make_shared<Value>();
+        VERIFY_IS_TRUE(registry.Register(toggle, [seen](Context& c) -> Task
+        {
+            *seen = c.Arg(L"on");
+            co_return {};
+        }));
+
         RequestPolicy policy;
         policy.allow = [](CommandInfo const& info) { return info.id == L"test.secret" ? std::wstring(L"Not from here.") : std::wstring{}; };
 
@@ -220,7 +234,7 @@ public:
 
         // A command with a dialog box, and one the policy refuses, aren't listed.
         auto const commands = catalog.GetNamedArray(L"commands");
-        VERIFY_ARE_EQUAL(2u, commands.Size());
+        VERIFY_ARE_EQUAL(3u, commands.Size());
 
         auto const count = commands.GetObjectAt(0);
         VERIFY_ARE_EQUAL(std::wstring(L"test.count"), std::wstring(count.GetNamedString(L"id")));
@@ -242,6 +256,23 @@ public:
         VERIFY_ARE_EQUAL(2u, sideSchema.GetNamedArray(L"enum").Size());
         VERIFY_ARE_EQUAL(std::wstring(L"Which side"), std::wstring(sideSchema.GetNamedString(L"description")));
         VERIFY_ARE_EQUAL(std::wstring(L"Side"), std::wstring(pickArguments.GetNamedArray(L"required").GetStringAt(0)));
+
+        auto const onSchema = commands.GetObjectAt(2).GetNamedObject(L"arguments").GetNamedObject(L"properties").GetNamedObject(L"on");
+        VERIFY_ARE_EQUAL(std::wstring(L"boolean"), std::wstring(onSchema.GetNamedString(L"type")));
+
+        // A request must give that kind: "Yes" is refused, true is passed on as it is.
+        auto run = RequestRun::Start(registry, Read(LR"({"format": 1, "steps": [{"command": "test.toggle", "args": {"on": "Yes"}}]})"), policy, Source::Api);
+        VerifyCode(RequestErrorCode::BadArgument, run->Error());
+        VERIFY_IS_TRUE(seen->IsNothing());
+        run = RequestRun::Start(registry, Read(LR"({"format": 1, "steps": [{"command": "test.toggle", "args": {"on": true}}]})"), policy, Source::Api);
+        VERIFY_IS_TRUE(run->State() == RequestState::Done);
+        VERIFY_IS_TRUE(*seen == Value(true));
+
+        // Anyone else starting the command gets nothing converted either, so the command can refuse "Yes" itself.
+        RunOptions direct;
+        direct.args = { { L"on", Value(L"Yes") } };
+        VERIFY_IS_TRUE(registry.Start(L"test.toggle", std::move(direct))->State() == RunState::Done);
+        VERIFY_IS_TRUE(*seen == Value(L"Yes"));
     }
 
     TEST_METHOD(StepsRunInOrderAndTheResultIsStructured)
@@ -301,6 +332,16 @@ public:
         translated.translatedLineName = L"Zaehlen";
         VERIFY_IS_TRUE(registry.Register(translated, []() {}));
 
+        // Name has no default, and nothing asks, so the catalog lists it as required.
+        auto needs = Command(L"test.needs", L"Rename");
+        needs.params = { Param(L"Name", ParamKind::Text) };
+        VERIFY_IS_TRUE(registry.Register(needs, [ran](Context& c) -> Task
+        {
+            auto name = co_await c.Ask(L"Name");
+            ran->emplace_back(L"test.needs", Record{ { L"Name", name } });
+            co_return {};
+        }));
+
         RequestPolicy policy;
         policy.checkTarget = [](std::wstring const& target) { return target == L"song" ? std::wstring{} : std::wstring(L"That isn't open."); };
         policy.allow = [](CommandInfo const& info) { return info.id == L"test.secret" ? std::wstring(L"Not from here.") : std::wstring{}; };
@@ -326,11 +367,32 @@ public:
         refused(LR"({"format": 1, "target": "song", "steps": [{"command": "test.count"}, {"command": "test.count", "args": {"Count": 9}}]})", RequestErrorCode::BadArgument, size_t{ 1 });
         refused(LR"({"format": 1, "target": "song", "steps": [{"command": "test.count"}, {"command": "test.count", "args": {"Count": "many"}}]})", RequestErrorCode::BadArgument, size_t{ 1 });
 
+        // A required argument left out of a later step is refused before the first step runs,
+        // not when the later step gets to it.
+        refused(LR"({"format": 1, "target": "song", "steps": [{"command": "test.count"}, {"command": "test.needs"}]})", RequestErrorCode::BadArgument, size_t{ 1 });
+
+        // Each argument has the JSON type the catalog lists: no 1 or "Yes" for a boolean, no
+        // text for a whole number, and a list only where the catalog says array.
+        refused(LR"({"format": 1, "target": "song", "steps": [{"command": "test.count"}, {"command": "test.count", "args": {"Loud": 1}}]})", RequestErrorCode::BadArgument, size_t{ 1 });
+        refused(LR"({"format": 1, "target": "song", "steps": [{"command": "test.count"}, {"command": "test.count", "args": {"Loud": "Yes"}}]})", RequestErrorCode::BadArgument, size_t{ 1 });
+        refused(LR"({"format": 1, "target": "song", "steps": [{"command": "test.count"}, {"command": "test.count", "args": {"Count": "3"}}]})", RequestErrorCode::BadArgument, size_t{ 1 });
+        refused(LR"({"format": 1, "target": "song", "steps": [{"command": "test.count"}, {"command": "test.count", "args": {"Count": [3]}}]})", RequestErrorCode::BadArgument, size_t{ 1 });
+        refused(LR"({"format": 1, "target": "song", "steps": [{"command": "test.count"}, {"command": "test.needs", "args": {"Name": 5}}]})", RequestErrorCode::BadArgument, size_t{ 1 });
+
         // A line name in the app's language works on the command line, but not in a request.
         VERIFY_IS_NOT_NULL(registry.FindByName(L"Zaehlen"));
         refused(LR"({"format": 1, "target": "song", "steps": [{"command": "Zaehlen"}]})", RequestErrorCode::UnknownCommand, size_t{ 0 });
 
         VERIFY_IS_TRUE(ran->empty());
+
+        // Given, in any case, the required argument is enough; Count and Loud keep their defaults.
+        auto const run = RequestRun::Start(registry,
+            Read(LR"({"format": 1, "target": "song", "steps": [{"command": "test.count"}, {"command": "test.needs", "args": {"name": "Piano"}}]})"),
+            policy, Source::Api);
+        VERIFY_IS_TRUE(run->State() == RequestState::Done);
+        VERIFY_ARE_EQUAL(size_t{ 2 }, ran->size());
+        VERIFY_IS_TRUE(*FindField((*ran)[0].second, L"Count") == Value(2));
+        VERIFY_IS_TRUE(*FindField((*ran)[1].second, L"Name") == Value(L"Piano"));
     }
 
     TEST_METHOD(TheFirstStepThatDoesntFinishStopsTheRest)
@@ -344,12 +406,25 @@ public:
             co_return {};
         }));
 
-        // A parameter with no default can't be asked for, so the step stops.
-        auto needs = Command(L"test.needs", L"Rename");
-        needs.params = { Param(L"Name", ParamKind::Text) };
-        VERIFY_IS_TRUE(registry.Register(needs, [](Context& c) -> Task
+        // What an argument names in the app is checked only when its step runs. A track the app
+        // doesn't have passes the checks, then stops its step after the step before it ran.
+        auto rename = Command(L"test.rename", L"Rename track");
+        auto track = Param(L"Track", ParamKind::Ref);
+        track.refKind = L"track";
+        track.resolve = [](Value const& answer, std::wstring& why) -> Value
         {
-            co_await c.Ask(L"Name");
+            if (answer.GetKind() == Value::Kind::Text && answer.AsText() == L"Piano")
+            {
+                return Value(Ref{ L"track", L"7" });
+            }
+
+            why = L"No track is called that.";
+            return {};
+        };
+        rename.params = { track };
+        VERIFY_IS_TRUE(registry.Register(rename, [](Context& c) -> Task
+        {
+            co_await c.Ask(L"Track");
             co_return {};
         }));
 
@@ -365,10 +440,16 @@ public:
         VERIFY_IS_TRUE(run->Steps()[1].state == RunState::Failed);
         VERIFY_ARE_EQUAL(size_t{ 1 }, ran->size());
 
-        run = RequestRun::Start(registry, Read(LR"({"format": 1, "steps": [{"command": "test.needs"}]})"), {}, Source::Api);
+        run = RequestRun::Start(registry,
+            Read(LR"({"format": 1, "steps": [{"command": "test.count"}, {"command": "test.rename", "args": {"Track": "Drums"}}]})"),
+            {}, Source::Api);
         VERIFY_IS_TRUE(run->State() == RequestState::Failed);
-        VERIFY_ARE_EQUAL(size_t{ 0 }, run->Error().step.value_or(99));
-        VERIFY_IS_FALSE(run->Error().message.empty());
+        VerifyCode(RequestErrorCode::Failed, run->Error());
+        VERIFY_ARE_EQUAL(size_t{ 1 }, run->Error().step.value_or(99));
+        VERIFY_ARE_EQUAL(std::wstring(L"No track is called that."), run->Error().message);
+        VERIFY_ARE_EQUAL(size_t{ 2 }, run->Steps().size());
+        VERIFY_IS_TRUE(run->Steps()[1].state == RunState::Failed);
+        VERIFY_ARE_EQUAL(size_t{ 2 }, ran->size());
     }
 
     TEST_METHOD(CancelWaitsForABusyStepAndStartsNoMore)
@@ -431,5 +512,93 @@ public:
         VERIFY_ARE_EQUAL(std::wstring(L"canceled"), std::wstring(result.GetNamedObject(L"error").GetNamedString(L"code")));
         VERIFY_ARE_EQUAL(2.0, result.GetNamedObject(L"error").GetNamedNumber(L"step"));
         VERIFY_IS_FALSE(run->Cancel());
+    }
+
+    TEST_METHOD(LaterStepsAreCheckedAgainBeforeTheyRun)
+    {
+        CommandRegistry registry;
+        auto ran = std::make_shared<std::vector<std::pair<std::wstring, Record>>>();
+        RegisterCounter(registry, L"test.count", ran);
+        Gate gate;
+        VERIFY_IS_TRUE(registry.Register(Command(L"test.busy", L"Write file"), [gate, ran](Context&) { return WaitAtGate(gate, ran); }));
+
+        // What the app has open, and what it lets requests run, can change while a step waits.
+        auto open = std::make_shared<std::wstring>(L"song");
+        auto allowed = std::make_shared<bool>(true);
+        RequestPolicy policy;
+        policy.checkTarget = [open](std::wstring const& target) { return target == *open ? std::wstring{} : std::wstring(L"That isn't open."); };
+        policy.allow = [allowed](CommandInfo const& info) { return *allowed || info.id != L"test.count" ? std::wstring{} : std::wstring(L"Not any more."); };
+
+        std::wstring_view const json = LR"({"format": 1, "target": "song", "steps": [{"command": "test.busy"}, {"command": "test.count"}]})";
+
+        // Nothing changes: both steps run.
+        int finished = 0;
+        auto const run = RequestRun::Start(registry, Read(json), policy, Source::Api, [&finished](RequestRun&) { finished++; });
+        VERIFY_IS_TRUE(gate.Busy());
+        gate.Open();
+        VERIFY_IS_TRUE(run->State() == RequestState::Done);
+        VERIFY_ARE_EQUAL(1, finished);
+        VERIFY_ARE_EQUAL(size_t{ 2 }, ran->size());
+
+        // change happens while test.busy waits. test.busy's result stands, and test.count never starts.
+        auto const stopsBeforeTheSecondStep = [&](std::function<void()> const& change, RequestErrorCode code, std::wstring const& message)
+        {
+            ran->clear();
+            int ended = 0;
+            std::wstring reported;
+            auto const held = RequestRun::Start(registry, Read(json), policy, Source::Api,
+                [&ended, &reported](RequestRun& done) { ended++; reported = done.ToJson(); });
+            VERIFY_IS_TRUE(held->State() == RequestState::Running);
+            VERIFY_IS_TRUE(gate.Busy());
+
+            change();
+            gate.Open();
+
+            VERIFY_IS_TRUE(held->State() == RequestState::Failed);
+            VERIFY_ARE_EQUAL(1, ended);
+            VerifyCode(code, held->Error());
+            VERIFY_ARE_EQUAL(size_t{ 1 }, held->Error().step.value_or(99));
+            VERIFY_IS_FALSE(held->Error().message.empty());
+            if (!message.empty())
+            {
+                VERIFY_ARE_EQUAL(message, held->Error().message);
+            }
+
+            VERIFY_ARE_EQUAL(size_t{ 1 }, held->Steps().size());
+            VERIFY_ARE_EQUAL(std::wstring(L"test.busy"), held->Steps()[0].command);
+            VERIFY_IS_TRUE(held->Steps()[0].state == RunState::Done);
+            VERIFY_ARE_EQUAL(size_t{ 1 }, ran->size());
+            VERIFY_ARE_EQUAL(std::wstring(L"test.busy"), (*ran)[0].first);
+
+            JsonObject result{ nullptr };
+            VERIFY_IS_TRUE(JsonObject::TryParse(winrt::hstring(reported), result));
+            VERIFY_ARE_EQUAL(std::wstring(L"failed"), std::wstring(result.GetNamedString(L"status")));
+            auto const steps = result.GetNamedArray(L"steps");
+            VERIFY_ARE_EQUAL(1u, steps.Size());
+            VERIFY_ARE_EQUAL(std::wstring(L"done"), std::wstring(steps.GetObjectAt(0).GetNamedString(L"status")));
+            VERIFY_ARE_EQUAL(std::wstring(RequestErrorName(code)), std::wstring(result.GetNamedObject(L"error").GetNamedString(L"code")));
+            VERIFY_ARE_EQUAL(1.0, result.GetNamedObject(L"error").GetNamedNumber(L"step"));
+
+            // It's over: Cancel does nothing, and finished isn't called again.
+            VERIFY_IS_FALSE(held->Cancel());
+            VERIFY_ARE_EQUAL(1, ended);
+        };
+
+        // The song was closed while the file was written.
+        stopsBeforeTheSecondStep([open]() { *open = L"other"; }, RequestErrorCode::WrongTarget, L"That isn't open.");
+        *open = L"song";
+
+        // Requests may no longer run the second command.
+        stopsBeforeTheSecondStep([allowed]() { *allowed = false; }, RequestErrorCode::NotAllowed, L"Not any more.");
+        *allowed = true;
+
+        // The second command was registered again, and now opens a dialog box.
+        stopsBeforeTheSecondStep([&registry]()
+        {
+            VERIFY_IS_TRUE(registry.Unregister(L"test.count"));
+            auto dialog = Command(L"test.count", L"Count");
+            dialog.hasDialog = true;
+            VERIFY_IS_TRUE(registry.Register(dialog, []() {}));
+        }, RequestErrorCode::NotAllowed, {});
     }
 };
