@@ -84,6 +84,7 @@
   <ItemGroup>
     <ClInclude Include="pch.h" />
     <ClInclude Include="SettingsParts.h" />
+    <ClInclude Include="SettingsTitleLayout.h" />
     <ClInclude Include="SettingsView.h" />
     <ClInclude Include="SettingsViewText.h" />
   </ItemGroup>
