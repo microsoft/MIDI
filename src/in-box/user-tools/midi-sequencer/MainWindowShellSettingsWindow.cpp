@@ -179,7 +179,7 @@ namespace winrt::midisequencer::implementation
                     }
                 }
                 THROW_HR_IF(RO_E_CLOSED, window->m_closing || settings != window->m_settingsWindow);
-                // Settings title-bar history belongs to the shared journal, not its search box.
+                // Settings commands use the shared journal, not the search box's text history.
                 window->InvokeApplicationCommandInContext(id, source,
                     window->CaptureApplicationCommandContext(), std::move(arguments));
                 window->UpdateUndoButtons();
@@ -198,20 +198,6 @@ namespace winrt::midisequencer::implementation
                 MIDIAPP_CATCH_AND_LOG(L"Unable to report a Settings window command failure.")
             }
         };
-        auto const historyName = [weak](bool redo) -> std::optional<std::wstring>
-        {
-            auto const window = weak.get();
-            if (!window || window->m_closing || !window->m_applicationCommands) { return std::nullopt; }
-            auto const id = redo ? L"edit.redo" : L"edit.undo";
-            if (!window->m_applicationCommands->Enablement(id, window->CaptureApplicationCommandContext()).Enabled)
-            {
-                return std::nullopt;
-            }
-            auto name = redo ? window->m_document.Journal.RedoName() : window->m_document.Journal.UndoName();
-            return name.empty() ? std::nullopt : std::optional{ std::move(name) };
-        };
-        host.undoName = [historyName]() { return historyName(false); };
-        host.redoName = [historyName]() { return historyName(true); };
         m_settingsWindow = std::make_shared<settingskit::ui::SettingsWindow>(std::move(host));
         *expected = m_settingsWindow;
         m_settingsWindowListener = m_settingsStore.AddListener([weak, expected](std::wstring const& id) noexcept

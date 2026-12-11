@@ -13,6 +13,7 @@
 
 #include "SettingsCatalog.h"
 #include "SettingsStore.h"
+#include "..\settings\view\SettingsTitleLayout.h"
 
 using namespace settingskit;
 using commandkit::Value;
@@ -109,12 +110,109 @@ namespace
             return coerced.IsNothing() ? why : std::wstring{};
         }
     };
+
+    struct SearchResultsLayout
+    {
+        mutable double width{};
+        mutable float left{};
+        mutable float top{};
+        mutable size_t invalidations{};
+
+        double Width() const { return width; }
+        double HorizontalOffset() const { return left; }
+        double VerticalOffset() const { return top; }
+        void Width(_In_ double value) const { width = value; ++invalidations; }
+        void HorizontalOffset(_In_ double value) const { left = static_cast<float>(value); ++invalidations; }
+        void VerticalOffset(_In_ double value) const { top = static_cast<float>(value); ++invalidations; }
+    };
 }
 
 class SettingsModelTests : public WEX::TestClass<SettingsModelTests>
 {
 public:
     TEST_CLASS(SettingsModelTests);
+
+    TEST_METHOD(TitleSearchShrinksTheSpacerBeforeTheBox)
+    {
+        auto const wide = ui::FitTitleSearch(640, 180, 28, 28, true, false);
+        VERIFY_IS_TRUE(wide.showSearch);
+        VERIFY_ARE_EQUAL(180.0, wide.spacer);
+        auto const lessSpace = ui::FitTitleSearch(440, 180, 28, 28, true, false);
+        VERIFY_IS_TRUE(lessSpace.showSearch);
+        VERIFY_ARE_EQUAL(wide.searchWidth, lessSpace.searchWidth);
+        VERIFY_IS_TRUE(lessSpace.spacer < wide.spacer);
+        VERIFY_IS_TRUE(lessSpace.spacer + lessSpace.searchWidth + 28 <= 440);
+        auto const narrow = ui::FitTitleSearch(310, 180, 28, 28, true, false);
+        VERIFY_IS_TRUE(narrow.showSearch);
+        VERIFY_ARE_EQUAL(0.0, narrow.spacer);
+        VERIFY_IS_TRUE(narrow.searchWidth < lessSpace.searchWidth);
+        VERIFY_IS_TRUE(narrow.searchWidth + 28 <= 310);
+    }
+
+    TEST_METHOD(TitleSearchKeepsActiveEditingAndRestoresThePreference)
+    {
+        bool const preference = true;
+        auto const narrow = ui::FitTitleSearch(120, 180, 24, 28, preference, false);
+        VERIFY_IS_FALSE(narrow.showSearch);
+        VERIFY_IS_TRUE(narrow.spacer + 28 <= 120);
+        // A click on Search, entered text or keyboard focus keeps a usable field in the same space.
+        auto const editing = ui::FitTitleSearch(120, 180, 24, 28, preference, true);
+        VERIFY_IS_TRUE(editing.showSearch);
+        VERIFY_IS_TRUE(editing.searchWidth >= ui::MinimumTitleSearchWidth);
+        VERIFY_IS_TRUE(editing.spacer + editing.searchWidth + 24 <= 120);
+        auto const wider = ui::FitTitleSearch(640, 180, 24, 28, preference, false);
+        VERIFY_IS_TRUE(wider.showSearch);
+        VERIFY_IS_FALSE(ui::FitTitleSearch(640, 180, 24, 28, false, false).showSearch);
+    }
+
+    TEST_METHOD(TitleSearchFitsDifferentHostAndControlSizes)
+    {
+        for (auto const menu : { 24.0, 32.0, 48.0 })
+        {
+            for (auto const room : { 144.0, 230.0, 420.0, 980.0 })
+            {
+                for (auto const active : { false, true })
+                {
+                    auto const layout = ui::FitTitleSearch(room, 250, menu, menu, true, active);
+                    auto const used = layout.spacer + (layout.showSearch ? layout.searchWidth + menu : menu);
+                    VERIFY_IS_TRUE(used <= room);
+                    VERIFY_IS_TRUE(layout.spacer >= 0);
+                    VERIFY_IS_TRUE(layout.searchWidth >= 0);
+                    if (active) { VERIFY_IS_TRUE(layout.showSearch); }
+                }
+            }
+        }
+    }
+
+    TEST_METHOD(SearchResultsStopInvalidatingOnceArranged)
+    {
+        for (auto const bottom : { 32.0f, 31.1f })
+        {
+            SearchResultsLayout results;
+            ui::PlaceSearchResults(results, results, 411.2f, 195, bottom);
+            auto const firstPass = results.invalidations;
+            VERIFY_IS_TRUE(firstPass > 0);
+            for (size_t pass = 0; pass < 8; ++pass)
+            {
+                ui::PlaceSearchResults(results, results, 411.2f, 195, bottom);
+            }
+            VERIFY_ARE_EQUAL(firstPass, results.invalidations);
+        }
+    }
+
+    TEST_METHOD(SearchResultsRefitWithoutAResizeFeedbackLoop)
+    {
+        SearchResultsLayout results;
+        for (auto const width : { 1700.0f, 720.0f, 411.2f, 720.0f })
+        {
+            ui::PlaceSearchResults(results, results, width, width - 150, 33.6f);
+            VERIFY_IS_TRUE(results.left >= 8);
+            VERIFY_IS_TRUE(results.left + results.width <= static_cast<double>(width) - 8);
+            auto const arranged = results.invalidations;
+            ui::PlaceSearchResults(results, results, width, width - 150, 33.6f);
+            VERIFY_ARE_EQUAL(arranged, results.invalidations);
+        }
+    }
 
     TEST_METHOD(CatalogTakesOnlyWhatFits)
     {
