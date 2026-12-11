@@ -166,6 +166,10 @@ namespace midiapp
             }
 
             presenterStyle.Setters().Append(wux::Setter{ wux::FrameworkElement::MaxWidthProperty(), winrt::box_value(maxWidth) });
+            presenterStyle.Setters().Append(wux::Setter{
+                wuxc::ScrollViewer::HorizontalScrollModeProperty(), winrt::box_value(wuxc::ScrollMode::Auto) });
+            presenterStyle.Setters().Append(wux::Setter{
+                wuxc::ScrollViewer::HorizontalScrollBarVisibilityProperty(), winrt::box_value(wuxc::ScrollBarVisibility::Auto) });
 
             if (maxHeight > 0)
             {
@@ -396,7 +400,6 @@ namespace midiapp
         root.HorizontalAlignment(wux::HorizontalAlignment::Left);
         root.Children().Append(picker);
 
-        // Weak all round: the picker holds these handlers, and the root and eyedropper hold the picker.
         auto const weakRoot = winrt::make_weak(root);
         auto const weakPicker = winrt::make_weak(picker);
         auto const weakDropper = winrt::make_weak(dropper);
@@ -417,24 +420,46 @@ namespace midiapp
             CATCH_LOG();
         };
 
-        picker.Loaded([place](auto&&, auto&&) { place(); });
+        // Keep the button alive before the first load and between template replacements. Its
+        // handlers refer back to the picker weakly, so this doesn't keep the editor alive.
+        picker.Loaded([weakRoot, dropper](auto const& sender, auto&&) noexcept
+        {
+            try
+            {
+                if (auto const host = weakRoot.get())
+                {
+                    PlaceEyedropper(host, sender.template as<wuxc::ColorPicker>(), dropper);
+                }
+            }
+            CATCH_LOG();
+        });
 
         // A picker that's given a new template while it's loaded drops the old text column, and the
         // eyedropper with it. Put it back once the new template is in.
-        dropper.Unloaded([place, weakPicker](auto&&, auto&&)
+        dropper.Unloaded([place, weakPicker](auto&&, auto&&) noexcept
         {
-            if (auto const target = weakPicker.get(); target && target.IsLoaded())
+            try
             {
-                target.DispatcherQueue().TryEnqueue(winrt::Microsoft::UI::Dispatching::DispatcherQueuePriority::Low, [place] { place(); });
+                if (auto const target = weakPicker.get(); target && target.IsLoaded())
+                {
+                    auto const queued = target.DispatcherQueue().TryEnqueue(
+                        winrt::Microsoft::UI::Dispatching::DispatcherQueuePriority::Low, [place] { place(); });
+                    LOG_HR_IF_MSG(E_ABORT, !queued, "Unable to restore the color eyedropper after its template changed");
+                }
             }
+            CATCH_LOG();
         });
 
-        picker.IsEnabledChanged([weakDropper](auto const& sender, auto&&)
+        picker.IsEnabledChanged([weakDropper](auto const& sender, auto&&) noexcept
         {
-            if (auto const button = weakDropper.get())
+            try
             {
-                button.IsEnabled(sender.template as<wuxc::Control>().IsEnabled());
+                if (auto const button = weakDropper.get())
+                {
+                    button.IsEnabled(sender.template as<wuxc::Control>().IsEnabled());
+                }
             }
+            CATCH_LOG();
         });
 
         return ColorEditor{ root, picker, dropper };
@@ -567,6 +592,8 @@ namespace midiapp
             }
 
             wuxc::ScrollViewer scroller{};
+            scroller.HorizontalScrollMode(wuxc::ScrollMode::Auto);
+            scroller.HorizontalScrollBarVisibility(wuxc::ScrollBarVisibility::Auto);
             scroller.VerticalScrollBarVisibility(wuxc::ScrollBarVisibility::Auto);
             scroller.MaxHeight(640.0);
             scroller.Content(panel);
