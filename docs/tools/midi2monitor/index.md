@@ -183,6 +183,10 @@ Tick **Use a custom background color** to pick your own color for the window. It
 
 **Reset the columns to their defaults** puts the message list back the way it started.
 
+**High-resolution values** offers **0-127 (two decimal places)** and **0-100% (two decimal places)**. The default is 0-127. The choice updates MIDI 2.0 velocity, pressure, controller, and pitch bend values, including messages already in the list. Copied text and CSV files use the same choice. MIDI 1.0 values, controller and note numbers, relative changes, and note attributes keep their own units. Raw hex and saved MIDI clip files stay unchanged.
+
+**Default for these MIDI apps** sets the shared choice for Windows MIDI Glass, Windows MIDI Patchbay, and Windows MIDI Monitor. Under **In this app**, choose **Use default** or pick a format just for Monitor. Changes apply here right away. Other open apps use a new shared default after you restart them.
+
 ## Starting from the command line
 
 If you always monitor the same instrument, MIDI Monitor can open and start listening to it straight away. Pass the endpoint device id, and optionally a group and channel:

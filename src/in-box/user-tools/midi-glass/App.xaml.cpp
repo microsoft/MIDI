@@ -80,6 +80,22 @@ namespace winrt::midiglass::implementation
         MIDIAPP_CATCH_AND_LOG(L"Unable to apply the appearance to every window.")
     }
 
+    void App::ApplyValueDisplayToAllWindows() noexcept
+    {
+        try
+        {
+            for (auto const& editor : g_editorWindows)
+            {
+                winrt::get_self<EditorWindow>(editor)->RefreshValueDisplay();
+            }
+            for (auto const& runtime : g_runtimeWindows)
+            {
+                winrt::get_self<RuntimeWindow>(runtime)->RefreshValueDisplay();
+            }
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to apply the value display scale to every window.")
+    }
+
     _Use_decl_annotations_
     void App::OpenEditorWindow(std::wstring const& filePath, std::wstring const& settingsPane)
     {

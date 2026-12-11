@@ -12,6 +12,7 @@
 #include "MainWindow.xaml.h"
 #include "MessageRowPanel.h"
 #include "MiddleCPanel.h"
+#include "HighResolutionValuePanel.h"
 #include "SpinButtons.h"
 #include "StringResources.h"
 
@@ -35,6 +36,16 @@ namespace winrt::midi2monitor::implementation
         try
         {
             auto& settings = native::AppSettings::Current();
+
+            ValueDisplayHost().Content(midiapp::MakeHighResolutionValuePanel(
+                [](std::wstring_view key) { return res::GetString(key); },
+                [weak = get_weak()]()
+                {
+                    if (auto strong = weak.get(); strong && strong->m_owner != nullptr)
+                    {
+                        winrt::get_self<MainWindow>(strong->m_owner)->RefreshColumnsAfterReset();
+                    }
+                }));
 
             MiddleCHost().Content(midiapp::MakeMiddleCPanel(
                 [](std::wstring_view key) { return res::GetString(key); },

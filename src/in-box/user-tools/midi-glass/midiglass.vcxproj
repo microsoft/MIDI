@@ -146,6 +146,9 @@
     <ClInclude Include="..\midi-app-shared\MidiAppTelemetry.h" />
     <ClInclude Include="..\midi-app-shared\MiddleC.h" />
     <ClInclude Include="..\midi-app-shared\MiddleCPanel.h" />
+    <ClInclude Include="..\midi-app-shared\HighResolutionValue.h" />
+    <ClInclude Include="..\midi-app-shared\HighResolutionValuePanel.h" />
+    <ClInclude Include="..\midi-app-shared\HighResolutionValueSettings.h" />
     <ClInclude Include="..\midi-app-shared\AppFirewall.h" />
     <ClInclude Include="..\midi-app-shared\DeviceLinkChannel.h" />
     <ClInclude Include="..\midi-app-shared\DeviceLinkDiscovery.h" />
@@ -280,6 +283,10 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="..\midi-app-shared\MiddleCPanel.cpp" />
+    <ClCompile Include="..\midi-app-shared\HighResolutionValuePanel.cpp" />
+    <ClCompile Include="..\midi-app-shared\HighResolutionValueSettings.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="..\midi-app-shared\FontCatalog.cpp" />
     <ClCompile Include="LibraryItems.cpp" />
     <ClCompile Include="EditorItems.cpp" />

@@ -20,6 +20,7 @@
 #include "StringResources.h"
 #include "LayoutStore.h"
 #include "MiddleCPanel.h"
+#include "HighResolutionValuePanel.h"
 #include "ThemeStore.h"
 #include "PageTemplates.h"
 #include "PopupBackdrop.h"
@@ -505,6 +506,25 @@ namespace winrt::midiglass::implementation
 
             auto weak = get_weak();
 
+            controls::StackPanel settingsPanel{};
+            settingsPanel.Spacing(12);
+            settingsPanel.Children().Append(::midiapp::MakeHighResolutionValuePanel(
+                [](std::wstring_view key) { return resources::GetString(key); },
+                []()
+                {
+                    App::ApplyValueDisplayToAllWindows();
+                }));
+            settingsPanel.Children().Append(::midiapp::MakeMiddleCPanel(
+                [](std::wstring_view key) { return resources::GetString(key); },
+                [weak]()
+                {
+                    if (auto strong = weak.get())
+                    {
+                        strong->BuildPage();
+                        strong->RefreshInspector();
+                    }
+                }));
+
             midiapp::ShowAppearanceFlyout(
                 AppearanceButton(),
                 ::midiglass::AppSettings::Current(),
@@ -516,16 +536,7 @@ namespace winrt::midiglass::implementation
                         App::ApplyAppearanceToAllWindows();
                     }
                 },
-                ::midiapp::MakeMiddleCPanel(
-                    [](std::wstring_view key) { return resources::GetString(key); },
-                    [weak]()
-                    {
-                        if (auto strong = weak.get())
-                        {
-                            strong->BuildPage();
-                            strong->RefreshInspector();
-                        }
-                    }),
+                settingsPanel,
                 midiapp::MakeUmpPrimerLink(resources::GetString(L"UmpPrimerLink")));
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to show the appearance flyout.")

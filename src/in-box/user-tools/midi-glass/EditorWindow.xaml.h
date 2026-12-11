@@ -68,6 +68,7 @@ namespace winrt::midiglass::implementation
 
         // The tool's Appearance settings, applied again after they change in any window.
         void ApplyAppearance() noexcept;
+        void RefreshValueDisplay() noexcept;
 
         void OnLayoutSettingsClick(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args);
         void OnCloseLayoutSettingsClick(foundation::IInspectable const& sender, xaml::RoutedEventArgs const& args);

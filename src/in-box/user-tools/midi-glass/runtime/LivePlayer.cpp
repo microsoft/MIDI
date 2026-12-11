@@ -9,6 +9,8 @@
 #include "LivePlayer.h"
 #include "PadGrid.h"
 #include "SysExReview.h"
+#include "HighResolutionValueSettings.h"
+#include "StringResources.h"
 
 #include <ump_helpers.h>
 
@@ -1660,7 +1662,10 @@ namespace glass
             return std::to_wstring(value);
         }
 
-        return std::to_wstring(static_cast<int32_t>(std::lround(position * 100.0))) + L" %";
+        auto const scale = midiapp::valuedisplay::Scale();
+        auto const text = midiapp::FormatValueFraction(position, scale);
+        return scale == midiapp::ValueDisplayScale::Percent
+            ? std::wstring{ ::midiglass::resources::FormatString(L"HighResolutionPercentFormat", text) } : text;
     }
 
     void LivePlayer::SendStartupValues()

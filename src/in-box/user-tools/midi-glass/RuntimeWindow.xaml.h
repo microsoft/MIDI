@@ -31,6 +31,7 @@ namespace winrt::midiglass::implementation
         bool LoadLayout(_In_ std::wstring const& filePath);
 
         std::wstring const& LayoutFilePath() const noexcept { return m_filePath; }
+        void RefreshValueDisplay() noexcept { m_renderer.RefreshValueTexts(); }
 
         // A newer copy of the layout arrived from another PC (RuntimeWindowUpdate.cpp).
         void ShowUpdateReady();

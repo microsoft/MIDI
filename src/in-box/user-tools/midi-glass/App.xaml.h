@@ -39,6 +39,7 @@ namespace winrt::midiglass::implementation
         // theme brushes, which is only right while they're all in the same theme. Runtime
         // windows keep the theme they opened with, and build nothing from those brushes.
         static void ApplyAppearanceToAllWindows() noexcept;
+        static void ApplyValueDisplayToAllWindows() noexcept;
 
         // A layout file was replaced by one from another PC. A window running it offers to load
         // the new copy rather than swapping the surface in the middle of a performance.

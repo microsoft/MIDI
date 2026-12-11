@@ -18,6 +18,7 @@
 #include "EndpointCatalog.h"
 #include "LayoutStore.h"
 #include "MiddleCPanel.h"
+#include "HighResolutionValuePanel.h"
 #include "MidiServiceStatus.h"
 #include "MidiServiceAvailability.h"
 #include "PopupBackdrop.h"
@@ -393,6 +394,13 @@ namespace winrt::midiglass::implementation
             hint.Margin({ 0, -6, 0, 0 });
             hint.Foreground(tertiary);
             panel.Children().Append(hint);
+
+            panel.Children().Append(::midiapp::MakeHighResolutionValuePanel(
+                [](std::wstring_view key) { return resources::GetString(key); },
+                []()
+                {
+                    App::ApplyValueDisplayToAllWindows();
+                }));
 
             auto middleC = ::midiapp::MakeMiddleCPanel(
                 [](std::wstring_view key) { return resources::GetString(key); },

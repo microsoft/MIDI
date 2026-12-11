@@ -1367,6 +1367,14 @@ namespace glass
         RefreshValueText(itemIndex);
     }
 
+    void SurfaceRenderer::RefreshValueTexts() noexcept
+    {
+        for (size_t i = 0; i < m_valueTexts.size(); ++i)
+        {
+            RefreshValueText(i);
+        }
+    }
+
     _Use_decl_annotations_
     void SurfaceRenderer::RefreshValueText(size_t itemIndex) noexcept
     {

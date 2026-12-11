@@ -137,6 +137,10 @@
                         Click="OnResetColumnsClick" />
             </StackPanel>
 
+            <ContentControl x:Name="ValueDisplayHost"
+                            HorizontalContentAlignment="Stretch"
+                            IsTabStop="False" />
+
             <!-- filled in code with the shared middle C settings (MiddleCPanel.h) -->
             <ContentControl x:Name="MiddleCHost"
                             HorizontalContentAlignment="Stretch"

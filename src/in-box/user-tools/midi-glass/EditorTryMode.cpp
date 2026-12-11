@@ -22,6 +22,7 @@
 #include "EditorItems.h"
 #include "StringResources.h"
 #include "MonitorFormat.h"
+#include "HighResolutionValueSettings.h"
 #include "GlassControl.h"
 #include "SysExPrompt.h"
 #include "SysExReview.h"
@@ -895,7 +896,14 @@ namespace winrt::midiglass::implementation
     {
         auto const& devices = m_editor.Document().Devices;
 
-        auto const formatted = glass::DescribeMessage(message.Words, message.WordCount);
+        auto const formatted = glass::DescribeMessage(message.Words, message.WordCount,
+            [](uint32_t raw, uint32_t maximum)
+            {
+                auto const scale = ::midiapp::valuedisplay::Scale();
+                auto const text = midiapp::FormatHighResolutionValue(raw, maximum, scale);
+                return scale == midiapp::ValueDisplayScale::Percent
+                    ? std::wstring{ resources::FormatString(L"HighResolutionPercentFormat", text) } : text;
+            });
 
         std::wstring destination{};
 
@@ -919,6 +927,12 @@ namespace winrt::midiglass::implementation
             destination);
 
         return item;
+    }
+
+    void EditorWindow::RefreshValueDisplay() noexcept
+    {
+        m_renderer.RefreshValueTexts();
+        RebuildMonitorList();
     }
 
     void EditorWindow::RebuildMonitorList()

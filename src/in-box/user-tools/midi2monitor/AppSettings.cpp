@@ -8,6 +8,7 @@
 #include "pch.h"
 #include "AppSettings.h"
 #include "MiddleC.h"
+#include "HighResolutionValueSettings.h"
 
 namespace midi2monitor
 {
@@ -59,6 +60,7 @@ namespace midi2monitor
     {
         LoadShared();
         midiapp::middlec::Initialize(SettingsKeyPath);
+        LOG_IF_FAILED(midiapp::valuedisplay::Initialize(SettingsKeyPath));
 
         m_showClockMessages = ReadDword(ValueShowClock, 0) != 0;
         m_showActiveSenseMessages = ReadDword(ValueShowActiveSense, 0) != 0;

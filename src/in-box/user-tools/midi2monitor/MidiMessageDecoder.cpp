@@ -13,6 +13,7 @@
 #include "MidiMessageDecoder.h"
 #include "MonitorCapabilityInquiry.h"
 #include "StringResources.h"
+#include "HighResolutionValueSettings.h"
 
 namespace midi2monitor
 {
@@ -171,7 +172,14 @@ namespace midi2monitor
             }
         }
 
-        return midiapp::DescribeUmp(record.Words, record.WordCount, Labels());
+        return midiapp::DescribeUmp(record.Words, record.WordCount, Labels(),
+            [](uint32_t raw, uint32_t maximum)
+            {
+                auto const scale = midiapp::valuedisplay::Scale();
+                auto const text = midiapp::FormatHighResolutionValue(raw, maximum, scale);
+                return scale == midiapp::ValueDisplayScale::Percent
+                    ? std::wstring{ resources::FormatString(L"HighResolutionPercentFormat", text) } : text;
+            });
     }
 
     _Use_decl_annotations_

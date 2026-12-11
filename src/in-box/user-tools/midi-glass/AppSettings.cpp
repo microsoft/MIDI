@@ -8,6 +8,7 @@
 #include "pch.h"
 #include "AppSettings.h"
 #include "MiddleC.h"
+#include "HighResolutionValueSettings.h"
 
 namespace midiglass
 {
@@ -67,6 +68,7 @@ namespace midiglass
     {
         LoadShared();
         midiapp::middlec::Initialize(SettingsKeyPath);
+        LOG_IF_FAILED(midiapp::valuedisplay::Initialize(SettingsKeyPath));
 
         auto const sort = ReadDword(ValueLibrarySort, 0);
 
