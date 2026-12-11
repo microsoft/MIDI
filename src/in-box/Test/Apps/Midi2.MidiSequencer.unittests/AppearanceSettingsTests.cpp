@@ -29,7 +29,12 @@ namespace
     struct FakeShellAppearance
     {
         FakeShellAppearance() { winrt::init_apartment(winrt::apartment_type::multi_threaded); }
-        ~FakeShellAppearance() noexcept { winrt::uninit_apartment(); }
+        ~FakeShellAppearance() noexcept
+        {
+            // Release cached factories before apartment teardown can unload their modules.
+            winrt::clear_factory_cache();
+            winrt::uninit_apartment();
+        }
         FakeShellAppearance(FakeShellAppearance const&) = delete;
         FakeShellAppearance& operator=(FakeShellAppearance const&) = delete;
 
