@@ -582,6 +582,25 @@ namespace winrt::midisequencer::implementation
 
         // Right-click it to learn a controller that moves the range an octave at a time.
         AttachGeneratorControllerMenu(keyboard, seq::GeneratorControlOctave);
+        AttachEditorStatusHints(keyboard, [weak](seq::status::Context const& context)
+        {
+            auto view = weak.get();
+            auto const clip = view ? seq::FindClip(view->App().m_doc, view->ClipId()) : nullptr;
+            if (!clip || !clip->Generator || view->App().m_readOnly) { return seq::status::Hints{}; }
+            auto const canvas = context.Element.as<canvasXaml::CanvasControl>();
+            auto const& settings = *clip->Generator;
+            auto const span = seq::MeasureKeyboard(settings.LowNote, settings.HighNote);
+            auto const note = seq::KeyAtPoint(span, static_cast<float>(canvas.ActualWidth()), static_cast<float>(canvas.ActualHeight()), context.Position.X, context.Position.Y);
+            using seq::status::Gesture;
+            seq::status::Hints hints{ Gesture(L"ActionHintRightClick", L"ActionHintOpenMenu") };
+            if (note >= 0)
+            {
+                auto const move = std::abs(note - settings.LowNote) > 1 && std::abs(note - settings.HighNote) > 1 && note > settings.LowNote && note < settings.HighNote;
+                hints.insert(hints.begin(), Gesture(L"ActionHintDrag", move ? L"ActionHintMoveRange" : L"ActionHintResizeRange"));
+            }
+            hints.push_back(Gesture(L"ActionHintWheel", L"ActionHintRangeOctave"));
+            return hints;
+        });
 
         keyboard.PointerPressed([weak](foundation::IInspectable const& sender, input::PointerRoutedEventArgs const& args)
         {

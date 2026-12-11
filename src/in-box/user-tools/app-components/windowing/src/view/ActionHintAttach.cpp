@@ -6,232 +6,285 @@
 // ============================================================================
 
 #include "pch.h"
-
 #include "ActionHintAttach.h"
 
 #include <utility>
 
 namespace docking::ui
 {
-    namespace
+    struct ActionHintAttachment::State : std::enable_shared_from_this<State>
     {
-        size_t Depth(_In_ xaml::DependencyObject const& element)
+        std::weak_ptr<commandkit::ActionHints> hints;
+        winrt::weak_ref<xaml::UIElement> element;
+        winrt::weak_ref<xaml::UIElement> inputRoot;
+        winrt::weak_ref<xaml::DependencyObject> originalSource;
+        ContextProvider provider;
+        int token{};
+        bool over{};
+        bool closed{};
+        uint64_t generation{};
+        ActionHintContext point{};
+        foundation::IInspectable entered{ nullptr }, exited{ nullptr }, canceled{ nullptr }, changed{ nullptr };
+        foundation::IInspectable keyChanged{ nullptr }, focusChanged{ nullptr };
+        winrt::event_token unloaded{};
+        int64_t visibility{};
+
+        static void DropHandler(_In_ xaml::UIElement const& view, _In_ xaml::RoutedEvent const& event, _In_ foundation::IInspectable const& handler) noexcept
+        {
+            if (!handler) { return; }
+            try { view.RemoveHandler(event, handler); }
+            catch (...) { LOG_CAUGHT_EXCEPTION(); }
+        }
+
+        static size_t Depth(_In_ xaml::DependencyObject const& view)
         {
             size_t depth{};
-            for (auto parent = media::VisualTreeHelper::GetParent(element); parent; parent = media::VisualTreeHelper::GetParent(parent))
-            {
-                ++depth;
-            }
+            for (auto parent = media::VisualTreeHelper::GetParent(view); parent; parent = media::VisualTreeHelper::GetParent(parent)) { ++depth; }
             return depth;
         }
 
-        // Exited comes up from the element's children too, while the pointer is still inside it.
-        bool StillOver(_In_ foundation::IInspectable const& sender, _In_ input::PointerRoutedEventArgs const& args)
+        std::vector<commandkit::ActionHint> Query()
         {
-            auto const element = sender.try_as<xaml::FrameworkElement>();
-            if (!element)
+            auto const view = element.get();
+            if (closed || !over || !view || !provider) { return {}; }
+            if (auto const control = view.try_as<controls::Control>(); control && !control.IsEnabled()) { return {}; }
+            auto context = point;
+            context.Element = view;
+            auto const source = originalSource.get();
+            for (auto current = source; current; current = media::VisualTreeHelper::GetParent(current))
             {
-                return false;
+                if (current == view) { context.Source = source; break; }
             }
-            auto const at = args.GetCurrentPoint(element).Position();
-            return at.X >= 0 && at.Y >= 0 && at.X < element.ActualWidth() && at.Y < element.ActualHeight();
+            using winrt::Windows::System::VirtualKey;
+            auto const down = [](VirtualKey key)
+            {
+                return (winrt::Microsoft::UI::Input::InputKeyboardSource::GetKeyStateForCurrentThread(key) &
+                    winrt::Windows::UI::Core::CoreVirtualKeyStates::Down) != winrt::Windows::UI::Core::CoreVirtualKeyStates::None;
+            };
+            context.Control = down(VirtualKey::Control);
+            context.Shift = down(VirtualKey::Shift);
+            context.Alt = down(VirtualKey::Menu);
+            auto const root = view.XamlRoot();
+            auto const focused = root ? input::FocusManager::GetFocusedElement(root) : nullptr;
+            context.Focused = focused == view;
+            for (auto current = focused.try_as<xaml::DependencyObject>(); current; current = media::VisualTreeHelper::GetParent(current))
+            {
+                if (current == view) { context.FocusWithin = true; break; }
+            }
+            auto const call = provider;
+            return call(context);
         }
 
-        void Leave(_In_ std::weak_ptr<commandkit::ActionHints> const& hints, _In_ int token) noexcept
+        void QueueRefresh() noexcept
         {
-            if (auto const service = hints.lock())
+            try
             {
-                service->Leave(token);
+                auto const view = element.get();
+                if (closed || !over || !view) { return; }
+                auto const expected = generation;
+                if (!view.DispatcherQueue().TryEnqueue([weak = weak_from_this(), expected]()
+                {
+                    if (auto state = weak.lock(); state && !state->closed && state->over && state->generation == expected)
+                    {
+                        if (auto service = state->hints.lock()) { service->Refresh(); }
+                    }
+                }))
+                {
+                    LOG_HR(E_ABORT);
+                }
             }
+            catch (...) { LOG_CAUGHT_EXCEPTION(); }
         }
+
+        void RemoveRoot() noexcept
+        {
+            try
+            {
+                if (auto root = inputRoot.get())
+                {
+                    DropHandler(root, xaml::UIElement::KeyDownEvent(), keyChanged);
+                    DropHandler(root, xaml::UIElement::KeyUpEvent(), keyChanged);
+                    DropHandler(root, xaml::UIElement::GotFocusEvent(), focusChanged);
+                    DropHandler(root, xaml::UIElement::LostFocusEvent(), focusChanged);
+                }
+            }
+            catch (...) { LOG_CAUGHT_EXCEPTION(); }
+            inputRoot = nullptr;
+        }
+
+        void ObserveRoot(_In_ xaml::UIElement const& view)
+        {
+            auto const xamlRoot = view.XamlRoot();
+            auto const root = xamlRoot ? xamlRoot.Content() : nullptr;
+            if (!root || inputRoot.get() == root) { return; }
+            RemoveRoot();
+            inputRoot = winrt::make_weak(root);
+            root.AddHandler(xaml::UIElement::KeyDownEvent(), keyChanged, true);
+            root.AddHandler(xaml::UIElement::KeyUpEvent(), keyChanged, true);
+            root.AddHandler(xaml::UIElement::GotFocusEvent(), focusChanged, true);
+            root.AddHandler(xaml::UIElement::LostFocusEvent(), focusChanged, true);
+        }
+
+        void Leave() noexcept
+        {
+            over = false;
+            ++generation;
+            RemoveRoot();
+            if (auto service = hints.lock()) { service->Leave(token); }
+        }
+
+        void Observe(_In_ input::PointerRoutedEventArgs const& args) noexcept
+        {
+            try
+            {
+                auto const view = element.get();
+                if (closed || !view || args.Pointer().PointerDeviceType() == winrt::Microsoft::UI::Input::PointerDeviceType::Touch) { return; }
+                auto const current = args.GetCurrentPoint(view);
+                auto const at = current.Position();
+                if (auto const bounds = view.try_as<xaml::FrameworkElement>();
+                    !bounds || at.X < 0 || at.Y < 0 || at.X >= bounds.ActualWidth() || at.Y >= bounds.ActualHeight())
+                {
+                    Leave();
+                    return;
+                }
+                point.Position = at;
+                originalSource = winrt::make_weak(args.OriginalSource().try_as<xaml::DependencyObject>());
+                point.LeftButton = current.Properties().IsLeftButtonPressed();
+                point.RightButton = current.Properties().IsRightButtonPressed();
+                over = true;
+                ObserveRoot(view);
+                if (auto service = hints.lock()) { service->Enter(token, Depth(view), static_cast<uint64_t>(current.FrameId()) + 1); }
+            }
+            catch (...) { LOG_CAUGHT_EXCEPTION(); Leave(); }
+        }
+
+        void Attach(_In_ std::shared_ptr<commandkit::ActionHints> const& service, _In_ xaml::UIElement const& view)
+        {
+            hints = service;
+            element = winrt::make_weak(view);
+            auto const weak = weak_from_this();
+            token = service->Register([weak]()
+            {
+                if (auto state = weak.lock()) { return state->Query(); }
+                return std::vector<commandkit::ActionHint>{};
+            });
+            if (token == 0) { closed = true; return; }
+            entered = winrt::box_value(input::PointerEventHandler([weak](auto&&, input::PointerRoutedEventArgs const& args)
+            {
+                if (auto state = weak.lock()) { state->Observe(args); }
+            }));
+            exited = winrt::box_value(input::PointerEventHandler([weak](auto&&, input::PointerRoutedEventArgs const& args)
+            {
+                if (auto state = weak.lock()) { state->Observe(args); }
+            }));
+            canceled = winrt::box_value(input::PointerEventHandler([weak](auto&&, auto&&)
+            {
+                if (auto state = weak.lock()) { state->Leave(); }
+            }));
+            changed = winrt::box_value(input::PointerEventHandler([weak](auto&&, input::PointerRoutedEventArgs const& args)
+            {
+                if (auto state = weak.lock()) { state->Observe(args); state->QueueRefresh(); }
+            }));
+            keyChanged = winrt::box_value(input::KeyEventHandler([weak](auto&&, auto&&)
+            {
+                if (auto state = weak.lock()) { state->QueueRefresh(); }
+            }));
+            focusChanged = winrt::box_value(xaml::RoutedEventHandler([weak](auto&&, auto&&)
+            {
+                if (auto state = weak.lock()) { state->QueueRefresh(); }
+            }));
+            view.AddHandler(xaml::UIElement::PointerEnteredEvent(), entered, true);
+            view.AddHandler(xaml::UIElement::PointerMovedEvent(), entered, true);
+            view.AddHandler(xaml::UIElement::PointerExitedEvent(), exited, true);
+            view.AddHandler(xaml::UIElement::PointerCaptureLostEvent(), exited, true);
+            view.AddHandler(xaml::UIElement::PointerCanceledEvent(), canceled, true);
+            view.AddHandler(xaml::UIElement::PointerPressedEvent(), changed, true);
+            view.AddHandler(xaml::UIElement::PointerReleasedEvent(), changed, true);
+            view.AddHandler(xaml::UIElement::PointerWheelChangedEvent(), changed, true);
+            if (auto const framework = view.try_as<xaml::FrameworkElement>())
+            {
+                unloaded = framework.Unloaded([weak](auto&&, auto&&) { if (auto state = weak.lock()) { state->Leave(); } });
+            }
+            visibility = view.RegisterPropertyChangedCallback(xaml::UIElement::VisibilityProperty(), [weak](xaml::DependencyObject const& sender, auto&&)
+            {
+                try
+                {
+                    if (auto state = weak.lock(); state && sender.as<xaml::UIElement>().Visibility() == xaml::Visibility::Collapsed) { state->Leave(); }
+                }
+                catch (...) { LOG_CAUGHT_EXCEPTION(); }
+            });
+        }
+
+        void Close() noexcept
+        {
+            if (closed) { return; }
+            closed = true;
+            ++generation;
+            RemoveRoot();
+            if (auto service = hints.lock()) { service->Unregister(token); }
+            token = 0;
+            try
+            {
+                if (auto view = element.get())
+                {
+                    DropHandler(view, xaml::UIElement::PointerEnteredEvent(), entered);
+                    DropHandler(view, xaml::UIElement::PointerMovedEvent(), entered);
+                    DropHandler(view, xaml::UIElement::PointerExitedEvent(), exited);
+                    DropHandler(view, xaml::UIElement::PointerCaptureLostEvent(), exited);
+                    DropHandler(view, xaml::UIElement::PointerCanceledEvent(), canceled);
+                    DropHandler(view, xaml::UIElement::PointerPressedEvent(), changed);
+                    DropHandler(view, xaml::UIElement::PointerReleasedEvent(), changed);
+                    DropHandler(view, xaml::UIElement::PointerWheelChangedEvent(), changed);
+                    try { if (unloaded) { view.as<xaml::FrameworkElement>().Unloaded(unloaded); } }
+                    catch (...) { LOG_CAUGHT_EXCEPTION(); }
+                    try { if (visibility != 0) { view.UnregisterPropertyChangedCallback(xaml::UIElement::VisibilityProperty(), visibility); } }
+                    catch (...) { LOG_CAUGHT_EXCEPTION(); }
+                }
+            }
+            catch (...) { LOG_CAUGHT_EXCEPTION(); }
+            provider = {};
+        }
+    };
+
+    _Use_decl_annotations_
+    ActionHintAttachment::ActionHintAttachment(std::shared_ptr<commandkit::ActionHints> const& hints, xaml::UIElement const& element, commandkit::ActionHints::Provider provider) :
+        ActionHintAttachment(hints, element, provider ? ContextProvider{ [provider = std::move(provider)](ActionHintContext const&) { return provider(); } } : ContextProvider{})
+    {
     }
 
     _Use_decl_annotations_
-    ActionHintAttachment::ActionHintAttachment(std::shared_ptr<commandkit::ActionHints> const& hints, xaml::UIElement const& element, commandkit::ActionHints::Provider provider)
+    ActionHintAttachment::ActionHintAttachment(std::shared_ptr<commandkit::ActionHints> const& hints, xaml::UIElement const& element, ContextProvider provider)
     {
-        if (!hints || !element)
-        {
-            return;
-        }
-        auto const token = hints->Register(std::move(provider));
-        if (token == 0)
-        {
-            return;
-        }
-        m_hints = hints;
-        m_token = token;
-
-        try
-        {
-            m_element = winrt::make_weak(element);
-            std::weak_ptr<commandkit::ActionHints> const weak = hints;
-
-            m_entered = winrt::box_value(input::PointerEventHandler([weak, token](foundation::IInspectable const& sender, input::PointerRoutedEventArgs const& args)
-            {
-                try
-                {
-                    if (args.Pointer().PointerDeviceType() == winrt::Microsoft::UI::Input::PointerDeviceType::Touch)
-                    {
-                        return;
-                    }
-                    auto const service = weak.lock();
-                    auto const entered = sender.try_as<xaml::DependencyObject>();
-                    if (!service || !entered)
-                    {
-                        return;
-                    }
-
-                    // One movement's events share a frame. + 1 keeps it from being 0, which means "none".
-                    service->Enter(token, Depth(entered), static_cast<uint64_t>(args.GetCurrentPoint(nullptr).FrameId()) + 1);
-                }
-                catch (...)
-                {
-                    LOG_CAUGHT_EXCEPTION();
-                }
-            }));
-
-            auto const leaveWhenOutside = [weak, token](foundation::IInspectable const& sender, input::PointerRoutedEventArgs const& args)
-            {
-                try
-                {
-                    if (!StillOver(sender, args))
-                    {
-                        Leave(weak, token);
-                    }
-                }
-                catch (...)
-                {
-                    LOG_CAUGHT_EXCEPTION();
-                }
-            };
-            m_exited = winrt::box_value(input::PointerEventHandler(leaveWhenOutside));
-            m_captureLost = winrt::box_value(input::PointerEventHandler(leaveWhenOutside));
-            m_canceled = winrt::box_value(input::PointerEventHandler([weak, token](auto&&, auto&&) { Leave(weak, token); }));
-
-            element.AddHandler(xaml::UIElement::PointerEnteredEvent(), m_entered, true);
-            element.AddHandler(xaml::UIElement::PointerExitedEvent(), m_exited, true);
-            element.AddHandler(xaml::UIElement::PointerCaptureLostEvent(), m_captureLost, true);
-            element.AddHandler(xaml::UIElement::PointerCanceledEvent(), m_canceled, true);
-
-            if (auto const framework = element.try_as<xaml::FrameworkElement>())
-            {
-                m_unloaded = framework.Unloaded([weak, token](auto&&, auto&&) { Leave(weak, token); });
-            }
-
-            m_visibility = element.RegisterPropertyChangedCallback(xaml::UIElement::VisibilityProperty(), [weak, token](xaml::DependencyObject const& sender, xaml::DependencyProperty const&)
-            {
-                try
-                {
-                    auto const changed = sender.try_as<xaml::UIElement>();
-                    if (changed && changed.Visibility() == xaml::Visibility::Collapsed)
-                    {
-                        Leave(weak, token);
-                    }
-                }
-                catch (...)
-                {
-                    LOG_CAUGHT_EXCEPTION();
-                }
-            });
-        }
-        catch (...)
-        {
-            // The destructor doesn't run for a constructor that throws.
-            Detach();
-            throw;
-        }
+        if (!hints || !element || !provider) { return; }
+        m_state = std::make_shared<State>();
+        m_state->provider = std::move(provider);
+        try { m_state->Attach(hints, element); }
+        catch (...) { Detach(); throw; }
     }
 
-    ActionHintAttachment::~ActionHintAttachment()
-    {
-        Detach();
-    }
+    ActionHintAttachment::~ActionHintAttachment() { Detach(); }
 
+    _Use_decl_annotations_
     ActionHintAttachment::ActionHintAttachment(ActionHintAttachment&& other) noexcept :
-        m_hints(std::move(other.m_hints)),
-        m_token(std::exchange(other.m_token, 0)),
-        m_element(std::move(other.m_element)),
-        m_entered(std::move(other.m_entered)),
-        m_exited(std::move(other.m_exited)),
-        m_canceled(std::move(other.m_canceled)),
-        m_captureLost(std::move(other.m_captureLost)),
-        m_unloaded(std::exchange(other.m_unloaded, {})),
-        m_visibility(std::exchange(other.m_visibility, 0))
+        m_state(std::move(other.m_state))
     {
     }
 
+    _Use_decl_annotations_
     ActionHintAttachment& ActionHintAttachment::operator=(ActionHintAttachment&& other) noexcept
     {
-        if (this != &other)
-        {
-            Detach();
-            m_hints = std::move(other.m_hints);
-            m_token = std::exchange(other.m_token, 0);
-            m_element = std::move(other.m_element);
-            m_entered = std::move(other.m_entered);
-            m_exited = std::move(other.m_exited);
-            m_canceled = std::move(other.m_canceled);
-            m_captureLost = std::move(other.m_captureLost);
-            m_unloaded = std::exchange(other.m_unloaded, {});
-            m_visibility = std::exchange(other.m_visibility, 0);
-        }
+        if (this != &other) { Detach(); m_state = std::move(other.m_state); }
         return *this;
     }
 
     void ActionHintAttachment::Detach() noexcept
     {
-        if (m_token == 0)
-        {
-            return;
-        }
-
-        try
-        {
-            // An element that's gone took its handlers with it.
-            if (auto const element = m_element.get())
-            {
-                if (m_entered) { element.RemoveHandler(xaml::UIElement::PointerEnteredEvent(), m_entered); }
-                if (m_exited) { element.RemoveHandler(xaml::UIElement::PointerExitedEvent(), m_exited); }
-                if (m_captureLost) { element.RemoveHandler(xaml::UIElement::PointerCaptureLostEvent(), m_captureLost); }
-                if (m_canceled) { element.RemoveHandler(xaml::UIElement::PointerCanceledEvent(), m_canceled); }
-                if (m_unloaded)
-                {
-                    if (auto const framework = element.try_as<xaml::FrameworkElement>())
-                    {
-                        framework.Unloaded(m_unloaded);
-                    }
-                }
-                if (m_visibility != 0)
-                {
-                    element.UnregisterPropertyChangedCallback(xaml::UIElement::VisibilityProperty(), m_visibility);
-                }
-            }
-        }
-        catch (...)
-        {
-            LOG_CAUGHT_EXCEPTION();
-        }
-
-        // Even if the handlers couldn't be removed, the hints go: a handler that runs later finds
-        // its token unknown and does nothing.
-        if (auto const hints = m_hints.lock())
-        {
-            hints->Unregister(m_token);
-        }
-
-        m_hints.reset();
-        m_token = 0;
-        m_element = nullptr;
-        m_entered = nullptr;
-        m_exited = nullptr;
-        m_canceled = nullptr;
-        m_captureLost = nullptr;
-        m_unloaded = {};
-        m_visibility = 0;
+        if (auto state = std::exchange(m_state, nullptr)) { state->Close(); }
     }
 
     bool ActionHintAttachment::Attached() const noexcept
     {
-        return m_token != 0;
+        try { return m_state && !m_state->closed && m_state->element.get() != nullptr; }
+        catch (...) { LOG_CAUGHT_EXCEPTION(); return false; }
     }
 }

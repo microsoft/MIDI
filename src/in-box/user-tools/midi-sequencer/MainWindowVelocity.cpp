@@ -31,6 +31,26 @@ namespace winrt::midisequencer::implementation
         constexpr float GripReach = 6.0f;
         constexpr int32_t WheelMove = 6554;
 
+        struct VelocityHit
+        {
+            int Grip{};
+            bool Jump{};
+        };
+
+        VelocityHit HitVelocityBand(_In_ float width, _In_ float height, _In_ float x, _In_ float y,
+            _In_ uint16_t low, _In_ uint16_t high) noexcept
+        {
+            auto const top = seq::VelocityY(height, std::max(low, high));
+            auto const bottom = seq::VelocityY(height, std::min(low, high));
+            auto const middle = (top + bottom) / 2.0f;
+            auto const reach = std::min(GripReach, (bottom - top) / 3.0f);
+            if (x >= width - seq::VelocityGripRoom) { return { y <= middle ? 1 : 0, false }; }
+            if (std::abs(y - top) <= reach && y <= middle) { return { 1, false }; }
+            if (std::abs(y - bottom) <= reach) { return { 0, false }; }
+            if (y > top && y < bottom) { return { 2, false }; }
+            return { y < top ? 1 : 0, true };
+        }
+
         // Each shape's name, in VelocityShape's order. What it does is the same key with "Tip".
         constexpr std::array<wchar_t const*, 17> ShapeKeys{
             L"VelocityShapeSteady", L"VelocityShapeBeat", L"VelocityShapeSwell", L"VelocityShapeRandom",
@@ -166,6 +186,20 @@ namespace winrt::midisequencer::implementation
         drawing.HorizontalAlignment(xaml::HorizontalAlignment::Left);
         automation::AutomationProperties::SetName(drawing, res::GetString(L"GeneratorVelocityBand"));
         controls::ToolTipService::SetToolTip(drawing, winrt::box_value(res::GetString(L"GeneratorVelocityBand")));
+        AttachEditorStatusHints(drawing, [weak](seq::status::Context const& context)
+        {
+            auto view = weak.get();
+            auto const clip = view ? seq::FindClip(view->App().m_doc, view->ClipId()) : nullptr;
+            if (!clip || !clip->Generator || view->App().m_readOnly) { return seq::status::Hints{}; }
+            auto const canvas = context.Element.as<canvasXaml::CanvasControl>();
+            auto const& settings = *clip->Generator;
+            auto const hit = HitVelocityBand(static_cast<float>(canvas.ActualWidth()), static_cast<float>(canvas.ActualHeight()),
+                context.Position.X, context.Position.Y, settings.VelocityLow, settings.VelocityHigh);
+            return seq::status::Hints{
+                seq::status::Gesture(L"ActionHintDrag", hit.Grip == 2 ? L"ActionHintMoveVelocityBand" : L"ActionHintResizeVelocityBand"),
+                seq::status::Gesture(L"ActionHintWheel", L"ActionHintMoveVelocityBand")
+            };
+        });
 
         drawing.PointerPressed([weak](foundation::IInspectable const& sender, input::PointerRoutedEventArgs const& args)
         {
@@ -191,34 +225,13 @@ namespace winrt::midisequencer::implementation
             drag.High = drag.StartHigh;
             drag.From = seq::VelocityAtY(height, y);
 
-            auto const top = seq::VelocityY(height, drag.StartHigh);
-            auto const bottom = seq::VelocityY(height, drag.StartLow);
-            auto const middle = (top + bottom) / 2.0f;
-
             // On the grips at the right, the nearer edge. Elsewhere, near an edge picks up that
             // edge, inside the band moves the whole band, and outside it the nearer edge jumps
             // there. Near is a third of a narrow band at most, so its middle can still be moved.
-            auto const reach = std::min(GripReach, (bottom - top) / 3.0f);
-
-            if (point.X >= static_cast<float>(canvas.ActualWidth()) - seq::VelocityGripRoom)
+            auto const hit = HitVelocityBand(static_cast<float>(canvas.ActualWidth()), height, point.X, y, drag.StartLow, drag.StartHigh);
+            drag.Grip = hit.Grip;
+            if (hit.Jump)
             {
-                drag.Grip = y <= middle ? 1 : 0;
-            }
-            else if (std::abs(y - top) <= reach && y <= middle)
-            {
-                drag.Grip = 1;
-            }
-            else if (std::abs(y - bottom) <= reach)
-            {
-                drag.Grip = 0;
-            }
-            else if (y > top && y < bottom)
-            {
-                drag.Grip = 2;
-            }
-            else
-            {
-                drag.Grip = y < top ? 1 : 0;
                 (drag.Grip == 0 ? drag.Low : drag.High) = WholePercent(drag.From);
             }
 

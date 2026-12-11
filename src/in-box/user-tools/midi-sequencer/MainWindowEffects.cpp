@@ -171,6 +171,16 @@ namespace winrt::midisequencer::implementation
         automation::AutomationProperties::SetName(button, name);
         automation::AutomationProperties::SetHelpText(button, help);
         controls::ToolTipService::SetToolTip(button, winrt::box_value(help));
+        AttachStatusHints(button, [effect](auto const& context)
+        {
+            auto const action = std::wstring{ res::FormatString(L"ActionHintHoldEffect", res::GetString(EffectNameKey(effect))) };
+            seq::status::Hints hints{ { {}, std::wstring{ res::GetString(L"ActionHintPress") }, action } };
+            if (context.Focused)
+            {
+                hints.push_back({ {}, std::wstring{ res::GetString(L"ActionHintHoldEnterSpace") }, action });
+            }
+            return hints;
+        });
 
         auto weak = get_weak();
 

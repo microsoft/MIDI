@@ -678,6 +678,7 @@ namespace winrt::midisequencer::implementation
             return themeengine::CanvasReplacement::Failed;
         });
 
+        AttachArrangeStatusHints(canvas, kind);
         return canvas;
     }
 
@@ -1500,6 +1501,19 @@ namespace winrt::midisequencer::implementation
 
         AddRowGrip(grid, row);
         PlateHeaderRow(row, track, grid, strip, toggles, light);
+        AttachStatusHints(grid, [weak = get_weak(), trackId = row.TrackId, document = m_document.Id()](auto const& context)
+        {
+            auto window = weak.get();
+            if (!window || window->m_document.Id() != document) { return seq::status::Hints{}; }
+            if (auto native = seq::status::Native(context)) { return *native; }
+            if (!seq::FindTrack(window->m_doc, trackId)) { return seq::status::Hints{}; }
+            using seq::status::Gesture;
+            return seq::status::Hints{
+                Gesture(context.Control ? L"ActionHintCtrlClick" : context.Shift ? L"ActionHintShiftClick" : L"ActionHintClick", L"ActionHintSelectTracks"),
+                Gesture(L"ActionHintDrag", L"ActionHintMoveTracks"),
+                Gesture(L"ActionHintRightClick", L"ActionHintOpenMenu")
+            };
+        });
 
         return grid;
     }
@@ -4625,9 +4639,6 @@ namespace winrt::midisequencer::implementation
 
             auto const clipId = scene < track->Slots.size() ? track->Slots[scene] : std::wstring{};
 
-            // The triangle at the cell's top left plays it; the rest of the cell opens it.
-            auto const xInSlot = static_cast<double>(point.Position().X) + m_sceneScrollX - static_cast<double>(scene) * SceneWidth;
-
             if (m_slotTake.has_value() && m_slotTake->TrackId == trackId && m_slotTake->Scene == scene)
             {
                 // The slot being recorded into: the take ends at the end of this bar. The second
@@ -4648,7 +4659,7 @@ namespace winrt::midisequencer::implementation
             }
             else
             {
-                if (xInSlot < 22.0)
+                if (IsSlotLaunchHit(scene, point.Position()))
                 {
                     LaunchSlot(trackId, scene);
                 }
@@ -4668,6 +4679,13 @@ namespace winrt::midisequencer::implementation
             args.Handled(true);
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to handle a click in the clip launcher.")
+    }
+
+    _Use_decl_annotations_
+    bool MainWindow::IsSlotLaunchHit(size_t scene, foundation::Point position) const noexcept
+    {
+        auto const xInSlot = static_cast<double>(position.X) + m_sceneScrollX - static_cast<double>(scene) * SceneWidth;
+        return xInSlot < 22.0;
     }
 
     _Use_decl_annotations_

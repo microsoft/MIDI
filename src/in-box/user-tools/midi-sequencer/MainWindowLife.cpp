@@ -147,6 +147,22 @@ namespace winrt::midisequencer::implementation
 
         automation::AutomationProperties::SetName(board, res::GetString(L"LifeBoardName"));
         controls::ToolTipService::SetToolTip(board, winrt::box_value(res::GetString(L"LifeBoardTip")));
+        AttachEditorStatusHints(board, [weak, layoutFor, drums](seq::status::Context const& context)
+        {
+            auto view = weak.get();
+            auto const clip = view ? seq::FindClip(view->App().m_doc, view->ClipId()) : nullptr;
+            if (!clip || !clip->Generator || view->App().m_readOnly) { return seq::status::Hints{}; }
+            auto const canvas = context.Element.as<canvasXaml::CanvasControl>();
+            auto const layout = layoutFor(static_cast<float>(canvas.ActualWidth()), static_cast<float>(canvas.ActualHeight()));
+            int32_t column{}, row{};
+            auto const cell = seq::CellAtPoint(layout, context.Position.X, context.Position.Y, column, row);
+            if (drums && context.Position.X < layout.Left && row >= 0 && row < layout.Rows)
+            {
+                return seq::status::Hints{ seq::status::Gesture(L"ActionHintClick", L"ActionHintChooseDrum") };
+            }
+            return cell && view->ShownGeneratorPass(*clip) == 0 ?
+                seq::status::Hints{ seq::status::Gesture(L"ActionHintDrag", L"ActionHintPaintCells") } : seq::status::Hints{};
+        });
 
         board.PointerPressed([weak, layoutFor, drums](foundation::IInspectable const& sender, input::PointerRoutedEventArgs const& args)
         {
@@ -401,6 +417,16 @@ namespace winrt::midisequencer::implementation
         strip.Height(48);
         automation::AutomationProperties::SetName(strip, res::GetString(L"LifeFilmName"));
         controls::ToolTipService::SetToolTip(strip, winrt::box_value(res::GetString(L"LifeFilmTip")));
+        AttachEditorStatusHints(strip, [weak, columns, rows](seq::status::Context const& context)
+        {
+            auto view = weak.get();
+            auto const clip = view ? seq::FindClip(view->App().m_doc, view->ClipId()) : nullptr;
+            if (!clip || view->PlayingGeneratorStep(*clip) >= 0) { return seq::status::Hints{}; }
+            auto const canvas = context.Element.as<canvasXaml::CanvasControl>();
+            auto const layout = seq::MeasureFilmstrip(static_cast<float>(canvas.ActualWidth()), static_cast<float>(canvas.ActualHeight()), columns, rows, view->ShownGeneratorPass(*clip));
+            return seq::FilmPassAtPoint(layout, context.Position.X) == UINT64_MAX ? seq::status::Hints{} :
+                seq::status::Hints{ seq::status::Gesture(L"ActionHintClick", L"ActionHintShowPass") };
+        });
 
         strip.PointerPressed([weak, columns, rows](foundation::IInspectable const& sender, input::PointerRoutedEventArgs const& args)
         {

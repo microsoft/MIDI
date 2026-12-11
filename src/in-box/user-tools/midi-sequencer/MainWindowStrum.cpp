@@ -205,6 +205,10 @@ namespace winrt::midisequencer::implementation
             }
             MIDIAPP_CATCH_AND_LOG(L"Unable to start changing the strum.")
         });
+        AttachEditorStatusHints(canvas, [](auto const&)
+        {
+            return seq::status::Hints{ seq::status::Gesture(L"ActionHintDrag", L"ActionHintStrumSpread") };
+        });
 
         canvas.PointerMoved([state, spreadAt, changed](foundation::IInspectable const& sender, input::PointerRoutedEventArgs const& args)
         {

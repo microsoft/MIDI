@@ -402,6 +402,26 @@ namespace winrt::midisequencer::implementation
             }
         });
 
+        AttachEditorStatusHints(curve, [state](seq::status::Context const& context)
+        {
+            auto const canvas = context.Element.as<canvasXaml::CanvasControl>();
+            auto const width = static_cast<float>(canvas.ActualWidth());
+            auto const geometry = Measure(*state, width, static_cast<float>(canvas.ActualHeight()));
+            auto const at = context.Position;
+            auto const time = Distance(at, geometry.Points[geometry.TimeDot]) <= TimeGrab;
+            auto const bend = !time && geometry.BendDot < geometry.Points.size() && Distance(at, geometry.Points[geometry.BendDot]) <= BendGrab;
+            seq::status::Hints hints;
+            if (time || bend || (at.X >= PlotLeft && at.X <= width - PlotRight))
+            {
+                hints.push_back(seq::status::Gesture(L"ActionHintDrag", bend ? L"ActionHintStrumBend" : L"ActionHintStrumSpread"));
+            }
+            if (context.Focused)
+            {
+                hints.push_back(seq::status::Gesture(context.Shift ? L"ActionHintShiftLeftRight" : L"ActionHintLeftRight", L"ActionHintStrumSpread"));
+                hints.push_back(seq::status::Gesture(L"ActionHintUpDown", L"ActionHintStrumBend"));
+            }
+            return hints;
+        });
         curve.PointerPressed([state](foundation::IInspectable const& sender, input::PointerRoutedEventArgs const& args)
         {
             try

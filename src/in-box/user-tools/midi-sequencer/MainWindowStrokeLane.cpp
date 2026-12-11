@@ -554,6 +554,35 @@ namespace winrt::midisequencer::implementation
             }
         });
 
+        AttachEditorStatusHints(lane, [weak, panel, state](seq::status::Context const& context)
+        {
+            auto const canvas = context.Element.as<canvasXaml::CanvasControl>();
+            auto const layout = seq::MakeStrokeLaneLayout(static_cast<float>(canvas.ActualWidth()), static_cast<float>(canvas.ActualHeight()), state->Pattern.size());
+            auto const bar = LengthBar(*state);
+            auto const handle = bar ? std::optional<float>{ seq::SoundRight(layout, *bar) } : std::nullopt;
+            auto const hit = seq::HitStrokeLane(layout, context.Position.X, context.Position.Y, state->Strokes, state->Soft, handle);
+            using seq::status::Gesture;
+            if (hit.Part == seq::LanePart::Nothing) { return seq::status::Hints{}; }
+            seq::status::Hints hints;
+            if (hit.Part == seq::LanePart::Step)
+            {
+                if (!state->Editable) { return seq::status::Hints{ Gesture(L"ActionHintClick", L"ActionHintReadOnlyRhythm") }; }
+                hints.push_back(Gesture(L"ActionHintDrag", L"ActionHintPaintStrokes"));
+                hints.push_back(Gesture(L"ActionHintRightClick", L"ActionHintOpenMenu"));
+                auto view = weak.get();
+                if (context.Focused && view && ((*view).*panel).LaneStep == hit.Step)
+                {
+                    hints.push_back(Gesture(L"ActionHintArrows", L"ActionHintChooseStep"));
+                    hints.push_back(Gesture(L"ActionHintEnterSpace", L"ActionHintChangeStroke"));
+                }
+            }
+            else
+            {
+                hints.push_back(Gesture(L"ActionHintDrag", hit.Part == seq::LanePart::SoftLevel ? L"ActionHintSoftLevel" :
+                    hit.Part == seq::LanePart::NoteLength ? L"ActionHintStrokeLength" : L"ActionHintStrokeLevel"));
+            }
+            return hints;
+        });
         lane.PointerPressed([weak, panel, state, strokeFor, showMenu, say](foundation::IInspectable const& sender, input::PointerRoutedEventArgs const& args)
         {
             try

@@ -181,6 +181,7 @@ namespace winrt::midisequencer::implementation
             MIDIAPP_CATCH_AND_LOG(L"Unable to replace a clip editor's canvas.")
             return themeengine::CanvasReplacement::Failed;
         });
+        BindEditorStatusHints(editorCanvas);
         return editorCanvas;
     }
 
@@ -189,6 +190,7 @@ namespace winrt::midisequencer::implementation
         seq::TraceOperation(L"clip.editor.initialize", L"createCanvas");
         auto const weak = WeakEditor();
         m_editorCanvas = MakeEditorCanvas();
+        AttachEditorStatusHints(EditorContent(), [](auto const& context) { return seq::status::Native(context).value_or(seq::status::Hints{}); }, false);
         Widgets().EditorCanvasHost.Children().Append(m_editorCanvas);
         seq::TraceOperation(L"clip.editor.initialize", L"configureRoll");
         m_roll.SetPalette(&App().m_palette);
@@ -381,6 +383,7 @@ namespace winrt::midisequencer::implementation
     {
         if (m_retired) { return; }
         m_retired = true;
+        m_editorHintAttachments.clear();
         DisconnectPaneAppearance();
         m_scrollbarSizeChanged.revoke();
         m_controlRows.clear();

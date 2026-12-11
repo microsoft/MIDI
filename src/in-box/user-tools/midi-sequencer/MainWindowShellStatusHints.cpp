@@ -15,13 +15,92 @@
 #include "pch.h"
 #include "MainWindow.xaml.h"
 #include "StringResources.h"
+#include "StatusHints.h"
 
 #include <utility>
 
 namespace res = ::midisequencer::resources;
 
+namespace midisequencer::status
+{
+    _Use_decl_annotations_
+    std::optional<Hints> Native(Context const& context)
+    {
+        namespace xaml = winrt::Microsoft::UI::Xaml;
+        namespace controls = xaml::Controls;
+        for (auto current = context.Source; current; current = xaml::Media::VisualTreeHelper::GetParent(current))
+        {
+            if (auto const control = current.try_as<controls::Control>(); control && !control.IsEnabled()) { return Hints{}; }
+            auto name = xaml::Automation::AutomationProperties::GetName(current);
+            if (name.empty())
+            {
+                if (auto const content = current.try_as<controls::ContentControl>())
+                {
+                    if (auto const text = content.Content().try_as<winrt::Windows::Foundation::IPropertyValue>();
+                        text && text.Type() == winrt::Windows::Foundation::PropertyType::String) { name = text.GetString(); }
+                }
+            }
+            if (auto const slider = current.try_as<controls::Slider>())
+            {
+                if (name.empty()) { return Hints{}; }
+                Hints result{ { {}, std::wstring{ res::GetString(L"ActionHintDrag") }, std::wstring{ name } } };
+                auto const root = slider.XamlRoot();
+                auto focus = root ? xaml::Input::FocusManager::GetFocusedElement(root).try_as<xaml::DependencyObject>() : nullptr;
+                for (; focus; focus = xaml::Media::VisualTreeHelper::GetParent(focus))
+                {
+                    if (focus == slider)
+                    {
+                        result.push_back({ {}, std::wstring{ res::GetString(L"ActionHintArrows") }, std::wstring{ name } });
+                        break;
+                    }
+                }
+                return result;
+            }
+            if (current.try_as<controls::Primitives::ButtonBase>() || current.try_as<controls::ComboBox>() || current.try_as<controls::NumberBox>())
+            {
+                if (name.empty()) { return Hints{}; }
+                return Hints{ { {}, std::wstring{ res::GetString(L"ActionHintClick") }, std::wstring{ name } } };
+            }
+            if (current == context.Element) { break; }
+        }
+        return std::nullopt;
+    }
+}
+
 namespace winrt::midisequencer::implementation
 {
+    _Use_decl_annotations_
+    void MainWindow::AttachStatusHints(xaml::UIElement const& element, docking::ui::ActionHintAttachment::ContextProvider provider)
+    {
+        if (!m_actionHints || !element || m_closing) { return; }
+        std::erase_if(m_actionHintAttachments, [](auto const& attachment) { return !attachment.Attached(); });
+        m_actionHintAttachments.emplace_back(m_actionHints, element, [weak = get_weak(), provider = std::move(provider)](auto const& context)
+        {
+            if (auto window = weak.get(); window && !window->m_closing) { return provider(context); }
+            return seq::status::Hints{};
+        });
+    }
+
+    _Use_decl_annotations_
+    void MainWindow::BindNativeStatusHints(xaml::UIElement const& element)
+    {
+        AttachStatusHints(element, [](auto const& context) { return seq::status::Native(context).value_or(seq::status::Hints{}); });
+    }
+
+    _Use_decl_annotations_
+    void MainWindow::BindMixerStatusHints(controls::Slider const& slider, bool reset)
+    {
+        AttachStatusHints(slider, [reset](auto const& context)
+        {
+            auto hints = seq::status::Native(context).value_or(seq::status::Hints{});
+            if (hints.empty()) { return hints; }
+            if (context.Shift) { hints.front().gesture = std::wstring{ res::GetString(L"ActionHintFineDrag") }; }
+            hints.push_back({ {}, std::wstring{ res::GetString(L"ActionHintWheel") }, hints.front().action });
+            if (reset) { hints.push_back(seq::status::Gesture(L"ActionHintDoubleClick", L"ActionHintResetValue")); }
+            return hints;
+        });
+    }
+
     void MainWindow::InitializeStatusHints() noexcept
     {
         try
@@ -71,6 +150,10 @@ namespace winrt::midisequencer::implementation
                     { L"transport.speedNormal", {}, {} },
                 };
             });
+            BindArrangementStatusHints();
+            BindEditorStatusHints(m_editorCanvas);
+            BindNativeStatusHints(EditorPanel());
+            BindNativeStatusHints(MixerPanel());
         }
         catch (...)
         {
@@ -84,6 +167,7 @@ namespace winrt::midisequencer::implementation
     {
         // The attachments go first, so no pointer event reaches the hints while they close.
         m_actionHintAttachments.clear();
+        m_editorHintAttachments.clear();
         if (auto const hints = std::exchange(m_actionHints, nullptr))
         {
             hints->Close();

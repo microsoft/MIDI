@@ -20,6 +20,7 @@
 #include "ThemeCanvas.h"
 #include "ThemePlates.h"
 #include "SequencerControlRow.h"
+#include "StatusHints.h"
 
 namespace winrt::midisequencer::implementation
 {
@@ -85,6 +86,10 @@ namespace winrt::midisequencer::implementation
         xaml::FrameworkElement EditorContent() const;
         winrt::Microsoft::UI::Dispatching::DispatcherQueue EditorQueue() const;
         void InitializePane();
+        void BindEditorStatusHints(_In_ xaml::UIElement const& element);
+        void AttachEditorStatusHints(_In_ xaml::UIElement const& element, _In_ docking::ui::ActionHintAttachment::ContextProvider provider, _In_ bool clipBound = true);
+        seq::status::Hints EditorStatusHints(_In_ seq::status::Context const& context);
+        std::vector<docking::ui::ActionHintAttachment> m_editorHintAttachments;
         void InitializeControlRows();
         void QueueControlRows(_In_ bool force = false) noexcept;
         void ArrangeControlRows(_In_ bool force);

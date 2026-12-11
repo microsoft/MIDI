@@ -11196,4 +11196,127 @@ Other events it plays: {2}</value>
   <data name="AppearanceScreenColor" xml:space="preserve"><value>Pick a screen color</value></data>
   <data name="AppearanceScreenColorHelp" xml:space="preserve"><value>Click a color anywhere on the screen. Press Esc to cancel.</value></data>
   <data name="AppearanceScreenColorFailed" xml:space="preserve"><value>Windows could not pick the screen color. Try again or enter the color by hand.</value></data>
+  <data name="ActionHintDrag" xml:space="preserve"><value>Drag</value></data>
+  <data name="ActionHintPress" xml:space="preserve"><value>Press and hold</value></data>
+  <data name="ActionHintDoubleClick" xml:space="preserve"><value>Double-click</value></data>
+  <data name="ActionHintRightClick" xml:space="preserve"><value>Right-click</value></data>
+  <data name="ActionHintCtrlClick" xml:space="preserve"><value>Ctrl+click</value></data>
+  <data name="ActionHintShiftClick" xml:space="preserve"><value>Shift+click</value></data>
+  <data name="ActionHintCtrlDrag" xml:space="preserve"><value>Ctrl+drag</value></data>
+  <data name="ActionHintShiftDrag" xml:space="preserve"><value>Shift+drag</value></data>
+  <data name="ActionHintAltDrag" xml:space="preserve"><value>Alt+drag (no snap)</value></data>
+  <data name="ActionHintFineDrag" xml:space="preserve"><value>Shift+drag (fine)</value></data>
+  <data name="ActionHintArrows" xml:space="preserve"><value>Arrow keys</value></data>
+  <data name="ActionHintEnterSpace" xml:space="preserve"><value>Enter or Space</value></data>
+  <data name="ActionHintWheel" xml:space="preserve"><value>Mouse wheel</value></data>
+  <data name="ActionHintDrawPoints" xml:space="preserve"><value>Draw automation</value></data>
+  <data name="ActionHintAddPoint" xml:space="preserve"><value>Add and move a point</value></data>
+  <data name="ActionHintMovePoint" xml:space="preserve"><value>Move a point</value></data>
+  <data name="ActionHintMovePointInTime" xml:space="preserve"><value>Move a point without changing its value</value></data>
+  <data name="ActionHintSelectChords" xml:space="preserve"><value>Select more chords</value></data>
+  <data name="ActionHintMoveKey" xml:space="preserve"><value>Move the key change</value></data>
+  <data name="ActionHintResizeChord" xml:space="preserve"><value>Change chord length</value></data>
+  <data name="ActionHintMoveChord" xml:space="preserve"><value>Move chords</value></data>
+  <data name="ActionHintBoxChords" xml:space="preserve"><value>Select chords in a box</value></data>
+  <data name="ActionHintEditKey" xml:space="preserve"><value>Add or edit a key change</value></data>
+  <data name="ActionHintEditChord" xml:space="preserve"><value>Add or edit a chord</value></data>
+  <data name="ActionHintMoveMeter" xml:space="preserve"><value>Move the meter change</value></data>
+  <data name="ActionHintEditMeter" xml:space="preserve"><value>Add or edit a meter change</value></data>
+  <data name="ActionHintMoveTag" xml:space="preserve"><value>Move the tag</value></data>
+  <data name="ActionHintRenameTag" xml:space="preserve"><value>Rename the tag</value></data>
+  <data name="ActionHintAddTag" xml:space="preserve"><value>Add a tag</value></data>
+  <data name="ActionHintAddTempoPoint" xml:space="preserve"><value>Add and move a tempo change</value></data>
+  <data name="ActionHintMoveTempoPoint" xml:space="preserve"><value>Move the tempo change</value></data>
+  <data name="ActionHintReturnToTimeline" xml:space="preserve"><value>Return this track to the timeline</value></data>
+  <data name="ActionHintSplitClip" xml:space="preserve"><value>Split the clip here</value></data>
+  <data name="ActionHintSelectClips" xml:space="preserve"><value>Select more clips</value></data>
+  <data name="ActionHintOpenClip" xml:space="preserve"><value>Open the clip editor</value></data>
+  <data name="ActionHintResizeClip" xml:space="preserve"><value>Change clip length</value></data>
+  <data name="ActionHintCopyClip" xml:space="preserve"><value>Copy clips</value></data>
+  <data name="ActionHintMoveClipInTrack" xml:space="preserve"><value>Move clips within this track</value></data>
+  <data name="ActionHintMoveClip" xml:space="preserve"><value>Move clips</value></data>
+  <data name="ActionHintBoxClips" xml:space="preserve"><value>Select clips in a box</value></data>
+  <data name="ActionHintCreateClip" xml:space="preserve"><value>Create a clip</value></data>
+  <data name="ActionHintOpenMenu" xml:space="preserve"><value>Open options</value></data>
+  <data name="ActionHintFinishTake" xml:space="preserve"><value>Finish recording at the next bar</value></data>
+  <data name="ActionHintRecordSlot" xml:space="preserve"><value>Record into this slot</value></data>
+  <data name="ActionHintLaunchClip" xml:space="preserve"><value>Launch the clip</value></data>
+  <data name="ActionHintPreviewSong" xml:space="preserve"><value>Preview audible tracks</value></data>
+  <data name="ActionHintMoveLoop" xml:space="preserve"><value>Move the loop</value></data>
+  <data name="ActionHintResizeLoop" xml:space="preserve"><value>Change loop length</value></data>
+  <data name="ActionHintMovePlayhead" xml:space="preserve"><value>Move the playhead</value></data>
+  <data name="ActionHintSetLoop" xml:space="preserve"><value>Set the loop</value></data>
+  <data name="ActionHintSelectTracks" xml:space="preserve"><value>Select tracks</value></data>
+  <data name="ActionHintMoveTracks" xml:space="preserve"><value>Reorder tracks</value></data>
+  <data name="ActionHintRowHeight" xml:space="preserve"><value>Change row height</value></data>
+  <data name="ActionHintResetRowHeight" xml:space="preserve"><value>Reset row height</value></data>
+  <data name="ActionHintMuteLane" xml:space="preserve"><value>Turn lane mute on or off</value></data>
+  <data name="ActionHintSoloLane" xml:space="preserve"><value>Turn lane solo on or off</value></data>
+  <data name="ActionHintAddLane" xml:space="preserve"><value>Add a lane</value></data>
+  <data name="ActionHintLaneTiming" xml:space="preserve"><value>Change lane timing</value></data>
+  <data name="ActionHintMoveLane" xml:space="preserve"><value>Reorder lanes</value></data>
+  <data name="ActionHintAccentStep" xml:space="preserve"><value>Turn step accent on or off</value></data>
+  <data name="ActionHintSlideStep" xml:space="preserve"><value>Turn step slide on or off</value></data>
+  <data name="ActionHintNudgeStep" xml:space="preserve"><value>Move the step earlier or later</value></data>
+  <data name="ActionHintStepLevel" xml:space="preserve"><value>Cycle step levels</value></data>
+  <data name="ActionHintEraseStep" xml:space="preserve"><value>Erase the step</value></data>
+  <data name="ActionHintDrawStep" xml:space="preserve"><value>Turn the step on</value></data>
+  <data name="ActionHintSelectStep" xml:space="preserve"><value>Select the step</value></data>
+  <data name="ActionHintStepVelocity" xml:space="preserve"><value>Change step velocity</value></data>
+  <data name="ActionHintDrawVelocity" xml:space="preserve"><value>Draw velocities</value></data>
+  <data name="ActionHintPreviewNotes" xml:space="preserve"><value>Preview notes without editing</value></data>
+  <data name="ActionHintNoteTools" xml:space="preserve"><value>Open note tools</value></data>
+  <data name="ActionHintRenameLane" xml:space="preserve"><value>Rename the lane</value></data>
+  <data name="ActionHintAuditionNote" xml:space="preserve"><value>Hear this note</value></data>
+  <data name="ActionHintScrollTime" xml:space="preserve"><value>Scroll along the clip</value></data>
+  <data name="ActionHintNoteVelocity" xml:space="preserve"><value>Change note velocity</value></data>
+  <data name="ActionHintStrumChord" xml:space="preserve"><value>Strum the chord</value></data>
+  <data name="ActionHintEraseNotes" xml:space="preserve"><value>Erase notes</value></data>
+  <data name="ActionHintSelectNotes" xml:space="preserve"><value>Select notes</value></data>
+  <data name="ActionHintCopyNotes" xml:space="preserve"><value>Copy selected notes</value></data>
+  <data name="ActionHintResizeNote" xml:space="preserve"><value>Change note start or end</value></data>
+  <data name="ActionHintMoveNotesInTime" xml:space="preserve"><value>Move notes without changing pitch</value></data>
+  <data name="ActionHintMoveNotes" xml:space="preserve"><value>Move notes</value></data>
+  <data name="ActionHintDrawNote" xml:space="preserve"><value>Draw a note</value></data>
+  <data name="ActionHintBoxNotes" xml:space="preserve"><value>Select notes in a box</value></data>
+  <data name="ActionHintDeleteNote" xml:space="preserve"><value>Delete this note</value></data>
+  <data name="ActionHintResetValue" xml:space="preserve"><value>Reset to the default value</value></data>
+  <data name="ActionHintMovePadFocus" xml:space="preserve"><value>Move between scene pads</value></data>
+  <data name="ActionHintRotateRing" xml:space="preserve"><value>Rotate the ring</value></data>
+  <data name="ActionHintMoveRange" xml:space="preserve"><value>Move the note range</value></data>
+  <data name="ActionHintResizeRange" xml:space="preserve"><value>Change the note range</value></data>
+  <data name="ActionHintRangeOctave" xml:space="preserve"><value>Move the range by an octave</value></data>
+  <data name="ActionHintArpLength" xml:space="preserve"><value>Change how long arpeggiator notes sound</value></data>
+  <data name="ActionHintStrumSpread" xml:space="preserve"><value>Change strum spread</value></data>
+  <data name="ActionHintStrumBend" xml:space="preserve"><value>Change the strum curve bend</value></data>
+  <data name="ActionHintMoveCapo" xml:space="preserve"><value>Move the capo</value></data>
+  <data name="ActionHintMoveNeckPosition" xml:space="preserve"><value>Move the playing position</value></data>
+  <data name="ActionHintChooseDrum" xml:space="preserve"><value>Choose or remove this drum</value></data>
+  <data name="ActionHintPaintCells" xml:space="preserve"><value>Paint cells on the first pass</value></data>
+  <data name="ActionHintShowPass" xml:space="preserve"><value>Show this pass</value></data>
+  <data name="ActionHintTranspose" xml:space="preserve"><value>Transpose the lit notes</value></data>
+  <data name="ActionHintMoveVelocityBand" xml:space="preserve"><value>Move the velocity range</value></data>
+  <data name="ActionHintResizeVelocityBand" xml:space="preserve"><value>Change the velocity range</value></data>
+  <data name="ActionHintReadOnlyRhythm" xml:space="preserve"><value>Show how to change this rhythm</value></data>
+  <data name="ActionHintPaintStrokes" xml:space="preserve"><value>Paint strokes</value></data>
+  <data name="ActionHintChooseStep" xml:space="preserve"><value>Choose a step</value></data>
+  <data name="ActionHintChangeStroke" xml:space="preserve"><value>Change the focused stroke</value></data>
+  <data name="ActionHintSoftLevel" xml:space="preserve"><value>Change the soft-stroke level</value></data>
+  <data name="ActionHintStrokeLevel" xml:space="preserve"><value>Change the stroke level</value></data>
+  <data name="ActionHintStrokeLength" xml:space="preserve"><value>Change how long notes sound</value></data>
+  <data name="ActionHintSelectEvent" xml:space="preserve"><value>Select the event</value></data>
+  <data name="ActionHintEditEventValue" xml:space="preserve"><value>Edit an event value</value></data>
+  <data name="ActionHintJumpEvent" xml:space="preserve"><value>Move playback to the event</value></data>
+  <data name="ActionHintDeleteEvents" xml:space="preserve"><value>Delete selected events</value></data>
+  <data name="ActionHintFindEvents" xml:space="preserve"><value>Find events</value></data>
+  <data name="ActionHintEnterF2" xml:space="preserve"><value>Enter or F2</value></data>
+  <data name="ActionHintEnter" xml:space="preserve"><value>Enter</value></data>
+  <data name="ActionHintCtrlEnter" xml:space="preserve"><value>Ctrl+Enter</value></data>
+  <data name="ActionHintDelete" xml:space="preserve"><value>Delete</value></data>
+  <data name="ActionHintCtrlF" xml:space="preserve"><value>Ctrl+F</value></data>
+  <data name="ActionHintLeftRight" xml:space="preserve"><value>Left or Right</value></data>
+  <data name="ActionHintShiftLeftRight" xml:space="preserve"><value>Shift+Left or Right (by ten)</value></data>
+  <data name="ActionHintUpDown" xml:space="preserve"><value>Up or Down</value></data>
+  <data name="ActionHintHoldEffect" xml:space="preserve"><value>Hold {0}</value></data>
+  <data name="ActionHintHoldEnterSpace" xml:space="preserve"><value>Hold Enter or Space</value></data>
 </root>

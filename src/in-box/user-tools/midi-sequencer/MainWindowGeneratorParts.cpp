@@ -888,6 +888,18 @@ namespace winrt::midisequencer::implementation
 
         keyboard.PointerReleased(letGo);
         keyboard.PointerCaptureLost(letGo);
+        AttachEditorStatusHints(keyboard, [lit](seq::status::Context const& context)
+        {
+            auto const canvas = context.Element.as<canvasXaml::CanvasControl>();
+            auto const height = static_cast<float>(canvas.ActualHeight()) - BracketRoom;
+            auto const key = seq::PianoKeyAt(TransposeFirstKey, TransposeLastKey, static_cast<float>(canvas.ActualWidth()), height,
+                std::clamp(context.Position.X, 0.0f, static_cast<float>(canvas.ActualWidth())), std::clamp(context.Position.Y - BracketRoom, 0.0f, height));
+            auto const notes = lit();
+            if (key < 0 || notes.empty()) { return seq::status::Hints{}; }
+            auto const [low, high] = std::minmax_element(notes.begin(), notes.end());
+            return key < *low - 1 || key > *high + 1 ? seq::status::Hints{} :
+                seq::status::Hints{ seq::status::Gesture(L"ActionHintDrag", L"ActionHintTranspose") };
+        });
         content.Children().Append(keyboard);
 
         auto const hasNotes = playing && !playing().empty();

@@ -26,6 +26,7 @@
 #include <atomic>
 #include <memory>
 #include <optional>
+#include <utility>
 
 namespace midiapp
 {
@@ -118,6 +119,18 @@ namespace midiapp
         std::wstring Text{};
     };
 
+    struct EventListInputActions
+    {
+        bool Row{};
+        bool Selected{};
+        bool EditCell{};
+        bool EditRow{};
+        bool Jump{};
+        bool Delete{};
+    };
+
+    using EventListActionQuery = std::function<EventListInputActions(winrt::Windows::Foundation::IInspectable const&)>;
+
     struct EventListCallbacks
     {
         // Where playback is now, in ticks. Nothing when nothing is loaded to play.
@@ -147,6 +160,10 @@ namespace midiapp
 
         // After the window has closed.
         std::function<void()> Closed{};
+
+        // Optional observational help. The query accepts the pointer event's original source;
+        // it does not select, edit, or invoke an action. The app owns any event attachments.
+        std::function<void(winrt::Microsoft::UI::Xaml::UIElement const&, EventListActionQuery)> AttachActionHelp{};
     };
 
     struct EventListOptions
@@ -316,6 +333,8 @@ namespace midiapp
         void OnContainerChanging(_In_ winrt::Microsoft::UI::Xaml::Controls::ContainerContentChangingEventArgs const& args) noexcept;
         void CheckCellInView() noexcept;
         bool IsInsideCellEditor(_In_ winrt::Windows::Foundation::IInspectable const& source) const;
+        std::optional<std::pair<size_t, EventListColumn>> CellAt(_In_ winrt::Windows::Foundation::IInspectable const& source) const;
+        EventListInputActions InputActions(_In_ winrt::Windows::Foundation::IInspectable const& source) const noexcept;
         bool StartCellEditAt(_In_ winrt::Windows::Foundation::IInspectable const& source) noexcept;
         bool StartCellEditFromKey() noexcept;
 

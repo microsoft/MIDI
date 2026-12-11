@@ -548,6 +548,12 @@ namespace winrt::midisequencer::implementation
             return std::nullopt;
         };
 
+        AttachEditorStatusHints(preview, [endAt](seq::status::Context const& context)
+        {
+            return endAt(context.Element.as<canvasXaml::CanvasControl>(), context.Position).has_value() ?
+                seq::status::Hints{ seq::status::Gesture(L"ActionHintDrag", L"ActionHintArpLength") } : seq::status::Hints{};
+        });
+
         preview.PointerMoved([layoutFor, drag](foundation::IInspectable const& sender, input::PointerRoutedEventArgs const& args)
         {
             try

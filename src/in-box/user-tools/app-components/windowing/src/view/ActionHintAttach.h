@@ -32,9 +32,25 @@
 
 namespace docking::ui
 {
+    struct ActionHintContext
+    {
+        winrt::Windows::Foundation::Point Position{};
+        winrt::Microsoft::UI::Xaml::UIElement Element{ nullptr };
+        winrt::Microsoft::UI::Xaml::DependencyObject Source{ nullptr };
+        bool Control{};
+        bool Shift{};
+        bool Alt{};
+        bool Focused{};
+        bool FocusWithin{};
+        bool LeftButton{};
+        bool RightButton{};
+    };
+
     class ActionHintAttachment
     {
     public:
+        using ContextProvider = std::function<std::vector<commandkit::ActionHint>(ActionHintContext const&)>;
+
         ActionHintAttachment() noexcept = default;
 
         // Does nothing (Attached is false) if the hints are closed or the element is null.
@@ -42,10 +58,17 @@ namespace docking::ui
             _In_ std::shared_ptr<commandkit::ActionHints> const& hints,
             _In_ winrt::Microsoft::UI::Xaml::UIElement const& element,
             _In_ commandkit::ActionHints::Provider provider);
+        // Observes movement and refreshes after keys/focus change in the element's current window.
+        // Position is relative to the element; modifiers and focus are read when the provider runs.
+        // Observation never handles an event, captures a pointer, or changes focus.
+        ActionHintAttachment(
+            _In_ std::shared_ptr<commandkit::ActionHints> const& hints,
+            _In_ winrt::Microsoft::UI::Xaml::UIElement const& element,
+            _In_ ContextProvider provider);
         ~ActionHintAttachment();
 
-        ActionHintAttachment(ActionHintAttachment&& other) noexcept;
-        ActionHintAttachment& operator=(ActionHintAttachment&& other) noexcept;
+        ActionHintAttachment(_Inout_ ActionHintAttachment&& other) noexcept;
+        ActionHintAttachment& operator=(_Inout_ ActionHintAttachment&& other) noexcept;
         ActionHintAttachment(ActionHintAttachment const&) = delete;
         ActionHintAttachment& operator=(ActionHintAttachment const&) = delete;
 
@@ -53,14 +76,7 @@ namespace docking::ui
         bool Attached() const noexcept;
 
     private:
-        std::weak_ptr<commandkit::ActionHints> m_hints{};
-        int m_token{};
-        winrt::weak_ref<winrt::Microsoft::UI::Xaml::UIElement> m_element{};
-        winrt::Windows::Foundation::IInspectable m_entered{ nullptr };
-        winrt::Windows::Foundation::IInspectable m_exited{ nullptr };
-        winrt::Windows::Foundation::IInspectable m_canceled{ nullptr };
-        winrt::Windows::Foundation::IInspectable m_captureLost{ nullptr };
-        winrt::event_token m_unloaded{};
-        int64_t m_visibility{};
+        struct State;
+        std::shared_ptr<State> m_state{};
     };
 }

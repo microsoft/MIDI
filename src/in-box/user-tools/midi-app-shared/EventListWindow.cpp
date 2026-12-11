@@ -1026,6 +1026,18 @@ namespace midiapp
             m_editStrip.Visibility(m_callbacks.EditFields && m_callbacks.ApplyEdit ? ui::Visibility::Visible : ui::Visibility::Collapsed);
             ShowEditStrip();
             UpdateCount();
+            if (m_callbacks.AttachActionHelp)
+            {
+                try
+                {
+                    m_callbacks.AttachActionHelp(m_list, [weak](wf::IInspectable const& source)
+                    {
+                        if (auto self = weak.lock()) { return self->InputActions(source); }
+                        return EventListInputActions{};
+                    });
+                }
+                catch (...) { LOG_CAUGHT_EXCEPTION(); }
+            }
             return S_OK;
         }
         CATCH_RETURN();

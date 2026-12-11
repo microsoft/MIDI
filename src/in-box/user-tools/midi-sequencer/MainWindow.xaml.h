@@ -319,6 +319,13 @@ namespace winrt::midisequencer::implementation
         void CloseShellCommandUi() noexcept;
         // What the control under the pointer does, in the status bar (MainWindowShellStatusHints.cpp).
         void InitializeStatusHints() noexcept;
+        void AttachStatusHints(_In_ xaml::UIElement const& element, _In_ docking::ui::ActionHintAttachment::ContextProvider provider);
+        void BindNativeStatusHints(_In_ xaml::UIElement const& element);
+        void BindMixerStatusHints(_In_ controls::Slider const& slider, _In_ bool reset);
+        std::vector<commandkit::ActionHint> LaneStatusHints(_In_ bool pinned, _In_ docking::ui::ActionHintContext const& context);
+        std::vector<commandkit::ActionHint> LauncherStatusHints(_In_ bool pinned, _In_ docking::ui::ActionHintContext const& context);
+        std::vector<commandkit::ActionHint> RulerStatusHints(_In_ docking::ui::ActionHintContext const& context);
+        void BindArrangementStatusHints();
         void CloseStatusHints() noexcept;
         // The command palette (MainWindowShellPalette.cpp). It lists and runs commands in the
         // context they were opened from, not the palette's own search box.
@@ -558,6 +565,8 @@ namespace winrt::midisequencer::implementation
         // The arrangement's Win2D canvases. Each is made with all its handlers, so it can be made
         // again when it stops drawing (ThemeCanvas.h).
         enum class ArrangeCanvas { Ruler, PinnedLanes, ScrollLanes, PinnedLauncher, ScrollLauncher };
+        void AttachArrangeStatusHints(_In_ xaml::UIElement const& element, _In_ ArrangeCanvas kind);
+        bool IsSlotLaunchHit(_In_ size_t scene, _In_ foundation::Point position) const noexcept;
         canvasXaml::CanvasControl MakeArrangeCanvas(_In_ ArrangeCanvas kind);
         canvasXaml::CanvasControl& ArrangeCanvasSlot(_In_ ArrangeCanvas kind) noexcept;
         void HookArrangeCanvasKeyboard(_In_ canvasXaml::CanvasControl const& canvas, _In_ bool launcher);
