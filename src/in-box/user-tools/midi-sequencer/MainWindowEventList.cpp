@@ -24,6 +24,7 @@ namespace winrt::midisequencer::implementation
     {
         std::shared_ptr<midiapp::EventListWindow> Window{};
         std::shared_ptr<seq::SequenceEventList> List{};
+        std::vector<docking::ui::ActionHintAttachment> HintAttachments;
 
         // The document version and tracks the list was built from. An edit is only made from a
         // list that matches the document.
@@ -172,6 +173,52 @@ namespace winrt::midisequencer::implementation
             auto const weak = get_weak();
 
             midiapp::EventListCallbacks callbacks{};
+            callbacks.AttachActionHelp = [weak, state = std::weak_ptr{ state }](xaml::UIElement const& element, midiapp::EventListActionQuery query)
+            {
+                auto owner = weak.get();
+                auto target = state.lock();
+                if (owner && target && owner->m_actionHints)
+                {
+                    target->HintAttachments.emplace_back(owner->m_actionHints, element, [weak, state, query = std::move(query)](auto const& context)
+                    {
+                        auto window = weak.get();
+                        auto current = state.lock();
+                        if (!window || !current || window->m_eventList != current || !current->Matches(window->m_document)) { return seq::status::Hints{}; }
+                        auto const actions = query(context.Source);
+                        using seq::status::Gesture;
+                        seq::status::Hints hints;
+                        if (actions.CellEditor)
+                        {
+                            hints.push_back(Gesture(L"ActionHintDrag", L"ActionHintSelectText"));
+                            if (actions.CellEditorFocused)
+                            {
+                                hints.push_back(Gesture(L"ActionHintEnter", L"ActionHintSaveCell"));
+                                hints.push_back(Gesture(L"ActionHintEscape", L"ActionHintCancelCell"));
+                                hints.push_back(Gesture(context.Shift ? L"ActionHintShiftTab" : L"ActionHintTab",
+                                    context.Shift ? L"ActionHintPreviousCell" : L"ActionHintNextCell"));
+                                hints.push_back(Gesture(L"ActionHintUpDown", L"ActionHintAnotherRow"));
+                            }
+                            return hints;
+                        }
+                        if (actions.Row)
+                        {
+                            hints.push_back(Gesture(L"ActionHintClick", L"ActionHintSelectEvent"));
+                            if (actions.EditCell || actions.Jump)
+                            {
+                                hints.push_back(Gesture(L"ActionHintDoubleClick", actions.EditCell ? L"ActionHintEditEventValue" : L"ActionHintJumpEvent"));
+                            }
+                            if (context.FocusWithin && actions.Selected)
+                            {
+                                if (actions.EditRow) { hints.push_back(Gesture(L"ActionHintEnterF2", L"ActionHintEditEventValue")); }
+                                if (actions.Jump) { hints.push_back(Gesture(actions.EditRow ? L"ActionHintCtrlEnter" : L"ActionHintEnter", L"ActionHintJumpEvent")); }
+                                if (actions.Delete) { hints.push_back(Gesture(L"ActionHintDelete", L"ActionHintDeleteEvents")); }
+                            }
+                        }
+                        if (context.FocusWithin) { hints.push_back(Gesture(L"ActionHintCtrlF", L"ActionHintFindEvents")); }
+                        return hints;
+                    });
+                }
+            };
 
             callbacks.CurrentTick = [weak]() -> std::optional<int64_t>
             {
@@ -481,6 +528,11 @@ namespace winrt::midisequencer::implementation
                 throw winrt::hresult_error(E_FAIL);
             }
 
+            if (m_actionHints)
+            {
+                state->HintAttachments.emplace_back(m_actionHints, state->Window->Content(),
+                    [](seq::status::Context const& context) { return seq::status::Native(context).value_or(seq::status::Hints{}); });
+            }
             RefreshEventList();
         }
         catch (...)

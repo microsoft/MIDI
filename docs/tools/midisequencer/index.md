@@ -24,7 +24,7 @@ It doesn't record or play audio. To play sounds, it uses a synth or a device: th
 
 The picture shows an earlier layout, with a **File** button on the transport. That button is gone. Everything it held is in the menus at the top of the main window. **Undo** and **Redo** have moved up there too, and the clock button next to the tempo is gone.
 
-1. **The menus at the top.** Use **File** to open, save, import or export a sequence. **Edit** has Undo, Redo, Paste special and Settings. **Sequence** has Key and chords, Remote control and the transport commands. **Studio** has device and clock settings. **View** shows or hides the arrangement, MIDI Mixer, event list and stage view. **Help** opens this guide.
+1. **The menus at the top.** Use **File** to open, save, import or export a sequence. **Edit** has Undo, Redo, Paste special and Settings. **Sequence** has Key and chords, Remote control and the transport commands. **Studio** has device and clock settings. **View** shows or hides the arrangement, MIDI Mixer, event list and stage view, and opens the **Command palette**. **Help** opens this guide.
 2. **The transport buttons** go to the start, go back a bar, play, stop, go forward a bar, go to the end, record, record a performance, loop and play the metronome. The tip of each button that has a key shows it, and follows any change you make in the keyboard shortcuts. The Record performance, Metronome and Speed buttons don't show one. Space plays and stops. The **Speed** button next to **Tap** plays the whole song faster or slower. To set where the loop goes, drag along the ruler above the timeline.
 3. **The position and tempo display** shows where the playhead is, in bars and in time, and the tempo and meter. Select the position to type where the playhead goes, or press Ctrl+G. Select the tempo to change it. **Tap** beside it sets the tempo by tapping: select it, or press T, on each beat, at least four times. It shows the tempo as you tap, and two seconds after your last tap it sets the tempo at the playhead. To follow another device's clock or send MIDI Time Code, use **Studio** &rsaquo; **Clock and sync…**.
 4. **Launch** sets when a clip you launch starts playing, such as at the next bar. **Snap** sets the grid that clips, notes, chords and keys snap to. It goes from 1/64 to 4 bars, with triplets too. To place a clip, a chord or a key off the grid, hold Alt while you drag it. **Capture** makes a clip from what you just played on the armed tracks, even if you weren't recording. **Panic**, in red, stops playback and every note on every device. It's a one-time action, not a mute switch.
@@ -33,7 +33,7 @@ The picture shows an earlier layout, with a **File** button on the transport. Th
 7. **The clip launcher** plays clips live. Each column is a scene. Select the triangle at a clip's top left to start it on its track, or a scene at the top to start every clip in its column at once. When there are more scenes than fit, scroll over the scene names, or hold Shift and scroll over the clips, to see the rest.
 8. **The timeline** is the song from start to end. Each block is a clip. A clip can loop, and one clip can be placed in many spots, so a change to it changes every copy.
 9. **Clip editors** open in tabs. A notes clip has a piano roll, a pattern has a grid of steps, and a generator has its own settings. Opening another clip doesn't close the one you're editing.
-10. **The status bar** shows whether the MIDI service is running, which clock the sequence follows, and how many devices it plays to. Select the number of devices to open **Studio setup**.
+10. **The status bar** shows whether the MIDI service is running, which clock the sequence follows, and how many devices it plays to. Select the number of devices to open **Studio setup**. When you point at a transport or toolbar button with the mouse or a pen, the middle of the status bar says what it does and which keys do the same, such as **Click or Space: Play or stop**. The keys are the ones you set in **Settings > Keyboard shortcuts**, and a button that can't do anything right now shows nothing.
 
 ### Make your first sequence
 
@@ -103,6 +103,10 @@ The toolbar starts above **Arrangement**, with the clip editors below it. Each c
 - **Move it with the keyboard.** With the pane in focus, press Alt+Minus to open its menu. Select **Move with the keyboard**. Tab picks the next place, the arrow keys pick a side, and Space picks **As a tab**. Press Enter to move it or Esc to cancel.
 - **Show or hide a pane.** The **View** menu lists **Arrangement**, **MIDI Mixer**, **Event list** and **Stage view**, with a check beside each one that's open. Select one to open it or close it. The toolbar and **Arrangement** can't be closed, so selecting **Arrangement** brings it forward instead. If you close a floating window that holds either of them, they come back in the main window.
 - **Start over.** Select **View**, then **Layouts**, then **Reset to default layout**. To use a saved layout instead, select its name under **Load layout**.
+
+### Command palette
+
+The command palette finds any command by name, so you don't have to know which menu it's in. Select **View**, then **Command palette**. Type part of a name, such as *score* or *save*, then press Enter or select the command. Up and Down move through the list, and Esc closes it. Each command shows its full name, where it lives, and its keys. A dimmed command can't run right now: select it to find out why. The command runs in the pane you opened the palette from, so Copy copies what you had selected there, not the palette's text. The palette has no key of its own yet. You can give it one in **Settings > Keyboard shortcuts**.
 
 The sequencer remembers where you put your panes. It saves places for clip editors, not the clips themselves. To change how much room each part of the arrangement gets:
 
@@ -515,8 +519,9 @@ Not sure which notes fit the song? **Keep played notes in**, in a track's **Trac
 - **Notes land on the beat.** The sequencer sends notes early to a device with an offset in MIDI Settings, or to a track with a **Playback Offset**. The file keeps each note where it belongs in the music, not when it was sent.
 - **Nothing lost to a crash.** While it records, the sequencer writes what it has to a working file about once a second. If the app or the PC stops, the next time the sequencer starts it asks whether to **Finish** the recording, which saves it as a MIDI file, or **Discard** it. **Later** asks again next time.
 
-To choose where the files go and what kind of file they are, select **Sequence**, then **Performance recording settings…**:
+To choose where the files go and what kind of file they are, use the **Performance recording** page in Settings, under **Files and saving** &rsaquo; **Performance recording**. **Performance recording settings…** on the **Sequence** menu opens Settings at that page, or brings it forward if it's already open. Each change is saved right away, and **Undo** takes it back. A recording that's already going keeps the kind of file it started with, and saves to the folder chosen when it stops.
 
+- **Where recordings go** shows the folder. **Change…** picks another one. **Use the usual folder** goes back to **Documents\Windows MIDI Sequencer\Performances**. If the folder you chose isn't there when a recording is saved, such as a drive that's been unplugged, the recording goes to the usual folder instead.
 - **Standard MIDI File** (the usual choice) opens in almost any music app. Each track gets its own track in the file, named after it, with the device it played to. MIDI 2.0 messages are turned into MIDI 1.0, the same way the sequencer does for a MIDI 1.0 device. Per-note controllers and per-note pitch bend have no MIDI 1.0 version, so they're left out.
 - **MIDI 2.0 clip file** keeps groups, MIDI 2.0 velocity and controllers, and per-note expression. Every track goes into one clip, so track names and devices aren't kept, and neither is the key.
 
@@ -597,7 +602,7 @@ A sequence can have a **Key and chords** row, for writing down the song's key an
 - **Under each chord's name** is its place in the key, as a Roman numeral, like ii7 or V7, when there's room. A chord with notes from outside the key has a star and a warm outline. That isn't a mistake, just something worth seeing. To hide the numerals, turn off **Roman numerals** in the **View** menu or the row's right-click menu.
 - **Note names**, under **Editing and display** in Settings, picks how note, chord and key names are written everywhere in the sequencer. **Follow the key**, the starting choice, writes them the way the key does, so it's F♯ in D major and G♭ in D♭ major. **Sharps (C♯)** and **Flats (D♭)** always use that one.
 - **Custom**, the fourth choice under **Note names**, lets you pick sharp or flat for each of the five black keys. A row of five boxes shows up under it, one for C♯ or D♭, D♯ or E♭, F♯ or G♭, G♯ or A♭, and A♯ or B♭. The first time you pick Custom, it uses the most common names: C♯, E♭, F♯, A♭ and B♭. **Common** puts those back at any time. Custom changes how notes and chords are named. Key names still follow the key, so D♭ major is still called D♭ major and matches its key signature.
-- **To hide the row**, right-click it and select **Hide**. The keys and chords stay in the sequence, and come back when you show the row again.
+- **To hide the row**, select **Sequence**, then **Key and chords** again, so it's no longer checked, or right-click the row and select **Hide**. The keys and chords stay in the sequence, and come back when you show the row again.
 
 <!-- screenshot needed: the Note names setting with Custom chosen, showing the five black key boxes and the Common button -->
 
@@ -678,7 +683,7 @@ Exporting a Standard MIDI File writes each key on the row as a key signature. Th
 
 ## The clip launcher
 
-The launcher plays clips without following the timeline. Select **Launcher** to show it. Select the triangle at a clip's top left to play it on its track, and select it again to stop it. Select the rest of the clip to open it in the editor; it keeps playing, or not, as it was. Double-click an empty slot to make a clip there. A track playing a launched clip shows **Playing a launched clip** across its timeline. That stays after you stop, so the next Play carries on with what each track was playing. Select **Back to timeline** to go back to the timeline, whether or not the sequence is playing. **Launch** sets when a launched clip starts: now, or at the next sixteenth note, beat, bar, or more.
+The launcher plays clips without following the timeline. Select **Launcher** above the track list, or select **View**, then **Launcher**, to show it or hide it. Both show a check while it's showing. Select the triangle at a clip's top left to play it on its track, and select it again to stop it. Select the rest of the clip to open it in the editor; it keeps playing, or not, as it was. Double-click an empty slot to make a clip there. A track playing a launched clip shows **Playing a launched clip** across its timeline. That stays after you stop, so the next Play carries on with what each track was playing. Select **Back to timeline** to go back to the timeline, whether or not the sequence is playing. **Launch** sets when a launched clip starts: now, or at the next sixteenth note, beat, bar, or more.
 
 ### Let a scene start the next one
 

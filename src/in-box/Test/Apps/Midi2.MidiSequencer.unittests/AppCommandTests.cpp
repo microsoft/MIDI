@@ -14,13 +14,16 @@
 #include "PlacementIdentity.h"
 #include "ResourceCopyPath.h"
 #include "SequenceEdits.h"
+#include "Strings.h"
 
 #include <algorithm>
 #include <array>
+#include <filesystem>
 #include <optional>
 #include <set>
 #include <stdexcept>
 #include <string>
+#include <tuple>
 
 using namespace WEX::Common;
 using namespace WEX::Logging;
@@ -860,12 +863,16 @@ void AppCommandTests::MenuDialogsKeepTheirScopeAndShellRoute()
         CommandScope Scope;
         bool EditsSong;
         wchar_t const* Group;
+        ShellCommandHandler Handler{ ShellCommandHandler::Dialog };
     };
 
+    // Performance recording settings is a Settings page now, not a dialog box, but its menu item
+    // keeps the same place and needs no song.
     for (auto const& expected : {
         Expected{ L"stage.editSetlist", ApplicationCommand::ShowSetlist, CommandScope::Window, false, L"CommandGroupFile" },
         Expected{ L"lyrics.editLyrics", ApplicationCommand::ShowLyrics, CommandScope::Document, true, L"CommandGroupSequence" },
-        Expected{ L"perform.performanceSettings", ApplicationCommand::ShowPerformanceSettings, CommandScope::Window, false, L"CommandGroupSequence" },
+        Expected{ L"perform.performanceSettings", ApplicationCommand::ShowPerformanceSettings, CommandScope::Window, false, L"CommandGroupSequence",
+            ShellCommandHandler::SettingsTab },
         Expected{ L"studio.setTransposeSource", ApplicationCommand::ShowTransposeSource, CommandScope::Window, false, L"CommandGroupStudio" } })
     {
         auto const& info = Command(expected.Id);
@@ -874,14 +881,14 @@ void AppCommandTests::MenuDialogsKeepTheirScopeAndShellRoute()
         VERIFY_ARE_EQUAL(expected.EditsSong, info.EditsSong);
         VERIFY_ARE_EQUAL(expected.EditsSong, info.WaitsForGesture);
         VERIFY_IS_FALSE(info.ReplacesSong);
-        VERIFY_IS_TRUE(info.HasDialog);
+        VERIFY_ARE_EQUAL(expected.Handler == ShellCommandHandler::Dialog, info.HasDialog);
         VERIFY_IS_TRUE(info.GroupKey == expected.Group);
         VERIFY_IS_FALSE(info.NameKey.empty());
 
         // None of these had a shortcut before, and none gets one.
         VERIFY_IS_TRUE(info.DefaultKey == commandkit::KeyChord{});
         VERIFY_IS_TRUE(info.AlternateDefaultKey == commandkit::KeyChord{});
-        VERIFY_IS_TRUE(ShellHandlerFor(info.Operation) == ShellCommandHandler::Dialog);
+        VERIFY_IS_TRUE(ShellHandlerFor(info.Operation) == expected.Handler);
         VERIFY_IS_TRUE(UsesShellCommand(info.Operation, WithSong()));
     }
 
@@ -994,6 +1001,261 @@ void AppCommandTests::AskAnAiAssistantIsRefusedWhileItsSettingIsOff()
     VERIFY_IS_TRUE(shell.back().Operation == ApplicationCommand::AskAssistant);
     VERIFY_ARE_EQUAL(song.Document, shell.back().Context.Document);
     VERIFY_IS_TRUE(host.Requests.empty());
+}
+
+void AppCommandTests::FullNamesStandOnTheirOwnAndCaptionsStayShort()
+{
+    // Keyboard shortcut settings once listed Import and Export DAWproject both as "DAWproject...".
+    // Every registered command's full name is in the app's strings and no two are the same.
+    auto const strings = commandkit::strings::ReswFolderLookup(std::filesystem::path{ __FILE__ }.parent_path()
+        .parent_path().parent_path().parent_path() / L"user-tools" / L"midi-sequencer" / L"Strings" / L"en-US");
+    std::set<std::wstring> names{};
+    for (auto const& info : MappedCommands())
+    {
+        if (info.Operation == ApplicationCommand::None) { continue; }
+        auto const key = FullNameKeyOf(info);
+        VERIFY_IS_FALSE(key.empty());
+        VERIFY_IS_TRUE(key.find(L'.') == std::wstring_view::npos);
+        VERIFY_IS_TRUE(info.FullNameKey.find(L'.') == std::wstring_view::npos);
+        auto const name = strings(L"Resources", key);
+        VERIFY_IS_TRUE(name.has_value(), std::wstring{ key }.c_str());
+        if (name) { VERIFY_IS_TRUE(names.insert(*name).second, name->c_str()); }
+    }
+
+    // The registry, which Settings and the command palette list, has the full name. The menus keep
+    // the short caption their submenu explains.
+    CommandHost host{};
+    commandkit::CommandRegistry registry{};
+    AppCommandBindings bindings{ registry, host.Callbacks() };
+    VERIFY_IS_TRUE(bindings.Register().IsDone());
+    for (auto const& [id, full, caption] : {
+        std::tuple{ L"file.importDawProject", L"CommandFullNameImportDawProject", L"CommandNameImportDawProject" },
+        std::tuple{ L"file.exportDawProject", L"CommandFullNameExportDawProject", L"CommandNameExportDawProject" },
+        std::tuple{ L"file.importMusicXml", L"CommandFullNameImportMusicXml", L"CommandNameImportMusicXml" },
+        std::tuple{ L"file.exportMusicXml", L"CommandFullNameExportMusicXml", L"CommandNameExportMusicXml" },
+        std::tuple{ L"edit.undo", L"CommandNameUndo", L"CommandNameUndo" } })
+    {
+        auto const registered = registry.Find(id);
+        VERIFY_IS_NOT_NULL(registered);
+        if (registered) { VERIFY_ARE_EQUAL(std::wstring{ full }, registered->name); }
+        VERIFY_ARE_EQUAL(std::wstring{ caption }, bindings.Name(id, host.Current));
+    }
+}
+
+void AppCommandTests::KeyAndChordsShowsAndHidesTheRow()
+{
+    // Sequence > Key and chords, the lane menu's Show Key and chords and the row's own Hide are one
+    // command. On picks a side; with no On it turns the row the other way. Hiding only sets the
+    // row's Hidden flag, in one undo step, so its keys and chords come back with it.
+    auto const& info = Command(L"harmony.keyAndChords");
+    VERIFY_IS_TRUE(info.Operation == ApplicationCommand::SetKeyAndChordsShown);
+    VERIFY_IS_TRUE(info.Scope == CommandScope::Document);
+    VERIFY_IS_TRUE(info.EditsSong);
+    VERIFY_IS_TRUE(info.AcceptsOn);
+    VERIFY_IS_FALSE(info.HasDialog);
+    VERIFY_IS_FALSE(UsesShellCommand(info.Operation, WithSong()));
+
+    CommandHost host{};
+    commandkit::CommandRegistry registry{};
+    AppCommandBindings bindings{ registry, host.Callbacks() };
+    VERIFY_IS_TRUE(bindings.Register().IsDone());
+
+    for (auto const on : { std::optional<bool>{}, std::optional<bool>{ true }, std::optional<bool>{ false } })
+    {
+        commandkit::RunOptions options{};
+        options.source = commandkit::Source::Menu;
+        if (on) { options.args.emplace_back(L"on", commandkit::Value{ *on }); }
+        auto const run = registry.Start(L"harmony.keyAndChords", std::move(options));
+        VERIFY_IS_NOT_NULL(run.get());
+        VERIFY_ARE_EQUAL(static_cast<int>(commandkit::RunState::Done), static_cast<int>(run->State()));
+        VERIFY_IS_TRUE(host.Requests.back().Operation == ApplicationCommand::SetKeyAndChordsShown);
+        VERIFY_IS_TRUE(host.Requests.back().Arguments.On == on);
+    }
+    VERIFY_ARE_EQUAL(size_t{ 3 }, host.Requests.size());
+}
+
+void AppCommandTests::LauncherIsOneStateForMenuButtonAndKey()
+{
+    // View > Launcher, the arrangement's Launcher button and a shortcut run one command on this
+    // window's launcher. It isn't a song edit, and it waits while a drag is going.
+    auto const& info = Command(L"arrange.launcher");
+    VERIFY_IS_TRUE(info.Operation == ApplicationCommand::SetLauncherShown);
+    VERIFY_IS_TRUE(info.Scope == CommandScope::Window);
+    VERIFY_IS_FALSE(info.EditsSong);
+    VERIFY_IS_TRUE(info.WaitsForGesture);
+    VERIFY_IS_TRUE(info.AcceptsOn);
+    VERIFY_IS_FALSE(info.HasDialog);
+    VERIFY_IS_TRUE(info.GroupKey == std::wstring_view{ L"CommandGroupView" });
+    VERIFY_IS_TRUE(info.DefaultKey == commandkit::KeyChord{});
+    VERIFY_IS_FALSE(UsesShellCommand(info.Operation, WithSong()));
+    VERIFY_IS_FALSE(IsSettingsCommand(info.Operation));
+
+    auto dragging = WithSong();
+    dragging.GestureActive = true;
+    VERIFY_ARE_EQUAL(std::wstring{ GestureMessageKey }, CanRun(info, dragging).ReasonKey);
+
+    CommandHost host{};
+    commandkit::CommandRegistry registry{};
+    AppCommandBindings bindings{ registry, host.Callbacks() };
+    VERIFY_IS_TRUE(bindings.Register().IsDone());
+    for (auto const on : { std::optional<bool>{ false }, std::optional<bool>{ true }, std::optional<bool>{} })
+    {
+        auto const invocation = bindings.Invoke(L"arrange.launcher", commandkit::Source::Button, ApplicationCommandArguments{ .On = on });
+        VERIFY_IS_TRUE(invocation->Result.has_value() && invocation->Result->IsDone());
+        VERIFY_IS_TRUE(host.Requests.back().Operation == ApplicationCommand::SetLauncherShown);
+        VERIFY_IS_TRUE(host.Requests.back().Arguments.On == on);
+    }
+
+    // Refused during a drag, so the button can go back to the state the launcher still has.
+    host.Current.GestureActive = true;
+    auto const refused = bindings.Invoke(L"arrange.launcher", commandkit::Source::Button, ApplicationCommandArguments{ .On = true });
+    VERIFY_IS_TRUE(refused->Result.has_value() && refused->Result->Status == CommandStatus::NotAvailable);
+    VERIFY_ARE_EQUAL(size_t{ 3 }, host.Requests.size());
+}
+
+void AppCommandTests::CommandPaletteRunsWhereItWasOpened()
+{
+    // View > Command palette… has no key until one is chosen. It asks the person, so a script
+    // can't open it.
+    auto const& info = Command(L"app.commandPalette");
+    VERIFY_IS_TRUE(info.Operation == ApplicationCommand::ShowCommandPalette);
+    VERIFY_IS_TRUE(info.Scope == CommandScope::Window);
+    VERIFY_IS_FALSE(info.EditsSong);
+    VERIFY_IS_FALSE(info.ReplacesSong);
+    VERIFY_IS_TRUE(info.HasDialog);
+    VERIFY_IS_TRUE(info.GroupKey == std::wstring_view{ L"CommandGroupView" });
+    VERIFY_IS_TRUE(info.DefaultKey == commandkit::KeyChord{});
+    VERIFY_IS_TRUE(info.AlternateDefaultKey == commandkit::KeyChord{});
+    VERIFY_IS_FALSE(UsesShellCommand(info.Operation, WithSong()));
+
+    CommandHost host{};
+    commandkit::CommandRegistry registry{};
+    AppCommandBindings bindings{ registry, host.Callbacks() };
+    VERIFY_IS_TRUE(bindings.Register().IsDone());
+    auto const registered = registry.Find(L"app.commandPalette");
+    VERIFY_IS_NOT_NULL(registered);
+    VERIFY_IS_TRUE(registered->hasDialog);
+    VERIFY_IS_TRUE(registered->defaults.empty());
+
+    // While it's open, focus is in its search box. The palette was opened from somewhere else,
+    // and that's the context it gets, as a menu item does.
+    host.Current.Focus = FocusedPart::Text;
+    auto opened = WithSong();
+    opened.Focus = FocusedPart::Other;
+    auto const invocation = bindings.InvokeInContext(L"app.commandPalette", commandkit::Source::Menu, opened);
+    VERIFY_IS_TRUE(invocation->Result.has_value() && invocation->Result->IsDone());
+    VERIFY_IS_TRUE(host.Requests.back().Operation == ApplicationCommand::ShowCommandPalette);
+    VERIFY_IS_TRUE(host.Requests.back().Context.Focus == FocusedPart::Other);
+}
+
+void AppCommandTests::RequestsStayInsideTheWindow()
+{
+    // Nothing listens for requests yet. This is the policy whatever adds a way in will use.
+    auto const refusal = [](wchar_t const* id, RequestLevel level) { return std::wstring{ RequestRefusalKey(Command(id), level) }; };
+    VERIFY_ARE_EQUAL(std::wstring(L"CommandRequestListOnly"), refusal(L"transport.playStop", RequestLevel::List));
+    VERIFY_ARE_EQUAL(std::wstring{}, refusal(L"transport.playStop", RequestLevel::Play));
+    VERIFY_ARE_EQUAL(std::wstring(L"CommandRequestEdits"), refusal(L"edit.undo", RequestLevel::Play));
+    VERIFY_ARE_EQUAL(std::wstring{}, refusal(L"edit.undo", RequestLevel::Edit));
+
+    // Files, the clipboard, the web browser and settings are out of reach at every level.
+    for (auto const id : { L"file.new", L"file.save", L"edit.copy", L"edit.paste", L"settings.set", L"record.recordPerformance", L"app.onlineHelp" })
+    {
+        VERIFY_ARE_EQUAL(std::wstring(L"CommandRequestNever"), refusal(id, RequestLevel::Edit));
+    }
+    for (auto const& info : MappedCommands())
+    {
+        if (info.HasDialog || info.ReplacesSong)
+        {
+            VERIFY_ARE_EQUAL(std::wstring(L"CommandRequestNever"), std::wstring{ RequestRefusalKey(info, RequestLevel::Edit) });
+        }
+    }
+
+    CommandHost host{};
+    commandkit::CommandRegistry registry{};
+    AppCommandBindings bindings{ registry, host.Callbacks() };
+    VERIFY_IS_TRUE(bindings.Register().IsDone());
+    std::wstring open{ L"song:1" };
+    auto const policy = MakeRequestPolicy(RequestLevel::Play, [&open]() { return open; }, [](std::wstring_view key) { return std::wstring{ key }; });
+
+    // A pane command from outside this catalog is refused too.
+    commandkit::CommandInfo pane{};
+    pane.id = L"window.nextPane";
+    VERIFY_ARE_EQUAL(std::wstring(L"CommandRequestNever"), policy.allow(pane));
+    VERIFY_ARE_EQUAL(std::wstring(L"CommandRequestTarget"), policy.checkTarget(L""));
+
+    auto const catalog = commandkit::CatalogToJson(registry, policy, L"song:1");
+    VERIFY_IS_TRUE(catalog.find(L"\"transport.playStop\"") != std::wstring::npos);
+    VERIFY_IS_TRUE(catalog.find(L"\"arrange.launcher\"") != std::wstring::npos);
+    VERIFY_IS_TRUE(catalog.find(L"\"edit.undo\"") == std::wstring::npos);
+    VERIFY_IS_TRUE(catalog.find(L"\"file.open\"") == std::wstring::npos);
+    VERIFY_IS_TRUE(catalog.find(L"\"edit.copy\"") == std::wstring::npos);
+
+    // Each argument is published as the kind Run reads: on is yes or no, and a layout's Name is text.
+    auto const catalogLine = [&catalog](std::wstring const& id)
+    {
+        auto const at = catalog.find(L"{\"id\": \"" + id + L"\"");
+        VERIFY_ARE_NOT_EQUAL(std::wstring::npos, at);
+        return catalog.substr(at, catalog.find(L'\n', at) - at);
+    };
+    VERIFY_IS_TRUE(catalogLine(L"arrange.launcher").find(L"\"on\": {\"type\": \"boolean\"}") != std::wstring::npos);
+    VERIFY_IS_TRUE(catalogLine(L"transport.playStop").find(L"\"on\": {\"type\": \"boolean\"}") != std::wstring::npos);
+    VERIFY_IS_TRUE(catalogLine(L"layout.load").find(L"\"Name\": {\"type\": \"string\"}") != std::wstring::npos);
+    VERIFY_IS_TRUE(catalog.find(L"\"on\": {}") == std::wstring::npos);
+
+    auto const start = [&](std::wstring_view json)
+    {
+        commandkit::Request request{};
+        commandkit::RequestError error{};
+        VERIFY_IS_TRUE(commandkit::ParseRequest(json, {}, request, error));
+        return commandkit::RequestRun::Start(registry, std::move(request), policy, commandkit::Source::Api);
+    };
+
+    auto const before = host.Requests.size();
+    auto run = start(LR"({"format": 1, "target": "song:1", "steps": [
+        {"command": "transport.playStop", "args": {"on": true}}, {"command": "arrange.launcher", "args": {"on": false}}]})");
+    VERIFY_IS_TRUE(run->State() == commandkit::RequestState::Done);
+    VERIFY_ARE_EQUAL(before + 2, host.Requests.size());
+    VERIFY_IS_TRUE(host.Requests[before].Operation == ApplicationCommand::PlayStop);
+    VERIFY_IS_TRUE(host.Requests[before].Arguments.On == std::optional<bool>{ true });
+    VERIFY_IS_TRUE(host.Requests[before + 1].Operation == ApplicationCommand::SetLauncherShown);
+    VERIFY_IS_TRUE(host.Requests[before + 1].Arguments.On == std::optional<bool>{ false });
+
+    // An edit at this level, or a request for another song, runs nothing, not even its first step.
+    run = start(LR"({"format": 1, "target": "song:1", "steps": [{"command": "transport.stop"}, {"command": "edit.undo"}]})");
+    VERIFY_IS_TRUE(run->Error().code == commandkit::RequestErrorCode::NotAllowed);
+    VERIFY_ARE_EQUAL(std::wstring(L"CommandRequestEdits"), run->Error().message);
+    run = start(LR"({"format": 1, "target": "song:2", "steps": [{"command": "transport.stop"}]})");
+    VERIFY_IS_TRUE(run->Error().code == commandkit::RequestErrorCode::WrongTarget);
+    VERIFY_ARE_EQUAL(before + 2, host.Requests.size());
+
+    // on takes true or false, as a menu gives it. 1 and "yes" are refused before anything runs.
+    run = start(LR"({"format": 1, "target": "song:1", "steps": [{"command": "transport.stop"}, {"command": "arrange.launcher", "args": {"on": 1}}]})");
+    VERIFY_IS_TRUE(run->Error().code == commandkit::RequestErrorCode::BadArgument);
+    run = start(LR"({"format": 1, "target": "song:1", "steps": [{"command": "transport.stop"}, {"command": "arrange.launcher", "args": {"on": "yes"}}]})");
+    VERIFY_IS_TRUE(run->Error().code == commandkit::RequestErrorCode::BadArgument);
+    VERIFY_ARE_EQUAL(before + 2, host.Requests.size());
+
+    // Another song is opened while the first step waits, so the second step doesn't run.
+    CommandCompletion finish{};
+    host.Handler = [&finish](ApplicationCommandRequest, CommandCompletion complete) { finish = std::move(complete); };
+    run = start(LR"({"format": 1, "target": "song:1", "steps": [
+        {"command": "transport.playStop", "args": {"on": true}}, {"command": "arrange.launcher", "args": {"on": true}}]})");
+    VERIFY_IS_TRUE(run->State() == commandkit::RequestState::Running);
+    VERIFY_ARE_EQUAL(before + 3, host.Requests.size());
+    open = L"song:2";
+    finish(CommandDone());
+    host.Handler = {};
+    VERIFY_IS_TRUE(run->State() == commandkit::RequestState::Failed);
+    VERIFY_IS_TRUE(run->Error().code == commandkit::RequestErrorCode::WrongTarget);
+    VERIFY_ARE_EQUAL(size_t{ 1 }, run->Error().step.value_or(99));
+    VERIFY_ARE_EQUAL(size_t{ 1 }, run->Steps().size());
+    VERIFY_IS_TRUE(run->Steps()[0].state == commandkit::RunState::Done);
+    VERIFY_ARE_EQUAL(before + 3, host.Requests.size());
+
+    // A request for the song that's open now runs.
+    run = start(LR"({"format": 1, "target": "song:2", "steps": [{"command": "transport.stop"}]})");
+    VERIFY_IS_TRUE(run->State() == commandkit::RequestState::Done);
+    VERIFY_ARE_EQUAL(before + 4, host.Requests.size());
 }
 
 void AppCommandTests::AboutKeepsItsCapturedHost()

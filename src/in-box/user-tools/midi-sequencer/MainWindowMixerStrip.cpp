@@ -797,6 +797,7 @@ namespace winrt::midisequencer::implementation
             knob.HorizontalAlignment(xaml::HorizontalAlignment::Center);
             nameControl(knob, slot);
             AttachMoves(knob, []() { return KnobDragPixels; }, slot.Standard);
+            BindMixerStatusHints(knob, true);
             sendWhenMoved(knob, slot.Controller, [parts](double position) { DrawKnob(*parts, position); });
             DrawKnob(*parts, slot.Standard);
 
@@ -856,6 +857,7 @@ namespace winrt::midisequencer::implementation
         auto panKnob = MakeKnob(m_mixerSliderTemplate, look, m_palette.Accent, PanKnobSize, true, panParts);
         nameControl(panKnob, Pan);
         AttachMoves(panKnob, []() { return KnobDragPixels; }, Pan.Standard);
+        BindMixerStatusHints(panKnob, true);
 
         sendWhenMoved(panKnob, Pan.Controller, [panParts, weakText = winrt::make_weak(panValue), weakKnob = winrt::make_weak(panKnob)](double position)
         {
@@ -921,6 +923,7 @@ namespace winrt::midisequencer::implementation
         auto fader = MakeFader(m_mixerSliderTemplate, look, faderParts);
         nameControl(fader, Volume);
         AttachMoves(fader, [faderParts]() { return faderParts->Height - CapHeight - 2.0; }, Volume.Standard);
+        BindMixerStatusHints(fader, true);
         area.Children().Append(fader);
 
         // How hard the track's notes play, segment by segment from the bottom. The clear padding
@@ -1403,6 +1406,7 @@ namespace winrt::midisequencer::implementation
             std::shared_ptr<FaderParts> parts{};
             DressFader(slider, look, groove, parts);
             AttachMoves(slider, [parts]() { return parts->Height - CapHeight - 2.0; }, std::nullopt);
+            BindMixerStatusHints(slider, true);
             area.Children().Append(slider);
 
             slider.ValueChanged([parts, maximum](auto&&, primitives::RangeBaseValueChangedEventArgs const& args)

@@ -379,8 +379,15 @@ namespace winrt::midisequencer::implementation
             case seq::ApplicationCommand::ExportLyrics:
                 RunFileCommand(std::move(request), complete);
                 return;
-            case seq::ApplicationCommand::ShowKeyAndChords:
-                complete(ShowHarmonyRow());
+            case seq::ApplicationCommand::SetKeyAndChordsShown:
+                // Like the row's own Hide: the row's keys and chords stay in the song while it's hidden.
+                complete(request.Arguments.On.value_or(!KeyAndChordsShown()) ? ShowHarmonyRow() : HideHarmonyRow());
+                return;
+            case seq::ApplicationCommand::SetLauncherShown:
+                complete(SetLauncherVisible(request.Arguments.On.value_or(!LauncherShown())));
+                return;
+            case seq::ApplicationCommand::ShowCommandPalette:
+                complete(ShowCommandPalette(request.Context));
                 return;
             case seq::ApplicationCommand::RecordPerformance:
                 complete(SetRecordPerformance(request.Arguments.On.value_or(!m_performanceOn)));

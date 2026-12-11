@@ -108,6 +108,8 @@ namespace winrt::midisequencer::implementation
                         if (id == L"record.recordPerformance") { toggle.IsChecked(window->m_performanceOn); }
                         else if (id == L"app.alwaysOnTop") { toggle.IsChecked(seq::AppSettings::Current().AlwaysOnTop()); }
                         else if (id == L"harmony.romanNumerals") { toggle.IsChecked(seq::AppSettings::Current().ShowRomanNumerals()); }
+                        else if (id == L"harmony.keyAndChords") { toggle.IsChecked(window->KeyAndChordsShown()); }
+                        else if (id == L"arrange.launcher") { toggle.IsChecked(window->LauncherShown()); }
                     }
                     else
                     {
@@ -185,7 +187,9 @@ namespace winrt::midisequencer::implementation
             auto const text = ::midisequencer::resources::GetString(info->NameKey);
             if (info->Operation == seq::ApplicationCommand::RecordPerformance ||
                 info->Operation == seq::ApplicationCommand::SetAlwaysOnTop ||
-                info->Operation == seq::ApplicationCommand::SetRomanNumerals)
+                info->Operation == seq::ApplicationCommand::SetRomanNumerals ||
+                info->Operation == seq::ApplicationCommand::SetKeyAndChordsShown ||
+                info->Operation == seq::ApplicationCommand::SetLauncherShown)
             {
                 controls::ToggleMenuFlyoutItem toggle{};
                 toggle.Text(text);
@@ -315,7 +319,10 @@ namespace winrt::midisequencer::implementation
         auto const studio = addMenu(L"CommandGroupStudio", L"menu.studio@menu.main", L"ShellStudioAccessKey");
         addItems(studio.Items(), { L"studio.setup", L"studio.setTransposeSource", L"clock.clock" });
         auto const view = addMenu(L"CommandGroupView", L"menu.view@menu.main", L"ShellViewAccessKey");
+        addItems(view.Items(), { L"app.commandPalette", L"" });
         view.Items().Append(makePaneItem(L"pane.arrangement", {}, L"ShellArrangementTitle"));
+        // Part of the arrangement, checked with the same state as its toolbar button.
+        view.Items().Append(makeItem(L"arrange.launcher"));
         view.Items().Append(makePaneItem(L"pane.mixer", {}, L"ShellMixerTitle"));
         view.Items().Append(makePaneItem(L"pane.eventList", L"eventlist.eventList", L"EventListTitle"));
         view.Items().Append(makePaneItem(L"pane.stage", L"stage.stageView", L"StageViewName"));

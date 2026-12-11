@@ -139,15 +139,16 @@ namespace winrt::midisequencer::implementation
         return seq::CommandFailed(seq::UnexpectedFailureMessageKey, L"Showing the Key and chords row threw.");
     }
 
-    void MainWindow::HideHarmonyRow() noexcept
+    seq::CommandResult MainWindow::HideHarmonyRow() noexcept
     {
         try
         {
             if (!m_doc.Harmony || m_doc.Harmony->Hidden)
             {
-                return;
+                return seq::CommandDone();
             }
 
+            // Only Hidden changes: the row's keys and chords stay in the song.
             auto after = *m_doc.Harmony;
             after.Hidden = true;
 
@@ -156,11 +157,17 @@ namespace winrt::midisequencer::implementation
             m_doc.Harmony = std::move(after);
             m_selectedChord = SIZE_MAX;
             m_selectedKey = SIZE_MAX;
-            Commit(std::wstring{ res::GetString(L"UndoHideKeyAndChords") }, std::move(changes));
+            auto const name = std::wstring{ res::GetString(L"UndoHideKeyAndChords") };
+            if (!Commit(name, std::move(changes)))
+            {
+                return seq::CommandFailed(seq::PlacementIdsFailedMessageKey, L"The Key and chords row edit was refused.");
+            }
             RebuildLayout();
             InvalidateArrange();
+            return seq::CommandDone(name);
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to hide the Key and chords row.")
+        return seq::CommandFailed(seq::UnexpectedFailureMessageKey, L"Hiding the Key and chords row threw.");
     }
 
     _Use_decl_annotations_
@@ -875,7 +882,15 @@ namespace winrt::midisequencer::implementation
         });
         menu.Items().Append(play);
 
-        add(res::GetString(L"MenuHideKeyAndChords"), L"\uED1A", [weak]() { if (auto s = weak.get()) { s->HideHarmonyRow(); } });
+        add(res::GetString(L"MenuHideKeyAndChords"), L"\uED1A", [weak]()
+        {
+            try
+            {
+                // The same command as Sequence > Key and chords, so hiding keeps the row's keys and chords.
+                if (auto s = weak.get()) { s->InvokeApplicationCommand(L"harmony.keyAndChords", commandkit::Source::Menu, { .On = false }); }
+            }
+            MIDIAPP_CATCH_AND_LOG(L"Unable to hide the Key and chords row from its menu.")
+        });
         menu.Items().Append(controls::MenuFlyoutSeparator{});
 
         InvalidateArrange();

@@ -2022,6 +2022,7 @@ namespace winrt::midisequencer::implementation
         MIDIAPP_CATCH_AND_LOG(L"Unable to update Settings history buttons.")
         try { if (auto refresh = m_refreshShellMenu) { refresh(); } }
         MIDIAPP_CATCH_AND_LOG(L"Unable to update shell menu command state.")
+        if (auto const hints = m_actionHints) { hints->Refresh(); }
     }
 
     _Use_decl_annotations_

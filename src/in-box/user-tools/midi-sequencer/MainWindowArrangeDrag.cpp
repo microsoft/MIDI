@@ -412,6 +412,15 @@ namespace winrt::midisequencer::implementation
         controls::Grid::SetColumnSpan(grip, static_cast<int32_t>(std::max<uint32_t>(1, header.ColumnDefinitions().Size())));
         SetCursor(grip, InputSystemCursorShape::SizeNorthSouth);
         controls::ToolTipService::SetToolTip(grip, winrt::box_value(res::GetString(L"RowGripTip")));
+        AttachStatusHints(grip, [weak = get_weak(), document = m_document.Id()](auto const&)
+        {
+            auto window = weak.get();
+            if (!window || window->m_document.Id() != document) { return seq::status::Hints{}; }
+            return seq::status::Hints{
+                seq::status::Gesture(L"ActionHintDrag", L"ActionHintRowHeight"),
+                seq::status::Gesture(L"ActionHintDoubleClick", L"ActionHintResetRowHeight")
+            };
+        });
 
         auto weak = get_weak();
         auto const tempo = row.Kind == seq::ArrangeRowKind::Tempo;

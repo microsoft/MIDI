@@ -16,6 +16,7 @@
 #include <sal.h>
 
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <optional>
 #include <span>
@@ -24,6 +25,7 @@
 #include <unordered_set>
 #include <vector>
 
+#include "CommandRequests.h"
 #include "KeyRouting.h"
 #include "PlacementIdentity.h"
 #include "SequenceModel.h"
@@ -297,7 +299,8 @@ namespace midisequencer
         Duplicate,
         Delete,
         SelectAll,
-        ShowKeyAndChords,
+        // Shows or hides the Key and chords row. Hiding keeps its keys and chords.
+        SetKeyAndChordsShown,
         ShowRemoteControl,
         RecordPerformance,
         ShowSequenceInfo,
@@ -331,6 +334,10 @@ namespace midisequencer
         ShowPerformanceSettings,
         ShowTransposeSource,
         AskAssistant,
+
+        // Shows or hides the arrangement's clip launcher in this window.
+        SetLauncherShown,
+        ShowCommandPalette,
     };
 
     bool IsNativeTextCommand(_In_ ApplicationCommand operation) noexcept;
@@ -378,7 +385,14 @@ namespace midisequencer
 
         // None leaves registration to the feature's owner.
         ApplicationCommand Operation{ ApplicationCommand::None };
+
+        // The caption menus and buttons show. It can lean on the menu around it: "DAWproject..."
+        // under File > Import.
         std::wstring_view NameKey{};
+
+        // The name that stands on its own, for keyboard shortcut settings, the command palette and
+        // messages: "Import DAWproject...". Empty when the caption already stands on its own.
+        std::wstring_view FullNameKey{};
         std::wstring_view GroupKey{};
         bool AcceptsPath{ false };
         bool AcceptsOn{ false };
@@ -393,6 +407,34 @@ namespace midisequencer
 
     // The mapped operation with this id, or nullptr.
     CommandInfo const* FindCommand(_In_ std::wstring_view id) noexcept;
+
+    // The resource key of the command's full name: FullNameKey, or NameKey when that's empty.
+    std::wstring_view FullNameKeyOf(_In_ CommandInfo const& command) noexcept;
+
+    // How much a request from a script or another program may do (CommandKit's
+    // CommandRequests.h). Nothing listens for requests yet: whatever adds a way in chooses the
+    // level for each sender, and List is the safe choice.
+    enum class RequestLevel
+    {
+        List, // read the catalog and run nothing
+        Play, // also play, move around, select and change the view
+        Edit, // also change the song
+    };
+
+    // Why a request at this level can't run the command, as a resource key, or empty when it can.
+    // No level runs a command that opens a dialog box, replaces the song, or reaches outside the
+    // window: files, the clipboard, the web browser or saved settings.
+    std::wstring_view RequestRefusalKey(_In_ CommandInfo const& command, _In_ RequestLevel level) noexcept;
+
+    // The policy for a sender at this level. A request must name the target currentTarget gives
+    // when it's checked, which can't be empty, and may run only what RequestRefusalKey allows. A
+    // command that isn't in this catalog, such as a pane command, is refused. currentTarget is
+    // called before the first step and again before each later one, so a request stops if the
+    // song changes while one of its steps waits. text turns a resource key into words.
+    commandkit::RequestPolicy MakeRequestPolicy(
+        _In_ RequestLevel level,
+        _In_ std::function<std::wstring()> currentTarget,
+        _In_ std::function<std::wstring(std::wstring_view)> text);
 
     // Whether the command can run in this context, and if not, why.
     CommandEnablement CanRun(_In_ CommandInfo const& command, _In_ CommandContext const& context);

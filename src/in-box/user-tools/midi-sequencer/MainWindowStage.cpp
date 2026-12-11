@@ -600,6 +600,7 @@ namespace winrt::midisequencer::implementation
             MIDIAPP_CATCH_AND_LOG(L"Unable to release Stage controls when focus leaves.")
         });
         m_stage = stage;
+        BindNativeStatusHints(stage);
 
         // The performance effects' buttons (MainWindowEffects.cpp).
         FillStageEffectsStrip();
@@ -715,6 +716,18 @@ namespace winrt::midisequencer::implementation
                     : res::FormatString(L"LaunchNamedSceneFormat", scene + 1, name);
                 automation::AutomationProperties::SetName(pad.Button, accessible);
                 controls::ToolTipService::SetToolTip(pad.Button, winrt::box_value(accessible));
+                AttachStatusHints(pad.Button, [weak = get_weak(), scene, document = m_document.Id()](auto const& context)
+                {
+                    auto window = weak.get();
+                    if (!window || window->m_document.Id() != document || scene >= window->m_doc.Scenes.size() ||
+                        scene >= window->m_stagePads.size() || !window->m_stagePads[scene].Button.IsEnabled()) { return seq::status::Hints{}; }
+                    auto hints = seq::status::Native(context).value_or(seq::status::Hints{});
+                    if (context.Focused)
+                    {
+                        hints.push_back(seq::status::Gesture(L"ActionHintArrows", L"ActionHintMovePadFocus"));
+                    }
+                    return hints;
+                });
 
                 pad.Button.Click([weak = get_weak(), scene](auto&&, auto&&)
                 {

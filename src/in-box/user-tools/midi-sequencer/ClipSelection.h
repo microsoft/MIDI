@@ -27,6 +27,22 @@
 
 namespace midisequencer
 {
+    struct ClipPressSelection
+    {
+        bool Pick{};
+        bool Range{};
+        bool AddBox{};
+
+        bool Keep() const noexcept { return Pick || Range || AddBox; }
+    };
+
+    inline ClipPressSelection SelectionForClipPress(_In_ bool control, _In_ bool shift, _In_ bool onTrack,
+        _In_ size_t placement, _In_ size_t selectedPlacement) noexcept
+    {
+        auto const canExtend = onTrack && placement != SIZE_MAX && selectedPlacement != SIZE_MAX;
+        return { control && canExtend, shift && !control && canExtend, control && placement == SIZE_MAX };
+    }
+
     // One placement on a track's timeline, by its index there.
     struct ClipRef
     {

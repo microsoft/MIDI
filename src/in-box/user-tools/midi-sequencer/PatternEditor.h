@@ -170,6 +170,7 @@ namespace midisequencer
         // Dragging across it draws each step's velocity.
         void ShowVelocityStrip(_In_ bool show) noexcept { m_showVelocity = show; }
         bool VelocityStripShown() const noexcept { return m_showVelocity; }
+        bool CanDrawVelocityAt(_In_ foundation::Point point) const noexcept;
 
         // The pattern's step a lane's step starts in, which is where the accent row marks it.
         uint16_t PatternStepAt(_In_ size_t lane, _In_ uint16_t step) const noexcept;

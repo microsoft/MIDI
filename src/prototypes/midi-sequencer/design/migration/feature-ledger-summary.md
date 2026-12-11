@@ -10,38 +10,38 @@ This file is made by `New-FeatureLedger.ps1`. Do not edit it by hand.
 | F02 | Imports | 8 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 6 |
 | F03 | Exports | 6 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 5 |
 | F04 | Track organization | 39 | 16 | 1 | 10 | 1 | 10 | 0 | 0 | 0 | 1 |
-| F05 | Arrangement | 94 | 8 | 15 | 27 | 6 | 28 | 0 | 0 | 0 | 10 |
+| F05 | Arrangement | 96 | 8 | 15 | 27 | 6 | 28 | 0 | 0 | 0 | 12 |
 | F06 | Timeline navigation and transport | 41 | 13 | 7 | 4 | 0 | 0 | 11 | 0 | 0 | 6 |
-| F07 | Piano roll | 42 | 12 | 13 | 0 | 0 | 0 | 11 | 0 | 0 | 6 |
+| F07 | Piano roll | 43 | 12 | 13 | 0 | 0 | 0 | 11 | 0 | 0 | 7 |
 | F08 | Note tools | 86 | 9 | 0 | 51 | 0 | 26 | 0 | 0 | 0 | 0 |
-| F09 | Pattern editor | 71 | 12 | 12 | 18 | 2 | 26 | 0 | 0 | 0 | 1 |
-| F10 | Generators | 43 | 8 | 0 | 5 | 2 | 3 | 0 | 0 | 13 | 12 |
+| F09 | Pattern editor | 72 | 12 | 12 | 18 | 2 | 26 | 0 | 0 | 0 | 2 |
+| F10 | Generators | 44 | 8 | 0 | 5 | 2 | 3 | 0 | 0 | 13 | 13 |
 | F11 | Harmony | 39 | 3 | 0 | 13 | 1 | 18 | 2 | 0 | 0 | 2 |
 | F12 | Tempo, meter and automation | 49 | 6 | 2 | 18 | 3 | 12 | 7 | 0 | 0 | 1 |
 | F13 | Recording and capture | 8 | 2 | 1 | 2 | 0 | 3 | 0 | 0 | 0 | 0 |
 | F14 | Keep played notes in key or chord | 2 | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 |
-| F15 | MIDI Mixer | 4 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 |
+| F15 | MIDI Mixer | 5 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 |
 | F16 | Devices and sounds | 4 | 3 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 |
 | F17 | Studio setup | 10 | 1 | 0 | 0 | 0 | 0 | 5 | 0 | 0 | 4 |
 | F18 | Clock and sync | 6 | 0 | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 2 |
 | F19 | Remote control | 30 | 0 | 0 | 0 | 0 | 0 | 1 | 26 | 0 | 3 |
 | F20 | Live performance | 61 | 10 | 0 | 17 | 7 | 21 | 2 | 0 | 0 | 4 |
-| F21 | Stage view and setlists | 20 | 4 | 7 | 5 | 0 | 0 | 0 | 0 | 0 | 4 |
-| F22 | Performance recording | 9 | 4 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 3 |
+| F21 | Stage view and setlists | 21 | 4 | 7 | 5 | 0 | 0 | 0 | 0 | 0 | 5 |
+| F22 | Performance recording | 10 | 4 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 4 |
 | F23 | Lyrics | 9 | 0 | 0 | 4 | 0 | 2 | 0 | 0 | 0 | 3 |
-| F24 | Event list | 4 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 2 |
+| F24 | Event list | 5 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 3 |
 | F25 | Clipboard | 35 | 1 | 3 | 8 | 3 | 8 | 0 | 0 | 0 | 12 |
 | F26 | Provenance | 3 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 2 |
-| F27 | Application behavior | 84 | 5 | 4 | 7 | 0 | 18 | 12 | 0 | 0 | 38 |
-| Total | | 828 | 122 | 65 | 190 | 25 | 182 | 61 | 26 | 13 | 144 |
+| F27 | Application behavior | 87 | 5 | 4 | 7 | 0 | 18 | 12 | 0 | 0 | 41 |
+| Total | | 840 | 122 | 65 | 190 | 25 | 182 | 61 | 26 | 13 | 156 |
 
 ## Rows by owner
 
 | Owner | Role | Rows |
 | --- | --- | ---: |
-| B | Shell and integration | 75 |
-| C | Application and commands | 349 |
-| D | Settings and shortcuts | 70 |
+| B | Shell and integration | 87 |
+| C | Application and commands | 348 |
+| D | Settings and shortcuts | 71 |
 | E | Clip editors | 252 |
 | F | Mixer, Event list and Stage view | 82 |
 
@@ -49,7 +49,7 @@ This file is made by `New-FeatureLedger.ps1`. Do not edit it by hand.
 
 | Status | Rows |
 | --- | ---: |
-| not yet checked | 828 |
+| not yet checked | 840 |
 | checked in old UI | 0 |
 | checked in new UI | 0 |
 | not applicable | 0 |
@@ -60,9 +60,9 @@ Where each row's command ID comes from. `auto` and `curated` IDs are candidates.
 
 | Source | Rows |
 | --- | ---: |
-| auto | 603 |
+| auto | 610 |
 | curated | 90 |
-| mapped | 135 |
+| mapped | 140 |
 
 | Mapped ID | Operation | Rows |
 | --- | --- | ---: |
@@ -103,7 +103,7 @@ Where each row's command ID comes from. `auto` and `curated` IDs are candidates.
 | `edit.duplicate` | MainWindow::DuplicateSelectedClips resolves the captured placement IDs and uses seq::DuplicateClips | 2 |
 | `edit.delete` | MainWindow::RunEditCommand uses ApplyRollEdit, EditPattern, DeleteSelectedChords or DeleteSelectedClips for the captured supported target; native text uses the shell lease | 1 |
 | `edit.selectAll` | MainWindow::RunEditCommand uses the open roll, SelectAllChords or SelectAllClips for the captured target; native text uses the shell lease | 2 |
-| `harmony.keyAndChords` | MainWindow::ShowHarmonyRow shows or creates the existing Key and chords row in one undo step | 1 |
+| `harmony.keyAndChords` | MainWindow::ShowHarmonyRow shows or creates the Key and chords row, and MainWindow::HideHarmonyRow hides it without removing its keys and chords, in one undo step; On picks a side, otherwise it toggles | 3 |
 | `remote.remoteControl` | MainWindow::ShowRemoteControlDialog(root, context, complete) checks the captured song before display, then only closing and the captured host; completion follows dismissal, teardown or failure; the wire map stays unchanged | 2 |
 | `record.recordPerformance` | MainWindow::SetRecordPerformance applies the requested state using the existing performance recorder | 2 |
 | `provenance.sequenceInfo` | MainWindow::ShowSequenceInfo(root, context, complete) checks the captured version before display, then the host and same song; Save keeps background edits as its undo before-state and reports Commit failure without a second UI message | 3 |
@@ -135,9 +135,11 @@ Where each row's command ID comes from. `auto` and `curated` IDs are candidates.
 | `layout.reset` | MainWindow::RunShellLayoutCommand applies the startup default through ApplyShellLayout without replacing a failed last-layout read | 1 |
 | `stage.editSetlist` | MainWindow::ShowSetlist(root, context, complete) captures the shell target and document, runs the existing ShowSetlistDialog and reports its actual outcome | 3 |
 | `lyrics.editLyrics` | MainWindow::ShowLyricsEditor(root, context, complete) checks the captured document before and after the dialog, then applies through the existing ApplyLyrics | 5 |
-| `perform.performanceSettings` | MainWindow::ShowPerformanceSettings(root, context, complete) shows the existing dialog in the captured root and saves only when the person chooses Save | 2 |
+| `perform.performanceSettings` | ApplicationCommandShell::Run(ShowPerformanceSettings) maps to ShellCommandHandler::SettingsTab, and OpenShellSettingsTab opens the files.performanceRecording Settings tab (SettingsTabForCommand) without requiring a song | 2 |
 | `studio.setTransposeSource` | MainWindow::ShowSetTransposeSource(root, context, false, complete), the existing dialog that the MIDI Mixer transpose menu also calls | 4 |
 | `harmony.askAssistant` | MainWindow::ShowSongAssistant(root, context, complete) checks the captured host and song before and after the dialog, then applies through ApplySongPlan; refused with AssistantOffMessageKey while the AI assistant setting is off | 2 |
+| `arrange.launcher` | MainWindow::SetLauncherVisible sets this window's Launcher toolbar button, scene header and columns and the ShowLauncher app setting; On picks a side, otherwise it toggles; refused during a drag | 2 |
+| `app.commandPalette` | MainWindow::ShowCommandPalette keeps the context it was opened in, lists mapped commands through FindCommands with AppCommandBindings::Enablement in that context, and runs the choice with InvokeApplicationCommandInContext after the flyout closes; no default key | 1 |
 
 ## Generators
 
@@ -149,7 +151,7 @@ None.
 
 ## Resource keys not found by the scanner
 
-The scanner didn't find 274 of 3551 keys in Resources.resw in any source file or x:Uid. That doesn't mean they're unused: code can build a key name at run time and look it up. Don't remove them because of this list. They're listed so they aren't lost, and they aren't part of the ledger.
+The scanner didn't find 274 of 3742 keys in Resources.resw in any source file or x:Uid. That doesn't mean they're unused: code can build a key name at run time and look it up. Don't remove them because of this list. They're listed so they aren't lost, and they aren't part of the ledger.
 
 `AppearanceScreenColor`, `AppearanceScreenColorFailed`, `AppearanceScreenColorHelp`, `BlockRhythmBarHelp`, `BlockRhythmBeatHelp`, `BlockRhythmChordChangeHelp`, `BlockRhythmPatternHelp`, `BlockRhythmStepHelp`, `BlockVoicingAsWrittenHelp`, `BlockVoicingCloseHelp`, `BlockVoicingDrop2Help`, `BlockVoicingOpenHelp`, `ControllerName1`, `ControllerName10`, `ControllerName11`, `ControllerName2`, `ControllerName4`, `ControllerName5`, `ControllerName64`, `ControllerName65`, `ControllerName66`, `ControllerName67`, `ControllerName7`, `ControllerName71`, `ControllerName72`, `ControllerName73`, `ControllerName74`, `ControllerName8`, `ControllerName91`, `ControllerName93`, `ControllerName94`, `DecodeLabelAttribute`, `DecodeLabelBank`, `DecodeLabelBend`, `DecodeLabelBytes`, `DecodeLabelController`, `DecodeLabelForm`, `DecodeLabelFrame`, `DecodeLabelFunctionBlock`, `DecodeLabelIndex`
 

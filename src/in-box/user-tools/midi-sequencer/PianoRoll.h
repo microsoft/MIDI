@@ -187,6 +187,11 @@ namespace midisequencer
         // either end of a note. A drag on the right end changes the length; on the left end it
         // moves the start and keeps the end where it is.
         bool IsOverNoteEdge(_In_ foundation::Point point) const noexcept;
+        bool IsOverVelocityStem(_In_ foundation::Point point) const noexcept { return VelocityStemAt(point) >= 0; }
+        bool IsInVelocityLane(_In_ foundation::Point point) const noexcept
+        {
+            return point.X >= RollLeft() && point.Y > RollBottom() && point.Y <= m_height;
+        }
 
         // A drag under way, whose change is kept when it's let go.
         bool InGesture() const noexcept { return m_gesture != Gesture::None; }

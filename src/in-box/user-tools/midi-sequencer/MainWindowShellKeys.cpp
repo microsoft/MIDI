@@ -247,6 +247,7 @@ namespace winrt::midisequencer::implementation
             if (!window || window->m_closing || !content || !content.XamlRoot()) { return; }
             THROW_HR_IF(E_ILLEGAL_METHOD_CALL, !window->m_nativeTextCommands);
             window->m_nativeTextCommands->ObserveRoot(content.XamlRoot());
+            window->BindNativeStatusHints(content);
         };
         winrt::event_token loaded{};
         winrt::event_token keyDown{};

@@ -1875,10 +1875,15 @@
               Padding="14,0,14,0"
               BorderThickness="0,1,0,0"
               BorderBrush="{ThemeResource SeqDividerBrush}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
             <!-- Each piece is centered on its own: in a row with the 22-pixel Devices button, text
                  left to stretch sits at the top of the row while icons and the button's text sit in
                  the middle. -->
-            <StackPanel Orientation="Horizontal" Spacing="18" VerticalAlignment="Center">
+            <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="18" VerticalAlignment="Center">
                 <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
                     <FontIcon x:Name="ServiceStatusIcon" Glyph="&#xE73E;" FontSize="11" VerticalAlignment="Center" />
                     <TextBlock x:Name="ServiceStatusText" FontSize="11" VerticalAlignment="Center" />
@@ -1894,7 +1899,13 @@
                     <TextBlock x:Name="DevicesStatusText" FontSize="11" VerticalAlignment="Center" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
                 </Button>
             </StackPanel>
-            <StackPanel Orientation="Horizontal" Spacing="18" VerticalAlignment="Center" HorizontalAlignment="Right">
+            <!-- What the control under the pointer does, and its keys (MainWindowShellStatusHints.cpp).
+                 It changes as the pointer moves, so it isn't a live region: tooltips and accessible
+                 names tell screen readers the same thing. -->
+            <TextBlock x:Name="ActionHintText" Grid.Column="1" Margin="18,0,18,0" FontSize="11" VerticalAlignment="Center"
+                       TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" IsTextSelectionEnabled="False"
+                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" AutomationProperties.AccessibilityView="Raw" />
+            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="18" VerticalAlignment="Center" HorizontalAlignment="Right">
                 <StackPanel x:Name="RecordingStatus" Orientation="Horizontal" Spacing="5" VerticalAlignment="Center" Visibility="Collapsed">
                     <FontIcon Glyph="&#xE7C8;" FontSize="11" VerticalAlignment="Center" Foreground="{ThemeResource SeqRecordTextBrush}" />
                     <TextBlock x:Name="RecordingStatusText" FontSize="11" VerticalAlignment="Center" Foreground="{ThemeResource SeqRecordTextBrush}" />

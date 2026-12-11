@@ -34,6 +34,12 @@ namespace midisequencer
         std::function<std::vector<std::shared_ptr<themeengine::ThemeDefinition const>>()> Styles;
         std::function<winrt::Microsoft::UI::Xaml::UIElement(
             themeengine::ThemeDefinition const&, bool, std::optional<themeengine::Color>)> MakeStylePreview;
+        // Where performances go when no folder is chosen.
+        std::function<std::wstring()> UsualPerformanceFolder;
+        // Shows the folder picker in the page's window, starting at the chosen folder (empty for the
+        // usual one). nullopt when the person cancels or the window is closing.
+        std::function<std::optional<std::wstring>(
+            winrt::Microsoft::UI::Xaml::XamlRoot const&, std::wstring const&)> PickPerformanceFolder;
     };
 
     namespace settingspages { struct State; }

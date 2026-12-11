@@ -22,6 +22,10 @@ namespace midisequencer::settingspages
 {
     namespace res = ::midisequencer::resources;
 
+    // Theme and Background, each this wide, on one row when there's room for both.
+    constexpr double ThemeChoiceWidth{ 260 };
+    constexpr double ThemeRowSpacing{ 16 };
+
     AppearanceSettingDefinition const& Definition(_In_ AppearanceSetting setting)
     {
         for (auto const& definition : AppearanceSettingsCatalog())
@@ -49,10 +53,10 @@ namespace midisequencer::settingspages
 
     controls::TextBlock Text(_In_ std::wstring_view key)
     {
+        // As wide as the Settings window lets it be, so it wraps only at the window's edge.
         controls::TextBlock text;
         text.Text(res::GetString(key));
         text.TextWrapping(xaml::TextWrapping::Wrap);
-        text.MaxWidth(640);
         text.HorizontalAlignment(xaml::HorizontalAlignment::Left);
         return text;
     }
@@ -96,7 +100,8 @@ namespace midisequencer::settingspages
         explicit State(_In_ SequencerSettingsPagesHost host) : Host(std::move(host))
         {
             THROW_HR_IF(E_INVALIDARG, !Host.Adapter || !Host.Outputs || !Host.Report ||
-                !Host.InvalidateCommands || !Host.Styles || !Host.MakeStylePreview);
+                !Host.InvalidateCommands || !Host.Styles || !Host.MakeStylePreview ||
+                !Host.UsualPerformanceFolder || !Host.PickPerformanceFolder);
         }
 
         std::shared_ptr<AppearanceSettingsAdapter> Adapter() const
@@ -252,7 +257,15 @@ namespace midisequencer::settingspages
         bool Closed{ false };
     };
 
-    enum class PageKind { Style, NoteNames, DefaultOutput };
+    controls::TextBlock Heading(_In_ std::wstring_view key)
+    {
+        auto heading = Text(key);
+        heading.FontWeight(winrt::Microsoft::UI::Text::FontWeights::SemiBold());
+        automation::AutomationProperties::SetHeadingLevel(heading, automation::Peers::AutomationHeadingLevel::Level2);
+        return heading;
+    }
+
+    enum class PageKind { Style, NoteNames, DefaultOutput, Performance };
 
     class Tab final : public settingskit::ui::CustomTab, public std::enable_shared_from_this<Tab>
     {
@@ -291,6 +304,11 @@ namespace midisequencer::settingspages
             {
                 SetAutomation(m_panel, L"SettingsNoteNamesPane", res::GetString(L"NoteNamesHeader"));
                 BuildNotes();
+            }
+            else if (m_kind == PageKind::Performance)
+            {
+                SetAutomation(m_panel, L"SettingsPerformancePane", res::GetString(L"PerformanceSettingsTitle"));
+                BuildPerformance();
             }
             else
             {
@@ -482,9 +500,10 @@ namespace midisequencer::settingspages
             if (width <= 0) { return; }
             if (m_kind == PageKind::Style)
             {
-                m_stylePicker.Width(std::min(640.0, width));
-                m_theme.Width(std::min(260.0, width));
-                m_backdrop.Width(std::min(260.0, width));
+                m_theme.Width(std::min(ThemeChoiceWidth, width));
+                m_backdrop.Width(std::min(ThemeChoiceWidth, width));
+                m_themeRow.Orientation(width < ThemeChoiceWidth * 2 + ThemeRowSpacing ?
+                    controls::Orientation::Vertical : controls::Orientation::Horizontal);
                 auto narrow = width < 500;
                 m_color.Orientation(narrow ? controls::Orientation::Vertical : controls::Orientation::Horizontal);
                 m_color.Margin({ 0, 0, 0, narrow ? 0.0 : -56.0 });
@@ -495,7 +514,7 @@ namespace midisequencer::settingspages
                 m_defaultC.Width(std::min(360.0, width));
                 m_overrideC.Width(std::min(360.0, width));
             }
-            else
+            else if (m_kind == PageKind::DefaultOutput)
             {
                 m_outputs.MinWidth(std::min(240.0, width));
                 m_outputs.Width(std::min(560.0, width));
@@ -512,8 +531,9 @@ namespace midisequencer::settingspages
             m_stylePicker = controls::RadioButtons{};
             m_stylePicker.Header(winrt::box_value(res::GetString(L"AppearanceStyle")));
             SetAutomation(m_stylePicker, L"SettingsAppearanceStylePicker", res::GetString(L"AppearanceStyle"));
-            m_stylePicker.MaxColumns(4);
-            m_stylePicker.Width(640);
+            // One row of every style. RadioButtons takes away a column only when the page is too
+            // narrow for it, so the styles wrap only when they have to.
+            m_stylePicker.MaxColumns(static_cast<int32_t>(m_styles.size()));
             m_stylePicker.HorizontalAlignment(xaml::HorizontalAlignment::Left);
             auto weak = weak_from_this();
             auto generation = m_generation;
@@ -543,10 +563,15 @@ namespace midisequencer::settingspages
             m_panel.Children().Append(m_stylePicker);
             m_styleNote = Text(L"AppearanceStyleSolidNote");
             m_panel.Children().Append(m_styleNote);
-            m_theme = Choice(AppearanceSetting::Theme, L"AppearanceTheme", 260);
-            m_backdrop = Choice(AppearanceSetting::Backdrop, L"AppearanceBackdrop", 260);
-            m_panel.Children().Append(m_theme);
-            m_panel.Children().Append(m_backdrop);
+            m_theme = Choice(AppearanceSetting::Theme, L"AppearanceTheme", ThemeChoiceWidth);
+            m_backdrop = Choice(AppearanceSetting::Backdrop, L"AppearanceBackdrop", ThemeChoiceWidth);
+            // Side by side, or one over the other when the page is too narrow for both (Arrange).
+            m_themeRow = controls::StackPanel{};
+            m_themeRow.Orientation(controls::Orientation::Horizontal);
+            m_themeRow.Spacing(ThemeRowSpacing);
+            m_themeRow.Children().Append(m_theme);
+            m_themeRow.Children().Append(m_backdrop);
+            m_panel.Children().Append(m_themeRow);
             m_customColor = controls::CheckBox{};
             m_customColor.Content(winrt::box_value(res::GetString(L"AppearanceCustomColor")));
             SetAutomation(m_customColor, SettingAutomationId(AppearanceSetting::UseCustomBackgroundColor),
@@ -564,29 +589,34 @@ namespace midisequencer::settingspages
             m_customColor.Unchecked(toggle);
             Track(AppearanceSetting::UseCustomBackgroundColor, m_customColor);
             m_panel.Children().Append(m_customColor);
-            m_screenColor = midiapp::MakeWindowColorEyedropper([weak, generation](uint32_t argb)
-            {
-                Event(weak, generation, [&](Tab& tab, State& owner)
+            // The picker every tool shows, with the eyedropper in its text column. A screen pick is
+            // one Change, like any other setting, so it's one step on Undo. Refresh sets the color.
+            auto editor = midiapp::MakeColorEditor(0xFF000000u, res::GetString(L"AppearanceColorPickerName"),
+                [weak, generation](uint32_t argb)
                 {
-                    (void)owner.Change(AppearanceSetting::BackgroundColorArgb, std::to_wstring(argb));
-                    tab.Refresh();
+                    Event(weak, generation, [&](Tab& tab, State& owner)
+                    {
+                        (void)owner.Change(AppearanceSetting::BackgroundColorArgb, std::to_wstring(argb));
+                        tab.Refresh();
+                    });
                 });
-            });
-            m_panel.Children().Append(m_screenColor);
-            m_color = controls::ColorPicker{};
-            m_color.IsAlphaEnabled(false);
-            m_color.IsColorSliderVisible(true);
-            m_color.IsColorChannelTextInputVisible(true);
-            m_color.IsHexInputVisible(true);
-            m_color.ColorSpectrumShape(controls::ColorSpectrumShape::Box);
-            m_color.Orientation(controls::Orientation::Horizontal);
-            m_color.HorizontalAlignment(xaml::HorizontalAlignment::Left);
-            m_color.Margin({ 0, 0, 0, -56 });
+            m_colorEditor = editor.Root;
+            m_color = editor.Picker;
+            m_eyedropper = editor.Eyedropper;
             SetAutomation(m_color, SettingAutomationId(AppearanceSetting::BackgroundColorArgb),
                 res::GetString(L"AppearanceColorPickerName"));
             Track(AppearanceSetting::BackgroundColorArgb, m_color);
-            m_panel.Children().Append(m_color);
+            m_panel.Children().Append(m_colorEditor);
             WireColor();
+        }
+
+        // The eyedropper is inside the picker, so its pointer events reach the picker's handlers too.
+        // Its click isn't a drag of the picker: the pick is a Change of its own. A press there must
+        // not begin a gesture the screen pick may never finish, and a canceled press there must not
+        // cancel a value being typed.
+        bool FromEyedropper(_In_ input::PointerRoutedEventArgs const& args) const
+        {
+            return m_eyedropper && IsInside(args.OriginalSource().try_as<xaml::DependencyObject>(), m_eyedropper);
         }
 
         void WireColor()
@@ -605,18 +635,20 @@ namespace midisequencer::settingspages
                 });
             });
             m_color.AddHandler(xaml::UIElement::PointerPressedEvent(), winrt::box_value(input::PointerEventHandler{
-                [weak, generation](auto&&, auto&&)
+                [weak, generation](auto&&, input::PointerRoutedEventArgs const& args)
                 {
-                    Event(weak, generation, [](Tab& tab, State& owner)
+                    Event(weak, generation, [&](Tab& tab, State& owner)
                     {
+                        if (tab.FromEyedropper(args)) { return; }
                         auto result = owner.Begin(tab.m_id);
                         if (!result.IsDone()) { owner.Publish(result); }
                     });
                 } }), true);
-            auto finish = input::PointerEventHandler{ [weak, generation](auto&&, auto&&)
+            auto finish = input::PointerEventHandler{ [weak, generation](auto&&, input::PointerRoutedEventArgs const& args)
             {
-                Event(weak, generation, [](Tab& tab, State& owner)
+                Event(weak, generation, [&](Tab& tab, State& owner)
                 {
+                    if (tab.FromEyedropper(args)) { return; }
                     (void)owner.FinishFor(tab.m_id, true);
                     tab.Refresh();
                 });
@@ -624,10 +656,11 @@ namespace midisequencer::settingspages
             m_color.AddHandler(xaml::UIElement::PointerReleasedEvent(), winrt::box_value(finish), true);
             m_color.AddHandler(xaml::UIElement::PointerCaptureLostEvent(), winrt::box_value(finish), true);
             m_color.AddHandler(xaml::UIElement::PointerCanceledEvent(), winrt::box_value(input::PointerEventHandler{
-                [weak, generation](auto&&, auto&&)
+                [weak, generation](auto&&, input::PointerRoutedEventArgs const& args)
                 {
-                    Event(weak, generation, [](Tab& tab, State& owner)
+                    Event(weak, generation, [&](Tab& tab, State& owner)
                     {
+                        if (tab.FromEyedropper(args)) { return; }
                         (void)owner.FinishFor(tab.m_id, false);
                         tab.Refresh();
                     });
@@ -809,6 +842,7 @@ namespace midisequencer::settingspages
             auto restore = wil::scope_exit([this]() noexcept { m_updating = false; });
             if (m_kind == PageKind::Style) { RefreshStyle(*state, *adapter); }
             else if (m_kind == PageKind::NoteNames) { RefreshNotes(*adapter); }
+            else if (m_kind == PageKind::Performance) { RefreshPerformance(*state, *adapter); }
             else { RefreshOutput(*state, *adapter); }
         }
 
@@ -824,8 +858,7 @@ namespace midisequencer::settingspages
             auto custom = Number(adapter, AppearanceSetting::UseCustomBackgroundColor) != 0;
             auto argb = Number(adapter, AppearanceSetting::BackgroundColorArgb) | 0xFF000000u;
             m_customColor.IsChecked(custom);
-            m_color.Visibility(custom ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
-            m_screenColor.Visibility(m_color.Visibility());
+            m_colorEditor.Visibility(custom ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
             m_targets.at(std::wstring{ Definition(AppearanceSetting::BackgroundColorArgb).Key }) =
                 custom ? m_color.as<controls::Control>() : m_customColor.as<controls::Control>();
             winrt::Windows::UI::Color color{ 255, static_cast<uint8_t>(argb >> 16), static_cast<uint8_t>(argb >> 8), static_cast<uint8_t>(argb) };
@@ -928,6 +961,125 @@ namespace midisequencer::settingspages
             ShowWarning(m_outputWarning, missing ? res::GetString(L"DefaultOutputUnavailableHelp") : winrt::hstring{});
         }
 
+        void BuildPerformance()
+        {
+            m_panel.Children().Append(Text(L"PerformanceSettingsIntro"));
+
+            m_panel.Children().Append(Heading(L"PerformanceFolderTitle"));
+            controls::StackPanel folder;
+            folder.Spacing(8);
+            m_folder = Text(L"PerformanceFolderTitle");
+            m_folder.IsTextSelectionEnabled(true);
+            automation::AutomationProperties::SetName(m_folder, res::GetString(L"PerformanceFolderTitle"));
+            folder.Children().Append(m_folder);
+            controls::StackPanel buttons;
+            buttons.Orientation(controls::Orientation::Horizontal);
+            buttons.Spacing(8);
+            controls::Button change;
+            change.Content(winrt::box_value(res::GetString(L"PerformanceFolderChange")));
+            SetAutomation(change, SettingAutomationId(AppearanceSetting::PerformanceFolder, L"change"), res::GetString(L"PerformanceFolderChange"));
+            m_usualFolder = controls::Button{};
+            m_usualFolder.Content(winrt::box_value(res::GetString(L"PerformanceFolderDefault")));
+            SetAutomation(m_usualFolder, SettingAutomationId(AppearanceSetting::PerformanceFolder, L"usual"), res::GetString(L"PerformanceFolderDefault"));
+            auto weak = weak_from_this();
+            auto generation = m_generation;
+            change.Click([weak, generation](auto&&, auto&&)
+            {
+                Event(weak, generation, [](Tab& tab, State&) { tab.PickFolderLater(); });
+            });
+            m_usualFolder.Click([weak, generation](auto&&, auto&&)
+            {
+                Event(weak, generation, [](Tab& tab, State& owner)
+                {
+                    (void)owner.Change(AppearanceSetting::PerformanceFolder, L"");
+                    tab.Refresh();
+                });
+            });
+            buttons.Children().Append(change);
+            buttons.Children().Append(m_usualFolder);
+            folder.Children().Append(buttons);
+            Track(AppearanceSetting::PerformanceFolder, change);
+            m_panel.Children().Append(folder);
+
+            m_panel.Children().Append(Heading(L"PerformanceFormatTitle"));
+            controls::StackPanel kinds;
+            kinds.Spacing(4);
+            constexpr std::array<std::wstring_view, 2> helps{ L"PerformanceFormatStandardHelp", L"PerformanceFormatClipHelp" };
+            auto const& choices = Definition(AppearanceSetting::PerformanceFormat).Choices;
+            THROW_HR_IF(E_UNEXPECTED, choices.size() != helps.size());
+            m_formats.clear();
+            for (size_t i = 0; i < choices.size(); ++i)
+            {
+                auto const& choice = choices[i];
+                controls::RadioButton button;
+                button.GroupName(L"SequencerSettingsPerformanceFormat");
+                button.Content(winrt::box_value(res::GetString(choice.NameResourceKey)));
+                SetAutomation(button, SettingAutomationId(AppearanceSetting::PerformanceFormat, choice.ModelValue),
+                    res::GetString(choice.NameResourceKey));
+                automation::AutomationProperties::SetHelpText(button, res::GetString(helps[i]));
+                button.Checked([weak, generation, value = std::wstring{ choice.Value }](auto&&, auto&&)
+                {
+                    Event(weak, generation, [&](Tab& tab, State& owner)
+                    {
+                        if (tab.m_updating) { return; }
+                        (void)owner.Change(AppearanceSetting::PerformanceFormat, value);
+                        tab.Refresh();
+                    });
+                });
+                kinds.Children().Append(button);
+                auto help = Text(helps[i]);
+                help.Margin({ 28, 0, 0, 8 });
+                kinds.Children().Append(help);
+                m_formats.push_back(button);
+            }
+            Track(AppearanceSetting::PerformanceFormat, m_formats.front());
+            m_panel.Children().Append(kinds);
+        }
+
+        // After the click, so the picker's own message loop doesn't run inside the button's event.
+        void PickFolderLater()
+        {
+            auto weak = weak_from_this();
+            auto generation = m_generation;
+            THROW_HR_IF(E_UNEXPECTED, !m_panel.DispatcherQueue().TryEnqueue(
+                winrt::Microsoft::UI::Dispatching::DispatcherQueuePriority::Normal,
+                [weak, generation]() noexcept
+                {
+                    Event(weak, generation, [](Tab& tab, State& owner)
+                    {
+                        auto root = tab.m_panel.XamlRoot();
+                        if (!root) { return; }
+                        auto chosen = owner.Adapter()->Current(AppearanceSetting::PerformanceFolder);
+                        // A copy: closing Settings while the picker is up clears the host.
+                        auto pick = owner.Host.PickPerformanceFolder;
+                        auto picked = pick(root, chosen);
+                        if (!picked) { return; }
+                        // Kept even if the page was drawn again while the picker was up, because
+                        // the person chose it. Once Settings has closed, Change does nothing.
+                        (void)owner.Change(AppearanceSetting::PerformanceFolder, *picked);
+                        tab.Refresh();
+                    });
+                }));
+        }
+
+        void RefreshPerformance(_In_ State const& state, _In_ AppearanceSettingsAdapter const& adapter)
+        {
+            auto chosen = adapter.Current(AppearanceSetting::PerformanceFolder);
+            m_folder.Text(chosen.empty() ? winrt::hstring{ state.Host.UsualPerformanceFolder() } : winrt::hstring{ chosen });
+            m_usualFolder.IsEnabled(!chosen.empty());
+            auto format = adapter.Current(AppearanceSetting::PerformanceFormat);
+            auto const& choices = Definition(AppearanceSetting::PerformanceFormat).Choices;
+            for (size_t i = 0; i < m_formats.size() && i < choices.size(); ++i)
+            {
+                auto selected = choices[i].Value == format;
+                m_formats[i].IsChecked(selected);
+                if (selected)
+                {
+                    m_targets.at(std::wstring{ Definition(AppearanceSetting::PerformanceFormat).Key }) = m_formats[i];
+                }
+            }
+        }
+
         std::weak_ptr<State> m_state;
         std::weak_ptr<settingskit::ui::SettingsPage> m_page;
         std::wstring const m_tabId;
@@ -944,9 +1096,11 @@ namespace midisequencer::settingspages
         controls::RadioButtons m_stylePicker{ nullptr };
         controls::TextBlock m_styleNote{ nullptr };
         controls::ComboBox m_theme{ nullptr }, m_backdrop{ nullptr };
+        controls::StackPanel m_themeRow{ nullptr };
         controls::CheckBox m_customColor{ nullptr };
+        xaml::FrameworkElement m_colorEditor{ nullptr };
         controls::ColorPicker m_color{ nullptr };
-        controls::Button m_screenColor{ nullptr };
+        controls::Button m_eyedropper{ nullptr };
         bool m_previewsReady{ false }, m_previewDark{ false };
         std::optional<uint32_t> m_previewTint;
         controls::ComboBox m_names{ nullptr }, m_defaultC{ nullptr }, m_overrideC{ nullptr };
@@ -957,6 +1111,9 @@ namespace midisequencer::settingspages
         controls::ComboBox m_outputs{ nullptr };
         std::vector<std::wstring> m_outputValues;
         controls::InfoBar m_outputWarning{ nullptr };
+        controls::TextBlock m_folder{ nullptr };
+        controls::Button m_usualFolder{ nullptr };
+        std::vector<controls::RadioButton> m_formats;
     };
 }
 
@@ -984,6 +1141,10 @@ namespace midisequencer
         if (page.GetTab().custom == settingsids::DefaultOutputPage)
         {
             return std::make_shared<settingspages::Tab>(m_state, page, settingspages::PageKind::DefaultOutput);
+        }
+        if (page.GetTab().custom == settingsids::PerformancePage)
+        {
+            return std::make_shared<settingspages::Tab>(m_state, page, settingspages::PageKind::Performance);
         }
         return nullptr;
     }

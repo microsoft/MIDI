@@ -62,6 +62,12 @@ namespace commandkit
         // type: a pane Ref{"pane", "inspector"} is written as its title, "Inspector", which resolve
         // turns back into the same pane. Return nothing to write the value as it is. Optional.
         std::function<std::wstring(Value const& answer)> describe;
+
+        // For Any: the one kind the command takes, when it checks the value itself. Nothing
+        // converts an answer to it, as with Any ("Yes" stays text), but the request catalog lists
+        // this kind and its constraints. A request is checked against them without changing
+        // its arguments (CommandRequests.h). Any means anything.
+        ParamKind exactKind = ParamKind::Any;
     };
 
     // The words for a kind, for prompts, errors, the command browser, and scripts' types:

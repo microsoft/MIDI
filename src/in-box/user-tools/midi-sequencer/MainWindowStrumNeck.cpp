@@ -547,6 +547,23 @@ namespace winrt::midisequencer::implementation
                 }
             });
 
+            AttachEditorStatusHints(neck, [state](seq::status::Context const& context)
+            {
+                auto const canvas = context.Element.as<canvasXaml::CanvasControl>();
+                auto const layout = seq::MakeNeckLayout(static_cast<float>(canvas.ActualWidth()), static_cast<float>(canvas.ActualHeight()), seq::InstrumentStrings(state->Instrument));
+                auto const part = seq::HitNeck(layout, state->Capo, state->Position, context.Position.X, context.Position.Y);
+                seq::status::Hints hints;
+                if (part != seq::NeckPart::Nothing)
+                {
+                    hints.push_back(seq::status::Gesture(L"ActionHintDrag", part == seq::NeckPart::Capo ? L"ActionHintMoveCapo" : L"ActionHintMoveNeckPosition"));
+                }
+                if (context.Focused)
+                {
+                    hints.push_back(seq::status::Gesture(L"ActionHintLeftRight", L"ActionHintMoveNeckPosition"));
+                    hints.push_back(seq::status::Gesture(L"ActionHintUpDown", L"ActionHintMoveCapo"));
+                }
+                return hints;
+            });
             neck.PointerPressed([state](foundation::IInspectable const& sender, input::PointerRoutedEventArgs const& args)
             {
                 try

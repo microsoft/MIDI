@@ -223,4 +223,25 @@
   <data name="KeyBackslash" xml:space="preserve"><value>Backslash</value></data>
   <data name="KeyCloseBracket" xml:space="preserve"><value>Close bracket</value></data>
   <data name="KeyQuote" xml:space="preserve"><value>Quote</value></data>
+  <!-- What the thing under the pointer does, in the status bar -->
+  <data name="ActionHintItem" xml:space="preserve"><value>{0}: {1}</value><comment>One action in the status bar, as in "Click or Space: Play". {0} is what to press, {1} is what it does.</comment></data>
+  <data name="ActionHintAlternatives" xml:space="preserve"><value>{0} or {1}</value><comment>Two ways to do the same thing, as in "Click or Space". Either may already be a list.</comment></data>
+  <data name="ActionHintSeparator" xml:space="preserve"><value>{0} · {1}</value><comment>Puts two actions side by side in the status bar, as in "Click: Play · Ctrl+Click: Play from start".</comment></data>
+  <data name="RequestNotJson" xml:space="preserve"><value>The request isn't a JSON object.</value><comment>A request is JSON text that a script or another program sends to run commands.</comment></data>
+  <data name="RequestWrongFormat" xml:space="preserve"><value>This app reads requests in format {0}. Say "format": {0} in the request.</value><comment>{0} is the format number. Leave "format" untranslated: it's what the request must contain.</comment></data>
+  <data name="RequestBadShape" xml:space="preserve"><value>A request needs "format" and "steps", a list of steps. Each step needs "command", and its arguments go in "args", as an object.</value><comment>Leave the quoted words untranslated: they're what the request must contain.</comment></data>
+  <data name="RequestUnknownField" xml:space="preserve"><value>The request has {0}, which this app doesn't read.</value><comment>{0} is a field name from the request.</comment></data>
+  <data name="RequestTooLong" xml:space="preserve"><value>The request is longer than {0} characters.</value><comment>{0} is a number.</comment></data>
+  <data name="RequestTooManySteps" xml:space="preserve"><value>The request has more than {0} steps.</value><comment>{0} is a number.</comment></data>
+  <data name="RequestTooManyArguments" xml:space="preserve"><value>A step in the request has more than {0} arguments.</value><comment>{0} is a number.</comment></data>
+  <data name="RequestTextTooLong" xml:space="preserve"><value>A name or text in the request is longer than {0} characters.</value><comment>{0} is a number.</comment></data>
+  <data name="RequestTooDeep" xml:space="preserve"><value>The request has lists or records more than {0} deep.</value><comment>{0} is a number.</comment></data>
+  <data name="RequestTooManyValues" xml:space="preserve"><value>A step in the request has more than {0} values in its arguments.</value><comment>{0} is a number.</comment></data>
+  <data name="RequestNoValue" xml:space="preserve"><value>{0} has no value. Leave it out to use its default.</value><comment>{0} is an argument name. The request gave it as null.</comment></data>
+  <data name="RequestArgumentTwice" xml:space="preserve"><value>{0} is given twice.</value><comment>{0} is an argument name.</comment></data>
+  <data name="RequestHasDialog" xml:space="preserve"><value>{0} opens a dialog box, so a script or another program can't run it.</value><comment>{0} is a command name.</comment></data>
+  <data name="RequestNotAllowed" xml:space="preserve"><value>A script or another program can't run {0}.</value><comment>{0} is a command name.</comment></data>
+  <data name="RequestNeedsArgument" xml:space="preserve"><value>{0} needs {1}. Give it in the step's "args".</value><comment>{0} is a command name, {1} is an argument name. Leave "args" untranslated: it's what the request must contain.</comment></data>
+  <data name="RequestWrongTarget" xml:space="preserve"><value>The request is for something else.</value><comment>The request named a target this app doesn't have open, such as another song.</comment></data>
+  <data name="RequestCouldntRun" xml:space="preserve"><value>The request couldn't run.</value><comment>Something went wrong inside the app while it was running a request.</comment></data>
 </root>

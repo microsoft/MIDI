@@ -30,8 +30,9 @@ namespace winrt::midisequencer::implementation
         constexpr double DeviceListWidth{ 220 };
         constexpr double GroupListWidth{ 200 };
 
-        // The notes wrap to this: the page scrolls sideways, so nothing else stops them.
-        constexpr double ClockPanelWidth{ 620 };
+        // The page is as wide as the Settings window shows, so the notes wrap at its edge. A window
+        // narrower than this keeps it this wide, so the rows fit, and it scrolls sideways.
+        constexpr double ClockPanelMinWidth{ 620 };
 
         // midiapp::MidiTimeCodeFrameRate values, in the order the list shows them.
         constexpr std::array<wchar_t const*, 4> RateNames{ L"TimeCodeRate24", L"TimeCodeRate25", L"TimeCodeRate2997", L"TimeCodeRate30" };
@@ -241,7 +242,7 @@ namespace winrt::midisequencer::implementation
 
         controls::StackPanel panel{};
         panel.Spacing(8);
-        panel.MaxWidth(ClockPanelWidth);
+        panel.Width(ClockPanelMinWidth);
         panel.HorizontalAlignment(xaml::HorizontalAlignment::Left);
         page->Panel = panel;
 
@@ -773,9 +774,21 @@ namespace winrt::midisequencer::implementation
         page->StopAtEnd.Unchecked(songEndChanged);
 
         // The rows keep their widths and scroll sideways in a narrow window, as the notes wrap to
-        // the panel's width.
+        // the panel's width. The scroller gives its content all the width it asks for, so the panel
+        // is sized to what the scroller shows (see ClockPanelMinWidth).
         controls::ScrollViewer scroller{};
         scroller.Content(panel);
+        scroller.SizeChanged([weakPanel = winrt::make_weak(panel)](auto&&, xaml::SizeChangedEventArgs const& args)
+        {
+            try
+            {
+                if (auto const shown = weakPanel.get())
+                {
+                    shown.Width(std::max(ClockPanelMinWidth, static_cast<double>(args.NewSize().Width)));
+                }
+            }
+            MIDIAPP_CATCH_AND_LOG(L"Unable to size the Clock and sync page.")
+        });
         scroller.HorizontalScrollBarVisibility(controls::ScrollBarVisibility::Auto);
         scroller.HorizontalScrollMode(controls::ScrollMode::Auto);
         scroller.VerticalScrollBarVisibility(controls::ScrollBarVisibility::Disabled);

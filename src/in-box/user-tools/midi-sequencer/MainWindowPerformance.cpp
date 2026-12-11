@@ -647,12 +647,16 @@ namespace winrt::midisequencer::implementation
             auto const& chosen = seq::AppSettings::Current().PerformanceFolder();
             std::error_code error{};
 
-            if (!chosen.empty() && std::filesystem::is_directory(chosen, error))
+            if (!seq::IsValidPerformanceFolder(chosen))
+            {
+                MIDIAPP_LOG_WARNING(L"The stored performance folder isn't a full path, so recordings go to the usual folder.");
+            }
+            else if (!chosen.empty() && std::filesystem::is_directory(chosen, error))
             {
                 return chosen;
             }
 
-            return DocumentsFolder(L"Windows MIDI Sequencer\\Performances");
+            return UsualPerformanceFolder();
         }
         catch (...)
         {
@@ -716,236 +720,28 @@ namespace winrt::midisequencer::implementation
 
     // ---------------------------------------------------------------- settings
 
-    void MainWindow::ShowPerformanceSettings()
+    // The Settings window's Performance recording page shows this when no folder is chosen.
+    std::wstring MainWindow::UsualPerformanceFolder()
     {
-        try
-        {
-            auto const root = Content() != nullptr ? Content().XamlRoot() : nullptr;
-            auto context = ReadApplicationCommandContext(root);
-
-            // The menu item predates command results. Its settings belong to the PC, not to the
-            // song, so they still apply when a different song opens while the dialog is up.
-            context.Document = seq::NoDocument;
-            ShowPerformanceSettings(root, std::move(context), seq::CommandCompletion{});
-        }
-        MIDIAPP_CATCH_AND_LOG(L"Unable to show the performance recording settings.")
+        return DocumentsFolder(L"Windows MIDI Sequencer\\Performances");
     }
 
     _Use_decl_annotations_
-    void MainWindow::ShowPerformanceSettings(xaml::XamlRoot const& root, seq::CommandContext context, seq::CommandCompletion complete) noexcept
+    std::optional<std::wstring> MainWindow::PickPerformanceFolder(xaml::XamlRoot const& root, std::wstring const& chosen)
     {
-        auto const show = [](winrt::weak_ref<MainWindow> weak, xaml::XamlRoot root, seq::CommandContext context, seq::CommandCompletion complete) -> winrt::fire_and_forget
+        THROW_HR_IF(RO_E_CLOSED, m_closing);
+        THROW_HR_IF(E_INVALIDARG, root == nullptr);
+
+        // The picker reports its own failures, and belongs to the window the page is in.
+        std::wstring picked{};
+        auto const result = ShowFileDialogInRoot(root, false, {}, {}, picked, true, chosen.empty() ? PerformanceFolderPath() : chosen);
+
+        if (!result.IsDone() || picked.empty())
         {
-            try
-            {
-                auto strong = weak.get();
-
-                if (strong == nullptr || strong->m_closing)
-                {
-                    complete(seq::CommandCanceled(seq::CanceledReason::Closing));
-                    co_return;
-                }
-
-                if (root == nullptr || root.Content() == nullptr)
-                {
-                    complete(seq::CommandNotAvailable(L"ShellHostUnavailable"));
-                    co_return;
-                }
-
-                // The window or floating host the command came from has closed since.
-                if (!strong->IsShellCommandTargetCurrent(context, root))
-                {
-                    complete(seq::CommandCanceled(seq::CanceledReason::Closing));
-                    co_return;
-                }
-
-                if (context.Document != seq::NoDocument && context.Document != strong->m_document.Id())
-                {
-                    complete(seq::CommandStale(seq::StaleReason::DocumentChanged));
-                    co_return;
-                }
-
-                auto& settings = seq::AppSettings::Current();
-                auto const secondary = strong->BrushFor(strong->m_palette.Text2);
-
-                controls::StackPanel panel{};
-                panel.Spacing(6);
-                panel.MaxWidth(460);
-
-                panel.Children().Append(Note(res::GetString(L"PerformanceSettingsIntro"), secondary));
-
-                // ---- where ----
-
-                panel.Children().Append(Heading(res::GetString(L"PerformanceFolderTitle")));
-
-                auto const chosen = std::make_shared<std::wstring>(settings.PerformanceFolder());
-
-                controls::TextBlock folderText{};
-                folderText.TextWrapping(xaml::TextWrapping::Wrap);
-                folderText.IsTextSelectionEnabled(true);
-
-                auto const showFolder = [weakText = winrt::make_weak(folderText), weak = strong->get_weak(), chosen]()
-                {
-                    auto const text = weakText.get();
-                    auto const window = weak.get();
-
-                    if (text && window)
-                    {
-                        text.Text(chosen->empty() ? window->DocumentsFolder(L"Windows MIDI Sequencer\\Performances") : *chosen);
-                    }
-                };
-
-                showFolder();
-                panel.Children().Append(folderText);
-
-                controls::StackPanel buttons{};
-                buttons.Orientation(controls::Orientation::Horizontal);
-                buttons.Spacing(8);
-
-                controls::Button change{};
-                change.Content(winrt::box_value(res::GetString(L"PerformanceFolderChange")));
-                buttons.Children().Append(change);
-
-                controls::Button usual{};
-                usual.Content(winrt::box_value(res::GetString(L"PerformanceFolderDefault")));
-                buttons.Children().Append(usual);
-
-                panel.Children().Append(buttons);
-
-                change.Click([weak = strong->get_weak(), weakRoot = winrt::make_weak(root), chosen, showFolder](auto&&, auto&&)
-                {
-                    try
-                    {
-                        auto const window = weak.get();
-                        auto const host = weakRoot.get();
-
-                        if (window && host)
-                        {
-                            // The picker reports its own failures, and belongs to the window the
-                            // dialog is in.
-                            std::wstring picked{};
-                            auto const result = window->ShowFileDialogInRoot(host, false, {}, {}, picked, true, chosen->empty() ? window->PerformanceFolderPath() : *chosen);
-
-                            if (result.IsDone() && !picked.empty())
-                            {
-                                *chosen = picked;
-                                showFolder();
-                            }
-                        }
-                    }
-                    MIDIAPP_CATCH_AND_LOG(L"Unable to choose the performances folder.")
-                });
-
-                usual.Click([chosen, showFolder](auto&&, auto&&)
-                {
-                    chosen->clear();
-                    showFolder();
-                });
-
-                // ---- what kind of file ----
-
-                panel.Children().Append(Heading(res::GetString(L"PerformanceFormatTitle")));
-
-                controls::RadioButton standard{};
-                standard.GroupName(L"PerformanceFormat");
-                standard.Content(winrt::box_value(res::GetString(L"PerformanceFormatStandard")));
-                standard.IsChecked(!settings.PerformanceAsClipFile());
-                panel.Children().Append(standard);
-                panel.Children().Append(Note(res::GetString(L"PerformanceFormatStandardHelp"), secondary));
-
-                controls::RadioButton clip{};
-                clip.GroupName(L"PerformanceFormat");
-                clip.Content(winrt::box_value(res::GetString(L"PerformanceFormatClip")));
-                clip.IsChecked(settings.PerformanceAsClipFile());
-                panel.Children().Append(clip);
-                panel.Children().Append(Note(res::GetString(L"PerformanceFormatClipHelp"), secondary));
-
-                controls::ContentDialog dialog{};
-                dialog.XamlRoot(root);
-                dialog.Title(winrt::box_value(res::GetString(L"PerformanceSettingsTitle")));
-                dialog.Content(panel);
-                dialog.PrimaryButtonText(res::GetString(L"DialogDone"));
-                dialog.CloseButtonText(res::GetString(L"DialogCancel"));
-                dialog.DefaultButton(controls::ContentDialogButton::Primary);
-                dialog.RequestedTheme(strong->RootGrid().ActualTheme());
-
-                // A host that closes under the dialog takes the dialog with it, so the command still
-                // gets its answer.
-                xaml::FrameworkElement::Unloaded_revoker hostUnloaded{};
-
-                if (auto const host = root.Content().try_as<xaml::FrameworkElement>())
-                {
-                    hostUnloaded = host.Unloaded(winrt::auto_revoke, [weakDialog = winrt::make_weak(dialog)](auto&&, auto&&) noexcept
-                    {
-                        try
-                        {
-                            if (auto const shown = weakDialog.get())
-                            {
-                                shown.Hide();
-                            }
-                        }
-                        CATCH_LOG()
-                    });
-                }
-
-                // The window can close while the dialog is up. The dialog doesn't keep it open.
-                strong = nullptr;
-
-                auto const result = co_await dialog.ShowAsync();
-                hostUnloaded.revoke();
-
-                strong = weak.get();
-
-                if (strong == nullptr || strong->m_closing || !strong->IsShellCommandTargetCurrent(context, root))
-                {
-                    complete(seq::CommandCanceled(seq::CanceledReason::Closing));
-                    co_return;
-                }
-
-                if (result != controls::ContentDialogResult::Primary)
-                {
-                    complete(seq::CommandCanceled(seq::CanceledReason::Person));
-                    co_return;
-                }
-
-                // The settings belong to the PC, so they apply even when a different song opened
-                // while the dialog was up.
-                settings.PerformanceFolder(*chosen);
-                settings.PerformanceAsClipFile(IsChecked(clip));
-
-                complete(seq::CommandDone());
-            }
-            MIDIAPP_CATCH_AND_LOG(L"Unable to show the performance recording settings.")
-
-            // Every other way out has answered already, so a completion still waiting here means
-            // something threw.
-            if (complete)
-            {
-                try
-                {
-                    auto const window = weak.get();
-                    complete(window == nullptr || window->m_closing ? seq::CommandCanceled(seq::CanceledReason::Closing) :
-                        seq::CommandFailed(seq::UnexpectedFailureMessageKey, L"Showing the performance recording settings failed."));
-                }
-                CATCH_LOG()
-            }
-        };
-
-        try
-        {
-            show(get_weak(), root, std::move(context), complete);
+            return std::nullopt;
         }
-        catch (...)
-        {
-            LOG_CAUGHT_EXCEPTION();
 
-            try
-            {
-                complete(m_closing ? seq::CommandCanceled(seq::CanceledReason::Closing) :
-                    seq::CommandFailed(seq::UnexpectedFailureMessageKey, L"Starting the performance recording settings failed."));
-            }
-            CATCH_LOG()
-        }
+        return picked;
     }
 
     // ---------------------------------------------------------------- after a crash

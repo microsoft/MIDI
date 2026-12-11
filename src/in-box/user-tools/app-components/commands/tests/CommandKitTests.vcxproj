@@ -94,6 +94,9 @@
     <ClCompile Include="RunTests.cpp" />
     <ClCompile Include="RegistryTests.cpp" />
     <ClCompile Include="StringsTests.cpp" />
+    <ClCompile Include="ActionHintsTests.cpp" />
+    <ClCompile Include="CommandPaletteTests.cpp" />
+    <ClCompile Include="CommandRequestsTests.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\src\CommandKit.vcxproj">

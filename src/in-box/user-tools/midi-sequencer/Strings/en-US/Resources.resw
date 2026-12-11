@@ -9377,6 +9377,12 @@ Other events it plays: {2}</value>
   <data name="PerformanceFormatClipHelp" xml:space="preserve">
     <value>Keeps groups, MIDI 2.0 velocity and controllers, and per-note expression. Every track goes into one clip.</value>
   </data>
+  <data name="PerformanceFolderHelp" xml:space="preserve">
+    <value>The folder Record performance saves its files in. The usual one is Windows MIDI Sequencer\Performances, in your Documents folder.</value>
+  </data>
+  <data name="PerformanceFormatHelp" xml:space="preserve">
+    <value>A Standard MIDI File opens in almost any music app. A MIDI 2.0 clip file keeps groups, MIDI 2.0 velocity and controllers, and per-note expression. A change applies to the next recording.</value>
+  </data>
   <data name="PerformanceUnfinishedTitle" xml:space="preserve">
     <value>Finish a performance recording?</value>
   </data>
@@ -11025,6 +11031,134 @@ Other events it plays: {2}</value>
   <data name="CommandNameAddTrack" xml:space="preserve">
     <value>Add track</value>
   </data>
+  <data name="CommandFullNameOpenSample" xml:space="preserve">
+    <value>Open sample sequence</value>
+    <comment>Command full name, shown in keyboard shortcut settings, the command palette and messages, away from its menu. Its menu caption: File menu: CommandNameOpenSample.</comment>
+  </data>
+  <data name="CommandFullNameImportStandardMidiFile" xml:space="preserve">
+    <value>Import Standard MIDI or karaoke file...</value>
+    <comment>Command full name, shown in keyboard shortcut settings, the command palette and messages, away from its menu. Its menu caption: File > Import: CommandNameImportStandardMidiFile.</comment>
+  </data>
+  <data name="CommandFullNameImportClipFile" xml:space="preserve">
+    <value>Import MIDI 2.0 clip...</value>
+    <comment>Command full name, shown in keyboard shortcut settings, the command palette and messages, away from its menu. Its menu caption: File > Import: CommandNameImportClipFile.</comment>
+  </data>
+  <data name="CommandFullNameImportDawProject" xml:space="preserve">
+    <value>Import DAWproject...</value>
+    <comment>Command full name, shown in keyboard shortcut settings, the command palette and messages, away from its menu. Its menu caption: File > Import: CommandNameImportDawProject.</comment>
+  </data>
+  <data name="CommandFullNameImportMusicXml" xml:space="preserve">
+    <value>Import MusicXML score...</value>
+    <comment>Command full name, shown in keyboard shortcut settings, the command palette and messages, away from its menu. Its menu caption: File > Import: CommandNameImportMusicXml.</comment>
+  </data>
+  <data name="CommandFullNameImportCapture" xml:space="preserve">
+    <value>Import MIDI Monitor or console capture...</value>
+    <comment>Command full name, shown in keyboard shortcut settings, the command palette and messages, away from its menu. Its menu caption: File > Import: CommandNameImportCapture.</comment>
+  </data>
+  <data name="CommandFullNameImportPaste" xml:space="preserve">
+    <value>Import MIDI messages from clipboard...</value>
+    <comment>Command full name, shown in keyboard shortcut settings, the command palette and messages, away from its menu. Its menu caption: File > Import: CommandNameImportPaste.</comment>
+  </data>
+  <data name="CommandFullNameExportStandardMidiFile" xml:space="preserve">
+    <value>Export Standard MIDI file...</value>
+    <comment>Command full name, shown in keyboard shortcut settings, the command palette and messages, away from its menu. Its menu caption: File > Export: CommandNameExportStandardMidiFile.</comment>
+  </data>
+  <data name="CommandFullNameExportClipFiles" xml:space="preserve">
+    <value>Export MIDI 2.0 clip files (one per track)...</value>
+    <comment>Command full name, shown in keyboard shortcut settings, the command palette and messages, away from its menu. Its menu caption: File > Export: CommandNameExportClipFiles.</comment>
+  </data>
+  <data name="CommandFullNameExportDawProject" xml:space="preserve">
+    <value>Export DAWproject...</value>
+    <comment>Command full name, shown in keyboard shortcut settings, the command palette and messages, away from its menu. Its menu caption: File > Export: CommandNameExportDawProject.</comment>
+  </data>
+  <data name="CommandFullNameExportMusicXml" xml:space="preserve">
+    <value>Export MusicXML score...</value>
+    <comment>Command full name, shown in keyboard shortcut settings, the command palette and messages, away from its menu. Its menu caption: File > Export: CommandNameExportMusicXml.</comment>
+  </data>
+  <data name="CommandFullNameExportLyrics" xml:space="preserve">
+    <value>Export lyrics as LRC...</value>
+    <comment>Command full name, shown in keyboard shortcut settings, the command palette and messages, away from its menu. Its menu caption: File > Export: CommandNameExportLyrics.</comment>
+  </data>
+  <data name="CommandFullNamePasteClipFile" xml:space="preserve">
+    <value>Paste MIDI 2.0 clip</value>
+    <comment>Command full name, shown in keyboard shortcut settings, the command palette and messages, away from its menu. Its menu caption: Edit > Paste special: CommandNamePasteClipFile.</comment>
+  </data>
+  <data name="CommandFullNamePasteStandardMidiFile" xml:space="preserve">
+    <value>Paste Standard MIDI file</value>
+    <comment>Command full name, shown in keyboard shortcut settings, the command palette and messages, away from its menu. Its menu caption: Edit > Paste special: CommandNamePasteStandardMidiFile.</comment>
+  </data>
+  <data name="CommandFullNamePasteMessages" xml:space="preserve">
+    <value>Paste MIDI message text...</value>
+    <comment>Command full name, shown in keyboard shortcut settings, the command palette and messages, away from its menu. Its menu caption: Edit > Paste special: CommandNamePasteMessages.</comment>
+  </data>
+  <data name="CommandFullNamePasteHooktheory" xml:space="preserve">
+    <value>Paste Hooktheory song data</value>
+    <comment>Command full name, shown in keyboard shortcut settings, the command palette and messages, away from its menu. Its menu caption: Edit > Paste special: CommandNamePasteHooktheory.</comment>
+  </data>
+  <data name="CommandFullNamePasteChords" xml:space="preserve">
+    <value>Paste chords</value>
+    <comment>Command full name, shown in keyboard shortcut settings, the command palette and messages, away from its menu. Its menu caption: Edit > Paste special: CommandNamePasteChords.</comment>
+  </data>
+  <data name="CommandFullNamePastePatternSteps" xml:space="preserve">
+    <value>Paste pattern lane steps</value>
+    <comment>Command full name, shown in keyboard shortcut settings, the command palette and messages, away from its menu. Its menu caption: Edit > Paste special: CommandNamePastePatternSteps.</comment>
+  </data>
+  <data name="CommandFullNameDeleteArrangementSelection" xml:space="preserve">
+    <value>Delete arrangement selection</value>
+    <comment>Command full name, shown in keyboard shortcut settings, the command palette and messages, away from its menu. Its menu caption: The Delete key in the arrangement. Edit > Delete is a different command with the name CommandNameDelete.</comment>
+  </data>
+  <data name="CommandFullNameAlwaysOnTopSetting" xml:space="preserve">
+    <value>Always on top setting</value>
+    <comment>Command full name, shown in keyboard shortcut settings, the command palette and messages, away from its menu. Its menu caption: The setting's command. View > Always on top is a different command with the name AlwaysOnTopName.</comment>
+  </data>
+  <data name="CommandFullNameRomanNumerals" xml:space="preserve">
+    <value>Show chords as Roman numerals</value>
+    <comment>Command full name, shown in keyboard shortcut settings, the command palette and messages, away from its menu. Its menu caption: View menu: RomanNumeralsHeader.</comment>
+  </data>
+  <data name="CommandFullNameKeyAndChords" xml:space="preserve">
+    <value>Key and chords row</value>
+    <comment>Command full name, shown in keyboard shortcut settings, the command palette and messages, away from its menu. Its menu caption: Sequence menu: CommandNameKeyAndChords. Shows or hides the row.</comment>
+  </data>
+  <data name="CommandNameLauncher" xml:space="preserve">
+    <value>Launcher</value>
+    <comment>Command name. Shown in the View menu, checked while the arrangement shows its clip launcher. Use the same word as LauncherToggle.Content.</comment>
+  </data>
+  <data name="CommandFullNameLauncher" xml:space="preserve">
+    <value>Clip launcher</value>
+    <comment>Command full name, shown in keyboard shortcut settings, the command palette and messages, away from its menu. Its menu caption: View menu: CommandNameLauncher.</comment>
+  </data>
+  <data name="ActionHintClick" xml:space="preserve">
+    <value>Click</value>
+    <comment>In the status bar, what to do with the mouse on a toolbar button, as in "Click or Space: Play or stop".</comment>
+  </data>
+  <data name="CommandNameCommandPalette" xml:space="preserve">
+    <value>Command palette…</value>
+    <comment>Command name. Shown in the View menu. It opens a search box that finds and runs any command by name.</comment>
+  </data>
+  <data name="CommandFullNameCommandPalette" xml:space="preserve">
+    <value>Command palette</value>
+    <comment>The command's full name, in keyboard shortcut settings and messages. The search box that finds and runs any command by name.</comment>
+  </data>
+  <data name="CommandPaletteUnavailable" xml:space="preserve">
+    <value>The command palette can't open right now.</value>
+    <comment>Shown when the command palette couldn't open, such as while the window is closing.</comment>
+  </data>
+  <data name="CommandRequestListOnly" xml:space="preserve">
+    <value>This request can list commands but not run them.</value>
+    <comment>A script or another program sent a request to run a command, and it's only allowed to see which commands there are.</comment>
+  </data>
+  <data name="CommandRequestNever" xml:space="preserve">
+    <value>A script or another program can't run this command. It opens a dialog box, replaces the song, or reaches outside this window, such as to files, the clipboard or your settings.</value>
+    <comment>Why a request from a script or another program was refused.</comment>
+  </data>
+  <data name="CommandRequestEdits" xml:space="preserve">
+    <value>This command changes the song, and this request isn't allowed to change it.</value>
+    <comment>A script or another program that may only play and change the view asked to edit the song.</comment>
+  </data>
+  <data name="CommandRequestTarget" xml:space="preserve">
+    <value>This request is for a different window or song.</value>
+    <comment>A script or another program sent a request that named something other than this window's song.</comment>
+  </data>
   <data name="CommandNotAvailableFirstMapPoint" xml:space="preserve">
     <value>The first tempo or meter change can't be deleted.</value>
   </data>
@@ -11068,4 +11202,161 @@ Other events it plays: {2}</value>
   <data name="AppearanceScreenColor" xml:space="preserve"><value>Pick a screen color</value></data>
   <data name="AppearanceScreenColorHelp" xml:space="preserve"><value>Click a color anywhere on the screen. Press Esc to cancel.</value></data>
   <data name="AppearanceScreenColorFailed" xml:space="preserve"><value>Windows could not pick the screen color. Try again or enter the color by hand.</value></data>
+  <data name="ActionHintDrag" xml:space="preserve"><value>Drag</value></data>
+  <data name="ActionHintPress" xml:space="preserve"><value>Press and hold</value></data>
+  <data name="ActionHintDoubleClick" xml:space="preserve"><value>Double-click</value></data>
+  <data name="ActionHintRightClick" xml:space="preserve"><value>Right-click</value></data>
+  <data name="ActionHintCtrlClick" xml:space="preserve"><value>Ctrl+click</value></data>
+  <data name="ActionHintShiftClick" xml:space="preserve"><value>Shift+click</value></data>
+  <data name="ActionHintCtrlDrag" xml:space="preserve"><value>Ctrl+drag</value></data>
+  <data name="ActionHintShiftDrag" xml:space="preserve"><value>Shift+drag</value></data>
+  <data name="ActionHintAltDrag" xml:space="preserve"><value>Alt+drag (no snap)</value></data>
+  <data name="ActionHintFineDrag" xml:space="preserve"><value>Shift+drag (fine)</value></data>
+  <data name="ActionHintArrows" xml:space="preserve"><value>Arrow keys</value></data>
+  <data name="ActionHintEnterSpace" xml:space="preserve"><value>Enter or Space</value></data>
+  <data name="ActionHintWheel" xml:space="preserve"><value>Mouse wheel</value></data>
+  <data name="ActionHintDrawPoints" xml:space="preserve"><value>Draw automation</value></data>
+  <data name="ActionHintAddPoint" xml:space="preserve"><value>Add and move a point</value></data>
+  <data name="ActionHintMovePoint" xml:space="preserve"><value>Move a point</value></data>
+  <data name="ActionHintMovePointInTime" xml:space="preserve"><value>Move a point without changing its value</value></data>
+  <data name="ActionHintSelectChords" xml:space="preserve"><value>Select more chords</value></data>
+  <data name="ActionHintMoveKey" xml:space="preserve"><value>Move the key change</value></data>
+  <data name="ActionHintResizeChord" xml:space="preserve"><value>Change chord length</value></data>
+  <data name="ActionHintMoveChord" xml:space="preserve"><value>Move chords</value></data>
+  <data name="ActionHintBoxChords" xml:space="preserve"><value>Select chords in a box</value></data>
+  <data name="ActionHintEditKey" xml:space="preserve"><value>Add or edit a key change</value></data>
+  <data name="ActionHintEditChord" xml:space="preserve"><value>Add or edit a chord</value></data>
+  <data name="ActionHintMoveMeter" xml:space="preserve"><value>Move the meter change</value></data>
+  <data name="ActionHintEditMeter" xml:space="preserve"><value>Add or edit a meter change</value></data>
+  <data name="ActionHintMoveTag" xml:space="preserve"><value>Move the tag</value></data>
+  <data name="ActionHintRenameTag" xml:space="preserve"><value>Rename the tag</value></data>
+  <data name="ActionHintAddTag" xml:space="preserve"><value>Add a tag</value></data>
+  <data name="ActionHintAddTempoPoint" xml:space="preserve"><value>Add and move a tempo change</value></data>
+  <data name="ActionHintMoveTempoPoint" xml:space="preserve"><value>Move the tempo change</value></data>
+  <data name="ActionHintReturnToTimeline" xml:space="preserve"><value>Return this track to the timeline</value></data>
+  <data name="ActionHintSplitClip" xml:space="preserve"><value>Split the clip here</value></data>
+  <data name="ActionHintSelectClips" xml:space="preserve"><value>Select more clips</value></data>
+  <data name="ActionHintOpenClip" xml:space="preserve"><value>Open the clip editor</value></data>
+  <data name="ActionHintResizeClip" xml:space="preserve"><value>Change clip length</value></data>
+  <data name="ActionHintCopyClip" xml:space="preserve"><value>Copy clips</value></data>
+  <data name="ActionHintMoveClipInTrack" xml:space="preserve"><value>Move clips within this track</value></data>
+  <data name="ActionHintMoveClip" xml:space="preserve"><value>Move clips</value></data>
+  <data name="ActionHintBoxClips" xml:space="preserve"><value>Select clips in a box</value></data>
+  <data name="ActionHintCreateClip" xml:space="preserve"><value>Create a clip</value></data>
+  <data name="ActionHintOpenMenu" xml:space="preserve"><value>Open options</value></data>
+  <data name="ActionHintFinishTake" xml:space="preserve"><value>Finish recording at the next bar</value></data>
+  <data name="ActionHintRecordSlot" xml:space="preserve"><value>Record into this slot</value></data>
+  <data name="ActionHintLaunchClip" xml:space="preserve"><value>Launch the clip</value></data>
+  <data name="ActionHintPreviewSong" xml:space="preserve"><value>Preview audible tracks</value></data>
+  <data name="ActionHintMoveLoop" xml:space="preserve"><value>Move the loop</value></data>
+  <data name="ActionHintResizeLoop" xml:space="preserve"><value>Change loop length</value></data>
+  <data name="ActionHintMovePlayhead" xml:space="preserve"><value>Move the playhead</value></data>
+  <data name="ActionHintSetLoop" xml:space="preserve"><value>Set the loop</value></data>
+  <data name="ActionHintSelectTracks" xml:space="preserve"><value>Select tracks</value></data>
+  <data name="ActionHintMoveTracks" xml:space="preserve"><value>Reorder tracks</value></data>
+  <data name="ActionHintRowHeight" xml:space="preserve"><value>Change row height</value></data>
+  <data name="ActionHintResetRowHeight" xml:space="preserve"><value>Reset row height</value></data>
+  <data name="ActionHintMuteLane" xml:space="preserve"><value>Turn lane mute on or off</value></data>
+  <data name="ActionHintSoloLane" xml:space="preserve"><value>Turn lane solo on or off</value></data>
+  <data name="ActionHintAddLane" xml:space="preserve"><value>Add a lane</value></data>
+  <data name="ActionHintLaneTiming" xml:space="preserve"><value>Change lane timing</value></data>
+  <data name="ActionHintMoveLane" xml:space="preserve"><value>Reorder lanes</value></data>
+  <data name="ActionHintAccentStep" xml:space="preserve"><value>Turn step accent on or off</value></data>
+  <data name="ActionHintSlideStep" xml:space="preserve"><value>Turn step slide on or off</value></data>
+  <data name="ActionHintNudgeStep" xml:space="preserve"><value>Move the step earlier or later</value></data>
+  <data name="ActionHintStepLevel" xml:space="preserve"><value>Cycle step levels</value></data>
+  <data name="ActionHintEraseStep" xml:space="preserve"><value>Erase the step</value></data>
+  <data name="ActionHintDrawStep" xml:space="preserve"><value>Turn the step on</value></data>
+  <data name="ActionHintSelectStep" xml:space="preserve"><value>Select the step</value></data>
+  <data name="ActionHintStepVelocity" xml:space="preserve"><value>Change step velocity</value></data>
+  <data name="ActionHintDrawVelocity" xml:space="preserve"><value>Draw velocities</value></data>
+  <data name="ActionHintPreviewNotes" xml:space="preserve"><value>Preview notes without editing</value></data>
+  <data name="ActionHintNoteTools" xml:space="preserve"><value>Open note tools</value></data>
+  <data name="ActionHintRenameLane" xml:space="preserve"><value>Rename the lane</value></data>
+  <data name="ActionHintAuditionNote" xml:space="preserve"><value>Hear this note</value></data>
+  <data name="ActionHintScrollTime" xml:space="preserve"><value>Scroll along the clip</value></data>
+  <data name="ActionHintNoteVelocity" xml:space="preserve"><value>Change note velocity</value></data>
+  <data name="ActionHintStrumChord" xml:space="preserve"><value>Strum the chord</value></data>
+  <data name="ActionHintEraseNotes" xml:space="preserve"><value>Erase notes</value></data>
+  <data name="ActionHintSelectNotes" xml:space="preserve"><value>Select notes</value></data>
+  <data name="ActionHintCopyNotes" xml:space="preserve"><value>Copy selected notes</value></data>
+  <data name="ActionHintResizeNote" xml:space="preserve"><value>Change note start or end</value></data>
+  <data name="ActionHintMoveNotesInTime" xml:space="preserve"><value>Move notes without changing pitch</value></data>
+  <data name="ActionHintMoveNotes" xml:space="preserve"><value>Move notes</value></data>
+  <data name="ActionHintDrawNote" xml:space="preserve"><value>Draw a note</value></data>
+  <data name="ActionHintBoxNotes" xml:space="preserve"><value>Select notes in a box</value></data>
+  <data name="ActionHintDeleteNote" xml:space="preserve"><value>Delete this note</value></data>
+  <data name="ActionHintResetValue" xml:space="preserve"><value>Reset to the default value</value></data>
+  <data name="ActionHintMovePadFocus" xml:space="preserve"><value>Move between scene pads</value></data>
+  <data name="ActionHintRotateRing" xml:space="preserve"><value>Rotate the ring</value></data>
+  <data name="ActionHintMoveRange" xml:space="preserve"><value>Move the note range</value></data>
+  <data name="ActionHintResizeRange" xml:space="preserve"><value>Change the note range</value></data>
+  <data name="ActionHintRangeOctave" xml:space="preserve"><value>Move the range by an octave</value></data>
+  <data name="ActionHintArpLength" xml:space="preserve"><value>Change how long arpeggiator notes sound</value></data>
+  <data name="ActionHintStrumSpread" xml:space="preserve"><value>Change strum spread</value></data>
+  <data name="ActionHintStrumBend" xml:space="preserve"><value>Change the strum curve bend</value></data>
+  <data name="ActionHintMoveCapo" xml:space="preserve"><value>Move the capo</value></data>
+  <data name="ActionHintMoveNeckPosition" xml:space="preserve"><value>Move the playing position</value></data>
+  <data name="ActionHintChooseDrum" xml:space="preserve"><value>Choose or remove this drum</value></data>
+  <data name="ActionHintPaintCells" xml:space="preserve"><value>Paint cells on the first pass</value></data>
+  <data name="ActionHintShowPass" xml:space="preserve"><value>Show this pass</value></data>
+  <data name="ActionHintTranspose" xml:space="preserve"><value>Transpose the lit notes</value></data>
+  <data name="ActionHintMoveVelocityBand" xml:space="preserve"><value>Move the velocity range</value></data>
+  <data name="ActionHintResizeVelocityBand" xml:space="preserve"><value>Change the velocity range</value></data>
+  <data name="ActionHintReadOnlyRhythm" xml:space="preserve"><value>Show how to change this rhythm</value></data>
+  <data name="ActionHintPaintStrokes" xml:space="preserve"><value>Paint strokes</value></data>
+  <data name="ActionHintChooseStep" xml:space="preserve"><value>Choose a step</value></data>
+  <data name="ActionHintChangeStroke" xml:space="preserve"><value>Change the focused stroke</value></data>
+  <data name="ActionHintSoftLevel" xml:space="preserve"><value>Change the soft-stroke level</value></data>
+  <data name="ActionHintStrokeLevel" xml:space="preserve"><value>Change the stroke level</value></data>
+  <data name="ActionHintStrokeLength" xml:space="preserve"><value>Change how long notes sound</value></data>
+  <data name="ActionHintSelectEvent" xml:space="preserve"><value>Select the event</value></data>
+  <data name="ActionHintEditEventValue" xml:space="preserve"><value>Edit an event value</value></data>
+  <data name="ActionHintJumpEvent" xml:space="preserve"><value>Move playback to the event</value></data>
+  <data name="ActionHintDeleteEvents" xml:space="preserve"><value>Delete selected events</value></data>
+  <data name="ActionHintFindEvents" xml:space="preserve"><value>Find events</value></data>
+  <data name="ActionHintEnterF2" xml:space="preserve"><value>Enter or F2</value></data>
+  <data name="ActionHintEnter" xml:space="preserve"><value>Enter</value></data>
+  <data name="ActionHintCtrlEnter" xml:space="preserve"><value>Ctrl+Enter</value></data>
+  <data name="ActionHintDelete" xml:space="preserve"><value>Delete</value></data>
+  <data name="ActionHintCtrlF" xml:space="preserve"><value>Ctrl+F</value></data>
+  <data name="ActionHintLeftRight" xml:space="preserve"><value>Left or Right</value></data>
+  <data name="ActionHintShiftLeftRight" xml:space="preserve"><value>Shift+Left or Right (by ten)</value></data>
+  <data name="ActionHintUpDown" xml:space="preserve"><value>Up or Down</value></data>
+  <data name="ActionHintHoldEffect" xml:space="preserve"><value>Hold {0}</value></data>
+  <data name="ActionHintHoldEnterSpace" xml:space="preserve"><value>Hold Enter or Space</value></data>
+  <data name="ActionHintEditLyrics" xml:space="preserve"><value>Edit lyrics</value></data>
+  <data name="ActionHintSelectText" xml:space="preserve"><value>Select text</value></data>
+  <data name="ActionHintSaveCell" xml:space="preserve"><value>Save this value</value></data>
+  <data name="ActionHintCancelCell" xml:space="preserve"><value>Discard this edit</value></data>
+  <data name="ActionHintPreviousCell" xml:space="preserve"><value>Save and move to the previous value</value></data>
+  <data name="ActionHintNextCell" xml:space="preserve"><value>Save and move to the next value</value></data>
+  <data name="ActionHintAnotherRow" xml:space="preserve"><value>Save and move to another row</value></data>
+  <data name="ActionHintEscape" xml:space="preserve"><value>Esc</value></data>
+  <data name="ActionHintTab" xml:space="preserve"><value>Tab</value></data>
+  <data name="ActionHintShiftTab" xml:space="preserve"><value>Shift+Tab</value></data>
+  <data name="ActionHintEditText" xml:space="preserve"><value>Edit text</value></data>
+  <data name="ActionHintSelectAllText" xml:space="preserve"><value>Select all text</value></data>
+  <data name="ActionHintCopyText" xml:space="preserve"><value>Copy selected text</value></data>
+  <data name="ActionHintPasteText" xml:space="preserve"><value>Paste text</value></data>
+  <data name="ActionHintToggleSetting" xml:space="preserve"><value>Turn this setting on or off</value></data>
+  <data name="ActionHintChooseColor" xml:space="preserve"><value>Choose a color</value></data>
+  <data name="ActionHintSelectItem" xml:space="preserve"><value>Select this item</value></data>
+  <data name="ActionHintNavigateItems" xml:space="preserve"><value>Move between items</value></data>
+  <data name="ActionHintPoint" xml:space="preserve"><value>Point</value></data>
+  <data name="ActionHintSpace" xml:space="preserve"><value>Space</value></data>
+  <data name="ActionHintCtrlA" xml:space="preserve"><value>Ctrl+A</value></data>
+  <data name="ActionHintCtrlC" xml:space="preserve"><value>Ctrl+C</value></data>
+  <data name="ActionHintCtrlV" xml:space="preserve"><value>Ctrl+V</value></data>
+  <data name="ActionHintPatternTools" xml:space="preserve"><value>V / B / E</value></data>
+  <data name="ActionHintNoteToolsKeys" xml:space="preserve"><value>V / B / E / P</value></data>
+  <data name="ActionHintChooseTool" xml:space="preserve"><value>Select / draw / erase / preview</value></data>
+  <data name="ActionHintChoosePatternTool" xml:space="preserve"><value>Select / draw / erase</value></data>
+  <data name="ActionHintShiftUpDown" xml:space="preserve"><value>Shift+Up/Down</value></data>
+  <data name="ActionHintMoveNotesOctave" xml:space="preserve"><value>Move selected notes by an octave</value></data>
+  <data name="ActionHintMoveNotesByKeys" xml:space="preserve"><value>Move selected notes in time or pitch</value></data>
+  <data name="ActionHintCtrlAltDrag" xml:space="preserve"><value>Ctrl+Alt+drag</value></data>
+  <data name="ActionHintCopyNotesNoScale" xml:space="preserve"><value>Copy notes without scale snap</value></data>
+  <data name="ActionHintMoveNotesNoScale" xml:space="preserve"><value>Move notes without scale snap</value></data>
+  <data name="ActionHintDrawNoteNoScale" xml:space="preserve"><value>Draw a note without scale snap</value></data>
 </root>

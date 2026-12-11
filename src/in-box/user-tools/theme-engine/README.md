@@ -73,10 +73,23 @@ them. The last three include the consuming app's `pch.h`, as the files in `midi-
 
 ## ThemeResources and XAML
 
-`XamlThemeResources::Apply` recolors brushes in place, so every `{ThemeResource}` that took one
-follows. A key it adds or takes away is only seen after a theme change, so the caller changes the
-host's `RequestedTheme` to the other theme and back when `Apply` returns true. Dialogs and pop-ups
-aren't under the host, so they keep the app's own resources.
+`XamlThemeResources::Apply` recolors brushes in place, so every `{ThemeResource}` that took one follows. A key it adds, or whose value it replaces, is only seen after a theme change, so the caller changes the host's `RequestedTheme` to the other theme and back when `Apply` returns true. Dialogs and pop-ups aren't under the host, so they keep the app's own resources.
+
+A key a theme adds is never taken away from the host's theme dictionaries again. A `{ThemeResource}` keeps the resource dictionary it found its key through: the host's, or one holding a copy of it, such as a template's. When the theme changes and the key isn't found up the element tree, it looks there again (in the dictionaries merged into it and its theme dictionaries too), and WinUI ends the app if the key is gone.
+
+So when a later theme leaves out a key that only themes set, `Apply` shows the app's own values for it instead. It looks for them in the `fallback` it's given (normally `Application.Resources`) the way WinUI does: a dictionary's own entries first, then its merged dictionaries from the last one, then the theme dictionary WinUI would use for that look. That's "Light", "Dark" or "Default" for light and dark. In high contrast it's "HighContrastWhite" or "HighContrastBlack" (for a subtree that asked for light or dark), then "HighContrast", and only if there's none of those the light or dark one. The values go in a dictionary `Apply` merges into the host, with a theme dictionary each for light, dark and high contrast. Merged dictionaries come before the host's own theme dictionaries, so that's what elements find, and WinUI picks high contrast's value in high contrast, just as it would from the app's resources. The values are shared with the app's resources, so they're never recolored. When a theme sets the key again, it comes back out of that dictionary, and the host's own theme dictionaries, which still have it, show the theme's value.
+
+"A dictionary's own entries" means exactly the ones it holds itself. `HasKey` and `Lookup` can't tell those apart: they also search its merged and theme dictionaries and WinUI's built-in theme resources, and an entry of its own can be the same brush, or an equal color, as one of those. So `Apply` reads them the way WinUI keeps them. A dictionary with no merged or theme dictionaries can only find its own entry for a key WinUI's built-in resources don't have, so a lookup is enough. Any other dictionary is listed (iterating it gives only its own keys), once per `Apply`. Listing a dictionary loads every entry it had deferred, such as `XamlControlsResources`' own entries, the first time a key has to be put back.
+
+For the same reason, `Apply` only recolors a brush the host's theme dictionary holds itself, never one a lookup finds somewhere else. If that brush is WinUI's own value for the key (the same object), it's replaced instead, and put back as it was.
+
+`TextFillColorPrimaryBrush`, `TextFillColorSecondaryBrush` and `TextFillColorTertiaryBrush`, the keys behind the style-change crash, aren't WinUI's built-in theme resources. They come from `XamlControlsResources` in `Application.Resources`, which has "Default", "Light" and "HighContrast" values for them. That's also why the crash happened: once a style took them out of the host, nothing WinUI searches on a theme change had them. So they take the path above. After a style that set them, the next one that doesn't shows WinUI's usual text colors again, light, dark and high contrast.
+
+Some cases keep an older behavior:
+
+- If a theme still sets the key for light or dark only, or the app has no value of its own for one of the looks, the host's light or dark dictionary gets the app's value for that look, or keeps the theme's value if the app has none. The host has no high-contrast dictionary, so high contrast shows that light or dark value.
+- WinUI's built-in theme resources, such as its system colors and `SystemControl…` brushes, can't be read for each look, so a key they have keeps the last theme's value when a theme leaves it out. A key counts as one of theirs when a lookup in an empty dictionary finds it. `Apply` never recolors their brushes: a theme's value for such a key goes in front of WinUI's.
+- A theme that sets a key shows its own value in high contrast too, as it always has.
 
 ## Plates
 

@@ -30,6 +30,8 @@ namespace midisequencer
     {
         // The Settings pages from the migration contract, in its order. Playback and performance
         // has no settings yet, so it's added between MIDI and studio and Assistance once it has.
+        // Performance recording settings are files the sequencer saves, so they're under Files
+        // and saving, as the migration ledger has them.
         inline constexpr wchar_t AppearanceArea[]{ L"appearance" };
         inline constexpr wchar_t EditingArea[]{ L"editing" };
         inline constexpr wchar_t FilesArea[]{ L"files" };
@@ -42,6 +44,7 @@ namespace midisequencer
         inline constexpr wchar_t NoteNamesTab[]{ L"editing.noteNames" };
         inline constexpr wchar_t KeyAndChordsTab[]{ L"editing.keyAndChords" };
         inline constexpr wchar_t SavingTab[]{ L"files.saving" };
+        inline constexpr wchar_t PerformanceTab[]{ L"files.performanceRecording" };
         inline constexpr wchar_t DefaultOutputTab[]{ L"midi.defaultOutput" };
         inline constexpr wchar_t StudioSetupTab[]{ L"midi.studioSetup" };
         inline constexpr wchar_t ClockTab[]{ L"midi.clock" };
@@ -52,6 +55,7 @@ namespace midisequencer
         inline constexpr wchar_t StylePage[]{ L"sequencer.appearance" };
         inline constexpr wchar_t NoteNamesPage[]{ L"sequencer.noteNames" };
         inline constexpr wchar_t DefaultOutputPage[]{ L"sequencer.defaultOutput" };
+        inline constexpr wchar_t PerformancePage[]{ L"sequencer.performance" };
 
         // The main window draws these from its own state: the devices, the sequence, and the PC's
         // studio and clock choices. They have no rows in the catalog.
@@ -59,8 +63,8 @@ namespace midisequencer
         inline constexpr wchar_t ClockPage[]{ L"sequencer.clock" };
     }
 
-    // The tab a command opens Settings at: Studio setup and Clock and sync are Settings pages.
-    // nullptr for every other command.
+    // The tab a command opens Settings at: Studio setup, Clock and sync, and Performance recording
+    // are Settings pages. nullptr for every other command.
     wchar_t const* SettingsTabForCommand(_In_ ApplicationCommand operation) noexcept;
 
     // Whether the setting has a row in this catalog.

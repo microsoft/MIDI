@@ -82,6 +82,7 @@
     <ClInclude Include="pch.h" />
     <ClInclude Include="AppearanceFile.h" />
     <ClInclude Include="DockManager.h" />
+    <ClInclude Include="ActionHintAttach.h" />
     <ClInclude Include="DockControls.h" />
     <ClInclude Include="GuideOverlay.h" />
     <ClInclude Include="HostWindow.h" />
@@ -102,6 +103,7 @@
     <ClCompile Include="DockAppearance.cpp" />
     <ClCompile Include="DockAppearanceCommands.cpp" />
     <ClCompile Include="DockCommands.cpp" />
+    <ClCompile Include="ActionHintAttach.cpp" />
     <ClCompile Include="DockControls.cpp" />
     <ClCompile Include="DockManager.cpp" />
     <ClCompile Include="DockManagerBars.cpp" />

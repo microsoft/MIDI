@@ -6,9 +6,11 @@
 // ============================================================================
 
 #include "AppCommand.h"
+#include "CommandRegistry.h"
 
 #include <algorithm>
 #include <array>
+#include <stdexcept>
 #include <utility>
 
 namespace midisequencer
@@ -249,7 +251,7 @@ namespace midisequencer
                 .Operation = ApplicationCommand::OpenRecent, .NameKey = L"CommandNameOpenRecent", .GroupKey = L"CommandGroupFile", .AcceptsPath = true, .HasDialog = true,
                 .DefaultKey = { 'O', commandkit::Ctrl | commandkit::Shift } },
             CommandInfo{ .Id = L"file.openSample", .Scope = CommandScope::Window, .ReplacesSong = true,
-                .Operation = ApplicationCommand::OpenSample, .NameKey = L"CommandNameOpenSample", .GroupKey = L"CommandGroupFile" },
+                .Operation = ApplicationCommand::OpenSample, .NameKey = L"CommandNameOpenSample", .FullNameKey = L"CommandFullNameOpenSample", .GroupKey = L"CommandGroupFile" },
             CommandInfo{ .Id = L"file.save", .Scope = CommandScope::Document,
                 .Operation = ApplicationCommand::Save, .NameKey = L"CommandNameSave", .GroupKey = L"CommandGroupFile", .HasDialog = true,
                 .DefaultKey = { 'S', commandkit::Ctrl } },
@@ -268,27 +270,27 @@ namespace midisequencer
             CommandInfo{ .Id = L"record.capture", .Scope = CommandScope::Document, .EditsSong = true,
                 .Operation = ApplicationCommand::Capture, .NameKey = L"CommandNameCapture", .GroupKey = L"CommandGroupTransport" },
             CommandInfo{ .Id = L"file.importStandardMidiFile", .Scope = CommandScope::Document, .EditsSong = true,
-                .Operation = ApplicationCommand::ImportStandardMidiFile, .NameKey = L"CommandNameImportStandardMidiFile", .GroupKey = L"CommandGroupFile", .AcceptsPath = true, .HasDialog = true },
+                .Operation = ApplicationCommand::ImportStandardMidiFile, .NameKey = L"CommandNameImportStandardMidiFile", .FullNameKey = L"CommandFullNameImportStandardMidiFile", .GroupKey = L"CommandGroupFile", .AcceptsPath = true, .HasDialog = true },
             CommandInfo{ .Id = L"file.importClipFile", .Scope = CommandScope::Document, .EditsSong = true,
-                .Operation = ApplicationCommand::ImportClipFile, .NameKey = L"CommandNameImportClipFile", .GroupKey = L"CommandGroupFile", .AcceptsPath = true, .HasDialog = true },
+                .Operation = ApplicationCommand::ImportClipFile, .NameKey = L"CommandNameImportClipFile", .FullNameKey = L"CommandFullNameImportClipFile", .GroupKey = L"CommandGroupFile", .AcceptsPath = true, .HasDialog = true },
             CommandInfo{ .Id = L"file.importDawProject", .Scope = CommandScope::Document, .EditsSong = true,
-                .Operation = ApplicationCommand::ImportDawProject, .NameKey = L"CommandNameImportDawProject", .GroupKey = L"CommandGroupFile", .AcceptsPath = true, .HasDialog = true },
+                .Operation = ApplicationCommand::ImportDawProject, .NameKey = L"CommandNameImportDawProject", .FullNameKey = L"CommandFullNameImportDawProject", .GroupKey = L"CommandGroupFile", .AcceptsPath = true, .HasDialog = true },
             CommandInfo{ .Id = L"file.importMusicXml", .Scope = CommandScope::Document, .EditsSong = true,
-                .Operation = ApplicationCommand::ImportMusicXml, .NameKey = L"CommandNameImportMusicXml", .GroupKey = L"CommandGroupFile", .AcceptsPath = true, .HasDialog = true },
+                .Operation = ApplicationCommand::ImportMusicXml, .NameKey = L"CommandNameImportMusicXml", .FullNameKey = L"CommandFullNameImportMusicXml", .GroupKey = L"CommandGroupFile", .AcceptsPath = true, .HasDialog = true },
             CommandInfo{ .Id = L"file.importCapture", .Scope = CommandScope::Document, .EditsSong = true,
-                .Operation = ApplicationCommand::ImportCapture, .NameKey = L"CommandNameImportCapture", .GroupKey = L"CommandGroupFile", .AcceptsPath = true, .HasDialog = true },
+                .Operation = ApplicationCommand::ImportCapture, .NameKey = L"CommandNameImportCapture", .FullNameKey = L"CommandFullNameImportCapture", .GroupKey = L"CommandGroupFile", .AcceptsPath = true, .HasDialog = true },
             CommandInfo{ .Id = L"file.importPaste", .Scope = CommandScope::Document, .EditsSong = true,
-                .Operation = ApplicationCommand::ImportPaste, .NameKey = L"CommandNameImportPaste", .GroupKey = L"CommandGroupFile", .HasDialog = true },
+                .Operation = ApplicationCommand::ImportPaste, .NameKey = L"CommandNameImportPaste", .FullNameKey = L"CommandFullNameImportPaste", .GroupKey = L"CommandGroupFile", .HasDialog = true },
             CommandInfo{ .Id = L"file.exportStandardMidiFile", .Scope = CommandScope::Document,
-                .Operation = ApplicationCommand::ExportStandardMidiFile, .NameKey = L"CommandNameExportStandardMidiFile", .GroupKey = L"CommandGroupFile", .AcceptsPath = true, .HasDialog = true },
+                .Operation = ApplicationCommand::ExportStandardMidiFile, .NameKey = L"CommandNameExportStandardMidiFile", .FullNameKey = L"CommandFullNameExportStandardMidiFile", .GroupKey = L"CommandGroupFile", .AcceptsPath = true, .HasDialog = true },
             CommandInfo{ .Id = L"file.exportClipFiles", .Scope = CommandScope::Document,
-                .Operation = ApplicationCommand::ExportClipFiles, .NameKey = L"CommandNameExportClipFiles", .GroupKey = L"CommandGroupFile", .AcceptsPath = true, .HasDialog = true },
+                .Operation = ApplicationCommand::ExportClipFiles, .NameKey = L"CommandNameExportClipFiles", .FullNameKey = L"CommandFullNameExportClipFiles", .GroupKey = L"CommandGroupFile", .AcceptsPath = true, .HasDialog = true },
             CommandInfo{ .Id = L"file.exportDawProject", .Scope = CommandScope::Document,
-                .Operation = ApplicationCommand::ExportDawProject, .NameKey = L"CommandNameExportDawProject", .GroupKey = L"CommandGroupFile", .AcceptsPath = true, .HasDialog = true },
+                .Operation = ApplicationCommand::ExportDawProject, .NameKey = L"CommandNameExportDawProject", .FullNameKey = L"CommandFullNameExportDawProject", .GroupKey = L"CommandGroupFile", .AcceptsPath = true, .HasDialog = true },
             CommandInfo{ .Id = L"file.exportMusicXml", .Scope = CommandScope::Document,
-                .Operation = ApplicationCommand::ExportMusicXml, .NameKey = L"CommandNameExportMusicXml", .GroupKey = L"CommandGroupFile", .AcceptsPath = true, .HasDialog = true },
+                .Operation = ApplicationCommand::ExportMusicXml, .NameKey = L"CommandNameExportMusicXml", .FullNameKey = L"CommandFullNameExportMusicXml", .GroupKey = L"CommandGroupFile", .AcceptsPath = true, .HasDialog = true },
             CommandInfo{ .Id = L"file.exportLyrics", .Scope = CommandScope::Document,
-                .Operation = ApplicationCommand::ExportLyrics, .NameKey = L"CommandNameExportLyrics", .GroupKey = L"CommandGroupFile", .AcceptsPath = true, .HasDialog = true },
+                .Operation = ApplicationCommand::ExportLyrics, .NameKey = L"CommandNameExportLyrics", .FullNameKey = L"CommandFullNameExportLyrics", .GroupKey = L"CommandGroupFile", .AcceptsPath = true, .HasDialog = true },
             CommandInfo{ .Id = L"file.closeWindow", .Scope = CommandScope::Window,
                 .Operation = ApplicationCommand::CloseWindow, .NameKey = L"CommandNameCloseWindow", .GroupKey = L"CommandGroupFile", .HasDialog = true },
             CommandInfo{ .Id = L"edit.cut", .Scope = CommandScope::Document, .EditsSong = true, .WaitsForGesture = true,
@@ -301,17 +303,17 @@ namespace midisequencer
                 .Operation = ApplicationCommand::Paste, .NameKey = L"CommandNamePaste", .GroupKey = L"CommandGroupEdit",
                 .Standard = true, .DefaultKey = { 'V', commandkit::Ctrl } },
             CommandInfo{ .Id = L"clipboard.pasteClipFile", .Scope = CommandScope::Document, .EditsSong = true, .WaitsForGesture = true,
-                .Operation = ApplicationCommand::PasteClipFile, .NameKey = L"CommandNamePasteClipFile", .GroupKey = L"CommandGroupEdit" },
+                .Operation = ApplicationCommand::PasteClipFile, .NameKey = L"CommandNamePasteClipFile", .FullNameKey = L"CommandFullNamePasteClipFile", .GroupKey = L"CommandGroupEdit" },
             CommandInfo{ .Id = L"clipboard.pasteStandardMidiFile", .Scope = CommandScope::Document, .EditsSong = true, .WaitsForGesture = true,
-                .Operation = ApplicationCommand::PasteStandardMidiFile, .NameKey = L"CommandNamePasteStandardMidiFile", .GroupKey = L"CommandGroupEdit" },
+                .Operation = ApplicationCommand::PasteStandardMidiFile, .NameKey = L"CommandNamePasteStandardMidiFile", .FullNameKey = L"CommandFullNamePasteStandardMidiFile", .GroupKey = L"CommandGroupEdit" },
             CommandInfo{ .Id = L"clipboard.pasteMessages", .Scope = CommandScope::Document, .EditsSong = true, .WaitsForGesture = true,
-                .Operation = ApplicationCommand::PasteMessages, .NameKey = L"CommandNamePasteMessages", .GroupKey = L"CommandGroupEdit", .HasDialog = true },
+                .Operation = ApplicationCommand::PasteMessages, .NameKey = L"CommandNamePasteMessages", .FullNameKey = L"CommandFullNamePasteMessages", .GroupKey = L"CommandGroupEdit", .HasDialog = true },
             CommandInfo{ .Id = L"clipboard.pasteHooktheory", .Scope = CommandScope::Document, .EditsSong = true, .WaitsForGesture = true,
-                .Operation = ApplicationCommand::PasteHooktheory, .NameKey = L"CommandNamePasteHooktheory", .GroupKey = L"CommandGroupEdit" },
+                .Operation = ApplicationCommand::PasteHooktheory, .NameKey = L"CommandNamePasteHooktheory", .FullNameKey = L"CommandFullNamePasteHooktheory", .GroupKey = L"CommandGroupEdit" },
             CommandInfo{ .Id = L"clipboard.pasteChords", .Scope = CommandScope::Document, .EditsSong = true, .WaitsForGesture = true,
-                .Operation = ApplicationCommand::PasteChords, .NameKey = L"CommandNamePasteChords", .GroupKey = L"CommandGroupEdit" },
+                .Operation = ApplicationCommand::PasteChords, .NameKey = L"CommandNamePasteChords", .FullNameKey = L"CommandFullNamePasteChords", .GroupKey = L"CommandGroupEdit" },
             CommandInfo{ .Id = L"clipboard.pastePatternSteps", .Scope = CommandScope::Editor, .EditsSong = true, .WaitsForGesture = true,
-                .Operation = ApplicationCommand::PastePatternSteps, .NameKey = L"CommandNamePastePatternSteps", .GroupKey = L"CommandGroupEdit" },
+                .Operation = ApplicationCommand::PastePatternSteps, .NameKey = L"CommandNamePastePatternSteps", .FullNameKey = L"CommandFullNamePastePatternSteps", .GroupKey = L"CommandGroupEdit" },
             CommandInfo{ .Id = L"clipboard.pasteAsNewPatternLane", .Scope = CommandScope::Editor, .EditsSong = true, .WaitsForGesture = true,
                 .Operation = ApplicationCommand::PasteAsNewPatternLane, .NameKey = L"CommandNamePasteAsNewPatternLane", .GroupKey = L"CommandGroupEdit",
                 .DefaultKey = { 'V', commandkit::Ctrl | commandkit::Shift } },
@@ -324,7 +326,8 @@ namespace midisequencer
                 .Operation = ApplicationCommand::SelectAll, .NameKey = L"CommandNameSelectAll", .GroupKey = L"CommandGroupEdit",
                 .Standard = true, .DefaultKey = { 'A', commandkit::Ctrl } },
             CommandInfo{ .Id = L"harmony.keyAndChords", .Scope = CommandScope::Document, .EditsSong = true, .WaitsForGesture = true,
-                .Operation = ApplicationCommand::ShowKeyAndChords, .NameKey = L"CommandNameKeyAndChords", .GroupKey = L"CommandGroupSequence" },
+                .Operation = ApplicationCommand::SetKeyAndChordsShown, .NameKey = L"CommandNameKeyAndChords", .FullNameKey = L"CommandFullNameKeyAndChords", .GroupKey = L"CommandGroupSequence",
+                .AcceptsOn = true },
             CommandInfo{ .Id = L"remote.remoteControl", .Scope = CommandScope::Window,
                 .Operation = ApplicationCommand::ShowRemoteControl, .NameKey = L"CommandNameRemoteControl", .GroupKey = L"CommandGroupSequence", .HasDialog = true },
             CommandInfo{ .Id = L"record.recordPerformance", .Scope = CommandScope::Document,
@@ -346,11 +349,11 @@ namespace midisequencer
             CommandInfo{ .Id = L"settings.reset", .Scope = CommandScope::Window,
                 .Operation = ApplicationCommand::ResetSetting, .NameKey = L"CommandNameResetSetting", .GroupKey = L"CommandGroupSettings", .AcceptsPath = true },
             CommandInfo{ .Id = L"settings.alwaysOnTop", .Scope = CommandScope::Window,
-                .Operation = ApplicationCommand::SetAlwaysOnTop, .NameKey = L"AlwaysOnTopName", .GroupKey = L"CommandGroupSettings", .AcceptsOn = true },
+                .Operation = ApplicationCommand::SetAlwaysOnTop, .NameKey = L"AlwaysOnTopName", .FullNameKey = L"CommandFullNameAlwaysOnTopSetting", .GroupKey = L"CommandGroupSettings", .AcceptsOn = true },
             CommandInfo{ .Id = L"app.alwaysOnTop", .Scope = CommandScope::Window,
                 .Operation = ApplicationCommand::SetAlwaysOnTop, .NameKey = L"AlwaysOnTopName", .GroupKey = L"CommandGroupView", .AcceptsOn = true },
             CommandInfo{ .Id = L"harmony.romanNumerals", .Scope = CommandScope::Window,
-                .Operation = ApplicationCommand::SetRomanNumerals, .NameKey = L"RomanNumeralsHeader", .GroupKey = L"CommandGroupSequence", .AcceptsOn = true },
+                .Operation = ApplicationCommand::SetRomanNumerals, .NameKey = L"RomanNumeralsHeader", .FullNameKey = L"CommandFullNameRomanNumerals", .GroupKey = L"CommandGroupSequence", .AcceptsOn = true },
             CommandInfo{ .Id = L"settings.open", .Scope = CommandScope::Window,
                 .Operation = ApplicationCommand::ShowSettings, .NameKey = L"CommandNameSettings", .GroupKey = L"CommandGroupSettings", .HasDialog = true,
                 .DefaultKey = { 0xbc, commandkit::Ctrl } },
@@ -386,7 +389,7 @@ namespace midisequencer
                 .Operation = ApplicationCommand::AddTrack, .NameKey = L"CommandNameAddTrack", .GroupKey = L"CommandGroupSequence",
                 .DefaultKey = { 'T', commandkit::Ctrl } },
             CommandInfo{ .Id = L"arrange.deleteSelection", .Scope = CommandScope::Document, .EditsSong = true,
-                .Operation = ApplicationCommand::DeleteArrangementSelection, .NameKey = L"CommandNameDelete", .GroupKey = L"CommandGroupEdit",
+                .Operation = ApplicationCommand::DeleteArrangementSelection, .NameKey = L"CommandNameDelete", .FullNameKey = L"CommandFullNameDeleteArrangementSelection", .GroupKey = L"CommandGroupEdit",
                 .DefaultKey = { 0x2e, commandkit::None } },
             CommandInfo{ .Id = L"eventlist.eventList", .Scope = CommandScope::Window,
                 .Operation = ApplicationCommand::ShowEventList, .NameKey = L"EventListTitle", .GroupKey = L"CommandGroupView",
@@ -402,12 +405,20 @@ namespace midisequencer
                 .Operation = ApplicationCommand::ShowSetlist, .NameKey = L"CommandNameSetlist", .GroupKey = L"CommandGroupFile", .HasDialog = true },
             CommandInfo{ .Id = L"lyrics.editLyrics", .Scope = CommandScope::Document, .EditsSong = true, .WaitsForGesture = true,
                 .Operation = ApplicationCommand::ShowLyrics, .NameKey = L"CommandNameLyrics", .GroupKey = L"CommandGroupSequence", .HasDialog = true },
+            // A Settings page, not a dialog box.
             CommandInfo{ .Id = L"perform.performanceSettings", .Scope = CommandScope::Window,
-                .Operation = ApplicationCommand::ShowPerformanceSettings, .NameKey = L"CommandNamePerformanceSettings", .GroupKey = L"CommandGroupSequence", .HasDialog = true },
+                .Operation = ApplicationCommand::ShowPerformanceSettings, .NameKey = L"CommandNamePerformanceSettings", .GroupKey = L"CommandGroupSequence" },
             CommandInfo{ .Id = L"studio.setTransposeSource", .Scope = CommandScope::Window,
                 .Operation = ApplicationCommand::ShowTransposeSource, .NameKey = L"CommandNameTransposeSource", .GroupKey = L"CommandGroupStudio", .HasDialog = true },
             CommandInfo{ .Id = L"harmony.askAssistant", .Scope = CommandScope::Document, .EditsSong = true, .WaitsForGesture = true,
                 .Operation = ApplicationCommand::AskAssistant, .NameKey = L"CommandNameAskAssistant", .GroupKey = L"CommandGroupSequence", .HasDialog = true },
+            CommandInfo{ .Id = L"arrange.launcher", .Scope = CommandScope::Window, .WaitsForGesture = true,
+                .Operation = ApplicationCommand::SetLauncherShown, .NameKey = L"CommandNameLauncher", .FullNameKey = L"CommandFullNameLauncher", .GroupKey = L"CommandGroupView",
+                .AcceptsOn = true },
+            // No default key: which key opens it is still to be chosen.
+            CommandInfo{ .Id = L"app.commandPalette", .Scope = CommandScope::Window,
+                .Operation = ApplicationCommand::ShowCommandPalette, .NameKey = L"CommandNameCommandPalette", .FullNameKey = L"CommandFullNameCommandPalette", .GroupKey = L"CommandGroupView",
+                .HasDialog = true },
         };
     }
 
@@ -484,12 +495,12 @@ namespace midisequencer
         case ApplicationCommand::ShowPositionEntry:
         case ApplicationCommand::ShowSetlist:
         case ApplicationCommand::ShowLyrics:
-        case ApplicationCommand::ShowPerformanceSettings:
         case ApplicationCommand::ShowTransposeSource:
         case ApplicationCommand::AskAssistant:
             return ShellCommandHandler::Dialog;
         case ApplicationCommand::ShowClock:
         case ApplicationCommand::ShowStudioSetup:
+        case ApplicationCommand::ShowPerformanceSettings:
             return ShellCommandHandler::SettingsTab;
         case ApplicationCommand::OnlineHelp:
         case ApplicationCommand::About:
@@ -513,6 +524,88 @@ namespace midisequencer
             [id](CommandInfo const& command) { return command.Id == id; });
 
         return found == MappedCommandList.end() ? nullptr : &*found;
+    }
+
+    _Use_decl_annotations_
+    std::wstring_view FullNameKeyOf(CommandInfo const& command) noexcept
+    {
+        return command.FullNameKey.empty() ? command.NameKey : command.FullNameKey;
+    }
+
+    namespace
+    {
+        // Reaches outside the window without a path or a dialog box: the clipboard, the web
+        // browser, or a MIDI file written when the performance stops.
+        bool ReachesOutside(_In_ ApplicationCommand operation) noexcept
+        {
+            switch (operation)
+            {
+            case ApplicationCommand::Cut:
+            case ApplicationCommand::Copy:
+            case ApplicationCommand::Paste:
+            case ApplicationCommand::PasteClipFile:
+            case ApplicationCommand::PasteStandardMidiFile:
+            case ApplicationCommand::PasteMessages:
+            case ApplicationCommand::PasteHooktheory:
+            case ApplicationCommand::PasteChords:
+            case ApplicationCommand::PastePatternSteps:
+            case ApplicationCommand::PasteAsNewPatternLane:
+            case ApplicationCommand::ImportPaste:
+            case ApplicationCommand::OnlineHelp:
+            case ApplicationCommand::RecordPerformance:
+                return true;
+            default:
+                return false;
+            }
+        }
+    }
+
+    _Use_decl_annotations_
+    std::wstring_view RequestRefusalKey(CommandInfo const& command, RequestLevel level) noexcept
+    {
+        if (level == RequestLevel::List)
+        {
+            return L"CommandRequestListOnly";
+        }
+
+        // AcceptsPath covers files and settings.set and settings.reset, which take a setting's path.
+        if (command.Operation == ApplicationCommand::None || command.HasDialog || command.ReplacesSong ||
+            command.AcceptsPath || ReachesOutside(command.Operation))
+        {
+            return L"CommandRequestNever";
+        }
+
+        if (command.EditsSong && level != RequestLevel::Edit)
+        {
+            return L"CommandRequestEdits";
+        }
+
+        return {};
+    }
+
+    _Use_decl_annotations_
+    commandkit::RequestPolicy MakeRequestPolicy(RequestLevel level, std::function<std::wstring()> currentTarget, std::function<std::wstring(std::wstring_view)> text)
+    {
+        if (!currentTarget || !text)
+        {
+            throw std::invalid_argument("A request policy needs the current target and a way to read its text.");
+        }
+
+        commandkit::RequestPolicy policy;
+        // Read each time: a request checks its target again before each later step, and the song
+        // may have changed while an earlier step waited.
+        policy.checkTarget = [currentTarget, text](std::wstring const& named)
+        {
+            auto const target = currentTarget();
+            return !target.empty() && named == target ? std::wstring{} : text(L"CommandRequestTarget");
+        };
+        policy.allow = [level, text](commandkit::CommandInfo const& info)
+        {
+            auto const command = FindCommand(info.id);
+            auto const key = command ? RequestRefusalKey(*command, level) : std::wstring_view{ L"CommandRequestNever" };
+            return key.empty() ? std::wstring{} : text(key);
+        };
+        return policy;
     }
 
     _Use_decl_annotations_

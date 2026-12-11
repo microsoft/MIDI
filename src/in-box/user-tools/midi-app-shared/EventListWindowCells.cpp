@@ -1026,6 +1026,69 @@ namespace midiapp
     }
 
     _Use_decl_annotations_
+    std::optional<std::pair<size_t, EventListColumn>> EventListWindow::CellAt(wf::IInspectable const& source) const
+    {
+        if (!source || !m_list) { return std::nullopt; }
+        uic::ListViewItem container{ nullptr };
+        for (auto current = source.try_as<ui::DependencyObject>(); current && current != m_list; current = uim::VisualTreeHelper::GetParent(current))
+        {
+            if (container = current.try_as<uic::ListViewItem>(); container) { break; }
+        }
+        if (!container) { return std::nullopt; }
+        auto const root = container.ContentTemplateRoot().try_as<ui::DependencyObject>();
+        ui::FrameworkElement cell{ nullptr };
+        for (auto current = source.try_as<ui::DependencyObject>(); current && current != container; current = uim::VisualTreeHelper::GetParent(current))
+        {
+            if (uim::VisualTreeHelper::GetParent(current) == root)
+            {
+                cell = current.try_as<ui::FrameworkElement>();
+                break;
+            }
+        }
+        if (!cell) { return std::nullopt; }
+        auto const column = ColumnOfCell(uic::Grid::GetColumn(cell));
+        auto const index = m_list.IndexFromContainer(container);
+        if (index < 0) { return std::nullopt; }
+        return std::pair{ static_cast<size_t>(index), column };
+    }
+
+    _Use_decl_annotations_
+    EventListInputActions EventListWindow::InputActions(wf::IInspectable const& source) const noexcept
+    {
+        try
+        {
+            if (!IsOpen() || m_queuedCellCommits > 0) { return {}; }
+            if (m_cell)
+            {
+                if (!IsInsideCellEditor(source) || m_cell->CommitQueued || m_committingCell) { return {}; }
+                EventListInputActions result{};
+                result.CellEditor = true;
+                auto const root = m_cell->Box.XamlRoot();
+                result.CellEditorFocused = root &&
+                    IsInside(uii::FocusManager::GetFocusedElement(root).try_as<ui::DependencyObject>(), m_cell->Box);
+                return result;
+            }
+            auto const at = CellAt(source);
+            if (!at) { return {}; }
+            auto const snapshot = m_snapshot;
+            auto const filtered = m_filtered;
+            auto const row = RowAt(at->first);
+            if (!row) { return {}; }
+            auto const cells = RowCells(*row);
+            if (!IsOpen() || snapshot != m_snapshot || filtered != m_filtered) { return {}; }
+            EventListInputActions result{};
+            result.Row = true;
+            result.Selected = m_list.SelectedIndex() >= 0 && at->first == static_cast<size_t>(m_list.SelectedIndex());
+            result.EditCell = at->second != EventListColumn::None && PickEventListCell(CellsOf(cells), 0, at->second, false) != SIZE_MAX;
+            result.EditRow = !cells.empty() && SelectedCount() == 1;
+            result.Jump = static_cast<bool>(m_callbacks.Jump);
+            result.Delete = !cells.empty() && static_cast<bool>(m_callbacks.DeleteRows);
+            return result;
+        }
+        catch (...) { LOG_CAUGHT_EXCEPTION(); return {}; }
+    }
+
+    _Use_decl_annotations_
     bool EventListWindow::StartCellEditAt(wf::IInspectable const& source) noexcept
     {
         try
@@ -1041,49 +1104,10 @@ namespace midiapp
                 return true;
             }
 
-            // The row clicked, and the cell of its template the click was in.
-            uic::ListViewItem container{ nullptr };
-
-            for (auto current = source.try_as<ui::DependencyObject>(); current != nullptr && current != m_list; current = uim::VisualTreeHelper::GetParent(current))
-            {
-                if (container = current.try_as<uic::ListViewItem>(); container != nullptr)
-                {
-                    break;
-                }
-            }
-
-            if (container == nullptr)
-            {
-                return false;
-            }
-
-            auto const root = container.ContentTemplateRoot().try_as<ui::DependencyObject>();
-            ui::FrameworkElement cell{ nullptr };
-
-            for (auto current = source.try_as<ui::DependencyObject>(); current != nullptr && current != container; current = uim::VisualTreeHelper::GetParent(current))
-            {
-                if (uim::VisualTreeHelper::GetParent(current) == root)
-                {
-                    cell = current.try_as<ui::FrameworkElement>();
-                    break;
-                }
-            }
-
-            if (cell == nullptr)
-            {
-                return false;
-            }
-
-            auto const column = ColumnOfCell(uic::Grid::GetColumn(cell));
-            auto const index = m_list.IndexFromContainer(container);
-
-            if (column == EventListColumn::None || index < 0)
-            {
-                return false;
-            }
-
+            auto const at = CellAt(source);
+            if (!at || at->second == EventListColumn::None) { return false; }
             CloseCellEditor();
-            return RequestCell(static_cast<size_t>(index), 0, column, false);
+            return RequestCell(at->first, 0, at->second, false);
         }
         catch (...)
         {

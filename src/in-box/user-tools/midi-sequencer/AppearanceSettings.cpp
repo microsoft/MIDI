@@ -60,6 +60,10 @@ namespace midisequencer
             { L"4", L"MiddleCChoiceC4", L"c4" },
             { L"5", L"MiddleCChoiceC5", L"c5" },
         };
+        constexpr AppearanceSettingChoice PerformanceFormats[]{
+            { L"0", L"PerformanceFormatStandard", L"standardMidiFile" },
+            { L"1", L"PerformanceFormatClip", L"clipFile" },
+        };
         constexpr AppearanceSettingDefinition ColorDefinition{
             AppearanceSetting::BackgroundColorArgb, L"settings.backgroundColorArgb", L"AppearanceColorPickerName", true, {},
         };
@@ -86,6 +90,10 @@ namespace midisequencer
             { AppearanceSetting::ShowAssistant, L"settings.showAssistant", L"AssistantSettingHeader", true, {} },
             // Window state, an app record like the window's placement, even on a Settings page.
             { AppearanceSetting::AlwaysOnTop, L"settings.alwaysOnTop", L"AlwaysOnTopName", false, {} },
+            // Only where the next performance is saved, and in what kind of file, so putting the
+            // old choice back is the whole undo.
+            { AppearanceSetting::PerformanceFolder, L"settings.performanceFolder", L"PerformanceFolderTitle", true, {} },
+            { AppearanceSetting::PerformanceFormat, L"settings.performanceFormat", L"PerformanceFormatTitle", true, PerformanceFormats },
         };
 
         class ApplyingScope
@@ -170,6 +178,107 @@ namespace midisequencer
         return DefaultOutputSettingParts{ rest.substr(0, *length), rest.substr(*length) };
     }
 
+    namespace
+    {
+        // An extended-length path ("\\?\") is passed to the file system as it is, so only "\"
+        // separates its folders. Anywhere else, Windows takes "/" as "\".
+        bool IsFolderSeparator(_In_ wchar_t c, _In_ bool extended) noexcept
+        {
+            return c == L'\\' || (!extended && c == L'/');
+        }
+
+        bool StartsWithIgnoringCase(_In_ std::wstring_view value, _In_ std::wstring_view prefix) noexcept
+        {
+            if (value.size() < prefix.size())
+            {
+                return false;
+            }
+            for (size_t index = 0; index < prefix.size(); ++index)
+            {
+                auto const upper = [](wchar_t c) noexcept { return c >= L'a' && c <= L'z' ? static_cast<wchar_t>(c - L'a' + L'A') : c; };
+                if (upper(value[index]) != upper(prefix[index]))
+                {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        size_t NameEnd(_In_ std::wstring_view value, _In_ size_t start, _In_ bool extended) noexcept
+        {
+            while (start < value.size() && !IsFolderSeparator(value[start], extended))
+            {
+                ++start;
+            }
+            return start;
+        }
+    }
+
+    _Use_decl_annotations_
+    bool IsValidPerformanceFolder(std::wstring_view value) noexcept
+    {
+        // Windows' own longest path.
+        constexpr size_t LongestPath{ 32767 };
+        constexpr std::wstring_view ExtendedPrefix{ L"\\\\?\\" };
+        constexpr std::wstring_view ExtendedSharePrefix{ L"UNC\\" };
+        if (value.empty())
+        {
+            return true;
+        }
+        if (value.size() > LongestPath)
+        {
+            return false;
+        }
+
+        auto const extended = value.starts_with(ExtendedPrefix);
+        auto const path = extended ? value.substr(ExtendedPrefix.size()) : value;
+        auto const letter = !path.empty() && ((path[0] >= L'A' && path[0] <= L'Z') || (path[0] >= L'a' && path[0] <= L'z'));
+        auto const drive = path.size() >= 3 && letter && path[1] == L':' && IsFolderSeparator(path[2], extended);
+        if (!drive)
+        {
+            // A share needs both its server and its share name: "\\server" alone isn't a folder.
+            size_t start{};
+            if (extended)
+            {
+                if (!StartsWithIgnoringCase(path, ExtendedSharePrefix))
+                {
+                    return false;
+                }
+                start = ExtendedSharePrefix.size();
+            }
+            else
+            {
+                if (path.size() < 2 || !IsFolderSeparator(path[0], false) || !IsFolderSeparator(path[1], false))
+                {
+                    return false;
+                }
+                start = 2;
+            }
+            auto const serverEnd = NameEnd(path, start, extended);
+            auto const server = path.substr(start, serverEnd - start);
+            // "\\.\" and "\\?\" name devices, not servers.
+            if (server.empty() || server == L"." || server == L"?" || serverEnd >= path.size())
+            {
+                return false;
+            }
+            if (NameEnd(path, serverEnd + 1, extended) == serverEnd + 1)
+            {
+                return false;
+            }
+        }
+
+        for (size_t index = 0; index < path.size(); ++index)
+        {
+            auto const c = path[index];
+            if (c < L' ' || c == L'<' || c == L'>' || c == L'"' || c == L'|' || c == L'?' || c == L'*' ||
+                (c == L'/' && extended) || (c == L':' && !(drive && index == 1)))
+            {
+                return false;
+            }
+        }
+        return true;
+    }
+
     _Use_decl_annotations_
     bool IsValidAppearanceSettingValue(AppearanceSetting setting, std::wstring_view value) noexcept
     {
@@ -179,6 +288,8 @@ namespace midisequencer
             return IsValidAppearanceStyleId(value);
         case AppearanceSetting::DefaultOutput:
             return DecodeDefaultOutputSetting(value).has_value();
+        case AppearanceSetting::PerformanceFolder:
+            return IsValidPerformanceFolder(value);
         case AppearanceSetting::MiddleCOverride:
         case AppearanceSetting::MiddleCDefault:
             if (value.empty())
@@ -206,6 +317,7 @@ namespace midisequencer
         case AppearanceSetting::ShowRomanNumerals:
         case AppearanceSetting::ShowAssistant:
         case AppearanceSetting::AlwaysOnTop:
+        case AppearanceSetting::PerformanceFormat:
             return *number <= 1;
         case AppearanceSetting::NoteNames:
             return *number <= 3;

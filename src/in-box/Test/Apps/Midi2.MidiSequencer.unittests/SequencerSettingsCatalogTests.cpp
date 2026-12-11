@@ -72,6 +72,7 @@ void SequencerSettingsCatalogTests::AddsEveryGearAndWindowRow()
         { settingsids::NoteNamesTab, settingsids::EditingArea, settingsids::NoteNamesPage },
         { settingsids::KeyAndChordsTab, settingsids::EditingArea, L"" },
         { settingsids::SavingTab, settingsids::FilesArea, L"" },
+        { settingsids::PerformanceTab, settingsids::FilesArea, settingsids::PerformancePage },
         { settingsids::DefaultOutputTab, settingsids::MidiArea, settingsids::DefaultOutputPage },
         { settingsids::StudioSetupTab, settingsids::MidiArea, settingsids::StudioSetupPage },
         { settingsids::ClockTab, settingsids::MidiArea, settingsids::ClockPage },
@@ -119,6 +120,8 @@ void SequencerSettingsCatalogTests::AddsEveryGearAndWindowRow()
     VERIFY_IS_TRUE(catalog.Find(L"settings.defaultOutput")->defaultValue == Value(L"0:"));
     VERIFY_IS_TRUE(catalog.Find(L"settings.showAssistant")->defaultValue == Value(true));
     VERIFY_IS_TRUE(catalog.Find(L"settings.autoSave")->defaultValue == Value(true));
+    VERIFY_IS_TRUE(catalog.Find(L"settings.performanceFolder")->defaultValue == Value(L""));
+    VERIFY_IS_TRUE(catalog.Find(L"settings.performanceFormat")->defaultValue == Value(L"standardMidiFile"));
 
     auto const flats = catalog.Find(L"settings.noteNamesCustomFlats");
     VERIFY_IS_TRUE(flats->defaultValue == Value(int64_t{ 26 }));
@@ -135,6 +138,8 @@ void SequencerSettingsCatalogTests::AddsEveryGearAndWindowRow()
         { L"settings.showRomanNumerals", settingsids::KeyAndChordsTab },
         { L"settings.autoSave", settingsids::SavingTab },
         { L"settings.defaultOutput", settingsids::DefaultOutputTab },
+        { L"settings.performanceFolder", settingsids::PerformanceTab },
+        { L"settings.performanceFormat", settingsids::PerformanceTab },
         { L"settings.showAssistant", settingsids::AssistantTab } })
     {
         VERIFY_ARE_EQUAL(std::wstring{ tab }, catalog.Find(key)->tab);
@@ -144,7 +149,7 @@ void SequencerSettingsCatalogTests::AddsEveryGearAndWindowRow()
 void SequencerSettingsCatalogTests::MissingTextOrDuplicatesAddNothing()
 {
     for (auto const missing : { L"SettingsAreaMidi", L"SettingsTabSaving", L"SettingsTabWindow", L"AlwaysOnTopName", L"AutoSaveHeader", L"MiddleCHeader", L"NoteNamesCustom",
-        L"StudioDialogTitle", L"ClockDialogTitle" })
+        L"StudioDialogTitle", L"ClockDialogTitle", L"PerformanceSettingsTitle", L"PerformanceFolderTitle", L"PerformanceFormatClip" })
     {
         settingskit::Catalog catalog{};
         auto const localize = [missing](std::wstring_view key)
@@ -188,30 +193,48 @@ void SequencerSettingsCatalogTests::StudioSetupAndClockOpenAsSettingsPages()
     settingskit::Catalog catalog{};
     VERIFY_IS_TRUE(AddSequencerSettings(catalog, EchoKey));
 
-    // Their menu items and keys open Settings at their pages. The pages are the app's own, with
-    // no rows, so nothing else can claim them.
-    for (auto const& [operation, id, custom, title] : std::initializer_list<std::tuple<ApplicationCommand, wchar_t const*, wchar_t const*, wchar_t const*>>{
-        { ApplicationCommand::ShowStudioSetup, settingsids::StudioSetupTab, settingsids::StudioSetupPage, L"StudioDialogTitle" },
-        { ApplicationCommand::ShowClock, settingsids::ClockTab, settingsids::ClockPage, L"ClockDialogTitle" } })
+    // Their menu items and keys open Settings at their pages. Studio setup and Clock and sync are
+    // the app's own, with no rows, so nothing else can claim them. Performance recording, once a
+    // dialog box, draws its own page for its two rows.
+    struct Page
     {
-        VERIFY_IS_TRUE(ShellHandlerFor(operation) == ShellCommandHandler::SettingsTab);
-        VERIFY_IS_NOT_NULL(SettingsTabForCommand(operation));
-        VERIFY_ARE_EQUAL(std::wstring{ id }, std::wstring{ SettingsTabForCommand(operation) });
+        ApplicationCommand Operation;
+        wchar_t const* Id;
+        wchar_t const* Area;
+        wchar_t const* Custom;
+        wchar_t const* Title;
+        std::vector<std::wstring> Rows;
+    };
+    for (auto const& page : std::initializer_list<Page>{
+        { ApplicationCommand::ShowStudioSetup, settingsids::StudioSetupTab, settingsids::MidiArea, settingsids::StudioSetupPage, L"StudioDialogTitle", {} },
+        { ApplicationCommand::ShowClock, settingsids::ClockTab, settingsids::MidiArea, settingsids::ClockPage, L"ClockDialogTitle", {} },
+        { ApplicationCommand::ShowPerformanceSettings, settingsids::PerformanceTab, settingsids::FilesArea, settingsids::PerformancePage,
+            L"PerformanceSettingsTitle", { L"settings.performanceFolder", L"settings.performanceFormat" } } })
+    {
+        VERIFY_IS_TRUE(ShellHandlerFor(page.Operation) == ShellCommandHandler::SettingsTab);
+        VERIFY_IS_NOT_NULL(SettingsTabForCommand(page.Operation));
+        VERIFY_ARE_EQUAL(std::wstring{ page.Id }, std::wstring{ SettingsTabForCommand(page.Operation) });
 
-        auto const tab = catalog.FindTab(id);
+        auto const tab = catalog.FindTab(page.Id);
         VERIFY_IS_NOT_NULL(tab);
-        VERIFY_ARE_EQUAL(std::wstring{ settingsids::MidiArea }, tab->area);
-        VERIFY_ARE_EQUAL(std::wstring{ custom }, tab->custom);
-        VERIFY_ARE_EQUAL(std::wstring{ title }, tab->title);
-        VERIFY_IS_TRUE(catalog.SettingsOf(id).empty());
+        VERIFY_ARE_EQUAL(std::wstring{ page.Area }, tab->area);
+        VERIFY_ARE_EQUAL(std::wstring{ page.Custom }, tab->custom);
+        VERIFY_ARE_EQUAL(std::wstring{ page.Title }, tab->title);
+        std::vector<std::wstring> rows{};
+        for (auto const& setting : catalog.SettingsOf(page.Id))
+        {
+            rows.push_back(setting->id);
+        }
+        VERIFY_IS_TRUE(rows == page.Rows);
     }
 
-    // Every other command has no page, and only these two go to one.
+    // Every other command has no page, and only these go to one.
     for (auto const& info : MappedCommands())
     {
         auto const page = SettingsTabForCommand(info.Operation) != nullptr;
         VERIFY_ARE_EQUAL(page, ShellHandlerFor(info.Operation) == ShellCommandHandler::SettingsTab);
-        VERIFY_ARE_EQUAL(page, info.Operation == ApplicationCommand::ShowStudioSetup || info.Operation == ApplicationCommand::ShowClock);
+        VERIFY_ARE_EQUAL(page, info.Operation == ApplicationCommand::ShowStudioSetup || info.Operation == ApplicationCommand::ShowClock ||
+            info.Operation == ApplicationCommand::ShowPerformanceSettings);
     }
 }
 
@@ -247,6 +270,10 @@ void SequencerSettingsCatalogTests::ModelValuesRoundTripAndRejectMisfits()
     roundTrip(AppearanceSetting::ShowAssistant, L"1", Value(true));
     roundTrip(AppearanceSetting::AlwaysOnTop, L"0", Value(false));
     roundTrip(AppearanceSetting::AlwaysOnTop, L"1", Value(true));
+    roundTrip(AppearanceSetting::PerformanceFolder, L"", Value(L""));
+    roundTrip(AppearanceSetting::PerformanceFolder, L"D:\\Music\\Takes", Value(L"D:\\Music\\Takes"));
+    roundTrip(AppearanceSetting::PerformanceFormat, L"0", Value(L"standardMidiFile"));
+    roundTrip(AppearanceSetting::PerformanceFormat, L"1", Value(L"clipFile"));
 
     auto const& color = Definition(AppearanceSetting::BackgroundColorArgb);
     VERIFY_ARE_EQUAL(std::wstring{ L"4280295456" }, FromSequencerModelValue(color, Value(L"#ff202020")).value());
@@ -275,6 +302,10 @@ void SequencerSettingsCatalogTests::ModelValuesRoundTripAndRejectMisfits()
     VERIFY_IS_FALSE(FromSequencerModelValue(Definition(AppearanceSetting::Theme), Value(int64_t{ 2 })).has_value());
     VERIFY_IS_FALSE(FromSequencerModelValue(Definition(AppearanceSetting::Style), Value(L"Bad Style")).has_value());
     VERIFY_IS_FALSE(FromSequencerModelValue(Definition(AppearanceSetting::DefaultOutput), Value(L"2:a")).has_value());
+    VERIFY_IS_FALSE(FromSequencerModelValue(Definition(AppearanceSetting::PerformanceFolder), Value(L"Takes")).has_value());
+    VERIFY_IS_FALSE(FromSequencerModelValue(Definition(AppearanceSetting::PerformanceFolder), Value(L"C:\\a|b")).has_value());
+    VERIFY_IS_FALSE(FromSequencerModelValue(Definition(AppearanceSetting::PerformanceFormat), Value(L"mid")).has_value());
+    VERIFY_IS_FALSE(FromSequencerModelValue(Definition(AppearanceSetting::PerformanceFormat), Value(int64_t{ 1 })).has_value());
 
     // Stored values a row can't show are reported, not guessed at.
     VERIFY_IS_FALSE(ToSequencerModelValue(Definition(AppearanceSetting::Theme), L"3").has_value());

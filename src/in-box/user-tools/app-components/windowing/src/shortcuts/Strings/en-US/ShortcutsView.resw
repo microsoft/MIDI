@@ -121,4 +121,11 @@
   <data name="CaptureKeptByFixed" xml:space="preserve"><value>{0} keeps {1}. Its shortcuts can't be changed.</value><comment>Says why a new shortcut can't be kept: another command has it, and the app keeps that command's shortcuts as they are. {0} is that command's name, {1} is the shortcut.</comment></data>
   <data name="CaptureSpoken" xml:space="preserve"><value>{0}. {1}</value><comment>Read after keys are pressed for a new shortcut that clashes or can't be kept. {0} is CapturePressed or CaptureRefused, {1} says what it clashes with, or why it can't be kept.</comment></data>
   <data name="CaptureKept" xml:space="preserve"><value>Kept {0} for {1}.</value><comment>Read when a new shortcut is kept. {0} is the shortcut, {1} is the command's name.</comment></data>
+  <!-- The command palette -->
+  <data name="PaletteName" xml:space="preserve"><value>Command palette</value><comment>The name screen readers give the command palette: a search box over a list of commands.</comment></data>
+  <data name="PalettePlaceholder" xml:space="preserve"><value>Type a command name</value><comment>Shown in the command palette's empty search box.</comment></data>
+  <data name="PaletteSearchName" xml:space="preserve"><value>Command name</value><comment>The name screen readers give the command palette's search box.</comment></data>
+  <data name="PaletteListName" xml:space="preserve"><value>Commands</value><comment>The name screen readers give the command palette's list of commands.</comment></data>
+  <data name="PaletteNothing" xml:space="preserve"><value>No commands match.</value><comment>Shown in the command palette when nothing matches what was typed.</comment></data>
+  <data name="PaletteItemPart" xml:space="preserve"><value>{0}, {1}</value><comment>Adds the next part to a command as a screen reader reads it in the command palette: its name, then its group, then its keys. {0} is what comes before, {1} is the next part.</comment></data>
 </root>

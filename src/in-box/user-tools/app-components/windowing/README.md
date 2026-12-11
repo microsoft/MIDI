@@ -78,6 +78,28 @@ A settings page's lists (a setting's choices, a number's sizes, and the fonts) h
 - Use it on the UI thread only. Call `Arrange(width)` from the pane's `SizeChanged`, deferred to the dispatcher and skipped if the pane is gone by then, with the width the row has. Call `Arrange(width, true)` once the pane is `Loaded`. Call `Rearrange()` when a control's width may have changed (its text, a chip shown or hidden), and arrange again after a theme, density or text size change. `Arrange` changes the rows only when a control moves to another row, or with `force`.
 - The row is as tall as its rows. In a docked bar (`PaneSpec::bar`) the manager follows that height by itself. A pane that needs room for its content below the row reports it through `PaneSpec::contentMinHeight` (see "Content minimum heights" in `hosting.md`).
 
+## Action hints
+
+`docking::ui::ActionHintAttachment` (`src\view\ActionHintAttach.h`, in `DockingView.lib`) shows what an element does in the app's status bar while a mouse or pen is over it, such as "Click or Space: Play or stop". The text comes from CommandKit's `ActionHints` (see its README), which the app makes once, on the UI thread, with its command registry and a sink that writes the status bar line.
+
+- Make one attachment for each element, with a provider that lists the element's commands and pointer gestures. Keep it for as long as the element is in use, and destroy it (or call `Detach`) when the element goes. It holds the element and the hints weakly.
+- The deepest element under the pointer wins, so a button's hints show over its toolbar's, and the toolbar's come back when the pointer leaves the button. The attachment sees pointer events that controls already handled.
+- For a canvas or changing control, use the provider overload that takes `ActionHintContext`. It supplies the pointer position relative to `Element`, its current `Source`, modifiers, pressed buttons, and focus. Reuse the control's hit tests to choose its hints. Read the current model in the provider; don't save a pointer to a song, row, or clip that can be replaced.
+- Pointer movement asks for new hints. While hovered, the attachment also observes the root's key and focus events and refreshes after the event finishes. These observers never handle input, capture a pointer, or move focus. Deferred refreshes hold weak state and are ignored after leave or detach.
+- Touch doesn't show hints. Unloading or collapsing the element clears its hints.
+- Call `ActionHints::Refresh` after something changes which commands can run, such as an edit that makes Undo available. Shortcut changes need nothing.
+- Close the `ActionHints` when the window closes. Don't put the line in a live region: it changes with every pointer movement. Tooltips and accessible names still describe each control for screen readers.
+
+## Command palette
+
+`commandkit::ui::ShowCommandPalette` (`src\shortcuts\CommandPaletteView.h`, in `ShortcutsView.lib`) shows a search box over a list of commands in a flyout near the top of a window. The app passes `find`, normally CommandKit's `FindCommands` with its own `include` and `whyNot`, and `run`, which runs the chosen command after the flyout closes.
+
+- Check and run each command in the context the palette was opened from. While it's open, the focus is in its search box, so the registry's own `WhyNot` and a fresh context would both see a text box.
+- A command that can't run now is dimmed but stays in the list, with why in its accessible help text. Choosing it shows and announces why instead of running it.
+- Leave out commands that need a value the palette can't ask for, and the palette's own command.
+- The view keeps no registry pointer. Its handlers hold only the app's callbacks, and it lets go of those when it closes.
+- AutomationIds: `CommandPalette`, `CommandPaletteSearch`, `CommandPaletteList`, `CommandPaletteStatus`, and `CommandPaletteItem:<command id>` on each item.
+
 ## AutomationIds
 
 The Settings and Shortcuts views give the controls they make stable UI Automation ids, for UI tests and tools. Their names are the same `.resw` text people see. An id never contains translated text, a list position, or the window the view is in, so it stays the same when the view is rebuilt, filtered, or moved to another window.

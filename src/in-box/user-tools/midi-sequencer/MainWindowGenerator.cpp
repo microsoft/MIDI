@@ -892,6 +892,17 @@ namespace winrt::midisequencer::implementation
         controls::ToolTipService::SetToolTip(m_ringCanvas, winrt::box_value(res::GetString(L"GeneratorRingsTip")));
 
         m_ringCanvas.PointerPressed([weak](auto&&, input::PointerRoutedEventArgs const& args) { if (auto s = weak.get()) { s->OnRingPressed(args); } });
+        AttachEditorStatusHints(m_ringCanvas, [weak](seq::status::Context const& context)
+        {
+            auto view = weak.get();
+            auto const clip = view ? seq::FindClip(view->App().m_doc, view->ClipId()) : nullptr;
+            if (!clip || !clip->Generator || view->App().m_readOnly) { return seq::status::Hints{}; }
+            auto const canvas = context.Element.as<canvasXaml::CanvasControl>();
+            auto const count = clip->Generator->Rings.size();
+            auto const geometry = seq::MeasureRings(static_cast<float>(canvas.ActualWidth()), static_cast<float>(canvas.ActualHeight()), count);
+            return seq::RingAtPoint(geometry, count, context.Position.X, context.Position.Y) == SIZE_MAX ? seq::status::Hints{} :
+                seq::status::Hints{ seq::status::Gesture(L"ActionHintDrag", L"ActionHintRotateRing") };
+        });
         m_ringCanvas.PointerMoved([weak](auto&&, input::PointerRoutedEventArgs const& args) { if (auto s = weak.get()) { s->OnRingMoved(args); } });
         m_ringCanvas.PointerReleased([weak](auto&&, auto&&) { if (auto s = weak.get()) { s->OnRingReleased(); } });
         m_ringCanvas.PointerCaptureLost([weak](auto&&, auto&&) { if (auto s = weak.get()) { s->OnRingReleased(); } });

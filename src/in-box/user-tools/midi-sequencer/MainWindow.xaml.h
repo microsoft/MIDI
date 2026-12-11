@@ -75,6 +75,7 @@
 #include "ThemePlates.h"
 #include "ThemeCanvas.h"
 #include "HostAppearance.h"
+#include "ActionHintAttach.h"
 #include "DockTransition.h"
 #include "SequencerControlRow.h"
 #include "PaneContentHost.h"
@@ -316,6 +317,20 @@ namespace winrt::midisequencer::implementation
         bool IsShellManager(_In_ std::weak_ptr<docking::ui::DockManager> const& expected) const noexcept;
         void FinishShellManagerRelease() noexcept;
         void CloseShellCommandUi() noexcept;
+        // What the control under the pointer does, in the status bar (MainWindowShellStatusHints.cpp).
+        void InitializeStatusHints() noexcept;
+        void AttachStatusHints(_In_ xaml::UIElement const& element, _In_ docking::ui::ActionHintAttachment::ContextProvider provider);
+        void BindNativeStatusHints(_In_ xaml::UIElement const& element);
+        void ObserveStatusHintPopups(_In_ xaml::XamlRoot const& root);
+        void BindMixerStatusHints(_In_ controls::Slider const& slider, _In_ bool reset);
+        std::vector<commandkit::ActionHint> LaneStatusHints(_In_ bool pinned, _In_ docking::ui::ActionHintContext const& context);
+        std::vector<commandkit::ActionHint> LauncherStatusHints(_In_ bool pinned, _In_ docking::ui::ActionHintContext const& context);
+        std::vector<commandkit::ActionHint> RulerStatusHints(_In_ docking::ui::ActionHintContext const& context);
+        void BindArrangementStatusHints();
+        void CloseStatusHints() noexcept;
+        // The command palette (MainWindowShellPalette.cpp). It lists and runs commands in the
+        // context they were opened from, not the palette's own search box.
+        seq::CommandResult ShowCommandPalette(_In_ seq::CommandContext const& context);
         void CloseShellCommandFacilities() noexcept;
         HWND WindowHandle() noexcept;
         void OnKeyboardAccelerator(_In_ input::KeyboardAccelerator const& sender, _In_ input::KeyboardAcceleratorInvokedEventArgs const& args);
@@ -551,6 +566,8 @@ namespace winrt::midisequencer::implementation
         // The arrangement's Win2D canvases. Each is made with all its handlers, so it can be made
         // again when it stops drawing (ThemeCanvas.h).
         enum class ArrangeCanvas { Ruler, PinnedLanes, ScrollLanes, PinnedLauncher, ScrollLauncher };
+        void AttachArrangeStatusHints(_In_ xaml::UIElement const& element, _In_ ArrangeCanvas kind);
+        bool IsSlotLaunchHit(_In_ size_t scene, _In_ foundation::Point position) const noexcept;
         canvasXaml::CanvasControl MakeArrangeCanvas(_In_ ArrangeCanvas kind);
         canvasXaml::CanvasControl& ArrangeCanvasSlot(_In_ ArrangeCanvas kind) noexcept;
         void HookArrangeCanvasKeyboard(_In_ canvasXaml::CanvasControl const& canvas, _In_ bool launcher);
@@ -758,7 +775,9 @@ namespace winrt::midisequencer::implementation
         void ShowTextPrompt(_In_ winrt::hstring const& title, _In_ winrt::hstring const& initial, _In_ std::function<void(std::wstring const&)> done);
         void ShowTextPromptInRoot(_In_ xaml::XamlRoot root, _In_ winrt::hstring const& title, _In_ winrt::hstring const& initial, _In_ std::function<void(std::wstring const&)> done);
         void OnArrangeSizeChanged() noexcept;
-        void SetLauncherVisible(_In_ bool visible) noexcept;
+        // The toolbar button's check is the launcher's state; View > Launcher and arrange.launcher read it.
+        seq::CommandResult SetLauncherVisible(_In_ bool visible) noexcept;
+        bool LauncherShown() noexcept;
 
         // ---- sizing, selecting and dragging in the arrangement (MainWindowArrangeDrag.cpp) ----
         void InitializeArrangeSplitters();
@@ -1075,7 +1094,8 @@ namespace winrt::midisequencer::implementation
         bool IsOverChordEnd(_In_ bool pinned, _In_ seq::ArrangeRow const& row, _In_ foundation::Point point, _In_ winrt::Windows::System::VirtualKeyModifiers modifiers) const;
         xaml::UIElement MakeHarmonyHeader(_In_ seq::ArrangeRow const& row);
         seq::CommandResult ShowHarmonyRow() noexcept;
-        void HideHarmonyRow() noexcept;
+        seq::CommandResult HideHarmonyRow() noexcept;
+        bool KeyAndChordsShown() const noexcept { return m_doc.Harmony && !m_doc.Harmony->Hidden; }
         seq::CommandResult EditHarmony(_In_ winrt::hstring const& undoName, _In_ std::function<void(seq::HarmonyTrack&)> const& edit, _In_ std::optional<seq::CommandContext> context = std::nullopt) noexcept;
         void OnHarmonyPressed(_In_ bool pinned, _In_ seq::ArrangeRow const& row, _In_ input::PointerRoutedEventArgs const& args);
         void OnHarmonyDragMoved(_In_ input::PointerRoutedEventArgs const& args);
@@ -1300,8 +1320,9 @@ namespace winrt::midisequencer::implementation
 
         // Where recordings go: the folder in Settings, or Documents\Windows MIDI Sequencer\Performances.
         std::wstring PerformanceFolderPath() noexcept;
-        void ShowPerformanceSettings();
-        void ShowPerformanceSettings(_In_ xaml::XamlRoot const& root, _In_ seq::CommandContext context, _In_ seq::CommandCompletion complete) noexcept;
+        std::wstring UsualPerformanceFolder();
+        // Shows the folder picker in root. nullopt: nothing was picked, or the picker reported why.
+        std::optional<std::wstring> PickPerformanceFolder(_In_ xaml::XamlRoot const& root, _In_ std::wstring const& chosen);
 
         // A recording the app didn't finish, such as when the PC stopped: finish it or discard it.
         winrt::fire_and_forget OfferUnfinishedPerformancesAsync();
@@ -1698,6 +1719,11 @@ namespace winrt::midisequencer::implementation
 
         // The registry outlives its bindings and any queued completion.
         commandkit::CommandRegistry m_commandRegistry{};
+        // After the registry, so they go first: the attachments, then the hints, then the registry.
+        std::shared_ptr<commandkit::ActionHints> m_actionHints{};
+        std::vector<docking::ui::ActionHintAttachment> m_actionHintAttachments{};
+        std::vector<winrt::weak_ref<xaml::UIElement>> m_nativeHintRoots{};
+        winrt::event_token m_actionHintFocus{};
         std::shared_ptr<seq::SequencerShortcutStore> m_shortcutStore{};
         std::vector<std::shared_ptr<commandkit::ui::ShortcutsView>> m_shortcutViews{};
         std::function<void()> m_refreshShellMenu{};

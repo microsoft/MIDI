@@ -67,6 +67,7 @@ namespace midisequencer
             { settingsids::NoteNamesTab, settingsids::EditingArea, L"NoteNamesHeader", settingsids::NoteNamesPage },
             { settingsids::KeyAndChordsTab, settingsids::EditingArea, L"KeyAndChordsRowName", L"" },
             { settingsids::SavingTab, settingsids::FilesArea, L"SettingsTabSaving", L"" },
+            { settingsids::PerformanceTab, settingsids::FilesArea, L"PerformanceSettingsTitle", settingsids::PerformancePage },
             { settingsids::DefaultOutputTab, settingsids::MidiArea, L"DefaultOutputHeader", settingsids::DefaultOutputPage },
             { settingsids::StudioSetupTab, settingsids::MidiArea, L"StudioDialogTitle", settingsids::StudioSetupPage },
             { settingsids::ClockTab, settingsids::MidiArea, L"ClockDialogTitle", settingsids::ClockPage },
@@ -91,6 +92,9 @@ namespace midisequencer
             { AppearanceSetting::MiddleCDefault, settingsids::NoteNamesTab, L"MiddleCDefaultHelp", L"MiddleCHeader", L"" },
             { AppearanceSetting::ShowRomanNumerals, settingsids::KeyAndChordsTab, L"RomanNumeralsHelp", nullptr, L"1" },
             { AppearanceSetting::AutoSave, settingsids::SavingTab, L"AutoSaveHelp", nullptr, L"1" },
+            // An empty folder is the usual one, in Documents.
+            { AppearanceSetting::PerformanceFolder, settingsids::PerformanceTab, L"PerformanceFolderHelp", nullptr, L"" },
+            { AppearanceSetting::PerformanceFormat, settingsids::PerformanceTab, L"PerformanceFormatHelp", nullptr, L"0" },
             { AppearanceSetting::DefaultOutput, settingsids::DefaultOutputTab, L"DefaultOutputHelp", nullptr, L"0:" },
             { AppearanceSetting::ShowAssistant, settingsids::AssistantTab, L"AssistantSettingHelp", nullptr, L"1" },
         };
@@ -196,6 +200,8 @@ namespace midisequencer
             return settingsids::StudioSetupTab;
         case ApplicationCommand::ShowClock:
             return settingsids::ClockTab;
+        case ApplicationCommand::ShowPerformanceSettings:
+            return settingsids::PerformanceTab;
         default:
             return nullptr;
         }
@@ -221,12 +227,14 @@ namespace midisequencer
         case AppearanceSetting::NoteNames:
         case AppearanceSetting::MiddleCOverride:
         case AppearanceSetting::MiddleCDefault:
+        case AppearanceSetting::PerformanceFormat:
             return Kind::Choice;
         case AppearanceSetting::BackgroundColorArgb:
             return Kind::Color;
         case AppearanceSetting::NoteNamesCustomFlats:
             return Kind::Number;
         case AppearanceSetting::DefaultOutput:
+        case AppearanceSetting::PerformanceFolder:
             return Kind::Text;
         default:
             return Kind::Switch;

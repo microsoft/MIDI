@@ -57,6 +57,11 @@ public:
     TEST_METHOD(SettingsReachesTheShellFromMenuAndKey);
     TEST_METHOD(MenuDialogsKeepTheirScopeAndShellRoute);
     TEST_METHOD(AskAnAiAssistantIsRefusedWhileItsSettingIsOff);
+    TEST_METHOD(FullNamesStandOnTheirOwnAndCaptionsStayShort);
+    TEST_METHOD(KeyAndChordsShowsAndHidesTheRow);
+    TEST_METHOD(LauncherIsOneStateForMenuButtonAndKey);
+    TEST_METHOD(CommandPaletteRunsWhereItWasOpened);
+    TEST_METHOD(RequestsStayInsideTheWindow);
     TEST_METHOD(AboutKeepsItsCapturedHost);
     TEST_METHOD(RemoteDialogAllowsSongChangesAfterOpening);
     TEST_METHOD(SequenceInfoKeepsTypedEditsAcrossVersionChanges);

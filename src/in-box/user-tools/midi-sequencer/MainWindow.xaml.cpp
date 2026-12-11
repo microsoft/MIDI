@@ -138,6 +138,7 @@ namespace winrt::midisequencer::implementation
                 return strong->ReadApplicationCommandContext();
             });
             InitializeShellCommands();
+            InitializeStatusHints();
 
             // Launch quantize, snap and value display choices.
             {
@@ -180,6 +181,7 @@ namespace winrt::midisequencer::implementation
             }
 
             LauncherToggle().IsChecked(settings.ShowLauncher());
+            SceneHeaderHost().Visibility(settings.ShowLauncher() ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
             m_headerWidth = settings.HeaderWidth();
             m_launcherWidth = settings.LauncherWidth();
             InitializeArrangeSplitters();

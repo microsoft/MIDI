@@ -678,6 +678,7 @@ namespace winrt::midisequencer::implementation
             return themeengine::CanvasReplacement::Failed;
         });
 
+        AttachArrangeStatusHints(canvas, kind);
         return canvas;
     }
 
@@ -1500,6 +1501,19 @@ namespace winrt::midisequencer::implementation
 
         AddRowGrip(grid, row);
         PlateHeaderRow(row, track, grid, strip, toggles, light);
+        AttachStatusHints(grid, [weak = get_weak(), trackId = row.TrackId, document = m_document.Id()](auto const& context)
+        {
+            auto window = weak.get();
+            if (!window || window->m_document.Id() != document) { return seq::status::Hints{}; }
+            if (auto native = seq::status::Native(context)) { return *native; }
+            if (!seq::FindTrack(window->m_doc, trackId)) { return seq::status::Hints{}; }
+            using seq::status::Gesture;
+            return seq::status::Hints{
+                Gesture(context.Control ? L"ActionHintCtrlClick" : context.Shift ? L"ActionHintShiftClick" : L"ActionHintClick", L"ActionHintSelectTracks"),
+                Gesture(L"ActionHintDrag", L"ActionHintMoveTracks"),
+                Gesture(L"ActionHintRightClick", L"ActionHintOpenMenu")
+            };
+        });
 
         return grid;
     }
@@ -2634,22 +2648,52 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    void MainWindow::SetLauncherVisible(bool visible) noexcept
+    seq::CommandResult MainWindow::SetLauncherVisible(bool visible) noexcept
     {
         try
         {
+            // View > Launcher and a shortcut change the button too, so all three agree.
+            if (LauncherShown() != visible) { LauncherToggle().IsChecked(visible); }
             SceneHeaderHost().Visibility(visible ? xaml::Visibility::Visible : xaml::Visibility::Collapsed);
             seq::AppSettings::Current().ShowLauncher(visible);
             ApplyArrangeColumns();
             InvalidateLaunchers();
+            return seq::CommandDone();
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to show or hide the clip launcher.")
+        return seq::CommandFailed(seq::UnexpectedFailureMessageKey, L"Showing or hiding the clip launcher threw.");
+    }
+
+    bool MainWindow::LauncherShown() noexcept
+    {
+        try
+        {
+            auto const checked = LauncherToggle().IsChecked();
+            return checked != nullptr && checked.Value();
+        }
+        catch (...)
+        {
+            LOG_CAUGHT_EXCEPTION();
+            return false;
+        }
     }
 
     _Use_decl_annotations_
     void MainWindow::OnLauncherToggleClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
     {
-        SetLauncherVisible(LauncherToggle().IsChecked().GetBoolean());
+        try
+        {
+            // The same command as View > Launcher. The button has already turned, so it gives that state.
+            auto const requested = LauncherShown();
+            auto const invocation = InvokeApplicationCommand(L"arrange.launcher", commandkit::Source::Button,
+                seq::ApplicationCommandArguments{ .On = requested });
+            if (!invocation->Result || !invocation->Result->IsDone())
+            {
+                // Refused, as during a drag: the launcher didn't change, so the button goes back.
+                LauncherToggle().IsChecked(!requested);
+            }
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to run the clip launcher button.")
     }
 
     // ---------------------------------------------------------------- the timeline
@@ -2832,10 +2876,11 @@ namespace winrt::midisequencer::implementation
             seq::ClipRef const hitRef{ hit.Row->TrackId, hit.Placement };
             auto const selection = onClip ? SelectedClips() : std::vector<seq::ClipRef>{};
             auto const inSelection = std::find(selection.begin(), selection.end(), hitRef) != selection.end();
-            auto const picking = control && onClip && m_selectedPlacement != SIZE_MAX;
-            auto const ranging = shift && !control && onClip && m_selectedPlacement != SIZE_MAX;
-            auto const boxAdding = control && hit.Placement == SIZE_MAX;
-            auto const keep = picking || ranging || boxAdding;
+            auto const press = seq::SelectionForClipPress(control, shift, hit.Row->Kind == seq::ArrangeRowKind::Track, hit.Placement, m_selectedPlacement);
+            auto const picking = press.Pick;
+            auto const ranging = press.Range;
+            auto const boxAdding = press.AddBox;
+            auto const keep = press.Keep();
             auto const grouped = inSelection && selection.size() > 1 && !hit.OnRightEdge;
 
             if ((hit.Row->Kind == seq::ArrangeRowKind::Track || hit.Row->Kind == seq::ArrangeRowKind::Folder) && !keep && !grouped)
@@ -3706,7 +3751,15 @@ namespace winrt::midisequencer::implementation
         }
         else if (row.Kind == seq::ArrangeRowKind::Tempo && (!m_doc.Harmony || m_doc.Harmony->Hidden))
         {
-            add(res::GetString(L"MenuShowKeyAndChords"), L"\uE8D6", [weak]() { if (auto s = weak.get()) { s->ShowHarmonyRow(); } });
+            add(res::GetString(L"MenuShowKeyAndChords"), L"\uE8D6", [weak]()
+            {
+                try
+                {
+                    // The same command as Sequence > Key and chords.
+                    if (auto s = weak.get()) { s->InvokeApplicationCommand(L"harmony.keyAndChords", commandkit::Source::Menu, { .On = true }); }
+                }
+                MIDIAPP_CATCH_AND_LOG(L"Unable to show the Key and chords row from the lane menu.")
+            });
         }
 
         if (row.Kind == seq::ArrangeRowKind::Meter)
@@ -4587,9 +4640,6 @@ namespace winrt::midisequencer::implementation
 
             auto const clipId = scene < track->Slots.size() ? track->Slots[scene] : std::wstring{};
 
-            // The triangle at the cell's top left plays it; the rest of the cell opens it.
-            auto const xInSlot = static_cast<double>(point.Position().X) + m_sceneScrollX - static_cast<double>(scene) * SceneWidth;
-
             if (m_slotTake.has_value() && m_slotTake->TrackId == trackId && m_slotTake->Scene == scene)
             {
                 // The slot being recorded into: the take ends at the end of this bar. The second
@@ -4610,7 +4660,7 @@ namespace winrt::midisequencer::implementation
             }
             else
             {
-                if (xInSlot < 22.0)
+                if (IsSlotLaunchHit(scene, point.Position()))
                 {
                     LaunchSlot(trackId, scene);
                 }
@@ -4630,6 +4680,13 @@ namespace winrt::midisequencer::implementation
             args.Handled(true);
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to handle a click in the clip launcher.")
+    }
+
+    _Use_decl_annotations_
+    bool MainWindow::IsSlotLaunchHit(size_t scene, foundation::Point position) const noexcept
+    {
+        auto const xInSlot = static_cast<double>(position.X) + m_sceneScrollX - static_cast<double>(scene) * SceneWidth;
+        return xInSlot < 22.0;
     }
 
     _Use_decl_annotations_
