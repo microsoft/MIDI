@@ -13,6 +13,8 @@
 
 #include "ThemeResolver.h"
 
+#include <set>
+
 namespace themeengine
 {
     winrt::Windows::UI::Color ToWindowsColor(_In_ Color const& color) noexcept;
@@ -25,9 +27,10 @@ namespace themeengine
     // in "Light", the dark look's in "Default" and "Dark". A brush that's already there is recolored
     // where it is, so everything that took it with {ThemeResource} changes with it. A key a later
     // theme leaves out goes back to what it was before any theme set it. A key that wasn't there
-    // isn't taken away again, though: it goes back to the app's own value for that theme, because
-    // WinUI ends the app when a {ThemeResource} that found the key here can't find it any more
-    // (see ThemeResources in README.md).
+    // isn't taken away again, though, because WinUI ends the app when a {ThemeResource} that found
+    // the key here can't find it any more. It shows the app's own values instead, for each theme
+    // and for high contrast, from a dictionary merged into the host (see ThemeResources in
+    // README.md). One object serves one host.
     class XamlThemeResources
     {
     public:
@@ -74,11 +77,31 @@ namespace themeengine
             _In_ std::wstring const& key,
             _In_ Original const& original);
 
+        // Puts the app's values for a key, for each theme and high contrast, in the kept
+        // dictionary. False when WinUI's own theme resources have the key or the app has no value
+        // for one of them.
+        bool Keep(
+            _In_ winrt::Microsoft::UI::Xaml::ResourceDictionary const& host,
+            _In_ winrt::Microsoft::UI::Xaml::ResourceDictionary const& fallback,
+            _In_ std::wstring const& key);
+
+        // Only once every theme dictionary of the host has the key.
+        void Unkeep(_In_ std::wstring const& key);
+
         // dictionary name + '\x1F' + key
         std::map<std::wstring, Original> m_originals{};
 
         // The app's own value, put where a theme's was for a key that wasn't there. It's shared
         // with the app's resources, so a later theme replaces it rather than recoloring it.
         std::map<std::wstring, winrt::Windows::Foundation::IInspectable> m_borrowed{};
+
+        // Merged into the host, so it comes before the host's theme dictionaries. It holds keys
+        // themes added and now leave out, with the app's own (shared) values in theme dictionaries
+        // for light, dark and high contrast, so WinUI picks one as it would from the app's resources.
+        winrt::Microsoft::UI::Xaml::ResourceDictionary m_kept{ nullptr };
+        std::set<std::wstring> m_keptKeys{};
+
+        // Always empty: a lookup in it finds only WinUI's own theme resources.
+        winrt::Microsoft::UI::Xaml::ResourceDictionary m_empty{ nullptr };
     };
 }
