@@ -707,6 +707,19 @@ namespace midisequencer
     }
 
     _Use_decl_annotations_
+    int64_t ArrangementEndTick(Sequence const& sequence) noexcept
+    {
+        auto end = SequenceEndTick(sequence);
+
+        if (sequence.Harmony.has_value() && !sequence.Harmony->Hidden)
+        {
+            end = std::max(end, HarmonyEndTick(*sequence.Harmony));
+        }
+
+        return end;
+    }
+
+    _Use_decl_annotations_
     void ApplyDestination(TrackDestination const& destination, std::array<uint32_t, 4>& words, uint8_t wordCount) noexcept
     {
         if (wordCount == 0)

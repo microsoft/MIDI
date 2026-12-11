@@ -62,6 +62,7 @@ public:
     END_TEST_CLASS()
 
     TEST_METHOD(ALinkedClipPlaysAtEveryPlacement);
+    TEST_METHOD(TheArrangementReachesTheShownChords);
     TEST_METHOD(ALoopRepeatsAndCutsNotesAtTheLoop);
     TEST_METHOD(NoteEndsComeBeforeNoteStartsAtOneTick);
     TEST_METHOD(AWindowHoldsWhatStartsInIt);

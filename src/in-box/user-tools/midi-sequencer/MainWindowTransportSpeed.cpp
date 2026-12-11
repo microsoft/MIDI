@@ -36,6 +36,13 @@ namespace winrt::midisequencer::implementation
         {
             return res::FormatString(L"SpeedPercentFormat", scale.Percent);
         }
+
+        // The speed the engine has taken, which is what's shown: normal before MIDI is ready, and
+        // while another device's clock sets the tempo.
+        seq::TempoScale SpeedNow(_In_opt_ seq::PlaybackEngine const* engine)
+        {
+            return engine == nullptr || engine->IsFollowing() ? seq::TempoScale::Normal : engine->LiveTempoState().Scale;
+        }
     }
 
     _Use_decl_annotations_
@@ -79,34 +86,47 @@ namespace winrt::midisequencer::implementation
 
     void MainWindow::UpdateSpeedDisplay() noexcept
     {
+        if (m_closing)
+        {
+            return;
+        }
+
+        // Each place on its own, the open flyout first, so one that fails can't leave the others
+        // showing an old speed.
         try
         {
-            if (m_closing)
+            if (auto const text = m_speedFlyoutText.get(); text != nullptr)
             {
-                return;
+                if (auto const words = SpeedWords(SpeedNow(m_engine.get())); text.Text() != words)
+                {
+                    text.Text(words);
+                }
             }
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to show the playback speed in its flyout.")
 
-            // Before MIDI is ready the speed is normal.
-            auto const scale = m_engine == nullptr || m_engine->IsFollowing() ? seq::TempoScale::Normal : m_engine->LiveTempoState().Scale;
-            auto const words = SpeedWords(scale);
+        try
+        {
+            auto const percent = SpeedNow(m_engine.get()).Percent;
 
-            if (SpeedButtonText().Text() != words)
-            {
-                SpeedButtonText().Text(words);
-                automation::AutomationProperties::SetName(SpeedButton(), res::FormatString(L"SpeedButtonNameFormat", scale.Percent));
-            }
-
-            if (auto const text = m_speedFlyoutText.get(); text != nullptr && text.Text() != words)
-            {
-                text.Text(words);
-            }
-
-            if (auto const slider = m_speedSlider.get(); slider != nullptr && std::lround(slider.Value()) != scale.Percent)
+            if (auto const slider = m_speedSlider.get(); slider != nullptr && std::lround(slider.Value()) != percent)
             {
                 // Moving the slider from here isn't the person asking for a speed.
                 m_speedSliderSyncing = true;
                 auto const done = wil::scope_exit([&]() noexcept { m_speedSliderSyncing = false; });
-                slider.Value(scale.Percent);
+                slider.Value(percent);
+            }
+        }
+        MIDIAPP_CATCH_AND_LOG(L"Unable to move the playback speed slider.")
+
+        try
+        {
+            auto const scale = SpeedNow(m_engine.get());
+
+            if (auto const words = SpeedWords(scale); SpeedButtonText().Text() != words)
+            {
+                SpeedButtonText().Text(words);
+                automation::AutomationProperties::SetName(SpeedButton(), res::FormatString(L"SpeedButtonNameFormat", scale.Percent));
             }
         }
         MIDIAPP_CATCH_AND_LOG(L"Unable to show the playback speed.")
@@ -129,7 +149,7 @@ namespace winrt::midisequencer::implementation
     void MainWindow::ShowSpeedFlyout(xaml::FrameworkElement const& anchor)
     {
         auto const following = m_engine != nullptr && m_engine->IsFollowing();
-        auto const scale = m_engine != nullptr && !following ? m_engine->LiveTempoState().Scale : seq::TempoScale::Normal;
+        auto const scale = SpeedNow(m_engine.get());
         auto const small = RootGrid().Resources().Lookup(winrt::box_value(L"SmallButtonStyle")).as<xaml::Style>();
         auto const weak = get_weak();
 
@@ -160,7 +180,7 @@ namespace winrt::midisequencer::implementation
         slider.Value(scale.Percent);
         slider.IsEnabled(!following);
         automation::AutomationProperties::SetName(slider, res::GetString(L"SpeedSliderName"));
-        slider.ValueChanged([weak](foundation::IInspectable const&, primitives::RangeBaseValueChangedEventArgs const& args)
+        slider.ValueChanged([weak, caption = winrt::make_weak(percent)](foundation::IInspectable const&, primitives::RangeBaseValueChangedEventArgs const& args)
         {
             try
             {
@@ -172,7 +192,29 @@ namespace winrt::midisequencer::implementation
                 }
 
                 auto const steps = static_cast<int32_t>(std::lround(args.NewValue() / seq::TempoScaleStepPercent));
-                window->SetPlaybackSpeed(seq::MakeTempoScale(steps * seq::TempoScaleStepPercent));
+                auto const result = window->SetPlaybackSpeed(seq::MakeTempoScale(steps * seq::TempoScaleStepPercent));
+
+                // Refused, as when another device's clock started setting the tempo after this
+                // opened: the slider goes back to the speed that's playing, and says why.
+                if (!result.IsDone())
+                {
+                    window->UpdateSpeedDisplay();
+
+                    if (!window->m_closing)
+                    {
+                        window->ShowMessage(res::GetString(result.MessageKey));
+                    }
+                }
+
+                // This flyout's own caption, from the speed the engine took rather than where the
+                // slider is, while the slider moves.
+                if (auto const text = caption.get(); text != nullptr)
+                {
+                    if (auto const words = SpeedWords(SpeedNow(window->m_engine.get())); text.Text() != words)
+                    {
+                        text.Text(words);
+                    }
+                }
             }
             MIDIAPP_CATCH_AND_LOG(L"Unable to change the playback speed.")
         });

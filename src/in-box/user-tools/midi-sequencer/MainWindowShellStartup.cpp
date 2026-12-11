@@ -107,7 +107,7 @@ namespace winrt::midisequencer::implementation
         {
             auto const window = weak.get();
             THROW_HR_IF(RO_E_CLOSED, !window || window->m_closing);
-            return window->CreateShellMenu();
+            return window->CreateShellTitleContent();
         };
         // The file and app name stand apart from the menus, on a plate the color of a selected tab.
         options.mainTitleNamePlate = true;

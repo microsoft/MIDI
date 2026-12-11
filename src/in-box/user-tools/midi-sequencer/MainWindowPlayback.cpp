@@ -2281,16 +2281,6 @@ namespace winrt::midisequencer::implementation
     }
 
     _Use_decl_annotations_
-    void MainWindow::OnClockClick(foundation::IInspectable const&, xaml::RoutedEventArgs const&)
-    {
-        try
-        {
-            ShowClockSettings();
-        }
-        MIDIAPP_CATCH_AND_LOG(L"Unable to show the clock settings.")
-    }
-
-    _Use_decl_annotations_
     void MainWindow::OnLaunchQuantizeChanged(foundation::IInspectable const&, controls::SelectionChangedEventArgs const&)
     {
         static constexpr std::array<uint32_t, 8> choices{ 0, 240, 480, 960, 1920, 3840, 7680, 15360 };

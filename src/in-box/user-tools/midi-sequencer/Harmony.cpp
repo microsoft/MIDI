@@ -254,6 +254,26 @@ namespace midisequencer
     }
 
     _Use_decl_annotations_
+    int64_t HarmonyEndTick(HarmonyTrack const& harmony) noexcept
+    {
+        int64_t end{ 0 };
+
+        for (auto const& key : harmony.Keys)
+        {
+            end = std::max(end, std::clamp<int64_t>(key.Tick, 0, MaximumTick));
+        }
+
+        // Every chord, not just the last, so a row that isn't normalized yet still counts.
+        for (auto const& chord : harmony.Chords)
+        {
+            auto const tick = std::clamp<int64_t>(chord.Tick, 0, MaximumTick);
+            end = std::max(end, tick + std::clamp<int64_t>(chord.Length, 0, MaximumTick - tick));
+        }
+
+        return end;
+    }
+
+    _Use_decl_annotations_
     void NormalizeHarmony(HarmonyTrack& harmony)
     {
         if (harmony.Keys.size() > MaximumHarmonyEvents)

@@ -12,6 +12,30 @@
 
 namespace winrt::midisequencer::implementation
 {
+    // The main window's title bar (DockOptions::mainTitleContent): the menus, then Undo and Redo.
+    // The buttons are the ones in MainWindow.xaml, so UpdateUndoButtons still enables them, dims
+    // them when there's nothing to undo or redo, and names the step in their tooltips.
+    xaml::UIElement MainWindow::CreateShellTitleContent()
+    {
+        controls::StackPanel content;
+        content.Orientation(controls::Orientation::Horizontal);
+        content.Spacing(4);
+        content.Children().Append(CreateShellMenu());
+
+        auto const history = TitleHistoryButtons();
+        if (auto const parent = history.Parent().try_as<controls::Panel>())
+        {
+            uint32_t index{};
+            if (parent.Children().IndexOf(history, index)) { parent.Children().RemoveAt(index); }
+        }
+        // As tall as the menu items, which stop 1 epx above the title bar's bottom border.
+        history.Margin(xaml::ThicknessHelper::FromLengths(0, 0, 0, 1));
+        history.VerticalAlignment(xaml::VerticalAlignment::Stretch);
+        history.Visibility(xaml::Visibility::Visible);
+        content.Children().Append(history);
+        return content;
+    }
+
     xaml::UIElement MainWindow::CreateShellToolbarHost()
     {
         if (!m_transportRow) { SetUpShellToolbarRows(); }
@@ -103,10 +127,9 @@ namespace winrt::midisequencer::implementation
         group(LoopToggle(), MetronomeMenuButton());
         group(LiveTransposeToggle(), LiveTransposeMenuButton());
         group(TransportSeparator1(), PositionDisplay());
-        group(TempoDisplay(), ClockButton());
+        group(TempoDisplay(), SpeedButton());
         group(TransportSeparator2(), LaunchCombo());
         group(SnapLabel(), SnapCombo());
-        group(TransportSeparator3(), RedoButton());
 
         auto const bar = TransportBar();
         uint32_t index{};

@@ -186,9 +186,11 @@ namespace docking::ui
         std::function<winrt::Microsoft::UI::Xaml::UIElement()> mainTitleContent;
 
         // Puts the main window's icon and name on a plate the color of a selected tab, with a
-        // divider between it and the title content, so the name stands apart from the menus. The rest
-        // of the title bar keeps its own background. The plate only draws: dragging, double-clicking
-        // and the caption buttons work as before. It follows the title bar's theme. Off by default.
+        // divider between it and the title content, so the name stands apart from the menus. The
+        // plate's top-right corner curves like the window's corners, and is square when the window's
+        // corners are. The rest of the title bar keeps its own background. The plate only draws:
+        // dragging, double-clicking and the caption buttons work as before. It follows the title
+        // bar's theme. Off by default.
         bool mainTitleNamePlate = false;
 
         // Content for a floating window's title bar, asked once when the window is made (a settings

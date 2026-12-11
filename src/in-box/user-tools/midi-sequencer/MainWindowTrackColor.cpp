@@ -5,9 +5,9 @@
 // Further information: https://aka.ms/midi
 // ============================================================================
 
-// Any color for a track (October 22, Pete), beside the palette's ten: the same color picker the
-// Appearance settings use for the window's color. The track changes as the color does, and the
-// whole change is one undo step when the picker closes.
+// Any color for a track (October 22, Pete), beside the palette's ten: the same color editor every
+// tool shows (midi-app-shared AppearanceFlyout.h), with the screen eyedropper. The track changes as
+// the color does, and the whole change is one undo step when the picker closes.
 
 #include "pch.h"
 #include "MainWindow.xaml.h"
@@ -32,19 +32,10 @@ namespace winrt::midisequencer::implementation
 
             auto const original = track->Color;
 
-            // Set up as AppearanceFlyout's picker is (midi-app-shared).
-            controls::ColorPicker picker{};
-            picker.IsAlphaEnabled(false);
-            picker.IsColorSliderVisible(true);
-            picker.IsColorChannelTextInputVisible(true);
-            picker.IsHexInputVisible(true);
-            picker.ColorSpectrumShape(controls::ColorSpectrumShape::Box);
-            picker.Orientation(controls::Orientation::Horizontal);
-            picker.HorizontalAlignment(xaml::HorizontalAlignment::Left);
-            picker.Margin(xaml::Thickness{ 0, 0, 0, -56 });
-            picker.Color(winrt::Windows::UI::Color{ 0xFF,
-                static_cast<uint8_t>((original >> 16) & 0xFF), static_cast<uint8_t>((original >> 8) & 0xFF), static_cast<uint8_t>(original & 0xFF) });
-            automation::AutomationProperties::SetName(picker, res::FormatString(L"TrackColorPickerNameFormat", track->Name));
+            // The shared editor. Its eyedropper sets the picker's color, so a pick arrives through
+            // ColorChanged like any other change.
+            auto const editor = midiapp::MakeColorEditor(0xFF000000u | original, res::FormatString(L"TrackColorPickerNameFormat", track->Name));
+            auto const picker = editor.Picker;
 
             controls::TextBlock title{};
             title.Text(res::FormatString(L"TrackColorPickerTitleFormat", track->Name));
@@ -53,11 +44,14 @@ namespace winrt::midisequencer::implementation
             controls::StackPanel panel{};
             panel.Spacing(12.0);
             panel.Children().Append(title);
-            panel.Children().Append(picker);
+            panel.Children().Append(editor.Root);
 
             controls::Flyout flyout{};
             flyout.Content(panel);
             midiapp::UseMenuBackdrop(flyout);
+
+            // Wide enough for the whole editor, and toward the middle of the window from a button.
+            midiapp::FitColorEditor(flyout, point.has_value() ? xaml::FrameworkElement{ nullptr } : anchor.try_as<xaml::FrameworkElement>());
 
             auto weak = get_weak();
 
