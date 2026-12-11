@@ -741,20 +741,20 @@ The sequencer hands notes to Windows a moment ahead, so an effect starts at the 
 
 ### Intensity and Variation
 
-Two sliders change the whole song at once, so you can build it up and bring it down with one hand. They're at the right of the stage view, and in the **Whole sequence** strip at the end of the [MIDI Mixer](#the-midi-mixer)'s strips.
+Two faders change the whole song at once, so you can build it up and bring it down with one hand. They're in the **Whole sequence** strip at the end of the [MIDI Mixer](#the-midi-mixer)'s strips, and in the same strip, larger, at the right of the stage view.
 
-<!-- screenshot needed: the stage view's side panel with Intensity at 120% and Variation at 60% -->
+<!-- screenshot needed: the stage view's side panel with the Whole sequence strip, Intensity at 120% and Variation at 60% -->
 
 <!-- screenshot needed: the end of the MIDI Mixer, with the Intensity and Variation strip after the last track's strip, and the I button lit on a track's strip -->
 
 - **Intensity** makes notes louder or softer, from 0% to 150%. At 100%, notes play as written. At 50%, they play half as hard. A note never gets so soft that it doesn't play, and never louder than the loudest a note can be.
 - **Variation** makes generators busier or quieter, from 0% to 200%. It changes **How busy** for the chance melody, Evolve and the infinity series, **Density** for Life, and the chance of each Euclidean ring. At 0%, they go almost silent. At 200%, they play about twice as many notes, up to as many as they can.
 - **Which tracks and generators.** Every track follows Intensity until you turn its **I** off in the mixer, or turn off **Follow Intensity** in **Track setup**. Every generator follows Variation until you turn off **Variation** in the generator's header. Turn Intensity off for a drum track that should stay steady, for example.
-- **In the mixer.** Intensity and Variation are faders like a track's volume, with the amount under each and, under that, what it changes: **Tracks with I on** and **Generators with Variation on**. Drag one up or down, or use the mouse wheel.
+- **What each one changes.** Each fader has its amount under it and, under that, what it changes: **Tracks** over a lit **I**, for the tracks with I on, and **Generators** over the lit picture from the generator's **Variation** switch. Point at them to read it in words. Drag a fader up or down, or use the mouse wheel.
 - **When you hear it.** Intensity changes notes as they're sent, so you hear it right away. Variation changes the next notes a generator works out. The editor still shows the generator's own settings.
-- **Back to 100%.** Double-click or double-tap a slider. With the keyboard, use the arrow keys, Page Up and Page Down, or Home and End.
+- **Back to 100%.** Double-click or double-tap a fader. With the keyboard, use the arrow keys, Page Up and Page Down, or Home and End.
 - **Kept with the sequence.** Both are saved with the sequence. Moving them isn't an edit, so Undo doesn't change them.
-- **Use a knob or a fader.** Right-click a slider and select **Learn controller**, then move the control. See [Play a generator live](#play-a-generator-live).
+- **Use a knob or a fader.** Right-click a fader and select **Learn controller**, then move the control. See [Play a generator live](#play-a-generator-live).
 - **Remote control.** Controller 24 on channel 16 of group 1 sets Intensity, and controller 25 sets Variation, from the bottom of the control's travel to the top. The sequencer sends the values back, so a motorized fader follows.
 - **Record performance** records notes as loud as you heard them.
 

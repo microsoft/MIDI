@@ -1385,6 +1385,7 @@ namespace winrt::midisequencer::implementation
         // Intensity at once and Variation a few times a second at most.
         xaml::FrameworkElement MakeIntensityControl(_In_ bool variation, _In_ bool forStage);
         xaml::UIElement MakeMixerIntensityStrip();
+        xaml::UIElement MakeIntensityStrip(_In_ bool forStage);
         void FillStageIntensity();
         void SetIntensity(_In_ int32_t percent) noexcept;
         void SetVariation(_In_ int32_t percent) noexcept;

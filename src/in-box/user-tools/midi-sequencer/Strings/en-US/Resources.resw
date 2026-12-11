@@ -9779,13 +9779,13 @@ Other events it plays: {2}</value>
     <value>Variation, for the generators with Variation on</value>
     <comment>Screen reader name of the sequence's Variation slider.</comment>
   </data>
-  <data name="MixerIntensityScope" xml:space="preserve">
-    <value>Tracks with I on</value>
-    <comment>Under the mixer's Intensity fader: what it acts on. I is the switch on each track's strip.</comment>
+  <data name="MixerIntensityScopeTracks" xml:space="preserve">
+    <value>Tracks</value>
+    <comment>Under the Intensity fader, in the mixer and the stage view, over a picture of the I switch: Intensity acts on the tracks with I on.</comment>
   </data>
-  <data name="MixerVariationScope" xml:space="preserve">
-    <value>Generators with Variation on</value>
-    <comment>Under the mixer's Variation fader: what it acts on. Variation is the switch in each generator's header.</comment>
+  <data name="MixerVariationScopeGenerators" xml:space="preserve">
+    <value>Generators</value>
+    <comment>Under the Variation fader, in the mixer and the stage view, over a picture of the Variation switch in each generator's header: Variation acts on the generators with it on.</comment>
   </data>
   <data name="MixerSequencePlate" xml:space="preserve">
     <value>Whole sequence</value>
