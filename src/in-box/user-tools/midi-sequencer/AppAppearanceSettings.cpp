@@ -39,7 +39,7 @@ namespace midisequencer
         // A stored folder that isn't a full path is never used, so it reads as the usual one. It's
         // left as it is: only a change the person makes writes it. Reported once for each value,
         // so drawing the page again doesn't repeat it, and without the path, which can hold a user name.
-        std::wstring PerformanceFolderValue(_In_ std::wstring const& stored) noexcept
+        std::wstring PerformanceFolderValue(_In_ std::wstring const& stored)
         {
             if (IsValidPerformanceFolder(stored))
             {
