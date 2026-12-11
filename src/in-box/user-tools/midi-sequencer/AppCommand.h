@@ -338,6 +338,8 @@ namespace midisequencer
         // Shows or hides the arrangement's clip launcher in this window.
         SetLauncherShown,
         ShowCommandPalette,
+        RunCommandScript,
+        StopCommandScript,
     };
 
     bool IsNativeTextCommand(_In_ ApplicationCommand operation) noexcept;

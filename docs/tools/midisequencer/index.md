@@ -1107,6 +1107,19 @@ To open a sequence you've used before, select **File**, then **Open recent**, or
 
 The list and your pins are kept for your Windows account on this PC, not in the sequence files. Sharing a sequence doesn't share them.
 
+## Run a script
+
+Choose **Edit > Run script…** and paste JavaScript you trust. A script can control playback and change the view. To let it change notes or other song data too, check **Let this script edit the song** for this run. Choose **Run**. You can stop it with **Edit > Stop script**. When it finishes, the output window shows the commands it ran, the text it printed, and any errors.
+
+Use `midi.list()` to get the commands this run can use and their argument types. Put `yield` before `midi.run()` so the script waits for the command's result before continuing. For example, this turns on the clip launcher and prints whether the command finished:
+
+```js
+const reply = yield midi.run("arrange.launcher", { on: true });
+midi.print(reply.status === "done" ? "Launcher on" : reply.error.message);
+```
+
+Scripts can't read files, open dialogs, use the network, or start programs. They aren't for playing notes on a timer. Each command keeps its usual Undo behavior: stopping a script doesn't undo earlier edits, stop playback, or take back a command that's already busy. The runner stops a script after 32 commands, 10 seconds in total, or 200 milliseconds without giving control back. Each run has its own 16 MiB JavaScript heap.
+
 ## Key commands
 
 The table lists the default shortcuts and mouse moves that use a key. **Everywhere** means the sequence panes, except where a control keeps a key for itself. The [stage view](#stage-view) has a shorter list so you don't edit the song by accident. **Track view** means the timeline has the focus, so click it first. The same goes for the clip editor, the pattern editor and the Key and chords row: click the one you want to use.

@@ -57,6 +57,7 @@
   </ImportGroup>
   <Import Project="$(CommandKitProps)" />
   <Import Project="$(WindowingProps)" />
+  <Import Project="..\..\..\user-tools\app-components\scripting\CommandScript.props" />
   <PropertyGroup Label="UserMacros" />
   <PropertyGroup Label="Vcpkg">
     <VcpkgEnableManifest>true</VcpkgEnableManifest>
@@ -368,6 +369,7 @@
     </ClCompile>
     <ClCompile Include="SequencerLayoutTests.cpp" />
     <ClCompile Include="AppCommandTests.cpp" />
+    <ClCompile Include="CommandScriptTests.cpp" />
     <ClCompile Include="AppSettingsCommandTests.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>

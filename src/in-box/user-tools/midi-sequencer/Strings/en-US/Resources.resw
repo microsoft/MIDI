@@ -11359,4 +11359,18 @@ Other events it plays: {2}</value>
   <data name="ActionHintCopyNotesNoScale" xml:space="preserve"><value>Copy notes without scale snap</value></data>
   <data name="ActionHintMoveNotesNoScale" xml:space="preserve"><value>Move notes without scale snap</value></data>
   <data name="ActionHintDrawNoteNoScale" xml:space="preserve"><value>Draw a note without scale snap</value></data>
+  <data name="ScriptRunTitle" xml:space="preserve"><value>Run script…</value></data>
+  <data name="ScriptStopTitle" xml:space="preserve"><value>Stop script</value></data>
+  <data name="ScriptAlreadyOpen" xml:space="preserve"><value>Close the current script first.</value></data>
+  <data name="ScriptNotRunning" xml:space="preserve"><value>No script is running.</value></data>
+  <data name="ScriptSource" xml:space="preserve"><value>JavaScript</value></data>
+  <data name="ScriptRun" xml:space="preserve"><value>Run</value></data>
+  <data name="ScriptAllowEdits" xml:space="preserve"><value>Let this script edit the song</value></data>
+  <data name="ScriptInstructions" xml:space="preserve"><value>Paste a script you trust. It can control playback and change the view. Choose Edit &gt; Stop script to stop it. Changes already made stay in the song.</value></data>
+  <data name="ScriptDone" xml:space="preserve"><value>Script finished</value></data>
+  <data name="ScriptFailed" xml:space="preserve"><value>Script failed</value></data>
+  <data name="ScriptCanceled" xml:space="preserve"><value>Script stopped</value></data>
+  <data name="ScriptTimedOut" xml:space="preserve"><value>The script ran out of time.</value></data>
+  <data name="ScriptTooLarge" xml:space="preserve"><value>The script exceeded its size, output, or command limit.</value></data>
+  <data name="ScriptOutput" xml:space="preserve"><value>Script output</value></data>
 </root>

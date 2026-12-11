@@ -13,6 +13,7 @@
 #include "ClipEditorController.h"
 
 #include "AppCommandBindings.h"
+#include "CommandScript.h"
 #include "AppEditCommand.h"
 #include "AppDocument.h"
 #include "AppSelection.h"
@@ -331,6 +332,8 @@ namespace winrt::midisequencer::implementation
         // The command palette (MainWindowShellPalette.cpp). It lists and runs commands in the
         // context they were opened from, not the palette's own search box.
         seq::CommandResult ShowCommandPalette(_In_ seq::CommandContext const& context);
+        winrt::fire_and_forget ShowScriptEditor(_In_ seq::CommandContext context, _In_ seq::CommandCompletion complete);
+        void CloseScriptUi() noexcept;
         void CloseShellCommandFacilities() noexcept;
         HWND WindowHandle() noexcept;
         void OnKeyboardAccelerator(_In_ input::KeyboardAccelerator const& sender, _In_ input::KeyboardAcceleratorInvokedEventArgs const& args);
@@ -1767,6 +1770,9 @@ namespace winrt::midisequencer::implementation
         seq::ShellCommandTargets m_shellCommandTargets{};
         std::unique_ptr<seq::NativeTextCommands> m_nativeTextCommands{};
         std::unique_ptr<seq::ShellInformationCommands> m_shellInformationCommands{};
+        controls::ContentDialog m_scriptDialog{ nullptr };
+        std::unique_ptr<::midi::scripting::CommandScript> m_scriptRun{};
+        std::wstring m_scriptSource{};
         std::vector<seq::CommandCompletion> m_pendingWindowCloseCompletions{};
 
         // The open song, its file, its saved state and its undo history (AppDocument.h). It lives as

@@ -419,6 +419,10 @@ namespace midisequencer
             CommandInfo{ .Id = L"app.commandPalette", .Scope = CommandScope::Window,
                 .Operation = ApplicationCommand::ShowCommandPalette, .NameKey = L"CommandNameCommandPalette", .FullNameKey = L"CommandFullNameCommandPalette", .GroupKey = L"CommandGroupView",
                 .HasDialog = true },
+            CommandInfo{ .Id = L"script.run", .Scope = CommandScope::Document,
+                .Operation = ApplicationCommand::RunCommandScript, .NameKey = L"ScriptRunTitle", .GroupKey = L"CommandGroupEdit", .HasDialog = true },
+            CommandInfo{ .Id = L"script.stop", .Scope = CommandScope::Window,
+                .Operation = ApplicationCommand::StopCommandScript, .NameKey = L"ScriptStopTitle", .GroupKey = L"CommandGroupEdit" },
         };
     }
 
@@ -569,7 +573,8 @@ namespace midisequencer
         }
 
         // AcceptsPath covers files and settings.set and settings.reset, which take a setting's path.
-        if (command.Operation == ApplicationCommand::None || command.HasDialog || command.ReplacesSong ||
+        if (command.Operation == ApplicationCommand::None || command.Operation == ApplicationCommand::StopCommandScript ||
+            command.HasDialog || command.ReplacesSong ||
             command.AcceptsPath || ReachesOutside(command.Operation))
         {
             return L"CommandRequestNever";
