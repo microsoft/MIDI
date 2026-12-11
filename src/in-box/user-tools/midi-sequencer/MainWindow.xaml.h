@@ -75,6 +75,7 @@
 #include "ThemePlates.h"
 #include "ThemeCanvas.h"
 #include "HostAppearance.h"
+#include "ActionHintAttach.h"
 #include "DockTransition.h"
 #include "SequencerControlRow.h"
 #include "PaneContentHost.h"
@@ -317,6 +318,9 @@ namespace winrt::midisequencer::implementation
         bool IsShellManager(_In_ std::weak_ptr<docking::ui::DockManager> const& expected) const noexcept;
         void FinishShellManagerRelease() noexcept;
         void CloseShellCommandUi() noexcept;
+        // What the control under the pointer does, in the status bar (MainWindowShellStatusHints.cpp).
+        void InitializeStatusHints() noexcept;
+        void CloseStatusHints() noexcept;
         void CloseShellCommandFacilities() noexcept;
         HWND WindowHandle() noexcept;
         void OnKeyboardAccelerator(_In_ input::KeyboardAccelerator const& sender, _In_ input::KeyboardAcceleratorInvokedEventArgs const& args);
@@ -1694,6 +1698,9 @@ namespace winrt::midisequencer::implementation
 
         // The registry outlives its bindings and any queued completion.
         commandkit::CommandRegistry m_commandRegistry{};
+        // After the registry, so they go first: the attachments, then the hints, then the registry.
+        std::shared_ptr<commandkit::ActionHints> m_actionHints{};
+        std::vector<docking::ui::ActionHintAttachment> m_actionHintAttachments{};
         std::shared_ptr<seq::SequencerShortcutStore> m_shortcutStore{};
         std::vector<std::shared_ptr<commandkit::ui::ShortcutsView>> m_shortcutViews{};
         std::function<void()> m_refreshShellMenu{};

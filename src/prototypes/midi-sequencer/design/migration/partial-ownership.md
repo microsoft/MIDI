@@ -6,7 +6,7 @@ The owner is the session that moves the behavior in that file to the new design.
 
 | Owner | Role | Files | Handler rows |
 | --- | --- | ---: | ---: |
-| B | Shell and integration | 23 | 5 |
+| B | Shell and integration | 24 | 5 |
 | C | Application and commands | 41 | 51 |
 | D | Settings and shortcuts | 8 | 2 |
 | E | Clip editors | 39 | 48 |
@@ -37,6 +37,7 @@ The owner is the session that moves the behavior in that file to the new design.
 | MainWindowShellShortcuts.cpp | F27 Application behavior | Shell: window |
 | MainWindowShellShutdown.cpp | F27 Application behavior | Shell: window |
 | MainWindowShellStartup.cpp | F27 Application behavior | Shell: window |
+| MainWindowShellStatusHints.cpp | F27 Application behavior | Shell: window |
 | MainWindowShellToolbar.cpp | F27 Application behavior | Shell: window |
 | MainWindowShellTransitions.cpp | F27 Application behavior | Shell: window |
 

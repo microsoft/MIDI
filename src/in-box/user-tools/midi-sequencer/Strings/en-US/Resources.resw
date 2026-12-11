@@ -11130,6 +11130,10 @@ Other events it plays: {2}</value>
     <value>Clip launcher</value>
     <comment>Command full name, shown in keyboard shortcut settings, the command palette and messages, away from its menu. Its menu caption: View menu: CommandNameLauncher.</comment>
   </data>
+  <data name="ActionHintClick" xml:space="preserve">
+    <value>Click</value>
+    <comment>In the status bar, what to do with the mouse on a toolbar button, as in "Click or Space: Play or stop".</comment>
+  </data>
   <data name="CommandNotAvailableFirstMapPoint" xml:space="preserve">
     <value>The first tempo or meter change can't be deleted.</value>
   </data>

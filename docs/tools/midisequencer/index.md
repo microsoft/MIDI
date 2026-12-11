@@ -33,7 +33,7 @@ The picture shows an earlier layout, with a **File** button on the transport. Th
 7. **The clip launcher** plays clips live. Each column is a scene. Select the triangle at a clip's top left to start it on its track, or a scene at the top to start every clip in its column at once. When there are more scenes than fit, scroll over the scene names, or hold Shift and scroll over the clips, to see the rest.
 8. **The timeline** is the song from start to end. Each block is a clip. A clip can loop, and one clip can be placed in many spots, so a change to it changes every copy.
 9. **Clip editors** open in tabs. A notes clip has a piano roll, a pattern has a grid of steps, and a generator has its own settings. Opening another clip doesn't close the one you're editing.
-10. **The status bar** shows whether the MIDI service is running, which clock the sequence follows, and how many devices it plays to. Select the number of devices to open **Studio setup**.
+10. **The status bar** shows whether the MIDI service is running, which clock the sequence follows, and how many devices it plays to. Select the number of devices to open **Studio setup**. When you point at a transport or toolbar button with the mouse or a pen, the middle of the status bar says what it does and which keys do the same, such as **Click or Space: Play or stop**. The keys are the ones you set in **Settings > Keyboard shortcuts**, and a button that can't do anything right now shows nothing.
 
 ### Make your first sequence
 

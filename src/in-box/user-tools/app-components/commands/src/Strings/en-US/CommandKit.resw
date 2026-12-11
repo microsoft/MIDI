@@ -223,4 +223,8 @@
   <data name="KeyBackslash" xml:space="preserve"><value>Backslash</value></data>
   <data name="KeyCloseBracket" xml:space="preserve"><value>Close bracket</value></data>
   <data name="KeyQuote" xml:space="preserve"><value>Quote</value></data>
+  <!-- What the thing under the pointer does, in the status bar -->
+  <data name="ActionHintItem" xml:space="preserve"><value>{0}: {1}</value><comment>One action in the status bar, as in "Click or Space: Play". {0} is what to press, {1} is what it does.</comment></data>
+  <data name="ActionHintAlternatives" xml:space="preserve"><value>{0} or {1}</value><comment>Two ways to do the same thing, as in "Click or Space". Either may already be a list.</comment></data>
+  <data name="ActionHintSeparator" xml:space="preserve"><value>{0} · {1}</value><comment>Puts two actions side by side in the status bar, as in "Click: Play · Ctrl+Click: Play from start".</comment></data>
 </root>

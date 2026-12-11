@@ -138,6 +138,7 @@ namespace winrt::midisequencer::implementation
                 return strong->ReadApplicationCommandContext();
             });
             InitializeShellCommands();
+            InitializeStatusHints();
 
             // Launch quantize, snap and value display choices.
             {
