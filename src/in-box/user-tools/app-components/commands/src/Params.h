@@ -65,7 +65,8 @@ namespace commandkit
 
         // For Any: the one kind the command takes, when it checks the value itself. Nothing
         // converts an answer to it, as with Any ("Yes" stays text), but the request catalog lists
-        // this kind and a request must give it (CommandRequests.h). Any means anything.
+        // this kind and its constraints. A request is checked against them without changing
+        // its arguments (CommandRequests.h). Any means anything.
         ParamKind exactKind = ParamKind::Any;
     };
 

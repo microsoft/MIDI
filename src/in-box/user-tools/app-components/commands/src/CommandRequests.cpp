@@ -353,6 +353,7 @@ namespace commandkit
                 }
 
                 ParamInfo plain = *found;
+                plain.kind = SchemaKind(*found);
                 plain.resolve = nullptr;
                 std::wstring why;
 

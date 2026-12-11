@@ -396,6 +396,66 @@ public:
         VERIFY_IS_TRUE(*FindField((*ran)[1].second, L"Name") == Value(L"Piano"));
     }
 
+    TEST_METHOD(ExactKindsCheckConstraintsBeforeAnyStepRuns)
+    {
+        CommandRegistry registry;
+        auto ran = std::make_shared<std::vector<std::pair<std::wstring, Record>>>();
+        RegisterCounter(registry, L"test.count", ran);
+
+        auto limited = Command(L"test.limited", L"Set an amount and side");
+        auto amount = Param(L"Amount", ParamKind::Any);
+        amount.exactKind = ParamKind::Number;
+        amount.min = 1;
+        amount.max = 8;
+        auto side = Param(L"Side", ParamKind::Any);
+        side.exactKind = ParamKind::Choice;
+        side.choices = { L"Left", L"Right" };
+        limited.params = { amount, side };
+        VERIFY_IS_TRUE(registry.Register(limited, [ran](Context& c) -> Task
+        {
+            ran->emplace_back(L"test.limited", Record{ { L"Amount", c.Arg(L"Amount") }, { L"Side", c.Arg(L"Side") } });
+            co_return {};
+        }));
+
+        JsonObject catalog{ nullptr };
+        VERIFY_IS_TRUE(JsonObject::TryParse(winrt::hstring(CatalogToJson(registry, {}, L"song")), catalog));
+        auto const schema = catalog.GetNamedArray(L"commands").GetObjectAt(1).GetNamedObject(L"arguments").GetNamedObject(L"properties");
+        VERIFY_ARE_EQUAL(1.0, schema.GetNamedObject(L"Amount").GetNamedNumber(L"minimum"));
+        VERIFY_ARE_EQUAL(8.0, schema.GetNamedObject(L"Amount").GetNamedNumber(L"maximum"));
+        VERIFY_ARE_EQUAL(std::wstring(L"Left"), std::wstring(schema.GetNamedObject(L"Side").GetNamedArray(L"enum").GetStringAt(0)));
+
+        for (auto args : { LR"({"Amount": 9, "Side": "Left"})", LR"({"Amount": 0.5, "Side": "Left"})",
+                 LR"({"Amount": 3, "Side": "Up"})", LR"({"Amount": "3", "Side": "Left"})", LR"({"Amount": 3, "Side": 1})" })
+        {
+            auto const request = Read(std::wstring{ LR"({"format": 1, "steps": [{"command": "test.count"}, {"command": "test.limited", "args": )" } + args + L"}]}");
+            int finished = 0;
+            auto const run = RequestRun::Start(registry, request, {}, Source::Api, [&finished](RequestRun&) { finished++; });
+            VERIFY_IS_TRUE(run->State() == RequestState::Failed);
+            VerifyCode(RequestErrorCode::BadArgument, run->Error());
+            VERIFY_ARE_EQUAL(size_t{ 1 }, run->Error().step.value_or(99));
+            VERIFY_IS_TRUE(run->Steps().empty());
+            VERIFY_IS_TRUE(ran->empty());
+            VERIFY_ARE_EQUAL(1, finished);
+        }
+
+        // Checking Number may produce a double, but the command still receives the original integer.
+        auto const run = RequestRun::Start(registry,
+            Read(LR"({"format": 1, "steps": [{"command": "test.count"}, {"command": "test.limited", "args": {"Amount": 8, "Side": "Right"}}]})"),
+            {}, Source::Api);
+        VERIFY_IS_TRUE(run->State() == RequestState::Done);
+        VERIFY_ARE_EQUAL(size_t{ 2 }, ran->size());
+        VERIFY_IS_TRUE(FindField(ran->back().second, L"Amount")->GetKind() == Value::Kind::Int);
+        VERIFY_IS_TRUE(*FindField(ran->back().second, L"Amount") == Value(8));
+        VERIFY_IS_TRUE(*FindField(ran->back().second, L"Side") == Value(L"Right"));
+
+        // The metadata and direct calls still use Any; only request preflight applies exactKind.
+        RunOptions direct;
+        direct.args = { { L"Amount", Value(9) }, { L"Side", Value(L"Up") } };
+        VERIFY_IS_TRUE(registry.Start(L"test.limited", std::move(direct))->State() == RunState::Done);
+        VERIFY_IS_TRUE(*FindField(ran->back().second, L"Amount") == Value(9));
+        VERIFY_IS_TRUE(*FindField(ran->back().second, L"Side") == Value(L"Up"));
+    }
+
     TEST_METHOD(TheFirstStepThatDoesntFinishStopsTheRest)
     {
         CommandRegistry registry;
