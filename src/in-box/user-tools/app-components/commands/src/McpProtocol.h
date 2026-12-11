@@ -14,17 +14,33 @@ namespace commandkit::mcp
 {
     inline constexpr size_t MaximumMessageBytes = 256 * 1024;
 
+    // Share one budget across all connections and listener restarts for an app. A lease belongs
+    // to the execution, not the connection, and is released only when the command really ends.
+    class ExecutionBudget
+    {
+    public:
+        struct Lease;
+        ExecutionBudget();
+        std::shared_ptr<Lease> Acquire();
+
+    private:
+        struct State;
+        std::shared_ptr<State> m_state;
+    };
+
     struct ServerOptions
     {
         std::wstring name;
         std::wstring version;
         std::function<std::wstring()> target;
         std::function<RequestPolicy()> policy;
+        std::shared_ptr<ExecutionBudget> executions{ std::make_shared<ExecutionBudget>() };
     };
 
     // One pipe connection. The app marshals Receive/Close to its UI thread, as with RequestRun.
     // Consent and command execution are asynchronous; send may be called after Receive returns.
-    // A caller must Close before destroying its registry. No transport or app model is owned here.
+    // Close suppresses output, but the registry and command handlers must outlive unfinished
+    // commands. No transport or app model is owned here.
     class Session
     {
     public:

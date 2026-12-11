@@ -3,6 +3,7 @@
 
 #include "pch.h"
 #include "McpPipe.h"
+#include "McpDispatch.h"
 #include "McpMessages.h"
 #include <sddl.h>
 #include <wil/resource.h>
@@ -210,36 +211,7 @@ namespace commandkit::mcp
         wil::unique_handle stop{ Event() };
         std::vector<std::thread> workers;
         std::atomic<bool> stopped{};
-        std::atomic<size_t> queued{};
-        DWORD thread{ GetCurrentThreadId() };
-
-        bool Post(_In_ std::function<void()> action, _In_ bool closing = false)
-        {
-            if (stopped) { return false; }
-            auto const count = queued.fetch_add(1);
-            if (count >= 64 && !closing) { --queued; return false; }
-            auto weak = weak_from_this();
-            bool accepted{};
-            try
-            {
-                accepted = callbacks.dispatch([weak, action = std::move(action)]
-                {
-                    if (auto self = weak.lock())
-                    {
-                        --self->queued;
-                        if (!self->stopped && self->thread == GetCurrentThreadId())
-                        {
-                            try { action(); }
-                            catch (...) { LOG_CAUGHT_EXCEPTION(); }
-                        }
-                        else if (!self->stopped) { LOG_HR(E_ILLEGAL_METHOD_CALL); }
-                    }
-                });
-            }
-            catch (...) { --queued; throw; }
-            if (!accepted) { --queued; }
-            return accepted;
-        }
+        std::shared_ptr<detail::PipeDispatchQueue> dispatch;
 
         bool Connect(_In_ HANDLE pipe)
         {
@@ -263,7 +235,8 @@ namespace commandkit::mcp
             return true;
         }
 
-        void Exchange(_In_ HANDLE pipe, _In_ std::shared_ptr<PipePeer> const& peer)
+        void Exchange(_In_ HANDLE pipe, _In_ std::shared_ptr<PipePeer> const& peer,
+            _Inout_ detail::PipeDispatchQueue::Ticket& ticket)
         {
             auto readEvent = Event();
             auto writeEvent = Event();
@@ -321,14 +294,15 @@ namespace commandkit::mcp
                             THROW_IF_WIN32_BOOL_FALSE(GetNamedPipeClientProcessId(pipe, &process));
                             std::wstring identity;
                             if (!ReadBridgeGreeting(text, ProcessPath(process), identity)) { return; }
-                            if (!Post([self = shared_from_this(), peer, identity = std::move(identity)]
+                            ticket = dispatch->Connect([self = shared_from_this(), peer, identity = std::move(identity)]
                                 {
-                                    try { if (peer->Open()) { self->callbacks.connected(peer, identity); } }
+                                    try { self->callbacks.connected(peer, identity); }
                                     catch (...) { peer->Close(); throw; }
-                                })) { return; }
+                                }, [self = shared_from_this(), id = peer->Id()] { self->callbacks.closed(id); });
+                            if (!ticket) { return; }
                             greeted = true;
                         }
-                        else if (!Post([self = shared_from_this(), peer, text = std::move(text)]
+                        else if (!dispatch->Post(ticket, [self = shared_from_this(), peer, text = std::move(text)]
                             {
                                 try { if (peer->Open()) { self->callbacks.message(peer, text); } }
                                 catch (...) { peer->Close(); throw; }
@@ -373,11 +347,17 @@ namespace commandkit::mcp
                 {
                     if (!Connect(pipe.get())) { break; }
                     auto peer = std::make_shared<PipePeer>(std::make_shared<PipePeer::State>());
-                    try { Exchange(pipe.get(), peer); }
+                    detail::PipeDispatchQueue::Ticket ticket;
+                    try { Exchange(pipe.get(), peer, ticket); }
                     catch (...) { LOG_CAUGHT_EXCEPTION(); }
                     peer->Close();
                     if (!DisconnectNamedPipe(pipe.get()) && GetLastError() != ERROR_PIPE_NOT_CONNECTED) { LOG_LAST_ERROR(); }
-                    Post([self = shared_from_this(), id = peer->Id()] { self->callbacks.closed(id); }, true);
+                    if (!dispatch->Retire(ticket) && !stopped)
+                    {
+                        LOG_HR(E_ABORT);
+                        stopped = true;
+                        LOG_IF_WIN32_BOOL_FALSE(SetEvent(stop.get()));
+                    }
                 }
             }
             catch (...) { LOG_CAUGHT_EXCEPTION(); }
@@ -386,6 +366,7 @@ namespace commandkit::mcp
         void Stop() noexcept
         {
             stopped = true;
+            if (dispatch) { dispatch->Stop(); }
             LOG_IF_WIN32_BOOL_FALSE(SetEvent(stop.get()));
             for (auto& worker : workers) { if (worker.joinable()) { worker.join(); } }
             workers.clear();
@@ -412,6 +393,7 @@ namespace commandkit::mcp
         SECURITY_ATTRIBUTES attributes{ sizeof(SECURITY_ATTRIBUTES), descriptor, FALSE };
         auto state = std::make_shared<State>();
         state->callbacks = std::move(callbacks);
+        state->dispatch = std::make_shared<detail::PipeDispatchQueue>(state->callbacks.dispatch);
         std::array<wil::unique_hfile, 4> pipes;
         for (size_t i = 0; i < pipes.size(); ++i)
         {

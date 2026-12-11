@@ -6,11 +6,40 @@
 #include "McpMessages.h"
 #include "CommandKitText.h"
 #include "CommandRegistry.h"
+#include <wil/resource.h>
+#include <atomic>
 #include <stdexcept>
 
 namespace commandkit::mcp
 {
     using namespace wire;
+
+    struct ExecutionBudget::State
+    {
+        std::atomic<size_t> active{};
+    };
+
+    struct ExecutionBudget::Lease
+    {
+        std::shared_ptr<State> state;
+        explicit Lease(_In_ std::shared_ptr<State> owner) : state(std::move(owner)) {}
+        ~Lease() { --state->active; }
+    };
+
+    ExecutionBudget::ExecutionBudget() : m_state(std::make_shared<State>()) {}
+
+    std::shared_ptr<ExecutionBudget::Lease> ExecutionBudget::Acquire()
+    {
+        auto count = m_state->active.load();
+        do
+        {
+            if (count >= 64) { return {}; }
+        } while (!m_state->active.compare_exchange_weak(count, count + 1));
+        auto release = wil::scope_exit([&] { --m_state->active; });
+        auto lease = std::make_shared<Lease>(m_state);
+        release.release();
+        return lease;
+    }
 
     struct Session::State : std::enable_shared_from_this<State>
     {
@@ -20,7 +49,8 @@ namespace commandkit::mcp
             std::wstring target;
             RequestPolicy policy;
             std::shared_ptr<RequestRun> run;
-            bool canceled{};
+            std::shared_ptr<ExecutionBudget::Lease> execution;
+            bool canceled{}, executing{};
         };
 
         CommandRegistry& registry;
@@ -39,7 +69,7 @@ namespace commandkit::mcp
             bridge(std::move(identity)), send(std::move(output))
         {
             if (!consent || !options.target || !options.policy || options.name.empty() || options.version.empty() ||
-                bridge.empty() || !send) { throw std::invalid_argument("Incomplete MCP server callbacks or identity."); }
+                bridge.empty() || !send || !options.executions) { throw std::invalid_argument("Incomplete MCP server callbacks or identity."); }
         }
 
         bool Current(_In_ std::shared_ptr<Pending> const& pending) const
@@ -193,18 +223,45 @@ namespace commandkit::mcp
                         Refuse(pending, -32602, text::Get(L"McpUnknownTool"));
                         return;
                     }
+                    pending->execution = options.executions->Acquire();
+                    if (!pending->execution)
+                    {
+                        Refuse(pending, -33006, text::Get(L"McpTooManyRequests"));
+                        return;
+                    }
                     auto const weak = weak_from_this();
+                    pending->executing = true;
                     auto run = RequestRun::Start(registry, std::move(request), Policy(pending), Source::Api,
                         [weak, pending](RequestRun& finished)
                         {
+                            auto release = wil::scope_exit([&]
+                            {
+                                pending->run.reset();
+                                pending->execution.reset();
+                            });
+                            pending->executing = false;
                             if (auto self = weak.lock()) { self->Completed(pending, finished); }
                         });
-                    if (Current(pending)) { pending->run = std::move(run); }
+                    if (pending->executing)
+                    {
+                        pending->run = std::move(run);
+                        if (pending->canceled) { pending->run->Cancel(); }
+                    }
                 }
             }
             catch (...)
             {
                 LOG_CAUGHT_EXCEPTION();
+                if (!pending->run)
+                {
+                    pending->executing = false;
+                    pending->execution.reset();
+                    if (pending->canceled)
+                    {
+                        auto const found = requests.find(pending->message.key);
+                        if (found != requests.end() && found->second == pending) { requests.erase(found); }
+                    }
+                }
                 try { Refuse(pending, -32603, text::Get(L"McpInternalError")); }
                 catch (...) { LOG_CAUGHT_EXCEPTION(); Close(); }
             }
@@ -215,8 +272,8 @@ namespace commandkit::mcp
             auto const found = requests.find(key);
             if (found == requests.end()) { return; }
             auto pending = found->second;
-            requests.erase(found);
             pending->canceled = true;
+            if (!pending->executing) { requests.erase(found); }
             if (pending->message.method == L"initialize") { initializing = false; }
             if (pending->run) { pending->run->Cancel(); }
         }

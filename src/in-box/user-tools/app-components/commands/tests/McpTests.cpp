@@ -5,13 +5,18 @@
 #include "CommandRegistry.h"
 #include "McpProtocol.h"
 #include "McpPipe.h"
+#include "McpDispatch.h"
+#include <array>
 #include <coroutine>
 #include <stdexcept>
+#include <wil/cppwinrt.h>
+#include <wil/resource.h>
 #include <winrt/Windows.Foundation.Collections.h>
 
 using namespace commandkit;
 using namespace commandkit::mcp;
 using namespace winrt::Windows::Data::Json;
+namespace mcpdetail = commandkit::mcp::detail;
 
 namespace
 {
@@ -62,7 +67,9 @@ namespace
         std::wstring target{ L"song-1" };
         int changed{};
         Gate gate;
+        Gate* nextGate{ &gate };
         std::vector<JsonObject> responses;
+        ServerOptions options;
         std::unique_ptr<Session> session;
 
         ProtocolFixture()
@@ -104,10 +111,9 @@ namespace
             wait.name = L"Wait for a fake result";
             VERIFY_IS_TRUE(registry.Register(wait, [this](Context&) -> Task
             {
-                co_await gate;
+                co_await *nextGate;
                 co_return Value(9);
             }));
-            ServerOptions options;
             options.name = L"test-server";
             options.version = L"1";
             options.target = [this] { return target; };
@@ -125,9 +131,15 @@ namespace
                 };
                 return policy;
             };
-            session = std::make_unique<Session>(registry, access.store, std::move(options), Client().bridgeIdentity,
-                [this](std::wstring response) { responses.push_back(JsonObject::Parse(response)); });
+            Reopen();
             access.store->SetEnabled(true);
+        }
+
+        void Reopen()
+        {
+            session.reset();
+            session = std::make_unique<Session>(registry, access.store, options, Client().bridgeIdentity,
+                [this](std::wstring response) { responses.push_back(JsonObject::Parse(response)); });
         }
 
         void Modern(_In_ std::wstring_view method, _In_ int id = 1, _In_ std::wstring_view arguments = L"{}",
@@ -341,6 +353,87 @@ public:
         VERIFY_IS_FALSE(BridgeOutputValid(LR"({"jsonrpc":"2.0","id":null,"result":{}})"));
     }
 
+    TEST_METHOD(UndrainedDispatchRejectsUnexposedConnectionChurn)
+    {
+        std::vector<std::function<void()>> callbacks;
+        int connected{}, closed{};
+        mcpdetail::PipeDispatchQueue queue{ [&](std::function<void()> action)
+            {
+                callbacks.push_back(std::move(action));
+                return true;
+            } };
+        auto connect = [&](std::wstring_view greeting)
+        {
+            std::wstring identity;
+            mcpdetail::PipeDispatchQueue::Ticket ticket;
+            if (ReadBridgeGreeting(greeting, L"test-bridge.exe", identity))
+            {
+                ticket = queue.Connect([&] { ++connected; }, [&] { ++closed; });
+            }
+            VERIFY_IS_TRUE(queue.Retire(ticket));
+        };
+        for (int i = 0; i < 1000; ++i) { connect(L"invalid greeting"); }
+        VERIFY_IS_TRUE(callbacks.empty());
+        auto const greeting = BridgeGreeting(L"test-host.exe");
+        for (int i = 0; i < 1000; ++i) { connect(greeting); }
+        VERIFY_ARE_EQUAL(size_t{ 8 }, callbacks.size());
+        for (auto& action : std::exchange(callbacks, {})) { action(); }
+        VERIFY_ARE_EQUAL(0, connected);
+        VERIFY_ARE_EQUAL(0, closed);
+        auto ticket = queue.Connect([&] { ++connected; }, [&] { ++closed; });
+        VERIFY_IS_TRUE(static_cast<bool>(ticket));
+        for (auto& action : std::exchange(callbacks, {})) { action(); }
+        VERIFY_ARE_EQUAL(1, connected);
+        VERIFY_IS_TRUE(queue.Retire(ticket));
+        for (auto& action : std::exchange(callbacks, {})) { action(); }
+        VERIFY_ARE_EQUAL(1, closed);
+    }
+
+    TEST_METHOD(SaturatedDispatchReservesExactlyOneCleanupPerExposedPeer)
+    {
+        std::vector<std::function<void()>> callbacks;
+        std::array<int, 4> connected{}, closed{};
+        std::array<mcpdetail::PipeDispatchQueue::Ticket, 4> peers;
+        mcpdetail::PipeDispatchQueue queue{ [&](std::function<void()> action)
+            {
+                callbacks.push_back(std::move(action));
+                return true;
+            } };
+        for (size_t i = 0; i < peers.size(); ++i)
+        {
+            peers[i] = queue.Connect([&, i] { ++connected[i]; }, [&, i] { ++closed[i]; });
+            VERIFY_IS_TRUE(static_cast<bool>(peers[i]));
+        }
+        for (auto& action : std::exchange(callbacks, {})) { action(); }
+        for (auto value : connected) { VERIFY_ARE_EQUAL(1, value); }
+        int messages{};
+        for (size_t i = 0; i < 60; ++i)
+        {
+            VERIFY_IS_TRUE(queue.Post(peers[i % peers.size()], [&] { ++messages; }));
+        }
+        VERIFY_IS_FALSE(queue.Post(peers[0], [&] { ++messages; }));
+        for (auto const& peer : peers)
+        {
+            VERIFY_IS_TRUE(queue.Retire(peer));
+            VERIFY_IS_TRUE(queue.Retire(peer));
+        }
+        for (int i = 0; i < 1000; ++i)
+        {
+            VERIFY_IS_FALSE(static_cast<bool>(queue.Connect([] {}, [] {})));
+        }
+        VERIFY_ARE_EQUAL(size_t{ 64 }, callbacks.size());
+        for (auto& action : std::exchange(callbacks, {})) { action(); }
+        VERIFY_ARE_EQUAL(0, messages);
+        for (auto value : closed) { VERIFY_ARE_EQUAL(1, value); }
+        auto ticket = queue.Connect([&] { ++messages; }, [&] { ++messages; });
+        VERIFY_IS_TRUE(static_cast<bool>(ticket));
+        VERIFY_IS_TRUE(queue.Retire(ticket));
+        queue.Stop();
+        for (auto& action : std::exchange(callbacks, {})) { action(); }
+        VERIFY_ARE_EQUAL(0, messages);
+        VERIFY_IS_FALSE(static_cast<bool>(queue.Connect([] {}, [] {})));
+    }
+
     TEST_METHOD(ModernDiscoveryNeedsNoConsentButNegotiatesVersion)
     {
         ProtocolFixture f;
@@ -475,6 +568,91 @@ public:
         busy.session.reset();
         busy.gate.Open();
         VERIFY_IS_TRUE(busy.responses.empty());
+    }
+
+    TEST_METHOD(CanceledExecutionsKeepCapacityAndIdsUntilCompletion)
+    {
+        ProtocolFixture f;
+        std::array<Gate, 17> gates;
+        auto cleanup = wil::scope_exit([&]
+        {
+            f.session->Close();
+            for (auto& gate : gates) { if (gate.waiting) { gate.Open(); } }
+        });
+        f.Modern(L"tools/list");
+        f.Approve();
+        f.responses.clear();
+        for (size_t i = 0; i < 16; ++i)
+        {
+            f.nextGate = &gates[i];
+            f.Modern(L"tools/call", static_cast<int>(i + 100), LR"({"name":"test.wait"})");
+            VERIFY_IS_TRUE(static_cast<bool>(gates[i].waiting));
+            f.Cancel(static_cast<int>(i + 100));
+        }
+        VERIFY_IS_TRUE(f.responses.empty());
+        f.Modern(L"tools/call", 100, LR"({"name":"test.read"})");
+        VERIFY_ARE_EQUAL(-32600, f.Error());
+        f.Modern(L"tools/call", 200, LR"({"name":"test.read"})");
+        VERIFY_ARE_EQUAL(-33006, f.Error());
+        auto count = f.responses.size();
+        gates[0].Open();
+        VERIFY_ARE_EQUAL(count, f.responses.size());
+        f.nextGate = &gates[16];
+        f.Modern(L"tools/call", 100, LR"({"name":"test.wait"})");
+        VERIFY_IS_TRUE(static_cast<bool>(gates[16].waiting));
+        f.Modern(L"tools/call", 201, LR"({"name":"test.read"})");
+        VERIFY_ARE_EQUAL(-33006, f.Error());
+        count = f.responses.size();
+        for (size_t i = 1; i < 16; ++i) { gates[i].Open(); }
+        VERIFY_ARE_EQUAL(count, f.responses.size());
+        gates[16].Open();
+        VERIFY_ARE_EQUAL(count + 1, f.responses.size());
+        VERIFY_ARE_EQUAL(100.0, f.responses.back().GetNamedNumber(L"id"));
+        VERIFY_IS_FALSE(f.Result().GetNamedBoolean(L"isError"));
+        f.Modern(L"tools/call", 100, LR"({"name":"test.read"})");
+        VERIFY_IS_FALSE(f.Result().GetNamedBoolean(L"isError"));
+    }
+
+    TEST_METHOD(ClosedConnectionsRetainSharedExecutionBudgetUntilCompletion)
+    {
+        ProtocolFixture f;
+        std::array<Gate, 65> gates;
+        auto cleanup = wil::scope_exit([&]
+        {
+            f.session->Close();
+            for (auto& gate : gates) { if (gate.waiting) { gate.Open(); } }
+        });
+        f.Modern(L"tools/list");
+        f.Approve();
+        f.responses.clear();
+        for (size_t i = 0; i < 64; ++i)
+        {
+            if (i != 0 && i % 16 == 0) { f.Reopen(); }
+            f.nextGate = &gates[i];
+            f.Modern(L"tools/call", static_cast<int>(i), LR"({"name":"test.wait"})");
+            VERIFY_IS_TRUE(static_cast<bool>(gates[i].waiting));
+            f.Cancel(static_cast<int>(i));
+        }
+        f.Reopen();
+        VERIFY_IS_TRUE(f.responses.empty());
+        f.Modern(L"tools/call", 100, LR"({"name":"test.read"})");
+        VERIFY_ARE_EQUAL(-33006, f.Error());
+        auto count = f.responses.size();
+        gates[0].Open();
+        VERIFY_ARE_EQUAL(count, f.responses.size());
+        f.nextGate = &gates[64];
+        f.Modern(L"tools/call", 101, LR"({"name":"test.wait"})");
+        VERIFY_IS_TRUE(static_cast<bool>(gates[64].waiting));
+        f.Modern(L"tools/call", 102, LR"({"name":"test.read"})");
+        VERIFY_ARE_EQUAL(-33006, f.Error());
+        count = f.responses.size();
+        for (size_t i = 1; i < 64; ++i) { gates[i].Open(); }
+        VERIFY_ARE_EQUAL(count, f.responses.size());
+        f.Reopen();
+        gates[64].Open();
+        VERIFY_ARE_EQUAL(count, f.responses.size());
+        f.Modern(L"tools/call", 103, LR"({"name":"test.read"})");
+        VERIFY_IS_FALSE(f.Result().GetNamedBoolean(L"isError"));
     }
 
     TEST_METHOD(RevocationDuringAReadDoesNotReturnItsResult)
