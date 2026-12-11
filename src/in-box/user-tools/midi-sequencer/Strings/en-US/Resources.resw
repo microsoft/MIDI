@@ -11034,6 +11034,94 @@ Other events it plays: {2}</value>
   <data name="CommandNameAddTrack" xml:space="preserve">
     <value>Add track</value>
   </data>
+  <data name="CommandFullNameOpenSample" xml:space="preserve">
+    <value>Open sample sequence</value>
+    <comment>Command full name, shown in keyboard shortcut settings, the command palette and messages, away from its menu. Its menu caption: File menu: CommandNameOpenSample.</comment>
+  </data>
+  <data name="CommandFullNameImportStandardMidiFile" xml:space="preserve">
+    <value>Import Standard MIDI or karaoke file...</value>
+    <comment>Command full name, shown in keyboard shortcut settings, the command palette and messages, away from its menu. Its menu caption: File > Import: CommandNameImportStandardMidiFile.</comment>
+  </data>
+  <data name="CommandFullNameImportClipFile" xml:space="preserve">
+    <value>Import MIDI 2.0 clip...</value>
+    <comment>Command full name, shown in keyboard shortcut settings, the command palette and messages, away from its menu. Its menu caption: File > Import: CommandNameImportClipFile.</comment>
+  </data>
+  <data name="CommandFullNameImportDawProject" xml:space="preserve">
+    <value>Import DAWproject...</value>
+    <comment>Command full name, shown in keyboard shortcut settings, the command palette and messages, away from its menu. Its menu caption: File > Import: CommandNameImportDawProject.</comment>
+  </data>
+  <data name="CommandFullNameImportMusicXml" xml:space="preserve">
+    <value>Import MusicXML score...</value>
+    <comment>Command full name, shown in keyboard shortcut settings, the command palette and messages, away from its menu. Its menu caption: File > Import: CommandNameImportMusicXml.</comment>
+  </data>
+  <data name="CommandFullNameImportCapture" xml:space="preserve">
+    <value>Import MIDI Monitor or console capture...</value>
+    <comment>Command full name, shown in keyboard shortcut settings, the command palette and messages, away from its menu. Its menu caption: File > Import: CommandNameImportCapture.</comment>
+  </data>
+  <data name="CommandFullNameImportPaste" xml:space="preserve">
+    <value>Import MIDI messages from clipboard...</value>
+    <comment>Command full name, shown in keyboard shortcut settings, the command palette and messages, away from its menu. Its menu caption: File > Import: CommandNameImportPaste.</comment>
+  </data>
+  <data name="CommandFullNameExportStandardMidiFile" xml:space="preserve">
+    <value>Export Standard MIDI file...</value>
+    <comment>Command full name, shown in keyboard shortcut settings, the command palette and messages, away from its menu. Its menu caption: File > Export: CommandNameExportStandardMidiFile.</comment>
+  </data>
+  <data name="CommandFullNameExportClipFiles" xml:space="preserve">
+    <value>Export MIDI 2.0 clip files (one per track)...</value>
+    <comment>Command full name, shown in keyboard shortcut settings, the command palette and messages, away from its menu. Its menu caption: File > Export: CommandNameExportClipFiles.</comment>
+  </data>
+  <data name="CommandFullNameExportDawProject" xml:space="preserve">
+    <value>Export DAWproject...</value>
+    <comment>Command full name, shown in keyboard shortcut settings, the command palette and messages, away from its menu. Its menu caption: File > Export: CommandNameExportDawProject.</comment>
+  </data>
+  <data name="CommandFullNameExportMusicXml" xml:space="preserve">
+    <value>Export MusicXML score...</value>
+    <comment>Command full name, shown in keyboard shortcut settings, the command palette and messages, away from its menu. Its menu caption: File > Export: CommandNameExportMusicXml.</comment>
+  </data>
+  <data name="CommandFullNameExportLyrics" xml:space="preserve">
+    <value>Export lyrics as LRC...</value>
+    <comment>Command full name, shown in keyboard shortcut settings, the command palette and messages, away from its menu. Its menu caption: File > Export: CommandNameExportLyrics.</comment>
+  </data>
+  <data name="CommandFullNamePasteClipFile" xml:space="preserve">
+    <value>Paste MIDI 2.0 clip</value>
+    <comment>Command full name, shown in keyboard shortcut settings, the command palette and messages, away from its menu. Its menu caption: Edit > Paste special: CommandNamePasteClipFile.</comment>
+  </data>
+  <data name="CommandFullNamePasteStandardMidiFile" xml:space="preserve">
+    <value>Paste Standard MIDI file</value>
+    <comment>Command full name, shown in keyboard shortcut settings, the command palette and messages, away from its menu. Its menu caption: Edit > Paste special: CommandNamePasteStandardMidiFile.</comment>
+  </data>
+  <data name="CommandFullNamePasteMessages" xml:space="preserve">
+    <value>Paste MIDI message text...</value>
+    <comment>Command full name, shown in keyboard shortcut settings, the command palette and messages, away from its menu. Its menu caption: Edit > Paste special: CommandNamePasteMessages.</comment>
+  </data>
+  <data name="CommandFullNamePasteHooktheory" xml:space="preserve">
+    <value>Paste Hooktheory song data</value>
+    <comment>Command full name, shown in keyboard shortcut settings, the command palette and messages, away from its menu. Its menu caption: Edit > Paste special: CommandNamePasteHooktheory.</comment>
+  </data>
+  <data name="CommandFullNamePasteChords" xml:space="preserve">
+    <value>Paste chords</value>
+    <comment>Command full name, shown in keyboard shortcut settings, the command palette and messages, away from its menu. Its menu caption: Edit > Paste special: CommandNamePasteChords.</comment>
+  </data>
+  <data name="CommandFullNamePastePatternSteps" xml:space="preserve">
+    <value>Paste pattern lane steps</value>
+    <comment>Command full name, shown in keyboard shortcut settings, the command palette and messages, away from its menu. Its menu caption: Edit > Paste special: CommandNamePastePatternSteps.</comment>
+  </data>
+  <data name="CommandFullNameDeleteArrangementSelection" xml:space="preserve">
+    <value>Delete arrangement selection</value>
+    <comment>Command full name, shown in keyboard shortcut settings, the command palette and messages, away from its menu. Its menu caption: The Delete key in the arrangement. Edit > Delete is a different command with the name CommandNameDelete.</comment>
+  </data>
+  <data name="CommandFullNameAlwaysOnTopSetting" xml:space="preserve">
+    <value>Always on top setting</value>
+    <comment>Command full name, shown in keyboard shortcut settings, the command palette and messages, away from its menu. Its menu caption: The setting's command. View > Always on top is a different command with the name AlwaysOnTopName.</comment>
+  </data>
+  <data name="CommandFullNameRomanNumerals" xml:space="preserve">
+    <value>Show chords as Roman numerals</value>
+    <comment>Command full name, shown in keyboard shortcut settings, the command palette and messages, away from its menu. Its menu caption: View menu: RomanNumeralsHeader.</comment>
+  </data>
+  <data name="CommandFullNameKeyAndChords" xml:space="preserve">
+    <value>Key and chords row</value>
+    <comment>Command full name, shown in keyboard shortcut settings, the command palette and messages, away from its menu. Its menu caption: Sequence menu: CommandNameKeyAndChords. Shows or hides the row.</comment>
+  </data>
   <data name="CommandNotAvailableFirstMapPoint" xml:space="preserve">
     <value>The first tempo or meter change can't be deleted.</value>
   </data>

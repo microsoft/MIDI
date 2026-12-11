@@ -406,7 +406,9 @@ namespace midisequencer
 
                 commandkit::CommandInfo registered{};
                 registered.id = info.Id;
-                registered.name = state->Host.Text(info.NameKey);
+                // Keyboard shortcut settings and messages show the command away from its menu, so
+                // they get the full name. Menus keep the short caption (Name below).
+                registered.name = state->Host.Text(FullNameKeyOf(info));
                 registered.group = state->Host.Text(info.GroupKey);
                 registered.lineName = info.Id;
                 registered.hasDialog = info.HasDialog;

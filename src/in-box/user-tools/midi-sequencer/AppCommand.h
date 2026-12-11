@@ -378,7 +378,14 @@ namespace midisequencer
 
         // None leaves registration to the feature's owner.
         ApplicationCommand Operation{ ApplicationCommand::None };
+
+        // The caption menus and buttons show. It can lean on the menu around it: "DAWproject..."
+        // under File > Import.
         std::wstring_view NameKey{};
+
+        // The name that stands on its own, for keyboard shortcut settings, the command palette and
+        // messages: "Import DAWproject...". Empty when the caption already stands on its own.
+        std::wstring_view FullNameKey{};
         std::wstring_view GroupKey{};
         bool AcceptsPath{ false };
         bool AcceptsOn{ false };
@@ -393,6 +400,9 @@ namespace midisequencer
 
     // The mapped operation with this id, or nullptr.
     CommandInfo const* FindCommand(_In_ std::wstring_view id) noexcept;
+
+    // The resource key of the command's full name: FullNameKey, or NameKey when that's empty.
+    std::wstring_view FullNameKeyOf(_In_ CommandInfo const& command) noexcept;
 
     // Whether the command can run in this context, and if not, why.
     CommandEnablement CanRun(_In_ CommandInfo const& command, _In_ CommandContext const& context);

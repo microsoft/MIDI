@@ -14,13 +14,16 @@
 #include "PlacementIdentity.h"
 #include "ResourceCopyPath.h"
 #include "SequenceEdits.h"
+#include "Strings.h"
 
 #include <algorithm>
 #include <array>
+#include <filesystem>
 #include <optional>
 #include <set>
 #include <stdexcept>
 #include <string>
+#include <tuple>
 
 using namespace WEX::Common;
 using namespace WEX::Logging;
@@ -994,6 +997,45 @@ void AppCommandTests::AskAnAiAssistantIsRefusedWhileItsSettingIsOff()
     VERIFY_IS_TRUE(shell.back().Operation == ApplicationCommand::AskAssistant);
     VERIFY_ARE_EQUAL(song.Document, shell.back().Context.Document);
     VERIFY_IS_TRUE(host.Requests.empty());
+}
+
+void AppCommandTests::FullNamesStandOnTheirOwnAndCaptionsStayShort()
+{
+    // Keyboard shortcut settings once listed Import and Export DAWproject both as "DAWproject...".
+    // Every registered command's full name is in the app's strings and no two are the same.
+    auto const strings = commandkit::strings::ReswFolderLookup(std::filesystem::path{ __FILE__ }.parent_path()
+        .parent_path().parent_path().parent_path() / L"user-tools" / L"midi-sequencer" / L"Strings" / L"en-US");
+    std::set<std::wstring> names{};
+    for (auto const& info : MappedCommands())
+    {
+        if (info.Operation == ApplicationCommand::None) { continue; }
+        auto const key = FullNameKeyOf(info);
+        VERIFY_IS_FALSE(key.empty());
+        VERIFY_IS_TRUE(key.find(L'.') == std::wstring_view::npos);
+        VERIFY_IS_TRUE(info.FullNameKey.find(L'.') == std::wstring_view::npos);
+        auto const name = strings(L"Resources", key);
+        VERIFY_IS_TRUE(name.has_value(), std::wstring{ key }.c_str());
+        if (name) { VERIFY_IS_TRUE(names.insert(*name).second, name->c_str()); }
+    }
+
+    // The registry, which Settings and the command palette list, has the full name. The menus keep
+    // the short caption their submenu explains.
+    CommandHost host{};
+    commandkit::CommandRegistry registry{};
+    AppCommandBindings bindings{ registry, host.Callbacks() };
+    VERIFY_IS_TRUE(bindings.Register().IsDone());
+    for (auto const& [id, full, caption] : {
+        std::tuple{ L"file.importDawProject", L"CommandFullNameImportDawProject", L"CommandNameImportDawProject" },
+        std::tuple{ L"file.exportDawProject", L"CommandFullNameExportDawProject", L"CommandNameExportDawProject" },
+        std::tuple{ L"file.importMusicXml", L"CommandFullNameImportMusicXml", L"CommandNameImportMusicXml" },
+        std::tuple{ L"file.exportMusicXml", L"CommandFullNameExportMusicXml", L"CommandNameExportMusicXml" },
+        std::tuple{ L"edit.undo", L"CommandNameUndo", L"CommandNameUndo" } })
+    {
+        auto const registered = registry.Find(id);
+        VERIFY_IS_NOT_NULL(registered);
+        if (registered) { VERIFY_ARE_EQUAL(std::wstring{ full }, registered->name); }
+        VERIFY_ARE_EQUAL(std::wstring{ caption }, bindings.Name(id, host.Current));
+    }
 }
 
 void AppCommandTests::AboutKeepsItsCapturedHost()
