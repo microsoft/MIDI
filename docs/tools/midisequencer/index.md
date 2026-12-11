@@ -87,7 +87,7 @@ Most synths have many sounds, such as a piano, strings or a drum kit. A track ca
 - A device that speaks MIDI-CI may share its own names for its sounds. To get them, select **Ask … for its sound names**. The sequencer asks only when you select that, and never asks a group whose **Play to** is off in **Studio setup**.
 - When the sounds come in categories, such as the device's own or General MIDI's families, **All categories** beside the search box shows one at a time.
 
-The track sends its sound as a program change, with its bank when you chose one, before anything else it sends when playback starts. **Start-up messages** lists anything else the track sends, in words.
+The track sends its sound as a program change, with its bank when you chose one, before anything else it sends when playback starts. **Start-up messages** lists anything else the track sends. Levels, such as volume, pan, reverb, chorus and modulation, show as a bar and a number, the way the mixer shows them. The [MIDI Mixer](#the-midi-mixer) changes volume, pan, expression, reverb, chorus and delay. Anything else is listed in words.
 
 <!-- screenshot needed: a track header whose second line shows the device and the sound, such as "General MIDI Synth · 1 Acoustic Grand Piano" -->
 

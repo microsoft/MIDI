@@ -1539,4 +1539,128 @@ namespace winrt::midisequencer::implementation
 
         return frame;
     }
+
+    // A start-up message that sets a level, in Track setup's list: its name, a bar lit in the
+    // accent as far as the level, the way the mixer's knobs are (from the middle for pan), and the
+    // value in a readout like the mixer's. A screen reader reads the whole line, such as
+    // "Reverb 40". It only shows the value.
+    _Use_decl_annotations_
+    xaml::FrameworkElement MainWindow::MakeStartupLevelRow(winrt::hstring const& name, winrt::hstring const& value, double level, bool fromCenter, winrt::hstring const& spoken)
+    {
+        auto const look = LookFor(m_palette);
+        level = std::clamp(level, 0.0, 1.0);
+
+        controls::Grid row{};
+        row.ColumnSpacing(10);
+        row.MinHeight(24);
+
+        for (auto const width : { xaml::GridLengthHelper::Auto(), xaml::GridLength{ 1, xaml::GridUnitType::Star }, xaml::GridLengthHelper::Auto() })
+        {
+            controls::ColumnDefinition column{};
+            column.Width(width);
+            row.ColumnDefinitions().Append(column);
+        }
+
+        // Wide enough that the bars of one track's list line up. It wraps, rather than being cut
+        // off, when Windows makes text larger.
+        controls::TextBlock label{};
+        label.Text(name);
+        label.FontSize(12);
+        label.MinWidth(76);
+        label.TextWrapping(xaml::TextWrapping::Wrap);
+        label.VerticalAlignment(xaml::VerticalAlignment::Center);
+        automation::AutomationProperties::SetName(label, spoken);
+        row.Children().Append(label);
+
+        // ---- the bar ----
+
+        controls::Grid bar{};
+        bar.Height(6);
+        bar.VerticalAlignment(xaml::VerticalAlignment::Center);
+        bar.IsHitTestVisible(false);
+        controls::Grid::SetColumn(bar, 1);
+
+        shapes::Rectangle groove{};
+        groove.RadiusX(3);
+        groove.RadiusY(3);
+        groove.Fill(Brush(look.Groove));
+        groove.Stroke(Brush(look.GrooveRim));
+        groove.StrokeThickness(1);
+        bar.Children().Append(groove);
+
+        shapes::Rectangle lit{};
+        lit.RadiusX(3);
+        lit.RadiusY(3);
+        lit.Width(0);
+        lit.HorizontalAlignment(xaml::HorizontalAlignment::Left);
+        lit.Fill(Brush(m_palette.Accent));
+        bar.Children().Append(lit);
+
+        // Pan's middle is marked, like the center detent on its knob.
+        if (fromCenter)
+        {
+            shapes::Rectangle middle{};
+            middle.Width(1);
+            middle.Margin(xaml::Thickness{ 0, -2, 0, -2 });
+            middle.HorizontalAlignment(xaml::HorizontalAlignment::Center);
+            middle.Fill(Brush(look.TickStrong));
+            bar.Children().Append(middle);
+        }
+
+        bar.SizeChanged([weakLit = winrt::make_weak(lit), level, fromCenter](foundation::IInspectable const&, xaml::SizeChangedEventArgs const& args)
+        {
+            try
+            {
+                auto const fill = weakLit.get();
+
+                if (fill == nullptr)
+                {
+                    return;
+                }
+
+                auto const width = std::max(0.0, static_cast<double>(args.NewSize().Width));
+                auto const at = width * level;
+
+                if (fromCenter)
+                {
+                    auto const middle = width / 2.0;
+                    fill.Margin(xaml::Thickness{ std::min(middle, at), 0, 0, 0 });
+                    fill.Width(std::abs(at - middle));
+                }
+                else
+                {
+                    fill.Width(at);
+                }
+            }
+            MIDIAPP_CATCH_AND_LOG(L"Unable to draw a start-up message's level.")
+        });
+
+        row.Children().Append(bar);
+
+        // ---- the value, in a readout like the mixer's ----
+
+        controls::TextBlock amount{};
+        amount.Text(value);
+        amount.FontSize(11);
+        amount.FontFamily(media::FontFamily{ L"Cascadia Mono,Consolas" });
+        amount.Foreground(Brush(look.LcdText));
+        amount.HorizontalAlignment(xaml::HorizontalAlignment::Center);
+        amount.VerticalAlignment(xaml::VerticalAlignment::Center);
+        automation::AutomationProperties::SetAccessibilityView(amount, automation::Peers::AccessibilityView::Raw);
+
+        controls::Border readout{};
+        readout.MinWidth(40);
+        readout.MinHeight(20);
+        readout.VerticalAlignment(xaml::VerticalAlignment::Center);
+        readout.Padding(xaml::Thickness{ 6, 0, 6, 0 });
+        readout.CornerRadius(xaml::CornerRadius{ 4, 4, 4, 4 });
+        readout.Background(Brush(look.Lcd));
+        readout.BorderBrush(Brush(look.LcdStroke));
+        readout.BorderThickness(xaml::Thickness{ 1, 1, 1, 1 });
+        readout.Child(amount);
+        controls::Grid::SetColumn(readout, 2);
+        row.Children().Append(readout);
+
+        return row;
+    }
 }

@@ -1386,6 +1386,12 @@ namespace winrt::midisequencer::implementation
         xaml::FrameworkElement MakeIntensityControl(_In_ bool variation, _In_ bool forStage);
         xaml::UIElement MakeMixerIntensityStrip();
         xaml::UIElement MakeIntensityStrip(_In_ bool forStage);
+        xaml::FrameworkElement MakeStartupLevelRow(
+            _In_ winrt::hstring const& name,
+            _In_ winrt::hstring const& value,
+            _In_ double level,
+            _In_ bool fromCenter,
+            _In_ winrt::hstring const& spoken);
         void FillStageIntensity();
         void SetIntensity(_In_ int32_t percent) noexcept;
         void SetVariation(_In_ int32_t percent) noexcept;
