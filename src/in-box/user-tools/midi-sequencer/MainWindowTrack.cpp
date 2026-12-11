@@ -160,8 +160,10 @@ namespace winrt::midisequencer::implementation
 
             TrackPinToggle().IsChecked(track->Pinned);
 
-            // Swatches
+            // Swatches. The ten and the custom color, 20 wide and 4 apart, are 260 across: inside
+            // the body's 271, clear of the scroll bar that draws over its right edge.
             TrackSwatches().Children().Clear();
+            TrackSwatches().Spacing(4);
 
             auto const& swatches = seq::TrackColorSwatches();
 

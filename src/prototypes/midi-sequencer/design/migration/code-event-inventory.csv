@@ -49,7 +49,7 @@
 "MainWindowPatternTemplates.cpp","E","F09","3","0","0","0","0","0","0","0","0","0","0","0","0","0","0","not needed"
 "MainWindowPatternTiming.cpp","E","F09","1","0","0","0","0","0","0","0","0","0","0","1","0","0","0","not needed"
 "MainWindowPerformanceStates.cpp","F","F20","8","0","0","0","0","0","0","0","0","0","0","1","0","0","0","not needed"
-"MainWindowPlayback.cpp","C","F06","1","0","0","0","0","0","0","0","0","0","0","1","0","0","0","not needed"
+"MainWindowPlayback.cpp","C","F06","1","0","0","0","0","0","0","0","0","0","0","1","0","0","0","yes"
 "MainWindowPlayheadPosition.cpp","C","F06","0","0","0","0","0","0","0","0","0","1","0","0","0","0","0","yes"
 "MainWindowPreview.cpp","E","F07","1","0","0","0","0","0","0","0","0","0","0","0","0","0","0","yes"
 "MainWindowProvenance.cpp","C","F26","1","0","0","0","0","0","0","0","0","0","0","0","0","0","0","yes"

@@ -222,6 +222,10 @@ namespace winrt::midisequencer::implementation
     {
         try
         {
+            // Track setup's start-up levels take the mixer's look too, so they're drawn again
+            // with the strips when the colors change, whether the mixer is open or not.
+            UpdateSoundSection();
+
             if (!MixerShown())
             {
                 return;

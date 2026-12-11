@@ -22,13 +22,13 @@ It doesn't record or play audio. To play sounds, it uses a synth or a device: th
 
 ![The Windows MIDI Sequencer main window with the sample sequence open, and numbered callouts on the File menu button, the transport buttons, the position and tempo display, the Launch, Snap, Capture and Panic controls, Undo and Redo, the track list, the clip launcher, the timeline, the editor, and the status bar]({{ site.baseurl }}/assets/images/midisequencer-quick-start.png)
 
-The picture shows an earlier layout, with a **File** button on the transport. That button is gone. Everything it held is in the menus at the top of the main window.
+The picture shows an earlier layout, with a **File** button on the transport. That button is gone. Everything it held is in the menus at the top of the main window. **Undo** and **Redo** have moved up there too, and the clock button next to the tempo is gone.
 
 1. **The menus at the top.** Use **File** to open, save, import or export a sequence. **Edit** has Undo, Redo, Paste special and Settings. **Sequence** has Key and chords, Remote control and the transport commands. **Studio** has device and clock settings. **View** shows or hides the arrangement, MIDI Mixer, event list and stage view. **Help** opens this guide.
 2. **The transport buttons** go to the start, go back a bar, play, stop, go forward a bar, go to the end, record, record a performance, loop and play the metronome. The tip of each button that has a key shows it, and follows any change you make in the keyboard shortcuts. The Record performance, Metronome and Speed buttons don't show one. Space plays and stops. The **Speed** button next to **Tap** plays the whole song faster or slower. To set where the loop goes, drag along the ruler above the timeline.
-3. **The position and tempo display** shows where the playhead is, in bars and in time, and the tempo and meter. Select the position to type where the playhead goes, or press Ctrl+G. Select the tempo to change it. **Tap** beside it sets the tempo by tapping: select it, or press T, on each beat, at least four times. It shows the tempo as you tap, and two seconds after your last tap it sets the tempo at the playhead. **Internal clock** opens **Clock and sync**, where the sequence can follow another device's clock or send MIDI Time Code.
+3. **The position and tempo display** shows where the playhead is, in bars and in time, and the tempo and meter. Select the position to type where the playhead goes, or press Ctrl+G. Select the tempo to change it. **Tap** beside it sets the tempo by tapping: select it, or press T, on each beat, at least four times. It shows the tempo as you tap, and two seconds after your last tap it sets the tempo at the playhead. To follow another device's clock or send MIDI Time Code, use **Studio** &rsaquo; **Clock and sync…**.
 4. **Launch** sets when a clip you launch starts playing, such as at the next bar. **Snap** sets the grid that clips, notes, chords and keys snap to. It goes from 1/64 to 4 bars, with triplets too. To place a clip, a chord or a key off the grid, hold Alt while you drag it. **Capture** makes a clip from what you just played on the armed tracks, even if you weren't recording. **Panic**, in red, stops playback and every note on every device. It's a one-time action, not a mute switch.
-5. **Undo** and **Redo** go back and forward through your changes. The chip at the end says whether the sequence is saved.
+5. **Undo** and **Redo** are in the title bar, right after the menus. They go back and forward through your changes, and their tips name the change. When there's nothing to undo or redo, the button dims. The chip at the end of the toolbar says whether the sequence is saved.
 6. **The tracks.** Each track plays to one device. Select a track to set it up. **M**, **S** and **R** mute it, solo it, and arm it to record. **T** turns on [live transpose](#live-transpose) for it. Folders hold tracks, and the **Tempo and meter** track at the top holds tempo changes and tags that mark parts of the song.
 7. **The clip launcher** plays clips live. Each column is a scene. Select the triangle at a clip's top left to start it on its track, or a scene at the top to start every clip in its column at once. When there are more scenes than fit, scroll over the scene names, or hold Shift and scroll over the clips, to see the rest.
 8. **The timeline** is the song from start to end. Each block is a clip. A clip can loop, and one clip can be placed in many spots, so a change to it changes every copy.
@@ -71,7 +71,7 @@ To mute or solo a track for just a moment, hold its **M** or **S** down. It swit
 
 To move a track, drag it by its name. Drop it on a folder to put it inside, or between two rows to put it there. To work on several tracks at once, hold Ctrl and select each one, or hold Shift and select the last one to get every track in between. Drag any of them and they all move, in the same order.
 
-To give a track a color that isn't in the list, select **+** after the colors in **Track setup**, or right-click the track and select **Color**, then **Custom color…**. It's the same color picker as the one for the window's color.
+To give a track a color that isn't in the list, select **+** after the colors in **Track setup**, or right-click the track and select **Color**, then **Custom color…**. It's the same color picker as the one for the window's color. To match a color on your screen, select the eyedropper under the color boxes, then click the color on any monitor, or press Esc to keep the color you had.
 
 To copy a track, right-click it and select **Duplicate track**. The copy goes right under it, with the same device, group, channel, sound, MIDI Mixer settings, automation and Playback Offset. Every clip on its timeline and in its launcher slots is copied too, so changing the copy doesn't change the original. One step undoes it.
 
@@ -87,7 +87,7 @@ Most synths have many sounds, such as a piano, strings or a drum kit. A track ca
 - A device that speaks MIDI-CI may share its own names for its sounds. To get them, select **Ask … for its sound names**. The sequencer asks only when you select that, and never asks a group whose **Play to** is off in **Studio setup**.
 - When the sounds come in categories, such as the device's own or General MIDI's families, **All categories** beside the search box shows one at a time.
 
-The track sends its sound as a program change, with its bank when you chose one, before anything else it sends when playback starts. **Start-up messages** lists anything else the track sends, in words.
+The track sends its sound as a program change, with its bank when you chose one, before anything else it sends when playback starts. **Start-up messages** lists anything else the track sends. Levels, such as volume, pan, reverb, chorus and modulation, show as a bar and a number, the way the mixer shows them. The [MIDI Mixer](#the-midi-mixer) changes volume, pan, expression, reverb, chorus and delay. Anything else is listed in words.
 
 <!-- screenshot needed: a track header whose second line shows the device and the sound, such as "General MIDI Synth · 1 Acoustic Grand Piano" -->
 
@@ -742,20 +742,20 @@ The sequencer hands notes to Windows a moment ahead, so an effect starts at the 
 
 ### Intensity and Variation
 
-Two sliders change the whole song at once, so you can build it up and bring it down with one hand. They're at the right of the stage view, and in the **Whole sequence** strip at the end of the [MIDI Mixer](#the-midi-mixer)'s strips.
+Two faders change the whole song at once, so you can build it up and bring it down with one hand. They're in the **Whole sequence** strip at the end of the [MIDI Mixer](#the-midi-mixer)'s strips, and in the same strip, larger, at the right of the stage view.
 
-<!-- screenshot needed: the stage view's side panel with Intensity at 120% and Variation at 60% -->
+<!-- screenshot needed: the stage view's side panel with the Whole sequence strip, Intensity at 120% and Variation at 60% -->
 
 <!-- screenshot needed: the end of the MIDI Mixer, with the Intensity and Variation strip after the last track's strip, and the I button lit on a track's strip -->
 
 - **Intensity** makes notes louder or softer, from 0% to 150%. At 100%, notes play as written. At 50%, they play half as hard. A note never gets so soft that it doesn't play, and never louder than the loudest a note can be.
 - **Variation** makes generators busier or quieter, from 0% to 200%. It changes **How busy** for the chance melody, Evolve and the infinity series, **Density** for Life, and the chance of each Euclidean ring. At 0%, they go almost silent. At 200%, they play about twice as many notes, up to as many as they can.
 - **Which tracks and generators.** Every track follows Intensity until you turn its **I** off in the mixer, or turn off **Follow Intensity** in **Track setup**. Every generator follows Variation until you turn off **Variation** in the generator's header. Turn Intensity off for a drum track that should stay steady, for example.
-- **In the mixer.** Intensity and Variation are faders like a track's volume, with the amount under each and, under that, what it changes: **Tracks with I on** and **Generators with Variation on**. Drag one up or down, or use the mouse wheel.
+- **What each one changes.** Each fader has its amount under it and, under that, what it changes: **Tracks** over a lit **I**, for the tracks with I on, and **Generators** over the lit picture from the generator's **Variation** switch. Point at them to read it in words. Drag a fader up or down, or use the mouse wheel.
 - **When you hear it.** Intensity changes notes as they're sent, so you hear it right away. Variation changes the next notes a generator works out. The editor still shows the generator's own settings.
-- **Back to 100%.** Double-click or double-tap a slider. With the keyboard, use the arrow keys, Page Up and Page Down, or Home and End.
+- **Back to 100%.** Double-click or double-tap a fader. With the keyboard, use the arrow keys, Page Up and Page Down, or Home and End.
 - **Kept with the sequence.** Both are saved with the sequence. Moving them isn't an edit, so Undo doesn't change them.
-- **Use a knob or a fader.** Right-click a slider and select **Learn controller**, then move the control. See [Play a generator live](#play-a-generator-live).
+- **Use a knob or a fader.** Right-click a fader and select **Learn controller**, then move the control. See [Play a generator live](#play-a-generator-live).
 - **Remote control.** Controller 24 on channel 16 of group 1 sets Intensity, and controller 25 sets Variation, from the bottom of the control's travel to the top. The sequencer sends the values back, so a motorized fader follows.
 - **Record performance** records notes as loud as you heard them.
 
@@ -973,7 +973,7 @@ Windows MIDI Keyboard is different. When it opens on a device, it asks the devic
 
 ## Clock, sync and remote control
 
-**Clock and sync** is a page in Settings, under **MIDI and studio** &rsaquo; **Clock and sync**. **Clock and sync…** on the **Studio** menu and the clock button next to the tempo open Settings at that page. It can follow another device's MIDI clock instead of the sequence's own tempo, and send MIDI Time Code for video and lighting gear. What each device gets of the sequence's own clock is chosen in **Studio setup**.
+**Clock and sync** is a page in Settings, under **MIDI and studio** &rsaquo; **Clock and sync**. **Clock and sync…** on the **Studio** menu opens Settings at that page. It can follow another device's MIDI clock instead of the sequence's own tempo, and send MIDI Time Code for video and lighting gear. What each device gets of the sequence's own clock is chosen in **Studio setup**.
 
 Each choice takes effect as soon as you make it. A time code start you type is kept when you press Enter, move to another control, or leave the page. Each change you make here is one step you can undo, with **Edit** &rsaquo; **Undo** or the Undo button at the top of Settings. A start you've typed and haven't entered yet is kept before Undo, so Undo takes it back. If a choice can't work yet, such as following another device without picking one, the page says so under it, and a screen reader reads that out. Until you fix it, the page keeps what was there before. Your choice stays on the page even if the page changes while you fix it, such as when you plug in the device you want.
 

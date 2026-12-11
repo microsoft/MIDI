@@ -178,7 +178,7 @@ namespace winrt::midisequencer::implementation
     {
         auto const width = LaneWidth();
         auto const view = TimelineView();
-        auto const end = std::max<int64_t>(seq::SequenceEndTick(m_doc), m_position);
+        auto const end = std::max<int64_t>(seq::ArrangementEndTick(m_doc), m_position);
         auto const bar = static_cast<int64_t>(TicksPerFourFourBar);
 
         seq::TimelineLimits limits{};
@@ -246,7 +246,7 @@ namespace winrt::midisequencer::implementation
         try
         {
             auto const limits = TimelineLimits();
-            auto const end = static_cast<double>(seq::SequenceEndTick(m_doc));
+            auto const end = static_cast<double>(seq::ArrangementEndTick(m_doc));
 
             // The fit can be wider than the zoom-out limit would allow from here.
             auto fit = limits;

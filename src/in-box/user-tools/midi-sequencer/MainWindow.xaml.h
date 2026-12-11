@@ -184,7 +184,6 @@ namespace winrt::midisequencer::implementation
         // flyout, and an effect's name for a performance recording's marker ("Repeat 1/8").
         void OnEffectsClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         static winrt::hstring PerformanceEffectName(_In_ int32_t effect);
-        void OnClockClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnTempoDisplayClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnTapTempoClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
         void OnSpeedClick(_In_ foundation::IInspectable const& sender, _In_ xaml::RoutedEventArgs const& args);
@@ -408,6 +407,7 @@ namespace winrt::midisequencer::implementation
         seq::CommandResult PrepareSongTransition() noexcept;
         void InitializeShellCommands();
         controls::MenuBar CreateShellMenu();
+        xaml::UIElement CreateShellTitleContent();
         // View menu: opens a pane that's closed, closes one that's open, and focuses one that can't
         // be closed (MainWindowShellMenu.cpp). `command`, when given, is the command that opens it.
         void ToggleShellPaneFromMenu(_In_ std::wstring const& pane, _In_ std::wstring const& command,
@@ -1386,6 +1386,13 @@ namespace winrt::midisequencer::implementation
         // Intensity at once and Variation a few times a second at most.
         xaml::FrameworkElement MakeIntensityControl(_In_ bool variation, _In_ bool forStage);
         xaml::UIElement MakeMixerIntensityStrip();
+        xaml::UIElement MakeIntensityStrip(_In_ bool forStage);
+        xaml::FrameworkElement MakeStartupLevelRow(
+            _In_ winrt::hstring const& name,
+            _In_ winrt::hstring const& value,
+            _In_ double level,
+            _In_ bool fromCenter,
+            _In_ winrt::hstring const& spoken);
         void FillStageIntensity();
         void SetIntensity(_In_ int32_t percent) noexcept;
         void SetVariation(_In_ int32_t percent) noexcept;
