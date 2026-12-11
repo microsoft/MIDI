@@ -221,7 +221,7 @@ namespace winrt::midisequencer::implementation
                 try
                 {
                     auto const window = weak.get();
-                    auto const element = args.NewFocusedElement();
+                    auto const element = args.NewFocusedElement().try_as<xaml::UIElement>();
                     if (!window || window->m_closing || !element) { return; }
                     auto const source = winrt::make_weak(element);
                     THROW_HR_IF(E_ABORT, !window->DispatcherQueue().TryEnqueue(

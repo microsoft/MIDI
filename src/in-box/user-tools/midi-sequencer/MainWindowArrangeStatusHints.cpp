@@ -3,6 +3,7 @@
 
 #include "pch.h"
 #include "MainWindow.xaml.h"
+#include "SequenceMerge.h"
 #include "StatusHints.h"
 
 namespace winrt::midisequencer::implementation
