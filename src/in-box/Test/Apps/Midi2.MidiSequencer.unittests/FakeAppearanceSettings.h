@@ -39,6 +39,8 @@ struct FakeAppearance
         { midisequencer::AppearanceSetting::DefaultOutput, L"0:" },
         { midisequencer::AppearanceSetting::ShowAssistant, L"1" },
         { midisequencer::AppearanceSetting::AlwaysOnTop, L"0" },
+        { midisequencer::AppearanceSetting::PerformanceFolder, L"" },
+        { midisequencer::AppearanceSetting::PerformanceFormat, L"0" },
     };
     size_t Writes{ 0 };
     size_t Refreshes{ 0 };

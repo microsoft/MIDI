@@ -9377,6 +9377,12 @@ Other events it plays: {2}</value>
   <data name="PerformanceFormatClipHelp" xml:space="preserve">
     <value>Keeps groups, MIDI 2.0 velocity and controllers, and per-note expression. Every track goes into one clip.</value>
   </data>
+  <data name="PerformanceFolderHelp" xml:space="preserve">
+    <value>The folder Record performance saves its files in. The usual one is Windows MIDI Sequencer\Performances, in your Documents folder.</value>
+  </data>
+  <data name="PerformanceFormatHelp" xml:space="preserve">
+    <value>A Standard MIDI File opens in almost any music app. A MIDI 2.0 clip file keeps groups, MIDI 2.0 velocity and controllers, and per-note expression. A change applies to the next recording.</value>
+  </data>
   <data name="PerformanceUnfinishedTitle" xml:space="preserve">
     <value>Finish a performance recording?</value>
   </data>

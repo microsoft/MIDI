@@ -104,11 +104,11 @@ namespace winrt::midisequencer::implementation
         m_styleLight = themeengine::ResolvedTheme::Resolve(m_style, false, tint);
         m_styleDark = themeengine::ResolvedTheme::Resolve(m_style, true, tint);
 
-        bool const keysChanged = m_styleResources.Apply(RootGrid().Resources(), *m_styleLight, *m_styleDark);
+        bool const keysChanged = m_styleResources.Apply(RootGrid().Resources(), xaml::Application::Current().Resources(), *m_styleLight, *m_styleDark);
         if (keysChanged)
         {
-            // A brush the style added or took away is only picked up when the theme changes,
-            // so it changes to the other one and back.
+            // A brush the style added, or whose value it replaced, is only picked up when the theme
+            // changes, so it changes to the other one and back.
             auto const root = RootGrid();
             auto const requested = root.RequestedTheme();
             root.RequestedTheme(root.ActualTheme() == xaml::ElementTheme::Dark ? xaml::ElementTheme::Light : xaml::ElementTheme::Dark);

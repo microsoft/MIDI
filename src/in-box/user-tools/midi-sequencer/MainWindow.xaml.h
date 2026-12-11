@@ -1319,8 +1319,9 @@ namespace winrt::midisequencer::implementation
 
         // Where recordings go: the folder in Settings, or Documents\Windows MIDI Sequencer\Performances.
         std::wstring PerformanceFolderPath() noexcept;
-        void ShowPerformanceSettings();
-        void ShowPerformanceSettings(_In_ xaml::XamlRoot const& root, _In_ seq::CommandContext context, _In_ seq::CommandCompletion complete) noexcept;
+        std::wstring UsualPerformanceFolder();
+        // Shows the folder picker in root. nullopt: nothing was picked, or the picker reported why.
+        std::optional<std::wstring> PickPerformanceFolder(_In_ xaml::XamlRoot const& root, _In_ std::wstring const& chosen);
 
         // A recording the app didn't finish, such as when the PC stopped: finish it or discard it.
         winrt::fire_and_forget OfferUnfinishedPerformancesAsync();

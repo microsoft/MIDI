@@ -116,6 +116,10 @@ namespace winrt::midisequencer::implementation
             break;
         case seq::AppearanceSetting::ShowAssistant:
             break;
+        // The kind of file is read when a recording starts, and the folder when it's saved.
+        case seq::AppearanceSetting::PerformanceFolder:
+        case seq::AppearanceSetting::PerformanceFormat:
+            break;
         case seq::AppearanceSetting::AlwaysOnTop:
         {
             auto const wasSyncing = std::exchange(m_syncingAlwaysOnTop, true);

@@ -81,6 +81,21 @@ namespace winrt::midisequencer::implementation
             THROW_HR_IF(RO_E_CLOSED, !window || window->m_closing);
             return window->MakeStylePreview(definition, dark, tint);
         };
+        pages.UsualPerformanceFolder = [weak]()
+        {
+            auto const window = weak.get();
+            THROW_HR_IF(RO_E_CLOSED, !window || window->m_closing);
+            return window->UsualPerformanceFolder();
+        };
+        pages.PickPerformanceFolder = [weak](xaml::XamlRoot const& root, std::wstring const& chosen) -> std::optional<std::wstring>
+        {
+            auto const window = weak.get();
+            if (!window || window->m_closing)
+            {
+                return std::nullopt;
+            }
+            return window->PickPerformanceFolder(root, chosen);
+        };
         m_sequencerSettingsPages = std::make_unique<seq::SequencerSettingsPages>(std::move(pages));
 
         auto const expected = std::make_shared<std::weak_ptr<settingskit::ui::SettingsWindow>>();
